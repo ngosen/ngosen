@@ -454,8 +454,11 @@ namespace fcitx {
             // fcitx5 started outside the session, for example by hand, lacks it.
             if (sessionType.empty())
                 NGOSEN_INFO("XDG_SESSION_TYPE is not set; not watching GNOME's portal for the focused app");
-            gnomeShell_ =
-                std::make_unique<ngosen::GnomeShellWatcher>(dbusAddon->call<IDBusModule::bus>(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); });
+            gnomeShell_ = std::make_unique<ngosen::GnomeShellWatcher>(
+                dbusAddon->call<IDBusModule::bus>(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
+                [this](uint64_t upAtUs) { shellPointerPressed(upAtUs); });
+            // An X11 session shows every click to the X11 watcher already. fcitx5 may lack either variable.
+            shellTellsClicks_ = sessionType == "wayland" || !getEnv("WAYLAND_DISPLAY").empty();
         }
 #endif
 
@@ -906,6 +909,8 @@ namespace fcitx {
 
     void NgoSenEngine::keyEvent(const InputMethodEntry& /*entry*/, KeyEvent& keyEvent) {
         auto* ic = keyEvent.inputContext();
+        if (!keyEvent.isRelease())
+            lastKeyPressUs_ = ngosen::monotonicUs();
         dropStaleSurroundingText(ic);
         // Only a pressed key reaches the menu; a release may end a key held across a click.
         if (isModeMenuOpen(ic) && !keyEvent.isRelease()) {
@@ -919,6 +924,12 @@ namespace fcitx {
 
         if (handleToggleKey(keyEvent))
             return;
+
+#ifdef NGOSEN_HAS_DBUS
+        // A typed letter leaves a word that a click, which a Wayland app tells no one, would strand.
+        if (shellTellsClicks_ && !keyEvent.isRelease() && keyEvent.key().isSimple())
+            gnomeShell_->watchClicks();
+#endif
 
         // A terminal password prompt gets the keys as typed, and they stay out of the typing log.
         if (stateFor(ic)->passesHiddenInput()) {
@@ -2133,6 +2144,19 @@ namespace fcitx {
         }
         const std::string& programName = ngosen::relayedAppName(ic->program(), ic->frontend(), &shellFocusedApp_);
         return namesNoWindow(programName) ? contextRuleName(ic) : programName;
+    }
+
+    void NgoSenEngine::shellPointerPressed(uint64_t upAtUs) {
+        // The extension reads the buttons at intervals. With a key since the last reading, whether the click or
+        // the key came first is unknown, and what the app reports decides as it does without the extension.
+        if (lastKeyPressUs_ >= upAtUs) {
+            NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension after a later key; left to the app's report");
+            return;
+        }
+        NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension");
+        needEngineReset.store(true, std::memory_order_release);
+        g_mouse_clicked.store(true, std::memory_order_release);
+        pointerClicked();
     }
 
     void NgoSenEngine::shellFocusedAppChanged(const std::string& app) {

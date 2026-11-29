@@ -367,7 +367,7 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 
 ### GNOME mất phím hoặc không nhớ chế độ gõ theo app
 
-Gói có kèm extension `forward-keys@ngosen.github.io` cho GNOME 46 đến 50. Chỉ cần bật nó trong ba trường hợp:
+Gói có kèm extension `forward-keys@ngosen.github.io` cho GNOME 46 đến 51. Chỉ cần bật nó trong ba trường hợp:
 GNOME 50.0–50.3 (GNOME làm mất phím bộ gõ gửi cho app,
 [báo lỗi trên Launchpad](https://bugs.launchpad.net/ubuntu/+source/mutter/+bug/2169784)), máy không có gói
 `xdg-desktop-portal-gnome`, hoặc muốn nhớ chế độ gõ cho app không có tệp `.desktop`. Lệnh cài tự bật ở hai

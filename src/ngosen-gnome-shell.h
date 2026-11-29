@@ -31,10 +31,11 @@ namespace ngosen {
 #ifdef NGOSEN_HAS_DBUS
     // Whether GNOME Shell loses forwarded keys right now: a dropping version without forward-keys@ngosen.github.io running.
     // Also passes on the focused app, empty when unknown: from that extension, else from GNOME's portal
-    // when watchPortal is set, and the overview's search box while it is shown.
+    // when watchPortal is set, and the overview's search box while it is shown. And the extension's word
+    // of a mouse button going down, which a Wayland app tells no one, with the time it was last seen up.
     class GnomeShellWatcher {
       public:
-        GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp);
+        GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp, std::function<void(uint64_t)> onPointerPressed);
 
         const bool* dropsKeys() const {
             return &drops_keys_;
@@ -43,6 +44,9 @@ namespace ngosen {
         bool portalAnswered() const {
             return names_.portalAnswered();
         }
+
+        // Asks the extension to tell clicks for a while; called for each typed key.
+        void watchClicks();
 
       private:
         void                                              refresh();
@@ -63,6 +67,8 @@ namespace ngosen {
         std::unique_ptr<fcitx::dbus::Slot>                extension_call_;
         std::unique_ptr<fcitx::dbus::Slot>                app_signal_;
         std::unique_ptr<fcitx::dbus::Slot>                app_call_;
+        std::unique_ptr<fcitx::dbus::Slot>                click_signal_;
+        std::unique_ptr<fcitx::dbus::Slot>                click_call_;
         std::unique_ptr<fcitx::dbus::Slot>                overview_signal_;
         std::unique_ptr<fcitx::dbus::Slot>                overview_call_;
         // Declared before its slots, which must go first.
@@ -70,6 +76,7 @@ namespace ngosen {
         std::unique_ptr<fcitx::dbus::Slot>      monitor_filter_;
         std::unique_ptr<fcitx::dbus::Slot>      monitor_call_;
         std::function<void(const std::string&)> on_focused_app_;
+        std::function<void(uint64_t)>           on_pointer_pressed_;
         GnomeAppNames                           names_;
         IntrospectReplyMatcher                  matcher_;
         std::string                             published_;
@@ -79,6 +86,7 @@ namespace ngosen {
         bool                                    watch_portal_     = false;
         bool                                    extension_active_ = false;
         bool                                    drops_keys_       = false;
+        uint64_t                                clicks_asked_us_  = 0;
     };
 #endif
 

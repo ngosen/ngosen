@@ -72,6 +72,22 @@ enum Pushed {
     Kept(String),
 }
 
+/// A syllable [`Run::keep`] holds as typed, with how it went in before.
+pub struct Held {
+    at: usize,
+    typed: String,
+    pushed: Pushed,
+    fixed: Option<String>,
+    reading: Option<Reading>,
+}
+
+impl Held {
+    /// Where the syllable is, counted from the start of the run like [`Run::shown`].
+    pub fn at(&self) -> usize {
+        self.at
+    }
+}
+
 /// A syllable left as typed that the next word may still fix, with the words near its keys, and
 /// whether those differ from it only in marks ([`Run::push_marks`]).
 struct Waiting {
@@ -311,6 +327,51 @@ impl<'t> Run<'t> {
         self.pushed[i] = Pushed::Kept(typed);
         self.retype_from(i);
         true
+    }
+
+    /// Keeps syllable `i` as `typed` from now on, whatever changed it, a fix or the guess: for an
+    /// input method that puts words back as the user typed them. Returns what [`Run::release`]
+    /// needs to take that back, or `None` when there is no syllable `i` or it is kept already.
+    /// [`Run::change`] then shows it.
+    pub fn keep(&mut self, i: usize, typed: &str) -> Option<Held> {
+        if matches!(self.pushed.get(i)?, Pushed::Kept(_)) {
+            return None;
+        }
+        if self.waiting.as_ref().is_some_and(|w| w.at == i) {
+            self.waiting = None;
+        }
+        let pushed = std::mem::replace(&mut self.pushed[i], Pushed::Kept(typed.to_string()));
+        let held = Held {
+            at: i,
+            typed: typed.to_string(),
+            pushed,
+            fixed: self.fixed[i].take(),
+            reading: self.readings[i].take(),
+        };
+        self.retype_from(i);
+        Some(held)
+    }
+
+    /// Takes back a [`Run::keep`]: the syllable goes in as it did before and is guessed or fixed
+    /// again. Returns false, changing nothing, when the run no longer holds it as kept then.
+    pub fn release(&mut self, held: Held) -> bool {
+        let kept = matches!(self.pushed.get(held.at), Some(Pushed::Kept(t)) if *t == held.typed);
+        if !kept {
+            return false;
+        }
+        self.pushed[held.at] = held.pushed;
+        self.fixed[held.at] = held.fixed;
+        self.readings[held.at] = held.reading;
+        self.retype_from(held.at);
+        true
+    }
+
+    /// How sure the guess is of syllable `i`, from 0 to 1, as [`crate::Choices`] gives it with the
+    /// whole run as context, or `None` when there is no syllable `i`.
+    pub fn confidence(&self, i: usize, ended: bool, style: ToneStyle) -> Option<f64> {
+        let last = self.shown.len().checked_sub(i).filter(|&n| n > 0)?;
+        let choices = self.typing.choices(last, ended, style);
+        choices.first().map(|c| c.confidence)
     }
 
     /// Decides the syllable that the last push moved out of the window, if it was read two ways.
@@ -874,6 +935,86 @@ mod tests {
         assert!(run.apply(&back));
         assert!(!run.apply(&fix), "its fix undone");
         assert_eq!(run.shown(), strings(&["tôi", "gõ", "phmi"]));
+    }
+
+    /// Applies the change the run wants now, as an input method does after a key.
+    fn show(run: &mut Run, ended: bool) -> Option<Change> {
+        let change = run.change(ended, Reach::Run, ToneStyle::New)?;
+        assert!(run.apply(&change));
+        Some(change)
+    }
+
+    #[test]
+    fn a_guessed_word_kept_as_typed_stays_so() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99);
+        type_words(&mut run, &["toi", "go"], Reach::Run);
+        assert_eq!(run.shown(), strings(&["tôi", "gõ"]));
+        let held = run.keep(1, "go").unwrap();
+        assert_eq!(held.at(), 1);
+        let back = show(&mut run, false).unwrap();
+        assert_eq!((back.first, back.new), (1, strings(&["go"])));
+        type_words(&mut run, &["rat", "nhanh"], Reach::Run);
+        show(&mut run, true);
+        assert_eq!(run.shown(), strings(&["tôi", "go", "rất", "nhanh"]));
+        assert!(run.keep(1, "go").is_none(), "kept already");
+        assert!(run.keep(4, "x").is_none(), "no such syllable");
+    }
+
+    #[test]
+    fn a_kept_word_released_is_guessed_again() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99);
+        type_words(&mut run, &["toi", "go"], Reach::Run);
+        let held = [run.keep(0, "toi").unwrap(), run.keep(1, "go").unwrap()];
+        show(&mut run, false);
+        assert_eq!(run.shown(), strings(&["toi", "go"]));
+        for held in held {
+            assert!(run.release(held));
+        }
+        show(&mut run, false);
+        assert_eq!(run.shown(), strings(&["tôi", "gõ"]));
+    }
+
+    #[test]
+    fn a_kept_fix_released_is_a_fix_again() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["toi", "go", "phmi"], Reach::Run);
+        assert_eq!(run.shown()[2], "phím");
+        let held = run.keep(2, "phmi").unwrap();
+        assert_eq!(run.last_fix(), None);
+        show(&mut run, false);
+        assert_eq!(run.shown()[2], "phmi");
+        assert!(run.release(held));
+        assert_eq!(run.last_fix(), Some(2));
+        show(&mut run, false);
+        assert_eq!(run.shown()[2], "phím");
+    }
+
+    #[test]
+    fn a_release_after_the_word_went_changes_nothing() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99);
+        type_words(&mut run, &["toi", "go"], Reach::Run);
+        let held = run.keep(1, "go").unwrap();
+        show(&mut run, false);
+        run.pop();
+        type_words(&mut run, &["go"], Reach::Run);
+        assert!(!run.release(held), "a new word stands there");
+        assert_eq!(run.shown(), strings(&["tôi", "gõ"]));
+    }
+
+    #[test]
+    fn the_confidence_of_each_syllable_is_given() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99);
+        type_words(&mut run, &["toi", "go"], Reach::Run);
+        for i in 0..2 {
+            let c = run.confidence(i, false, ToneStyle::New).unwrap();
+            assert!(c > 0.0 && c <= 1.0, "syllable {i}: {c}");
+        }
+        assert_eq!(run.confidence(2, false, ToneStyle::New), None);
     }
 
     #[test]

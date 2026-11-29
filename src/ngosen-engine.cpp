@@ -457,8 +457,8 @@ namespace fcitx {
             gnomeShell_ = std::make_unique<ngosen::GnomeShellWatcher>(
                 dbusAddon->call<IDBusModule::bus>(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
                 [this](uint64_t upAtUs) { shellPointerPressed(upAtUs); });
-            // An X11 session shows every click to the X11 watcher already.
-            shellTellsClicks_ = !getEnv("WAYLAND_DISPLAY").empty();
+            // An X11 session shows every click to the X11 watcher already. fcitx5 may lack either variable.
+            shellTellsClicks_ = sessionType == "wayland" || !getEnv("WAYLAND_DISPLAY").empty();
         }
 #endif
 

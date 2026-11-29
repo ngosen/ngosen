@@ -172,6 +172,7 @@ namespace ngosen {
         if (!extension_active_ || (clicks_asked_us_ != 0 && now - clicks_asked_us_ < RenewUs))
             return;
         clicks_asked_us_ = now;
+        NGOSEN_DEBUG("Ask the GNOME Shell extension to watch for clicks");
         // An extension from before this method answers with an error until the next login.
         click_call_ = bus_->createMethodCall(ShellService, AppNamePath, AppNameInterface, "WatchClicks").callAsync(ReplyTimeoutUs, [](fcitx::dbus::Message&) { return true; });
     }

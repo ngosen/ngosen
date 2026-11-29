@@ -335,7 +335,7 @@ Open an issue if you encounter a problem. To build from a local clone, see the N
 
 ### GNOME: typing fix extension
 
-The package includes the `forward-keys@ngosen.github.io` extension for GNOME 46 to 50.
+The package includes the `forward-keys@ngosen.github.io` extension for GNOME 46 to 51.
 fcitx5 versions older than 5.1.22 identify every GNOME app as `gnome-shell`. Ngó Sen now gets app names
 from the `xdg-desktop-portal-gnome` package to remember typing modes per app. The extension is only
 needed in three cases:

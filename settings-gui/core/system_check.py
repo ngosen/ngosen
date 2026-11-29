@@ -393,10 +393,10 @@ def _version_tuple(version):
 
 
 def _needs_shell_for_app_names(facts):
-    """fcitx5 before 5.1.22 cannot name apps GNOME Shell relays; the extension loads on GNOME 46 to 50."""
+    """fcitx5 before 5.1.22 cannot name apps GNOME Shell relays; the extension loads on GNOME 46 to 51."""
     shell = _version_tuple(facts.gnome_shell_version)
     fcitx = _version_tuple(facts.fcitx_version)
-    return bool(shell) and bool(fcitx) and 46 <= shell[0] <= 50 and fcitx < (5, 1, 22)
+    return bool(shell) and bool(fcitx) and 46 <= shell[0] <= 51 and fcitx < (5, 1, 22)
 
 
 def _watches_portal(facts):

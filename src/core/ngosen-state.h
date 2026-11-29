@@ -26,7 +26,6 @@
 #include <bitset>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -569,7 +568,7 @@ namespace ngosen {
         // A bounce after such a key is the app moving on, as a sheet does to the next cell, not a redraw.
         bool lastKeyLeftText_ = false;
         // Our commits fcitx has not reported back yet.
-        std::deque<std::string> ownCommits_;
+        int ownCommitsUnreported_ = 0;
         // Text we committed in Gõ Sen mode that the app has not shown before the cursor yet.
         std::string commitNotSeen_;
 

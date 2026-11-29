@@ -315,10 +315,11 @@ namespace ngosen::test {
     }
 
     void FakeApp::commitText(const std::string& text) {
+        const std::string reported = std::exchange(rewritesCommitEvent_, false) ? text + "x" : text;
         if (holdsCommitEvents_)
-            heldCommitEvents_.push_back(text);
+            heldCommitEvents_.push_back(reported);
         else if (state_)
-            state_->noteCommit(text);
+            state_->noteCommit(reported);
         if (quirks_.dropsUndeclaredCommits && surroundingDropped_ && !text.empty() && !std::exchange(commitOfDeletion_, false))
             return;
         if (!hint_.empty() && !text.empty())

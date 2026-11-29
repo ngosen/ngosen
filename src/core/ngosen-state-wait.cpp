@@ -860,8 +860,9 @@ namespace ngosen {
     }
 
     void TypingState::noteCommit(const std::string& text) {
-        if (!ownCommits_.empty() && ownCommits_.front() == text) {
-            ownCommits_.pop_front();
+        // Told apart by count: a commit filter of fcitx5 can rewrite the text it reports.
+        if (ownCommitsUnreported_ > 0) {
+            --ownCommitsUnreported_;
             return;
         }
         countCommit(text);
@@ -875,7 +876,7 @@ namespace ngosen {
 
     // fcitx5 reports our own commits too, on some frontends only once the key is handled.
     void TypingState::sendOwnCommit(const std::string& text) {
-        ownCommits_.push_back(text);
+        ++ownCommitsUnreported_;
         host_->commitText(text);
     }
 

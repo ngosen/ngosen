@@ -850,29 +850,34 @@ namespace {
         check(app->text() == "thì chậm", "the cursor passing our commit keeps the word", app->text());
     }
 
-    // fcitx5 tells of our own commit only once the key is handled; that is not a second commit.
-    void testHeldCommitEventKeepsWord() {
-        realMode = Mode::Sen;
-        realtextLen.store(0);
-        g_mouse_clicked.store(false);
-        FakeLoop      loop;
-        FakeResources resources;
-        Field         field    = makeField("dbus", true);
-        field.program          = "firefox";
-        field.keyEventOrderFix = true;
-        AppQuirks quirks;
-        setEditReport(quirks, "commit ahead");
-        auto                owned = std::make_unique<FakeApp>(loop, field, quirks);
-        FakeApp*            app   = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        state.activate(Mode::Sen, false);
-        for (const char c : std::string("tieengs vieetj")) {
-            app->type(static_cast<uint32_t>(c));
-            loop.pump(140);
+    // fcitx5 reports our own commit too, after the key is handled or rewritten by a commit filter; neither is
+    // a second commit.
+    void testOwnCommitReportKeepsWord() {
+        for (const bool held : {true, false}) {
+            realMode = Mode::Sen;
+            realtextLen.store(0);
+            g_mouse_clicked.store(false);
+            FakeLoop      loop;
+            FakeResources resources;
+            Field         field    = makeField(held ? "dbus" : "fcitx4", true);
+            field.program          = "firefox";
+            field.keyEventOrderFix = held;
+            AppQuirks quirks;
+            setEditReport(quirks, "commit ahead");
+            auto                owned = std::make_unique<FakeApp>(loop, field, quirks);
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(Mode::Sen, false);
+            if (!held)
+                app->rewriteNextCommitEvent();
+            for (const char c : std::string("tieengs vieetj")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(140);
+            }
+            loop.pump(1500);
+            check(app->text() == "tiếng việt", held ? "a commit reported after the key keeps the word" : "a commit reported rewritten keeps the later words", app->text());
         }
-        loop.pump(1500);
-        check(app->text() == "tiếng việt", "a commit event held until the key is handled keeps the word", app->text());
     }
 
     void testClickOnAnotherLine() {
@@ -902,7 +907,7 @@ int main() {
     testClickIntoAnotherField();
     testClickOnAnotherLine();
     testCursorPassingCommitKeepsWord();
-    testHeldCommitEventKeepsWord();
+    testOwnCommitReportKeepsWord();
     testLateReportsKeepWord();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));
     if (failures == 0)

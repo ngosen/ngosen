@@ -4044,6 +4044,23 @@ fn the_revert_key_reaches_only_the_last_words_asked_for() {
 }
 
 #[test]
+fn an_unsure_scope_puts_back_a_guess_not_nearly_sure() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::Unsure);
+    let mut field = Vec::new();
+    let typed = [
+        ("tooi", ' '),
+        ("ban", ' '),
+        ("phim", ' '),
+        ("cuar", ' '),
+        ("toi", ' '),
+    ];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["tôi", "bàn", "phím", "của", "tôi"]);
+    assert!(revert_with_key(&mut e, &mut field));
+    assert_eq!(field, ["tôi", "ban", "phím", "của", "tôi"]);
+}
+
+#[test]
 fn an_unsure_scope_puts_back_a_fix_whatever_its_confidence() {
     let mut e = reverting(&shared_dictionary(), RevertScope::Unsure);
     let mut field = Vec::new();

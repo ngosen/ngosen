@@ -23,7 +23,8 @@ const MEANT_AFTER: u8 = 3;
 /// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 3;
 /// The confidence under which the revert key's `RevertScope::Unsure` counts a guess as unsure.
-const UNSURE: f64 = 0.9;
+/// Wrong guesses often score above 0.9, so a lower bar leaves them in place.
+const UNSURE: f64 = 0.99;
 
 /// Which of the words Đoán dấu changed in the run the revert key puts back as typed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

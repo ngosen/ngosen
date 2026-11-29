@@ -444,32 +444,41 @@ impl Diacritics {
 
     /// The words of the run the revert key puts back as typed: those Đoán dấu changed, within
     /// `scope`. In a run typed without a single mark the guess marks nearly every word, so only
-    /// fixed letters go back there; another reading of the marks is not the user's typing.
+    /// fixed letters go back there; with no fixed letters the marks go back, as the run may have
+    /// been meant without them (kho ca dao).
     fn revert_targets(&self, scope: RevertScope) -> Vec<usize> {
         let Some(run) = self.run.as_ref().filter(|_| self.reach == Reach::Run) else {
             return Vec::new();
         };
         let shown = run.shown();
         let marks_typed = self.typed.iter().any(|w| without_diacritics(w) != *w);
-        (0..shown.len().min(self.typed.len()))
-            .filter(|&i| {
-                let typed = &self.typed[i];
-                let letters_fixed = without_diacritics(typed) != without_diacritics(&shown[i]);
-                let in_scope = match scope {
-                    RevertScope::Run => true,
-                    RevertScope::LastWords(n) => i + n >= shown.len(),
-                    RevertScope::Unsure => {
-                        letters_fixed
-                            || (run.confidence(i, self.over, self.style))
-                                .is_some_and(|c| c < UNSURE)
-                    }
-                };
-                *typed != shown[i]
-                    && !self.from_macro.contains(&i)
-                    && (marks_typed || letters_fixed)
-                    && in_scope
-            })
-            .collect()
+        let targets = |marks_too: bool| -> Vec<usize> {
+            (0..shown.len().min(self.typed.len()))
+                .filter(|&i| {
+                    let typed = &self.typed[i];
+                    let letters_fixed = without_diacritics(typed) != without_diacritics(&shown[i]);
+                    let in_scope = match scope {
+                        RevertScope::Run => true,
+                        RevertScope::LastWords(n) => i + n >= shown.len(),
+                        RevertScope::Unsure => {
+                            letters_fixed
+                                || (run.confidence(i, self.over, self.style))
+                                    .is_some_and(|c| c < UNSURE)
+                        }
+                    };
+                    *typed != shown[i]
+                        && !self.from_macro.contains(&i)
+                        && (marks_too || letters_fixed)
+                        && in_scope
+                })
+                .collect()
+        };
+        let fixes_or_all = targets(marks_typed);
+        if fixes_or_all.is_empty() && !marks_typed {
+            targets(true)
+        } else {
+            fixes_or_all
+        }
     }
 
     /// Where word `at` of the run is among the words the field shows.

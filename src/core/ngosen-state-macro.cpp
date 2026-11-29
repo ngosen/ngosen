@@ -8,6 +8,7 @@
  */
 // TypingState: macros, double space to period, double hyphen to em dash, and the key that locks a word.
 #include "ngosen-state.h"
+#include "ngosen-app-quirks.h"
 #include "ngosen-clock.h"
 #include "ngosen-globals.h"
 #include "ngosen-keysym.h"
@@ -75,11 +76,13 @@ namespace ngosen {
         enter_key_live_          = true;
         performReplacement(inField, deletedPart, addedPart);
         enter_key_live_ = false;
-        // Done already, so the Enter can go to the app as typed.
-        if (!enter_after_replacement_)
-            keyEvent.passToApp();
-        else
+        if (enter_after_replacement_)
             keyEvent.accept();
+        // Done already, but a D-Bus or IBus app can take the Enter before the commit just sent.
+        else if (ngosen::keyOvertakesCommit(host_->field()))
+            holdEnterAfterCommit(keyEvent);
+        else
+            keyEvent.passToApp();
         return true;
     }
 

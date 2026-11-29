@@ -437,6 +437,10 @@ namespace {
             text = typeGuessingInApp(reports, mode, "ban phim\n", {.quirks = {.showsEnter = true}});
             check(text == "bàn phím\n", "Đoán dấu: Enter right after the last word sends it after the guess" + name, text);
         }
+        Field gtk3Dbus            = makeField("dbus", true);
+        gtk3Dbus.keyEventOrderFix = true;
+        text                      = typeGuessingInApp(gtk3Dbus, ngosen::Mode::Sen, "ban phim\n", {.quirks = {.commitLagMs = 5, .showsEnter = true}});
+        check(text == "bàn phím\n", "Đoán dấu: Enter after the guess waits for a commit the app applies late", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "toi ", {.pageAt = 3, .pageShows = "XYZ"});
         check(text == "XYZ ", "Đoán dấu: a word the page replaced stays as the page left it", text);
         text = typeGuessingInApp(makeField("ibus", true, "konsole"), ngosen::Mode::Sen, "toi go phim ", {.quirks = {.reportsEmptyText = true}});

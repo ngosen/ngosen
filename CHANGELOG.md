@@ -10,6 +10,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- Trong Firefox trên GNOME, chế độ Gõ Sen bắt đầu chữ mới ở chỗ con trỏ sau khi bấm chuột sang dòng hoặc ô khác,
+  không còn sửa sai chữ ở chỗ mới khi gõ phím dấu (#1061).
+- Trong Firefox trên GNOME, chế độ Gõ Sen không còn thỉnh thoảng để phím dấu ra chữ thô khi đang gõ, như gõ
+  "vieetj" ra "viêtj" thay vì "việt", hay "chaamj" ra "châmj" thay vì "chậm" (#1061).
+
 ## [1.14.4-1] — 27/11/2026
 
 Trên KDE Plasma (Wayland), WPS Office gõ được tiếng Việt mà không cần tự đặt `QT_IM_MODULE=fcitx`, kể cả khi cài Ngó Sen từ kho gói hay AUR hoặc cài WPS sau (#1032).

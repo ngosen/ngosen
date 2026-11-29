@@ -139,6 +139,13 @@ namespace ngosen::test {
             heldSym_ = sym;
         if (sym == key::Control_L)
             ctrlDown_ = true;
+        // The report held back since a deletion comes right before the next key.
+        if (std::exchange(hidesEdit_, false)) {
+            showsMovedCursor_ = false;
+            inReport_         = true;
+            state_->surroundingUpdated();
+            inReport_ = false;
+        }
         // As the fcitx5 shell does, a terminal hiding input gets the key without the typing logic.
         const bool hidden = state_->passesHiddenInput();
         if (!hidden)
@@ -208,6 +215,7 @@ namespace ngosen::test {
         announced_.reset();
         // A click makes Firefox declare its text again.
         surroundingDropped_ = false;
+        hidesEdit_          = false;
         if (!quirks_.hidesCursorMoves)
             changed();
     }
@@ -538,6 +546,21 @@ namespace ngosen::test {
             offset = -1;
             size   = 1;
         }
+        if (quirks_.reportsDeletionOnly && offset == -static_cast<int>(size) && cursor_ >= size) {
+            hidesEdit_      = true;
+            reportedText_   = text_;
+            reportedCursor_ = reportedAnchor_ = cursor_;
+            later(18, [this, back = cursor_ - size, size] {
+                if (!hidesEdit_)
+                    return;
+                std::u32string shown = reportedText_;
+                if (quirks_.cutsDeletedText)
+                    shown.erase(back, size);
+                if (quirks_.showsCommitAhead)
+                    shown = text_;
+                reportMovedCursor(shown, back);
+            });
+        }
         const int extra = quirks_.deletesOneTooMany ? 1 : 0;
         later(quirks_.deletionsSkipLag ? 0 : quirks_.lagMs, [this, offset, size, extra] { eraseAround(offset - extra, size + extra); });
     }
@@ -684,6 +707,7 @@ namespace ngosen::test {
             text_   = utf8::decode(text);
             cursor_ = anchor_ = shownCursor_ = shownAnchor_ = text_.size();
             focused_                                        = true;
+            hidesEdit_                                      = false;
             state_->activate(Mode::Sen, true);
             changed();
         });
@@ -771,6 +795,19 @@ namespace ngosen::test {
     }
 
     Surrounding FakeApp::surrounding() const {
+        const Surrounding whole = wholeText();
+        if (!quirks_.reportsCursorLine || !whole.isValid() || whole.cursor() != whole.anchor())
+            return whole;
+        const std::u32string text   = utf8::decode(whole.text());
+        const size_t         at     = std::min<size_t>(whole.cursor(), text.size());
+        const size_t         before = at == 0 ? std::u32string::npos : text.rfind(U'\n', at - 1);
+        const size_t         from   = before == std::u32string::npos ? 0 : before + 1;
+        const size_t         end    = text.find(U'\n', at);
+        const auto           cursor = static_cast<unsigned int>(at - from);
+        return Surrounding(encode(text.substr(from, end == std::u32string::npos ? end : end - from)), cursor, cursor);
+    }
+
+    Surrounding FakeApp::wholeText() const {
         if (!field().surroundingText || quirks_.neverSendsText)
             return {};
         if (quirks_.reportsEmptyText || reportsEmptyOnce_)
@@ -781,7 +818,7 @@ namespace ngosen::test {
             shown.back()         = U'\u00a0';
             return Surrounding(encode(shown), static_cast<unsigned int>(cursor_), static_cast<unsigned int>(anchor_));
         }
-        if (silentAfterDelete_ || quirks_.reportsTextAtChange || showsMovedCursor_ || holdsUnreported_)
+        if (silentAfterDelete_ || quirks_.reportsTextAtChange || showsMovedCursor_ || holdsUnreported_ || hidesEdit_)
             return Surrounding(encode(reportedText_), static_cast<unsigned int>(reportedCursor_), static_cast<unsigned int>(reportedAnchor_));
         if (quirks_.staleReport)
             return Surrounding(encode(previousText_), static_cast<unsigned int>(previousCursor_), static_cast<unsigned int>(previousCursor_));
@@ -1022,8 +1059,9 @@ namespace ngosen::test {
         holdsUnreported_ = false;
         shownCursor_     = cursor_;
         shownAnchor_     = anchor_;
-        if (silentAfterDelete_ && !quirks_.repeatsOldTextAfterDelete)
+        if ((silentAfterDelete_ && !quirks_.repeatsOldTextAfterDelete) || hidesEdit_)
             return;
+        showsMovedCursor_ = showsMovedCursor_ && !quirks_.reportsDeletionOnly;
         // A field that stopped declaring its text sends no report either.
         if (field_.surroundingText && !surroundingDropped_ && quirks_.reports)
             later(quirks_.reportDelayMs, [this, text = text_, cursor = cursor_, anchor = anchor_] {

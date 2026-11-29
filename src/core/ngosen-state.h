@@ -558,6 +558,7 @@ namespace ngosen {
         unsigned int unreportedDeleteLength_ = 0;
         uint64_t     unreportedDeleteKey_    = 0; ///< keyCount_ when that deletion was sent
         bool         committing_             = false;
+        bool         unreportedOnFreshCopy_  = false; ///< the last deletion was counted on a copy showing the word
         uint64_t     lastInputAtUs_          = 0;     ///< last key or commit, CLOCK_MONOTONIC us
         uint64_t     textShownAtUs_          = 0;     ///< when a report last showed the text changed
         uint64_t     caretKeyAtUs_           = 0;     ///< last press of a key that types no text
@@ -759,6 +760,8 @@ namespace ngosen {
         bool deferLaggingCommit(const char* reason, uint64_t settleUs = 0);
         void noteWaitOutcome(const char* reason);
         bool lostWordAfterBounce(const Surrounding& s, bool settling);
+        bool showsPlaceOfLastEdit(const Surrounding& s) const;
+        bool leftShownWord(const Surrounding& s) const;
         bool fieldEmptiedItself(const Surrounding& s);
         bool reportTrailsFirstWord(const Surrounding& s) const;
         void forwardBackspaces(int count);
@@ -817,6 +820,7 @@ namespace ngosen {
         void                     finishSurroundingEdit(const Surrounding& surrounding, const std::string& retype);
         void                     releaseKeysAfterSurroundingEdit();
         int                      surroundingDeletionCount(const Surrounding& surrounding, std::string& retype) const;
+        bool                     copyShowsWord(const Surrounding& surrounding) const;
         std::vector<std::string> earlierWordsBeforeReplacement() const;
         void                     trackEarlierWords(const std::string& word, const std::string& addedPart);
         void                     replaceThroughForwardedKeys();

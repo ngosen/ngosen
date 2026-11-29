@@ -96,8 +96,12 @@ namespace ngosen::test {
         bool             dropsUndeclaredCommits    = false;    // drops the commit after a deletion sent while it declares no surrounding, as Firefox's Flatpak on GNOME does
         int              reportsOnEdit             = 0;        // the nth deletion is reported anyway, as Qt now and then
         bool             showsEnter                = false;    // shows each Enter, typed or forwarded, as a line break, and Shift+Enter as U+2028
-        bool             ctrlBackSpaceDeletesWord  = false;    // a BackSpace forwarded before the app saw Ctrl go up deletes the word, as in Chrome
-        bool             showsTab                  = false;    // shows each Tab key as ⇥ and Shift+Tab as ⇤, unlike a tab character in a commit
+        bool             reportsCursorLine         = false;    // reports only the line the cursor is on, as Firefox does
+        bool             reportsDeletionOnly       = false;    // reports a deletion on the old text and not its commit until a key or click, as Firefox's snap does
+        bool             cutsDeletedText           = false;    // with reportsDeletionOnly, that report shows the text without the deleted part, as Firefox's snap also does
+        bool             showsCommitAhead          = false; // with reportsDeletionOnly, that report shows the commit too, the cursor still before it, as Firefox's snap also does
+        bool             ctrlBackSpaceDeletesWord  = false; // a BackSpace forwarded before the app saw Ctrl go up deletes the word, as in Chrome
+        bool             showsTab                  = false; // shows each Tab key as ⇥ and Shift+Tab as ⇤, unlike a tab character in a commit
         // Applies deletions and commits once per main-loop turn, keeping only the last of each, as a
         // client behind mutter's text-input-v3 does; a key let through ends the turn first.
         bool keepsLastEditPerTurn = false;
@@ -393,6 +397,7 @@ namespace ngosen::test {
         void                                startTurn();
         void                                endTurn();
         void                                reportMovedCursor(const std::u32string& text, size_t cursor);
+        Surrounding                         wholeText() const;
         void                                applyHeldEdit(const std::string& text);
         bool                                applyFieldKey(uint32_t sym, uint32_t state);
 
@@ -457,6 +462,7 @@ namespace ngosen::test {
         size_t                              deletionTurnChars_ = 0;
         std::optional<unsigned int>         heldDelete_;
         bool                                showsMovedCursor_ = false;
+        bool                                hidesEdit_        = false;
         bool                                caretOneBack_     = false;
         bool                                caretBackDue_     = false;
         bool                                holdsUnreported_  = false;

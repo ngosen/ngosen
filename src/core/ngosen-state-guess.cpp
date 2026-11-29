@@ -45,9 +45,20 @@ namespace ngosen {
     // The last word may change wherever the field could still show it; earlier words only where it does.
     bool TypingState::fieldShowsGuessed(const std::string& before, const std::string& wordInField) const {
         if (before.empty())
-            return typedBeforeCursor(wordInField);
+            return typedBeforeCursor(wordInField) && !followsLetterInField(wordInField);
         const Surrounding s = host_->surrounding();
         return reportsTextInTime() && s.isValid() && !s.text().empty() && s.cursor() == s.anchor() && endsBeforeCursor(s, spelledAtWordEnd(before) + wordInField, false);
+    }
+
+    // After Backspace into an earlier word the engine holds only the letters typed since, which the
+    // field shows joined to the rest of that word.
+    bool TypingState::followsLetterInField(const std::string& word) const {
+        const Surrounding s = host_->surrounding();
+        if (!reportsTextInTime() || !s.isValid() || s.cursor() != s.anchor())
+            return false;
+        const std::u32string before = utf8::decode(textBeforeCursor(s));
+        const size_t         length = utf8::decode(word).size();
+        return before.size() > length && isWordChar(before[before.size() - length - 1]);
     }
 
     bool TypingState::guessesHere() const {

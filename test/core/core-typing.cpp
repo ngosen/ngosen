@@ -443,6 +443,8 @@ namespace {
         gtk3Dbus.keyEventOrderFix = true;
         text                      = typeGuessingInApp(gtk3Dbus, ngosen::Mode::Sen, "ban phim\n", {.quirks = {.commitLagMs = 5, .showsEnter = true}});
         check(text == "bàn phím\n", "Đoán dấu: Enter after the guess waits for a commit the app applies late", text);
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bban ");
+        check(text == "không xban ", "Đoán dấu: letters typed after Backspace into a word stay as typed", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "toi ", {.pageAt = 3, .pageShows = "XYZ"});
         check(text == "XYZ ", "Đoán dấu: a word the page replaced stays as the page left it", text);
         text = typeGuessingInApp(makeField("ibus", true, "konsole"), ngosen::Mode::Sen, "toi go phim ", {.quirks = {.reportsEmptyText = true}});

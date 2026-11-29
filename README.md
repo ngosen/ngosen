@@ -104,7 +104,8 @@ Hoàn tác.
   cửa sổ cài đặt, nơi có thêm lựa chọn sửa cả âm tiết gõ sai (`mọi mguoifw` ra `mọi người`) và mức mạnh
   tay khi sửa. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ kế tiếp; Backspace ngay
   sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Đoán dấu đã đổi trong câu trở
-  về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi; câu gõ toàn không dấu thì chỉ chữ bị sửa mới trở về.
+  về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi; câu gõ toàn không dấu thì chỉ chữ bị sửa mới trở về,
+  hoặc dấu máy thêm khi không có chữ nào bị sửa (`kho ca dao`).
   Công tắc thử nghiệm **Sửa cả dấu gõ nhầm** sửa thêm chữ gõ nhầm phím dấu
   (`tôi gỗ phím` ra `tôi gõ phím`) khi các chữ xung quanh cho thấy rõ. Trong terminal và ứng dụng X11 cũ qua XIM, Đoán dấu nghỉ trừ khi bật **Đoán cả trong
   terminal**: ở đó nó không sửa lại được chữ trước nên đoán sai nhiều hơn. Đoán dấu học từ chữ bạn gõ để

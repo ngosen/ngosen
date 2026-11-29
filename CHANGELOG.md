@@ -41,7 +41,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   (#1047)
 - Đoán dấu: chạm nhanh `Ctrl` ngay sau dấu cách thì các chữ Đoán dấu đã đổi trong câu trở về như lúc gõ,
   chạm lần nữa thì lấy lại chữ máy đổi. Câu gõ toàn không dấu thì chỉ chữ bị sửa mới trở về, dấu máy thêm
-  vẫn giữ. Chỉ chạy khi phím chốt chữ là `Ctrl`, và ở app báo chữ kịp cho bộ gõ. (#1060)
+  vẫn giữ; câu không có chữ nào bị sửa thì dấu máy thêm trở về, để `kho ca dao` không bị kẹt thành
+  `khô cá đao`. Chỉ chạy khi phím chốt chữ là `Ctrl`, và ở app báo chữ kịp cho bộ gõ. (#1060, #1064)
 - Gõ tắt có sẵn chữ viết tắt khi chat, bật sẵn: `ko` thành `không`, `dc` thành `được`, `cviec` thành
   `công việc`. Lần đầu bung, Ngó Sen báo một lần bằng thông báo của desktop. Backspace ngay sau dấu cách trả
   lại chữ đã gõ; chữ nào bạn trả lại hai lần liền thì từ đó giữ nguyên như gõ. Trang Gõ tắt có danh sách

@@ -214,7 +214,8 @@ HINTS = {
     "RevertWords": N_(
         "Tap Ctrl right after a space and the words Đoán dấu changed in the sentence go back as"
         " you typed them; tap again for its words. In a sentence typed without marks only fixed"
-        " letters go back. Works while Ctrl is the key to keep a word as typed."
+        " letters go back, or the marks when no letter was fixed. Works while Ctrl is the key to"
+        " keep a word as typed."
     ),
     "KeepAfter": N_(
         "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."

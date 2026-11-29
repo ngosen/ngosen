@@ -676,6 +676,8 @@ namespace {
         GuessRun fixing{.fixesTypos = true};
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi ^", fixing);
         check(text == "tôi gõ phmi ", "revert key: a sentence typed without marks keeps its guessed marks", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phim ^");
+        check(text == "toi go phim ", "revert key: with no fixed letters a sentence without marks loses its guessed marks", text);
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim cuar toi ^", {.revertWords = 2});
         check(text == "tôi bàn phim của toi ", "revert key: only the last three words when set so", text);
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^", {.revertWords = 0});

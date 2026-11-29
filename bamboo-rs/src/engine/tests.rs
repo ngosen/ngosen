@@ -4027,6 +4027,22 @@ fn in_a_run_typed_without_marks_the_revert_key_puts_back_only_fixed_letters() {
 }
 
 #[test]
+fn in_a_run_typed_without_marks_and_no_fixes_the_revert_key_puts_back_the_marks() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::Run);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("phim", ' ')],
+    );
+    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert!(revert_with_key(&mut e, &mut field));
+    assert_eq!(field, ["toi", "go", "phim"]);
+    assert!(revert_with_key(&mut e, &mut field));
+    assert_eq!(field, ["tôi", "gõ", "phím"]);
+}
+
+#[test]
 fn the_revert_key_reaches_only_the_last_words_asked_for() {
     let mut e = reverting(&shared_dictionary(), RevertScope::LastWords(3));
     let mut field = Vec::new();
@@ -4041,6 +4057,23 @@ fn the_revert_key_reaches_only_the_last_words_asked_for() {
     assert_eq!(field, ["tôi", "bàn", "phím", "của", "tôi"]);
     assert!(revert_with_key(&mut e, &mut field));
     assert_eq!(field, ["tôi", "bàn", "phim", "của", "toi"]);
+}
+
+#[test]
+fn a_fix_before_the_last_words_keeps_their_guessed_marks_in_a_run_without_marks() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::LastWords(3));
+    let mut field = Vec::new();
+    let typed = [
+        ("toi", ' '),
+        ("go", ' '),
+        ("phmi", ' '),
+        ("toi", ' '),
+        ("ban", ' '),
+        ("phim", ' '),
+    ];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["tôi", "gõ", "phím", "tôi", "bàn", "phím"]);
+    assert!(!revert_with_key(&mut e, &mut field));
 }
 
 #[test]

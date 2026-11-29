@@ -444,29 +444,34 @@ impl Diacritics {
 
     /// The words of the run the revert key puts back as typed: those Đoán dấu changed, within
     /// `scope`. In a run typed without a single mark the guess marks nearly every word, so only
-    /// fixed letters go back there; another reading of the marks is not the user's typing.
+    /// fixed letters go back there; with no fixed letters the marks go back, as the run may have
+    /// been meant without them (kho ca dao).
     fn revert_targets(&self, scope: RevertScope) -> Vec<usize> {
         let Some(run) = self.run.as_ref().filter(|_| self.reach == Reach::Run) else {
             return Vec::new();
         };
         let shown = run.shown();
+        let words = 0..shown.len().min(self.typed.len());
+        let letters_fixed = |i: usize| {
+            !self.from_macro.contains(&i)
+                && without_diacritics(&self.typed[i]) != without_diacritics(&shown[i])
+        };
         let marks_typed = self.typed.iter().any(|w| without_diacritics(w) != *w);
-        (0..shown.len().min(self.typed.len()))
+        let marks_too = marks_typed || !words.clone().any(letters_fixed);
+        words
             .filter(|&i| {
-                let typed = &self.typed[i];
-                let letters_fixed = without_diacritics(typed) != without_diacritics(&shown[i]);
                 let in_scope = match scope {
                     RevertScope::Run => true,
                     RevertScope::LastWords(n) => i + n >= shown.len(),
                     RevertScope::Unsure => {
-                        letters_fixed
+                        letters_fixed(i)
                             || (run.confidence(i, self.over, self.style))
                                 .is_some_and(|c| c < UNSURE)
                     }
                 };
-                *typed != shown[i]
+                self.typed[i] != shown[i]
                     && !self.from_macro.contains(&i)
-                    && (marks_typed || letters_fixed)
+                    && (marks_too || letters_fixed(i))
                     && in_scope
             })
             .collect()

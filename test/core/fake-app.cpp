@@ -149,14 +149,14 @@ namespace ngosen::test {
         // As the fcitx5 shell does, a terminal hiding input gets the key without the typing logic.
         const bool hidden = state_->passesHiddenInput();
         if (!hidden)
-            state_->keyEvent(down);
+            handleKey(down);
         if (!down.accepted() && quirks_.keepsLastEditPerTurn)
             endTurn();
         if (!down.accepted())
             cursorPastBy_ = 0;
         if (!hidden && !down.accepted() && quirks_.resendsKeysWithoutText && keyText(sym).empty()) {
             FakeKey again(sym, false, modifier::Repeat, time);
-            state_->keyEvent(again);
+            handleKey(again);
         }
         if (!down.accepted()) {
             if (sym == key::Return && quirks_.showsEnter)
@@ -201,7 +201,7 @@ namespace ngosen::test {
             heldSym_ = 0;
         }
         FakeKey up(sym, true, state);
-        state_->keyEvent(up);
+        handleKey(up);
         // The app learns of the release only once the input method passes it on.
         if (sym == key::Control_L)
             ctrlDown_ = false;
@@ -303,7 +303,23 @@ namespace ngosen::test {
         compositionStart_ = text_.size();
     }
 
+    // fcitx5 holds what a key sends, the commit event too, until the key is handled, for XIM and for a
+    // client that fixes the key order.
+    void FakeApp::handleKey(KeyPress& key) {
+        const bool holds   = field_.frontend == "xim" || (field_.frontend == "dbus" && field_.keyEventOrderFix);
+        holdsCommitEvents_ = holds;
+        state_->keyEvent(key);
+        holdsCommitEvents_ = false;
+        for (const std::string& text : std::exchange(heldCommitEvents_, {}))
+            state_->noteCommit(text);
+    }
+
     void FakeApp::commitText(const std::string& text) {
+        const std::string reported = std::exchange(rewritesCommitEvent_, false) ? text + "x" : text;
+        if (holdsCommitEvents_)
+            heldCommitEvents_.push_back(reported);
+        else if (state_)
+            state_->noteCommit(reported);
         if (quirks_.dropsUndeclaredCommits && surroundingDropped_ && !text.empty() && !std::exchange(commitOfDeletion_, false))
             return;
         if (!hint_.empty() && !text.empty())
@@ -491,11 +507,11 @@ namespace ngosen::test {
             const auto time = static_cast<uint32_t>(monotonicUs() / 1000);
             for (int i = 0; i < count; ++i) {
                 FakeKey down(key::BackSpace, false, i == 0 ? 0 : modifier::Repeat, time);
-                state_->keyEvent(down);
+                handleKey(down);
                 if (!down.accepted())
                     eraseBefore(backspaceSpan());
                 FakeKey up(key::BackSpace, true, 0, time);
-                state_->keyEvent(up);
+                handleKey(up);
             }
         });
         return true;
@@ -666,9 +682,9 @@ namespace ngosen::test {
     void FakeApp::gnomeReturnWithKey(uint32_t sym, int ms) {
         const auto time = static_cast<uint32_t>(monotonicUs() / 1000);
         FakeKey    down(sym, false, 0, time);
-        state_->keyEvent(down);
+        handleKey(down);
         FakeKey up(sym, true, 0, time);
-        state_->keyEvent(up);
+        handleKey(up);
         // fcitx5 resets the engine on focus out, which drops the word the key started.
         state_->reset(true);
         returnWithText(keyText(sym), ms);
@@ -729,7 +745,7 @@ namespace ngosen::test {
     void FakeApp::pageTakesKey(uint32_t sym, const std::string& before, const std::string& after) {
         pageInserts(before, after);
         FakeKey up(sym, true, 0, static_cast<uint32_t>(monotonicUs() / 1000));
-        state_->keyEvent(up);
+        handleKey(up);
     }
 
     void FakeApp::pageTakesKeyUnreported(uint32_t sym, const std::string& letter) {
@@ -738,7 +754,7 @@ namespace ngosen::test {
         cursor_ = anchor_ = cursor_ + l.size();
         holdsUnreported_  = true;
         FakeKey up(sym, true, 0, static_cast<uint32_t>(monotonicUs() / 1000));
-        state_->keyEvent(up);
+        handleKey(up);
     }
 
     void FakeApp::typeAfterEdit(const std::string& letter, int nth, int delayMs) {
@@ -791,7 +807,7 @@ namespace ngosen::test {
 
     void FakeApp::releaseKey(uint32_t sym) {
         FakeKey up(sym, true, 0, static_cast<uint32_t>(monotonicUs() / 1000));
-        state_->keyEvent(up);
+        handleKey(up);
     }
 
     Surrounding FakeApp::surrounding() const {

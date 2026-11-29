@@ -860,18 +860,30 @@ namespace ngosen {
     }
 
     void TypingState::noteCommit(const std::string& text) {
-        // fcitx reports our own commits too; commit() has recorded those already.
-        if (committing_)
+        // Told apart by count: a commit filter of fcitx5 can rewrite the text it reports.
+        if (ownCommitsUnreported_ > 0) {
+            --ownCommitsUnreported_;
             return;
+        }
+        countCommit(text);
+    }
+
+    void TypingState::countCommit(const std::string& text) {
         unreportedCommitLength_ += ngosen::utf8::length(text);
         lastInputAtUs_   = ngosen::monotonicUs();
         lastKeyLeftText_ = false;
     }
 
+    // fcitx5 reports our own commits too, on some frontends only once the key is handled.
+    void TypingState::sendOwnCommit(const std::string& text) {
+        ++ownCommitsUnreported_;
+        host_->commitText(text);
+    }
+
     void TypingState::commit(const std::string& text) {
         flushComposedCommit();
         ++commitCount_;
-        noteCommit(text);
+        countCommit(text);
         // A field that rewrites what we commit never shows it; keep only the latest commits.
         if (mode() == ngosen::Mode::Sen && ngosen::appliesEarlyKeysFirst(host_->field()))
             commitNotSeen_ = commitNotSeen_.size() + text.size() > 64 ? text : commitNotSeen_ + text;
@@ -897,9 +909,7 @@ namespace ngosen {
             return;
         }
         noteCommitForCheck(text);
-        committing_ = true;
-        host_->commitText(text);
-        committing_ = false;
+        sendOwnCommit(text);
     }
 
     // Sends the commit, then a turn later the keys held meanwhile, whose own preedit would otherwise
@@ -945,9 +955,7 @@ namespace ngosen {
         const std::string text = std::exchange(composedCommit_, std::string());
         composedEndedByUs_     = false;
         noteCommitForCheck(text);
-        committing_ = true;
-        host_->commitText(text);
-        committing_ = false;
+        sendOwnCommit(text);
         host_->clearPreedit();
         host_->refreshPreedit();
         is_deleting_.store(false, std::memory_order_release);

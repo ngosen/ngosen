@@ -311,7 +311,8 @@ namespace {
         bool                                             macrosWhileOff = false;
         std::vector<std::pair<std::string, std::string>> macros;
         std::string                                      keptIn; // the file that counts the chat abbreviations taken back
-        int                                              keyMs   = 50;
+        int                                              keyMs = 50;
+        std::string                                      charset;           // the output charset, if not the default
         bool*                                            learned = nullptr; // set to whether Đoán dấu learned anything
     };
 
@@ -332,6 +333,8 @@ namespace {
         resources.mutableOptions().guessInTerminals     = run.inTerminals;
         resources.mutableOptions().chatShorthand        = run.shorthand;
         resources.mutableOptions().enableMacroInOffMode = run.macrosWhileOff;
+        if (!run.charset.empty())
+            resources.mutableOptions().outputCharset = run.charset;
         if (!run.macros.empty())
             resources.setMacros(run.macros);
         if (!run.keptIn.empty())
@@ -443,6 +446,12 @@ namespace {
         gtk3Dbus.keyEventOrderFix = true;
         text                      = typeGuessingInApp(gtk3Dbus, ngosen::Mode::Sen, "ban phim\n", {.quirks = {.commitLagMs = 5, .showsEnter = true}});
         check(text == "bàn phím\n", "Đoán dấu: Enter after the guess waits for a commit the app applies late", text);
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bban ");
+        check(text == "không xban ", "Đoán dấu: letters typed after Backspace into a word stay as typed", text);
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bggo phim ", {.fixesTypos = true});
+        check(text == "không xggo phim ", "Đoán dấu: a later word leaves letters joined to an earlier word as typed", text);
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "xas xo\b\b\bban ", {.charset = "Unicode tổ hợp"});
+        check(text == "xa\u0301ban ", "Đoán dấu: letters joined to a decomposed mark stay as typed", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "toi ", {.pageAt = 3, .pageShows = "XYZ"});
         check(text == "XYZ ", "Đoán dấu: a word the page replaced stays as the page left it", text);
         text = typeGuessingInApp(makeField("ibus", true, "konsole"), ngosen::Mode::Sen, "toi go phim ", {.quirks = {.reportsEmptyText = true}});

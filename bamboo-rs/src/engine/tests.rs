@@ -3936,3 +3936,141 @@ fn an_abbreviation_kept_as_typed_is_not_guessed() {
     e.reset();
     assert!(dictionary.lock().unwrap().is_empty());
 }
+
+/// The revert key: what the field shows from the first word it changes on becomes the text it
+/// gives back. False when it changes nothing.
+fn revert_with_key(e: &mut BambooEngine, field: &mut Vec<String>) -> bool {
+    let Some(old) = e.revert_shown() else {
+        return false;
+    };
+    let new = e.revert().unwrap();
+    let (old, new) = (diacritics::words_of(&old), diacritics::words_of(&new));
+    let from = field.len() - old.len();
+    assert_eq!(field[from..], old);
+    field.truncate(from);
+    field.extend(new.into_iter().map(str::to_string));
+    true
+}
+
+fn reverting(
+    dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>,
+    scope: RevertScope,
+) -> BambooEngine {
+    let mut e = engine_on(dictionary);
+    e.set_revert_scope(Some(scope));
+    e
+}
+
+/// tôi typed with marks, then two words Đoán dấu marks.
+const MARKED_THEN_GUESSED: [(&str, char); 3] = [("tooi", ' '), ("ban", ' '), ("phim", ' ')];
+
+#[test]
+fn the_revert_key_puts_the_changed_words_back_and_again_brings_the_guess_back() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::Run);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &MARKED_THEN_GUESSED);
+    assert_eq!(field, ["tôi", "bàn", "phím"]);
+    assert_eq!(e.revert_shown(), Some("bàn phím ".to_string()));
+    assert!(revert_with_key(&mut e, &mut field));
+    assert_eq!(field, ["tôi", "ban", "phim"]);
+    assert!(revert_with_key(&mut e, &mut field));
+    assert_eq!(field, ["tôi", "bàn", "phím"]);
+    assert!(revert_with_key(&mut e, &mut field));
+    type_into(&mut e, &mut field, &[("rat", ' ')]);
+    assert_eq!(field[..3], ["tôi", "ban", "phim"], "kept as typed after the next word");
+}
+
+#[test]
+fn the_revert_key_does_nothing_until_a_word_ends_or_when_off() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::Run);
+    type_into(&mut e, &mut Vec::new(), &MARKED_THEN_GUESSED);
+    type_keys(&mut e, "r");
+    assert_eq!(e.revert_shown(), None, "a word under way");
+    let mut e = engine_on(&shared_dictionary());
+    type_into(&mut e, &mut Vec::new(), &MARKED_THEN_GUESSED);
+    assert_eq!(e.revert_shown(), None, "no scope set");
+    let mut e = reverting(&shared_dictionary(), RevertScope::Run);
+    type_into(&mut e, &mut Vec::new(), &MARKED_THEN_GUESSED);
+    e.set_private(true);
+    assert_eq!(e.revert(), None, "in a private field");
+}
+
+#[test]
+fn the_revert_key_works_after_punctuation_until_the_next_word() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::Run);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("tooi", ' '), ("ban", ' '), ("phim", '.')]);
+    assert_eq!(e.revert_shown(), Some("bàn phím.".to_string()));
+    assert_eq!(e.revert(), Some("ban phim.".to_string()));
+}
+
+#[test]
+fn in_a_run_typed_without_marks_the_revert_key_puts_back_only_fixed_letters() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::Run);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' '), ("phmi", ' ')]);
+    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert!(revert_with_key(&mut e, &mut field));
+    assert_eq!(field, ["tôi", "gõ", "phmi"]);
+}
+
+#[test]
+fn the_revert_key_reaches_only_the_last_words_asked_for() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::LastWords(3));
+    let mut field = Vec::new();
+    let typed = [("tooi", ' '), ("ban", ' '), ("phim", ' '), ("cuar", ' '), ("toi", ' ')];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["tôi", "bàn", "phím", "của", "tôi"]);
+    assert!(revert_with_key(&mut e, &mut field));
+    assert_eq!(field, ["tôi", "bàn", "phim", "của", "toi"]);
+}
+
+#[test]
+fn an_unsure_scope_puts_back_a_fix_whatever_its_confidence() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::Unsure);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("tooi", ' '), ("go", ' '), ("phmi", ' ')]);
+    assert_eq!(field[2], "phím");
+    assert!(revert_with_key(&mut e, &mut field));
+    assert_eq!(field[2], "phmi");
+}
+
+/// Types `MARKED_THEN_GUESSED` in another field, presses the revert key `presses` times, and
+/// ends the run. Returns what the field showed before that.
+fn revert_round(
+    dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>,
+    learning: &Arc<Learning>,
+    presses: usize,
+) -> Vec<String> {
+    let mut e = engine_sharing(dictionary, learning);
+    e.set_revert_scope(Some(RevertScope::Run));
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &MARKED_THEN_GUESSED);
+    let shown = field.clone();
+    for _ in 0..presses {
+        assert!(revert_with_key(&mut e, &mut field));
+    }
+    e.reset();
+    shown
+}
+
+#[test]
+fn words_put_back_by_the_revert_key_are_learned_after_the_times_set() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    learning.set_kept_after(2);
+    assert_eq!(revert_round(&dictionary, &learning, 1)[1], "bàn");
+    let pressed_back = revert_round(&dictionary, &learning, 2);
+    assert_eq!(pressed_back[1], "bàn", "not counted");
+    assert_eq!(revert_round(&dictionary, &learning, 1)[1], "bàn");
+    assert_eq!(revert_round(&dictionary, &learning, 0)[1..], ["ban", "phim"]);
+}
+
+#[test]
+fn words_put_back_are_never_learned_when_set_so() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    learning.set_kept_after(0);
+    for _ in 0..4 {
+        revert_round(&dictionary, &learning, 1);
+    }
+    assert_eq!(revert_round(&dictionary, &learning, 0)[1], "bàn");
+}

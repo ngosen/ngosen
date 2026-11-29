@@ -19,7 +19,8 @@ use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
 use crate::convert::{LetterCase, convert};
 use crate::engine::{
-    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, WordList, input_method_by_name,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, RevertScope, WordList,
+    input_method_by_name,
 };
 use crate::handles::{self, DiacriticsStore, Object};
 use crate::macro_table::MacroTable;
@@ -551,6 +552,15 @@ pub extern "C" fn DiacriticsSetLearning(handle: usize, on: u8) {
     }
 }
 
+/// How many times a word Đoán dấu changed must be put back as typed before it is learned so, in
+/// every field; 0 never learns it.
+#[unsafe(no_mangle)]
+pub extern "C" fn DiacriticsSetKeptAfter(handle: usize, times: u8) {
+    if let Some(store) = handles::diacritics(handle) {
+        store.learning.set_kept_after(times);
+    }
+}
+
 /// Why the personal dictionary file did not load; null when it did.
 #[unsafe(no_mangle)]
 pub extern "C" fn DiacriticsProblem(handle: usize) -> *mut c_char {
@@ -692,6 +702,39 @@ pub extern "C" fn EngineSetFixing(engine: usize, margin: u8) {
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetFixMarks(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.set_fix_marks(on != 0));
+}
+
+/// Which words Đoán dấu changed the revert key puts back as typed: 1 all of the run, 2 those
+/// among its last three words, 3 those it fixed or was unsure of; anything else makes the key do
+/// nothing.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetRevertScope(engine: usize, scope: c_int) {
+    let scope = match scope {
+        1 => Some(RevertScope::Run),
+        2 => Some(RevertScope::LastWords(3)),
+        3 => Some(RevertScope::Unsure),
+        _ => None,
+    };
+    handles::with_engine(engine, |e| e.set_revert_scope(scope));
+}
+
+/// For the revert key: the text the field shows from the first word `EngineRevert` changes to the
+/// cursor, for the front end to check first; null when it changes nothing.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineRevertShown(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| e.revert_shown().map(|t| c_string(&t)))
+        .flatten()
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Puts the words back as typed, or as Đoán dấu had them when pressed again right after, and
+/// returns the text to put in place of what `EngineRevertShown` returned; null when nothing
+/// changes.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineRevert(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| e.revert().map(|t| c_string(&t)))
+        .flatten()
+        .unwrap_or(std::ptr::null_mut())
 }
 
 /// Whether a word without marks that nothing knows, typed and left alone three times, is learned

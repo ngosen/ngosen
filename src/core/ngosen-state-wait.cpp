@@ -631,6 +631,48 @@ namespace ngosen {
         return s.cursor() == text.size() && text.size() < word.size() && word.compare(0, text.size(), text) == 0;
     }
 
+    // Whether a report can show the place of our last replacement, at any step of it: all of them keep the text
+    // up to where the deletion went back to. Compared from the cursor back, since an app may report only a
+    // window of a long text. A copy that lagged at the deletion tells nothing, so any report can.
+    bool TypingState::showsPlaceOfLastEdit(const Surrounding& s) const {
+        if (!hasLastSurrounding_)
+            return true;
+        const auto textBefore = [](const std::string& text, size_t cursor) {
+            std::u32string before = ngosen::utf8::decode(text).substr(0, cursor);
+            std::replace(before.begin(), before.end(), U'\u00a0', U' ');
+            return before;
+        };
+        constexpr size_t     TailChars = 8;
+        const std::u32string now       = textBefore(s.text(), s.cursor());
+        std::u32string       kept      = textBefore(lastSurroundingText_, lastSurroundingCursor_);
+        kept.resize(kept.size() - std::min<size_t>(kept.size(), unreportedDeleteLength_));
+        // A copy that showed the word when we deleted ends in the part the commit left alone.
+        const std::u32string word = ngosen::utf8::decode(oldPreBuffer_);
+        const size_t         head = word.size() - std::min<size_t>(word.size(), unreportedCommitLength_);
+        if (unreportedCommitLength_ > word.size() || kept.size() < head || kept.compare(kept.size() - head, head, word, 0, head) != 0)
+            return true;
+        const size_t tail = std::min(kept.size(), TailChars);
+        // After the kept text come the commit, a cursor left past it by the deletion, or a copy still at the word.
+        const size_t reach = word.size() + unreportedCommitLength_ + unreportedDeleteLength_;
+        for (size_t cut = 0; cut <= std::min(now.size(), reach); ++cut) {
+            const size_t left = now.size() - cut;
+            // A short kept text is all there is before the edit, so the report has no more either.
+            if ((tail < TailChars ? left == tail : left >= tail) && now.compare(left - tail, tail, kept, kept.size() - tail, tail) == 0)
+                return true;
+        }
+        return false;
+    }
+
+    // Where we delete on a copy that lags, one that showed the whole word cannot lag later. Text before the
+    // cursor that is neither that text nor grown or cut from it is another place.
+    bool TypingState::leftShownWord(const Surrounding& s) const {
+        if (unreportedCommitLength_ > 0 || s.cursor() == 0 || !ngosen::takesDeletionOnStaleCopy(host_->field()))
+            return false;
+        const std::string before = textBeforeCursor({lastSurroundingText_, lastSurroundingCursor_, lastSurroundingCursor_});
+        const std::string now    = textBeforeCursor(s);
+        return isEndsWith(before, oldPreBuffer_) && !isEndsWith(now, oldPreBuffer_) && !isStartsWith(now, before) && !isStartsWith(before, now);
+    }
+
     // A quick switch to another field on the same context comes back like a bounce. The first settled
     // report after it tells which: the same field still has the word before the cursor.
     bool TypingState::lostWordAfterBounce(const Surrounding& s, bool settling) {
@@ -670,6 +712,7 @@ namespace ngosen {
             hasLastSurrounding_ = false;
             return;
         }
+        const bool keySinceReport = keyCount_ != keysAtLastSurrounding_;
         if (fieldEmptiedItself(s)) {
             lastSurroundingText_.clear();
             lastSurroundingCursor_ = lastSurroundingAnchor_ = 0;
@@ -725,6 +768,11 @@ namespace ngosen {
         const bool newField       = (hasLastSurrounding_ && !sameText && s.cursor() == 0 && s.anchor() == 0 && !oldPreBuffer_.empty() && !letterNotShown &&
                                      (unreportedCommitLength_ == 0 || textAfterCursorChanged(s)) && !reportTrailsFirstWord(s)) ||
             (lostWord && !letterNotShown);
+        // With no key since our replacement only that replacement changes the field, so a report of another
+        // place is a click the app tells in no other way: Firefox reports only the cursor's line.
+        const bool ownEditOnly = unreportedCommitLength_ > 0 && keyCount_ == unreportedDeleteKey_;
+        const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() &&
+            ((ownEditOnly && !showsPlaceOfLastEdit(s)) || (!keySinceReport && leftShownWord(s)));
         // Firefox repeats the old state before the echo, so only a change ends the wait.
         const std::optional<size_t> deletedTo = !jumped && !sameText ? ownDeletionCursor(s) : std::nullopt;
         if (deletedTo)
@@ -736,7 +784,7 @@ namespace ngosen {
         const auto keysInNewCell = hasLastSurrounding_ && !sameText ? keysTakenOverCell(s, textBeforeCursor) : std::nullopt;
         // Our own Right presses carrying the cursor to the end of a word being retoned.
         const bool ownMove   = retoneMove_.has_value();
-        jumped               = ((jumped && !echo && !intoSuggestion && !caretSettling && !ownMove) || newField) && !settling;
+        jumped               = ((jumped && !echo && !intoSuggestion && !caretSettling && !ownMove) || newField || leftWord) && !settling;
         lastSurroundingText_ = s.text();
         // Keep the real caret, so the app reporting it again, or the rest of our edit, is not a move either.
         if (deletedTo) {

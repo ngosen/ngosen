@@ -692,9 +692,130 @@ namespace {
         return app->text();
     }
 
+    // Types a word in Firefox's snap, clicks into another, empty field of the page and types a tone key there.
+    // Firefox reports the cursor after our deletion on its old text and never the commit, so that commit still
+    // counts as unreported when the other field's report comes.
+    void testClickIntoAnotherField() {
+        realMode = Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField("fcitx4", true);
+        field.program       = "firefox";
+        AppQuirks quirks;
+        quirks.reportsDeletionOnly = true;
+        auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(Mode::Sen, false);
+        for (const char c : std::string("xin tieengf")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        loop.pump(300);
+        app->focusNewFieldWith("", 5);
+        if (state.isEmptyHistory())
+            state.appReset();
+        loop.pump(750);
+        app->type('s');
+        loop.pump(1500);
+        check(app->text() == "s", "a tone key in another field of the page types its letter there", app->text());
+        check(app->sent().forwardedBackSpaces == 0, "a tone key in another field sends no backspace", std::to_string(app->sent().forwardedBackSpaces));
+    }
+
+    // Reports that lag show earlier steps of our own edits after the last one, with no key in between: the
+    // same place, not a click.
+    void testLateReportsKeepWord() {
+        struct Late {
+            const char* frontend;
+            AppQuirks   quirks;
+            const char* typed;
+            int         keyMs;
+            const char* text;
+        };
+        const std::vector<Late> cases = {
+            {"wayland", {.reportDelayMs = 40, .staleReport = true}, "xin tieengs", 150, "xin tiếng"},
+            {"fcitx4", {.reportDelayMs = 300, .commitLagMs = 50, .reportsTextAtChange = true}, "tieengs vieetj|s", 100, "tiếng viết"},
+        };
+        for (const Late& late : cases) {
+            realMode = Mode::Sen;
+            realtextLen.store(0);
+            g_mouse_clicked.store(false);
+            FakeLoop      loop;
+            FakeResources resources;
+            Field         field       = makeField(late.frontend, true);
+            field.program             = "firefox";
+            auto                owned = std::make_unique<FakeApp>(loop, field, late.quirks);
+            FakeApp*            app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(Mode::Sen, false);
+            for (const char c : std::string(late.typed)) {
+                // A pause long enough for every late report to come.
+                if (c == '|') {
+                    loop.pump(1500);
+                    continue;
+                }
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(late.keyMs);
+            }
+            loop.pump(1500);
+            check(app->text() == late.text, std::string("late reports of our own edits keep the word: ") + late.frontend, app->text());
+        }
+    }
+
     void testClickKeepsText() {
         const std::string text = toneAfterClickInFirefox("xin tieengf nuwax", 9, 's');
         check(text == "xin tiếng nữa" || text == "xin tiềngs nữa", "a tone key after a click leaves the text before the cursor alone", text);
+    }
+
+    // Types two lines in Firefox's snap, clicks at the end of the first and types a tone key. Firefox reports
+    // only the line the cursor is on, so after the click its copy holds nothing of the word typed last. After a
+    // replacement it reports that word whole, or only the deletion: the cursor back on the old text, or the text
+    // without the deleted part.
+    std::string toneAfterClickOnAnotherLine(const std::string& secondLine, const std::string& report) {
+        realMode = Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField("fcitx4", true);
+        field.program       = "firefox";
+        AppQuirks quirks;
+        quirks.reportsDeletionOnly = report != "whole";
+        quirks.cutsDeletedText     = report == "cut";
+        quirks.reportsCursorLine   = true;
+        quirks.showsEnter          = true;
+        auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(Mode::Sen, false);
+        for (const char c : "xin tieengf\r" + secondLine) {
+            app->type(c == '\r' ? ngosen::key::Return : static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        loop.pump(1500);
+        app->moveCursor(9);
+        if (state.isEmptyHistory())
+            state.appReset();
+        // Firefox tells of a click right before the next key.
+        loop.pump(1);
+        app->type('s');
+        loop.pump(1500);
+        return app->text();
+    }
+
+    void testClickOnAnotherLine() {
+        for (const auto& [typed, shown] : std::vector<std::pair<std::string, std::string>>{{"nuwax", "nữa"}, {"ban", "ban"}}) {
+            for (const char* report : {"whole", "cursor back", "cut"}) {
+                const std::string text = toneAfterClickOnAnotherLine(typed, report);
+                check(text == "xin tiếng\n" + shown || text == "xin tiềngs\n" + shown,
+                      "a tone key after a click on another line leaves both words alone: " + typed + ", edit reported " + report, text);
+            }
+        }
     }
 
 } // namespace
@@ -711,6 +832,9 @@ int main() {
     testToneAtCursor();
     testToneAfterBackspace();
     testClickKeepsText();
+    testClickIntoAnotherField();
+    testClickOnAnotherLine();
+    testLateReportsKeepWord();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));
     if (failures == 0)
         std::cout << "all retone checks passed\n";

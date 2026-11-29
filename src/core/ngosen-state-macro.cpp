@@ -45,19 +45,22 @@ namespace ngosen {
         const auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (!pulled || *pulled.get() == 0)
             return false;
-        const std::string expansion = spelledAtWordEnd(pulled.get());
-        if (oldPreBuffer_ == expansion)
+        // The Enter waits for the replacement, so the guess may still change earlier words.
+        const auto        guess     = takeGuess(pulled.get(), oldPreBuffer_);
+        const std::string expansion = spelledAtWordEnd(guess ? guess->text : pulled.get());
+        const std::string inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
+        if (inField == expansion)
             return false;
         std::string deletedPart;
         std::string addedPart;
-        ngosen::utf8::compareAndSplitStrings(oldPreBuffer_, expansion, deletedPart, addedPart);
+        ngosen::utf8::compareAndSplitStrings(inField, expansion, deletedPart, addedPart);
         // Same limits as a word a space ends: a field that cannot take the edit keeps the typed word.
         if (!deletedPart.empty() && (!canSendBackspaces() || keepsWordRaw(deletedPart))) {
             rawWord_ = false;
             lastWord_.clear();
             return false;
         }
-        NGOSEN_INFO("Word before Enter: " + logged(oldPreBuffer_) + " -> " + logged(expansion));
+        NGOSEN_INFO("Word before Enter: " + logged(inField) + " -> " + logged(expansion));
         hasHistory_ = false;
         ResetEngine(bambooEngine_.handle());
         oldPreBuffer_.clear();
@@ -70,7 +73,7 @@ namespace ngosen {
         enter_after_replacement_ = true;
         enter_after_key_         = ngosen::EditKey::Return;
         enter_key_live_          = true;
-        performReplacement(oldPreBuffer_, deletedPart, addedPart);
+        performReplacement(inField, deletedPart, addedPart);
         enter_key_live_ = false;
         // Done already, so the Enter can go to the app as typed.
         if (!enter_after_replacement_)

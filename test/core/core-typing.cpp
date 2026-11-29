@@ -434,6 +434,8 @@ namespace {
             const std::string name = mode == preedit ? " (preedit)" : "";
             text                   = typeGuessingInApp(reports, mode, "ban phimsc \b");
             check(text == "bàn phím", "Đoán dấu: Backspace after a change to an earlier word takes only the space" + name, text);
+            text = typeGuessingInApp(reports, mode, "ban phim\n", {.quirks = {.showsEnter = true}});
+            check(text == "bàn phím\n", "Đoán dấu: Enter right after the last word sends it after the guess" + name, text);
         }
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "toi ", {.pageAt = 3, .pageShows = "XYZ"});
         check(text == "XYZ ", "Đoán dấu: a word the page replaced stays as the page left it", text);

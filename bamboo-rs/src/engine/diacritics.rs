@@ -451,34 +451,30 @@ impl Diacritics {
             return Vec::new();
         };
         let shown = run.shown();
-        let marks_typed = self.typed.iter().any(|w| without_diacritics(w) != *w);
-        let targets = |marks_too: bool| -> Vec<usize> {
-            (0..shown.len().min(self.typed.len()))
-                .filter(|&i| {
-                    let typed = &self.typed[i];
-                    let letters_fixed = without_diacritics(typed) != without_diacritics(&shown[i]);
-                    let in_scope = match scope {
-                        RevertScope::Run => true,
-                        RevertScope::LastWords(n) => i + n >= shown.len(),
-                        RevertScope::Unsure => {
-                            letters_fixed
-                                || (run.confidence(i, self.over, self.style))
-                                    .is_some_and(|c| c < UNSURE)
-                        }
-                    };
-                    *typed != shown[i]
-                        && !self.from_macro.contains(&i)
-                        && (marks_too || letters_fixed)
-                        && in_scope
-                })
-                .collect()
+        let words = 0..shown.len().min(self.typed.len());
+        let letters_fixed = |i: usize| {
+            !self.from_macro.contains(&i)
+                && without_diacritics(&self.typed[i]) != without_diacritics(&shown[i])
         };
-        let fixes_or_all = targets(marks_typed);
-        if fixes_or_all.is_empty() && !marks_typed {
-            targets(true)
-        } else {
-            fixes_or_all
-        }
+        let marks_typed = self.typed.iter().any(|w| without_diacritics(w) != *w);
+        let marks_too = marks_typed || !words.clone().any(letters_fixed);
+        words
+            .filter(|&i| {
+                let in_scope = match scope {
+                    RevertScope::Run => true,
+                    RevertScope::LastWords(n) => i + n >= shown.len(),
+                    RevertScope::Unsure => {
+                        letters_fixed(i)
+                            || (run.confidence(i, self.over, self.style))
+                                .is_some_and(|c| c < UNSURE)
+                    }
+                };
+                self.typed[i] != shown[i]
+                    && !self.from_macro.contains(&i)
+                    && (marks_too || letters_fixed(i))
+                    && in_scope
+            })
+            .collect()
     }
 
     /// Where word `at` of the run is among the words the field shows.

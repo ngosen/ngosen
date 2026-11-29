@@ -4060,6 +4060,23 @@ fn the_revert_key_reaches_only_the_last_words_asked_for() {
 }
 
 #[test]
+fn a_fix_before_the_last_words_keeps_their_guessed_marks_in_a_run_without_marks() {
+    let mut e = reverting(&shared_dictionary(), RevertScope::LastWords(3));
+    let mut field = Vec::new();
+    let typed = [
+        ("toi", ' '),
+        ("go", ' '),
+        ("phmi", ' '),
+        ("toi", ' '),
+        ("ban", ' '),
+        ("phim", ' '),
+    ];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["tôi", "gõ", "phím", "tôi", "bàn", "phím"]);
+    assert!(!revert_with_key(&mut e, &mut field));
+}
+
+#[test]
 fn an_unsure_scope_puts_back_a_guess_not_nearly_sure() {
     let mut e = reverting(&shared_dictionary(), RevertScope::Unsure);
     let mut field = Vec::new();

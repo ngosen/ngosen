@@ -12,6 +12,7 @@
 #include "ngosen-keysym.h"
 #include "ngosen-state.h"
 
+#include <algorithm>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -744,13 +745,19 @@ namespace {
             const char* frontend;
             AppQuirks   quirks;
             const char* typed;
-            int         keyMs;
-            const char* text;
+            // Between keys, the last one repeated.
+            std::vector<int> gapsMs;
+            const char*      text;
         };
         const std::vector<Late> cases = {
-            {"wayland", {.reportDelayMs = 40, .staleReport = true}, "xin tieengs", 150, "xin tiếng"},
-            {"wayland", {.reportDelayMs = 40, .staleReport = true}, "xin ddaf", 150, "xin đà"},
-            {"fcitx4", {.reportDelayMs = 300, .commitLagMs = 50, .reportsTextAtChange = true}, "tieengs vieetj|s", 100, "tiếng viết"},
+            {"wayland", {.reportDelayMs = 40, .staleReport = true}, "xin tieengs", {150}, "xin tiếng"},
+            {"wayland", {.reportDelayMs = 40, .staleReport = true}, "xin ddaf", {150}, "xin đà"},
+            {"fcitx4", {.reportDelayMs = 300, .commitLagMs = 50, .reportsTextAtChange = true}, "tieengs vieetj|s", {100}, "tiếng viết"},
+            {"fcitx4",
+             {.reportDelayMs = 150, .commitLagMs = 20, .reportsTextAtChange = true},
+             "xin vieetj dd|d",
+             {95, 12, 130, 88, 63, 142, 139, 20, 150, 11, 45, 95, 88},
+             "xin việt dd"},
         };
         for (const Late& late : cases) {
             realMode = Mode::Sen;
@@ -765,6 +772,7 @@ namespace {
             ngosen::TypingState state(&resources, std::move(owned));
             app->attach(&state);
             state.activate(Mode::Sen, false);
+            size_t key = 0;
             for (const char c : std::string(late.typed)) {
                 // A pause long enough for every late report to come.
                 if (c == '|') {
@@ -772,7 +780,7 @@ namespace {
                     continue;
                 }
                 app->type(static_cast<uint32_t>(c));
-                loop.pump(late.keyMs);
+                loop.pump(late.gapsMs[std::min(key++, late.gapsMs.size() - 1)]);
             }
             loop.pump(1500);
             check(app->text() == late.text, std::string("late reports of our own edits keep the word: ") + late.frontend + ", " + late.typed, app->text());

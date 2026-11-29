@@ -1118,6 +1118,11 @@ namespace ngosen {
         return sinceFocus_.seenEmpty || (sinceFocus_.answeredUnasked >= MinAnswersForPlainCount && sinceFocus_.answeredUnasked > sinceFocus_.checksMissed);
     }
 
+    bool TypingState::copyShowsWord(const Surrounding& surrounding) const {
+        const auto deletion = countSurroundingDeletion(textBeforeCursor(surrounding), surr_wait_.prefix, surr_wait_.deleted, earlierWords_);
+        return deletion.match == SurroundingDeletion::Match::Fresh;
+    }
+
     int TypingState::surroundingDeletionCount(const Surrounding& surrounding, std::string& retype) const {
         if (!ngosen::countsDeletionOnCopy(host_->field()) || !surrounding.isValid())
             return deletedChars_;
@@ -1160,6 +1165,7 @@ namespace ngosen {
         editSentAtUs_           = monotonicUs();
         unreportedDeleteLength_ = static_cast<unsigned int>(count);
         unreportedDeleteKey_    = keyCount_;
+        unreportedOnFreshCopy_  = surrounding.isValid() && copyShowsWord(surrounding);
         if (ngosen::keepsLastEditPerTurn(host_->field()) && extraBeforeCursor == 0)
             noteEditLeft(surrounding, count, retype + pending_commit_string_);
         flushComposedCommit();
@@ -1634,6 +1640,7 @@ namespace ngosen {
         // A slow app can show these backspaces only after our commit; that report is our edit, not a click.
         unreportedDeleteLength_ = static_cast<unsigned int>(count);
         unreportedDeleteKey_    = keyCount_;
+        unreportedOnFreshCopy_  = false;
         if (host_->field().frontend == "xim") {
             // We are inside the client's synchronous XIM request for the key that triggered this
             // replacement. Keys forwarded now reach the client before its reply, and libX11 may

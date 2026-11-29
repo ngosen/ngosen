@@ -643,7 +643,7 @@ namespace ngosen {
     // up to where the deletion went back to. Compared from the cursor back, since an app may report only a
     // window of a long text. A copy that lagged at the deletion tells nothing, so any report can.
     bool TypingState::showsPlaceOfLastEdit(const Surrounding& s) const {
-        if (!hasLastSurrounding_)
+        if (!hasLastSurrounding_ || !unreportedOnFreshCopy_)
             return true;
         const auto textBefore = [](const std::string& text, size_t cursor) {
             std::u32string before = ngosen::utf8::decode(text).substr(0, cursor);
@@ -654,14 +654,9 @@ namespace ngosen {
         const std::u32string now       = textBefore(s.text(), s.cursor());
         std::u32string       kept      = textBefore(lastSurroundingText_, lastSurroundingCursor_);
         kept.resize(kept.size() - std::min<size_t>(kept.size(), unreportedDeleteLength_));
-        // A copy that showed the word when we deleted ends in the part the commit left alone.
-        const std::u32string word = ngosen::utf8::decode(oldPreBuffer_);
-        const size_t         head = word.size() - std::min<size_t>(word.size(), unreportedCommitLength_);
-        if (unreportedCommitLength_ > word.size() || kept.size() < head || kept.compare(kept.size() - head, head, word, 0, head) != 0)
-            return true;
         const size_t tail = std::min(kept.size(), TailChars);
         // After the kept text come the commit, a cursor left past it by the deletion, or a copy still at the word.
-        const size_t reach = word.size() + unreportedCommitLength_ + unreportedDeleteLength_;
+        const size_t reach = ngosen::utf8::decode(oldPreBuffer_).size() + unreportedCommitLength_ + unreportedDeleteLength_;
         for (size_t cut = 0; cut <= std::min(now.size(), reach); ++cut) {
             const size_t left = now.size() - cut;
             // A short kept text is all there is before the edit, so the report has no more either.

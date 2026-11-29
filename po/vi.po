@@ -280,6 +280,46 @@ msgid "Strong"
 msgstr "Mạnh"
 
 #: src/ngosen-config.h
+msgid "Ctrl after a space puts back"
+msgstr "Ctrl sau dấu cách trả về"
+
+#: src/ngosen-config.h
+msgid "Keep a word as typed once put back"
+msgstr "Giữ chữ như đã gõ khi trả về"
+
+#: src/ngosen-config.h
+msgid "Off"
+msgstr "Tắt"
+
+#: src/ngosen-config.h
+msgid "Every changed word in the sentence"
+msgstr "Mọi chữ đã đổi trong câu"
+
+#: src/ngosen-config.h
+msgid "The last three words"
+msgstr "Ba chữ cuối"
+
+#: src/ngosen-config.h
+msgid "Only words it was unsure of"
+msgstr "Chỉ chữ máy không chắc"
+
+#: src/ngosen-config.h
+msgid "Once"
+msgstr "Một lần"
+
+#: src/ngosen-config.h
+msgid "Three times"
+msgstr "Ba lần"
+
+#: src/ngosen-config.h
+msgid "Five times"
+msgstr "Năm lần"
+
+#: src/ngosen-config.h
+msgid "Never"
+msgstr "Không bao giờ"
+
+#: src/ngosen-config.h
 msgid "Learn from what you type"
 msgstr "Học từ chữ bạn gõ"
 
@@ -3027,3 +3067,11 @@ msgstr "Chữ viết tắt khi chat mà bạn trả lại bằng Backspace hai l
 #: src/ngosen-engine.cpp
 msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
 msgstr "Ngó Sen vừa bung một chữ viết tắt khi chat. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Xem danh sách hoặc tắt ở trang Gõ tắt."
+
+#: settings-gui/core/catalog.py
+msgid "Tap Ctrl right after a space and the words Đoán dấu changed in the sentence go back as you typed them; tap again for its words. In a sentence typed without marks only fixed letters go back. Works while Ctrl is the key to keep a word as typed."
+msgstr "Chạm Ctrl ngay sau dấu cách thì các chữ Đoán dấu đã đổi trong câu trở về như lúc gõ; chạm lần nữa để lấy lại chữ máy đổi. Câu gõ không dấu thì chỉ chữ bị sửa mới trở về. Chỉ chạy khi phím giữ chữ như đã gõ là Ctrl."
+
+#: settings-gui/core/catalog.py
+msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
+msgstr "Một chữ được trả về chừng ấy lần, bằng Backspace hay Ctrl, thì từ đó giữ nguyên như đã gõ."

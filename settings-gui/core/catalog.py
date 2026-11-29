@@ -79,8 +79,9 @@ SETTINGS_MAP = {
             "GuessFixStrength",
             "GuessFixesMarks",
             "GuessInTerminals",
+            "RevertWords",
         ],
-        LEARNING_GROUP: ["LearnDiacritics"],
+        LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
     },
     SettingsCategory.EMOJI: {
         EMOJI_GROUP: [
@@ -207,6 +208,14 @@ HINTS = {
         "A terminal does not let Ngó Sen read back what you typed, so guesses there are wrong more"
         " often and Backspace cannot bring back what you typed."
     ),
+    "RevertWords": N_(
+        "Tap Ctrl right after a space and the words Đoán dấu changed in the sentence go back as"
+        " you typed them; tap again for its words. In a sentence typed without marks only fixed"
+        " letters go back. Works while Ctrl is the key to keep a word as typed."
+    ),
+    "KeepAfter": N_(
+        "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
+    ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write. Never"
         " in password fields, and never sent anywhere."
@@ -305,6 +314,8 @@ DEPENDS = {
     "GuessFixesMarks": ("GuessFixesTypos", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "LearnDiacritics": ("GuessDiacritics", "True"),
+    "RevertWords": ("GuessDiacritics", "True"),
+    "KeepAfter": ("LearnDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),

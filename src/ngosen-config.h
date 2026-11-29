@@ -139,6 +139,26 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(FixStrength, N_("Cautious"), N_("Medium"), N_("Strong"));
 
+    // Which words a Ctrl tap after a space puts back as typed.
+    enum class RevertWords : std::uint8_t {
+        Off       = 0,
+        Sentence  = 1,
+        LastThree = 2,
+        Unsure    = 3,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(RevertWords, N_("Off"), N_("Every changed word in the sentence"), N_("The last three words"), N_("Only words it was unsure of"));
+
+    // How often a word must be put back before Đoán dấu keeps it as typed.
+    enum class KeepAfter : std::uint8_t {
+        Once       = 0,
+        ThreeTimes = 1,
+        FiveTimes  = 2,
+        Never      = 3,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Three times"), N_("Five times"), N_("Never"));
+
     enum class EmojiOfferAt : std::uint8_t {
         EachWord,
         SentenceEnd,
@@ -365,6 +385,10 @@ namespace fcitx {
         Option<bool> guessFixesMarks{this, "GuessFixesMarks", _("Also fix marks typed wrong (experimental)"), ngosen::defaultOptions.guessFixesMarks};
         Option<bool> guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
         Option<bool> learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
+        OptionWithAnnotation<RevertWords, RevertWordsI18NAnnotation> revertWords{this, "RevertWords", _("Ctrl after a space puts back"),
+                                                                                 static_cast<RevertWords>(ngosen::defaultOptions.revertWords)};
+        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation>     keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
+                                                                               static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
         Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
         Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
         Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};

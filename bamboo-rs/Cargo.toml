@@ -14,7 +14,7 @@ crate-type = ["staticlib", "rlib"]
 [dependencies]
 bamboo-core = ">=0.5.2, <0.7"
 libc = "0.2"
-timsen = { git = "https://github.com/ngosen/timsen", rev = "1d223ca3d3d698e1e938d54749cecfdd29376b79" }
+timsen = { git = "https://github.com/ngosen/timsen", rev = "145a9c89658e882721eb5d516089540d0fcd70cf" }
 
 [profile.release]
 lto = true

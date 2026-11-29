@@ -6,10 +6,10 @@
 //! every field shares, and the changes the front end applies to what the field shows.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use timsen::{Change, Dictionary, FIX_MARGIN, Nearby, Reach, Run, ToneStyle};
+use timsen::{Change, Dictionary, FIX_MARGIN, Held, Nearby, Reach, Run, ToneStyle};
 
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
@@ -19,9 +19,30 @@ const RAW_CONFIDENCE: f64 = 0.99;
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
 /// as meant.
 const MEANT_AFTER: u8 = 3;
-/// How many times a fixed word is put back as typed before it is learned so: Backspace right
-/// after a fix may just be deleting the word.
+/// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
+/// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 3;
+/// The confidence under which the revert key's `RevertScope::Unsure` counts a guess as unsure.
+/// Wrong guesses often score above 0.9, so a lower bar leaves them in place.
+const UNSURE: f64 = 0.99;
+
+/// Which of the words Đoán dấu changed in the run the revert key puts back as typed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RevertScope {
+    /// All of them.
+    Run,
+    /// Those among the last words of the run, this many.
+    LastWords(usize),
+    /// Those it fixed, and those it guessed with a confidence under `UNSURE`.
+    Unsure,
+}
+
+/// Words the revert key put back as typed, with what Đoán dấu showed from the first to the last.
+struct Reverted {
+    held: Vec<Held>,
+    first: usize,
+    guessed: Vec<String>,
+}
 
 /// Whether keys hold a mark key after a vowel, as those of a word the engine took back do.
 fn carries_mark_key(keys: &str) -> bool {
@@ -69,6 +90,8 @@ pub struct Learning {
     left_alone: Mutex<HashMap<String, u8>>,
     /// How many times each fixed word was put back as typed. Kept in memory only.
     put_back: Mutex<HashMap<String, u8>>,
+    /// How many of those it takes to learn the word as typed; 0 never learns it.
+    kept_after: AtomicU8,
 }
 
 impl Learning {
@@ -79,7 +102,13 @@ impl Learning {
             forgets: AtomicU64::new(0),
             left_alone: Mutex::default(),
             put_back: Mutex::default(),
+            kept_after: AtomicU8::new(KEPT_AFTER),
         }
+    }
+
+    /// How many times a word must be put back as typed before it is learned so; 0 for never.
+    pub fn set_kept_after(&self, times: u8) {
+        self.kept_after.store(times, Ordering::SeqCst);
     }
 
     fn left_alone(&self) -> MutexGuard<'_, HashMap<String, u8>> {
@@ -92,11 +121,15 @@ impl Learning {
 
     /// Counts a fixed word put back as typed; true once that happened often enough to keep it so.
     fn kept(&self, word: &str) -> bool {
+        let after = self.kept_after.load(Ordering::SeqCst);
+        if after == 0 {
+            return false;
+        }
         let word = word.to_lowercase();
         let mut counts = self.put_back();
         let count = counts.entry(word.clone()).or_default();
-        *count += 1;
-        let kept = *count >= KEPT_AFTER;
+        *count = count.saturating_add(1);
+        let kept = *count >= after;
         if kept {
             counts.remove(&word);
         }
@@ -198,6 +231,9 @@ pub struct Diacritics {
     tail: Option<String>,
     /// The last word committed made the word before it fixed.
     later_fix: bool,
+    /// What the revert key just put back, until a second press brings the guess back or anything
+    /// else settles it.
+    reverted: Option<Reverted>,
     /// How far a fix must score above the rest before it is made; None makes none.
     fix_margin: Option<f64>,
     reach: Reach,
@@ -282,6 +318,7 @@ impl Diacritics {
             reopened: None,
             tail: None,
             later_fix: false,
+            reverted: None,
             fix_margin: Some(FIX_MARGIN),
             reach: Reach::Run,
             style: ToneStyle::New,
@@ -332,6 +369,7 @@ impl Diacritics {
     /// as typed. Returns the text the field shows from that word on, which the commit ended, and
     /// the word as typed. Committed again unchanged, it stays as typed and is learned so.
     pub fn undo_fix(&mut self) -> Option<(String, String)> {
+        self.settle_revert();
         // Until the front end applies the changes, the field does not show the fix.
         if !self.can_undo() || !self.changes.is_empty() {
             return None;
@@ -383,6 +421,7 @@ impl Diacritics {
     /// typed from then on and is learned so. Returns the text the field shows from that word to
     /// the cursor, and the text to show there instead.
     pub fn undo_earlier_fix(&mut self) -> Option<Replacement> {
+        self.settle_revert();
         self.earlier_fix_shown()?;
         self.later_fix = false;
         let run = self.run.as_mut()?;
@@ -401,6 +440,120 @@ impl Diacritics {
         self.changes.push((change, self.words - 1));
         self.put_back_as_typed(at);
         self.pull_field_change()
+    }
+
+    /// The words of the run the revert key puts back as typed: those Đoán dấu changed, within
+    /// `scope`. In a run typed without a single mark the guess marks nearly every word, so only
+    /// fixed letters go back there; another reading of the marks is not the user's typing.
+    fn revert_targets(&self, scope: RevertScope) -> Vec<usize> {
+        let Some(run) = self.run.as_ref().filter(|_| self.reach == Reach::Run) else {
+            return Vec::new();
+        };
+        let shown = run.shown();
+        let marks_typed = self.typed.iter().any(|w| without_diacritics(w) != *w);
+        (0..shown.len().min(self.typed.len()))
+            .filter(|&i| {
+                let typed = &self.typed[i];
+                let letters_fixed = without_diacritics(typed) != without_diacritics(&shown[i]);
+                let in_scope = match scope {
+                    RevertScope::Run => true,
+                    RevertScope::LastWords(n) => i + n >= shown.len(),
+                    RevertScope::Unsure => {
+                        letters_fixed
+                            || (run.confidence(i, self.over, self.style))
+                                .is_some_and(|c| c < UNSURE)
+                    }
+                };
+                *typed != shown[i]
+                    && !self.from_macro.contains(&i)
+                    && (marks_typed || letters_fixed)
+                    && in_scope
+            })
+            .collect()
+    }
+
+    /// Where word `at` of the run is among the words the field shows.
+    fn field_index(&self, at: usize) -> Option<usize> {
+        let run = self.run.as_ref()?;
+        (self.words.checked_sub(run.len().checked_sub(at)?)?).checked_sub(self.field_start)
+    }
+
+    /// The text the field shows from the first word `revert` would change to the cursor, for the
+    /// front end to check first; None when it would change nothing.
+    pub fn revert_shown(&self, scope: RevertScope) -> Option<String> {
+        // Until the front end applies the changes, the field does not show them.
+        if !self.changes.is_empty() {
+            return None;
+        }
+        let first = match &self.reverted {
+            Some(reverted) => reverted.first,
+            None => *self.revert_targets(scope).first()?,
+        };
+        Some(self.field_text(self.field_index(first)?))
+    }
+
+    /// Puts the words `revert_shown` found back as typed, where they stay; right after that, puts
+    /// them back as Đoán dấu had them. Returns the text the field shows from the first of them to
+    /// the cursor, and the text to show there instead.
+    pub fn revert(&mut self, scope: RevertScope) -> Option<Replacement> {
+        self.revert_shown(scope)?;
+        let targets = self.reverted.is_none().then(|| self.revert_targets(scope));
+        let reverted = self.reverted.take();
+        let run = self.run.as_mut()?;
+        let change = match (reverted, targets) {
+            (Some(reverted), _) => {
+                let end = reverted.first + reverted.guessed.len();
+                let old = run.shown().get(reverted.first..end)?.to_vec();
+                for held in reverted.held {
+                    run.release(held);
+                }
+                Change {
+                    first: reverted.first,
+                    old,
+                    new: reverted.guessed,
+                }
+            }
+            (None, Some(targets)) => {
+                let (&first, &last) = (targets.first()?, targets.last()?);
+                let guessed = run.shown().get(first..=last)?.to_vec();
+                let mut new = guessed.clone();
+                let mut held = Vec::new();
+                for i in targets {
+                    if let Some(h) = run.keep(i, &self.typed[i]) {
+                        new[i - first] = self.typed[i].clone();
+                        held.push(h);
+                    }
+                }
+                self.reverted = Some(Reverted {
+                    held,
+                    first,
+                    guessed: guessed.clone(),
+                });
+                Change {
+                    first,
+                    old: guessed,
+                    new,
+                }
+            }
+            (None, None) => return None,
+        };
+        if !run.apply(&change) {
+            self.reverted = None;
+            return None;
+        }
+        let end = self.words - (run.len() - change.first - change.old.len());
+        self.changes.push((change, end));
+        self.later_fix = false;
+        self.pull_field_change()
+    }
+
+    /// The words the revert key put back stay so: each counts toward being learned as typed.
+    fn settle_revert(&mut self) {
+        if let Some(reverted) = self.reverted.take() {
+            for held in reverted.held {
+                self.put_back_as_typed(held.at());
+            }
+        }
     }
 
     /// Word `at` of the run was put back as typed after its fix: learned so once that happened
@@ -465,6 +618,7 @@ impl Diacritics {
         // The keys end with the one that ended the word, and read one word only.
         let keys = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
         let keys = (words_of(text).len() == 1).then_some(keys);
+        self.settle_revert();
         self.drop_forgotten_run();
         self.later_fix = false;
         let reopened = self.reopened.take();
@@ -505,6 +659,7 @@ impl Diacritics {
     /// and the key, such as Home, may move the cursor off the last word, so its fix stays.
     /// `typed_on` is false for a key that may be about to remove that word.
     pub fn ended_at_key(&mut self, typed_on: bool) {
+        self.settle_revert();
         self.drop_forgotten_run();
         self.change(true);
         self.end_run(typed_on);
@@ -516,6 +671,7 @@ impl Diacritics {
     /// A key the engine never sees typed on from the last word, as Enter after a space does: the
     /// run ends there with that word left alone.
     pub fn typed_on(&mut self) {
+        self.settle_revert();
         self.end_run(true);
     }
 
@@ -537,6 +693,7 @@ impl Diacritics {
     /// A reset: the cursor moved or the field lost focus, so the field no longer holds the run
     /// where its changes would go. The run ends without changing anything.
     pub fn reset(&mut self) {
+        self.settle_revert();
         self.end_run(false);
         self.forget_run();
         self.changes.clear();
@@ -683,6 +840,7 @@ impl Diacritics {
     }
 
     fn forget_run(&mut self) {
+        self.reverted = None;
         self.run = None;
         self.over = false;
         self.typed.clear();

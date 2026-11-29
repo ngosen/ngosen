@@ -253,6 +253,10 @@ namespace ngosen {
         std::unique_ptr<ngosen::Timer> lock_swap_timer_;
         bool                           lockSwapDue_      = false; ///< a swap waits for the app to see the lock key go up
         bool                           tapTakesBackSwap_ = false; ///< the lock key went down again while a swap waited
+        std::unique_ptr<ngosen::Timer> revert_timer_;
+        bool                           revertDue_    = false; ///< a revert waits for the app to see Ctrl go up
+        uint64_t                       tapPressedUs_ = 0;
+        bool                           tapWasQuick_  = false; ///< a held Ctrl let go on its own is no request to put words back
 
         enum class VimState : std::uint8_t {
             Insert,
@@ -1251,6 +1255,9 @@ namespace ngosen {
         void swapLockedWord();
         void swapLockedWordSoon();
         void runDueLockSwap();
+        // A quick Ctrl tap after a word ends puts the words Đoán dấu changed in the sentence back as typed, or back as changed.
+        void revertChangedWordsSoon();
+        void revertChangedWords();
         bool lockedWordStillThere();
         bool isOwnBackspace(uint32_t sym) const;
 

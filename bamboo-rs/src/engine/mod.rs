@@ -35,7 +35,7 @@ mod teencode;
 
 #[cfg(test)]
 pub use diacritics::FieldChange;
-pub use diacritics::{Diacritics, Learning};
+pub use diacritics::{Diacritics, Learning, RevertScope};
 
 #[cfg(test)]
 mod options_tests;
@@ -377,6 +377,10 @@ pub struct BambooEngine {
     fix_undoable: bool,
     /// Whether Backspace now would take back a fix made to the word before the last.
     earlier_fix_undoable: bool,
+    /// The last key committed a word, so the revert key may still change the run.
+    revertable: bool,
+    /// Which changed words the revert key puts back, or None for a key that does nothing.
+    revert_scope: Option<RevertScope>,
     /// Whether the key being handled committed text.
     committed_now: bool,
     /// The text about to be committed is a macro's, which Đoán dấu never learns.
@@ -434,6 +438,8 @@ impl BambooEngine {
             diacritics: None,
             fix_undoable: false,
             earlier_fix_undoable: false,
+            revertable: false,
+            revert_scope: None,
             committed_now: false,
             commits_macro: false,
             commits_abbreviation: false,
@@ -1380,6 +1386,7 @@ impl BambooEngine {
         }
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.revertable = false;
         self.committed_now = false;
         let used = self.handle_key_event(key_val, state);
         self.drop_kept_tail = false;
@@ -1387,6 +1394,7 @@ impl BambooEngine {
         self.fix_undoable = fixing && self.diacritics.as_ref().is_some_and(Diacritics::can_undo);
         self.earlier_fix_undoable =
             fixing && (self.diacritics.as_ref()).is_some_and(Diacritics::can_undo_earlier);
+        self.revertable = fixing;
         used
     }
 
@@ -1539,6 +1547,7 @@ impl BambooEngine {
         if charset != self.output_charset {
             self.fix_undoable = false;
             self.earlier_fix_undoable = false;
+            self.revertable = false;
             if let Some(d) = &mut self.diacritics {
                 d.reset();
             }
@@ -1550,6 +1559,7 @@ impl BambooEngine {
     pub fn remove_diacritics(&mut self) {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.revertable = false;
         if let Some(d) = &mut self.diacritics {
             d.reset();
         }
@@ -1632,11 +1642,41 @@ impl BambooEngine {
         Some(self.encode_text(&typed))
     }
 
+    /// Which changed words the revert key puts back as typed, or None for a key that does nothing.
+    pub fn set_revert_scope(&mut self, scope: Option<RevertScope>) {
+        self.revert_scope = scope;
+    }
+
+    /// For the revert key right after a word was committed: what the field shows from the first
+    /// word `revert` changes to the cursor, for the front end to check first. None on any later
+    /// key, when nothing would change, or in a private field.
+    pub fn revert_shown(&self) -> Option<String> {
+        if !self.revertable || self.private_field {
+            return None;
+        }
+        let shown = (self.diacritics.as_ref()?).revert_shown(self.revert_scope?)?;
+        Some(self.encode_text(&shown))
+    }
+
+    /// Puts the words Đoán dấu changed in the run back as typed, or, pressed again right after,
+    /// back as it changed them. Returns what the field should show in place of `revert_shown`.
+    pub fn revert(&mut self) -> Option<String> {
+        if !self.revertable || self.private_field {
+            return None;
+        }
+        let scope = self.revert_scope?;
+        let (_, new) = self.diacritics.as_mut()?.revert(scope)?;
+        self.fix_undoable = false;
+        self.earlier_fix_undoable = false;
+        Some(self.encode_text(&new))
+    }
+
     /// A field that turns private ends the run and drops what waited to be learned. It stays off
     /// after it turns back, since Backspace and the front end can bring its private words back.
     pub fn set_private(&mut self, private: bool) {
         self.fix_undoable &= !private;
         self.earlier_fix_undoable &= !private;
+        self.revertable &= !private;
         if private && !self.private_field {
             if let Some(d) = &mut self.diacritics {
                 d.drop_run();
@@ -1710,6 +1750,7 @@ impl BambooEngine {
     pub fn reset(&mut self) {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.revertable = false;
         self.commit_preedit_and_reset(String::new());
         if let Some(d) = &mut self.diacritics {
             d.reset();
@@ -1839,6 +1880,7 @@ impl BambooEngine {
     pub fn rebuild_from_text(&mut self, text: &str) {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.revertable = false;
         if self.preedit_text.is_empty()
             && !self.private_field
             && let Some(d) = &mut self.diacritics

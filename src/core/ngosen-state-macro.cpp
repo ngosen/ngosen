@@ -21,6 +21,12 @@
 
 namespace ngosen {
 
+    namespace {
+        constexpr uint64_t QuickTapUs = 300000;
+        // Backspaces sent before the app sees the lock key go up would delete as Ctrl+BackSpace, the whole word.
+        constexpr uint64_t LockKeyUpUs = 30000;
+    } // namespace
+
     void TypingState::handleDoubleSpaceReplacement() {
         // Đoán dấu still expects the space it saw, so its next change would not find it.
         dropGuessRun();
@@ -199,8 +205,10 @@ namespace ngosen {
         if (!isLockWordModifier(keyEvent.sym())) {
             tracking_modifier_tap_ = false;
             // A waiting swap would go out with this modifier held.
-            if (!keyEvent.isRelease())
+            if (!keyEvent.isRelease()) {
                 lockSwapDue_ = false;
+                revertDue_   = false;
+            }
             return;
         }
         if (!keyEvent.isRelease()) {
@@ -209,11 +217,14 @@ namespace ngosen {
             tracking_modifier_tap_  = (keyEvent.states() & held) == 0;
             // Pressed again before the swap ran: the swap would go out with Ctrl down, and this tap takes it back.
             tapTakesBackSwap_ = std::exchange(lockSwapDue_, false);
+            revertDue_        = false;
+            tapPressedUs_     = ngosen::monotonicUs();
             return;
         }
         if (!tracking_modifier_tap_)
             return;
         tracking_modifier_tap_ = false;
+        tapWasQuick_           = ngosen::monotonicUs() - tapPressedUs_ < QuickTapUs;
         if (std::exchange(tapTakesBackSwap_, false)) {
             NGOSEN_INFO("Locked word swap taken back");
             return;
@@ -241,8 +252,11 @@ namespace ngosen {
         // A tap between words leaves the last word open to Backspace.
         const uintptr_t          engine = bambooEngine_.handle();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(engine));
-        if (!preedit || *preedit.get() == 0)
+        if (!preedit || *preedit.get() == 0) {
+            if (tapWasQuick_)
+                revertChangedWordsSoon();
             return;
+        }
         ngosen::UniqueCPtr<char> keys(EnginePullRawText(engine));
         ngosen::UniqueCPtr<char> composed(EnginePullComposed(engine));
         LockedWord               word{.keys = keys ? keys.get() : "", .composed = composed ? composed.get() : "", .showsComposed = true};
@@ -267,11 +281,9 @@ namespace ngosen {
             swapLockedWordSoon();
     }
 
-    // Backspaces sent before the app sees the lock key go up would delete as Ctrl+BackSpace, the whole word.
     void TypingState::swapLockedWordSoon() {
-        constexpr uint64_t LockKeyUpUs = 30000;
-        lockSwapDue_                   = true;
-        lock_swap_timer_               = host_->startTimer(ngosen::monotonicUs() + LockKeyUpUs, 0, [this](ngosen::Timer&) {
+        lockSwapDue_     = true;
+        lock_swap_timer_ = host_->startTimer(ngosen::monotonicUs() + LockKeyUpUs, 0, [this](ngosen::Timer&) {
             runDueLockSwap();
             return false;
         });
@@ -282,6 +294,46 @@ namespace ngosen {
             return;
         if (lockedWord_ && !is_deleting_.load(std::memory_order_acquire) && lockedWordStillThere())
             swapLockedWord();
+    }
+
+    void TypingState::revertChangedWordsSoon() {
+        revertDue_    = true;
+        revert_timer_ = host_->startTimer(ngosen::monotonicUs() + LockKeyUpUs, 0, [this](ngosen::Timer&) {
+            revertChangedWords();
+            return false;
+        });
+    }
+
+    void TypingState::revertChangedWords() {
+        if (!std::exchange(revertDue_, false) || is_deleting_.load(std::memory_order_acquire) || g_mouse_clicked.load(std::memory_order_acquire) || !reportsTextInTime())
+            return;
+        const uintptr_t          engine = bambooEngine_.handle();
+        ngosen::UniqueCPtr<char> shown(EngineRevertShown(engine));
+        if (!shown)
+            return;
+        const std::string before = spelledAtWordEnd(shown.get());
+        const Surrounding s      = host_->surrounding();
+        // Putting words back teaches them as typed, so not when the field shows other text.
+        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, before, false)) {
+            NGOSEN_INFO("Revert: the field shows other text");
+            return;
+        }
+        ngosen::UniqueCPtr<char> reverted(EngineRevert(engine));
+        if (!reverted)
+            return;
+        std::string deletedPart;
+        std::string addedPart;
+        ngosen::utf8::compareAndSplitStrings(before, spelledAtWordEnd(reverted.get()), deletedPart, addedPart);
+        // Backspace must not reopen the last word as the field showed it before.
+        lastWord_.clear();
+        droppedWord_.clear();
+        NGOSEN_INFO("Revert: changed words swapped");
+        if (mode() == ngosen::Mode::Sen) {
+            performReplacement(before, deletedPart, addedPart);
+            return;
+        }
+        deleteBeforeCursor(ngosen::utf8::length(deletedPart));
+        commit(addedPart);
     }
 
     void TypingState::commitComposedPreedit(const std::string& composed) {

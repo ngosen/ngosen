@@ -602,7 +602,8 @@ namespace ngosen {
     }
 
     // The report of a surrounding deletion alone: the same text with only the deleted characters gone
-    // before the cursor. The commit sent with the deletion is still to come. Gives the cursor after the deletion.
+    // before the cursor. The commit sent with the deletion is still to come, or the cursor is still to pass
+    // it. Gives the cursor after the deletion.
     std::optional<size_t> TypingState::ownDeletionCursor(const Surrounding& s) const {
         // A key since then may be the user's own BackSpace, which reports the same shape.
         if (unreportedDeleteLength_ == 0 || keyCount_ != unreportedDeleteKey_ || s.cursor() != s.anchor() || lastSurroundingCursor_ < unreportedDeleteLength_)
@@ -614,8 +615,15 @@ namespace ngosen {
             return std::nullopt;
         const std::u32string before = ngosen::utf8::decode(lastSurroundingText_);
         const std::u32string now    = ngosen::utf8::decode(s.text());
-        if (at > now.size() || s.cursor() > now.size() || lastSurroundingCursor_ > before.size() || before.compare(0, at, now, 0, at) != 0 ||
-            before.substr(lastSurroundingCursor_) != now.substr(at))
+        if (at > now.size() || s.cursor() > now.size() || lastSurroundingCursor_ > before.size() || before.compare(0, at, now, 0, at) != 0)
+            return std::nullopt;
+        const std::u32string rest = before.substr(lastSurroundingCursor_);
+        if (rest == now.substr(at))
+            return at;
+        // Firefox may show the commit at once, the cursor still before it.
+        const std::u32string word   = ngosen::utf8::decode(oldPreBuffer_);
+        const size_t         length = unreportedCommitLength_;
+        if (s.cursor() != at || length == 0 || length > word.size() || now.compare(at, std::u32string::npos, word.substr(word.size() - length) + rest) != 0)
             return std::nullopt;
         return at;
     }

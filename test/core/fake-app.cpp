@@ -556,6 +556,8 @@ namespace ngosen::test {
                 std::u32string shown = reportedText_;
                 if (quirks_.cutsDeletedText)
                     shown.erase(back, size);
+                if (quirks_.showsCommitAhead)
+                    shown = text_;
                 reportMovedCursor(shown, back);
             });
         }

@@ -695,8 +695,17 @@ namespace {
     // Types a word in Firefox's snap, clicks into another, empty field of the page and types a tone key there.
     // Firefox reports the cursor after our deletion on its old text and never the commit, so that commit still
     // counts as unreported when the other field's report comes.
+    // How Firefox's snap reports a replacement, which varies from one to the next: the word whole, or only the
+    // deletion until the next key or click. That shows the cursor back on the old text, the text without the
+    // deleted part, or the commit with the cursor still before it.
+    void setEditReport(AppQuirks& quirks, const std::string& report) {
+        quirks.reportsDeletionOnly = report != "whole";
+        quirks.cutsDeletedText     = report == "cut";
+        quirks.showsCommitAhead    = report == "commit ahead";
+    }
+
     void testClickIntoAnotherField() {
-        for (const bool cutsDeletedText : {false, true}) {
+        for (const char* report : {"cursor back", "cut", "commit ahead"}) {
             realMode = Mode::Sen;
             realtextLen.store(0);
             g_mouse_clicked.store(false);
@@ -705,10 +714,9 @@ namespace {
             Field         field = makeField("fcitx4", true);
             field.program       = "firefox";
             AppQuirks quirks;
-            quirks.reportsDeletionOnly = true;
-            quirks.cutsDeletedText     = cutsDeletedText;
-            auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
-            FakeApp*            app    = owned.get();
+            setEditReport(quirks, report);
+            auto                owned = std::make_unique<FakeApp>(loop, field, quirks);
+            FakeApp*            app   = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
             app->attach(&state);
             state.activate(Mode::Sen, false);
@@ -723,9 +731,9 @@ namespace {
             loop.pump(750);
             app->type('s');
             loop.pump(1500);
-            const std::string report = cutsDeletedText ? ", edit reported cut" : ", edit reported cursor back";
-            check(app->text() == "s", "a tone key in another field of the page types its letter there" + report, app->text());
-            check(app->sent().forwardedBackSpaces == 0, "a tone key in another field sends no backspace" + report, std::to_string(app->sent().forwardedBackSpaces));
+            const std::string shape = std::string(", edit reported ") + report;
+            check(app->text() == "s", "a tone key in another field of the page types its letter there" + shape, app->text());
+            check(app->sent().forwardedBackSpaces == 0, "a tone key in another field sends no backspace" + shape, std::to_string(app->sent().forwardedBackSpaces));
         }
     }
 
@@ -776,9 +784,7 @@ namespace {
     }
 
     // Types two lines in Firefox's snap, clicks at the end of the first and types a tone key. Firefox reports
-    // only the line the cursor is on, so after the click its copy holds nothing of the word typed last. After a
-    // replacement it reports that word whole, or only the deletion: the cursor back on the old text, or the text
-    // without the deleted part.
+    // only the line the cursor is on, so after the click its copy holds nothing of the word typed last.
     std::string toneAfterClickOnAnotherLine(const std::string& secondLine, const std::string& report) {
         realMode = Mode::Sen;
         realtextLen.store(0);
@@ -788,12 +794,11 @@ namespace {
         Field         field = makeField("fcitx4", true);
         field.program       = "firefox";
         AppQuirks quirks;
-        quirks.reportsDeletionOnly = report != "whole";
-        quirks.cutsDeletedText     = report == "cut";
-        quirks.reportsCursorLine   = true;
-        quirks.showsEnter          = true;
-        auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
-        FakeApp*            app    = owned.get();
+        setEditReport(quirks, report);
+        quirks.reportsCursorLine  = true;
+        quirks.showsEnter         = true;
+        auto                owned = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         state.activate(Mode::Sen, false);
@@ -812,9 +817,33 @@ namespace {
         return app->text();
     }
 
+    // The cursor passing our commit after a report that showed it ahead is the end of our edit, not a click.
+    void testCursorPassingCommitKeepsWord() {
+        realMode = Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField("fcitx4", true);
+        field.program       = "firefox";
+        AppQuirks quirks;
+        setEditReport(quirks, "commit ahead");
+        auto                owned = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(Mode::Sen, false);
+        for (const char c : std::string("thif chaamj")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(125);
+        }
+        loop.pump(1500);
+        check(app->text() == "thì chậm", "the cursor passing our commit keeps the word", app->text());
+    }
+
     void testClickOnAnotherLine() {
         for (const auto& [typed, shown] : std::vector<std::pair<std::string, std::string>>{{"nuwax", "nữa"}, {"ban", "ban"}}) {
-            for (const char* report : {"whole", "cursor back", "cut"}) {
+            for (const char* report : {"whole", "cursor back", "cut", "commit ahead"}) {
                 const std::string text = toneAfterClickOnAnotherLine(typed, report);
                 check(text == "xin tiếng\n" + shown || text == "xin tiềngs\n" + shown,
                       "a tone key after a click on another line leaves both words alone: " + typed + ", edit reported " + report, text);
@@ -838,6 +867,7 @@ int main() {
     testClickKeepsText();
     testClickIntoAnotherField();
     testClickOnAnotherLine();
+    testCursorPassingCommitKeepsWord();
     testLateReportsKeepWord();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));
     if (failures == 0)

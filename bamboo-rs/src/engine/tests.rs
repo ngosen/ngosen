@@ -3977,7 +3977,11 @@ fn the_revert_key_puts_the_changed_words_back_and_again_brings_the_guess_back() 
     assert_eq!(field, ["tôi", "bàn", "phím"]);
     assert!(revert_with_key(&mut e, &mut field));
     type_into(&mut e, &mut field, &[("rat", ' ')]);
-    assert_eq!(field[..3], ["tôi", "ban", "phim"], "kept as typed after the next word");
+    assert_eq!(
+        field[..3],
+        ["tôi", "ban", "phim"],
+        "kept as typed after the next word"
+    );
 }
 
 #[test]
@@ -3999,7 +4003,11 @@ fn the_revert_key_does_nothing_until_a_word_ends_or_when_off() {
 fn the_revert_key_works_after_punctuation_until_the_next_word() {
     let mut e = reverting(&shared_dictionary(), RevertScope::Run);
     let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("tooi", ' '), ("ban", ' '), ("phim", '.')]);
+    type_into(
+        &mut e,
+        &mut field,
+        &[("tooi", ' '), ("ban", ' '), ("phim", '.')],
+    );
     assert_eq!(e.revert_shown(), Some("bàn phím.".to_string()));
     assert_eq!(e.revert(), Some("ban phim.".to_string()));
 }
@@ -4008,7 +4016,11 @@ fn the_revert_key_works_after_punctuation_until_the_next_word() {
 fn in_a_run_typed_without_marks_the_revert_key_puts_back_only_fixed_letters() {
     let mut e = reverting(&shared_dictionary(), RevertScope::Run);
     let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' '), ("phmi", ' ')]);
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("phmi", ' ')],
+    );
     assert_eq!(field, ["tôi", "gõ", "phím"]);
     assert!(revert_with_key(&mut e, &mut field));
     assert_eq!(field, ["tôi", "gõ", "phmi"]);
@@ -4018,7 +4030,13 @@ fn in_a_run_typed_without_marks_the_revert_key_puts_back_only_fixed_letters() {
 fn the_revert_key_reaches_only_the_last_words_asked_for() {
     let mut e = reverting(&shared_dictionary(), RevertScope::LastWords(3));
     let mut field = Vec::new();
-    let typed = [("tooi", ' '), ("ban", ' '), ("phim", ' '), ("cuar", ' '), ("toi", ' ')];
+    let typed = [
+        ("tooi", ' '),
+        ("ban", ' '),
+        ("phim", ' '),
+        ("cuar", ' '),
+        ("toi", ' '),
+    ];
     type_into(&mut e, &mut field, &typed);
     assert_eq!(field, ["tôi", "bàn", "phím", "của", "tôi"]);
     assert!(revert_with_key(&mut e, &mut field));
@@ -4029,7 +4047,11 @@ fn the_revert_key_reaches_only_the_last_words_asked_for() {
 fn an_unsure_scope_puts_back_a_fix_whatever_its_confidence() {
     let mut e = reverting(&shared_dictionary(), RevertScope::Unsure);
     let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("tooi", ' '), ("go", ' '), ("phmi", ' ')]);
+    type_into(
+        &mut e,
+        &mut field,
+        &[("tooi", ' '), ("go", ' '), ("phmi", ' ')],
+    );
     assert_eq!(field[2], "phím");
     assert!(revert_with_key(&mut e, &mut field));
     assert_eq!(field[2], "phmi");
@@ -4062,7 +4084,10 @@ fn words_put_back_by_the_revert_key_are_learned_after_the_times_set() {
     let pressed_back = revert_round(&dictionary, &learning, 2);
     assert_eq!(pressed_back[1], "bàn", "not counted");
     assert_eq!(revert_round(&dictionary, &learning, 1)[1], "bàn");
-    assert_eq!(revert_round(&dictionary, &learning, 0)[1..], ["ban", "phim"]);
+    assert_eq!(
+        revert_round(&dictionary, &learning, 0)[1..],
+        ["ban", "phim"]
+    );
 }
 
 #[test]

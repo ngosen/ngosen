@@ -459,7 +459,8 @@ impl Diacritics {
                     RevertScope::LastWords(n) => i + n >= shown.len(),
                     RevertScope::Unsure => {
                         letters_fixed
-                            || (run.confidence(i, self.over, self.style)).is_some_and(|c| c < UNSURE)
+                            || (run.confidence(i, self.over, self.style))
+                                .is_some_and(|c| c < UNSURE)
                     }
                 };
                 *typed != shown[i]

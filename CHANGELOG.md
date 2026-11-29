@@ -15,7 +15,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong Firefox trên GNOME, chế độ Gõ Sen bắt đầu chữ mới ở chỗ con trỏ sau khi bấm chuột sang dòng hoặc ô khác,
   không còn sửa sai chữ ở chỗ mới khi gõ phím dấu (#1061).
 - Trong Firefox trên GNOME, chế độ Gõ Sen không còn thỉnh thoảng để phím dấu ra chữ thô khi đang gõ, như gõ
-  "vieetj" ra "viêtj" thay vì "việt", hay "chaamj" ra "châmj" thay vì "chậm" (#1061).
+  "vieetj" ra "viêtj" thay vì "việt", hay "chaamj" ra "châmj" thay vì "chậm" (#1061, #1065).
 
 ## [1.14.4-1] — 27/11/2026
 

@@ -10,6 +10,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thay đổi
+
+- Lệnh cài một dòng nay tự bật extension của Ngó Sen trên GNOME 46 đến 51, để Gõ Sen nhận ra cú bấm chuột và
+  nhớ chế độ gõ theo app. Trước đây lệnh cài chỉ bật ở GNOME 50.0–50.3 hoặc máy không có
+  `xdg-desktop-portal-gnome`. Ai đã tự tắt extension thì lệnh cài để nguyên, trừ GNOME 50.0–50.3, nơi thiếu
+  extension là mất phím (#1066).
+
 ### Sửa
 
 - Trong Firefox trên GNOME, chế độ Gõ Sen bắt đầu chữ mới ở chỗ con trỏ sau khi bấm chuột sang dòng hoặc ô khác,

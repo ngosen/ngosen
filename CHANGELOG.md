@@ -16,6 +16,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   không còn sửa sai chữ ở chỗ mới khi gõ phím dấu (#1061).
 - Trong Firefox trên GNOME, chế độ Gõ Sen không còn thỉnh thoảng để phím dấu ra chữ thô khi đang gõ, như gõ
   "vieetj" ra "viêtj" thay vì "việt", hay "chaamj" ra "châmj" thay vì "chậm" (#1061).
+- Trên GNOME (Wayland), khi extension của Ngó Sen đang bật ở chế độ Gõ Sen, bấm chuột rồi gõ phím dấu không còn
+  đôi khi sửa nhầm chữ vừa gõ trước cú bấm: extension báo có nút chuột được bấm để Ngó Sen bắt đầu chữ mới ngay.
+  Thông báo chỉ gửi cho fcitx5, không kèm vị trí con trỏ. Extension ngừng canh chuột sau 30 giây kể từ phím cuối
+  (#1063).
+- Extension của Ngó Sen nay chạy được trên GNOME 51; trước đây GNOME 51 coi nó là lỗi thời nên không nạp (#1063).
 
 ## [1.14.4-1] — 27/11/2026
 

@@ -1231,10 +1231,8 @@ namespace ngosen {
         tail_clear_.pending     = true;
         surr_wait_.focusRetries = 0;
         tail_clear_.copy        = Surrounding(textBeforeCursor(surrounding), surrounding.cursor(), surrounding.cursor());
-        committing_             = true;
         flushComposedCommit();
-        host_->commitText(" ");
-        committing_ = false;
+        sendOwnCommit(" ");
         NGOSEN_INFO("Commit a space over the selected text after the cursor");
         const uint64_t until = monotonicUs() + SplitEditWaitUs;
         // A replay from the timer can select again, so the timer is rearmed rather than replaced.
@@ -1577,9 +1575,7 @@ namespace ngosen {
             return;
         --report_requests_left_;
         // Not input: it must not look like a key to the checks timed from the last one.
-        committing_ = true;
-        host_->commitText("");
-        committing_ = false;
+        sendOwnCommit("");
         NGOSEN_INFO("Ask the app for a report");
         startReportRequestTimer();
     }

@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "ngosen-key.h"
 #include "ngosen-utf8.h"
 #include "fake-host.h"
 #include "ngosen-mode.h"
@@ -242,6 +243,10 @@ namespace ngosen::test {
         void leaveBackspaceDown();
         // Only the release of a key whose press the page took while the field was refocusing.
         void releaseKey(uint32_t sym);
+        // fcitx5 reports the next commit as one of its commit filters rewrote it.
+        void rewriteNextCommitEvent() {
+            rewritesCommitEvent_ = true;
+        }
         // Adds text after the cursor with no key, as a browser's autofill does, selected or not.
         void suggest(const std::string& tail, bool selected);
         // How the typing logic asked the app to change its text so far.
@@ -400,6 +405,7 @@ namespace ngosen::test {
         Surrounding                         wholeText() const;
         void                                applyHeldEdit(const std::string& text);
         bool                                applyFieldKey(uint32_t sym, uint32_t state);
+        void                                handleKey(KeyPress& key);
 
         FakeLoop&                           loop_;
         Field                               field_;
@@ -474,6 +480,9 @@ namespace ngosen::test {
         int                                 deletions_        = 0;
         Path                                sent_{.surroundingDeletes = 0, .forwardedBackSpaces = 0, .systemKeyPresses = 0, .preedits = 0};
         std::vector<std::unique_ptr<Timer>> timers_;
+        bool                                holdsCommitEvents_   = false;
+        bool                                rewritesCommitEvent_ = false;
+        std::vector<std::string>            heldCommitEvents_;
 
         // With keepsOnlyCommits: the composition xterm.js tracks, and a preedit that has not started one yet.
         bool           composing_ = false;

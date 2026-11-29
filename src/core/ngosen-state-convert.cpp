@@ -90,7 +90,7 @@ namespace ngosen {
             sinceFocus_.erasedSinceReport = -1;
         }
         host_->commitText(converted.get());
-        noteCommit(converted.get());
+        countCommit(converted.get());
         return ConvertResult::Converted;
     }
 

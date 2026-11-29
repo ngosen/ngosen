@@ -223,6 +223,46 @@ msgid "Strong"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Ctrl after a space puts back"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Keep a word as typed once put back"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Off"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Every changed word in the sentence"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "The last three words"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Only words it was unsure of"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Once"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Three times"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Five times"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Never"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "Learn from what you type"
 msgstr ""
 
@@ -2567,4 +2607,12 @@ msgstr ""
 
 #: src/ngosen-engine.cpp
 msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Tap Ctrl right after a space and the words Đoán dấu changed in the sentence go back as you typed them; tap again for its words. In a sentence typed without marks only fixed letters go back. Works while Ctrl is the key to keep a word as typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
 msgstr ""

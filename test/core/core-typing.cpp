@@ -312,14 +312,16 @@ namespace {
         std::vector<std::pair<std::string, std::string>> macros;
         std::string                                      keptIn; // the file that counts the chat abbreviations taken back
         int                                              keyMs = 50;
-        std::string                                      charset;           // the output charset, if not the default
-        bool*                                            learned = nullptr; // set to whether Đoán dấu learned anything
+        std::string                                      charset;               // the output charset, if not the default
+        bool*                                            learned     = nullptr; // set to whether Đoán dấu learned anything
+        int                                              revertWords = 1;
+        ngosen::LockWordKey                              lockKey     = ngosen::LockWordKey::Ctrl;
     };
 
     std::string learnedFile();
 
     // Types into a FakeApp; \b in `typed` is a Backspace, \n an Enter, \t a Tab, \x7f a Delete, \x17 a
-    // Ctrl+Backspace, and ~ after a key sends the next one right after it.
+    // Ctrl+Backspace, ^ a Ctrl tap, + a Shift tap, and ~ after a key sends the next one right after it.
     std::string typeGuessingInApp(const Field& field, ngosen::Mode mode, const std::string& typed, const GuessRun& run = {}) {
         realMode = mode;
         realtextLen.store(0);
@@ -333,6 +335,8 @@ namespace {
         resources.mutableOptions().guessInTerminals     = run.inTerminals;
         resources.mutableOptions().chatShorthand        = run.shorthand;
         resources.mutableOptions().enableMacroInOffMode = run.macrosWhileOff;
+        resources.mutableOptions().revertWords          = run.revertWords;
+        resources.mutableOptions().lockWordKey          = run.lockKey;
         if (!run.charset.empty())
             resources.mutableOptions().outputCharset = run.charset;
         if (!run.macros.empty())
@@ -367,6 +371,8 @@ namespace {
                 app->type(ngosen::key::Return);
             else if (typed[i] == '\t')
                 app->type(ngosen::key::Tab);
+            else if (typed[i] == '^' || typed[i] == '+')
+                app->type(typed[i] == '^' ? ngosen::key::Control_L : ngosen::key::Shift_L);
             else
                 app->type(typed[i] == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(typed[i]));
             loop.pump(i + 1 < typed.size() && typed[i + 1] == '~' ? 2 : run.keyMs);
@@ -648,6 +654,40 @@ namespace {
         check(app->text() == " ", "Đoán dấu: a shortcut letter that names a macro still types only the space", app->text());
         check(!resources.learnedDiacritics(), "Đoán dấu: learns nothing from trying the shortcut letter", "learned");
         std::filesystem::remove(learned);
+    }
+
+    // A Ctrl tap after a space puts the words Đoán dấu changed in the sentence back as typed.
+    void testRevertKey() {
+        const Field field = makeField("wayland", true);
+        std::string text  = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^");
+        check(text == "tôi ban phim ", "revert key: the guessed words go back as typed", text);
+        for (const char* frontend : {"dbus", "wayland_v2", "xim"}) {
+            text = typeGuessingInApp(makeField(frontend, true), ngosen::Mode::Sen, "tooi ban phim ^");
+            check(text == "tôi ban phim ", std::string("revert key: the words go back in ") + frontend, text);
+        }
+        text = typeGuessingInApp(makeField("ibus", true), ngosen::Mode::Sen, "tooi ban phim ^");
+        check(text == "tôi bạn phím ", "revert key: nothing where the field shows its text late", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^^^");
+        check(text == "tôi ban phim ", "revert key: each tap swaps the guess and the words as typed", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^ra ");
+        check(text == "tôi ban phim ra ", "revert key: the words stay as typed after the next word", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Preedit, "tooi ban phim ^");
+        check(text == "tôi ban phim ", "revert key: in Preedit too", text);
+        GuessRun fixing{.fixesTypos = true};
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi ^", fixing);
+        check(text == "tôi gõ phmi ", "revert key: a sentence typed without marks keeps its guessed marks", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim cuar toi ^", {.revertWords = 2});
+        check(text == "tôi bàn phim của toi ", "revert key: only the last three words when set so", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^", {.revertWords = 0});
+        check(text == "tôi bàn phím ", "revert key: off when set so", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim +", {.lockKey = ngosen::LockWordKey::Shift});
+        check(text == "tôi bàn phím ", "revert key: a tap of another lock key puts nothing back", text);
+        GuessRun held;
+        held.quirks.keyHoldMs = 400;
+        text                  = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^", held);
+        check(text == "tôi bàn phím ", "revert key: a held Ctrl puts nothing back", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^", {.pageAt = 14, .pageShows = "xyz "});
+        check(text == "xyz ", "revert key: nothing when the field shows other text", text);
     }
 
     void testCapitalizeStartOfText() {
@@ -7064,6 +7104,7 @@ int main() {
     testCapitalizeStartOfText();
     testDiacriticGuess();
     testGuessProbeLearnsNothing();
+    testRevertKey();
     testSenForwards("wayland", true);
     testSenForwards("wayland_v2", true);
     testSenForwards("xim", false);

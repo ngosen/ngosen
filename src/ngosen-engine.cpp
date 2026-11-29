@@ -901,6 +901,8 @@ namespace fcitx {
         o.guessFixesMarks                = config_.guessFixesMarks.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
+        o.revertWords                    = static_cast<int>(config_.revertWords.value());
+        o.keepAfter                      = static_cast<int>(config_.keepAfter.value());
         o.emojiSuggestions               = config_.emojiSuggestions.value();
         o.yahooEmoticons                 = config_.yahooEmoticons.value();
         o.englishEmojiKeywords           = config_.englishEmojiKeywords.value();
@@ -933,8 +935,11 @@ namespace fcitx {
         syncOptions();
         openDiacritics();
         // Kept open while Đoán dấu is off, so it learns nothing then either.
-        if (diacritics_)
+        if (diacritics_) {
             DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
+            static constexpr uint8_t keptAfter[] = {1, 3, 5, 0};
+            DiacriticsSetKeptAfter(diacritics_.handle(), keptAfter[std::clamp(options_.keepAfter, 0, 3)]);
+        }
         if (chatShorthand_)
             ShorthandSetLearning(chatShorthand_.handle(), options_.learnDiacritics ? 1 : 0);
         announceLearning();

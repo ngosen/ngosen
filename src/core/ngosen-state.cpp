@@ -96,6 +96,8 @@ namespace ngosen {
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong.
         EngineSetFixing(bambooEngine_.handle(), o.guessFixesTypos ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         EngineSetFixMarks(bambooEngine_.handle(), o.guessFixesMarks ? 1 : 0);
+        // The revert key is a tap of Ctrl, so another lock key leaves it off.
+        EngineSetRevertScope(bambooEngine_.handle(), o.lockWordKey == ngosen::LockWordKey::Ctrl ? std::clamp(o.revertWords, 0, 3) : 0);
         // A command or a file name typed three times is not a word the user means in a sentence.
         EngineSetCountingPlainWords(bambooEngine_.handle(), mayBeCommandLine() ? 0 : 1);
         // Earlier words are replaced only where the field shows they are still there.
@@ -1798,6 +1800,7 @@ namespace ngosen {
         }
         tracking_modifier_tap_   = false;
         lock_word_pending_       = false;
+        revertDue_               = false;
         enter_after_replacement_ = false;
         if (!keepOpenWord) {
             oldPreBuffer_.clear();

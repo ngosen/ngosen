@@ -219,7 +219,9 @@ namespace ngosen {
         if (auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()))) {
             if (pulled && (*pulled.get() != 0)) {
                 NGOSEN_INFO("Commit: " + logged(pulled.get()));
-                const std::string committed = commitGuessInPreedit(pulled.get(), engineTook);
+                // An Enter held until after the commit cannot overtake a change to earlier words.
+                const bool        holdsEnter = ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier() && forwardsEnterAfterCommit();
+                const std::string committed  = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
                 // A key the engine leaves to the app (Enter, Ctrl+A, Tab) acts after the word, so it is not the break to take back.
                 ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
                 if (engineTook && !keyEvent.hasModifier())

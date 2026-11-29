@@ -671,10 +671,10 @@ namespace ngosen {
         return false;
     }
 
-    // Where we delete on a copy that lags, one that showed the whole word cannot lag later. Text before the
-    // cursor that is neither that text nor grown or cut from it is another place.
+    // A copy that showed the whole word cannot lag later. Text before the cursor that is neither that text
+    // nor grown or cut from it is another place.
     bool TypingState::leftShownWord(const Surrounding& s) const {
-        if (unreportedCommitLength_ > 0 || s.cursor() == 0 || !ngosen::takesDeletionOnStaleCopy(host_->field()))
+        if (unreportedCommitLength_ > 0 || s.cursor() == 0)
             return false;
         const std::string before = textBeforeCursor({lastSurroundingText_, lastSurroundingCursor_, lastSurroundingCursor_});
         const std::string now    = textBeforeCursor(s);
@@ -777,9 +777,11 @@ namespace ngosen {
                                      (unreportedCommitLength_ == 0 || textAfterCursorChanged(s)) && !reportTrailsFirstWord(s)) ||
             (lostWord && !letterNotShown);
         // With no key since our replacement only that replacement changes the field, so a report of another
-        // place is a click the app tells in no other way: Firefox reports only the cursor's line.
+        // place is a click the app tells in no other way: Firefox reports only the cursor's line. Looked for
+        // only where the next key would delete there on a copy that lags.
+        const bool staleDelete = ngosen::takesDeletionOnStaleCopy(host_->field());
         const bool ownEditOnly = unreportedCommitLength_ > 0 && keyCount_ == unreportedDeleteKey_;
-        const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() &&
+        const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() && staleDelete &&
             ((ownEditOnly && !showsPlaceOfLastEdit(s)) || (!keySinceReport && leftShownWord(s)));
         // Firefox repeats the old state before the echo, so only a change ends the wait.
         const std::optional<size_t> deletedTo = !jumped && !sameText ? ownDeletionCursor(s) : std::nullopt;

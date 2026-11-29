@@ -749,6 +749,7 @@ namespace {
         };
         const std::vector<Late> cases = {
             {"wayland", {.reportDelayMs = 40, .staleReport = true}, "xin tieengs", 150, "xin tiếng"},
+            {"wayland", {.reportDelayMs = 40, .staleReport = true}, "xin ddaf", 150, "xin đà"},
             {"fcitx4", {.reportDelayMs = 300, .commitLagMs = 50, .reportsTextAtChange = true}, "tieengs vieetj|s", 100, "tiếng viết"},
         };
         for (const Late& late : cases) {
@@ -774,7 +775,7 @@ namespace {
                 loop.pump(late.keyMs);
             }
             loop.pump(1500);
-            check(app->text() == late.text, std::string("late reports of our own edits keep the word: ") + late.frontend, app->text());
+            check(app->text() == late.text, std::string("late reports of our own edits keep the word: ") + late.frontend + ", " + late.typed, app->text());
         }
     }
 

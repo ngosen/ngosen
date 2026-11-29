@@ -51,6 +51,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Đoán dấu: nhấn Enter ngay sau chữ cuối, như khi gửi tin nhắn, nay vẫn thêm dấu cho chữ đó và sửa lại chữ
   đứng trước khi cần. Trước đây phần đoán bị bỏ qua, nên trên Messenger "được bao nhiêu" gửi đi thành
   "được bảo nhiêu". (#1058)
+- Đoán dấu: xoá lùi vào chữ trước để sửa rồi gõ tiếp, nay phần gõ thêm giữ nguyên như đã gõ. Trước đây máy
+  tưởng đó là một chữ mới và thêm dấu riêng cho nó, nên sửa "dấy" thành "dấu" lại ra "dấừ". (#1059)
 - Terminal của Xfce (xfce4-terminal) được nhận ra là terminal như Konsole: ở dấu nhắc mật khẩu phím vào
   đúng như gõ, và chữ có dấu tách rời xoá đúng bằng Backspace. (#1034)
 - Trên KDE Plasma (Wayland), WPS Office gõ được tiếng Việt mà không cần tự đặt `QT_IM_MODULE=fcitx`, kể cả khi cài

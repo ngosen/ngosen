@@ -696,33 +696,37 @@ namespace {
     // Firefox reports the cursor after our deletion on its old text and never the commit, so that commit still
     // counts as unreported when the other field's report comes.
     void testClickIntoAnotherField() {
-        realMode = Mode::Sen;
-        realtextLen.store(0);
-        g_mouse_clicked.store(false);
-        FakeLoop      loop;
-        FakeResources resources;
-        Field         field = makeField("fcitx4", true);
-        field.program       = "firefox";
-        AppQuirks quirks;
-        quirks.reportsDeletionOnly = true;
-        auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
-        FakeApp*            app    = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        state.activate(Mode::Sen, false);
-        for (const char c : std::string("xin tieengf")) {
-            app->type(static_cast<uint32_t>(c));
-            loop.pump(150);
+        for (const bool cutsDeletedText : {false, true}) {
+            realMode = Mode::Sen;
+            realtextLen.store(0);
+            g_mouse_clicked.store(false);
+            FakeLoop      loop;
+            FakeResources resources;
+            Field         field = makeField("fcitx4", true);
+            field.program       = "firefox";
+            AppQuirks quirks;
+            quirks.reportsDeletionOnly = true;
+            quirks.cutsDeletedText     = cutsDeletedText;
+            auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
+            FakeApp*            app    = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(Mode::Sen, false);
+            for (const char c : std::string("xin tieengf")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(150);
+            }
+            loop.pump(300);
+            app->focusNewFieldWith("", 5);
+            if (state.isEmptyHistory())
+                state.appReset();
+            loop.pump(750);
+            app->type('s');
+            loop.pump(1500);
+            const std::string report = cutsDeletedText ? ", edit reported cut" : ", edit reported cursor back";
+            check(app->text() == "s", "a tone key in another field of the page types its letter there" + report, app->text());
+            check(app->sent().forwardedBackSpaces == 0, "a tone key in another field sends no backspace" + report, std::to_string(app->sent().forwardedBackSpaces));
         }
-        loop.pump(300);
-        app->focusNewFieldWith("", 5);
-        if (state.isEmptyHistory())
-            state.appReset();
-        loop.pump(750);
-        app->type('s');
-        loop.pump(1500);
-        check(app->text() == "s", "a tone key in another field of the page types its letter there", app->text());
-        check(app->sent().forwardedBackSpaces == 0, "a tone key in another field sends no backspace", std::to_string(app->sent().forwardedBackSpaces));
     }
 
     // Reports that lag show earlier steps of our own edits after the last one, with no key in between: the

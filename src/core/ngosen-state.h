@@ -26,6 +26,7 @@
 #include <bitset>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -148,7 +149,7 @@ namespace ngosen {
 
         /**
          * @brief Records text another part of fcitx sent to the app, so its cursor moving past it is not
-         * taken for a click. Our own commits are recorded by commit().
+         * taken for a click. Called for every commit fcitx reports; our own are recorded by commit().
          */
         void noteCommit(const std::string& text);
 
@@ -475,6 +476,8 @@ namespace ngosen {
         bool sendBackspaceKeys(int count) const;
         // Sends text to the app and records it as ours.
         void commit(const std::string& text);
+        void countCommit(const std::string& text);
+        void sendOwnCommit(const std::string& text);
 
         // A report while waiting for the app to apply backspaces or show a selection.
         void onWaitSurroundingUpdated();
@@ -556,8 +559,7 @@ namespace ngosen {
         // Characters a surrounding deletion took that the app has not reported yet; its report can
         // come between the deletion and the commit that follows it.
         unsigned int unreportedDeleteLength_ = 0;
-        uint64_t     unreportedDeleteKey_    = 0; ///< keyCount_ when that deletion was sent
-        bool         committing_             = false;
+        uint64_t     unreportedDeleteKey_    = 0;     ///< keyCount_ when that deletion was sent
         bool         unreportedOnFreshCopy_  = false; ///< the last deletion was counted on a copy showing the word
         uint64_t     lastInputAtUs_          = 0;     ///< last key or commit, CLOCK_MONOTONIC us
         uint64_t     textShownAtUs_          = 0;     ///< when a report last showed the text changed
@@ -566,6 +568,8 @@ namespace ngosen {
         bool         caretStepBackDue_       = false; ///< a field that steps back has not done so since then
         // A bounce after such a key is the app moving on, as a sheet does to the next cell, not a redraw.
         bool lastKeyLeftText_ = false;
+        // Our commits fcitx has not reported back yet.
+        std::deque<std::string> ownCommits_;
         // Text we committed in Gõ Sen mode that the app has not shown before the cursor yet.
         std::string commitNotSeen_;
 

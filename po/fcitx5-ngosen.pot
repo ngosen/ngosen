@@ -1558,7 +1558,7 @@ msgid ""
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Type toi di hoc and get tôi đi học; a word can change again as the next ones come. Backspace right after a word puts it back as typed. Never in password fields."
+msgid "Helps when you skip a mark or mistype: toi di hoc becomes tôi đi học, phmi becomes phím. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py

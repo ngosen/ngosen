@@ -191,7 +191,10 @@ HINTS = {
         "After the word: cười 😂. Instead of the word: 😂. haha and :) are always replaced."
     ),
     "GuessDiacritics": N_(
-        "Type toi di hoc and get tôi đi học; a word can change again as the next ones come. Backspace right after a word puts it back as typed. Never in password fields."
+        "Helps when you skip a mark or mistype: toi di hoc becomes tôi đi học, phmi becomes phím."
+        " Made for everyday typing; do not expect much from whole sentences typed without marks"
+        " or tricky sentences made to be hard to guess. A word can change again as the next ones"
+        " come; Backspace right after a word puts it back as typed. Never in password fields."
     ),
     "GuessFixesTypos": N_("phmi becomes phím. Off, a syllable no word matches stays as typed."),
     "GuessFixStrength": N_(

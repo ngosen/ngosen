@@ -2642,6 +2642,26 @@ msgstr "Teencode: bật"
 msgid "Teencode: off"
 msgstr "Teencode: tắt"
 
+#: src/ngosen-config.h
+msgid "Show word suggestions"
+msgstr "Hiển thị Gợi ý chữ"
+
+#: src/ngosen-config.h
+msgid "Shortcut for word suggestions"
+msgstr "Phím tắt cho Gợi ý chữ"
+
+#: src/ngosen-engine.cpp
+msgid "Word suggestions"
+msgstr "Gợi ý chữ"
+
+#: src/ngosen-engine.cpp
+msgid "Word suggestions: on"
+msgstr "Gợi ý chữ: bật"
+
+#: src/ngosen-engine.cpp
+msgid "Word suggestions: off"
+msgstr "Gợi ý chữ: tắt"
+
 #: settings-gui/core/whats_new_content.py
 msgid "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn emoji or Vim keys on or off for it."
 msgstr "Bấm ` để chọn Sen, Preedit hoặc Tắt cho app đang dùng, hoặc bật/tắt emoji hay phím Vim cho app đó."

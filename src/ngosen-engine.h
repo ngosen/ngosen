@@ -280,6 +280,7 @@ namespace fcitx {
         ngosenAppSwitches                           appSwitchesTables_;
         mutable ngosenAppNames                      emojiAppsTable_;    ///< emojiApps_ as the settings window reads it
         mutable ngosenAppNames                      teencodeAppsTable_; ///< teencodeApps_ as the settings window reads it
+        mutable ngosenAppNames                      suggestAppsTable_;  ///< suggestApps_ as the settings window reads it
         ngosenEmojiWords                            emojiWordsTable_;
 
         FactoryFor<TypingStateProperty>             factory_;
@@ -320,6 +321,7 @@ namespace fcitx {
         std::string                                 webTerminalAppsPath_;
         std::string                                 emojiAppsPath_;
         std::string                                 teencodeAppsPath_;
+        std::string                                 suggestAppsPath_;
         std::weak_ptr<CandidateList>                modeMenuList_;
         uint64_t                                    modeMenuQuietSince_ = 0;
         // A modifier-only toggle key fires on release, unless another key came in between.
@@ -362,6 +364,8 @@ namespace fcitx {
         KeySym                                 emojiMenuKey_ = FcitxKey_None;
         std::unordered_set<std::string>        teencodeApps_; ///< Apps where the user turned teencode on
         KeySym                                 teencodeMenuKey_ = FcitxKey_None;
+        std::unordered_set<std::string>        suggestApps_; ///< Apps where the user turned word suggestions on
+        KeySym                                 suggestMenuKey_ = FcitxKey_None;
         // A Wayland click reaches the IM only as a surrounding text update.
         std::unique_ptr<HandlerTableEntry<EventHandler>> cursorJumpWatcher_;
         std::unique_ptr<HandlerTableEntry<EventHandler>> commitWatcher_;
@@ -481,6 +485,10 @@ namespace fcitx {
         void                       loadTeencodeApps();
         void                       saveTeencodeApps() const;
         void                       toggleTeencode(InputContext* ic);
+        bool                       suggestOnFor(const std::string& appName) const;
+        void                       loadSuggestApps();
+        void                       saveSuggestApps() const;
+        void                       toggleSuggest(InputContext* ic);
         std::optional<NgoSenMode>  findAppRule(const std::string& appName) const;
         // The mode Vietnamese typing uses: the configured one, unless that is Off.
         NgoSenMode vietnameseMode() const;
@@ -531,6 +539,7 @@ namespace fcitx {
             bool        vim      = false; // the Vim mode switch rather than a typing mode
             bool        emoji    = false; // the emoji suggestions switch
             bool        teencode = false; // the teencode switch
+            bool        suggest  = false; // the word suggestions switch
         };
         // Every mode in the configured order, then the ones the order leaves out.
         std::vector<ModeMenuItem> modeMenuItems();

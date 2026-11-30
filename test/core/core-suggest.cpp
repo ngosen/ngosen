@@ -29,6 +29,7 @@ using ngosen::test::FakeResources;
 namespace {
 
     int  failures = 0;
+    bool onInApp  = true; // the g switch of the mode menu
 
     void check(bool ok, const std::string& what, const std::string& actual) {
         if (!ok) {
@@ -71,7 +72,6 @@ namespace {
     Result type(const std::vector<uint32_t>& typed, Mode mode = Mode::Sen, Field field = makeField(), const std::function<void(FakeResources&)>& configure = {}) {
         FakeResources resources;
         resources.mutableOptions().guessDiacritics = true;
-        resources.mutableOptions().wordSuggestions = true;
         if (configure)
             configure(resources);
         realMode = mode;
@@ -80,6 +80,7 @@ namespace {
         auto                owned = std::make_unique<FakeApp>(loop, field, AppQuirks{});
         FakeApp*            app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
+        state.setSuggestOn(onInApp);
         app->attach(&state);
         Result result;
         for (const uint32_t key : typed) {
@@ -230,8 +231,10 @@ namespace {
     }
 
     void testWhereNoList() {
-        auto off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().wordSuggestions = false; });
-        check(off.shown[0] == "(none)", "off by default", off.shown[0]);
+        onInApp  = false;
+        auto off = type(keys("toi g", {Shown}));
+        onInApp  = true;
+        check(off.shown[0] == "(none)", "none in an app where it is not turned on", off.shown[0]);
         off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().guessDiacritics = false; });
         check(off.shown[0] == "(none)", "needs Đoán dấu", off.shown[0]);
         off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().outputCharset = "TCVN3 (ABC)"; });

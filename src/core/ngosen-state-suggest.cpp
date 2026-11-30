@@ -48,7 +48,7 @@ namespace ngosen {
     // under the cursor cannot be mistaken for the field's own.
     bool TypingState::suggestsHere() const {
         const Options& o = engine_->options();
-        if (!o.wordSuggestions || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode" || !reportsTextInTime())
+        if (!suggestOn_ || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode" || !reportsTextInTime())
             return false;
         if (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit)
             return false;

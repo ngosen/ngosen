@@ -2183,6 +2183,26 @@ msgstr ""
 msgid "Teencode: off"
 msgstr ""
 
+#: src/ngosen-config.h
+msgid "Show word suggestions"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Shortcut for word suggestions"
+msgstr ""
+
+#: src/ngosen-engine.cpp
+msgid "Word suggestions"
+msgstr ""
+
+#: src/ngosen-engine.cpp
+msgid "Word suggestions: on"
+msgstr ""
+
+#: src/ngosen-engine.cpp
+msgid "Word suggestions: off"
+msgstr ""
+
 #: settings-gui/core/whats_new_content.py
 msgid "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn emoji or Vim keys on or off for it."
 msgstr ""

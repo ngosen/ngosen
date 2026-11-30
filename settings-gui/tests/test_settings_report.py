@@ -120,7 +120,7 @@ class SettingsReportTest(unittest.TestCase):
     def test_prints_mode_switching_and_macro_format_settings(self):
         text = self.report()
         self.assertIn("(TimeFormat): %H:%M:%S", text)
-        self.assertIn("(ModeOrder): Preedit,Sen,Emoji,Teencode,Off,Vim", text)
+        self.assertIn("(ModeOrder): Preedit,Sen,Emoji,Suggest,Teencode,Off,Vim", text)
         self.assertIn("(ShowModeEmoji): off", text)
 
     def test_shows_a_saved_global_off_as_sen_like_the_window(self):
@@ -131,7 +131,7 @@ class SettingsReportTest(unittest.TestCase):
         values = {**VALUES, "TimeFormat": "%k:%M", "ModeOrder": "Vim,Bogus,Sen"}
         text = self.report(FakeHandler({"values": values, "metadata": METADATA}))
         self.assertIn("(TimeFormat): %H:%M", text)
-        self.assertIn("(ModeOrder): Vim,Sen,Preedit,Emoji,Teencode,Off", text)
+        self.assertIn("(ModeOrder): Vim,Sen,Preedit,Emoji,Suggest,Teencode,Off", text)
 
     def test_keeps_the_good_lines_of_a_vim_list_that_is_not_utf8(self):
         with open(self.vim_conf, "wb") as f:

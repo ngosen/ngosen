@@ -37,7 +37,7 @@ impl BambooEngine {
         }
         let keys = self.raw_text().to_lowercase();
         if let Some(d) = &self.diacritics {
-            self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS);
+            self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, self.guess_style());
         }
         self.suggested.clone()
     }

@@ -78,6 +78,10 @@ extern void      EngineSetFixMarks(uintptr_t engine, uint8_t on);
 extern void      EngineSetCountingPlainWords(uintptr_t engine, uint8_t on);
 extern void      EngineTypedOn(uintptr_t engine);
 extern void      EngineErasedBack(uintptr_t engine);
+extern void      EngineSetSuggesting(uintptr_t engine, uint8_t on);
+extern char**    EngineSuggestions(uintptr_t engine);
+extern uint8_t   EnginePick(uintptr_t engine, uint32_t index);
+extern char*     EngineTakeBackPick(uintptr_t engine);
 extern char*     EngineUndoFix(uintptr_t engine);
 extern char*     EngineEarlierFixShown(uintptr_t engine);
 extern char*     EngineUndoEarlierFix(uintptr_t engine);
@@ -101,6 +105,7 @@ extern uint8_t   EngineKeptAtLastKey(uintptr_t engine);
 extern uint8_t   EngineShownAsTyped(uintptr_t engine);
 // 1 when the input method can compose a word with the key, as VNI does with digits.
 extern uint8_t EngineComposesWith(uintptr_t engine, uint32_t keyVal);
+extern uint8_t EngineClosePick(uintptr_t engine, uint32_t keyVal);
 // 1 when text is one correctly spelled Vietnamese syllable exactly as written, marks included.
 extern uint8_t IsVietnameseSyllable(cchar* text);
 

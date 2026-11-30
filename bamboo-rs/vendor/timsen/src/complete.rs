@@ -1,0 +1,258 @@
+//! Word completion: the words a typist most likely means from the first letters of a word.
+
+use crate::table::{BOS, EOS, UNK};
+use crate::{Counts, Table, ToneStyle, tone};
+
+/// A word that is not a syllable is offered only if the table saw it this often.
+pub const MIN_FOREIGN_COUNT: f64 = 500.0;
+
+const ONSETS: [&str; 26] = [
+    "ngh", "ng", "nh", "ch", "gh", "gi", "kh", "ph", "qu", "th", "tr", "b", "c", "d", "g", "h",
+    "k", "l", "m", "n", "p", "r", "s", "t", "v", "x",
+];
+const CODAS: [&str; 8] = ["ch", "ng", "nh", "c", "m", "n", "p", "t"];
+const VOWELS: &[u8] = b"aeiouy";
+
+/// Completes words from the table. Built once when completion is turned on, since it sorts the
+/// whole vocabulary; each call then reads only the words that start with what was typed.
+pub struct Completer {
+    /// Per id, the word in lower case without marks, or empty for words never offered.
+    plain: Vec<Box<str>>,
+    /// Offered ids sorted by unmarked form.
+    by_plain: Vec<u32>,
+}
+
+impl Completer {
+    /// Indexes the words of `table` worth offering: those shaped like a Vietnamese syllable, and
+    /// other words of ASCII letters with a vowel seen at least [`MIN_FOREIGN_COUNT`] times.
+    pub fn new(table: &Table) -> Completer {
+        let plain: Vec<Box<str>> = (0..table.len() as u32)
+            .map(|id| {
+                let p = tone::strip(table.word(id));
+                let offered = id > UNK && (is_syllable(&p) || is_foreign(&p, table.uni(id)));
+                if offered { p.into() } else { "".into() }
+            })
+            .collect();
+        let mut by_plain: Vec<u32> = (0..plain.len() as u32)
+            .filter(|&id| !plain[id as usize].is_empty())
+            .collect();
+        by_plain.sort_by(|&a, &b| plain[a as usize].cmp(&plain[b as usize]));
+        Completer { plain, by_plain }
+    }
+
+    /// Up to `n` words that `typed` can grow into, most likely first after `context`, the words
+    /// shown before it (as restored, not as typed). `typed` is the word so far as the input method
+    /// composed it (`tié`), `keys` the keys pressed for it (`ties`), so a word spelled by its keys,
+    /// such as `test`, matches too. A word is offered only if it is longer than what was typed.
+    /// Words take the case of `typed`: a capital first letter, or all capitals, and the tone
+    /// placement of `style`.
+    pub fn complete(
+        &self,
+        table: &Table,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+        n: usize,
+        style: ToneStyle,
+    ) -> Vec<String> {
+        if n == 0 || typed.is_empty() || self.plain.len() != table.len() {
+            return Vec::new();
+        }
+        let typed_low = typed.to_lowercase();
+        let keys = keys.to_lowercase();
+        let tones = tones(&typed_low);
+        let typed_len = typed_low.chars().count();
+        let first = tone::strip(&typed_low);
+        let fits = |id: u32| {
+            let p = &self.plain[id as usize];
+            // Both ways to match need the unmarked form to start alike; checking that first keeps
+            // the long follower lists of common words cheap.
+            if p.is_empty()
+                || !(p.starts_with(first.as_str()) || !keys.is_empty() && p.starts_with(&keys))
+            {
+                return false;
+            }
+            let word = table.word(id);
+            let grows = word.chars().count() > typed_len
+                && (tones.is_empty() || tones == self::tones(word))
+                && typed_low
+                    .chars()
+                    .zip(word.chars())
+                    .all(|(t, w)| covers(t, w));
+            grows || (!keys.is_empty() && word.len() > keys.len() && word.starts_with(&keys))
+        };
+        let ids: Vec<u32> = context
+            .iter()
+            .rev()
+            .take(2)
+            .map(|w| id_of(table, w))
+            .collect();
+        let v = ids.first().copied().unwrap_or(BOS);
+        let u = ids.get(1).copied().unwrap_or(BOS);
+
+        // Words seen after the context, scored with the context.
+        let mut followers: Vec<u32> = table
+            .bigram_next(v)
+            .chain(table.trigram_next(u, v))
+            .filter(|&id| id > UNK && fits(id))
+            .collect();
+        followers.sort_unstable();
+        followers.dedup();
+        // Any other word scores by its own count alone, so the n most frequent are enough.
+        let mut others: Vec<(f64, u32)> = Vec::with_capacity(n + 1);
+        let second = if keys == first { "" } else { keys.as_str() };
+        for prefix in [first.as_str(), second] {
+            if prefix.is_empty() {
+                continue;
+            }
+            for &id in self.starting_with(prefix) {
+                let count = table.uni(id);
+                let rank = others.partition_point(|&(c, o)| c > count || (c == count && o < id));
+                if rank >= n
+                    || others.iter().any(|&(_, o)| o == id)
+                    || followers.binary_search(&id).is_ok()
+                    || !fits(id)
+                {
+                    continue;
+                }
+                others.insert(rank, (count, id));
+                others.truncate(n);
+            }
+        }
+
+        let mut scored: Vec<(f64, u32)> = followers
+            .into_iter()
+            .chain(others.into_iter().map(|(_, id)| id))
+            .map(|id| (table.logp(u, v, id), id))
+            .collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        scored
+            .into_iter()
+            .take(n)
+            .map(|(_, id)| with_case(typed, &tone::with_style(table.word(id), style)))
+            .collect()
+    }
+
+    /// Offered ids whose unmarked form starts with `prefix`.
+    fn starting_with(&self, prefix: &str) -> &[u32] {
+        let plain = |id: &u32| &*self.plain[*id as usize];
+        let lo = self.by_plain.partition_point(|id| plain(id) < prefix);
+        let len = self.by_plain[lo..].partition_point(|id| plain(id).starts_with(prefix));
+        &self.by_plain[lo..lo + len]
+    }
+}
+
+/// The id of a restored word, or `<unk>` for a word the table does not know.
+fn id_of(table: &Table, word: &str) -> u32 {
+    let low = tone::to_new(&word.to_lowercase());
+    table
+        .options(&tone::strip(&low))
+        .and_then(|mut ids| ids.find(|&id| table.word(id) == low))
+        .filter(|&id| id != EOS)
+        .unwrap_or(UNK)
+}
+
+/// Whether an unmarked lowercase word has the shape of one Vietnamese syllable: an optional onset,
+/// one to three vowels and an optional coda, loose like `research.text.is_syllable`.
+pub(crate) fn is_syllable(plain: &str) -> bool {
+    std::iter::once("").chain(ONSETS).any(|onset| {
+        plain.strip_prefix(onset).is_some_and(|rest| {
+            let vowels = rest.bytes().take_while(|b| VOWELS.contains(b)).count();
+            (1..=3).contains(&vowels) && (rest.len() == vowels || CODAS.contains(&&rest[vowels..]))
+        })
+    })
+}
+
+fn is_foreign(plain: &str, count: f64) -> bool {
+    count >= MIN_FOREIGN_COUNT
+        && plain.bytes().all(|b| b.is_ascii_lowercase())
+        && plain.bytes().any(|b| VOWELS.contains(&b))
+}
+
+/// Base letter, letter shape (0 for the plain letter, then hat, breve or horn, or đ) and tone of a
+/// lowercase letter.
+fn parts(c: char) -> (char, usize, usize) {
+    for group in [
+        "aàáảãạăằắẳẵặâầấẩẫậ",
+        "eèéẻẽẹêềếểễệ",
+        "iìíỉĩị",
+        "oòóỏõọôồốổỗộơờớởỡợ",
+        "uùúủũụưừứửữự",
+        "yỳýỷỹỵ",
+    ] {
+        if let Some(i) = group.chars().position(|g| g == c) {
+            return (group.chars().next().unwrap(), i / 6, i % 6);
+        }
+    }
+    if c == 'đ' { ('d', 1, 0) } else { (c, 0, 0) }
+}
+
+/// The tones of a word's letters, in order.
+fn tones(word: &str) -> Vec<usize> {
+    word.chars()
+        .map(|c| parts(c).2)
+        .filter(|&t| t > 0)
+        .collect()
+}
+
+/// Whether typed letter `t` can still become the word's letter `w` by adding marks; tones are
+/// compared for the whole word, as a tone key may move the mark.
+fn covers(t: char, w: char) -> bool {
+    let (tb, ts, _) = parts(t);
+    let (wb, ws, _) = parts(w);
+    tb == wb && (ts == ws || ts == 0)
+}
+
+/// `word` with the case of `typed`: all capitals if it has more than one letter, all capitals,
+/// else a capital first letter if it has one.
+fn with_case(typed: &str, word: &str) -> String {
+    let mut letters = typed.chars().filter(|c| c.is_alphabetic());
+    let first_upper = letters.next().is_some_and(char::is_uppercase);
+    let rest: Vec<bool> = letters.map(char::is_uppercase).collect();
+    if first_upper && !rest.is_empty() && rest.iter().all(|&u| u) {
+        return word.to_uppercase();
+    }
+    if first_upper {
+        let mut c = word.chars();
+        return c
+            .next()
+            .map(|f| f.to_uppercase().chain(c).collect())
+            .unwrap_or_default();
+    }
+    word.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn syllable_shapes_match_the_research_rule() {
+        for w in [
+            "a", "toi", "nghieng", "quyen", "gi", "gin", "khuyu", "xin", "oanh", "uong",
+        ] {
+            assert!(is_syllable(w), "{w}");
+        }
+        for w in ["test", "mp3", "ok", "aaaa", "str", "", "bnhiu", "facebook"] {
+            assert!(!is_syllable(w), "{w}");
+        }
+    }
+
+    #[test]
+    fn typed_letters_grow_into_marked_ones() {
+        assert!(covers('d', 'đ'));
+        assert!(covers('a', 'ấ'));
+        assert!(covers('â', 'ấ'));
+        assert!(!covers('ă', 'ấ'));
+        assert!(!covers('đ', 'd'));
+        assert_eq!(tones("tiếng"), [2]);
+    }
+
+    #[test]
+    fn case_follows_the_typed_letters() {
+        assert_eq!(with_case("ti", "tiếng"), "tiếng");
+        assert_eq!(with_case("Ti", "tiếng"), "Tiếng");
+        assert_eq!(with_case("TI", "tiếng"), "TIẾNG");
+        assert_eq!(with_case("T", "tiếng"), "Tiếng");
+    }
+}

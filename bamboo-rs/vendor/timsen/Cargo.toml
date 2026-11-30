@@ -34,6 +34,10 @@ name = "abuse"
 path = "examples/abuse.rs"
 
 [[example]]
+name = "completion_eval"
+path = "examples/completion_eval.rs"
+
+[[example]]
 name = "fix_check"
 path = "examples/fix_check.rs"
 
@@ -74,8 +78,16 @@ name = "broken_tables"
 path = "tests/broken_tables.rs"
 
 [[test]]
+name = "completion"
+path = "tests/completion.rs"
+
+[[test]]
 name = "dictionary_props"
 path = "tests/dictionary_props.rs"
+
+[[test]]
+name = "extras"
+path = "tests/extras.rs"
 
 [[test]]
 name = "fixture"

@@ -42,12 +42,19 @@ Qt version on KDE Plasma:
   replaces the selected text as normal typing would. Ctrl+Z restores the text.
 - Per-app mode menu: press `` ` `` to open a menu next to the cursor.
   Choose "Gõ Sen" (key 1), "Gạch chân" (preedit with an underline, q) or "Tắt" (off, e); Ngó Sen
-  remembers the choice for that app. "Gợi ý emoji" (w) turns emoji suggestions on or off for the app. Select the app's original mode again
+  remembers the choice for that app. "Gợi ý emoji" (w) turns emoji suggestions on or off for the app, "Gợi ý chữ" (g) word suggestions. Select the app's original mode again
   (usually Gõ Sen) to return to the global settings; choosing "Tắt" is still remembered for that app.
   The menu only opens while Vietnamese is enabled.
 - Emoji suggestions: off until turned on for an app with "Gợi ý emoji" (w). Then after a word such as
   `cười`, `con mèo` or `haha`, `Tab: 😂 …` appears next to the cursor. Tab numbers the emoji, a number
   picks one, Esc keeps the text. Left alone for 4 seconds, the list goes away.
+- Word suggestions: need Đoán dấu (adding marks to words typed without them), and are off until turned on
+  for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows up to
+  three words it may become, going by the words before it. Tab takes the first, 2 and 3 the second and
+  third (unless the input method types with digits, as VNI does). The word comes with a space: `.` `,` `!`
+  `?` `)` typed right after take the place of that space, and Space right after adds no second one.
+  Backspace right after a pick brings back what was typed; Esc closes the list until the word ends. The
+  list does not show in terminals, password fields or address bars.
 - Separate English/Vietnamese toggle: new installations start in Vietnamese and use Ctrl+Shift, as in UniKey;
   existing installations keep their switch key and current language setting. By default, the switch changes
   all apps at once, and the choice survives logouts. In English mode, typing works as if no input method were

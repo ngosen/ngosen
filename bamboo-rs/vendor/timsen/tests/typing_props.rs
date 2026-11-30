@@ -3,12 +3,15 @@
 use proptest::prelude::*;
 use timsen::{Table, ToneStyle, Typing};
 
-fn table() -> Table {
-    Table::open(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/tiny.timsen"
-    ))
-    .unwrap()
+/// The fixture table, with its extras file (capitals, sayings, names) when `extras`.
+fn table(extras: bool) -> Table {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/");
+    let mut t = Table::open(format!("{dir}tiny.timsen")).unwrap();
+    if extras {
+        let bytes = std::fs::read(format!("{dir}tiny.extras")).unwrap();
+        t.load_extras(bytes.as_slice()).unwrap();
+    }
+    t
 }
 
 /// One word as the input method passes it.
@@ -20,7 +23,9 @@ enum Word {
 }
 
 fn word() -> impl Strategy<Value = Word> {
-    let known = prop::sample::select(vec!["go", "Ban", "phim", "QUY", "hoa", "thuy", "co", "ta"]);
+    let known = prop::sample::select(vec![
+        "go", "Go", "Ban", "phim", "Phim", "QUY", "hoa", "thuy", "co", "ta", "cua", "Ha", "Noi",
+    ]);
     let marked = prop::sample::select(vec!["gỗ", "Gõ", "hòa", "THUỶ", "cửa", "đi"]);
     prop_oneof![
         known.prop_map(|w| Word::Plain(w.to_string())),
@@ -36,9 +41,16 @@ fn case_of(w: &str) -> Vec<bool> {
 
 proptest! {
     #[test]
-    fn output_follows_the_input(words in prop::collection::vec(word(), 1..8)) {
-        let t = table();
+    fn output_follows_the_input(
+        words in prop::collection::vec(word(), 1..8),
+        extras in any::<bool>(),
+        mid in any::<bool>(),
+    ) {
+        let t = table(extras);
         let mut typing = Typing::new(&t);
+        if mid {
+            typing = typing.mid_sentence();
+        }
         for w in &words {
             match w {
                 Word::Plain(s) | Word::Marked(s) => typing.push(s),

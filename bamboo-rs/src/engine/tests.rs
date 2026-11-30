@@ -4220,3 +4220,214 @@ fn words_put_back_are_never_learned_when_set_so() {
     }
     assert_eq!(revert_round(&dictionary, &learning, 0)[1], "bàn");
 }
+
+fn suggesting_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEngine {
+    let mut e = engine_on(dictionary);
+    e.set_suggesting(true);
+    e
+}
+
+#[test]
+fn suggestions_grow_the_word_being_typed_after_the_words_shown() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    let words = e.suggestions();
+    assert!(words.contains(&"gõ".to_string()), "{words:?}");
+    assert!(words.len() <= suggest::SUGGESTIONS);
+    assert!(
+        words
+            .iter()
+            .all(|w| w.starts_with('g') && w.chars().count() > 1),
+        "{words:?}"
+    );
+}
+
+#[test]
+fn no_suggestions_with_the_box_off_nothing_typed_or_a_private_field() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    type_keys(&mut e, "g");
+    assert!(e.suggestions().is_empty(), "off");
+    let mut e = suggesting_on(&dictionary);
+    assert!(e.suggestions().is_empty(), "nothing typed");
+    e.set_private(true);
+    type_keys(&mut e, "g");
+    assert!(e.suggestions().is_empty(), "private");
+}
+
+#[test]
+fn suggestions_stay_on_when_the_run_is_dropped() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    // The front end drops a run by taking Đoán dấu off and putting it back.
+    e.remove_diacritics();
+    e.set_diacritics(Arc::clone(&dictionary), learning_on());
+    type_keys(&mut e, "g");
+    assert!(!e.suggestions().is_empty());
+}
+
+#[test]
+fn suggestions_follow_the_tone_placement_setting() {
+    for (style, word) in [(ToneStyle::Modern, "hòa"), (ToneStyle::Traditional, "hoà")] {
+        let mut e = suggesting_on(&shared_dictionary());
+        let config = Config::builder()
+            .free_tone_marking(true)
+            .tone_style(style)
+            .build();
+        e.preeditor.set_config(config);
+        type_keys(&mut e, "ho");
+        assert_eq!(e.suggestions(), [word], "{style:?}");
+    }
+}
+
+#[test]
+fn a_pick_commits_the_word_and_a_space() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    let words = e.suggestions();
+    assert!(e.pick(words.iter().position(|w| w == "gõ").unwrap()));
+    assert_eq!(e.pull_commit(), "gõ ");
+    assert_eq!(e.get_preedit_string(), "");
+    assert!(!e.pick(0), "one pick per list");
+}
+
+#[test]
+fn backspace_right_after_a_pick_brings_back_what_was_typed() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    let words = e.suggestions();
+    e.pick(words.iter().position(|w| w == "gõ").unwrap());
+    commit_into(&mut e, &mut field);
+    assert_eq!(e.take_back_pick().as_deref(), Some("gõ "));
+    field.pop();
+    assert_eq!(e.get_preedit_string(), "g");
+    assert!(e.take_back_pick().is_none(), "once");
+    type_into(&mut e, &mut field, &[("o", ' ')]);
+    assert_eq!(
+        field,
+        ["toi", "gõ"],
+        "typed on, the word is guessed as any other"
+    );
+}
+
+#[test]
+fn only_the_key_right_after_a_pick_takes_it_back() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    e.suggestions();
+    e.pick(0);
+    commit_into(&mut e, &mut field);
+    type_keys(&mut e, "p");
+    assert!(e.take_back_pick().is_none());
+}
+
+#[test]
+fn no_suggestions_in_a_legacy_charset() {
+    let mut e = suggesting_on(&shared_dictionary());
+    e.set_output_charset("VNI Windows".to_string());
+    type_keys(&mut e, "g");
+    assert!(e.suggestions().is_empty());
+}
+
+#[test]
+fn no_suggestions_while_the_field_shows_keys_as_typed() {
+    let mut e = suggesting_on(&shared_dictionary());
+    e.english_words = Arc::new(["phisk".to_string()].into_iter().collect());
+    type_keys(&mut e, "phisk");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    assert_eq!(e.preedit_text, "phis");
+    assert!(e.suggestions().is_empty(), "{:?}", e.suggestions());
+}
+
+#[test]
+fn a_fix_a_pick_makes_before_it_can_be_taken_back() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &SHORT_THEN_SETTLED[..2]);
+    type_keys(&mut e, "ph");
+    let words = e.suggestions();
+    let at = words.iter().position(|w| w == "phím");
+    assert!(e.pick(at.unwrap()), "{words:?}");
+    commit_into(&mut e, &mut field);
+    apply_changes(e.pull_changes(), &mut field);
+    assert_eq!(field, ["ta", "bàn", "phím"]);
+    assert!(e.earlier_fix_shown().is_some());
+}
+
+/// Types `ta ban ph` and picks phím, which the field shows with the space the pick added.
+fn picked_phim(e: &mut BambooEngine, field: &mut String) {
+    type_text(e, field, &[("ta", ' '), ("ban", ' ')]);
+    type_keys(e, "ph");
+    let words = e.suggestions();
+    let at = words.iter().position(|w| w == "phím");
+    assert!(e.pick(at.unwrap()), "{words:?}");
+    commit_text_into(e, field);
+    assert!(field.ends_with("phím "), "{field:?}");
+}
+
+#[test]
+fn a_closing_mark_right_after_a_pick_takes_the_place_of_its_space() {
+    for mark in ['.', ','] {
+        let mut e = suggesting_on(&shared_dictionary());
+        let mut field = String::new();
+        picked_phim(&mut e, &mut field);
+        field.pop();
+        assert!(e.close_pick(mark as u32));
+        let committed = e.pull_commit();
+        field.push_str(if committed.is_empty() { "" } else { &committed });
+        if committed.is_empty() {
+            field.push(mark);
+        }
+        if let Some((old, new)) = e.pull_field_change() {
+            assert!(field.ends_with(&old), "{field:?} does not end with {old:?}");
+            field.truncate(field.len() - old.len());
+            field.push_str(&new);
+        }
+        assert_eq!(
+            field,
+            format!("ta bàn phím{mark}"),
+            "committed {committed:?}"
+        );
+        assert_eq!(
+            e.diacritics.as_ref().unwrap().run_len(),
+            0,
+            "{mark} ends the run"
+        );
+    }
+}
+
+#[test]
+fn only_the_key_right_after_a_pick_takes_its_space() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = String::new();
+    picked_phim(&mut e, &mut field);
+    type_keys(&mut e, "a");
+    assert!(!e.close_pick('.' as u32));
+    let mut e = suggesting_on(&shared_dictionary());
+    type_text(&mut e, &mut field, &[("ta", ' ')]);
+    assert!(!e.close_pick('.' as u32), "no pick");
+}
+
+#[test]
+fn a_key_the_engine_is_told_of_ends_the_take_back() {
+    for notice in [BambooEngine::typed_on, BambooEngine::erased_back] {
+        let mut e = suggesting_on(&shared_dictionary());
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("toi", ' ')]);
+        type_keys(&mut e, "g");
+        e.suggestions();
+        assert!(e.pick(0));
+        commit_into(&mut e, &mut field);
+        apply_changes(e.pull_changes(), &mut field);
+        notice(&mut e);
+        assert!(e.take_back_pick().is_none());
+    }
+}

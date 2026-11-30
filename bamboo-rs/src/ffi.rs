@@ -758,6 +758,36 @@ pub extern "C" fn EngineErasedBack(engine: usize) {
     handles::with_engine(engine, |e| e.erased_back());
 }
 
+/// Turns the suggestion box's words on or off for this engine's field; needs Đoán dấu set.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetSuggesting(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.set_suggesting(on != 0));
+}
+
+/// The words the word being typed may grow into, best first, as a NULL-terminated array the
+/// caller frees; empty when there are none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSuggestions(engine: usize) -> *mut *mut c_char {
+    let words = handles::with_engine(engine, |e| e.suggestions()).unwrap_or_default();
+    c_string_array(&words)
+}
+
+/// Commits word `index` of the last suggestions and a space, for the front end to pull; 0 when
+/// there is no such word.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePick(engine: usize, index: u32) -> u8 {
+    handles::with_engine(engine, |e| e.pick(index as usize)).unwrap_or(false) as u8
+}
+
+/// For Backspace right after a pick: the text the field shows from the picked word to the
+/// cursor, for the front end to replace with what was typed, now reopened; null otherwise.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineTakeBackPick(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| e.take_back_pick().map(|w| c_string(&w)))
+        .flatten()
+        .unwrap_or(std::ptr::null_mut())
+}
+
 /// For Backspace right after the key that committed a fixed word: the text the field shows from
 /// that word to the cursor, for the front end to check and delete, the word now reopened as
 /// typed; null when there is no fix to take back.
@@ -812,6 +842,13 @@ pub extern "C" fn EnginePullDroppedWord(engine: usize) -> *mut c_char {
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineKeptAtLastKey(engine: usize) -> u8 {
     handles::with_engine(engine, |e| e.kept_at_last_key()).unwrap_or(false) as u8
+}
+
+/// 1 when a closing mark typed right after a pick took the place of the pick's space; the commit
+/// and the changes then read as if the mark followed the word.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineClosePick(engine: usize, key_val: u32) -> u8 {
+    handles::with_engine(engine, |e| e.close_pick(key_val)).unwrap_or(false) as u8
 }
 
 /// 1 when the input method can compose a word with the key, as VNI does with digits.

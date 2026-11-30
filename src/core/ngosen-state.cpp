@@ -39,6 +39,7 @@ namespace ngosen {
         bambooEngine_.reset(newBambooEngine());
         diacritics_   = 0;
         shorthand_    = 0;
+        suggesting_   = false;
         privateField_ = false;
         setOption();
         tracking_modifier_tap_ = false;
@@ -199,7 +200,8 @@ namespace ngosen {
         const bool               startsWord = !shownBefore || *shownBefore.get() == 0;
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
-        if (ngosen::key::isBackspace(currentSym) && (undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) || reopenWordInPreedit(keyEvent)))
+        if (ngosen::key::isBackspace(currentSym) &&
+            (takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) || reopenWordInPreedit(keyEvent)))
             return;
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
@@ -429,7 +431,8 @@ namespace ngosen {
 
         if (ngosen::key::isBackspace(currentSym) || currentSym == ngosen::key::Return) {
             if (ngosen::key::isBackspace(currentSym)) {
-                if (undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) || restoreDroppedWord(keyEvent) || replaceKeysShownAsTyped(keyEvent))
+                if (takeBackPickInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) || restoreDroppedWord(keyEvent) ||
+                    replaceKeysShownAsTyped(keyEvent))
                     return;
                 dropLetterForBackspace();
             } else {
@@ -1000,6 +1003,8 @@ namespace ngosen {
             noteTypedForEmoji(keyEvent, wordBefore);
             updateEmojiOffer();
         }
+        if (typedKey)
+            updateWordOffer();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             keySinceReport_ = true;
             clickBeforeKey_ = false;
@@ -1081,15 +1086,19 @@ namespace ngosen {
             // Taken on every key, so only the key right after the selection can use it.
             selectedBeforeKey_ = host_->takeSelection();
         }
-        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || skipsKey(keyEvent))
+        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || handleWordOfferKey(keyEvent) || handleKeyAfterPick(keyEvent) ||
+            skipsKey(keyEvent))
             return;
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             syncDiacritics();
             syncShorthand();
+            syncSuggesting();
         }
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && oldPreBuffer_.empty())
             noteTailAtWordStart();
+        if (!keyEvent.isRelease() && !keyEvent.isModifier() && openWord().empty())
+            noteWordStart();
         const uint32_t currentSym = trackCapitalization(keyEvent);
         // Only plain backspaces typed after a finished commit may reopen the word; anything else changes the text after it.
         // Backspaces we press through XTEST come back here while we delete; they belong to the commit.
@@ -1591,6 +1600,8 @@ namespace ngosen {
         const bool         ownCommit       = !lastWord_.empty() && ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
         std::string        committed       = ownCommit ? lastWord_ : std::string();
         std::string        dropped         = ownCommit ? droppedWord_ : std::string();
+        const bool         ownPick         = !pickedWord_.empty() && ngosen::monotonicUs() - pickedAtUs_ < SpaceFixResetUs;
+        std::string        picked          = ownPick ? pickedWord_ : std::string();
         std::string        emojiTail       = emojiTail_;
         const bool         emojiMuted      = emojiMuted_;
         // Firefox resets after each key; the preview stays unless the field shows the cursor moved.
@@ -1602,6 +1613,10 @@ namespace ngosen {
         if (ownCommit) {
             lastWord_    = std::move(committed);
             droppedWord_ = std::move(dropped);
+        }
+        if (ownPick) {
+            pickedWord_  = std::move(picked);
+            pickLostRun_ = true;
         }
         // Firefox resets after each key it types itself, as the : of :), before it reports that key.
         if (restoreEmojiTail(emojiTail))
@@ -1680,6 +1695,9 @@ namespace ngosen {
         // The cursor may have moved, so Enter or Esc must not replace text before it.
         dropRetype();
         dropEmojiOffer();
+        hideWordOffer();
+        wordsMuted_ = false;
+        pickedWord_.clear();
         emojiMuted_            = false;
         tracking_modifier_tap_ = false;
         lock_word_pending_     = false;

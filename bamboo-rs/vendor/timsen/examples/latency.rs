@@ -2,13 +2,14 @@
 //! saving the personal file, a key at word end in runs of a given length, and memory for the table
 //! and its peak while a second copy is opened in its place, as on a table update.
 //!
-//! usage: cargo run --release --example latency TABLE RUNS LEARNED DIR LENGTH...
+//! usage: cargo run --release --example latency TABLE RUNS LEARNED DIR LENGTH... [--extras FILE]
 //! RUNS: unmarked runs from `research.crosscheck`, one per line; their syllables are joined into
 //! runs of exactly each LENGTH. LEARNED: text with marks, learned into a personal dictionary kept in
 //! DIR. A key is what Ngó Sen does when a word ends: `Run::push`, `Run::change` and `Run::apply`,
 //! with fixing on at `FIX_MARGIN`.
 //! A LENGTH ending in `x` (`200x`) pushes one word in 20 with two readings (`Run::push_either`)
 //! and counts how often the run decides them as the whole run would.
+//! With `--extras`, the table also reads that extras file (`research.extras`), timed on its own.
 //! Linux only, since memory is read from `/proc/self/status`.
 
 use std::path::Path;
@@ -183,17 +184,32 @@ fn agreement(d: &Dictionary, syllables: &[&str], length: usize, confidence: f64)
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
+    let mut args: Vec<String> = std::env::args().collect();
+    let extras = args.iter().position(|a| a == "--extras").map(|i| {
+        let path = args.get(i + 1).expect("--extras takes a file").clone();
+        args.drain(i..i + 2);
+        path
+    });
     let [_, table_path, runs, learned, dir, lengths @ ..] = args.as_slice() else {
-        eprintln!("usage: latency TABLE RUNS LEARNED DIR LENGTH...");
+        eprintln!("usage: latency TABLE RUNS LEARNED DIR LENGTH... [--extras FILE]");
         std::process::exit(2);
     };
     let before = status_mb("VmRSS:");
-    let (table, open_ms) = timed(|| Arc::new(Table::open(table_path).expect("cannot open table")));
+    let (mut table, open_ms) = timed(|| Table::open(table_path).expect("cannot open table"));
     println!(
         "open {open_ms:.1} ms, resident {:.1} MB more",
         status_mb("VmRSS:") - before
     );
+    if let Some(path) = &extras {
+        let bytes = std::fs::read(path).expect("cannot read extras");
+        let (loaded, ms) = timed(|| table.load_extras(bytes.as_slice()));
+        loaded.expect("bad extras file");
+        println!(
+            "extras {ms:.1} ms, resident {:.1} MB more in all",
+            status_mb("VmRSS:") - before
+        );
+    }
+    let table = Arc::new(table);
     let d = personal(&table, learned, Path::new(dir));
     let text = std::fs::read_to_string(runs).expect("cannot read runs");
     let syllables: Vec<&str> = text.split_whitespace().collect();

@@ -356,3 +356,42 @@ fn a_waiting_save_waits_for_the_one_running() {
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(!dirty, "everything learned is in the file");
 }
+
+#[test]
+fn a_suggestion_is_picked_and_taken_back_through_the_c_interface() {
+    let dir = std::env::temp_dir().join(format!("ngosen-suggest-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let (table, learned) = (
+        CString::new(dir.join("table").to_str().unwrap()).unwrap(),
+        CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
+    );
+    // SAFETY: valid C strings.
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), learned.as_ptr()) };
+    std::fs::remove_dir_all(&dir).unwrap();
+    let (dict, macros) = (new_dictionary(""), new_macro_table(&[]));
+    let engine = new_engine("Telex", dict, macros);
+    EngineSetDiacritics(engine, diacritics);
+    EngineSetSuggesting(engine, 1);
+    type_keys(engine, "toi ");
+    take_string(EnginePullCommit(engine));
+    // The front end applies Đoán dấu's changes after each key.
+    take_string(EnginePullChanges(engine));
+    type_keys(engine, "g");
+    let words = take_string_array(EngineSuggestions(engine));
+    let at = words.iter().position(|w| w == "gõ").expect("gõ is offered");
+    assert_eq!(EnginePick(engine, at as u32), 1);
+    assert_eq!(
+        take_string(EnginePullCommit(engine)).as_deref(),
+        Some("gõ ")
+    );
+    assert_eq!(
+        take_string(EngineTakeBackPick(engine)).as_deref(),
+        Some("gõ ")
+    );
+    assert_eq!(take_string(EnginePullPreedit(engine)).as_deref(), Some("g"));
+    assert_eq!(EnginePick(engine, 0), 0, "nothing left to pick");
+    for handle in [engine, dict, macros, diacritics] {
+        DeleteObject(handle);
+    }
+}

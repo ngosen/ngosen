@@ -7,9 +7,11 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use timsen::{Change, Dictionary, FIX_MARGIN, Held, Nearby, Reach, Run, ToneStyle};
+use timsen::{
+    Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, Reach, Run, Table, ToneStyle,
+};
 
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
@@ -245,11 +247,27 @@ pub struct Diacritics {
     /// first word to the cursor.
     field: Vec<(String, String)>,
     field_start: usize,
+    /// Word completion for the suggestion box, while it is on in this field.
+    completer: Option<Arc<Completer>>,
 }
 
 /// A poisoned lock still holds a usable dictionary: a panic elsewhere must not stop typing.
 fn lock(dictionary: &Mutex<Dictionary>) -> MutexGuard<'_, Dictionary> {
     dictionary.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The completer for `table`, built once for all fields: building it reads the whole table.
+fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
+    static SHARED: Mutex<Option<(Weak<Table>, Arc<Completer>)>> = Mutex::new(None);
+    let mut shared = SHARED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((built_for, completer)) = shared.as_ref()
+        && built_for.upgrade().is_some_and(|t| Arc::ptr_eq(&t, table))
+    {
+        return Arc::clone(completer);
+    }
+    let completer = Arc::new(Completer::new(table));
+    *shared = Some((Arc::downgrade(table), Arc::clone(&completer)));
+    completer
 }
 
 /// Restores each stretch of words that only spaces separate as one run, as a sentence reads, and
@@ -340,6 +358,7 @@ impl Diacritics {
             reopened: None,
             tail: None,
             later_fix: false,
+            completer: None,
             reverted: None,
             fix_margin: Some(FIX_MARGIN),
             reach: Reach::Run,
@@ -403,6 +422,14 @@ impl Diacritics {
         if !self.can_undo() || !self.changes.is_empty() {
             return None;
         }
+        let (shown, typed, from_macro) = self.pop_last_word()?;
+        self.reopened = Some((typed.clone(), from_macro));
+        Some((shown, typed))
+    }
+
+    /// Takes the last word committed out of the run for the engine to reopen: the text the field
+    /// shows from it on, the word as committed, and whether a macro put it there.
+    fn pop_last_word(&mut self) -> Option<(String, String, bool)> {
         // Only the key that ended the word may follow it, since the word reopens as letters alone
         // and anything else after it (a digit) would be lost.
         if self.tail.as_ref().is_some_and(|t| t.chars().count() > 1) {
@@ -423,8 +450,37 @@ impl Diacritics {
         self.over = false;
         self.learned = self.learned.min(run.len());
         self.later_fix = false;
-        self.reopened = Some((typed.clone(), from_macro));
-        Some((shown, typed))
+        Some((shown, typed, from_macro))
+    }
+
+    /// Turns word completion on or off for this field.
+    pub fn set_suggesting(&mut self, on: bool) {
+        self.completer = on.then(|| shared_completer(lock(&self.dictionary).table()));
+    }
+
+    /// Up to `n` words that a word begun as `typed`, with keys `keys`, may grow into after the
+    /// words the run shows; a run that ended leaves a sentence start. Words have their tones
+    /// placed as `style` says.
+    pub fn suggestions(&self, typed: &str, keys: &str, n: usize, style: ToneStyle) -> Vec<String> {
+        let Some(completer) = &self.completer else {
+            return Vec::new();
+        };
+        let dictionary = lock(&self.dictionary);
+        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        completer.complete(dictionary.table(), &context, typed, keys, n, style)
+    }
+
+    /// Takes a picked word, committed as a macro's, back out of the run: the text the field
+    /// shows from it to the cursor. None when the last word is not one, or before the changes
+    /// are applied.
+    pub fn take_back_pick(&mut self) -> Option<String> {
+        self.settle_revert();
+        let last = self.typed.len().checked_sub(1);
+        if !self.changes.is_empty() || last.is_none() || self.from_macro.last().copied() != last {
+            return None;
+        }
+        self.pop_last_word().map(|(shown, _, _)| shown)
     }
 
     /// Whether the last commit ended in a word that made the word before it fixed: an undo would
@@ -687,6 +743,19 @@ impl Diacritics {
         }
         // Only now: the run this commit's words started has forgotten the tail of the one before.
         self.tail = tail;
+    }
+
+    /// The field no longer shows the space the last commit ended with: a mark typed next took its
+    /// place. False, changing nothing, when that commit ended with anything else.
+    pub fn drop_space_after_last(&mut self) -> bool {
+        match self.field.last_mut() {
+            Some((_, after)) if after == " " => {
+                after.clear();
+                self.tail = None;
+                true
+            }
+            _ => false,
+        }
     }
 
     /// A key the engine forwards (Enter, Tab, a symbol after a space): the run ends where it is,

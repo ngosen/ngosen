@@ -1,0 +1,279 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+// The words offered for the word being typed, and the keys that pick one.
+#include "fake-app.h"
+#include "fake-engine.h"
+#include "fake-host.h"
+
+#include "ngosen-globals.h"
+#include "ngosen-keysym.h"
+#include "ngosen-state.h"
+
+#include <algorithm>
+#include <functional>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <vector>
+
+using ngosen::Field;
+using ngosen::Mode;
+using ngosen::test::AppQuirks;
+using ngosen::test::FakeApp;
+using ngosen::test::FakeLoop;
+using ngosen::test::FakeResources;
+
+namespace {
+
+    int  failures = 0;
+    bool onInApp  = true; // the g switch of the mode menu
+
+    void check(bool ok, const std::string& what, const std::string& actual) {
+        if (!ok) {
+            std::cerr << "FAIL: " << what << "\n  got: " << actual << '\n';
+            ++failures;
+        }
+    }
+
+    constexpr uint32_t Tab     = ngosen::key::Tab;
+    constexpr uint32_t Esc     = ngosen::key::Escape;
+    constexpr uint32_t Back    = ngosen::key::BackSpace;
+    constexpr uint32_t CtrlTab = ngosen::key::Tab | ngosen::test::WithCtrl;
+    constexpr uint32_t Shown   = 1; // records the list
+    constexpr uint32_t Click   = 2; // a click on the first word of the list
+    constexpr uint32_t Home    = 3; // a click at the start of the field
+    constexpr uint32_t Pause   = 4; // the user stops typing for a second
+    constexpr uint32_t Reset   = 5; // the app resets the input context, as Firefox does after a commit
+    constexpr uint32_t TurnOff = 6; // the app turns out to be one where suggestions are off
+
+    Field              makeField() {
+        Field field;
+        field.frontend        = "wayland";
+        field.surroundingText = true;
+        field.preedit         = true;
+        field.drawsCandidates = true;
+        return field;
+    }
+
+    std::vector<uint32_t> keys(const std::string& typed, std::vector<uint32_t> after = {}) {
+        std::vector<uint32_t> all(typed.begin(), typed.end());
+        all.insert(all.end(), after.begin(), after.end());
+        return all;
+    }
+
+    struct Result {
+        std::string              text;    // what the field holds
+        std::string              preedit; // the last preedit shown, which an empty one does not clear
+        std::vector<std::string> shown;
+    };
+
+    Result type(const std::vector<uint32_t>& typed, Mode mode = Mode::Sen, Field field = makeField(), const std::function<void(FakeResources&)>& configure = {}) {
+        FakeResources resources;
+        resources.mutableOptions().guessDiacritics = true;
+        if (configure)
+            configure(resources);
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        auto                owned = std::make_unique<FakeApp>(loop, field, AppQuirks{});
+        FakeApp*            app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.setSuggestOn(onInApp);
+        app->attach(&state);
+        Result result;
+        for (const uint32_t key : typed) {
+            if (key == Shown) {
+                std::string list;
+                for (const auto& word : app->labels())
+                    list += (list.empty() ? "" : " ") + word;
+                result.shown.push_back(list.empty() ? "(none)" : list);
+            } else if (key == Click) {
+                app->pickCandidate(0);
+                loop.pump(20);
+            } else if (key == Home) {
+                g_mouse_clicked.store(true);
+                app->moveCursor(0);
+                loop.pump(20);
+            } else if (key == Pause) {
+                loop.pump(1000);
+            } else if (key == TurnOff) {
+                state.setSuggestOn(false);
+            } else if (key == Reset) {
+                if (state.isEmptyHistory())
+                    state.appReset();
+                loop.pump(20);
+            } else {
+                app->type(key);
+                loop.pump(50);
+            }
+        }
+        loop.pump(300);
+        result.text    = app->text();
+        result.preedit = mode == Mode::Preedit ? app->shownPreedit() : "";
+        return result;
+    }
+
+    bool offers(const std::string& list, const std::string& word) {
+        return (" " + list + " ").find(" " + word + " ") != std::string::npos;
+    }
+
+    void testList() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        r    = type(keys("toi g", {Shown}), mode);
+            check(offers(r.shown[0], "gõ"), "the list grows the word being typed" + name, r.shown[0]);
+            const auto ended = type(keys("toi go ", {Shown}), mode);
+            check(ended.shown[0] == "(none)", "no list once the word ends" + name, ended.shown[0]);
+        }
+    }
+
+    void testTab() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        first = type(keys("toi g", {Shown}), mode).shown[0];
+            const std::string word  = first.substr(0, first.find(' '));
+            auto              r     = type(keys("toi g", {Tab}), mode);
+            check(r.text == "toi " + word + " ", "Tab takes the first word and a space" + name, r.text);
+            r = type(keys("toi g", {Tab, Back}), mode);
+            check(r.text + r.preedit == "toi g", "Backspace right after a pick brings back what was typed" + name, r.text + r.preedit);
+            r = type(keys("toi g", {Tab, Back, 'o', 'x', ' '}), mode);
+            check(r.text == "toi gõ ", "the word brought back is typed on" + name, r.text);
+            r = type(keys("toi g", {Tab, 'v', Back}), mode);
+            check(r.text == "toi " + word + " ", "only the key right after a pick takes it back" + name, r.text);
+            r = type(keys("toi g", {Click}), mode);
+            check(r.text == "toi " + word + " ", "a click takes the word" + name, r.text);
+        }
+        auto r = type(keys("toi g", {Home, Click}));
+        check(r.text == "toi g", "a click on the list after the cursor moved takes nothing", r.text);
+        r = type(keys("toi g", {Tab, Reset, Back}));
+        check(r.text == "toi g", "Backspace after an app reset still brings back what was typed", r.text);
+    }
+
+    // The words of a list shown as "gõ 2. gỗ 3. gia".
+    std::vector<std::string> listed(const std::string& list) {
+        std::vector<std::string> words;
+        size_t                   start = 0;
+        for (const char* label : {" 2. ", " 3. "}) {
+            const size_t at = list.find(label, start);
+            if (at == std::string::npos)
+                break;
+            words.push_back(list.substr(start, at - start));
+            start = at + 4;
+        }
+        words.push_back(list.substr(start));
+        return words;
+    }
+
+    void testDigits() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        list  = type(keys("toi g", {Shown}), mode).shown[0];
+            const auto        words = listed(list);
+            check(words.size() == 3, "2 and 3 label the second and third words" + name, list);
+            if (words.size() != 3)
+                continue;
+            auto r = type(keys("toi g2"), mode);
+            check(r.text == "toi " + words[1] + " ", "2 takes the second word" + name, r.text);
+            r = type(keys("toi g3"), mode);
+            check(r.text == "toi " + words[2] + " ", "3 takes the third word" + name, r.text);
+            r = type(keys("toi g4 "), mode);
+            check(r.text.find('4') != std::string::npos, "4 is typed" + name, r.text);
+        }
+        const auto vni  = [](FakeResources& res) { res.mutableOptions().inputMethod = "VNI"; };
+        const auto list = type(keys("toi g", {Shown}), Mode::Sen, makeField(), vni).shown[0];
+        check(listed(list).size() == 1 && list != "(none)", "no digit labels where digits type marks", list);
+        const auto r = type(keys("toi g2"), Mode::Sen, makeField(), vni);
+        check(r.text.find("g2") != std::string::npos, "2 picks nothing where digits type marks", r.text);
+    }
+
+    void testAfterPick() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        first = type(keys("toi g", {Shown}), mode).shown[0];
+            const std::string word  = "toi " + first.substr(0, first.find(' '));
+            auto              r     = type(keys("toi g", {Tab, ' '}), mode);
+            check(r.text == word + " ", "a space right after a pick adds nothing" + name, r.text);
+            r = type(keys("toi g", {Tab, ' ', '.'}), mode);
+            check(r.text == word + " .", "a mark after that space is typed after it" + name, r.text);
+            for (const uint32_t mark : std::vector<uint32_t>{'.', ',', '!', ')', ']', 0xbb}) {
+                const std::string text = mark == 0xbb ? "»" : std::string(1, static_cast<char>(mark));
+                r                      = type(keys("toi g", {Tab, mark}), mode);
+                check(r.text == word + text, text + " right after a pick takes the place of its space" + name, r.text);
+            }
+            r = type(keys("toi g", {Tab, Reset, '.'}), mode);
+            check(r.text == word + ".", "a mark after an app reset still takes the space" + name, r.text);
+            for (const uint32_t mark : std::vector<uint32_t>{':', '('}) {
+                r = type(keys("toi g", {Tab, mark}), mode);
+                check(r.text == word + " " + static_cast<char>(mark), static_cast<char>(mark) + std::string(" keeps the space before it") + name, r.text);
+            }
+        }
+        const auto caps  = [](FakeResources& res) { res.mutableOptions().autoCapitalizeAfterPunctuation = true; };
+        const auto first = type(keys("toi g", {Shown})).shown[0];
+        const auto r     = type(keys("toi g", {Tab, '.', ' ', 'b', 'a'}), Mode::Sen, makeField(), caps);
+        check(r.text.rfind("toi " + first.substr(0, first.find(' ')) + ". B", 0) == 0, "a period in place of the space still starts a sentence", r.text);
+        const auto viqr = [](FakeResources& res) { res.mutableOptions().inputMethod = "VIQR"; };
+        const auto dot  = type(keys("toi g", {Tab, '.', 'a', ' '}), Mode::Sen, makeField(), viqr);
+        check(dot.text.find(". ") == std::string::npos && dot.text.find(" .") != std::string::npos, "a period that types a mark keeps the space", dot.text);
+    }
+
+    void testEmojiPicker() {
+        const auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
+        check(r.shown[0] != "(none)", "the emoji list Tab opened stays", r.shown[0]);
+    }
+
+    void testKeysThatGoToTheApp() {
+        auto r = type(keys("toi g", {CtrlTab, Shown}));
+        check(r.text.find("gõ") == std::string::npos, "Ctrl+Tab goes to the app", r.text);
+        r = type(keys("toi g", {Esc, Shown, 'o', Shown, ' ', 'g', Shown}));
+        check(r.shown[0] == "(none)", "Esc closes the list", r.shown[0]);
+        check(r.shown[1] == "(none)", "the list stays closed to the end of the word", r.shown[1]);
+        check(offers(r.shown[2], "gõ"), "the next word has its list", r.shown[2]);
+    }
+
+    void testWhereNoList() {
+        onInApp  = false;
+        auto off = type(keys("toi g", {Shown}));
+        onInApp  = true;
+        check(off.shown[0] == "(none)", "none in an app where it is not turned on", off.shown[0]);
+        off = type(keys("toi g", {TurnOff, Shown}));
+        check(off.shown[0] == "(none)", "turning suggestions off hides the list", off.shown[0]);
+        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().guessDiacritics = false; });
+        check(off.shown[0] == "(none)", "needs Đoán dấu", off.shown[0]);
+        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().outputCharset = "TCVN3 (ABC)"; });
+        check(off.shown[0] == "(none)", "none in a legacy charset", off.shown[0]);
+        Field password    = makeField();
+        password.password = true;
+        off               = type(keys("toi g", {Shown}), Mode::Sen, password);
+        check(off.shown[0] == "(none)", "none in a password field", off.shown[0]);
+        Field terminal    = makeField();
+        terminal.terminal = true;
+        off               = type(keys("toi g", {Shown}), Mode::Sen, terminal, [](FakeResources& res) { res.mutableOptions().guessInTerminals = true; });
+        check(off.shown[0] == "(none)", "none in a terminal", off.shown[0]);
+        Field ibus    = makeField();
+        ibus.frontend = "ibus";
+        off           = type(keys("toi g", {Shown}), Mode::Sen, ibus);
+        check(off.shown[0] == "(none)", "none where the field reports its text late", off.shown[0]);
+        Field noPanel           = makeField();
+        noPanel.drawsCandidates = false;
+        off                     = type(keys("toi g", {Shown, Tab}), Mode::Sen, noPanel);
+        check(off.shown[0] == "(none)", "none where no list shows", off.shown[0]);
+        check(off.text.find("gõ") == std::string::npos, "Tab goes to the app where no list shows", off.text);
+    }
+
+} // namespace
+
+int main() {
+    testList();
+    testTab();
+    testDigits();
+    testAfterPick();
+    testKeysThatGoToTheApp();
+    testEmojiPicker();
+    testWhereNoList();
+    if (failures)
+        std::cerr << failures << " failure(s)\n";
+    return failures ? 1 : 0;
+}

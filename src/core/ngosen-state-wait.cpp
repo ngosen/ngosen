@@ -300,12 +300,11 @@ namespace ngosen {
     }
 
     // A report that differs from a send-time copy still showing the word can only come after the
-    // backspaces reached the app. A Chromium page may apply them to its own text later still, and an
-    // app GNOME Shell has not named yet may be one.
+    // backspaces reached the app. An app GNOME Shell has not named yet may be one whose reports run ahead
+    // of it; a page that keeps its own text, as Lark does, never reports the deletion done.
     bool TypingState::reportFollowsBackspaces(const char* reason) const {
         const Field field = host_->field();
-        return std::string_view(reason) == "event" && surr_wait_.sentSnapshotFresh && surr_wait_.sawOtherSnapshot && field.appNameCurrent && !ngosen::namesNoApp(field) &&
-            !ngosen::pageMayKeepOwnText(field);
+        return std::string_view(reason) == "event" && surr_wait_.sentSnapshotFresh && surr_wait_.sawOtherSnapshot && field.appNameCurrent && !ngosen::namesNoApp(field);
     }
 
     bool TypingState::deferLaggingCommit(const char* reason, uint64_t settleUs) {

@@ -748,6 +748,20 @@
     {}
    ],
    [
+    "ShowModeSuggest",
+    "Boolean",
+    "Show word suggestions",
+    "True",
+    {}
+   ],
+   [
+    "ShortcutSuggest",
+    "String",
+    "Shortcut for word suggestions",
+    "g",
+    {}
+   ],
+   [
     "ShowModeTeencode",
     "Boolean",
     "Show teencode",
@@ -807,7 +821,7 @@
     "ModeOrder",
     "String",
     "Mode Order",
-    "Sen,Preedit,Emoji,Teencode,Off,Vim",
+    "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim",
     {}
    ],
    [

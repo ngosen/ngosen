@@ -136,20 +136,20 @@ namespace {
             const auto        first = type(keys("toi g", {Shown}), mode).shown[0];
             const std::string word  = first.substr(0, first.find(' '));
             auto              r     = type(keys("toi g", {Tab}), mode);
-            check(r.text == "tôi " + word + " ", "Tab takes the first word and a space" + name, r.text);
+            check(r.text == "toi " + word + " ", "Tab takes the first word and a space" + name, r.text);
             r = type(keys("toi g", {Tab, Back}), mode);
-            check(r.text + r.preedit == "tôi g", "Backspace right after a pick brings back what was typed" + name, r.text + r.preedit);
+            check(r.text + r.preedit == "toi g", "Backspace right after a pick brings back what was typed" + name, r.text + r.preedit);
             r = type(keys("toi g", {Tab, Back, 'o', 'x', ' '}), mode);
-            check(r.text == "tôi gõ ", "the word brought back is typed on" + name, r.text);
+            check(r.text == "toi gõ ", "the word brought back is typed on" + name, r.text);
             r = type(keys("toi g", {Tab, 'v', Back}), mode);
-            check(r.text == "tôi " + word + " ", "only the key right after a pick takes it back" + name, r.text);
+            check(r.text == "toi " + word + " ", "only the key right after a pick takes it back" + name, r.text);
             r = type(keys("toi g", {Click}), mode);
-            check(r.text == "tôi " + word + " ", "a click takes the word" + name, r.text);
+            check(r.text == "toi " + word + " ", "a click takes the word" + name, r.text);
         }
         auto r = type(keys("toi g", {Home, Click}));
-        check(r.text == "tôi g", "a click on the list after the cursor moved takes nothing", r.text);
+        check(r.text == "toi g", "a click on the list after the cursor moved takes nothing", r.text);
         r = type(keys("toi g", {Tab, Reset, Back}));
-        check(r.text == "tôi g", "Backspace after an app reset still brings back what was typed", r.text);
+        check(r.text == "toi g", "Backspace after an app reset still brings back what was typed", r.text);
     }
 
     // The words of a list shown as "gõ 2. gỗ 3. gia".
@@ -176,9 +176,9 @@ namespace {
             if (words.size() != 3)
                 continue;
             auto r = type(keys("toi g2"), mode);
-            check(r.text == "tôi " + words[1] + " ", "2 takes the second word" + name, r.text);
+            check(r.text == "toi " + words[1] + " ", "2 takes the second word" + name, r.text);
             r = type(keys("toi g3"), mode);
-            check(r.text == "tôi " + words[2] + " ", "3 takes the third word" + name, r.text);
+            check(r.text == "toi " + words[2] + " ", "3 takes the third word" + name, r.text);
             r = type(keys("toi g4 "), mode);
             check(r.text.find('4') != std::string::npos, "4 is typed" + name, r.text);
         }
@@ -193,7 +193,7 @@ namespace {
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
             const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
             const auto        first = type(keys("toi g", {Shown}), mode).shown[0];
-            const std::string word  = "tôi " + first.substr(0, first.find(' '));
+            const std::string word  = "toi " + first.substr(0, first.find(' '));
             auto              r     = type(keys("toi g", {Tab, ' '}), mode);
             check(r.text == word + " ", "a space right after a pick adds nothing" + name, r.text);
             r = type(keys("toi g", {Tab, ' ', '.'}), mode);
@@ -213,7 +213,7 @@ namespace {
         const auto caps  = [](FakeResources& res) { res.mutableOptions().autoCapitalizeAfterPunctuation = true; };
         const auto first = type(keys("toi g", {Shown})).shown[0];
         const auto r     = type(keys("toi g", {Tab, '.', ' ', 'b', 'a'}), Mode::Sen, makeField(), caps);
-        check(r.text.rfind("tôi " + first.substr(0, first.find(' ')) + ". B", 0) == 0, "a period in place of the space still starts a sentence", r.text);
+        check(r.text.rfind("toi " + first.substr(0, first.find(' ')) + ". B", 0) == 0, "a period in place of the space still starts a sentence", r.text);
         const auto viqr = [](FakeResources& res) { res.mutableOptions().inputMethod = "VIQR"; };
         const auto dot  = type(keys("toi g", {Tab, '.', 'a', ' '}), Mode::Sen, makeField(), viqr);
         check(dot.text.find(". ") == std::string::npos && dot.text.find(" .") != std::string::npos, "a period that types a mark keeps the space", dot.text);

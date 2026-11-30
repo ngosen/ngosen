@@ -70,10 +70,13 @@ Qt version on KDE Plasma:
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
-- Đoán dấu (adding marks): typing `toi di hoc` without marks gives `tôi đi học`. Off by default; turn it
+- Đoán dấu (adding marks): typing `tôi di hoc` gives `tôi đi học`. The first word of a sentence keeps
+  the marks you typed (`toi di hoc` gives `toi đi học`), as nothing before it tells which it needs; a
+  slip of the finger there is still fixed. Off by default; turn it
   on on the "Đoán chữ" (Word guessing) settings page, which can also fix syllables typed wrong, at three
   levels of boldness, and, as an experiment, marks typed wrong (`tôi gỗ phím` to `tôi gõ phím`) when the
-  words around show it. In terminals and old X11 apps using XIM it stays off unless "Đoán cả
+  words around show it. Backspace right after the space puts a word it marked or fixed back as typed
+  (`còn` back to `con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả
   trong terminal" (Guess in terminals too) is on: there it cannot correct earlier words, so it guesses
   wrong more often. It learns from what you type; see [What word guessing learns](#what-word-guessing-learns).
 - Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`.

@@ -2226,7 +2226,36 @@ fn word_ends_restore_the_run_through_timsen() {
         &mut field,
         &[("toi", ' '), ("go", ' '), ("phim", ' ')],
     );
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
+}
+
+#[test]
+fn the_first_word_of_a_run_is_not_given_marks() {
+    for whole in [true, false] {
+        let mut e = engine_on(&shared_dictionary());
+        e.set_whole_run(whole);
+        let mut field = Vec::new();
+        let typed = [
+            ("toi", ' '),
+            ("go", ' '),
+            ("phim", '.'),
+            ("ban", ' '),
+            ("phim", ' '),
+        ];
+        type_into(&mut e, &mut field, &typed);
+        assert_eq!(
+            field,
+            ["toi", "gõ", "phím", "ban", "phím"],
+            "whole run {whole}"
+        );
+    }
+    let mut field = Vec::new();
+    type_into(
+        &mut engine_on(&shared_dictionary()),
+        &mut field,
+        &[("phmi", ' '), ("nay", '.')],
+    );
+    assert_eq!(field, ["phím", "này"], "a slip is still fixed");
 }
 
 #[test]
@@ -2238,7 +2267,7 @@ fn a_syllable_nothing_knows_reaches_the_field_fixed() {
         &mut field,
         &[("toi", ' '), ("go", ' '), ("phmi", ' ')],
     );
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
 }
 
 #[test]
@@ -2266,7 +2295,7 @@ fn a_word_with_no_word_near_its_keys_stays_as_typed() {
         &mut field,
         &[("toi", ' '), ("go", ' '), ("xyzzy", ' '), ("commit", ' ')],
     );
-    assert_eq!(field, ["tôi", "gõ", "xyzzy", "commit"]);
+    assert_eq!(field, ["toi", "gõ", "xyzzy", "commit"]);
 }
 
 #[test]
@@ -2320,13 +2349,13 @@ fn backspace_right_after_a_fix_reopens_the_word_as_typed() {
         &mut field,
         &[("toi", ' '), ("go", ' '), ("phmi", ' ')],
     );
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
     assert!(undo_with_backspace(&mut e, &mut field));
     assert_eq!(e.get_preedit_string(), "phmi");
     commit_reopened(&mut e, &mut field);
     assert_eq!(
         field,
-        ["tôi", "gõ", "phmi"],
+        ["toi", "gõ", "phmi"],
         "committed again, it stays as typed"
     );
     type_into(&mut e, &mut field, &[("rat", '.')]);
@@ -2353,6 +2382,32 @@ fn backspace_right_after_a_fix_reopens_the_word_as_typed() {
 }
 
 #[test]
+fn backspace_right_after_a_guessed_mark_reopens_the_word_as_typed() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' ')]);
+    assert_eq!(field, ["toi", "gõ"]);
+    assert!(undo_with_backspace(&mut e, &mut field));
+    assert_eq!(e.get_preedit_string(), "go");
+    commit_reopened(&mut e, &mut field);
+    assert_eq!(field, ["toi", "go"], "committed again, it stays as typed");
+    assert!(
+        e.undo_fix().is_none(),
+        "a word shown as typed has nothing to give back"
+    );
+}
+
+#[test]
+fn backspace_after_a_word_typed_with_marks_is_left_to_the_app() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("tooi", ' '), ("gox", ' ')]);
+    assert_eq!(field, ["tôi", "gõ"]);
+    assert!(e.undo_fix().is_none());
+}
+
+#[test]
 fn backspace_after_the_punctuation_that_ended_the_run_reopens_the_word() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
@@ -2362,10 +2417,10 @@ fn backspace_after_the_punctuation_that_ended_the_run_reopens_the_word() {
         &mut field,
         &[("toi", ' '), ("go", ' '), ("phmi", '.')],
     );
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
     assert!(undo_with_backspace(&mut e, &mut field));
     commit_reopened(&mut e, &mut field);
-    assert_eq!(field, ["tôi", "gõ", "phmi"]);
+    assert_eq!(field, ["toi", "gõ", "phmi"]);
     assert_eq!(
         e.diacritics.as_ref().unwrap().run_len(),
         3,
@@ -2395,7 +2450,7 @@ fn a_reopened_word_typed_again_differently_is_guessed_afresh() {
     commit_reopened(&mut e, &mut field);
     assert_eq!(
         field,
-        ["tôi", "gõ", "phím"],
+        ["toi", "gõ", "phím"],
         "phim is no longer the word reopened, so it is guessed in turn"
     );
 }
@@ -2405,9 +2460,9 @@ fn only_the_key_right_after_the_fix_undoes_it() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
     assert!(e.undo_fix().is_none(), "nothing typed");
-    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' ')]);
-    assert!(e.undo_fix().is_none(), "nothing fixed");
-    type_into(&mut e, &mut field, &[("phmi", ' '), ("rat", ' ')]);
+    type_into(&mut e, &mut field, &[("tooi", ' '), ("gox", ' ')]);
+    assert!(e.undo_fix().is_none(), "nothing guessed");
+    type_into(&mut e, &mut field, &[("phmi", ' '), ("raats", ' ')]);
     assert!(e.undo_fix().is_none(), "a word came after the fix");
     type_into(
         &mut e,
@@ -2496,7 +2551,7 @@ fn an_undo_names_the_text_to_delete() {
     e.process_key_event(KEY_TAB, 0);
     commit_into(&mut e, &mut field);
     apply_changes(e.pull_changes(), &mut field);
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
     assert_eq!(
         e.undo_fix().as_deref(),
         Some("phím"),
@@ -2516,7 +2571,7 @@ fn a_fix_not_applied_yet_is_not_undone() {
     apply_changes(e.pull_changes(), &mut field);
     assert_eq!(
         field,
-        ["tôi", "gõ", "phím"],
+        ["toi", "gõ", "phím"],
         "the fix is still there to apply"
     );
 }
@@ -2636,7 +2691,7 @@ fn a_change_as_text_keeps_what_lies_between_the_words() {
     assert!(field.ends_with(&old));
     field.truncate(field.len() - old.len());
     field.push_str(&new);
-    assert_eq!(field, "bạn  thích gỗ. ");
+    assert_eq!(field, "ban  thích gỗ. ");
 }
 
 #[test]
@@ -2655,8 +2710,8 @@ fn a_change_after_the_cap_still_finds_its_text() {
 #[test]
 fn guessed_words_follow_the_tone_placement_setting() {
     for (style, shown) in [
-        (ToneStyle::Modern, "hòa bình"),
-        (ToneStyle::Traditional, "hoà bình"),
+        (ToneStyle::Modern, "ta hòa bình"),
+        (ToneStyle::Traditional, "ta hoà bình"),
     ] {
         let mut e = engine_on(&shared_dictionary());
         let config = Config::builder()
@@ -2667,18 +2722,26 @@ fn guessed_words_follow_the_tone_placement_setting() {
             .build();
         e.preeditor.set_config(config);
         let mut field = String::new();
-        type_text(&mut e, &mut field, &[("hoa", ' '), ("binh", '.')]);
+        type_text(
+            &mut e,
+            &mut field,
+            &[("ta", ' '), ("hoa", ' '), ("binh", '.')],
+        );
         assert!(field.starts_with(shown), "{style:?}: {field:?}");
     }
 }
 
 #[test]
 fn only_the_word_that_ended_changes_without_the_whole_run() {
-    for (whole, shown) in [(true, "bàn phím."), (false, "bạn phím.")] {
+    for (whole, shown) in [(true, "ta bàn phím."), (false, "ta bạn phím.")] {
         let mut e = engine_on(&shared_dictionary());
         e.set_whole_run(whole);
         let mut field = String::new();
-        type_text(&mut e, &mut field, &[("ban", ' '), ("phim", '.')]);
+        type_text(
+            &mut e,
+            &mut field,
+            &[("ta", ' '), ("ban", ' '), ("phim", '.')],
+        );
         assert_eq!(field, shown, "whole run {whole}");
     }
 }
@@ -2726,12 +2789,12 @@ fn a_field_that_shows_its_text_from_the_second_word_gets_the_later_fix() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
     e.set_whole_run(false);
-    type_into(&mut e, &mut field, &[("go", ' ')]);
+    type_into(&mut e, &mut field, &[("ta", ' '), ("go", ' ')]);
     e.set_whole_run(true);
     type_into(&mut e, &mut field, &[("ggo", ' ')]);
-    assert_eq!(field, ["gõ", "ggo"], "not when it ends");
+    assert_eq!(field, ["ta", "gõ", "ggo"], "not when it ends");
     type_into(&mut e, &mut field, &[("phim", ' ')]);
-    assert_eq!(field, ["gõ", "gõ", "phím"]);
+    assert_eq!(field, ["ta", "gõ", "gõ", "phím"]);
 }
 
 /// Backspace after the fix a later word made: what the field shows from the fixed word on becomes
@@ -2758,7 +2821,10 @@ fn backspace_right_after_a_later_fix_takes_it_back() {
     let mut field = Vec::new();
     type_into(&mut e, &mut field, &SHORT_THEN_SETTLED);
     assert_eq!(field, ["ta", "bàn", "phím"]);
-    assert!(e.undo_fix().is_none(), "the last word was not fixed");
+    assert!(
+        e.undo_fix().is_none(),
+        "the fix before the marked last word goes first"
+    );
     assert!(undo_earlier_with_backspace(&mut e, &mut field));
     assert_eq!(field, ["ta", "banfm", "phím"]);
     assert!(!undo_earlier_with_backspace(&mut e, &mut field), "once");
@@ -2860,7 +2926,7 @@ fn ngo_put_back(d: &mut Diacritics, typed: bool) {
     d.committed("ngo ", keys, typed, &go_near, None);
     field.push("ngo".to_string());
     apply_changes(d.pull_changes(), &mut field);
-    assert_eq!(field, ["tôi", "gõ"], "fixed");
+    assert_eq!(field, ["toi", "gõ"], "fixed");
     assert!(d.undo_fix().is_some());
     d.committed("ngo.", "ngo.", true, &no_words_near, None);
 }
@@ -2877,7 +2943,7 @@ fn a_macro_word_put_back_does_not_count_toward_keeping_a_word() {
     d.committed("toi ", "toi ", true, &no_words_near, None);
     d.committed("ngo ", "ngo ", true, &go_near, None);
     apply_changes(d.pull_changes(), &mut field);
-    assert_eq!(field, ["tôi", "gõ"], "put back once only");
+    assert_eq!(field, ["toi", "gõ"], "put back once only");
 }
 
 #[test]
@@ -2917,12 +2983,12 @@ fn the_first_word_of_a_field_still_empty_when_it_ends_gets_the_later_fix() {
 fn taking_a_later_fix_back_changes_that_word_alone() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
-    let typed = [("ban", ' '), ("phmi", ' '), ("nay", ' ')];
+    let typed = [("ta", ' '), ("ban", ' '), ("phmi", ' '), ("nay", ' ')];
     type_into(&mut e, &mut field, &typed);
-    assert_eq!(field, ["bàn", "phím", "này"]);
+    assert_eq!(field, ["ta", "bàn", "phím", "này"]);
     assert!(undo_earlier_with_backspace(&mut e, &mut field));
     // Without phím after it the run reads bạn again, but the field was checked for one word.
-    assert_eq!(field, ["bàn", "phmi", "này"]);
+    assert_eq!(field, ["ta", "bàn", "phmi", "này"]);
 }
 
 #[test]
@@ -3053,10 +3119,10 @@ fn a_charset_change_ends_the_run_kept_in_the_old_one() {
     let mut e = engine_on(&shared_dictionary());
     e.output_charset = "VIQR".to_string();
     let mut field = String::new();
-    type_text(&mut e, &mut field, &[("ban", ' ')]);
+    type_text(&mut e, &mut field, &[("ta", ' '), ("ban", ' ')]);
     e.set_output_charset("Unicode".to_string());
-    type_text(&mut e, &mut field, &[("phim", '.')]);
-    assert_eq!(field, format!("{}phím.", encode("VIQR", "bạn ")));
+    type_text(&mut e, &mut field, &[("ta", ' '), ("phim", '.')]);
+    assert_eq!(field, format!("{}ta phím.", encode("VIQR", "ta bạn ")));
 }
 
 #[test]
@@ -3065,11 +3131,11 @@ fn changes_as_text_hold_a_tab_a_macro_committed() {
     e.diacritics
         .as_mut()
         .unwrap()
-        .committed("toi\tgo. ", "", true, &no_words_near, None);
+        .committed("ta toi\tgo. ", "", true, &no_words_near, None);
     let text = e.pull_changes_text();
     let (length, rest) = text.split_once('\t').unwrap();
     let (old, new) = rest.split_at(length.parse().unwrap());
-    assert_eq!((old, new), ("toi\tgo. ", "tôi\tgỗ. "));
+    assert_eq!((old, new), ("toi\tgo. ", "tôi\tgo. "));
 }
 
 #[test]
@@ -3177,7 +3243,7 @@ fn changes_pulled_late_still_find_their_words() {
         commit_into(&mut e, &mut field);
     }
     apply_changes(e.pull_changes(), &mut field);
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
 }
 
 #[test]
@@ -3190,7 +3256,7 @@ fn punctuation_ends_the_run_and_learns_only_words_typed_with_marks() {
         &mut field,
         &[("toi", ' '), ("go", ' '), ("phim", '.')],
     );
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
     assert!(
         dictionary.lock().unwrap().is_empty(),
         "guessed words are not learned"
@@ -3282,13 +3348,18 @@ fn what_one_field_learns_the_next_run_in_another_restores() {
     let dictionary = shared_dictionary();
     let (mut first, mut second) = (engine_on(&dictionary), engine_on(&dictionary));
     let mut field = Vec::new();
-    type_into(&mut second, &mut field, &[("ngo", ' '), ("sen", '.')]);
+    let typed = [("ta", ' '), ("ngo", ' '), ("sen", '.')];
+    type_into(&mut second, &mut field, &typed);
     // The table lacks ngo, so it stays as typed until the dictionary learns ngó.
-    assert_eq!(field, ["ngo", "sen"], "the table alone does not restore it");
+    assert_eq!(
+        field,
+        ["ta", "ngo", "sen"],
+        "the table alone does not restore it"
+    );
     type_into(&mut first, &mut Vec::new(), &[("ngos", ' '), ("sen", '.')]);
     field.clear();
-    type_into(&mut second, &mut field, &[("ngo", ' '), ("sen", '.')]);
-    assert_eq!(field, ["ngó", "sen"]);
+    type_into(&mut second, &mut field, &typed);
+    assert_eq!(field, ["ta", "ngó", "sen"]);
 }
 
 fn engine_learning(
@@ -3453,7 +3524,7 @@ fn undone_macro_word(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> 
     d.committed("ngo ", "", false, &no_words_near, None);
     field.push("ngo".to_string());
     apply_changes(d.pull_changes(), &mut field);
-    assert_eq!(field, ["tôi", "gõ"], "the macro's word is fixed");
+    assert_eq!(field, ["toi", "gõ"], "the macro's word is fixed");
     assert!(d.undo_fix().is_some());
     d
 }
@@ -3584,8 +3655,8 @@ fn a_commit_across_the_cap_restores_both_runs() {
 fn digits_split_words_and_end_the_run() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("toi1", ' ')]);
-    assert_eq!(field, ["tôi"]);
+    type_into(&mut e, &mut field, &[("ta", ' '), ("toi1", ' ')]);
+    assert_eq!(field, ["ta", "tôi"]);
     assert_eq!(e.diacritics.as_ref().unwrap().run_len(), 0);
 }
 
@@ -3635,7 +3706,7 @@ fn a_digit_inside_a_commit_ends_the_run_there() {
     d.committed("ban thich go1 ", "", true, &no_words_near, None);
     field.extend(owned_words("ban thich go1 "));
     apply_changes(d.pull_changes(), &mut field);
-    assert_eq!(field, ["bạn", "thích", "gỗ"]);
+    assert_eq!(field, ["ban", "thích", "gỗ"]);
 }
 
 #[test]
@@ -3878,7 +3949,7 @@ fn a_macro_word_taken_back_from_its_fix_does_not_count() {
         d.committed("ngo ", "", false, &no_words_near, None);
         field.push("ngo".to_string());
         apply_changes(d.pull_changes(), &mut field);
-        assert_eq!(field, ["tôi", "gõ"], "the macro's word is fixed");
+        assert_eq!(field, ["toi", "gõ"], "the macro's word is fixed");
         assert!(d.undo_fix().is_some());
         d.committed("ngo.", "ngo.", true, &no_words_near, None);
     }
@@ -4021,9 +4092,9 @@ fn in_a_run_typed_without_marks_the_revert_key_puts_back_only_fixed_letters() {
         &mut field,
         &[("toi", ' '), ("go", ' '), ("phmi", ' ')],
     );
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
     assert!(revert_with_key(&mut e, &mut field));
-    assert_eq!(field, ["tôi", "gõ", "phmi"]);
+    assert_eq!(field, ["toi", "gõ", "phmi"]);
 }
 
 #[test]
@@ -4035,11 +4106,11 @@ fn in_a_run_typed_without_marks_and_no_fixes_the_revert_key_puts_back_the_marks(
         &mut field,
         &[("toi", ' '), ("go", ' '), ("phim", ' ')],
     );
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
     assert!(revert_with_key(&mut e, &mut field));
     assert_eq!(field, ["toi", "go", "phim"]);
     assert!(revert_with_key(&mut e, &mut field));
-    assert_eq!(field, ["tôi", "gõ", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
 }
 
 #[test]
@@ -4072,7 +4143,7 @@ fn a_fix_before_the_last_words_keeps_their_guessed_marks_in_a_run_without_marks(
         ("phim", ' '),
     ];
     type_into(&mut e, &mut field, &typed);
-    assert_eq!(field, ["tôi", "gõ", "phím", "tôi", "bàn", "phím"]);
+    assert_eq!(field, ["toi", "gõ", "phím", "tôi", "bàn", "phím"]);
     assert!(!revert_with_key(&mut e, &mut field));
 }
 
@@ -4240,7 +4311,7 @@ fn backspace_right_after_a_pick_brings_back_what_was_typed() {
     type_into(&mut e, &mut field, &[("o", ' ')]);
     assert_eq!(
         field,
-        ["tôi", "gõ"],
+        ["toi", "gõ"],
         "typed on, the word is guessed as any other"
     );
 }

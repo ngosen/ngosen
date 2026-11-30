@@ -1778,8 +1778,8 @@ msgstr ""
 "Bôi đen nhanh rồi gõ s: nhánh. Gõ s lần nữa để trả lại s; ở Gõ Sen, Tab hoặc Esc cũng trả lại. Chỉ đổi dấu thanh (sắc, huyền, hỏi, ngã, nặng): nguoi không thành người được."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Helps when you skip a mark or mistype: toi di hoc becomes tôi đi học, phmi becomes phím. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields."
-msgstr "Giúp khi quên dấu hay gõ nhầm: toi di hoc ra tôi đi học, phmi ra phím. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu."
+msgid "Helps when you skip a mark or mistype: tôi di hoc becomes tôi đi học, phmi becomes phím. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields."
+msgstr "Giúp khi quên dấu hay gõ nhầm: tôi di hoc ra tôi đi học, phmi ra phím. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "tôi gỗ phím becomes tôi gõ phím once phím is typed: a mark key typed wrong is fixed when the words around it clearly want another word. It puts right about one such slip in four and now and then changes a word typed on purpose; Backspace right after puts it back, and the third time keeps the word."

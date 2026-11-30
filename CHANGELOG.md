@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Đoán dấu: gõ không dấu `toi di hoc` ra `tôi đi học`, bật ở trang mới **Đoán chữ** trong cửa sổ cài đặt.
+- Đoán dấu: gõ `tôi di hoc` ra `tôi đi học`, bật ở trang mới **Đoán chữ** trong cửa sổ cài đặt.
   Trang này có thêm lựa chọn sửa cả âm tiết gõ sai, với ba mức thận trọng, vừa, mạnh. Đoán dấu học từ chữ
   bạn gõ để đoán sát cách bạn viết; việc học bật sẵn, báo một lần bằng thông báo, và trang Đoán chữ có nút
   Xem, Quên hết cùng lời nói rõ học gì, lưu ở đâu. Chữ bung ra từ gõ tắt không bao giờ được học. Trong
@@ -44,6 +44,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   chạm lần nữa thì lấy lại chữ máy đổi. Câu gõ toàn không dấu thì chỉ chữ bị sửa mới trở về, dấu máy thêm
   vẫn giữ; câu không có chữ nào bị sửa thì dấu máy thêm trở về, để `kho ca dao` không bị kẹt thành
   `khô cá đao`. Chỉ chạy khi phím chốt chữ là `Ctrl`, và ở app báo chữ kịp cho bộ gõ. (#1060, #1064)
+- Đoán dấu: bấm Backspace ngay sau dấu cách thì chữ Đoán dấu vừa thêm dấu trở về đúng như đã gõ, như với
+  chữ bị sửa: gõ `con` ra `còn`, Backspace lại thành `con`. Nếu chữ đó vừa làm Đoán dấu sửa chữ đứng trước
+  thì Backspace trả lại chữ được sửa trước. (#1071)
 - Gõ tắt có sẵn chữ viết tắt khi chat, bật sẵn: `ko` thành `không`, `dc` thành `được`, `cviec` thành
   `công việc`. Lần đầu bung, Ngó Sen báo một lần bằng thông báo của desktop. Backspace ngay sau dấu cách trả
   lại chữ đã gõ; chữ nào bạn trả lại hai lần liền thì từ đó giữ nguyên như gõ. Trang Gõ tắt có danh sách
@@ -59,6 +62,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app.
   (#1072, #1073, #1076, #1077, #1078, #1079, #1080)
+- Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
+  nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
+  `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím
+  (`mguoifw`) vẫn được sửa. (#1074)
 
 ### Sửa
 

@@ -1157,9 +1157,9 @@ namespace ngosen {
         if (!(retype + pending_commit_string_).empty()) {
             const Field field = host_->field();
             // A just-emptied Messenger composer drops a commit sent with the deletion.
-            const bool  messengerFirst   = looksLikeMessengerComposer(surrounding) && isFirstWordOfMessage(surrounding);
-            const bool  clearsCompletion = extraBeforeCursor != 0;
-            const bool  joins            = ngosen::takesJoinedEdit(field) && !clearsCompletion && !messengerFirst;
+            const bool messengerFirst   = looksLikeMessengerComposer(surrounding) && isFirstWordOfMessage(surrounding);
+            const bool clearsCompletion = extraBeforeCursor != 0;
+            const bool joins            = ngosen::takesJoinedEdit(field) && !clearsCompletion && !messengerFirst;
             if (ngosen::keepsLastEditPerTurn(field) && joins) {
                 NGOSEN_INFO("Join the deletion and the commit for " + field.program);
                 engine_->recorder().add("join", "");

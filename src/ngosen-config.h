@@ -372,8 +372,8 @@ namespace fcitx {
         HiddenOption<bool> foldReplayReplacement{this, "FoldReplayReplacement", _("Experiment: while replaying queued keys, change text not yet sent instead of deleting it"),
                                                  ngosen::defaultOptions.foldReplayReplacement};
         HiddenOption<int>  waitSurroundingMinPerKeyMs{this, "WaitSurroundingMinPerKeyMs",
-                                                     _("Experiment: a snapshot identical to the one at send time counts as done only after this many ms per backspace"),
-                                                     ngosen::defaultOptions.waitSurroundingMinPerKeyMs};
+                                                      _("Experiment: a snapshot identical to the one at send time counts as done only after this many ms per backspace"),
+                                                      ngosen::defaultOptions.waitSurroundingMinPerKeyMs};
         OptionWithAnnotation<TrayIconSize, TrayIconSizeI18NAnnotation> trayIconSize{this, "TrayIconSize", _("Tray Icon Size"), TrayIconSize::Normal};
         OptionWithAnnotation<TrayIconKind, TrayIconKindI18NAnnotation> trayIconKind{this, "TrayIconKind", _("Tray Icon Shows"), TrayIconKind::ColourIcon};
         // The settings window copies the picked images into the user's icon theme and stores the copies here.

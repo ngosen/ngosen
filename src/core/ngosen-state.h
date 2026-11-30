@@ -521,11 +521,11 @@ namespace ngosen {
         int  surr_frozen_probe_count_ = 0;
         // GNOME Shell 46 declares surrounding text for apps that never send any. After two silent
         // waits, use the timed wait until a report arrives.
-        int  surr_silent_streak_    = 0;
-        bool surr_silent_           = false;
-        int  surr_timeout_streak_   = 0;    ///< two or more switches to the short timeout
-        bool surr_snapshot_trusted_ = true; ///< false after a timeout, true again on a matching event
-        bool deletionLooksDone() const;
+        int                            surr_silent_streak_    = 0;
+        bool                           surr_silent_           = false;
+        int                            surr_timeout_streak_   = 0;    ///< two or more switches to the short timeout
+        bool                           surr_snapshot_trusted_ = true; ///< false after a timeout, true again on a matching event
+        bool                           deletionLooksDone() const;
 
         void                           deliverAfterDeletion(const char* reason, bool fromTimer);
         std::unique_ptr<ngosen::Timer> settle_timer_;

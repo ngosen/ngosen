@@ -1025,6 +1025,22 @@ namespace {
         }
     }
 
+    // A report that shows the backspaces applied ends the fixed wait, but a chat composer's settle still
+    // goes through the timer that holds the commit over a focus loss.
+    void testEarlyReportInComposerKeepsCommitOverFocusLoss() {
+        Field field          = makeField("ibus", true, "org.telegram.desktop");
+        field.appNameCurrent = true;
+        ngosen::test::AppQuirks quirks;
+        quirks.textAfterCursor       = "\n\n";
+        quirks.awayAfterDeletionMs   = 8;
+        quirks.leavesAfterDeletionMs = 36;
+        const std::string     typed  = "ok tie";
+        std::vector<uint32_t> keys(typed.begin(), typed.end());
+        keys.insert(keys.end(), {ngosen::key::BackSpace, 'e', 'e'});
+        const std::string text = ngosen::test::typeInApp(field, quirks, keys, std::vector<int>(keys.size(), 150));
+        check(text == "ok tiê\n\n", "composer left during its settle after an early report: the commit lands", text);
+    }
+
     // The same editor through GNOME Shell's IBus bridge applies our backspaces one by one, slower than
     // the bridge's own wait, and loses a commit that comes before the last one. Its reports can come
     // later still.
@@ -6611,6 +6627,7 @@ int main() {
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
+    testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();
     testLateBackspaceAfterBounce();
     testBackspaceCommitCheck();

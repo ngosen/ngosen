@@ -17,6 +17,8 @@ from core.catalog import (
     shown_mode,
 )
 from core.learned import Learned, how_it_learns
+from core.suggest_apps import SuggestApps
+from core.suggest_apps import toggle_hint as suggest_hint
 from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gtk
 from i18n import _
@@ -203,6 +205,50 @@ class SettingsPage:
         self._changed(key, "True" if row.get_active() else "False")
 
 
+class AppSwitchGroup:
+    """The apps where a mode menu key turned something on, each with a button to turn it off.
+
+    hint() gives the group's description; off_name names a button for screen readers, with {} for
+    the app; show_message(text, undo), if given, shows a toast.
+    """
+
+    def __init__(self, apps, title, hint, off_name, show_message=None):
+        self.apps = apps
+        self._hint = hint
+        self._off_name = off_name
+        self._show_message = show_message
+        self.group = Adw.PreferencesGroup(title=title)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        # App names are the user's own entries, not settings to find.
+        self.list.searchable = False
+        self.group.add(self.list)
+
+    def refresh(self):
+        # The keyboard may have turned it on in an app since the page was built.
+        self.apps.apps = self.apps.read()
+        self._show()
+
+    def _show(self):
+        self.group.set_description(self._hint())
+        self.list.remove_all()
+        for app in self.apps.apps:
+            row = Adw.ActionRow(title=app, use_markup=False)
+            button = Gtk.Button(label=_("Turn off"), valign=Gtk.Align.CENTER)
+            button.update_property([Gtk.AccessibleProperty.LABEL], [self._off_name.format(app)])
+            button.connect("clicked", lambda _b, app=app: self.turn_off(app))
+            row.add_suffix(button)
+            self.list.append(row)
+        if not self.apps.apps:
+            empty = Adw.ActionRow(title=_("Not on in any app."), css_classes=["dim-label"])
+            empty.set_activatable(False)
+            self.list.append(empty)
+
+    def turn_off(self, app):
+        if not self.apps.turn_off(app) and self._show_message:
+            self._show_message(_("Could not save. Check that fcitx5 is running."), None)
+        self._show()
+
+
 class TypingPage(SettingsPage):
     """tip, if given, shows above the settings; on_tip(…) runs when it is clicked.
 
@@ -218,15 +264,14 @@ class TypingPage(SettingsPage):
         super().__init__(
             model, on_change, SettingsCategory.TYPING, _("Typing"), "input-keyboard-symbolic"
         )
-        self.teencode = TeencodeApps(model.dbus)
-        self.teencode_group = Adw.PreferencesGroup(title=_("Teencode"))
-        self.teencode_apps = Gtk.ListBox(
-            selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"]
+        self.teencode = AppSwitchGroup(
+            TeencodeApps(model.dbus),
+            _("Teencode"),
+            lambda: toggle_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutTeencode")),
+            _("Turn teencode off in {}"),
+            show_message,
         )
-        # App names are the user's own entries, not settings to find.
-        self.teencode_apps.searchable = False
-        self.teencode_group.add(self.teencode_apps)
-        self.page.add(self.teencode_group)
+        self.page.add(self.teencode.group)
         try_it = Adw.PreferencesGroup()
         entry = Adw.EntryRow(title=_("Type here to test"))
         entry.add_css_class("typed")
@@ -253,33 +298,7 @@ class TypingPage(SettingsPage):
             page_status.custom_without_keys_line(model, self.model.dbus) if model else "",
         )
         show_status(self.retone_note, page_status.retone_line(model) if model else "")
-        # The keyboard may have turned teencode on in an app since the page was built.
-        self.teencode.apps = self.teencode.read()
-        self._show_teencode()
-
-    def _show_teencode(self):
-        self.teencode_group.set_description(
-            toggle_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutTeencode"))
-        )
-        self.teencode_apps.remove_all()
-        for app in self.teencode.apps:
-            row = Adw.ActionRow(title=app, use_markup=False)
-            button = Gtk.Button(label=_("Turn off"), valign=Gtk.Align.CENTER)
-            button.update_property(
-                [Gtk.AccessibleProperty.LABEL], [_("Turn teencode off in {}").format(app)]
-            )
-            button.connect("clicked", lambda _b, app=app: self.teencode_off(app))
-            row.add_suffix(button)
-            self.teencode_apps.append(row)
-        if not self.teencode.apps:
-            empty = Adw.ActionRow(title=_("Not on in any app."), css_classes=["dim-label"])
-            empty.set_activatable(False)
-            self.teencode_apps.append(empty)
-
-    def teencode_off(self, app):
-        if not self.teencode.turn_off(app) and self.show_message:
-            self.show_message(_("Could not save. Check that fcitx5 is running."), None)
-        self._show_teencode()
+        self.teencode.refresh()
 
     def _add_header(self):
         if self.tip is None:
@@ -309,6 +328,14 @@ class GuessingPage(SettingsPage):
             _("Word guessing"),
             "tools-check-spelling-symbolic",
         )
+        self.suggest = AppSwitchGroup(
+            SuggestApps(model.dbus),
+            _("Word suggestions"),
+            lambda: suggest_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutSuggest")),
+            _("Turn word suggestions off in {}"),
+            show_message,
+        )
+        self.page.add(self.suggest.group)
         # Text typed in this window since, such as on the Typing page, is learned too.
         self.page.connect("map", lambda _page: self._show_learned())
         self.refresh_status()
@@ -371,6 +398,7 @@ class GuessingPage(SettingsPage):
     def refresh_status(self):
         super().refresh_status()
         self._show_learned()
+        self.suggest.refresh()
 
     def _show_learned(self):
         status = self.learned.status()

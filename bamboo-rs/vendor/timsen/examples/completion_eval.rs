@@ -110,7 +110,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             for typed in 1..letters.len() {
                 let prefix: String = letters[..typed].iter().collect();
                 let t = Instant::now();
-                let offered = completer.complete(&table, &context, &prefix, &prefix, BOX);
+                let offered =
+                    completer.complete(&table, &context, &prefix, &prefix, BOX, ToneStyle::New);
                 times.push(t.elapsed());
                 if typed <= GLANCES {
                     if offered.first() == Some(want) {
@@ -148,7 +149,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 continue;
             };
             tokens += 1;
-            wrong += usize::from(completer.complete(&table, &[], letters, letters, BOX).len() >= d);
+            wrong += usize::from(
+                completer
+                    .complete(&table, &[], letters, letters, BOX, ToneStyle::New)
+                    .len()
+                    >= d,
+            );
         }
         let gain = 100.0 * (k.tab as f64 - k.digits as f64 - (WRONG_PICK_KEYS * wrong) as f64)
             / k.base as f64;

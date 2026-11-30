@@ -2816,6 +2816,18 @@ msgstr "Tắt"
 msgid "Turn teencode off in {}"
 msgstr "Tắt teencode trong {}"
 
+#: settings-gui/core/suggest_apps.py
+msgid "Set a mode menu key and a word suggestions key on the Keys page to turn word suggestions on."
+msgstr "Đặt phím mở menu chế độ và phím Gợi ý chữ ở trang Phím để bật Gợi ý chữ."
+
+#: settings-gui/core/suggest_apps.py
+msgid "With Đoán dấu on, a small list under the cursor shows up to three words the word being typed may become; Tab takes the first. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgstr "Khi bật Đoán dấu, khung nhỏ dưới con trỏ hiện tối đa ba chữ mà chữ đang gõ có thể thành; Tab lấy chữ đầu. Ở app đang gõ, bấm {menu} rồi {key} để bật hay tắt Gợi ý chữ cho riêng app đó."
+
+#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
+msgid "Turn word suggestions off in {}"
+msgstr "Tắt Gợi ý chữ trong {}"
+
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "Export…"
 msgstr "Xuất…"

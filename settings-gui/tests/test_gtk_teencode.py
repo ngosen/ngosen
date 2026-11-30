@@ -32,11 +32,11 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.page = self.window.typing
 
     def titles(self):
-        return [r.get_title() for r in _rows(self.page.teencode_apps)]
+        return [r.get_title() for r in _rows(self.page.teencode.list)]
 
     def test_turn_off_from_the_list(self):
         self.assertEqual(self.titles(), ["discord"])
-        row = next(_rows(self.page.teencode_apps))
+        row = next(_rows(self.page.teencode.list))
         button = next(c for c in _children(row) if isinstance(c, Gtk.Button))
         button.emit("clicked")
         self.assertEqual(self.dbus.sub_configs["teencode_apps"], [])

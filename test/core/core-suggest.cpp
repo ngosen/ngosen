@@ -1,0 +1,175 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+// The words offered for the word being typed, and the keys that pick one.
+#include "fake-app.h"
+#include "fake-engine.h"
+#include "fake-host.h"
+
+#include "ngosen-globals.h"
+#include "ngosen-keysym.h"
+#include "ngosen-state.h"
+
+#include <algorithm>
+#include <functional>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <vector>
+
+using ngosen::Field;
+using ngosen::Mode;
+using ngosen::test::AppQuirks;
+using ngosen::test::FakeApp;
+using ngosen::test::FakeLoop;
+using ngosen::test::FakeResources;
+
+namespace {
+
+    int  failures = 0;
+
+    void check(bool ok, const std::string& what, const std::string& actual) {
+        if (!ok) {
+            std::cerr << "FAIL: " << what << "\n  got: " << actual << '\n';
+            ++failures;
+        }
+    }
+
+    constexpr uint32_t Tab     = ngosen::key::Tab;
+    constexpr uint32_t Esc     = ngosen::key::Escape;
+    constexpr uint32_t Back    = ngosen::key::BackSpace;
+    constexpr uint32_t CtrlTab = ngosen::key::Tab | ngosen::test::WithCtrl;
+    constexpr uint32_t Shown   = 1; // records the list
+    constexpr uint32_t Click   = 2; // a click on the first word of the list
+
+    Field              makeField() {
+        Field field;
+        field.frontend        = "wayland";
+        field.surroundingText = true;
+        field.preedit         = true;
+        field.drawsCandidates = true;
+        return field;
+    }
+
+    std::vector<uint32_t> keys(const std::string& typed, std::vector<uint32_t> after = {}) {
+        std::vector<uint32_t> all(typed.begin(), typed.end());
+        all.insert(all.end(), after.begin(), after.end());
+        return all;
+    }
+
+    struct Result {
+        std::string              text;    // what the field holds
+        std::string              preedit; // the last preedit shown, which an empty one does not clear
+        std::vector<std::string> shown;
+    };
+
+    Result type(const std::vector<uint32_t>& typed, Mode mode = Mode::Sen, Field field = makeField(), const std::function<void(FakeResources&)>& configure = {}) {
+        FakeResources resources;
+        resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().wordSuggestions = true;
+        if (configure)
+            configure(resources);
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        auto                owned = std::make_unique<FakeApp>(loop, field, AppQuirks{});
+        FakeApp*            app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        Result result;
+        for (const uint32_t key : typed) {
+            if (key == Shown) {
+                std::string list;
+                for (const auto& word : app->labels())
+                    list += (list.empty() ? "" : " ") + word;
+                result.shown.push_back(list.empty() ? "(none)" : list);
+            } else if (key == Click) {
+                app->pickCandidate(0);
+                loop.pump(20);
+            } else {
+                app->type(key);
+                loop.pump(50);
+            }
+        }
+        loop.pump(300);
+        result.text    = app->text();
+        result.preedit = mode == Mode::Preedit ? app->shownPreedit() : "";
+        return result;
+    }
+
+    bool offers(const std::string& list, const std::string& word) {
+        return (" " + list + " ").find(" " + word + " ") != std::string::npos;
+    }
+
+    void testList() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        r    = type(keys("toi g", {Shown}), mode);
+            check(offers(r.shown[0], "gõ"), "the list grows the word being typed" + name, r.shown[0]);
+            const auto ended = type(keys("toi go ", {Shown}), mode);
+            check(ended.shown[0] == "(none)", "no list once the word ends" + name, ended.shown[0]);
+        }
+    }
+
+    void testTab() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        first = type(keys("toi g", {Shown}), mode).shown[0];
+            const std::string word  = first.substr(0, first.find(' '));
+            auto              r     = type(keys("toi g", {Tab}), mode);
+            check(r.text == "tôi " + word + " ", "Tab takes the first word and a space" + name, r.text);
+            r = type(keys("toi g", {Tab, Back}), mode);
+            check(r.text + r.preedit == "tôi g", "Backspace right after a pick brings back what was typed" + name, r.text + r.preedit);
+            r = type(keys("toi g", {Tab, Back, 'o', 'x', ' '}), mode);
+            check(r.text == "tôi gõ ", "the word brought back is typed on" + name, r.text);
+            r = type(keys("toi g", {Tab, 'v', Back}), mode);
+            check(r.text == "tôi " + word + " ", "only the key right after a pick takes it back" + name, r.text);
+            r = type(keys("toi g", {Click}), mode);
+            check(r.text == "tôi " + word + " ", "a click takes the word" + name, r.text);
+        }
+    }
+
+    void testKeysThatGoToTheApp() {
+        auto r = type(keys("toi g", {CtrlTab, Shown}));
+        check(r.text.find("gõ") == std::string::npos, "Ctrl+Tab goes to the app", r.text);
+        r = type(keys("toi g", {Esc, Shown, 'o', Shown, ' ', 'g', Shown}));
+        check(r.shown[0] == "(none)", "Esc closes the list", r.shown[0]);
+        check(r.shown[1] == "(none)", "the list stays closed to the end of the word", r.shown[1]);
+        check(offers(r.shown[2], "gõ"), "the next word has its list", r.shown[2]);
+    }
+
+    void testWhereNoList() {
+        auto off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().wordSuggestions = false; });
+        check(off.shown[0] == "(none)", "off by default", off.shown[0]);
+        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().guessDiacritics = false; });
+        check(off.shown[0] == "(none)", "needs Đoán dấu", off.shown[0]);
+        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().outputCharset = "TCVN3 (ABC)"; });
+        check(off.shown[0] == "(none)", "none in a legacy charset", off.shown[0]);
+        Field password    = makeField();
+        password.password = true;
+        off               = type(keys("toi g", {Shown}), Mode::Sen, password);
+        check(off.shown[0] == "(none)", "none in a password field", off.shown[0]);
+        Field terminal    = makeField();
+        terminal.terminal = true;
+        off               = type(keys("toi g", {Shown}), Mode::Sen, terminal, [](FakeResources& res) { res.mutableOptions().guessInTerminals = true; });
+        check(off.shown[0] == "(none)", "none in a terminal", off.shown[0]);
+        Field noPanel           = makeField();
+        noPanel.drawsCandidates = false;
+        off                     = type(keys("toi g", {Shown, Tab}), Mode::Sen, noPanel);
+        check(off.shown[0] == "(none)", "none where no list shows", off.shown[0]);
+        check(off.text.find("gõ") == std::string::npos, "Tab goes to the app where no list shows", off.text);
+    }
+
+} // namespace
+
+int main() {
+    testList();
+    testTab();
+    testKeysThatGoToTheApp();
+    testWhereNoList();
+    if (failures)
+        std::cerr << failures << " failure(s)\n";
+    return failures ? 1 : 0;
+}

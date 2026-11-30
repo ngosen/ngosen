@@ -160,6 +160,7 @@ namespace ngosen {
 
     void TypingState::panelWasCleared(bool rebuild) {
         emojiOffer_.reset();
+        offeredWords_.reset();
         emojiPause_.reset();
         if (rebuild && previewsSentence())
             offerForSentence(true, true);

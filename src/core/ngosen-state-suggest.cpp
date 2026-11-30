@@ -1,0 +1,244 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+// TypingState: the words the one being typed may grow into, and picking one with Tab.
+#include "ngosen-app-quirks.h"
+#include "ngosen-clock.h"
+#include "ngosen-globals.h"
+#include "ngosen-keysym.h"
+#include "ngosen-log.h"
+#include "ngosen-state.h"
+#include "ngosen-strings.h"
+#include "ngosen-utf8.h"
+
+#include <cstdlib>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace ngosen {
+
+    namespace {
+        constexpr uint64_t       RecheckUs = 20000;
+
+        std::vector<std::string> takeWords(char** list) {
+            std::vector<std::string> words;
+            if (list == nullptr)
+                return words;
+            for (char** word = list; *word != nullptr; ++word) {
+                words.emplace_back(*word);
+                std::free(*word);
+            }
+            std::free(static_cast<void*>(list));
+            return words;
+        }
+    } // namespace
+
+    // Only where a pick can replace the typed letters and Backspace can take it back, and where a list
+    // under the cursor cannot be mistaken for the field's own.
+    bool TypingState::suggestsHere() const {
+        const Options& o = engine_->options();
+        if (!o.wordSuggestions || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode")
+            return false;
+        if (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit)
+            return false;
+        if (vimOn() && vimState_ != VimState::Insert)
+            return false;
+        const Field field = host_->field();
+        if (!field.drawsCandidates || field.hidesText() || inAddressBar() || isCommandLine() || inEditorTerminal())
+            return false;
+        // A terminal in an editor or a page shows itself only by hiding the letters typed into it.
+        if ((ngosen::isElectronCodeEditor(field) || mayShowWebTerminal()) && !sinceFocus_.letterShown)
+            return false;
+        return mode() == ngosen::Mode::Preedit ? field.surroundingText : canSendBackspaces();
+    }
+
+    void TypingState::syncSuggesting() {
+        const bool wanted = suggestsHere();
+        if (wanted == suggesting_)
+            return;
+        EngineSetSuggesting(bambooEngine_.handle(), wanted ? 1 : 0);
+        suggesting_ = wanted;
+    }
+
+    // Taken before the first key reaches the app, whose report would show it after the letters.
+    void TypingState::noteWordStart() {
+        const Surrounding    s      = host_->surrounding();
+        const std::u32string before = s.isValid() && s.cursor() == s.anchor() ? utf8::decode(textBeforeCursor(s)) : std::u32string();
+        joinsLetter_                = !before.empty() && isWordChar(before.back());
+    }
+
+    void TypingState::updateWordOffer() {
+        wordsRecheck_.reset();
+        // As with the emoji list: fcitx5 sends our forwarded keys only after drawing the panel.
+        if (replacementPending()) {
+            hideWordOffer();
+            wordsRecheck_ = host_->startTimer(ngosen::monotonicUs() + RecheckUs, RecheckUs, [this](ngosen::Timer& timer) {
+                if (!replacementPending()) {
+                    offerWords();
+                    return false;
+                }
+                timer.rearm(ngosen::monotonicUs() + RecheckUs);
+                return true;
+            });
+            return;
+        }
+        offerWords();
+    }
+
+    void TypingState::offerWords() {
+        const std::string word = openWord();
+        if (word.empty())
+            wordsMuted_ = false;
+        // The emoji list takes the panel; a sentence preview gives it up while a word is typed.
+        const bool emojiShown = emojiOffer_ && !emojiOffer_->preview;
+        if (word.empty() || wordsMuted_ || joinsLetter_ || emojiShown || !suggesting_ || !suggestsHere()) {
+            hideWordOffer();
+            return;
+        }
+        auto words = takeWords(EngineSuggestions(bambooEngine_.handle()));
+        if (words.empty()) {
+            hideWordOffer();
+            return;
+        }
+        offeredWords_ = words;
+        host_->showCandidates(
+            words, static_cast<int>(words.size()),
+            [this](size_t index) {
+                // The click was on our own panel, not in the field.
+                g_mouse_clicked.store(false, std::memory_order_release);
+                needEngineReset.store(false, std::memory_order_release);
+                if (offeredWords_ && !replacementPending() && index < offeredWords_->size())
+                    pickWord(index);
+            },
+            ngosen::CandidateLayout::Column);
+        host_->highlightCandidate(0);
+        host_->refreshPanel();
+    }
+
+    void TypingState::hideWordOffer() {
+        if (!offeredWords_)
+            return;
+        offeredWords_.reset();
+        host_->hideCandidates();
+        if (emojiOffer_ && emojiOffer_->preview)
+            showEmojiOffer();
+        else
+            host_->refreshPanel();
+    }
+
+    bool TypingState::handleWordOfferKey(ngosen::KeyPress& keyEvent) {
+        if (keyEvent.isRelease() || keyEvent.isModifier() || !offeredWords_)
+            return false;
+        const uint32_t sym = keyEvent.sym();
+        // Another list may have taken the panel since, and a pick must never be unseen.
+        const bool shown   = host_->candidates().has_value();
+        const bool clicked = g_mouse_clicked.load(std::memory_order_acquire) && !is_deleting_.load(std::memory_order_acquire);
+        if (!shown || clicked || replacementPending() || !suggestsHere() || keyEvent.hasModifier()) {
+            hideWordOffer();
+            return false;
+        }
+        // Esc still reaches the app, which may be Vim.
+        if (sym == ngosen::key::Escape) {
+            wordsMuted_ = true;
+            hideWordOffer();
+            return false;
+        }
+        if (sym != ngosen::key::Tab)
+            return false;
+        keyEvent.accept();
+        // The emoji list's key handling takes the release too.
+        emojiTookPress_ = true;
+        emojiTakenSyms_.push_back(sym);
+        pickWord(0);
+        return true;
+    }
+
+    void TypingState::pickWord(size_t index) {
+        hideWordOffer();
+        const uintptr_t engine = bambooEngine_.handle();
+        if (EnginePick(engine, static_cast<uint32_t>(index)) == 0)
+            return;
+        const UniqueCPtr<char> pulled(EnginePullCommit(engine));
+        const std::string      picked = pulled ? pulled.get() : "";
+        NGOSEN_INFO("Suggestion: " + logged(openWord()) + " -> " + logged(picked));
+        if (mode() == ngosen::Mode::Preedit) {
+            host_->clearPreedit();
+            host_->refreshPreedit();
+            commitGuessInPreedit(picked, true);
+        } else {
+            const auto        guess = takeGuess(picked, oldPreBuffer_);
+            const std::string text  = spelledAtWordEnd(guess ? guess->text : picked);
+            const std::string inApp = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
+            std::string       deletedPart;
+            std::string       addedPart;
+            utf8::compareAndSplitStrings(inApp, text, deletedPart, addedPart);
+            if (deletedPart.empty())
+                commit(addedPart);
+            else
+                performReplacement(inApp, deletedPart, addedPart);
+            EngineEndWord(engine);
+            oldPreBuffer_.clear();
+            hasHistory_ = false;
+        }
+        // Backspace right after takes the pick back, not a fix the run made before it.
+        lastWord_.clear();
+        droppedWord_.clear();
+        pickedWord_  = spelledAtWordEnd(picked);
+        pickedAtKey_ = keyCount_;
+    }
+
+    // Backspace right after a pick: the engine reopens what was typed, once the field shows the pick.
+    std::optional<std::string> TypingState::takeBackPick() {
+        const std::string picked = std::exchange(pickedWord_, {});
+        if (picked.empty() || keyCount_ != pickedAtKey_ + 1 || !reportsTextInTime())
+            return std::nullopt;
+        const Surrounding s = host_->surrounding();
+        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, picked, false))
+            return std::nullopt;
+        const UniqueCPtr<char> shown(EngineTakeBackPick(bambooEngine_.handle()));
+        if (!shown)
+            return std::nullopt;
+        if (spelledAtWordEnd(shown.get()) != picked) {
+            NGOSEN_INFO("Suggestion: kept, the field shows another word");
+            ResetEngine(bambooEngine_.handle());
+            return std::nullopt;
+        }
+        NGOSEN_INFO("Suggestion: taken back");
+        const UniqueCPtr<char> typed(EnginePullPreedit(bambooEngine_.handle()));
+        return std::string(typed ? typed.get() : "");
+    }
+
+    bool TypingState::takeBackPickInField(ngosen::KeyPress& keyEvent) {
+        if (!oldPreBuffer_.empty() || !canSendBackspaces())
+            return false;
+        const std::string picked = pickedWord_;
+        const auto        typed  = takeBackPick();
+        if (!typed)
+            return false;
+        std::string deletedPart;
+        std::string addedPart;
+        utf8::compareAndSplitStrings(picked, *typed, deletedPart, addedPart);
+        is_deleting_.store(false, std::memory_order_release);
+        keyEvent.accept();
+        performReplacement(oldPreBuffer_, deletedPart, addedPart);
+        oldPreBuffer_ = *typed;
+        hasHistory_   = true;
+        return true;
+    }
+
+    bool TypingState::takeBackPickInPreedit(ngosen::KeyPress& keyEvent) {
+        const size_t length = utf8::length(pickedWord_);
+        const auto   typed  = takeBackPick();
+        if (!typed)
+            return false;
+        keyEvent.accept();
+        deleteBeforeCursor(length);
+        host_->showPreedit(*typed, false);
+        host_->refreshPreedit();
+        return true;
+    }
+
+} // namespace ngosen

@@ -358,11 +358,18 @@ impl Diacritics {
         self.fix_margin
     }
 
-    /// Whether the last commit ended in a word that was fixed: an undo would take it back.
+    /// Whether the last commit ended in a word Đoán dấu fixed or marked, so that it shows other
+    /// than typed: an undo would take that back. A fix the word made before it goes first, being
+    /// the likelier mistake.
     pub fn can_undo(&self) -> bool {
         self.tail.is_some()
-            && (self.run.as_ref())
-                .is_some_and(|run| !run.is_empty() && run.last_fix() == Some(run.len() - 1))
+            && (self.run.as_ref()).is_some_and(|run| {
+                let last = run.len().checked_sub(1);
+                last.is_some_and(|k| {
+                    run.last_fix() == Some(k)
+                        || run.shown().get(k) != self.typed.get(k) && !self.can_undo_earlier()
+                })
+            })
     }
 
     /// Takes the last word committed out of the run when it was fixed, for the engine to reopen

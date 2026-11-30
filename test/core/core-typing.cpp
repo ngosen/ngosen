@@ -393,11 +393,11 @@ namespace {
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
         std::string text    = typeGuessing(reports, "toi go phim ");
-        check(text == "tôi gõ phím ", "Đoán dấu: words typed without marks get them", text);
-        text = typeGuessing(reports, "ban phim.");
-        check(text == "bàn phím.", "Đoán dấu: an earlier word changes where the field shows it", text);
-        text = typeGuessing(makeField("wayland", false), "ban phim.");
-        check(text == "bạn phím.", "Đoán dấu: only the last word changes where the field shows nothing", text);
+        check(text == "toi gõ phím ", "Đoán dấu: words typed without marks get them", text);
+        text = typeGuessing(reports, "ta ban phim.");
+        check(text == "ta bàn phím.", "Đoán dấu: an earlier word changes where the field shows it", text);
+        text = typeGuessing(makeField("wayland", false), "ta ban phim.");
+        check(text == "ta bạn phím.", "Đoán dấu: only the last word changes where the field shows nothing", text);
         text = typeGuessing(makeField("xim", false), "toi go phim ");
         check(text == "toi go phim ", "Đoán dấu: off by default in an XIM app, which reports no text", text);
         Field terminal    = reports;
@@ -410,11 +410,11 @@ namespace {
         text = typeGuessing(makeField("dbus", false, "xfce4-terminal"), "toi go phim ");
         check(text == "toi go phim ", "Đoán dấu: off by default in xfce4-terminal, whose flags match a GTK editor", text);
         text = typeGuessing(konsole, "toi go phim ", true, true);
-        check(text == "tôi gõ phím ", "Đoán dấu: in a terminal when asked to", text);
+        check(text == "toi gõ phím ", "Đoán dấu: in a terminal when asked to", text);
         text = typeGuessing(makeField("wayland", true, "code"), "toi go phim ");
-        check(text == "tôi gõ phím ", "Đoán dấu: on in an editor that may hold a terminal", text);
+        check(text == "toi gõ phím ", "Đoán dấu: on in an editor that may hold a terminal", text);
         text = typeGuessing(makeField("ibus", true), "toi go phim ");
-        check(text == "tôi gõ phím ", "Đoán dấu: on in a field whose text comes late", text);
+        check(text == "toi gõ phím ", "Đoán dấu: on in a field whose text comes late", text);
         text = typeGuessing(reports, "toi go phim ", false);
         check(text == "toi go phim ", "Đoán dấu: off by default", text);
         Field password    = reports;
@@ -431,27 +431,27 @@ namespace {
         ngosen::TypingState state(&resources, std::move(owned));
         for (char c : std::string("toi go phim "))
             press(state, static_cast<uint32_t>(c));
-        check(join(host->commits()) == "['tôi ']['gõ ']['phím ']", "Đoán dấu: the preedit commits each word with its marks", join(host->commits()));
+        check(join(host->commits()) == "['toi ']['gõ ']['phím ']", "Đoán dấu: the preedit commits each word with its marks", join(host->commits()));
         const auto preedit = ngosen::Mode::Preedit;
-        text               = typeGuessingInApp(reports, preedit, "ban phim.");
-        check(text == "bàn phím.", "Đoán dấu: the preedit changes an earlier word where the field shows it", text);
-        text = typeGuessingInApp(makeField("wayland", false), preedit, "ban phim.");
-        check(text == "bạn phím.", "Đoán dấu: the preedit changes only the last word where the field shows nothing", text);
-        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "ban phim.", {.pageAt = 4, .pageShows = "bam "});
-        check(text == "bam phim.", "Đoán dấu: an earlier word the page changed stays as the page left it", text);
-        text = typeGuessingInApp(reports, preedit, "ban phim.", {.pageAt = 4, .pageShows = "bam "});
-        check(text == "bam phim.", "Đoán dấu: the preedit leaves an earlier word the page changed", text);
+        text               = typeGuessingInApp(reports, preedit, "ta ban phim.");
+        check(text == "ta bàn phím.", "Đoán dấu: the preedit changes an earlier word where the field shows it", text);
+        text = typeGuessingInApp(makeField("wayland", false), preedit, "ta ban phim.");
+        check(text == "ta bạn phím.", "Đoán dấu: the preedit changes only the last word where the field shows nothing", text);
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "ta ban phim.", {.pageAt = 7, .pageShows = "ta bam "});
+        check(text == "ta bam phim.", "Đoán dấu: an earlier word the page changed stays as the page left it", text);
+        text = typeGuessingInApp(reports, preedit, "ta ban phim.", {.pageAt = 7, .pageShows = "ta bam "});
+        check(text == "ta bam phim.", "Đoán dấu: the preedit leaves an earlier word the page changed", text);
         for (const auto mode : {ngosen::Mode::Sen, preedit}) {
             const std::string name = mode == preedit ? " (preedit)" : "";
-            text                   = typeGuessingInApp(reports, mode, "ban phimsc \b");
-            check(text == "bàn phím", "Đoán dấu: Backspace after a change to an earlier word takes only the space" + name, text);
-            text = typeGuessingInApp(reports, mode, "ban phim\n", {.quirks = {.showsEnter = true}});
-            check(text == "bàn phím\n", "Đoán dấu: Enter right after the last word sends it after the guess" + name, text);
+            text                   = typeGuessingInApp(reports, mode, "ta ban phimsc \b");
+            check(text == "ta bàn phím", "Đoán dấu: Backspace after a change to an earlier word takes only the space" + name, text);
+            text = typeGuessingInApp(reports, mode, "ta ban phim\n", {.quirks = {.showsEnter = true}});
+            check(text == "ta bàn phím\n", "Đoán dấu: Enter right after the last word sends it after the guess" + name, text);
         }
         Field gtk3Dbus            = makeField("dbus", true);
         gtk3Dbus.keyEventOrderFix = true;
-        text                      = typeGuessingInApp(gtk3Dbus, ngosen::Mode::Sen, "ban phim\n", {.quirks = {.commitLagMs = 5, .showsEnter = true}});
-        check(text == "bàn phím\n", "Đoán dấu: Enter after the guess waits for a commit the app applies late", text);
+        text                      = typeGuessingInApp(gtk3Dbus, ngosen::Mode::Sen, "ta ban phim\n", {.quirks = {.commitLagMs = 5, .showsEnter = true}});
+        check(text == "ta bàn phím\n", "Đoán dấu: Enter after the guess waits for a commit the app applies late", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bban ");
         check(text == "không xban ", "Đoán dấu: letters typed after Backspace into a word stay as typed", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bggo phim ", {.fixesTypos = true});
@@ -464,28 +464,28 @@ namespace {
         check(text == "toi go phim ", "Đoán dấu: off by default in Konsole over IBus", text);
         for (const auto mode : {ngosen::Mode::Sen, preedit}) {
             text = typeGuessingInApp(makeField("ibus", true), mode, "toi go phim ", {.quirks = {.reportsTextOnceFilled = true}});
-            check(text == "tôi gõ phím ", std::string("Đoán dấu: the first word in an empty field that reports text once filled") + (mode == preedit ? " (preedit)" : ""), text);
+            check(text == "toi gõ phím ", std::string("Đoán dấu: the first word in an empty field that reports text once filled") + (mode == preedit ? " (preedit)" : ""), text);
         }
-        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "ban phim.", {.quirks = {.reportsEmptyText = true}});
-        check(text == "bạn phím.", "Đoán dấu: a field that reports no text changes only the last word", text);
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "ta ban phim.", {.quirks = {.reportsEmptyText = true}});
+        check(text == "ta bạn phím.", "Đoán dấu: a field that reports no text changes only the last word", text);
         Field address = reports;
         address.url   = true;
         text          = typeGuessingInApp(address, preedit, "ban phim.ab ", {.quirks = {.reportDelayMs = 60, .lagMs = 40}, .keyMs = 5});
-        check(text == "bạn phím.ab ", "Đoán dấu: a lagging field keeps earlier words, and keys typed after stay in order", text);
-        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "ban  phim.", {.doubleSpace = true});
-        check(text == "bạn. phím.", "Đoán dấu: the word after a double space still gets its marks", text);
+        check(text == "ban phím.ab ", "Đoán dấu: a lagging field keeps earlier words, and keys typed after stay in order", text);
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "ta ban  ta phim.", {.doubleSpace = true});
+        check(text == "ta bạn. ta phím.", "Đoán dấu: words after a double space still get their marks", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "toi ", {.pageAt = 3, .suggests = "XYZ"});
         check(text == "toi ", "Đoán dấu: a word with a selected suggestion after it stays as typed", text);
-        text = typeGuessingInApp(address, preedit, "ban phim.~abc ", {.quirks = {.keyStepMs = 30}});
-        check(text == "bàn phím.abc ", "Đoán dấu: a key typed while the preedit changes an earlier word is typed once", text);
+        text = typeGuessingInApp(address, preedit, "ta ban phim.~abc ", {.quirks = {.keyStepMs = 30}});
+        check(text == "ta bàn phím.abc ", "Đoán dấu: a key typed while the preedit changes an earlier word is typed once", text);
         for (const auto mode : {ngosen::Mode::Sen, preedit}) {
             const std::string name = mode == preedit ? " (preedit)" : "";
             text                   = typeGuessingInApp(reports, mode, "toi go phmi ", {.fixesTypos = true});
-            check(text == "tôi gõ phím ", "Đoán dấu: a syllable typed wrong is fixed" + name, text);
+            check(text == "toi gõ phím ", "Đoán dấu: a syllable typed wrong is fixed" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi \b ", {.fixesTypos = true});
-            check(text == "tôi gõ phmi ", "Đoán dấu: Backspace right after a fix brings back what was typed" + name, text);
+            check(text == "toi gõ phmi ", "Đoán dấu: Backspace right after a fix brings back what was typed" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "toi go phmi \b ", {.fixesTypos = true});
-            check(text == "tôi gõ phím ", "Đoán dấu: Backspace after a fix in a field that shows nothing only deletes" + name, text);
+            check(text == "toi gõ phím ", "Đoán dấu: Backspace after a fix in a field that shows nothing only deletes" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi2 \b ", {.fixesTypos = true});
             check(text.find('2') != std::string::npos, "Đoán dấu: Backspace after a fixed word with a digit keeps the digit" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw ", {.fixesTypos = true});
@@ -493,39 +493,39 @@ namespace {
             text = typeGuessingInApp(reports, mode, "mguoifw \b ", {.fixesTypos = true});
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
             // banfm wins by between 3 and 4 at the start of a run, ggo by between 2 and 3 after tôi gõ.
-            for (const auto& [strength, fixed] : {std::pair{0, "bànm. tôi gõ ggo "}, {1, "bạn. tôi gõ ggo "}, {2, "bạn. tôi gõ gõ "}}) {
+            for (const auto& [strength, fixed] : {std::pair{0, "bànm. toi gõ ggo "}, {1, "bạn. toi gõ ggo "}, {2, "bạn. toi gõ gõ "}}) {
                 text = typeGuessingInApp(reports, mode, "banfm. toi go ggo ", {.fixesTypos = true, .fixStrength = strength});
                 check(text == fixed, "Đoán dấu: fixing strength " + std::to_string(strength) + " fixes what wins by its margin" + name, text);
             }
             // ggo falls short of the margin after gõ; phim after it settles it.
             text = typeGuessingInApp(reports, mode, "go ggo phim ", {.fixesTypos = true});
-            check(text == "gõ gõ phím ", "Đoán dấu: a word short of the margin is fixed once the next word ends" + name, text);
+            check(text == "go gõ phím ", "Đoán dấu: a word short of the margin is fixed once the next word ends" + name, text);
             // With the preedit the field is still empty when its first word ends.
             text = typeGuessingInApp(reports, mode, "ggo phim ", {.fixesTypos = true});
             check(text == "gõ phím ", "Đoán dấu: the first word of a field is fixed once the next word ends" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "go ggo phim ", {.fixesTypos = true});
-            check(text == "gõ ggo phím ", "Đoán dấu: a field that shows nothing keeps the word before the last as typed" + name, text);
+            check(text == "go ggo phím ", "Đoán dấu: a field that shows nothing keeps the word before the last as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "go ggo phim \b", {.fixesTypos = true});
-            check(text == "gõ ggo phím ", "Đoán dấu: Backspace right after a fix to the word before brings back what was typed" + name, text);
+            check(text == "go ggo phím ", "Đoán dấu: Backspace right after a fix to the word before brings back what was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "go ggo phim \b\b", {.fixesTypos = true});
-            check(text == "gõ ggo phím", "Đoán dấu: the Backspace after that one takes only the space" + name, text);
+            check(text == "go ggo phím", "Đoán dấu: the Backspace after that one takes only the space" + name, text);
             text = typeGuessingInApp(reports, mode, "go ggo phim \b", {.pageAt = 12, .pageShows = "ga ga phim ", .fixesTypos = true});
             check(text == "ga ga phim", "Đoán dấu: Backspace in a field the page changed after such a fix only deletes" + name, text);
             text = typeGuessingInApp(reports, mode, "go ggo phim \x7f\b", {.fixesTypos = true});
-            check(text == "gõ gõ phím", "Đoán dấu: Backspace after another key keeps such a fix" + name, text);
+            check(text == "go gõ phím", "Đoán dấu: Backspace after another key keeps such a fix" + name, text);
             text = typeGuessingInApp(reports, mode, "go ggo phim \x17", {.fixesTypos = true});
-            check(text.rfind("gõ gõ", 0) == 0, "Đoán dấu: Ctrl+Backspace keeps such a fix" + name, text);
+            check(text.rfind("go gõ", 0) == 0, "Đoán dấu: Ctrl+Backspace keeps such a fix" + name, text);
             text = typeGuessingInApp(reports, mode, "go ggo phim \bnay ", {.fixesTypos = true});
-            check(text == "gõ ggo phím này ", "Đoán dấu: a word typed after that Backspace leaves the word as typed" + name, text);
+            check(text == "go ggo phím này ", "Đoán dấu: a word typed after that Backspace leaves the word as typed" + name, text);
             // goox types gỗ; after tôi and with phím next, gõ is meant.
             text = typeGuessingInApp(reports, mode, "toi goox phim ", {.fixesTypos = true, .fixesMarks = true});
-            check(text == "tôi gõ phím ", "Đoán dấu: a word typed with a mark key wrong is fixed once the next word ends" + name, text);
+            check(text == "toi gõ phím ", "Đoán dấu: a word typed with a mark key wrong is fixed once the next word ends" + name, text);
             text = typeGuessingInApp(reports, mode, "toi goox phim ", {.fixesTypos = true});
-            check(text == "tôi gỗ phím ", "Đoán dấu: marks are fixed only when asked for" + name, text);
+            check(text == "toi gỗ phím ", "Đoán dấu: marks are fixed only when asked for" + name, text);
             text = typeGuessingInApp(reports, mode, "toi goox phim ", {.fixesMarks = true});
-            check(text == "tôi gỗ phím ", "Đoán dấu: marks are fixed only with fixing on" + name, text);
+            check(text == "toi gỗ phím ", "Đoán dấu: marks are fixed only with fixing on" + name, text);
             text = typeGuessingInApp(reports, mode, "toi goox phim \b", {.fixesTypos = true, .fixesMarks = true});
-            check(text == "tôi gỗ phím ", "Đoán dấu: Backspace right after a marks fix brings back what was typed" + name, text);
+            check(text == "toi gỗ phím ", "Đoán dấu: Backspace right after a marks fix brings back what was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "ban \bf ");
             check(text == "bàn ", "Đoán dấu: Backspace reopens a guessed word, so a tone key changes it" + name, text);
             bool learned = false;
@@ -675,7 +675,7 @@ namespace {
         check(text == "tôi ban phim ", "revert key: in Preedit too", text);
         GuessRun fixing{.fixesTypos = true};
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi ^", fixing);
-        check(text == "tôi gõ phmi ", "revert key: a sentence typed without marks keeps its guessed marks", text);
+        check(text == "toi gõ phmi ", "revert key: a sentence typed without marks keeps its guessed marks", text);
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phim ^");
         check(text == "toi go phim ", "revert key: with no fixed letters a sentence without marks loses its guessed marks", text);
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim cuar toi ^", {.revertWords = 2});

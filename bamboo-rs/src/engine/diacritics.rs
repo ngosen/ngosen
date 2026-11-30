@@ -198,6 +198,8 @@ pub struct Diacritics {
     /// The forget count when the run started.
     run_forgets: u64,
     run: Option<Run<'static>>,
+    /// The run began with nothing before it, so its first word is not given marks.
+    starts_bare: bool,
     /// The run's words as committed: one typed with marks is known to be right and is learned.
     typed: Vec<String>,
     /// Changes not pulled yet, each with the count of words committed when its part ended.
@@ -288,6 +290,25 @@ pub(crate) fn restore_runs(text: &str, restore: impl Fn(&[&str]) -> Vec<String>)
     out
 }
 
+/// `change` without the marks it would give the run's first word: with no word before it, the
+/// guess has nothing to go on. A slip or the raw letters still change it.
+fn unmarked_first(mut change: Change) -> Option<Change> {
+    let gives_marks = |old: &str, new: &str| {
+        let plain = without_diacritics(new);
+        plain != new && without_diacritics(old) == plain
+    };
+    if change.first == 0 && gives_marks(&change.old[0], &change.new[0]) {
+        let same = (change.old.iter().zip(&change.new))
+            .skip(1)
+            .take_while(|(old, new)| old == new)
+            .count();
+        change.first = 1 + same;
+        change.old.drain(..change.first);
+        change.new.drain(..change.first);
+    }
+    (!change.old.is_empty()).then_some(change)
+}
+
 /// The words of committed text: letters only, as a run splits at digits and symbols.
 pub(crate) fn words_of(text: &str) -> Vec<&str> {
     text.split(|c: char| !c.is_alphabetic())
@@ -304,6 +325,7 @@ impl Diacritics {
             run_epoch,
             run_forgets,
             run: None,
+            starts_bare: false,
             typed: Vec::new(),
             changes: Vec::new(),
             words: 0,
@@ -711,7 +733,15 @@ impl Diacritics {
         let Some(run) = self.run.as_mut().filter(|_| !self.over) else {
             return;
         };
-        if let Some(change) = run.change(ended, self.reach, self.style)
+        let change = run.change(ended, self.reach, self.style);
+        let change = change.and_then(|c| {
+            if self.starts_bare {
+                unmarked_first(c)
+            } else {
+                Some(c)
+            }
+        });
+        if let Some(change) = change
             && run.apply(&change)
         {
             let end = self.words - (run.len() - change.first - change.old.len());
@@ -737,6 +767,7 @@ impl Diacritics {
             let typing = lock(&self.dictionary).typing();
             let margin = self.margin();
             self.run = self.run.take().map(|full| full.next(typing).fixing(margin));
+            self.starts_bare = false;
             self.run_epoch = self.learning.epoch();
             self.run_forgets = self.learning.forgets();
             self.typed.clear();
@@ -749,6 +780,7 @@ impl Diacritics {
         if self.run.is_none() {
             self.run_epoch = self.learning.epoch();
             self.run_forgets = self.learning.forgets();
+            self.starts_bare = true;
         }
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take())

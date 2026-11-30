@@ -191,8 +191,9 @@ HINTS = {
         "After the word: cười 😂. Instead of the word: 😂. haha and :) are always replaced."
     ),
     "GuessDiacritics": N_(
-        "Helps when you skip a mark or mistype: toi di hoc becomes tôi đi học, phmi becomes phím."
-        " Made for everyday typing; do not expect much from whole sentences typed without marks"
+        "Helps when you skip a mark or mistype: tôi di hoc becomes tôi đi học, phmi becomes phím."
+        " The first word of a sentence keeps the marks you typed: nothing before it tells which"
+        " it needs. Made for everyday typing; do not expect much from whole sentences typed without marks"
         " or tricky sentences made to be hard to guess. A word can change again as the next ones"
         " come; Backspace right after a word puts it back as typed. Never in password fields."
     ),

@@ -68,6 +68,14 @@ namespace ngosen {
         return s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, oldPreBuffer_, false);
     }
 
+    // 2 and 3 pick the second and third words, unless the input method types marks with them.
+    uint32_t TypingState::pickDigit(size_t index) const {
+        const uint32_t digit = ngosen::key::Digit1 + static_cast<uint32_t>(index);
+        if (index < 1 || index > 2 || EngineComposesWith(bambooEngine_.handle(), digit) != 0)
+            return 0;
+        return digit;
+    }
+
     void TypingState::syncSuggesting() {
         const bool wanted = suggestsHere();
         if (wanted == suggesting_)
@@ -116,9 +124,12 @@ namespace ngosen {
             hideWordOffer();
             return;
         }
+        std::vector<std::string> labels;
+        for (size_t i = 0; i < words.size(); ++i)
+            labels.push_back(pickDigit(i) != 0 ? std::to_string(i + 1) + ". " + words[i] : words[i]);
         offeredWords_ = words;
         host_->showCandidates(
-            words, static_cast<int>(words.size()),
+            labels, static_cast<int>(labels.size()),
             [this](size_t index) {
                 // The click was on our own panel, not in the field.
                 g_mouse_clicked.store(false, std::memory_order_release);
@@ -161,13 +172,16 @@ namespace ngosen {
             hideWordOffer();
             return false;
         }
-        if (sym != ngosen::key::Tab)
+        size_t index = 0;
+        while (sym != ngosen::key::Tab && index < offeredWords_->size() && pickDigit(index) != sym)
+            ++index;
+        if (index == offeredWords_->size())
             return false;
         keyEvent.accept();
         // The emoji list's key handling takes the release too.
         emojiTookPress_ = true;
         emojiTakenSyms_.push_back(sym);
-        pickWord(0);
+        pickWord(index);
         return true;
     }
 

@@ -148,6 +148,43 @@ namespace {
         check(r.text == "tôi g", "Backspace after an app reset still brings back what was typed", r.text);
     }
 
+    // The words of a list shown as "gõ 2. gỗ 3. gia".
+    std::vector<std::string> listed(const std::string& list) {
+        std::vector<std::string> words;
+        size_t                   start = 0;
+        for (const char* label : {" 2. ", " 3. "}) {
+            const size_t at = list.find(label, start);
+            if (at == std::string::npos)
+                break;
+            words.push_back(list.substr(start, at - start));
+            start = at + 4;
+        }
+        words.push_back(list.substr(start));
+        return words;
+    }
+
+    void testDigits() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        list  = type(keys("toi g", {Shown}), mode).shown[0];
+            const auto        words = listed(list);
+            check(words.size() == 3, "2 and 3 label the second and third words" + name, list);
+            if (words.size() != 3)
+                continue;
+            auto r = type(keys("toi g2"), mode);
+            check(r.text == "tôi " + words[1] + " ", "2 takes the second word" + name, r.text);
+            r = type(keys("toi g3"), mode);
+            check(r.text == "tôi " + words[2] + " ", "3 takes the third word" + name, r.text);
+            r = type(keys("toi g4 "), mode);
+            check(r.text.find('4') != std::string::npos, "4 is typed" + name, r.text);
+        }
+        const auto vni  = [](FakeResources& res) { res.mutableOptions().inputMethod = "VNI"; };
+        const auto list = type(keys("toi g", {Shown}), Mode::Sen, makeField(), vni).shown[0];
+        check(listed(list).size() == 1 && list != "(none)", "no digit labels where digits type marks", list);
+        const auto r = type(keys("toi g2"), Mode::Sen, makeField(), vni);
+        check(r.text.find("g2") != std::string::npos, "2 picks nothing where digits type marks", r.text);
+    }
+
     void testEmojiPicker() {
         const auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
         check(r.shown[0] != "(none)", "the emoji list Tab opened stays", r.shown[0]);
@@ -193,6 +230,7 @@ namespace {
 int main() {
     testList();
     testTab();
+    testDigits();
     testKeysThatGoToTheApp();
     testEmojiPicker();
     testWhereNoList();

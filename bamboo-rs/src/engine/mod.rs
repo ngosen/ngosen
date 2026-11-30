@@ -1599,6 +1599,7 @@ impl BambooEngine {
     /// A key the front end keeps to itself typed on from the last word committed, as Enter or Tab
     /// after a space does.
     pub fn typed_on(&mut self) {
+        self.picked_from = None;
         if !self.private_field
             && let Some(d) = &mut self.diacritics
         {
@@ -1608,6 +1609,7 @@ impl BambooEngine {
 
     /// Backspace with a modifier, which the front end keeps to itself, erases back from the cursor.
     pub fn erased_back(&mut self) {
+        self.picked_from = None;
         if let Some(d) = &mut self.diacritics {
             d.erased_back();
         }

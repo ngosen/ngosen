@@ -7,6 +7,7 @@
 use bamboo_core::OutputOptions;
 
 use super::BambooEngine;
+use super::diacritics::Diacritics;
 
 /// How many words the box shows.
 pub const SUGGESTIONS: usize = 3;
@@ -21,19 +22,24 @@ impl BambooEngine {
         }
     }
 
-    /// Up to `SUGGESTIONS` words the word being typed may grow into, best first, in the output
-    /// charset. Empty with nothing typed, in a private field, or with the box off.
+    /// Up to `SUGGESTIONS` words the word being typed may grow into, best first. Empty with
+    /// nothing typed, in a private field, with the box off, in a legacy charset, whose text a
+    /// take-back cannot rebuild, or while the field shows other than the word composed.
     pub fn suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
-        if typed.is_empty() || self.private_field {
+        if typed.is_empty()
+            || self.private_field
+            || self.output_charset != "Unicode"
+            || self.preedit_text != typed
+        {
             return Vec::new();
         }
         let keys = self.raw_text().to_lowercase();
         if let Some(d) = &self.diacritics {
             self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS);
         }
-        self.suggested.iter().map(|w| self.encode_text(w)).collect()
+        self.suggested.clone()
     }
 
     /// Commits word `i` of the last `suggestions` and a space in place of the word being typed,
@@ -53,6 +59,10 @@ impl BambooEngine {
         self.commits_abbreviation = true;
         self.commit_preedit_and_reset(format!("{word} "));
         self.picked_from = Some(typed);
+        // As after a key that ends a word: what the pick made Đoán dấu change before it can go back.
+        self.revertable = !self.private_field;
+        self.earlier_fix_undoable =
+            self.revertable && (self.diacritics.as_ref()).is_some_and(Diacritics::can_undo_earlier);
         true
     }
 

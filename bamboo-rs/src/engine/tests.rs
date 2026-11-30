@@ -4243,3 +4243,52 @@ fn only_the_key_right_after_a_pick_takes_it_back() {
     type_keys(&mut e, "p");
     assert!(e.take_back_pick().is_none());
 }
+
+#[test]
+fn no_suggestions_in_a_legacy_charset() {
+    let mut e = suggesting_on(&shared_dictionary());
+    e.set_output_charset("VNI Windows".to_string());
+    type_keys(&mut e, "g");
+    assert!(e.suggestions().is_empty());
+}
+
+#[test]
+fn no_suggestions_while_the_field_shows_keys_as_typed() {
+    let mut e = suggesting_on(&shared_dictionary());
+    e.english_words = Arc::new(["phisk".to_string()].into_iter().collect());
+    type_keys(&mut e, "phisk");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    assert_eq!(e.preedit_text, "phis");
+    assert!(e.suggestions().is_empty(), "{:?}", e.suggestions());
+}
+
+#[test]
+fn a_fix_a_pick_makes_before_it_can_be_taken_back() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &SHORT_THEN_SETTLED[..2]);
+    type_keys(&mut e, "ph");
+    let words = e.suggestions();
+    let at = words.iter().position(|w| w == "phím");
+    assert!(e.pick(at.unwrap()), "{words:?}");
+    commit_into(&mut e, &mut field);
+    apply_changes(e.pull_changes(), &mut field);
+    assert_eq!(field, ["ta", "bàn", "phím"]);
+    assert!(e.earlier_fix_shown().is_some());
+}
+
+#[test]
+fn a_key_the_engine_is_told_of_ends_the_take_back() {
+    for notice in [BambooEngine::typed_on, BambooEngine::erased_back] {
+        let mut e = suggesting_on(&shared_dictionary());
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("toi", ' ')]);
+        type_keys(&mut e, "g");
+        e.suggestions();
+        assert!(e.pick(0));
+        commit_into(&mut e, &mut field);
+        apply_changes(e.pull_changes(), &mut field);
+        notice(&mut e);
+        assert!(e.take_back_pick().is_none());
+    }
+}

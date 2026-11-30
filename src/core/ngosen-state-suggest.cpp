@@ -245,8 +245,9 @@ namespace ngosen {
         const bool        clicked = g_mouse_clicked.load(std::memory_order_acquire);
         if (clicked || !reportsTextInTime() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, pickedWord_, false))
             return false;
+        // VIQR types marks with . and ?; after an app reset the engine no longer holds the pick.
         const uintptr_t engine = bambooEngine_.handle();
-        if (!space && EngineClosePick(engine, sym) == 0)
+        if (!space && (EngineComposesWith(engine, sym) != 0 || (!pickLostRun_ && EngineClosePick(engine, sym) == 0)))
             return false;
         pickedWord_.clear();
         takeEmojiKey(keyEvent);

@@ -199,6 +199,8 @@ namespace {
                 r                      = type(keys("toi g", {Tab, mark}), mode);
                 check(r.text == word + text, text + " right after a pick takes the place of its space" + name, r.text);
             }
+            r = type(keys("toi g", {Tab, Reset, '.'}), mode);
+            check(r.text == word + ".", "a mark after an app reset still takes the space" + name, r.text);
             for (const uint32_t mark : std::vector<uint32_t>{':', '('}) {
                 r = type(keys("toi g", {Tab, mark}), mode);
                 check(r.text == word + " " + static_cast<char>(mark), static_cast<char>(mark) + std::string(" keeps the space before it") + name, r.text);
@@ -208,6 +210,9 @@ namespace {
         const auto first = type(keys("toi g", {Shown})).shown[0];
         const auto r     = type(keys("toi g", {Tab, '.', ' ', 'b', 'a'}), Mode::Sen, makeField(), caps);
         check(r.text.rfind("tôi " + first.substr(0, first.find(' ')) + ". B", 0) == 0, "a period in place of the space still starts a sentence", r.text);
+        const auto viqr = [](FakeResources& res) { res.mutableOptions().inputMethod = "VIQR"; };
+        const auto dot  = type(keys("toi g", {Tab, '.', 'a', ' '}), Mode::Sen, makeField(), viqr);
+        check(dot.text.find(". ") == std::string::npos && dot.text.find(" .") != std::string::npos, "a period that types a mark keeps the space", dot.text);
     }
 
     void testEmojiPicker() {

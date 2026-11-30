@@ -576,6 +576,9 @@ namespace ngosen {
         // Text and cursor a move without an edit left, until the next key or focus change.
         std::optional<std::pair<std::string, unsigned int>> jumpedFrom_;
 
+        // Text before the cursor when a report added text and moved the cursor back from it.
+        std::optional<std::u32string> echoedFrom_;
+
         // Text and cursor when a reset kept the open word, until the app changes either or the next key.
         std::optional<std::pair<std::string, unsigned int>> fieldAtKeptReset_;
         void                                                checkFieldAfterKeptReset();

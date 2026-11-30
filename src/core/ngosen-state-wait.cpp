@@ -741,6 +741,11 @@ namespace ngosen {
         const std::u32string textBeforeCursor      = ngosen::utf8::decode(lastSurroundingText_).substr(0, previousCursor);
         const bool           keepsTextBeforeCursor = hasLastSurrounding_ && ngosen::utf8::decode(s.text()).compare(0, textBeforeCursor.size(), textBeforeCursor) == 0;
         bool                 jumped                = sameText && (s.cursor() != lastSurroundingCursor_ || s.anchor() != lastSurroundingAnchor_);
+        // VS Code shows a commit once more after the cursor, the cursor back before it, then steps over it to
+        // where it stood.
+        const bool backAfterEcho = jumped && !jumpedFrom_ && s.cursor() == s.anchor() && echoedFrom_ && ngosen::utf8::decode(s.text()).substr(0, s.cursor()) == *echoedFrom_;
+        if (!sameText)
+            echoedFrom_ = hasLastSurrounding_ && s.cursor() < previousCursor && keepsTextBeforeCursor ? std::optional(textBeforeCursor) : std::nullopt;
         // Some editors (Lark and Slate in Firefox) report the cursor past our commit, or back over our deletion,
         // before the edited text.
         const bool echo = jumped && s.cursor() == s.anchor() &&
@@ -800,7 +805,7 @@ namespace ngosen {
         const auto keysInNewCell = hasLastSurrounding_ && !sameText ? keysTakenOverCell(s, textBeforeCursor) : std::nullopt;
         // Our own Right presses carrying the cursor to the end of a word being retoned.
         const bool ownMove   = retoneMove_.has_value();
-        jumped               = ((jumped && !echo && !intoSuggestion && !caretSettling && !ownMove) || newField || leftWord) && !settling;
+        jumped               = ((jumped && !echo && !intoSuggestion && !caretSettling && !ownMove && !backAfterEcho) || newField || leftWord) && !settling;
         lastSurroundingText_ = s.text();
         // Keep the real caret, so the app reporting it again, or the rest of our edit, is not a move either.
         if (deletedTo) {

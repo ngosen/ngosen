@@ -129,6 +129,9 @@ namespace ngosen::test {
         // With keepsOnlyCommits, sends its last commit to the terminal again on an empty commit, as xterm.js in
         // VaultID does behind GNOME Shell.
         bool resendsOnEmptyCommit = false;
+        // This long after a commit, reports it once more after the cursor with the cursor back before it, then
+        // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
+        int echoesCommitBehindMs = 0;
         // With movesCursorBeforeText, shows the deletion first with the cursor still past the commit, as
         // CKEditor in Firefox on Plasma does.
         bool        showsDeletionWithCursorPast = false;
@@ -402,6 +405,7 @@ namespace ngosen::test {
         void                                startTurn();
         void                                endTurn();
         void                                reportMovedCursor(const std::u32string& text, size_t cursor);
+        void                                echoCommitBehind(const std::u32string& commit);
         Surrounding                         wholeText() const;
         void                                applyHeldEdit(const std::string& text);
         bool                                applyFieldKey(uint32_t sym, uint32_t state);

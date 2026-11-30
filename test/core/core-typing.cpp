@@ -1058,6 +1058,12 @@ namespace {
         check(text == "tiêeat", "deleted letter also after the cursor: the word types right", text);
         check(std::count_if(lines.begin(), lines.end(), [](const std::string& l) { return l.find("ended=event") != std::string::npos; }) == 1,
               "deleted letter also after the cursor: the report ends the wait", join(lines));
+
+        // VS Code then shows the commit once more after the cursor and steps back over it, which is no click.
+        quirks.echoesCommitBehindMs = 31;
+        const std::vector<uint32_t> echoKeys{'d', 'a', ngosen::key::BackSpace, 'a', 'a', 'u', 's'};
+        const std::string           echoed = ngosen::test::typeInApp(field, quirks, echoKeys, {150, 150, 150, 150, 45, 150, 150});
+        check(echoed == "dấueat", "commit shown again behind the cursor: the word types right", echoed);
     }
 
     // The same editor through GNOME Shell's IBus bridge applies our backspaces one by one, slower than

@@ -62,11 +62,8 @@ Copyright: Vietnamese Wikipedia contributors
            2026 Ngó Sen contributors
 License: CC-BY-SA-4.0 and ODC-By-1.0
 Comment: Counts of word sequences written by Tim Sen (https://github.com/ngosen/timsen), with no
- running text. Counted in Vietnamese Wikipedia (CC BY-SA 4.0), FineWeb-2 vie_Latn (ODC-By 1.0)
- and OpenSubtitles 2018 from OPUS (https://opus.nlpl.eu; subtitles from
- http://www.opensubtitles.org/; P. Lison and J. Tiedemann, 2016, "OpenSubtitles2016: Extracting
- Large Parallel Corpora from Movie and TV Subtitles", LREC 2016). OPUS releases OpenSubtitles
- without a licence; only counts are shipped. Sources: fcitx5/ngosen/diacritics.timsen.license.
+ running text. Counted in Vietnamese Wikipedia (CC BY-SA 4.0) and FineWeb-2 vie_Latn
+ (ODC-By 1.0). Sources: fcitx5/ngosen/diacritics.timsen.license.
 
 Files: bamboo-rs/vendor/bamboo-core/*
 Copyright: 2018 Luong Thanh Lam <ltlam93@gmail.com>

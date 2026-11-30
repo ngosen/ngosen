@@ -4501,3 +4501,33 @@ fn an_extra_key_beside_another_is_fixed_at_the_middle_margin_once_the_next_word_
         assert_eq!(field, ["tôi", fixed, "này"], "at {margin}");
     }
 }
+
+#[test]
+fn other_slips_get_no_bonus_at_the_middle_margin() {
+    let dictionary = real_dictionary();
+    for typo in ["ccais", "csais", "camis", "cqis"] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(3.0));
+        let mut field = Vec::new();
+        type_into(
+            &mut e,
+            &mut field,
+            &[("tooi", ' '), (typo, ' '), ("nayf", ' ')],
+        );
+        assert_eq!(field, ["tôi", typo, "này"]);
+    }
+}
+
+#[test]
+fn an_extra_key_beside_another_is_fixed_by_the_margin_its_run_started_with() {
+    let dictionary = real_dictionary();
+    for (start, then, fixed) in [(3.0, 4.0, "cái"), (4.0, 3.0, "cvais")] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(start));
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("tooi", ' ')]);
+        e.set_fixing(Some(then));
+        type_into(&mut e, &mut field, &[("cvais", ' '), ("nayf", ' ')]);
+        assert_eq!(field, ["tôi", fixed, "này"], "from {start} to {then}");
+    }
+}

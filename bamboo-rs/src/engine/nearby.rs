@@ -357,6 +357,29 @@ mod tests {
     }
 
     #[test]
+    fn a_word_typed_by_an_extra_key_beside_and_another_slip_alike_counts_as_beside() {
+        let e = crate::engine::tests::new_test_engine(&[], false);
+        let (plain, beside) = (
+            Slip::easy(),
+            Slip {
+                beside: true,
+                ..Slip::easy()
+            },
+        );
+        for slips in [
+            [("lafm", plain), ("lamf", beside)],
+            [("lamf", beside), ("lafm", plain)],
+        ] {
+            let slips = slips.map(|(keys, slip)| (keys.to_string(), slip)).to_vec();
+            let lam = WordNear {
+                word: "làm".to_string(),
+                slip: beside,
+            };
+            assert_eq!(e.words_of(slips), [lam]);
+        }
+    }
+
+    #[test]
     fn a_stray_extra_key_costs_more() {
         assert_eq!(cost("nguwowpif", "nguwowif"), Some(STRAY));
     }

@@ -741,8 +741,6 @@ namespace fcitx {
         o.waitSurroundingMinPerKeyMs       = config_.waitSurroundingMinPerKeyMs.value();
         o.waitSurroundingTimeoutMs         = config_.waitSurroundingTimeoutMs.value();
         o.waitSurroundingShortMs           = config_.waitSurroundingShortMs.value();
-        o.waitSurroundingSettleMs          = config_.waitSurroundingSettleMs.value();
-        o.waitSurroundingSettleFirstWordMs = config_.waitSurroundingSettleFirstWordMs.value();
         o.waitSurroundingProbeEvery        = config_.waitSurroundingProbeEvery.value();
         switch (config_.lockWordModifier.value()) {
             case LockWordModifier::Shift: o.lockWordKey = ngosen::LockWordKey::Shift; break;

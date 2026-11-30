@@ -194,8 +194,7 @@ namespace ngosen {
     }
 
     namespace {
-        // The Messenger composer has "\n\n" right after the cursor, or is just "\n" when empty. Only
-        // this field repaints over fresh text, so only it waits to settle.
+        // The Messenger composer has "\n\n" right after the cursor, or is just "\n" when empty.
         bool looksLikeMessengerComposer(const ngosen::Surrounding& s) {
             if (!s.isValid()) {
                 return false;
@@ -232,43 +231,11 @@ namespace ngosen {
         }
     } // namespace
 
-    void TypingState::deliverAfterSettle(const char* reason, bool fromTimer) {
+    void TypingState::deliverAfterDeletion(const char* reason, bool fromTimer) {
         sinceFocus_.showedBackspace = true;
-        const auto snapshot         = host_->surrounding();
-        int        settleMs         = engine_->options().waitSurroundingSettleMs;
-        // A field that refocused during this deletion has redrawn already; Messenger's repaint gives no sign.
-        const bool redrawn = bouncedInWait_ == surr_wait_.startedAt;
-        // Any emptied contenteditable reads like Messenger's emptied composer; the text it held tells them apart.
-        const bool emptiedPlain = surr_wait_.plainAtSend && snapshot.isValid() && snapshot.text() == "\n";
-        if (settleMs <= 0 || redrawn || emptiedPlain || !looksLikeMessengerComposer(snapshot)) {
-            settleMs = 0;
-        } else if (isFirstWordOfMessage(snapshot)) {
-            // A just-emptied composer is still reloading its placeholder, so the first word waits longer.
-            settleMs = std::max(settleMs, engine_->options().waitSurroundingSettleFirstWordMs);
-        }
-        // A composer drops a commit that lands right after the deletion, also under GNOME (#362).
-        if (deferLaggingCommit(reason, static_cast<uint64_t>(settleMs) * 1000ULL))
+        if (deferLaggingCommit(reason))
             return;
-        if (settleMs == 0) {
-            finishReplacement(reason, fromTimer);
-            return;
-        }
-        // Reuse the timer-only wait state: a key arriving mid-wait finishes the wait first, focus loss
-        // leaves the commit to the timer, and the snapshot watcher and timeout stay quiet.
-        surr_wait_.pending      = true; // the immediate path gets here without the flag set
-        surr_wait_.timerOnly    = true;
-        surr_wait_.focusRetries = 0;
-        settle_reason_          = reason;
-        surr_wait_.deliverAt    = ngosen::monotonicUs() + (static_cast<uint64_t>(settleMs) * 1000ULL);
-        replaceTimer(settle_timer_, startWaitTimer(surr_wait_.deliverAt, [this](ngosen::Timer& t) {
-                         if (!surr_wait_.pending || !surr_wait_.timerOnly || !is_deleting_.load()) {
-                             return false;
-                         }
-                         if (waitsForFieldToSettle(t))
-                             return true;
-                         finishReplacement(settle_reason_, false);
-                         return false;
-                     }));
+        finishReplacement(reason, fromTimer);
     }
 
     void TypingState::noteWaitOutcome(const char* reason) {
@@ -658,7 +625,6 @@ namespace ngosen {
             surr_wait_.sentSnapshotFresh = before.size() >= expected.size() && before.compare(before.size() - expected.size(), expected.size(), expected) == 0;
             surr_wait_.afterAtSend       = surr_wait_.sentSnapshotFresh ? snapshot.text().substr(before.size()) : std::string();
         }
-        surr_wait_.plainAtSend = surr_wait_.sentSnapshotFresh && !looksLikeMessengerComposer(snapshot);
     }
 
     // A plain word after the cursor must keep the split, so the tail needs what only an address holds.
@@ -1189,7 +1155,8 @@ namespace ngosen {
         // autocompletion unless the commit comes in the deletion's turn.
         uint64_t holdUs = 0;
         if (!(retype + pending_commit_string_).empty()) {
-            const Field field            = host_->field();
+            const Field field = host_->field();
+            // A just-emptied Messenger composer drops a commit sent with the deletion.
             const bool  messengerFirst   = looksLikeMessengerComposer(surrounding) && isFirstWordOfMessage(surrounding);
             const bool  clearsCompletion = extraBeforeCursor != 0;
             const bool  joins            = ngosen::takesJoinedEdit(field) && !clearsCompletion && !messengerFirst;
@@ -1198,9 +1165,6 @@ namespace ngosen {
                 engine_->recorder().add("join", "");
             } else if (ngosen::keepsLastEditPerTurn(field) && !cursorIsBeforeAutofill(surrounding))
                 holdUs = splitEditWaitUs();
-            // A just-emptied Messenger composer reloads its placeholder and drops a commit sent with the deletion.
-            else if (messengerFirst)
-                holdUs = static_cast<uint64_t>(std::max(engine_->options().waitSurroundingSettleFirstWordMs, 0)) * 1000ULL;
         }
         if (holdUs > 0) {
             engine_->recorder().add("hold", std::to_string(holdUs / 1000) + " ms");

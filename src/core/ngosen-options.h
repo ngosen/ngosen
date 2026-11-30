@@ -71,8 +71,6 @@ namespace ngosen {
         int  waitSurroundingMinPerKeyMs       = 8;
         int  waitSurroundingTimeoutMs         = 50;
         int  waitSurroundingShortMs           = 40;
-        int  waitSurroundingSettleMs          = 40;
-        int  waitSurroundingSettleFirstWordMs = 60;
         int  waitSurroundingProbeEvery        = 4;
     };
 

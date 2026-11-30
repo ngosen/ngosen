@@ -58,7 +58,6 @@ int main() {
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
     config.setValueByPath("WaitSurroundingEvent", "True");
-    config.setValueByPath("WaitSurroundingSettleMs", "40");
     config.setValueByPath("MessengerSelectOvertype", "True");
     engine.setConfig(config);
     if (engine.config().mode.value() != fcitx::NgoSenMode::Sen || !engine.config().waitSurroundingEvent.value()) {

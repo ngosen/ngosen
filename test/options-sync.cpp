@@ -55,8 +55,6 @@ namespace {
         c.setValueByPath("WaitSurroundingMinPerKeyMs", "11");
         c.setValueByPath("WaitSurroundingTimeoutMs", "222");
         c.setValueByPath("WaitSurroundingShortMs", "33");
-        c.setValueByPath("WaitSurroundingSettleMs", "44");
-        c.setValueByPath("WaitSurroundingSettleFirstWordMs", "55");
         c.setValueByPath("WaitSurroundingProbeEvery", "6");
         return c;
     }
@@ -94,8 +92,6 @@ namespace {
         check(step + ": WaitSurroundingMinPerKeyMs", o.waitSurroundingMinPerKeyMs == c.waitSurroundingMinPerKeyMs.value());
         check(step + ": WaitSurroundingTimeoutMs", o.waitSurroundingTimeoutMs == c.waitSurroundingTimeoutMs.value());
         check(step + ": WaitSurroundingShortMs", o.waitSurroundingShortMs == c.waitSurroundingShortMs.value());
-        check(step + ": WaitSurroundingSettleMs", o.waitSurroundingSettleMs == c.waitSurroundingSettleMs.value());
-        check(step + ": WaitSurroundingSettleFirstWordMs", o.waitSurroundingSettleFirstWordMs == c.waitSurroundingSettleFirstWordMs.value());
         check(step + ": WaitSurroundingProbeEvery", o.waitSurroundingProbeEvery == c.waitSurroundingProbeEvery.value());
         const auto lock = c.lockWordModifier.value();
         const auto want = lock == fcitx::LockWordModifier::Shift ? ngosen::LockWordKey::Shift :
@@ -141,8 +137,6 @@ namespace {
         check("default WaitSurroundingMinPerKeyMs", o.waitSurroundingMinPerKeyMs == d.waitSurroundingMinPerKeyMs);
         check("default WaitSurroundingTimeoutMs", o.waitSurroundingTimeoutMs == d.waitSurroundingTimeoutMs);
         check("default WaitSurroundingShortMs", o.waitSurroundingShortMs == d.waitSurroundingShortMs);
-        check("default WaitSurroundingSettleMs", o.waitSurroundingSettleMs == d.waitSurroundingSettleMs);
-        check("default WaitSurroundingSettleFirstWordMs", o.waitSurroundingSettleFirstWordMs == d.waitSurroundingSettleFirstWordMs);
         check("default WaitSurroundingProbeEvery", o.waitSurroundingProbeEvery == d.waitSurroundingProbeEvery);
     }
 

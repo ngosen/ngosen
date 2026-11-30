@@ -2382,6 +2382,32 @@ fn backspace_right_after_a_fix_reopens_the_word_as_typed() {
 }
 
 #[test]
+fn backspace_right_after_a_guessed_mark_reopens_the_word_as_typed() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' ')]);
+    assert_eq!(field, ["toi", "gõ"]);
+    assert!(undo_with_backspace(&mut e, &mut field));
+    assert_eq!(e.get_preedit_string(), "go");
+    commit_reopened(&mut e, &mut field);
+    assert_eq!(field, ["toi", "go"], "committed again, it stays as typed");
+    assert!(
+        e.undo_fix().is_none(),
+        "a word shown as typed has nothing to give back"
+    );
+}
+
+#[test]
+fn backspace_after_a_word_typed_with_marks_is_left_to_the_app() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("tooi", ' '), ("gox", ' ')]);
+    assert_eq!(field, ["tôi", "gõ"]);
+    assert!(e.undo_fix().is_none());
+}
+
+#[test]
 fn backspace_after_the_punctuation_that_ended_the_run_reopens_the_word() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
@@ -2434,9 +2460,9 @@ fn only_the_key_right_after_the_fix_undoes_it() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
     assert!(e.undo_fix().is_none(), "nothing typed");
-    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' ')]);
-    assert!(e.undo_fix().is_none(), "nothing fixed");
-    type_into(&mut e, &mut field, &[("phmi", ' '), ("rat", ' ')]);
+    type_into(&mut e, &mut field, &[("tooi", ' '), ("gox", ' ')]);
+    assert!(e.undo_fix().is_none(), "nothing guessed");
+    type_into(&mut e, &mut field, &[("phmi", ' '), ("raats", ' ')]);
     assert!(e.undo_fix().is_none(), "a word came after the fix");
     type_into(
         &mut e,
@@ -2795,7 +2821,10 @@ fn backspace_right_after_a_later_fix_takes_it_back() {
     let mut field = Vec::new();
     type_into(&mut e, &mut field, &SHORT_THEN_SETTLED);
     assert_eq!(field, ["ta", "bàn", "phím"]);
-    assert!(e.undo_fix().is_none(), "the last word was not fixed");
+    assert!(
+        e.undo_fix().is_none(),
+        "the fix before the marked last word goes first"
+    );
     assert!(undo_earlier_with_backspace(&mut e, &mut field));
     assert_eq!(field, ["ta", "banfm", "phím"]);
     assert!(!undo_earlier_with_backspace(&mut e, &mut field), "once");

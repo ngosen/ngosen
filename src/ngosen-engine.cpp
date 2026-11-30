@@ -734,16 +734,14 @@ namespace fcitx {
         o.emojiWordEdits.clear();
         for (const auto& word : *emojiWordsTable_.words)
             o.emojiWordEdits.push_back({*word.keyword, *word.emoji, *word.on});
-        o.messengerSelectOvertype          = config_.messengerSelectOvertype.value();
-        o.copyWaitRecovery                 = config_.copyWaitRecovery.value();
-        o.foldReplayReplacement            = config_.foldReplayReplacement.value();
-        o.waitSurroundingEvent             = config_.waitSurroundingEvent.value();
-        o.waitSurroundingMinPerKeyMs       = config_.waitSurroundingMinPerKeyMs.value();
-        o.waitSurroundingTimeoutMs         = config_.waitSurroundingTimeoutMs.value();
-        o.waitSurroundingShortMs           = config_.waitSurroundingShortMs.value();
-        o.waitSurroundingSettleMs          = config_.waitSurroundingSettleMs.value();
-        o.waitSurroundingSettleFirstWordMs = config_.waitSurroundingSettleFirstWordMs.value();
-        o.waitSurroundingProbeEvery        = config_.waitSurroundingProbeEvery.value();
+        o.messengerSelectOvertype    = config_.messengerSelectOvertype.value();
+        o.copyWaitRecovery           = config_.copyWaitRecovery.value();
+        o.foldReplayReplacement      = config_.foldReplayReplacement.value();
+        o.waitSurroundingEvent       = config_.waitSurroundingEvent.value();
+        o.waitSurroundingMinPerKeyMs = config_.waitSurroundingMinPerKeyMs.value();
+        o.waitSurroundingTimeoutMs   = config_.waitSurroundingTimeoutMs.value();
+        o.waitSurroundingShortMs     = config_.waitSurroundingShortMs.value();
+        o.waitSurroundingProbeEvery  = config_.waitSurroundingProbeEvery.value();
         switch (config_.lockWordModifier.value()) {
             case LockWordModifier::Shift: o.lockWordKey = ngosen::LockWordKey::Shift; break;
             case LockWordModifier::Ctrl: o.lockWordKey = ngosen::LockWordKey::Ctrl; break;

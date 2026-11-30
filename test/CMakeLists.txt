@@ -148,8 +148,8 @@ add_ngosen_headless_test(sen_half_updated_mid_word
     sen-half-updated-mid-word.cpp "integration;sen")
 add_ngosen_headless_test(surrounding_wait_event
     surrounding-wait-event.cpp "integration;sen")
-add_ngosen_headless_test(sen_settle_wait
-    sen-settle-wait.cpp "integration;sen")
+add_ngosen_headless_test(sen_commit_on_deletion
+    sen-commit-on-deletion.cpp "integration;sen")
 add_ngosen_headless_test(wayland_forward_backspaces
     wayland-forward-backspaces.cpp "integration;sen")
 add_ngosen_headless_test(xim_key_handback
@@ -172,18 +172,10 @@ add_ngosen_headless_test(x11_pointer_click
     x11-pointer-click.cpp "unit;x11")
 add_ngosen_headless_test(x11_xtest_replacement
     x11-xtest-replacement.cpp "integration;sen")
-add_ngosen_headless_test(sen_settle_wait_immediate
-    sen-settle-wait-immediate.cpp "integration;sen")
-add_ngosen_headless_test(sen_settle_plain_field
-    sen-settle-plain-field.cpp "integration;sen")
-add_ngosen_headless_test(sen_settle_empty_composer
-    sen-settle-empty-composer.cpp "integration;sen")
 add_ngosen_headless_test(sen_messenger_select_overtype
     sen-messenger-select-overtype.cpp "integration;sen")
 add_ngosen_headless_test(replay_single_commit
     replay-single-commit.cpp "integration;sen")
-add_ngosen_headless_test(sen_settle_first_word
-    sen-settle-first-word.cpp "integration;sen")
 add_ngosen_headless_test(property_invariants
     property-invariants.cpp "integration;property")
 add_bamboo_test(numeric_macro_case_preservation

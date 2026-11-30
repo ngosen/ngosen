@@ -142,7 +142,7 @@ namespace ngosen {
         // immediate check.
         if (surr_snapshot_trusted_ && deletionLooksDone()) {
             NGOSEN_INFO("Skip retry");
-            deliverAfterSettle("immediate", false);
+            deliverAfterDeletion("immediate", false);
             return true;
         }
         surr_wait_.pending          = true;
@@ -167,7 +167,7 @@ namespace ngosen {
                          const auto waited = ngosen::monotonicUs() - surr_wait_.startedAt;
                          if (waited + 1000 < timeout) {
                              if (deletionLooksDone()) {
-                                 deliverAfterSettle("threshold", true);
+                                 deliverAfterDeletion("threshold", true);
                                  return false;
                              }
                              t.rearm(surr_wait_.startedAt + timeout);
@@ -307,21 +307,20 @@ namespace ngosen {
         return std::string_view(reason) == "event" && surr_wait_.sentSnapshotFresh && surr_wait_.sawOtherSnapshot && field.appNameCurrent && !ngosen::namesNoApp(field);
     }
 
-    bool TypingState::deferLaggingCommit(const char* reason, uint64_t settleUs) {
+    bool TypingState::deferLaggingCommit(const char* reason) {
         if (!ngosen::surroundingTextLags(host_->field()))
             return false;
         // A report from before the forwarded keys were applied can look like the finished deletion.
         const uint64_t nowUs   = ngosen::monotonicUs();
         const bool     early   = nowUs < surr_wait_.startedAt + forwardWaitUs() && reportFollowsBackspaces(reason);
         const uint64_t floorUs = early ? nowUs : surr_wait_.startedAt + forwardWaitUs();
-        // A composer's settle after an early report still needs the timer that minds focus.
-        if (nowUs >= floorUs && (!early || settleUs == 0) && host_->hasFocus() && !waitsForRedraw())
+        if (nowUs >= floorUs && host_->hasFocus() && !waitsForRedraw())
             return false;
         noteWaitOutcome(reason);
         surr_wait_.pending      = true;
         surr_wait_.timerOnly    = true;
         surr_wait_.focusRetries = 0;
-        surr_wait_.deliverAt    = std::max(floorUs, nowUs + std::max<uint64_t>(settleUs, 1000));
+        surr_wait_.deliverAt    = std::max(floorUs, nowUs + 1000);
         replaceTimer(settle_timer_, startWaitTimer(surr_wait_.deliverAt, [this](ngosen::Timer& t) { return onTimedWaitTimer(t); }));
         return true;
     }
@@ -578,7 +577,7 @@ namespace ngosen {
         if (!surr_snapshot_trusted_ && waitedUs < minimumUs) {
             // Stale buffer catching up after a timeout: ignore.
         } else if (deletionLooksDone()) {
-            deliverAfterSettle("event", false);
+            deliverAfterDeletion("event", false);
         }
         // Not done yet: keep waiting silently. Anything worth printing here is text the user
         // just typed, which must not go into the log.

@@ -52,7 +52,6 @@ int main() {
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
     config.setValueByPath("WaitSurroundingEvent", "True");
-    config.setValueByPath("WaitSurroundingSettleMs", "0");
     // Both timers far away, so only the report can end the wait in time.
     config.setValueByPath("WaitSurroundingMinPerKeyMs", "1000");
     config.setValueByPath("WaitSurroundingTimeoutMs", "5000");

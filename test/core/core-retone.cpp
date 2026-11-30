@@ -794,13 +794,13 @@ namespace {
 
     // Types two lines in Firefox's snap, clicks at the end of the first and types a tone key. Firefox reports
     // only the line the cursor is on, so after the click its copy holds nothing of the word typed last.
-    std::string toneAfterClickOnAnotherLine(const std::string& secondLine, const std::string& report) {
+    std::string toneAfterClickOnAnotherLine(const std::string& frontend, const std::string& secondLine, const std::string& report) {
         realMode = Mode::Sen;
         realtextLen.store(0);
         g_mouse_clicked.store(false);
         FakeLoop      loop;
         FakeResources resources;
-        Field         field = makeField("fcitx4", true);
+        Field         field = makeField(frontend, true);
         field.program       = "firefox";
         AppQuirks quirks;
         setEditReport(quirks, report);
@@ -881,11 +881,14 @@ namespace {
     }
 
     void testClickOnAnotherLine() {
-        for (const auto& [typed, shown] : std::vector<std::pair<std::string, std::string>>{{"nuwax", "nữa"}, {"ban", "ban"}}) {
-            for (const char* report : {"whole", "cursor back", "cut", "commit ahead"}) {
-                const std::string text = toneAfterClickOnAnotherLine(typed, report);
-                check(text == "xin tiếng\n" + shown || text == "xin tiềngs\n" + shown,
-                      "a tone key after a click on another line leaves both words alone: " + typed + ", edit reported " + report, text);
+        // fcitx4 is Firefox's own module; ibus is Firefox relayed by GNOME Shell.
+        for (const char* frontend : {"fcitx4", "ibus"}) {
+            for (const auto& [typed, shown] : std::vector<std::pair<std::string, std::string>>{{"nuwax", "nữa"}, {"ban", "ban"}}) {
+                for (const char* report : {"whole", "cursor back", "cut", "commit ahead"}) {
+                    const std::string text = toneAfterClickOnAnotherLine(frontend, typed, report);
+                    check(text == "xin tiếng\n" + shown || text == "xin tiềngs\n" + shown,
+                          std::string("a tone key after a click on another line leaves both words alone: ") + frontend + ", " + typed + ", edit reported " + report, text);
+                }
             }
         }
     }

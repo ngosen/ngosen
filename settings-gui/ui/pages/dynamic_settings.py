@@ -78,6 +78,71 @@ from ui.typography import emphasize, mute, page_title
 NARROW_WIDTH = 620
 
 
+class AppSwitchList(QWidget):
+    """The apps where a mode menu key turned something on, each with a button to turn it off.
+
+    hint(values) gives the text above the list; off_name names a button for screen readers, with
+    {} for the app.
+    """
+
+    def __init__(self, apps, hint, off_name):
+        super().__init__()
+        self.apps = apps
+        self._hint = hint
+        self._off_name = off_name
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.hint = HintLabel(hint({}))
+        mute(self.hint)
+        layout.addWidget(self.hint)
+        self.list = Lines()
+        self.list.setMaximumWidth(460)
+        layout.addWidget(self.list)
+        self._show_apps()
+
+    def refresh(self, values):
+        self.hint.setText(self._hint(values or {}))
+        apps = self.apps.read()
+        # Rows added to a shown list appear a pass later, so rebuild only on a change.
+        if apps != self.apps.apps:
+            self.apps.apps = apps
+            self._show_apps()
+
+    def _show_apps(self):
+        rows = self.list.rows
+        while rows.count():
+            widget = rows.takeAt(0).widget()
+            widget.hide()
+            widget.deleteLater()
+        if not self.apps.apps:
+            empty = QLabel(_("Not on in any app."))
+            empty.searchable = False
+            empty.setContentsMargins(10, 8, 10, 8)
+            mute(empty)
+            rows.addWidget(empty)
+        for app in self.apps.apps:
+            row = Row()
+            line = QHBoxLayout(row)
+            line.setContentsMargins(10, 4, 6, 4)
+            name = QLabel(app)
+            name.searchable = False
+            line.addWidget(name, 1)
+            button = QPushButton(_("Turn off"))
+            button.setAccessibleName(self._off_name.format(app))
+            button.clicked.connect(lambda _checked=False, a=app: self._turn_off(a))
+            line.addWidget(button)
+            rows.addWidget(row)
+
+    def _turn_off(self, app):
+        if not self.apps.turn_off(app):
+            window = self.window()
+            if hasattr(window, "show_page_message"):
+                window.show_page_message(
+                    _("Could not save. Check that fcitx5 is running."), error=True
+                )
+        self._show_apps()
+
+
 class HintLabel(QLabel):
     """A hint that wraps when the page is too narrow for it, and is as tall as its lines."""
 
@@ -455,59 +520,19 @@ class DynamicSettingsPage(QWidget):
         self._fields[key] = wrapper
         return wrapper
 
+    def _menu_hint(self, toggle_hint, key):
+        """toggle_hint for the mode menu key and key, from values or else this page's settings."""
+        return lambda values: toggle_hint(
+            *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", key))
+        )
+
     def _teencode_section(self):
-        section = QWidget()
-        layout = QVBoxLayout(section)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self._teencode_hint = HintLabel("")
-        mute(self._teencode_hint)
-        layout.addWidget(self._teencode_hint)
-        self._teencode = TeencodeApps(self.dbus)
-        self._teencode_list = Lines()
-        self._teencode_list.setMaximumWidth(460)
-        layout.addWidget(self._teencode_list)
-        self._show_teencode_hint()
-        self._show_teencode_apps()
-        return section
-
-    def _show_teencode_hint(self, values=None):
-        values = values or {}
-        keys = [values.get(k, self.value_of(k)) for k in ("ModeMenuKey", "ShortcutTeencode")]
-        self._teencode_hint.setText(toggle_hint(*keys))
-
-    def _show_teencode_apps(self):
-        rows = self._teencode_list.rows
-        while rows.count():
-            widget = rows.takeAt(0).widget()
-            widget.hide()
-            widget.deleteLater()
-        if not self._teencode.apps:
-            empty = QLabel(_("Not on in any app."))
-            empty.searchable = False
-            empty.setContentsMargins(10, 8, 10, 8)
-            mute(empty)
-            rows.addWidget(empty)
-        for app in self._teencode.apps:
-            row = Row()
-            line = QHBoxLayout(row)
-            line.setContentsMargins(10, 4, 6, 4)
-            name = QLabel(app)
-            name.searchable = False
-            line.addWidget(name, 1)
-            button = QPushButton(_("Turn off"))
-            button.setAccessibleName(_("Turn teencode off in {}").format(app))
-            button.clicked.connect(lambda _checked=False, a=app: self._teencode_off(a))
-            line.addWidget(button)
-            rows.addWidget(row)
-
-    def _teencode_off(self, app):
-        if not self._teencode.turn_off(app):
-            window = self.window()
-            if hasattr(window, "show_page_message"):
-                window.show_page_message(
-                    _("Could not save. Check that fcitx5 is running."), error=True
-                )
-        self._show_teencode_apps()
+        self._teencode = AppSwitchList(
+            TeencodeApps(self.dbus),
+            self._menu_hint(toggle_hint, "ShortcutTeencode"),
+            _("Turn teencode off in {}"),
+        )
+        return self._teencode
 
     def _learned_section(self):
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -624,12 +649,7 @@ class DynamicSettingsPage(QWidget):
             self._show_learned()
         if self._teencode is not None:
             # The Keys page keeps its own copy of the settings, so ask fcitx5.
-            self._show_teencode_hint((self.dbus.get_config() or {}).get("values"))
-            apps = self._teencode.read()
-            # Rows added to a shown list appear a pass later, so rebuild only on a change.
-            if apps != self._teencode.apps:
-                self._teencode.apps = apps
-                self._show_teencode_apps()
+            self._teencode.refresh((self.dbus.get_config() or {}).get("values"))
         # Guessing can be turned on from another window while this one is open.
         follows = self.category == SettingsCategory.GUESSING
         if self._custom_hint is None and self._retone_note is None and not follows:

@@ -2918,6 +2918,7 @@ fn go_near(_: &str) -> Vec<WordNear> {
     let slip = Slip {
         cost: 1.0,
         swapped: false,
+        beside: false,
     };
     vec![WordNear {
         word: "gõ".to_string(),
@@ -4485,4 +4486,48 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_once_the_next_word_ends() {
     assert_eq!(field, ["toi", "bnaj"], "not when it ends");
     type_into(&mut e, &mut field, &[("bef", ' ')]);
     assert_eq!(field, ["toi", "bạn", "bè"]);
+}
+
+#[test]
+fn an_extra_key_beside_another_is_fixed_at_the_middle_margin_once_the_next_word_ends() {
+    let dictionary = real_dictionary();
+    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cvais")] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(margin));
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("tooi", ' '), ("cvais", ' ')]);
+        assert_eq!(field[1], "cvais", "not when it ends, at {margin}");
+        type_into(&mut e, &mut field, &[("nayf", ' ')]);
+        assert_eq!(field, ["tôi", fixed, "này"], "at {margin}");
+    }
+}
+
+#[test]
+fn other_slips_get_no_bonus_at_the_middle_margin() {
+    let dictionary = real_dictionary();
+    for typo in ["ccais", "csais", "camis", "cqis"] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(3.0));
+        let mut field = Vec::new();
+        type_into(
+            &mut e,
+            &mut field,
+            &[("tooi", ' '), (typo, ' '), ("nayf", ' ')],
+        );
+        assert_eq!(field, ["tôi", typo, "này"]);
+    }
+}
+
+#[test]
+fn an_extra_key_beside_another_is_fixed_by_the_margin_its_run_started_with() {
+    let dictionary = real_dictionary();
+    for (start, then, fixed) in [(3.0, 4.0, "cái"), (4.0, 3.0, "cvais")] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(start));
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("tooi", ' ')]);
+        e.set_fixing(Some(then));
+        type_into(&mut e, &mut field, &[("cvais", ' '), ("nayf", ' ')]);
+        assert_eq!(field, ["tôi", fixed, "này"], "from {start} to {then}");
+    }
 }

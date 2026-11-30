@@ -13,7 +13,7 @@ use timsen::{
     Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, Reach, Run, Table, ToneStyle,
 };
 
-use super::nearby::{SWAP_BONUS, WordNear};
+use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// Confidence a raw reading (`test`) needs to replace the interpreted one (`tét`).
@@ -71,6 +71,27 @@ pub struct FieldChange {
 /// The text the field shows from the first word changed to the cursor, and the text to show
 /// there instead.
 pub type Replacement = (String, String);
+
+/// The words near the keys as a run fixing by `margin` weighs them against the word typed.
+fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
+    let beside = if margin == Some(BESIDE_BONUS_MARGIN) {
+        BESIDE_BONUS
+    } else {
+        0.0
+    };
+    (words.iter())
+        .map(|w| {
+            let swap = if w.slip.swapped { SWAP_BONUS } else { 0.0 };
+            let later = if w.slip.beside { beside } else { 0.0 };
+            Nearby {
+                word: &w.word,
+                cost: w.slip.cost,
+                keep_bonus: swap,
+                later_bonus: swap.max(later),
+            }
+        })
+        .collect()
+}
 
 /// Gives, for the keys of a word, the words that keys one slip away would have typed, each with
 /// the cheapest slip, its cost in timsen's units.
@@ -200,6 +221,8 @@ pub struct Diacritics {
     run_epoch: u64,
     /// The forget count when the run started.
     run_forgets: u64,
+    /// The fixing margin the run started with, which it keeps when the setting changes.
+    run_margin: Option<f64>,
     run: Option<Run<'static>>,
     /// The run began with nothing before it, so its first word is not given marks.
     starts_bare: bool,
@@ -343,6 +366,7 @@ impl Diacritics {
             learning,
             run_epoch,
             run_forgets,
+            run_margin: None,
             run: None,
             starts_bare: false,
             typed: Vec::new(),
@@ -844,6 +868,7 @@ impl Diacritics {
             let typing = lock(&self.dictionary).typing();
             let margin = self.margin();
             self.run = self.run.take().map(|full| full.next(typing).fixing(margin));
+            self.run_margin = margin;
             self.starts_bare = false;
             self.run_epoch = self.learning.epoch();
             self.run_forgets = self.learning.forgets();
@@ -855,6 +880,7 @@ impl Diacritics {
             self.learned = 0;
         }
         if self.run.is_none() {
+            self.run_margin = self.margin();
             self.run_epoch = self.learning.epoch();
             self.run_forgets = self.learning.forgets();
             self.starts_bare = true;
@@ -901,18 +927,7 @@ impl Diacritics {
             }
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
-                let nearby: Vec<Nearby> = (words.iter())
-                    .map(|w| {
-                        let bonus = if w.slip.swapped { SWAP_BONUS } else { 0.0 };
-                        Nearby {
-                            word: &w.word,
-                            cost: w.slip.cost,
-                            keep_bonus: bonus,
-                            later_bonus: bonus,
-                        }
-                    })
-                    .collect();
-                run.push_nearby(word, &nearby);
+                run.push_nearby(word, &weighed(&words, self.run_margin));
             }
             (Some(keys), _) => run.push_either(word, keys),
             _ => run.push(word),

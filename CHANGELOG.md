@@ -17,9 +17,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   bạn gõ để đoán sát cách bạn viết; việc học bật sẵn, báo một lần bằng thông báo, và trang Đoán chữ có nút
   Xem, Quên hết cùng lời nói rõ học gì, lưu ở đâu. Chữ bung ra từ gõ tắt không bao giờ được học. Trong
   terminal, Đoán dấu nghỉ trừ khi bật **Đoán cả trong terminal**, vì ở đó nó không sửa lại được chữ trước.
-  Gói cài có sẵn bảng đoán dấu (12 MB), không cần tải gì thêm và không cần mạng. Dòng giải thích dưới công
+  Gói cài có sẵn bảng đoán dấu (12 MB), không cần tải gì thêm và không cần mạng; bảng chỉ đếm trên Wikipedia
+  và FineWeb-2, nên các bản phân phối Linux đóng gói kèm được. Dòng giải thích dưới công
   tắc nói rõ Đoán dấu giúp khi quên dấu hay gõ nhầm lúc gõ hằng ngày, đừng kỳ vọng nhiều khi bỏ dấu cả câu
-  hay thử câu lắt léo. (#1034, #1062)
+  hay thử câu lắt léo. (#1034, #1062, #1068)
 - Đoán chữ sửa được từ gõ trượt phím khi bật **Sửa cả âm tiết gõ sai**: bấm nhầm phím bên cạnh (`mguoifw`),
   hai phím ngược thứ tự, bấm đúp một phím (`nguoiwff`) hay thừa một phím (`nguwowpif`) đều ra `người` khi
   các chữ đứng trước cho thấy đó là chữ bạn định gõ, như sau `mọi`. Mỗi từ chỉ sửa một lần trượt, và chỉ

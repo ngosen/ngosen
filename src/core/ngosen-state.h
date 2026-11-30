@@ -123,9 +123,7 @@ namespace ngosen {
             return teencodeOn_;
         }
         // The user turned word suggestions on or off for the app (the g key in the mode menu).
-        void setSuggestOn(bool on) {
-            suggestOn_ = on;
-        }
+        void setSuggestOn(bool on);
 
         // The field gained focus and its app rule asks for targetMode. Returns true for a focus
         // bounce: focus left and came back so soon that the word being typed is kept.

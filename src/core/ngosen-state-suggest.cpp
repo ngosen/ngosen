@@ -84,6 +84,13 @@ namespace ngosen {
         return digit;
     }
 
+    // A list left showing could still be clicked.
+    void TypingState::setSuggestOn(bool on) {
+        suggestOn_ = on;
+        if (!on)
+            hideWordOffer();
+    }
+
     void TypingState::syncSuggesting() {
         const bool wanted = suggestsHere();
         if (wanted == suggesting_)

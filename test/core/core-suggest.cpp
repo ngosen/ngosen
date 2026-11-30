@@ -47,6 +47,7 @@ namespace {
     constexpr uint32_t Home    = 3; // a click at the start of the field
     constexpr uint32_t Pause   = 4; // the user stops typing for a second
     constexpr uint32_t Reset   = 5; // the app resets the input context, as Firefox does after a commit
+    constexpr uint32_t TurnOff = 6; // the app turns out to be one where suggestions are off
 
     Field              makeField() {
         Field field;
@@ -98,6 +99,8 @@ namespace {
                 loop.pump(20);
             } else if (key == Pause) {
                 loop.pump(1000);
+            } else if (key == TurnOff) {
+                state.setSuggestOn(false);
             } else if (key == Reset) {
                 if (state.isEmptyHistory())
                     state.appReset();
@@ -235,6 +238,8 @@ namespace {
         auto off = type(keys("toi g", {Shown}));
         onInApp  = true;
         check(off.shown[0] == "(none)", "none in an app where it is not turned on", off.shown[0]);
+        off = type(keys("toi g", {TurnOff, Shown}));
+        check(off.shown[0] == "(none)", "turning suggestions off hides the list", off.shown[0]);
         off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().guessDiacritics = false; });
         check(off.shown[0] == "(none)", "needs Đoán dấu", off.shown[0]);
         off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().outputCharset = "TCVN3 (ABC)"; });

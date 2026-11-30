@@ -22,6 +22,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong ô chat Messenger và ô bình luận Facebook, khi Gõ Sen sửa dấu, chữ đã sửa nay hiện ngay khi trang xoá xong,
   thay vì chờ thêm 40 ms (60 ms với chữ đầu tin nhắn). Bỏ hai tuỳ chọn ẩn `WaitSurroundingSettleMs` và
   `WaitSurroundingSettleFirstWordMs` (#1083).
+- Trên GNOME, chữ đã sửa trên các trang trong Chromium nay hiện ngay khi trang báo đã xoá. Đo trong ô chat
+  Messenger, chữ sửa dở hiện khoảng 22 ms thay vì 41 ms; trong ô bình luận Facebook khoảng 29 ms thay vì 41 ms.
+  Google Docs và Lark không báo đã xoá nên vẫn chờ 40 ms (#1084).
 
 ### Sửa
 

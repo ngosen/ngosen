@@ -1703,6 +1703,109 @@ namespace {
         check(gnome == "xin ngữ chào ", "key seen in the window left, letter landed here: word starts from it", gnome);
     }
 
+    // Firefox's snap on a busy page applies forwarded backspaces soon but reports the result long after.
+    void testFcitx4FirefoxCommitsBeforeLateReport() {
+        FakeResources resources;
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs      = 80;
+        quirks.backspaceLagMs     = 10;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (const uint32_t key : std::vector<uint32_t>{'t', 'i', 'e', ngosen::key::BackSpace, 'e', 'e', 'n', 'g'}) {
+            app->type(key);
+            loop.pump(150);
+        }
+        app->type('s');
+        loop.pump(20);
+        check(app->text() == "tiếng", "snap Firefox, busy page: the commit goes before the late report", app->text());
+        loop.pump(300);
+        check(app->text() == "tiếng", "snap Firefox, busy page: the word is right in the end", app->text());
+    }
+
+    // A page too busy to apply the backspaces within the short wait has them land after the commit once;
+    // the rest of that field waits as long as other apps do.
+    void testFcitx4FirefoxBackspacesOvertakeOnce() {
+        FakeResources resources;
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs      = 80;
+        quirks.keyStepMs          = 10;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        const auto typeWords = [&](const std::string& typed) {
+            for (const char c : typed) {
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(150);
+            }
+            loop.pump(400);
+        };
+        typeWords("tie\beengs da\baaus nhie\beeuf ");
+        check(isEndsWith(app->text(), " dấu nhiều "), "snap Firefox, backspaces overtook a commit: the next words wait for them", app->text());
+        app->focusNewFieldWith("", 500);
+        loop.pump(600);
+        typeWords("da\baaus ");
+        check(app->text() == "dâấ ", "snap Firefox, another field: the short wait is back", app->text());
+    }
+
+    // A backspace landing after a one-letter commit erases all of it, which looks like the word before
+    // the replacement until a later key shows in a report.
+    void testFcitx4FirefoxBackspaceErasesWholeCommit() {
+        FakeResources resources;
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs      = 80;
+        quirks.backspaceLagMs     = 20;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (const char c : std::string("ga\bas ga\bas ga\bas ")) {
+            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        loop.pump(400);
+        check(isEndsWith(app->text(), " gá gá "), "snap Firefox, a backspace erased a whole commit: the next words wait for it", app->text());
+    }
+
+    // English mode opens no check after a macro, so nothing would notice its expansion being overtaken.
+    void testFcitx4FirefoxMacroInOffWaitsFull() {
+        FakeResources resources;
+        resources.mutableOptions().enableMacroInOffMode = true;
+        resources.setMacros({{"vn", "việt nam"}});
+        realMode = ngosen::Mode::Off;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs      = 80;
+        quirks.backspaceLagMs     = 20;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Off, false);
+        for (const char c : std::string("vx\bn vx\bn vx\bn ")) {
+            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        loop.pump(400);
+        check(app->text() == "việt nam việt nam việt nam ", "snap Firefox, English mode: a macro waits for its backspaces", app->text());
+        realMode = ngosen::Mode::Sen;
+    }
+
     // A key we see while focus is away was not missed, though a late report may not show it yet.
     void testKeyInFocusGapNotTakenAsAway() {
         FakeResources resources;
@@ -6692,6 +6795,10 @@ int main() {
     testFirstKeyBeforeFocusMidText();
     testFirstKeyTypedWhileAway();
     testKeyInFocusGapNotTakenAsAway();
+    testFcitx4FirefoxCommitsBeforeLateReport();
+    testFcitx4FirefoxBackspacesOvertakeOnce();
+    testFcitx4FirefoxBackspaceErasesWholeCommit();
+    testFcitx4FirefoxMacroInOffWaitsFull();
     testCellOpenedByFirstKeyNoSurrounding();
     testCellLetterWithNoKey();
     testPageKeepsOwnText();

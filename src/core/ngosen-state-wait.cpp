@@ -28,6 +28,8 @@ namespace ngosen {
         constexpr int SlowCopyWaitMs = 700;
         // Long enough for WebKitGTK, and GNOME Shell before it, to take a preedit in a turn of its own.
         constexpr uint64_t ComposedCommitTurnUs = 15000;
+        // Enough for an app that applies forwarded keys promptly to take them before the commit.
+        constexpr int ForwardedKeysLandMs = 15;
     } // namespace
 
     bool TypingState::sendBackspaceKeys(int count) const {
@@ -155,8 +157,12 @@ namespace ngosen {
         // waiting, and the backspace then erases the new letter (#362), so the short timeout is no shorter there.
         const ngosen::Options& options   = engine_->options();
         const int              floorMs   = ngosen::surroundingTextLags(host_->field()) ? LaggingReportWaitMs : 0;
-        const int              timeoutMs = std::max(surr_timeout_streak_ >= 2 ? options.waitSurroundingShortMs : options.waitSurroundingTimeoutMs, floorMs);
-        const auto             timeout   = static_cast<uint64_t>(timeoutMs) * 1000ULL;
+        int                    timeoutMs = std::max(surr_timeout_streak_ >= 2 ? options.waitSurroundingShortMs : options.waitSurroundingTimeoutMs, floorMs);
+        // Only with a check open on this replacement: it is what notices backspaces overtaking the commit,
+        // after which this field is too busy for the short wait.
+        if (std::string_view(replace_method_) == "forwarded backspaces" && ngosen::reportsLateAfterForwardedKeys(host_->field()) && backspaceCheck_ && !sinceFocus_.backspacesLate)
+            timeoutMs = std::min(timeoutMs, ForwardedKeysLandMs);
+        const auto timeout = static_cast<uint64_t>(timeoutMs) * 1000ULL;
         // Check once at the threshold first: many apps report "done" before it and then go quiet.
         const auto threshold     = static_cast<uint64_t>(engine_->options().waitSurroundingMinPerKeyMs) * static_cast<uint64_t>(std::max(expected_backspaces_, 1)) * 1000ULL;
         const auto firstDeadline = threshold < timeout ? surr_wait_.startedAt + threshold : surr_wait_.startedAt + timeout;

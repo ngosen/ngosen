@@ -267,7 +267,10 @@ namespace ngosen {
             return;
         const auto keysAfter = static_cast<unsigned int>(keyCount_ - check.keysAtStart);
         check.shown          = judgeSurroundingReport(now, check.before, check.deleted, check.added, keysAfter);
-        if (check.shown == SurroundingVerdict::Correct) {
+        check.overtaken      = check.shown == SurroundingVerdict::NoAnswer && showsBackspacesAfterCommit(now, check.before, check.deleted, check.added, keysAfter);
+        if (check.overtaken)
+            sinceFocus_.backspacesLate = true;
+        if (check.shown == SurroundingVerdict::Correct || check.overtaken) {
             backspace_check_timer_.reset();
             closeBackspaceCheck(false);
             return;
@@ -294,6 +297,8 @@ namespace ngosen {
         std::string verdict = "no answer";
         if (check.shown == SurroundingVerdict::Correct)
             verdict = "correct";
+        else if (check.overtaken)
+            verdict = "overtaken";
         else if (check.commitMissing && !beforeNext)
             // Without text before the word, the deleted state looks like a field that is still redrawing.
             verdict = check.before.empty() ? "unclear" : "missing commit";

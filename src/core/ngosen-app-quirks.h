@@ -123,6 +123,10 @@ namespace ngosen {
     // commits sent before it, so the deletion takes the wrong letters (#770).
     bool appliesDeletionsEarly(const Field& field);
 
+    // Firefox's snap applies forwarded keys soon after they are sent, but a busy page reports the result
+    // much later, so a wait for that report runs to its timeout.
+    bool reportsLateAfterForwardedKeys(const Field& field);
+
     // These frontends turn a surrounding deletion's character count into bytes on their own copy of
     // the text, which can lag behind the app.
     bool countsDeletionOnCopy(const Field& field);

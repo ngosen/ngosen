@@ -930,6 +930,7 @@ namespace ngosen {
             Stage              stage         = Stage::Deleting;
             SurroundingVerdict shown         = SurroundingVerdict::NoAnswer; ///< what the last report looked like
             bool               commitMissing = false;                        ///< the last report showed the deletion but not the commit
+            bool               overtaken     = false;                        ///< the last report showed backspaces landing after the commit
             uint64_t           keysAtStart   = 0;
             uint64_t           committedAtUs = 0;
         };
@@ -1017,6 +1018,7 @@ namespace ngosen {
             int                       copyWaitsHeldBack = 0;     ///< replacements while unanswered checks keep the copy wait off
             int                       retriesRunOut     = 0;     ///< waits tried again in a row that ran out
             bool                      showedBackspace   = false; ///< a report showed the deletion our backspaces made
+            bool                      backspacesLate    = false; ///< our backspaces landed after a commit sent before they showed
             std::string               cursorPastReport;          ///< reportKey() of a report with the cursor past the last commit
             bool                      cursorPastSeen = false;    ///< some report showed that since focus
             std::vector<uint64_t>     echoesUs;                  ///< how long the last letters took to show, newest last

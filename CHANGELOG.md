@@ -65,6 +65,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên KDE Plasma (Wayland), WPS Office gõ được tiếng Việt mà không cần tự đặt `QT_IM_MODULE=fcitx`, kể cả khi cài
   Ngó Sen từ kho gói hay AUR hoặc cài WPS sau: mỗi lần đăng nhập, Ngó Sen tự cho lối tắt WPS (và bản Flatpak) chạy
   với fcitx5 (#1032).
+- Gói cài khai đủ giấy phép của bảng đoán dấu (CC BY-SA 4.0 và ODC-By 1.0) và kèm nguyên văn hai giấy phép
+  này, cho gói Debian, Fedora, openSUSE, Arch, AUR và Nix. (#1070)
 
 ## [1.14.3-1] — 26/11/2026
 

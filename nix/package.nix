@@ -94,6 +94,13 @@ stdenv.mkDerivation {
     license = with lib.licenses; [
       gpl3Plus
       lgpl21Plus
+      cc-by-sa-40
+      # nixpkgs has no entry for ODC-By-1.0.
+      {
+        spdxId = "ODC-By-1.0";
+        fullName = "Open Data Commons Attribution License v1.0";
+        free = true;
+      }
     ];
     platforms = lib.platforms.linux;
   };

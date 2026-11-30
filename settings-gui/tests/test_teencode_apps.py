@@ -37,7 +37,7 @@ class TypingPageTest(unittest.TestCase):
         app.processEvents()
 
     def shown_texts(self):
-        labels = self.page._teencode_list.findChildren(QLabel)
+        labels = self.page._teencode.list.findChildren(QLabel)
         return [label.text() for label in labels if label.isVisible()]
 
     def test_turn_off_from_the_list(self):

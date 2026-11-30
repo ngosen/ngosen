@@ -118,6 +118,16 @@ class RoundTripTest(unittest.TestCase):
             self.assertTrue(backup.apply(target, backup.load(path)))
         self.assertEqual(target.sub_configs["teencode_apps"], apps)
 
+    def test_word_suggestion_apps_come_back(self):
+        apps = [{"App": "kate"}]
+        source = fake_fcitx.FakeDBusHandler(sub_configs={"suggest_apps": apps})
+        target = fake_fcitx.FakeDBusHandler()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            backup.export(source, path)
+            self.assertTrue(backup.apply(target, backup.load(path)))
+        self.assertEqual(target.sub_configs["suggest_apps"], apps)
+
     def test_a_backup_does_not_bring_back_a_notice_already_shown(self):
         for mark in ("LearningAnnounced", "ChatShorthandAnnounced"):
             target = fake_fcitx.FakeDBusHandler({mark: "True"})

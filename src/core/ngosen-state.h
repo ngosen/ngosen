@@ -122,6 +122,8 @@ namespace ngosen {
         bool teencodeOn() const {
             return teencodeOn_;
         }
+        // The user turned word suggestions on or off for the app (the g key in the mode menu).
+        void setSuggestOn(bool on);
 
         // The field gained focus and its app rule asks for targetMode. Returns true for a focus
         // bounce: focus left and came back so soon that the word being typed is kept.
@@ -352,6 +354,7 @@ namespace ngosen {
 
         // Words the one being typed may grow into, listed under the cursor; Tab takes the first.
         std::optional<std::vector<std::string>> offeredWords_;
+        bool                                    suggestOn_   = false; ///< true when the user turned word suggestions on for the app
         bool                                    suggesting_  = false; ///< the engine was asked for words in this field
         bool                                    wordsMuted_  = false; ///< Esc closed the list until the word ends
         bool                                    joinsLetter_ = false; ///< the word being typed began right after a letter
@@ -362,6 +365,7 @@ namespace ngosen {
         bool                                    pickLostRun_ = false; ///< an app reset since the pick took it out of the engine
         bool                                    pickWaits() const;
         bool                                    fieldShowsOpenWord() const;
+        uint32_t                                pickDigit(size_t index) const;
         std::unique_ptr<ngosen::Timer>          wordsRecheck_; ///< looks again once the word is in the app
         bool                                    suggestsHere() const;
         void                                    syncSuggesting();
@@ -371,6 +375,7 @@ namespace ngosen {
         void                                    hideWordOffer();
         bool                                    handleWordOfferKey(ngosen::KeyPress& keyEvent);
         void                                    pickWord(size_t index);
+        bool                                    handleKeyAfterPick(ngosen::KeyPress& keyEvent);
         std::optional<std::string>              takeBackPick();
         bool                                    takeBackPickInField(ngosen::KeyPress& keyEvent);
         bool                                    takeBackPickInPreedit(ngosen::KeyPress& keyEvent);

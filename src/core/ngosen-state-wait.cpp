@@ -76,8 +76,9 @@ namespace ngosen {
                 return false;
         }
         // Messenger moves the cursor before it removes the text, so a snapshot can look done while
-        // deleted chars still follow the cursor. Treat that as in progress (#267).
-        if (!surr_wait_.deleted.empty() && it != t.end()) {
+        // deleted chars still follow the cursor. Treat that as in progress (#267), unless the text after
+        // the cursor is what it was when the backspaces were sent.
+        if (!surr_wait_.deleted.empty() && it != t.end() && !(surr_wait_.sentSnapshotFresh && std::string(it, t.end()) == surr_wait_.afterAtSend)) {
             const std::string charAfter(it, ngosen::utf8::nextChar(it, t.end()));
             std::string       passed = surr_wait_.prefix;
             for (auto d = surr_wait_.deleted.begin(); d != surr_wait_.deleted.end();) {

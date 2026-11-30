@@ -508,6 +508,7 @@ namespace ngosen {
             bool                           plainAtSend       = false; ///< that snapshot was not shaped like Messenger's composer
             bool                           leavesText        = false; ///< send-time snapshot keeps text once the deletion is done
             bool                           textAfterCursor   = false; ///< send-time snapshot has text after the cursor
+            std::string                    afterAtSend;               ///< text after the cursor in a fresh send-time snapshot
         };
         SurroundingWait                surr_wait_;
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply

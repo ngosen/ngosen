@@ -1041,6 +1041,25 @@ namespace {
         check(text == "ok tiê\n\n", "composer left during its settle after an early report: the commit lands", text);
     }
 
+    // Text after the cursor that starts with the deleted letter and stays as it was is no deletion still
+    // under way, as VS Code's reports and a word typed before another show.
+    void testDeletedLetterAlsoAfterCursor() {
+        Field field          = makeField("ibus", true, "org.gnome.TextEditor");
+        field.appNameCurrent = true;
+        ngosen::test::AppQuirks quirks;
+        quirks.textAfterCursor      = "eat";
+        const std::string     typed = "tie";
+        std::vector<uint32_t> keys(typed.begin(), typed.end());
+        keys.insert(keys.end(), {ngosen::key::BackSpace, 'e', 'e'});
+        ngosen::test::captureLog(true);
+        const std::string text  = ngosen::test::typeInApp(field, quirks, keys, std::vector<int>(keys.size(), 150));
+        const auto        lines = ngosen::test::capturedLog();
+        ngosen::test::captureLog(false);
+        check(text == "tiêeat", "deleted letter also after the cursor: the word types right", text);
+        check(std::count_if(lines.begin(), lines.end(), [](const std::string& l) { return l.find("ended=event") != std::string::npos; }) == 1,
+              "deleted letter also after the cursor: the report ends the wait", join(lines));
+    }
+
     // The same editor through GNOME Shell's IBus bridge applies our backspaces one by one, slower than
     // the bridge's own wait, and loses a commit that comes before the last one. Its reports can come
     // later still.
@@ -6627,6 +6646,7 @@ int main() {
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
+    testDeletedLetterAlsoAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();
     testLateBackspaceAfterBounce();

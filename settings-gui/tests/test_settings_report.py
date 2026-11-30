@@ -50,6 +50,7 @@ LISTS = {
     ],
     "emoji_apps": [{"App": "zalo"}],
     "teencode_apps": [],
+    "suggest_apps": [{"App": "kate"}],
     "ngosen-macro": [
         {"Key": "ko", "Value": "mật khẩu ngân hàng"},
         {"Key": "KO", "Value": "không"},
@@ -109,6 +110,7 @@ class SettingsReportTest(unittest.TestCase):
         self.assertIn("Language by the switch key: kitty: English, zalo: Vietnamese", text)
         self.assertIn("Emoji suggestions on: zalo", text)
         self.assertIn("Teencode on: (none)", text)
+        self.assertIn("Word suggestions on: kate", text)
         self.assertIn("Vim mode on: kitty", text)
 
     def test_counts_macros_without_their_text(self):

@@ -34,6 +34,8 @@ from core.catalog import (
 from core.dbus_handler import NgoSenDBusHandler
 from core.learned import Learned, how_it_learns
 from core.settings_model import SettingsModel
+from core.suggest_apps import SuggestApps
+from core.suggest_apps import toggle_hint as suggest_hint
 from core.teencode_apps import TeencodeApps, toggle_hint
 from i18n import _
 from qtpy.QtCore import QEvent, QSize, Qt, QTimer
@@ -279,6 +281,7 @@ class DynamicSettingsPage(QWidget):
         self._retone_note = None
         self._convert_box = None
         self._teencode = None
+        self._suggest = None
         self._learned = None
         self._following = False
 
@@ -360,6 +363,7 @@ class DynamicSettingsPage(QWidget):
             self._retone_note = None
             self._convert_box = None
             self._teencode = None
+            self._suggest = None
             self._learned = None
             self._mode_hint = None
             self._mode_buttons = {}
@@ -451,6 +455,7 @@ class DynamicSettingsPage(QWidget):
                 try_it.setFont(brand.sized_font(17))
                 self.form.addRow(_("Try it:"), try_it)
             if self.category == SettingsCategory.GUESSING:
+                self.form.addRow(_("Word suggestions") + ":", self._suggest_section())
                 self.form.addRow(_("Learned") + ":", self._learned_section())
             if self.category == SettingsCategory.CONVERT:
                 self.form.addRow(self._separator())
@@ -533,6 +538,14 @@ class DynamicSettingsPage(QWidget):
             _("Turn teencode off in {}"),
         )
         return self._teencode
+
+    def _suggest_section(self):
+        self._suggest = AppSwitchList(
+            SuggestApps(self.dbus),
+            self._menu_hint(suggest_hint, "ShortcutSuggest"),
+            _("Turn word suggestions off in {}"),
+        )
+        return self._suggest
 
     def _learned_section(self):
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -647,9 +660,12 @@ class DynamicSettingsPage(QWidget):
         """Shows the notes that depend on what fcitx5 holds, without rebuilding the page."""
         if self._learned is not None:
             self._show_learned()
-        if self._teencode is not None:
+        sections = [s for s in (self._teencode, self._suggest) if s is not None]
+        if sections:
             # The Keys page keeps its own copy of the settings, so ask fcitx5.
-            self._teencode.refresh((self.dbus.get_config() or {}).get("values"))
+            values = (self.dbus.get_config() or {}).get("values")
+            for section in sections:
+                section.refresh(values)
         # Guessing can be turned on from another window while this one is open.
         follows = self.category == SettingsCategory.GUESSING
         if self._custom_hint is None and self._retone_note is None and not follows:

@@ -17,6 +17,8 @@ from core.catalog import (
     shown_mode,
 )
 from core.learned import Learned, how_it_learns
+from core.suggest_apps import SuggestApps
+from core.suggest_apps import toggle_hint as suggest_hint
 from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gtk
 from i18n import _
@@ -326,6 +328,14 @@ class GuessingPage(SettingsPage):
             _("Word guessing"),
             "tools-check-spelling-symbolic",
         )
+        self.suggest = AppSwitchGroup(
+            SuggestApps(model.dbus),
+            _("Word suggestions"),
+            lambda: suggest_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutSuggest")),
+            _("Turn word suggestions off in {}"),
+            show_message,
+        )
+        self.page.add(self.suggest.group)
         # Text typed in this window since, such as on the Typing page, is learned too.
         self.page.connect("map", lambda _page: self._show_learned())
         self.refresh_status()
@@ -388,6 +398,7 @@ class GuessingPage(SettingsPage):
     def refresh_status(self):
         super().refresh_status()
         self._show_learned()
+        self.suggest.refresh()
 
     def _show_learned(self):
         status = self.learned.status()

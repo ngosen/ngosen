@@ -2357,6 +2357,18 @@ msgstr ""
 msgid "Turn teencode off in {}"
 msgstr ""
 
+#: settings-gui/core/suggest_apps.py
+msgid "Set a mode menu key and a word suggestions key on the Keys page to turn word suggestions on."
+msgstr ""
+
+#: settings-gui/core/suggest_apps.py
+msgid "With Đoán dấu on, a small list under the cursor shows up to three words the word being typed may become; Tab takes the first. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
+msgid "Turn word suggestions off in {}"
+msgstr ""
+
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "Export…"
 msgstr ""

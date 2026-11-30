@@ -844,6 +844,13 @@ pub extern "C" fn EngineKeptAtLastKey(engine: usize) -> u8 {
     handles::with_engine(engine, |e| e.kept_at_last_key()).unwrap_or(false) as u8
 }
 
+/// 1 when a closing mark typed right after a pick took the place of the pick's space; the commit
+/// and the changes then read as if the mark followed the word.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineClosePick(engine: usize, key_val: u32) -> u8 {
+    handles::with_engine(engine, |e| e.close_pick(key_val)).unwrap_or(false) as u8
+}
+
 /// 1 when the input method can compose a word with the key, as VNI does with digits.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineComposesWith(engine: usize, key_val: u32) -> u8 {

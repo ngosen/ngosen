@@ -185,6 +185,31 @@ namespace {
         check(r.text.find("g2") != std::string::npos, "2 picks nothing where digits type marks", r.text);
     }
 
+    void testAfterPick() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        first = type(keys("toi g", {Shown}), mode).shown[0];
+            const std::string word  = "tôi " + first.substr(0, first.find(' '));
+            auto              r     = type(keys("toi g", {Tab, ' '}), mode);
+            check(r.text == word + " ", "a space right after a pick adds nothing" + name, r.text);
+            r = type(keys("toi g", {Tab, ' ', '.'}), mode);
+            check(r.text == word + " .", "a mark after that space is typed after it" + name, r.text);
+            for (const uint32_t mark : std::vector<uint32_t>{'.', ',', '!', ')', ']', 0xbb}) {
+                const std::string text = mark == 0xbb ? "»" : std::string(1, static_cast<char>(mark));
+                r                      = type(keys("toi g", {Tab, mark}), mode);
+                check(r.text == word + text, text + " right after a pick takes the place of its space" + name, r.text);
+            }
+            for (const uint32_t mark : std::vector<uint32_t>{':', '('}) {
+                r = type(keys("toi g", {Tab, mark}), mode);
+                check(r.text == word + " " + static_cast<char>(mark), static_cast<char>(mark) + std::string(" keeps the space before it") + name, r.text);
+            }
+        }
+        const auto caps  = [](FakeResources& res) { res.mutableOptions().autoCapitalizeAfterPunctuation = true; };
+        const auto first = type(keys("toi g", {Shown})).shown[0];
+        const auto r     = type(keys("toi g", {Tab, '.', ' ', 'b', 'a'}), Mode::Sen, makeField(), caps);
+        check(r.text.rfind("tôi " + first.substr(0, first.find(' ')) + ". B", 0) == 0, "a period in place of the space still starts a sentence", r.text);
+    }
+
     void testEmojiPicker() {
         const auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
         check(r.shown[0] != "(none)", "the emoji list Tab opened stays", r.shown[0]);
@@ -231,6 +256,7 @@ int main() {
     testList();
     testTab();
     testDigits();
+    testAfterPick();
     testKeysThatGoToTheApp();
     testEmojiPicker();
     testWhereNoList();

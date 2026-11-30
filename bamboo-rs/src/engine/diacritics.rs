@@ -715,6 +715,19 @@ impl Diacritics {
         self.tail = tail;
     }
 
+    /// The field no longer shows the space the last commit ended with: a mark typed next took its
+    /// place. False, changing nothing, when that commit ended with anything else.
+    pub fn drop_space_after_last(&mut self) -> bool {
+        match self.field.last_mut() {
+            Some((_, after)) if after == " " => {
+                after.clear();
+                self.tail = None;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// A key the engine forwards (Enter, Tab, a symbol after a space): the run ends where it is,
     /// and the key, such as Home, may move the cursor off the last word, so its fix stays.
     /// `typed_on` is false for a key that may be about to remove that word.

@@ -66,6 +66,20 @@ impl BambooEngine {
         true
     }
 
+    /// For a closing mark typed right after a pick, which takes the place of the space the pick
+    /// added: the key goes to the engine as if typed after the word. False, doing nothing, on any
+    /// later key or when Đoán dấu does not hold that space.
+    pub fn close_pick(&mut self, key_val: u32) -> bool {
+        if self.picked_from.is_none() || !self.preedit_text.is_empty() {
+            return false;
+        }
+        if !(self.diacritics.as_mut()).is_some_and(Diacritics::drop_space_after_last) {
+            return false;
+        }
+        self.process_key_event(key_val, 0);
+        true
+    }
+
     /// For Backspace right after a pick: takes the picked word out of Đoán dấu's run and reopens
     /// what was typed before it. Returns what the field shows from the picked word to the cursor,
     /// for the front end to replace with the reopened word. None on any later key.

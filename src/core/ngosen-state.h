@@ -372,6 +372,7 @@ namespace ngosen {
         void                                    hideWordOffer();
         bool                                    handleWordOfferKey(ngosen::KeyPress& keyEvent);
         void                                    pickWord(size_t index);
+        bool                                    handleKeyAfterPick(ngosen::KeyPress& keyEvent);
         std::optional<std::string>              takeBackPick();
         bool                                    takeBackPickInField(ngosen::KeyPress& keyEvent);
         bool                                    takeBackPickInPreedit(ngosen::KeyPress& keyEvent);

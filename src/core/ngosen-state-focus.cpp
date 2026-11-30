@@ -115,6 +115,7 @@ namespace ngosen {
             is_deleting_.store(false);
         needEngineReset.store(false);
         jumpedFrom_.reset();
+        echoedFrom_.reset();
         retype_.reset();
         if (isFocusIn)
             forgetKeysWhileOff();
@@ -149,6 +150,7 @@ namespace ngosen {
         noteReplacementAtFocusOut();
         needEngineReset.store(false);
         jumpedFrom_.reset();
+        echoedFrom_.reset();
         retype_.reset();
         emojiOffer_.reset();
         emojiRecheck_.reset();

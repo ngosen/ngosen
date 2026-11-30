@@ -129,6 +129,9 @@ namespace ngosen::test {
         // With keepsOnlyCommits, sends its last commit to the terminal again on an empty commit, as xterm.js in
         // VaultID does behind GNOME Shell.
         bool resendsOnEmptyCommit = false;
+        // This long after a commit, reports it once more after the cursor with the cursor back before it, then
+        // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
+        int echoesCommitBehindMs = 0;
         // Reports a commit's cursor move first and shows its text this long after, as Firefox does when the
         // page is busy. A commit that comes before then shows only on the next typed key, with the cursor one
         // past the earlier commit until then.
@@ -406,6 +409,7 @@ namespace ngosen::test {
         void                                startTurn();
         void                                endTurn();
         void                                reportMovedCursor(const std::u32string& text, size_t cursor);
+        void                                echoCommitBehind(const std::u32string& commit);
         void                                showCommitLate(const std::u32string& commit);
         void                                showLateCommit();
         Surrounding                         wholeText() const;

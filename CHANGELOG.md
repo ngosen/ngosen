@@ -33,6 +33,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Thông báo chỉ gửi cho fcitx5, không kèm vị trí con trỏ. Extension ngừng canh chuột sau 30 giây kể từ phím cuối
   (#1063).
 - Extension của Ngó Sen nay chạy được trên GNOME 51; trước đây GNOME 51 coi nó là lỗi thời nên không nạp (#1063).
+- Trong VS Code trên GNOME qua GNOME Shell, khi bật extension của Ngó Sen và dùng Gõ Sen, chữ sửa bằng Backspace
+  nay hiện ngay khi app báo đã xoá, thay vì chờ khoảng 100 ms (#1081).
 
 ## [1.14.4-1] — 27/11/2026
 

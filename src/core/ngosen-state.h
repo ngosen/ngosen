@@ -508,6 +508,7 @@ namespace ngosen {
             bool                           plainAtSend       = false; ///< that snapshot was not shaped like Messenger's composer
             bool                           leavesText        = false; ///< send-time snapshot keeps text once the deletion is done
             bool                           textAfterCursor   = false; ///< send-time snapshot has text after the cursor
+            std::string                    afterAtSend;               ///< text after the cursor in a fresh send-time snapshot
         };
         SurroundingWait                surr_wait_;
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
@@ -574,6 +575,9 @@ namespace ngosen {
 
         // Text and cursor a move without an edit left, until the next key or focus change.
         std::optional<std::pair<std::string, unsigned int>> jumpedFrom_;
+
+        // Text before the cursor when a report added text and moved the cursor back from it.
+        std::optional<std::u32string> echoedFrom_;
 
         // Text and cursor when a reset kept the open word, until the app changes either or the next key.
         std::optional<std::pair<std::string, unsigned int>> fieldAtKeptReset_;

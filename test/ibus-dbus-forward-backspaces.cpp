@@ -303,39 +303,39 @@ namespace {
         return h.type(context, FcitxKey_e, true) ? replacedAt : 0;
     }
 
-    // The copy showed "tie" when the backspace went out, so a later "ti" can only be the app after it.
+    // The copy showed "tie" when the backspace went out, so a later "ti" can only be the app after it. A
+    // Chromium page shows it the same way.
     bool gnomeIbusCommitsOnReportAfterBackspaces(Harness& h) {
-        auto           context    = h.open("ibus-app8", "ibus", fcitx::CapabilityFlags{fcitx::CapabilityFlag::SurroundingText});
-        const uint64_t replacedAt = typeBackspaceInWord(h, *context);
-        if (replacedAt == 0 || !forwardedOneBackspace(*context)) {
-            reportFailure("GNOME ibus Backspace in word: one backspace", "1 backspace", describeForwarded(*context));
-            return false;
-        }
-        Harness::setSnapshot(*context, "ti", 2);
-        const uint64_t committedAt = h.pumpUntil([&] { return !context->commits().empty(); }, replacedAt + 500000);
-        if (context->commits() != std::vector<std::string>{"ê"} || committedAt - replacedAt >= ShellWaitUs / 2) {
-            reportFailure("GNOME ibus report after the backspaces: commit at once", "['ê'] before 20000 us",
-                          joinCommits(*context) + " at " + std::to_string(committedAt - replacedAt) + " us");
-            return false;
+        for (const char* program : {"ibus-app8", "chromium"}) {
+            auto           context    = h.open(program, "ibus", fcitx::CapabilityFlags{fcitx::CapabilityFlag::SurroundingText});
+            const uint64_t replacedAt = typeBackspaceInWord(h, *context);
+            if (replacedAt == 0 || !forwardedOneBackspace(*context)) {
+                reportFailure(std::string("GNOME ibus ") + program + " Backspace in word: one backspace", "1 backspace", describeForwarded(*context));
+                return false;
+            }
+            Harness::setSnapshot(*context, "ti", 2);
+            const uint64_t committedAt = h.pumpUntil([&] { return !context->commits().empty(); }, replacedAt + 500000);
+            if (context->commits() != std::vector<std::string>{"ê"} || committedAt - replacedAt >= ShellWaitUs / 2) {
+                reportFailure(std::string("GNOME ibus ") + program + " report after the backspaces: commit at once", "['ê'] before 20000 us",
+                              joinCommits(*context) + " at " + std::to_string(committedAt - replacedAt) + " us");
+                return false;
+            }
         }
         return true;
     }
 
-    // A Chromium page can apply the backspaces to its own text later than to the field it reports, and an
-    // app GNOME Shell does not name may be one.
+    // An app GNOME Shell does not name may be one whose reports run ahead of it.
     bool gnomeIbusUnsureAppsKeepForwardWait(Harness& h) {
-        for (const char* program : {"chromium", "gnome-shell"}) {
-            auto           context    = h.open(program, "ibus", fcitx::CapabilityFlags{fcitx::CapabilityFlag::SurroundingText});
-            const uint64_t replacedAt = typeBackspaceInWord(h, *context);
-            if (replacedAt == 0)
-                return false;
-            Harness::setSnapshot(*context, "ti", 2);
-            const uint64_t committedAt = h.pumpUntil([&] { return !context->commits().empty(); }, replacedAt + 500000);
-            if (context->commits() != std::vector<std::string>{"ê"} || committedAt - replacedAt + ClockSlackUs < ShellWaitUs) {
-                reportFailure(std::string("GNOME ibus ") + program + ": commit no sooner than the fixed wait", "['ê'] at >= 40000 us",
-                              joinCommits(*context) + " at " + std::to_string(committedAt - replacedAt) + " us");
-                return false;
-            }
+        auto           context    = h.open("gnome-shell", "ibus", fcitx::CapabilityFlags{fcitx::CapabilityFlag::SurroundingText});
+        const uint64_t replacedAt = typeBackspaceInWord(h, *context);
+        if (replacedAt == 0)
+            return false;
+        Harness::setSnapshot(*context, "ti", 2);
+        const uint64_t committedAt = h.pumpUntil([&] { return !context->commits().empty(); }, replacedAt + 500000);
+        if (context->commits() != std::vector<std::string>{"ê"} || committedAt - replacedAt + ClockSlackUs < ShellWaitUs) {
+            reportFailure("GNOME ibus gnome-shell: commit no sooner than the fixed wait", "['ê'] at >= 40000 us",
+                          joinCommits(*context) + " at " + std::to_string(committedAt - replacedAt) + " us");
+            return false;
         }
         return true;
     }

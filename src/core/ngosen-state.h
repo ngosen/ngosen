@@ -505,7 +505,6 @@ namespace ngosen {
             int                            eventCount        = 0;
             bool                           sawOtherSnapshot  = false; ///< an event differed from the send-time snapshot
             bool                           sentSnapshotFresh = false; ///< send-time snapshot still showed the text to delete
-            bool                           plainAtSend       = false; ///< that snapshot was not shaped like Messenger's composer
             bool                           leavesText        = false; ///< send-time snapshot keeps text once the deletion is done
             bool                           textAfterCursor   = false; ///< send-time snapshot has text after the cursor
             std::string                    afterAtSend;               ///< text after the cursor in a fresh send-time snapshot
@@ -522,18 +521,14 @@ namespace ngosen {
         int  surr_frozen_probe_count_ = 0;
         // GNOME Shell 46 declares surrounding text for apps that never send any. After two silent
         // waits, use the timed wait until a report arrives.
-        int  surr_silent_streak_    = 0;
-        bool surr_silent_           = false;
-        int  surr_timeout_streak_   = 0;    ///< two or more switches to the short timeout
-        bool surr_snapshot_trusted_ = true; ///< false after a timeout, true again on a matching event
-        bool deletionLooksDone() const;
+        int                            surr_silent_streak_    = 0;
+        bool                           surr_silent_           = false;
+        int                            surr_timeout_streak_   = 0;    ///< two or more switches to the short timeout
+        bool                           surr_snapshot_trusted_ = true; ///< false after a timeout, true again on a matching event
+        bool                           deletionLooksDone() const;
 
-        // Messenger repaints its composer a few ms after the snapshot shows the deletion done, and
-        // text committed before that repaint is overwritten. Delay the commit by
-        // WaitSurroundingSettleMs (0 = commit immediately).
-        void                           deliverAfterSettle(const char* reason, bool fromTimer);
+        void                           deliverAfterDeletion(const char* reason, bool fromTimer);
         std::unique_ptr<ngosen::Timer> settle_timer_;
-        const char*                    settle_reason_ = "";
 
         void                           finishReplacement(const char* reason, bool fromTimer);
         // fcitx5-gtk sends text committed while it processes a key event in the reply to that key.
@@ -764,9 +759,8 @@ namespace ngosen {
         bool waitsForRedraw() const;
         bool reportFollowsBackspaces(const char* reason) const;
         // Under GNOME, leaves a finished deletion's commit to the timed wait until the fixed wait has
-        // passed or a report shows the backspaces applied, the field is back from a redraw (#175), and
-        // at least settleUs from now.
-        bool deferLaggingCommit(const char* reason, uint64_t settleUs = 0);
+        // passed or a report shows the backspaces applied, and the field is back from a redraw (#175).
+        bool deferLaggingCommit(const char* reason);
         void noteWaitOutcome(const char* reason);
         bool lostWordAfterBounce(const Surrounding& s, bool settling);
         bool showsPlaceOfLastEdit(const Surrounding& s) const;

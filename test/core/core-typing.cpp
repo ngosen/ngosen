@@ -395,31 +395,19 @@ namespace {
         press(state, static_cast<uint32_t>('e'));
     }
 
-    // On wlroots: Chromium on KDE starts each focus with backspaces, which already wait in the first word.
-    void testMessengerFirstWordWaitsAfterSurroundingDelete() {
+    // On wlroots: Chromium on KDE starts each focus with backspaces.
+    void testMessengerCommitsAfterSurroundingDelete() {
         realMode = ngosen::Mode::Sen;
-        {
+        for (const std::string before : {"", "chào "}) {
             FakeLoop            loop;
             FakeResources       resources;
             auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland_v2", true, "chromium"));
             FakeHost*           host  = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
-            typeInMessengerComposer(state, *host, loop, "", "tie");
-            loop.pump(30);
-            check(host->deletes().size() == 1 && host->commits().empty(), "messenger: the first word's commit waits after the deletion",
-                  std::to_string(host->deletes().size()) + " deletes, " + join(host->commits()));
-            loop.pump(60);
-            check(join(host->commits()) == "['ê']", "messenger: the first word's commit comes after the wait", join(host->commits()));
-        }
-        {
-            FakeLoop            loop;
-            FakeResources       resources;
-            auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland_v2", true, "chromium"));
-            FakeHost*           host  = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            typeInMessengerComposer(state, *host, loop, "chào ", "tie");
+            typeInMessengerComposer(state, *host, loop, before, "tie");
             loop.pump(3);
-            check(host->deletes().size() == 1 && join(host->commits()) == "['ê']", "messenger: a later word is committed at once", join(host->commits()));
+            const std::string what = before.empty() ? "messenger: the first word is committed at once" : "messenger: a later word is committed at once";
+            check(host->deletes().size() == 1 && join(host->commits()) == "['ê']", what, std::to_string(host->deletes().size()) + " deletes, " + join(host->commits()));
         }
         // Under GNOME, in an app that takes joined edits, only later words are joined.
         for (const std::string before : {"", "chào "}) {
@@ -442,9 +430,8 @@ namespace {
         }
     }
 
-    // An emptied contenteditable reports one line break, as Messenger's emptied composer does. The text it held
-    // tells them apart: Messenger keeps two line breaks after the cursor.
-    void testEmptiedPlainFieldCommitsAtOnce() {
+    // An emptied contenteditable reports one line break, as Messenger's emptied composer does.
+    void testEmptiedFieldCommitsAtOnce() {
         realMode = ngosen::Mode::Sen;
         for (const bool messenger : {false, true}) {
             FakeLoop            loop;
@@ -461,8 +448,8 @@ namespace {
             host->setSurrounding("\n", 0);
             state.surroundingUpdated();
             loop.pump(10);
-            const std::string what = messenger ? "emptied Messenger composer: the commit waits" : "emptied plain field: the commit follows the report";
-            check(host->commits().size() == (messenger ? 0U : 1U), what, join(host->commits()));
+            const std::string what = messenger ? "emptied Messenger composer: the commit follows the report" : "emptied plain field: the commit follows the report";
+            check(join(host->commits()) == "['đ']", what, join(host->commits()));
             loop.pump(60);
             check(join(host->commits()) == "['đ']", what + ", one commit in the end", join(host->commits()));
         }
@@ -6663,8 +6650,8 @@ int main() {
     for (const char* frontend : {"wayland", "wayland_v2", "dbus"})
         testSenDeletesReportedWord(frontend);
     testFirefoxDeletesThroughSurrounding();
-    testMessengerFirstWordWaitsAfterSurroundingDelete();
-    testEmptiedPlainFieldCommitsAtOnce();
+    testMessengerCommitsAfterSurroundingDelete();
+    testEmptiedFieldCommitsAtOnce();
     testForwardedKeysNewerThanTyped();
     testKeyDuringReplacement();
     testCommitAfterTheReport();

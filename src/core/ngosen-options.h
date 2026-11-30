@@ -64,16 +64,14 @@ namespace ngosen {
         bool        convertStripDiacritics = false;
 
         // How old text is replaced in the app.
-        bool messengerSelectOvertype          = true;
-        bool copyWaitRecovery                 = true;
-        bool foldReplayReplacement            = true;
-        bool waitSurroundingEvent             = true;
-        int  waitSurroundingMinPerKeyMs       = 8;
-        int  waitSurroundingTimeoutMs         = 50;
-        int  waitSurroundingShortMs           = 40;
-        int  waitSurroundingSettleMs          = 40;
-        int  waitSurroundingSettleFirstWordMs = 60;
-        int  waitSurroundingProbeEvery        = 4;
+        bool messengerSelectOvertype    = true;
+        bool copyWaitRecovery           = true;
+        bool foldReplayReplacement      = true;
+        bool waitSurroundingEvent       = true;
+        int  waitSurroundingMinPerKeyMs = 8;
+        int  waitSurroundingTimeoutMs   = 50;
+        int  waitSurroundingShortMs     = 40;
+        int  waitSurroundingProbeEvery  = 4;
     };
 
     inline const Options defaultOptions{};

@@ -19,6 +19,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên GNOME, trong các app đi qua GNOME Shell, khi Gõ Sen gửi Backspace để sửa chữ (chẳng hạn sau khi bấm
   Backspace giữa chữ), chữ đã sửa nay hiện ngay khi app báo đã xoá, thay vì luôn chờ 40 ms. Đo trong Firefox qua
   GNOME Shell, chữ sửa dở hiện khoảng 16 ms thay vì 41 ms. Các trang trong Chromium giữ nguyên (#1075).
+- Trong ô chat Messenger và ô bình luận Facebook, khi Gõ Sen sửa dấu, chữ đã sửa nay hiện ngay khi trang xoá xong,
+  thay vì chờ thêm 40 ms (60 ms với chữ đầu tin nhắn). Bỏ hai tuỳ chọn ẩn `WaitSurroundingSettleMs` và
+  `WaitSurroundingSettleFirstWordMs` (#1083).
 
 ### Sửa
 

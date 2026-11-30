@@ -40,7 +40,7 @@ namespace ngosen {
     // under the cursor cannot be mistaken for the field's own.
     bool TypingState::suggestsHere() const {
         const Options& o = engine_->options();
-        if (!o.wordSuggestions || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode")
+        if (!o.wordSuggestions || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode" || !reportsTextInTime())
             return false;
         if (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit)
             return false;
@@ -52,7 +52,20 @@ namespace ngosen {
         // A terminal in an editor or a page shows itself only by hiding the letters typed into it.
         if ((ngosen::isElectronCodeEditor(field) || mayShowWebTerminal()) && !sinceFocus_.letterShown)
             return false;
-        return mode() == ngosen::Mode::Preedit ? field.surroundingText : canSendBackspaces();
+        return mode() == ngosen::Mode::Preedit || canSendBackspaces();
+    }
+
+    // A replacement still on its way, its commit included, would land after the pick.
+    bool TypingState::pickWaits() const {
+        return replacementPending() || deferred_commit_.pending;
+    }
+
+    // A click may have moved the cursor away from the typed letters a pick replaces.
+    bool TypingState::fieldShowsOpenWord() const {
+        if (mode() != ngosen::Mode::Sen)
+            return true;
+        const Surrounding s = host_->surrounding();
+        return s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, oldPreBuffer_, false);
     }
 
     void TypingState::syncSuggesting() {
@@ -73,10 +86,10 @@ namespace ngosen {
     void TypingState::updateWordOffer() {
         wordsRecheck_.reset();
         // As with the emoji list: fcitx5 sends our forwarded keys only after drawing the panel.
-        if (replacementPending()) {
+        if (pickWaits()) {
             hideWordOffer();
             wordsRecheck_ = host_->startTimer(ngosen::monotonicUs() + RecheckUs, RecheckUs, [this](ngosen::Timer& timer) {
-                if (!replacementPending()) {
+                if (!pickWaits()) {
                     offerWords();
                     return false;
                 }
@@ -110,8 +123,10 @@ namespace ngosen {
                 // The click was on our own panel, not in the field.
                 g_mouse_clicked.store(false, std::memory_order_release);
                 needEngineReset.store(false, std::memory_order_release);
-                if (offeredWords_ && !replacementPending() && index < offeredWords_->size())
+                if (offeredWords_ && !pickWaits() && fieldShowsOpenWord() && index < offeredWords_->size())
                     pickWord(index);
+                else
+                    hideWordOffer();
             },
             ngosen::CandidateLayout::Column);
         host_->highlightCandidate(0);
@@ -136,7 +151,7 @@ namespace ngosen {
         // Another list may have taken the panel since, and a pick must never be unseen.
         const bool shown   = host_->candidates().has_value();
         const bool clicked = g_mouse_clicked.load(std::memory_order_acquire) && !is_deleting_.load(std::memory_order_acquire);
-        if (!shown || clicked || replacementPending() || !suggestsHere() || keyEvent.hasModifier()) {
+        if (!shown || clicked || pickWaits() || !suggestsHere() || !fieldShowsOpenWord() || keyEvent.hasModifier()) {
             hideWordOffer();
             return false;
         }
@@ -161,9 +176,10 @@ namespace ngosen {
         const uintptr_t engine = bambooEngine_.handle();
         if (EnginePick(engine, static_cast<uint32_t>(index)) == 0)
             return;
+        const std::string      typed = openWord();
         const UniqueCPtr<char> pulled(EnginePullCommit(engine));
         const std::string      picked = pulled ? pulled.get() : "";
-        NGOSEN_INFO("Suggestion: " + logged(openWord()) + " -> " + logged(picked));
+        NGOSEN_INFO("Suggestion: " + logged(typed) + " -> " + logged(picked));
         if (mode() == ngosen::Mode::Preedit) {
             host_->clearPreedit();
             host_->refreshPreedit();
@@ -187,7 +203,10 @@ namespace ngosen {
         lastWord_.clear();
         droppedWord_.clear();
         pickedWord_  = spelledAtWordEnd(picked);
+        pickedFrom_  = typed;
         pickedAtKey_ = keyCount_;
+        pickedAtUs_  = ngosen::monotonicUs();
+        pickLostRun_ = false;
     }
 
     // Backspace right after a pick: the engine reopens what was typed, once the field shows the pick.
@@ -198,6 +217,12 @@ namespace ngosen {
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, picked, false))
             return std::nullopt;
+        if (pickLostRun_) {
+            // The engine forgot the pick with the run, so the typed letters reopen as a new word.
+            NGOSEN_INFO("Suggestion: taken back after a reset");
+            EngineRebuildFromText(bambooEngine_.handle(), pickedFrom_.c_str());
+            return pickedFrom_;
+        }
         const UniqueCPtr<char> shown(EngineTakeBackPick(bambooEngine_.handle()));
         if (!shown)
             return std::nullopt;

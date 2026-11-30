@@ -43,6 +43,9 @@ namespace {
     constexpr uint32_t CtrlTab = ngosen::key::Tab | ngosen::test::WithCtrl;
     constexpr uint32_t Shown   = 1; // records the list
     constexpr uint32_t Click   = 2; // a click on the first word of the list
+    constexpr uint32_t Home    = 3; // a click at the start of the field
+    constexpr uint32_t Pause   = 4; // the user stops typing for a second
+    constexpr uint32_t Reset   = 5; // the app resets the input context, as Firefox does after a commit
 
     Field              makeField() {
         Field field;
@@ -88,6 +91,16 @@ namespace {
             } else if (key == Click) {
                 app->pickCandidate(0);
                 loop.pump(20);
+            } else if (key == Home) {
+                g_mouse_clicked.store(true);
+                app->moveCursor(0);
+                loop.pump(20);
+            } else if (key == Pause) {
+                loop.pump(1000);
+            } else if (key == Reset) {
+                if (state.isEmptyHistory())
+                    state.appReset();
+                loop.pump(20);
             } else {
                 app->type(key);
                 loop.pump(50);
@@ -129,6 +142,15 @@ namespace {
             r = type(keys("toi g", {Click}), mode);
             check(r.text == "tôi " + word + " ", "a click takes the word" + name, r.text);
         }
+        auto r = type(keys("toi g", {Home, Click}));
+        check(r.text == "tôi g", "a click on the list after the cursor moved takes nothing", r.text);
+        r = type(keys("toi g", {Tab, Reset, Back}));
+        check(r.text == "tôi g", "Backspace after an app reset still brings back what was typed", r.text);
+    }
+
+    void testEmojiPicker() {
+        const auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
+        check(r.shown[0] != "(none)", "the emoji list Tab opened stays", r.shown[0]);
     }
 
     void testKeysThatGoToTheApp() {
@@ -155,6 +177,10 @@ namespace {
         terminal.terminal = true;
         off               = type(keys("toi g", {Shown}), Mode::Sen, terminal, [](FakeResources& res) { res.mutableOptions().guessInTerminals = true; });
         check(off.shown[0] == "(none)", "none in a terminal", off.shown[0]);
+        Field ibus    = makeField();
+        ibus.frontend = "ibus";
+        off           = type(keys("toi g", {Shown}), Mode::Sen, ibus);
+        check(off.shown[0] == "(none)", "none where the field reports its text late", off.shown[0]);
         Field noPanel           = makeField();
         noPanel.drawsCandidates = false;
         off                     = type(keys("toi g", {Shown, Tab}), Mode::Sen, noPanel);
@@ -168,6 +194,7 @@ int main() {
     testList();
     testTab();
     testKeysThatGoToTheApp();
+    testEmojiPicker();
     testWhereNoList();
     if (failures)
         std::cerr << failures << " failure(s)\n";

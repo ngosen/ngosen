@@ -356,8 +356,13 @@ namespace ngosen {
         bool                                    wordsMuted_  = false; ///< Esc closed the list until the word ends
         bool                                    joinsLetter_ = false; ///< the word being typed began right after a letter
         std::string                             pickedWord_;          ///< what the last pick put in, for a Backspace right after it
+        std::string                             pickedFrom_;          ///< what was typed before that pick
         uint64_t                                pickedAtKey_ = 0;     ///< keyCount_ at that pick
-        std::unique_ptr<ngosen::Timer>          wordsRecheck_;        ///< looks again once the word is in the app
+        uint64_t                                pickedAtUs_  = 0;
+        bool                                    pickLostRun_ = false; ///< an app reset since the pick took it out of the engine
+        bool                                    pickWaits() const;
+        bool                                    fieldShowsOpenWord() const;
+        std::unique_ptr<ngosen::Timer>          wordsRecheck_; ///< looks again once the word is in the app
         bool                                    suggestsHere() const;
         void                                    syncSuggesting();
         void                                    noteWordStart();

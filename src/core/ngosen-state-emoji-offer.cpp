@@ -343,6 +343,8 @@ namespace ngosen {
     }
 
     void TypingState::showEmojiOffer() {
+        // The panel holds one list, and the word list gives it up.
+        offeredWords_.reset();
         const auto emoji = offeredEmoji();
         if (emojiOffer_->inField) {
             const auto& all  = emoji;

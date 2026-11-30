@@ -1599,6 +1599,8 @@ namespace ngosen {
         const bool         ownCommit       = !lastWord_.empty() && ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
         std::string        committed       = ownCommit ? lastWord_ : std::string();
         std::string        dropped         = ownCommit ? droppedWord_ : std::string();
+        const bool         ownPick         = !pickedWord_.empty() && ngosen::monotonicUs() - pickedAtUs_ < SpaceFixResetUs;
+        std::string        picked          = ownPick ? pickedWord_ : std::string();
         std::string        emojiTail       = emojiTail_;
         const bool         emojiMuted      = emojiMuted_;
         // Firefox resets after each key; the preview stays unless the field shows the cursor moved.
@@ -1610,6 +1612,10 @@ namespace ngosen {
         if (ownCommit) {
             lastWord_    = std::move(committed);
             droppedWord_ = std::move(dropped);
+        }
+        if (ownPick) {
+            pickedWord_  = std::move(picked);
+            pickLostRun_ = true;
         }
         // Firefox resets after each key it types itself, as the : of :), before it reports that key.
         if (restoreEmojiTail(emojiTail))

@@ -26,12 +26,22 @@ const STRAY: f64 = 4.0;
 /// typed, in timsen's units: a swap seldom makes another word.
 pub(crate) const SWAP_BONUS: f64 = 8.0;
 
+/// How far a word that the keys without an extra key beside its neighbour would have made beats
+/// keeping the word typed, once the next word ends: the next word has to agree, since such a key
+/// often makes another word.
+pub(crate) const BESIDE_BONUS: f64 = 8.0;
+
+/// The one fixing margin the extra key beside its neighbour earns its bonus at: the highest fixes
+/// only what is sure on its own, and at the lowest the bonus fixes too many words meant as typed.
+pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
+
 /// The cheapest slip that leads to a key string or a word, and whether two keys typed in the
-/// wrong order is such a slip.
+/// wrong order, or an extra key beside its neighbour that is not a mark key, is such a slip.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Slip {
     pub cost: f64,
     pub swapped: bool,
+    pub beside: bool,
 }
 
 impl Slip {
@@ -39,6 +49,7 @@ impl Slip {
         Slip {
             cost: EASY,
             swapped: false,
+            beside: false,
         }
     }
 
@@ -49,6 +60,7 @@ impl Slip {
             std::cmp::Ordering::Equal => Slip {
                 cost: self.cost,
                 swapped: self.swapped || other.swapped,
+                beside: self.beside || other.beside,
             },
         }
     }
@@ -82,6 +94,18 @@ fn near(a: u8, b: u8) -> bool {
     a != b && row_a.abs_diff(row_b) <= 1 && (x_a - x_b).abs() <= 1.0
 }
 
+/// The slip of typing `here` between `prev` and `next` by mistake. A mark key is not counted as
+/// beside its neighbour, as one is mostly typed for its mark.
+fn extra_key(prev: Option<u8>, here: u8, next: Option<u8>) -> Slip {
+    let repeat = prev == Some(here) || next == Some(here);
+    let beside = [prev, next].iter().flatten().any(|&k| near(k, here));
+    Slip {
+        cost: if repeat || beside { EASY } else { STRAY },
+        swapped: false,
+        beside: beside && !repeat && !MARK_KEYS.contains(&here),
+    }
+}
+
 /// The key strings that `keys`, lowercase letters, are one slip away from, each with the cost of
 /// the cheapest slip that leads there. A key hit for one far from it and a key left out are not
 /// tried, unless the key left out is one of a doubled pair or, with `marks`, a mark key: any other
@@ -110,21 +134,12 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
         for key in (b'a'..=b'z').filter(|&k| k != here && (near(k, here) || marks(k))) {
             add([before, &[key], rest].concat(), Slip::easy());
         }
-        let slipped = |k: Option<u8>| k.is_some_and(|k| k == here || near(k, here));
-        let extra = if slipped(prev) || slipped(next) {
-            EASY
-        } else {
-            STRAY
-        };
-        let extra = Slip {
-            cost: extra,
-            swapped: false,
-        };
-        add([before, rest].concat(), extra);
+        add([before, rest].concat(), extra_key(prev, here, next));
         if let Some(next) = next.filter(|&n| n != here) {
             let swap = Slip {
                 cost: EASY,
                 swapped: true,
+                beside: false,
             };
             add([before, &[next, here], &rest[1..]].concat(), swap);
         }
@@ -264,6 +279,25 @@ mod tests {
     }
 
     #[test]
+    fn only_an_extra_key_beside_its_neighbour_that_marks_nothing_counts_as_beside() {
+        let beside = |typed, meant| slip(typed, meant).map(|s| s.beside);
+        assert_eq!(beside("cvais", "cais"), Some(true));
+        assert_eq!(beside("cvvais", "cvais"), Some(false), "a repeat");
+        assert_eq!(beside("lasm", "lam"), Some(false), "a mark key");
+        assert_eq!(beside("cpais", "cais"), Some(false), "a stray key");
+    }
+
+    #[test]
+    fn an_equally_cheap_extra_key_beside_marks_the_slip_beside() {
+        let beside = Slip {
+            beside: true,
+            ..Slip::easy()
+        };
+        assert!(Slip::easy().cheaper(beside).beside);
+        assert!(beside.cheaper(Slip::easy()).beside);
+    }
+
+    #[test]
     fn only_two_keys_in_the_wrong_order_count_as_swapped() {
         assert_eq!(slip("lmaf", "mlaf").map(|s| s.swapped), Some(true));
         assert_eq!(slip("lmaf", "lamf").map(|s| s.swapped), Some(true));
@@ -278,6 +312,7 @@ mod tests {
             Slip {
                 cost: EASY,
                 swapped: true,
+                beside: false,
             },
         );
         assert!(plain.cheaper(swap).swapped);
@@ -285,6 +320,7 @@ mod tests {
         let stray = Slip {
             cost: STRAY,
             swapped: true,
+            beside: false,
         };
         assert!(!plain.cheaper(stray).swapped);
     }
@@ -304,6 +340,7 @@ mod tests {
             Slip {
                 cost: EASY,
                 swapped: true,
+                beside: false,
             },
         );
         for slips in [

@@ -2918,6 +2918,7 @@ fn go_near(_: &str) -> Vec<WordNear> {
     let slip = Slip {
         cost: 1.0,
         swapped: false,
+        beside: false,
     };
     vec![WordNear {
         word: "gõ".to_string(),
@@ -4485,4 +4486,18 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_once_the_next_word_ends() {
     assert_eq!(field, ["toi", "bnaj"], "not when it ends");
     type_into(&mut e, &mut field, &[("bef", ' ')]);
     assert_eq!(field, ["toi", "bạn", "bè"]);
+}
+
+#[test]
+fn an_extra_key_beside_another_is_fixed_at_the_middle_margin_once_the_next_word_ends() {
+    let dictionary = real_dictionary();
+    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cvais")] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(margin));
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("tooi", ' '), ("cvais", ' ')]);
+        assert_eq!(field[1], "cvais", "not when it ends, at {margin}");
+        type_into(&mut e, &mut field, &[("nayf", ' ')]);
+        assert_eq!(field, ["tôi", fixed, "này"], "at {margin}");
+    }
 }

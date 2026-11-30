@@ -13,7 +13,7 @@ use timsen::{
     Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, Reach, Run, Table, ToneStyle,
 };
 
-use super::nearby::{SWAP_BONUS, WordNear};
+use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// Confidence a raw reading (`test`) needs to replace the interpreted one (`tét`).
@@ -901,14 +901,20 @@ impl Diacritics {
             }
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
+                let beside = if margin == Some(BESIDE_BONUS_MARGIN) {
+                    BESIDE_BONUS
+                } else {
+                    0.0
+                };
                 let nearby: Vec<Nearby> = (words.iter())
                     .map(|w| {
-                        let bonus = if w.slip.swapped { SWAP_BONUS } else { 0.0 };
+                        let swap = if w.slip.swapped { SWAP_BONUS } else { 0.0 };
+                        let later = if w.slip.beside { beside } else { 0.0 };
                         Nearby {
                             word: &w.word,
                             cost: w.slip.cost,
-                            keep_bonus: bonus,
-                            later_bonus: bonus,
+                            keep_bonus: swap,
+                            later_bonus: swap.max(later),
                         }
                     })
                     .collect();

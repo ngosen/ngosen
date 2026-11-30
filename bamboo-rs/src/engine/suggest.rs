@@ -14,6 +14,7 @@ pub const SUGGESTIONS: usize = 3;
 impl BambooEngine {
     /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu.
     pub fn set_suggesting(&mut self, on: bool) {
+        self.suggesting = on;
         self.suggested.clear();
         if let Some(d) = &mut self.diacritics {
             d.set_suggesting(on);

@@ -4187,6 +4187,17 @@ fn no_suggestions_with_the_box_off_nothing_typed_or_a_private_field() {
 }
 
 #[test]
+fn suggestions_stay_on_when_the_run_is_dropped() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    // The front end drops a run by taking Đoán dấu off and putting it back.
+    e.remove_diacritics();
+    e.set_diacritics(Arc::clone(&dictionary), learning_on());
+    type_keys(&mut e, "g");
+    assert!(!e.suggestions().is_empty());
+}
+
+#[test]
 fn a_pick_commits_the_word_and_a_space() {
     let mut e = suggesting_on(&shared_dictionary());
     let mut field = Vec::new();

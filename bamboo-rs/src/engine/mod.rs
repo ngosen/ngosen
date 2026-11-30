@@ -405,6 +405,8 @@ pub struct BambooEngine {
     pub(crate) private_field: bool,
     /// Whether Đoán dấu also fixes a word it knows that differs from the one meant only in marks.
     pub(crate) fix_marks: bool,
+    /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
+    suggesting: bool,
     /// The words the suggestion box last showed, for a pick to take.
     suggested: Vec<String>,
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
@@ -456,6 +458,7 @@ impl BambooEngine {
             last_commit_abbreviation: false,
             private_field: false,
             fix_marks: false,
+            suggesting: false,
             suggested: Vec::new(),
             picked_from: None,
         }
@@ -1548,7 +1551,9 @@ impl BambooEngine {
         dictionary: Arc<std::sync::Mutex<timsen::Dictionary>>,
         learning: Arc<Learning>,
     ) {
-        self.diacritics = Some(Diacritics::new(dictionary, learning));
+        let mut diacritics = Diacritics::new(dictionary, learning);
+        diacritics.set_suggesting(self.suggesting);
+        self.diacritics = Some(diacritics);
     }
 
     /// The field's text changes charset from here, so the run, kept in the old one, ends.

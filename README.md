@@ -102,9 +102,11 @@ Hoàn tác.
   ra `tieengs`. Từ tiếng Anh lỡ bị thêm dấu cũng lấy lại được như vậy.
 - **Đoán dấu:** gõ không dấu `toi di hoc` thì ra `tôi đi học`. Tắt sẵn; bật ở trang **Đoán chữ** trong
   cửa sổ cài đặt, nơi có thêm lựa chọn sửa cả âm tiết gõ sai (`mọi mguoifw` ra `mọi người`) và mức mạnh
-  tay khi sửa. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ kế tiếp; Backspace ngay
-  sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Đoán dấu đã đổi trong câu trở
-  về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi; câu gõ toàn không dấu thì chỉ chữ bị sửa mới trở về,
+  tay khi sửa. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`con` ra `còn`) thì bấm Backspace ngay
+  sau dấu cách: chữ trở về đúng như đã gõ. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ
+  kế tiếp; Backspace ngay sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Đoán
+  dấu đã đổi trong câu trở về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi; câu gõ toàn không dấu thì
+  chỉ chữ bị sửa mới trở về,
   hoặc dấu máy thêm khi không có chữ nào bị sửa (`kho ca dao`).
   Công tắc thử nghiệm **Sửa cả dấu gõ nhầm** sửa thêm chữ gõ nhầm phím dấu
   (`tôi gỗ phím` ra `tôi gõ phím`) khi các chữ xung quanh cho thấy rõ. Trong terminal và ứng dụng X11 cũ qua XIM, Đoán dấu nghỉ trừ khi bật **Đoán cả trong

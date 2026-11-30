@@ -528,6 +528,8 @@ namespace {
             check(text == "tôi gỗ phím ", "Đoán dấu: Backspace right after a marks fix brings back what was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "ban \bf ");
             check(text == "bàn ", "Đoán dấu: Backspace reopens a guessed word, so a tone key changes it" + name, text);
+            text = typeGuessingInApp(reports, mode, "toi go \b ");
+            check(text == "tôi go ", "Đoán dấu: Backspace right after a guessed mark brings back what was typed" + name, text);
             bool learned = false;
             typeGuessingInApp(reports, mode, "ngos \b.", {.learned = &learned});
             check(learned, "Đoán dấu: learns a word typed, taken back by Backspace and typed on" + name, "nothing");

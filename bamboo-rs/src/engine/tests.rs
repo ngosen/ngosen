@@ -4198,6 +4198,20 @@ fn suggestions_stay_on_when_the_run_is_dropped() {
 }
 
 #[test]
+fn suggestions_follow_the_tone_placement_setting() {
+    for (style, word) in [(ToneStyle::Modern, "hòa"), (ToneStyle::Traditional, "hoà")] {
+        let mut e = suggesting_on(&shared_dictionary());
+        let config = Config::builder()
+            .free_tone_marking(true)
+            .tone_style(style)
+            .build();
+        e.preeditor.set_config(config);
+        type_keys(&mut e, "ho");
+        assert_eq!(e.suggestions(), [word], "{style:?}");
+    }
+}
+
+#[test]
 fn a_pick_commits_the_word_and_a_space() {
     let mut e = suggesting_on(&shared_dictionary());
     let mut field = Vec::new();
@@ -4275,6 +4289,60 @@ fn a_fix_a_pick_makes_before_it_can_be_taken_back() {
     apply_changes(e.pull_changes(), &mut field);
     assert_eq!(field, ["ta", "bàn", "phím"]);
     assert!(e.earlier_fix_shown().is_some());
+}
+
+/// Types `ta ban ph` and picks phím, which the field shows with the space the pick added.
+fn picked_phim(e: &mut BambooEngine, field: &mut String) {
+    type_text(e, field, &[("ta", ' '), ("ban", ' ')]);
+    type_keys(e, "ph");
+    let words = e.suggestions();
+    let at = words.iter().position(|w| w == "phím");
+    assert!(e.pick(at.unwrap()), "{words:?}");
+    commit_text_into(e, field);
+    assert!(field.ends_with("phím "), "{field:?}");
+}
+
+#[test]
+fn a_closing_mark_right_after_a_pick_takes_the_place_of_its_space() {
+    for mark in ['.', ','] {
+        let mut e = suggesting_on(&shared_dictionary());
+        let mut field = String::new();
+        picked_phim(&mut e, &mut field);
+        field.pop();
+        assert!(e.close_pick(mark as u32));
+        let committed = e.pull_commit();
+        field.push_str(if committed.is_empty() { "" } else { &committed });
+        if committed.is_empty() {
+            field.push(mark);
+        }
+        if let Some((old, new)) = e.pull_field_change() {
+            assert!(field.ends_with(&old), "{field:?} does not end with {old:?}");
+            field.truncate(field.len() - old.len());
+            field.push_str(&new);
+        }
+        assert_eq!(
+            field,
+            format!("ta bàn phím{mark}"),
+            "committed {committed:?}"
+        );
+        assert_eq!(
+            e.diacritics.as_ref().unwrap().run_len(),
+            0,
+            "{mark} ends the run"
+        );
+    }
+}
+
+#[test]
+fn only_the_key_right_after_a_pick_takes_its_space() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = String::new();
+    picked_phim(&mut e, &mut field);
+    type_keys(&mut e, "a");
+    assert!(!e.close_pick('.' as u32));
+    let mut e = suggesting_on(&shared_dictionary());
+    type_text(&mut e, &mut field, &[("ta", ' ')]);
+    assert!(!e.close_pick('.' as u32), "no pick");
 }
 
 #[test]

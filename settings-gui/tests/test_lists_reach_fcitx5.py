@@ -80,6 +80,7 @@ BACKUP = """{
   "emoji_words": [{"Keyword": "vui", "Emoji": "😀", "On": "True"}],
   "emoji_apps": [{"App": "firefox"}],
   "teencode_apps": [{"App": "discord"}],
+  "suggest_apps": [{"App": "kate"}],
   "dictionary": "ngosen\\n",
   "meta": {"version": 1, "edition": "ibus"}
 }
@@ -152,6 +153,7 @@ class ListsReachFcitx5Test(unittest.TestCase):
             "emoji_words": {"Words": {"0": {"Keyword": "vui", "Emoji": "😀", "On": "True"}}},
             "emoji_apps": {"Apps": {"0": {"App": "firefox"}}},
             "teencode_apps": {"Apps": {"0": {"App": "discord"}}},
+            "suggest_apps": {"Apps": {"0": {"App": "kate"}}},
         }
         for uri, values in expected.items():
             self.assertEqual(saved[uri], values, uri)

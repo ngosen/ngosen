@@ -13,8 +13,11 @@
 #include "ngosen-strings.h"
 #include "ngosen-utf8.h"
 
+#include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -34,13 +37,18 @@ namespace ngosen {
             std::free(static_cast<void*>(list));
             return words;
         }
+
+        bool closesWord(const std::string& text) {
+            static const std::array<std::string_view, 9> marks{".", ",", "!", "?", ")", "]", "”", "’", "»"};
+            return std::find(marks.begin(), marks.end(), text) != marks.end();
+        }
     } // namespace
 
     // Only where a pick can replace the typed letters and Backspace can take it back, and where a list
     // under the cursor cannot be mistaken for the field's own.
     bool TypingState::suggestsHere() const {
         const Options& o = engine_->options();
-        if (!o.wordSuggestions || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode" || !reportsTextInTime())
+        if (!suggestOn_ || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode" || !reportsTextInTime())
             return false;
         if (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit)
             return false;
@@ -74,6 +82,13 @@ namespace ngosen {
         if (index < 1 || index > 2 || EngineComposesWith(bambooEngine_.handle(), digit) != 0)
             return 0;
         return digit;
+    }
+
+    // A list left showing could still be clicked.
+    void TypingState::setSuggestOn(bool on) {
+        suggestOn_ = on;
+        if (!on)
+            hideWordOffer();
     }
 
     void TypingState::syncSuggesting() {
@@ -221,6 +236,46 @@ namespace ngosen {
         pickedAtKey_ = keyCount_;
         pickedAtUs_  = ngosen::monotonicUs();
         pickLostRun_ = false;
+    }
+
+    // The pick ended with a space: a space right after it adds nothing, and a closing mark takes its place.
+    bool TypingState::handleKeyAfterPick(ngosen::KeyPress& keyEvent) {
+        if (keyEvent.isRelease() || keyEvent.isModifier() || pickedWord_.empty() || keyCount_ != pickedAtKey_ + 1)
+            return false;
+        const uint32_t    sym      = keyEvent.sym();
+        const bool        space    = sym == ngosen::key::space && !keyEvent.hasModifier();
+        const bool        shortcut = (keyEvent.states() & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U;
+        const std::string mark     = host_->keyText(sym);
+        if (!space && (shortcut || !closesWord(mark)))
+            return false;
+        const Surrounding s       = host_->surrounding();
+        const bool        clicked = g_mouse_clicked.load(std::memory_order_acquire);
+        if (clicked || !reportsTextInTime() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, pickedWord_, false))
+            return false;
+        // VIQR types marks with . and ?; after an app reset the engine no longer holds the pick.
+        const uintptr_t engine = bambooEngine_.handle();
+        if (!space && (EngineComposesWith(engine, sym) != 0 || (!pickLostRun_ && EngineClosePick(engine, sym) == 0)))
+            return false;
+        pickedWord_.clear();
+        takeEmojiKey(keyEvent);
+        trackCapitalization(keyEvent);
+        if (space)
+            return true;
+        const UniqueCPtr<char> pulled(EnginePullCommit(engine));
+        const std::string      committed = pulled ? pulled.get() : "";
+        const auto             guess     = takeGuess(committed, " ");
+        const std::string      text      = (guess ? spelledAtWordEnd(guess->text) : committed) + (committed.empty() ? mark : "");
+        const std::string      inApp     = (guess ? spelledAtWordEnd(guess->before) : "") + " ";
+        std::string            deletedPart;
+        std::string            addedPart;
+        utf8::compareAndSplitStrings(inApp, text, deletedPart, addedPart);
+        if (mode() == ngosen::Mode::Preedit) {
+            deleteBeforeCursor(utf8::length(deletedPart));
+            commit(addedPart);
+        } else {
+            performReplacement(inApp, deletedPart, addedPart);
+        }
+        return true;
     }
 
     // Backspace right after a pick: the engine reopens what was typed, once the field shows the pick.

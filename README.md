@@ -79,7 +79,7 @@ Hoàn tác.
   **Chuyển mã** trong cửa sổ cài đặt; trang này còn có ô để dán chữ vào và chuyển ngay. Đã thử trên GNOME
   với Firefox, Chromium, LibreOffice Writer và GNOME Text Editor; không dùng được trong terminal.
 - **Menu chế độ riêng cho từng app:** nhấn phím `` ` `` để mở menu cạnh con trỏ, chọn **Gõ Sen (1)**,
-  **Gạch chân (q)** hoặc **Tắt (e)**, bật **Gợi ý emoji (w)** cho app muốn dùng, và bật **Vim mode (v)** cho
+  **Gạch chân (q)** hoặc **Tắt (e)**, bật **Gợi ý emoji (w)** hay **Gợi ý chữ (g)** cho app muốn dùng, và bật **Vim mode (v)** cho
   app dùng phím Vim như nvim hay Claude Code. Ngó Sen nhớ lựa chọn riêng cho từng app.
 - **Gõ thẳng không gạch chân (Gõ Sen):** chữ vào app ngay khi gõ; gợi ý ở thanh địa chỉ hay ô tìm kiếm
   hiện theo từng phím.
@@ -92,6 +92,12 @@ Hoàn tác.
 - **Gợi ý emoji khi gõ:** tắt sẵn; bật cho từng app bằng **Gợi ý emoji (w)** trong menu `` ` ``. Khi bật, gõ xong
   `cười`, `con mèo` hay `haha` là hiện `Tab: 😂 …` cạnh con trỏ; Tab để đánh số rồi chọn bằng số, Esc giữ
   nguyên chữ. Để yên 4 giây thì danh sách tự ẩn.
+- **Gợi ý chữ khi gõ:** cần bật Đoán dấu; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
+  Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện tối đa ba chữ mà nó có thể thành, dựa vào các chữ đứng trước.
+  Tab lấy chữ đầu, `2` và `3` lấy chữ thứ hai, thứ ba (trừ khi kiểu gõ dùng phím số, như VNI). Chữ chọn có
+  sẵn dấu cách: gõ `.` `,` `!` `?` `)` ngay sau thì dấu câu thế chỗ dấu cách, bấm Space ngay sau thì không thêm
+  dấu cách thứ hai. Backspace ngay sau khi chọn trả lại đúng chữ đã gõ; Esc đóng khung tới hết chữ. Khung không
+  hiện trong terminal, ô mật khẩu và thanh địa chỉ.
 - **Phím chuyển Anh/Việt riêng:** cài mới dùng `Ctrl + Shift` như UniKey và bật sẵn tiếng Việt;
   người dùng cũ giữ phím chuyển và trạng thái đang dùng. Mặc định, phím chuyển đổi mọi app cùng lúc.
   Muốn mỗi app nhớ riêng như trước, chọn “Từng app” ở “Phím chuyển áp dụng cho” trên trang Phím tắt.

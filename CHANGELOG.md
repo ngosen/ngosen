@@ -58,7 +58,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   `.` `,` `!` `?` `)` gõ ngay sau thì thế chỗ dấu cách, Space ngay sau không thêm dấu cách thứ hai. Backspace
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app.
-  (#1072, #1073, #1076, #1077, #1078, #1079)
+  (#1072, #1073, #1076, #1077, #1078, #1079, #1080)
 
 ### Sửa
 

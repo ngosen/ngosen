@@ -1,0 +1,137 @@
+//! Restore with an extras file (capital evidence, sayings, names) against `research.crosscheck`, on
+//! the files `research.fixture` writes.
+
+use std::path::Path;
+
+use timsen::{Reach, Run, Table, ToneStyle, Typing};
+
+fn fixture(name: &str) -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name)
+}
+
+fn table_with_extras() -> Table {
+    let mut t = Table::open(fixture("tiny.timsen")).unwrap();
+    let extras = std::fs::read(fixture("tiny.extras")).unwrap();
+    t.load_extras(extras.as_slice()).unwrap();
+    t
+}
+
+/// Each run of `tiny.extras.runs`: whether it starts a sentence, and its words as typed.
+fn runs() -> Vec<(bool, Vec<String>)> {
+    std::fs::read_to_string(fixture("tiny.extras.runs"))
+        .unwrap()
+        .lines()
+        .map(|line| {
+            let (start, run) = line.split_once('\t').unwrap();
+            (start == "S", run.split(' ').map(str::to_string).collect())
+        })
+        .collect()
+}
+
+fn words(run: &str) -> Vec<String> {
+    run.split(' ').map(str::to_string).collect()
+}
+
+fn typing<'t>(t: &'t Table, starts: bool, words: &[String]) -> Typing<'t> {
+    let mut typing = Typing::new(t);
+    if !starts {
+        typing = typing.mid_sentence();
+    }
+    for w in words {
+        typing.push(w);
+    }
+    typing
+}
+
+#[test]
+fn restores_with_extras_exactly_like_the_python_model() {
+    let t = table_with_extras();
+    let expected = std::fs::read_to_string(fixture("tiny.extras.expected")).unwrap();
+    let runs = runs();
+    assert_eq!(runs.len(), expected.lines().count());
+    for ((starts, words), want) in runs.iter().zip(expected.lines()) {
+        let got = typing(&t, *starts, words).finish(ToneStyle::New);
+        assert_eq!(got.join(" ").to_lowercase(), want, "run: {words:?}");
+    }
+}
+
+#[test]
+fn every_part_of_the_extras_changes_some_run() {
+    let plain = Table::open(fixture("tiny.timsen")).unwrap();
+    let with = table_with_extras();
+    let changed: Vec<String> = runs()
+        .iter()
+        .filter(|(starts, words)| {
+            typing(&plain, *starts, words).finish(ToneStyle::New)
+                != typing(&with, *starts, words).finish(ToneStyle::New)
+        })
+        .map(|(_, words)| words.join(" "))
+        .collect();
+    // The saying, the name typed with capitals, and the capital alone.
+    for run in [
+        "nguoi ta co go cua",
+        "toi thich Go Phim rat nhanh",
+        "toi o Go",
+    ] {
+        assert!(
+            changed.iter().any(|c| c == run),
+            "{run} unchanged: {changed:?}"
+        );
+    }
+}
+
+#[test]
+fn restored_words_keep_their_case_and_tone_style() {
+    let t = table_with_extras();
+    assert_eq!(
+        typing(&t, true, &words("toi thich Go Phim")).finish(ToneStyle::Old),
+        ["tôi", "thích", "Gỗ", "Phím"]
+    );
+}
+
+#[test]
+fn a_word_typed_with_marks_is_not_respelled() {
+    let t = table_with_extras();
+    assert_eq!(
+        typing(&t, true, &words("ta co gõ cua")).finish(ToneStyle::New),
+        ["ta", "có", "gõ", "cửa"]
+    );
+}
+
+#[test]
+fn a_run_being_typed_shows_the_saying() {
+    let t = table_with_extras();
+    let mut run = Run::new(Typing::new(&t), 0.0);
+    for w in ["nguoi", "ta", "co", "go", "cua"] {
+        run.push(w);
+    }
+    let change = run.change(true, Reach::Run, ToneStyle::New).unwrap();
+    assert!(run.apply(&change));
+    assert_eq!(run.shown(), ["người", "ta", "có", "gỗ", "cửa"]);
+}
+
+#[test]
+fn a_broken_extras_file_is_an_error_and_changes_nothing() {
+    let mut t = Table::open(fixture("tiny.timsen")).unwrap();
+    let good = std::fs::read_to_string(fixture("tiny.extras")).unwrap();
+    let broken = [
+        String::new(),
+        "not extras\n".to_string(),
+        // Without its last name.
+        format!("{}\n", good.trim_end().rsplit_once('\n').unwrap().0),
+        good.replace("-0.01", "nan"),
+        good.replace("-0.01", "0.5"),
+        good.replace("capitals 3", "capitals 99999999999"),
+        good.replace("sayings 3", "sayings 0"),
+        format!("{good}one more\n"),
+    ];
+    for text in &broken {
+        assert!(t.load_extras(text.as_bytes()).is_err(), "{text:?}");
+    }
+    assert_eq!(
+        typing(&t, false, &words("toi o Go")).finish(ToneStyle::New),
+        ["tôi", "ở", "Gỗ"]
+    );
+}

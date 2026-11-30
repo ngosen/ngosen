@@ -4,8 +4,11 @@
 //! lookups decode little-endian numbers straight from the bytes.
 
 use std::fmt;
+use std::io::BufRead;
 use std::ops::Range;
 use std::path::Path;
+
+use crate::extras::Extras;
 
 pub const BOS: u32 = 0;
 pub const EOS: u32 = 1;
@@ -100,6 +103,7 @@ pub struct Table {
     plain: Strings,
     cand_start: usize,
     cand_ids: usize,
+    extras: Extras,
 }
 
 struct Cursor<'a> {
@@ -365,7 +369,21 @@ impl Table {
             plain,
             cand_start,
             cand_ids,
+            extras: Extras::default(),
         })
+    }
+
+    /// Reads the extras file written for this table by `research.extras`: restore then takes a
+    /// capital mid-sentence as evidence for a name, and the marks of listed names and sayings typed
+    /// in a run. A table without extras restores from its counts alone. A bad file is an `Error`
+    /// and leaves the table as it was.
+    pub fn load_extras(&mut self, input: impl BufRead) -> Result<(), Error> {
+        self.extras = Extras::read(self, input)?;
+        Ok(())
+    }
+
+    pub(crate) fn extras(&self) -> &Extras {
+        &self.extras
     }
 
     /// Log unkept share of context `u v`; a context the table dropped says nothing, so it is 0.
@@ -449,6 +467,30 @@ impl Table {
             u32_at(&self.bytes, b.start, group + 1) as usize,
         );
         self.find(b.next, range, w)
+    }
+
+    /// Ids seen after `v` in a bigram, ascending.
+    pub(crate) fn bigram_next(&self, v: u32) -> impl Iterator<Item = u32> + '_ {
+        let b = &self.bigrams;
+        let group = v as usize;
+        let range = if group < b.groups {
+            u32_at(&self.bytes, b.start, group) as usize
+                ..u32_at(&self.bytes, b.start, group + 1) as usize
+        } else {
+            0..0
+        };
+        range.map(move |i| u32::from(u16_at(&self.bytes, b.next, i)))
+    }
+
+    /// Ids seen after `u v` in a trigram, ascending.
+    pub(crate) fn trigram_next(&self, u: u32, v: u32) -> impl Iterator<Item = u32> + '_ {
+        let ctx = if u == BOS && v == BOS {
+            Some(self.bigrams.n)
+        } else {
+            self.bigram_index(u, v)
+        };
+        let (a, b) = ctx.map_or((0, 0), |j| self.trigram_range(j));
+        (a..b).map(move |i| u32::from(u16_at(&self.bytes, self.trigrams.next, i)))
     }
 
     /// Length of trigram group `j`; every long group was checked to be in the long list.

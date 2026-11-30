@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use crate::extras::{Case, case_of};
 use crate::shared::Shared;
 use crate::table::{BOS, EOS, UNK};
 use crate::{Counts, Personal, Table, ToneStyle, tone};
@@ -90,6 +91,9 @@ pub struct Typing<'t> {
     scores: Vec<Vec<f64>>,
     /// `back[i]`, same shape: the candidate of syllable i - 2 on that path.
     back: Vec<Vec<usize>>,
+    /// What the case of each syllable as typed says; see [`Typing::mid_sentence`].
+    case: Vec<Case>,
+    starts_sentence: bool,
 }
 
 impl Typing<'static> {
@@ -127,6 +131,25 @@ impl<'t> Typing<'t> {
             kept: Vec::new(),
             scores: Vec::new(),
             back: Vec::new(),
+            case: Vec::new(),
+            starts_sentence: true,
+        }
+    }
+
+    /// Says the run goes on a sentence already begun, as after a comma: a capital on its first
+    /// syllable then marks a name, as on any later one. By default a run starts a sentence, whose
+    /// first capital says nothing. Only a table with extras ([`Table::load_extras`]) reads capitals.
+    pub fn mid_sentence(mut self) -> Typing<'t> {
+        self.starts_sentence = false;
+        self
+    }
+
+    /// What a capital adds to candidate `w` of a syllable whose case is `case`.
+    fn capital(&self, case: Case, w: u32) -> f64 {
+        if case == Some(true) {
+            self.src.table().extras().capital(w)
+        } else {
+            0.0
         }
     }
 
@@ -165,6 +188,8 @@ impl<'t> Typing<'t> {
 
     fn push_options(&mut self, typed: &str, o: Vec<u32>, kept: Vec<Option<String>>) {
         let n = self.opts.len();
+        let case = case_of(typed, n == 0 && self.starts_sentence);
+        let capital: Vec<f64> = o.iter().map(|&w| self.capital(case, w)).collect();
         let (pp, prev) = (self.opts_at(n, 2), self.opts_at(n, 1));
         let score: &[f64] = if n == 0 { &[0.0] } else { &self.scores[n - 1] };
         let mut next = vec![f64::NEG_INFINITY; prev.len() * o.len()];
@@ -178,7 +203,7 @@ impl<'t> Typing<'t> {
                 let cell = b * o.len() + c;
                 for (a, &u) in pp.iter().enumerate() {
                     let l = left[b * pp.len() + a];
-                    let s = score[a * prev.len() + b] + self.src.logp_left(u, v, w, l);
+                    let s = score[a * prev.len() + b] + self.src.logp_left(u, v, w, l) + capital[c];
                     // Strictly greater keeps the first best, as numpy's argmax does.
                     if a == 0 || s > next[cell] {
                         next[cell] = s;
@@ -192,6 +217,7 @@ impl<'t> Typing<'t> {
         self.kept.push(kept);
         self.scores.push(next);
         self.back.push(bp);
+        self.case.push(case);
     }
 
     /// Removes the last syllable, as backspace over a whole syllable would.
@@ -201,6 +227,7 @@ impl<'t> Typing<'t> {
         self.kept.pop();
         self.scores.pop();
         self.back.pop();
+        self.case.pop();
     }
 
     pub fn len(&self) -> usize {
@@ -257,12 +284,25 @@ impl<'t> Typing<'t> {
         picks
     }
 
+    /// The picks spelled, then respelled where the run types a listed name or saying. A syllable
+    /// typed with marks keeps them.
     fn spell(&self, picks: &[usize], style: ToneStyle) -> Vec<String> {
-        picks
-            .iter()
-            .enumerate()
+        let mut out: Vec<String> = (picks.iter().enumerate())
             .map(|(i, &k)| self.spell_one(i, k, style))
-            .collect()
+            .collect();
+        let extras = self.src.table().extras();
+        if !extras.has_lists() {
+            return out;
+        }
+        let plain: Vec<String> = self.typed.iter().map(|t| tone::strip(t)).collect();
+        for (i, word) in extras.respell(&plain, &self.case).into_iter().enumerate() {
+            if let Some(word) = word
+                && self.kept[i][picks[i]].is_none()
+            {
+                out[i] = tone::apply_case(&self.typed[i], &tone::with_style(&word, style));
+            }
+        }
+        out
     }
 
     /// Candidate k of syllable i, spelled for output.
@@ -342,7 +382,9 @@ impl<'t> Typing<'t> {
                 for (a, &v) in left.iter().enumerate() {
                     let l = self.src.context_left(u, v);
                     for (b, &w) in cur.iter().enumerate() {
-                        let s = self.src.logp_left(u, v, w, l) + beta[a * width + b];
+                        let s = self.src.logp_left(u, v, w, l)
+                            + self.capital(self.case[i], w)
+                            + beta[a * width + b];
                         let cell = &mut next[x * left.len() + a];
                         *cell = cell.max(s);
                     }

@@ -83,6 +83,8 @@ namespace ngosen {
                 dropBackspaceCheck();
                 dropStrayKey();
                 editLeft_.reset();
+                editHalfText_.reset();
+                editShowsHalf_   = false;
                 surrUnanswered_  = 0;
                 copyWaitsRunOut_ = 0;
                 // A new field starts a word even without a focus-out reset, which a reopened browser never sends.

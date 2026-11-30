@@ -1965,11 +1965,11 @@ Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=copy ended=committed after 40 ms
-Replace: method=surrounding wait=copy ended=committed after 58 ms
+Replace: method=surrounding wait=none ended=committed after 30 ms
 Replace: method=surrounding wait=copy ended=committed after 60 ms
-Replace: method=surrounding wait=copy ended=committed after 58 ms
+Replace: method=surrounding wait=copy ended=committed after 43 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
-Replace: method=surrounding wait=copy ended=committed after 223 ms
+Replace: method=surrounding wait=copy ended=committed after 163 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
 Replace: method=surrounding wait=none ended=committed after 120 ms
@@ -1980,6 +1980,11 @@ Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
 Replace: method=surrounding wait=copy ended=committed after 10 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
+Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms
 Replace: method=surrounding wait=none ended=committed after 8 ms

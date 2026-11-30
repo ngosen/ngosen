@@ -129,6 +129,10 @@ namespace ngosen::test {
         // With keepsOnlyCommits, sends its last commit to the terminal again on an empty commit, as xterm.js in
         // VaultID does behind GNOME Shell.
         bool resendsOnEmptyCommit = false;
+        // Reports a commit's cursor move first and shows its text this long after, as Firefox does when the
+        // page is busy. A commit that comes before then shows only on the next typed key, with the cursor one
+        // past the earlier commit until then.
+        int showsCommitAfterMs = 0;
         // With movesCursorBeforeText, shows the deletion first with the cursor still past the commit, as
         // CKEditor in Firefox on Plasma does.
         bool        showsDeletionWithCursorPast = false;
@@ -402,6 +406,8 @@ namespace ngosen::test {
         void                                startTurn();
         void                                endTurn();
         void                                reportMovedCursor(const std::u32string& text, size_t cursor);
+        void                                showCommitLate(const std::u32string& commit);
+        void                                showLateCommit();
         Surrounding                         wholeText() const;
         void                                applyHeldEdit(const std::string& text);
         bool                                applyFieldKey(uint32_t sym, uint32_t state);
@@ -483,6 +489,11 @@ namespace ngosen::test {
         bool                                holdsCommitEvents_   = false;
         bool                                rewritesCommitEvent_ = false;
         std::vector<std::string>            heldCommitEvents_;
+
+        // With showsCommitAfterMs: the commit not shown yet, and whether the next typed key shows them all.
+        std::optional<std::u32string> lateCommit_;
+        int                           lateCommitTurn_ = 0;
+        bool                          showsOnNextKey_ = false;
 
         // With keepsOnlyCommits: the composition xterm.js tracks, and a preedit that has not started one yet.
         bool           composing_ = false;

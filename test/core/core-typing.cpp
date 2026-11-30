@@ -5107,6 +5107,35 @@ namespace {
         check(countHaving(idleLines, "ended=committed after 8 ms") == 4, "idle page: every commit follows its deletion at the shortest wait", join(idleLines));
     }
 
+    // A busy Firefox page reports the cursor over a commit before its text, so a key let out on that report
+    // lands before the commit shows and leaves the cursor past it.
+    void testKeyWaitsForCommitText() {
+        Field field   = surroundingOnlyField();
+        field.program = "gnome-shell";
+        ngosen::test::AppQuirks busy{
+            .dropsForwardedKeys = true, .convertsDeleteOnReportedCopy = true, .keepsLastEditPerTurn = true, .turnMs = 3, .showsCommitAfterMs = 40, .textAfterCursor = " nữa"};
+        const auto    keys = keysOf("vieetj");
+        FakeResources resources;
+        const auto    run = ngosen::test::typeInAppTraced(resources, field, busy, keys, {140, 140, 140, 15, 140, 140});
+        check(run.text == "việt nữa", "busy page: a key typed right after a commit waits for its text", run.text);
+
+        // A key typed while a replayed letter is still to show waits for it too.
+        FakeResources replayResources;
+        const auto    replay = ngosen::test::typeInAppTraced(replayResources, field, busy, keysOf("tooi "), {140, 140, 22, 48, 140});
+        check(replay.text == "tôi  nữa", "busy page: a key after a replayed letter lands after it", replay.text);
+
+        // A field that shows the old text until a typed key gives no sign of a half-done edit, so its keys
+        // are let out as before.
+        ngosen::test::AppQuirks oldText{.dropsForwardedKeys = true, .convertsDeleteOnReportedCopy = true, .repeatsOldTextAfterDelete = true};
+        oldText.emptyCommitsBeforeReport = 9;
+        oldText.keepsLastEditPerTurn     = true;
+        oldText.turnMs                   = 3;
+        oldText.textAfterCursor          = " nữa";
+        FakeResources oldResources;
+        const auto    old = ngosen::test::typeInAppTraced(oldResources, field, oldText, keys, {140, 140, 140, 64, 16, 140});
+        check(old.text == "việt nữa", "old text until a key: the replayed keys keep their order", old.text);
+    }
+
     // Firefox's cursor stays past the real one after a deletion and a commit in one turn, so the next
     // deletion would take what follows the word.
     void testEditBeforeOtherText() {
@@ -6765,6 +6794,7 @@ int main() {
     testBackspaceBetweenSplitEdits();
     testShortWaitOverGnome();
     testCopyWaitEndsAfterTheReport();
+    testKeyWaitsForCommitText();
     testEditBeforeOtherText();
     testCursorMovesBeforeEditText();
     testCursorBounceBack();

@@ -379,6 +379,7 @@ namespace ngosen {
         const std::string report     = host_->field().hidesText() ? "hidden" : ngosen::describeSurrounding(host_->surrounding());
         sinceFocus_.reported         = sinceFocus_.reported || host_->surrounding().isValid();
         reportSinceEdit_             = true;
+        editShowsHalf_               = editHalfText_ && host_->surrounding().text() == *editHalfText_;
         if (host_->hasFocus() && host_->surrounding().isValid() && !host_->field().hidesText())
             checkLettersInReport(host_->surrounding());
         if (ngosen::keepsLastEditPerTurn(host_->field())) {

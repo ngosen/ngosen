@@ -116,6 +116,9 @@ namespace ngosen {
     // wrong, while a backspace sent instead can land after the next commit (#770).
     bool takesDeletionOnStaleCopy(const Field& field);
 
+    // Firefox reports only the line the cursor is on, through its own modules and through GNOME Shell.
+    bool reportsCursorLineOnly(const Field& field);
+
     // Firefox's snap, busy right after it opens, can apply a deletion through its text ahead of keys and
     // commits sent before it, so the deletion takes the wrong letters (#770).
     bool appliesDeletionsEarly(const Field& field);

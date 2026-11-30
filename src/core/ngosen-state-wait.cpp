@@ -772,11 +772,10 @@ namespace ngosen {
                                      (unreportedCommitLength_ == 0 || textAfterCursorChanged(s)) && !reportTrailsFirstWord(s)) ||
             (lostWord && !letterNotShown);
         // With no key since our replacement only that replacement changes the field, so a report of another
-        // place is a click the app tells in no other way: Firefox reports only the cursor's line. Looked for
-        // only where the next key would delete there on a copy that lags.
-        const bool staleDelete = ngosen::takesDeletionOnStaleCopy(host_->field());
+        // place is a click the app tells in no other way.
+        const bool lineOnly    = ngosen::reportsCursorLineOnly(host_->field());
         const bool ownEditOnly = unreportedCommitLength_ > 0 && keyCount_ == unreportedDeleteKey_;
-        const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() && staleDelete &&
+        const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() && lineOnly &&
             ((ownEditOnly && !showsPlaceOfLastEdit(s)) || (!keySinceReport && leftShownWord(s)));
         // Firefox repeats the old state before the echo, so only a change ends the wait.
         const std::optional<size_t> deletedTo = !jumped && !sameText ? ownDeletionCursor(s) : std::nullopt;

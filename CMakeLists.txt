@@ -127,6 +127,8 @@ install(DIRECTORY gnome-shell/forward-keys@ngosen.github.io DESTINATION ${CMAKE_
 install(FILES 
         LICENSES/GPL-3.0-or-later.txt
         LICENSES/LGPL-2.1-or-later.txt
+        LICENSES/CC-BY-SA-4.0.txt
+        LICENSES/ODC-By-1.0.txt
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}
 )
 

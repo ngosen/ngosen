@@ -120,6 +120,7 @@ def app_lines(handler, config_dir):
         ("Language by the switch key", [f"{a}: {languages[a]}" for a in _named(languages)]),
         ("Emoji suggestions on", _app_list(handler, "emoji_apps")),
         ("Teencode on", _app_list(handler, "teencode_apps")),
+        ("Word suggestions on", _app_list(handler, "suggest_apps")),
         ("Vim mode on", _named(read_vim_apps(config_dir))),
     ]
     return ["[Per app]"] + [f"{name}: {', '.join(apps) or '(none)'}" for name, apps in lists]

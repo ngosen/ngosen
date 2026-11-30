@@ -37,7 +37,7 @@ impl BambooEngine {
         }
         let keys = self.raw_text().to_lowercase();
         if let Some(d) = &self.diacritics {
-            self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS);
+            self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, self.guess_style());
         }
         self.suggested.clone()
     }
@@ -63,6 +63,20 @@ impl BambooEngine {
         self.revertable = !self.private_field;
         self.earlier_fix_undoable =
             self.revertable && (self.diacritics.as_ref()).is_some_and(Diacritics::can_undo_earlier);
+        true
+    }
+
+    /// For a closing mark typed right after a pick, which takes the place of the space the pick
+    /// added: the key goes to the engine as if typed after the word. False, doing nothing, on any
+    /// later key or when Đoán dấu does not hold that space.
+    pub fn close_pick(&mut self, key_val: u32) -> bool {
+        if self.picked_from.is_none() || !self.preedit_text.is_empty() {
+            return false;
+        }
+        if !(self.diacritics.as_mut()).is_some_and(Diacritics::drop_space_after_last) {
+            return false;
+        }
+        self.process_key_event(key_val, 0);
         true
     }
 

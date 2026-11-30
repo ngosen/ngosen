@@ -1,7 +1,7 @@
 //! Word completion: the words a typist most likely means from the first letters of a word.
 
 use crate::table::{BOS, EOS, UNK};
-use crate::{Counts, Table, tone};
+use crate::{Counts, Table, ToneStyle, tone};
 
 /// A word that is not a syllable is offered only if the table saw it this often.
 pub const MIN_FOREIGN_COUNT: f64 = 500.0;
@@ -44,7 +44,8 @@ impl Completer {
     /// shown before it (as restored, not as typed). `typed` is the word so far as the input method
     /// composed it (`tié`), `keys` the keys pressed for it (`ties`), so a word spelled by its keys,
     /// such as `test`, matches too. A word is offered only if it is longer than what was typed.
-    /// Words take the case of `typed`: a capital first letter, or all capitals.
+    /// Words take the case of `typed`: a capital first letter, or all capitals, and the tone
+    /// placement of `style`.
     pub fn complete(
         &self,
         table: &Table,
@@ -52,6 +53,7 @@ impl Completer {
         typed: &str,
         keys: &str,
         n: usize,
+        style: ToneStyle,
     ) -> Vec<String> {
         if n == 0 || typed.is_empty() || self.plain.len() != table.len() {
             return Vec::new();
@@ -127,7 +129,7 @@ impl Completer {
         scored
             .into_iter()
             .take(n)
-            .map(|(_, id)| with_case(typed, table.word(id)))
+            .map(|(_, id)| with_case(typed, &tone::with_style(table.word(id), style)))
             .collect()
     }
 

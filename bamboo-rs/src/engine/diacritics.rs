@@ -430,15 +430,16 @@ impl Diacritics {
     }
 
     /// Up to `n` words that a word begun as `typed`, with keys `keys`, may grow into after the
-    /// words the run shows; a run that ended leaves a sentence start.
-    pub fn suggestions(&self, typed: &str, keys: &str, n: usize) -> Vec<String> {
+    /// words the run shows; a run that ended leaves a sentence start. Words have their tones
+    /// placed as `style` says.
+    pub fn suggestions(&self, typed: &str, keys: &str, n: usize, style: ToneStyle) -> Vec<String> {
         let Some(completer) = &self.completer else {
             return Vec::new();
         };
         let dictionary = lock(&self.dictionary);
         let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
-        completer.complete(dictionary.table(), &context, typed, keys, n)
+        completer.complete(dictionary.table(), &context, typed, keys, n, style)
     }
 
     /// Takes a picked word, committed as a macro's, back out of the run: the text the field
@@ -713,6 +714,19 @@ impl Diacritics {
         }
         // Only now: the run this commit's words started has forgotten the tail of the one before.
         self.tail = tail;
+    }
+
+    /// The field no longer shows the space the last commit ended with: a mark typed next took its
+    /// place. False, changing nothing, when that commit ended with anything else.
+    pub fn drop_space_after_last(&mut self) -> bool {
+        match self.field.last_mut() {
+            Some((_, after)) if after == " " => {
+                after.clear();
+                self.tail = None;
+                true
+            }
+            _ => false,
+        }
     }
 
     /// A key the engine forwards (Enter, Tab, a symbol after a space): the run ends where it is,

@@ -3197,7 +3197,7 @@ fn fixing_switched_off_leaves_the_typo_from_the_next_run() {
 
 #[test]
 fn each_fixing_margin_fixes_only_what_wins_by_it() {
-    // cno wins by between 3 and 4 after ta, ggo by between 2 and 3 after tôi gõ.
+    // cno is fixed from the middle margin down, ggo only at the lowest.
     let typos: [(&[(&str, char)], &str); 2] = [
         (&[("ta", ' ')], "cno"),
         (&[("toi", ' '), ("go", ' ')], "ggo"),
@@ -4462,6 +4462,18 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_as_the_word_ends() {
         let mut field = Vec::new();
         type_into(&mut e, &mut field, typed);
         assert_eq!(field, fixed);
+    }
+}
+
+#[test]
+fn two_keys_typed_in_the_wrong_order_are_fixed_at_every_margin() {
+    let dictionary = real_dictionary();
+    for margin in [4.0, 3.0, 2.0] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(margin));
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("lmaf", ' ')]);
+        assert_eq!(field, ["làm"], "at {margin}");
     }
 }
 

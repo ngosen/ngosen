@@ -20,7 +20,46 @@ const ROWS: [(&str, f32); 3] = [("qwertyuiop", 0.0), ("asdfghjkl", 0.25), ("zxcv
 /// order, a key hit twice or once for twice, an extra key beside the one meant.
 const EASY: f64 = 1.0;
 /// An extra key that is neither a repeat nor beside the key before or after it.
-const STRAY: f64 = 2.0;
+const STRAY: f64 = 4.0;
+
+/// How far a word that two keys typed in the wrong order would have made beats keeping the word
+/// typed, in timsen's units: a swap seldom makes another word.
+pub(crate) const SWAP_BONUS: f64 = 8.0;
+
+/// The cheapest slip that leads to a key string or a word, and whether two keys typed in the
+/// wrong order is such a slip.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Slip {
+    pub cost: f64,
+    pub swapped: bool,
+}
+
+impl Slip {
+    fn easy() -> Slip {
+        Slip {
+            cost: EASY,
+            swapped: false,
+        }
+    }
+
+    fn cheaper(self, other: Slip) -> Slip {
+        match self.cost.total_cmp(&other.cost) {
+            std::cmp::Ordering::Less => self,
+            std::cmp::Ordering::Greater => other,
+            std::cmp::Ordering::Equal => Slip {
+                cost: self.cost,
+                swapped: self.swapped || other.swapped,
+            },
+        }
+    }
+}
+
+/// A word that keys one slip away from the ones typed would have made.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WordNear {
+    pub word: String,
+    pub slip: Slip,
+}
 
 /// The keys that add a mark to the letters typed before them: a tone, or w for a horn or breve.
 const MARK_KEYS: &[u8] = b"sfrxjw";
@@ -47,21 +86,21 @@ fn near(a: u8, b: u8) -> bool {
 /// the cheapest slip that leads there. A key hit for one far from it and a key left out are not
 /// tried, unless the key left out is one of a doubled pair or, with `marks`, a mark key: any other
 /// takes a string for every letter at every place.
-pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, f64)> {
+pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
     let typed = keys.as_bytes();
     if typed.len() > LONGEST || !typed.iter().all(u8::is_ascii_lowercase) {
         return Vec::new();
     }
-    let mut out: BTreeMap<Vec<u8>, f64> = BTreeMap::new();
-    let mut add = |keys: Vec<u8>, cost: f64| {
-        let least = out.entry(keys).or_insert(cost);
-        *least = least.min(cost);
+    let mut out: BTreeMap<Vec<u8>, Slip> = BTreeMap::new();
+    let mut add = |keys: Vec<u8>, slip: Slip| {
+        let least = out.entry(keys).or_insert(slip);
+        *least = least.cheaper(slip);
     };
     for i in 0..typed.len() {
         let (before, after) = typed.split_at(i);
         let (here, rest) = (after[0], &after[1..]);
         let (prev, next) = (before.last().copied(), rest.first().copied());
-        add([before, &[here], after].concat(), EASY);
+        add([before, &[here], after].concat(), Slip::easy());
         // After a or o, the letter again and w each add a mark, and one is typed for the other.
         let marks = |key: u8| {
             prev.is_some_and(|p| {
@@ -69,7 +108,7 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, f64)> {
             })
         };
         for key in (b'a'..=b'z').filter(|&k| k != here && (near(k, here) || marks(k))) {
-            add([before, &[key], rest].concat(), EASY);
+            add([before, &[key], rest].concat(), Slip::easy());
         }
         let slipped = |k: Option<u8>| k.is_some_and(|k| k == here || near(k, here));
         let extra = if slipped(prev) || slipped(next) {
@@ -77,21 +116,29 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, f64)> {
         } else {
             STRAY
         };
+        let extra = Slip {
+            cost: extra,
+            swapped: false,
+        };
         add([before, rest].concat(), extra);
         if let Some(next) = next.filter(|&n| n != here) {
-            add([before, &[next, here], &rest[1..]].concat(), EASY);
+            let swap = Slip {
+                cost: EASY,
+                swapped: true,
+            };
+            add([before, &[next, here], &rest[1..]].concat(), swap);
         }
     }
     // A mark key left out may belong after the last key typed too.
     for i in (0..=typed.len()).filter(|_| marks) {
         let (before, after) = typed.split_at(i);
         for &key in MARK_KEYS {
-            add([before, &[key], after].concat(), EASY);
+            add([before, &[key], after].concat(), Slip::easy());
         }
     }
     out.remove(typed);
     (out.into_iter())
-        .filter_map(|(keys, cost)| Some((String::from_utf8(keys).ok()?, cost)))
+        .filter_map(|(keys, slip)| Some((String::from_utf8(keys).ok()?, slip)))
         .collect()
 }
 
@@ -144,16 +191,16 @@ impl BambooEngine {
         (!word.is_empty() && word.chars().all(char::is_alphabetic)).then(|| word.to_lowercase())
     }
 
-    /// The words that keys one slip away from `keys` would have typed, each with the cost of the
-    /// cheapest slip that types it.
-    pub(crate) fn words_near(&self, keys: &str) -> Vec<(String, f64)> {
+    /// The words that keys one slip away from `keys` would have typed, each with the cheapest
+    /// slip that types it.
+    pub(crate) fn words_near(&self, keys: &str) -> Vec<WordNear> {
         self.words_of(one_slip_away(&keys.to_ascii_lowercase(), self.fix_marks))
     }
 
     /// The words that keys one slip away from `keys` would have typed and that differ from
     /// `shown`, what the keys typed, only in marks. When `shown` is the keys themselves, as for a
     /// word the engine took back to its keys, any word a slip of mark keys gives counts.
-    pub(crate) fn marks_near(&self, keys: &str, shown: &str) -> Vec<(String, f64)> {
+    pub(crate) fn marks_near(&self, keys: &str, shown: &str) -> Vec<WordNear> {
         let typed = keys.to_ascii_lowercase();
         let letters = letters_of(typed.as_bytes());
         let slips = (one_slip_away(&typed, true).into_iter())
@@ -162,24 +209,26 @@ impl BambooEngine {
         let shown = shown.to_lowercase();
         let (plain, as_keys) = (without_diacritics(&shown), shown == typed);
         let mut words = self.words_of(slips);
-        words.retain(|(word, _)| *word != shown && (as_keys || without_diacritics(word) == plain));
+        words.retain(|w| w.word != shown && (as_keys || without_diacritics(&w.word) == plain));
         words
     }
 
-    /// The words `slips` type, each with the cost of the cheapest slip that types it.
-    fn words_of(&self, slips: Vec<(String, f64)>) -> Vec<(String, f64)> {
+    /// The words `slips` type, each with the cheapest slip that types it.
+    fn words_of(&self, slips: Vec<(String, Slip)>) -> Vec<WordNear> {
         if slips.is_empty() {
             return Vec::new();
         }
         let mut alone = self.typing_alone();
-        let mut words: BTreeMap<String, f64> = BTreeMap::new();
-        for (keys, cost) in slips {
+        let mut words: BTreeMap<String, Slip> = BTreeMap::new();
+        for (keys, slip) in slips {
             if let Some(word) = alone.word_typed(&keys) {
-                let least = words.entry(word).or_insert(cost);
-                *least = least.min(cost);
+                let least = words.entry(word).or_insert(slip);
+                *least = least.cheaper(slip);
             }
         }
-        words.into_iter().collect()
+        (words.into_iter())
+            .map(|(word, slip)| WordNear { word, slip })
+            .collect()
     }
 }
 
@@ -187,9 +236,13 @@ impl BambooEngine {
 mod tests {
     use super::*;
 
-    fn cost(typed: &str, meant: &str) -> Option<f64> {
+    fn slip(typed: &str, meant: &str) -> Option<Slip> {
         (one_slip_away(typed, false).into_iter())
-            .find_map(|(keys, cost)| (keys == meant).then_some(cost))
+            .find_map(|(keys, slip)| (keys == meant).then_some(slip))
+    }
+
+    fn cost(typed: &str, meant: &str) -> Option<f64> {
+        slip(typed, meant).map(|s| s.cost)
     }
 
     #[test]
@@ -208,6 +261,62 @@ mod tests {
         // oo for ow.
         assert_eq!(cost("nguooif", "nguowif"), Some(EASY));
         assert_eq!(cost("nguowif", "nguooif"), Some(EASY));
+    }
+
+    #[test]
+    fn only_two_keys_in_the_wrong_order_count_as_swapped() {
+        assert_eq!(slip("lmaf", "mlaf").map(|s| s.swapped), Some(true));
+        assert_eq!(slip("lmaf", "lamf").map(|s| s.swapped), Some(true));
+        assert_eq!(slip("jguoiwf", "nguoiwf").map(|s| s.swapped), Some(false));
+        assert_eq!(slip("cvais", "cais").map(|s| s.swapped), Some(false));
+    }
+
+    #[test]
+    fn an_equally_cheap_swap_marks_the_slip_swapped() {
+        let (plain, swap) = (
+            Slip::easy(),
+            Slip {
+                cost: EASY,
+                swapped: true,
+            },
+        );
+        assert!(plain.cheaper(swap).swapped);
+        assert!(swap.cheaper(plain).swapped);
+        let stray = Slip {
+            cost: STRAY,
+            swapped: true,
+        };
+        assert!(!plain.cheaper(stray).swapped);
+    }
+
+    #[test]
+    fn a_word_one_swap_away_is_marked_swapped() {
+        let e = crate::engine::tests::new_test_engine(&[], false);
+        let lam = e.words_near("lmaf").into_iter().find(|w| w.word == "làm");
+        assert_eq!(lam.map(|w| w.slip.swapped), Some(true));
+    }
+
+    #[test]
+    fn a_word_typed_by_a_swap_and_another_slip_alike_counts_as_swapped() {
+        let e = crate::engine::tests::new_test_engine(&[], false);
+        let (plain, swap) = (
+            Slip::easy(),
+            Slip {
+                cost: EASY,
+                swapped: true,
+            },
+        );
+        for slips in [
+            [("lafm", plain), ("lamf", swap)],
+            [("lamf", swap), ("lafm", plain)],
+        ] {
+            let slips = slips.map(|(keys, slip)| (keys.to_string(), slip)).to_vec();
+            let lam = WordNear {
+                word: "làm".to_string(),
+                slip: swap,
+            };
+            assert_eq!(e.words_of(slips), [lam]);
+        }
     }
 
     #[test]
@@ -233,7 +342,7 @@ mod tests {
     fn a_mark_key_left_out_is_tried_only_when_asked() {
         let left_out = |marks| {
             (one_slip_away("nhung", marks).into_iter())
-                .find_map(|(keys, cost)| (keys == "nhuwng").then_some(cost))
+                .find_map(|(keys, slip)| (keys == "nhuwng").then_some(slip.cost))
         };
         assert_eq!(left_out(true), Some(EASY));
         assert_eq!(left_out(false), None);

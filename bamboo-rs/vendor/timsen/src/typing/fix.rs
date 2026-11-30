@@ -36,6 +36,12 @@ pub struct Fix {
 pub struct Nearby<'a> {
     pub word: &'a str,
     pub cost: f64,
+    /// How far this word's margin over keeping the typed word is raised; its margin over the other
+    /// words is unchanged. For slips that rarely make another word; 0 for none.
+    pub keep_bonus: f64,
+    /// The bonus in place of `keep_bonus` when [`Run`](crate::Run) decides the word again after the
+    /// next word ends. A direct call of [`Typing::fix_nearby`] reads `keep_bonus` only.
+    pub later_bonus: f64,
 }
 
 /// A candidate fix: the word, the ids it may stand for, and what its score loses.
@@ -43,6 +49,7 @@ struct Candidate {
     word: String,
     ids: Vec<u32>,
     penalty: f64,
+    keep_bonus: f64,
 }
 
 /// Every string one edit away: a letter replaced, removed or added, or two neighbours swapped.
@@ -92,6 +99,7 @@ impl Typing<'_> {
                     word,
                     ids,
                     penalty: 0.0,
+                    keep_bonus: 0.0,
                 })
             })
             .collect();
@@ -135,6 +143,7 @@ impl Typing<'_> {
                     word,
                     ids,
                     penalty: NEARBY_SCALE * near.cost,
+                    keep_bonus: near.keep_bonus,
                 })
             })
             .collect()
@@ -179,7 +188,7 @@ impl Typing<'_> {
         let seq: Vec<u32> = (0..self.opts.len())
             .map(|k| self.opts[k][picks[k]])
             .collect();
-        let mut rated: Vec<(String, f64)> = Vec::new();
+        let mut rated: Vec<(String, f64, f64)> = Vec::new();
         for cand in cands {
             // Strictly greater keeps the first best, as numpy's argmax does.
             let (mut best, mut score) = (cand.ids[0], f64::NEG_INFINITY);
@@ -194,12 +203,18 @@ impl Typing<'_> {
             } else {
                 cand.word
             };
-            rated.push((word, score - cand.penalty));
+            rated.push((word, score - cand.penalty, cand.keep_bonus));
         }
-        // By word, its best score first: each word keeps that score, and the first of equal
-        // scores wins in the sorted order of the words.
+        // By word, its best score first: each word keeps that score and the highest bonus of its
+        // entries, and the first of equal scores wins in the sorted order of the words.
         rated.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
-        rated.dedup_by(|later, first| later.0 == first.0);
+        rated.dedup_by(|later, first| {
+            let same = later.0 == first.0;
+            if same {
+                first.2 = first.2.max(later.2);
+            }
+            same
+        });
         let best = (0..rated.len()).reduce(|b, k| if rated[k].1 > rated[b].1 { k } else { b })?;
         let keep = (keep.iter())
             .map(|&id| self.local(&seq, i, id, ended))
@@ -207,11 +222,14 @@ impl Typing<'_> {
         let runner = (0..rated.len())
             .filter(|&k| k != best)
             .map(|k| rated[k].1)
-            .fold(keep, f64::max);
-        Some(Fix {
-            margin: rated[best].1 - runner,
-            word: rated.swap_remove(best).0,
-        })
+            .fold(f64::NEG_INFINITY, f64::max);
+        let (word, score, bonus) = rated.swap_remove(best);
+        let margin = if bonus == 0.0 {
+            score - runner.max(keep)
+        } else {
+            (score - runner).min(score - keep + bonus)
+        };
+        Some(Fix { word, margin })
     }
 
     /// The sum of every trigram score through syllable `i`, with `id` in its place.

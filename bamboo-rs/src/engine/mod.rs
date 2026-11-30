@@ -31,6 +31,7 @@ mod diacritics;
 mod elongated;
 mod nearby;
 mod packed;
+mod suggest;
 mod teencode;
 
 #[cfg(test)]
@@ -404,6 +405,10 @@ pub struct BambooEngine {
     pub(crate) private_field: bool,
     /// Whether Đoán dấu also fixes a word it knows that differs from the one meant only in marks.
     pub(crate) fix_marks: bool,
+    /// The words the suggestion box last showed, for a pick to take.
+    suggested: Vec<String>,
+    /// What was typed before the last pick, for the next key only: Backspace brings it back.
+    picked_from: Option<String>,
 }
 
 impl BambooEngine {
@@ -451,6 +456,8 @@ impl BambooEngine {
             last_commit_abbreviation: false,
             private_field: false,
             fix_marks: false,
+            suggested: Vec::new(),
+            picked_from: None,
         }
     }
 
@@ -1380,6 +1387,8 @@ impl BambooEngine {
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
         self.dropped_word.clear();
         self.expanded_from.clear();
+        self.picked_from = None;
+        self.suggested.clear();
         let unjudged = std::mem::take(&mut self.unjudged);
         if !unjudged.is_empty() {
             self.shorthand.accepted(&unjudged);
@@ -1751,6 +1760,8 @@ impl BambooEngine {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
+        self.picked_from = None;
+        self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
         if let Some(d) = &mut self.diacritics {
             d.reset();

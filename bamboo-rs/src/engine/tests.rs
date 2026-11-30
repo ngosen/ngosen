@@ -4149,3 +4149,86 @@ fn words_put_back_are_never_learned_when_set_so() {
     }
     assert_eq!(revert_round(&dictionary, &learning, 0)[1], "bàn");
 }
+
+fn suggesting_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEngine {
+    let mut e = engine_on(dictionary);
+    e.set_suggesting(true);
+    e
+}
+
+#[test]
+fn suggestions_grow_the_word_being_typed_after_the_words_shown() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    let words = e.suggestions();
+    assert!(words.contains(&"gõ".to_string()), "{words:?}");
+    assert!(words.len() <= suggest::SUGGESTIONS);
+    assert!(
+        words
+            .iter()
+            .all(|w| w.starts_with('g') && w.chars().count() > 1),
+        "{words:?}"
+    );
+}
+
+#[test]
+fn no_suggestions_with_the_box_off_nothing_typed_or_a_private_field() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    type_keys(&mut e, "g");
+    assert!(e.suggestions().is_empty(), "off");
+    let mut e = suggesting_on(&dictionary);
+    assert!(e.suggestions().is_empty(), "nothing typed");
+    e.set_private(true);
+    type_keys(&mut e, "g");
+    assert!(e.suggestions().is_empty(), "private");
+}
+
+#[test]
+fn a_pick_commits_the_word_and_a_space() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    let words = e.suggestions();
+    assert!(e.pick(words.iter().position(|w| w == "gõ").unwrap()));
+    assert_eq!(e.pull_commit(), "gõ ");
+    assert_eq!(e.get_preedit_string(), "");
+    assert!(!e.pick(0), "one pick per list");
+}
+
+#[test]
+fn backspace_right_after_a_pick_brings_back_what_was_typed() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    let words = e.suggestions();
+    e.pick(words.iter().position(|w| w == "gõ").unwrap());
+    commit_into(&mut e, &mut field);
+    assert_eq!(e.take_back_pick().as_deref(), Some("gõ "));
+    field.pop();
+    assert_eq!(e.get_preedit_string(), "g");
+    assert!(e.take_back_pick().is_none(), "once");
+    type_into(&mut e, &mut field, &[("o", ' ')]);
+    assert_eq!(
+        field,
+        ["tôi", "gõ"],
+        "typed on, the word is guessed as any other"
+    );
+}
+
+#[test]
+fn only_the_key_right_after_a_pick_takes_it_back() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    e.suggestions();
+    e.pick(0);
+    commit_into(&mut e, &mut field);
+    type_keys(&mut e, "p");
+    assert!(e.take_back_pick().is_none());
+}

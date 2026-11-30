@@ -13,6 +13,7 @@ use timsen::{
     Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, Reach, Run, Table, ToneStyle,
 };
 
+use super::nearby::{SWAP_BONUS, WordNear};
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// Confidence a raw reading (`test`) needs to replace the interpreted one (`tét`).
@@ -72,12 +73,12 @@ pub struct FieldChange {
 pub type Replacement = (String, String);
 
 /// Gives, for the keys of a word, the words that keys one slip away would have typed, each with
-/// the cost of that slip in timsen's units.
-pub type WordsNear<'a> = &'a dyn Fn(&str) -> Vec<(String, f64)>;
+/// the cheapest slip, its cost in timsen's units.
+pub type WordsNear<'a> = &'a dyn Fn(&str) -> Vec<WordNear>;
 
 /// Gives, for the keys of a word and the word they typed, the words near them that differ from it
-/// only in marks, each with the cost of that slip.
-pub type MarksNear<'a> = &'a dyn Fn(&str, &str) -> Vec<(String, f64)>;
+/// only in marks, each with the cheapest slip.
+pub type MarksNear<'a> = &'a dyn Fn(&str, &str) -> Vec<WordNear>;
 
 /// Whether the fields learn, shared by all of them. `epoch` moves on every change and every
 /// forget, so a run that was open across one learns nothing, even when learning is back on by its
@@ -889,14 +890,27 @@ impl Diacritics {
             _ if marks_near.is_some() => {
                 let words = marks_near.unwrap_or_default();
                 let nearby: Vec<Nearby> = (words.iter())
-                    .map(|(word, cost)| Nearby { word, cost: *cost })
+                    .map(|w| Nearby {
+                        word: &w.word,
+                        cost: w.slip.cost,
+                        keep_bonus: 0.0,
+                        later_bonus: 0.0,
+                    })
                     .collect();
                 run.push_marks(word, raw, &nearby);
             }
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
                 let nearby: Vec<Nearby> = (words.iter())
-                    .map(|(word, cost)| Nearby { word, cost: *cost })
+                    .map(|w| {
+                        let bonus = if w.slip.swapped { SWAP_BONUS } else { 0.0 };
+                        Nearby {
+                            word: &w.word,
+                            cost: w.slip.cost,
+                            keep_bonus: bonus,
+                            later_bonus: bonus,
+                        }
+                    })
                     .collect();
                 run.push_nearby(word, &nearby);
             }

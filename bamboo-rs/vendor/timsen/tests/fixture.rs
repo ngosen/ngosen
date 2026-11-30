@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use timsen::{Dictionary, Nearby, Personal, Table, ToneStyle, Typing};
+use timsen::{Dictionary, Fix, Nearby, Personal, Table, ToneStyle, Typing};
 
 fn fixture(name: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -252,7 +252,12 @@ fn check_nearby(name: &str, least: usize, after: bool) {
             .map(|n| {
                 let (word, cost) = n.rsplit_once(':').unwrap();
                 let cost = cost.parse().unwrap();
-                Nearby { word, cost }
+                Nearby {
+                    word,
+                    cost,
+                    keep_bonus: 0.0,
+                    later_bonus: 0.0,
+                }
             })
             .collect();
         match (want, typing.fix_nearby(at, false, &nearby)) {
@@ -291,10 +296,79 @@ fn a_known_syllable_or_one_past_the_run_takes_no_nearby_word() {
     let nearby = [Nearby {
         word: "phím",
         cost: 1.0,
+        keep_bonus: 0.0,
+        later_bonus: 0.0,
     }];
     assert_eq!(typing.fix_nearby(0, false, &nearby), None, "known");
     assert_eq!(typing.fix_nearby(1, false, &nearby), None, "known, marked");
     assert_eq!(typing.fix_nearby(3, false, &nearby), None, "past the run");
     assert_eq!(typing.fix_nearby(2, false, &[]), None, "nothing nearby");
     assert_eq!(typing.fix_nearby(2, false, &nearby).unwrap().word, "phím");
+}
+
+/// The fix of `phsifm` after `toi gõ` among `nearby`, each a word, cost and keep bonus.
+fn fix_with(nearby: &[(&str, f64, f64)]) -> Fix {
+    let t = table();
+    let mut typing = Typing::new(&t);
+    for w in ["toi", "gõ", "phsifm"] {
+        typing.push(w);
+    }
+    let nearby: Vec<Nearby> = (nearby.iter())
+        .map(|&(word, cost, keep_bonus)| Nearby {
+            word,
+            cost,
+            keep_bonus,
+            later_bonus: 0.0,
+        })
+        .collect();
+    typing.fix_nearby(2, false, &nearby).unwrap()
+}
+
+/// Costs that put `phím` 1 below keeping the word and `nhanh` 3 below it; a cost may come out
+/// negative, which only shifts the score.
+fn costs_below_keep() -> (f64, f64) {
+    let a = fix_with(&[("phím", 0.0, 0.0)]).margin;
+    let b = fix_with(&[("nhanh", 0.0, 0.0)]).margin;
+    ((a + 1.0) / 2.0, (b + 3.0) / 2.0)
+}
+
+fn close(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-9
+}
+
+#[test]
+fn a_keep_bonus_raises_the_margin_over_keeping_the_word() {
+    let (a, _) = costs_below_keep();
+    let fix = fix_with(&[("phím", a, 0.0)]);
+    assert!(close(fix.margin, -1.0), "{}", fix.margin);
+    let fix = fix_with(&[("phím", a, 5.0)]);
+    assert_eq!(fix.word, "phím");
+    assert!(close(fix.margin, 4.0), "{}", fix.margin);
+}
+
+#[test]
+fn a_keep_bonus_does_not_raise_the_margin_over_another_word() {
+    let (a, b) = costs_below_keep();
+    // Without a bonus keeping the word is the runner; with one, nhanh 2 below is.
+    let fix = fix_with(&[("phím", a, 0.0), ("nhanh", b, 0.0)]);
+    assert!(close(fix.margin, -1.0), "{}", fix.margin);
+    let fix = fix_with(&[("phím", a, 8.0), ("nhanh", b, 0.0)]);
+    assert_eq!(fix.word, "phím");
+    assert!(close(fix.margin, 2.0), "{}", fix.margin);
+}
+
+#[test]
+fn a_word_listed_twice_keeps_its_best_score_and_its_highest_bonus() {
+    let (a, _) = costs_below_keep();
+    for nearby in [
+        [("phím", a, 0.0), ("phím", a + 1.0, 8.0)],
+        [("phím", a + 1.0, 8.0), ("phím", a, 0.0)],
+        [("phím", a + 1.0, 0.0), ("phím", a, 8.0)],
+        // Without marks, phim comes to the same spelling: a slip read as the plain word.
+        [("phím", a, 0.0), ("phim", a + 1.0, 8.0)],
+    ] {
+        let fix = fix_with(&nearby);
+        assert_eq!(fix.word, "phím");
+        assert!(close(fix.margin, 7.0), "{nearby:?}: {}", fix.margin);
+    }
 }

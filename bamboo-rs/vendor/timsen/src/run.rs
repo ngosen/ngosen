@@ -88,11 +88,12 @@ impl Held {
     }
 }
 
-/// A syllable left as typed that the next word may still fix, with the words near its keys, and
-/// whether those differ from it only in marks ([`Run::push_marks`]).
+/// A syllable left as typed that the next word may still fix, with the words near its keys (each
+/// with its cost and its bonus for that decision), and whether those differ from it only in marks
+/// ([`Run::push_marks`]).
 struct Waiting {
     at: usize,
-    nearby: Vec<(String, f64)>,
+    nearby: Vec<(String, f64, f64)>,
     marks: bool,
 }
 
@@ -174,7 +175,7 @@ impl<'t> Run<'t> {
         let at = self.shown.len() - 1;
         if self.fixed[at].is_none() && !nearby.is_empty() {
             let nearby = (nearby.iter())
-                .map(|near| (near.word.to_string(), near.cost))
+                .map(|near| (near.word.to_string(), near.cost, near.later_bonus))
                 .collect();
             self.waiting = Some(Waiting {
                 at,
@@ -198,7 +199,7 @@ impl<'t> Run<'t> {
         let at = self.shown.len() - 1;
         if self.fixed[at].is_none() && !nearby.is_empty() {
             let nearby = (nearby.iter())
-                .map(|near| (near.word.to_string(), near.cost))
+                .map(|near| (near.word.to_string(), near.cost, near.later_bonus))
                 .collect();
             self.waiting = Some(Waiting {
                 at,
@@ -226,7 +227,12 @@ impl<'t> Run<'t> {
         }
         let typed = typed.clone();
         let nearby: Vec<Nearby> = (nearby.iter())
-            .map(|(word, cost)| Nearby { word, cost: *cost })
+            .map(|(word, cost, later_bonus)| Nearby {
+                word,
+                cost: *cost,
+                keep_bonus: *later_bonus,
+                later_bonus: *later_bonus,
+            })
             .collect();
         let i = self.context.len() + at;
         let fix = (self.fix_margin)
@@ -1033,7 +1039,12 @@ mod tests {
     /// Pushes a word with the words near its keys and applies the change, as an input method would.
     fn type_nearby(run: &mut Run, word: &str, nearby: &[(&str, f64)]) {
         let nearby: Vec<Nearby> = (nearby.iter())
-            .map(|&(word, cost)| Nearby { word, cost })
+            .map(|&(word, cost)| Nearby {
+                word,
+                cost,
+                keep_bonus: 0.0,
+                later_bonus: 0.0,
+            })
             .collect();
         run.push_nearby(word, &nearby);
         if let Some(c) = run.change(false, Reach::Run, ToneStyle::New) {
@@ -1136,6 +1147,70 @@ mod tests {
         }
     }
 
+    /// `người` near `ngwoif`, with a cost and the bonuses at its end and after the next word.
+    fn near_nguoi(cost: f64, keep_bonus: f64, later_bonus: f64) -> [Nearby<'static>; 1] {
+        [Nearby {
+            word: "người",
+            cost,
+            keep_bonus,
+            later_bonus,
+        }]
+    }
+
+    /// The cost that leaves người `margin` above keeping ngwoif, typed alone or before "ta".
+    fn cost_for(t: &Table, then: Option<&str>, margin: f64) -> f64 {
+        let mut typing = Typing::new(t);
+        typing.push("ngwoif");
+        if let Some(then) = then {
+            typing.push(then);
+        }
+        let free = typing.fix_nearby(0, false, &near_nguoi(0.0, 0.0, 0.0));
+        (free.unwrap().margin - margin) / 2.0
+    }
+
+    #[test]
+    fn the_later_bonus_counts_when_the_next_word_ends() {
+        let t = table();
+        // Short of the margin by 2 once "ta" follows, and far short at its end.
+        let cost = cost_for(&t, Some("ta"), 2.0);
+        for (keep, later, shown) in [
+            (0.0, 0.0, "ngwoif"),
+            (0.0, 4.0, "người"),
+            (4.0, 0.0, "ngwoif"),
+            (4.0, 4.0, "người"),
+        ] {
+            let run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+            let mut run = run.fixing_again(true);
+            run.push_nearby("ngwoif", &near_nguoi(cost, keep, later));
+            assert_eq!(run.change(false, Reach::Run, ToneStyle::New), None);
+            assert_eq!(
+                run.shown(),
+                strings(&["ngwoif"]),
+                "{keep} {later}: at its end"
+            );
+            run.push("ta");
+            if let Some(change) = run.change(false, Reach::Run, ToneStyle::New) {
+                assert!(run.apply(&change));
+            }
+            assert_eq!(run.shown(), strings(&[shown, "ta"]), "{keep} {later}");
+        }
+    }
+
+    #[test]
+    fn only_the_keep_bonus_counts_at_the_end_of_the_word() {
+        let t = table();
+        // Short of the margin by 3 at its end.
+        let cost = cost_for(&t, None, 1.0);
+        for (keep, later, shown) in [(4.0, 0.0, "người"), (0.0, 4.0, "ngwoif")] {
+            let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+            run.push_nearby("ngwoif", &near_nguoi(cost, keep, later));
+            if let Some(change) = run.change(false, Reach::Run, ToneStyle::New) {
+                assert!(run.apply(&change));
+            }
+            assert_eq!(run.shown(), strings(&[shown]), "{keep} {later}");
+        }
+    }
+
     #[test]
     fn the_setting_counts_when_the_next_word_ends() {
         let t = table();
@@ -1208,7 +1283,12 @@ mod tests {
     /// Pushes a word with the words that differ from it only in marks and applies the change.
     fn type_marks(run: &mut Run, word: &str, raw: Option<&str>, nearby: &[(&str, f64)]) {
         let nearby: Vec<Nearby> = (nearby.iter())
-            .map(|&(word, cost)| Nearby { word, cost })
+            .map(|&(word, cost)| Nearby {
+                word,
+                cost,
+                keep_bonus: 0.0,
+                later_bonus: 0.0,
+            })
             .collect();
         run.push_marks(word, raw, &nearby);
         if let Some(c) = run.change(false, Reach::Run, ToneStyle::New) {
@@ -1299,6 +1379,8 @@ mod tests {
         let near = [Nearby {
             word: "gõ",
             cost: 1.0,
+            keep_bonus: 0.0,
+            later_bonus: 0.0,
         }];
         let fix = run.typing.fix_marks(1, false, &near).unwrap();
         assert!(fix.margin < -5.0, "{}", fix.margin);

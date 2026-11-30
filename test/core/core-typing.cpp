@@ -492,9 +492,9 @@ namespace {
             check(text == "người ", "Đoán dấu: a word one slip from the keys of another is fixed" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw \b ", {.fixesTypos = true});
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
-            // banfm wins by between 3 and 4 at the start of a run, ggo by between 2 and 3 after tôi gõ.
-            for (const auto& [strength, fixed] : {std::pair{0, "bànm. toi gõ ggo "}, {1, "bạn. toi gõ ggo "}, {2, "bạn. toi gõ gõ "}}) {
-                text = typeGuessingInApp(reports, mode, "banfm. toi go ggo ", {.fixesTypos = true, .fixStrength = strength});
+            // cno is fixed from the middle strength up, ggo only at the strongest.
+            for (const auto& [strength, fixed] : {std::pair{0, "ta cno. toi gõ ggo "}, {1, "ta có. toi gõ ggo "}, {2, "ta có. toi gõ gõ "}}) {
+                text = typeGuessingInApp(reports, mode, "ta cno. toi go ggo ", {.fixesTypos = true, .fixStrength = strength});
                 check(text == fixed, "Đoán dấu: fixing strength " + std::to_string(strength) + " fixes what wins by its margin" + name, text);
             }
             // ggo falls short of the margin after gõ; phim after it settles it.

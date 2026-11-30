@@ -66,6 +66,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
   `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím
   (`mguoifw`) vẫn được sửa. (#1074)
+- Sửa cả âm tiết gõ sai nay sửa được nhiều chữ gõ ngược hai phím liền nhau hơn, cả chữ đầu câu: `lmaf` ra
+  `làm`, `toi tahyas` ra `toi thấy`. Hai phím gõ ngược hiếm khi tình cờ ra một chữ khác, nên chữ chỉ cách
+  một lần đảo phím được ưu tiên hơn giữ nguyên chữ đã gõ. Ngược lại, thừa một phím nằm xa phím bên cạnh
+  nay ít được coi là gõ trượt hơn. Backspace ngay sau khi sửa vẫn trả lại đúng chữ đã gõ. (#1086)
 
 ### Sửa
 

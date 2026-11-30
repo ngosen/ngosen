@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+use super::nearby::{Slip, WordNear};
 use super::*;
 use bamboo_core::BracketMode;
 
@@ -2166,7 +2167,7 @@ fn test_tone_key_after_undone_mark_adds_one_letter() {
     }
 }
 
-fn no_words_near(_keys: &str) -> Vec<(String, f64)> {
+fn no_words_near(_keys: &str) -> Vec<WordNear> {
     Vec::new()
 }
 
@@ -2315,10 +2316,11 @@ fn the_text_of_a_macro_is_not_fixed_by_its_keys() {
 #[test]
 fn words_near_the_keys_come_with_the_cost_of_the_slip() {
     let e = new_test_engine(&[], false);
-    let near = e.words_near("Mguoiwf");
-    assert!(near.contains(&("người".to_string(), 1.0)), "{near:?}");
-    let near = e.words_near("nguwowpif");
-    assert!(near.contains(&("người".to_string(), 2.0)), "{near:?}");
+    let cost = |keys: &str| {
+        (e.words_near(keys).into_iter()).find_map(|w| (w.word == "người").then_some(w.slip.cost))
+    };
+    assert_eq!(cost("Mguoiwf"), Some(1.0));
+    assert_eq!(cost("nguwowpif"), Some(4.0));
     assert!(e.words_near("nguoi72").is_empty());
 }
 
@@ -2768,7 +2770,7 @@ fn the_first_fix_after_a_sentence_can_be_undone() {
 }
 
 /// A slip short of the fixing margin when its word ends, then a word that settles it.
-const SHORT_THEN_SETTLED: [(&str, char); 3] = [("ta", '.'), ("banfm", ' '), ("phim", ' ')];
+const SHORT_THEN_SETTLED: [(&str, char); 3] = [("ta", '.'), ("goz", ' '), ("phim", ' ')];
 
 #[test]
 fn a_word_short_of_the_margin_is_fixed_once_the_next_word_ends() {
@@ -2777,9 +2779,9 @@ fn a_word_short_of_the_margin_is_fixed_once_the_next_word_ends() {
         e.set_whole_run(whole);
         let mut field = Vec::new();
         type_into(&mut e, &mut field, &SHORT_THEN_SETTLED[..2]);
-        assert_eq!(field, ["ta", "banfm"], "not when it ends");
+        assert_eq!(field, ["ta", "goz"], "not when it ends");
         type_into(&mut e, &mut field, &SHORT_THEN_SETTLED[2..]);
-        let fixed = if whole { "bàn" } else { "banfm" };
+        let fixed = if whole { "gõ" } else { "goz" };
         assert_eq!(field, ["ta", fixed, "phím"], "whole run {whole}");
     }
 }
@@ -2820,20 +2822,20 @@ fn backspace_right_after_a_later_fix_takes_it_back() {
     let mut e = engine_on(&dictionary);
     let mut field = Vec::new();
     type_into(&mut e, &mut field, &SHORT_THEN_SETTLED);
-    assert_eq!(field, ["ta", "bàn", "phím"]);
+    assert_eq!(field, ["ta", "gõ", "phím"]);
     assert!(
         e.undo_fix().is_none(),
         "the fix before the marked last word goes first"
     );
     assert!(undo_earlier_with_backspace(&mut e, &mut field));
-    assert_eq!(field, ["ta", "banfm", "phím"]);
+    assert_eq!(field, ["ta", "goz", "phím"]);
     assert!(!undo_earlier_with_backspace(&mut e, &mut field), "once");
     type_into(&mut e, &mut field, &[("nay", '.')]);
-    assert_eq!(field, ["ta", "banfm", "phím", "này"]);
+    assert_eq!(field, ["ta", "goz", "phím", "này"]);
     let mut later = engine_on(&dictionary);
     let mut field = Vec::new();
     type_into(&mut later, &mut field, &SHORT_THEN_SETTLED);
-    assert_eq!(field, ["ta", "bàn", "phím"], "not learned after once");
+    assert_eq!(field, ["ta", "gõ", "phím"], "not learned after once");
 }
 
 /// An engine on the same table and learning as another, as in another field.
@@ -2869,10 +2871,10 @@ fn a_later_fix_put_back_three_times_is_kept() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     for round in 1..=3 {
         let shown = later_fix_round(&dictionary, &learning, true);
-        assert_eq!(shown, ["ta", "bàn", "phím"], "round {round}");
+        assert_eq!(shown, ["ta", "gõ", "phím"], "round {round}");
     }
     let shown = later_fix_round(&dictionary, &learning, false);
-    assert_eq!(shown, ["ta", "banfm", "phím"]);
+    assert_eq!(shown, ["ta", "goz", "phím"]);
 }
 
 #[test]
@@ -2897,23 +2899,30 @@ fn a_last_word_fixed_before_punctuation_put_back_three_times_is_kept() {
 #[test]
 fn a_later_fix_before_punctuation_put_back_three_times_is_kept() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
-    let typed = [("banfm", ' '), ("phim", '.')];
+    let typed = [("goz", ' '), ("phim", '.')];
     for round in 1..=3 {
         let mut e = engine_sharing(&dictionary, &learning);
         let mut field = Vec::new();
         type_into(&mut e, &mut field, &typed);
-        assert_eq!(field, ["bàn", "phím"], "round {round}");
+        assert_eq!(field, ["gõ", "phím"], "round {round}");
         assert!(e.undo_earlier_fix().is_some());
         e.reset();
     }
     let mut e = engine_sharing(&dictionary, &learning);
     let mut field = Vec::new();
     type_into(&mut e, &mut field, &typed);
-    assert_eq!(field, ["banfm", "phím"]);
+    assert_eq!(field, ["goz", "phím"]);
 }
 
-fn go_near(_: &str) -> Vec<(String, f64)> {
-    vec![("gõ".to_string(), 1.0)]
+fn go_near(_: &str) -> Vec<WordNear> {
+    let slip = Slip {
+        cost: 1.0,
+        swapped: false,
+    };
+    vec![WordNear {
+        word: "gõ".to_string(),
+        slip,
+    }]
 }
 
 /// Commits tôi and then ngo, a macro's text or typed, which is fixed; undoes the fix and commits
@@ -2951,10 +2960,10 @@ fn take_backs_count_with_a_fix_left_alone_between_them() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     for back in [true, false, true, true] {
         let shown = later_fix_round(&dictionary, &learning, back);
-        assert_eq!(shown, ["ta", "bàn", "phím"]);
+        assert_eq!(shown, ["ta", "gõ", "phím"]);
     }
     let shown = later_fix_round(&dictionary, &learning, false);
-    assert_eq!(shown, ["ta", "banfm", "phím"]);
+    assert_eq!(shown, ["ta", "goz", "phím"]);
 }
 
 #[test]
@@ -2965,7 +2974,7 @@ fn forgetting_starts_the_count_again() {
     learning.forgot();
     later_fix_round(&dictionary, &learning, true);
     let shown = later_fix_round(&dictionary, &learning, false);
-    assert_eq!(shown, ["ta", "bàn", "phím"]);
+    assert_eq!(shown, ["ta", "gõ", "phím"]);
 }
 
 #[test]
@@ -2973,22 +2982,22 @@ fn the_first_word_of_a_field_still_empty_when_it_ends_gets_the_later_fix() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
     e.set_whole_run(false);
-    type_into(&mut e, &mut field, &[("banfm", ' ')]);
+    type_into(&mut e, &mut field, &[("goz", ' ')]);
     e.set_whole_run(true);
     type_into(&mut e, &mut field, &[("phim", ' ')]);
-    assert_eq!(field, ["bàn", "phím"]);
+    assert_eq!(field, ["gõ", "phím"]);
 }
 
 #[test]
 fn taking_a_later_fix_back_changes_that_word_alone() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
-    let typed = [("ta", ' '), ("ban", ' '), ("phmi", ' '), ("nay", ' ')];
+    let typed = [("ta", ' '), ("ban", ' '), ("phum", ' '), ("nay", ' ')];
     type_into(&mut e, &mut field, &typed);
     assert_eq!(field, ["ta", "bàn", "phím", "này"]);
     assert!(undo_earlier_with_backspace(&mut e, &mut field));
     // Without phím after it the run reads bạn again, but the field was checked for one word.
-    assert_eq!(field, ["ta", "bàn", "phmi", "này"]);
+    assert_eq!(field, ["ta", "bàn", "phum", "này"]);
 }
 
 #[test]
@@ -2996,14 +3005,14 @@ fn a_later_fix_is_taken_back_after_the_key_that_ended_its_run() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
     let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("banfm", ' '), ("phim", '.')]);
-    assert_eq!(field, ["bàn", "phím"]);
-    assert_eq!(e.earlier_fix_shown(), Some("bàn phím.".to_string()));
-    assert_eq!(e.undo_earlier_fix(), Some("banfm phím.".to_string()));
+    type_into(&mut e, &mut field, &[("goz", ' '), ("phim", '.')]);
+    assert_eq!(field, ["gõ", "phím"]);
+    assert_eq!(e.earlier_fix_shown(), Some("gõ phím.".to_string()));
+    assert_eq!(e.undo_earlier_fix(), Some("goz phím.".to_string()));
     let mut later = engine_on(&dictionary);
     let mut field = Vec::new();
-    type_into(&mut later, &mut field, &[("banfm", ' '), ("phim", '.')]);
-    assert_eq!(field, ["bàn", "phím"], "not learned after once");
+    type_into(&mut later, &mut field, &[("goz", ' '), ("phim", '.')]);
+    assert_eq!(field, ["gõ", "phím"], "not learned after once");
 }
 
 #[test]
@@ -3091,7 +3100,7 @@ fn a_mistyped_word_is_still_fixed_from_keys_near_it_with_marks_on() {
     let mut e = marks_on(&shared_dictionary());
     let mut field = Vec::new();
     type_into(&mut e, &mut field, &SHORT_THEN_SETTLED);
-    assert_eq!(field, ["ta", "bàn", "phím"]);
+    assert_eq!(field, ["ta", "gõ", "phím"]);
 }
 
 #[test]
@@ -3188,14 +3197,16 @@ fn fixing_switched_off_leaves_the_typo_from_the_next_run() {
 
 #[test]
 fn each_fixing_margin_fixes_only_what_wins_by_it() {
-    // banfm wins by between 3 and 4 at the start of a run, ggo by between 2 and 3 after tôi gõ.
-    let typos: [(&[(&str, char)], &str); 2] =
-        [(&[], "banfm"), (&[("toi", ' '), ("go", ' ')], "ggo")];
+    // cno is fixed from the middle margin down, ggo only at the lowest.
+    let typos: [(&[(&str, char)], &str); 2] = [
+        (&[("ta", ' ')], "cno"),
+        (&[("toi", ' '), ("go", ' ')], "ggo"),
+    ];
     for (margin, fixed) in [
-        (Some(4.0), ["banfm", "ggo"]),
-        (Some(3.0), ["bạn", "ggo"]),
-        (Some(2.0), ["bạn", "gõ"]),
-        (None, ["banfm", "ggo"]),
+        (Some(4.0), ["cno", "ggo"]),
+        (Some(3.0), ["có", "ggo"]),
+        (Some(2.0), ["có", "gõ"]),
+        (None, ["cno", "ggo"]),
     ] {
         for ((before, typo), fixed) in typos.into_iter().zip(fixed) {
             let mut e = engine_on(&shared_dictionary());
@@ -4358,7 +4369,7 @@ fn a_fix_a_pick_makes_before_it_can_be_taken_back() {
     assert!(e.pick(at.unwrap()), "{words:?}");
     commit_into(&mut e, &mut field);
     apply_changes(e.pull_changes(), &mut field);
-    assert_eq!(field, ["ta", "bàn", "phím"]);
+    assert_eq!(field, ["ta", "gõ", "phím"]);
     assert!(e.earlier_fix_shown().is_some());
 }
 
@@ -4430,4 +4441,48 @@ fn a_key_the_engine_is_told_of_ends_the_take_back() {
         notice(&mut e);
         assert!(e.take_back_pick().is_none());
     }
+}
+
+fn real_dictionary() -> Arc<std::sync::Mutex<timsen::Dictionary>> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+    let table = timsen::Table::open(path).unwrap();
+    Arc::new(std::sync::Mutex::new(timsen::Dictionary::new(Arc::new(
+        table,
+    ))))
+}
+
+#[test]
+fn two_keys_typed_in_the_wrong_order_are_fixed_as_the_word_ends() {
+    let dictionary = real_dictionary();
+    for (typed, fixed) in [
+        (&[("lmaf", ' ')][..], &["làm"][..]),
+        (&[("toi", ' '), ("tahyas", ' ')], &["toi", "thấy"]),
+    ] {
+        let mut e = engine_on(&dictionary);
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, typed);
+        assert_eq!(field, fixed);
+    }
+}
+
+#[test]
+fn two_keys_typed_in_the_wrong_order_are_fixed_at_every_margin() {
+    let dictionary = real_dictionary();
+    for margin in [4.0, 3.0, 2.0] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(margin));
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("lmaf", ' ')]);
+        assert_eq!(field, ["làm"], "at {margin}");
+    }
+}
+
+#[test]
+fn two_keys_typed_in_the_wrong_order_are_fixed_once_the_next_word_ends() {
+    let mut e = engine_on(&real_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("bnaj", ' ')]);
+    assert_eq!(field, ["toi", "bnaj"], "not when it ends");
+    type_into(&mut e, &mut field, &[("bef", ' ')]);
+    assert_eq!(field, ["toi", "bạn", "bè"]);
 }

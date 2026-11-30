@@ -42,6 +42,8 @@ fn main() {
                 Nearby {
                     word,
                     cost: cost.parse().expect("a cost"),
+                    keep_bonus: 0.0,
+                    later_bonus: 0.0,
                 }
             })
             .collect();

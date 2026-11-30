@@ -430,15 +430,16 @@ impl Diacritics {
     }
 
     /// Up to `n` words that a word begun as `typed`, with keys `keys`, may grow into after the
-    /// words the run shows; a run that ended leaves a sentence start.
-    pub fn suggestions(&self, typed: &str, keys: &str, n: usize) -> Vec<String> {
+    /// words the run shows; a run that ended leaves a sentence start. Words have their tones
+    /// placed as `style` says.
+    pub fn suggestions(&self, typed: &str, keys: &str, n: usize, style: ToneStyle) -> Vec<String> {
         let Some(completer) = &self.completer else {
             return Vec::new();
         };
         let dictionary = lock(&self.dictionary);
         let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
-        completer.complete(dictionary.table(), &context, typed, keys, n)
+        completer.complete(dictionary.table(), &context, typed, keys, n, style)
     }
 
     /// Takes a picked word, committed as a macro's, back out of the run: the text the field

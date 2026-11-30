@@ -4198,6 +4198,20 @@ fn suggestions_stay_on_when_the_run_is_dropped() {
 }
 
 #[test]
+fn suggestions_follow_the_tone_placement_setting() {
+    for (style, word) in [(ToneStyle::Modern, "hòa"), (ToneStyle::Traditional, "hoà")] {
+        let mut e = suggesting_on(&shared_dictionary());
+        let config = Config::builder()
+            .free_tone_marking(true)
+            .tone_style(style)
+            .build();
+        e.preeditor.set_config(config);
+        type_keys(&mut e, "ho");
+        assert_eq!(e.suggestions(), [word], "{style:?}");
+    }
+}
+
+#[test]
 fn a_pick_commits_the_word_and_a_space() {
     let mut e = suggesting_on(&shared_dictionary());
     let mut field = Vec::new();

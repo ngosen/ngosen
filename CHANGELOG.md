@@ -25,6 +25,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên GNOME, chữ đã sửa trên các trang trong Chromium nay hiện ngay khi trang báo đã xoá. Đo trong ô chat
   Messenger, chữ sửa dở hiện khoảng 22 ms thay vì 41 ms; trong ô bình luận Facebook khoảng 29 ms thay vì 41 ms.
   Google Docs và Lark không báo đã xoá nên vẫn chờ 40 ms (#1084).
+- Trong Firefox cài bằng snap, khi Gõ Sen gửi Backspace để sửa chữ, chữ đã sửa nay thường hiện sau khoảng 15 ms,
+  thay vì chờ tới 50 ms để trang báo đã xoá. Nếu trang quá bận, xử lý Backspace muộn hơn 15 ms và chữ bị lỗi, ô
+  đó quay lại chờ 50 ms cho đến khi bấm chuột sang ô khác (#1088).
 
 ### Sửa
 

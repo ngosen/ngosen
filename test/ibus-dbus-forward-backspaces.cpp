@@ -288,6 +288,59 @@ namespace {
         return true;
     }
 
+    // A Backspace in the word sends the rest of its edits as backspaces. Types "tie", Backspace, "e" and the
+    // "e" that becomes "ê", reporting each step; returns when the replacement started.
+    uint64_t typeBackspaceInWord(Harness& h, TestInputContext& context) {
+        // GNOME Shell names the focused app a moment after focus moves.
+        h.pumpUntil([] { return false; }, nowUs() + 60000);
+        const std::pair<fcitx::KeySym, const char*> steps[] = {{FcitxKey_t, "t"}, {FcitxKey_i, "ti"}, {FcitxKey_e, "tie"}, {FcitxKey_BackSpace, "ti"}, {FcitxKey_e, "tie"}};
+        for (const auto& [key, report] : steps) {
+            if (!h.type(context, key, false))
+                return 0;
+            Harness::setSnapshot(context, report, static_cast<unsigned int>(std::string(report).size()));
+        }
+        pumpEventLoop(h.testInstance.instance, 1);
+        const uint64_t replacedAt = nowUs();
+        return h.type(context, FcitxKey_e, true) ? replacedAt : 0;
+    }
+
+    // The copy showed "tie" when the backspace went out, so a later "ti" can only be the app after it.
+    bool gnomeIbusCommitsOnReportAfterBackspaces(Harness& h) {
+        auto           context    = h.open("ibus-app8", "ibus", fcitx::CapabilityFlags{fcitx::CapabilityFlag::SurroundingText});
+        const uint64_t replacedAt = typeBackspaceInWord(h, *context);
+        if (replacedAt == 0 || !forwardedOneBackspace(*context)) {
+            reportFailure("GNOME ibus Backspace in word: one backspace", "1 backspace", describeForwarded(*context));
+            return false;
+        }
+        Harness::setSnapshot(*context, "ti", 2);
+        const uint64_t committedAt = h.pumpUntil([&] { return !context->commits().empty(); }, replacedAt + 500000);
+        if (context->commits() != std::vector<std::string>{"ê"} || committedAt - replacedAt >= ShellWaitUs / 2) {
+            reportFailure("GNOME ibus report after the backspaces: commit at once", "['ê'] before 20000 us",
+                          joinCommits(*context) + " at " + std::to_string(committedAt - replacedAt) + " us");
+            return false;
+        }
+        return true;
+    }
+
+    // A Chromium page can apply the backspaces to its own text later than to the field it reports, and an
+    // app GNOME Shell does not name may be one.
+    bool gnomeIbusUnsureAppsKeepForwardWait(Harness& h) {
+        for (const char* program : {"chromium", "gnome-shell"}) {
+            auto           context    = h.open(program, "ibus", fcitx::CapabilityFlags{fcitx::CapabilityFlag::SurroundingText});
+            const uint64_t replacedAt = typeBackspaceInWord(h, *context);
+            if (replacedAt == 0)
+                return false;
+            Harness::setSnapshot(*context, "ti", 2);
+            const uint64_t committedAt = h.pumpUntil([&] { return !context->commits().empty(); }, replacedAt + 500000);
+            if (context->commits() != std::vector<std::string>{"ê"} || committedAt - replacedAt + ClockSlackUs < ShellWaitUs) {
+                reportFailure(std::string("GNOME ibus ") + program + ": commit no sooner than the fixed wait", "['ê'] at >= 40000 us",
+                              joinCommits(*context) + " at " + std::to_string(committedAt - replacedAt) + " us");
+                return false;
+            }
+        }
+        return true;
+    }
+
     // A chat composer drops a commit that lands right after the deletion (#362), so an early report
     // there still waits out the composer settle, not just the fixed wait.
     bool gnomeIbusComposerWaitsForSettle(Harness& h) {
@@ -453,6 +506,10 @@ int main() {
     if (!gnomeIbusWaitsForLaggingCopy(h))
         return 1;
     if (!gnomeIbusBackspacesWaitForReportedDeletion(h))
+        return 1;
+    if (!gnomeIbusCommitsOnReportAfterBackspaces(h))
+        return 1;
+    if (!gnomeIbusUnsureAppsKeepForwardWait(h))
         return 1;
     if (!gnomeIbusCommitsNoSoonerThanForwardWait(h))
         return 1;

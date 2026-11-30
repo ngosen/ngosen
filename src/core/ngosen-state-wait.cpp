@@ -298,13 +298,24 @@ namespace ngosen {
         return noCopy && ngosen::commitCanCrossStateUpdate(field) ? UpdateForwardWaitUs : ForwardWaitUs;
     }
 
+    // A report that differs from a send-time copy still showing the word can only come after the
+    // backspaces reached the app. A Chromium page may apply them to its own text later still, and an
+    // app GNOME Shell has not named yet may be one.
+    bool TypingState::reportFollowsBackspaces(const char* reason) const {
+        const Field field = host_->field();
+        return std::string_view(reason) == "event" && surr_wait_.sentSnapshotFresh && surr_wait_.sawOtherSnapshot && field.appNameCurrent && !ngosen::namesNoApp(field) &&
+            !ngosen::pageMayKeepOwnText(field);
+    }
+
     bool TypingState::deferLaggingCommit(const char* reason, uint64_t settleUs) {
         if (!ngosen::surroundingTextLags(host_->field()))
             return false;
         // A report from before the forwarded keys were applied can look like the finished deletion.
-        const uint64_t floorUs = surr_wait_.startedAt + forwardWaitUs();
         const uint64_t nowUs   = ngosen::monotonicUs();
-        if (nowUs >= floorUs && host_->hasFocus() && !waitsForRedraw())
+        const bool     early   = nowUs < surr_wait_.startedAt + forwardWaitUs() && reportFollowsBackspaces(reason);
+        const uint64_t floorUs = early ? nowUs : surr_wait_.startedAt + forwardWaitUs();
+        // A composer's settle after an early report still needs the timer that minds focus.
+        if (nowUs >= floorUs && (!early || settleUs == 0) && host_->hasFocus() && !waitsForRedraw())
             return false;
         noteWaitOutcome(reason);
         surr_wait_.pending      = true;

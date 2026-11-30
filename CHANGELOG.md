@@ -16,6 +16,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   nhớ chế độ gõ theo app. Trước đây lệnh cài chỉ bật ở GNOME 50.0–50.3 hoặc máy không có
   `xdg-desktop-portal-gnome`. Ai đã tự tắt extension thì lệnh cài để nguyên, trừ GNOME 50.0–50.3, nơi thiếu
   extension là mất phím (#1066).
+- Trên GNOME, trong các app đi qua GNOME Shell, khi Gõ Sen gửi Backspace để sửa chữ (chẳng hạn sau khi bấm
+  Backspace giữa chữ), chữ đã sửa nay hiện ngay khi app báo đã xoá, thay vì luôn chờ 40 ms. Đo trong Firefox qua
+  GNOME Shell, chữ sửa dở hiện khoảng 16 ms thay vì 41 ms. Các trang trong Chromium giữ nguyên (#1075).
 
 ### Sửa
 

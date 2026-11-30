@@ -150,6 +150,10 @@ namespace ngosen::test {
         const bool hidden = state_->passesHiddenInput();
         if (!hidden)
             handleKey(down);
+        if (std::exchange(showsOnNextKey_, false)) {
+            showsMovedCursor_ = false;
+            changed();
+        }
         if (!down.accepted() && quirks_.keepsLastEditPerTurn)
             endTurn();
         if (!down.accepted())
@@ -869,6 +873,8 @@ namespace ngosen::test {
     }
 
     void FakeApp::insert(const std::u32string& text, bool typed) {
+        if (typed)
+            showLateCommit();
         if (typed) {
             noteTypedKey();
             surroundingDropped_ = false;
@@ -1128,6 +1134,42 @@ namespace ngosen::test {
         inReport_ = false;
     }
 
+    // Firefox takes events in order, so a commit not shown yet is in before a key or deletion after it.
+    void FakeApp::showLateCommit() {
+        if (!lateCommit_)
+            return;
+        ++lateCommitTurn_;
+        showsMovedCursor_ = false;
+        insert(*std::exchange(lateCommit_, std::nullopt));
+    }
+
+    void FakeApp::showCommitLate(const std::u32string& commit) {
+        if (lateCommit_) {
+            hidesEdit_ = true;
+            insert(*std::exchange(lateCommit_, std::nullopt));
+            const std::u32string shown  = text_;
+            const size_t         cursor = cursor_;
+            insert(commit);
+            hidesEdit_ = false;
+            ++lateCommitTurn_;
+            showsOnNextKey_ = true;
+            reportMovedCursor(shown, cursor + 1);
+            return;
+        }
+        if (showsOnNextKey_) {
+            insert(commit);
+            return;
+        }
+        lateCommit_ = commit;
+        reportMovedCursor(text_, cursor_ + commit.size());
+        later(quirks_.showsCommitAfterMs, [this, turn = ++lateCommitTurn_] {
+            if (turn != lateCommitTurn_ || !lateCommit_)
+                return;
+            showsMovedCursor_ = false;
+            insert(*std::exchange(lateCommit_, std::nullopt));
+        });
+    }
+
     void FakeApp::applyHeldEdit(const std::string& text) {
         if (!heldDelete_)
             return;
@@ -1154,6 +1196,7 @@ namespace ngosen::test {
         const bool commitOnly  = !turnDeleteBytes_ && turnCommit_ && !turnCommit_->empty();
         const bool overtakes = commitOnly && quirks_.appliesDeletionAfterMs > 0 && monotonicUs() < deletionTurnAtUs_ + static_cast<uint64_t>(quirks_.appliesDeletionAfterMs) * 1000;
         if (turnDeleteBytes_) {
+            showLateCommit();
             cursor_ += cursorPastBy_;
             anchor_                  = cursor_;
             cursorPastBy_            = 0;
@@ -1172,7 +1215,10 @@ namespace ngosen::test {
         if (preeditWaits_ && !turnCommit_)
             startComposition();
         preeditWaits_ = false;
-        if (turnCommit_ && focused_) {
+        if (turnCommit_ && focused_ && quirks_.showsCommitAfterMs > 0 && !turnCommit_->empty()) {
+            lastCommit_ = utf8::decode(*turnCommit_);
+            showCommitLate(lastCommit_);
+        } else if (turnCommit_ && focused_) {
             if (!turnCommit_->empty())
                 lastCommit_ = utf8::decode(*turnCommit_);
             insert(utf8::decode(*turnCommit_));

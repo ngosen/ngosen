@@ -1055,6 +1055,13 @@ namespace ngosen {
         void                    noteEditLeft(const Surrounding& copy, int count, const std::string& committed);
         void                    noteCursorPast(const Surrounding& report);
         bool                    cursorStaysPast() const;
+
+        // The field's text with the last edit's deletion in but not its commit, as a busy Firefox page
+        // reports it while the cursor has already moved over the commit.
+        std::optional<std::string> editHalfText_;
+        bool                       editShowsHalf_ = false;
+        bool                       editTextAsked_ = false;
+
         // A letter typed with no edit, to time how long the app takes to show it.
         uint64_t     echoKeyAtUs_   = 0;
         uint64_t     echoLastKeyUs_ = 0;

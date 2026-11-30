@@ -1168,8 +1168,17 @@ namespace ngosen {
         unreportedDeleteLength_ = static_cast<unsigned int>(count);
         unreportedDeleteKey_    = keyCount_;
         unreportedOnFreshCopy_  = surrounding.isValid() && copyShowsWord(surrounding);
-        if (ngosen::keepsLastEditPerTurn(host_->field()) && extraBeforeCursor == 0)
-            noteEditLeft(surrounding, count, retype + pending_commit_string_);
+        editHalfText_.reset();
+        editShowsHalf_ = false;
+        if (ngosen::keepsLastEditPerTurn(host_->field()) && extraBeforeCursor == 0) {
+            const std::string committed = retype + pending_commit_string_;
+            noteEditLeft(surrounding, count, committed);
+            if (editLeft_ && !committed.empty()) {
+                const size_t after = surrounding.text().size() - textBeforeCursor(surrounding).size();
+                editHalfText_      = editLeft_->text;
+                editHalfText_->erase(editHalfText_->size() - after - committed.size(), committed.size());
+            }
+        }
         flushComposedCommit();
         sinceFocus_.erasedSinceReport = -1;
         host_->deleteSurrounding(-(count + extraBeforeCursor), static_cast<unsigned int>(count + extraBeforeCursor));
@@ -1536,14 +1545,23 @@ namespace ngosen {
     // A replay from the timer can start the next hold, so the timer is rearmed rather than replaced.
     void TypingState::holdKeysUntilEditShown() {
         edit_hold_           = true;
+        editTextAsked_       = false;
         const uint64_t until = monotonicUs() + EditHoldUs;
         if (edit_hold_timer_) {
             edit_hold_timer_->rearm(until);
             return;
         }
         edit_hold_timer_ = host_->startTimer(until, 1000, [this](Timer& t) {
+            const bool open = edit_hold_ && monotonicUs() < editSentAtUs_ + EditOutWaitUs;
             // The turn can still be open, and a commit sent now would replace the edit's.
-            if (edit_hold_ && !reportSinceEdit_ && monotonicUs() < editSentAtUs_ + EditOutWaitUs) {
+            if (open && !reportSinceEdit_) {
+                t.rearm(monotonicUs() + 5000);
+                return true;
+            }
+            // Firefox can show the commit's text only once asked.
+            if (open && editShowsHalf_) {
+                if (!std::exchange(editTextAsked_, true))
+                    askForReportAfterEdit();
                 t.rearm(monotonicUs() + 5000);
                 return true;
             }
@@ -1741,6 +1759,8 @@ namespace ngosen {
             // A report request sent while this commit's turn is open would replace it.
             reportSinceEdit_ = false;
             editSentAtUs_    = monotonicUs();
+            editHalfText_.reset();
+            editShowsHalf_ = false;
             commit(out);
             NGOSEN_INFO("Commit: " + logged(out));
             out.clear();

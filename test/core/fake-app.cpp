@@ -926,6 +926,8 @@ namespace ngosen::test {
         }
         if (!typed)
             landStrayLetter();
+        if (!typed && quirks_.echoesCommitBehindMs > 0 && !text.empty())
+            echoCommitBehind(text);
         bounceEmptyAfterEdit();
         if (!quirks_.redrawsOnlyOnDeletion)
             redrawAfterEdit();
@@ -1069,7 +1071,20 @@ namespace ngosen::test {
         redrawAfterEdit();
     }
 
+    void FakeApp::echoCommitBehind(const std::u32string& commit) {
+        later(quirks_.echoesCommitBehindMs, [this, commit, shown = text_, cursor = cursor_] {
+            if (text_ != shown || cursor_ != cursor || cursor < commit.size())
+                return;
+            const std::u32string echoed = shown.substr(0, cursor) + commit + shown.substr(cursor);
+            reportMovedCursor(echoed, cursor - commit.size());
+            reportMovedCursor(echoed, cursor);
+        });
+    }
+
     void FakeApp::changed() {
+        // A real change shows the field's own text again.
+        if (quirks_.echoesCommitBehindMs > 0)
+            showsMovedCursor_ = false;
         caretOneBack_    = false;
         caretBackDue_    = false;
         holdsUnreported_ = false;

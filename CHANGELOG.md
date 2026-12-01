@@ -74,6 +74,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   `tôi cvais này` thành `tôi cái này`. Chữ đó chỉ được sửa khi từ kế tiếp cũng cho thấy rõ, vì thừa một
   phím cạnh bên hay tình cờ ra một chữ khác. Mức thận trọng và mức mạnh không đổi; phím gõ đúp và phím
   dấu (s f r x j w) không tính. (#1087)
+- Đoán dấu hiện chữ tiếng Anh đúng như gõ ngay khi đang gõ, khi các chữ đứng trước cho thấy rất rõ đó là
+  chữ tiếng Anh: sau `viết`, gõ `test` hiện `tes`, `test` chứ không còn `té`, `tét` rồi mới đổi khi bấm
+  Space. Chữ đầu câu, ô mật khẩu và terminal vẫn gõ như cũ. (#1089)
 
 ### Sửa
 

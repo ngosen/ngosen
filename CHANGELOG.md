@@ -31,6 +31,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Sau khi bấm Backspace giữa chữ, nếu app đã báo xoá, Gõ Sen nay sửa ngay phần còn lại như các chữ khác,
   thay vì gửi thêm Backspace rồi chờ app khiến chữ sửa dở hiện lâu. Nếu gõ nhanh đến mức app chưa kịp
   báo đã xoá, Gõ Sen vẫn sửa theo cách cũ (#1091).
+- Trong WPS Office, sau khi copy hoặc xoá một đoạn đã chọn (như Ctrl+A rồi Ctrl+C hay Backspace), Gõ Sen nay chỉ
+  chờ khoảng 100 ms ở lần sửa dấu đầu tiên; các lần sau trở lại khoảng 16 ms. Trước đây WPS rời focus rồi quay
+  lại hai lần khiến Gõ Sen tưởng ô gõ vẽ lại sau mỗi lần xoá, nên mọi lần sửa dấu đều chờ 100 ms cho đến khi
+  chuyển cửa sổ. Đo trên KDE Plasma với WPS 11.1.0.11723, ở những lần WPS rời focus như vậy, câu gõ sau đó trước
+  đây có 11/11 lần sửa dấu mất 99–103 ms; nay chỉ lần đầu (#1094).
 
 ### Sửa
 

@@ -287,16 +287,18 @@ namespace {
         return true;
     }
 
-    // A Backspace in the word sends the rest of its edits as backspaces. Types "tie", Backspace, "e" and the
-    // "e" that becomes "ê", reporting each step; returns when the replacement started.
+    // A Backspace in the word that the app has not reported yet sends the word's next edit as backspaces.
+    // Types "tie", Backspace, "e" and the "e" that becomes "ê", reporting each step but the Backspace;
+    // returns when the replacement started.
     uint64_t typeBackspaceInWord(Harness& h, TestInputContext& context) {
         // GNOME Shell names the focused app a moment after focus moves.
         h.pumpUntil([] { return false; }, nowUs() + 60000);
-        const std::pair<fcitx::KeySym, const char*> steps[] = {{FcitxKey_t, "t"}, {FcitxKey_i, "ti"}, {FcitxKey_e, "tie"}, {FcitxKey_BackSpace, "ti"}, {FcitxKey_e, "tie"}};
+        const std::pair<fcitx::KeySym, const char*> steps[] = {{FcitxKey_t, "t"}, {FcitxKey_i, "ti"}, {FcitxKey_e, "tie"}, {FcitxKey_BackSpace, nullptr}, {FcitxKey_e, "tie"}};
         for (const auto& [key, report] : steps) {
             if (!h.type(context, key, false))
                 return 0;
-            Harness::setSnapshot(context, report, static_cast<unsigned int>(std::string(report).size()));
+            if (report)
+                Harness::setSnapshot(context, report, static_cast<unsigned int>(std::string(report).size()));
         }
         pumpEventLoop(h.testInstance.instance, 1);
         const uint64_t replacedAt = nowUs();

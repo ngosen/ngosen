@@ -892,8 +892,12 @@ namespace ngosen {
             fieldAtKeptReset_.reset();
             if (ngosen::key::isBackspace(keyEvent.sym()))
                 closeCheckBeforeOtherEdit();
-            if (oldPreBuffer_.empty())
+            if (oldPreBuffer_.empty()) {
                 backspaceInWord_ = false;
+                wordStates_.clear();
+                wordStatesKept_    = true;
+                reportedWordState_ = -1;
+            }
             startEchoTimer(keyEvent);
         }
         const bool typedKey = !keyEvent.isRelease() && !keyEvent.isModifier();
@@ -922,6 +926,8 @@ namespace ngosen {
             const bool held = key_report_.pending && !buffered_keys_.empty() && buffered_keys_.back().heldForCopy;
             if (ngosen::key::isBackspace(keyEvent.sym()) && !oldPreBuffer_.empty() && !held)
                 backspaceInWord_ = true;
+            if (!oldPreBuffer_.empty())
+                wordStates_.push_back(oldPreBuffer_);
             reportAtKey_ = host_->surrounding();
         }
         // A report with the cursor at the end of the text tells how long the text is.

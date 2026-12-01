@@ -163,6 +163,7 @@ namespace ngosen::test {
         int forwardedBackSpaces = -1; // presses only
         int systemKeyPresses    = -1; // keys pressed, not calls
         int preedits            = -1;
+        int surroundingChars    = -1; // characters the surrounding deletions took
     };
 
     class FakeApp final : public Host {
@@ -488,7 +489,7 @@ namespace ngosen::test {
         int                                 emptyCommits_     = 0;
         int                                 commits_          = 0; ///< non-empty commits that reached the app
         int                                 deletions_        = 0;
-        Path                                sent_{.surroundingDeletes = 0, .forwardedBackSpaces = 0, .systemKeyPresses = 0, .preedits = 0};
+        Path                                sent_{.surroundingDeletes = 0, .forwardedBackSpaces = 0, .systemKeyPresses = 0, .preedits = 0, .surroundingChars = 0};
         std::vector<std::unique_ptr<Timer>> timers_;
         bool                                holdsCommitEvents_   = false;
         bool                                rewritesCommitEvent_ = false;

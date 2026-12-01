@@ -6,6 +6,7 @@
 #include "ngosen-surrounding-check.h"
 
 #include "ngosen-strings.h"
+#include "ngosen-utf8.h"
 
 namespace ngosen {
 
@@ -45,6 +46,26 @@ namespace ngosen {
             while (end > 0 && (static_cast<unsigned char>(beforeCursor[end]) & 0xC0) == 0x80);
         }
         return SurroundingVerdict::NoAnswer;
+    }
+
+    bool showsBackspacesAfterCommit(const std::string& beforeCursor, const std::string& prefix, const std::string& deleted, const std::string& added, unsigned int keysAfter) {
+        const size_t addedLength = utf8::length(added);
+        std::string  oldPart     = deleted;
+        for (size_t late = utf8::length(deleted); late > 0; --late) {
+            std::string shape = prefix + oldPart + added;
+            for (size_t i = 0; i < late; ++i)
+                utf8::eraseLastCodepoint(shape);
+            // With the whole commit erased, only a key typed after it tells this from a report from before.
+            const unsigned int keysShown = late < addedLength ? 0 : 1;
+            std::string        shown     = beforeCursor;
+            for (unsigned int dropped = 0; dropped <= keysAfter && !shown.empty(); ++dropped) {
+                if (dropped >= keysShown && isEndsWith(shown, shape))
+                    return true;
+                utf8::eraseLastCodepoint(shown);
+            }
+            utf8::eraseLastCodepoint(oldPart);
+        }
+        return false;
     }
 
     const char* verdictName(SurroundingVerdict verdict) {

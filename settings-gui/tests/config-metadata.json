@@ -565,24 +565,10 @@
     {}
    ],
    [
-    "WaitSurroundingSettleMs",
-    "Integer",
-    "Experiment: extra ms to wait after the deletion shows done, Messenger composer only",
-    "40",
-    {}
-   ],
-   [
     "MessengerSelectOvertype",
     "Boolean",
     "Experiment: select with Shift+Left and type over it in the Messenger composer",
     "True",
-    {}
-   ],
-   [
-    "WaitSurroundingSettleFirstWordMs",
-    "Integer",
-    "Experiment: settle wait for the first word of a Messenger message (composer still loading)",
-    "60",
     {}
    ],
    [

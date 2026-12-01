@@ -139,17 +139,28 @@ namespace ngosen::test {
             heldSym_ = sym;
         if (sym == key::Control_L)
             ctrlDown_ = true;
+        // The report held back since a deletion comes right before the next key.
+        if (std::exchange(hidesEdit_, false)) {
+            showsMovedCursor_ = false;
+            inReport_         = true;
+            state_->surroundingUpdated();
+            inReport_ = false;
+        }
         // As the fcitx5 shell does, a terminal hiding input gets the key without the typing logic.
         const bool hidden = state_->passesHiddenInput();
         if (!hidden)
-            state_->keyEvent(down);
+            handleKey(down);
+        if (std::exchange(showsOnNextKey_, false)) {
+            showsMovedCursor_ = false;
+            changed();
+        }
         if (!down.accepted() && quirks_.keepsLastEditPerTurn)
             endTurn();
         if (!down.accepted())
             cursorPastBy_ = 0;
         if (!hidden && !down.accepted() && quirks_.resendsKeysWithoutText && keyText(sym).empty()) {
             FakeKey again(sym, false, modifier::Repeat, time);
-            state_->keyEvent(again);
+            handleKey(again);
         }
         if (!down.accepted()) {
             if (sym == key::Return && quirks_.showsEnter)
@@ -194,7 +205,7 @@ namespace ngosen::test {
             heldSym_ = 0;
         }
         FakeKey up(sym, true, state);
-        state_->keyEvent(up);
+        handleKey(up);
         // The app learns of the release only once the input method passes it on.
         if (sym == key::Control_L)
             ctrlDown_ = false;
@@ -208,6 +219,7 @@ namespace ngosen::test {
         announced_.reset();
         // A click makes Firefox declare its text again.
         surroundingDropped_ = false;
+        hidesEdit_          = false;
         if (!quirks_.hidesCursorMoves)
             changed();
     }
@@ -295,7 +307,23 @@ namespace ngosen::test {
         compositionStart_ = text_.size();
     }
 
+    // fcitx5 holds what a key sends, the commit event too, until the key is handled, for XIM and for a
+    // client that fixes the key order.
+    void FakeApp::handleKey(KeyPress& key) {
+        const bool holds   = field_.frontend == "xim" || (field_.frontend == "dbus" && field_.keyEventOrderFix);
+        holdsCommitEvents_ = holds;
+        state_->keyEvent(key);
+        holdsCommitEvents_ = false;
+        for (const std::string& text : std::exchange(heldCommitEvents_, {}))
+            state_->noteCommit(text);
+    }
+
     void FakeApp::commitText(const std::string& text) {
+        const std::string reported = std::exchange(rewritesCommitEvent_, false) ? text + "x" : text;
+        if (holdsCommitEvents_)
+            heldCommitEvents_.push_back(reported);
+        else if (state_)
+            state_->noteCommit(reported);
         if (quirks_.dropsUndeclaredCommits && surroundingDropped_ && !text.empty() && !std::exchange(commitOfDeletion_, false))
             return;
         if (!hint_.empty() && !text.empty())
@@ -483,11 +511,11 @@ namespace ngosen::test {
             const auto time = static_cast<uint32_t>(monotonicUs() / 1000);
             for (int i = 0; i < count; ++i) {
                 FakeKey down(key::BackSpace, false, i == 0 ? 0 : modifier::Repeat, time);
-                state_->keyEvent(down);
+                handleKey(down);
                 if (!down.accepted())
                     eraseBefore(backspaceSpan());
                 FakeKey up(key::BackSpace, true, 0, time);
-                state_->keyEvent(up);
+                handleKey(up);
             }
         });
         return true;
@@ -537,6 +565,21 @@ namespace ngosen::test {
         if (quirks_.deletesOneCharOnly && offset == -static_cast<int>(size) && size > 1) {
             offset = -1;
             size   = 1;
+        }
+        if (quirks_.reportsDeletionOnly && offset == -static_cast<int>(size) && cursor_ >= size) {
+            hidesEdit_      = true;
+            reportedText_   = text_;
+            reportedCursor_ = reportedAnchor_ = cursor_;
+            later(18, [this, back = cursor_ - size, size] {
+                if (!hidesEdit_)
+                    return;
+                std::u32string shown = reportedText_;
+                if (quirks_.cutsDeletedText)
+                    shown.erase(back, size);
+                if (quirks_.showsCommitAhead)
+                    shown = text_;
+                reportMovedCursor(shown, back);
+            });
         }
         const int extra = quirks_.deletesOneTooMany ? 1 : 0;
         later(quirks_.deletionsSkipLag ? 0 : quirks_.lagMs, [this, offset, size, extra] { eraseAround(offset - extra, size + extra); });
@@ -643,9 +686,9 @@ namespace ngosen::test {
     void FakeApp::gnomeReturnWithKey(uint32_t sym, int ms) {
         const auto time = static_cast<uint32_t>(monotonicUs() / 1000);
         FakeKey    down(sym, false, 0, time);
-        state_->keyEvent(down);
+        handleKey(down);
         FakeKey up(sym, true, 0, time);
-        state_->keyEvent(up);
+        handleKey(up);
         // fcitx5 resets the engine on focus out, which drops the word the key started.
         state_->reset(true);
         returnWithText(keyText(sym), ms);
@@ -684,6 +727,7 @@ namespace ngosen::test {
             text_   = utf8::decode(text);
             cursor_ = anchor_ = shownCursor_ = shownAnchor_ = text_.size();
             focused_                                        = true;
+            hidesEdit_                                      = false;
             state_->activate(Mode::Sen, true);
             changed();
         });
@@ -705,7 +749,7 @@ namespace ngosen::test {
     void FakeApp::pageTakesKey(uint32_t sym, const std::string& before, const std::string& after) {
         pageInserts(before, after);
         FakeKey up(sym, true, 0, static_cast<uint32_t>(monotonicUs() / 1000));
-        state_->keyEvent(up);
+        handleKey(up);
     }
 
     void FakeApp::pageTakesKeyUnreported(uint32_t sym, const std::string& letter) {
@@ -714,7 +758,7 @@ namespace ngosen::test {
         cursor_ = anchor_ = cursor_ + l.size();
         holdsUnreported_  = true;
         FakeKey up(sym, true, 0, static_cast<uint32_t>(monotonicUs() / 1000));
-        state_->keyEvent(up);
+        handleKey(up);
     }
 
     void FakeApp::typeAfterEdit(const std::string& letter, int nth, int delayMs) {
@@ -767,10 +811,23 @@ namespace ngosen::test {
 
     void FakeApp::releaseKey(uint32_t sym) {
         FakeKey up(sym, true, 0, static_cast<uint32_t>(monotonicUs() / 1000));
-        state_->keyEvent(up);
+        handleKey(up);
     }
 
     Surrounding FakeApp::surrounding() const {
+        const Surrounding whole = wholeText();
+        if (!quirks_.reportsCursorLine || !whole.isValid() || whole.cursor() != whole.anchor())
+            return whole;
+        const std::u32string text   = utf8::decode(whole.text());
+        const size_t         at     = std::min<size_t>(whole.cursor(), text.size());
+        const size_t         before = at == 0 ? std::u32string::npos : text.rfind(U'\n', at - 1);
+        const size_t         from   = before == std::u32string::npos ? 0 : before + 1;
+        const size_t         end    = text.find(U'\n', at);
+        const auto           cursor = static_cast<unsigned int>(at - from);
+        return Surrounding(encode(text.substr(from, end == std::u32string::npos ? end : end - from)), cursor, cursor);
+    }
+
+    Surrounding FakeApp::wholeText() const {
         if (!field().surroundingText || quirks_.neverSendsText)
             return {};
         if (quirks_.reportsEmptyText || reportsEmptyOnce_)
@@ -781,7 +838,7 @@ namespace ngosen::test {
             shown.back()         = U'\u00a0';
             return Surrounding(encode(shown), static_cast<unsigned int>(cursor_), static_cast<unsigned int>(anchor_));
         }
-        if (silentAfterDelete_ || quirks_.reportsTextAtChange || showsMovedCursor_ || holdsUnreported_)
+        if (silentAfterDelete_ || quirks_.reportsTextAtChange || showsMovedCursor_ || holdsUnreported_ || hidesEdit_)
             return Surrounding(encode(reportedText_), static_cast<unsigned int>(reportedCursor_), static_cast<unsigned int>(reportedAnchor_));
         if (quirks_.staleReport)
             return Surrounding(encode(previousText_), static_cast<unsigned int>(previousCursor_), static_cast<unsigned int>(previousCursor_));
@@ -816,6 +873,8 @@ namespace ngosen::test {
     }
 
     void FakeApp::insert(const std::u32string& text, bool typed) {
+        if (typed)
+            showLateCommit();
         if (typed) {
             noteTypedKey();
             surroundingDropped_ = false;
@@ -873,6 +932,8 @@ namespace ngosen::test {
         }
         if (!typed)
             landStrayLetter();
+        if (!typed && quirks_.echoesCommitBehindMs > 0 && !text.empty())
+            echoCommitBehind(text);
         bounceEmptyAfterEdit();
         if (!quirks_.redrawsOnlyOnDeletion)
             redrawAfterEdit();
@@ -1016,14 +1077,28 @@ namespace ngosen::test {
         redrawAfterEdit();
     }
 
+    void FakeApp::echoCommitBehind(const std::u32string& commit) {
+        later(quirks_.echoesCommitBehindMs, [this, commit, shown = text_, cursor = cursor_] {
+            if (text_ != shown || cursor_ != cursor || cursor < commit.size())
+                return;
+            const std::u32string echoed = shown.substr(0, cursor) + commit + shown.substr(cursor);
+            reportMovedCursor(echoed, cursor - commit.size());
+            reportMovedCursor(echoed, cursor);
+        });
+    }
+
     void FakeApp::changed() {
+        // A real change shows the field's own text again.
+        if (quirks_.echoesCommitBehindMs > 0)
+            showsMovedCursor_ = false;
         caretOneBack_    = false;
         caretBackDue_    = false;
         holdsUnreported_ = false;
         shownCursor_     = cursor_;
         shownAnchor_     = anchor_;
-        if (silentAfterDelete_ && !quirks_.repeatsOldTextAfterDelete)
+        if ((silentAfterDelete_ && !quirks_.repeatsOldTextAfterDelete) || hidesEdit_)
             return;
+        showsMovedCursor_ = showsMovedCursor_ && !quirks_.reportsDeletionOnly;
         // A field that stopped declaring its text sends no report either.
         if (field_.surroundingText && !surroundingDropped_ && quirks_.reports)
             later(quirks_.reportDelayMs, [this, text = text_, cursor = cursor_, anchor = anchor_] {
@@ -1059,6 +1134,42 @@ namespace ngosen::test {
         inReport_ = false;
     }
 
+    // Firefox takes events in order, so a commit not shown yet is in before a key or deletion after it.
+    void FakeApp::showLateCommit() {
+        if (!lateCommit_)
+            return;
+        ++lateCommitTurn_;
+        showsMovedCursor_ = false;
+        insert(*std::exchange(lateCommit_, std::nullopt));
+    }
+
+    void FakeApp::showCommitLate(const std::u32string& commit) {
+        if (lateCommit_) {
+            hidesEdit_ = true;
+            insert(*std::exchange(lateCommit_, std::nullopt));
+            const std::u32string shown  = text_;
+            const size_t         cursor = cursor_;
+            insert(commit);
+            hidesEdit_ = false;
+            ++lateCommitTurn_;
+            showsOnNextKey_ = true;
+            reportMovedCursor(shown, cursor + 1);
+            return;
+        }
+        if (showsOnNextKey_) {
+            insert(commit);
+            return;
+        }
+        lateCommit_ = commit;
+        reportMovedCursor(text_, cursor_ + commit.size());
+        later(quirks_.showsCommitAfterMs, [this, turn = ++lateCommitTurn_] {
+            if (turn != lateCommitTurn_ || !lateCommit_)
+                return;
+            showsMovedCursor_ = false;
+            insert(*std::exchange(lateCommit_, std::nullopt));
+        });
+    }
+
     void FakeApp::applyHeldEdit(const std::string& text) {
         if (!heldDelete_)
             return;
@@ -1085,6 +1196,7 @@ namespace ngosen::test {
         const bool commitOnly  = !turnDeleteBytes_ && turnCommit_ && !turnCommit_->empty();
         const bool overtakes = commitOnly && quirks_.appliesDeletionAfterMs > 0 && monotonicUs() < deletionTurnAtUs_ + static_cast<uint64_t>(quirks_.appliesDeletionAfterMs) * 1000;
         if (turnDeleteBytes_) {
+            showLateCommit();
             cursor_ += cursorPastBy_;
             anchor_                  = cursor_;
             cursorPastBy_            = 0;
@@ -1103,7 +1215,10 @@ namespace ngosen::test {
         if (preeditWaits_ && !turnCommit_)
             startComposition();
         preeditWaits_ = false;
-        if (turnCommit_ && focused_) {
+        if (turnCommit_ && focused_ && quirks_.showsCommitAfterMs > 0 && !turnCommit_->empty()) {
+            lastCommit_ = utf8::decode(*turnCommit_);
+            showCommitLate(lastCommit_);
+        } else if (turnCommit_ && focused_) {
             if (!turnCommit_->empty())
                 lastCommit_ = utf8::decode(*turnCommit_);
             insert(utf8::decode(*turnCommit_));

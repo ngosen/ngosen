@@ -194,8 +194,7 @@ namespace ngosen {
     }
 
     namespace {
-        // The Messenger composer has "\n\n" right after the cursor, or is just "\n" when empty. Only
-        // this field repaints over fresh text, so only it waits to settle.
+        // The Messenger composer has "\n\n" right after the cursor, or is just "\n" when empty.
         bool looksLikeMessengerComposer(const ngosen::Surrounding& s) {
             if (!s.isValid()) {
                 return false;
@@ -232,43 +231,11 @@ namespace ngosen {
         }
     } // namespace
 
-    void TypingState::deliverAfterSettle(const char* reason, bool fromTimer) {
+    void TypingState::deliverAfterDeletion(const char* reason, bool fromTimer) {
         sinceFocus_.showedBackspace = true;
-        const auto snapshot         = host_->surrounding();
-        int        settleMs         = engine_->options().waitSurroundingSettleMs;
-        // A field that refocused during this deletion has redrawn already; Messenger's repaint gives no sign.
-        const bool redrawn = bouncedInWait_ == surr_wait_.startedAt;
-        // Any emptied contenteditable reads like Messenger's emptied composer; the text it held tells them apart.
-        const bool emptiedPlain = surr_wait_.plainAtSend && snapshot.isValid() && snapshot.text() == "\n";
-        if (settleMs <= 0 || redrawn || emptiedPlain || !looksLikeMessengerComposer(snapshot)) {
-            settleMs = 0;
-        } else if (isFirstWordOfMessage(snapshot)) {
-            // A just-emptied composer is still reloading its placeholder, so the first word waits longer.
-            settleMs = std::max(settleMs, engine_->options().waitSurroundingSettleFirstWordMs);
-        }
-        // A composer drops a commit that lands right after the deletion, also under GNOME (#362).
-        if (deferLaggingCommit(reason, static_cast<uint64_t>(settleMs) * 1000ULL))
+        if (deferLaggingCommit(reason))
             return;
-        if (settleMs == 0) {
-            finishReplacement(reason, fromTimer);
-            return;
-        }
-        // Reuse the timer-only wait state: a key arriving mid-wait finishes the wait first, focus loss
-        // leaves the commit to the timer, and the snapshot watcher and timeout stay quiet.
-        surr_wait_.pending      = true; // the immediate path gets here without the flag set
-        surr_wait_.timerOnly    = true;
-        surr_wait_.focusRetries = 0;
-        settle_reason_          = reason;
-        surr_wait_.deliverAt    = ngosen::monotonicUs() + (static_cast<uint64_t>(settleMs) * 1000ULL);
-        replaceTimer(settle_timer_, startWaitTimer(surr_wait_.deliverAt, [this](ngosen::Timer& t) {
-                         if (!surr_wait_.pending || !surr_wait_.timerOnly || !is_deleting_.load()) {
-                             return false;
-                         }
-                         if (waitsForFieldToSettle(t))
-                             return true;
-                         finishReplacement(settle_reason_, false);
-                         return false;
-                     }));
+        finishReplacement(reason, fromTimer);
     }
 
     void TypingState::noteWaitOutcome(const char* reason) {
@@ -651,12 +618,13 @@ namespace ngosen {
         surr_wait_.sentSnapshotFresh = false;
         surr_wait_.leavesText        = snapshot.isValid() && showsTextAfterDeleting(snapshot, static_cast<unsigned int>(utf8::length(deletedPart)));
         surr_wait_.textAfterCursor   = snapshot.isValid() && utf8::length(snapshot.text()) > snapshot.cursor();
+        surr_wait_.afterAtSend.clear();
         if (snapshot.isValid()) {
             const std::string before     = textBeforeCursor(snapshot);
             const std::string expected   = surr_wait_.prefix + surr_wait_.deleted;
             surr_wait_.sentSnapshotFresh = before.size() >= expected.size() && before.compare(before.size() - expected.size(), expected.size(), expected) == 0;
+            surr_wait_.afterAtSend       = surr_wait_.sentSnapshotFresh ? snapshot.text().substr(before.size()) : std::string();
         }
-        surr_wait_.plainAtSend = surr_wait_.sentSnapshotFresh && !looksLikeMessengerComposer(snapshot);
     }
 
     // A plain word after the cursor must keep the split, so the tail needs what only an address holds.
@@ -1118,6 +1086,11 @@ namespace ngosen {
         return sinceFocus_.seenEmpty || (sinceFocus_.answeredUnasked >= MinAnswersForPlainCount && sinceFocus_.answeredUnasked > sinceFocus_.checksMissed);
     }
 
+    bool TypingState::copyShowsWord(const Surrounding& surrounding) const {
+        const auto deletion = countSurroundingDeletion(textBeforeCursor(surrounding), surr_wait_.prefix, surr_wait_.deleted, earlierWords_);
+        return deletion.match == SurroundingDeletion::Match::Fresh;
+    }
+
     int TypingState::surroundingDeletionCount(const Surrounding& surrounding, std::string& retype) const {
         if (!ngosen::countsDeletionOnCopy(host_->field()) || !surrounding.isValid())
             return deletedChars_;
@@ -1160,8 +1133,18 @@ namespace ngosen {
         editSentAtUs_           = monotonicUs();
         unreportedDeleteLength_ = static_cast<unsigned int>(count);
         unreportedDeleteKey_    = keyCount_;
-        if (ngosen::keepsLastEditPerTurn(host_->field()) && extraBeforeCursor == 0)
-            noteEditLeft(surrounding, count, retype + pending_commit_string_);
+        unreportedOnFreshCopy_  = surrounding.isValid() && copyShowsWord(surrounding);
+        editHalfText_.reset();
+        editShowsHalf_ = false;
+        if (ngosen::keepsLastEditPerTurn(host_->field()) && extraBeforeCursor == 0) {
+            const std::string committed = retype + pending_commit_string_;
+            noteEditLeft(surrounding, count, committed);
+            if (editLeft_ && !committed.empty()) {
+                const size_t after = surrounding.text().size() - textBeforeCursor(surrounding).size();
+                editHalfText_      = editLeft_->text;
+                editHalfText_->erase(editHalfText_->size() - after - committed.size(), committed.size());
+            }
+        }
         flushComposedCommit();
         sinceFocus_.erasedSinceReport = -1;
         host_->deleteSurrounding(-(count + extraBeforeCursor), static_cast<unsigned int>(count + extraBeforeCursor));
@@ -1172,18 +1155,16 @@ namespace ngosen {
         // autocompletion unless the commit comes in the deletion's turn.
         uint64_t holdUs = 0;
         if (!(retype + pending_commit_string_).empty()) {
-            const Field field            = host_->field();
-            const bool  messengerFirst   = looksLikeMessengerComposer(surrounding) && isFirstWordOfMessage(surrounding);
-            const bool  clearsCompletion = extraBeforeCursor != 0;
-            const bool  joins            = ngosen::takesJoinedEdit(field) && !clearsCompletion && !messengerFirst;
+            const Field field = host_->field();
+            // A just-emptied Messenger composer drops a commit sent with the deletion.
+            const bool messengerFirst   = looksLikeMessengerComposer(surrounding) && isFirstWordOfMessage(surrounding);
+            const bool clearsCompletion = extraBeforeCursor != 0;
+            const bool joins            = ngosen::takesJoinedEdit(field) && !clearsCompletion && !messengerFirst;
             if (ngosen::keepsLastEditPerTurn(field) && joins) {
                 NGOSEN_INFO("Join the deletion and the commit for " + field.program);
                 engine_->recorder().add("join", "");
             } else if (ngosen::keepsLastEditPerTurn(field) && !cursorIsBeforeAutofill(surrounding))
                 holdUs = splitEditWaitUs();
-            // A just-emptied Messenger composer reloads its placeholder and drops a commit sent with the deletion.
-            else if (messengerFirst)
-                holdUs = static_cast<uint64_t>(std::max(engine_->options().waitSurroundingSettleFirstWordMs, 0)) * 1000ULL;
         }
         if (holdUs > 0) {
             engine_->recorder().add("hold", std::to_string(holdUs / 1000) + " ms");
@@ -1225,10 +1206,8 @@ namespace ngosen {
         tail_clear_.pending     = true;
         surr_wait_.focusRetries = 0;
         tail_clear_.copy        = Surrounding(textBeforeCursor(surrounding), surrounding.cursor(), surrounding.cursor());
-        committing_             = true;
         flushComposedCommit();
-        host_->commitText(" ");
-        committing_ = false;
+        sendOwnCommit(" ");
         NGOSEN_INFO("Commit a space over the selected text after the cursor");
         const uint64_t until = monotonicUs() + SplitEditWaitUs;
         // A replay from the timer can select again, so the timer is rearmed rather than replaced.
@@ -1530,14 +1509,23 @@ namespace ngosen {
     // A replay from the timer can start the next hold, so the timer is rearmed rather than replaced.
     void TypingState::holdKeysUntilEditShown() {
         edit_hold_           = true;
+        editTextAsked_       = false;
         const uint64_t until = monotonicUs() + EditHoldUs;
         if (edit_hold_timer_) {
             edit_hold_timer_->rearm(until);
             return;
         }
         edit_hold_timer_ = host_->startTimer(until, 1000, [this](Timer& t) {
+            const bool open = edit_hold_ && monotonicUs() < editSentAtUs_ + EditOutWaitUs;
             // The turn can still be open, and a commit sent now would replace the edit's.
-            if (edit_hold_ && !reportSinceEdit_ && monotonicUs() < editSentAtUs_ + EditOutWaitUs) {
+            if (open && !reportSinceEdit_) {
+                t.rearm(monotonicUs() + 5000);
+                return true;
+            }
+            // Firefox can show the commit's text only once asked.
+            if (open && editShowsHalf_) {
+                if (!std::exchange(editTextAsked_, true))
+                    askForReportAfterEdit();
                 t.rearm(monotonicUs() + 5000);
                 return true;
             }
@@ -1571,9 +1559,7 @@ namespace ngosen {
             return;
         --report_requests_left_;
         // Not input: it must not look like a key to the checks timed from the last one.
-        committing_ = true;
-        host_->commitText("");
-        committing_ = false;
+        sendOwnCommit("");
         NGOSEN_INFO("Ask the app for a report");
         startReportRequestTimer();
     }
@@ -1634,6 +1620,7 @@ namespace ngosen {
         // A slow app can show these backspaces only after our commit; that report is our edit, not a click.
         unreportedDeleteLength_ = static_cast<unsigned int>(count);
         unreportedDeleteKey_    = keyCount_;
+        unreportedOnFreshCopy_  = false;
         if (host_->field().frontend == "xim") {
             // We are inside the client's synchronous XIM request for the key that triggered this
             // replacement. Keys forwarded now reach the client before its reply, and libX11 may
@@ -1736,6 +1723,8 @@ namespace ngosen {
             // A report request sent while this commit's turn is open would replace it.
             reportSinceEdit_ = false;
             editSentAtUs_    = monotonicUs();
+            editHalfText_.reset();
+            editShowsHalf_ = false;
             commit(out);
             NGOSEN_INFO("Commit: " + logged(out));
             out.clear();

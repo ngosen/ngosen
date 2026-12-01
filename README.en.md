@@ -147,8 +147,8 @@ before installing. Run it again to update to a new version; existing settings ar
 
 The command adds Ngó Sen to the input method list and sets it up for your desktop:
 
-- GNOME (Ubuntu's default desktop): replaces IBus with fcitx5 and enables the typing fix extension when
-  needed. If there is no system tray (as on Fedora), it adds the
+- GNOME (Ubuntu's default desktop): replaces IBus with fcitx5 and enables the typing fix extension.
+  If there is no system tray (as on Fedora), it adds the
   [Input Method Panel](https://extensions.gnome.org/extension/261/) extension so the input method icon
   and menu appear in the top bar.
 - KDE Plasma (Wayland): selects fcitx5 in System Settings → Virtual Keyboard so Qt apps such as Kate
@@ -293,10 +293,8 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 
   If the top bar has no input method icon, install the
   [Input Method Panel](https://extensions.gnome.org/extension/261/) extension.
-  On GNOME versions 50.0 to 50.3, on machines without the `xdg-desktop-portal-gnome` package, or if you
-  need per-app typing modes for apps without a .desktop file, also run
-  `gnome-extensions enable forward-keys@ngosen.github.io`
-  (see "GNOME: typing fix extension").
+  After logging back in, run `gnome-extensions enable forward-keys@ngosen.github.io` once to enable the
+  typing fix extension (see "GNOME: typing fix extension").
 - On KDE Plasma (Wayland), select Fcitx 5 in System Settings → Virtual Keyboard, then log out and back
   in so KDE starts fcitx5 and Qt apps such as Kate and Dolphin can use it. X11 apps running through
   XWayland (such as older Minecraft versions) need an extra environment variable: run the following
@@ -370,20 +368,20 @@ Open an issue if you encounter a problem. To build from a local clone, see the N
 
 ### GNOME: typing fix extension
 
-The package includes the `forward-keys@ngosen.github.io` extension for GNOME 46 to 50.
-fcitx5 versions older than 5.1.22 identify every GNOME app as `gnome-shell`. Ngó Sen now gets app names
-from the `xdg-desktop-portal-gnome` package to remember typing modes per app. The extension is only
-needed in three cases:
+The package includes the `forward-keys@ngosen.github.io` extension for GNOME 46 to 51. While you type,
+it tells Ngó Sen when a mouse button is pressed, since apps on Wayland do not report clicks to the input
+method. Gõ Sen then starts a new word right after a click instead of changing the word before it. The
+extension also tells Ngó Sen which app is in use, so typing modes are remembered per app, including apps
+without a `.desktop` file. On GNOME 50.0 to 50.3 it delivers keys that GNOME drops
+([Launchpad bug report](https://bugs.launchpad.net/ubuntu/+source/mutter/+bug/2169784)).
 
-- GNOME 50.0 to 50.3: GNOME drops keys sent by the input method to apps
-  ([Launchpad bug report](https://bugs.launchpad.net/ubuntu/+source/mutter/+bug/2169784)). Once Ubuntu
-  patches this, updating the package is enough.
-- The machine does not have the `xdg-desktop-portal-gnome` package.
-- You want per-app typing modes for apps without a `.desktop` file: the portal has no names for these apps.
+Typing works without the extension. When it is off, Ngó Sen gets app names from the
+`xdg-desktop-portal-gnome` package if it is installed, except for apps without a `.desktop` file. The
+"Kiểm tra máy" page reports when the portal has not provided app names and suggests enabling the extension.
 
-The installer enables the extension automatically in the first two cases. If it is already enabled,
-it leaves it enabled. The "Kiểm tra máy" page reports when the portal has not provided app names to
-Ngó Sen and suggests enabling the extension. To enable it manually, log out and back in, then run once:
+The one-line installer enables the extension on GNOME 46 to 51. If you turned it off yourself, the
+installer leaves it off, except on GNOME 50.0 to 50.3, where keys are lost without it. After installing
+from a repository or a package file, log out and back in, then run once:
 
 ```
 gnome-extensions enable forward-keys@ngosen.github.io

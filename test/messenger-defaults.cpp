@@ -33,8 +33,6 @@ int main() {
 
     check("WaitSurroundingEvent defaults to on", config.waitSurroundingEvent.value());
     check("MessengerSelectOvertype defaults to on", config.messengerSelectOvertype.value());
-    check("WaitSurroundingSettleMs defaults to 40", config.waitSurroundingSettleMs.value() == 40);
-    check("WaitSurroundingSettleFirstWordMs defaults to 60", config.waitSurroundingSettleFirstWordMs.value() == 60);
 
     // The config window lists what the description holds; the timing values must not show there.
     fcitx::RawConfig description;

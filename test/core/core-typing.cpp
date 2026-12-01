@@ -806,31 +806,19 @@ namespace {
         press(state, static_cast<uint32_t>('e'));
     }
 
-    // On wlroots: Chromium on KDE starts each focus with backspaces, which already wait in the first word.
-    void testMessengerFirstWordWaitsAfterSurroundingDelete() {
+    // On wlroots: Chromium on KDE starts each focus with backspaces.
+    void testMessengerCommitsAfterSurroundingDelete() {
         realMode = ngosen::Mode::Sen;
-        {
+        for (const std::string before : {"", "chào "}) {
             FakeLoop            loop;
             FakeResources       resources;
             auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland_v2", true, "chromium"));
             FakeHost*           host  = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
-            typeInMessengerComposer(state, *host, loop, "", "tie");
-            loop.pump(30);
-            check(host->deletes().size() == 1 && host->commits().empty(), "messenger: the first word's commit waits after the deletion",
-                  std::to_string(host->deletes().size()) + " deletes, " + join(host->commits()));
-            loop.pump(60);
-            check(join(host->commits()) == "['ê']", "messenger: the first word's commit comes after the wait", join(host->commits()));
-        }
-        {
-            FakeLoop            loop;
-            FakeResources       resources;
-            auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland_v2", true, "chromium"));
-            FakeHost*           host  = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            typeInMessengerComposer(state, *host, loop, "chào ", "tie");
+            typeInMessengerComposer(state, *host, loop, before, "tie");
             loop.pump(3);
-            check(host->deletes().size() == 1 && join(host->commits()) == "['ê']", "messenger: a later word is committed at once", join(host->commits()));
+            const std::string what = before.empty() ? "messenger: the first word is committed at once" : "messenger: a later word is committed at once";
+            check(host->deletes().size() == 1 && join(host->commits()) == "['ê']", what, std::to_string(host->deletes().size()) + " deletes, " + join(host->commits()));
         }
         // Under GNOME, in an app that takes joined edits, only later words are joined.
         for (const std::string before : {"", "chào "}) {
@@ -853,9 +841,8 @@ namespace {
         }
     }
 
-    // An emptied contenteditable reports one line break, as Messenger's emptied composer does. The text it held
-    // tells them apart: Messenger keeps two line breaks after the cursor.
-    void testEmptiedPlainFieldCommitsAtOnce() {
+    // An emptied contenteditable reports one line break, as Messenger's emptied composer does.
+    void testEmptiedFieldCommitsAtOnce() {
         realMode = ngosen::Mode::Sen;
         for (const bool messenger : {false, true}) {
             FakeLoop            loop;
@@ -872,8 +859,8 @@ namespace {
             host->setSurrounding("\n", 0);
             state.surroundingUpdated();
             loop.pump(10);
-            const std::string what = messenger ? "emptied Messenger composer: the commit waits" : "emptied plain field: the commit follows the report";
-            check(host->commits().size() == (messenger ? 0U : 1U), what, join(host->commits()));
+            const std::string what = messenger ? "emptied Messenger composer: the commit follows the report" : "emptied plain field: the commit follows the report";
+            check(join(host->commits()) == "['đ']", what, join(host->commits()));
             loop.pump(60);
             check(join(host->commits()) == "['đ']", what + ", one commit in the end", join(host->commits()));
         }
@@ -1536,6 +1523,47 @@ namespace {
         }
     }
 
+    // A report that shows the backspaces applied ends the fixed wait, but a chat composer's settle still
+    // goes through the timer that holds the commit over a focus loss.
+    void testEarlyReportInComposerKeepsCommitOverFocusLoss() {
+        Field field          = makeField("ibus", true, "org.telegram.desktop");
+        field.appNameCurrent = true;
+        ngosen::test::AppQuirks quirks;
+        quirks.textAfterCursor       = "\n\n";
+        quirks.awayAfterDeletionMs   = 8;
+        quirks.leavesAfterDeletionMs = 36;
+        const std::string     typed  = "ok tie";
+        std::vector<uint32_t> keys(typed.begin(), typed.end());
+        keys.insert(keys.end(), {ngosen::key::BackSpace, 'e', 'e'});
+        const std::string text = ngosen::test::typeInApp(field, quirks, keys, std::vector<int>(keys.size(), 150));
+        check(text == "ok tiê\n\n", "composer left during its settle after an early report: the commit lands", text);
+    }
+
+    // Text after the cursor that starts with the deleted letter and stays as it was is no deletion still
+    // under way, as VS Code's reports and a word typed before another show.
+    void testDeletedLetterAlsoAfterCursor() {
+        Field field          = makeField("ibus", true, "org.gnome.TextEditor");
+        field.appNameCurrent = true;
+        ngosen::test::AppQuirks quirks;
+        quirks.textAfterCursor      = "eat";
+        const std::string     typed = "tie";
+        std::vector<uint32_t> keys(typed.begin(), typed.end());
+        keys.insert(keys.end(), {ngosen::key::BackSpace, 'e', 'e'});
+        ngosen::test::captureLog(true);
+        const std::string text  = ngosen::test::typeInApp(field, quirks, keys, std::vector<int>(keys.size(), 150));
+        const auto        lines = ngosen::test::capturedLog();
+        ngosen::test::captureLog(false);
+        check(text == "tiêeat", "deleted letter also after the cursor: the word types right", text);
+        check(std::count_if(lines.begin(), lines.end(), [](const std::string& l) { return l.find("ended=event") != std::string::npos; }) == 1,
+              "deleted letter also after the cursor: the report ends the wait", join(lines));
+
+        // VS Code then shows the commit once more after the cursor and steps back over it, which is no click.
+        quirks.echoesCommitBehindMs = 31;
+        const std::vector<uint32_t> echoKeys{'d', 'a', ngosen::key::BackSpace, 'a', 'a', 'u', 's'};
+        const std::string           echoed = ngosen::test::typeInApp(field, quirks, echoKeys, {150, 150, 150, 150, 45, 150, 150});
+        check(echoed == "dấueat", "commit shown again behind the cursor: the word types right", echoed);
+    }
+
     // The same editor through GNOME Shell's IBus bridge applies our backspaces one by one, slower than
     // the bridge's own wait, and loses a commit that comes before the last one. Its reports can come
     // later still.
@@ -2184,6 +2212,109 @@ namespace {
         loop.pump(400);
         const std::string gnome = typeText("guwx ");
         check(gnome == "xin ngữ chào ", "key seen in the window left, letter landed here: word starts from it", gnome);
+    }
+
+    // Firefox's snap on a busy page applies forwarded backspaces soon but reports the result long after.
+    void testFcitx4FirefoxCommitsBeforeLateReport() {
+        FakeResources resources;
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs      = 80;
+        quirks.backspaceLagMs     = 10;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (const uint32_t key : std::vector<uint32_t>{'t', 'i', 'e', ngosen::key::BackSpace, 'e', 'e', 'n', 'g'}) {
+            app->type(key);
+            loop.pump(150);
+        }
+        app->type('s');
+        loop.pump(20);
+        check(app->text() == "tiếng", "snap Firefox, busy page: the commit goes before the late report", app->text());
+        loop.pump(300);
+        check(app->text() == "tiếng", "snap Firefox, busy page: the word is right in the end", app->text());
+    }
+
+    // A page too busy to apply the backspaces within the short wait has them land after the commit once;
+    // the rest of that field waits as long as other apps do.
+    void testFcitx4FirefoxBackspacesOvertakeOnce() {
+        FakeResources resources;
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs      = 80;
+        quirks.keyStepMs          = 10;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        const auto typeWords = [&](const std::string& typed) {
+            for (const char c : typed) {
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(150);
+            }
+            loop.pump(400);
+        };
+        typeWords("tie\beengs da\baaus nhie\beeuf ");
+        check(isEndsWith(app->text(), " dấu nhiều "), "snap Firefox, backspaces overtook a commit: the next words wait for them", app->text());
+        app->focusNewFieldWith("", 500);
+        loop.pump(600);
+        typeWords("da\baaus ");
+        check(app->text() == "dâấ ", "snap Firefox, another field: the short wait is back", app->text());
+    }
+
+    // A backspace landing after a one-letter commit erases all of it, which looks like the word before
+    // the replacement until a later key shows in a report.
+    void testFcitx4FirefoxBackspaceErasesWholeCommit() {
+        FakeResources resources;
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs      = 80;
+        quirks.backspaceLagMs     = 20;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (const char c : std::string("ga\bas ga\bas ga\bas ")) {
+            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        loop.pump(400);
+        check(isEndsWith(app->text(), " gá gá "), "snap Firefox, a backspace erased a whole commit: the next words wait for it", app->text());
+    }
+
+    // English mode opens no check after a macro, so nothing would notice its expansion being overtaken.
+    void testFcitx4FirefoxMacroInOffWaitsFull() {
+        FakeResources resources;
+        resources.mutableOptions().enableMacroInOffMode = true;
+        resources.setMacros({{"vn", "việt nam"}});
+        realMode = ngosen::Mode::Off;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs      = 80;
+        quirks.backspaceLagMs     = 20;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Off, false);
+        for (const char c : std::string("vx\bn vx\bn vx\bn ")) {
+            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        loop.pump(400);
+        check(app->text() == "việt nam việt nam việt nam ", "snap Firefox, English mode: a macro waits for its backspaces", app->text());
+        realMode = ngosen::Mode::Sen;
     }
 
     // A key we see while focus is away was not missed, though a late report may not show it yet.
@@ -5609,6 +5740,35 @@ namespace {
         check(countHaving(idleLines, "ended=committed after 8 ms") == 4, "idle page: every commit follows its deletion at the shortest wait", join(idleLines));
     }
 
+    // A busy Firefox page reports the cursor over a commit before its text, so a key let out on that report
+    // lands before the commit shows and leaves the cursor past it.
+    void testKeyWaitsForCommitText() {
+        Field field   = surroundingOnlyField();
+        field.program = "gnome-shell";
+        ngosen::test::AppQuirks busy{
+            .dropsForwardedKeys = true, .convertsDeleteOnReportedCopy = true, .keepsLastEditPerTurn = true, .turnMs = 3, .showsCommitAfterMs = 40, .textAfterCursor = " nữa"};
+        const auto    keys = keysOf("vieetj");
+        FakeResources resources;
+        const auto    run = ngosen::test::typeInAppTraced(resources, field, busy, keys, {140, 140, 140, 15, 140, 140});
+        check(run.text == "việt nữa", "busy page: a key typed right after a commit waits for its text", run.text);
+
+        // A key typed while a replayed letter is still to show waits for it too.
+        FakeResources replayResources;
+        const auto    replay = ngosen::test::typeInAppTraced(replayResources, field, busy, keysOf("tooi "), {140, 140, 22, 48, 140});
+        check(replay.text == "tôi  nữa", "busy page: a key after a replayed letter lands after it", replay.text);
+
+        // A field that shows the old text until a typed key gives no sign of a half-done edit, so its keys
+        // are let out as before.
+        ngosen::test::AppQuirks oldText{.dropsForwardedKeys = true, .convertsDeleteOnReportedCopy = true, .repeatsOldTextAfterDelete = true};
+        oldText.emptyCommitsBeforeReport = 9;
+        oldText.keepsLastEditPerTurn     = true;
+        oldText.turnMs                   = 3;
+        oldText.textAfterCursor          = " nữa";
+        FakeResources oldResources;
+        const auto    old = ngosen::test::typeInAppTraced(oldResources, field, oldText, keys, {140, 140, 140, 64, 16, 140});
+        check(old.text == "việt nữa", "old text until a key: the replayed keys keep their order", old.text);
+    }
+
     // Firefox's cursor stays past the real one after a deletion and a commit in one turn, so the next
     // deletion would take what follows the word.
     void testEditBeforeOtherText() {
@@ -7115,8 +7275,8 @@ int main() {
     for (const char* frontend : {"wayland", "wayland_v2", "dbus"})
         testSenDeletesReportedWord(frontend);
     testFirefoxDeletesThroughSurrounding();
-    testMessengerFirstWordWaitsAfterSurroundingDelete();
-    testEmptiedPlainFieldCommitsAtOnce();
+    testMessengerCommitsAfterSurroundingDelete();
+    testEmptiedFieldCommitsAtOnce();
     testForwardedKeysNewerThanTyped();
     testKeyDuringReplacement();
     testCommitAfterTheReport();
@@ -7133,6 +7293,8 @@ int main() {
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
+    testDeletedLetterAlsoAfterCursor();
+    testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();
     testLateBackspaceAfterBounce();
     testBackspaceCommitCheck();
@@ -7155,6 +7317,10 @@ int main() {
     testFirstKeyBeforeFocusMidText();
     testFirstKeyTypedWhileAway();
     testKeyInFocusGapNotTakenAsAway();
+    testFcitx4FirefoxCommitsBeforeLateReport();
+    testFcitx4FirefoxBackspacesOvertakeOnce();
+    testFcitx4FirefoxBackspaceErasesWholeCommit();
+    testFcitx4FirefoxMacroInOffWaitsFull();
     testCellOpenedByFirstKeyNoSurrounding();
     testCellLetterWithNoKey();
     testPageKeepsOwnText();
@@ -7271,6 +7437,7 @@ int main() {
     testBackspaceBetweenSplitEdits();
     testShortWaitOverGnome();
     testCopyWaitEndsAfterTheReport();
+    testKeyWaitsForCommitText();
     testEditBeforeOtherText();
     testCursorMovesBeforeEditText();
     testCursorBounceBack();

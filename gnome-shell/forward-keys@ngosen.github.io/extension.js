@@ -8,6 +8,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {ClickWatch, RESTING_INTERVAL_MS} from './click-watch.js';
 import {PendingKeys} from './pending-keys.js';
 
 const PASS_THROUGH = Symbol('pass through');
@@ -19,10 +20,13 @@ const INTERFACE_XML = `<node>
   <interface name="${INTERFACE}">
     <method name="Sync"/>
     <signal name="FocusedApp"><arg type="s"/></signal>
+    <method name="WatchClicks"/>
+    <signal name="PointerPressed"><arg type="x"/></signal>
   </interface>
 </node>`;
 // Ngó Sen's name for the overview's search box; fcitx5 itself calls it gnome-shell.
 const OVERVIEW_APP = 'gnome-shell-overview';
+const BUTTONS = Clutter.ModifierType.BUTTON1_MASK | Clutter.ModifierType.BUTTON2_MASK | Clutter.ModifierType.BUTTON3_MASK;
 
 // mutter 50.0-50.3 drop the key events the stock forward_key builds (mutter#4853).
 function shellDropsForwardedKeys() {
@@ -117,6 +121,8 @@ export default class ForwardKeys extends Extension {
         this._dbus = Gio.DBusExportedObject.wrapJSObject(INTERFACE_XML, this);
         this._dbus.export(Gio.DBus.session, OBJECT_PATH);
         this._fcitxRuns = false;
+        this._clicks = new ClickWatch();
+        this._pointerTimer = 0;
         // A message to a stopped fcitx5's name makes D-Bus start it, and fcitx5 then takes over from IBus.
         this._fcitxWatch = Gio.bus_watch_name(Gio.BusType.SESSION, FCITX_SERVICE, Gio.BusNameWatcherFlags.NONE,
             () => {
@@ -124,11 +130,13 @@ export default class ForwardKeys extends Extension {
             },
             () => {
                 this._fcitxRuns = false;
+                this._stopClickWatch();
             });
         this._updateApp();
     }
 
     _disableAppNames() {
+        this._stopClickWatch();
         this._dbus.unexport();
         this._dbus = null;
         this._overviewSignals.forEach(id => Main.overview.disconnect(id));
@@ -145,6 +153,38 @@ export default class ForwardKeys extends Extension {
     // Called when fcitx5 starts after the shell, which is what happens at every login.
     Sync() {
         this._sendApp(this._focusedApp());
+    }
+
+    // Ngó Sen learns of a click in an app only from what the app reports afterwards, which can come late or not
+    // at all. Called while keys are typed; the signal says only that a button went down, and after which time.
+    WatchClicks() {
+        const [x, y, state] = global.get_pointer();
+        this._clicks.renew(x, y, (state & BUTTONS) !== 0, GLib.get_monotonic_time());
+        // A watch that ended keeps its timer until the next reading, which then goes on with the new watch.
+        if (!this._pointerTimer)
+            this._readPointerEvery(RESTING_INTERVAL_MS);
+    }
+
+    _readPointerEvery(interval) {
+        this._pointerTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, interval, () => {
+            const [x, y, state] = global.get_pointer();
+            const reading = this._clicks.read(x, y, (state & BUTTONS) !== 0, GLib.get_monotonic_time());
+            if (reading.pressed && this._fcitxRuns)
+                Gio.DBus.session.emit_signal(FCITX_SERVICE, OBJECT_PATH, INTERFACE, 'PointerPressed', new GLib.Variant('(x)', [reading.upAt]));
+            if (reading.interval === interval)
+                return GLib.SOURCE_CONTINUE;
+            this._pointerTimer = 0;
+            if (reading.interval > 0)
+                this._readPointerEvery(reading.interval);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _stopClickWatch() {
+        if (this._pointerTimer)
+            GLib.source_remove(this._pointerTimer);
+        this._pointerTimer = 0;
+        this._clicks.stop();
     }
 
     _updateApp() {

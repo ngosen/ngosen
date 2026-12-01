@@ -761,7 +761,7 @@ namespace ngosen {
         // Commits after a fixed delay, for apps whose reports cannot be trusted.
         bool startTimedWait(ngosen::KeyPress* event, int sleepTime, bool skipFrozenWait);
         bool onTimedWaitTimer(ngosen::Timer& t);
-        bool waitsForRedraw() const;
+        bool waitsForRedraw();
         bool reportFollowsBackspaces(const char* reason) const;
         // Under GNOME, leaves a finished deletion's commit to the timed wait until the fixed wait has
         // passed or a report shows the backspaces applied, and the field is back from a redraw (#175).

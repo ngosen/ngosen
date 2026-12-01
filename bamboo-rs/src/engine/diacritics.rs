@@ -23,8 +23,8 @@ const MEANT_AFTER: u8 = 3;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 3;
-/// How many times the learned words the table lacks may be learned, all together, before their
-/// counts are halved: a slip left alone fades, while a word typed on is learned again.
+/// What the counts of the learned words the table lacks may add up to before they are halved: a
+/// slip left alone fades, while a word typed on is learned again.
 pub const NEW_WORDS_CAP: u64 = 260;
 
 /// The dictionary every field shares, fading the words the table lacks past `NEW_WORDS_CAP`.
@@ -1010,10 +1010,11 @@ impl Diacritics {
         let counted: Vec<usize> = (self.plain.iter().copied())
             .filter(|&k| allowed && k >= self.learned && k < left && self.typed[k] == shown[k])
             .collect();
-        self.counted_last =
-            (counted.last().filter(|&&k| k + 1 == shown.len())).map(|&k| self.typed[k].clone());
         // A word only learning knows was meant before, so it counts each time, as a marked one does.
         let learned_only = |w: &str| self.run.as_ref().is_some_and(|r| r.learned_only(w));
+        // Only a sighting kept in memory is taken back by a Backspace.
+        let last = counted.last().filter(|&&k| k + 1 == shown.len());
+        self.counted_last = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
         let meant: Vec<usize> = (counted.into_iter())
             .filter(|&k| learned_only(&self.typed[k]) || self.learning.means(&self.typed[k]))
             .collect();

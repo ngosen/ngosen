@@ -3899,6 +3899,23 @@ fn a_learned_plain_word_counts_on_only_where_new_plain_words_would() {
 }
 
 #[test]
+fn backspace_after_a_learned_plain_word_keeps_the_sightings_before_it() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut d = counting(&dictionary, &learning);
+    type_alone(&mut d, "gemini", 2);
+    // Learned in another field meanwhile, then typed here once more and erased.
+    dictionary.lock().unwrap().learn(&[Some("gemini")]);
+    type_alone(&mut d, "gemini", 1);
+    d.erased_back();
+    // A fade took it out of the dictionary: the two sightings still count.
+    *dictionary.lock().unwrap() = timsen::Dictionary::new(Arc::new(
+        timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap(),
+    ));
+    type_alone(&mut d, "gemini", 1);
+    assert!(knows(&dictionary, "gemini"));
+}
+
+#[test]
 fn plain_words_waiting_to_count_are_dropped_once_the_field_may_be_a_command_line() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     dictionary.lock().unwrap().learn(&[Some("gemini")]);

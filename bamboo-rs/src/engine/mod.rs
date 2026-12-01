@@ -36,7 +36,9 @@ mod teencode;
 
 #[cfg(test)]
 pub use diacritics::FieldChange;
-pub use diacritics::{Diacritics, Learning, RevertScope};
+#[cfg(test)]
+pub use diacritics::NEW_WORDS_CAP;
+pub use diacritics::{Diacritics, Learning, RevertScope, fading};
 
 #[cfg(test)]
 mod options_tests;

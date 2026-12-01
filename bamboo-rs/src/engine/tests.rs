@@ -4301,6 +4301,119 @@ fn suggestions_offer_a_word_typed_with_marks_often_enough() {
     assert_eq!(offered(timsen::MIN_LEARNED_COUNT)[0], learned);
 }
 
+/// Words the table lacks, each learned once: `count` of them weigh `count`.
+fn learn_fillers(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>, count: usize) {
+    let letters: Vec<char> = ('a'..='z').collect();
+    let mut d = dictionary.lock().unwrap();
+    for i in 0..count {
+        let word = format!("zq{}{}", letters[i / 26 % 26], letters[i % 26]);
+        d.learn(&[Some(word.as_str())]);
+    }
+}
+
+fn fading_dictionary() -> Arc<std::sync::Mutex<timsen::Dictionary>> {
+    let table = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+    let dictionary = diacritics::fading(timsen::Dictionary::new(Arc::new(table)));
+    Arc::new(std::sync::Mutex::new(dictionary))
+}
+
+fn offered_after_toi(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> Vec<String> {
+    let mut e = suggesting_on(dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "g");
+    e.suggestions()
+}
+
+#[test]
+fn suggestions_offer_a_plain_word_typed_five_times() {
+    let offered = |times: usize| {
+        let dictionary = shared_dictionary();
+        let mut e = engine_on(&dictionary);
+        e.set_counting_plain_words(true);
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &vec![("gemini", '.'); times]);
+        offered_after_toi(&dictionary)
+    };
+    let learned = "gemini".to_string();
+    // Learned the third time it is left alone, then once more each time it is typed again.
+    assert!(!offered(4).contains(&learned), "{:?}", offered(4));
+    assert!(offered(5).contains(&learned), "{:?}", offered(5));
+}
+
+#[test]
+fn a_learned_plain_word_counts_on_only_where_plain_words_count_and_learning_is_on() {
+    for (counts_plain, on) in [(false, true), (true, false)] {
+        let dictionary = shared_dictionary();
+        dictionary.lock().unwrap().learn(&[Some("gemini")]);
+        let learning = Arc::new(Learning::new(on));
+        let mut e = new_test_engine(&[], false);
+        e.set_diacritics(Arc::clone(&dictionary), learning);
+        e.set_counting_plain_words(counts_plain);
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("gemini", '.'); 5]);
+        let weight = dictionary.lock().unwrap().snapshot().new_weight();
+        assert_eq!(weight, 1, "{counts_plain} {on}");
+    }
+}
+
+#[test]
+fn a_marked_word_reopened_and_ended_again_counts_once() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    for _ in 0..2 {
+        e.reopen_committed("zè");
+        e.process_key_event('.' as u32, 0);
+        commit_into(&mut e, &mut field);
+    }
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    assert_eq!(field[0], "zè");
+    assert_eq!(dictionary.lock().unwrap().snapshot().new_weight(), 1);
+}
+
+#[test]
+fn a_learned_plain_word_reopened_and_ended_again_counts_once() {
+    let dictionary = shared_dictionary();
+    dictionary.lock().unwrap().learn(&[Some("gemini")]);
+    let mut e = engine_on(&dictionary);
+    e.set_counting_plain_words(true);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("gemini", '.')]);
+    for _ in 0..2 {
+        e.reopen_committed("gemini");
+        e.process_key_event('.' as u32, 0);
+        commit_into(&mut e, &mut field);
+    }
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    assert_eq!(dictionary.lock().unwrap().snapshot().new_weight(), 2);
+}
+
+#[test]
+fn a_slip_learned_five_times_leaves_the_box_once_new_words_pass_the_cap() {
+    let dictionary = fading_dictionary();
+    for _ in 0..5 {
+        dictionary
+            .lock()
+            .unwrap()
+            .learn(&[Some("tôi"), Some("gemini")]);
+    }
+    let learned = "gemini".to_string();
+    assert!(offered_after_toi(&dictionary).contains(&learned));
+    learn_fillers(&dictionary, diacritics::NEW_WORDS_CAP as usize);
+    assert!(!offered_after_toi(&dictionary).contains(&learned));
+}
+
+#[test]
+fn a_word_faded_to_nothing_is_unknown_again() {
+    let dictionary = fading_dictionary();
+    dictionary.lock().unwrap().learn(&[Some("khum")]);
+    assert!(knows(&dictionary, "khum"));
+    learn_fillers(&dictionary, diacritics::NEW_WORDS_CAP as usize);
+    assert!(!knows(&dictionary, "khum"));
+}
+
 #[test]
 fn no_suggestions_with_the_box_off_nothing_typed_or_a_private_field() {
     let dictionary = shared_dictionary();

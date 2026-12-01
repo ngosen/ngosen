@@ -1524,6 +1524,51 @@ namespace {
         }
     }
 
+    // WPS leaves focus twice right after a deleted selection or a copy, but never after our edits, so one
+    // redraw wait without a bounce must not make every later edit wait as long.
+    void testRedrawWaitEndsInFieldThatStays() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "wps"), ngosen::test::AppQuirks{.reportsEmptyText = true});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (const char c : std::string("xinn")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(100);
+        }
+        app->type(ngosen::key::BackSpace);
+        loop.pump(5);
+        for (int i = 0; i < 2; ++i) {
+            app->leaveFocus(1);
+            loop.pump(3);
+        }
+        loop.pump(300);
+        const std::vector<std::pair<char, std::string>> steps{{' ', "xin "},          {'t', "xin t"},          {'i', "xin ti"},        {'e', "xin tie"},
+                                                              {'e', "xin tiê"},       {'n', "xin tiên"},       {'g', "xin tiêng"},     {'s', "xin tiếng"},
+                                                              {' ', "xin tiếng "},    {'v', "xin tiếng v"},    {'i', "xin tiếng vi"},  {'e', "xin tiếng vie"},
+                                                              {'e', "xin tiếng viê"}, {'t', "xin tiếng viêt"}, {'j', "xin tiếng việt"}};
+        std::vector<int>                                editMs;
+        for (const auto& [key, want] : steps) {
+            const std::string before = app->text();
+            const uint64_t    start  = ngosen::monotonicUs();
+            app->type(static_cast<uint32_t>(key));
+            while (app->text() != want && ngosen::monotonicUs() - start < 300000)
+                loop.pump(1);
+            if (want != before + key)
+                editMs.push_back(static_cast<int>((ngosen::monotonicUs() - start) / 1000));
+            loop.pump(100);
+        }
+        const int   later = editMs.size() > 1 ? *std::max_element(editMs.begin() + 1, editMs.end()) : -1;
+        std::string timings;
+        for (const int ms : editMs)
+            timings += std::to_string(ms) + " ms ";
+        check(app->text() == "xin tiếng việt" && editMs.size() == 4 && later < 60, "field that stays after a bounce: later edits need no redraw wait",
+              app->text() + ", " + timings);
+    }
+
     // Univer's input box takes one key, hands it to the sheet and empties itself, so its reports show
     // neither the word nor a cursor move.
     void testFieldEmptiedAfterEachKey() {
@@ -6831,6 +6876,7 @@ int main() {
     testFirstWordEmptiesBouncingField();
     testTypeOverSelectionInSteps();
     testQuickSwitchesNoRedrawWait();
+    testRedrawWaitEndsInFieldThatStays();
     testCellMovesNoRedrawWait();
     testLateEmptyCellAfterFirstLetter();
     testLateEmptyFieldStillClick();

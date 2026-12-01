@@ -71,10 +71,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   nếu cần; chữ về 0 thì bị quên và Đoán dấu có thể sửa lại. Chữ vẫn hay gõ thì được học lại nên còn lâu hơn chữ
   gõ nhầm; chữ trong bảng và cụm chỉ gồm chữ trong bảng không phai.
   (#1095)
-- Đoán dấu nay đợi bạn kết thúc lượt gõ (Enter, `.`, bấm chuột…) mới học chữ bạn mở lại bằng Backspace
-  ngay sau dấu cách. Trước đây, chữ được học cả lúc mở lại lẫn lúc gõ xong. Giờ chữ đó chỉ được học một lần,
-  theo chữ bạn gõ xong, nên chữ gõ nhầm mở lại để sửa không bị học. Chữ đã học sau `.` hoặc Enter vẫn được
-  tính thêm một lần nếu bạn mở lại rồi kết thúc lượt gõ.
+- Chữ bạn mở lại bằng Backspace ngay sau dấu cách nay chỉ được Đoán dấu học khi bạn gõ xong chữ đó. Trước
+  đây, chữ được học cả lúc mở lại lẫn lúc gõ xong. Giờ chữ đó chỉ được học một lần, theo chữ bạn gõ xong, nên
+  chữ gõ nhầm mở lại để sửa không bị học. Chữ đã học sau `.` hoặc Enter vẫn được tính thêm một lần nếu bạn mở
+  lại rồi gõ xong lần nữa.
   (#1097)
 - Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ

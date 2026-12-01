@@ -4921,9 +4921,25 @@ fn the_word_before_a_reopened_one_counts_as_left_alone() {
     type_into(&mut e, &mut field, &[("khum", '.'), ("khum", '.')]);
     type_into(&mut e, &mut field, &[("khum", ' '), ("zef", ' ')]);
     reopen(&mut e, "zè");
-    type_into(&mut e, &mut field, &[("", '.')]);
     assert!(
         learned(&dictionary, "khum"),
         "the third time it was typed on"
     );
+    assert!(!learned(&dictionary, "zè"), "not ended yet");
+}
+
+#[test]
+fn a_backspace_after_a_reopen_keeps_the_count_of_the_word_before() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    e.set_counting_plain_words(true);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("khum", '.')]);
+    type_into(&mut e, &mut field, &[("khum", ' '), ("zef", ' ')]);
+    reopen(&mut e, "zè");
+    // A click elsewhere, then Backspace there.
+    e.reset();
+    e.erased_back();
+    type_into(&mut e, &mut field, &[("khum", '.')]);
+    assert!(learned(&dictionary, "khum"), "typed on three times");
 }

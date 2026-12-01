@@ -475,31 +475,21 @@ impl Diacritics {
             return None;
         }
         let tail = self.tail.take()?;
-        let shown = self.run.as_ref()?.shown().last()?.clone() + &tail;
-        let (typed, from_macro) = self.drop_last_word()?;
-        Some((shown, typed, from_macro))
-    }
-
-    /// Takes the last word out of the run, so that the run is as it was before it: the word as
-    /// committed, and whether a macro put it there.
-    fn drop_last_word(&mut self) -> Option<(String, bool)> {
         let run = self.run.as_mut()?;
+        let shown = run.shown().last()?.clone() + &tail;
         run.pop();
         let typed = self.typed.pop()?;
-        let at = self.typed.len();
-        let from_macro = self.from_macro.last() == Some(&at);
+        let from_macro = self.from_macro.last() == Some(&self.typed.len());
         if from_macro {
             self.from_macro.pop();
         }
-        self.plain.retain(|&k| k < at);
-        self.undone.retain(|&k| k < at);
-        self.held.retain(|&k| k < at);
+        self.plain.retain(|&k| k < self.typed.len());
         self.words -= 1;
         self.field.pop();
         self.over = false;
         self.learned = self.learned.min(run.len());
         self.later_fix = false;
-        Some((typed, from_macro))
+        Some((shown, typed, from_macro))
     }
 
     /// Turns word completion on or off for this field.
@@ -863,16 +853,14 @@ impl Diacritics {
     }
 
     /// The front end took `word` back from the field to type on, so it was not left alone. One not
-    /// learned yet leaves the run, to be learned as what it is ended as, and the run ends there: the
-    /// word before it was typed on.
+    /// learned yet stays in the run unlearned, to be learned as what it is ended as.
     pub fn taken_back(&mut self, word: &str) {
         if self.counted_last.as_deref() == Some(word) {
             self.erased_back();
         }
-        if self.typed.len() > self.learned && self.typed.last().is_some_and(|w| w == word) {
-            self.settle_revert();
-            self.drop_last_word();
-            self.end_run(true);
+        let last = self.typed.len().checked_sub(1);
+        if let Some(k) = last.filter(|&k| k >= self.learned && self.typed[k] == word) {
+            self.held.push(k);
         }
     }
 

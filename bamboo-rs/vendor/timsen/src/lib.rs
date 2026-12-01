@@ -40,6 +40,9 @@ fn backoff() -> f64 {
 /// leave uncovered: backing off from a context that kept almost everything costs more.
 const LEFTOVER: f64 = 0.5;
 
+/// The count a word scores with on its own when it was seen less often than this.
+pub(crate) const MIN_COUNT: f64 = 0.5;
+
 impl Table {
     /// Restores a run of syllables typed without marks, such as the words between two punctuation
     /// marks. Each output word keeps the capitalization of its input; words the table does not know
@@ -111,7 +114,7 @@ pub(crate) trait Counts {
         if bi > 0.0 {
             return (bi.max(1e-9) / self.uni(v).max(1.0)).ln() + backoff() + LEFTOVER * left;
         }
-        (self.uni(w).max(0.5) / self.total()).ln()
+        (self.uni(w).max(MIN_COUNT) / self.total()).ln()
             + 2.0 * backoff()
             + LEFTOVER * left
             + LEFTOVER * self.left_uni(v)

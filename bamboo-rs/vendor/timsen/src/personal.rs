@@ -47,7 +47,8 @@ pub struct Personal<'t> {
     uni: HashMap<u32, u64>,
     bi: HashMap<u64, u64>,
     tri: HashMap<u64, u64>,
-    /// Per word, the words learned right after it: the second words of `bi`.
+    /// Per word as a context, the words learned right after it: the second words of `bi`, with
+    /// those after any word the table lacks under `<unk>`, as `unk_bi` counts them.
     after: HashMap<u32, Vec<u32>>,
     /// The same n-grams with each learned word the table lacks read as `<unk>` where it is a context,
     /// as the table counts such words. Kept apart so a saved file names only real words; every key
@@ -175,8 +176,14 @@ impl<'t> Personal<'t> {
                 }
             }
             [v, w] => {
-                if !self.bi.contains_key(&key2(v, w)) {
-                    self.after.entry(v).or_default().push(w);
+                let from = self.context(v);
+                let seen = if from == v {
+                    self.bi.contains_key(&key2(v, w))
+                } else {
+                    self.unk_bi.contains_key(&key2(UNK, w))
+                };
+                if !seen {
+                    self.after.entry(from).or_default().push(w);
                 }
                 bump(self.bi.entry(key2(v, w)).or_default(), c);
                 let mut keys = Vec::new();
@@ -292,9 +299,10 @@ impl<'t> Personal<'t> {
         (!ids.is_empty()).then_some(ids)
     }
 
-    /// The words learned right after `v`.
+    /// The words learned right after `v`; after any word the table lacks, for one of those.
     pub(crate) fn after(&self, v: u32) -> &[u32] {
-        self.after.get(&v).map_or(&[], Vec::as_slice)
+        let from = self.context(v);
+        self.after.get(&from).map_or(&[], Vec::as_slice)
     }
 
     /// Learned words the table lacks whose unmarked form starts with `prefix`.

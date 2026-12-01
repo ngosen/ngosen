@@ -1,8 +1,10 @@
 //! Word completion: the words a typist most likely means from the first letters of a word.
 
+use std::cmp::Ordering;
+
 use crate::table::{BOS, EOS, UNK};
 use crate::typing::needed;
-use crate::{Counts, Personal, RAW_CONFIDENCE, Table, ToneStyle, tone};
+use crate::{Counts, MIN_COUNT, Personal, RAW_CONFIDENCE, Table, ToneStyle, tone};
 
 /// A word that is not a syllable is offered only if the table saw it this often.
 pub const MIN_FOREIGN_COUNT: f64 = 500.0;
@@ -65,8 +67,9 @@ impl Completer {
 
     /// [`Completer::complete`] with the learned counts on top of the table's: words learned after
     /// the context are candidates too, as are learned words the table lacks once learned
-    /// [`MIN_LEARNED_COUNT`] times, and every word is scored as restoring scores it. `self` must
-    /// be built for `personal`'s table.
+    /// [`MIN_LEARNED_COUNT`] times. Words are scored as restoring scores them, except that a
+    /// learned word the table lacks scores by its own counts and not as `<unk>`. `self` must be
+    /// built for `personal`'s table.
     pub fn complete_learned(
         &self,
         personal: &Personal,
@@ -138,8 +141,11 @@ impl Completer {
             }
             let known = self.starting_with(prefix).iter().copied();
             for id in known.chain(source.new_starting(prefix)) {
-                let count = source.uni(id);
-                let rank = others.partition_point(|&(c, o)| c > count || (c == count && o < id));
+                // Scoring floors small counts, so words it cannot tell apart tie here too.
+                let count = source.uni(id).max(MIN_COUNT);
+                let rank = others.partition_point(|&(c, o)| {
+                    c > count || (c == count && source.order(o, id).is_lt())
+                });
                 if rank >= n
                     || others.iter().any(|&(_, o)| o == id)
                     || followers.binary_search(&id).is_ok()
@@ -152,16 +158,21 @@ impl Completer {
             }
         }
 
-        let mut scored: Vec<(f64, u32)> = followers
+        // Two counts can round to one score, so equal scores go by count, as the cut above did.
+        let mut scored: Vec<(f64, f64, u32)> = followers
             .into_iter()
             .chain(others.into_iter().map(|(_, id)| id))
-            .map(|id| (source.logp(u, v, id), id))
+            .map(|id| (source.logp(u, v, id), source.uni(id).max(MIN_COUNT), id))
             .collect();
-        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        scored.sort_by(|a, b| {
+            (b.0.total_cmp(&a.0))
+                .then(b.1.total_cmp(&a.1))
+                .then_with(|| source.order(a.2, b.2))
+        });
         scored
             .into_iter()
             .take(n)
-            .map(|(_, id)| with_case(typed, &tone::with_style(source.word(id), style)))
+            .map(|(_, _, id)| with_case(typed, &tone::with_style(source.word(id), style)))
             .collect()
     }
 
@@ -268,7 +279,20 @@ impl<'a> Source<'a> {
     fn logp(self, u: u32, v: u32, w: u32) -> f64 {
         match self {
             Source::Table(t) => t.logp(u, v, w),
-            Source::Learned(p) => p.logp(u, v, w),
+            // A learned word the table lacks competes here with words spelled otherwise, so it
+            // scores by its own counts and not as `<unk>`.
+            Source::Learned(p) => p.logp_of(p.context(u), p.context(v), w, p.context_left(u, v)),
+        }
+    }
+
+    /// The order of two words that score alike. Ids of learned words the table lacks follow the
+    /// order they were learned or loaded in, so those go by spelling, after the table's words.
+    fn order(self, a: u32, b: u32) -> Ordering {
+        let len = self.table().len();
+        let new = |id: u32| id as usize >= len;
+        match (new(a), new(b)) {
+            (true, true) => self.word(a).cmp(self.word(b)),
+            (a_new, b_new) => a_new.cmp(&b_new).then(a.cmp(&b)),
         }
     }
 

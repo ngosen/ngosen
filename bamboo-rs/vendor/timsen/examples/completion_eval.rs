@@ -334,11 +334,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let first = times[0];
     times.sort();
     println!(
-        "built in {:.1} ms; calls {}, first {:.3} ms, p50 {:.3} ms, p99 {:.3} ms, max {:.3} ms",
+        "built in {:.1} ms; calls {}, first {:.3} ms, p50 {:.3} ms, p95 {:.3} ms, p99 {:.3} ms, \
+         max {:.3} ms",
         built.as_secs_f64() * 1e3,
         times.len(),
         first.as_secs_f64() * 1e3,
         percentile(times, 0.5),
+        percentile(times, 0.95),
         percentile(times, 0.99),
         times[times.len() - 1].as_secs_f64() * 1e3
     );

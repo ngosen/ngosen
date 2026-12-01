@@ -62,10 +62,15 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
   gì Đoán dấu đã học để đưa chữ bạn hay gõ liền sau các chữ đứng trước lên đầu. Với chữ chưa có trong bảng,
-  khung chỉ gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex; chữ không dấu chưa được gợi
-  ý, còn chữ do Đoán dấu thêm dấu hoặc chọn từ khung không được học. Bấm Quên hết ở trang Đoán chữ thì khung
-  cũng quên theo.
-  (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092)
+  khung có thể gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex, và chữ không dấu từ lần gõ
+  thứ năm, còn chữ do Đoán dấu thêm dấu hoặc chữ bạn chọn từ khung vẫn không được học. Bấm Quên hết ở trang
+  Đoán chữ thì khung cũng quên theo.
+  (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095)
+- Chữ ngoài bảng đoán dấu, như tên riêng hay `khum`, nay phai dần dù có dấu hay không. Khi tổng số lần học
+  của nhóm này vượt 260, số đếm của mỗi chữ và mỗi cụm 2–3 chữ có chứa chữ ngoài bảng giảm một nửa; chữ về 0
+  thì bị quên và Đoán dấu có thể sửa lại. Chữ vẫn hay gõ thì được học lại nên còn; chữ trong bảng và cụm chỉ
+  gồm chữ trong bảng không phai.
+  (#1095)
 - Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
   `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím

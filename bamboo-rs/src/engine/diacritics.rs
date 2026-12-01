@@ -23,9 +23,8 @@ const MEANT_AFTER: u8 = 3;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 3;
-/// How many times the learned words the table lacks may be learned, all together, before each of
-/// their counts is halved: a slip left alone is forgotten within months, while a word typed on
-/// keeps being learned again.
+/// How many times the learned words the table lacks may be learned, all together, before their
+/// counts are halved: a slip left alone fades, while a word typed on is learned again.
 pub const NEW_WORDS_CAP: u64 = 260;
 
 /// The dictionary every field shares, fading the words the table lacks past `NEW_WORDS_CAP`.
@@ -260,13 +259,6 @@ pub struct Diacritics {
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
     /// still reopen it.
     counted_last: Option<String>,
-    /// The last word of the run that just ended, when it was learned: taken back and ended again,
-    /// it is not learned twice.
-    learned_last: Option<String>,
-    /// That word once taken back, until the next word ends.
-    taken_learned: Option<String>,
-    /// The word of the run that ended it again.
-    retyped: Option<usize>,
     /// The word an undo took back, as typed, and whether a macro put it there: committed again
     /// unchanged, it stays so.
     reopened: Option<(String, bool)>,
@@ -398,9 +390,6 @@ impl Diacritics {
             plain: Vec::new(),
             counts_plain: false,
             counted_last: None,
-            learned_last: None,
-            taken_learned: None,
-            retyped: None,
             reopened: None,
             tail: None,
             later_fix: false,
@@ -424,6 +413,9 @@ impl Diacritics {
     /// Whether words without marks that nothing knows count here toward being learned as meant.
     pub fn set_counting_plain(&mut self, on: bool) {
         self.counts_plain = on;
+        if !on {
+            self.plain.clear();
+        }
     }
 
     /// How far back a change may reach.
@@ -862,8 +854,7 @@ impl Diacritics {
 
     /// The front end took `word` back from the field to type on, so it was not left alone.
     pub fn taken_back(&mut self, word: &str) {
-        if self.counted_last.as_deref() == Some(word) || self.learned_last.as_deref() == Some(word)
-        {
+        if self.counted_last.as_deref() == Some(word) {
             self.erased_back();
         }
     }
@@ -874,7 +865,6 @@ impl Diacritics {
         if let Some(word) = self.counted_last.take() {
             self.learning.uncount(&word);
         }
-        self.taken_learned = self.learned_last.take();
     }
 
     /// A reset: the cursor moved or the field lost focus, so the field no longer holds the run
@@ -935,7 +925,6 @@ impl Diacritics {
             self.typed.clear();
             self.undone.clear();
             self.held.clear();
-            self.retyped = None;
             self.from_macro.clear();
             self.plain.clear();
             self.learned = 0;
@@ -961,7 +950,9 @@ impl Diacritics {
         // A word neither reading of which is known was mistyped, or is new.
         let slipped = run.may_fix(word) && raw.is_none_or(|keys| run.may_fix(keys));
         let typed_plain = near.is_some() && !as_typed && could_be_meant(word);
-        if typed_plain && self.counts_plain && (run.may_fix(word) || run.learned_only(word)) {
+        // As for a word nothing knows, leaving one alone says something only while typos are fixed.
+        let learned_only = self.run_margin.is_some() && run.learned_only(word);
+        if typed_plain && self.counts_plain && (run.may_fix(word) || learned_only) {
             self.plain.push(run.len());
         }
         // A word with marks, or keys with a mark key the engine took back, may have lost a mark
@@ -1002,13 +993,9 @@ impl Diacritics {
             _ => run.push(word),
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
-        if self.taken_learned.take().as_deref() == Some(word) {
-            self.retyped = Some(self.typed.len());
-        }
         self.typed.push(word.to_string());
         self.words += 1;
         self.counted_last = None;
-        self.learned_last = None;
     }
 
     /// Learns the words of the run not learned yet that were typed with marks, committed again as
@@ -1034,18 +1021,10 @@ impl Diacritics {
             .map(|(k, (w, s))| {
                 let known = without_diacritics(w) != *w || self.undone.contains(&k);
                 let right = (known || meant.contains(&k)) && !self.from_macro.contains(&k);
-                (k >= self.learned
-                    && right
-                    && w == s
-                    && !self.held.contains(&k)
-                    && Some(k) != self.retyped)
+                (k >= self.learned && right && w == s && !self.held.contains(&k))
                     .then_some(w.as_str())
             })
             .collect();
-        // The last word, learned now or before it was reopened, may still be taken back.
-        let last = shown.len().checked_sub(1).filter(|&k| k >= self.learned);
-        self.learned_last = (last.filter(|&k| run[k].is_some() || Some(k) == self.retyped))
-            .map(|k| self.typed[k].clone());
         if run.iter().any(Option::is_some) {
             // Checked under the lock a forget takes, so none comes between the check and the learning.
             let mut dictionary = lock(&self.dictionary);
@@ -1071,7 +1050,6 @@ impl Diacritics {
         self.typed.clear();
         self.undone.clear();
         self.held.clear();
-        self.retyped = None;
         self.from_macro.clear();
         self.plain.clear();
         self.learned = 0;

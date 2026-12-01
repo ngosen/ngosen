@@ -3875,6 +3875,42 @@ fn only_a_typed_word_of_two_to_ten_letters_can_be_meant() {
 }
 
 #[test]
+fn a_learned_plain_word_counts_on_only_where_new_plain_words_would() {
+    let weight_after = |set: &dyn Fn(&mut Diacritics, &Learning)| {
+        let (dictionary, learning) = (shared_dictionary(), learning_on());
+        dictionary.lock().unwrap().learn(&[Some("gemini")]);
+        let mut d = counting(&dictionary, &learning);
+        set(&mut d, &learning);
+        type_alone(&mut d, "gemini", 3);
+        dictionary.lock().unwrap().snapshot().new_weight()
+    };
+    assert_eq!(weight_after(&|_, _| {}), 4, "counted each time");
+    assert_eq!(
+        weight_after(&|d, _| d.set_counting_plain(false)),
+        1,
+        "command line"
+    );
+    assert_eq!(
+        weight_after(&|d, _| d.set_fixing(None)),
+        1,
+        "typos not fixed"
+    );
+    assert_eq!(weight_after(&|_, l| l.set(false)), 1, "learning off");
+}
+
+#[test]
+fn plain_words_waiting_to_count_are_dropped_once_the_field_may_be_a_command_line() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    dictionary.lock().unwrap().learn(&[Some("gemini")]);
+    let mut d = counting(&dictionary, &learning);
+    d.committed("gemini ", "gemini ", true, &no_words_near, None);
+    d.committed("gemini ", "gemini ", true, &no_words_near, None);
+    d.set_counting_plain(false);
+    d.typed_on();
+    assert_eq!(dictionary.lock().unwrap().snapshot().new_weight(), 1);
+}
+
+#[test]
 fn plain_words_count_only_where_asked_and_only_while_typos_are_fixed() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let mut command_line = Diacritics::new(Arc::clone(&dictionary), Arc::clone(&learning));
@@ -4339,55 +4375,6 @@ fn suggestions_offer_a_plain_word_typed_five_times() {
     // Learned the third time it is left alone, then once more each time it is typed again.
     assert!(!offered(4).contains(&learned), "{:?}", offered(4));
     assert!(offered(5).contains(&learned), "{:?}", offered(5));
-}
-
-#[test]
-fn a_learned_plain_word_counts_on_only_where_plain_words_count_and_learning_is_on() {
-    for (counts_plain, on) in [(false, true), (true, false)] {
-        let dictionary = shared_dictionary();
-        dictionary.lock().unwrap().learn(&[Some("gemini")]);
-        let learning = Arc::new(Learning::new(on));
-        let mut e = new_test_engine(&[], false);
-        e.set_diacritics(Arc::clone(&dictionary), learning);
-        e.set_counting_plain_words(counts_plain);
-        let mut field = Vec::new();
-        type_into(&mut e, &mut field, &[("gemini", '.'); 5]);
-        let weight = dictionary.lock().unwrap().snapshot().new_weight();
-        assert_eq!(weight, 1, "{counts_plain} {on}");
-    }
-}
-
-#[test]
-fn a_marked_word_reopened_and_ended_again_counts_once() {
-    let dictionary = shared_dictionary();
-    let mut e = engine_on(&dictionary);
-    let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("zef", '.')]);
-    for _ in 0..2 {
-        e.reopen_committed("zè");
-        e.process_key_event('.' as u32, 0);
-        commit_into(&mut e, &mut field);
-    }
-    type_into(&mut e, &mut field, &[("toi", ' ')]);
-    assert_eq!(field[0], "zè");
-    assert_eq!(dictionary.lock().unwrap().snapshot().new_weight(), 1);
-}
-
-#[test]
-fn a_learned_plain_word_reopened_and_ended_again_counts_once() {
-    let dictionary = shared_dictionary();
-    dictionary.lock().unwrap().learn(&[Some("gemini")]);
-    let mut e = engine_on(&dictionary);
-    e.set_counting_plain_words(true);
-    let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("gemini", '.')]);
-    for _ in 0..2 {
-        e.reopen_committed("gemini");
-        e.process_key_event('.' as u32, 0);
-        commit_into(&mut e, &mut field);
-    }
-    type_into(&mut e, &mut field, &[("toi", ' ')]);
-    assert_eq!(dictionary.lock().unwrap().snapshot().new_weight(), 2);
 }
 
 #[test]

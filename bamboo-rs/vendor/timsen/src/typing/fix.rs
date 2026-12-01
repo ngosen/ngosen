@@ -2,7 +2,7 @@
 //! `research.typo` does, or to a word the input method found near the keys typed (`mguoifw`), as
 //! `research.telex_typo` does.
 
-use super::{EOS, START, Typing, UNK};
+use super::{EOS, START, Source, Typing, UNK};
 use crate::tone;
 
 /// How far the best fix must score above keeping the word, or the next fix, before it is made.
@@ -156,6 +156,14 @@ impl Typing<'_> {
             self.src.options(&plain).is_some()
         } else {
             self.id_of(syllable) != UNK
+        }
+    }
+
+    /// Whether the personal dictionary learned a syllable the table lacks, as typed.
+    pub(crate) fn learned_only(&self, syllable: &str) -> bool {
+        match &self.src {
+            Source::Personal(p) => p.new_id(&tone::to_new(&syllable.to_lowercase())).is_some(),
+            Source::Table(_) => false,
         }
     }
 

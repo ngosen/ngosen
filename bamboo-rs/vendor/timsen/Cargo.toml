@@ -38,6 +38,10 @@ name = "completion_eval"
 path = "examples/completion_eval.rs"
 
 [[example]]
+name = "fade_count"
+path = "examples/fade_count.rs"
+
+[[example]]
 name = "fix_check"
 path = "examples/fix_check.rs"
 

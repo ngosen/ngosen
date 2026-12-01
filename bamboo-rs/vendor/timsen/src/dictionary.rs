@@ -21,6 +21,8 @@ pub struct Dictionary {
     current: Arc<Personal<'static>>,
     /// Moves on every clear and reload, so a save begun before one is dropped.
     generation: u64,
+    /// The cap learning fades to, see [`Dictionary::set_fade`].
+    fade: Option<u64>,
     disk: Option<Disk>,
 }
 
@@ -32,6 +34,7 @@ impl Dictionary {
             table,
             current,
             generation: 0,
+            fade: None,
             disk: None,
         }
     }
@@ -61,12 +64,20 @@ impl Dictionary {
         self.current.is_empty()
     }
 
-    /// Learns a run as [`Personal::learn`] does. The counts are copied first only while a run still
-    /// holds the current snapshot.
+    /// Fades what is learned from now on: whenever learning takes the words the table lacks over
+    /// `cap`, as [`Personal::new_weight`] weighs them, [`Personal::faded`] takes them back to it.
+    /// `None`, the default, never fades. Setting a cap fades nothing by itself, and neither does
+    /// loading a file; the next run learned does.
+    pub fn set_fade(&mut self, cap: Option<u64>) {
+        self.fade = cap;
+    }
+
+    /// Learns a run as [`Personal::learn`] does, then fades as [`Dictionary::set_fade`] says. The
+    /// counts are copied first only while a run still holds the current snapshot.
     pub fn learn(&mut self, run: &[Option<&str>]) {
-        Arc::make_mut(&mut self.current).learn(run);
+        Arc::make_mut(&mut self.current).learn_fading(run, self.fade);
         if let Some(disk) = &mut self.disk {
-            disk.learned(run);
+            disk.learned(run, self.fade);
         }
     }
 
@@ -111,6 +122,85 @@ mod tests {
             typing.push(syllable);
         }
         typing.finish(ToneStyle::New)
+    }
+
+    fn learn_times(d: &mut Dictionary, word: &str, times: usize) {
+        for _ in 0..times {
+            d.learn(&[Some(word)]);
+        }
+    }
+
+    #[test]
+    fn without_a_cap_learning_never_fades() {
+        let mut d = dictionary();
+        learn_times(&mut d, "zorvek", 100);
+        assert_eq!(d.snapshot().new_weight(), 100);
+    }
+
+    #[test]
+    fn with_a_cap_learning_takes_the_new_words_back_to_it() {
+        let mut d = dictionary();
+        d.set_fade(Some(3));
+        learn_times(&mut d, "zorvek", 3);
+        assert_eq!(d.snapshot().new_weight(), 3);
+        learn_times(&mut d, "zorvek", 1);
+        assert_eq!(d.snapshot().new_weight(), 2);
+    }
+
+    #[test]
+    fn setting_a_cap_fades_nothing_until_a_run_is_learned() {
+        let mut d = dictionary();
+        learn_times(&mut d, "zorvek", 8);
+        d.set_fade(Some(3));
+        assert_eq!(d.snapshot().new_weight(), 8);
+        d.learn(&[Some("nhà")]);
+        assert_eq!(d.snapshot().new_weight(), 2);
+    }
+
+    #[test]
+    fn a_run_holding_the_snapshot_keeps_the_counts_from_before_the_fade() {
+        let mut d = dictionary();
+        d.set_fade(Some(0));
+        let mut before = d.typing();
+        before.push("ngo");
+        d.learn(&[Some("ngó"), Some("sen")]);
+        assert_eq!(d.snapshot().new_weight(), 0);
+        before.push("sen");
+        assert_eq!(before.finish(ToneStyle::New), ["ngo", "sen"]);
+        let mut d = dictionary();
+        d.set_fade(Some(1));
+        learn_times(&mut d, "ngó", 1);
+        let held = d.typing();
+        learn_times(&mut d, "ngó", 3);
+        assert_eq!(d.snapshot().new_weight(), 1);
+        drop(held);
+        assert_eq!(guess(&mut d.typing(), &["ngo"]), ["ngó"]);
+    }
+
+    #[test]
+    fn a_run_holding_the_snapshot_still_knows_a_word_a_fade_forgot() {
+        let mut d = dictionary();
+        d.learn(&[Some("ngó"), Some("sen")]);
+        let held = d.typing();
+        d.set_fade(Some(0));
+        d.learn(&[Some("nhà")]);
+        assert_eq!(guess(&mut d.typing(), &["ngo", "sen"]), ["ngo", "sen"]);
+        let mut held = held;
+        assert_eq!(guess(&mut held, &["ngo", "sen"]), ["ngó", "sen"]);
+    }
+
+    #[test]
+    fn the_cap_stays_through_a_clear_and_a_reload() {
+        let mut d = dictionary();
+        d.set_fade(Some(3));
+        d.clear();
+        learn_times(&mut d, "zorvek", 4);
+        assert_eq!(d.snapshot().new_weight(), 2);
+        let text = "timsen-personal 1\n1\t9\tzorvek\n";
+        d.reload(text.as_bytes()).unwrap();
+        assert_eq!(d.snapshot().new_weight(), 9);
+        learn_times(&mut d, "zorvek", 1);
+        assert_eq!(d.snapshot().new_weight(), 2);
     }
 
     #[test]

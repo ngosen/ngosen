@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc c44136c0a450c3b508b1052df48fb54f3a006fe7cd971fa88e84eb6b86c6a5b4 # shrinks to flips = [(Index(17198276588057938317), 45)]
+cc 74b372bb6998b5f2e7933240510f69134f5da09a285918f480328d9968dec043 # shrinks to flips = [(Index(16073082152460160784), 46)]

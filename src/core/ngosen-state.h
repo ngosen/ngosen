@@ -511,6 +511,8 @@ namespace ngosen {
             bool                           leavesText        = false; ///< send-time snapshot keeps text once the deletion is done
             bool                           textAfterCursor   = false; ///< send-time snapshot has text after the cursor
             std::string                    afterAtSend;               ///< text after the cursor in a fresh send-time snapshot
+            ptrdiff_t                      lateWordState  = -1;       ///< earlier state of the word equal to what the deletion leaves, its report still due
+            ptrdiff_t                      shownWordState = -1;       ///< latest word state a report in this wait has shown
         };
         SurroundingWait                surr_wait_;
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
@@ -898,6 +900,8 @@ namespace ngosen {
         std::vector<std::string> surroundingPathFails(const Surrounding& surrounding, unsigned int& chars) const;
         bool                     copyShowsWordNow(const std::string& word) const;
         void                     noteWordStateReport(const Surrounding& s);
+        ptrdiff_t                wordStateShownBy(const Surrounding& s, ptrdiff_t from) const;
+        ptrdiff_t                unreportedRevisit(const std::string& word, const std::string& state) const;
         static std::string       joined(const std::vector<std::string>& parts); ///< "none" when empty
         // Logs a line when the path differs from the last replacement's in this field.
         void notePath(const char* path, const std::string& why);

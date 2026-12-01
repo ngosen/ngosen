@@ -619,6 +619,8 @@ namespace ngosen {
         surr_wait_.leavesText        = snapshot.isValid() && showsTextAfterDeleting(snapshot, static_cast<unsigned int>(utf8::length(deletedPart)));
         surr_wait_.textAfterCursor   = snapshot.isValid() && utf8::length(snapshot.text()) > snapshot.cursor();
         surr_wait_.afterAtSend.clear();
+        surr_wait_.lateWordState  = unreportedRevisit(word, surr_wait_.prefix);
+        surr_wait_.shownWordState = reportedWordState_;
         if (snapshot.isValid()) {
             const std::string before     = textBeforeCursor(snapshot);
             const std::string expected   = surr_wait_.prefix + surr_wait_.deleted;
@@ -695,13 +697,30 @@ namespace ngosen {
     void TypingState::noteWordStateReport(const Surrounding& s) {
         if (wordStates_.empty() || !s.isValid() || surr_wait_.pending || unconfirmedBackspacesUs_ != 0)
             return;
+        const auto shown = wordStateShownBy(s, reportedWordState_);
+        if (shown >= 0)
+            reportedWordState_ = shown;
+    }
+
+    // A Backspace can bring the word back to a state it had before. Until a report shows that visit, a report of
+    // it can still arrive and look like the deletion done. Gives the visit's entry in wordStates_, or -1.
+    ptrdiff_t TypingState::unreportedRevisit(const std::string& word, const std::string& state) const {
+        if (!wordStatesKept_ || wordStates_.empty() || wordStates_.back() != word || reportedWordState_ < 0)
+            return -1;
+        const auto latest = std::find(wordStates_.rbegin() + 1, wordStates_.rend(), state);
+        if (latest == wordStates_.rend() || std::find(latest + 1, wordStates_.rend(), state) == wordStates_.rend())
+            return -1;
+        const ptrdiff_t at = wordStates_.rend() - latest - 1;
+        return at > reportedWordState_ ? at : -1;
+    }
+
+    ptrdiff_t TypingState::wordStateShownBy(const Surrounding& s, ptrdiff_t from) const {
         const std::string before = textBeforeCursor(s);
-        for (auto i = static_cast<size_t>(std::max<ptrdiff_t>(reportedWordState_, 0)); i < wordStates_.size(); ++i) {
-            if (isEndsWith(before, wordStates_[i]) && !endsInWordChar(before.substr(0, before.size() - wordStates_[i].size()))) {
-                reportedWordState_ = static_cast<ptrdiff_t>(i);
-                return;
-            }
+        for (auto i = static_cast<size_t>(std::max<ptrdiff_t>(from, 0)); i < wordStates_.size(); ++i) {
+            if (isEndsWith(before, wordStates_[i]) && !endsInWordChar(before.substr(0, before.size() - wordStates_[i].size())))
+                return static_cast<ptrdiff_t>(i);
         }
+        return -1;
     }
 
     std::vector<std::string> TypingState::surroundingPathFails(const Surrounding& surrounding, unsigned int& chars) const {

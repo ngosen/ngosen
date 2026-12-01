@@ -62,6 +62,14 @@ name = "personal_eval"
 path = "examples/personal_eval.rs"
 
 [[example]]
+name = "raw_end_eval"
+path = "examples/raw_end_eval.rs"
+
+[[example]]
+name = "raw_prefix_eval"
+path = "examples/raw_prefix_eval.rs"
+
+[[example]]
 name = "readings_eval"
 path = "examples/readings_eval.rs"
 

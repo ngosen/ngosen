@@ -7,17 +7,15 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 use timsen::{
-    Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, Reach, Run, Table, ToneStyle,
+    Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, RAW_CONFIDENCE, Reach, Run, Table,
+    ToneStyle,
 };
 
 use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
-
-/// Confidence a raw reading (`test`) needs to replace the interpreted one (`tét`).
-const RAW_CONFIDENCE: f64 = 0.99;
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
 /// as meant.
@@ -273,6 +271,8 @@ pub struct Diacritics {
     field_start: usize,
     /// Word completion for the suggestion box, while it is on in this field.
     completer: Option<Arc<Completer>>,
+    /// The words the keys being typed may grow into, read to tell whether they show as typed.
+    growths: OnceLock<Arc<Completer>>,
 }
 
 /// A poisoned lock still holds a usable dictionary: a panic elsewhere must not stop typing.
@@ -384,6 +384,7 @@ impl Diacritics {
             tail: None,
             later_fix: false,
             completer: None,
+            growths: OnceLock::new(),
             reverted: None,
             fix_margin: Some(FIX_MARGIN),
             reach: Reach::Run,
@@ -494,6 +495,21 @@ impl Diacritics {
         let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
         completer.complete(dictionary.table(), &context, typed, keys, n, style)
+    }
+
+    /// Whether the keys of a word being typed show as typed rather than as `composed`, after the
+    /// words the run shows: `showing` says whether they do now.
+    pub fn shows_keys(&self, composed: &str, keys: &str, showing: bool) -> bool {
+        if composed == keys {
+            return showing;
+        }
+        let dictionary = lock(&self.dictionary);
+        let growths = self
+            .growths
+            .get_or_init(|| shared_completer(dictionary.table()));
+        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        growths.shows_keys(dictionary.table(), &context, composed, keys, showing)
     }
 
     /// Takes a picked word, committed as a macro's, back out of the run: the text the field
@@ -723,12 +739,31 @@ impl Diacritics {
         self.take_in(text, "", None, true);
     }
 
+    /// A word typed and committed as its keys because the words before made them sure, with
+    /// what they compose: the word stays on its keys until the composed one wins as surely.
+    pub fn committed_on_keys(&mut self, text: &str, keys: &str, composed: &str, near: WordsNear) {
+        self.take_in_on_keys(text, keys, Some((near, None)), false, Some(composed));
+    }
+
     fn take_in(
         &mut self,
         text: &str,
         keys: &str,
         near: Option<(WordsNear, Option<MarksNear>)>,
         written: bool,
+    ) {
+        self.take_in_on_keys(text, keys, near, written, None);
+    }
+
+    /// [`Diacritics::take_in`] for a word whose keys showed as typed, when `on_keys` gives what
+    /// they compose.
+    fn take_in_on_keys(
+        &mut self,
+        text: &str,
+        keys: &str,
+        near: Option<(WordsNear, Option<MarksNear>)>,
+        written: bool,
+        on_keys: Option<&str>,
     ) {
         // The keys end with the one that ended the word, and read one word only.
         let keys = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
@@ -745,7 +780,8 @@ impl Diacritics {
             let after = piece[word.len()..].to_string();
             if !word.is_empty() {
                 let taken_back = !open && reopened.as_ref().is_some_and(|(w, _)| w == word);
-                self.push(word, keys, written || taken_back, near);
+                let on_keys = on_keys.filter(|_| keys.is_some() && !taken_back);
+                self.push(word, keys, written || taken_back, on_keys, near);
                 if near.is_none() || taken_back && reopened.as_ref().is_some_and(|(_, m)| *m) {
                     self.from_macro.push(self.typed.len() - 1);
                 }
@@ -855,6 +891,7 @@ impl Diacritics {
         word: &str,
         keys: Option<&str>,
         as_typed: bool,
+        on_keys: Option<&str>,
         near: Option<(WordsNear, Option<MarksNear>)>,
     ) {
         let (near, marks) = near.unzip();
@@ -886,8 +923,11 @@ impl Diacritics {
             self.starts_bare = true;
         }
         let (dictionary, margin) = (&self.dictionary, self.margin());
-        let run = (self.run.take())
-            .unwrap_or_else(|| Run::new(lock(dictionary).typing(), RAW_CONFIDENCE).fixing(margin));
+        let run = (self.run.take()).unwrap_or_else(|| {
+            Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
+                .keeping_shown(true)
+                .fixing(margin)
+        });
         // A fix made after the next word changes the word before the last, and a field can start
         // to show its text during the run.
         let run = self.run.insert(run.fixing_again(self.reach == Reach::Run));
@@ -905,7 +945,11 @@ impl Diacritics {
         // search is skipped where none may.
         let marks_near = (marks.flatten())
             .filter(|_| {
-                !as_typed && !slipped && self.reach == Reach::Run && self.fix_margin.is_some()
+                !as_typed
+                    && on_keys.is_none()
+                    && !slipped
+                    && self.reach == Reach::Run
+                    && self.fix_margin.is_some()
             })
             .zip(letters.filter(|k| !k.is_empty()))
             .filter(|(_, keys)| without_diacritics(word) != word || carries_mark_key(keys))
@@ -913,6 +957,7 @@ impl Diacritics {
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
             _ if as_typed => run.push_as_typed(word),
+            _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
             _ if marks_near.is_some() => {
                 let words = marks_near.unwrap_or_default();
                 let nearby: Vec<Nearby> = (words.iter())

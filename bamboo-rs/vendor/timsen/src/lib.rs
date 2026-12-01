@@ -19,13 +19,15 @@ mod table;
 mod tone;
 mod typing;
 
-pub use complete::{Completer, MIN_FOREIGN_COUNT};
+pub use complete::{Completer, MIN_FOREIGN_COUNT, shows_keys_at};
 pub use dictionary::{Dictionary, SaveJob, SyncJob};
 pub use personal::{MAX_WEIGHT, Personal};
 pub use run::{Change, Held, MAX_RUN, Reach, Run};
 pub use table::{Error, Table};
 pub use tone::ToneStyle;
-pub use typing::{Choices, FIX_MARGIN, Fix, MARKS_MARGIN, Nearby, SENSITIVE_CONFIDENCE, Typing};
+pub use typing::{
+    Choices, FIX_MARGIN, Fix, MARKS_MARGIN, Nearby, RAW_CONFIDENCE, SENSITIVE_CONFIDENCE, Typing,
+};
 
 use table::BOS;
 

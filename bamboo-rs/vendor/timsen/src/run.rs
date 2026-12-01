@@ -177,6 +177,13 @@ impl<'t> Run<'t> {
         self.fix_margin.is_some() && !self.typing.knows(syllable)
     }
 
+    /// Whether the personal dictionary learned `syllable`, a word the table lacks, by the counts
+    /// this run started with. An input method that counts a word typed without marks only once it
+    /// is known to be meant asks this to go on counting one it has learned.
+    pub fn learned_only(&self, syllable: &str) -> bool {
+        self.typing.learned_only(syllable)
+    }
+
     /// [`Run::push`] for a word whose keys the input method also read with a slip in them: `nearby`
     /// are the words that keys near the ones typed would have shown. A syllable nothing knows is
     /// fixed to one of those ([`Typing::fix_nearby`]) and to nothing else.
@@ -1246,6 +1253,37 @@ mod tests {
         assert!(run.may_fix("phsifm"));
         let off = Run::new(d.typing(), 0.99);
         assert!(!off.may_fix("phsifm"), "fixing is off");
+    }
+
+    #[test]
+    fn a_learned_word_the_table_lacks_is_known_only_by_learning() {
+        let t = std::sync::Arc::new(table());
+        let mut d = crate::Dictionary::new(std::sync::Arc::clone(&t));
+        d.learn(&[Some("gemini"), Some("phsím"), Some("nhanh"), Some("zhòa")]);
+        let run = Run::new(d.typing(), 0.99);
+        // Either tone placement names the one learned word.
+        assert!(run.learned_only("zhòa") && run.learned_only("zhoà"));
+        for learned in ["gemini", "Gemini", "phsím", "PHSÍM"] {
+            assert!(run.learned_only(learned), "{learned}");
+        }
+        // In the table, never learned, learned with other marks, or nothing at all.
+        for other in ["nhanh", "gõ", "xyzzy", "phsim", ""] {
+            assert!(!run.learned_only(other), "{other}");
+        }
+        assert!(!Run::new(Typing::new(&t), 0.99).learned_only("gemini"));
+    }
+
+    #[test]
+    fn a_run_asks_the_counts_it_started_with_what_was_learned() {
+        let mut d = crate::Dictionary::new(std::sync::Arc::new(table()));
+        let before = Run::new(d.typing(), 0.99);
+        d.learn(&[Some("gemini")]);
+        assert!(!before.learned_only("gemini"));
+        assert!(Run::new(d.typing(), 0.99).learned_only("gemini"));
+        let after = Run::new(d.typing(), 0.99);
+        d.clear();
+        assert!(after.learned_only("gemini"));
+        assert!(!Run::new(d.typing(), 0.99).learned_only("gemini"));
     }
 
     // On the fixture, người for ngwoif at the start of a run wins by 2 at its end and by 16.67

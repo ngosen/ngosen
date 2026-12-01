@@ -17,14 +17,15 @@ pub(super) struct Disk {
     saving: bool,
     /// The file is behind the counts.
     dirty: bool,
-    /// Runs learned since the last save reached the file, learned again on top of a reloaded file.
-    pending: Vec<Vec<Option<String>>>,
+    /// Runs learned since the last save reached the file, learned again on top of a reloaded file,
+    /// each with the cap it was faded to then.
+    pending: Vec<(Vec<Option<String>>, Option<u64>)>,
 }
 
 impl Disk {
-    pub(super) fn learned(&mut self, run: &[Option<&str>]) {
-        self.pending
-            .push(run.iter().map(|w| w.map(str::to_string)).collect());
+    pub(super) fn learned(&mut self, run: &[Option<&str>], fade: Option<u64>) {
+        let run = run.iter().map(|w| w.map(str::to_string)).collect();
+        self.pending.push((run, fade));
         self.dirty = true;
     }
 
@@ -225,9 +226,10 @@ impl Dictionary {
             }
             Ok(loaded) => {
                 let mut p = loaded.unwrap_or_else(|| Personal::shared(Arc::clone(&self.table)));
-                for run in &disk.pending {
+                for (run, fade) in &disk.pending {
                     let run: Vec<Option<&str>> = run.iter().map(Option::as_deref).collect();
-                    p.learn(&run);
+                    // Faded as `learn` faded it then, so the counts come out as they were.
+                    p.learn_fading(&run, *fade);
                 }
                 self.current = Arc::new(p);
                 disk.broken = None;

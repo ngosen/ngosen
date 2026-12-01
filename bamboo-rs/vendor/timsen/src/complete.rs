@@ -82,6 +82,29 @@ impl Completer {
         self.offer(Source::Learned(personal), context, typed, keys, n, style)
     }
 
+    /// The word the table saw most often after the last word of `context` and then `word`, with
+    /// the share of the times it saw `word` there that this word came next. `None` when no word
+    /// the box offers was seen there. Only `completion_eval --phrases` reads it; the box itself
+    /// offers single words.
+    #[doc(hidden)]
+    pub fn follower(&self, table: &Table, context: &[&str], word: &str) -> Option<(String, f64)> {
+        if self.plain.len() != table.len() {
+            return None;
+        }
+        let (_, v) = context_ids(table, context);
+        let w = id_of(table, word);
+        let seen = table.bigram(v, w);
+        if w == UNK || seen <= 0.0 {
+            return None;
+        }
+        let (count, x) = table
+            .trigram_next(v, w)
+            .filter(|&x| self.plain.get(x as usize).is_some_and(|p| !p.is_empty()))
+            .map(|x| (table.trigram(v, w, x), x))
+            .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))?;
+        Some((table.word(x).to_string(), (count / seen).min(1.0)))
+    }
+
     fn offer(
         &self,
         source: Source,

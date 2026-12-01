@@ -3089,8 +3089,12 @@ msgid "Ngó Sen did not answer. Try again."
 msgstr "Ngó Sen không trả lời. Thử lại nhé."
 
 #: settings-gui/core/learned.py
-msgid "A word without marks that Ngó Sen does not know, such as a name or khum, is learned once you typed it and went on typing three times, so fixing typos leaves it alone. Only words of 2 to 10 letters, only while typos are fixed, and not in a terminal. The count stays in memory and starts again when fcitx5 restarts."
-msgstr "Chữ không dấu mà Ngó Sen chưa biết, như tên riêng hay khum, được học sau ba lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa. Chỉ chữ dài 2 đến 10 chữ cái, chỉ khi đang bật sửa âm tiết gõ sai, và không học trong terminal. Số đếm chỉ nằm trong bộ nhớ, khởi động lại fcitx5 thì đếm lại từ đầu."
+msgid "A word without marks that Ngó Sen does not know, such as a name or khum, is learned once you typed it and went on typing three times, so fixing typos leaves it alone; after that, each time you type it and go on counts again. Only words of 2 to 10 letters, only while typos are fixed, and not in a terminal or a field that may be a command line. Until a word is learned, its count stays in memory and starts again when fcitx5 restarts."
+msgstr "Chữ không dấu mà Ngó Sen chưa biết, như tên riêng hay khum, được học sau ba lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa; từ đó, mỗi lần bạn gõ nó rồi gõ tiếp lại được tính thêm. Chỉ chữ dài 2 đến 10 chữ cái, chỉ khi đang bật sửa âm tiết gõ sai, và không học trong terminal hay ô có thể là dòng lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ, khởi động lại fcitx5 thì đếm lại từ đầu."
+
+#: settings-gui/core/learned.py
+msgid "Words the guessing table lacks, such as names or khum, fade, with marks or without. Once their counts add up to more than 260, they are halved, more than once if needed, as are the runs of two or three words holding one; a word whose count reaches zero is forgotten, so Đoán dấu may fix it again. A word you keep typing is learned again, so it lasts longer than a slip left alone. Words in the table, and runs of only such words, never fade."
+msgstr "Chữ không có trong bảng đoán dấu, như tên riêng hay khum, có dấu hay không, sẽ phai dần. Khi tổng số đếm hiện có của các chữ này vượt 260, số đếm của chúng, và của các cụm 2 hoặc 3 chữ có chứa chúng, giảm một nửa, nhiều lần nếu cần; chữ về 0 thì bị quên, và Đoán dấu có thể sửa nó trở lại. Chữ bạn vẫn hay gõ thì được học lại nên còn lâu hơn chữ gõ nhầm rồi bỏ đó. Chữ có trong bảng và cụm chỉ gồm chữ trong bảng không bao giờ phai."
 
 #: settings-gui/core/learned.py
 msgid "A chat abbreviation you take back with Backspace twice in a row stays as typed. Which ones is kept in {}, counted while learning is on, with Đoán dấu on or off; the Macros page lists them and can make one expand again."

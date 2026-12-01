@@ -395,3 +395,28 @@ fn a_suggestion_is_picked_and_taken_back_through_the_c_interface() {
         DeleteObject(handle);
     }
 }
+
+#[test]
+fn the_dictionary_every_field_shares_fades_new_words_past_the_cap() {
+    let dir = std::env::temp_dir().join(format!("ngosen-fade-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let (table, learned) = (
+        CString::new(dir.join("table").to_str().unwrap()).unwrap(),
+        CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
+    );
+    // SAFETY: valid C strings.
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), learned.as_ptr()) };
+    std::fs::remove_dir_all(&dir).unwrap();
+    let store = handles::diacritics(diacritics).unwrap();
+    let weight = {
+        let mut d = lock_dictionary(&store.dictionary);
+        for i in 0..=crate::engine::NEW_WORDS_CAP {
+            let word = format!("zq{i}x");
+            d.learn(&[Some(word.as_str())]);
+        }
+        d.snapshot().new_weight()
+    };
+    DeleteObject(diacritics);
+    assert!(weight <= crate::engine::NEW_WORDS_CAP, "{weight}");
+}

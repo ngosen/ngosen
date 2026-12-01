@@ -23,6 +23,16 @@ const MEANT_AFTER: u8 = 3;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 3;
+/// What the counts of the learned words the table lacks may add up to before they are halved: a
+/// slip left alone fades, while a word typed on is learned again.
+pub const NEW_WORDS_CAP: u64 = 260;
+
+/// The dictionary every field shares, fading the words the table lacks past `NEW_WORDS_CAP`.
+pub fn fading(mut dictionary: timsen::Dictionary) -> timsen::Dictionary {
+    dictionary.set_fade(Some(NEW_WORDS_CAP));
+    dictionary
+}
+
 /// The confidence under which the revert key's `RevertScope::Unsure` counts a guess as unsure.
 /// Wrong guesses often score above 0.9, so a lower bar leaves them in place.
 const UNSURE: f64 = 0.99;
@@ -241,8 +251,8 @@ pub struct Diacritics {
     held: Vec<usize>,
     /// Words of the run a macro put there: the user did not type them, so they are never learned.
     from_macro: Vec<usize>,
-    /// Words of the run typed without marks that nothing knew: one left alone often enough is
-    /// learned as meant.
+    /// Words of the run typed without marks that nothing knew, or only learning knew: one left
+    /// alone often enough, or already learned, is learned as meant.
     plain: Vec<usize>,
     /// Whether this field counts those words.
     counts_plain: bool,
@@ -403,6 +413,9 @@ impl Diacritics {
     /// Whether words without marks that nothing knows count here toward being learned as meant.
     pub fn set_counting_plain(&mut self, on: bool) {
         self.counts_plain = on;
+        if !on {
+            self.plain.clear();
+        }
     }
 
     /// How far back a change may reach.
@@ -937,7 +950,9 @@ impl Diacritics {
         // A word neither reading of which is known was mistyped, or is new.
         let slipped = run.may_fix(word) && raw.is_none_or(|keys| run.may_fix(keys));
         let typed_plain = near.is_some() && !as_typed && could_be_meant(word);
-        if typed_plain && self.counts_plain && run.may_fix(word) {
+        // As for a word nothing knows, leaving one alone says something only while typos are fixed.
+        let learned_only = self.run_margin.is_some() && run.learned_only(word);
+        if typed_plain && self.counts_plain && (run.may_fix(word) || learned_only) {
             self.plain.push(run.len());
         }
         // A word with marks, or keys with a mark key the engine took back, may have lost a mark
@@ -995,10 +1010,13 @@ impl Diacritics {
         let counted: Vec<usize> = (self.plain.iter().copied())
             .filter(|&k| allowed && k >= self.learned && k < left && self.typed[k] == shown[k])
             .collect();
-        self.counted_last =
-            (counted.last().filter(|&&k| k + 1 == shown.len())).map(|&k| self.typed[k].clone());
+        // A word only learning knows was meant before, so it counts each time, as a marked one does.
+        let learned_only = |w: &str| self.run.as_ref().is_some_and(|r| r.learned_only(w));
+        // Only a sighting kept in memory is taken back by a Backspace.
+        let last = counted.last().filter(|&&k| k + 1 == shown.len());
+        self.counted_last = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
         let meant: Vec<usize> = (counted.into_iter())
-            .filter(|&k| self.learning.means(&self.typed[k]))
+            .filter(|&k| learned_only(&self.typed[k]) || self.learning.means(&self.typed[k]))
             .collect();
         let run: Vec<Option<&str>> = (self.typed.iter().zip(shown).enumerate())
             .map(|(k, (w, s))| {

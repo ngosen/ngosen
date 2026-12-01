@@ -38,6 +38,24 @@ fn offers_the_likeliest_longer_word_after_the_context() {
 }
 
 #[test]
+fn the_follower_is_the_word_seen_most_after_the_two_before() {
+    let t = table();
+    let c = Completer::new(&t);
+    assert_eq!(
+        c.follower(&t, &["chúc"], "anh"),
+        Some(("khoẻ".to_string(), 1.0))
+    );
+    assert_eq!(c.follower(&t, &[], "chúc"), Some(("anh".to_string(), 1.0)));
+    // Other words follow too, so the share is a part of the times the pair was seen.
+    let (word, share) = c.follower(&t, &["bạn"], "thích").unwrap();
+    assert_eq!(word, "gõ");
+    assert!(share > 0.5 && share < 1.0, "{share}");
+    // Nothing was seen after a pair the table lacks.
+    assert_eq!(c.follower(&t, &["qwerty"], "anh"), None);
+    assert_eq!(c.follower(&t, &["chúc"], "qwerty"), None);
+}
+
+#[test]
 fn a_typed_mark_filters_the_whole_word() {
     let t = table();
     let c = Completer::new(&t);

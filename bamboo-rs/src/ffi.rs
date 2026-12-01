@@ -19,7 +19,7 @@ use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
 use crate::convert::{LetterCase, convert};
 use crate::engine::{
-    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, RevertScope, WordList,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, RevertScope, WordList, fading,
     input_method_by_name,
 };
 use crate::handles::{self, DiacriticsStore, Object};
@@ -534,7 +534,7 @@ pub unsafe extern "C" fn DiacriticsOpen(table: *const c_char, dictionary: *const
         return 0;
     };
     let path = std::path::PathBuf::from(dictionary);
-    let dictionary = timsen::Dictionary::open(Arc::new(table), &path);
+    let dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
     handles::new_handle(Object::Diacritics(Arc::new(DiacriticsStore {
         dictionary: Arc::new(Mutex::new(dictionary)),
         path,

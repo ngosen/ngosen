@@ -311,3 +311,51 @@ fn a_rename_not_synced_still_owes_a_save() {
     );
     assert!(save(&mut d));
 }
+
+#[test]
+fn reading_the_file_again_fades_the_unsaved_runs_as_learning_did() {
+    let dir = Dir::new("fade-reload");
+    let mut d = Dictionary::open(table(), dir.file());
+    d.set_fade(Some(3));
+    for _ in 0..2 {
+        learn(&mut d, "zorvek");
+    }
+    assert!(save(&mut d));
+    // Over the cap at the second run: faded to 2, then learned once more.
+    for _ in 0..3 {
+        learn(&mut d, "zorvek");
+    }
+    let mut want = Vec::new();
+    d.save(&mut want).unwrap();
+    assert_eq!(d.snapshot().new_weight(), 3);
+    d.reload_file().unwrap();
+    let mut got = Vec::new();
+    d.save(&mut got).unwrap();
+    assert_eq!(
+        String::from_utf8(got).unwrap(),
+        String::from_utf8(want.clone()).unwrap()
+    );
+    assert!(save(&mut d));
+    assert_eq!(fs::read(dir.file()).unwrap(), want);
+}
+
+#[test]
+fn reading_the_file_again_fades_each_unsaved_run_to_the_cap_it_was_learned_with() {
+    let dir = Dir::new("fade-cap-changed");
+    let mut d = Dictionary::open(table(), dir.file());
+    for _ in 0..3 {
+        learn(&mut d, "zorvek");
+    }
+    assert!(save(&mut d));
+    learn(&mut d, "squeev");
+    d.set_fade(Some(3));
+    let mut want = Vec::new();
+    d.save(&mut want).unwrap();
+    d.reload_file().unwrap();
+    let mut got = Vec::new();
+    d.save(&mut got).unwrap();
+    assert_eq!(
+        String::from_utf8(got).unwrap(),
+        String::from_utf8(want).unwrap()
+    );
+}

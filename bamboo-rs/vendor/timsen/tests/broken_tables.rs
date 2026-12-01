@@ -1,7 +1,7 @@
 //! A damaged table file must give an `Error` when opened, or else restore without panicking.
 
 use proptest::prelude::*;
-use timsen::{Table, ToneStyle, Typing};
+use timsen::{Completer, Table, ToneStyle, Typing};
 
 fn fixture() -> Vec<u8> {
     std::fs::read(concat!(
@@ -77,6 +77,28 @@ fn exercise(t: &Table) {
         typing.push(s);
         let _ = typing.guess(ToneStyle::Old);
         let _ = typing.choices(3, false, ToneStyle::New);
+    }
+    let c = Completer::new(t);
+    for (context, word) in [
+        (vec![], "chúc"),
+        (vec!["chúc"], "anh"),
+        (vec!["bạn"], "thích"),
+    ] {
+        let _ = c.complete(t, &context, "k", "k", 3, ToneStyle::New);
+        let _ = c.follower(t, &context, word);
+    }
+}
+
+#[test]
+fn a_table_with_any_two_bytes_set_never_panics() {
+    let fixture = fixture();
+    for i in 0..fixture.len() - 1 {
+        let mut b = fixture.clone();
+        b[i] = 0xff;
+        b[i + 1] = 0xff;
+        if let Ok(t) = Table::from_bytes(b) {
+            exercise(&t);
+        }
     }
 }
 

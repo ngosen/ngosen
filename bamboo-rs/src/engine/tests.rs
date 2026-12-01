@@ -4284,6 +4284,24 @@ fn suggestions_offer_words_learned_after_the_words_shown() {
 }
 
 #[test]
+fn suggestions_offer_a_word_typed_with_marks_often_enough() {
+    let offered = |times: u64| {
+        let dictionary = shared_dictionary();
+        let mut e = suggesting_on(&dictionary);
+        let mut field = Vec::new();
+        for _ in 0..times {
+            type_into(&mut e, &mut field, &[("ghees", '.')]);
+        }
+        type_into(&mut e, &mut field, &[("toi", ' ')]);
+        type_keys(&mut e, "g");
+        e.suggestions()
+    };
+    let learned = "ghế".to_string();
+    assert!(!offered(timsen::MIN_LEARNED_COUNT - 1).contains(&learned));
+    assert_eq!(offered(timsen::MIN_LEARNED_COUNT)[0], learned);
+}
+
+#[test]
 fn no_suggestions_with_the_box_off_nothing_typed_or_a_private_field() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);

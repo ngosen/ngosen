@@ -4257,6 +4257,33 @@ fn suggestions_grow_the_word_being_typed_after_the_words_shown() {
 }
 
 #[test]
+fn suggestions_offer_words_learned_after_the_words_shown() {
+    let dictionary = shared_dictionary();
+    let learn = |times: u64| {
+        for _ in 0..times {
+            let mut d = dictionary.lock().unwrap();
+            d.learn(&[Some("tôi"), Some("gemini")]);
+        }
+    };
+    let offered = || {
+        let mut e = suggesting_on(&dictionary);
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("toi", ' ')]);
+        type_keys(&mut e, "g");
+        e.suggestions()
+    };
+    let learned = "gemini".to_string();
+    assert!(!offered().contains(&learned), "nothing learned");
+    // One slip is not offered back.
+    learn(timsen::MIN_LEARNED_COUNT - 1);
+    assert!(!offered().contains(&learned), "learned too few times");
+    learn(1);
+    assert_eq!(offered()[0], learned);
+    dictionary.lock().unwrap().clear();
+    assert!(!offered().contains(&learned), "forgotten");
+}
+
+#[test]
 fn no_suggestions_with_the_box_off_nothing_typed_or_a_private_field() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);

@@ -4830,3 +4830,123 @@ fn keys_shown_as_typed_expand_their_macro_whichever_key_ends_them() {
         assert!(e.pull_commit().starts_with("ngó sen"), "{key}");
     }
 }
+
+/// Whether the dictionary learned `word`, one the table lacks.
+fn learned(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>, word: &str) -> bool {
+    let typing = dictionary.lock().unwrap().typing();
+    timsen::Run::new(typing, 0.99).learned_only(word)
+}
+
+fn new_weight(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> u64 {
+    dictionary.lock().unwrap().snapshot().new_weight()
+}
+
+/// What the front end does on Backspace right after a word: the app deletes what followed it, and
+/// the word is reopened without the key reaching the engine.
+fn reopen(e: &mut BambooEngine, word: &str) {
+    e.reopen_committed(word);
+}
+
+#[test]
+fn a_learned_word_reopened_and_ended_again_is_learned_once() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    reopen(&mut e, "zè");
+    type_into(&mut e, &mut field, &[("", '.')]);
+    assert_eq!(new_weight(&dictionary), 1);
+}
+
+#[test]
+fn a_learned_plain_word_reopened_and_ended_again_is_learned_once() {
+    let dictionary = shared_dictionary();
+    dictionary.lock().unwrap().learn(&[Some("gemini")]);
+    let mut e = engine_on(&dictionary);
+    e.set_counting_plain_words(true);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("gemini", '.')]);
+    reopen(&mut e, "gemini");
+    type_into(&mut e, &mut field, &[("", '.')]);
+    assert_eq!(new_weight(&dictionary), 2);
+}
+
+#[test]
+fn a_word_reopened_before_its_run_ends_is_learned_once() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("zef", ' ')]);
+    reopen(&mut e, "zè");
+    type_into(&mut e, &mut field, &[("", '.')]);
+    assert_eq!(new_weight(&dictionary), 1);
+}
+
+#[test]
+fn a_word_reopened_to_be_changed_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("zef", ' ')]);
+    reopen(&mut e, "zè");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    type_into(&mut e, &mut field, &[("af", '.')]);
+    assert!(!learned(&dictionary, "zè"), "{field:?}");
+    assert!(learned(&dictionary, "zà"), "{field:?}");
+}
+
+#[test]
+fn a_word_erased_without_a_reopen_is_learned_again_when_typed_again() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    // Backspace the engine sees: the app erases with nothing reopened.
+    e.process_key_event(KEY_BACKSPACE, 0);
+    e.erased_back();
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    assert_eq!(new_weight(&dictionary), 2);
+}
+
+#[test]
+fn a_word_reopened_then_left_is_learned_again_when_typed_again() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    reopen(&mut e, "zè");
+    // A click elsewhere.
+    e.reset();
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    assert_eq!(new_weight(&dictionary), 2);
+}
+
+#[test]
+fn a_learned_word_reopened_and_changed_learns_the_new_word() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    reopen(&mut e, "zè");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    type_into(&mut e, &mut field, &[("af", '.')]);
+    assert!(learned(&dictionary, "zà"), "{field:?}");
+    assert_eq!(new_weight(&dictionary), 2);
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    assert_eq!(new_weight(&dictionary), 3, "typed again later");
+}
+
+#[test]
+fn a_word_reopened_after_learning_was_off_is_learned_when_ended_again() {
+    let dictionary = shared_dictionary();
+    let learning = learning_on();
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+    let mut field = Vec::new();
+    learning.set(false);
+    type_into(&mut e, &mut field, &[("zef", '.')]);
+    learning.set(true);
+    reopen(&mut e, "zè");
+    type_into(&mut e, &mut field, &[("", '.')]);
+    assert_eq!(new_weight(&dictionary), 1);
+}

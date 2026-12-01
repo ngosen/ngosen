@@ -259,6 +259,12 @@ pub struct Diacritics {
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
     /// still reopen it.
     counted_last: Option<String>,
+    /// The word of the run learned last, while it is the last word: reopened, it was learned already.
+    wrote_last: Option<usize>,
+    /// A learned word reopened, until the next word ends: ended unchanged, it is not learned again.
+    retyping: Option<String>,
+    /// The word of the run that ended it.
+    retyped: Option<usize>,
     /// The word an undo took back, as typed, and whether a macro put it there: committed again
     /// unchanged, it stays so.
     reopened: Option<(String, bool)>,
@@ -390,6 +396,9 @@ impl Diacritics {
             plain: Vec::new(),
             counts_plain: false,
             counted_last: None,
+            wrote_last: None,
+            retyping: None,
+            retyped: None,
             reopened: None,
             tail: None,
             later_fix: false,
@@ -475,21 +484,34 @@ impl Diacritics {
             return None;
         }
         let tail = self.tail.take()?;
+        let shown = self.run.as_ref()?.shown().last()?.clone() + &tail;
+        let (typed, from_macro) = self.drop_last_word()?;
+        Some((shown, typed, from_macro))
+    }
+
+    /// Takes the last word out of the run, so that the run is as it was before it: the word as
+    /// committed, and whether a macro put it there.
+    fn drop_last_word(&mut self) -> Option<(String, bool)> {
         let run = self.run.as_mut()?;
-        let shown = run.shown().last()?.clone() + &tail;
         run.pop();
         let typed = self.typed.pop()?;
-        let from_macro = self.from_macro.last() == Some(&self.typed.len());
+        let at = self.typed.len();
+        let from_macro = self.from_macro.last() == Some(&at);
         if from_macro {
             self.from_macro.pop();
         }
-        self.plain.retain(|&k| k < self.typed.len());
+        self.plain.retain(|&k| k < at);
+        self.undone.retain(|&k| k < at);
+        self.held.retain(|&k| k < at);
+        if self.retyped == Some(at) {
+            self.retyped = None;
+        }
         self.words -= 1;
         self.field.pop();
         self.over = false;
         self.learned = self.learned.min(run.len());
         self.later_fix = false;
-        Some((shown, typed, from_macro))
+        Some((typed, from_macro))
     }
 
     /// Turns word completion on or off for this field.
@@ -852,11 +874,28 @@ impl Diacritics {
         self.end_run(true);
     }
 
-    /// The front end took `word` back from the field to type on, so it was not left alone.
-    pub fn taken_back(&mut self, word: &str) {
+    /// The front end took `word` back from the field to type on, so it was not left alone. A word
+    /// not learned yet leaves the run, to be learned as it is ended again; true when it was learned
+    /// already, for `retyping` once the run is reset.
+    pub fn taken_back(&mut self, word: &str) -> bool {
+        let last = self
+            .typed
+            .len()
+            .checked_sub(1)
+            .filter(|&k| self.typed[k] == word);
+        let learned = last.is_some() && last == self.wrote_last;
         if self.counted_last.as_deref() == Some(word) {
             self.erased_back();
         }
+        if last.is_some_and(|k| k >= self.learned) {
+            self.drop_last_word();
+        }
+        learned
+    }
+
+    /// A learned word was reopened: ended again unchanged, it was typed once.
+    pub fn retyping(&mut self, word: &str) {
+        self.retyping = Some(word.to_string());
     }
 
     /// Backspace came before any other word: it may be erasing the word that was just counted as
@@ -873,6 +912,7 @@ impl Diacritics {
         self.settle_revert();
         self.end_run(false);
         self.forget_run();
+        self.retyping = None;
         self.changes.clear();
         self.words = 0;
         self.field.clear();
@@ -993,6 +1033,9 @@ impl Diacritics {
             _ => run.push(word),
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
+        if self.retyping.take().as_deref() == Some(word) {
+            self.retyped = Some(self.typed.len());
+        }
         self.typed.push(word.to_string());
         self.words += 1;
         self.counted_last = None;
@@ -1022,17 +1065,23 @@ impl Diacritics {
             .map(|(k, (w, s))| {
                 let known = without_diacritics(w) != *w || self.undone.contains(&k);
                 let right = (known || meant.contains(&k)) && !self.from_macro.contains(&k);
-                (k >= self.learned && right && w == s && !self.held.contains(&k))
+                let retyped = self.retyped == Some(k);
+                (k >= self.learned && right && w == s && !self.held.contains(&k) && !retyped)
                     .then_some(w.as_str())
             })
             .collect();
+        let mut wrote = false;
         if run.iter().any(Option::is_some) {
             // Checked under the lock a forget takes, so none comes between the check and the learning.
             let mut dictionary = lock(&self.dictionary);
             if self.learning.allows(self.run_epoch) {
                 dictionary.learn(&run);
+                wrote = true;
             }
         }
+        // A word ended again after a reopen counts as learned, as it was before.
+        let last = shown.len().checked_sub(1).filter(|&k| k >= self.learned);
+        self.wrote_last = last.filter(|&k| self.retyped == Some(k) || (wrote && run[k].is_some()));
         self.learned = shown.len();
     }
 
@@ -1054,6 +1103,8 @@ impl Diacritics {
         self.from_macro.clear();
         self.plain.clear();
         self.learned = 0;
+        self.wrote_last = None;
+        self.retyped = None;
         self.reopened = None;
         self.tail = None;
         self.later_fix = false;

@@ -47,11 +47,11 @@ def how_it_learns(file=None):
         ),
         _(
             "Words the guessing table lacks, such as names or khum, fade, with marks or without."
-            " Once they have been learned more than 260 times all together, their counts are"
-            " halved, more than once if needed, as are the runs of two or three words holding one;"
-            " a word whose count reaches zero is forgotten, so Đoán dấu may fix it again. A word"
-            " you keep typing is learned again, so it lasts longer than a slip left alone. Words"
-            " in the table, and runs of only such words, never fade."
+            " Once their counts add up to more than 260, they are halved, more than once if"
+            " needed, as are the runs of two or three words holding one; a word whose count"
+            " reaches zero is forgotten, so Đoán dấu may fix it again. A word you keep typing is"
+            " learned again, so it lasts longer than a slip left alone. Words in the table, and"
+            " runs of only such words, never fade."
         ),
         _(
             "It keeps runs of one, two and three words with how often each came, and where a"

@@ -670,16 +670,52 @@ namespace ngosen {
         return " (" + field.frontend + " " + field.program + ")";
     }
 
+    static bool endsInWordChar(const std::string& text) {
+        if (text.empty())
+            return false;
+        size_t at = text.size() - 1;
+        while (at > 0 && (static_cast<unsigned char>(text[at]) & 0xC0) == 0x80)
+            --at;
+        const std::string last = text.substr(at);
+        return !utf8::validate(last) || isWordChar(utf8::decode(last).front());
+    }
+
+    // After a Backspace the word can be back in an earlier state, and a late report of that visit looks like
+    // a report of this one. Reports come in order, so once one showed a state reached after that visit, the
+    // copy is newer.
+    bool TypingState::copyShowsWordNow(const std::string& word) const {
+        if (!wordStatesKept_ || wordStates_.empty() || wordStates_.back() != word)
+            return false;
+        const auto now     = wordStates_.end() - 1;
+        const auto earlier = std::find(std::make_reverse_iterator(now), wordStates_.rend(), *now);
+        return earlier == wordStates_.rend() || reportedWordState_ > wordStates_.rend() - earlier - 1;
+    }
+
+    // Counts only reports with no forwarded backspaces in flight, as those can show the word half deleted.
+    void TypingState::noteWordStateReport(const Surrounding& s) {
+        if (wordStates_.empty() || !s.isValid() || surr_wait_.pending || unconfirmedBackspacesUs_ != 0)
+            return;
+        const std::string before = textBeforeCursor(s);
+        for (auto i = static_cast<size_t>(std::max<ptrdiff_t>(reportedWordState_, 0)); i < wordStates_.size(); ++i) {
+            if (isEndsWith(before, wordStates_[i]) && !endsInWordChar(before.substr(0, before.size() - wordStates_[i].size()))) {
+                reportedWordState_ = static_cast<ptrdiff_t>(i);
+                return;
+            }
+        }
+    }
+
     std::vector<std::string> TypingState::surroundingPathFails(const Surrounding& surrounding, unsigned int& chars) const {
         const Field              field = host_->field();
         std::vector<std::string> fails;
         if (!sinceFocus_.seenText)
             fails.emplace_back("no text since focus");
-        chars = static_cast<unsigned int>(deletedChars_);
+        chars             = static_cast<unsigned int>(deletedChars_);
+        bool copyIsNewest = false;
         if (!surrounding.isValid()) {
             fails.emplace_back("no copy");
         } else {
             const auto deletion = countSurroundingDeletion(textBeforeCursor(surrounding), surr_wait_.prefix, surr_wait_.deleted, earlierWords_);
+            copyIsNewest        = deletion.match == SurroundingDeletion::Match::Fresh && copyShowsWordNow(surr_wait_.prefix + surr_wait_.deleted);
             if (ngosen::countsDeletionOnCopy(field))
                 chars = deletion.chars;
             if (surrounding.cursor() < chars)
@@ -694,7 +730,7 @@ namespace ngosen {
         if (unreportedCommitLength_ > 0)
             fails.emplace_back("copy older than the last commit");
         // A late report can match the word a Backspace left while the app holds other text.
-        if (backspaceInWord_)
+        if (backspaceInWord_ && !copyIsNewest)
             fails.emplace_back("Backspace in this word");
         if (surroundingUntrusted())
             fails.emplace_back("marked untrusted");
@@ -1793,6 +1829,7 @@ namespace ngosen {
         // As for a typed key: a word that ended in the replay takes no Backspace into the next one.
         if (oldPreBuffer_.empty())
             backspaceInWord_ = false;
+        wordStatesKept_ = false;
         if (rawWord_ && !ngosen::key::isBackspace(sym)) {
             if (belongsToRawWord(sym, state)) {
                 out += keyUtf8;

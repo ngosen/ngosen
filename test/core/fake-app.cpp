@@ -126,6 +126,7 @@ namespace ngosen::test {
         expect("forwarded backspaces", expected.forwardedBackSpaces, sent.forwardedBackSpaces);
         expect("system key presses", expected.systemKeyPresses, sent.systemKeyPresses);
         expect("preedits", expected.preedits, sent.preedits);
+        expect("characters deleted through the surrounding text", expected.surroundingChars, sent.surroundingChars);
         return out;
     }
 
@@ -525,6 +526,7 @@ namespace ngosen::test {
         if (!hint_.empty())
             ++editsUnderHint_;
         ++sent_.surroundingDeletes;
+        sent_.surroundingChars += static_cast<int>(size);
         ++deletions_;
         refocusAfterDeletion();
         commitOfDeletion_   = !surroundingDropped_;

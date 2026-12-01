@@ -390,6 +390,9 @@ namespace ngosen {
         std::unique_ptr<ngosen::Timer> retone_timer_;
         bool                           backspaceBeforeKey_ = false; ///< the last key was a backspace that left no word being typed
         bool                           backspaceInWord_    = false; ///< the user pressed Backspace in the word being typed
+        std::vector<std::string>       wordStates_;                 ///< the word being typed after each key, from its first letter
+        bool                           wordStatesKept_    = true;   ///< no key of the word was held and replayed, so wordStates_ has them all
+        ptrdiff_t                      reportedWordState_ = -1;     ///< the latest entry of wordStates_ a report has shown, -1 if none
         std::optional<std::string>     tailAtWordStart_;            ///< the text after the cursor when the word being typed began, if reported
         std::optional<std::string>     selectedBeforeKey_;          ///< what the X server announced as selected right before this key
         void                           noteTailAtWordStart();
@@ -893,6 +896,8 @@ namespace ngosen {
         bool caretStepBackDue() const;
         // Why this word cannot be deleted through the surrounding text; chars is what the deletion would ask for.
         std::vector<std::string> surroundingPathFails(const Surrounding& surrounding, unsigned int& chars) const;
+        bool                     copyShowsWordNow(const std::string& word) const;
+        void                     noteWordStateReport(const Surrounding& s);
         static std::string       joined(const std::vector<std::string>& parts); ///< "none" when empty
         // Logs a line when the path differs from the last replacement's in this field.
         void notePath(const char* path, const std::string& why);

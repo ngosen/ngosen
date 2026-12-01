@@ -28,6 +28,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong Firefox cài bằng snap, khi Gõ Sen gửi Backspace để sửa chữ, chữ đã sửa nay thường hiện sau khoảng 15 ms,
   thay vì chờ tới 50 ms để trang báo đã xoá. Nếu trang quá bận, xử lý Backspace muộn hơn 15 ms và chữ bị lỗi, ô
   đó quay lại chờ 50 ms cho đến khi bấm chuột sang ô khác (#1088).
+- Sau khi bấm Backspace giữa chữ, nếu app đã báo xoá, Gõ Sen nay sửa ngay phần còn lại như các chữ khác,
+  thay vì gửi thêm Backspace rồi chờ app khiến chữ sửa dở hiện lâu. Nếu gõ nhanh đến mức app chưa kịp
+  báo đã xoá, Gõ Sen vẫn sửa theo cách cũ (#1091).
 
 ### Sửa
 

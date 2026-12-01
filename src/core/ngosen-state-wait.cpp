@@ -420,6 +420,8 @@ namespace ngosen {
             if (!restoreEmojiTail(tail))
                 dropEmojiOffer();
         }
+        if (host_->hasFocus())
+            noteWordStateReport(host_->surrounding());
         checkSurroundingReport();
         checkBackspaceReport();
         noteStrayReport();

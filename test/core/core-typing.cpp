@@ -4066,6 +4066,12 @@ namespace {
         text                     = typedWithBackspaces(chromium, {.reportDelayMs = 50, .reportsTextAtChange = true}, "tieengs vieetj co<os ", 150, lines);
         check(text == "tiếng việt có " && lastReplacementDeletedThroughCopy(lines), "late report: after edits through the surrounding text, the word uses it too",
               text + " " + join(lines));
+
+        // The report of the user's Backspace shows "qu" right after ours goes out, before the app applies ours.
+        for (const auto& [delayMs, gapMs] : {std::pair{50, 20}, {60, 25}, {70, 30}}) {
+            text = typedWithBackspaces(chromium, {.reportDelayMs = delayMs, .backspaceLagMs = 15, .reportsTextAtChange = true}, "qua<as ", gapMs, lines);
+            check(text == "quá ", "late report: the Backspace's own report does not end the wait for ours", text + " " + join(lines));
+        }
     }
 
     // A long check must still see a deletion the app dropped.

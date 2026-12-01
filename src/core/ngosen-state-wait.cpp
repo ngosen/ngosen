@@ -581,8 +581,15 @@ namespace ngosen {
             }
             if (backspacesForUnseenWord_ && isEndsWith(textBeforeCursor(current), surr_wait_.prefix + surr_wait_.deleted))
                 unseenWordShown_ = true;
+            if (surr_wait_.lateWordState >= 0 && current.isValid()) {
+                const auto shown = wordStateShownBy(current, surr_wait_.shownWordState);
+                if (shown >= 0)
+                    surr_wait_.shownWordState = shown;
+            }
         }
-        if (!surr_snapshot_trusted_ && waitedUs < minimumUs) {
+        if (surr_wait_.lateWordState >= 0 && surr_wait_.shownWordState <= surr_wait_.lateWordState) {
+            // This may be the report of the user's Backspace that left the word as the deletion will.
+        } else if (!surr_snapshot_trusted_ && waitedUs < minimumUs) {
             // Stale buffer catching up after a timeout: ignore.
         } else if (deletionLooksDone()) {
             deliverAfterDeletion("event", false);

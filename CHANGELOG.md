@@ -71,6 +71,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   nếu cần; chữ về 0 thì bị quên và Đoán dấu có thể sửa lại. Chữ vẫn hay gõ thì được học lại nên còn lâu hơn chữ
   gõ nhầm; chữ trong bảng và cụm chỉ gồm chữ trong bảng không phai.
   (#1095)
+- Đoán dấu chỉ học một lần khi bạn bấm Backspace ngay sau một chữ để mở lại rồi kết thúc chữ đó mà không sửa.
+  Nếu bạn sửa chữ vừa mở lại, Ngó Sen chỉ học chữ đã sửa. Áp dụng cho chữ có dấu và chữ không dấu đã học.
+  (#1097)
 - Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
   `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím

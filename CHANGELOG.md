@@ -78,6 +78,25 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   chữ tiếng Anh: sau `viết`, gõ `test` hiện `tes`, `test` chứ không còn `té`, `tét` rồi mới đổi khi bấm
   Space. Chữ đầu câu, ô mật khẩu và terminal vẫn gõ như cũ. (#1089)
 
+### Thay đổi
+
+- Lệnh cài một dòng nay tự bật extension của Ngó Sen trên GNOME 46 đến 51, để Gõ Sen nhận ra cú bấm chuột và
+  nhớ chế độ gõ theo app. Trước đây lệnh cài chỉ bật ở GNOME 50.0–50.3 hoặc máy không có
+  `xdg-desktop-portal-gnome`. Ai đã tự tắt extension thì lệnh cài để nguyên, trừ GNOME 50.0–50.3, nơi thiếu
+  extension là mất phím (#1066).
+- Trên GNOME, trong các app đi qua GNOME Shell, khi Gõ Sen gửi Backspace để sửa chữ (chẳng hạn sau khi bấm
+  Backspace giữa chữ), chữ đã sửa nay hiện ngay khi app báo đã xoá, thay vì luôn chờ 40 ms. Đo trong Firefox qua
+  GNOME Shell, chữ sửa dở hiện khoảng 16 ms thay vì 41 ms. Các trang trong Chromium giữ nguyên (#1075).
+- Trong ô chat Messenger và ô bình luận Facebook, khi Gõ Sen sửa dấu, chữ đã sửa nay hiện ngay khi trang xoá xong,
+  thay vì chờ thêm 40 ms (60 ms với chữ đầu tin nhắn). Bỏ hai tuỳ chọn ẩn `WaitSurroundingSettleMs` và
+  `WaitSurroundingSettleFirstWordMs` (#1083).
+- Trên GNOME, chữ đã sửa trên các trang trong Chromium nay hiện ngay khi trang báo đã xoá. Đo trong ô chat
+  Messenger, chữ sửa dở hiện khoảng 22 ms thay vì 41 ms; trong ô bình luận Facebook khoảng 29 ms thay vì 41 ms.
+  Google Docs và Lark không báo đã xoá nên vẫn chờ 40 ms (#1084).
+- Trong Firefox cài bằng snap, khi Gõ Sen gửi Backspace để sửa chữ, chữ đã sửa nay thường hiện sau khoảng 15 ms,
+  thay vì chờ tới 50 ms để trang báo đã xoá. Nếu trang quá bận, xử lý Backspace muộn hơn 15 ms và chữ bị lỗi, ô
+  đó quay lại chờ 50 ms cho đến khi bấm chuột sang ô khác (#1088).
+
 ### Sửa
 
 - Đoán dấu: nhấn Enter ngay sau chữ cuối, như khi gửi tin nhắn, nay vẫn thêm dấu cho chữ đó và sửa lại chữ
@@ -92,6 +111,31 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   với fcitx5 (#1032).
 - Gói cài khai đủ giấy phép của bảng đoán dấu (CC BY-SA 4.0 và ODC-By 1.0) và kèm nguyên văn hai giấy phép
   này, cho gói Debian, Fedora, openSUSE, Arch, AUR và Nix. (#1070)
+
+- Trong Firefox trên GNOME, chế độ Gõ Sen bắt đầu chữ mới ở chỗ con trỏ sau khi bấm chuột sang dòng hoặc ô khác,
+  không còn sửa sai chữ ở chỗ mới khi gõ phím dấu (#1061, #1067).
+- Trong Firefox trên GNOME, chế độ Gõ Sen không còn thỉnh thoảng để phím dấu ra chữ thô khi đang gõ, như gõ
+  "vieetj" ra "viêtj" thay vì "việt", hay "chaamj" ra "châmj" thay vì "chậm" (#1061, #1065).
+- Trong Firefox trên GNOME qua GNOME Shell, trên trang đang bận, gõ thêm chữ ngay sau khi sửa dấu không còn
+  khiến phím dấu tiếp theo ra chữ thô, như gõ "vieetj" ra "viêtj" thay vì "việt" (#1082).
+- Trên GNOME (Wayland), khi extension của Ngó Sen đang bật ở chế độ Gõ Sen, bấm chuột rồi gõ phím dấu không còn
+  đôi khi sửa nhầm chữ vừa gõ trước cú bấm: extension báo có nút chuột được bấm để Ngó Sen bắt đầu chữ mới ngay.
+  Thông báo chỉ gửi cho fcitx5, không kèm vị trí con trỏ. Extension ngừng canh chuột sau 30 giây kể từ phím cuối
+  (#1063).
+- Extension của Ngó Sen nay chạy được trên GNOME 51; trước đây GNOME 51 coi nó là lỗi thời nên không nạp (#1063).
+- Trong VS Code trên GNOME qua GNOME Shell, khi bật extension của Ngó Sen và dùng Gõ Sen, chữ sửa bằng Backspace
+  nay hiện ngay khi app báo đã xoá, thay vì chờ khoảng 100 ms (#1081).
+
+## [1.14.4-1] — 27/11/2026
+
+Trên KDE Plasma (Wayland), WPS Office gõ được tiếng Việt mà không cần tự đặt `QT_IM_MODULE=fcitx`, kể cả khi cài Ngó Sen từ kho gói hay AUR hoặc cài WPS sau (#1032).
+Tải ở [ngosen-1.14.4-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.4-1).
+
+### Sửa
+
+- Trên KDE Plasma (Wayland), WPS Office gõ được tiếng Việt mà không cần tự đặt `QT_IM_MODULE=fcitx`, kể cả khi cài
+  Ngó Sen từ kho gói hay AUR hoặc cài WPS sau: mỗi lần đăng nhập, Ngó Sen tự cho lối tắt WPS (và bản Flatpak) chạy
+  với fcitx5 (#1032).
 
 ## [1.14.3-1] — 26/11/2026
 

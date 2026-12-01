@@ -5,6 +5,7 @@
  */
 #include "ngosen-gnome-shell.h"
 
+#include "ngosen-clock.h"
 #include "ngosen-log.h"
 
 #include <cstdio>
@@ -96,8 +97,9 @@ namespace ngosen {
         }
     } // namespace
 
-    GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp) :
-        bus_(bus), watcher_(*bus), on_focused_app_(std::move(onFocusedApp)), watch_portal_(watchPortal) {
+    GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp,
+                                         std::function<void(uint64_t)> onPointerPressed) :
+        bus_(bus), watcher_(*bus), on_focused_app_(std::move(onFocusedApp)), on_pointer_pressed_(std::move(onPointerPressed)), watch_portal_(watchPortal) {
         // GNOME reports an extension's state as a double, which fcitx5 does not read by default.
         fcitx::dbus::VariantTypeRegistry::defaultRegistry().registerType<double>();
         fcitx::dbus::VariantTypeRegistry::defaultRegistry().registerType<std::vector<std::string>>();
@@ -149,12 +151,30 @@ namespace ngosen {
                     askOverview();
                 return true;
             });
+        click_signal_ = bus_->addMatch(fcitx::dbus::MatchRule(ShellService, AppNamePath, AppNameInterface, "PointerPressed"), [this](fcitx::dbus::Message& message) {
+            int64_t upAtUs = 0;
+            message >> upAtUs;
+            on_pointer_pressed_(static_cast<uint64_t>(upAtUs));
+            return true;
+        });
     }
 
     // The answer comes as a FocusedApp signal, which only this process receives.
     void GnomeShellWatcher::askFocusedApp() {
         auto sync = bus_->createMethodCall(ShellService, AppNamePath, AppNameInterface, "Sync");
         app_call_ = sync.callAsync(ReplyTimeoutUs, [](fcitx::dbus::Message&) { return true; });
+    }
+
+    void GnomeShellWatcher::watchClicks() {
+        // The extension watches for 30 s after each request.
+        constexpr uint64_t RenewUs = 5000000;
+        const uint64_t     now     = monotonicUs();
+        if (!extension_active_ || (clicks_asked_us_ != 0 && now - clicks_asked_us_ < RenewUs))
+            return;
+        clicks_asked_us_ = now;
+        NGOSEN_DEBUG("Ask the GNOME Shell extension to watch for clicks");
+        // An extension from before this method answers with an error until the next login.
+        click_call_ = bus_->createMethodCall(ShellService, AppNamePath, AppNameInterface, "WatchClicks").callAsync(ReplyTimeoutUs, [](fcitx::dbus::Message&) { return true; });
     }
 
     void GnomeShellWatcher::askOverview() {
@@ -256,6 +276,8 @@ namespace ngosen {
             if (!reply.isError())
                 reply >> fields;
             extension_active_ = false;
+            // A reloaded extension has forgotten the watch.
+            clicks_asked_us_ = 0;
             for (const auto& field : fields) {
                 if (field.key() == "state" && field.value().signature() == "d")
                     extension_active_ = field.value().dataAs<double>() == ExtensionActive;
@@ -275,7 +297,10 @@ namespace ngosen {
         NGOSEN_INFO("GNOME Shell " + version_ + (drops ? " loses forwarded keys; deleting through the text in apps it relays" : " delivers forwarded keys"));
     }
 #elif defined(NGOSEN_HAS_DBUS)
-    GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool /*watchPortal*/, std::function<void(const std::string&)> /*onFocusedApp*/) : bus_(bus), watcher_(*bus) {}
+    GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool /*watchPortal*/, std::function<void(const std::string&)> /*onFocusedApp*/,
+                                         std::function<void(uint64_t)> /*onPointerPressed*/) : bus_(bus), watcher_(*bus) {}
+
+    void GnomeShellWatcher::watchClicks() {}
 #endif
 
 } // namespace ngosen

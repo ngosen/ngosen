@@ -169,7 +169,7 @@ class EvaluateTest(unittest.TestCase):
         title = "Optional: each app can keep its own typing mode. Typing works without it."
         silent = "GNOME's portal has not told Ngó Sen which app is in use"
         portal = {"has_gnome_portal": True}
-        for version in ("46.0", "48.2", "49.1", "50.4"):
+        for version in ("46.0", "48.2", "49.1", "50.4", "51.0"):
             self.assertEqual(titles(found(version, "INACTIVE"), system_check.TIP), [title], version)
             got = found(version, "INACTIVE", portal_answered=False, **portal)
             self.assertEqual(titles(got, system_check.TIP), [silent], version)
@@ -225,7 +225,7 @@ class EvaluateTest(unittest.TestCase):
         self.assertEqual(found("50.4", "INACTIVE", "5.1.22"), [])
         self.assertEqual(found("50.4", "INACTIVE", "5.10.0"), [])
         self.assertEqual(found("45.0", "INACTIVE"), [])
-        self.assertEqual(found("51.0", "INACTIVE"), [])
+        self.assertEqual(found("52.0", "INACTIVE"), [])
         self.assertEqual(found("50.4", "INACTIVE", ""), [])
         # GNOME 50.0 to 50.3 say the bigger problem, once.
         self.assertEqual(

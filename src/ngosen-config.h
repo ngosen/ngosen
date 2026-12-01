@@ -409,8 +409,6 @@ namespace fcitx {
         HiddenOption<int> waitSurroundingProbeEvery{this, "WaitSurroundingProbeEvery",
                                                     _("Experiment: when the app's snapshot is frozen during deletion, stop waiting and re-probe once every N replacements"),
                                                     ngosen::defaultOptions.waitSurroundingProbeEvery};
-        HiddenOption<int> waitSurroundingSettleMs{this, "WaitSurroundingSettleMs", _("Experiment: extra ms to wait after the deletion shows done, Messenger composer only"),
-                                                  ngosen::defaultOptions.waitSurroundingSettleMs};
         HiddenOption<bool> messengerSelectOvertype{this, "MessengerSelectOvertype", _("Experiment: select with Shift+Left and type over it in the Messenger composer"),
                                                    ngosen::defaultOptions.messengerSelectOvertype};
         HiddenOption<bool> copyWaitRecovery{this, "CopyWaitRecovery",
@@ -418,9 +416,6 @@ namespace fcitx {
                                             ngosen::defaultOptions.copyWaitRecovery};
         HiddenOption<bool> foldReplayReplacement{this, "FoldReplayReplacement", _("Experiment: while replaying queued keys, change text not yet sent instead of deleting it"),
                                                  ngosen::defaultOptions.foldReplayReplacement};
-        HiddenOption<int>  waitSurroundingSettleFirstWordMs{this, "WaitSurroundingSettleFirstWordMs",
-                                                            _("Experiment: settle wait for the first word of a Messenger message (composer still loading)"),
-                                                            ngosen::defaultOptions.waitSurroundingSettleFirstWordMs};
         HiddenOption<int>  waitSurroundingMinPerKeyMs{this, "WaitSurroundingMinPerKeyMs",
                                                       _("Experiment: a snapshot identical to the one at send time counts as done only after this many ms per backspace"),
                                                       ngosen::defaultOptions.waitSurroundingMinPerKeyMs};

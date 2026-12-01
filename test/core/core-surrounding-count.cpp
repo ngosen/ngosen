@@ -23,6 +23,13 @@ namespace {
         std::cerr << "FAIL: " << name << ": " << ngosen::verdictName(got) << '\n';
         ++failures;
     }
+
+    void expectOvertaken(const std::string& name, bool got, bool want) {
+        if (got == want)
+            return;
+        std::cerr << "FAIL: " << name << ": " << (got ? "taken" : "not taken") << " for backspaces after the commit\n";
+        ++failures;
+    }
 } // namespace
 
 int main() {
@@ -85,6 +92,15 @@ int main() {
     expectVerdict("too many bytes deleted before the new part", ngosen::judgeSurroundingReport("tiííiếng", "ti", "ê", "ế", 2), Verdict::WrongEarlierPart);
     expectVerdict("the report from before the replacement", ngosen::judgeSurroundingReport("nam tie", "ti", "e", "ê", 0), Verdict::NoAnswer);
     expectVerdict("the deletion applied, the commit not yet", ngosen::judgeSurroundingReport("nam ti", "ti", "e", "ê", 0), Verdict::NoAnswer);
+    // The commit landed after one of three backspaces in Firefox's snap; the other two erased its end.
+    expectOvertaken("one backspace before the commit", ngosen::showsBackspacesAfterCommit("tiênế", "ti", "êng", "ếng", 0), true);
+    expectOvertaken("two backspaces before the commit, keys typed since", ngosen::showsBackspacesAfterCommit("nam tiêến v", "nam ti", "êng", "ếng", 2), true);
+    expectOvertaken("a two-letter replacement", ngosen::showsBackspacesAfterCommit("có dâấ", "có d", "âu", "ấu", 0), true);
+    expectOvertaken("the replaced word", ngosen::showsBackspacesAfterCommit("tiếng", "ti", "êng", "ếng", 0), false);
+    expectOvertaken("the report from before the replacement", ngosen::showsBackspacesAfterCommit("tiêng", "ti", "êng", "ếng", 0), false);
+    expectOvertaken("the deletion applied, the commit not yet", ngosen::showsBackspacesAfterCommit("ti", "ti", "êng", "ếng", 0), false);
+    expectOvertaken("a one-letter commit erased, a key typed after it", ngosen::showsBackspacesAfterCommit("nam ga ", "nam g", "a", "á", 1), true);
+    expectOvertaken("a one-letter commit erased, or a report from before it", ngosen::showsBackspacesAfterCommit("nam ga", "nam g", "a", "á", 1), false);
     if (failures == 0)
         std::cout << "all surrounding count checks passed\n";
     return failures == 0 ? 0 : 1;

@@ -19,7 +19,7 @@ mod table;
 mod tone;
 mod typing;
 
-pub use complete::{Completer, MIN_FOREIGN_COUNT, shows_keys_at};
+pub use complete::{Completer, MIN_FOREIGN_COUNT, MIN_LEARNED_COUNT, shows_keys_at};
 pub use dictionary::{Dictionary, SaveJob, SyncJob};
 pub use personal::{MAX_WEIGHT, Personal};
 pub use run::{Change, Held, MAX_RUN, Reach, Run};
@@ -39,6 +39,9 @@ fn backoff() -> f64 {
 /// Extra backoff cost per unit of the log share of a context's count that the table's longer n-grams
 /// leave uncovered: backing off from a context that kept almost everything costs more.
 const LEFTOVER: f64 = 0.5;
+
+/// The count a word scores with on its own when it was seen less often than this.
+pub(crate) const MIN_COUNT: f64 = 0.5;
 
 impl Table {
     /// Restores a run of syllables typed without marks, such as the words between two punctuation
@@ -111,7 +114,7 @@ pub(crate) trait Counts {
         if bi > 0.0 {
             return (bi.max(1e-9) / self.uni(v).max(1.0)).ln() + backoff() + LEFTOVER * left;
         }
-        (self.uni(w).max(0.5) / self.total()).ln()
+        (self.uni(w).max(MIN_COUNT) / self.total()).ln()
             + 2.0 * backoff()
             + LEFTOVER * left
             + LEFTOVER * self.left_uni(v)

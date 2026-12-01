@@ -60,8 +60,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   đầu, `2` và `3` lấy chữ thứ hai, thứ ba (trừ khi kiểu gõ dùng phím số, như VNI). Chữ chọn có sẵn dấu cách:
   `.` `,` `!` `?` `)` gõ ngay sau thì thế chỗ dấu cách, Space ngay sau không thêm dấu cách thứ hai. Backspace
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
-  Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app.
-  (#1072, #1073, #1076, #1077, #1078, #1079, #1080)
+  Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
+  gì Đoán dấu đã học để đưa chữ bạn hay gõ liền sau các chữ đứng trước lên đầu. Với chữ chưa có trong bảng,
+  khung chỉ gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex; chữ không dấu chưa được gợi
+  ý, còn chữ do Đoán dấu thêm dấu hoặc chọn từ khung không được học. Bấm Quên hết ở trang Đoán chữ thì khung
+  cũng quên theo.
+  (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092)
 - Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
   `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím

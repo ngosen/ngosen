@@ -1,11 +1,17 @@
 //! Word completion: the words a typist most likely means from the first letters of a word.
 
+use std::cmp::Ordering;
+
 use crate::table::{BOS, EOS, UNK};
 use crate::typing::needed;
-use crate::{Counts, RAW_CONFIDENCE, Table, ToneStyle, tone};
+use crate::{Counts, MIN_COUNT, Personal, RAW_CONFIDENCE, Table, ToneStyle, tone};
 
 /// A word that is not a syllable is offered only if the table saw it this often.
 pub const MIN_FOREIGN_COUNT: f64 = 500.0;
+
+/// A learned word the table lacks is offered only once learned this often, so one slip is not
+/// offered back.
+pub const MIN_LEARNED_COUNT: u64 = 3;
 
 const ONSETS: [&str; 26] = [
     "ngh", "ng", "nh", "ch", "gh", "gi", "kh", "ph", "qu", "th", "tr", "b", "c", "d", "g", "h",
@@ -56,6 +62,36 @@ impl Completer {
         n: usize,
         style: ToneStyle,
     ) -> Vec<String> {
+        self.offer(Source::Table(table), context, typed, keys, n, style)
+    }
+
+    /// [`Completer::complete`] with the learned counts on top of the table's: words learned after
+    /// the context are candidates too, as are learned words the table lacks once learned
+    /// [`MIN_LEARNED_COUNT`] times. Words are scored as restoring scores them, except that a
+    /// learned word the table lacks scores by its own counts and not as `<unk>`. `self` must be
+    /// built for `personal`'s table.
+    pub fn complete_learned(
+        &self,
+        personal: &Personal,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+        n: usize,
+        style: ToneStyle,
+    ) -> Vec<String> {
+        self.offer(Source::Learned(personal), context, typed, keys, n, style)
+    }
+
+    fn offer(
+        &self,
+        source: Source,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+        n: usize,
+        style: ToneStyle,
+    ) -> Vec<String> {
+        let table = source.table();
         if n == 0 || typed.is_empty() || self.plain.len() != table.len() {
             return Vec::new();
         }
@@ -65,7 +101,10 @@ impl Completer {
         let typed_len = typed_low.chars().count();
         let first = tone::strip(&typed_low);
         let fits = |id: u32| {
-            let p = &self.plain[id as usize];
+            let p = match self.plain.get(id as usize) {
+                Some(p) => &**p,
+                None => source.new_plain(id),
+            };
             // Both ways to match need the unmarked form to start alike; checking that first keeps
             // the long follower lists of common words cheap.
             if p.is_empty()
@@ -73,7 +112,7 @@ impl Completer {
             {
                 return false;
             }
-            let word = table.word(id);
+            let word = source.word(id);
             let grows = word.chars().count() > typed_len
                 && (tones.is_empty() || tones == self::tones(word))
                 && typed_low
@@ -82,12 +121,13 @@ impl Completer {
                     .all(|(t, w)| covers(t, w));
             grows || (!keys.is_empty() && word.len() > keys.len() && word.starts_with(&keys))
         };
-        let (u, v) = context_ids(table, context);
+        let (u, v) = source.context_ids(context);
 
         // Words seen after the context, scored with the context.
         let mut followers: Vec<u32> = table
-            .bigram_next(v)
-            .chain(table.trigram_next(u, v))
+            .bigram_next(source.in_table(v))
+            .chain(table.trigram_next(source.in_table(u), source.in_table(v)))
+            .chain(source.after(v).iter().copied())
             .filter(|&id| id > UNK && fits(id))
             .collect();
         followers.sort_unstable();
@@ -99,9 +139,13 @@ impl Completer {
             if prefix.is_empty() {
                 continue;
             }
-            for &id in self.starting_with(prefix) {
-                let count = table.uni(id);
-                let rank = others.partition_point(|&(c, o)| c > count || (c == count && o < id));
+            let known = self.starting_with(prefix).iter().copied();
+            for id in known.chain(source.new_starting(prefix)) {
+                // Scoring floors small counts, so words it cannot tell apart tie here too.
+                let count = source.uni(id).max(MIN_COUNT);
+                let rank = others.partition_point(|&(c, o)| {
+                    c > count || (c == count && source.order(o, id).is_lt())
+                });
                 if rank >= n
                     || others.iter().any(|&(_, o)| o == id)
                     || followers.binary_search(&id).is_ok()
@@ -114,16 +158,21 @@ impl Completer {
             }
         }
 
-        let mut scored: Vec<(f64, u32)> = followers
+        // Two counts can round to one score, so equal scores go by count, as the cut above did.
+        let mut scored: Vec<(f64, f64, u32)> = followers
             .into_iter()
             .chain(others.into_iter().map(|(_, id)| id))
-            .map(|id| (table.logp(u, v, id), id))
+            .map(|id| (source.logp(u, v, id), source.uni(id).max(MIN_COUNT), id))
             .collect();
-        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        scored.sort_by(|a, b| {
+            (b.0.total_cmp(&a.0))
+                .then(b.1.total_cmp(&a.1))
+                .then_with(|| source.order(a.2, b.2))
+        });
         scored
             .into_iter()
             .take(n)
-            .map(|(_, id)| with_case(typed, &tone::with_style(table.word(id), style)))
+            .map(|(_, _, id)| with_case(typed, &tone::with_style(source.word(id), style)))
             .collect()
     }
 
@@ -195,6 +244,113 @@ impl Completer {
         let lo = self.by_plain.partition_point(|id| plain(id) < prefix);
         let len = self.by_plain[lo..].partition_point(|id| plain(id).starts_with(prefix));
         &self.by_plain[lo..lo + len]
+    }
+}
+
+/// Where candidates and their scores come from: the table, or the table with what was learned.
+#[derive(Clone, Copy)]
+enum Source<'a> {
+    Table(&'a Table),
+    Learned(&'a Personal<'a>),
+}
+
+impl<'a> Source<'a> {
+    fn table(self) -> &'a Table {
+        match self {
+            Source::Table(t) => t,
+            Source::Learned(p) => p.table(),
+        }
+    }
+
+    fn word(self, id: u32) -> &'a str {
+        match self {
+            Source::Table(t) => t.word(id),
+            Source::Learned(p) => p.word(id),
+        }
+    }
+
+    fn uni(self, id: u32) -> f64 {
+        match self {
+            Source::Table(t) => t.uni(id),
+            Source::Learned(p) => p.uni(id),
+        }
+    }
+
+    fn logp(self, u: u32, v: u32, w: u32) -> f64 {
+        match self {
+            Source::Table(t) => t.logp(u, v, w),
+            // A learned word the table lacks competes here with words spelled otherwise, so it
+            // scores by its own counts and not as `<unk>`.
+            Source::Learned(p) => p.logp_of(p.context(u), p.context(v), w, p.context_left(u, v)),
+        }
+    }
+
+    /// The order of two words that score alike. Ids of learned words the table lacks follow the
+    /// order they were learned or loaded in, so those go by spelling, after the table's words.
+    fn order(self, a: u32, b: u32) -> Ordering {
+        let len = self.table().len();
+        let new = |id: u32| id as usize >= len;
+        match (new(a), new(b)) {
+            (true, true) => self.word(a).cmp(self.word(b)),
+            (a_new, b_new) => a_new.cmp(&b_new).then(a.cmp(&b)),
+        }
+    }
+
+    /// The id the table knows a word by: `<unk>` for a learned word it lacks.
+    fn in_table(self, id: u32) -> u32 {
+        match self {
+            Source::Table(_) => id,
+            Source::Learned(p) => p.context(id),
+        }
+    }
+
+    /// The words learned right after `v`.
+    fn after(self, v: u32) -> &'a [u32] {
+        match self {
+            Source::Table(_) => &[],
+            Source::Learned(p) => p.after(v),
+        }
+    }
+
+    /// Learned words the table lacks whose unmarked form starts with `prefix`.
+    fn new_starting(self, prefix: &'a str) -> Box<dyn Iterator<Item = u32> + 'a> {
+        match self {
+            Source::Table(_) => Box::new(std::iter::empty()),
+            Source::Learned(p) => Box::new(p.new_starting(prefix)),
+        }
+    }
+
+    /// The unmarked form of a learned word the table lacks if it is worth offering, else empty:
+    /// shaped like a syllable or made of ASCII letters with a vowel, and learned
+    /// [`MIN_LEARNED_COUNT`] times.
+    fn new_plain(self, id: u32) -> &'a str {
+        let Source::Learned(p) = self else {
+            return "";
+        };
+        match p.new_plain(id) {
+            Some(plain)
+                if p.learned(id) >= MIN_LEARNED_COUNT
+                    && (is_syllable(plain) || is_foreign(plain, MIN_FOREIGN_COUNT)) =>
+            {
+                plain
+            }
+            _ => "",
+        }
+    }
+
+    /// The ids of the last two words of `context`, `<s>` where it has fewer.
+    fn context_ids(self, context: &[&str]) -> (u32, u32) {
+        let mut last = context.iter().rev().map(|w| {
+            let known = id_of(self.table(), w);
+            match self {
+                Source::Learned(p) if known == UNK => {
+                    p.new_id(&tone::to_new(&w.to_lowercase())).unwrap_or(UNK)
+                }
+                _ => known,
+            }
+        });
+        let v = last.next().unwrap_or(BOS);
+        (last.next().unwrap_or(BOS), v)
     }
 }
 

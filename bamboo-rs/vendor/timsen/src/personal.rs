@@ -1,7 +1,8 @@
 //! The personal dictionary: n-gram counts learned from the user's own text, added on top of a table.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, Write};
+use std::ops::Bound;
 use std::sync::Arc;
 
 use crate::shared::Shared;
@@ -40,11 +41,15 @@ pub struct Personal<'t> {
     new_plain: Vec<String>,
     new_share: Vec<Option<f64>>,
     new_ids: HashMap<String, u32>,
-    /// Learned words an unmarked form does not already offer in the table.
-    extra: HashMap<String, Vec<u32>>,
+    /// Learned words an unmarked form does not already offer in the table; ordered, so the forms
+    /// that start alike are found together.
+    extra: BTreeMap<String, Vec<u32>>,
     uni: HashMap<u32, u64>,
     bi: HashMap<u64, u64>,
     tri: HashMap<u64, u64>,
+    /// Per word as a context, the words learned right after it: the second words of `bi`, with
+    /// those after any word the table lacks under `<unk>`, as `unk_bi` counts them.
+    after: HashMap<u32, Vec<u32>>,
     /// The same n-grams with each learned word the table lacks read as `<unk>` where it is a context,
     /// as the table counts such words. Kept apart so a saved file names only real words; every key
     /// holds `<unk>`, so other lookups skip these maps.
@@ -106,10 +111,11 @@ impl<'t> Personal<'t> {
             new_plain: Vec::new(),
             new_share: Vec::new(),
             new_ids: HashMap::new(),
-            extra: HashMap::new(),
+            extra: BTreeMap::new(),
             uni: HashMap::new(),
             bi: HashMap::new(),
             tri: HashMap::new(),
+            after: HashMap::new(),
             unk_uni: 0,
             unk_bi: HashMap::new(),
             unk_tri: HashMap::new(),
@@ -170,6 +176,15 @@ impl<'t> Personal<'t> {
                 }
             }
             [v, w] => {
+                let from = self.context(v);
+                let seen = if from == v {
+                    self.bi.contains_key(&key2(v, w))
+                } else {
+                    self.unk_bi.contains_key(&key2(UNK, w))
+                };
+                if !seen {
+                    self.after.entry(from).or_default().push(w);
+                }
                 bump(self.bi.entry(key2(v, w)).or_default(), c);
                 let mut keys = Vec::new();
                 if !self.own(v) {
@@ -282,6 +297,31 @@ impl<'t> Personal<'t> {
         let mut ids: Vec<u32> = self.table.options(plain).into_iter().flatten().collect();
         ids.extend(self.extra.get(plain).into_iter().flatten());
         (!ids.is_empty()).then_some(ids)
+    }
+
+    /// The words learned right after `v`; after any word the table lacks, for one of those.
+    pub(crate) fn after(&self, v: u32) -> &[u32] {
+        let from = self.context(v);
+        self.after.get(&from).map_or(&[], Vec::as_slice)
+    }
+
+    /// Learned words the table lacks whose unmarked form starts with `prefix`.
+    pub(crate) fn new_starting<'a>(&'a self, prefix: &'a str) -> impl Iterator<Item = u32> + 'a {
+        self.extra
+            .range::<str, _>((Bound::Included(prefix), Bound::Unbounded))
+            .take_while(move |(plain, _)| plain.starts_with(prefix))
+            .flat_map(|(_, ids)| ids.iter().copied())
+    }
+
+    /// The unmarked form of a learned word the table lacks.
+    pub(crate) fn new_plain(&self, id: u32) -> Option<&str> {
+        let i = (id as usize).checked_sub(self.table.len())?;
+        self.new_plain.get(i).map(String::as_str)
+    }
+
+    /// How many times a word was learned.
+    pub(crate) fn learned(&self, id: u32) -> u64 {
+        self.uni.get(&id).copied().unwrap_or(0)
     }
 
     /// The id of a learned word the table lacks, if it was learned.

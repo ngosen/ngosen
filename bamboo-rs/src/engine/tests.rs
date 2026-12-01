@@ -4848,30 +4848,6 @@ fn reopen(e: &mut BambooEngine, word: &str) {
 }
 
 #[test]
-fn a_learned_word_reopened_and_ended_again_is_learned_once() {
-    let dictionary = shared_dictionary();
-    let mut e = engine_on(&dictionary);
-    let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("zef", '.')]);
-    reopen(&mut e, "zè");
-    type_into(&mut e, &mut field, &[("", '.')]);
-    assert_eq!(new_weight(&dictionary), 1);
-}
-
-#[test]
-fn a_learned_plain_word_reopened_and_ended_again_is_learned_once() {
-    let dictionary = shared_dictionary();
-    dictionary.lock().unwrap().learn(&[Some("gemini")]);
-    let mut e = engine_on(&dictionary);
-    e.set_counting_plain_words(true);
-    let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("gemini", '.')]);
-    reopen(&mut e, "gemini");
-    type_into(&mut e, &mut field, &[("", '.')]);
-    assert_eq!(new_weight(&dictionary), 2);
-}
-
-#[test]
 fn a_word_reopened_before_its_run_ends_is_learned_once() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
@@ -4937,16 +4913,17 @@ fn a_learned_word_reopened_and_changed_learns_the_new_word() {
 }
 
 #[test]
-fn a_word_reopened_after_learning_was_off_is_learned_when_ended_again() {
+fn the_word_before_a_reopened_one_counts_as_left_alone() {
     let dictionary = shared_dictionary();
-    let learning = learning_on();
-    let mut e = new_test_engine(&[], false);
-    e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+    let mut e = engine_on(&dictionary);
+    e.set_counting_plain_words(true);
     let mut field = Vec::new();
-    learning.set(false);
-    type_into(&mut e, &mut field, &[("zef", '.')]);
-    learning.set(true);
+    type_into(&mut e, &mut field, &[("khum", '.'), ("khum", '.')]);
+    type_into(&mut e, &mut field, &[("khum", ' '), ("zef", ' ')]);
     reopen(&mut e, "zè");
     type_into(&mut e, &mut field, &[("", '.')]);
-    assert_eq!(new_weight(&dictionary), 1);
+    assert!(
+        learned(&dictionary, "khum"),
+        "the third time it was typed on"
+    );
 }

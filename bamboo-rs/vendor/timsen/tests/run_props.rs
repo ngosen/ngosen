@@ -19,6 +19,8 @@ fn table() -> Table {
 enum Op {
     Push(String),
     Either(String, String),
+    /// A word read two ways that ends with its keys shown.
+    Keys(String, String),
     Pop,
     End(Reach, bool),
     /// Applies a change taken earlier, which the run may have moved past.
@@ -72,7 +74,8 @@ fn op() -> impl Strategy<Value = Op> {
     let reach = prop_oneof![Just(Reach::Run), Just(Reach::LastWord)];
     prop_oneof![
         6 => syllable().prop_map(Op::Push),
-        1 => either.prop_map(|(a, b)| Op::Either(a.to_string(), b.to_string())),
+        1 => either.clone().prop_map(|(a, b)| Op::Either(a.to_string(), b.to_string())),
+        1 => either.prop_map(|(a, b)| Op::Keys(a.to_string(), b.to_string())),
         1 => Just(Op::Pop),
         4 => (reach, any::<bool>()).prop_map(|(r, e)| Op::End(r, e)),
         1 => Just(Op::Stale),
@@ -130,7 +133,7 @@ fn check(
                 }
             }
             Op::Push(_) => {}
-            Op::Either(a, b) => prop_assert!(new == a || new == b),
+            Op::Either(a, b) | Op::Keys(a, b) => prop_assert!(new == a || new == b),
             Op::Typed(w) => prop_assert_eq!(new, w),
             _ => unreachable!("only pushes stay in the run"),
         }
@@ -140,9 +143,14 @@ fn check(
 
 proptest! {
     #[test]
-    fn a_change_replaces_exactly_what_it_reports(ops in prop::collection::vec(op(), 1..40)) {
+    fn a_change_replaces_exactly_what_it_reports(
+        ops in prop::collection::vec(op(), 1..40),
+        keeping in any::<bool>(),
+    ) {
         let t = table();
-        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        let mut run = Run::new(Typing::new(&t), 0.99)
+            .fixing(Some(FIX_MARGIN))
+            .keeping_shown(keeping);
         let mut field: Vec<String> = Vec::new();
         let mut typed: Vec<Op> = Vec::new();
         let mut taken: Vec<Change> = Vec::new();
@@ -156,6 +164,11 @@ proptest! {
                 Op::Either(a, b) => {
                     run.push_either(a, b);
                     field.push(a.clone());
+                    typed.push(op.clone());
+                }
+                Op::Keys(a, b) => {
+                    run.push_either_keys(a, b);
+                    field.push(b.clone());
                     typed.push(op.clone());
                 }
                 Op::Typed(s) => {

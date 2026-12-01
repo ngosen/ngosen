@@ -409,19 +409,29 @@ pub struct Choices {
 /// `sex` costs far more than leaving an English word as the input method read it.
 pub const SENSITIVE_CONFIDENCE: f64 = 0.9999;
 
+/// Confidence one reading of the keys needs to replace the other: the raw reading at a word's end
+/// ([`crate::Run::new`]), and the keys shown while a word is typed ([`crate::shows_keys_at`]).
+pub const RAW_CONFIDENCE: f64 = 0.99;
+
 /// Crude English words whose keys an input method turns into a Vietnamese or a shorter word.
 const SENSITIVE: [&str; 4] = ["ass", "piss", "sex", "tits"];
+
+/// The confidence `raw` needs to be shown: `threshold`, or [`SENSITIVE_CONFIDENCE`] for a crude word.
+pub(crate) fn needed(raw: &str, threshold: f64) -> f64 {
+    if SENSITIVE.contains(&raw.to_lowercase().as_str()) {
+        threshold.max(SENSITIVE_CONFIDENCE)
+    } else {
+        threshold
+    }
+}
 
 impl Choices {
     /// Whether the raw reading should replace the interpreted one: it ranks first with at least
     /// `threshold` confidence, or [`SENSITIVE_CONFIDENCE`] when it is a crude word.
     pub fn takes_raw(&self, raw: &str, threshold: f64) -> bool {
-        let needed = if SENSITIVE.contains(&raw.to_lowercase().as_str()) {
-            threshold.max(SENSITIVE_CONFIDENCE)
-        } else {
-            threshold
-        };
-        self.spellings.len() >= 2 && self.spellings[0] == raw && self.confidence >= needed
+        self.spellings.len() >= 2
+            && self.spellings[0] == raw
+            && self.confidence >= needed(raw, threshold)
     }
 }
 

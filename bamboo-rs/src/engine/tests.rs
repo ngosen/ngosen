@@ -4531,3 +4531,106 @@ fn an_extra_key_beside_another_is_fixed_by_the_margin_its_run_started_with() {
         assert_eq!(field, ["tôi", fixed, "này"], "from {start} to {then}");
     }
 }
+
+/// What the word shows after each key of `keys`, typed after `before`.
+fn shown_per_key(e: &mut BambooEngine, before: &[(&str, char)], keys: &str) -> Vec<String> {
+    let mut field = Vec::new();
+    type_into(e, &mut field, before);
+    (keys.chars())
+        .map(|c| {
+            e.process_key_event(c as u32, 0);
+            e.preedit_text.clone()
+        })
+        .collect()
+}
+
+#[test]
+fn keys_show_as_typed_once_the_words_before_make_them_sure() {
+    let mut e = engine_on(&real_dictionary());
+    let shown = shown_per_key(&mut e, &[("vieets", ' ')], "test");
+    assert_eq!(shown, ["t", "te", "tes", "test"]);
+    let mut field = vec!["viết".to_string()];
+    e.process_key_event(' ' as u32, 0);
+    commit_into(&mut e, &mut field);
+    apply_changes(e.pull_changes(), &mut field);
+    assert_eq!(field, ["viết", "test"]);
+}
+
+#[test]
+fn keys_compose_where_the_words_before_do_not_make_them_sure() {
+    let dictionary = real_dictionary();
+    for before in [&[][..], &[("banhs", ' ')]] {
+        let mut e = engine_on(&dictionary);
+        let shown = shown_per_key(&mut e, before, "test");
+        assert_eq!(shown, ["t", "te", "té", "tét"], "after {before:?}");
+    }
+}
+
+#[test]
+fn keys_shown_as_typed_stay_so_through_a_backspace() {
+    let mut e = engine_on(&real_dictionary());
+    shown_per_key(&mut e, &[("vieets", ' ')], "test");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    assert_eq!(e.preedit_text, "tes");
+    e.process_key_event('t' as u32, 0);
+    assert_eq!(e.preedit_text, "test");
+}
+
+#[test]
+fn keys_compose_while_typed_without_guessing() {
+    let mut e = new_test_engine(&[], false);
+    let shown = shown_per_key(&mut e, &[("vieets", ' ')], "test");
+    assert_eq!(shown, ["t", "te", "té", "tét"]);
+}
+
+#[test]
+fn keys_shown_as_typed_end_the_word_as_typed_after_a_backspace() {
+    let dictionary = real_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("vieets", ' ')]);
+    type_keys(&mut e, "test");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    e.process_key_event(' ' as u32, 0);
+    commit_into(&mut e, &mut field);
+    apply_changes(e.pull_changes(), &mut field);
+    assert_eq!(field, ["viết", "tes"]);
+}
+
+#[test]
+fn the_word_after_keys_shown_as_typed_composes_again() {
+    let mut e = engine_on(&real_dictionary());
+    let shown = shown_per_key(&mut e, &[("vieets", ' '), ("test", ' ')], "tooi");
+    assert_eq!(shown, ["t", "to", "tô", "tôi"]);
+}
+
+#[test]
+fn a_field_turned_private_composes_the_word_being_typed() {
+    let mut e = engine_on(&real_dictionary());
+    shown_per_key(&mut e, &[("vieets", ' ')], "tes");
+    assert_eq!(e.preedit_text, "tes");
+    e.set_private(true);
+    e.process_key_event('t' as u32, 0);
+    assert_eq!(e.preedit_text, "tét");
+}
+
+#[test]
+fn keys_shown_as_typed_keep_a_doubled_tone_key_through_later_words() {
+    let mut e = engine_on(&real_dictionary());
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("vieets", ' '), ("tests", ' '), ("nayf", ' ')],
+    );
+    assert_eq!(field, ["viết", "tests", "này"]);
+}
+
+#[test]
+fn a_word_rebuilt_while_keys_show_as_typed_shows_as_given() {
+    let mut e = engine_on(&real_dictionary());
+    shown_per_key(&mut e, &[("vieets", ' ')], "tes");
+    assert_eq!(e.preedit_text, "tes");
+    e.rebuild_from_text("tét");
+    assert_eq!(e.preedit_text, "tét");
+}

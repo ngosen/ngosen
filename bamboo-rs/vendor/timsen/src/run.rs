@@ -1,7 +1,7 @@
 //! What an input method changes in the field when a word ends: the run as it is shown, against the
 //! run as it is guessed.
 
-use crate::{Fix, MARKS_MARGIN, Nearby, ToneStyle, Typing, tone};
+use crate::{Choices, Fix, MARKS_MARGIN, Nearby, ToneStyle, Typing, tone};
 
 /// One change to the field: syllables `first..first + old.len()` of the run read `old` and become
 /// `new`, as long. The input method checks `old` against the field before it deletes anything, and
@@ -109,6 +109,7 @@ pub struct Run<'t> {
     /// The syllable as typed, for one that was fixed.
     fixed: Vec<Option<String>>,
     raw_confidence: f64,
+    keep_shown: bool,
     fix_margin: Option<f64>,
     fix_again: bool,
     waiting: Option<Waiting>,
@@ -116,7 +117,8 @@ pub struct Run<'t> {
 
 impl<'t> Run<'t> {
     /// A run guessed by `typing`, which should be empty. A raw reading replaces the interpreted one
-    /// only as [`crate::Choices::takes_raw`] allows with `raw_confidence`.
+    /// only as [`crate::Choices::takes_raw`] allows with `raw_confidence`, usually
+    /// [`crate::RAW_CONFIDENCE`].
     pub fn new(typing: Typing<'t>, raw_confidence: f64) -> Run<'t> {
         let mut run = Run {
             typing,
@@ -126,6 +128,7 @@ impl<'t> Run<'t> {
             pushed: Vec::new(),
             fixed: Vec::new(),
             raw_confidence,
+            keep_shown: false,
             fix_margin: None,
             fix_again: false,
             waiting: None,
@@ -150,6 +153,15 @@ impl<'t> Run<'t> {
     /// field that only then shows its text.
     pub fn fixing_again(mut self, again: bool) -> Run<'t> {
         self.fix_again = again;
+        self
+    }
+
+    /// Whether a word read two ways keeps the reading the field shows until the other one wins
+    /// with the run's raw confidence, instead of being decided afresh each time. A word whose keys
+    /// showed while it was typed ([`Run::push_either_keys`]) then stays on its keys unless the
+    /// composed reading wins. Off by default.
+    pub fn keeping_shown(mut self, keep: bool) -> Run<'t> {
+        self.keep_shown = keep;
         self
     }
 
@@ -301,8 +313,18 @@ impl<'t> Run<'t> {
 
     /// A word the input method read two ways, shown as `interpreted`.
     pub fn push_either(&mut self, interpreted: &str, raw: &str) {
+        self.push_two(interpreted, raw, interpreted);
+    }
+
+    /// [`Run::push_either`] for a word that ends with its keys, `raw`, shown, as the input method
+    /// showed them while it was typed ([`crate::Completer::shows_keys`]).
+    pub fn push_either_keys(&mut self, interpreted: &str, raw: &str) {
+        self.push_two(interpreted, raw, raw);
+    }
+
+    fn push_two(&mut self, interpreted: &str, raw: &str, shown: &str) {
         self.typing.push_either(interpreted, raw);
-        self.shown.push(interpreted.to_string());
+        self.shown.push(shown.to_string());
         self.readings.push(Some(Reading {
             interpreted: interpreted.to_string(),
             raw: raw.to_string(),
@@ -392,9 +414,22 @@ impl<'t> Run<'t> {
         };
         // Both readings are kept as given, so the tone style does not change them.
         let choices = self.typing.choices(WINDOW + 1, false, ToneStyle::New);
-        let raw_kept = choices[0].takes_raw(&reading.raw, self.raw_confidence);
+        let raw_kept = self.takes_raw(j, reading, &choices[0]);
         if let Some(reading) = &mut self.readings[j] {
             reading.raw_kept = raw_kept;
+        }
+    }
+
+    /// Whether syllable `i`, read two ways, should show its raw reading after `choices`. Keeping the
+    /// shown reading, a word on its raw reading leaves it only when the interpreted one wins over
+    /// another spelling: one that is the only spelling the table knows (`nasau` for `nassau`)
+    /// wins over nothing.
+    fn takes_raw(&self, i: usize, reading: &Reading, choices: &Choices) -> bool {
+        let on_raw = reading.raw != reading.interpreted && self.shown[i] == reading.raw;
+        if self.keep_shown && on_raw {
+            !choices.takes_raw(&reading.interpreted, self.raw_confidence)
+        } else {
+            choices.takes_raw(&reading.raw, self.raw_confidence)
         }
     }
 
@@ -449,6 +484,7 @@ impl<'t> Run<'t> {
             pushed: Vec::new(),
             fixed: Vec::new(),
             raw_confidence: self.raw_confidence,
+            keep_shown: self.keep_shown,
             fix_margin: self.fix_margin,
             fix_again: self.fix_again,
             waiting: None,
@@ -525,7 +561,7 @@ impl<'t> Run<'t> {
         let choices = self.typing.choices(n - earliest, ended, style);
         for i in earliest..n {
             if let Some(reading) = &self.readings[i] {
-                let takes = choices[i - earliest].takes_raw(&reading.raw, self.raw_confidence);
+                let takes = self.takes_raw(i, reading, &choices[i - earliest]);
                 wanted[i - from] = if takes {
                     &reading.raw
                 } else {
@@ -632,6 +668,95 @@ mod tests {
         let change = run.change(true, Reach::Run, ToneStyle::New).unwrap();
         assert_eq!(change.old, strings(&["test"]));
         assert_eq!(change.new, strings(&["tét"]));
+    }
+
+    /// The word after "mở" as the field ends up showing it, pushed with its keys shown or not.
+    fn ended(t: &Table, confidence: f64, keeping: bool, keys: bool, word: (&str, &str)) -> String {
+        let mut run = Run::new(Typing::new(t), confidence).keeping_shown(keeping);
+        run.push("mở");
+        if keys {
+            run.push_either_keys(word.0, word.1);
+            assert_eq!(run.shown()[1], word.1, "the field shows the keys");
+        } else {
+            run.push_either(word.0, word.1);
+        }
+        run.push("code");
+        if let Some(c) = run.change(true, Reach::Run, ToneStyle::New) {
+            assert!(run.apply(&c));
+        }
+        run.shown()[1].clone()
+    }
+
+    #[test]
+    fn a_word_ended_on_its_keys_keeps_them_unless_the_composed_reading_wins() {
+        let t = table();
+        // No confidence is enough for either reading: what the field shows stays.
+        assert_eq!(ended(&t, 1.1, true, true, ("fìle", "file")), "file");
+        assert_eq!(ended(&t, 1.1, true, false, ("fìle", "file")), "fìle");
+        // The only spelling the table knows wins over nothing: the keys stay.
+        assert_eq!(ended(&t, 0.0, true, true, ("tét", "test")), "test");
+    }
+
+    #[test]
+    fn a_word_on_its_keys_goes_back_when_the_composed_reading_wins() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).keeping_shown(true);
+        run.push_either_keys("tét", "test");
+        let reading = run.readings[0].take().unwrap();
+        let ranked = |first: &str, second: &str, confidence| Choices {
+            spellings: strings(&[first, second]),
+            confidence,
+        };
+        assert!(!run.takes_raw(0, &reading, &ranked("tét", "test", 0.995)));
+        assert!(run.takes_raw(0, &reading, &ranked("tét", "test", 0.98)));
+        assert!(run.takes_raw(0, &reading, &ranked("test", "tét", 0.6)));
+    }
+
+    #[test]
+    fn without_keeping_the_shown_reading_a_word_is_decided_as_before() {
+        let t = table();
+        assert_eq!(ended(&t, 1.1, false, true, ("fìle", "file")), "fìle");
+        assert_eq!(ended(&t, 0.0, false, true, ("fìle", "file")), "file");
+        assert_eq!(ended(&t, 0.0, false, false, ("tét", "test")), "tét");
+    }
+
+    #[test]
+    fn keeping_the_shown_reading_holds_a_word_the_run_took_as_keys() {
+        let t = table();
+        for (keeping, want) in [(true, None), (false, Some("fìle"))] {
+            let mut run = Run::new(Typing::new(&t), 0.0).keeping_shown(keeping);
+            run.push("mở");
+            run.push_either("fìle", "file");
+            let c = run.change(false, Reach::Run, ToneStyle::New).unwrap();
+            assert!(run.apply(&c));
+            assert_eq!(run.shown()[1], "file");
+            // Now neither reading has the confidence to replace the other.
+            run.raw_confidence = 1.1;
+            let c = run.change(true, Reach::Run, ToneStyle::New);
+            assert_eq!(
+                c.map(|c| c.new[0].clone()).as_deref(),
+                want,
+                "keeping {keeping}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_word_on_its_keys_leaves_the_window_on_its_keys() {
+        let t = table();
+        for (keeping, want) in [(true, "file"), (false, "fìle")] {
+            let mut run = Run::new(Typing::new(&t), 1.1).keeping_shown(keeping);
+            run.push("mở");
+            run.push_either_keys("fìle", "file");
+            for _ in 0..WINDOW {
+                run.push("ta");
+            }
+            assert_eq!(
+                run.wanted(1, true, ToneStyle::New)[0],
+                want,
+                "keeping {keeping}"
+            );
+        }
     }
 
     #[test]

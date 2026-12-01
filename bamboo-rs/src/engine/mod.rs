@@ -371,6 +371,9 @@ pub struct BambooEngine {
     pub(crate) keep_marks_until_next_key: bool,
     /// Set by Backspace on English keys shown as typed, so the shorter keys stay as typed too.
     pub(crate) keep_keys_until_next_key: bool,
+    /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
+    /// them as typed.
+    keys_by_context: bool,
     /// Đoán dấu for this field; none leaves typing as it was.
     pub(crate) diacritics: Option<Diacritics>,
     /// Set for the next key only, after a commit whose last word Đoán dấu fixed: Backspace then
@@ -442,6 +445,7 @@ impl BambooEngine {
             date_format: "%d/%m/%Y".to_string(),
             keep_marks_until_next_key: false,
             keep_keys_until_next_key: false,
+            keys_by_context: false,
             diacritics: None,
             fix_undoable: false,
             earlier_fix_undoable: false,
@@ -641,6 +645,14 @@ impl BambooEngine {
     }
 
     pub(crate) fn get_preedit_string(&self) -> String {
+        if self.keys_by_context {
+            return self.raw_text();
+        }
+        self.shown_by_rules()
+    }
+
+    /// The word as the rules show it, whatever the words before it.
+    fn shown_by_rules(&self) -> String {
         if let Some(kept) = &self.kept {
             let tail: String = self.raw_text().chars().skip(kept.keys).collect();
             return format!("{}{tail}", kept.shown);
@@ -1168,6 +1180,12 @@ impl BambooEngine {
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if written || self.shorthand.keeps(word) {
                 d.committed_as_written(&s);
+            } else if self.keys_by_context {
+                let keys = self.raw_text();
+                let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+                let composed = self.typed_alone(letters.chars());
+                let composed = composed.get_processed_str(OutputOptions::NONE);
+                d.committed_on_keys(&s, &keys, &composed, &|keys| self.words_near(keys));
             } else {
                 let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
                 let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);
@@ -1187,6 +1205,7 @@ impl BambooEngine {
         self.preeditor.reset();
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
+        self.keys_by_context = false;
         self.kept = None;
     }
 
@@ -1484,8 +1503,26 @@ impl BambooEngine {
             });
             new_text = self.get_preedit_string();
         }
+        // The text above was read while the keys still showed as typed.
+        let showed_keys = self.keys_by_context;
+        if self.shows_keys_by_context() {
+            new_text = self.raw_text();
+        } else if showed_keys {
+            new_text = self.get_preedit_string();
+        }
         self.update_preedit(&new_text);
         true
+    }
+
+    /// Asks Đoán dấu whether the words before make the keys typed so far sure enough to show as
+    /// typed; once they show, they stay until the composed word is as sure.
+    fn shows_keys_by_context(&mut self) -> bool {
+        let keys = self.raw_text();
+        let composed = self.shown_by_rules();
+        let showing = self.keys_by_context;
+        self.keys_by_context = !self.private_field
+            && (self.diacritics.as_ref()).is_some_and(|d| d.shows_keys(&composed, &keys, showing));
+        self.keys_by_context
     }
 
     /// Whether the key just typed turned a dictionary word shown with its marks into keys shown
@@ -1920,6 +1957,7 @@ impl BambooEngine {
         }
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
+        self.keys_by_context = false;
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }

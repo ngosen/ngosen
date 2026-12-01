@@ -603,12 +603,13 @@ impl BambooEngine {
 
     /// The text typed since the last space. The crate's punctuation mode reads only the active
     /// syllable, which a digit or symbol has already committed: macro keys like `123` need this.
-    /// The text a macro is looked up by: a kept word as shown, since its keys no longer compose it.
+    /// The text a macro is looked up by: a kept word, or keys shown as typed, as shown, since the
+    /// keys no longer compose what the user sees.
     fn macro_word(&self) -> String {
-        match self.kept {
-            Some(_) => self.get_preedit_string(),
-            None => self.last_spaced_word(),
+        if self.kept.is_some() || self.keys_by_context {
+            return self.get_preedit_string();
         }
+        self.last_spaced_word()
     }
 
     fn last_spaced_word(&self) -> String {
@@ -1180,7 +1181,7 @@ impl BambooEngine {
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if written || self.shorthand.keeps(word) {
                 d.committed_as_written(&s);
-            } else if self.keys_by_context {
+            } else if self.keys_by_context && typed {
                 let keys = self.raw_text();
                 let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
                 let composed = self.typed_alone(letters.chars());

@@ -4634,3 +4634,37 @@ fn a_word_rebuilt_while_keys_show_as_typed_shows_as_given() {
     e.rebuild_from_text("tét");
     assert_eq!(e.preedit_text, "tét");
 }
+
+#[test]
+fn a_macro_expanded_from_keys_shown_as_typed_is_never_learned() {
+    let dictionary = real_dictionary();
+    let mut e = engine_on(&dictionary);
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("test", "ngó sen")]);
+    type_into(&mut e, &mut Vec::new(), &[("vieets", ' ')]);
+    type_keys(&mut e, "test");
+    assert_eq!(e.preedit_text, "test");
+    e.process_key_event(KEY_SPACE, 0);
+    assert!(e.pull_commit().starts_with("ngó sen"));
+    type_into(&mut e, &mut Vec::new(), &[("nayf", ' ')]);
+    e.reset();
+    let mut learned = Vec::new();
+    dictionary.lock().unwrap().save(&mut learned).unwrap();
+    let learned = String::from_utf8(learned).unwrap();
+    assert!(learned.contains("viết"), "{learned}");
+    assert!(!learned.contains("ngó"), "{learned}");
+}
+
+#[test]
+fn keys_shown_as_typed_expand_their_macro_whichever_key_ends_them() {
+    let dictionary = real_dictionary();
+    for key in [KEY_SPACE, KEY_TAB, KEY_RETURN] {
+        let mut e = engine_on(&dictionary);
+        e.macro_enabled = true;
+        e.macro_table = macro_table(&[("test", "ngó sen")]);
+        type_into(&mut e, &mut Vec::new(), &[("vieets", ' ')]);
+        type_keys(&mut e, "test");
+        e.process_key_event(key, 0);
+        assert!(e.pull_commit().starts_with("ngó sen"), "{key}");
+    }
+}

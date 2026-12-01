@@ -219,7 +219,9 @@ fn simulate(
         let steps = key_steps(policy, r, completer, table, &context);
         let differ = r.interpreted != r.raw;
         typing.push_either(&r.interpreted, &r.raw);
-        let last_raw = steps.last().is_some_and(|s| s.1);
+        // Only keys held by the rule count, as Ngó Sen pushes them: where the core shows the keys
+        // itself, the word may still take marks.
+        let last_raw = steps.last().is_some_and(|s| s.1 && s.2);
         let mut w = Word {
             raw: false,
             sources: steps.iter().filter(|s| s.2).map(|s| s.1).collect(),
@@ -372,6 +374,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let runs = read_runs(readings)?;
     let runs: Vec<&Vec<Reading>> = runs.iter().filter(|r| !r.is_empty()).collect();
     let words: usize = runs.iter().map(|r| r.len()).sum();
+    let core_keys = (runs.iter().flat_map(|r| r.iter()))
+        .filter(|r| r.interpreted != r.raw && r.shown.last() == Some(&r.raw))
+        .count();
+    println!("words read two ways whose last key the core showed as the keys: {core_keys}");
     for policy in POLICIES {
         let mut t = Tally::default();
         for run in &runs {

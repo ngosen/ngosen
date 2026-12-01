@@ -1,7 +1,10 @@
 //! Word completion on the fixture table.
 
 use proptest::prelude::*;
-use timsen::{Completer, RAW_CONFIDENCE, SENSITIVE_CONFIDENCE, Table, ToneStyle, shows_keys_at};
+use timsen::{
+    Completer, MIN_LEARNED_COUNT, Personal, RAW_CONFIDENCE, SENSITIVE_CONFIDENCE, Table, ToneStyle,
+    shows_keys_at,
+};
 
 fn table() -> Table {
     Table::open(concat!(
@@ -166,6 +169,152 @@ proptest! {
         for w in &got {
             let long = w.chars().count() > typed.chars().count() || w.len() > keys.len();
             prop_assert!(long, "{w} after {typed}/{keys}");
+        }
+    }
+}
+
+fn learn(p: &mut Personal, run: &[&str], times: u64) {
+    let run: Vec<Option<&str>> = run.iter().map(|w| Some(*w)).collect();
+    for _ in 0..times {
+        p.learn(&run);
+    }
+}
+
+#[test]
+fn a_learned_word_the_table_lacks_is_offered_once_learned_often_enough() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    let new = "phở".to_string();
+    learn(&mut p, &["bàn", "phở"], MIN_LEARNED_COUNT - 1);
+    let after = |p: &Personal| c.complete_learned(p, &["bàn"], "p", "p", 3, ToneStyle::New);
+    assert!(!after(&p).contains(&new));
+    learn(&mut p, &["bàn", "phở"], 1);
+    assert_eq!(after(&p)[0], new);
+    // It is offered without the context too, by its own count.
+    assert!(
+        c.complete_learned(&p, &[], "ph", "ph", 3, ToneStyle::New)
+            .contains(&new)
+    );
+    // The table alone still does not offer it.
+    assert!(
+        !c.complete(&t, &["bàn"], "p", "p", 3, ToneStyle::New)
+            .contains(&new)
+    );
+}
+
+#[test]
+fn a_learned_word_follows_a_learned_word() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["chatgpt", "codex"], MIN_LEARNED_COUNT);
+    assert_eq!(
+        c.complete_learned(&p, &["chatgpt"], "co", "co", 1, ToneStyle::New),
+        ["codex"]
+    );
+    assert_eq!(
+        c.complete_learned(&p, &["Chatgpt"], "Co", "Co", 1, ToneStyle::New),
+        ["Codex"]
+    );
+}
+
+#[test]
+fn a_saved_dictionary_offers_the_same_after_loading() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["bàn", "phở", "chatgpt"], MIN_LEARNED_COUNT);
+    let mut file = Vec::new();
+    p.save(&mut file).unwrap();
+    let loaded = Personal::load(&t, file.as_slice()).unwrap();
+    for (context, typed) in [
+        (vec!["bàn"], "p"),
+        (vec!["bàn", "phở"], "ch"),
+        (vec![], "c"),
+    ] {
+        let offered = c.complete_learned(&p, &context, typed, typed, 3, ToneStyle::New);
+        assert!(!offered.is_empty(), "{context:?} {typed}");
+        assert_eq!(
+            c.complete_learned(&loaded, &context, typed, typed, 3, ToneStyle::New),
+            offered
+        );
+    }
+}
+
+#[test]
+fn learned_words_shaped_unlike_a_word_are_not_offered() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["bàn", "pkjd"], 10);
+    learn(&mut p, &["bàn", "p2p"], 10);
+    let offered = c.complete_learned(&p, &["bàn"], "p", "p", 5, ToneStyle::New);
+    assert!(
+        offered.iter().all(|w| w != "pkjd" && w != "p2p"),
+        "{offered:?}"
+    );
+}
+
+#[test]
+fn learned_counts_reorder_the_words_of_the_table() {
+    let t = table();
+    let c = Completer::new(&t);
+    let after = ["chúc", "anh"];
+    assert_eq!(
+        c.complete(&t, &after, "k", "k", 1, ToneStyle::New),
+        ["khoẻ"]
+    );
+    let other = c
+        .complete(&t, &[], "k", "k", 5, ToneStyle::New)
+        .into_iter()
+        .find(|w| w != "khoẻ")
+        .expect("the fixture has another word starting with k");
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["chúc", "anh", &other], 5);
+    assert_eq!(
+        c.complete_learned(&p, &after, "k", "k", 1, ToneStyle::New),
+        [other]
+    );
+}
+
+proptest! {
+    #[test]
+    fn an_empty_dictionary_offers_what_the_table_offers(
+        context in prop::collection::vec("[a-zà-ỹđ]{0,6}", 0..4),
+        typed in "[a-zA-Zà-ỹđĐ]{0,4}",
+        keys in "[a-zA-Z]{0,5}",
+        n in 0usize..5,
+    ) {
+        let t = table();
+        let c = Completer::new(&t);
+        let p = Personal::new(&t);
+        let context: Vec<&str> = context.iter().map(String::as_str).collect();
+        prop_assert_eq!(
+            c.complete_learned(&p, &context, &typed, &keys, n, ToneStyle::New),
+            c.complete(&t, &context, &typed, &keys, n, ToneStyle::New)
+        );
+    }
+
+    #[test]
+    fn learned_offers_grow_from_the_typed_text(
+        runs in prop::collection::vec(prop::collection::vec("[a-zà-ỹđ]{1,6}", 1..4), 0..6),
+        context in prop::collection::vec("[a-zà-ỹđ]{0,6}", 0..3),
+        typed in "[a-zà-ỹđ]{0,3}",
+        n in 0usize..5,
+    ) {
+        let t = table();
+        let c = Completer::new(&t);
+        let mut p = Personal::new(&t);
+        for run in &runs {
+            let run: Vec<&str> = run.iter().map(String::as_str).collect();
+            learn(&mut p, &run, MIN_LEARNED_COUNT);
+        }
+        let context: Vec<&str> = context.iter().map(String::as_str).collect();
+        let got = c.complete_learned(&p, &context, &typed, &typed, n, ToneStyle::New);
+        prop_assert!(got.len() <= n);
+        for w in &got {
+            prop_assert!(w.chars().count() > typed.chars().count(), "{w} after {typed}");
         }
     }
 }

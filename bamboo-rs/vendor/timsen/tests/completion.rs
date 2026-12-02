@@ -1,5 +1,7 @@
 //! Word completion on the fixture table.
 
+use std::sync::{Arc, Mutex};
+
 use proptest::prelude::*;
 use timsen::{
     Completer, MIN_LEARNED_COUNT, Personal, RAW_CONFIDENCE, SENSITIVE_CONFIDENCE, Table, ToneStyle,
@@ -372,6 +374,109 @@ fn learned_counts_reorder_the_words_of_the_table() {
     );
 }
 
+#[test]
+fn a_rule_hides_words_of_the_table_until_they_are_learned() {
+    let t = table();
+    let c = Completer::with_rule(&t, |new, _| new != "phím", |_, _| true);
+    let mut p = Personal::new(&t);
+    let after = |p: &Personal| c.complete_learned(p, &["bàn"], "p", "p", 3, ToneStyle::New);
+    let word = "phím".to_string();
+    assert!(
+        !c.complete(&t, &["bàn"], "p", "p", 3, ToneStyle::New)
+            .contains(&word)
+    );
+    learn(&mut p, &["bàn", "phím"], MIN_LEARNED_COUNT - 1);
+    assert!(!after(&p).contains(&word));
+    learn(&mut p, &["bàn", "phím"], 1);
+    assert_eq!(after(&p)[0], word);
+    let mut file = Vec::new();
+    p.save(&mut file).unwrap();
+    assert_eq!(
+        after(&Personal::load(&t, file.as_slice()).unwrap())[0],
+        word
+    );
+}
+
+#[test]
+fn a_rule_can_hide_words_however_often_they_are_learned() {
+    let t = table();
+    // `phớ` is a word the table lacks, `phím` one it has.
+    let c = Completer::with_rule(&t, |new, _| new != "phím", |new, _| new == "phở");
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["bàn", "phím"], 2 * MIN_LEARNED_COUNT);
+    learn(&mut p, &["bàn", "phớ"], 2 * MIN_LEARNED_COUNT);
+    learn(&mut p, &["bàn", "phở"], MIN_LEARNED_COUNT);
+    let got = c.complete_learned(&p, &["bàn"], "ph", "ph", 10, ToneStyle::New);
+    assert!(got.contains(&"phở".to_string()), "{got:?}");
+    assert!(!got.contains(&"phớ".to_string()), "{got:?}");
+    assert!(!got.contains(&"phím".to_string()), "{got:?}");
+}
+
+#[test]
+fn a_rule_is_asked_about_both_tone_placements() {
+    let t = table();
+    let after = ["chúc", "anh"];
+    let c = Completer::with_rule(&t, |_, old| old == "khỏe", |_, _| false);
+    assert_eq!(
+        c.complete(&t, &after, "k", "k", 3, ToneStyle::New),
+        ["khoẻ"]
+    );
+    let c = Completer::with_rule(&t, |new, _| new == "khoẻ", |_, _| false);
+    assert_eq!(
+        c.complete(&t, &after, "k", "k", 3, ToneStyle::Old),
+        ["khỏe"]
+    );
+    // The table lacks `xoè`.
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["bàn", "xoè"], MIN_LEARNED_COUNT);
+    for (form, rule) in [("xoè", 0), ("xòe", 1)] {
+        let c = Completer::with_rule(&t, |_, _| false, move |new, old| [new, old][rule] == form);
+        assert_eq!(
+            c.complete_learned(&p, &["bàn"], "x", "x", 3, ToneStyle::New),
+            ["xoè"]
+        );
+    }
+}
+
+#[test]
+fn a_rule_is_asked_once_about_a_learned_word() {
+    let t = table();
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let log = Arc::clone(&asked);
+    let c = Completer::with_rule(
+        &t,
+        |new, _| new != "phím",
+        move |new, _| {
+            log.lock().unwrap().push(new.to_string());
+            false
+        },
+    );
+    let mut p = Personal::new(&t);
+    // `phím` follows `bàn` in the table and in what was learned, and starts with the letters typed.
+    learn(&mut p, &["bàn", "phím"], MIN_LEARNED_COUNT);
+    c.complete_learned(&p, &["bàn"], "ph", "ph", 10, ToneStyle::New);
+    assert_eq!(*asked.lock().unwrap(), ["phím"]);
+}
+
+#[test]
+fn a_rule_changes_only_what_is_offered() {
+    let t = table();
+    let all = Completer::new(&t);
+    let none = Completer::with_rule(&t, |_, _| false, |_, _| false);
+    // `phím` follows `bàn` in the table; no word starting with `k` does.
+    for typed in ["p", "k"] {
+        let offered = |c: &Completer| c.complete(&t, &["bàn"], typed, typed, 3, ToneStyle::New);
+        assert!(!offered(&all).is_empty(), "{typed}");
+        assert!(offered(&none).is_empty(), "{typed}");
+    }
+    for (typed, keys) in [("phí", "phis"), ("gõ", "gox"), ("kho", "kho")] {
+        let share = all.raw_share(&t, &["bàn"], typed, keys);
+        assert!(share.is_some(), "{typed}");
+        assert_eq!(none.raw_share(&t, &["bàn"], typed, keys), share, "{typed}");
+    }
+    assert_eq!(none.follower(&t, &["chúc"], "anh"), None);
+}
+
 proptest! {
     #[test]
     fn an_empty_dictionary_offers_what_the_table_offers(
@@ -410,6 +515,32 @@ proptest! {
         for w in &got {
             prop_assert!(w.chars().count() > typed.chars().count(), "{w} after {typed}");
         }
+    }
+
+    #[test]
+    fn a_rule_leaves_the_words_it_shows_in_order(
+        hidden in prop::collection::hash_set(0usize..6, 0..5),
+        runs in prop::collection::vec(prop::sample::select(WORDS.to_vec()), 0..6),
+        context in prop::collection::vec(prop::sample::select(WORDS.to_vec()), 0..3),
+        typed in prop::sample::select(vec!["b", "c", "k", "n", "p", "t", "z"]),
+        n in 1usize..4,
+    ) {
+        let t = table();
+        let mut p = Personal::new(&t);
+        learn(&mut p, &runs, MIN_LEARNED_COUNT);
+        let offered = |c: &Completer, n| {
+            c.complete_learned(&p, &context, typed, typed, n, ToneStyle::New)
+        };
+        let all = offered(&Completer::new(&t), 1000);
+        let hidden: Vec<String> = hidden.iter().filter_map(|&i| all.get(i).cloned()).collect();
+        let turned_down = hidden.clone();
+        let c = Completer::with_rule(
+            &t,
+            |new, _| !hidden.iter().any(|h| h == new),
+            move |new, _| !turned_down.iter().any(|h| h == new),
+        );
+        let left: Vec<String> = all.into_iter().filter(|w| !hidden.contains(w)).take(n).collect();
+        prop_assert_eq!(offered(&c, n), left);
     }
 
     #[test]

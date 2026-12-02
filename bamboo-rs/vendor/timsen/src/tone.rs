@@ -21,12 +21,10 @@ pub(crate) fn with_style(word: &str, style: ToneStyle) -> String {
     if style == ToneStyle::New {
         return word.to_string();
     }
-    let mut chars: Vec<char> = word.chars().collect();
-    let n = chars.len();
-    if n < 2 {
+    let mut back = word.chars().rev();
+    let (Some(last), Some(first)) = (back.next(), back.next()) else {
         return word.to_string();
-    }
-    let (first, last) = (chars[n - 2], chars[n - 1]);
+    };
     let moved = match first {
         'o' => A
             .iter()
@@ -34,16 +32,15 @@ pub(crate) fn with_style(word: &str, style: ToneStyle) -> String {
             .position(|&c| c == last)
             .map(|t| (O[t % 5], if t < 5 { 'a' } else { 'e' })),
         // In "quý" the u belongs to the consonant, so the mark stays on y.
-        'u' if n < 3 || chars[n - 3] != 'q' => {
-            Y.iter().position(|&c| c == last).map(|t| (U[t], 'y'))
-        }
+        'u' if back.next() != Some('q') => Y.iter().position(|&c| c == last).map(|t| (U[t], 'y')),
         _ => None,
     };
-    if let Some((marked, plain)) = moved {
-        chars[n - 2] = marked;
-        chars[n - 1] = plain;
-    }
-    chars.into_iter().collect()
+    let Some((marked, plain)) = moved else {
+        return word.to_string();
+    };
+    let mut out = word[..word.len() - first.len_utf8() - last.len_utf8()].to_string();
+    out.extend([marked, plain]);
+    out
 }
 
 /// Each base letter followed by its marked forms: hat or breve or horn, then the five tones.

@@ -147,11 +147,13 @@ impl<'t> Side<'t> {
         drop(run);
         let learned = self.learner.learn(&mut self.personal, plain, truth);
         let known = Run::new(Typing::with_personal(&self.personal), RAW_CONFIDENCE);
-        let new = truth.iter().zip(&learned);
-        let new = new.filter(|(w, l)| **l && known.learned_only(w)).count();
+        // The spelling learned, which a typist who left a wrong guess learned in place of the truth.
+        let new = (learned.iter().flatten())
+            .filter(|w| known.learned_only(w))
+            .count();
         let weight = self.personal.weight();
         self.weights = (self.weights.0.min(weight), self.weights.1.max(weight));
-        (learned.iter().filter(|l| **l).count(), new)
+        (learned.iter().flatten().count(), new)
     }
 
     fn total(&self, from: usize) -> Score {

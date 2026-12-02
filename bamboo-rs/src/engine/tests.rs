@@ -4454,6 +4454,8 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
         ("ng", "nguyen"),
         ("kh", "khoong"),
         ("cu", "cuatrec"),
+        ("ph", "philipin"),
+        ("se", "sex"),
     ] {
         let word = word.to_string();
         assert!(
@@ -4474,6 +4476,8 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
         ("ph", "phan"),
         ("te", "team"),
         ("ip", "iphone"),
+        ("bp", "bphone"),
+        ("ku", "kuala"),
     ] {
         assert!(
             every_offer(&ruled, typed).contains(&word.to_string()),
@@ -4512,7 +4516,8 @@ fn two_spellings_of_one_word_take_one_row() {
         ("sỹ", "sĩ"),
         ("tỷ", "tỉ"),
         ("mỳ", "mì"),
-        ("tỵ", "tị"),
+        ("quýt", "quít"),
+        ("quỵt", "quịt"),
     ] {
         let start = y.chars().next().unwrap().to_string();
         let rows = |completer: &timsen::Completer| {
@@ -4524,11 +4529,26 @@ fn two_spellings_of_one_word_take_one_row() {
 }
 
 #[test]
+fn another_word_takes_the_row_of_a_second_spelling() {
+    let mut e = suggesting_on(&real_dictionary());
+    type_into(&mut e, &mut Vec::new(), &[("bacs", ' ')]);
+    type_keys(&mut e, "s");
+    assert_eq!(e.suggestions(), ["sĩ", "sẽ", "sáu"]);
+}
+
+#[test]
 fn two_words_that_differ_by_y_and_i_both_show() {
     let dictionary = real_dictionary();
     let table = Arc::clone(dictionary.lock().unwrap().table());
     let ruled = offered::completer(&table);
-    for (y, i) in [("hay", "hai"), ("tay", "tai"), ("ty", "ti"), ("ly", "li")] {
+    for (y, i) in [
+        ("hay", "hai"),
+        ("tay", "tai"),
+        ("ty", "ti"),
+        ("ly", "li"),
+        ("tỵ", "tị"),
+        ("lỵ", "lị"),
+    ] {
         let words = every_offer(&ruled, &y[..1]);
         for word in [y, i] {
             assert!(words.contains(&word.to_string()), "{word}");

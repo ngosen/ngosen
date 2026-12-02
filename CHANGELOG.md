@@ -58,7 +58,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong LibreOffice (gặp ở Writer trên Linux Mint X11), khi gõ nhanh, Ngó Sen có thể tưởng app bỏ sót một lần
   xoá rồi để nguyên phím thô, như "Tieengs vieetj". Trước đây lỗi này lan sang mọi cửa sổ LibreOffice cho đến
   khi khởi động lại fcitx5. Nay lỗi chỉ xảy ra ở tài liệu đó. Chuyển sang tài liệu khác hoặc rời focus rồi quay
-  lại là gõ được tiếng Việt. Gõ nhanh trong Writer vẫn có thể ra sai chữ (#1098).
+  lại là gõ được tiếng Việt (#1098).
+- Trong LibreOffice Writer trên X11 (gặp trên Linux Mint), gõ nhanh ở chế độ Gõ Sen có thể làm chữ cái sai chỗ,
+  như "vệtt" thay vì "việt", hoặc khiến tài liệu hiện phím thô như "Tieengs vieetj". Khi Writer chưa kịp hiện chữ
+  vừa gõ, Ngó Sen nay chờ Writer trước khi sửa chữ, thường khoảng 130–200 ms và tối đa 700 ms. Test 24 câu trên
+  máy ảo Linux Mint 22.1 (X11), nay có 6 câu sai và không câu nào ra phím thô. Trước đây có 16 câu sai, trong đó
+  8 câu ra phím thô. Gõ rất nhanh và bấm Backspace nhiều lần vẫn có thể ra sai chữ (#1101).
 
 ## [1.14.4-1] — 27/11/2026
 

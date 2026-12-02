@@ -5540,6 +5540,53 @@ namespace {
         check(next.text == "tiếng việt ", "libreoffice: a dropped deletion in one document keeps Vietnamese in the next", next.text);
     }
 
+    // LibreOffice holds letters typed while more keys wait in a buffer its copy and deletions skip.
+    // A one-character commit joins that buffer, a longer one goes in at once.
+    void testLibreOfficeBufferedLetters() {
+        const Field                   field = makeField("dbus", true, "soffice");
+        const ngosen::test::AppQuirks busy  = {.lagMs = 250, .deletionsSkipLag = true, .holdsLetters = true, .reportsOnFocus = true};
+        FakeResources                 resources;
+        const auto                    keys = keysOf("tieengs vieetj cos daaus thif chaamj quas ");
+        const auto                    run  = ngosen::test::typeInAppTraced(resources, field, busy, keys, std::vector<int>(keys.size(), 50));
+        check(run.text == "tiếng việt có dấu thì chậm quá ", "libreoffice busy: a deletion waits for the letters the copy lacks", run.text);
+
+        FakeResources backResources;
+        auto          backKeys = keysOf("tie<eengs vieetj co<os da<aaus thi<if ");
+        std::replace(backKeys.begin(), backKeys.end(), static_cast<uint32_t>('<'), static_cast<uint32_t>(ngosen::key::BackSpace));
+        const auto back = ngosen::test::typeInAppTraced(backResources, field, busy, backKeys, std::vector<int>(backKeys.size(), 32));
+        check(back.text == "tiếng việt có dấu thì ", "libreoffice busy: a deletion waits for a typed Backspace the copy lacks", back.text);
+
+        FakeResources startResources;
+        const auto    startKeys = keysOf("asnh ");
+        const auto    start     = ngosen::test::typeInAppTraced(startResources, field, busy, startKeys, std::vector<int>(startKeys.size(), 50));
+        check(start.text == "ánh ", "libreoffice busy: a one-letter edit keeps its place before the letters typed after it", start.text);
+
+        FakeResources crossResources;
+        auto          crossKeys = keysOf("x cos<<< ");
+        std::replace(crossKeys.begin(), crossKeys.end(), static_cast<uint32_t>('<'), static_cast<uint32_t>(ngosen::key::BackSpace));
+        const auto cross = ngosen::test::typeInAppTraced(crossResources, field, busy, crossKeys, std::vector<int>(crossKeys.size(), 30));
+        check(cross.text == "x ", "libreoffice busy: a Backspace past the word waits with the edit", cross.text);
+
+        FakeResources    retypedResources;
+        auto             retypedKeys = keysOf("co<as ");
+        std::vector<int> retypedGaps(retypedKeys.size(), 50);
+        retypedGaps[3] = 600;
+        std::replace(retypedKeys.begin(), retypedKeys.end(), static_cast<uint32_t>('<'), static_cast<uint32_t>(ngosen::key::BackSpace));
+        const auto retyped = ngosen::test::typeInAppTraced(retypedResources, field, busy, retypedKeys, retypedGaps);
+        check(retyped.text == "cá ", "libreoffice busy: a copy with a letter typed after Backspace needs no wait", retyped.text);
+
+        FakeResources           droppedResources;
+        ngosen::test::AppQuirks dropping = busy;
+        dropping.ignoresSurroundingDel   = true;
+        const auto dropKeys              = keysOf("asnh tieengs ");
+        const auto dropped               = ngosen::test::typeInAppTraced(droppedResources, field, dropping, dropKeys, std::vector<int>(dropKeys.size(), 50));
+        check(dropped.text == "aánh tieengs ", "libreoffice busy: a dropped deletion under an edit sent with the replay is seen", dropped.text);
+
+        FakeResources slowResources;
+        const auto    slow = ngosen::test::typeInAppTraced(slowResources, field, busy, keys, std::vector<int>(keys.size(), 400));
+        check(slow.text == "tiếng việt có dấu thì chậm quá ", "libreoffice busy, typed slowly: the words come out right", slow.text);
+    }
+
     // Firefox's snap carries the fcitx4 GTK module, which queues forwarded keys behind GDK events like
     // fcitx5-gtk; right after Firefox opens, its reports come later than the next key.
     void testSnapFirefoxReportingLate() {
@@ -6922,6 +6969,7 @@ int main() {
     testFieldDroppingSurroundingAfterDelete();
     testSnapFirefoxReportingLate();
     testLibreOfficeDropMarksOneDocument();
+    testLibreOfficeBufferedLetters();
     testFirefoxResetAfterSpaceFix();
     testLateCopiesRecoverOnWlroots();
     testLockWordNotOnChord();

@@ -55,6 +55,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên GNOME, trong các trang Chromium đi qua GNOME Shell, chế độ Gõ Sen không còn thỉnh thoảng mất dấu thanh khi
   gõ nhanh ngay sau khi bấm Backspace giữa chữ, như gõ "qua", Backspace, "a", "s" ra "qua" thay vì "quá". Test trên
   máy ảo: 0/60 câu sai, trước đây 4/60; gõ ở tốc độ bình thường không đổi (#1093).
+- Trong LibreOffice (gặp ở Writer trên Linux Mint X11), khi gõ nhanh, Ngó Sen có thể tưởng app bỏ sót một lần
+  xoá rồi để nguyên phím thô, như "Tieengs vieetj". Trước đây lỗi này lan sang mọi cửa sổ LibreOffice cho đến
+  khi khởi động lại fcitx5. Nay lỗi chỉ xảy ra ở tài liệu đó. Chuyển sang tài liệu khác hoặc rời focus rồi quay
+  lại là gõ được tiếng Việt. Gõ nhanh trong Writer vẫn có thể ra sai chữ (#1098).
 
 ## [1.14.4-1] — 27/11/2026
 

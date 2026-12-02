@@ -1655,6 +1655,21 @@ impl BambooEngine {
         }
     }
 
+    /// Cứu dấu changed `word` in the field, or a key went over it, so a guess shown there was not
+    /// left alone.
+    pub fn guess_changed(&mut self, word: &str) {
+        if let Some(d) = &mut self.diacritics {
+            d.guess_changed(word);
+        }
+    }
+
+    /// The front end dropped a change before the field showed it.
+    pub fn edit_dropped(&mut self) {
+        if let Some(d) = &mut self.diacritics {
+            d.edit_dropped();
+        }
+    }
+
     /// Whether words without marks that nothing knows count here toward being learned as meant.
     /// A command line's are commands and file names.
     pub fn set_counting_plain_words(&mut self, on: bool) {

@@ -4927,3 +4927,227 @@ fn the_word_before_a_reopened_one_counts_as_left_alone() {
     );
     assert!(!learned(&dictionary, "zè"), "not ended yet");
 }
+
+/// How many times the dictionary learned `word` alone.
+fn times_learned(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>, word: &str) -> u64 {
+    let mut out = Vec::new();
+    dictionary.lock().unwrap().save(&mut out).unwrap();
+    let saved = String::from_utf8(out).unwrap();
+    let line = saved.lines().find_map(|l| {
+        let mut parts = l.split('\t');
+        (parts.next() == Some("1"))
+            .then(|| (parts.next(), parts.next()))
+            .filter(|(_, w)| *w == Some(word))
+    });
+    line.and_then(|(count, _)| count?.parse().ok()).unwrap_or(0)
+}
+
+/// `toi gõ phím.`: Đoán dấu marked the last two words.
+fn type_guesses(e: &mut BambooEngine, field: &mut Vec<String>) {
+    type_into(e, field, &[("toi", ' '), ("go", ' '), ("phim", '.')]);
+    assert_eq!(field[field.len() - 3..], ["toi", "gõ", "phím"]);
+}
+
+/// Types a run that ends by typing, so the guesses before it are learned.
+fn type_next_run(e: &mut BambooEngine, field: &mut Vec<String>) {
+    type_into(e, field, &[("toi", ' '), ("ban", '.')]);
+}
+
+#[test]
+fn a_guess_left_alone_is_learned_once_the_next_run_ends() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    assert_eq!(
+        times_learned(&dictionary, "gõ"),
+        0,
+        "kept while the next run goes on"
+    );
+    type_into(&mut e, &mut field, &[("ban", '.')]);
+    assert_eq!(times_learned(&dictionary, "gõ"), 1);
+    assert_eq!(times_learned(&dictionary, "phím"), 1);
+    assert_eq!(
+        times_learned(&dictionary, "toi"),
+        0,
+        "the first word shows no marks"
+    );
+}
+
+#[test]
+fn a_guess_retoned_after_two_resets_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    // Selecting the word moves the cursor, maybe twice, before Cứu dấu changes it.
+    e.reset();
+    e.reset();
+    e.guess_changed("gõ");
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+    assert_eq!(times_learned(&dictionary, "phím"), 1);
+}
+
+#[test]
+fn a_guess_taken_back_to_type_on_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    // Backspace erases the full stop and reopens the word.
+    reopen(&mut e, "phím");
+    e.reset();
+    type_next_run(&mut e, &mut field);
+    type_into(&mut e, &mut field, &[("toi", '.')]);
+    assert_eq!(times_learned(&dictionary, "gõ"), 1);
+    assert_eq!(times_learned(&dictionary, "phím"), 0);
+}
+
+#[test]
+fn a_guess_erased_with_ctrl_backspace_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    e.erased_back();
+    e.reset();
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 1);
+    assert_eq!(times_learned(&dictionary, "phím"), 0);
+}
+
+#[test]
+fn an_undone_guess_leaves_the_one_before_it_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    assert!(undo_with_backspace(&mut e, &mut field));
+    // A click elsewhere.
+    e.reset();
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 1);
+    assert_eq!(times_learned(&dictionary, "phím"), 0);
+}
+
+#[test]
+fn no_guess_is_learned_from_a_run_whose_change_was_dropped() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    e.edit_dropped();
+    e.reset();
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+}
+
+#[test]
+fn reopening_a_word_keeps_an_earlier_one_spelled_alike_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("gox", ' '), ("gox", ' ')]);
+    reopen(&mut e, "gõ");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    type_into(&mut e, &mut field, &[("a", '.')]);
+    assert_eq!(times_learned(&dictionary, "gõ"), 1, "{field:?}");
+}
+
+#[test]
+fn guesses_are_not_learned_once_learning_is_turned_off() {
+    let dictionary = shared_dictionary();
+    let learning = learning_on();
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    e.reset();
+    learning.set(false);
+    learning.set(true);
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+}
+
+#[test]
+fn an_undo_before_the_run_ends_leaves_the_words_before_it_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("phim", ' ')],
+    );
+    assert!(undo_with_backspace(&mut e, &mut field));
+    e.reset();
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 1);
+    assert_eq!(times_learned(&dictionary, "phím"), 0);
+}
+
+#[test]
+fn a_backspace_once_the_run_is_gone_drops_every_waiting_guess() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    // A selection, then Backspace over it: which word went is not known.
+    e.reset();
+    e.erased_back();
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+    assert_eq!(times_learned(&dictionary, "phím"), 0);
+}
+
+#[test]
+fn a_key_over_a_selection_drops_each_word_selected() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    e.reset();
+    e.guess_changed("gõ phím");
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+    assert_eq!(times_learned(&dictionary, "phím"), 0);
+}
+
+#[test]
+fn guesses_waiting_past_many_runs_are_learned_oldest_first() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    for _ in 0..=diacritics::MAX_LEFT_RUNS {
+        type_into(
+            &mut e,
+            &mut field,
+            &[("toi", ' '), ("go", ' '), ("phim", ' ')],
+        );
+        e.reset();
+    }
+    assert_eq!(
+        times_learned(&dictionary, "gõ"),
+        1,
+        "the oldest, with no run ended by typing"
+    );
+}
+
+#[test]
+fn a_change_dropped_after_a_reset_drops_the_waiting_guesses() {
+    let dictionary = shared_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("phim", '.')],
+    );
+    // Enter's replacement starts after a reset, then focus leaves before the field shows it.
+    e.reset();
+    e.edit_dropped();
+    type_next_run(&mut e, &mut field);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+}

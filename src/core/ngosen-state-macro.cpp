@@ -63,6 +63,8 @@ namespace ngosen {
         ngosen::utf8::compareAndSplitStrings(inField, expansion, deletedPart, addedPart);
         // Same limits as a word a space ends: a field that cannot take the edit keeps the typed word.
         if (!deletedPart.empty() && (!canSendBackspaces() || keepsWordRaw(deletedPart))) {
+            if (guess)
+                dropGuessRun();
             rawWord_ = false;
             lastWord_.clear();
             return false;

@@ -131,6 +131,22 @@ namespace ngosen {
         });
     }
 
+    void TypingState::dropSelectedGuesses(const Surrounding& before, bool deletesForward) {
+        if (!before.isValid() || (before.anchor() == before.cursor() && !deletesForward))
+            return;
+        const std::u32string text = utf8::decode(before.text());
+        size_t               from = std::min<size_t>(std::min(before.anchor(), before.cursor()), text.size());
+        size_t               to   = std::min<size_t>(std::max(before.anchor(), before.cursor()), text.size());
+        if (from == to && to < text.size())
+            ++to;
+        // Part of a word changed is the whole word changed.
+        while (from > 0 && isWordChar(text[from - 1]))
+            --from;
+        while (to < text.size() && isWordChar(text[to]))
+            ++to;
+        EngineGuessChanged(bambooEngine_.handle(), charsOf(before.text(), from, to - from).c_str());
+    }
+
     void TypingState::retoneAnnounced(uint32_t sym, uint32_t states, const std::string& keyUtf8) {
         // The field cannot show which word the key replaced; the X server says what was selected.
         std::optional<std::string> word = std::exchange(selectedBeforeKey_, std::nullopt);
@@ -140,6 +156,7 @@ namespace ngosen {
         const size_t end   = word->find_last_not_of(' ');
         std::string  after = end == std::string::npos ? std::string() : word->substr(end + 1);
         word->resize(word->size() - after.size());
+        EngineGuessChanged(bambooEngine_.handle(), word->c_str());
         if (isRetonable(utf8::decode(*word)))
             offerRetone(*word, keyUtf8, 0, sym, states, keyUtf8, std::move(after));
     }
@@ -218,6 +235,8 @@ namespace ngosen {
         }
         if (word.empty())
             return;
+        // Retoned or typed over, the word no longer shows as Đoán dấu left it.
+        EngineGuessChanged(bambooEngine_.handle(), word.c_str());
         const RetoneKey key = std::move(*retoneKey_);
         dropRetoneKey();
         offerRetone(word, typed, tail, key.sym, key.states, key.text);
@@ -229,6 +248,7 @@ namespace ngosen {
         const std::string word = replacedWord(retoneKey_->before, after, "");
         if (word.empty())
             return;
+        EngineGuessChanged(bambooEngine_.handle(), word.c_str());
         const RetoneKey key = std::move(*retoneKey_);
         dropRetoneKey();
         const std::string toned = retoned(word, key.sym, key.states);

@@ -217,6 +217,8 @@ namespace ngosen {
         }
         if (currentSym == ngosen::key::space)
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true) ? 1 : 0);
+        if (startsWord)
+            dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
         if (engineTook)
             keyEvent.accept();
@@ -338,6 +340,8 @@ namespace ngosen {
             return true;
         }
 
+        if ((currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete) && host_->field().surroundingText)
+            dropSelectedGuesses(host_->surrounding(), true);
         if (currentSym == ngosen::key::Delete) {
             return true;
         }
@@ -462,6 +466,8 @@ namespace ngosen {
         const bool startsWord = oldPreBuffer_.empty();
         if (currentSym == ngosen::key::space)
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false) ? 1 : 0);
+        if (startsWord && host_->field().surroundingText)
+            dropSelectedGuesses(host_->surrounding());
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));

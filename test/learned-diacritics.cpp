@@ -4,9 +4,12 @@
 // even with Đoán dấu off, or the save at exit writes it all back. The chat abbreviations the user
 // keeps as typed are learned and forgotten with it.
 #include "ngosen-engine.h"
+#include "ngosen-strings.h"
 #include "test-input-context.h"
 
+#include <algorithm>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -23,9 +26,9 @@ namespace {
         }
     }
 
-    fcitx::RawConfig config(bool guess, bool learn = true) {
+    fcitx::RawConfig config(bool guess, bool learn = true, const std::string& mode = "Preedit") {
         fcitx::RawConfig c;
-        c.setValueByPath("Mode", "Preedit");
+        c.setValueByPath("Mode", mode);
         c.setValueByPath("VietnameseOn", "True");
         c.setValueByPath("InputMethod", "Telex");
         c.setValueByPath("GuessDiacritics", guess ? "True" : "False");
@@ -183,6 +186,90 @@ namespace {
         }
     }
 
+    // How many times the saved file has `word` learned alone.
+    int timesLearned(const std::filesystem::path& path, const std::string& word) {
+        std::ifstream     file(path);
+        std::string       line;
+        const std::string prefix = "1\t";
+        while (std::getline(file, line)) {
+            const auto tab = line.find('\t', prefix.size());
+            if (isStartsWith(line, prefix) && tab != std::string::npos && line.substr(tab + 1) == word)
+                return std::stoi(line.substr(prefix.size(), tab - prefix.size()));
+        }
+        return 0;
+    }
+
+    void pressKey(fcitx::NgoSenEngine& engine, TestInputContext& context, fcitx::KeySym sym) {
+        const fcitx::InputMethodEntry entry("ngosen", "Ngó Sen", "vi", "ngosen");
+        fcitx::KeyEvent               down(&context, fcitx::Key(sym), false);
+        engine.keyEvent(entry, down);
+        fcitx::KeyEvent up(&context, fcitx::Key(sym), true);
+        engine.keyEvent(entry, up);
+    }
+
+    // `toi gõ phím. ` is typed, `change` selects part of it and edits it, then a run ends by typing.
+    void afterSelectedEdit(const std::filesystem::path& learned, const std::string& mode, const std::string& what, unsigned int anchor, unsigned int cursor,
+                           const std::function<void(fcitx::NgoSenEngine&, TestInputContext&)>& change, const std::string& changed, const std::string& kept) {
+        TestInstance        testInstance;
+        fcitx::NgoSenEngine engine(&testInstance.instance);
+        engine.setConfig(config(true, true, mode));
+        TestInputContext context(&testInstance.instance, "kate");
+        context.setCapabilityFlags({fcitx::CapabilityFlag::Preedit, fcitx::CapabilityFlag::SurroundingText});
+        context.focusIn();
+        fcitx::InputContextEvent focus(&context, fcitx::EventType::InputContextFocusIn);
+        engine.activate(fcitx::InputMethodEntry("ngosen", "Ngó Sen", "vi", "ngosen"), focus);
+        type(engine, context, "toi go phim. ");
+        const auto& commits = context.commits();
+        check(std::any_of(commits.begin(), commits.end(), [](const std::string& c) { return isStartsWith(c, "õ") || isStartsWith(c, "gõ"); }), what + ": Đoán dấu marks the word");
+        context.surroundingText().setText("toi gõ phím. ", cursor, anchor);
+        context.updateSurroundingText();
+        change(engine, context);
+        // The app no longer shows a selection.
+        context.surroundingText().setText("toi gõ phím. ", 13, 13);
+        context.updateSurroundingText();
+        type(engine, context, "toi ban. ");
+        engine.saveLearned();
+        check(timesLearned(learned, changed) == 0, what + ": " + changed + " is not learned");
+        check(kept.empty() || timesLearned(learned, kept) == 1, what + ": " + kept + " is learned");
+        check(engine.forgetLearned().first, what + ": forgetting works");
+    }
+
+    void dropsSelectedGuesses(const std::filesystem::path& learned) {
+        const auto pressDelete = [](fcitx::NgoSenEngine& engine, TestInputContext& context) { pressKey(engine, context, FcitxKey_Delete); };
+        const auto typeX       = [](fcitx::NgoSenEngine& engine, TestInputContext& context) { type(engine, context, "x"); };
+        // The selection runs backwards over phím.
+        afterSelectedEdit(learned, "Sen", "Delete over a selection", 11, 7, pressDelete, "phím", "gõ");
+        // Only the õ is selected.
+        afterSelectedEdit(learned, "Preedit", "a key over part of a word", 5, 6, typeX, "gõ", "phím");
+        afterSelectedEdit(learned, "Sen", "a key over part of a word in Sen", 5, 6, typeX, "gõ", "phím");
+        const auto pressKeypadDelete = [](fcitx::NgoSenEngine& engine, TestInputContext& context) { pressKey(engine, context, FcitxKey_KP_Delete); };
+        afterSelectedEdit(learned, "Sen", "keypad Delete over a selection", 7, 11, pressKeypadDelete, "phím", "gõ");
+        // No selection: Delete erases the space after gõ and joins it to phím.
+        afterSelectedEdit(learned, "Sen", "Delete joining two words", 6, 6, pressDelete, "phím", "");
+        afterSelectedEdit(learned, "Preedit", "Delete at the cursor in Preedit", 5, 5, pressDelete, "gõ", "phím");
+    }
+
+    // At Enter a field that cannot take the edit keeps the word as typed, so its guess was never shown.
+    void dropsGuessesKeptAsTypedAtEnter(const std::filesystem::path& learned) {
+        TestInstance        testInstance;
+        fcitx::NgoSenEngine engine(&testInstance.instance);
+        engine.setConfig(config(true, true, "Sen"));
+        // No surrounding text and no way to send backspaces in this test.
+        TestInputContext context(&testInstance.instance, "kate");
+        context.setCapabilityFlags({fcitx::CapabilityFlag::Preedit});
+        context.focusIn();
+        fcitx::InputContextEvent focus(&context, fcitx::EventType::InputContextFocusIn);
+        engine.activate(fcitx::InputMethodEntry("ngosen", "Ngó Sen", "vi", "ngosen"), focus);
+        type(engine, context, "toi go");
+        pressKey(engine, context, FcitxKey_Return);
+        type(engine, context, "toi ban. ");
+        const auto& commits = context.commits();
+        check(std::none_of(commits.begin(), commits.end(), [](const std::string& c) { return c.find("õ") != std::string::npos; }), "Enter keeps go as typed");
+        engine.saveLearned();
+        check(timesLearned(learned, "gõ") == 0, "a guess kept as typed at Enter is not learned");
+        check(engine.forgetLearned().first, "forgetting after Enter works");
+    }
+
 } // namespace
 
 int main() {
@@ -192,6 +279,8 @@ int main() {
     const auto dir = std::filesystem::temp_directory_path() / testName / "data/ngosen";
     std::filesystem::create_directories(dir);
     std::filesystem::copy_file(NGOSEN_TEST_DIACRITICS, dir / "diacritics.timsen");
+    dropsSelectedGuesses(dir / "learned-diacritics");
+    dropsGuessesKeptAsTypedAtEnter(dir / "learned-diacritics");
     forgetsWhatWasLearnedWithGuessingOff(dir / "learned-diacritics");
 
     configureTestPaths(testName);

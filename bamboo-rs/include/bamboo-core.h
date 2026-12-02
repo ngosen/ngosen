@@ -78,6 +78,8 @@ extern void      EngineSetFixMarks(uintptr_t engine, uint8_t on);
 extern void      EngineSetCountingPlainWords(uintptr_t engine, uint8_t on);
 extern void      EngineTypedOn(uintptr_t engine);
 extern void      EngineErasedBack(uintptr_t engine);
+extern void      EngineGuessChanged(uintptr_t engine, const char* word);
+extern void      EngineEditDropped(uintptr_t engine);
 extern void      EngineSetSuggesting(uintptr_t engine, uint8_t on);
 extern char**    EngineSuggestions(uintptr_t engine);
 extern uint8_t   EnginePick(uintptr_t engine, uint32_t index);

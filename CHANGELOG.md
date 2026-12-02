@@ -10,6 +10,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- Trên GNOME (Wayland), extension của Ngó Sen nay báo cú bấm chuột cho từng chương trình đang xin nhận, thay vì
+  chỉ cho fcitx5. fcitx5 tắt hay khởi động lại không còn làm chương trình khác mất thông báo, và IBus dùng được
+  thông báo này. Chương trình nào trong phiên cũng xin được, miễn cứ 30 giây xin lại; thông báo vẫn chỉ nói có
+  nút chuột được bấm, không kèm vị trí. Câu "Thông báo chỉ gửi cho fcitx5" ở 1.14.5 không còn đúng. Khi app
+  X11 chạy qua Xwayland, cú bấm X server đã báo không bị tính hai lần (#1107).
+
 ### Tài liệu
 
 - README có thêm hướng dẫn bật gợi ý trên thanh địa chỉ Firefox khi gõ ở chế độ Preedit (#1108).

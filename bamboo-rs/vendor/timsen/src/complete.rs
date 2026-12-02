@@ -1,6 +1,7 @@
 //! Word completion: the words a typist most likely means from the first letters of a word.
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 
 use crate::table::{BOS, EOS, UNK};
 use crate::typing::needed;
@@ -29,6 +30,8 @@ pub struct Completer {
     by_plain: Vec<u32>,
     /// What [`Completer::with_rule`] was given, if anything.
     rule: Option<Rule>,
+    /// The other spelling of each word of [`Completer::with_twins`], both ways.
+    twins: HashMap<u32, u32>,
 }
 
 type Keeps = dyn Fn(&str, &str) -> bool + Send + Sync;
@@ -60,6 +63,7 @@ impl Completer {
             plain,
             by_plain,
             rule: None,
+            twins: HashMap::new(),
         }
     }
 
@@ -84,6 +88,22 @@ impl Completer {
             keeps: Box::new(keeps),
         });
         completer
+    }
+
+    /// Offers one row for each of `pairs`, two spellings of one word (`lý`, `lí`): the spelling
+    /// that ranks higher, and another word takes the free row if there is one. Pairs are
+    /// taken in order, and one is skipped if a word of it is already paired or the table lacks it.
+    /// `table` is the one the completer was built from. Only [`Completer::complete`] and
+    /// [`Completer::complete_learned`] change.
+    pub fn with_twins(mut self, table: &Table, pairs: &[(&str, &str)]) -> Completer {
+        for (a, b) in pairs {
+            let (a, b) = (id_of(table, a), id_of(table, b));
+            let free = |id| id != UNK && !self.twins.contains_key(&id);
+            if a != b && free(a) && free(b) {
+                self.twins.extend([(a, b), (b, a)]);
+            }
+        }
+        self
     }
 
     /// Up to `n` words that `typed` can grow into, most likely first after `context`, the words
@@ -195,8 +215,14 @@ impl Completer {
             .collect();
         followers.sort_unstable();
         followers.dedup();
-        // Any other word scores by its own count alone, so the n most frequent are enough.
-        let mut others: Vec<(f64, u32)> = Vec::with_capacity(n + 1);
+        // Any other word scores by its own count alone, so the n most frequent are enough, or twice
+        // as many where one of two may go.
+        let most = if self.twins.is_empty() {
+            n
+        } else {
+            n.saturating_mul(2)
+        };
+        let mut others: Vec<(f64, u32)> = Vec::new();
         let second = if keys == first { "" } else { keys.as_str() };
         for prefix in [first.as_str(), second] {
             if prefix.is_empty() {
@@ -209,7 +235,7 @@ impl Completer {
                 let rank = others.partition_point(|&(c, o)| {
                     c > count || (c == count && source.order(o, id).is_lt())
                 });
-                if rank >= n
+                if rank >= most
                     || others.iter().any(|&(_, o)| o == id)
                     || followers.binary_search(&id).is_ok()
                     || !fits(id)
@@ -218,7 +244,7 @@ impl Completer {
                     continue;
                 }
                 others.insert(rank, (count, id));
-                others.truncate(n);
+                others.truncate(most);
             }
         }
 
@@ -236,10 +262,18 @@ impl Completer {
                 .then(b.1.total_cmp(&a.1))
                 .then_with(|| source.order(a.2, b.2))
         });
-        scored
+        let mut offered: Vec<u32> = Vec::new();
+        for (_, _, id) in scored {
+            if offered.len() == n {
+                break;
+            }
+            if self.twins.get(&id).is_none_or(|t| !offered.contains(t)) {
+                offered.push(id);
+            }
+        }
+        offered
             .into_iter()
-            .take(n)
-            .map(|(_, _, id)| with_case(typed, &tone::with_style(source.word(id), style)))
+            .map(|id| with_case(typed, &tone::with_style(source.word(id), style)))
             .collect()
     }
 

@@ -5529,6 +5529,17 @@ namespace {
         }
     }
 
+    // A busy LibreOffice document can take a deletion ahead of keys still queued, which reads as a dropped
+    // deletion; the next document is not busy.
+    void testLibreOfficeDropMarksOneDocument() {
+        const Field   field = makeField("dbus", true, "soffice");
+        FakeResources resources;
+        const auto    words = keysOf("tieengs vieetj ");
+        ngosen::test::typeInAppTraced(resources, field, {.ignoresSurroundingDel = true}, words, std::vector<int>(words.size(), 150));
+        const auto next = ngosen::test::typeInAppTraced(resources, field, {}, words, std::vector<int>(words.size(), 150));
+        check(next.text == "tiếng việt ", "libreoffice: a dropped deletion in one document keeps Vietnamese in the next", next.text);
+    }
+
     // Firefox's snap carries the fcitx4 GTK module, which queues forwarded keys behind GDK events like
     // fcitx5-gtk; right after Firefox opens, its reports come later than the next key.
     void testSnapFirefoxReportingLate() {
@@ -6910,6 +6921,7 @@ int main() {
     testSlowBackspaceOnWlroots();
     testFieldDroppingSurroundingAfterDelete();
     testSnapFirefoxReportingLate();
+    testLibreOfficeDropMarksOneDocument();
     testFirefoxResetAfterSpaceFix();
     testLateCopiesRecoverOnWlroots();
     testLockWordNotOnChord();

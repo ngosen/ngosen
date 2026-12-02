@@ -37,11 +37,11 @@ namespace ngosen {
     }
 
     // Under one shared name a mark would spread to every app. Firefox's snap goes wrong only while it is
-    // busy after opening, and GNOME Shell drops an app's edits only while the machine is busy, so a mark
-    // for the app would outlast that.
+    // busy after opening, GNOME Shell drops an app's edits only while the machine is busy, and LibreOffice
+    // only while a document is busy, so a mark for the app would outlast that.
     bool TypingState::marksFieldOnly() const {
         const Field field = host_->field();
-        return ngosen::namesNoApp(field) || field.relayedByShell || ngosen::appliesDeletionsEarly(field);
+        return ngosen::namesNoApp(field) || field.relayedByShell || ngosen::appliesDeletionsEarly(field) || ngosen::appliesBackspacesLate(field);
     }
 
     // Right after login GNOME Shell can relay every app under its own name and drop every deletion (#816).

@@ -27,12 +27,19 @@ fn is_listed(new: &str, old: &str) -> bool {
     has(&WORDS) && !has(&JUNK_WORDS)
 }
 
+/// `is_syllable` also takes `quâ`, though ă and â never end a word.
+fn could_be_word(text: &str) -> bool {
+    !text.ends_with(|c| "ăắằẳẵặâấầẩẫậ".contains(c)) && is_syllable(text)
+}
+
 /// The box's completer. A word with marks must be listed; once learned, being a syllable will do,
 /// so `zậy` can come back but a slip such as `trờii` cannot.
 pub(super) fn completer(table: &Table) -> Completer {
     Completer::with_rule(
         table,
         |new, old| new.is_ascii() || is_listed(new, old),
-        |new, old| new.is_ascii() || is_listed(new, old) || is_syllable(new) || is_syllable(old),
+        |new, old| {
+            new.is_ascii() || is_listed(new, old) || could_be_word(new) || could_be_word(old)
+        },
     )
 }

@@ -4463,6 +4463,7 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
         ("gi", "giếng"),
         ("ho", "hoán"),
         ("ho", "hoà"),
+        ("nho", "nhoé"),
         ("kh", "khươu"),
         ("ca", "café"),
     ] {
@@ -4536,6 +4537,7 @@ fn a_learned_slip_that_is_no_syllable_stays_out_of_the_box() {
         ("trowfii", "trờii", "trowf"),
         ("ddaauo", "đâuo", "ddaau"),
         ("fari", "fải", "fa"),
+        ("quaa", "quâ", "qu"),
     ] {
         let dictionary = real_dictionary();
         learn_by_typing(&dictionary, keys, word, 6);
@@ -4549,10 +4551,15 @@ fn a_learned_syllable_the_list_lacks_is_offered() {
     for (keys, word, start) in [("zaayj", "zậy", "za"), ("toej", "toẹ", "to")] {
         let dictionary = real_dictionary();
         let shown = |dictionary: &_| box_after(dictionary, start).contains(&word.to_string());
-        learn_by_typing(&dictionary, keys, word, 2);
-        assert!(!shown(&dictionary), "{word} learned twice");
+        learn_by_typing(
+            &dictionary,
+            keys,
+            word,
+            timsen::MIN_LEARNED_COUNT as usize - 1,
+        );
+        assert!(!shown(&dictionary), "{word} learned too few times");
         let dictionary = real_dictionary();
-        learn_by_typing(&dictionary, keys, word, 6);
+        learn_by_typing(&dictionary, keys, word, timsen::MIN_LEARNED_COUNT as usize);
         assert!(
             shown(&dictionary),
             "{word}: {:?}",

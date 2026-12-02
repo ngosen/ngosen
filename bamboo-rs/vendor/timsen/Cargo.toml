@@ -82,6 +82,10 @@ name = "restore"
 path = "examples/restore.rs"
 
 [[example]]
+name = "rule_eval"
+path = "examples/rule_eval.rs"
+
+[[example]]
 name = "typing_eval"
 path = "examples/typing_eval.rs"
 

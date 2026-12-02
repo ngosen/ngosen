@@ -16,7 +16,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   chỉ cho fcitx5. fcitx5 tắt hay khởi động lại không còn làm chương trình khác mất thông báo, và IBus dùng được
   thông báo này. Chương trình nào trong phiên cũng xin được, miễn cứ 30 giây xin lại; thông báo vẫn chỉ nói có
   nút chuột được bấm, không kèm vị trí. Câu "Thông báo chỉ gửi cho fcitx5" ở 1.14.5 không còn đúng. Khi app
-  X11 chạy qua Xwayland, cú bấm X server đã báo không bị tính hai lần (#PR).
+  X11 chạy qua Xwayland, cú bấm X server đã báo không bị tính hai lần (#1107).
 
 ## [1.14.5-1] — 02/12/2026
 

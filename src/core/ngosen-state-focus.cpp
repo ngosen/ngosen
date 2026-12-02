@@ -83,6 +83,8 @@ namespace ngosen {
                 dropBackspaceCheck();
                 dropStrayKey();
                 editLeft_.reset();
+                editHalfText_.reset();
+                editShowsHalf_   = false;
                 surrUnanswered_  = 0;
                 copyWaitsRunOut_ = 0;
                 // A new field starts a word even without a focus-out reset, which a reopened browser never sends.
@@ -113,6 +115,7 @@ namespace ngosen {
             is_deleting_.store(false);
         needEngineReset.store(false);
         jumpedFrom_.reset();
+        echoedFrom_.reset();
         retype_.reset();
         if (isFocusIn)
             forgetKeysWhileOff();
@@ -147,6 +150,7 @@ namespace ngosen {
         noteReplacementAtFocusOut();
         needEngineReset.store(false);
         jumpedFrom_.reset();
+        echoedFrom_.reset();
         retype_.reset();
         emojiOffer_.reset();
         emojiRecheck_.reset();
@@ -208,13 +212,22 @@ namespace ngosen {
         }
     }
 
-    bool TypingState::waitsForRedraw() const {
+    bool TypingState::waitsForRedraw() {
+        if (redrawBounces_ < 2)
+            return false;
         const int64_t now     = nowMs();
         const auto    started = static_cast<int64_t>(surr_wait_.startedAt / 1000);
-        if (redrawBounces_ < 2 || now - started >= RedrawWaitMs)
-            return false;
         // Each deleted character brings its own redraw.
         const int bounces = bouncedInWait_ == surr_wait_.startedAt ? waitBounces_ : 0;
+        if (now - started >= RedrawWaitMs) {
+            // A whole wait without a bounce: the field does not redraw for our edits, and the bounces that
+            // counted came after something else, as WPS's do after a copy or a deleted selection.
+            if (bounces == 0) {
+                NGOSEN_INFO("No redraw during the wait: stop waiting for one");
+                redrawBounces_ = 0;
+            }
+            return false;
+        }
         return bounces < deletedChars_ || now - lastBounceAt_ < RedrawSettleMs || !host_->hasFocus();
     }
 

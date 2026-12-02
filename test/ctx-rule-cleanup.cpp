@@ -13,6 +13,7 @@
  * saved rule for that name would override the default mode in every app.
  */
 
+#include "ngosen-clock.h"
 #include "ngosen-engine.h"
 #include "ngosen-utils.h"
 #include "test-input-context.h"
@@ -181,6 +182,31 @@ namespace {
             engine.keyEvent(entry, key);
         }
         check(!context->commits().empty() && context->commits().back() == "việt ", "Expected the word typed across a late name to stay whole");
+
+        // A click the extension tells ends the word, as one seen through Xwayland does.
+        for (const auto sym : {FcitxKey_v, FcitxKey_i, FcitxKey_e}) {
+            fcitx::KeyEvent key(context.get(), fcitx::Key(sym), false);
+            engine.keyEvent(entry, key);
+        }
+        engine.shellPointerPressed(ngosen::monotonicUs() + 1);
+        fcitx::KeyEvent afterClick(context.get(), fcitx::Key(FcitxKey_e), false);
+        engine.keyEvent(entry, afterClick);
+        check(!context->commits().empty() && context->commits().back() == "vie", "Expected a click told by the extension to end the word");
+
+        // The extension tells a press late; a key typed since the button was last seen up may have come after it.
+        for (const auto sym : {FcitxKey_space, FcitxKey_v, FcitxKey_i}) {
+            fcitx::KeyEvent key(context.get(), fcitx::Key(sym), false);
+            engine.keyEvent(entry, key);
+        }
+        const uint64_t  upAt = ngosen::monotonicUs();
+        fcitx::KeyEvent sinceUp(context.get(), fcitx::Key(FcitxKey_e), false);
+        engine.keyEvent(entry, sinceUp);
+        engine.shellPointerPressed(upAt);
+        for (const auto sym : {FcitxKey_e, FcitxKey_t, FcitxKey_j, FcitxKey_space}) {
+            fcitx::KeyEvent key(context.get(), fcitx::Key(sym), false);
+            engine.keyEvent(entry, key);
+        }
+        check(!context->commits().empty() && context->commits().back() == "việt ", "Expected a press told after a later key to leave the word whole");
         engine.shellFocusedAppChanged("kitty.desktop");
 
         // Another input method owns the field, so its panel and menu stay untouched.

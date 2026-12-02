@@ -508,6 +508,8 @@ namespace ngosen {
             return;
         editSentAtUs_    = ngosen::monotonicUs();
         reportSinceEdit_ = false;
+        editHalfText_.reset();
+        editShowsHalf_ = false;
         holdKeysUntilEditShown();
     }
 
@@ -522,6 +524,8 @@ namespace ngosen {
         editSentAtUs_    = ngosen::monotonicUs();
         reportSinceEdit_ = false;
         emojiAfterHint_  = [this, offer = std::move(offer), index] { placeEmoji(offer, index); };
+        editHalfText_.reset();
+        editShowsHalf_ = false;
         holdKeysUntilEditShown();
     }
 

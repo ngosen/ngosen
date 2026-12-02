@@ -148,7 +148,7 @@ namespace ngosen {
 
         /**
          * @brief Records text another part of fcitx sent to the app, so its cursor moving past it is not
-         * taken for a click. Our own commits are recorded by commit().
+         * taken for a click. Called for every commit fcitx reports; our own are recorded by commit().
          */
         void noteCommit(const std::string& text);
 
@@ -388,10 +388,15 @@ namespace ngosen {
         std::optional<PreeditRetone>   preeditRetone_;
         std::optional<RetoneMove>      retoneMove_;
         std::unique_ptr<ngosen::Timer> retone_timer_;
-        bool                           backspaceBeforeKey_ = false; ///< the last key was a backspace that left no word being typed
-        bool                           backspaceInWord_    = false; ///< the user pressed Backspace in the word being typed
-        std::optional<std::string>     tailAtWordStart_;            ///< the text after the cursor when the word being typed began, if reported
-        std::optional<std::string>     selectedBeforeKey_;          ///< what the X server announced as selected right before this key
+        bool                           backspaceBeforeKey_ = false;  ///< the last key was a backspace that left no word being typed
+        bool                           backspaceInWord_    = false;  ///< the user pressed Backspace in the word being typed
+        std::optional<unsigned int>    backspaceUnshownAt_;          ///< furthest cursor reported since a Backspace no report has shown yet
+        std::vector<std::string>       wordsBeforeUnshownBackspace_; ///< the word before each of those Backspaces
+        std::vector<std::string>       wordStates_;                  ///< the word being typed after each key, from its first letter
+        bool                           wordStatesKept_    = true;    ///< no key of the word was held and replayed, so wordStates_ has them all
+        ptrdiff_t                      reportedWordState_ = -1;      ///< the latest entry of wordStates_ a report has shown, -1 if none
+        std::optional<std::string>     tailAtWordStart_;             ///< the text after the cursor when the word being typed began, if reported
+        std::optional<std::string>     selectedBeforeKey_;           ///< what the X server announced as selected right before this key
         void                           noteTailAtWordStart();
         void                           retoneAtWordEnd(size_t tail, Retype retype);
         void                           noteRetoneKey(uint32_t sym, uint32_t states, const std::string& keyUtf8, const std::optional<Surrounding>& preeditBefore = std::nullopt);
@@ -475,6 +480,8 @@ namespace ngosen {
         bool sendBackspaceKeys(int count) const;
         // Sends text to the app and records it as ours.
         void commit(const std::string& text);
+        void countCommit(const std::string& text);
+        void sendOwnCommit(const std::string& text);
 
         // A report while waiting for the app to apply backspaces or show a selection.
         void onWaitSurroundingUpdated();
@@ -503,9 +510,11 @@ namespace ngosen {
             int                            eventCount        = 0;
             bool                           sawOtherSnapshot  = false; ///< an event differed from the send-time snapshot
             bool                           sentSnapshotFresh = false; ///< send-time snapshot still showed the text to delete
-            bool                           plainAtSend       = false; ///< that snapshot was not shaped like Messenger's composer
             bool                           leavesText        = false; ///< send-time snapshot keeps text once the deletion is done
             bool                           textAfterCursor   = false; ///< send-time snapshot has text after the cursor
+            std::string                    afterAtSend;               ///< text after the cursor in a fresh send-time snapshot
+            ptrdiff_t                      lateWordState  = -1;       ///< earlier state of the word equal to what the deletion leaves, its report still due
+            ptrdiff_t                      shownWordState = -1;       ///< latest word state a report in this wait has shown
         };
         SurroundingWait                surr_wait_;
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
@@ -519,18 +528,14 @@ namespace ngosen {
         int  surr_frozen_probe_count_ = 0;
         // GNOME Shell 46 declares surrounding text for apps that never send any. After two silent
         // waits, use the timed wait until a report arrives.
-        int  surr_silent_streak_    = 0;
-        bool surr_silent_           = false;
-        int  surr_timeout_streak_   = 0;    ///< two or more switches to the short timeout
-        bool surr_snapshot_trusted_ = true; ///< false after a timeout, true again on a matching event
-        bool deletionLooksDone() const;
+        int                            surr_silent_streak_    = 0;
+        bool                           surr_silent_           = false;
+        int                            surr_timeout_streak_   = 0;    ///< two or more switches to the short timeout
+        bool                           surr_snapshot_trusted_ = true; ///< false after a timeout, true again on a matching event
+        bool                           deletionLooksDone() const;
 
-        // Messenger repaints its composer a few ms after the snapshot shows the deletion done, and
-        // text committed before that repaint is overwritten. Delay the commit by
-        // WaitSurroundingSettleMs (0 = commit immediately).
-        void                           deliverAfterSettle(const char* reason, bool fromTimer);
+        void                           deliverAfterDeletion(const char* reason, bool fromTimer);
         std::unique_ptr<ngosen::Timer> settle_timer_;
-        const char*                    settle_reason_ = "";
 
         void                           finishReplacement(const char* reason, bool fromTimer);
         // fcitx5-gtk sends text committed while it processes a key event in the reply to that key.
@@ -556,8 +561,8 @@ namespace ngosen {
         // Characters a surrounding deletion took that the app has not reported yet; its report can
         // come between the deletion and the commit that follows it.
         unsigned int unreportedDeleteLength_ = 0;
-        uint64_t     unreportedDeleteKey_    = 0; ///< keyCount_ when that deletion was sent
-        bool         committing_             = false;
+        uint64_t     unreportedDeleteKey_    = 0;     ///< keyCount_ when that deletion was sent
+        bool         unreportedOnFreshCopy_  = false; ///< the last deletion was counted on a copy showing the word
         uint64_t     lastInputAtUs_          = 0;     ///< last key or commit, CLOCK_MONOTONIC us
         uint64_t     textShownAtUs_          = 0;     ///< when a report last showed the text changed
         uint64_t     caretKeyAtUs_           = 0;     ///< last press of a key that types no text
@@ -565,11 +570,16 @@ namespace ngosen {
         bool         caretStepBackDue_       = false; ///< a field that steps back has not done so since then
         // A bounce after such a key is the app moving on, as a sheet does to the next cell, not a redraw.
         bool lastKeyLeftText_ = false;
+        // Our commits fcitx has not reported back yet.
+        int ownCommitsUnreported_ = 0;
         // Text we committed in Gõ Sen mode that the app has not shown before the cursor yet.
         std::string commitNotSeen_;
 
         // Text and cursor a move without an edit left, until the next key or focus change.
         std::optional<std::pair<std::string, unsigned int>> jumpedFrom_;
+
+        // Text before the cursor when a report added text and moved the cursor back from it.
+        std::optional<std::u32string> echoedFrom_;
 
         // Text and cursor when a reset kept the open word, until the app changes either or the next key.
         std::optional<std::pair<std::string, unsigned int>> fieldAtKeptReset_;
@@ -671,6 +681,9 @@ namespace ngosen {
             return need == CopyWait::No || need == CopyWait::Fits;
         }
         bool                 waitsForCopy();
+        void                 noteBackspaceUnshown(const std::string& wordBefore);
+        bool                 copyMayPrecedeBackspace(const std::string& word) const;
+        void                 noteBackspaceShown(const Surrounding& s);
         bool                 checksGetAnswered() const;
         bool                 copyWaitRetry_         = false; ///< this wait is the one tried again in a held-back field
         static constexpr int RecentChecks           = 8;
@@ -753,12 +766,15 @@ namespace ngosen {
         // Commits after a fixed delay, for apps whose reports cannot be trusted.
         bool startTimedWait(ngosen::KeyPress* event, int sleepTime, bool skipFrozenWait);
         bool onTimedWaitTimer(ngosen::Timer& t);
-        bool waitsForRedraw() const;
+        bool waitsForRedraw();
+        bool reportFollowsBackspaces(const char* reason) const;
         // Under GNOME, leaves a finished deletion's commit to the timed wait until the fixed wait has
-        // passed and the field is back from a redraw (#175), and at least settleUs from now.
-        bool deferLaggingCommit(const char* reason, uint64_t settleUs = 0);
+        // passed or a report shows the backspaces applied, and the field is back from a redraw (#175).
+        bool deferLaggingCommit(const char* reason);
         void noteWaitOutcome(const char* reason);
         bool lostWordAfterBounce(const Surrounding& s, bool settling);
+        bool showsPlaceOfLastEdit(const Surrounding& s) const;
+        bool leftShownWord(const Surrounding& s) const;
         bool fieldEmptiedItself(const Surrounding& s);
         bool reportTrailsFirstWord(const Surrounding& s) const;
         void forwardBackspaces(int count);
@@ -817,6 +833,7 @@ namespace ngosen {
         void                     finishSurroundingEdit(const Surrounding& surrounding, const std::string& retype);
         void                     releaseKeysAfterSurroundingEdit();
         int                      surroundingDeletionCount(const Surrounding& surrounding, std::string& retype) const;
+        bool                     copyShowsWord(const Surrounding& surrounding) const;
         std::vector<std::string> earlierWordsBeforeReplacement() const;
         void                     trackEarlierWords(const std::string& word, const std::string& addedPart);
         void                     replaceThroughForwardedKeys();
@@ -886,6 +903,10 @@ namespace ngosen {
         bool caretStepBackDue() const;
         // Why this word cannot be deleted through the surrounding text; chars is what the deletion would ask for.
         std::vector<std::string> surroundingPathFails(const Surrounding& surrounding, unsigned int& chars) const;
+        bool                     copyShowsWordNow(const std::string& word) const;
+        void                     noteWordStateReport(const Surrounding& s);
+        ptrdiff_t                wordStateShownBy(const Surrounding& s, ptrdiff_t from) const;
+        ptrdiff_t                unreportedRevisit(const std::string& word, const std::string& state) const;
         static std::string       joined(const std::vector<std::string>& parts); ///< "none" when empty
         // Logs a line when the path differs from the last replacement's in this field.
         void notePath(const char* path, const std::string& why);
@@ -923,6 +944,7 @@ namespace ngosen {
             Stage              stage         = Stage::Deleting;
             SurroundingVerdict shown         = SurroundingVerdict::NoAnswer; ///< what the last report looked like
             bool               commitMissing = false;                        ///< the last report showed the deletion but not the commit
+            bool               overtaken     = false;                        ///< the last report showed backspaces landing after the commit
             uint64_t           keysAtStart   = 0;
             uint64_t           committedAtUs = 0;
         };
@@ -1010,6 +1032,7 @@ namespace ngosen {
             int                       copyWaitsHeldBack = 0;     ///< replacements while unanswered checks keep the copy wait off
             int                       retriesRunOut     = 0;     ///< waits tried again in a row that ran out
             bool                      showedBackspace   = false; ///< a report showed the deletion our backspaces made
+            bool                      backspacesLate    = false; ///< our backspaces landed after a commit sent before they showed
             std::string               cursorPastReport;          ///< reportKey() of a report with the cursor past the last commit
             bool                      cursorPastSeen = false;    ///< some report showed that since focus
             std::vector<uint64_t>     echoesUs;                  ///< how long the last letters took to show, newest last
@@ -1042,6 +1065,13 @@ namespace ngosen {
         void                    noteEditLeft(const Surrounding& copy, int count, const std::string& committed);
         void                    noteCursorPast(const Surrounding& report);
         bool                    cursorStaysPast() const;
+
+        // The field's text with the last edit's deletion in but not its commit, as a busy Firefox page
+        // reports it while the cursor has already moved over the commit.
+        std::optional<std::string> editHalfText_;
+        bool                       editShowsHalf_ = false;
+        bool                       editTextAsked_ = false;
+
         // A letter typed with no edit, to time how long the app takes to show it.
         uint64_t     echoKeyAtUs_   = 0;
         uint64_t     echoLastKeyUs_ = 0;

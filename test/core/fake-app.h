@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "ngosen-key.h"
 #include "ngosen-utf8.h"
 #include "fake-host.h"
 #include "ngosen-mode.h"
@@ -52,17 +53,20 @@ namespace ngosen::test {
         int  backspaceLagMs         = 0;     // applies forwarded backspaces this late but commits at once, as Antigravity's editor on GNOME sometimes does
         bool backspacesSkipLag      = false; // applies forwarded backspaces ahead of what lagMs holds back, as GNOME Shell's IBus bridge with forward-keys@ngosen.github.io does
         bool deletionsSkipLag       = false; // applies deletions through the text ahead of what lagMs holds back, as Firefox's snap does right after it opens
-        bool hidesCursorMoves       = false; // reports no click and shows the cursor where the last edit left it, as GTK 3 on Plasma does
-        bool dropsForwardedKeys     = false; // never gets keys the input method sends, as under GNOME Shell's IBus bridge
-        bool erasesOnDel            = false; // erases the character before the cursor for each DEL committed, as a terminal does
-        bool erasesMarksWithLetter  = false; // a Backspace erases a letter together with the combining marks after it, as bash's readline and GTK 4 do
-        bool reportsTextOnceFilled  = false; // reports surrounding text only once the field has text, as Qt over IBus does
-        bool announcesSelection     = false; // makes a selection the X11 primary selection, as Chromium on X11 does
-        bool ignoresSurroundingDel  = false; // takes no deletion through its surrounding text, as WPS over D-Bus does
-        bool reportsEmptyText       = false; // declares surrounding text but reports none and drops deletions through it, as Konsole does
-        bool reportsTrailingNbsp    = false; // reports a space right before the cursor as U+00A0, as Firefox contenteditable does
-        bool neverSendsText         = false; // declares surrounding text but never sends any, as WPS's own fcitx4 module does
-        int  keyHoldMs              = 0;     // how long each typed key stays down before its release
+        // Takes commits at once but holds one-letter ones and typed letters in a buffer its reports and deletions
+        // skip, emptied silently a moment later or before a Backspace, as LibreOffice does.
+        bool holdsLetters          = false;
+        bool hidesCursorMoves      = false; // reports no click and shows the cursor where the last edit left it, as GTK 3 on Plasma does
+        bool dropsForwardedKeys    = false; // never gets keys the input method sends, as under GNOME Shell's IBus bridge
+        bool erasesOnDel           = false; // erases the character before the cursor for each DEL committed, as a terminal does
+        bool erasesMarksWithLetter = false; // a Backspace erases a letter together with the combining marks after it, as bash's readline and GTK 4 do
+        bool reportsTextOnceFilled = false; // reports surrounding text only once the field has text, as Qt over IBus does
+        bool announcesSelection    = false; // makes a selection the X11 primary selection, as Chromium on X11 does
+        bool ignoresSurroundingDel = false; // takes no deletion through its surrounding text, as WPS over D-Bus does
+        bool reportsEmptyText      = false; // declares surrounding text but reports none and drops deletions through it, as Konsole does
+        bool reportsTrailingNbsp   = false; // reports a space right before the cursor as U+00A0, as Firefox contenteditable does
+        bool neverSendsText        = false; // declares surrounding text but never sends any, as WPS's own fcitx4 module does
+        int  keyHoldMs             = 0;     // how long each typed key stays down before its release
         // Sends a state update this long after a forwarded Backspace, and loses a commit that crosses it, as an
         // app that redraws does on a wlroots compositor.
         int  updateAfterBackspaceMs = 0;
@@ -96,8 +100,12 @@ namespace ngosen::test {
         bool             dropsUndeclaredCommits    = false;    // drops the commit after a deletion sent while it declares no surrounding, as Firefox's Flatpak on GNOME does
         int              reportsOnEdit             = 0;        // the nth deletion is reported anyway, as Qt now and then
         bool             showsEnter                = false;    // shows each Enter, typed or forwarded, as a line break, and Shift+Enter as U+2028
-        bool             ctrlBackSpaceDeletesWord  = false;    // a BackSpace forwarded before the app saw Ctrl go up deletes the word, as in Chrome
-        bool             showsTab                  = false;    // shows each Tab key as ⇥ and Shift+Tab as ⇤, unlike a tab character in a commit
+        bool             reportsCursorLine         = false;    // reports only the line the cursor is on, as Firefox does
+        bool             reportsDeletionOnly       = false;    // reports a deletion on the old text and not its commit until a key or click, as Firefox's snap does
+        bool             cutsDeletedText           = false;    // with reportsDeletionOnly, that report shows the text without the deleted part, as Firefox's snap also does
+        bool             showsCommitAhead          = false; // with reportsDeletionOnly, that report shows the commit too, the cursor still before it, as Firefox's snap also does
+        bool             ctrlBackSpaceDeletesWord  = false; // a BackSpace forwarded before the app saw Ctrl go up deletes the word, as in Chrome
+        bool             showsTab                  = false; // shows each Tab key as ⇥ and Shift+Tab as ⇤, unlike a tab character in a commit
         // Applies deletions and commits once per main-loop turn, keeping only the last of each, as a
         // client behind mutter's text-input-v3 does; a key let through ends the turn first.
         bool keepsLastEditPerTurn = false;
@@ -124,6 +132,13 @@ namespace ngosen::test {
         // With keepsOnlyCommits, sends its last commit to the terminal again on an empty commit, as xterm.js in
         // VaultID does behind GNOME Shell.
         bool resendsOnEmptyCommit = false;
+        // This long after a commit, reports it once more after the cursor with the cursor back before it, then
+        // the cursor stepping over it on that text, as VS Code does through GNOME Shell's IBus bridge.
+        int echoesCommitBehindMs = 0;
+        // Reports a commit's cursor move first and shows its text this long after, as Firefox does when the
+        // page is busy. A commit that comes before then shows only on the next typed key, with the cursor one
+        // past the earlier commit until then.
+        int showsCommitAfterMs = 0;
         // With movesCursorBeforeText, shows the deletion first with the cursor still past the commit, as
         // CKEditor in Firefox on Plasma does.
         bool        showsDeletionWithCursorPast = false;
@@ -151,6 +166,7 @@ namespace ngosen::test {
         int forwardedBackSpaces = -1; // presses only
         int systemKeyPresses    = -1; // keys pressed, not calls
         int preedits            = -1;
+        int surroundingChars    = -1; // characters the surrounding deletions took
     };
 
     class FakeApp final : public Host {
@@ -238,6 +254,10 @@ namespace ngosen::test {
         void leaveBackspaceDown();
         // Only the release of a key whose press the page took while the field was refocusing.
         void releaseKey(uint32_t sym);
+        // fcitx5 reports the next commit as one of its commit filters rewrote it.
+        void rewriteNextCommitEvent() {
+            rewritesCommitEvent_ = true;
+        }
         // Adds text after the cursor with no key, as a browser's autofill does, selected or not.
         void suggest(const std::string& tail, bool selected);
         // How the typing logic asked the app to change its text so far.
@@ -393,8 +413,13 @@ namespace ngosen::test {
         void                                startTurn();
         void                                endTurn();
         void                                reportMovedCursor(const std::u32string& text, size_t cursor);
+        void                                echoCommitBehind(const std::u32string& commit);
+        void                                showCommitLate(const std::u32string& commit);
+        void                                showLateCommit();
+        Surrounding                         wholeText() const;
         void                                applyHeldEdit(const std::string& text);
         bool                                applyFieldKey(uint32_t sym, uint32_t state);
+        void                                handleKey(KeyPress& key);
 
         FakeLoop&                           loop_;
         Field                               field_;
@@ -457,6 +482,7 @@ namespace ngosen::test {
         size_t                              deletionTurnChars_ = 0;
         std::optional<unsigned int>         heldDelete_;
         bool                                showsMovedCursor_ = false;
+        bool                                hidesEdit_        = false;
         bool                                caretOneBack_     = false;
         bool                                caretBackDue_     = false;
         bool                                holdsUnreported_  = false;
@@ -466,12 +492,23 @@ namespace ngosen::test {
         int                                 emptyCommits_     = 0;
         int                                 commits_          = 0; ///< non-empty commits that reached the app
         int                                 deletions_        = 0;
-        Path                                sent_{.surroundingDeletes = 0, .forwardedBackSpaces = 0, .systemKeyPresses = 0, .preedits = 0};
+        Path                                sent_{.surroundingDeletes = 0, .forwardedBackSpaces = 0, .systemKeyPresses = 0, .preedits = 0, .surroundingChars = 0};
         std::vector<std::unique_ptr<Timer>> timers_;
+        bool                                holdsCommitEvents_   = false;
+        bool                                rewritesCommitEvent_ = false;
+        std::vector<std::string>            heldCommitEvents_;
+
+        // With showsCommitAfterMs: the commit not shown yet, and whether the next typed key shows them all.
+        std::optional<std::u32string> lateCommit_;
+        int                           lateCommitTurn_ = 0;
+        bool                          showsOnNextKey_ = false;
 
         // With keepsOnlyCommits: the composition xterm.js tracks, and a preedit that has not started one yet.
         bool           composing_ = false;
         std::u32string lastCommit_;
+        std::u32string heldLetters_;
+        void           holdLetters(const std::u32string& text);
+        void           flushHeldLetters();
         size_t         compositionStart_ = 0;
         std::string    shownPreedit_;
         bool           preeditWaits_           = false;

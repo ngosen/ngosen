@@ -498,6 +498,7 @@ use_gnome_stubs() {
 state=$HOME/.stub-enabled-extensions
 case "$1 $2 $3" in
     "get org.gnome.shell enabled-extensions") cat "$state" 2>/dev/null || echo "@as []" ;;
+    "get org.gnome.shell disabled-extensions") cat "$HOME/.stub-disabled-extensions" 2>/dev/null || echo "@as []" ;;
     "set org.gnome.shell enabled-extensions") printf '%s\n' "$4" >"$state" ;;
     "get org.gnome.desktop.input-sources sources") cat "$HOME/.stub-input-sources" 2>/dev/null || echo "[('xkb', 'us')]" ;;
     "set org.gnome.desktop.input-sources sources") printf '%s\n' "$4" >"$HOME/.stub-input-sources" ;;
@@ -569,11 +570,6 @@ with_portal() {
     : >"/usr/local/share/dbus-1/services/$portal_service"
 }
 without_portal() { rm -f "/usr/local/share/dbus-1/services/$portal_service"; }
-# Asks install.sh's own lookup, in the user's environment, so it searches the same directories.
-# shellcheck disable=SC2016 # expanded by the inner shell
-installer_sees_portal() {
-    as_user bash -c 'eval "$(sed -n "/^has_gnome_portal() {/,/^}/p" "$1")" && has_gnome_portal' _ "$work/install.sh"
-}
 gnome_shell_is() { printf '#!/bin/sh\necho "GNOME Shell %s"\n' "$1" >"$work/stubs/gnome-shell"; }
 
 check_extensions_turned_back() {
@@ -596,38 +592,36 @@ check_extensions_turned_back() {
     check "the Input Method Panel the user turned on stays on" extension_on kimpanel@kde.org
     check "and stays installed" test ! -e "$uninstalled_extensions"
 
-    # A GNOME that keeps forwarded keys needs the extension for app names only without GNOME's portal,
-    # until fcitx5 5.1.22.
-    check "the container has no GNOME portal of its own" refuses installer_sees_portal
-    for version in 46.0 49.1 50.4; do
+    # Every GNOME the extension loads on gets it for the click signal, with GNOME's portal and a
+    # fcitx5 that names apps itself too, unless the user turned it off.
+    with_portal
+    echo 5.1.22 | as_user tee "$home/.stub-fcitx5-version" >/dev/null
+    for version in 46.0 49.1 50.4 51.0; do
         as_user rm -f "$changes" "$enabled_extensions"
         gnome_shell_is "$version"
-        check "install on GNOME $version without the portal succeeds" installer --yes
-        check "it turns forward-keys on for app names" extension_on forward-keys@ngosen.github.io
+        check "install on GNOME $version succeeds" installer --yes
+        check "it turns forward-keys on" extension_on forward-keys@ngosen.github.io
         check "uninstall after that succeeds" installer --yes --uninstall
-        with_portal
-        check "install on GNOME $version with the portal succeeds" installer --yes
-        check "it leaves forward-keys off" extension_off forward-keys@ngosen.github.io
-        check "uninstall after that succeeds" installer --yes --uninstall
-        without_portal
+        check "and turns it off" extension_off forward-keys@ngosen.github.io
     done
-    with_portal
-    echo "['forward-keys@ngosen.github.io']" | as_user tee "$enabled_extensions" >/dev/null
-    check "install with the portal over forward-keys already on succeeds" installer --yes
-    check "uninstall after that succeeds" installer --yes --uninstall
-    check "forward-keys already on stays on" extension_on forward-keys@ngosen.github.io
-    as_user rm -f "$changes" "$enabled_extensions"
-    gnome_shell_is 50.1
-    check "install on GNOME 50.1 with the portal succeeds" installer --yes
-    check "it turns forward-keys on for the forwarded keys" extension_on forward-keys@ngosen.github.io
-    check "uninstall after that succeeds" installer --yes --uninstall
+    as_user rm -f "$home/.stub-fcitx5-version"
     without_portal
-    gnome_shell_is 50.4
-    echo 5.1.22 | as_user tee "$home/.stub-fcitx5-version" >/dev/null
-    check "install on GNOME 50.4 with fcitx5 5.1.22 succeeds" installer --yes
+    echo "['forward-keys@ngosen.github.io']" | as_user tee "$home/.stub-disabled-extensions" >/dev/null
+    as_user rm -f "$changes" "$enabled_extensions"
+    check "install on GNOME 51.0 over forward-keys the user turned off succeeds" installer --yes
     check "it leaves forward-keys off" extension_off forward-keys@ngosen.github.io
     check "uninstall after that succeeds" installer --yes --uninstall
-    as_user rm -f "$home/.stub-fcitx5-version"
+    gnome_shell_is 50.1
+    as_user rm -f "$changes" "$enabled_extensions"
+    check "install on GNOME 50.1 over forward-keys the user turned off succeeds" installer --yes
+    check "it turns forward-keys on for the forwarded keys" extension_on forward-keys@ngosen.github.io
+    check "uninstall after that succeeds" installer --yes --uninstall
+    as_user rm -f "$home/.stub-disabled-extensions"
+    gnome_shell_is 52.0
+    as_user rm -f "$changes" "$enabled_extensions"
+    check "install on GNOME 52.0 succeeds" installer --yes
+    check "it leaves forward-keys off where it does not load" extension_off forward-keys@ngosen.github.io
+    check "uninstall after that succeeds" installer --yes --uninstall
     gnome_shell_is 50.1
 
     as_user rm -f "$changes"

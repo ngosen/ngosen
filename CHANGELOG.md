@@ -104,6 +104,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Tag người khác trong Lark (Brave): chọn tên trong danh sách gợi ý rồi gõ tiếp, nay không còn xoá mất thẻ tag.
+  Trước đây Ngó Sen vẫn coi chữ `anh` vừa gõ sau `@` là chữ đang gõ dở, nên phím kế tiếp thêm dấu cho nó và
+  xoá lùi vào thẻ tag: "@Anh Thư xử" thành "ãnh ử". (#1111)
 - Đoán dấu: nhấn Enter ngay sau chữ cuối, như khi gửi tin nhắn, nay vẫn thêm dấu cho chữ đó và sửa lại chữ
   đứng trước khi cần. Trước đây phần đoán bị bỏ qua, nên trên Messenger "được bao nhiêu" gửi đi thành
   "được bảo nhiêu". (#1058)

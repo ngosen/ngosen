@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Tag người khác trong Lark (Brave): chọn tên trong danh sách gợi ý rồi gõ tiếp, nay không còn xoá mất thẻ tag.
+  Trước đây Ngó Sen vẫn coi chữ `anh` vừa gõ sau `@` là chữ đang gõ dở, nên phím kế tiếp thêm dấu cho nó và
+  xoá lùi vào thẻ tag: "@Anh Thư xử" thành "ãnh ử". (#1114)
 - Trên GNOME (Wayland), extension của Ngó Sen nay báo cú bấm chuột cho từng chương trình đang xin nhận, thay vì
   chỉ cho fcitx5. fcitx5 tắt hay khởi động lại không còn làm chương trình khác mất thông báo, và IBus dùng được
   thông báo này. Chương trình nào trong phiên cũng xin được, miễn cứ 30 giây xin lại; thông báo vẫn chỉ nói có

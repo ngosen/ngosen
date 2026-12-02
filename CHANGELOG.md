@@ -39,6 +39,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trang cài file `.deb` trong App Center của Ubuntu hiện tên "NgoSen" thay vì "Ng? Sen": App Center không đọc được chữ có dấu trong mô tả gói (#1057).
 - Trên GNOME, khi bật extension Input Method Panel mà fcitx5 đặt "Prefer Text Icon", thanh trên cùng hiện chữ
   "vi"/"en" thay vì một ô trống không có icon (#1103).
 - Trong Firefox trên GNOME, chế độ Gõ Sen bắt đầu chữ mới ở chỗ con trỏ sau khi bấm chuột sang dòng hoặc ô khác,

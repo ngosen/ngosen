@@ -395,6 +395,13 @@ Text Editor trên Linux Mint 22). Lỗi ở fcitx5 5.1.19 trở về trước, �
 ([báo lỗi trên Launchpad](https://bugs.launchpad.net/ubuntu/+source/fcitx5/+bug/2172006)). Trong lúc distro
 chưa có bản mới, dùng chế độ **Gõ Sen**, hoặc gõ xong chữ bằng phím cách rồi mới bấm chuột.
 
+### Thanh địa chỉ Firefox không gợi ý khi chữ còn gạch chân
+
+Mặc định, ở chế độ Preedit, thanh địa chỉ Firefox chỉ hiện gợi ý khi chữ đã hết gạch chân, chẳng hạn sau phím cách.
+Muốn gợi ý hiện ngay lúc đang gõ, mở `about:config`, tìm `browser.urlbar.keepPanelOpenDuringImeComposition` và đặt thành
+`true`. Chế độ **Gõ Sen** đưa chữ thẳng vào ô nên không cần đổi. Ngó Sen đã
+[đề nghị Mozilla bật sẵn](https://bugzilla.mozilla.org/show_bug.cgi?id=1680801#c1) cho bản Firefox tiếng Việt.
+
 ### LibreOffice trên KDE Wayland lặp chữ khi bấm chuột
 
 Ở chế độ Preedit trên KDE Plasma Wayland, đang có chữ gạch chân mà bấm chuột trong LibreOffice Writer hay Calc

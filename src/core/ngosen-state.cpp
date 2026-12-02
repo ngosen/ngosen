@@ -341,6 +341,8 @@ namespace ngosen {
         }
 
         if (currentSym == ngosen::key::Delete) {
+            if (host_->field().surroundingText)
+                dropSelectedGuesses(host_->surrounding());
             return true;
         }
 

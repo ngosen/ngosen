@@ -134,7 +134,14 @@ namespace ngosen {
     void TypingState::dropSelectedGuesses(const Surrounding& before) {
         if (!before.isValid() || before.anchor() == before.cursor())
             return;
-        const auto [from, to] = std::minmax(before.anchor(), before.cursor());
+        const std::u32string text = utf8::decode(before.text());
+        size_t               from = std::min<size_t>(std::min(before.anchor(), before.cursor()), text.size());
+        size_t               to   = std::min<size_t>(std::max(before.anchor(), before.cursor()), text.size());
+        // Part of a word changed is the whole word changed.
+        while (from > 0 && isWordChar(text[from - 1]))
+            --from;
+        while (to < text.size() && isWordChar(text[to]))
+            ++to;
         EngineGuessChanged(bambooEngine_.handle(), charsOf(before.text(), from, to - from).c_str());
     }
 

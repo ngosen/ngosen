@@ -272,6 +272,7 @@ namespace ngosen {
             expected_backspaces_     = 0;
             current_backspace_count_ = 0;
             pending_commit_string_.clear();
+            EngineEditDropped(bambooEngine_.handle());
             return false;
         }
         if (waitsForFieldToSettle(t))

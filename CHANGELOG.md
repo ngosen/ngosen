@@ -102,6 +102,26 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   chữ tiếng Anh: sau `viết`, gõ `test` hiện `tes`, `test` chứ không còn `té`, `tét` rồi mới đổi khi bấm
   Space. Chữ đầu câu, ô mật khẩu và terminal vẫn gõ như cũ. (#1089)
 
+### Sửa
+
+- Đoán dấu: nhấn Enter ngay sau chữ cuối, như khi gửi tin nhắn, nay vẫn thêm dấu cho chữ đó và sửa lại chữ
+  đứng trước khi cần. Trước đây phần đoán bị bỏ qua, nên trên Messenger "được bao nhiêu" gửi đi thành
+  "được bảo nhiêu". (#1058)
+- Đoán dấu: xoá lùi vào chữ trước để sửa rồi gõ tiếp, nay phần gõ thêm giữ nguyên như đã gõ. Trước đây máy
+  tưởng đó là một chữ mới và thêm dấu riêng cho nó, nên sửa "dấy" thành "dấu" lại ra "dấừ". (#1059)
+- Terminal của Xfce (xfce4-terminal) được nhận ra là terminal như Konsole: ở dấu nhắc mật khẩu phím vào
+  đúng như gõ, và chữ có dấu tách rời xoá đúng bằng Backspace. (#1034)
+- Trên KDE Plasma (Wayland), WPS Office gõ được tiếng Việt mà không cần tự đặt `QT_IM_MODULE=fcitx`, kể cả khi cài
+  Ngó Sen từ kho gói hay AUR hoặc cài WPS sau: mỗi lần đăng nhập, Ngó Sen tự cho lối tắt WPS (và bản Flatpak) chạy
+  với fcitx5 (#1032).
+- Gói cài khai đủ giấy phép của bảng đoán dấu (CC BY-SA 4.0 và ODC-By 1.0) và kèm nguyên văn hai giấy phép
+  này, cho gói Debian, Fedora, openSUSE, Arch, AUR và Nix. (#1070)
+
+## [1.14.5-1] — 02/12/2026
+
+Gõ Sen trên GNOME sửa dấu đúng và nhanh hơn trong Firefox, Chromium, VS Code, Messenger và Facebook; extension của Ngó Sen chạy được trên GNOME 51; LibreOffice Writer trên X11 không còn ra phím thô khi gõ nhanh; thanh trên cùng không còn ô trống khi Input Method Panel đặt hiện chữ (#1063, #1093, #1101, #1103).
+Tải ở [ngosen-1.14.5-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.5-1).
+
 ### Thay đổi
 
 - Lệnh cài một dòng nay tự bật extension của Ngó Sen trên GNOME 46 đến 51, để Gõ Sen nhận ra cú bấm chuột và
@@ -131,19 +151,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Đoán dấu: nhấn Enter ngay sau chữ cuối, như khi gửi tin nhắn, nay vẫn thêm dấu cho chữ đó và sửa lại chữ
-  đứng trước khi cần. Trước đây phần đoán bị bỏ qua, nên trên Messenger "được bao nhiêu" gửi đi thành
-  "được bảo nhiêu". (#1058)
-- Đoán dấu: xoá lùi vào chữ trước để sửa rồi gõ tiếp, nay phần gõ thêm giữ nguyên như đã gõ. Trước đây máy
-  tưởng đó là một chữ mới và thêm dấu riêng cho nó, nên sửa "dấy" thành "dấu" lại ra "dấừ". (#1059)
-- Terminal của Xfce (xfce4-terminal) được nhận ra là terminal như Konsole: ở dấu nhắc mật khẩu phím vào
-  đúng như gõ, và chữ có dấu tách rời xoá đúng bằng Backspace. (#1034)
-- Trên KDE Plasma (Wayland), WPS Office gõ được tiếng Việt mà không cần tự đặt `QT_IM_MODULE=fcitx`, kể cả khi cài
-  Ngó Sen từ kho gói hay AUR hoặc cài WPS sau: mỗi lần đăng nhập, Ngó Sen tự cho lối tắt WPS (và bản Flatpak) chạy
-  với fcitx5 (#1032).
-- Gói cài khai đủ giấy phép của bảng đoán dấu (CC BY-SA 4.0 và ODC-By 1.0) và kèm nguyên văn hai giấy phép
-  này, cho gói Debian, Fedora, openSUSE, Arch, AUR và Nix. (#1070)
-
+- Trang cài file `.deb` trong App Center của Ubuntu hiện tên "NgoSen" thay vì "Ng? Sen": App Center không đọc được chữ có dấu trong mô tả gói (#1057).
+- Trên GNOME, khi bật extension Input Method Panel mà fcitx5 đặt "Prefer Text Icon", thanh trên cùng hiện chữ
+  "vi"/"en" thay vì một ô trống không có icon (#1103).
 - Trong Firefox trên GNOME, chế độ Gõ Sen bắt đầu chữ mới ở chỗ con trỏ sau khi bấm chuột sang dòng hoặc ô khác,
   không còn sửa sai chữ ở chỗ mới khi gõ phím dấu (#1061, #1067).
 - Trong Firefox trên GNOME, chế độ Gõ Sen không còn thỉnh thoảng để phím dấu ra chữ thô khi đang gõ, như gõ

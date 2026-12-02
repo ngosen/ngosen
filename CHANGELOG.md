@@ -120,6 +120,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong Firefox cài bằng snap, khi Gõ Sen gửi Backspace để sửa chữ, chữ đã sửa nay thường hiện sau khoảng 15 ms,
   thay vì chờ tới 50 ms để trang báo đã xoá. Nếu trang quá bận, xử lý Backspace muộn hơn 15 ms và chữ bị lỗi, ô
   đó quay lại chờ 50 ms cho đến khi bấm chuột sang ô khác (#1088).
+- Sau khi bấm Backspace giữa chữ, nếu app đã báo xoá, Gõ Sen nay sửa ngay phần còn lại như các chữ khác,
+  thay vì gửi thêm Backspace rồi chờ app khiến chữ sửa dở hiện lâu. Nếu gõ nhanh đến mức app chưa kịp
+  báo đã xoá, Gõ Sen vẫn sửa theo cách cũ (#1091).
+- Trong WPS Office, sau khi copy hoặc xoá một đoạn đã chọn (như Ctrl+A rồi Ctrl+C hay Backspace), Gõ Sen nay chỉ
+  chờ khoảng 100 ms ở lần sửa dấu đầu tiên; các lần sau trở lại khoảng 16 ms. Trước đây WPS rời focus rồi quay
+  lại hai lần khiến Gõ Sen tưởng ô gõ vẽ lại sau mỗi lần xoá, nên mọi lần sửa dấu đều chờ 100 ms cho đến khi
+  chuyển cửa sổ. Đo trên KDE Plasma với WPS 11.1.0.11723, ở những lần WPS rời focus như vậy, câu gõ sau đó trước
+  đây có 11/11 lần sửa dấu mất 99–103 ms; nay chỉ lần đầu (#1094).
 
 ### Sửa
 
@@ -149,6 +157,18 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Extension của Ngó Sen nay chạy được trên GNOME 51; trước đây GNOME 51 coi nó là lỗi thời nên không nạp (#1063).
 - Trong VS Code trên GNOME qua GNOME Shell, khi bật extension của Ngó Sen và dùng Gõ Sen, chữ sửa bằng Backspace
   nay hiện ngay khi app báo đã xoá, thay vì chờ khoảng 100 ms (#1081).
+- Trên GNOME, trong các trang Chromium đi qua GNOME Shell, chế độ Gõ Sen không còn thỉnh thoảng mất dấu thanh khi
+  gõ nhanh ngay sau khi bấm Backspace giữa chữ, như gõ "qua", Backspace, "a", "s" ra "qua" thay vì "quá". Test trên
+  máy ảo: 0/60 câu sai, trước đây 4/60; gõ ở tốc độ bình thường không đổi (#1093).
+- Trong LibreOffice (gặp ở Writer trên Linux Mint X11), khi gõ nhanh, Ngó Sen có thể tưởng app bỏ sót một lần
+  xoá rồi để nguyên phím thô, như "Tieengs vieetj". Trước đây lỗi này lan sang mọi cửa sổ LibreOffice cho đến
+  khi khởi động lại fcitx5. Nay lỗi chỉ xảy ra ở tài liệu đó. Chuyển sang tài liệu khác hoặc rời focus rồi quay
+  lại là gõ được tiếng Việt (#1098).
+- Trong LibreOffice Writer trên X11 (gặp trên Linux Mint), gõ nhanh ở chế độ Gõ Sen có thể làm chữ cái sai chỗ,
+  như "vệtt" thay vì "việt", hoặc khiến tài liệu hiện phím thô như "Tieengs vieetj". Khi Writer chưa kịp hiện chữ
+  vừa gõ, Ngó Sen nay chờ Writer trước khi sửa chữ, thường khoảng 130–200 ms và tối đa 700 ms. Test 24 câu trên
+  máy ảo Linux Mint 22.1 (X11), nay có 6 câu sai và không câu nào ra phím thô. Trước đây có 16 câu sai, trong đó
+  8 câu ra phím thô. Gõ rất nhanh và bấm Backspace nhiều lần vẫn có thể ra sai chữ (#1101).
 
 ## [1.14.4-1] — 27/11/2026
 

@@ -988,8 +988,13 @@ namespace ngosen {
             fieldAtKeptReset_.reset();
             if (ngosen::key::isBackspace(keyEvent.sym()))
                 closeCheckBeforeOtherEdit();
-            if (oldPreBuffer_.empty())
+            if (oldPreBuffer_.empty()) {
                 backspaceInWord_ = false;
+                backspaceUnshownAt_.reset();
+                wordStates_.clear();
+                wordStatesKept_    = true;
+                reportedWordState_ = -1;
+            }
             startEchoTimer(keyEvent);
         }
         const bool typedKey = !keyEvent.isRelease() && !keyEvent.isModifier();
@@ -1018,8 +1023,14 @@ namespace ngosen {
             backspaceBeforeKey_ = ngosen::key::isBackspace(keyEvent.sym()) && oldPreBuffer_.empty();
             // A held Backspace is counted when it replays, after the keys typed before it.
             const bool held = key_report_.pending && !buffered_keys_.empty() && buffered_keys_.back().heldForCopy;
-            if (ngosen::key::isBackspace(keyEvent.sym()) && !oldPreBuffer_.empty() && !held)
+            if (ngosen::key::isBackspace(keyEvent.sym()) && !oldPreBuffer_.empty() && !held) {
                 backspaceInWord_ = true;
+                // Only a Backspace the app runs itself can be missing from its copy.
+                if (!keyEvent.accepted())
+                    noteBackspaceUnshown(wordBefore);
+            }
+            if (!oldPreBuffer_.empty())
+                wordStates_.push_back(oldPreBuffer_);
             reportAtKey_ = host_->surrounding();
         }
         // A report with the cursor at the end of the text tells how long the text is.
@@ -1417,7 +1428,11 @@ namespace ngosen {
     // Sent now, the Backspace would reach the app ahead of the edit's commit, so it follows the commit instead.
     // After an edit that ended the word, the replay could still let it overtake. IBus only, as for the timed wait.
     bool TypingState::holdBackspaceForCopy(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if (oldPreBuffer_.empty() || host_->field().frontend != "ibus" || !holdsBackspace(keyEvent, currentSym) || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
+        // LibreOffice takes the edit through the text, so a Backspace typed during the wait is the user's alone.
+        const bool buffered =
+            ngosen::buffersTypedLetters(host_->field()) && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier() && !engine_->options().backspaceRemovesTone;
+        const bool held = buffered || (host_->field().frontend == "ibus" && holdsBackspace(keyEvent, currentSym));
+        if (oldPreBuffer_.empty() || !held || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
             return false;
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .heldForCopy = true});
         keyEvent.accept();

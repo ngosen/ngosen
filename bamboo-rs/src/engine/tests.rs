@@ -4546,6 +4546,7 @@ fn a_learned_slip_that_is_no_syllable_stays_out_of_the_box() {
         ("ddaauo", "đâuo", "ddaau"),
         ("fari", "fải", "fa"),
         ("quaa", "quâ", "qu"),
+        ("chaws", "chắ", "ch"),
     ] {
         let dictionary = real_dictionary();
         learn_by_typing(&dictionary, keys, word, 6);

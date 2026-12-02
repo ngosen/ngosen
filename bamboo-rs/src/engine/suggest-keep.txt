@@ -472,6 +472,7 @@ bowl
 box
 boy
 boys
+bphone
 brad
 bradford
 bradley
@@ -1933,6 +1934,7 @@ korea
 korean
 kosovo
 krakow
+kuala
 kubernetes
 kurd
 kurt
@@ -2723,7 +2725,6 @@ phenol
 phil
 philadelphia
 philip
-philipin
 philippe
 philippine
 philippines
@@ -3200,7 +3201,6 @@ setup
 seven
 sever
 sevilla
-sex
 sexy
 seychelles
 shadow

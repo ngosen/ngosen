@@ -1,6 +1,6 @@
 suggest-keep.txt lists words data/dictionaries/vietnamese.cm.dict lacks. The English ones are
-those of data/english-common.txt, derived from the hunspell en_US dictionary, itself from SCOWL
-(https://wordlist.aspell.net), that data/diacritics.timsen has.
+selected from data/english-common.txt, derived from the hunspell en_US dictionary, itself from
+SCOWL (https://wordlist.aspell.net).
 
 Copyright 2000-2026 by Kevin Atkinson
 

@@ -4500,6 +4500,42 @@ fn the_box_never_shows_one_word_in_two_tone_places() {
     assert_eq!(twins(&offered::completer(&table)), 0);
 }
 
+#[test]
+fn two_spellings_of_one_word_take_one_row() {
+    let dictionary = real_dictionary();
+    let table = Arc::clone(dictionary.lock().unwrap().table());
+    let (all, ruled) = (timsen::Completer::new(&table), offered::completer(&table));
+    for (y, i) in [
+        ("lý", "lí"),
+        ("kỹ", "kĩ"),
+        ("quý", "quí"),
+        ("sỹ", "sĩ"),
+        ("tỷ", "tỉ"),
+        ("mỳ", "mì"),
+        ("tỵ", "tị"),
+    ] {
+        let start = y.chars().next().unwrap().to_string();
+        let rows = |completer: &timsen::Completer| {
+            let words = every_offer(completer, &start);
+            words.iter().filter(|w| *w == y || *w == i).count()
+        };
+        assert_eq!((rows(&all), rows(&ruled)), (2, 1), "{y} {i}");
+    }
+}
+
+#[test]
+fn two_words_that_differ_by_y_and_i_both_show() {
+    let dictionary = real_dictionary();
+    let table = Arc::clone(dictionary.lock().unwrap().table());
+    let ruled = offered::completer(&table);
+    for (y, i) in [("hay", "hai"), ("tay", "tai"), ("ty", "ti"), ("ly", "li")] {
+        let words = every_offer(&ruled, &y[..1]);
+        for word in [y, i] {
+            assert!(words.contains(&word.to_string()), "{word}");
+        }
+    }
+}
+
 /// Leaves a syllable no rule allows as composed, and places tones as the settings window does by
 /// default (`hoà`).
 fn keeping_slips(mut e: BambooEngine) -> BambooEngine {

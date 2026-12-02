@@ -17,6 +17,30 @@ const KEEP: &str = include_str!("suggest-keep.txt");
 /// Listed forms that are no words.
 const JUNK: &str = include_str!("suggest-junk.txt");
 
+/// Two spellings of one word, so one row is enough. Picked by hand: a rule that takes y for i would
+/// also join `ty` and `ti`.
+const SPELLINGS: [(&str, &str); 19] = [
+    ("ký", "kí"),
+    ("kỳ", "kì"),
+    ("kỵ", "kị"),
+    ("kỷ", "kỉ"),
+    ("kỹ", "kĩ"),
+    ("lý", "lí"),
+    ("lỵ", "lị"),
+    ("mỳ", "mì"),
+    ("mỵ", "mị"),
+    ("mỹ", "mĩ"),
+    ("quy", "qui"),
+    ("quý", "quí"),
+    ("quỳ", "quì"),
+    ("quỵ", "quị"),
+    ("quỷ", "quỉ"),
+    ("quỹ", "quĩ"),
+    ("sỹ", "sĩ"),
+    ("tỵ", "tị"),
+    ("tỷ", "tỉ"),
+];
+
 static WORDS: LazyLock<HashSet<&str>> =
     LazyLock::new(|| LISTED.lines().chain(KEEP.lines()).collect());
 static JUNK_WORDS: LazyLock<HashSet<&str>> = LazyLock::new(|| JUNK.lines().collect());
@@ -38,4 +62,5 @@ pub(super) fn completer(table: &Table) -> Completer {
     Completer::with_rule(table, is_listed, |new, old| {
         new.is_ascii() || is_listed(new, old) || could_be_word(new) || could_be_word(old)
     })
+    .with_twins(table, &SPELLINGS)
 }

@@ -27,7 +27,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [1.14.5-1] — 02/12/2026
 
-Gõ Sen trên GNOME sửa dấu đúng và nhanh hơn trong Firefox, Chromium, VS Code, Messenger và Facebook; extension của Ngó Sen chạy được trên GNOME 51; LibreOffice Writer trên X11 không còn ra phím thô khi gõ nhanh; thanh trên cùng không còn ô trống khi Input Method Panel đặt hiện chữ (#1063, #1093, #1101, #1103).
+Bản này cải thiện hiệu năng gõ trên nhiều app: Gõ Sen sửa dấu nhanh hơn và đỡ chớp chữ hơn hẳn. Chữ sửa dở nay thường chỉ hiện khoảng 15–30 ms thay vì 40–50 ms trong Firefox, ô chat Messenger và ô bình luận Facebook; VS Code trên GNOME hết chờ khoảng 100 ms; WPS Office chỉ chờ lâu ở lần sửa dấu đầu tiên sau khi copy hay xoá đoạn đã chọn. Google Docs và Lark vẫn chờ 40 ms (#1075, #1081, #1083, #1084, #1088, #1094). Gõ cũng ít sai hơn trong Firefox và các trang Chromium trên GNOME, và trong LibreOffice Writer trên X11 (#1061, #1063, #1065, #1067, #1082, #1093, #1098, #1101). Ngoài ra: extension của Ngó Sen chạy được trên GNOME 51; thanh trên cùng không còn ô trống khi Input Method Panel đặt hiện chữ (#1063, #1103).
 Tải ở [ngosen-1.14.5-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.5-1).
 
 ### Thay đổi

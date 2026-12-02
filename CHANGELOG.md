@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
-- README có thêm hướng dẫn bật gợi ý trên thanh địa chỉ Firefox khi gõ ở chế độ Preedit (#PRNUM).
+- README có thêm hướng dẫn bật gợi ý trên thanh địa chỉ Firefox khi gõ ở chế độ Preedit (#1108).
 
 ## [1.14.5-1] — 02/12/2026
 

@@ -63,8 +63,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
   gì Đoán dấu đã học để đưa chữ bạn hay gõ liền sau các chữ đứng trước lên đầu. Với chữ chưa có trong bảng,
   khung có thể gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex, và chữ không dấu khi đã
-  được học rồi bạn gõ thêm vài lần nữa, còn chữ bạn chọn từ khung vẫn không được học. Bấm Quên hết ở trang
-  Đoán chữ thì khung cũng quên theo.
+  được học rồi bạn gõ thêm vài lần nữa, còn chữ bạn chọn từ khung vẫn không được học. Khung nay bỏ chữ có dấu
+  viết sai như `đâuo`, `laị`, `hóan`, kể cả chữ đã học như `trờii` và `fải`. Trong khung không còn hai dòng chỉ
+  khác nhau ở chỗ đặt dấu thanh. Đoán dấu vẫn khôi phục chữ như trước và giữ nguyên những gì đã học. Bấm Quên
+  hết ở trang Đoán chữ thì khung cũng quên theo.
   (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099)
 - Chữ ngoài bảng đoán dấu, như tên riêng hay `khum`, nay phai dần dù có dấu hay không. Khi tổng số đếm hiện có
   của nhóm này vượt 260, số đếm của mỗi chữ và mỗi cụm 2–3 chữ có chứa chữ ngoài bảng giảm một nửa, nhiều lần

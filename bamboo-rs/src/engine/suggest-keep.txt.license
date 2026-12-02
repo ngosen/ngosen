@@ -1,0 +1,4 @@
+suggest-keep.txt lists words picked by hand that data/dictionaries/vietnamese.cm.dict lacks.
+
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: LGPL-2.1-or-later

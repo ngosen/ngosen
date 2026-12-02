@@ -852,10 +852,15 @@ impl Diacritics {
         self.end_run(true);
     }
 
-    /// The front end took `word` back from the field to type on, so it was not left alone.
+    /// The front end took `word` back from the field to type on, so it was not left alone. One not
+    /// learned yet stays in the run unlearned, to be learned as what it is ended as.
     pub fn taken_back(&mut self, word: &str) {
         if self.counted_last.as_deref() == Some(word) {
             self.erased_back();
+        }
+        let last = self.typed.len().checked_sub(1);
+        if let Some(k) = last.filter(|&k| k >= self.learned && self.typed[k] == word) {
+            self.held.push(k);
         }
     }
 

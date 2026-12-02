@@ -131,6 +131,13 @@ namespace ngosen {
         });
     }
 
+    void TypingState::dropSelectedGuesses(const Surrounding& before) {
+        if (!before.isValid() || before.anchor() == before.cursor())
+            return;
+        const auto [from, to] = std::minmax(before.anchor(), before.cursor());
+        EngineGuessChanged(bambooEngine_.handle(), charsOf(before.text(), from, to - from).c_str());
+    }
+
     void TypingState::retoneAnnounced(uint32_t sym, uint32_t states, const std::string& keyUtf8) {
         // The field cannot show which word the key replaced; the X server says what was selected.
         std::optional<std::string> word = std::exchange(selectedBeforeKey_, std::nullopt);

@@ -72,7 +72,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   khung chỉ hiện cách viết xếp cao hơn và dùng dòng trống để hiện thêm chữ khác nếu có. Những chữ trông giống
   nhau như `hai` và `hay` hoặc `ty` và `ti` vẫn hiện riêng. Đoán dấu vẫn khôi phục chữ như trước và giữ nguyên
   những gì đã học. Bấm Quên hết ở trang Đoán chữ thì khung cũng quên theo.
-  (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099, #1116, #1117)
+  (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099, #1116, #1117, #1119)
 - Chữ ngoài bảng đoán dấu, như tên riêng hay `khum`, nay phai dần dù có dấu hay không. Khi tổng số đếm hiện có
   của nhóm này vượt 260, số đếm của mỗi chữ và mỗi cụm 2–3 chữ có chứa chữ ngoài bảng giảm một nửa, nhiều lần
   nếu cần; chữ về 0 thì bị quên và Đoán dấu có thể sửa lại. Chữ vẫn hay gõ thì được học lại nên còn lâu hơn chữ

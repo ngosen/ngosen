@@ -13,7 +13,6 @@
 #include <iostream>
 #include <memory>
 #include <string>
-#include <utility>
 
 namespace {
 
@@ -608,11 +607,10 @@ int main() {
 
     // Set to prefer text, kimpanel drops the icon and shows only the label.
     std::ofstream(std::string(getenv("XDG_CONFIG_HOME")) + "/fcitx5/conf/kimpanel.conf") << "PreferTextIcon=True\n";
-    for (const auto& [mode, expected] : {std::pair{ngosen::Mode::Sen, "vi"}, std::pair{ngosen::Mode::Off, "en"}}) {
-        realMode         = mode;
-        const auto label = engine.subModeLabel(entry, *context);
-        check(label == expected, "a text panel labels " + modeName(mode), label);
-    }
+    check(fcitx::panelLabel("kimpanel", true) == "vi", "a text panel labels Vietnamese", fcitx::panelLabel("kimpanel", true));
+    check(fcitx::panelLabel("kimpanel", false) == "en", "a text panel labels English", fcitx::panelLabel("kimpanel", false));
+    // The compact switch popup of other UIs would show the label instead of "Ngó Sen".
+    check(fcitx::panelLabel("classicui", true).empty(), "no label outside kimpanel", fcitx::panelLabel("classicui", true));
 
     return failures == 0 ? 0 : 1;
 }

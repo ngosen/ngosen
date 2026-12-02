@@ -287,16 +287,22 @@ namespace {
         return true;
     }
 
-    // A Backspace in the word sends the rest of its edits as backspaces. Types "tie", Backspace, "e" and the
-    // "e" that becomes "ê", reporting each step; returns when the replacement started.
-    uint64_t typeBackspaceInWord(Harness& h, TestInputContext& context) {
+    // A Backspace in the word that the app has not reported yet sends the word's next edit as backspaces.
+    // Types "tien" and Backspace when `viaN`, else "tie", Backspace and "e"; then the "e" that becomes "ê".
+    // Neither the "n" nor the Backspace is reported. Returns when the replacement started.
+    uint64_t typeBackspaceInWord(Harness& h, TestInputContext& context, bool viaN = true) {
         // GNOME Shell names the focused app a moment after focus moves.
         h.pumpUntil([] { return false; }, nowUs() + 60000);
-        const std::pair<fcitx::KeySym, const char*> steps[] = {{FcitxKey_t, "t"}, {FcitxKey_i, "ti"}, {FcitxKey_e, "tie"}, {FcitxKey_BackSpace, "ti"}, {FcitxKey_e, "tie"}};
+        std::vector<std::pair<fcitx::KeySym, const char*>> steps = {{FcitxKey_t, "t"}, {FcitxKey_i, "ti"}, {FcitxKey_e, "tie"}};
+        if (viaN)
+            steps.insert(steps.end(), {{FcitxKey_n, nullptr}, {FcitxKey_BackSpace, nullptr}});
+        else
+            steps.insert(steps.end(), {{FcitxKey_BackSpace, nullptr}, {FcitxKey_e, "tie"}});
         for (const auto& [key, report] : steps) {
             if (!h.type(context, key, false))
                 return 0;
-            Harness::setSnapshot(context, report, static_cast<unsigned int>(std::string(report).size()));
+            if (report)
+                Harness::setSnapshot(context, report, static_cast<unsigned int>(std::string(report).size()));
         }
         pumpEventLoop(h.testInstance.instance, 1);
         const uint64_t replacedAt = nowUs();
@@ -320,6 +326,22 @@ namespace {
                               joinCommits(*context) + " at " + std::to_string(committedAt - replacedAt) + " us");
                 return false;
             }
+        }
+        return true;
+    }
+
+    // Without "n" the Backspace leaves "ti", the word's state after the deletion too, and its report is still due.
+    bool gnomeIbusWaitsPastBackspaceReport(Harness& h) {
+        auto           context    = h.open("chromium", "ibus", fcitx::CapabilityFlags{fcitx::CapabilityFlag::SurroundingText});
+        const uint64_t replacedAt = typeBackspaceInWord(h, *context, false);
+        if (replacedAt == 0)
+            return false;
+        Harness::setSnapshot(*context, "ti", 2);
+        const uint64_t committedAt = h.pumpUntil([&] { return !context->commits().empty(); }, replacedAt + 500000);
+        if (context->commits() != std::vector<std::string>{"ê"} || committedAt - replacedAt < ShellWaitUs / 2) {
+            reportFailure("GNOME ibus chromium: a report the Backspace may have sent does not commit", "['ê'] at >= 20000 us",
+                          joinCommits(*context) + " at " + std::to_string(committedAt - replacedAt) + " us");
+            return false;
         }
         return true;
     }
@@ -479,6 +501,8 @@ int main() {
     if (!gnomeIbusCommitsOnReportAfterBackspaces(h))
         return 1;
     if (!gnomeIbusUnsureAppsKeepForwardWait(h))
+        return 1;
+    if (!gnomeIbusWaitsPastBackspaceReport(h))
         return 1;
     if (!gnomeIbusCommitsNoSoonerThanForwardWait(h))
         return 1;

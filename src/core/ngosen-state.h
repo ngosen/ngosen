@@ -431,10 +431,15 @@ namespace ngosen {
         std::optional<PreeditRetone>   preeditRetone_;
         std::optional<RetoneMove>      retoneMove_;
         std::unique_ptr<ngosen::Timer> retone_timer_;
-        bool                           backspaceBeforeKey_ = false; ///< the last key was a backspace that left no word being typed
-        bool                           backspaceInWord_    = false; ///< the user pressed Backspace in the word being typed
-        std::optional<std::string>     tailAtWordStart_;            ///< the text after the cursor when the word being typed began, if reported
-        std::optional<std::string>     selectedBeforeKey_;          ///< what the X server announced as selected right before this key
+        bool                           backspaceBeforeKey_ = false;  ///< the last key was a backspace that left no word being typed
+        bool                           backspaceInWord_    = false;  ///< the user pressed Backspace in the word being typed
+        std::optional<unsigned int>    backspaceUnshownAt_;          ///< furthest cursor reported since a Backspace no report has shown yet
+        std::vector<std::string>       wordsBeforeUnshownBackspace_; ///< the word before each of those Backspaces
+        std::vector<std::string>       wordStates_;                  ///< the word being typed after each key, from its first letter
+        bool                           wordStatesKept_    = true;    ///< no key of the word was held and replayed, so wordStates_ has them all
+        ptrdiff_t                      reportedWordState_ = -1;      ///< the latest entry of wordStates_ a report has shown, -1 if none
+        std::optional<std::string>     tailAtWordStart_;             ///< the text after the cursor when the word being typed began, if reported
+        std::optional<std::string>     selectedBeforeKey_;           ///< what the X server announced as selected right before this key
         void                           noteTailAtWordStart();
         void                           retoneAtWordEnd(size_t tail, Retype retype);
         void                           noteRetoneKey(uint32_t sym, uint32_t states, const std::string& keyUtf8, const std::optional<Surrounding>& preeditBefore = std::nullopt);
@@ -552,6 +557,8 @@ namespace ngosen {
             bool                           leavesText        = false; ///< send-time snapshot keeps text once the deletion is done
             bool                           textAfterCursor   = false; ///< send-time snapshot has text after the cursor
             std::string                    afterAtSend;               ///< text after the cursor in a fresh send-time snapshot
+            ptrdiff_t                      lateWordState  = -1;       ///< earlier state of the word equal to what the deletion leaves, its report still due
+            ptrdiff_t                      shownWordState = -1;       ///< latest word state a report in this wait has shown
         };
         SurroundingWait                surr_wait_;
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
@@ -718,6 +725,9 @@ namespace ngosen {
             return need == CopyWait::No || need == CopyWait::Fits;
         }
         bool                 waitsForCopy();
+        void                 noteBackspaceUnshown(const std::string& wordBefore);
+        bool                 copyMayPrecedeBackspace(const std::string& word) const;
+        void                 noteBackspaceShown(const Surrounding& s);
         bool                 checksGetAnswered() const;
         bool                 copyWaitRetry_         = false; ///< this wait is the one tried again in a held-back field
         static constexpr int RecentChecks           = 8;
@@ -800,7 +810,7 @@ namespace ngosen {
         // Commits after a fixed delay, for apps whose reports cannot be trusted.
         bool startTimedWait(ngosen::KeyPress* event, int sleepTime, bool skipFrozenWait);
         bool onTimedWaitTimer(ngosen::Timer& t);
-        bool waitsForRedraw() const;
+        bool waitsForRedraw();
         bool reportFollowsBackspaces(const char* reason) const;
         // Under GNOME, leaves a finished deletion's commit to the timed wait until the fixed wait has
         // passed or a report shows the backspaces applied, and the field is back from a redraw (#175).
@@ -937,6 +947,10 @@ namespace ngosen {
         bool caretStepBackDue() const;
         // Why this word cannot be deleted through the surrounding text; chars is what the deletion would ask for.
         std::vector<std::string> surroundingPathFails(const Surrounding& surrounding, unsigned int& chars) const;
+        bool                     copyShowsWordNow(const std::string& word) const;
+        void                     noteWordStateReport(const Surrounding& s);
+        ptrdiff_t                wordStateShownBy(const Surrounding& s, ptrdiff_t from) const;
+        ptrdiff_t                unreportedRevisit(const std::string& word, const std::string& state) const;
         static std::string       joined(const std::vector<std::string>& parts); ///< "none" when empty
         // Logs a line when the path differs from the last replacement's in this field.
         void notePath(const char* path, const std::string& why);

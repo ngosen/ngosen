@@ -97,7 +97,10 @@ Hoàn tác.
   Tab lấy chữ đầu, `2` và `3` lấy chữ thứ hai, thứ ba (trừ khi kiểu gõ dùng phím số, như VNI). Chữ chọn có
   sẵn dấu cách: gõ `.` `,` `!` `?` `)` ngay sau thì dấu câu thế chỗ dấu cách, bấm Space ngay sau thì không thêm
   dấu cách thứ hai. Backspace ngay sau khi chọn trả lại đúng chữ đã gõ; Esc đóng khung tới hết chữ. Khung không
-  hiện trong terminal, ô mật khẩu và thanh địa chỉ.
+  hiện trong terminal, ô mật khẩu và thanh địa chỉ. Với chữ có dấu trong bảng đoán dấu, khung chỉ hiện chữ có
+  trong danh sách từ tiếng Việt của Ngó Sen (`vietnamese.cm.dict`) hoặc trong danh sách bổ sung ngắn có những
+  chữ như `café`, `lênin`. Chữ có dấu Ngó Sen học sau ba lần bạn tự gõ vẫn có thể hiện nếu có trong các danh
+  sách này hoặc nếu có thể là một âm tiết tiếng Việt, như `zậy`.
 - **Phím chuyển Anh/Việt riêng:** cài mới dùng `Ctrl + Shift` như UniKey và bật sẵn tiếng Việt;
   người dùng cũ giữ phím chuyển và trạng thái đang dùng. Mặc định, phím chuyển đổi mọi app cùng lúc.
   Muốn mỗi app nhớ riêng như trước, chọn “Từng app” ở “Phím chuyển áp dụng cho” trên trang Phím tắt.

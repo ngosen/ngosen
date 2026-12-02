@@ -70,6 +70,10 @@ Copyright: 2018 Luong Thanh Lam <ltlam93@gmail.com>
            2024 nguien <nguyen10t2lhp@gmail.com>
 License: Expat
 
+Files: bamboo-rs/vendor/timsen/*
+Copyright: 2026 Ngó Sen contributors
+License: GPL-3.0-or-later
+
 Files: cmake/*
 Copyright: 2016 Xuetian Weng <wengxt@gmail.com>
            2007 Alexander Neundorf <neundorf@kde.org>

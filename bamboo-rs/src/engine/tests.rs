@@ -4431,6 +4431,151 @@ fn no_suggestions_with_the_box_off_nothing_typed_or_a_private_field() {
     assert!(e.suggestions().is_empty(), "private");
 }
 
+/// Every word the box can offer after `typed`, best first, with nothing learned.
+fn every_offer(completer: &timsen::Completer, typed: &str) -> Vec<String> {
+    let dictionary = real_dictionary();
+    let table = Arc::clone(dictionary.lock().unwrap().table());
+    completer.complete(&table, &[], typed, typed, 100_000, timsen::ToneStyle::New)
+}
+
+#[test]
+fn the_box_offers_no_misspelled_word_of_the_table() {
+    let dictionary = real_dictionary();
+    let table = Arc::clone(dictionary.lock().unwrap().table());
+    let (all, ruled) = (timsen::Completer::new(&table), offered::completer(&table));
+    for (typed, word) in [
+        ("đâu", "đâuo"),
+        ("Đâu", "Đâuo"),
+        ("la", "laị"),
+        ("ho", "hóan"),
+        ("g", "gịa"),
+    ] {
+        let word = word.to_string();
+        assert!(
+            every_offer(&all, typed).contains(&word),
+            "{word} in the table"
+        );
+        assert!(!every_offer(&ruled, typed).contains(&word), "{word}");
+    }
+    for (typed, word) in [
+        ("đ", "đâu"),
+        ("Đ", "Đâu"),
+        ("gi", "giếng"),
+        ("ho", "hoán"),
+        ("ho", "hoà"),
+        ("nho", "nhoé"),
+        ("kh", "khươu"),
+        ("ca", "café"),
+    ] {
+        assert!(
+            every_offer(&ruled, typed).contains(&word.to_string()),
+            "{word}"
+        );
+    }
+}
+
+#[test]
+fn the_box_never_shows_one_word_in_two_tone_places() {
+    let dictionary = real_dictionary();
+    let table = Arc::clone(dictionary.lock().unwrap().table());
+    let twins = |completer: &timsen::Completer| -> usize {
+        ('a'..='z')
+            .map(|c| {
+                let words = every_offer(completer, &c.to_string());
+                let places: std::collections::HashSet<String> =
+                    words.iter().map(|w| without_tone_position(w)).collect();
+                words.len() - places.len()
+            })
+            .sum()
+    };
+    assert!(twins(&timsen::Completer::new(&table)) > 100);
+    assert_eq!(twins(&offered::completer(&table)), 0);
+}
+
+/// Leaves a syllable no rule allows as composed, and places tones as the settings window does by
+/// default (`hoà`).
+fn keeping_slips(mut e: BambooEngine) -> BambooEngine {
+    e.auto_non_vn_restore = false;
+    let config = Config::builder()
+        .free_tone_marking(true)
+        .tone_style(ToneStyle::Traditional)
+        .auto_correct(false)
+        .build();
+    e.preeditor.set_config(config);
+    e
+}
+
+/// Types `keys` after `nó` `times` times, and checks that the field shows `word` and that it is learned.
+fn learn_by_typing(
+    dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>,
+    keys: &str,
+    word: &str,
+    times: usize,
+) {
+    let mut e = keeping_slips(engine_on(dictionary));
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("nos", ' '), (keys, '.')].repeat(times),
+    );
+    assert_eq!(field, ["nó", word].repeat(times));
+    assert_eq!(times_learned(dictionary, word), times as u64, "{word}");
+}
+
+/// The box once `keys` are typed after `nó`.
+fn box_after(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>, keys: &str) -> Vec<String> {
+    let mut e = keeping_slips(suggesting_on(dictionary));
+    type_into(&mut e, &mut Vec::new(), &[("nos", ' ')]);
+    type_keys(&mut e, keys);
+    e.suggestions()
+}
+
+#[test]
+fn a_learned_slip_that_is_no_syllable_stays_out_of_the_box() {
+    for (keys, word, start) in [
+        ("trowfii", "trờii", "trowf"),
+        ("ddaauo", "đâuo", "ddaau"),
+        ("fari", "fải", "fa"),
+        ("quaa", "quâ", "qu"),
+    ] {
+        let dictionary = real_dictionary();
+        learn_by_typing(&dictionary, keys, word, 6);
+        let offered = box_after(&dictionary, start);
+        assert!(!offered.contains(&word.to_string()), "{offered:?}");
+    }
+}
+
+#[test]
+fn a_learned_syllable_the_list_lacks_is_offered() {
+    for (keys, word, start) in [("zaayj", "zậy", "za"), ("toej", "toẹ", "to")] {
+        let dictionary = real_dictionary();
+        let shown = |dictionary: &_| box_after(dictionary, start).contains(&word.to_string());
+        learn_by_typing(
+            &dictionary,
+            keys,
+            word,
+            timsen::MIN_LEARNED_COUNT as usize - 1,
+        );
+        assert!(!shown(&dictionary), "{word} learned too few times");
+        let dictionary = real_dictionary();
+        learn_by_typing(&dictionary, keys, word, timsen::MIN_LEARNED_COUNT as usize);
+        assert!(
+            shown(&dictionary),
+            "{word}: {:?}",
+            box_after(&dictionary, start)
+        );
+        let mut saved = Vec::new();
+        dictionary.lock().unwrap().save(&mut saved).unwrap();
+        let table = Arc::clone(dictionary.lock().unwrap().table());
+        let loaded = timsen::Dictionary::load(table, saved.as_slice()).unwrap();
+        assert!(
+            shown(&Arc::new(std::sync::Mutex::new(loaded))),
+            "{word} loaded"
+        );
+    }
+}
+
 #[test]
 fn suggestions_stay_on_when_the_run_is_dropped() {
     let dictionary = shared_dictionary();

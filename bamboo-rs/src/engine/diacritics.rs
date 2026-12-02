@@ -15,6 +15,7 @@ use timsen::{
 };
 
 use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
+use super::offered;
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
@@ -319,7 +320,7 @@ fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
     {
         return Arc::clone(completer);
     }
-    let completer = Arc::new(Completer::new(table));
+    let completer = Arc::new(offered::completer(table));
     *shared = Some((Arc::downgrade(table), Arc::clone(&completer)));
     completer
 }

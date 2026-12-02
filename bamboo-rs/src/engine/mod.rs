@@ -30,6 +30,7 @@ use packed::Packed;
 mod diacritics;
 mod elongated;
 mod nearby;
+mod offered;
 mod packed;
 mod suggest;
 mod teencode;

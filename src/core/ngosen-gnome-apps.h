@@ -55,6 +55,16 @@ namespace ngosen {
         uint64_t    pending_ = 0;
     };
 
+    // What to do with a press the GNOME Shell extension tells of. It reads the buttons at intervals, so upAtUs,
+    // the last reading that saw them up, is all that is known of the press's time.
+    enum class ShellPress {
+        Handle,
+        LeftToApp, // a key came since upAtUs: which was first is unknown, so the app's report decides
+        Duplicate, // the X server already reported a click since upAtUs, the same press seen twice
+    };
+    // Times are monotonicUs(); 0 means none yet.
+    ShellPress shellPressAction(uint64_t upAtUs, uint64_t lastKeyPressUs, uint64_t lastX11ClickUs);
+
     // The focused app from what GNOME Shell tells: the extension's name while it runs, else the
     // portal's, with the search box while the overview is shown.
     class GnomeAppNames {

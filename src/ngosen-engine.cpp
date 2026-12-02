@@ -20,6 +20,7 @@
 #include "ngosen-clock.h"
 #include "ngosen-fcitx-host.h"
 #include "ngosen-gnome-shell.h"
+#include "ngosen-gnome-apps.h"
 #include "ngosen-migration.h"
 #include "ngosen-ui-text.h"
 #ifdef NGOSEN_HAS_DBUS
@@ -642,7 +643,7 @@ namespace fcitx {
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, "fcitx-ngosen", _("What's new in Ngó Sen?"),
                 _("Version 1.14: pick what the tray shows, change a tone in Preedit, and a guide for AI assistants. See What's new for "
-                  "more."),
+                                          "more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
@@ -856,7 +857,10 @@ namespace fcitx {
             NGOSEN_INFO("Dropped stale surrounding text");
         static std::atomic<bool> mouseThreadStarted{false};
         if (!mouseThreadStarted.exchange(true))
-            startMouseReset([this] { clickDispatcher_.schedule([this] { pointerClicked(); }); });
+            startMouseReset([this] {
+                lastX11ClickUs_.store(ngosen::monotonicUs(), std::memory_order_release);
+                clickDispatcher_.schedule([this] { pointerClicked(); });
+            });
 
         if (ic->capabilityFlags().test(CapabilityFlag::Preedit))
             instance_->inputContextManager().setPreeditEnabledByDefault(true);
@@ -2157,11 +2161,10 @@ namespace fcitx {
     }
 
     void NgoSenEngine::shellPointerPressed(uint64_t upAtUs) {
-        // The extension reads the buttons at intervals. With a key since the last reading, whether the click or
-        // the key came first is unknown, and what the app reports decides as it does without the extension.
-        if (lastKeyPressUs_ >= upAtUs) {
-            NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension after a later key; left to the app's report");
-            return;
+        switch (ngosen::shellPressAction(upAtUs, lastKeyPressUs_, lastX11ClickUs_.load(std::memory_order_acquire))) {
+            case ngosen::ShellPress::LeftToApp: NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension after a later key; left to the app's report"); return;
+            case ngosen::ShellPress::Duplicate: NGOSEN_DEBUG("Pointer pressed, told by the GNOME Shell extension after the X server did"); return;
+            case ngosen::ShellPress::Handle: break;
         }
         NGOSEN_INFO("Pointer pressed, told by the GNOME Shell extension");
         needEngineReset.store(true, std::memory_order_release);

@@ -10,6 +10,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- Trên GNOME (Wayland), extension của Ngó Sen nay báo cú bấm chuột cho từng chương trình đang xin nhận, thay vì
+  chỉ cho fcitx5. fcitx5 tắt hay khởi động lại không còn làm chương trình khác mất thông báo, và IBus dùng được
+  thông báo này. Chương trình nào trong phiên cũng xin được, miễn cứ 30 giây xin lại; thông báo vẫn chỉ nói có
+  nút chuột được bấm, không kèm vị trí. Câu "Thông báo chỉ gửi cho fcitx5" ở 1.14.5 không còn đúng. Khi app
+  X11 chạy qua Xwayland, cú bấm X server đã báo không bị tính hai lần (#PR).
+
 ## [1.14.5-1] — 02/12/2026
 
 Gõ Sen trên GNOME sửa dấu đúng và nhanh hơn trong Firefox, Chromium, VS Code, Messenger và Facebook; extension của Ngó Sen chạy được trên GNOME 51; LibreOffice Writer trên X11 không còn ra phím thô khi gõ nhanh; thanh trên cùng không còn ô trống khi Input Method Panel đặt hiện chữ (#1063, #1093, #1101, #1103).

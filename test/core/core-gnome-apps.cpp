@@ -119,6 +119,17 @@ namespace {
         names.setPortalApps({{"window:617", true}});
         expectTrue("names: a reply naming no app still counts as an answer", names.portalAnswered());
     }
+
+    void testShellPress() {
+        using ngosen::ShellPress;
+        using ngosen::shellPressAction;
+        expectTrue("press: no key or X11 click since the button was up", shellPressAction(500, 400, 0) == ShellPress::Handle);
+        expectTrue("press: a key since the button was up is left to the app", shellPressAction(500, 600, 0) == ShellPress::LeftToApp);
+        expectTrue("press: a key at the very reading is left to the app", shellPressAction(500, 500, 0) == ShellPress::LeftToApp);
+        expectTrue("press: an X11 click since the button was up is the same press", shellPressAction(500, 400, 550) == ShellPress::Duplicate);
+        expectTrue("press: an X11 click before the button was up is another press", shellPressAction(500, 400, 450) == ShellPress::Handle);
+        expectTrue("press: an X11 click and a key since, the click was handled", shellPressAction(500, 600, 550) == ShellPress::Duplicate);
+    }
 } // namespace
 
 int main() {
@@ -127,6 +138,7 @@ int main() {
     testReply();
     testMatcher();
     testNames();
+    testShellPress();
     if (failures == 0)
         std::cout << "core_gnome_apps: all passed\n";
     return failures == 0 ? 0 : 1;

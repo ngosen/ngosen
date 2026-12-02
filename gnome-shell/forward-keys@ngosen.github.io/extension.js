@@ -123,6 +123,14 @@ export default class ForwardKeys extends Extension {
         this._fcitxRuns = false;
         this._clicks = new ClickWatch();
         this._pointerTimer = 0;
+        // A caller that leaves the bus asks no more, and its unique name is never used again.
+        this._ownerSignal = Gio.DBus.session.signal_subscribe('org.freedesktop.DBus', 'org.freedesktop.DBus',
+            'NameOwnerChanged', '/org/freedesktop/DBus', null, Gio.DBusSignalFlags.NONE,
+            (_connection, _sender, _path, _interface, _signal, params) => {
+                const [name, , owner] = params.deepUnpack();
+                if (!owner && name.startsWith(':'))
+                    this._clicks.stop(name);
+            });
         // A message to a stopped fcitx5's name makes D-Bus start it, and fcitx5 then takes over from IBus.
         this._fcitxWatch = Gio.bus_watch_name(Gio.BusType.SESSION, FCITX_SERVICE, Gio.BusNameWatcherFlags.NONE,
             () => {
@@ -130,13 +138,14 @@ export default class ForwardKeys extends Extension {
             },
             () => {
                 this._fcitxRuns = false;
-                this._stopClickWatch();
             });
         this._updateApp();
     }
 
     _disableAppNames() {
         this._stopClickWatch();
+        Gio.DBus.session.signal_unsubscribe(this._ownerSignal);
+        this._ownerSignal = 0;
         this._dbus.unexport();
         this._dbus = null;
         this._overviewSignals.forEach(id => Main.overview.disconnect(id));
@@ -156,21 +165,26 @@ export default class ForwardKeys extends Extension {
     }
 
     // Ngó Sen learns of a click in an app only from what the app reports afterwards, which can come late or not
-    // at all. Called while keys are typed; the signal says only that a button went down, and after which time.
-    WatchClicks() {
-        const [x, y, state] = global.get_pointer();
-        this._clicks.renew(x, y, (state & BUTTONS) !== 0, GLib.get_monotonic_time());
-        // A watch that ended keeps its timer until the next reading, which then goes on with the new watch.
-        if (!this._pointerTimer)
-            this._readPointerEvery(RESTING_INTERVAL_MS);
+    // at all. Called while keys are typed; the signal says only that a button went down, and after which time,
+    // and goes only to the callers still watching.
+    WatchClicksAsync(_params, invocation) {
+        const caller = invocation.get_sender();
+        if (caller) {
+            const [x, y, state] = global.get_pointer();
+            this._clicks.renew(caller, x, y, (state & BUTTONS) !== 0, GLib.get_monotonic_time());
+            // A watch that ended keeps its timer until the next reading, which then goes on with the new watch.
+            if (!this._pointerTimer)
+                this._readPointerEvery(RESTING_INTERVAL_MS);
+        }
+        invocation.return_value(null);
     }
 
     _readPointerEvery(interval) {
         this._pointerTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, interval, () => {
             const [x, y, state] = global.get_pointer();
             const reading = this._clicks.read(x, y, (state & BUTTONS) !== 0, GLib.get_monotonic_time());
-            if (reading.pressed && this._fcitxRuns)
-                Gio.DBus.session.emit_signal(FCITX_SERVICE, OBJECT_PATH, INTERFACE, 'PointerPressed', new GLib.Variant('(x)', [reading.upAt]));
+            for (const caller of reading.callers)
+                Gio.DBus.session.emit_signal(caller, OBJECT_PATH, INTERFACE, 'PointerPressed', new GLib.Variant('(x)', [reading.upAt]));
             if (reading.interval === interval)
                 return GLib.SOURCE_CONTINUE;
             this._pointerTimer = 0;
@@ -184,7 +198,7 @@ export default class ForwardKeys extends Extension {
         if (this._pointerTimer)
             GLib.source_remove(this._pointerTimer);
         this._pointerTimer = 0;
-        this._clicks.stop();
+        this._clicks.stopAll();
     }
 
     _updateApp() {

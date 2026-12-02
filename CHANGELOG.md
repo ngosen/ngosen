@@ -27,7 +27,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [1.14.5-1] — 02/12/2026
 
-Gõ trên trình duyệt nhanh hơn rõ và đỡ chớp chữ hơn hẳn: khi Gõ Sen sửa dấu, chữ sửa dở nay chỉ hiện khoảng 15–30 ms thay vì 40–50 ms như trước, đo trong Firefox, ô chat Messenger và ô bình luận Facebook; Google Docs và Lark vẫn như cũ (#1075, #1083, #1084, #1088). Trên GNOME, Gõ Sen trong Firefox và các trang Chromium không còn thỉnh thoảng ra phím thô hay sửa nhầm chữ sau cú bấm chuột (#1061, #1063, #1093). Ngoài ra: extension của Ngó Sen chạy được trên GNOME 51; LibreOffice Writer trên X11 không còn ra phím thô khi gõ nhanh; thanh trên cùng không còn ô trống khi Input Method Panel đặt hiện chữ (#1063, #1101, #1103).
+Gõ trên trình duyệt nhanh hơn rõ và đỡ chớp chữ hơn hẳn: khi Gõ Sen sửa dấu, chữ sửa dở nay thường chỉ hiện khoảng 15–30 ms thay vì 40–50 ms như trước, đo trong Firefox, ô chat Messenger và ô bình luận Facebook; Google Docs và Lark vẫn chờ 40 ms. VS Code trên GNOME cũng hết chờ khoảng 100 ms (#1075, #1081, #1083, #1084, #1088). Trên GNOME, trong Firefox, Gõ Sen không còn thỉnh thoảng ra phím thô khi đang gõ hay sửa nhầm chữ sau cú bấm chuột, và trong các trang Chromium không còn thỉnh thoảng mất dấu khi gõ nhanh sau Backspace (#1061, #1063, #1065, #1067, #1082, #1093). Ngoài ra: extension của Ngó Sen chạy được trên GNOME 51; LibreOffice Writer trên X11 ít sai chữ hơn khi gõ nhanh, test trên máy ảo không còn câu nào ra phím thô; thanh trên cùng không còn ô trống khi Input Method Panel đặt hiện chữ (#1063, #1098, #1101, #1103).
 Tải ở [ngosen-1.14.5-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.5-1).
 
 ### Thay đổi

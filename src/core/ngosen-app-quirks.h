@@ -131,6 +131,10 @@ namespace ngosen {
     // the text, which can lag behind the app.
     bool countsDeletionOnCopy(const Field& field);
 
+    // LibreOffice keeps letters typed while more keys wait in a buffer of its own, which its copy of
+    // the text and a deletion through it both skip.
+    bool buffersTypedLetters(const Field& field);
+
     // LibreOffice Calc over Wayland text-input tells the input method nothing when another cell is
     // selected; it reports the field only when a key reaches it, a lone Shift included.
     bool reportsFieldOnlyOnKey(const Field& field);

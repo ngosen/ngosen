@@ -420,8 +420,10 @@ namespace ngosen {
             if (!restoreEmojiTail(tail))
                 dropEmojiOffer();
         }
-        if (host_->hasFocus())
+        if (host_->hasFocus()) {
             noteWordStateReport(host_->surrounding());
+            noteBackspaceShown(host_->surrounding());
+        }
         checkSurroundingReport();
         checkBackspaceReport();
         noteStrayReport();
@@ -475,17 +477,22 @@ namespace ngosen {
             // The key itself never reaches the app, so give it one that types nothing.
             forwardTap(ngosen::EditKey::Shift);
         }
-        // Firefox over GTK 3 can stay quiet about typed keys after an edit until something asks.
-        if (untilCopyFits && (ngosen::keepsOldCopyAfterEdit(host_->field()) || ngosen::keepsLastEditPerTurn(host_->field())))
+        // Firefox over GTK 3 can stay quiet about typed keys after an edit until something asks, and
+        // LibreOffice about letters it lets out of its buffer.
+        if (untilCopyFits && (ngosen::keepsOldCopyAfterEdit(host_->field()) || ngosen::keepsLastEditPerTurn(host_->field()) || ngosen::buffersTypedLetters(host_->field())))
             askForReportAfterEdit();
         // A field that never sent a fitting copy may not report at all, so it keeps the short wait.
-        const Field field     = host_->field();
-        const bool  appFitted = !ngosen::namesNoApp(field) && engine_->copyFitted(field.frontend, field.program);
-        const bool  waitsLonger =
-            (((sinceFocus_.copyFitted || appFitted) && ngosen::reportsReplacementsWithLaterKey(field)) || ngosen::appliesDeletionsEarly(field)) && !sinceFocus_.longWaitRanOut;
+        const Field field       = host_->field();
+        const bool  appFitted   = !ngosen::namesNoApp(field) && engine_->copyFitted(field.frontend, field.program);
+        const bool  waitsLonger = (((sinceFocus_.copyFitted || appFitted) && ngosen::reportsReplacementsWithLaterKey(field)) || ngosen::appliesDeletionsEarly(field) ||
+                                   ngosen::buffersTypedLetters(field)) &&
+            !sinceFocus_.longWaitRanOut;
         copyWaitLong_             = untilCopyFits && waitsLonger;
         const int      copyWaitMs = waitsLonger ? SlowCopyWaitMs : 2 * LaggingReportWaitMs;
         const uint64_t waitUs     = untilCopyFits ? static_cast<uint64_t>(copyWaitMs) * 1000ULL : KeyReportWaitUs;
+        // LibreOffice lets the letters out whenever its queue runs dry, so keep asking until then.
+        if (untilCopyFits && ngosen::buffersTypedLetters(field))
+            report_requests_left_ = static_cast<int>(waitUs / EditHoldUs);
         // A replay from the timer can start the next wait, so the timer is rearmed rather than replaced.
         if (key_report_.timer) {
             key_report_.timer->rearm(ngosen::monotonicUs() + waitUs);

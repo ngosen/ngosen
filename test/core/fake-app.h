@@ -53,17 +53,20 @@ namespace ngosen::test {
         int  backspaceLagMs         = 0;     // applies forwarded backspaces this late but commits at once, as Antigravity's editor on GNOME sometimes does
         bool backspacesSkipLag      = false; // applies forwarded backspaces ahead of what lagMs holds back, as GNOME Shell's IBus bridge with forward-keys@ngosen.github.io does
         bool deletionsSkipLag       = false; // applies deletions through the text ahead of what lagMs holds back, as Firefox's snap does right after it opens
-        bool hidesCursorMoves       = false; // reports no click and shows the cursor where the last edit left it, as GTK 3 on Plasma does
-        bool dropsForwardedKeys     = false; // never gets keys the input method sends, as under GNOME Shell's IBus bridge
-        bool erasesOnDel            = false; // erases the character before the cursor for each DEL committed, as a terminal does
-        bool erasesMarksWithLetter  = false; // a Backspace erases a letter together with the combining marks after it, as bash's readline and GTK 4 do
-        bool reportsTextOnceFilled  = false; // reports surrounding text only once the field has text, as Qt over IBus does
-        bool announcesSelection     = false; // makes a selection the X11 primary selection, as Chromium on X11 does
-        bool ignoresSurroundingDel  = false; // takes no deletion through its surrounding text, as WPS over D-Bus does
-        bool reportsEmptyText       = false; // declares surrounding text but reports none and drops deletions through it, as Konsole does
-        bool reportsTrailingNbsp    = false; // reports a space right before the cursor as U+00A0, as Firefox contenteditable does
-        bool neverSendsText         = false; // declares surrounding text but never sends any, as WPS's own fcitx4 module does
-        int  keyHoldMs              = 0;     // how long each typed key stays down before its release
+        // Takes commits at once but holds one-letter ones and typed letters in a buffer its reports and deletions
+        // skip, emptied silently a moment later or before a Backspace, as LibreOffice does.
+        bool holdsLetters          = false;
+        bool hidesCursorMoves      = false; // reports no click and shows the cursor where the last edit left it, as GTK 3 on Plasma does
+        bool dropsForwardedKeys    = false; // never gets keys the input method sends, as under GNOME Shell's IBus bridge
+        bool erasesOnDel           = false; // erases the character before the cursor for each DEL committed, as a terminal does
+        bool erasesMarksWithLetter = false; // a Backspace erases a letter together with the combining marks after it, as bash's readline and GTK 4 do
+        bool reportsTextOnceFilled = false; // reports surrounding text only once the field has text, as Qt over IBus does
+        bool announcesSelection    = false; // makes a selection the X11 primary selection, as Chromium on X11 does
+        bool ignoresSurroundingDel = false; // takes no deletion through its surrounding text, as WPS over D-Bus does
+        bool reportsEmptyText      = false; // declares surrounding text but reports none and drops deletions through it, as Konsole does
+        bool reportsTrailingNbsp   = false; // reports a space right before the cursor as U+00A0, as Firefox contenteditable does
+        bool neverSendsText        = false; // declares surrounding text but never sends any, as WPS's own fcitx4 module does
+        int  keyHoldMs             = 0;     // how long each typed key stays down before its release
         // Sends a state update this long after a forwarded Backspace, and loses a commit that crosses it, as an
         // app that redraws does on a wlroots compositor.
         int  updateAfterBackspaceMs = 0;
@@ -503,6 +506,9 @@ namespace ngosen::test {
         // With keepsOnlyCommits: the composition xterm.js tracks, and a preedit that has not started one yet.
         bool           composing_ = false;
         std::u32string lastCommit_;
+        std::u32string heldLetters_;
+        void           holdLetters(const std::u32string& text);
+        void           flushHeldLetters();
         size_t         compositionStart_ = 0;
         std::string    shownPreedit_;
         bool           preeditWaits_           = false;

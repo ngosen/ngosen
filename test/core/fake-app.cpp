@@ -172,6 +172,7 @@ namespace ngosen::test {
                 lastBackSpaceAt_ = time;
                 later(quirks_.lagMs, [this] {
                     noteTypedKey();
+                    flushHeldLetters();
                     eraseBefore(backspaceSpan());
                 });
             } else if ((state & modifier::Ctrl) != 0U || keyText(sym).empty() || sym == key::Delete || sym == key::Escape) {
@@ -196,6 +197,11 @@ namespace ngosen::test {
                         oldCursor_      = cursor_;
                         oldTextUntilUs_ = monotonicUs() + 150000;
                         later(50, [this] { changed(); });
+                    }
+                    if (quirks_.holdsLetters) {
+                        noteTypedKey();
+                        holdLetters(utf8::decode(text));
+                        return;
                     }
                     insert(utf8::decode(text), true);
                 });
@@ -347,6 +353,11 @@ namespace ngosen::test {
             turnCommit_ = text;
             return;
         }
+        // GTK asks for a new copy when a commit arrives, which shows the letters let out by then.
+        if (text.empty() && quirks_.holdsLetters) {
+            changed();
+            return;
+        }
         if (text.empty()) {
             if (quirks_.resendsOnEmptyCommit && !lastCommit_.empty())
                 later(quirks_.lagMs, [this] {
@@ -392,7 +403,11 @@ namespace ngosen::test {
             return;
         }
         bounceAfterEdit();
-        later(quirks_.lagMs + quirks_.commitLagMs, [this, text] {
+        if (quirks_.holdsLetters && utf8::length(text) == 1) {
+            holdLetters(utf8::decode(text));
+            return;
+        }
+        later((quirks_.holdsLetters ? 0 : quirks_.lagMs) + quirks_.commitLagMs, [this, text] {
             if (focused_ && redraws_ == 0) {
                 lastCommit_ = utf8::decode(text);
                 insert(lastCommit_);
@@ -872,6 +887,22 @@ namespace ngosen::test {
         if (sym < 0x20 || sym > 0xff || (sym >= 0x7f && sym < 0xa0))
             return {};
         return encode(std::u32string(1, static_cast<char32_t>(sym)));
+    }
+
+    // The report that comes with the letter shows the field without it.
+    void FakeApp::holdLetters(const std::u32string& text) {
+        if (heldLetters_.empty())
+            later(20, [this] { flushHeldLetters(); });
+        heldLetters_ += text;
+        changed();
+    }
+
+    void FakeApp::flushHeldLetters() {
+        if (heldLetters_.empty())
+            return;
+        text_.insert(cursor_, heldLetters_);
+        cursor_ = anchor_ = cursor_ + heldLetters_.size();
+        heldLetters_.clear();
     }
 
     void FakeApp::insert(const std::u32string& text, bool typed) {

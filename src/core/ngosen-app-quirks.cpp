@@ -289,6 +289,11 @@ namespace ngosen {
         return field.frontend == "ibus" || field.frontend == "wayland" || field.frontend == "wayland_v2";
     }
 
+    bool buffersTypedLetters(const Field& field) {
+        // Frontends that count a deletion on their own copy already wait for it to catch up.
+        return appName(field) == "soffice" && !countsDeletionOnCopy(field);
+    }
+
     bool reportsFieldOnlyOnKey(const Field& field) {
         // Nothing Calc reports sets it apart from a text field that keeps its text.
         return field.frontend == "wayland" && appName(field) == "libreoffice-calc";

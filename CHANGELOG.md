@@ -73,8 +73,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   (#1095)
 - Chữ bạn mở lại bằng Backspace ngay sau dấu cách nay chỉ được Đoán dấu học khi bạn gõ xong chữ đó. Trước
   đây, chữ được học cả lúc mở lại lẫn lúc gõ xong. Giờ chữ đó chỉ được học một lần, theo chữ bạn gõ xong, nên
-  chữ gõ nhầm mở lại để sửa không bị học. Chữ đã học sau `.` hoặc Enter vẫn được tính thêm một lần nếu bạn mở
-  lại rồi gõ xong lần nữa.
+  chữ gõ nhầm mở lại để sửa không bị học. Chữ đã học sau `.` hoặc Enter, và chữ Ngó Sen vừa tự sửa khi bạn
+  bấm dấu cách, vẫn được tính thêm một lần nếu bạn mở lại rồi gõ xong lần nữa.
   (#1097)
 - Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ

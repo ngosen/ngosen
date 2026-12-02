@@ -218,7 +218,7 @@ namespace ngosen {
         if (currentSym == ngosen::key::space)
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true) ? 1 : 0);
         if (startsWord)
-            dropSelectedGuesses(beforeKey);
+            dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
         if (engineTook)
             keyEvent.accept();
@@ -340,9 +340,9 @@ namespace ngosen {
             return true;
         }
 
+        if ((currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete) && host_->field().surroundingText)
+            dropSelectedGuesses(host_->surrounding(), true);
         if (currentSym == ngosen::key::Delete) {
-            if (host_->field().surroundingText)
-                dropSelectedGuesses(host_->surrounding());
             return true;
         }
 

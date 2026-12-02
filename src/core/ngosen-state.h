@@ -442,7 +442,7 @@ namespace ngosen {
         void                           forgetSelection();
         void        offerRetone(const std::string& word, std::string typed, size_t tail, uint32_t sym, uint32_t states, const std::string& key, std::string after = {});
         void        dropRetoneKey();
-        void        dropSelectedGuesses(const Surrounding& before);
+        void        dropSelectedGuesses(const Surrounding& before, bool deletesForward = false);
         void        settleForHiddenInput();
         void        checkRetoneReport();
         void        retonePreedit(const Surrounding& after);

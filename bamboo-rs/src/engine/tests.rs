@@ -5140,7 +5140,11 @@ fn a_change_dropped_after_a_reset_drops_the_waiting_guesses() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
     let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' '), ("phim", '.')]);
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("phim", '.')],
+    );
     // Enter's replacement starts after a reset, then focus leaves before the field shows it.
     e.reset();
     e.edit_dropped();

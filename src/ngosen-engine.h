@@ -65,6 +65,9 @@ namespace fcitx {
     // Whether the mode menu reaches the screen: keys go to a menu nobody sees otherwise.
     bool modeMenuCanDraw(const std::string& currentUi, const std::string& frontend, const std::string& display, bool clientDrawsPanel);
 
+    // Other UIs use the label too: fcitx5's compact switch popup shows it instead of the name.
+    std::string panelLabel(const std::string& currentUi, bool vietnamese);
+
     /**
      * @brief Main engine class for the Ngó Sen input method.
      *
@@ -232,6 +235,9 @@ namespace fcitx {
         std::string getProgramName(InputContext* ic) const;
         // Takes the app GNOME Shell has focused, empty when unknown, and applies that app's mode.
         void shellFocusedAppChanged(const std::string& app);
+        // GNOME Shell's extension saw a mouse button go down, so the next key starts a new word. The
+        // button was still up at upAtUs, on CLOCK_MONOTONIC.
+        void shellPointerPressed(uint64_t upAtUs);
         // The mode appName types in: its toggle-key switch, else its menu rule, else the last switch.
         NgoSenMode modeFor(const std::string& appName) const;
         // Whether the field offers emoji, which the app's entry in the emoji menu decides.
@@ -322,6 +328,7 @@ namespace fcitx {
         FCITX_ADDON_DEPENDENCY_LOADER(dbus, instance_->addonManager());
         std::unique_ptr<NgoSenDBusObject>          dbusObject_;
         std::unique_ptr<ngosen::GnomeShellWatcher> gnomeShell_;
+        bool                                       shellTellsClicks_ = false;
 #endif
 #ifdef NGOSEN_HAS_NOTIFICATIONS
         FCITX_ADDON_DEPENDENCY_LOADER(notifications, instance_->addonManager());
@@ -513,7 +520,8 @@ namespace fcitx {
         // Null when nothing tells whether GNOME Shell loses forwarded keys.
         const bool* shellDropsKeys() const;
         std::string shellFocusedApp_;
-        uint64_t    focusInUs_ = 0;
+        uint64_t    focusInUs_      = 0;
+        uint64_t    lastKeyPressUs_ = 0;
         // Compared only, never dereferenced: fcitx5 may drop a context without a deactivate.
         InputContext* activeContext_ = nullptr;
         void          showMode(InputContext* ic, NgoSenMode mode, bool isFocusIn);

@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.14.4
+Version:        1.14.5
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later
@@ -102,6 +102,9 @@ else
 fi
 
 %changelog
+* Wed Dec 02 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.5-1
+- Sen on GNOME: in Firefox and Chromium pages a corrected word no longer keeps raw keys or lands at the old caret after a click, and corrections show sooner in Firefox, Chromium, VS Code, Messenger and Facebook (#1061, #1063, #1065, #1067, #1075, #1081, #1082, #1083, #1084, #1088, #1091, #1093). The Ngó Sen GNOME extension loads on GNOME 51, and the installer turns it on for GNOME 46 to 51 (#1063, #1066). LibreOffice Writer on X11 no longer falls back to raw keys when typing fast (#1098, #1101). WPS Office waits less after copying or deleting a selection (#1094). The top bar shows "vi"/"en" instead of an empty button when the Input Method Panel prefers text (#1103), and Ubuntu's App Center shows the package name without a "?" (#1057).
+
 * Fri Nov 27 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.4-1
 - On KDE Plasma Wayland, WPS Office types Vietnamese without QT_IM_MODULE=fcitx set by hand, also when Ngó Sen comes from a package repository or the AUR or WPS is installed later: at each login Ngó Sen makes the WPS launchers and the WPS Flatpak start with fcitx5 (#1032).
 

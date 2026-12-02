@@ -1303,31 +1303,23 @@ has_tray() {
     gnome-extensions list --enabled 2>/dev/null | grep -q appindicator
 }
 
-# fcitx5 before 5.1.22 names every app on GNOME after the shell; Ngó Sen then learns the app from GNOME's
-# portal, or from the packaged extension where the portal is missing. GNOME 50.0 to 50.3 also drop keys an
-# input method forwards, which the extension delivers.
-fcitx5_names_apps_on_gnome() {
-    local version
-    version=$(fcitx5 --version 2>/dev/null | head -n 1) || return 1
-    [ -n "$version" ] || return 1
-    [ "$(printf '%s\n' "$version" 5.1.22 | sort -V | head -n 1)" = 5.1.22 ]
-}
-
-has_gnome_portal() {
-    local dir IFS=:
-    for dir in ${XDG_DATA_DIRS:-/usr/local/share} /usr/share; do
-        [ -e "$dir/dbus-1/services/org.freedesktop.impl.portal.desktop.gnome.service" ] && return 0
-    done
+# GNOME keeps an extension the user turned off in this list.
+user_turned_off_extension() {
+    case "$(gsettings get org.gnome.shell disabled-extensions 2>/dev/null)" in
+        *"'$1'"*) return 0 ;;
+    esac
     return 1
 }
 
+# The extension tells Ngó Sen of clicks, which a Wayland app tells no one, and names the apps GNOME Shell
+# relays. GNOME 50.0 to 50.3 also drop keys an input method forwards, which only the extension delivers.
 enable_forward_keys_extension() {
     local uuid=forward-keys@ngosen.github.io version rc=0
     [ -d "/usr/share/gnome-shell/extensions/$uuid" ] || return 0
     version=$(shell_version)
     case "$version" in
         50.0 | 50.1 | 50.2 | 50.3) ;;
-        4[6-9].* | 50.*) { fcitx5_names_apps_on_gnome || has_gnome_portal; } && return 0 ;;
+        4[6-9].* | 5[01].*) user_turned_off_extension "$uuid" && return 0 ;;
         *) return 0 ;;
     esac
     enable_shell_extension "$uuid" || rc=$?

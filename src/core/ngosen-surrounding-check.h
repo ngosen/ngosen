@@ -26,6 +26,10 @@ namespace ngosen {
     // An app that deletes too little takes characters from the end, so the start of deleted is what stays.
     std::string deletionLeftOver(const std::string& beforeCursor, const std::string& prefix, const std::string& deleted, const std::string& added);
 
+    // Whether the report shows the commit landed amid our backspaces, the late ones erasing its end:
+    // "tiêng" to "tiếng" shown as "tiênế", or "ga" to "gá" shown as "ga" with a key typed after it.
+    bool showsBackspacesAfterCommit(const std::string& beforeCursor, const std::string& prefix, const std::string& deleted, const std::string& added, unsigned int keysAfter);
+
     const char* verdictName(SurroundingVerdict verdict);
 
 } // namespace ngosen

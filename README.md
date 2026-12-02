@@ -148,7 +148,7 @@ phím chuyển trong app đó mở menu để chọn Gõ Sen hoặc Gạch chân
 <details>
 <summary>Lệnh cài làm gì trên từng desktop</summary>
 
-- **GNOME:** đặt fcitx5 thay IBus, bật extension sửa lỗi gõ khi cần, thêm extension
+- **GNOME:** đặt fcitx5 thay IBus, bật extension sửa lỗi gõ, thêm extension
   [Input Method Panel](https://extensions.gnome.org/extension/261/) để bảng emoji nằm dưới dòng chữ
   (không có nó, app Wayland như Firefox thấy bảng che lên chữ đang gõ) và icon, menu bộ gõ hiện trên
   thanh trên cùng.
@@ -344,7 +344,8 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 
   Cài thêm extension [Input Method Panel](https://extensions.gnome.org/extension/261/) rồi đăng xuất,
   đăng nhập lại: không có nó, bảng emoji che lên chữ đang gõ trong app Wayland như Firefox, và thanh
-  trên cùng có thể không có icon bộ gõ. Xem thêm
+  trên cùng có thể không có icon bộ gõ. Sau khi đăng nhập lại, chạy một lần
+  `gnome-extensions enable forward-keys@ngosen.github.io` để bật
   [extension sửa lỗi gõ](#gnome-extension).
 - **KDE Plasma (Wayland):** chọn **Fcitx 5** ở *System Settings → Virtual Keyboard*, rồi đăng xuất và đăng
   nhập lại. App X11 chạy qua XWayland (như Minecraft bản cũ) cần thêm
@@ -364,14 +365,23 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 <a id="gnome-extension"></a>
 <a id="gnome-extension-sửa-lỗi-gõ"></a>
 <a id="ubuntu-2604-extension-sửa-lỗi-gõ"></a>
+<a id="gnome-mất-phím-hoặc-không-nhớ-chế-độ-gõ-theo-app"></a>
 
-### GNOME mất phím hoặc không nhớ chế độ gõ theo app
+### GNOME: extension sửa lỗi gõ
 
-Gói có kèm extension `forward-keys@ngosen.github.io` cho GNOME 46 đến 50. Chỉ cần bật nó trong ba trường hợp:
-GNOME 50.0–50.3 (GNOME làm mất phím bộ gõ gửi cho app,
-[báo lỗi trên Launchpad](https://bugs.launchpad.net/ubuntu/+source/mutter/+bug/2169784)), máy không có gói
-`xdg-desktop-portal-gnome`, hoặc muốn nhớ chế độ gõ cho app không có tệp `.desktop`. Lệnh cài tự bật ở hai
-trường hợp đầu. Bật bằng tay: đăng xuất, đăng nhập lại rồi chạy một lần
+Gói có kèm extension `forward-keys@ngosen.github.io` cho GNOME 46 đến 51. Trong lúc đang gõ, extension báo cho
+Ngó Sen biết khi có nút chuột được bấm, vì app trên Wayland không báo cú bấm cho bộ gõ. Nhờ vậy chế độ Gõ Sen bắt
+đầu chữ mới ngay sau cú bấm, không sửa nhầm chữ trước đó. Extension còn báo tên app đang dùng để Ngó Sen nhớ chế
+độ gõ theo từng app, kể cả app không có tệp `.desktop`. Trên GNOME 50.0–50.3, extension đưa tới app những phím
+mà GNOME làm mất ([báo lỗi trên Launchpad](https://bugs.launchpad.net/ubuntu/+source/mutter/+bug/2169784)).
+
+Không bật extension thì vẫn gõ được. Khi tắt, Ngó Sen lấy tên app từ gói `xdg-desktop-portal-gnome` nếu máy có,
+trừ app không có tệp `.desktop`. Trang "Kiểm tra máy" báo khi portal chưa cho Ngó Sen biết tên app và gợi ý
+bật extension.
+
+Lệnh cài một dòng tự bật extension trên GNOME 46 đến 51. Ai đã tự tắt extension thì lệnh cài để nguyên, trừ
+GNOME 50.0–50.3, nơi thiếu extension là mất phím. Cài từ repo hay package tải về thì đăng xuất, đăng nhập lại
+rồi chạy một lần
 
 ```bash
 gnome-extensions enable forward-keys@ngosen.github.io

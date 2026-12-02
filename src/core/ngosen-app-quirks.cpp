@@ -260,6 +260,14 @@ namespace ngosen {
         return (field.frontend == "dbus" || field.frontend == "fcitx4") && isFirefoxFamily(appName(field));
     }
 
+    bool reportsCursorLineOnly(const Field& field) {
+        return (field.frontend == "dbus" || field.frontend == "fcitx4" || field.frontend == "ibus") && isFirefoxFamily(appName(field));
+    }
+
+    bool reportsLateAfterForwardedKeys(const Field& field) {
+        return field.frontend == "fcitx4" && isFirefoxFamily(appName(field));
+    }
+
     bool appliesDeletionsEarly(const Field& field) {
         return field.frontend == "fcitx4" && isFirefoxFamily(appName(field));
     }
@@ -279,6 +287,11 @@ namespace ngosen {
 
     bool countsDeletionOnCopy(const Field& field) {
         return field.frontend == "ibus" || field.frontend == "wayland" || field.frontend == "wayland_v2";
+    }
+
+    bool buffersTypedLetters(const Field& field) {
+        // Frontends that count a deletion on their own copy already wait for it to catch up.
+        return appName(field) == "soffice" && !countsDeletionOnCopy(field);
     }
 
     bool reportsFieldOnlyOnKey(const Field& field) {

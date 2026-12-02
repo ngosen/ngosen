@@ -48,6 +48,14 @@ pub enum RevertScope {
     Unsure,
 }
 
+/// Words Đoán dấu marked that the user left so, `None` for the others of their run, with the
+/// learning epoch and forget count of that run.
+struct LeftGuesses {
+    words: Vec<Option<String>>,
+    epoch: u64,
+    forgets: u64,
+}
+
 /// Words the revert key put back as typed, with what Đoán dấu showed from the first to the last.
 struct Reverted {
     held: Vec<Held>,
@@ -245,6 +253,11 @@ pub struct Diacritics {
     over: bool,
     /// How many of the run's words are learned already, all of them once it is over.
     learned: usize,
+    /// How many of the run's words can be a guess left alone: the last only once typed on.
+    guess_end: usize,
+    /// The guesses left alone in the run before, learned when the next run ends: until then
+    /// Cứu dấu or a Backspace may still put one right.
+    left_guesses: Option<LeftGuesses>,
     /// Words of the run committed again as typed after their fix was undone: learned as typed.
     undone: Vec<usize>,
     /// Words of the run put back as typed too few times to learn: not learned at all.
@@ -384,6 +397,8 @@ impl Diacritics {
             words: 0,
             over: false,
             learned: 0,
+            guess_end: 0,
+            left_guesses: None,
             undone: Vec::new(),
             held: Vec::new(),
             from_macro: Vec::new(),
@@ -488,6 +503,7 @@ impl Diacritics {
         self.field.pop();
         self.over = false;
         self.learned = self.learned.min(run.len());
+        self.guess_end = self.guess_end.min(run.len());
         self.later_fix = false;
         Some((shown, typed, from_macro))
     }
@@ -862,6 +878,26 @@ impl Diacritics {
         if let Some(k) = last.filter(|&k| k >= self.learned && self.typed[k] == word) {
             self.held.push(k);
         }
+        self.guess_changed(word);
+    }
+
+    /// The user changed `word`, a guess Đoán dấu showed, with Cứu dấu or by typing on it: it
+    /// was not left alone.
+    pub fn guess_changed(&mut self, word: &str) {
+        if let Some(run) = &self.run {
+            let shown = run.shown().iter().take(self.typed.len()).enumerate();
+            let changed: Vec<usize> = shown.filter(|(_, s)| *s == word).map(|(k, _)| k).collect();
+            self.held.extend(changed);
+        }
+        for w in self
+            .left_guesses
+            .iter_mut()
+            .flat_map(|l| l.words.iter_mut())
+        {
+            if w.as_deref() == Some(word) {
+                *w = None;
+            }
+        }
     }
 
     /// Backspace came before any other word: it may be erasing the word that was just counted as
@@ -877,6 +913,7 @@ impl Diacritics {
     pub fn reset(&mut self) {
         self.settle_revert();
         self.end_run(false);
+        self.set_aside_guesses();
         self.forget_run();
         self.changes.clear();
         self.words = 0;
@@ -914,12 +951,14 @@ impl Diacritics {
     ) {
         let (near, marks) = near.unzip();
         if self.over {
+            self.set_aside_guesses();
             self.forget_run();
         }
         if self.run.as_ref().is_some_and(Run::is_full) {
             // The full run ends here: its last change before the words of the next run arrive.
             self.change(true);
             self.learn(true);
+            self.set_aside_guesses();
             let typing = lock(&self.dictionary).typing();
             let margin = self.margin();
             self.run = self.run.take().map(|full| full.next(typing).fixing(margin));
@@ -933,6 +972,7 @@ impl Diacritics {
             self.from_macro.clear();
             self.plain.clear();
             self.learned = 0;
+            self.guess_end = 0;
         }
         if self.run.is_none() {
             self.run_margin = self.margin();
@@ -1009,8 +1049,10 @@ impl Diacritics {
     /// when learning is off, or was off at any time since the run started. The last word counts as
     /// left alone only when the user `typed_on`: a run that just stopped may lose it to Backspace.
     fn learn(&mut self, typed_on: bool) {
+        self.learn_left_guesses();
         let shown = self.run.as_ref().map_or(&[][..], Run::shown);
         let left = shown.len().saturating_sub(usize::from(!typed_on));
+        self.guess_end = left;
         let allowed = self.learning.allows(self.run_epoch);
         let counted: Vec<usize> = (self.plain.iter().copied())
             .filter(|&k| allowed && k >= self.learned && k < left && self.typed[k] == shown[k])
@@ -1041,6 +1083,55 @@ impl Diacritics {
         self.learned = shown.len();
     }
 
+    /// Keeps the words of the run Đoán dấu only marked and the user left so, to be learned once
+    /// the next run ends. A guess left alone is likely right; one undone, reverted, taken back or
+    /// changed is not. The run's first word shows no added marks, so it is never among them.
+    fn set_aside_guesses(&mut self) {
+        let Some(run) = self.run.as_ref() else {
+            return;
+        };
+        let shown = run.shown();
+        let end = self.guess_end.min(self.typed.len()).min(shown.len());
+        let words: Vec<Option<String>> = (0..end)
+            .map(|k| {
+                let (typed, shown) = (&self.typed[k], &shown[k]);
+                let guessed = without_diacritics(typed) == *typed
+                    && shown != typed
+                    && without_diacritics(shown) == *typed;
+                let left = !(self.held.contains(&k)
+                    || self.undone.contains(&k)
+                    || self.from_macro.contains(&k));
+                (guessed && left).then(|| shown.clone())
+            })
+            .collect();
+        self.guess_end = 0;
+        if words.iter().any(Option::is_some) {
+            self.learn_left_guesses();
+            self.left_guesses = Some(LeftGuesses {
+                words,
+                epoch: self.run_epoch,
+                forgets: self.run_forgets,
+            });
+        }
+    }
+
+    /// Learns the guesses set aside, unless learning was off or forgot since their run started.
+    fn learn_left_guesses(&mut self) {
+        let Some(left) = self.left_guesses.take() else {
+            return;
+        };
+        let allowed =
+            || self.learning.allows(left.epoch) && self.learning.forgets() == left.forgets;
+        if !allowed() || left.words.iter().all(Option::is_none) {
+            return;
+        }
+        let words: Vec<Option<&str>> = left.words.iter().map(Option::as_deref).collect();
+        let mut dictionary = lock(&self.dictionary);
+        if allowed() {
+            dictionary.learn(&words);
+        }
+    }
+
     fn end_run(&mut self, typed_on: bool) {
         if self.over {
             return;
@@ -1059,6 +1150,7 @@ impl Diacritics {
         self.from_macro.clear();
         self.plain.clear();
         self.learned = 0;
+        self.guess_end = 0;
         self.reopened = None;
         self.tail = None;
         self.later_fix = false;
@@ -1072,6 +1164,7 @@ impl Diacritics {
 
     /// A field that turned private: the run ends, and nothing it held is learned.
     pub fn drop_run(&mut self) {
+        self.left_guesses = None;
         self.forget_run();
         self.changes.clear();
         self.words = 0;

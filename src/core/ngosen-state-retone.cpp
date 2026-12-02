@@ -154,6 +154,7 @@ namespace ngosen {
         if (toned.empty() || toned == word || withoutToneMark(toned) != withoutToneMark(word))
             return;
         NGOSEN_INFO("Retone: " + logged(word) + " -> " + logged(toned));
+        EngineGuessChanged(bambooEngine_.handle(), word.c_str());
         Retype retype{.typed = std::move(typed), .marked = toned, .atOnce = true, .retone = true, .inWord = tail > 0, .key = key, .after = std::move(after)};
         if (tail > 0) {
             retoneAtWordEnd(tail, std::move(retype));
@@ -246,6 +247,7 @@ namespace ngosen {
                 return false;
             }
             NGOSEN_INFO("Retone in the preedit: " + logged(word) + " -> " + logged(toned));
+            EngineGuessChanged(bambooEngine_.handle(), word.c_str());
             preeditRetone_ = PreeditRetone{.sym = key.sym, .key = key.text, .toned = toned};
             host_->showPreedit(toned, false);
             host_->refreshPreedit();

@@ -758,6 +758,17 @@ pub extern "C" fn EngineErasedBack(engine: usize) {
     handles::with_engine(engine, |e| e.erased_back());
 }
 
+/// Cứu dấu changed `word` in the field: Đoán dấu does not learn it as a guess left alone.
+///
+/// # Safety
+/// `word` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineGuessChanged(engine: usize, word: *const c_char) {
+    // SAFETY: the caller passes a valid C string or null.
+    let word = unsafe { string_from_c(word) };
+    handles::with_engine(engine, |e| e.guess_changed(&word));
+}
+
 /// Turns the suggestion box's words on or off for this engine's field; needs Đoán dấu set.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetSuggesting(engine: usize, on: u8) {

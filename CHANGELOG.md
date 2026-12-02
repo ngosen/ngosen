@@ -64,9 +64,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   gì Đoán dấu đã học để đưa chữ bạn hay gõ liền sau các chữ đứng trước lên đầu. Với chữ chưa có trong bảng,
   khung có thể gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex, và chữ không dấu khi đã
   được học rồi bạn gõ thêm vài lần nữa, còn chữ bạn chọn từ khung vẫn không được học. Khung nay bỏ chữ có dấu
-  viết sai như `đâuo`, `laị`, `hóan`, kể cả chữ đã học như `trờii` và `fải`. Trong khung không còn hai dòng chỉ
-  khác nhau ở chỗ đặt dấu thanh. Đoán dấu vẫn khôi phục chữ như trước và giữ nguyên những gì đã học. Bấm Quên
-  hết ở trang Đoán chữ thì khung cũng quên theo.
+  viết sai như `đâuo`, `laị`, `hóan`, kể cả chữ đã học như `trờii` và `fải`. Khung cũng ẩn chữ không dấu có sẵn
+  trong bảng nếu chữ đó nằm ngoài danh sách từ của Ngó Sen, như `khoong`, `nguyen`, `that`, `my` và chữ gõ kiểu
+  chat như `ko`, `uk`. Chữ không dấu đã học vẫn có thể hiện, còn gõ bình thường không làm những chữ có sẵn đã bị
+  ẩn hiện lại vì Ngó Sen không học chúng khi bạn gõ. Trong khung không còn hai dòng chỉ khác nhau ở chỗ đặt dấu
+  thanh. Đoán dấu vẫn khôi phục chữ như trước và giữ nguyên những gì đã học. Bấm Quên hết ở trang Đoán chữ thì
+  khung cũng quên theo.
   (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099, #1116)
 - Chữ ngoài bảng đoán dấu, như tên riêng hay `khum`, nay phai dần dù có dấu hay không. Khi tổng số đếm hiện có
   của nhóm này vượt 260, số đếm của mỗi chữ và mỗi cụm 2–3 chữ có chứa chữ ngoài bảng giảm một nửa, nhiều lần

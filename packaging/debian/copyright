@@ -37,6 +37,13 @@ License: SCOWL
 Comment: Generated from the hunspell en_US dictionary, itself from SCOWL
  (https://wordlist.aspell.net), by misc/gen-english-words.py.
 
+Files: bamboo-rs/src/engine/suggest-keep.txt*
+Copyright: 2000-2026 Kevin Atkinson
+           2026 Ngó Sen contributors
+License: SCOWL and LGPL-2.1-or-later
+Comment: English words of data/english-common.txt (SCOWL) and words picked by hand
+ (LGPL-2.1-or-later).
+
 Files: misc/keep-words-written.txt
 Copyright: 2026 Ngó Sen contributors
 License: GPL-3.0-or-later

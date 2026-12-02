@@ -4449,6 +4449,11 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
         ("la", "laị"),
         ("ho", "hóan"),
         ("g", "gịa"),
+        ("th", "that"),
+        ("m", "my"),
+        ("ng", "nguyen"),
+        ("kh", "khoong"),
+        ("cu", "cuatrec"),
     ] {
         let word = word.to_string();
         assert!(
@@ -4466,6 +4471,9 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
         ("nho", "nhoé"),
         ("kh", "khươu"),
         ("ca", "café"),
+        ("ph", "phan"),
+        ("te", "team"),
+        ("ip", "iphone"),
     ] {
         assert!(
             every_offer(&ruled, typed).contains(&word.to_string()),

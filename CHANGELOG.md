@@ -10,7 +10,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
-### Thay đổi
+### Tài liệu
 
 - README có thêm hướng dẫn bật gợi ý trên thanh địa chỉ Firefox khi gõ ở chế độ Preedit (#1108).
 

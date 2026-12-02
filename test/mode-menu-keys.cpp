@@ -13,6 +13,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -603,6 +604,14 @@ int main() {
         const auto subMode  = engine.subMode(entry, *context);
         const auto expected = mode == ngosen::Mode::Sen ? "Telex" : "OFF";
         check(subMode == expected, "switch popup names " + modeName(mode), subMode);
+    }
+
+    // Set to prefer text, kimpanel drops the icon and shows only the label.
+    std::ofstream(std::string(getenv("XDG_CONFIG_HOME")) + "/fcitx5/conf/kimpanel.conf") << "PreferTextIcon=True\n";
+    for (const auto& [mode, expected] : {std::pair{ngosen::Mode::Sen, "vi"}, std::pair{ngosen::Mode::Off, "en"}}) {
+        realMode         = mode;
+        const auto label = engine.subModeLabel(entry, *context);
+        check(label == expected, "a text panel labels " + modeName(mode), label);
     }
 
     return failures == 0 ? 0 : 1;

@@ -2132,8 +2132,14 @@ namespace fcitx {
     }
 
     std::string NgoSenEngine::subModeLabelImpl(const InputMethodEntry& /*entry*/, InputContext& /*inputContext*/) {
-        // GNOME's kimpanel shows any non-empty label in place of the icon.
-        return {};
+        // GNOME's kimpanel shows any non-empty label in place of the icon, unless it is set to prefer
+        // text: then it sends no icon, and an empty label leaves an empty button in the top bar.
+        RawConfig kimpanel;
+        readAsIni(kimpanel, "conf/kimpanel.conf");
+        const auto* preferText = kimpanel.valueByPath("PreferTextIcon");
+        if (preferText == nullptr || *preferText != "True")
+            return {};
+        return realMode == NgoSenMode::Off ? "en" : "vi";
     }
 
     std::string NgoSenEngine::getProgramName(InputContext* ic) const {

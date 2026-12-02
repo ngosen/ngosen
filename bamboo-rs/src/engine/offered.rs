@@ -32,14 +32,10 @@ fn could_be_word(text: &str) -> bool {
     !text.ends_with(|c| "ăắằẳẵặâấầẩẫậ".contains(c)) && is_syllable(text)
 }
 
-/// The box's completer. A word with marks must be listed; once learned, being a syllable will do,
-/// so `zậy` can come back but a slip such as `trờii` cannot.
+/// The box's completer. A word must be listed. Once learned, one without marks always shows, and
+/// one with marks if it could be a word, so `zậy` can come back but a slip such as `trờii` cannot.
 pub(super) fn completer(table: &Table) -> Completer {
-    Completer::with_rule(
-        table,
-        |new, old| new.is_ascii() || is_listed(new, old),
-        |new, old| {
-            new.is_ascii() || is_listed(new, old) || could_be_word(new) || could_be_word(old)
-        },
-    )
+    Completer::with_rule(table, is_listed, |new, old| {
+        new.is_ascii() || is_listed(new, old) || could_be_word(new) || could_be_word(old)
+    })
 }

@@ -51,6 +51,7 @@ Ngó Sen is a Vietnamese input method for fcitx5.
 %{_datadir}/licenses/%{name}/LGPL-2.1-or-later.txt
 %{_datadir}/licenses/%{name}/CC-BY-SA-4.0.txt
 %{_datadir}/licenses/%{name}/ODC-By-1.0.txt
+%{_datadir}/licenses/%{name}/suggest-keep.txt.license
 
 %dir %{_datadir}/licenses/%{name}
 %{_bindir}/fcitx5-ngosen-settings

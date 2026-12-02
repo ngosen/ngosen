@@ -140,6 +140,7 @@ namespace ngosen {
         const size_t end   = word->find_last_not_of(' ');
         std::string  after = end == std::string::npos ? std::string() : word->substr(end + 1);
         word->resize(word->size() - after.size());
+        EngineGuessChanged(bambooEngine_.handle(), word->c_str());
         if (isRetonable(utf8::decode(*word)))
             offerRetone(*word, keyUtf8, 0, sym, states, keyUtf8, std::move(after));
     }
@@ -154,7 +155,6 @@ namespace ngosen {
         if (toned.empty() || toned == word || withoutToneMark(toned) != withoutToneMark(word))
             return;
         NGOSEN_INFO("Retone: " + logged(word) + " -> " + logged(toned));
-        EngineGuessChanged(bambooEngine_.handle(), word.c_str());
         Retype retype{.typed = std::move(typed), .marked = toned, .atOnce = true, .retone = true, .inWord = tail > 0, .key = key, .after = std::move(after)};
         if (tail > 0) {
             retoneAtWordEnd(tail, std::move(retype));
@@ -219,6 +219,8 @@ namespace ngosen {
         }
         if (word.empty())
             return;
+        // Retoned or typed over, the word no longer shows as Đoán dấu left it.
+        EngineGuessChanged(bambooEngine_.handle(), word.c_str());
         const RetoneKey key = std::move(*retoneKey_);
         dropRetoneKey();
         offerRetone(word, typed, tail, key.sym, key.states, key.text);
@@ -230,6 +232,7 @@ namespace ngosen {
         const std::string word = replacedWord(retoneKey_->before, after, "");
         if (word.empty())
             return;
+        EngineGuessChanged(bambooEngine_.handle(), word.c_str());
         const RetoneKey key = std::move(*retoneKey_);
         dropRetoneKey();
         const std::string toned = retoned(word, key.sym, key.states);
@@ -247,7 +250,6 @@ namespace ngosen {
                 return false;
             }
             NGOSEN_INFO("Retone in the preedit: " + logged(word) + " -> " + logged(toned));
-            EngineGuessChanged(bambooEngine_.handle(), word.c_str());
             preeditRetone_ = PreeditRetone{.sym = key.sym, .key = key.text, .toned = toned};
             host_->showPreedit(toned, false);
             host_->refreshPreedit();

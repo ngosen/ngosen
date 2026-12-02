@@ -1655,10 +1655,18 @@ impl BambooEngine {
         }
     }
 
-    /// Cứu dấu changed `word` in the field, so a guess shown there was not left alone.
+    /// Cứu dấu changed `word` in the field, or a key went over it, so a guess shown there was not
+    /// left alone.
     pub fn guess_changed(&mut self, word: &str) {
         if let Some(d) = &mut self.diacritics {
             d.guess_changed(word);
+        }
+    }
+
+    /// The front end dropped a change before the field showed it.
+    pub fn edit_dropped(&mut self) {
+        if let Some(d) = &mut self.diacritics {
+            d.edit_dropped();
         }
     }
 

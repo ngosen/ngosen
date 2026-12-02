@@ -547,6 +547,7 @@ namespace ngosen {
         expected_backspaces_     = 0;
         current_backspace_count_ = 0;
         hasHistory_              = false;
+        EngineEditDropped(bambooEngine_.handle());
         ResetEngine(bambooEngine_.handle());
         oldPreBuffer_.clear();
     }

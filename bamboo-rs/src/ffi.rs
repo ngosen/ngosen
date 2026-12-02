@@ -758,7 +758,15 @@ pub extern "C" fn EngineErasedBack(engine: usize) {
     handles::with_engine(engine, |e| e.erased_back());
 }
 
-/// Cứu dấu changed `word` in the field: Đoán dấu does not learn it as a guess left alone.
+/// The front end dropped a change before the field showed it: Đoán dấu learns no guess of
+/// the run.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineEditDropped(engine: usize) {
+    handles::with_engine(engine, |e| e.edit_dropped());
+}
+
+/// Cứu dấu changed `word` in the field, or a key went over it: Đoán dấu does not learn it as a
+/// guess left alone.
 ///
 /// # Safety
 /// `word` is null or a NUL-terminated string.

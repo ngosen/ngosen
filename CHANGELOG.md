@@ -78,10 +78,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   (#1097)
 - Đoán dấu nay học cả chữ nó thêm dấu mà bạn để nguyên, như gõ `di` ra `đi` rồi giữ chữ đó. Trước đây chỉ
   học chữ bạn tự gõ có dấu, chữ bạn sửa lại cho đúng hoặc chữ không dấu bạn gõ đủ nhiều lần. Ngó Sen chờ
-  hết đợt gõ kế tiếp (`.`, Enter hoặc bấm chuột rồi gõ tiếp) để bạn còn kịp sửa. Nếu bạn dùng Cứu dấu,
-  bấm phím Cứu chữ để trả lại chữ đã gõ, hoàn tác hoặc mở lại chữ bằng Backspace thì chữ đoán đó không được
-  học. Cách này bỏ qua chữ đầu câu (vẫn giữ nguyên không dấu) và chữ đã được sửa lỗi gõ sai. Việc học dùng
-  công tắc sẵn có. Tắt học hoặc bấm Quên hết thì bỏ các chữ đang chờ.
+  tới khi bạn gõ xong đợt kế tiếp (tới `.` hay Enter) để bạn còn kịp sửa. Nếu bạn dùng Cứu dấu, bấm phím
+  Cứu chữ để trả lại chữ đã gõ, hoàn tác, xoá hay gõ đè lên chữ, hoặc mở lại chữ bằng Backspace thì chữ đoán
+  đó không được học. Cách này bỏ qua chữ đầu câu (vẫn giữ nguyên không dấu) và chữ đã được sửa lỗi gõ sai.
+  Việc học dùng công tắc sẵn có. Tắt học hoặc bấm Quên hết thì bỏ các chữ đang chờ.
   Đo trên tập tin nhắn chat dùng để test, mô phỏng gõ không dấu và giữ lại một phần tư số chữ đoán sai, tỉ lệ
   phím tiết kiệm được nhờ khung gợi ý tăng khoảng 1,5 điểm phần trăm và tỉ lệ chữ Đoán dấu hiện đúng tăng
   khoảng 1,2 điểm phần trăm so với chỉ học chữ đã sửa. Chữ đoán sai mà bạn không để ý cũng bị học theo.

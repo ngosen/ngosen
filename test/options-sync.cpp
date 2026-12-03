@@ -183,7 +183,7 @@ int main() {
     engine.setConfig(changedConfig());
     check("the changed values took effect",
           engine.config().inputMethod.value() == "VNI" && engine.config().waitSurroundingTimeoutMs.value() == 222 &&
-              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt);
+              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().wordSuggestions == 6);
     checkMatches("settings window", engine);
 
     TestInputContext context(&testInstance.instance);

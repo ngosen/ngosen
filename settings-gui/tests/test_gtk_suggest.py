@@ -51,9 +51,8 @@ class GtkSuggestAppsTest(unittest.TestCase):
         row = self.page.rows["WordSuggestionCount"]
         self.assertEqual(row.values, ["3 words", "5 words", "6 words"])
         self.assertEqual(row.values[row.get_selected()], "5 words")
-        group = row.get_ancestor(Adw.PreferencesGroup)
-        self.assertIs(group, self.page.suggest.group)
-        self.assertIs(self.page.suggest.list.get_ancestor(Adw.PreferencesGroup), group)
+        inside = list(_children(self.page.suggest.group))
+        self.assertLess(inside.index(row), inside.index(self.page.suggest.list))
 
 
 if __name__ == "__main__":

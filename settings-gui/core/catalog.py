@@ -225,7 +225,7 @@ HINTS = {
         "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
     ),
     "WordSuggestionCount": N_(
-        "4 and up pick a word once two of its letters are typed, so t5 stays as typed."
+        "With 5 or 6 words, keys 4 and up pick once two letters of the word are typed."
     ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write. Never"

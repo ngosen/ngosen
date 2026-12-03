@@ -333,6 +333,7 @@ namespace ngosen {
         void                     hideEmojiWhenIdle();
         void                     dropEmojiOffer();
         void                     hideEmojiOffer(); // keeps the pause timer, which may be the caller
+        void                     dropPickableEmoji();
         bool                     handleEmojiOfferKey(ngosen::KeyPress& keyEvent);
         void                     takeEmojiKey(ngosen::KeyPress& keyEvent);
         void                     insertEmoji(size_t index);

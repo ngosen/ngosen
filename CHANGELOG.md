@@ -12,6 +12,20 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Với kiểu gõ Gạch chân (Preedit) và Gợi ý emoji đang bật, nhấp phím chốt chữ (mặc định là Ctrl) hoặc Alt nay
+  đóng hẳn gợi ý hoặc bảng emoji đang mở. Trước đây khung biến mất khỏi màn hình mà vẫn nhận phím. Nếu bảng đã
+  mở, bấm Tab hoặc phím số ngay sau đó sẽ chèn một emoji không nhìn thấy. Nếu mới chỉ có gợi ý, Tab bị nuốt. (#1126)
+- Với kiểu gõ Gạch chân (Preedit), khi Num Lock hoặc Caps Lock đang bật, bấm Shift giữa chừng không còn chốt
+  chữ đang gạch chân. Bấm phím Caps Lock, Num Lock hay AltGr giữa chừng cũng không còn chốt chữ, dù đèn khoá
+  bật hay tắt. Trước đây gõ `vieet`, bấm Caps Lock rồi gõ `j` ra `viêtj` thay vì `việt`. (#1128)
+
+## [1.14.6-1] — 03/12/2026
+
+Tag người khác trong Lark (Brave) không còn bị xoá khi gõ tiếp sau khi chọn tên; trên Arch Linux cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; extension của Ngó Sen trên GNOME báo cú bấm chuột cho mọi chương trình xin nhận, không riêng fcitx5 (#1107, #1114, #1120).
+Tải ở [ngosen-1.14.6-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.6-1).
+
+### Sửa
+
 - Tag người khác trong Lark (Brave): chọn tên trong danh sách gợi ý rồi gõ tiếp, nay không còn xoá mất thẻ tag.
   Trước đây Ngó Sen vẫn coi chữ `anh` vừa gõ sau `@` là chữ đang gõ dở, nên phím kế tiếp thêm dấu cho nó và
   xoá lùi vào thẻ tag: "@Anh Thư xử" thành "ãnh ử". (#1114)
@@ -24,12 +38,6 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   'fcitx5-ngosen'`. fcitx5 bản mới tự mang danh sách bộ gõ cho máy tiếng Việt, nên gói Ngó Sen không cài file này
   nữa khi fcitx5 đã có. Danh sách của fcitx5 không có Ngó Sen, nên trên máy đó ai cài bằng gói (không qua
   `install.sh`) phải tự thêm Ngó Sen trong Fcitx5 Configuration như trên máy không đặt tiếng Việt. (#1120)
-- Với kiểu gõ Gạch chân (Preedit) và Gợi ý emoji đang bật, nhấp phím chốt chữ (mặc định là Ctrl) hoặc Alt nay
-  đóng hẳn gợi ý hoặc bảng emoji đang mở. Trước đây khung biến mất khỏi màn hình mà vẫn nhận phím. Nếu bảng đã
-  mở, bấm Tab hoặc phím số ngay sau đó sẽ chèn một emoji không nhìn thấy. Nếu mới chỉ có gợi ý, Tab bị nuốt. (#1126)
-- Với kiểu gõ Gạch chân (Preedit), khi Num Lock hoặc Caps Lock đang bật, bấm Shift giữa chừng không còn chốt
-  chữ đang gạch chân. Bấm phím Caps Lock, Num Lock hay AltGr giữa chừng cũng không còn chốt chữ, dù đèn khoá
-  bật hay tắt. Trước đây gõ `vieet`, bấm Caps Lock rồi gõ `j` ra `viêtj` thay vì `việt`. (#1128)
 
 ### Tài liệu
 

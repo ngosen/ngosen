@@ -410,7 +410,8 @@ Cài từ repo, từ package tải về hoặc dùng `--no-setup` thì chưa th�
 bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giúp):
 
 - **Thêm Ngó Sen vào danh sách bộ gõ:** mở “Cấu hình Fcitx 5” (`fcitx5-configtool`), tab bộ gõ, thêm
-  “Ngó Sen”. Máy để ngôn ngữ tiếng Việt thì fcitx5 tự thêm ở lần chạy đầu.
+  “Ngó Sen”. Máy để ngôn ngữ tiếng Việt thì fcitx5 tự thêm ở lần chạy đầu, trừ khi fcitx5 đã có sẵn danh
+  sách bộ gõ tiếng Việt của riêng nó (Arch từ fcitx5 5.1.25): khi đó vẫn phải thêm tay.
 - **Khởi động lại bộ gõ** sau mỗi lần cài hoặc cập nhật: chạy `fcitx5 -rd`. Trên KDE Wayland, đăng xuất rồi
   đăng nhập lại thay cho lệnh này.
 - **GNOME:** đặt fcitx5 tự chạy khi đăng nhập và nạp biến môi trường, rồi đăng xuất và đăng nhập lại:
@@ -473,6 +474,13 @@ Chrome, Chromium và app Electron trên GNOME Wayland, và app GTK dùng module 
 Text Editor trên Linux Mint 22). Lỗi ở fcitx5 5.1.19 trở về trước, đã sửa ở 5.1.20
 ([báo lỗi trên Launchpad](https://bugs.launchpad.net/ubuntu/+source/fcitx5/+bug/2172006)). Trong lúc distro
 chưa có bản mới, dùng chế độ **Gõ Sen**, hoặc gõ xong chữ bằng phím cách rồi mới bấm chuột.
+
+### Thanh địa chỉ Firefox không gợi ý khi chữ còn gạch chân
+
+Mặc định, ở chế độ Preedit, thanh địa chỉ Firefox chỉ hiện gợi ý khi chữ đã hết gạch chân, chẳng hạn sau phím cách.
+Muốn gợi ý hiện ngay lúc đang gõ, mở `about:config`, tìm `browser.urlbar.keepPanelOpenDuringImeComposition` và đặt thành
+`true`. Chế độ **Gõ Sen** đưa chữ thẳng vào ô nên không cần đổi. Ngó Sen đã
+[đề nghị Mozilla bật sẵn](https://bugzilla.mozilla.org/show_bug.cgi?id=1680801#c1) cho bản Firefox tiếng Việt.
 
 ### LibreOffice trên KDE Wayland lặp chữ khi bấm chuột
 

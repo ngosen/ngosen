@@ -812,11 +812,12 @@ namespace ngosen {
                                      (unreportedCommitLength_ == 0 || textAfterCursorChanged(s)) && !reportTrailsFirstWord(s)) ||
             (lostWord && !letterNotShown);
         // With no key since our replacement only that replacement changes the field, so a report of another
-        // place is a click the app tells in no other way.
+        // place is a click the app tells in no other way. In any app, a page that swaps the shown word for
+        // other text with no key (a mention picked from a list) leaves no word to edit.
         const bool lineOnly    = ngosen::reportsCursorLineOnly(host_->field());
         const bool ownEditOnly = unreportedCommitLength_ > 0 && keyCount_ == unreportedDeleteKey_;
-        const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() && lineOnly &&
-            ((ownEditOnly && !showsPlaceOfLastEdit(s)) || (!keySinceReport && leftShownWord(s)));
+        const bool leftWord    = hasLastSurrounding_ && !sameText && !oldPreBuffer_.empty() && s.cursor() == s.anchor() &&
+            ((lineOnly && ownEditOnly && !showsPlaceOfLastEdit(s)) || (!keySinceReport && leftShownWord(s)));
         // Firefox repeats the old state before the echo, so only a change ends the wait.
         const std::optional<size_t> deletedTo = !jumped && !sameText ? ownDeletionCursor(s) : std::nullopt;
         if (deletedTo)

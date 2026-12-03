@@ -116,4 +116,12 @@ namespace ngosen {
         return true;
     }
 
+    ShellPress shellPressAction(uint64_t upAtUs, uint64_t lastKeyPressUs, uint64_t lastX11ClickUs) {
+        if (lastX11ClickUs != 0 && lastX11ClickUs >= upAtUs)
+            return ShellPress::Duplicate;
+        if (lastKeyPressUs >= upAtUs)
+            return ShellPress::LeftToApp;
+        return ShellPress::Handle;
+    }
+
 } // namespace ngosen

@@ -290,7 +290,8 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 
 - Open "Cấu hình Fcitx 5" (Fcitx5 Configuration) with `fcitx5-configtool`, go to the input method tab and
   add "Ngó Sen" to the list. If your display language is Vietnamese, fcitx5 adds Ngó Sen automatically
-  on its first run, so you can skip this step.
+  on its first run, so you can skip this step, unless fcitx5 ships its own Vietnamese list (Arch from
+  fcitx5 5.1.25): then add it by hand.
 - On GNOME, installing from a repo or package does not replace IBus with fcitx5. Run the following block
   to start fcitx5 automatically at login and set environment variables so apps use fcitx5, then log out
   and back in:

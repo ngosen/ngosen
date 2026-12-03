@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.14.5
+Version:        1.14.6
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -13,6 +13,8 @@ BuildRequires:  extra-cmake-modules
 BuildRequires:  gcc-c++
 BuildRequires:  gettext-devel
 BuildRequires:  cmake(Fcitx5Core)
+# Holds fcitx5's own default/vi_VN, which the build looks for.
+BuildRequires:  fcitx5-data
 
 BuildRequires:  cargo
 BuildRequires:  rust >= 1.88
@@ -41,6 +43,11 @@ Ngó Sen is a Vietnamese input method for fcitx5.
 %install
 %cmake_install
 %find_lang %{name}
+# The build leaves out default/vi_VN when fcitx5 ships its own (#1120). rpmbuild rejects an
+# empty %files list, so the path joins the language list instead of a list of its own.
+if [ -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN ]; then
+    echo %{_datadir}/fcitx5/default/vi_VN >> %{name}.lang
+fi
 %py_byte_compile %{__python3} %{buildroot}%{_datadir}/fcitx5-ngosen
 
 %check
@@ -64,7 +71,6 @@ Ngó Sen is a Vietnamese input method for fcitx5.
 
 %{_datadir}/fcitx5/addon/ngosen.conf
 %{_datadir}/fcitx5/addon/ngosenmigrate.conf
-%{_datadir}/fcitx5/default/vi_VN
 %{_datadir}/fcitx5/inputmethod/ngosen.conf
 
 %{_datadir}/fcitx5/ngosen/
@@ -105,6 +111,9 @@ else
 fi
 
 %changelog
+* Thu Dec 03 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.6-1
+- Sen in Lark (Brave) no longer deletes a mention picked from the suggestion list when typing goes on (#1114). On GNOME Wayland the Ngó Sen extension tells every program that asks about a mouse button press, not only fcitx5, and a click in an X11 app through Xwayland is no longer counted twice (#1107). On Arch Linux an upgrade no longer stops because /usr/share/fcitx5/default/vi_VN exists in both fcitx5 and fcitx5-ngosen: the package leaves the file out when fcitx5 ships its own (#1120).
+
 * Wed Dec 02 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.5-1
 - Sen on GNOME: in Firefox and Chromium pages a corrected word no longer keeps raw keys or lands at the old caret after a click, and corrections show sooner in Firefox, Chromium, VS Code, Messenger and Facebook (#1061, #1063, #1065, #1067, #1075, #1081, #1082, #1083, #1084, #1088, #1091, #1093). The Ngó Sen GNOME extension loads on GNOME 51, and the installer turns it on for GNOME 46 to 51 (#1063, #1066). LibreOffice Writer on X11 no longer falls back to raw keys when typing fast (#1098, #1101). WPS Office waits less after copying or deleting a selection (#1094). The top bar shows "vi"/"en" instead of an empty button when the Input Method Panel prefers text (#1103), and Ubuntu's App Center shows the package name without a "?" (#1057).
 

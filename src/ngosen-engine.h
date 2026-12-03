@@ -19,6 +19,7 @@
 #include "ngosen-engine-resources.h"
 #include "ngosen-options.h"
 #include "ngosen-go-object.h"
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -560,6 +561,8 @@ namespace fcitx {
         std::string shellFocusedApp_;
         uint64_t    focusInUs_      = 0;
         uint64_t    lastKeyPressUs_ = 0;
+        // Set by the X11 click thread.
+        std::atomic<uint64_t> lastX11ClickUs_{0};
         // Compared only, never dereferenced: fcitx5 may drop a context without a deactivate.
         InputContext* activeContext_ = nullptr;
         void          showMode(InputContext* ic, NgoSenMode mode, bool isFocusIn);

@@ -132,6 +132,9 @@ Details and fixes are in the README under
 - GNOME drops keys, or does not remember the typing mode per app: the section on the GNOME extension.
 - Preedit loses the unfinished word on a click in Chrome, Chromium or Electron apps on GNOME Wayland, and in
   GTK apps using the ibus module on X11 (xed, GNOME Text Editor on Linux Mint 22): fixed in fcitx5 5.1.20.
+- By default, the Firefox address bar shows suggestions only after the underlined Preedit word is committed.
+  To show them while typing, open `about:config`, find `browser.urlbar.keepPanelOpenDuringImeComposition`, and
+  set it to `true`. Gõ Sen sends letters directly to the field and works with the default.
 - Preedit in LibreOffice on KDE Plasma Wayland shows the underlined word twice after a click: the section on
   LibreOffice.
 - VS Code from snap types raw Telex (`tieengs`): the section on VS Code.

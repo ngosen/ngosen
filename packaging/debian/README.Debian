@@ -10,7 +10,8 @@ may still be needed before Vietnamese typing works:
      im-config -n fcitx5
 
 2. Add Ngó Sen to the fcitx5 input method list. fcitx5 adds it by itself the
-   first time it runs on a Vietnamese desktop (LANG=vi_VN.UTF-8). Otherwise
-   open "Fcitx 5 Configuration" (fcitx5-configtool), add "Ngó Sen", and apply.
+   first time it runs on a Vietnamese desktop (LANG=vi_VN.UTF-8), unless
+   fcitx5 ships its own Vietnamese list. Otherwise open "Fcitx 5
+   Configuration" (fcitx5-configtool), add "Ngó Sen", and apply.
 
 The one-line installer from https://github.com/ngosen/ngosen does both steps.

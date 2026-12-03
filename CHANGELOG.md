@@ -20,6 +20,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   thông báo này. Chương trình nào trong phiên cũng xin được, miễn cứ 30 giây xin lại; thông báo vẫn chỉ nói có
   nút chuột được bấm, không kèm vị trí. Câu "Thông báo chỉ gửi cho fcitx5" ở 1.14.5 không còn đúng. Khi app
   X11 chạy qua Xwayland, cú bấm X server đã báo không bị tính hai lần (#1107).
+- Arch Linux: cập nhật máy không còn dừng với lỗi `/usr/share/fcitx5/default/vi_VN exists in both 'fcitx5' and
+  'fcitx5-ngosen'`. fcitx5 bản mới tự mang danh sách bộ gõ cho máy tiếng Việt, nên gói Ngó Sen không cài file này
+  nữa khi fcitx5 đã có. Danh sách của fcitx5 không có Ngó Sen, nên trên máy đó ai cài bằng gói (không qua
+  `install.sh`) phải tự thêm Ngó Sen trong Fcitx5 Configuration như trên máy không đặt tiếng Việt. (#1120)
 
 ### Tài liệu
 

@@ -13,6 +13,8 @@ BuildRequires:  extra-cmake-modules
 BuildRequires:  gcc-c++
 BuildRequires:  gettext-devel
 BuildRequires:  cmake(Fcitx5Core)
+# Holds fcitx5's own default/vi_VN, which the build looks for.
+BuildRequires:  fcitx5-data
 
 BuildRequires:  cargo
 BuildRequires:  rust >= 1.88
@@ -41,6 +43,11 @@ Ngó Sen is a Vietnamese input method for fcitx5.
 %install
 %cmake_install
 %find_lang %{name}
+# The build leaves out default/vi_VN when fcitx5 ships its own (#1120). rpmbuild rejects an
+# empty %files list, so the path joins the language list instead of a list of its own.
+if [ -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN ]; then
+    echo %{_datadir}/fcitx5/default/vi_VN >> %{name}.lang
+fi
 %py_byte_compile %{__python3} %{buildroot}%{_datadir}/fcitx5-ngosen
 
 %check
@@ -61,7 +68,6 @@ Ngó Sen is a Vietnamese input method for fcitx5.
 
 %{_datadir}/fcitx5/addon/ngosen.conf
 %{_datadir}/fcitx5/addon/ngosenmigrate.conf
-%{_datadir}/fcitx5/default/vi_VN
 %{_datadir}/fcitx5/inputmethod/ngosen.conf
 
 %{_datadir}/fcitx5/ngosen/

@@ -43,6 +43,11 @@ find . -type f -name '*.py' -exec sed -i '1s|^#!.*env python3|#!/usr/bin/python3
 %install
 %cmake_install
 %find_lang %{name}
+# The build leaves out default/vi_VN when fcitx5 ships its own (#1120). rpmbuild rejects an
+# empty %files list, so the path joins the language list instead of a list of its own.
+if [ -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN ]; then
+    echo %{_datadir}/fcitx5/default/vi_VN >> %{name}.lang
+fi
 %py3_compile %{buildroot}%{_datadir}/fcitx5-ngosen
 
 %files -f %{name}.lang
@@ -60,7 +65,6 @@ find . -type f -name '*.py' -exec sed -i '1s|^#!.*env python3|#!/usr/bin/python3
 
 %{_datadir}/fcitx5/addon/ngosen.conf
 %{_datadir}/fcitx5/addon/ngosenmigrate.conf
-%{_datadir}/fcitx5/default/vi_VN
 %{_datadir}/fcitx5/inputmethod/ngosen.conf
 
 %{_datadir}/fcitx5/ngosen/

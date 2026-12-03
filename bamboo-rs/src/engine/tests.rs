@@ -5048,6 +5048,47 @@ fn keys_compose_where_the_words_before_do_not_make_them_sure() {
     }
 }
 
+/// With teencode on and the lists the apps load.
+fn teencode_engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEngine {
+    let mut e = engine_with_default_settings("Telex");
+    e.english_words = shipped_english_words();
+    e.teencode = true;
+    e.set_diacritics(Arc::clone(dictionary), learning_on());
+    e
+}
+
+#[test]
+fn a_teencode_word_is_not_erased_where_its_keys_are_sure() {
+    let dictionary = real_dictionary();
+    for (keys, word) in [("was", "wá"), ("kos", "kó"), ("kuwng", "kưng")] {
+        for before in [&[][..], &[("nos", ' ')]] {
+            let mut e = teencode_engine_on(&dictionary);
+            let mut field = Vec::new();
+            type_into(&mut e, &mut field, before);
+            type_into(&mut e, &mut field, &[(keys, '.')]);
+            assert_eq!(field.last().unwrap(), word, "after {before:?}");
+        }
+    }
+}
+
+#[test]
+fn a_teencode_word_ended_by_enter_keeps_its_marks() {
+    let dictionary = real_dictionary();
+    for (keys, word) in [("was", "wá"), ("kos", "kó")] {
+        let mut e = teencode_engine_on(&dictionary);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_RETURN, 0);
+        assert_eq!(e.pull_commit().trim_end(), word);
+        assert!(e.pull_changes().is_empty(), "{word}");
+    }
+}
+
+#[test]
+fn a_teencode_word_shows_while_typed_where_its_keys_are_sure() {
+    let mut e = teencode_engine_on(&real_dictionary());
+    assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "wá");
+}
+
 #[test]
 fn keys_shown_as_typed_stay_so_through_a_backspace() {
     let mut e = engine_on(&real_dictionary());

@@ -42,9 +42,9 @@ impl BambooEngine {
         self.suggested.clone()
     }
 
-    /// Commits word `i` of the last `suggestions` and a space in place of the word being typed,
-    /// as a chat abbreviation's text: the words after it read it, but it is never guessed or
-    /// learned. The front end pulls the commit as after a key. False when there is no such word.
+    /// Commits word `i` of the last `suggestions` and a space in place of the word being typed:
+    /// never guessed, and learned with its run as a word typed with marks is. The front end pulls
+    /// the commit as after a key. False when there is no such word.
     pub fn pick(&mut self, i: usize) -> bool {
         let Some(word) = self.suggested.get(i).cloned() else {
             return false;
@@ -57,6 +57,7 @@ impl BambooEngine {
         self.preeditor.reset();
         self.commits_macro = true;
         self.commits_abbreviation = true;
+        self.commits_pick = true;
         self.commit_preedit_and_reset(format!("{word} "));
         self.picked_from = Some(typed);
         // As after a key that ends a word: what the pick made Đoán dấu change before it can go back.

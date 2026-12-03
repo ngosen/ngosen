@@ -272,6 +272,9 @@ pub struct Diacritics {
     held: Vec<usize>,
     /// Words of the run a macro put there: the user did not type them, so they are never learned.
     from_macro: Vec<usize>,
+    /// Words of the run picked from the suggestion box: learned as words typed with marks are,
+    /// but the last only once typed on.
+    picked: Vec<usize>,
     /// Words of the run typed without marks that nothing knew, or only learning knew: one left
     /// alone often enough, or already learned, is learned as meant.
     plain: Vec<usize>,
@@ -412,6 +415,7 @@ impl Diacritics {
             undone: Vec::new(),
             held: Vec::new(),
             from_macro: Vec::new(),
+            picked: Vec::new(),
             plain: Vec::new(),
             counts_plain: false,
             counted_last: None,
@@ -508,6 +512,7 @@ impl Diacritics {
         if from_macro {
             self.from_macro.pop();
         }
+        self.picked.retain(|&k| k < self.typed.len());
         self.plain.retain(|&k| k < self.typed.len());
         self.words -= 1;
         self.field.pop();
@@ -553,13 +558,12 @@ impl Diacritics {
         growths.shows_keys(dictionary.table(), &context, composed, keys, showing)
     }
 
-    /// Takes a picked word, committed as a macro's, back out of the run: the text the field
-    /// shows from it to the cursor. None when the last word is not one, or before the changes
-    /// are applied.
+    /// Takes a picked word back out of the run: the text the field shows from it to the cursor.
+    /// None when the last word is not one, or before the changes are applied.
     pub fn take_back_pick(&mut self) -> Option<String> {
         self.settle_revert();
         let last = self.typed.len().checked_sub(1);
-        if !self.changes.is_empty() || last.is_none() || self.from_macro.last().copied() != last {
+        if !self.changes.is_empty() || last.is_none() || self.picked.last().copied() != last {
             return None;
         }
         self.pop_last_word().map(|(shown, _, _)| shown)
@@ -778,6 +782,19 @@ impl Diacritics {
     /// learned.
     pub fn committed_as_written(&mut self, text: &str) {
         self.take_in(text, "", None, true);
+    }
+
+    /// A word picked from the suggestion box and the space after it: never guessed, and learned
+    /// as one typed with marks, since the user chose that spelling.
+    pub fn committed_as_picked(&mut self, text: &str) {
+        self.take_in(text, "", None, true);
+        let Some(at) = self.typed.len().checked_sub(1) else {
+            return;
+        };
+        if self.from_macro.last() == Some(&at) {
+            self.from_macro.pop();
+            self.picked.push(at);
+        }
     }
 
     /// A word typed and committed as its keys because the words before made them sure, with
@@ -1001,6 +1018,7 @@ impl Diacritics {
             self.undone.clear();
             self.held.clear();
             self.from_macro.clear();
+            self.picked.clear();
             self.plain.clear();
             self.learned = 0;
         }
@@ -1101,8 +1119,14 @@ impl Diacritics {
             .collect();
         let run: Vec<Option<&str>> = (self.typed.iter().zip(shown).enumerate())
             .map(|(k, (w, s))| {
-                let known = without_diacritics(w) != *w || self.undone.contains(&k);
+                let known = without_diacritics(w) != *w
+                    || self.undone.contains(&k)
+                    || self.picked.contains(&k);
+                // Backspace may still take back a pick the run stopped on, and a dropped edit may
+                // have kept one from the field.
+                let pick_unsure = self.picked.contains(&k) && (k >= left || self.unshown);
                 let right = (known || meant.contains(&k)) && !self.from_macro.contains(&k);
+                let right = right && !pick_unsure;
                 (k >= self.learned && right && w == s && !self.held.contains(&k))
                     .then_some(w.as_str())
             })
@@ -1194,6 +1218,7 @@ impl Diacritics {
         self.undone.clear();
         self.held.clear();
         self.from_macro.clear();
+        self.picked.clear();
         self.plain.clear();
         self.learned = 0;
         self.guess_end = 0;

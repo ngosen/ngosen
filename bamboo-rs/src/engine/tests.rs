@@ -4719,6 +4719,97 @@ fn backspace_right_after_a_pick_brings_back_what_was_typed() {
     );
 }
 
+/// Types `toi g` and picks gõ.
+fn picked_go(e: &mut BambooEngine, field: &mut Vec<String>) {
+    type_into(e, field, &[("toi", ' ')]);
+    type_keys(e, "g");
+    let words = e.suggestions();
+    assert!(e.pick(words.iter().position(|w| w == "gõ").unwrap()));
+    commit_into(e, field);
+}
+
+#[test]
+fn a_picked_word_is_learned_with_its_run() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_go(&mut e, &mut field);
+    type_into(&mut e, &mut field, &[("phim", '.')]);
+    assert_eq!(field, ["toi", "gõ", "phím"]);
+    assert_eq!(times_learned(&dictionary, "gõ"), 1);
+}
+
+#[test]
+fn a_pick_taken_back_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_go(&mut e, &mut field);
+    assert!(e.take_back_pick().is_some());
+    field.pop();
+    type_into(&mut e, &mut field, &[("i", '.')]);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+}
+
+#[test]
+fn a_picked_word_without_marks_is_learned_too() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "a");
+    assert_eq!(e.suggestions(), ["anh"]);
+    assert!(e.pick(0));
+    commit_into(&mut e, &mut field);
+    type_into(&mut e, &mut field, &[("phim", '.')]);
+    assert_eq!(times_learned(&dictionary, "anh"), 1);
+}
+
+#[test]
+fn a_pick_last_in_a_run_that_stops_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_go(&mut e, &mut field);
+    // Backspace may still take the pick back after a reset.
+    e.reset();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("ban", '.')]);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+}
+
+#[test]
+fn a_pick_before_enter_is_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_go(&mut e, &mut field);
+    e.process_key_event(KEY_RETURN, 0);
+    assert_eq!(times_learned(&dictionary, "gõ"), 1);
+}
+
+#[test]
+fn a_pick_in_a_run_whose_edit_was_dropped_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_go(&mut e, &mut field);
+    e.edit_dropped();
+    type_into(&mut e, &mut field, &[("phim", '.')]);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+}
+
+#[test]
+fn a_pick_is_not_learned_with_learning_off() {
+    let dictionary = shared_dictionary();
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(Arc::clone(&dictionary), Arc::new(Learning::new(false)));
+    e.set_suggesting(true);
+    let mut field = Vec::new();
+    picked_go(&mut e, &mut field);
+    type_into(&mut e, &mut field, &[("phim", '.')]);
+    assert_eq!(times_learned(&dictionary, "gõ"), 0);
+}
+
 #[test]
 fn only_the_key_right_after_a_pick_takes_it_back() {
     let mut e = suggesting_on(&shared_dictionary());

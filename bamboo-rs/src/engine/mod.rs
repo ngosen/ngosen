@@ -394,6 +394,8 @@ pub struct BambooEngine {
     commits_macro: bool,
     /// That text is a chat abbreviation's, which Đoán dấu leaves as written.
     commits_abbreviation: bool,
+    /// That text is a word picked from the suggestion box: left as written, but learned.
+    commits_pick: bool,
     /// The chat abbreviation the last key expanded with a space, as typed.
     expanded_from: String,
     /// The one the last commit expanded, until the next key shows the user left it in place.
@@ -457,6 +459,7 @@ impl BambooEngine {
             committed_now: false,
             commits_macro: false,
             commits_abbreviation: false,
+            commits_pick: false,
             expanded_from: String::new(),
             unjudged: String::new(),
             taken_back: None,
@@ -1169,6 +1172,7 @@ impl BambooEngine {
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
+        let picked = std::mem::take(&mut self.commits_pick);
         let kept = self.taken_back.take();
         if !s.is_empty() {
             self.left_as_typed = kept;
@@ -1182,7 +1186,9 @@ impl BambooEngine {
             d.set_style(self.guess_style());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
-            if written || self.shorthand.keeps(word) {
+            if picked {
+                d.committed_as_picked(&s);
+            } else if written || self.shorthand.keeps(word) {
                 d.committed_as_written(&s);
             } else if self.keys_by_context && typed {
                 let keys = self.raw_text();

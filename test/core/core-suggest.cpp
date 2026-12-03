@@ -49,6 +49,7 @@ namespace {
     constexpr uint32_t Pause   = 4; // the user stops typing for a second
     constexpr uint32_t Reset   = 5; // the app resets the input context, as Firefox does after a commit
     constexpr uint32_t TurnOff = 6; // the app turns out to be one where suggestions are off
+    constexpr uint32_t Ctrl    = ngosen::key::Control_L;
 
     Field              makeField() {
         Field field;
@@ -73,7 +74,8 @@ namespace {
         int                      highlighted = -1;
     };
 
-    Result type(const std::vector<uint32_t>& typed, Mode mode = Mode::Sen, Field field = makeField(), const std::function<void(FakeResources&)>& configure = {}) {
+    Result type(const std::vector<uint32_t>& typed, Mode mode = Mode::Sen, Field field = makeField(), const std::function<void(FakeResources&)>& configure = {},
+                const AppQuirks& quirks = {}) {
         FakeResources resources;
         resources.mutableOptions().guessDiacritics = true;
         if (configure)
@@ -81,7 +83,7 @@ namespace {
         realMode = mode;
         realtextLen.store(0);
         FakeLoop            loop;
-        auto                owned = std::make_unique<FakeApp>(loop, field, AppQuirks{});
+        auto                owned = std::make_unique<FakeApp>(loop, field, quirks);
         FakeApp*            app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         state.setSuggestOn(onInApp);
@@ -272,7 +274,7 @@ namespace {
 
     void testEmojiPicker() {
         const auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
-        check(r.shown[0] != "(none)", "the emoji list Tab opened stays", r.shown[0]);
+        check(r.shown[0].rfind("1. ", 0) == 0, "the emoji list Tab opened stays", r.shown[0]);
     }
 
     void testKeysThatGoToTheApp() {
@@ -282,6 +284,22 @@ namespace {
         check(r.shown[0] == "(none)", "Esc closes the list", r.shown[0]);
         check(r.shown[1] == "(none)", "the list stays closed to the end of the word", r.shown[1]);
         check(offers(r.shown[2], "gõ"), "the next word has its list", r.shown[2]);
+    }
+
+    // A tap of the lock key ends the word as it stands, so nothing is left to pick for.
+    void testLockedWord() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            auto              r    = type(keys("toi g", {Ctrl, Shown, ' ', 'g', Shown}), mode);
+            check(r.shown[0] == "(none)", "locking the word closes the list" + name, r.shown[0]);
+            check(offers(r.shown[1], "gõ"), "the word after a locked one has its list" + name, r.shown[1]);
+            r = type(keys("toi g", {Ctrl, '2', ' '}), mode);
+            check(r.text == "toi g2 ", "a digit after locking the word is typed" + name, r.text);
+            AppQuirks tabs;
+            tabs.showsTab = true;
+            r             = type(keys("toi g", {Ctrl, Tab}), mode, makeField(), {}, tabs);
+            check(r.text == "toi g⇥", "Tab after locking the word goes to the app" + name, r.text);
+        }
     }
 
     void testWhereNoList() {
@@ -324,6 +342,7 @@ int main() {
     testDigitsAfterOneLetter();
     testAfterPick();
     testKeysThatGoToTheApp();
+    testLockedWord();
     testEmojiPicker();
     testWhereNoList();
     if (failures)

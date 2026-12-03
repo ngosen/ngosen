@@ -10,6 +10,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.14.6-1] — 03/12/2026
+
+Tag người khác trong Lark (Brave) không còn bị xoá khi gõ tiếp sau khi chọn tên; trên Arch Linux cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; extension của Ngó Sen trên GNOME báo cú bấm chuột cho mọi chương trình xin nhận, không riêng fcitx5 (#1107, #1114, #1120).
+Tải ở [ngosen-1.14.6-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.6-1).
+
 ### Sửa
 
 - Tag người khác trong Lark (Brave): chọn tên trong danh sách gợi ý rồi gõ tiếp, nay không còn xoá mất thẻ tag.

@@ -912,10 +912,18 @@ class GtkStatusLinesTest(unittest.TestCase):
     def test_the_retone_note_follows_the_charset(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
         w = self.window(fake)
+        self.assertIn("RetoneSelection", w.guessing.rows)
+        self.assertNotIn("RetoneSelection", w.typing.rows)
         row = w.typing.rows["OutputCharset"]
-        self.assertFalse(w.typing.retone_note.get_visible())
+        self.assertFalse(w.guessing.retone_note.get_visible())
         row.set_selected(row.values.index("VIQR"))
-        self.assertTrue(w.typing.retone_note.get_visible())
+        self.assertTrue(w.guessing.retone_note.get_visible())
+        w.guessing.rows["RetoneSelection"].set_active(False)
+        self.assertFalse(w.guessing.retone_note.get_visible())
+
+    def test_retyping_after_a_switch_has_no_row(self):
+        w = self.window(FakeDBusHandler())
+        self.assertFalse(w.open_setting("RetypeAfterSwitch"))
 
     def test_the_lines_hide_without_fcitx5(self):
         fake = Restarting({"EnableMacro": "False"})

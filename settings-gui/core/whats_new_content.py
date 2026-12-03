@@ -260,7 +260,8 @@ FEATURES = [
             "fixed; Tab or Esc gives back what you typed."
         ),
         "example": "tieengs vieetj → tiếng việt",
-        "target": ("setting", "RetypeAfterSwitch"),
+        # Always on, with no switch to open.
+        "target": None,
     },
     {
         "version": "1.6",

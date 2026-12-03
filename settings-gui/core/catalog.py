@@ -60,8 +60,6 @@ SETTINGS_MAP = {
         N_("Fixing words"): [
             "AutoNonVnRestore",
             "DdFreeStyle",
-            "RetypeAfterSwitch",
-            "RetoneSelection",
         ],
         N_("Tone marks"): ["ModernStyle", "FreeMarking", "BackspaceRemovesTone"],
         TYPING_KEYS: ["W2U", "BracketTransform", "LockWordModifier"],
@@ -84,6 +82,8 @@ SETTINGS_MAP = {
         ],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
         SUGGESTIONS_GROUP: ["WordSuggestionCount"],
+        # Not in DEPENDS: it works with guessing off.
+        N_("Cứu dấu"): ["RetoneSelection"],
     },
     SettingsCategory.EMOJI: {
         EMOJI_GROUP: [
@@ -167,9 +167,6 @@ HINTS = {
     "AutoCapitalizeAfterPunctuation": N_("ban. tooi → ban. Tôi. The same after Enter."),
     "CapitalizeStartOfText": N_(
         "xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
-    ),
-    "RetypeAfterSwitch": N_(
-        "Typed tieengs vieetj before switching on? Switch on and it becomes tiếng việt. Tab or Esc gives back what you typed."
     ),
     "RetoneSelection": N_(
         "Select nhanh and type s: nhánh. s again gives back s, as do Tab and Esc in Sen. Only the tone mark changes: nguoi does not become người."

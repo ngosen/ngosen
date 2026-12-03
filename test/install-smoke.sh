@@ -406,10 +406,10 @@ check_old_profile_cleanup() {
     check "fcitx5 starts on a Vietnamese desktop without a profile" start_fcitx5 -u LC_ALL -u LANGUAGE LANG=vi_VN.UTF-8
     check "fcitx5 stops on the Vietnamese desktop" stop_fcitx5
     # Newer fcitx5 ships its own list without Ngó Sen, and the package then leaves ours out (#1120).
-    # Packages for Fedora 44 and later leave it out even before fcitx5 ships its own.
+    # RPM packages always leave it out, since they may be built before fcitx5 ships its own.
     local default_vi=/usr/share/fcitx5/default/vi_VN
-    if rpm -q --qf '%{RELEASE}' fcitx5-ngosen 2>/dev/null | grep -qE '\.fc(4[4-9]|[5-9][0-9])'; then
-        check "a Fedora 44 or later package leaves out default/vi_VN" rpm_lacks_file fcitx5-ngosen "$default_vi"
+    if rpm -q fcitx5-ngosen >/dev/null 2>&1; then
+        check "the RPM package leaves out default/vi_VN" rpm_lacks_file fcitx5-ngosen "$default_vi"
     else
         check "fcitx5 or Ngó Sen ships default/vi_VN" test -e "$default_vi"
     fi

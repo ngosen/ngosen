@@ -43,11 +43,9 @@ find . -type f -name '*.py' -exec sed -i '1s|^#!.*env python3|#!/usr/bin/python3
 %install
 %cmake_install
 %find_lang %{name}
-# The build leaves out default/vi_VN when fcitx5 ships its own (#1120). rpmbuild rejects an
-# empty %files list, so the path joins the language list instead of a list of its own.
-if [ -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN ]; then
-    echo %{_datadir}/fcitx5/default/vi_VN >> %{name}.lang
-fi
+# fcitx5 5.1.25 ships its own default/vi_VN, and an RPM built against an older fcitx5 would keep
+# ours and conflict with it after an update (#1120).
+rm -f %{buildroot}%{_datadir}/fcitx5/default/vi_VN
 %py3_compile %{buildroot}%{_datadir}/fcitx5-ngosen
 
 %files -f %{name}.lang

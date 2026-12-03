@@ -12,9 +12,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Trên Fedora 44 trở lên, `dnf upgrade` không còn dừng vì `/usr/share/fcitx5/default/vi_VN` có trong cả
-  fcitx5-data 5.1.25 và fcitx5-ngosen. Gói Ngó Sen cho các bản Fedora này luôn bỏ tệp đó ra, kể cả khi được
-  dựng trước lúc fcitx5 5.1.25 về máy. (#1140)
+- Trên Fedora và openSUSE, cập nhật máy không còn dừng vì `/usr/share/fcitx5/default/vi_VN` có trong cả
+  fcitx5 5.1.25 và fcitx5-ngosen. Gói RPM của Ngó Sen nay luôn bỏ tệp đó ra, kể cả khi được dựng trước lúc
+  fcitx5 5.1.25 về máy. Ai cài bằng gói RPM (không qua `install.sh`) phải tự thêm Ngó Sen trong Fcitx5
+  Configuration. (#1140)
 - Với kiểu gõ Gạch chân (Preedit) và Gợi ý emoji đang bật, nhấp phím chốt chữ (mặc định là Ctrl) hoặc Alt nay
   đóng hẳn gợi ý hoặc bảng emoji đang mở. Trước đây khung biến mất khỏi màn hình mà vẫn nhận phím. Nếu bảng đã
   mở, bấm Tab hoặc phím số ngay sau đó sẽ chèn một emoji không nhìn thấy. Nếu mới chỉ có gợi ý, Tab bị nuốt. (#1126)

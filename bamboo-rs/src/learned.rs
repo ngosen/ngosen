@@ -58,7 +58,9 @@ impl DiacriticsStore {
             set_aside
         };
         // Forgotten already, so nothing is left for a save to write.
-        let _ = self.learning.recency_to_save();
+        let _ = self
+            .learning
+            .recency_to_save(&lock(&self.dictionary).snapshot());
         crate::shorthand::remove_file(&recency_path(&self.path))
             .map_err(|e| format!("could not remove what was used lately: {e}"))?;
         set_aside.map_err(|e| format!("could not move the unreadable file away: {e}"))?;

@@ -95,12 +95,14 @@ impl Recency {
         }
     }
 
-    /// The text to keep in the file, if anything changed since the last call; empty when nothing
-    /// was used.
-    pub fn take_text(&mut self) -> Option<String> {
+    /// The text to keep in the file, if anything changed since the last call, with only the words
+    /// `knows` accepts; empty when none is left.
+    pub fn take_text(&mut self, knows: impl Fn(&str) -> bool) -> Option<String> {
         if !std::mem::take(&mut self.changed) {
             return None;
         }
+        // A word the dictionary faded to nothing is not kept here either.
+        self.last.retain(|word, _| knows(word));
         if self.last.is_empty() {
             return Some(String::new());
         }
@@ -143,8 +145,8 @@ mod tests {
     fn the_file_reads_back_what_was_written() {
         let mut r = Recency::default();
         r.note(["một", "hai", "một"]);
-        let text = r.take_text().unwrap();
-        assert!(r.take_text().is_none(), "nothing new");
+        let text = r.take_text(|_| true).unwrap();
+        assert!(r.take_text(|_| true).is_none(), "nothing new");
         let back = Recency::read(&text);
         for word in ["một", "hai", "ba"] {
             assert_eq!(back.lift(word), r.lift(word), "{word}");
@@ -175,7 +177,7 @@ mod tests {
         let mut r = Recency::default();
         let words: Vec<String> = (0..=MAX_WORDS).map(|i| format!("w{i}")).collect();
         r.note(words.iter().map(String::as_str));
-        let text = r.take_text().unwrap();
+        let text = r.take_text(|_| true).unwrap();
         assert_eq!(Recency::read(&text).last.len(), MAX_WORDS);
         assert_eq!(r.lift("w0"), 0.0);
     }
@@ -191,9 +193,9 @@ mod tests {
     fn forgetting_empties_the_file() {
         let mut r = Recency::default();
         r.note(["một"]);
-        r.take_text();
+        r.take_text(|_| true);
         r.clear();
-        assert_eq!(r.take_text().as_deref(), Some(""));
+        assert_eq!(r.take_text(|_| true).as_deref(), Some(""));
         assert_eq!(r.lift("một"), 0.0);
     }
 }

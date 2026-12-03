@@ -5415,7 +5415,9 @@ fn a_word_learned_as_typed_is_noted_as_used() {
         type_into(&mut e, &mut field, &[("ghees", '.')]);
     }
     type_into(&mut e, &mut field, &[("toi", ' ')]);
-    let kept = learning.recency_to_save().unwrap_or_default();
+    let kept = learning
+        .recency_to_save(&dictionary.lock().unwrap().snapshot())
+        .unwrap_or_default();
     assert!(kept.contains("ghế\t"), "{kept}");
 }
 
@@ -5426,6 +5428,8 @@ fn a_guess_left_alone_is_noted_as_used_once_learned() {
     let mut field = Vec::new();
     type_guesses(&mut e, &mut field);
     type_next_run(&mut e, &mut field);
-    let kept = learning.recency_to_save().unwrap_or_default();
+    let kept = learning
+        .recency_to_save(&dictionary.lock().unwrap().snapshot())
+        .unwrap_or_default();
     assert!(kept.contains("phím\t"), "{kept}");
 }

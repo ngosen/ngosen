@@ -199,7 +199,10 @@ fn forgetting_removes_what_was_used_lately() {
     store
         .learning
         .teach(&mut lock(&store.dictionary), &[Some("sen")]);
-    let kept = store.learning.recency_to_save().unwrap();
+    let kept = store
+        .learning
+        .recency_to_save(&lock(&store.dictionary).snapshot())
+        .unwrap();
     assert!(!kept.contains("ngó"), "{kept}");
 }
 
@@ -216,7 +219,10 @@ fn what_was_used_lately_is_read_back_from_its_file() {
     again
         .learning
         .teach(&mut lock(&again.dictionary), &[Some("sen")]);
-    let kept = again.learning.recency_to_save().unwrap();
+    let kept = again
+        .learning
+        .recency_to_save(&lock(&again.dictionary).snapshot())
+        .unwrap();
     assert!(kept.contains("ngó\t1") && kept.contains("sen\t2"), "{kept}");
 }
 
@@ -243,4 +249,26 @@ fn a_save_waits_while_another_is_still_writing() {
     assert!(!crate::ffi::save_diacritics(&store, false));
     go.send(()).unwrap();
     assert!(crate::ffi::save_diacritics(&store, true));
+}
+
+#[test]
+fn a_word_faded_from_the_dictionary_is_not_kept_as_used() {
+    let dir = TempDir::new("recency-faded");
+    let mut store = store(&dir.0);
+    let fading = crate::engine::fading(Dictionary::open(table(), &store.path));
+    store.dictionary = Arc::new(Mutex::new(fading));
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("zqzq")]);
+    // Enough other new words to fade every count of one learned once.
+    for i in 0..300 {
+        let word = format!("zx{i}");
+        lock(&store.dictionary).learn(&[Some(word.as_str())]);
+    }
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("sen")]);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    let kept = fs::read_to_string(recency_path(&store.path)).unwrap_or_default();
+    assert!(!kept.contains("zqzq"), "{kept}");
 }

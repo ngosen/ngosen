@@ -165,8 +165,8 @@ impl Learning {
 
     /// The text to keep the recency of learned words in, if it changed since the last call; empty
     /// when there is none.
-    pub fn recency_to_save(&self) -> Option<String> {
-        self.recency().take_text()
+    pub fn recency_to_save(&self, dictionary: &timsen::Personal) -> Option<String> {
+        self.recency().take_text(|word| dictionary.knows(word))
     }
 
     /// What [`Learning::recency_to_save`] gave could not be written.

@@ -175,7 +175,7 @@ báo của desktop.
 - **Chữ dùng gần đây:** để khung gợi ý đưa chữ bạn mới dùng lên trước, Ngó Sen ghi thêm mỗi chữ đã học
   được học lần cuối khi nào, tính theo số chữ học sau đó chứ không theo giờ, ở
   `~/.local/share/ngosen/learned-diacritics.recent`. Tệp giữ tối đa 10.000 chữ, chữ lâu không dùng nhất
-  bị bỏ trước, và được ghi cùng lúc, xoá cùng lúc với tệp trên.
+  bị bỏ trước, chữ đã phai khỏi tệp trên cũng bị bỏ, và được ghi cùng lúc, xoá cùng lúc với tệp trên.
 - **Xem, quên, tắt:** trang **Đoán chữ** có nút **Xem**, nút **Quên hết** và công tắc **Học từ chữ bạn
   gõ**. "Khôi phục mặc định" không xoá những gì đã học và giữ nguyên công tắc học.
 - **Chữ viết tắt khi chat:** chữ nào bạn lấy lại bằng Backspace hai lần liền thì được để nguyên như gõ.

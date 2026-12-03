@@ -595,7 +595,8 @@ pub(crate) fn save_diacritics(store: &DiacriticsStore, wait: bool) -> bool {
     if saving.as_ref().is_some_and(|s| !s.is_finished()) {
         return false;
     }
-    let recency = store.learning.recency_to_save();
+    let known = lock_dictionary(&store.dictionary).snapshot();
+    let recency = store.learning.recency_to_save(&known);
     let job = lock_dictionary(&store.dictionary).begin_save();
     if job.is_none() && recency.is_none() {
         return false;

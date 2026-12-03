@@ -32,6 +32,7 @@ mod elongated;
 mod nearby;
 mod offered;
 mod packed;
+mod recency;
 mod suggest;
 mod teencode;
 

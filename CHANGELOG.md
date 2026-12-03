@@ -119,6 +119,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Đoán dấu hiện chữ tiếng Anh đúng như gõ ngay khi đang gõ, khi các chữ đứng trước cho thấy rất rõ đó là
   chữ tiếng Anh: sau `viết`, gõ `test` hiện `tes`, `test` chứ không còn `té`, `tét` rồi mới đổi khi bấm
   Space. Chữ đầu câu, ô mật khẩu và terminal vẫn gõ như cũ. (#1089)
+- Khung gợi ý ưu tiên chữ bạn mới dùng hơn chữ dùng đã lâu, ngoài việc tính chữ nào được học nhiều. Độ
+  gần đây tính theo số chữ bạn gõ sau đó, không theo giờ, nên nghỉ một tuần không làm chữ nào tụt hạng. Ngó
+  Sen ghi lần dùng cuối của tối đa 10.000 chữ vào tệp `learned-diacritics.recent` cạnh tệp chữ đã học;
+  Quên hết xoá cả tệp này, và tắt học thì không ghi thêm. Đo trên tập tin nhắn chat dùng để test, tỉ lệ
+  phím tiết kiệm được nhờ khung gợi ý tăng khoảng 0,9 điểm phần trăm. (#1129)
 
 ### Sửa
 

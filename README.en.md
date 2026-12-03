@@ -122,6 +122,11 @@ learns, a desktop notification says so once.
   or with Đoán dấu or learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
   when there is something new and when fcitx5 quits. Nothing is sent anywhere.
+- Used lately: so the suggestion box can offer the words you used lately first, Ngó Sen also notes when
+  each learned word was last learned, counted in words learned since rather than in time, in
+  `~/.local/share/ngosen/learned-diacritics.recent`. It keeps at most 10,000 words, dropping the ones
+  least lately used first and the ones faded from the file above, and is saved and removed together
+  with it.
 - View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
   chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
 

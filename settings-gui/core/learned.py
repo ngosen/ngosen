@@ -111,11 +111,19 @@ def shown(found):
 
 def remove_files(file):
     """Removes the file, its temporary copy and copies set aside as unreadable, as the engine does.
-    The chat abbreviations kept as typed, counted beside it, go too."""
+    The chat abbreviations kept as typed and the words used lately, kept beside it, go too."""
     folder, name = os.path.split(file)
     folder = folder or "."
     kept = os.path.join(folder, KEPT_SHORTHAND)
-    for each in (file, os.path.join(folder, f".{name}.tmp"), kept, kept + ".tmp"):
+    recent = file + ".recent"
+    for each in (
+        file,
+        os.path.join(folder, f".{name}.tmp"),
+        kept,
+        kept + ".tmp",
+        recent,
+        recent + ".tmp",
+    ):
         try:
             os.remove(each)
         except FileNotFoundError:

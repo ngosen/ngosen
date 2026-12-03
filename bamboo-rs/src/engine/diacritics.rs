@@ -16,6 +16,7 @@ use timsen::{
 
 use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
 use super::offered;
+use super::recency::Recency;
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
@@ -136,6 +137,8 @@ pub struct Learning {
     put_back: Mutex<HashMap<String, u8>>,
     /// How many of those it takes to learn the word as typed; 0 never learns it.
     kept_after: AtomicU8,
+    /// When each learned word was last learned, for the suggestion box.
+    recency: Mutex<Recency>,
 }
 
 impl Learning {
@@ -147,7 +150,34 @@ impl Learning {
             left_alone: Mutex::default(),
             put_back: Mutex::default(),
             kept_after: AtomicU8::new(KEPT_AFTER),
+            recency: Mutex::default(),
         }
+    }
+
+    fn recency(&self) -> MutexGuard<'_, Recency> {
+        self.recency.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Takes in what [`Learning::recency_to_save`] gave in an earlier session.
+    pub fn load_recency(&self, text: &str) {
+        *self.recency() = Recency::read(text);
+    }
+
+    /// The text to keep the recency of learned words in, if it changed since the last call; empty
+    /// when there is none.
+    pub fn recency_to_save(&self, dictionary: &timsen::Personal) -> Option<String> {
+        self.recency().take_text(|word| dictionary.knows(word))
+    }
+
+    /// What [`Learning::recency_to_save`] gave could not be written.
+    pub fn recency_unsaved(&self) {
+        self.recency().unsaved();
+    }
+
+    /// Learns `run` into `dictionary`, noting its words as used now.
+    pub(crate) fn teach(&self, dictionary: &mut Dictionary, run: &[Option<&str>]) {
+        dictionary.learn(run);
+        self.recency().note(run.iter().flatten().copied());
     }
 
     /// How many times a word must be put back as typed before it is learned so; 0 for never.
@@ -209,6 +239,7 @@ impl Learning {
     pub fn forgot(&self) {
         self.left_alone().clear();
         self.put_back().clear();
+        self.recency().clear();
         self.forgets.fetch_add(1, Ordering::SeqCst);
         self.epoch.fetch_add(1, Ordering::SeqCst);
     }
@@ -540,7 +571,9 @@ impl Diacritics {
         let learned = lock(&self.dictionary).snapshot();
         let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
-        completer.complete_learned(&learned, &context, typed, keys, n, style)
+        let recency = self.learning.recency();
+        let lift = |word: &str| recency.lift(word);
+        completer.complete_boosted(&learned, &context, typed, keys, n, style, &lift)
     }
 
     /// Whether the keys of a word being typed show as typed rather than as `composed`, after the
@@ -760,7 +793,7 @@ impl Diacritics {
         // Checked under the lock a forget takes, as in `learn`.
         let mut dictionary = lock(&self.dictionary);
         if self.learning.allows(self.run_epoch) {
-            dictionary.learn(&run);
+            self.learning.teach(&mut dictionary, &run);
         }
     }
 
@@ -1135,7 +1168,7 @@ impl Diacritics {
             // Checked under the lock a forget takes, so none comes between the check and the learning.
             let mut dictionary = lock(&self.dictionary);
             if self.learning.allows(self.run_epoch) {
-                dictionary.learn(&run);
+                self.learning.teach(&mut dictionary, &run);
             }
         }
         self.learned = shown.len();
@@ -1198,7 +1231,7 @@ impl Diacritics {
         let mut dictionary = lock(&self.dictionary);
         for l in left.iter().filter(|l| allowed(l)) {
             let words: Vec<Option<&str>> = l.words.iter().map(Option::as_deref).collect();
-            dictionary.learn(&words);
+            self.learning.teach(&mut dictionary, &words);
         }
     }
 

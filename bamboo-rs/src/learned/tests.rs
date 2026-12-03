@@ -183,3 +183,92 @@ fn removing_the_files_of_a_dictionary_not_open() {
         "nothing left to remove"
     );
 }
+
+#[test]
+fn forgetting_removes_what_was_used_lately() {
+    let dir = TempDir::new("recency-forget");
+    let store = store(&dir.0);
+    let recent = recency_path(&store.path);
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("ngó")]);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(recent.exists());
+    store.forget(|_| Ok(())).unwrap();
+    assert!(!recent.exists(), "file left after forgetting");
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("sen")]);
+    let kept = store
+        .learning
+        .recency_to_save(&lock(&store.dictionary).snapshot())
+        .unwrap();
+    assert!(!kept.contains("ngó"), "{kept}");
+}
+
+#[test]
+fn what_was_used_lately_is_read_back_from_its_file() {
+    let dir = TempDir::new("recency-read");
+    let first = store(&dir.0);
+    first
+        .learning
+        .teach(&mut lock(&first.dictionary), &[Some("ngó")]);
+    assert!(crate::ffi::save_diacritics(&first, true));
+    let again = store(&dir.0);
+    load_recency(&again.learning, &again.path);
+    again
+        .learning
+        .teach(&mut lock(&again.dictionary), &[Some("sen")]);
+    let kept = again
+        .learning
+        .recency_to_save(&lock(&again.dictionary).snapshot())
+        .unwrap();
+    assert!(kept.contains("ngó\t1") && kept.contains("sen\t2"), "{kept}");
+}
+
+#[test]
+fn removing_the_files_removes_what_was_used_lately() {
+    let dir = TempDir::new("recency-remove");
+    let path = dir.0.join("learned");
+    let recent = recency_path(&path);
+    crate::shorthand::write_private(&recent, "x").unwrap();
+    remove_files(&path).unwrap();
+    assert!(!recent.exists());
+}
+
+#[test]
+fn a_save_waits_while_another_is_still_writing() {
+    let dir = TempDir::new("recency-overlap");
+    let store = store(&dir.0);
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    *lock(&store.saving) = Some(std::thread::spawn(move || {
+        let _ = wait.recv();
+    }));
+    learn(&store);
+    // Forget joins the one save it holds, so a second must not take its place.
+    assert!(!crate::ffi::save_diacritics(&store, false));
+    go.send(()).unwrap();
+    assert!(crate::ffi::save_diacritics(&store, true));
+}
+
+#[test]
+fn a_word_faded_from_the_dictionary_is_not_kept_as_used() {
+    let dir = TempDir::new("recency-faded");
+    let mut store = store(&dir.0);
+    let fading = crate::engine::fading(Dictionary::open(table(), &store.path));
+    store.dictionary = Arc::new(Mutex::new(fading));
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("zqzq")]);
+    // Enough other new words to fade every count of one learned once.
+    for i in 0..300 {
+        let word = format!("zx{i}");
+        lock(&store.dictionary).learn(&[Some(word.as_str())]);
+    }
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("sen")]);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    let kept = fs::read_to_string(recency_path(&store.path)).unwrap_or_default();
+    assert!(!kept.contains("zqzq"), "{kept}");
+}

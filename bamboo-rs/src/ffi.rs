@@ -535,11 +535,13 @@ pub unsafe extern "C" fn DiacriticsOpen(table: *const c_char, dictionary: *const
     };
     let path = std::path::PathBuf::from(dictionary);
     let dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
+    // Nothing is learned until the front end says the user wants it.
+    let learning = Learning::new(false);
+    crate::learned::load_recency(&learning, &path);
     handles::new_handle(Object::Diacritics(Arc::new(DiacriticsStore {
         dictionary: Arc::new(Mutex::new(dictionary)),
         path,
-        // Nothing is learned until the front end says the user wants it.
-        learning: Arc::new(Learning::new(false)),
+        learning: Arc::new(learning),
         saving: Mutex::default(),
     })))
 }
@@ -589,11 +591,30 @@ pub(crate) fn save_diacritics(store: &DiacriticsStore, wait: bool) -> bool {
     if wait && let Some(running) = saving.take() {
         let _ = running.join();
     }
-    let Some(job) = lock_dictionary(&store.dictionary).begin_save() else {
+    // Forget waits only for the save it holds, so a second one must not take its place.
+    if saving.as_ref().is_some_and(|s| !s.is_finished()) {
         return false;
-    };
+    }
+    let known = lock_dictionary(&store.dictionary).snapshot();
+    let recency = store.learning.recency_to_save(&known);
+    let job = lock_dictionary(&store.dictionary).begin_save();
+    if job.is_none() && recency.is_none() {
+        return false;
+    }
     let dictionary = Arc::clone(&store.dictionary);
+    let (learning, recency_path) = (
+        Arc::clone(&store.learning),
+        crate::learned::recency_path(&store.path),
+    );
     let save = std::thread::spawn(move || {
+        if let Some(text) = recency
+            && crate::shorthand::write_private(&recency_path, &text).is_err()
+        {
+            learning.recency_unsaved();
+        }
+        let Some(job) = job else {
+            return;
+        };
         let written = job.write();
         // A failed save leaves the dictionary owing one, so the next save tries again.
         let Ok(Some(sync)) = lock_dictionary(&dictionary).finish_save(job, written) else {

@@ -93,8 +93,9 @@ impl Completer {
     /// Offers one row for each of `pairs`, two spellings of one word (`lý`, `lí`): the spelling
     /// that ranks higher, and another word takes the free row if there is one. Pairs are
     /// taken in order, and one is skipped if a word of it is already paired or the table lacks it.
-    /// `table` is the one the completer was built from. Only [`Completer::complete`] and
-    /// [`Completer::complete_learned`] change.
+    /// `table` is the one the completer was built from. Only [`Completer::complete`],
+    /// [`Completer::complete_learned`] and [`Completer::complete_boosted`] change; a boost can make
+    /// either spelling the one that ranks higher.
     pub fn with_twins(mut self, table: &Table, pairs: &[(&str, &str)]) -> Completer {
         for (a, b) in pairs {
             let (a, b) = (id_of(table, a), id_of(table, b));
@@ -121,7 +122,7 @@ impl Completer {
         n: usize,
         style: ToneStyle,
     ) -> Vec<String> {
-        self.offer(Source::Table(table), context, typed, keys, n, style)
+        self.offer(Source::Table(table), context, typed, keys, n, style, None)
     }
 
     /// [`Completer::complete`] with the learned counts on top of the table's: words learned after
@@ -138,7 +139,37 @@ impl Completer {
         n: usize,
         style: ToneStyle,
     ) -> Vec<String> {
-        self.offer(Source::Learned(personal), context, typed, keys, n, style)
+        self.offer(
+            Source::Learned(personal),
+            context,
+            typed,
+            keys,
+            n,
+            style,
+            None,
+        )
+    }
+
+    /// [`Completer::complete_learned`] with `boost` of each word, spelled as the table or the
+    /// learned counts hold it, added to its score, the model's log score, so the caller can rank
+    /// words by what it knows of them, such as when each was last used. A boost that is not finite
+    /// counts as none. Only words that fit what was typed and that the completer's rule shows are
+    /// scored: every one seen after the context, and of the rest those with the `4 * n` highest
+    /// counts (`8 * n` with twins), so a boost can lift a word its count alone leaves out of the
+    /// box, but not one further down.
+    #[allow(clippy::too_many_arguments)]
+    pub fn complete_boosted(
+        &self,
+        personal: &Personal,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+        n: usize,
+        style: ToneStyle,
+        boost: &dyn Fn(&str) -> f64,
+    ) -> Vec<String> {
+        let source = Source::Learned(personal);
+        self.offer(source, context, typed, keys, n, style, Some(boost))
     }
 
     /// The word the table saw most often after the last word of `context` and then `word`, with
@@ -165,6 +196,7 @@ impl Completer {
         Some((table.word(x).to_string(), (count / seen).min(1.0)))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn offer(
         &self,
         source: Source,
@@ -173,6 +205,7 @@ impl Completer {
         keys: &str,
         n: usize,
         style: ToneStyle,
+        boost: Option<&dyn Fn(&str) -> f64>,
     ) -> Vec<String> {
         let table = source.table();
         if n == 0 || typed.is_empty() || self.plain.len() != table.len() {
@@ -222,6 +255,12 @@ impl Completer {
         } else {
             n.saturating_mul(2)
         };
+        // A boost can lift a word that its count alone leaves out.
+        let most = if boost.is_some() {
+            most.saturating_mul(4)
+        } else {
+            most
+        };
         let mut others: Vec<(f64, u32)> = Vec::new();
         let second = if keys == first { "" } else { keys.as_str() };
         for prefix in [first.as_str(), second] {
@@ -255,7 +294,15 @@ impl Completer {
         let mut scored: Vec<(f64, f64, u32)> = followers
             .into_iter()
             .chain(others.into_iter().map(|(_, id)| id))
-            .map(|id| (source.logp(u, v, id), source.uni(id).max(MIN_COUNT), id))
+            .map(|id| {
+                let lift = boost.map_or(0.0, |b| b(source.word(id)));
+                let lift = if lift.is_finite() { lift } else { 0.0 };
+                (
+                    source.logp(u, v, id) + lift,
+                    source.uni(id).max(MIN_COUNT),
+                    id,
+                )
+            })
             .collect();
         scored.sort_by(|a, b| {
             (b.0.total_cmp(&a.0))
@@ -463,7 +510,7 @@ impl<'a> Source<'a> {
             let known = id_of(self.table(), w);
             match self {
                 Source::Learned(p) if known == UNK => {
-                    p.new_id(&tone::to_new(&w.to_lowercase())).unwrap_or(UNK)
+                    p.new_id(&tone::stored_spelling(w)).unwrap_or(UNK)
                 }
                 _ => known,
             }
@@ -499,7 +546,7 @@ fn context_ids(table: &Table, context: &[&str]) -> (u32, u32) {
 
 /// The id of a restored word, or `<unk>` for a word the table does not know.
 fn id_of(table: &Table, word: &str) -> u32 {
-    let low = tone::to_new(&word.to_lowercase());
+    let low = tone::stored_spelling(word);
     table
         .options(&tone::strip(&low))
         .and_then(|mut ids| ids.find(|&id| table.word(id) == low))

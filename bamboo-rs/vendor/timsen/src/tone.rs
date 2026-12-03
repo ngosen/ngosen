@@ -94,6 +94,15 @@ pub(crate) fn to_new(word: &str) -> String {
     chars.into_iter().collect()
 }
 
+/// `word` lowercased, with its tone moved as the table places it (`Hòa` → `hoà`): the spelling
+/// learned counts keep a word under, and the table too for words spelled as its training text
+/// spells them. A caller keeping its own data by word keys it by this spelling to match most words
+/// [`crate::Completer`] offers and scores; one the training text spelled otherwise (`qúy`, kept
+/// as `quý`) does not match.
+pub fn stored_spelling(word: &str) -> String {
+    to_new(&word.to_lowercase())
+}
+
 /// Gives `restored` the capitalization of `typed`, letter by letter.
 pub(crate) fn apply_case(typed: &str, restored: &str) -> String {
     let mut out = String::with_capacity(restored.len());

@@ -167,7 +167,7 @@ dependencies = [
 [[package]]
 name = "timsen"
 version = "0.1.0"
-source = "git+https://github.com/ngosen/timsen?rev=624c7c1d3bc2c5c372a1f58702c1726733e0488b#624c7c1d3bc2c5c372a1f58702c1726733e0488b"
+source = "git+https://github.com/ngosen/timsen?rev=63ba41c4a214a765ab1b46c88938971894664f98#63ba41c4a214a765ab1b46c88938971894664f98"
 
 [[package]]
 name = "unicode-ident"

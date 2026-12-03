@@ -5471,3 +5471,56 @@ fn a_change_dropped_after_a_reset_drops_the_waiting_guesses() {
     type_next_run(&mut e, &mut field);
     assert_eq!(times_learned(&dictionary, "gõ"), 0);
 }
+
+#[test]
+fn suggestions_offer_the_word_used_last_first_among_words_learned_as_often() {
+    let offered = |first: &str, last: &str| {
+        let (dictionary, learning) = (shared_dictionary(), learning_on());
+        for word in [first, last] {
+            let mut d = dictionary.lock().unwrap();
+            for _ in 0..timsen::MIN_LEARNED_COUNT {
+                learning.teach(&mut d, &[Some("tôi"), Some(word)]);
+            }
+        }
+        let mut e = new_test_engine(&[], false);
+        e.set_diacritics(dictionary, learning);
+        e.set_suggesting(true);
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("toi", ' ')]);
+        type_keys(&mut e, "g");
+        e.suggestions()
+    };
+    for (first, last) in [("gauss", "gemini"), ("gemini", "gauss")] {
+        let words = offered(first, last);
+        assert_eq!(words[..2], [last, first], "{last} learned last");
+    }
+}
+
+#[test]
+fn a_word_learned_as_typed_is_noted_as_used() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+    let mut field = Vec::new();
+    for _ in 0..timsen::MIN_LEARNED_COUNT {
+        type_into(&mut e, &mut field, &[("ghees", '.')]);
+    }
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    let kept = learning
+        .recency_to_save(&dictionary.lock().unwrap().snapshot())
+        .unwrap_or_default();
+    assert!(kept.contains("ghế\t"), "{kept}");
+}
+
+#[test]
+fn a_guess_left_alone_is_noted_as_used_once_learned() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut e = engine_sharing(&dictionary, &learning);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    type_next_run(&mut e, &mut field);
+    let kept = learning
+        .recency_to_save(&dictionary.lock().unwrap().snapshot())
+        .unwrap_or_default();
+    assert!(kept.contains("phím\t"), "{kept}");
+}

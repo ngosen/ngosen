@@ -98,7 +98,7 @@ namespace ngosen::test {
             return time_;
         }
         bool hasModifier() const override {
-            return (states_ & ~modifier::Repeat) != 0;
+            return (states_ & ~(modifier::Repeat | modifier::Locks)) != 0;
         }
         bool isCursorMove() const override;
         // As fcitx::Key::toString names a letter or digit; it spells out punctuation, which tests do not reach.

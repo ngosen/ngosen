@@ -4363,6 +4363,20 @@ namespace {
               join(host->commits()));
     }
 
+    // Delete types nothing, so an ordinary field showing nothing for it is no terminal.
+    void testDeleteIsNoXtermLetter() {
+        Field dbus            = makeField("dbus", true, "vaultid_desktop");
+        dbus.keyEventOrderFix = true;
+        for (const bool locksOn : {false, true}) {
+            std::vector<uint32_t> keys = keysOf("ddaay ");
+            keys.insert(keys.begin(), ngosen::key::Delete);
+            FakeResources plain;
+            const auto    out = ngosen::test::typeInAppTraced(plain, dbus, {.locksOn = locksOn}, keys, std::vector<int>(keys.size(), 60));
+            check(out.text == "đây " && out.sent.preedits == 0, std::string("Delete in an empty field is no sign of xterm.js") + (locksOn ? ", locks on" : ""),
+                  out.text + " preedits=" + std::to_string(out.sent.preedits));
+        }
+    }
+
     // A terminal reports nothing for the first letter, which a text box shows before the next key.
     void testXtermFirstWords() {
         const std::string sentence = "ddaay laf tieengs vieetj ";
@@ -4371,6 +4385,8 @@ namespace {
         dbus.keyEventOrderFix      = true;
         std::string text           = typeInXterm(dbus, {.keepsOnlyCommits = true}, sentence);
         check(text == expected, "xterm.js over D-Bus: the first words come out right", text);
+        text = typeInXterm(dbus, {.locksOn = true, .keepsOnlyCommits = true}, sentence);
+        check(text == expected, "xterm.js over D-Bus, locks on: the first words come out right", text);
 
         Field gnome           = makeField("ibus", true, "vaultid_desktop.desktop");
         gnome.reportedProgram = "gnome-shell";
@@ -5261,6 +5277,11 @@ namespace {
         FakeResources rollResources;
         const auto    rollRun = ngosen::test::typeInAppTraced(rollResources, field, busy, rollKeys, rollGaps);
         check(rollRun.text == "á áchào", "busy page: replayed text after a cursor past the commit", rollRun.text);
+        ngosen::test::AppQuirks locked = busy;
+        locked.locksOn                 = true;
+        FakeResources lockedResources;
+        const auto    lockedRun = ngosen::test::typeInAppTraced(lockedResources, field, locked, rollKeys, rollGaps);
+        check(lockedRun.text == "á áchào", "busy page, locks on: replayed text after a cursor past the commit", lockedRun.text);
 
         // An Enter forwarded from the replay ends the word as typed, without the macro's deletion.
         Field forwarding                  = makeField("ibus", true);
@@ -5315,6 +5336,18 @@ namespace {
         check(idleRun.text == "ngữ ngữ chào", "idle page: the words come out right", idleRun.text);
         // An edit's own report is no echo: it would stretch the next wait.
         check(countHaving(idleLines, "ended=committed after 8 ms") == 4, "idle page: every commit follows its deletion at the shortest wait", join(idleLines));
+
+        busy.locksOn = true;
+        idle.locksOn = true;
+        FakeResources busyLocked;
+        const auto    busyLockedRun = ngosen::test::typeInAppTraced(busyLocked, field, busy, keys, std::vector<int>(keys.size(), 150));
+        check(busyLockedRun.text == "ngữ ngữ chào", "busy page, locks on: the commit waits until the deletion is in", busyLockedRun.text);
+        FakeResources idleLocked;
+        ngosen::test::captureLog(true);
+        (void)ngosen::test::typeInAppTraced(idleLocked, field, idle, keys, std::vector<int>(keys.size(), 150));
+        const auto lockedLines = ngosen::test::capturedLog();
+        ngosen::test::captureLog(false);
+        check(countHaving(lockedLines, "ended=committed after 8 ms") == 4, "idle page, locks on: every commit follows its deletion at the shortest wait", join(lockedLines));
     }
 
     // A busy Firefox page reports the cursor over a commit before its text, so a key let out on that report
@@ -7091,6 +7124,7 @@ int main() {
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
     testXtermLearnedApp();
+    testDeleteIsNoXtermLetter();
     testXtermFirstWords();
     testXtermRememberedAfterFocus();
     testXtermResetCommitsPreedit();

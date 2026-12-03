@@ -946,7 +946,7 @@ namespace ngosen {
         const std::u32string chars = ngosen::utf8::decode(host_->keyText(sym));
         // Telex types ư and ơ with the bracket keys, so they belong to the word too.
         const bool wordChar  = chars.size() == 1 && (isWordChar(chars[0]) || chars[0] == U'[' || chars[0] == U']');
-        const bool shiftOnly = (states & ~(ngosen::modifier::Shift | ngosen::modifier::Repeat)) == 0;
+        const bool shiftOnly = (states & ~(ngosen::modifier::Shift | ngosen::modifier::Locks | ngosen::modifier::Repeat)) == 0;
         return shiftOnly && (wordChar || ngosen::key::isBackspace(sym));
     }
 
@@ -1343,7 +1343,7 @@ namespace ngosen {
         const bool         editing = is_deleting_.load(std::memory_order_acquire) || split_edit_.pending || key_report_.pending || !buffered_keys_.empty();
         if (!ngosen::keepsLastEditPerTurn(host_->field()) || !paused || keySinceReport_ || editing || !copy.isValid() || copy.cursor() != copy.anchor())
             return;
-        if ((keyEvent.states() & ~ngosen::modifier::Shift) != 0 || key.size() != 1)
+        if ((keyEvent.states() & ~(ngosen::modifier::Shift | ngosen::modifier::Locks)) != 0 || key.size() != 1)
             return;
         const std::string before = textBeforeCursor(copy);
         echoText_                = before + key + copy.text().substr(before.size());
@@ -1443,7 +1443,7 @@ namespace ngosen {
                 passed.pop_back();
             return;
         }
-        if ((keyEvent.states() & ~ngosen::modifier::Shift) != 0 || key.size() != 1 || static_cast<unsigned char>(key[0]) < ' ')
+        if ((keyEvent.states() & ~(ngosen::modifier::Shift | ngosen::modifier::Locks)) != 0 || key.size() != 1 || static_cast<unsigned char>(key[0]) < ' ' || key[0] == '\x7f')
             return;
         // A late report may not show a letter typed after our commit yet, so it counts for the next one.
         if (passed.size() >= MaxCommitsChecked)

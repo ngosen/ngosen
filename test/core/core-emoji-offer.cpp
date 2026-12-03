@@ -368,6 +368,10 @@ namespace {
         check(r.text == "tũn1 ", "a digit after locking a word shown as typed is typed", r.text);
         r = type(word + std::vector<uint32_t>{Ctrl, Tab, Tab});
         check(r.text.size() > std::string("cười ").size() && r.text.rfind("cười ", 0) == 0, "a word locked in the field still takes its emoji", r.text);
+        // A preview takes no key, so the next letter brings it back.
+        r = type(keysOf("con meof ") + std::vector<uint32_t>{Alt, 'k', Hint}, Mode::Preedit, makeField(),
+                 [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
+        check(r.hints.front() == "🐈 🐱", "a modifier keeps the preview of the sentence", r.hints.front());
         r = type(keysOf("con meof kia") + std::vector<uint32_t>{Ctrl, Pause, Hint}, Mode::Preedit, makeField(),
                  [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
         check(r.hints.front().rfind("Tab:", 0) == 0, "the end of the sentence is still offered after locking a word", r.hints.front());

@@ -164,7 +164,7 @@ namespace ngosen {
         }
         // No offer follows a modifier, so the one cleared here must not take the next key.
         if (keyEvent.isModifier())
-            hideEmojiOffer();
+            dropPickableEmoji();
         host_->resetPanel();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         if (preedit && (*preedit.get() != 0)) {

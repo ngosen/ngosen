@@ -3798,6 +3798,10 @@ namespace {
                 check(text == "việt", std::string("modifier tap: ") + frontend + (modifier == ngosen::key::Shift_L ? " Shift" : " Ctrl") + " keeps vieet open", text);
             }
         }
+        for (const auto& [key, name] : {std::pair{ngosen::key::Caps_Lock, "Caps Lock"}, {ngosen::key::Num_Lock, "Num Lock"}, {ngosen::key::AltGr, "AltGr"}}) {
+            const std::string text = ngosen::test::telexOutput({'v', 'i', 'e', 'e', 't', key, 'j'});
+            check(text == "việt", std::string("modifier tap: Preedit ") + name + " keeps vieet open", text);
+        }
     }
 
     // ^ is a Ctrl tap, + a Shift tap and < a backspace.
@@ -4339,6 +4343,30 @@ namespace {
         return static_cast<size_t>(std::count_if(lines.begin(), lines.end(), [&](const std::string& line) { return has(line, part); }));
     }
 
+    // Froala in Chrome on GNOME leaves focus twice for each character an edit deletes, and keys typed while
+    // it is away go to the page, so its words go in the preedit. Draft.js leaves once per character and keeps
+    // typing in the field.
+    void testEditorLeavingTwicePerDeletionGetsPreedit() {
+        ngosen::test::AppQuirks quirks;
+        quirks.awayAfterDeletionMs        = 10;
+        quirks.leavesAfterDeletionMs      = 5;
+        quirks.backBetweenLeavesMs        = 5;
+        quirks.leavesPerDeletedChar       = true;
+        const std::string           typed = "tieengs dduwowngf nguwowif ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        for (const int times : {2, 1}) {
+            quirks.timesAwayAfterDeletion = times;
+            ngosen::test::captureLog(true);
+            const std::string text  = ngosen::test::typeInApp(makeField("ibus", true, "chromium"), quirks, keys, std::vector<int>(keys.size(), 120));
+            const auto        lines = ngosen::test::capturedLog();
+            ngosen::test::captureLog(false);
+            const std::string label = times == 2 ? "editor leaving twice per deleted character" : "editor leaving once per deleted character";
+            check(text == "tiếng đường người ", label + ": the words type right", text);
+            const bool preedit = countHaving(lines, "Type the word in the preedit") > 0;
+            check(preedit == (times == 2), label + (times == 2 ? ": types in the preedit" : ": keeps typing in the field"), join(lines));
+        }
+    }
+
     // A lost commit must show in the log, and a slow one must not look lost.
     void testBackspaceCommitCheck() {
         realMode            = ngosen::Mode::Sen;
@@ -4877,6 +4905,20 @@ namespace {
               join(host->commits()));
     }
 
+    // Delete types nothing, so an ordinary field showing nothing for it is no terminal.
+    void testDeleteIsNoXtermLetter() {
+        Field dbus            = makeField("dbus", true, "vaultid_desktop");
+        dbus.keyEventOrderFix = true;
+        for (const bool locksOn : {false, true}) {
+            std::vector<uint32_t> keys = keysOf("ddaay ");
+            keys.insert(keys.begin(), ngosen::key::Delete);
+            FakeResources plain;
+            const auto    out = ngosen::test::typeInAppTraced(plain, dbus, {.locksOn = locksOn}, keys, std::vector<int>(keys.size(), 60));
+            check(out.text == "đây " && out.sent.preedits == 0, std::string("Delete in an empty field is no sign of xterm.js") + (locksOn ? ", locks on" : ""),
+                  out.text + " preedits=" + std::to_string(out.sent.preedits));
+        }
+    }
+
     // A terminal reports nothing for the first letter, which a text box shows before the next key.
     void testXtermFirstWords() {
         const std::string sentence = "ddaay laf tieengs vieetj ";
@@ -4885,6 +4927,8 @@ namespace {
         dbus.keyEventOrderFix      = true;
         std::string text           = typeInXterm(dbus, {.keepsOnlyCommits = true}, sentence);
         check(text == expected, "xterm.js over D-Bus: the first words come out right", text);
+        text = typeInXterm(dbus, {.locksOn = true, .keepsOnlyCommits = true}, sentence);
+        check(text == expected, "xterm.js over D-Bus, locks on: the first words come out right", text);
 
         Field gnome           = makeField("ibus", true, "vaultid_desktop.desktop");
         gnome.reportedProgram = "gnome-shell";
@@ -5775,6 +5819,11 @@ namespace {
         FakeResources rollResources;
         const auto    rollRun = ngosen::test::typeInAppTraced(rollResources, field, busy, rollKeys, rollGaps);
         check(rollRun.text == "á áchào", "busy page: replayed text after a cursor past the commit", rollRun.text);
+        ngosen::test::AppQuirks locked = busy;
+        locked.locksOn                 = true;
+        FakeResources lockedResources;
+        const auto    lockedRun = ngosen::test::typeInAppTraced(lockedResources, field, locked, rollKeys, rollGaps);
+        check(lockedRun.text == "á áchào", "busy page, locks on: replayed text after a cursor past the commit", lockedRun.text);
 
         // An Enter forwarded from the replay ends the word as typed, without the macro's deletion.
         Field forwarding                  = makeField("ibus", true);
@@ -5829,6 +5878,18 @@ namespace {
         check(idleRun.text == "ngữ ngữ chào", "idle page: the words come out right", idleRun.text);
         // An edit's own report is no echo: it would stretch the next wait.
         check(countHaving(idleLines, "ended=committed after 8 ms") == 4, "idle page: every commit follows its deletion at the shortest wait", join(idleLines));
+
+        busy.locksOn = true;
+        idle.locksOn = true;
+        FakeResources busyLocked;
+        const auto    busyLockedRun = ngosen::test::typeInAppTraced(busyLocked, field, busy, keys, std::vector<int>(keys.size(), 150));
+        check(busyLockedRun.text == "ngữ ngữ chào", "busy page, locks on: the commit waits until the deletion is in", busyLockedRun.text);
+        FakeResources idleLocked;
+        ngosen::test::captureLog(true);
+        (void)ngosen::test::typeInAppTraced(idleLocked, field, idle, keys, std::vector<int>(keys.size(), 150));
+        const auto lockedLines = ngosen::test::capturedLog();
+        ngosen::test::captureLog(false);
+        check(countHaving(lockedLines, "ended=committed after 8 ms") == 4, "idle page, locks on: every commit follows its deletion at the shortest wait", join(lockedLines));
     }
 
     // A busy Firefox page reports the cursor over a commit before its text, so a key let out on that report
@@ -7443,6 +7504,7 @@ int main() {
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
+    testEditorLeavingTwicePerDeletionGetsPreedit();
     testDeletedLetterAlsoAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();
@@ -7610,6 +7672,7 @@ int main() {
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
     testXtermLearnedApp();
+    testDeleteIsNoXtermLetter();
     testXtermFirstWords();
     testXtermRememberedAfterFocus();
     testXtermResetCommitsPreedit();

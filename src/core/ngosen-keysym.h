@@ -61,6 +61,9 @@ namespace ngosen::key {
     inline constexpr uint32_t Control_R    = 0xffe4;
     inline constexpr uint32_t Alt_L        = 0xffe9;
     inline constexpr uint32_t Alt_R        = 0xffea;
+    inline constexpr uint32_t Caps_Lock    = 0xffe5;
+    inline constexpr uint32_t Num_Lock     = 0xff7f;
+    inline constexpr uint32_t AltGr        = 0xfe03; // ISO_Level3_Shift
     inline constexpr uint32_t Delete       = 0xffff;
     inline constexpr uint32_t KP_Delete    = 0xff9f;
 
@@ -73,6 +76,11 @@ namespace ngosen::key {
         return sym == Return || sym == KP_Enter;
     }
 
+    // They only change the next key's character, yet fcitx5 does not count them as modifiers.
+    inline bool isLockOrAltGr(uint32_t sym) {
+        return sym == Caps_Lock || sym == Num_Lock || sym == AltGr;
+    }
+
 } // namespace ngosen::key
 
 namespace ngosen::modifier {
@@ -81,6 +89,8 @@ namespace ngosen::modifier {
     inline constexpr uint32_t Ctrl  = 1U << 2;
     inline constexpr uint32_t Alt   = 1U << 3;
     inline constexpr uint32_t Super = 1U << 6;
+    // Caps Lock and Num Lock being on, which every key then carries.
+    inline constexpr uint32_t Locks = (1U << 1) | (1U << 4);
     // Not a modifier: fcitx5 marks a key the keyboard repeats while it is held down.
     inline constexpr uint32_t Repeat = 1U << 31;
 

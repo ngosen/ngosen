@@ -660,3 +660,49 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn a_boost_that_is_not_finite_counts_as_none() {
+    let t = table();
+    let c = Completer::new(&t);
+    let p = Personal::new(&t);
+    let plain = c.complete_learned(&p, &[], "c", "c", 3, ToneStyle::New);
+    let second = plain[1].clone();
+    for boost in [0.0, f64::NAN, f64::INFINITY] {
+        let lift = |w: &str| if w == second { boost } else { 0.0 };
+        assert_eq!(
+            c.complete_boosted(&p, &[], "c", "c", 3, ToneStyle::New, &lift),
+            plain,
+            "{boost}"
+        );
+    }
+}
+
+#[test]
+fn a_boost_lifts_a_word_its_count_leaves_out() {
+    let t = table();
+    let c = Completer::new(&t);
+    let p = Personal::new(&t);
+    // After bàn, chúc is fourth of the words that score by their count alone.
+    let plain = c.complete_learned(&p, &["bàn"], "c", "c", 1, ToneStyle::New);
+    assert_ne!(plain, ["chúc"]);
+    let lift = |w: &str| if w == "chúc" { 50.0 } else { 0.0 };
+    assert_eq!(
+        c.complete_boosted(&p, &["bàn"], "c", "c", 1, ToneStyle::New, &lift),
+        ["chúc"]
+    );
+}
+
+#[test]
+fn a_boost_keyed_by_stored_spelling_reaches_the_word_offered() {
+    let t = table();
+    let c = Completer::new(&t);
+    let p = Personal::new(&t);
+    let plain = c.complete_learned(&p, &[], "h", "h", 2, ToneStyle::Old);
+    assert_eq!(plain, ["hòa", "hà"]);
+    // Every word but Hòa is lifted, so Hòa drops only if its lift is looked up by its stored spelling.
+    let kept = timsen::stored_spelling("Hòa");
+    let lift = |w: &str| if w == kept { 0.0 } else { 50.0 };
+    let boosted = c.complete_boosted(&p, &[], "h", "h", 2, ToneStyle::Old, &lift);
+    assert_eq!(boosted, ["hà", "hòa"]);
+}

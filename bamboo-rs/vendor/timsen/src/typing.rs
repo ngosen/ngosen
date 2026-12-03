@@ -64,7 +64,7 @@ impl<'t> Source<'t> {
 
     /// The id of a word as typed, in either tone placement, or `UNK`.
     fn id_of(&self, word: &str) -> u32 {
-        let word = tone::to_new(&word.to_lowercase());
+        let word = tone::stored_spelling(word);
         let t = self.table();
         let known = t
             .options(&tone::strip(&word))

@@ -200,23 +200,42 @@ impl<'t> Personal<'t> {
         Some(self.halved(by))
     }
 
-    /// A copy with each n-gram that holds a word the table lacks divided by `2^by`, rounded down,
-    /// built by learning the counts that are left as loading a file does.
+    /// A copy without `word` and every n-gram that holds it, if it is a learned word the table
+    /// lacks; `None` otherwise. The table's words are never taken out one by one: restoring leans
+    /// on them, and they only fade with the rest. Only `effort_eval --forget` calls it.
+    #[doc(hidden)]
+    pub fn forgot(&self, word: &str) -> Option<Personal<'t>> {
+        let gone = self.new_id(word).filter(|id| self.uni.contains_key(id))?;
+        let other = |line: &str| line.split('\t').skip(2).all(|w| w != word);
+        Some(self.rebuilt(|ids, c| (!ids.contains(&gone)).then_some(c), other))
+    }
+
+    /// A copy with each n-gram that holds a word the table lacks divided by `2^by`, rounded down.
     fn halved(&self, by: u32) -> Personal<'t> {
+        let keep = |ids: &[u32], c: u64| {
+            if ids.iter().all(|&id| self.own(id)) {
+                return Some(c);
+            }
+            // Only what faded to 0 goes: a line loaded at 0 stays, as a reload keeps it.
+            Some(c.checked_shr(by).unwrap_or(0)).filter(|&c| c > 0)
+        };
+        self.rebuilt(keep, |_| true)
+    }
+
+    /// A copy built by learning, as loading a file does, the count `keep` gives each n-gram; one it
+    /// gives none is left out, as is a line kept from the file that `kept_line` refuses.
+    fn rebuilt(
+        &self,
+        keep: impl Fn(&[u32], u64) -> Option<u64>,
+        kept_line: impl Fn(&str) -> bool,
+    ) -> Personal<'t> {
         let mut p = Personal::empty(self.table.clone());
         let mut renamed: HashMap<u32, u32> = HashMap::new();
         'ngrams: for (ids, n, c) in self.ngrams() {
             let ids = &ids[..n];
-            let fades = ids.iter().any(|&id| !self.own(id));
-            let c = if fades {
-                c.checked_shr(by).unwrap_or(0)
-            } else {
-                c
-            };
-            // Only what faded to 0 goes: a line loaded at 0 stays, as a reload keeps it.
-            if fades && c == 0 {
+            let Some(c) = keep(ids, c) else {
                 continue;
-            }
+            };
             let mut to = [0; 3];
             for (to, &id) in to.iter_mut().zip(ids) {
                 *to = if self.own(id) {
@@ -235,7 +254,7 @@ impl<'t> Personal<'t> {
             p.add(&to[..n], c);
         }
         // Forgotten spellings may leave room for a kept line, as reloading the file would.
-        for line in &self.kept {
+        for line in self.kept.iter().filter(|l| kept_line(l)) {
             if p.read_line(line.clone()).is_err() {
                 p.kept.push(line.clone());
             }
@@ -361,7 +380,7 @@ impl<'t> Personal<'t> {
     /// The id of a word as typed, adding it if the table lacks it; `None` for a word that cannot be
     /// saved, once ids run out, or once its unmarked form has `MAX_SPELLINGS` spellings.
     fn intern(&mut self, word: &str) -> Option<u32> {
-        let word = tone::to_new(&word.to_lowercase());
+        let word = tone::stored_spelling(word);
         if !savable(&word) {
             return None;
         }
@@ -952,6 +971,28 @@ mod tests {
         assert!(f.new_weight() > 0, "a kept line must come back");
         assert_eq!(f.new_weight(), again.new_weight());
         assert_eq!(saved(&f), saved(&again));
+    }
+
+    #[test]
+    fn forgetting_a_word_drops_its_kept_lines_too() {
+        let t = table();
+        let a: Vec<char> = "aàáảãạăằắẳẵặâầấẩẫậ".chars().collect();
+        let mut text = format!("{HEADER}\n");
+        let mut lines: Vec<String> = (a.iter())
+            .flat_map(|x| a.iter().map(move |y| format!("1\t1\t{x}{y}")))
+            .collect();
+        lines.push("1\t1\tzorvek".into());
+        // Past the cap on spellings of `aa`, so loading keeps it.
+        lines.push("2\t1\tzorvek\tặặ".into());
+        lines.sort();
+        for line in &lines {
+            text.push_str(&format!("{line}\n"));
+        }
+        let p = Personal::load(&t, text.as_bytes()).unwrap();
+        assert!(saved(&p).contains("zorvek\tặặ"));
+        let f = p.forgot("zorvek").unwrap();
+        assert!(!saved(&f).contains("zorvek"));
+        assert!(f.new_id("zorvek").is_none_or(|id| f.learned(id) == 0));
     }
 
     #[test]

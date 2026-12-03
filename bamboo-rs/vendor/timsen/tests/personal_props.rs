@@ -107,4 +107,39 @@ proptest! {
             }
         }
     }
+
+    #[test]
+    fn forgetting_a_word_is_dropping_its_lines_and_loading(learned in runs(), pick in any::<prop::sample::Index>(), typed in prop::collection::vec("[a-z]{1,4}", 1..6)) {
+        let t = table();
+        let mut p = Personal::new(&t);
+        for run in &learned {
+            let run: Vec<Option<&str>> = run.iter().map(Option::as_deref).collect();
+            p.learn(&run);
+        }
+        let words: Vec<&String> = learned.iter().flatten().flatten().collect();
+        if words.is_empty() {
+            return Ok(());
+        }
+        let word = words[pick.index(words.len())].as_str();
+        let known = Run::new(Typing::with_personal(&p), RAW_CONFIDENCE);
+        let Some(f) = p.forgot(word) else {
+            prop_assert!(!known.learned_only(word));
+            return Ok(());
+        };
+        prop_assert!(known.learned_only(word));
+        let before = saved(&p);
+        let mut text = String::new();
+        for line in before.lines() {
+            if !line.split('\t').skip(2).any(|w| w == word) {
+                text.push_str(line);
+                text.push('\n');
+            }
+        }
+        let want = Personal::load(&t, text.as_bytes()).unwrap();
+        prop_assert_eq!(saved(&f), saved(&want));
+        let typed: Vec<&str> = typed.iter().map(String::as_str).collect();
+        prop_assert_eq!(f.restore(&typed, ToneStyle::New), want.restore(&typed, ToneStyle::New));
+        let after = Run::new(Typing::with_personal(&f), RAW_CONFIDENCE);
+        prop_assert!(!after.learned_only(word));
+    }
 }

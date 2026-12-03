@@ -24,7 +24,7 @@ pub use dictionary::{Dictionary, SaveJob, SyncJob};
 pub use personal::{MAX_WEIGHT, Personal};
 pub use run::{Change, Held, MAX_RUN, Reach, Run};
 pub use table::{Error, Table};
-pub use tone::ToneStyle;
+pub use tone::{ToneStyle, stored_spelling};
 pub use typing::{
     Choices, FIX_MARGIN, Fix, MARKS_MARGIN, Nearby, RAW_CONFIDENCE, SENSITIVE_CONFIDENCE, Typing,
 };

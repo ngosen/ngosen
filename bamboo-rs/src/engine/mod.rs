@@ -1191,7 +1191,8 @@ impl BambooEngine {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
                 d.committed_as_written(&s);
-            } else if self.keys_by_context && typed {
+            } else if self.keys_by_context && typed && !self.raw_text().is_empty() {
+                // No keys are left once a rule has made the word, such as a teencode one.
                 let keys = self.raw_text();
                 let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
                 let composed = self.typed_alone(letters.chars());
@@ -1532,6 +1533,7 @@ impl BambooEngine {
         let composed = self.shown_by_rules();
         let showing = self.keys_by_context;
         self.keys_by_context = !self.private_field
+            && self.teencode_word().is_none()
             && (self.diacritics.as_ref()).is_some_and(|d| d.shows_keys(&composed, &keys, showing));
         self.keys_by_context
     }

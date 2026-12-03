@@ -480,3 +480,12 @@ still code modified from Ngó Sen's code.
 If you bring Ngó Sen's approaches to another input method (how it deletes text in each type of app,
 how it detects browser address fields…), even if you only take the idea, credit this repository
 with a link in your README or release notes.
+
+## Star history
+
+<a href="https://www.star-history.com/#ngosen/ngosen&amp;Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ngosen/ngosen&amp;type=Date&amp;theme=dark">
+    <img alt="Ngó Sen's GitHub stars over time" src="https://api.star-history.com/svg?repos=ngosen/ngosen&amp;type=Date" width="600">
+  </picture>
+</a>

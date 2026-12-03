@@ -27,6 +27,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Ngó Sen chuyển ô đó sang gõ gạch chân, nên gõ nhanh không còn đảo hay tách chữ. Một hai chữ đầu sau khi bấm
   vào ô vẫn có thể sai trước khi kịp chuyển. Các trình soạn thảo khác vẫn gõ kiểu Sen như cũ. (#1134)
 
+### Tài liệu
+
+- README có thêm biểu đồ lượt sao ở cuối trang (#1139).
+
 ## [1.14.6-1] — 03/12/2026
 
 Tag người khác trong Lark (Brave) không còn bị xoá khi gõ tiếp sau khi chọn tên; trên Arch Linux cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; extension của Ngó Sen trên GNOME báo cú bấm chuột cho mọi chương trình xin nhận, không riêng fcitx5 (#1107, #1114, #1120).

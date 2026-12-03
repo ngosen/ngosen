@@ -64,6 +64,7 @@ Hoàn tác.
 - [🗑️ Gỡ cài đặt](#go-cai-dat)
 - [🏛️ Nguồn gốc & ghi công](#nguon-goc)
 - [English](#english)
+- [⭐ Lượt sao](#luot-sao)
 
 <a id="tinh-nang"></a>
 
@@ -524,3 +525,14 @@ mark of a selected word. A convert hotkey turns selected TCVN3 or VNI text into 
 all the same features; new features reach it a little later. If you reuse Ngó Sen's code, keep the GPL and its notices, including when
 an AI tool rewrites it. If you port its approaches to another input method, credit this repository with a link.
 The rest of this page is in Vietnamese.
+
+<a id="luot-sao"></a>
+
+## ⭐ Lượt sao
+
+<a href="https://www.star-history.com/#ngosen/ngosen&amp;Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ngosen/ngosen&amp;type=Date&amp;theme=dark">
+    <img alt="Biểu đồ lượt sao GitHub của Ngó Sen theo thời gian" src="https://api.star-history.com/svg?repos=ngosen/ngosen&amp;type=Date" width="600">
+  </picture>
+</a>

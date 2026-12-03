@@ -21,6 +21,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   và FineWeb-2, nên các bản phân phối Linux đóng gói kèm được. Dòng giải thích dưới công
   tắc nói rõ Đoán dấu giúp khi quên dấu hay gõ nhầm lúc gõ hằng ngày, đừng kỳ vọng nhiều khi bỏ dấu cả câu
   hay thử câu lắt léo. (#1034, #1062, #1068)
+- Bảng đoán dấu có sẵn còn 6.815 chữ có dấu, trước đây có 30.812. Chữ có dấu được giữ theo danh sách chính
+  tả của Ngó Sen, có thêm bớt tay vài chục chữ. Bảng bỏ chữ gõ sai như `đuờng` và chữ viết tắt khi chat như
+  `đc`, nên Đoán dấu không tự thêm những chữ này. Bảng vẫn giữ chữ không dấu như tên tiếng Anh, và Đoán dấu
+  vẫn học chữ bạn gõ như trước. Tỷ lệ đoán đúng gần như trước trên Wikipedia và diễn đàn, giảm khoảng 0,4
+  điểm phần trăm trên một tập bình luận mạng xã hội viết nhiều chữ tắt. Một vài từ tiếng Anh như `andre`
+  không còn bị thêm dấu thành `andré`. (#1137)
 - Đoán chữ sửa được từ gõ trượt phím khi bật **Sửa cả âm tiết gõ sai**: bấm nhầm phím bên cạnh (`mguoifw`),
   hai phím ngược thứ tự, bấm đúp một phím (`nguoiwff`) hay thừa một phím (`nguwowpif`) đều ra `người` khi
   các chữ đứng trước cho thấy đó là chữ bạn định gõ, như sau `mọi`. Mỗi từ chỉ sửa một lần trượt, và chỉ

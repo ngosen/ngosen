@@ -4457,17 +4457,53 @@ fn every_offer(completer: &timsen::Completer, typed: &str) -> Vec<String> {
     completer.complete(&table, &[], typed, typed, 100_000, timsen::ToneStyle::New)
 }
 
+/// A table written by `research.train` and `research.table` of Tim Sen from 40 times the lines `đâu đâuo
+/// lại laị`, `hoán hóan hoá gì gịa` and `đường đuờng đó`: the shipped one holds no such word.
+fn misspelled_table() -> Arc<timsen::Table> {
+    let bytes = include_bytes!("misspelled.timsen").to_vec();
+    Arc::new(timsen::Table::from_bytes(bytes).unwrap())
+}
+
+#[test]
+fn the_shipped_table_holds_no_misspelled_word_with_marks() {
+    let table = Arc::clone(real_dictionary().lock().unwrap().table());
+    let words = timsen::Personal::new(table.as_ref());
+    for word in ["đâuo", "laị", "hóan", "gịa", "đuờng", "đc", "đt", "rùi"] {
+        assert!(!words.knows(word), "{word}");
+    }
+    for word in ["đường", "lại", "giắc", "krông", "facebook", "dc"] {
+        assert!(words.knows(word), "{word}");
+    }
+}
+
+#[test]
+fn the_box_offers_no_misspelled_word_with_marks() {
+    let table = misspelled_table();
+    let (all, ruled) = (timsen::Completer::new(&table), offered::completer(&table));
+    let offers = |completer: &timsen::Completer, typed: &str| {
+        completer.complete(&table, &[], typed, typed, 100, timsen::ToneStyle::New)
+    };
+    for (typed, word, wrong) in [
+        ("đ", "đâu", "đâuo"),
+        ("Đ", "Đâu", "Đâuo"),
+        ("la", "lại", "laị"),
+        ("ho", "hoán", "hóan"),
+        ("g", "gì", "gịa"),
+        ("đ", "đường", "đuờng"),
+    ] {
+        let (word, wrong) = (word.to_string(), wrong.to_string());
+        assert!(offers(&all, typed).contains(&wrong), "{wrong} in the table");
+        assert!(!offers(&ruled, typed).contains(&wrong), "{wrong}");
+        assert!(offers(&ruled, typed).contains(&word), "{word}");
+    }
+}
+
 #[test]
 fn the_box_offers_no_misspelled_word_of_the_table() {
     let dictionary = real_dictionary();
     let table = Arc::clone(dictionary.lock().unwrap().table());
     let (all, ruled) = (timsen::Completer::new(&table), offered::completer(&table));
     for (typed, word) in [
-        ("đâu", "đâuo"),
-        ("Đâu", "Đâuo"),
-        ("la", "laị"),
-        ("ho", "hóan"),
-        ("g", "gịa"),
         ("th", "that"),
         ("m", "my"),
         ("ng", "nguyen"),
@@ -4509,18 +4545,23 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
 fn the_box_never_shows_one_word_in_two_tone_places() {
     let dictionary = real_dictionary();
     let table = Arc::clone(dictionary.lock().unwrap().table());
-    let twins = |completer: &timsen::Completer| -> usize {
+    let twins = |completer: &timsen::Completer, table: &timsen::Table| -> usize {
         ('a'..='z')
-            .map(|c| {
-                let words = every_offer(completer, &c.to_string());
+            .map(|c| c.to_string())
+            .chain(["đ".to_string()])
+            .map(|typed| {
+                let style = timsen::ToneStyle::New;
+                let words = completer.complete(table, &[], &typed, &typed, 100_000, style);
                 let places: std::collections::HashSet<String> =
                     words.iter().map(|w| without_tone_position(w)).collect();
                 words.len() - places.len()
             })
             .sum()
     };
-    assert!(twins(&timsen::Completer::new(&table)) > 100);
-    assert_eq!(twins(&offered::completer(&table)), 0);
+    assert_eq!(twins(&offered::completer(&table), &table), 0);
+    let table = misspelled_table();
+    assert!(twins(&timsen::Completer::new(&table), &table) > 0);
+    assert_eq!(twins(&offered::completer(&table), &table), 0);
 }
 
 #[test]
@@ -4619,7 +4660,7 @@ fn a_learned_slip_that_is_no_syllable_stays_out_of_the_box() {
     for (keys, word, start) in [
         ("trowfii", "trờii", "trowf"),
         ("ddaauo", "đâuo", "ddaau"),
-        ("fari", "fải", "fa"),
+        ("jari", "jải", "ja"),
         ("quaa", "quâ", "qu"),
         ("chaws", "chắ", "ch"),
     ] {

@@ -176,28 +176,36 @@ impl Kept {
         let Some(path) = &self.path else {
             return Ok(());
         };
-        if self.taken_back.is_empty() {
-            return remove_file(path);
-        }
-        if let Some(dir) = path.parent() {
-            fs::DirBuilder::new()
-                .recursive(true)
-                .mode(0o700)
-                .create(dir)?;
-        }
-        let unfinished = unfinished(path);
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode(0o600)
-            .open(&unfinished)?;
+        let mut text = String::new();
         for (key, count) in &self.taken_back {
-            writeln!(file, "{key}\t{count}")?;
+            text.push_str(&format!("{key}\t{count}\n"));
         }
-        drop(file);
-        fs::rename(&unfinished, path)
+        write_private(path, &text)
     }
+}
+
+/// Writes `text` to `path`, readable by the user only, in place of what was there; empty `text`
+/// removes the file.
+pub fn write_private(path: &Path, text: &str) -> io::Result<()> {
+    if text.is_empty() {
+        return remove_file(path);
+    }
+    if let Some(dir) = path.parent() {
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(dir)?;
+    }
+    let unfinished = unfinished(path);
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&unfinished)?;
+    file.write_all(text.as_bytes())?;
+    drop(file);
+    fs::rename(&unfinished, path)
 }
 
 /// Where a save writes before it takes the place of `path`.

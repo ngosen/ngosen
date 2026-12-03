@@ -183,3 +183,52 @@ fn removing_the_files_of_a_dictionary_not_open() {
         "nothing left to remove"
     );
 }
+
+#[test]
+fn forgetting_removes_what_was_used_lately() {
+    let dir = TempDir::new("recency-forget");
+    let store = store(&dir.0);
+    let recent = recency_path(&store.path);
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("ngó")]);
+    let text = store.learning.recency_to_save().unwrap();
+    crate::shorthand::write_private(&recent, &text).unwrap();
+    assert!(recent.exists());
+    store.forget(|_| Ok(())).unwrap();
+    assert!(!recent.exists(), "file left after forgetting");
+    assert_eq!(
+        store.learning.recency_to_save(),
+        None,
+        "nothing left to write back"
+    );
+}
+
+#[test]
+fn what_was_used_lately_is_read_back_from_its_file() {
+    let dir = TempDir::new("recency-read");
+    let first = store(&dir.0);
+    first
+        .learning
+        .teach(&mut lock(&first.dictionary), &[Some("ngó")]);
+    let text = first.learning.recency_to_save().unwrap();
+    crate::shorthand::write_private(&recency_path(&first.path), &text).unwrap();
+    let again = store(&dir.0);
+    let read = fs::read_to_string(recency_path(&again.path)).unwrap();
+    again.learning.load_recency(&read);
+    again
+        .learning
+        .teach(&mut lock(&again.dictionary), &[Some("sen")]);
+    let kept = again.learning.recency_to_save().unwrap();
+    assert!(kept.contains("ngó\t1") && kept.contains("sen\t2"), "{kept}");
+}
+
+#[test]
+fn removing_the_files_removes_what_was_used_lately() {
+    let dir = TempDir::new("recency-remove");
+    let path = dir.0.join("learned");
+    let recent = recency_path(&path);
+    crate::shorthand::write_private(&recent, "x").unwrap();
+    remove_files(&path).unwrap();
+    assert!(!recent.exists());
+}

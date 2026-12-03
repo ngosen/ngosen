@@ -7,7 +7,7 @@
 
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use timsen::SyncJob;
@@ -56,6 +56,10 @@ impl DiacriticsStore {
             self.learning.forgot();
             set_aside
         };
+        // Forgotten already, so nothing is left for a save to write.
+        let _ = self.learning.recency_to_save();
+        crate::shorthand::remove_file(&recency_path(&self.path))
+            .map_err(|e| format!("could not remove what was used lately: {e}"))?;
         set_aside.map_err(|e| format!("could not move the unreadable file away: {e}"))?;
         self.write(sync)?;
         remove_set_aside(&self.path)
@@ -84,6 +88,13 @@ impl DiacriticsStore {
             .map_err(|e| format!("could not sync the directory: {e}"))?;
         Ok(Saved::Written)
     }
+}
+
+/// The file that keeps when each word learned into the dictionary at `path` was last learned.
+pub fn recency_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".recent");
+    PathBuf::from(name)
 }
 
 /// Removes the files `start_empty` set aside beside `path` (`<name>.broken`, `<name>.broken.1`,
@@ -137,6 +148,7 @@ pub fn remove_files(path: &Path) -> io::Result<()> {
         }
     }
     remove_set_aside(path)?;
+    crate::shorthand::remove_file(&recency_path(path))?;
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
     match File::open(dir.unwrap_or(Path::new("."))) {
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),

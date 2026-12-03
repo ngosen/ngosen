@@ -449,6 +449,24 @@
     {}
    ],
    [
+    "WordSuggestionCount",
+    "Enum",
+    "Number of suggestions",
+    "5 words",
+    {
+     "EnumI18n": {
+      "0": "3 words",
+      "1": "5 words",
+      "2": "6 words"
+     },
+     "Enum": {
+      "0": "3 words",
+      "1": "5 words",
+      "2": "6 words"
+     }
+    }
+   ],
+   [
     "EmojiSuggestions",
     "Boolean",
     "Suggest emoji while typing",

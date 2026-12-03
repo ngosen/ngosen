@@ -59,7 +59,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng trước
   (trước đây khung xếp dọc, tối đa ba chữ). Tab lấy chữ đầu đang được tô sáng, `2` và `3` lấy chữ thứ hai, thứ
   ba. `4` và `5` chỉ chọn khi đã gõ ít nhất hai chữ cái, nên `t5` và `q5` vẫn gõ ra số. Khung không dùng phím số
-  với kiểu gõ dấu bằng số như VNI. Bấm chuột vào chữ cũng lấy được. Chữ chọn có sẵn dấu cách:
+  với kiểu gõ dấu bằng số như VNI. Bấm chuột vào chữ cũng lấy được. Ở trang Đoán chữ trong cửa sổ cài đặt, mục
+  “Số gợi ý” đổi ngay số chữ tối đa trong khung thành 3, 5 hoặc 6 (mặc định là 5). Nếu chọn 6, phím `6` lấy chữ
+  thứ sáu khi đã gõ ít nhất hai chữ cái. Chữ chọn có sẵn dấu cách:
   `.` `,` `!` `?` `)` gõ ngay sau thì thế chỗ dấu cách, Space ngay sau không thêm dấu cách thứ hai. Backspace
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
@@ -75,7 +77,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   nhau như `hai` và `hay` hoặc `ty` và `ti` vẫn hiện riêng. Đoán dấu vẫn khôi phục chữ như trước và giữ nguyên
   những gì đã học. Bấm Quên hết ở trang Đoán chữ thì khung cũng quên theo.
   (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099, #1116, #1117, #1119,
-  #1122)
+  #1122, #1124)
 - Chữ ngoài bảng đoán dấu, như tên riêng hay `khum`, nay phai dần dù có dấu hay không. Khi tổng số đếm hiện có
   của nhóm này vượt 260, số đếm của mỗi chữ và mỗi cụm 2–3 chữ có chứa chữ ngoài bảng giảm một nửa, nhiều lần
   nếu cần; chữ về 0 thì bị quên và Đoán dấu có thể sửa lại. Chữ vẫn hay gõ thì được học lại nên còn lâu hơn chữ

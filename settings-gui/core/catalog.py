@@ -24,6 +24,7 @@ TRAY_ICON = N_("Tray icon")
 CONVERT_CHARSETS = N_("Charsets")
 EMOJI_GROUP = N_("Emoji")
 LEARNING_GROUP = N_("Learning")
+SUGGESTIONS_GROUP = N_("Word suggestions")
 # Restoring defaults leaves these as the user set them, since they decide what is kept about them.
 KEPT_ON_RESET = ("LearnDiacritics",)
 
@@ -82,6 +83,7 @@ SETTINGS_MAP = {
             "RevertWords",
         ],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
+        SUGGESTIONS_GROUP: ["WordSuggestionCount"],
     },
     SettingsCategory.EMOJI: {
         EMOJI_GROUP: [
@@ -222,6 +224,9 @@ HINTS = {
     "KeepAfter": N_(
         "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
     ),
+    "WordSuggestionCount": N_(
+        "With 5 or 6 words, keys 4 and up pick once two letters of the word are typed."
+    ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write. Never"
         " in password fields, and never sent anywhere."
@@ -324,6 +329,7 @@ DEPENDS = {
     "LearnDiacritics": ("GuessDiacritics", "True"),
     "RevertWords": ("GuessDiacritics", "True"),
     "KeepAfter": ("LearnDiacritics", "True"),
+    "WordSuggestionCount": ("GuessDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),

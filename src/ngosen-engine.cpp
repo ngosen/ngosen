@@ -305,6 +305,14 @@ namespace fcitx {
             return program.empty() || program == "wayland" || program == "x11" || program == "gnome-shell";
         }
 
+        int wordsShown(WordSuggestionCount count) {
+            switch (count) {
+                case WordSuggestionCount::Three: return 3;
+                case WordSuggestionCount::Six: return 6;
+                default: return 5;
+            }
+        }
+
         std::string contextRuleName(InputContext* ic) {
             std::ostringstream oss;
             oss << "ctx_" << static_cast<const void*>(ic);
@@ -923,6 +931,7 @@ namespace fcitx {
         o.learnDiacritics                = config_.learnDiacritics.value();
         o.revertWords                    = static_cast<int>(config_.revertWords.value());
         o.keepAfter                      = static_cast<int>(config_.keepAfter.value());
+        o.wordSuggestions                = wordsShown(config_.wordSuggestionCount.value());
         o.emojiSuggestions               = config_.emojiSuggestions.value();
         o.yahooEmoticons                 = config_.yahooEmoticons.value();
         o.englishEmojiKeywords           = config_.englishEmojiKeywords.value();

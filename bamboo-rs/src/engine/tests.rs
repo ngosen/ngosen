@@ -1810,6 +1810,7 @@ fn test_space_drops_keys_after_a_kept_word() {
         ("coongtys", "công tý ", "côngtys"),
         ("khoonggian", "không gian ", "khônggian"),
         ("nguwowfii", "người ", "ngườii"),
+        ("thaaysy", "thấy y ", "thấyy"),
         ("coongTy", "công Ty ", "côngTy"),
         ("Leenin", "Lênin ", ""),
         ("axit", "axit ", ""),

@@ -68,6 +68,7 @@ namespace ngosen::test {
         bool reportsTrailingNbsp   = false; // reports a space right before the cursor as U+00A0, as Firefox contenteditable does
         bool neverSendsText        = false; // declares surrounding text but never sends any, as WPS's own fcitx4 module does
         int  keyHoldMs             = 0;     // how long each typed key stays down before its release
+        bool locksOn               = false; // Caps Lock and Num Lock are on
         // Sends a state update this long after a forwarded Backspace, and loses a commit that crosses it, as an
         // app that redraws does on a wlroots compositor.
         int  updateAfterBackspaceMs = 0;

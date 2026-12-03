@@ -18,6 +18,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Với kiểu gõ Gạch chân (Preedit), khi Num Lock hoặc Caps Lock đang bật, bấm Shift giữa chừng không còn chốt
   chữ đang gạch chân. Bấm phím Caps Lock, Num Lock hay AltGr giữa chừng cũng không còn chốt chữ, dù đèn khoá
   bật hay tắt. Trước đây gõ `vieet`, bấm Caps Lock rồi gõ `j` ra `viêtj` thay vì `việt`. (#1128)
+- Trong chế độ Gõ Sen, khi Num Lock hoặc Caps Lock đang bật, Ngó Sen nay tính cả chữ gõ lúc đó khi theo dõi ô
+  gõ, như khi đèn tắt. Trước đây Ngó Sen bỏ qua các chữ này nên có thể không nhận ra terminal dùng xterm.js
+  (như terminal trong VS Code và các app Electron), làm chữ bị lặp, như "đây" thành "đaây". Cũng vì vậy, trên
+  GNOME, trang web đang bận có thể nhận chữ mới trước khi xoá chữ cũ, khiến "ngữ" thành "ngưx". Ngoài ra, bấm
+  Delete ở ô trống rồi gõ không còn làm Ngó Sen tưởng ô thường là terminal. (#1132)
 - Trình soạn thảo Froala (loại ô voz.vn dùng) trên Chrome: khi thấy ô rời focus hai lần cho mỗi chữ bị xoá,
   Ngó Sen chuyển ô đó sang gõ gạch chân, nên gõ nhanh không còn đảo hay tách chữ. Một hai chữ đầu sau khi bấm
   vào ô vẫn có thể sai trước khi kịp chuyển. Các trình soạn thảo khác vẫn gõ kiểu Sen như cũ. (#1134)

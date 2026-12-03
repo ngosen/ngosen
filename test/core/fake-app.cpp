@@ -134,7 +134,9 @@ namespace ngosen::test {
         const auto     time  = static_cast<uint32_t>(monotonicUs() / 1000);
         const uint32_t state = ((sym & WithShift) != 0U ? modifier::Shift : 0U) | ((sym & WithCtrl) != 0U ? modifier::Ctrl : 0U);
         sym &= ~(WithShift | WithCtrl);
-        FakeKey down(sym, false, state, time);
+        // Apps ignore the locks.
+        const uint32_t sent = state | (quirks_.locksOn ? modifier::Locks : 0U);
+        FakeKey        down(sym, false, sent, time);
         // The key is down from its press on, so a key forwarded while handling it counts.
         if (quirks_.keyHoldMs > 0)
             heldSym_ = sym;
@@ -211,7 +213,7 @@ namespace ngosen::test {
             loop_.pump(quirks_.keyHoldMs);
             heldSym_ = 0;
         }
-        FakeKey up(sym, true, state);
+        FakeKey up(sym, true, sent);
         handleKey(up);
         // The app learns of the release only once the input method passes it on.
         if (sym == key::Control_L)

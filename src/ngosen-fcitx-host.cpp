@@ -341,7 +341,10 @@ namespace ngosen {
     }
 
     bool FcitxKeyPress::isBareShift() const {
-        return event_.rawKey().check(FcitxKey_Shift_L) || event_.rawKey().check(FcitxKey_Shift_R);
+        // check() compares these states too, though they only choose the next key's character.
+        const auto       states = event_.rawKey().states().unset(fcitx::KeyState::CapsLock).unset(fcitx::KeyState::NumLock).unset(fcitx::KeyState::Mod5);
+        const fcitx::Key key(event_.rawKey().sym(), states);
+        return key.check(FcitxKey_Shift_L) || key.check(FcitxKey_Shift_R);
     }
 
     uint32_t FcitxKeyPress::code() const {

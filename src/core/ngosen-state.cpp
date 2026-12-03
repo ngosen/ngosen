@@ -1090,6 +1090,8 @@ namespace ngosen {
                 return true;
         } else {
             cancelModifierTap();
+            if (mode() == ngosen::Mode::Preedit && ngosen::key::isLockOrAltGr(keyEvent.sym()))
+                return true;
         }
         if (keyEvent.isRelease())
             return true;

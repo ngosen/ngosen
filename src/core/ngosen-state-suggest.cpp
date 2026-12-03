@@ -76,13 +76,24 @@ namespace ngosen {
         return s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, oldPreBuffer_, false);
     }
 
-    // 2 and up pick the words after the first, unless the input method types marks with them. After a
-    // single letter only 2 and 3 do, so "t5" and "q5" stay as typed.
-    uint32_t TypingState::pickDigit(size_t index) {
-        const uint32_t digit = ngosen::key::Digit1 + static_cast<uint32_t>(index);
-        if (index < 1 || (index > 2 && utf8::length(openWord()) < 2) || EngineComposesWith(bambooEngine_.handle(), digit) != 0)
+    // ; picks the first word and Tab the second, both on the home row; 1 and up pick the rest. Digits
+    // wait for a second letter, as "x2" and "t5" are often meant as typed. No key the input method types
+    // marks with picks.
+    uint32_t TypingState::pickKey(size_t index) {
+        if (index == 1)
+            return ngosen::key::Tab;
+        const uint32_t key = index == 0 ? ngosen::key::semicolon : ngosen::key::Digit1 + static_cast<uint32_t>(index - 2);
+        if (index > 1 && (key > ngosen::key::Digit9 || digitsTyped_ || utf8::length(openWord()) < 2))
             return 0;
-        return digit;
+        return EngineComposesWith(bambooEngine_.handle(), key) != 0 ? 0 : key;
+    }
+
+    static std::string pickLabel(uint32_t key) {
+        if (key == ngosen::key::semicolon)
+            return "; ";
+        if (key == ngosen::key::Tab)
+            return "Tab ";
+        return std::string(1, static_cast<char>(key)) + ". ";
     }
 
     // A list left showing could still be clicked.
@@ -128,7 +139,7 @@ namespace ngosen {
     void TypingState::offerWords() {
         const std::string word = openWord();
         if (word.empty())
-            wordsMuted_ = false;
+            wordsMuted_ = digitsTyped_ = false;
         // The emoji list takes the panel; a sentence preview gives it up while a word is typed.
         const bool emojiShown = emojiOffer_ && !emojiOffer_->preview;
         if (word.empty() || wordsMuted_ || joinsLetter_ || emojiShown || !suggesting_ || !suggestsHere()) {
@@ -142,8 +153,10 @@ namespace ngosen {
             return;
         }
         std::vector<std::string> labels;
-        for (size_t i = 0; i < words.size(); ++i)
-            labels.push_back(pickDigit(i) != 0 ? std::to_string(i + 1) + ". " + words[i] : words[i]);
+        for (size_t i = 0; i < words.size(); ++i) {
+            const uint32_t key = pickKey(i);
+            labels.push_back(key != 0 ? pickLabel(key) + words[i] : words[i]);
+        }
         offeredWords_ = words;
         host_->showCandidates(
             labels, static_cast<int>(labels.size()),
@@ -157,7 +170,7 @@ namespace ngosen {
                     hideWordOffer();
             },
             ngosen::CandidateLayout::Row);
-        // A row starts with no highlight; Tab takes the first word.
+        // A row starts with no highlight; ; takes the first word.
         host_->highlightCandidate(0);
         host_->refreshPanel();
     }
@@ -191,7 +204,7 @@ namespace ngosen {
             return false;
         }
         size_t index = 0;
-        while (sym != ngosen::key::Tab && index < offeredWords_->size() && pickDigit(index) != sym)
+        while (index < offeredWords_->size() && pickKey(index) != sym)
             ++index;
         if (index == offeredWords_->size())
             return false;
@@ -200,6 +213,7 @@ namespace ngosen {
         emojiTookPress_ = true;
         emojiTakenSyms_.push_back(sym);
         pickWord(index);
+        pickedByDigit_ = sym >= ngosen::key::Digit1 && sym <= ngosen::key::Digit9;
         return true;
     }
 
@@ -234,11 +248,12 @@ namespace ngosen {
         // Backspace right after takes the pick back, not a fix the run made before it.
         lastWord_.clear();
         droppedWord_.clear();
-        pickedWord_  = spelledAtWordEnd(picked);
-        pickedFrom_  = typed;
-        pickedAtKey_ = keyCount_;
-        pickedAtUs_  = ngosen::monotonicUs();
-        pickLostRun_ = false;
+        pickedWord_    = spelledAtWordEnd(picked);
+        pickedFrom_    = typed;
+        pickedAtKey_   = keyCount_;
+        pickedAtUs_    = ngosen::monotonicUs();
+        pickLostRun_   = false;
+        pickedByDigit_ = false;
     }
 
     // The pick ended with a space: a space right after it adds nothing, and a closing mark takes its place.
@@ -289,6 +304,8 @@ namespace ngosen {
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, picked, false))
             return std::nullopt;
+        // A digit that took a word was meant as typed, so the next one is.
+        digitsTyped_ = pickedByDigit_;
         if (pickLostRun_) {
             // The engine forgot the pick with the run, so the typed letters reopen as a new word.
             NGOSEN_INFO("Suggestion: taken back after a reset");

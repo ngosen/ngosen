@@ -21,6 +21,7 @@ namespace ngosen::key {
     inline constexpr uint32_t Digit0       = 0x0030;
     inline constexpr uint32_t Digit1       = 0x0031;
     inline constexpr uint32_t Digit9       = 0x0039;
+    inline constexpr uint32_t semicolon    = 0x003b;
     inline constexpr uint32_t equal        = 0x003d;
     inline constexpr uint32_t question     = 0x003f;
     inline constexpr uint32_t A            = 0x0041;

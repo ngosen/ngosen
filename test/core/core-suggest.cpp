@@ -39,6 +39,7 @@ namespace {
         }
     }
 
+    constexpr uint32_t Semi    = ';';
     constexpr uint32_t Tab     = ngosen::key::Tab;
     constexpr uint32_t Esc     = ngosen::key::Escape;
     constexpr uint32_t Back    = ngosen::key::BackSpace;
@@ -137,31 +138,10 @@ namespace {
         }
     }
 
-    void testTab() {
-        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
-            const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
-            const auto        first = type(keys("toi g", {Shown}), mode).shown[0];
-            const std::string word  = first.substr(0, first.find(' '));
-            auto              r     = type(keys("toi g", {Tab}), mode);
-            check(r.text == "toi " + word + " ", "Tab takes the first word and a space" + name, r.text);
-            r = type(keys("toi g", {Tab, Back}), mode);
-            check(r.text + r.preedit == "toi g", "Backspace right after a pick brings back what was typed" + name, r.text + r.preedit);
-            r = type(keys("toi g", {Tab, Back, 'o', 'x', ' '}), mode);
-            check(r.text == "toi gõ ", "the word brought back is typed on" + name, r.text);
-            r = type(keys("toi g", {Tab, 'v', Back}), mode);
-            check(r.text == "toi " + word + " ", "only the key right after a pick takes it back" + name, r.text);
-            r = type(keys("toi g", {Click}), mode);
-            check(r.text == "toi " + word + " ", "a click takes the word" + name, r.text);
-        }
-        auto r = type(keys("toi g", {Home, Click}));
-        check(r.text == "toi g", "a click on the list after the cursor moved takes nothing", r.text);
-        r = type(keys("toi g", {Tab, Reset, Back}));
-        check(r.text == "toi g", "Backspace after an app reset still brings back what was typed", r.text);
-    }
-
-    // The words of a list shown as "gõ 2. gỗ 3. gia gì", and the digits before them.
+    // The words of a list shown as "; gõ Tab gỗ 1. gia 2. gì", and the digits before them.
     struct Listed {
         std::vector<std::string> words;
+        std::string              keys; // ; and Tab, as "; Tab"
         std::string              digits;
     };
 
@@ -169,7 +149,9 @@ namespace {
         Listed             all;
         std::istringstream parts(list);
         for (std::string part; parts >> part;) {
-            if (part.back() == '.')
+            if (part == ";" || part == "Tab")
+                all.keys += (all.keys.empty() ? "" : " ") + part;
+            else if (part.back() == '.')
                 all.digits += part.substr(0, part.size() - 1);
             else
                 all.words.push_back(part);
@@ -181,13 +163,41 @@ namespace {
         resources.useShippedDiacritics();
     }
 
+    void testFirstKeys() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        all  = listed(type(keys("toi g", {Shown}), mode, makeField(), fullTable).shown[0]);
+            const std::string word = all.words.empty() ? "" : all.words[0];
+            auto              r    = type(keys("toi g", {Semi}), mode, makeField(), fullTable);
+            check(r.text == "toi " + word + " ", "; takes the first word and a space" + name, r.text);
+            r = type(keys("toi g", {Tab}), mode, makeField(), fullTable);
+            check(all.words.size() > 1 && r.text == "toi " + all.words[1] + " ", "Tab takes the second word" + name, r.text);
+            const std::string shown = type(keys("toi g", {Shown}), mode, makeField(), fullTable).shown[0];
+            check(all.words.size() >= 2 && shown.rfind("; " + all.words[0] + " Tab " + all.words[1] + " ", 0) == 0, "; and Tab label the first two words" + name, shown);
+            r = type(keys("toi g", {Semi, Back}), mode, makeField(), fullTable);
+            check(r.text + r.preedit == "toi g", "Backspace right after a pick brings back what was typed" + name, r.text + r.preedit);
+            r = type(keys("toi g", {Semi, Back, 'o', 'x', ' '}), mode, makeField(), fullTable);
+            check(r.text == "toi gõ ", "the word brought back is typed on" + name, r.text);
+            r = type(keys("toi g", {Semi, 'v', Back}), mode, makeField(), fullTable);
+            check(r.text == "toi " + word + " ", "only the key right after a pick takes it back" + name, r.text);
+            r = type(keys("toi g", {Click}), mode, makeField(), fullTable);
+            check(r.text == "toi " + word + " ", "a click takes the word" + name, r.text);
+        }
+        auto r = type(keys("toi g", {Home, Click}));
+        check(r.text == "toi g", "a click on the list after the cursor moved takes nothing", r.text);
+        r = type(keys("toi g", {Semi, Reset, Back}));
+        check(r.text == "toi g", "Backspace after an app reset still brings back what was typed", r.text);
+        r = type(keys("toi go ;"));
+        check(r.text == "toi gõ ;", "; with no list is typed", r.text);
+    }
+
     void testRow() {
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
             const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
             const auto        r    = type(keys("toi ng", {Shown}), mode, makeField(), fullTable);
             check(listed(r.shown[0]).words.size() == 5, "the list holds five words" + name, r.shown[0]);
             check(r.inRow, "the list is a row" + name, "a column");
-            check(r.highlighted == 0, "the word Tab takes is highlighted" + name, std::to_string(r.highlighted));
+            check(r.highlighted == 0, "the word ; takes is highlighted" + name, std::to_string(r.highlighted));
             for (const int rows : {3, 6}) {
                 const auto set = [rows](FakeResources& res) {
                     fullTable(res);
@@ -204,41 +214,64 @@ namespace {
             const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
             const auto        list = type(keys("toi ng", {Shown}), mode, makeField(), fullTable).shown[0];
             const auto        all  = listed(list);
-            check(all.digits == "2345", "2 to 5 label the words after the first" + name, list);
-            for (size_t i = 1; i < all.words.size(); ++i) {
-                const std::string digit = std::to_string(i + 1);
+            check(all.digits == "123", "1 to 3 label the words after the first two" + name, list);
+            for (size_t i = 2; i < all.words.size(); ++i) {
+                const std::string digit = std::to_string(i - 1);
                 auto              r     = type(keys("toi ng" + digit), mode, makeField(), fullTable);
                 check(r.text == "toi " + all.words[i] + " ", digit + " takes its word" + name, r.text);
                 r = type(keys("toi ng" + digit, {Back}), mode, makeField(), fullTable);
                 check(r.text + r.preedit == "toi ng", "Backspace takes back a pick by " + digit + name, r.text + r.preedit);
             }
-            const auto r = type(keys("toi ng6 "), mode, makeField(), fullTable);
-            check(r.text.find("ng6") != std::string::npos, "a digit past the list is typed" + name, r.text);
+            auto r = type(keys("toi ng4 "), mode, makeField(), fullTable);
+            check(r.text.find("ng4") != std::string::npos, "a digit past the list is typed" + name, r.text);
+            const auto six = [](FakeResources& res) {
+                fullTable(res);
+                res.mutableOptions().wordSuggestions = 6;
+            };
+            const auto sixth = listed(type(keys("toi ng", {Shown}), mode, makeField(), six).shown[0]);
+            r                = type(keys("toi ng4"), mode, makeField(), six);
+            check(sixth.words.size() == 6 && r.text == "toi " + sixth.words[5] + " ", "4 takes the sixth word" + name, r.text);
         }
-        const auto vni  = [](FakeResources& res) { res.mutableOptions().inputMethod = "VNI"; };
-        const auto list = type(keys("toi g", {Shown}), Mode::Sen, makeField(), vni).shown[0];
-        check(listed(list).digits.empty() && list != "(none)", "no digit labels where digits type marks", list);
-        const auto r = type(keys("toi g2"), Mode::Sen, makeField(), vni);
-        check(r.text.find("g2") != std::string::npos, "2 picks nothing where digits type marks", r.text);
+        const auto vni = [](FakeResources& res) {
+            fullTable(res);
+            res.mutableOptions().inputMethod = "VNI";
+        };
+        const auto list = type(keys("toi ng", {Shown}), Mode::Sen, makeField(), vni).shown[0];
+        check(listed(list).words.size() >= 3 && listed(list).digits.empty(), "no digit labels where digits type marks", list);
+        const auto r = type(keys("toi ng1"), Mode::Sen, makeField(), vni);
+        check(r.text.find("ng1") != std::string::npos, "1 picks nothing where digits type marks", r.text);
     }
 
-    // "t5" and "q5" are often meant as typed.
+    // "x2" and "t5" are often meant as typed.
     void testDigitsAfterOneLetter() {
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
             const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
             const auto        list = type(keys("toi g", {Shown}), mode, makeField(), fullTable).shown[0];
             const auto        all  = listed(list);
-            check(all.words.size() == 5 && all.digits == "23", "after one letter only 2 and 3 are labels" + name, list);
-            for (const size_t i : {1, 2}) {
-                const auto r = type(keys("toi g" + std::to_string(i + 1)), mode, makeField(), fullTable);
-                check(i < all.words.size() && r.text == "toi " + all.words[i] + " ", "2 and 3 pick after one letter" + name, r.text);
-            }
-            for (const char digit : {'4', '5'}) {
+            check(all.words.size() == 5 && all.digits.empty(), "after one letter no digit labels" + name, list);
+            for (const char digit : {'1', '2', '3'}) {
                 const auto r = type(keys(std::string("toi g") + digit + " "), mode, makeField(), fullTable);
                 check(r.text.find(std::string("g") + digit) != std::string::npos, std::string(1, digit) + " is typed after one letter" + name, r.text);
             }
-            const auto marked = type(keys("toi dd5 "), mode, makeField(), fullTable);
-            check(marked.text.find("đ5") != std::string::npos, "a letter typed with two keys is one letter" + name, marked.text);
+            const auto marked = type(keys("toi dd1 "), mode, makeField(), fullTable);
+            check(marked.text.find("đ1") != std::string::npos, "a letter typed with two keys is one letter" + name, marked.text);
+        }
+    }
+
+    // A digit that took a word by mistake: Backspace brings the letters back, and digits type for the rest
+    // of the word while ; and Tab still pick.
+    void testDigitAfterTakingBack() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        all  = listed(type(keys("toi ng", {Shown}), mode, makeField(), fullTable).shown[0]);
+            auto              r    = type(keys("toi ng1", {Back, '1', ' '}), mode, makeField(), fullTable);
+            check(r.text.find("ng1") != std::string::npos, "a digit typed again after Backspace is typed" + name, r.text);
+            const auto again = listed(type(keys("toi ng1", {Back, Shown}), mode, makeField(), fullTable).shown[0]);
+            check(again.digits.empty() && again.keys == "; Tab", "the list shows again without digits" + name, again.keys + "|" + again.digits);
+            r = type(keys("toi ng1", {Back, Semi}), mode, makeField(), fullTable);
+            check(!all.words.empty() && r.text == "toi " + all.words[0] + " ", "; still picks after Backspace" + name, r.text);
+            const auto next = listed(type(keys("toi ng1", {Back, ' ', 'n', 'g', Shown}), mode, makeField(), fullTable).shown[0]);
+            check(next.digits == "123", "the next word has its digits" + name, next.digits);
         }
     }
 
@@ -246,29 +279,29 @@ namespace {
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
             const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
             const auto        first = type(keys("toi g", {Shown}), mode).shown[0];
-            const std::string word  = "toi " + first.substr(0, first.find(' '));
-            auto              r     = type(keys("toi g", {Tab, ' '}), mode);
+            const std::string word  = "toi " + listed(first).words.at(0);
+            auto              r     = type(keys("toi g", {Semi, ' '}), mode);
             check(r.text == word + " ", "a space right after a pick adds nothing" + name, r.text);
-            r = type(keys("toi g", {Tab, ' ', '.'}), mode);
+            r = type(keys("toi g", {Semi, ' ', '.'}), mode);
             check(r.text == word + " .", "a mark after that space is typed after it" + name, r.text);
             for (const uint32_t mark : std::vector<uint32_t>{'.', ',', '!', ')', ']', 0xbb}) {
                 const std::string text = mark == 0xbb ? "»" : std::string(1, static_cast<char>(mark));
-                r                      = type(keys("toi g", {Tab, mark}), mode);
+                r                      = type(keys("toi g", {Semi, mark}), mode);
                 check(r.text == word + text, text + " right after a pick takes the place of its space" + name, r.text);
             }
-            r = type(keys("toi g", {Tab, Reset, '.'}), mode);
+            r = type(keys("toi g", {Semi, Reset, '.'}), mode);
             check(r.text == word + ".", "a mark after an app reset still takes the space" + name, r.text);
             for (const uint32_t mark : std::vector<uint32_t>{':', '('}) {
-                r = type(keys("toi g", {Tab, mark}), mode);
+                r = type(keys("toi g", {Semi, mark}), mode);
                 check(r.text == word + " " + static_cast<char>(mark), static_cast<char>(mark) + std::string(" keeps the space before it") + name, r.text);
             }
         }
         const auto caps  = [](FakeResources& res) { res.mutableOptions().autoCapitalizeAfterPunctuation = true; };
         const auto first = type(keys("toi g", {Shown})).shown[0];
-        const auto r     = type(keys("toi g", {Tab, '.', ' ', 'b', 'a'}), Mode::Sen, makeField(), caps);
-        check(r.text.rfind("toi " + first.substr(0, first.find(' ')) + ". B", 0) == 0, "a period in place of the space still starts a sentence", r.text);
+        const auto r     = type(keys("toi g", {Semi, '.', ' ', 'b', 'a'}), Mode::Sen, makeField(), caps);
+        check(r.text.rfind("toi " + listed(first).words.at(0) + ". B", 0) == 0, "a period in place of the space still starts a sentence", r.text);
         const auto viqr = [](FakeResources& res) { res.mutableOptions().inputMethod = "VIQR"; };
-        const auto dot  = type(keys("toi g", {Tab, '.', 'a', ' '}), Mode::Sen, makeField(), viqr);
+        const auto dot  = type(keys("toi g", {Semi, '.', 'a', ' '}), Mode::Sen, makeField(), viqr);
         check(dot.text.find(". ") == std::string::npos && dot.text.find(" .") != std::string::npos, "a period that types a mark keeps the space", dot.text);
     }
 
@@ -293,8 +326,10 @@ namespace {
             auto              r    = type(keys("toi g", {Ctrl, Shown, ' ', 'g', Shown}), mode);
             check(r.shown[0] == "(none)", "locking the word closes the list" + name, r.shown[0]);
             check(offers(r.shown[1], "gõ"), "the word after a locked one has its list" + name, r.shown[1]);
-            r = type(keys("toi g", {Ctrl, '2', ' '}), mode);
-            check(r.text == "toi g2 ", "a digit after locking the word is typed" + name, r.text);
+            r = type(keys("toi ng", {Ctrl, '1', ' '}), mode, makeField(), fullTable);
+            check(r.text == "toi ng1 ", "a digit after locking the word is typed" + name, r.text);
+            r = type(keys("toi g", {Ctrl, Semi, ' '}), mode);
+            check(r.text == "toi g; ", "; after locking the word is typed" + name, r.text);
             AppQuirks tabs;
             tabs.showsTab = true;
             r             = type(keys("toi g", {Ctrl, Tab}), mode, makeField(), {}, tabs);
@@ -330,16 +365,19 @@ namespace {
         off                     = type(keys("toi g", {Shown, Tab}), Mode::Sen, noPanel);
         check(off.shown[0] == "(none)", "none where no list shows", off.shown[0]);
         check(off.text.find("gõ") == std::string::npos, "Tab goes to the app where no list shows", off.text);
+        off = type(keys("toi g;"), Mode::Sen, noPanel);
+        check(off.text.find("g;") != std::string::npos, "; is typed where no list shows", off.text);
     }
 
 } // namespace
 
 int main() {
     testList();
-    testTab();
+    testFirstKeys();
     testRow();
     testDigits();
     testDigitsAfterOneLetter();
+    testDigitAfterTakingBack();
     testAfterPick();
     testKeysThatGoToTheApp();
     testLockedWord();

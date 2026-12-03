@@ -1717,7 +1717,8 @@ namespace ngosen {
         dropRetype();
         dropEmojiOffer();
         hideWordOffer();
-        wordsMuted_ = false;
+        wordsMuted_  = false;
+        digitsTyped_ = false;
         pickedWord_.clear();
         emojiMuted_            = false;
         tracking_modifier_tap_ = false;

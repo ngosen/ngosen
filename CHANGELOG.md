@@ -56,8 +56,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   còn terminal gắn sẵn được nhận ra từ chữ thứ hai ở kiểu Gõ Sen.
   (#1039, #1040, #1042, #1043, #1045, #1046, #1048, #1049, #1051)
 - Gợi ý chữ khi gõ, cần bật Đoán dấu: tắt sẵn, bật cho từng app bằng phím `g` trong menu `` ` ``. Đang gõ một
-  chữ thì khung nhỏ dưới con trỏ hiện tối đa ba chữ mà nó có thể thành, dựa vào các chữ đứng trước. Tab lấy chữ
-  đầu, `2` và `3` lấy chữ thứ hai, thứ ba (trừ khi kiểu gõ dùng phím số, như VNI). Chữ chọn có sẵn dấu cách:
+  chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng trước
+  (trước đây khung xếp dọc, tối đa ba chữ). Tab lấy chữ đầu đang được tô sáng, `2` và `3` lấy chữ thứ hai, thứ
+  ba. `4` và `5` chỉ chọn khi đã gõ ít nhất hai chữ cái, nên `t5` và `q5` vẫn gõ ra số. Khung không dùng phím số
+  với kiểu gõ dấu bằng số như VNI. Bấm chuột vào chữ cũng lấy được. Chữ chọn có sẵn dấu cách:
   `.` `,` `!` `?` `)` gõ ngay sau thì thế chỗ dấu cách, Space ngay sau không thêm dấu cách thứ hai. Backspace
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
@@ -67,12 +69,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   viết sai như `đâuo`, `laị`, `hóan`, kể cả chữ đã học như `trờii` và `fải`. Khung cũng ẩn chữ không dấu có sẵn
   trong bảng nếu chữ đó nằm ngoài danh sách từ của Ngó Sen, như `khoong`, `nguyen`, `that`, `my` và chữ gõ kiểu
   chat như `ko`, `uk`. Chữ không dấu đã học vẫn có thể hiện, còn gõ bình thường không làm những chữ có sẵn đã bị
-  ẩn hiện lại vì Ngó Sen không học chúng khi bạn gõ. Trong khung không còn hai dòng chỉ khác nhau ở chỗ đặt
+  ẩn hiện lại vì Ngó Sen không học chúng khi bạn gõ. Trong khung không còn hai gợi ý chỉ khác nhau ở chỗ đặt
   dấu thanh. Với 19 cặp là hai cách viết của cùng một chữ, như `lý` và `lí`, `kỹ` và `kĩ`, `quý` và `quí`,
-  khung chỉ hiện cách viết xếp cao hơn và dùng dòng trống để hiện thêm chữ khác nếu có. Những chữ trông giống
+  khung chỉ hiện cách viết xếp cao hơn và dùng chỗ trống để hiện thêm chữ khác nếu có. Những chữ trông giống
   nhau như `hai` và `hay` hoặc `ty` và `ti` vẫn hiện riêng. Đoán dấu vẫn khôi phục chữ như trước và giữ nguyên
   những gì đã học. Bấm Quên hết ở trang Đoán chữ thì khung cũng quên theo.
-  (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099, #1116, #1117, #1119)
+  (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099, #1116, #1117, #1119,
+  #1122)
 - Chữ ngoài bảng đoán dấu, như tên riêng hay `khum`, nay phai dần dù có dấu hay không. Khi tổng số đếm hiện có
   của nhóm này vượt 260, số đếm của mỗi chữ và mỗi cụm 2–3 chữ có chứa chữ ngoài bảng giảm một nửa, nhiều lần
   nếu cần; chữ về 0 thì bị quên và Đoán dấu có thể sửa lại. Chữ vẫn hay gõ thì được học lại nên còn lâu hơn chữ

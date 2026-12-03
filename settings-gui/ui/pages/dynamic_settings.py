@@ -13,6 +13,7 @@ from core.catalog import (
     GROUPS_WITH_NAME_LINE,
     HINTS,
     LANGUAGE_NAMES,
+    LEARNING_GROUP,
     MENU_ENTRIES,
     MENU_ICON_FALLBACKS,
     MODE_BUTTON_ORDER,
@@ -23,6 +24,7 @@ from core.catalog import (
     MODE_SWITCHING,
     PAGE_TITLES,
     SETTINGS_MAP,
+    SUGGESTIONS_GROUP,
     TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
@@ -445,6 +447,10 @@ class DynamicSettingsPage(QWidget):
                     self._render_tray_preview()
                 if group == CONVERT_CHARSETS:
                     self._render_swap()
+                if group == LEARNING_GROUP:
+                    self.form.addRow(_("Learned") + ":", self._learned_section())
+                if group == SUGGESTIONS_GROUP:
+                    self.form.addRow(_(group) + ":", self._suggest_section())
 
             if self.category == SettingsCategory.TYPING:
                 self.form.addRow(self._separator())
@@ -454,9 +460,6 @@ class DynamicSettingsPage(QWidget):
                 try_it.setPlaceholderText(_("Type here to test"))
                 try_it.setFont(brand.sized_font(17))
                 self.form.addRow(_("Try it:"), try_it)
-            if self.category == SettingsCategory.GUESSING:
-                self.form.addRow(_("Word suggestions") + ":", self._suggest_section())
-                self.form.addRow(_("Learned") + ":", self._learned_section())
             if self.category == SettingsCategory.CONVERT:
                 self.form.addRow(self._separator())
                 self._convert_box = ConvertBox(self.model, self.dbus)

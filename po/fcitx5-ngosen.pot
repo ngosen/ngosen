@@ -227,6 +227,10 @@ msgid "Ctrl after a space puts back"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Number of suggestions"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "Keep a word as typed once put back"
 msgstr ""
 
@@ -252,6 +256,18 @@ msgstr ""
 
 #: src/ngosen-config.h
 msgid "Three times"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "3 words"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "5 words"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "6 words"
 msgstr ""
 
 #: src/ngosen-config.h
@@ -2647,6 +2663,10 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Tap Ctrl right after a space and the words Đoán dấu changed in the sentence go back as you typed them; tap again for its words. In a sentence typed without marks only fixed letters go back, or the marks when no letter was fixed. Works while Ctrl is the key to keep a word as typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "4 and up pick a word once two of its letters are typed, so t5 stays as typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py

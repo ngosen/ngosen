@@ -57,6 +57,7 @@ namespace {
         c.setValueByPath("LearnDiacritics", "False");
         c.setValueByPath("RevertWords", "Unsure");
         c.setValueByPath("KeepAfter", "Never");
+        c.setValueByPath("WordSuggestionCount", "6 words");
         c.setValueByPath("MessengerSelectOvertype", "False");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
@@ -103,6 +104,7 @@ namespace {
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
         check(step + ": RevertWords", o.revertWords == static_cast<int>(c.revertWords.value()));
         check(step + ": KeepAfter", o.keepAfter == static_cast<int>(c.keepAfter.value()));
+        check(step + ": WordSuggestionCount", std::to_string(o.wordSuggestions) + " words" == fcitx::WordSuggestionCountToString(c.wordSuggestionCount.value()));
         check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
         check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
         check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
@@ -155,6 +157,7 @@ namespace {
         check("default LearnDiacritics", o.learnDiacritics == d.learnDiacritics);
         check("default RevertWords", o.revertWords == d.revertWords);
         check("default KeepAfter", o.keepAfter == d.keepAfter);
+        check("default WordSuggestionCount", o.wordSuggestions == d.wordSuggestions);
         check("default RetypeAfterSwitch", o.retypeAfterSwitch == d.retypeAfterSwitch);
         check("default RetoneSelection", o.retoneSelection == d.retoneSelection);
         check("default MessengerSelectOvertype", o.messengerSelectOvertype == d.messengerSelectOvertype);

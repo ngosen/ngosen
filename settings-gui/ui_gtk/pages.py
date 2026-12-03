@@ -11,6 +11,7 @@ from core.catalog import (
     MODE_BUTTON_ORDER,
     MODE_HINTS,
     SETTINGS_MAP,
+    SUGGESTIONS_GROUP,
     TYPING_EXAMPLES,
     TYPING_GROUP,
     SettingsCategory,
@@ -209,16 +210,20 @@ class AppSwitchGroup:
     """The apps where a mode menu key turned something on, each with a button to turn it off.
 
     hint() gives the group's description; off_name names a button for screen readers, with {} for
-    the app; show_message(text, undo), if given, shows a toast.
+    the app; show_message(text, undo), if given, shows a toast; group, if given, takes the list under
+    the settings it has.
     """
 
-    def __init__(self, apps, title, hint, off_name, show_message=None):
+    def __init__(self, apps, title, hint, off_name, show_message=None, group=None):
         self.apps = apps
         self._hint = hint
         self._off_name = off_name
         self._show_message = show_message
-        self.group = Adw.PreferencesGroup(title=title)
+        self.group = group or Adw.PreferencesGroup(title=title)
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        if group:
+            # libadwaita leaves no gap between the group's rows and other widgets.
+            self.list.set_margin_top(12)
         # App names are the user's own entries, not settings to find.
         self.list.searchable = False
         self.group.add(self.list)
@@ -328,14 +333,6 @@ class GuessingPage(SettingsPage):
             _("Word guessing"),
             "tools-check-spelling-symbolic",
         )
-        self.suggest = AppSwitchGroup(
-            SuggestApps(model.dbus),
-            _("Word suggestions"),
-            lambda: suggest_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutSuggest")),
-            _("Turn word suggestions off in {}"),
-            show_message,
-        )
-        self.page.add(self.suggest.group)
         # Text typed in this window since, such as on the Typing page, is learned too.
         self.page.connect("map", lambda _page: self._show_learned())
         self.refresh_status()
@@ -347,6 +344,17 @@ class GuessingPage(SettingsPage):
         self.page.add(group)
 
     def _add_extras(self, title, group):
+        if title == SUGGESTIONS_GROUP:
+            self.suggest = AppSwitchGroup(
+                SuggestApps(self.model.dbus),
+                _(title),
+                lambda: suggest_hint(
+                    self.value_of("ModeMenuKey"), self.value_of("ShortcutSuggest")
+                ),
+                _("Turn word suggestions off in {}"),
+                self.show_message,
+                group,
+            )
         if title != LEARNING_GROUP:
             return
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.

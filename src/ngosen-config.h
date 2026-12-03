@@ -159,6 +159,15 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Three times"), N_("Five times"), N_("Never"));
 
+    // The words the suggestion box shows.
+    enum class WordSuggestionCount : std::uint8_t {
+        Three,
+        Five,
+        Six,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(WordSuggestionCount, N_("3 words"), N_("5 words"), N_("6 words"));
+
     enum class EmojiOfferAt : std::uint8_t {
         EachWord,
         SentenceEnd,
@@ -385,10 +394,12 @@ namespace fcitx {
         Option<bool> guessFixesMarks{this, "GuessFixesMarks", _("Also fix marks typed wrong (experimental)"), ngosen::defaultOptions.guessFixesMarks};
         Option<bool> guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
         Option<bool> learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
-        OptionWithAnnotation<RevertWords, RevertWordsI18NAnnotation> revertWords{this, "RevertWords", _("Ctrl after a space puts back"),
-                                                                                 static_cast<RevertWords>(ngosen::defaultOptions.revertWords)};
-        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation>     keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
-                                                                               static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
+        OptionWithAnnotation<RevertWords, RevertWordsI18NAnnotation>                 revertWords{this, "RevertWords", _("Ctrl after a space puts back"),
+                                                                                                 static_cast<RevertWords>(ngosen::defaultOptions.revertWords)};
+        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation>                     keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
+                                                                                               static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
+        OptionWithAnnotation<WordSuggestionCount, WordSuggestionCountI18NAnnotation> wordSuggestionCount{this, "WordSuggestionCount", _("Number of suggestions"),
+                                                                                                         WordSuggestionCount::Five};
         Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
         Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
         Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};

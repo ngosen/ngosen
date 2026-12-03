@@ -47,6 +47,14 @@ class GtkSuggestAppsTest(unittest.TestCase):
         self.page.refresh_status()
         self.assertEqual(self.titles(), ["kate", "writer"])
 
+    def test_the_number_of_suggestions_is_above_the_apps(self):
+        row = self.page.rows["WordSuggestionCount"]
+        self.assertEqual(row.values, ["3 words", "5 words", "6 words"])
+        self.assertEqual(row.values[row.get_selected()], "5 words")
+        group = row.get_ancestor(Adw.PreferencesGroup)
+        self.assertIs(group, self.page.suggest.group)
+        self.assertIs(self.page.suggest.list.get_ancestor(Adw.PreferencesGroup), group)
+
 
 if __name__ == "__main__":
     unittest.main()

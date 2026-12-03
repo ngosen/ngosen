@@ -91,4 +91,20 @@ add_custom_target(ngosen_icons ALL DEPENDS ${NGOSEN_PNG_OUTPUTS})
 
 install(FILES dictionaries/vietnamese.cm.dict english-common.txt keep-words.txt DESTINATION "${FCITX_INSTALL_PKGDATADIR}/ngosen")
 # fcitx5 adds this input method to the first profile it builds on a Vietnamese desktop.
-install(FILES default/vi_VN DESTINATION "${FCITX_INSTALL_PKGDATADIR}/default")
+# Newer fcitx5 ships its own default/vi_VN that leaves Ngó Sen out (fcitx/fcitx5#1736), and
+# two packages cannot own one file (#1120), so ours goes in only while fcitx5 has none. A file
+# equal to ours is our own package's, left on the build machine.
+set(NGOSEN_FCITX_DEFAULT_VI "${CMAKE_SYSROOT}${FCITX_INSTALL_PKGDATADIR}/default/vi_VN")
+set(NGOSEN_INSTALL_DEFAULT_VI ON)
+if (EXISTS "${NGOSEN_FCITX_DEFAULT_VI}")
+    file(READ "${NGOSEN_FCITX_DEFAULT_VI}" _fcitx_default_vi)
+    file(READ default/vi_VN _ngosen_default_vi)
+    if (NOT _fcitx_default_vi STREQUAL _ngosen_default_vi)
+        set(NGOSEN_INSTALL_DEFAULT_VI OFF)
+    endif()
+endif()
+if (NGOSEN_INSTALL_DEFAULT_VI)
+    install(FILES default/vi_VN DESTINATION "${FCITX_INSTALL_PKGDATADIR}/default")
+else()
+    message(STATUS "fcitx5 ships ${NGOSEN_FCITX_DEFAULT_VI}; not installing Ngó Sen's")
+endif()

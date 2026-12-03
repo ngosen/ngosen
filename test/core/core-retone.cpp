@@ -738,6 +738,37 @@ namespace {
         }
     }
 
+    // Picking a name from Lark's mention list in Brave replaces "@anh" with a mention, with no key. The next
+    // letter starts a new word instead of toning "anh", which would delete the mention.
+    void testPageReplacesWord() {
+        realMode = Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField("wayland", true);
+        field.program       = "brave-origin";
+
+        auto                owned = std::make_unique<FakeApp>(loop, field, AppQuirks{});
+        FakeApp*            app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(Mode::Sen, false);
+        for (const char c : std::string("@anh")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        loop.pump(1000);
+        app->pageShowsCell("​\n@Anh Thư\n ");
+        loop.pump(600);
+        for (const char c : std::string("xuwr")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        loop.pump(1000);
+        check(app->text() == "​\n@Anh Thư\n xử", "a word the page replaced is not edited by the next key", app->text());
+    }
+
     // Reports that lag show earlier steps of our own edits after the last one, with no key in between: the
     // same place, not a click.
     void testLateReportsKeepWord() {
@@ -909,6 +940,7 @@ int main() {
     testClickKeepsText();
     testClickIntoAnotherField();
     testClickOnAnotherLine();
+    testPageReplacesWord();
     testCursorPassingCommitKeepsWord();
     testOwnCommitReportKeepsWord();
     testLateReportsKeepWord();

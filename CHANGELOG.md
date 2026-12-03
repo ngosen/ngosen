@@ -10,9 +10,33 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.14.6-1] — 03/12/2026
+
+Tag người khác trong Lark (Brave) không còn bị xoá khi gõ tiếp sau khi chọn tên; trên Arch Linux cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; extension của Ngó Sen trên GNOME báo cú bấm chuột cho mọi chương trình xin nhận, không riêng fcitx5 (#1107, #1114, #1120).
+Tải ở [ngosen-1.14.6-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.6-1).
+
+### Sửa
+
+- Tag người khác trong Lark (Brave): chọn tên trong danh sách gợi ý rồi gõ tiếp, nay không còn xoá mất thẻ tag.
+  Trước đây Ngó Sen vẫn coi chữ `anh` vừa gõ sau `@` là chữ đang gõ dở, nên phím kế tiếp thêm dấu cho nó và
+  xoá lùi vào thẻ tag: "@Anh Thư xử" thành "ãnh ử". (#1114)
+- Trên GNOME (Wayland), extension của Ngó Sen nay báo cú bấm chuột cho từng chương trình đang xin nhận, thay vì
+  chỉ cho fcitx5. fcitx5 tắt hay khởi động lại không còn làm chương trình khác mất thông báo, và IBus dùng được
+  thông báo này. Chương trình nào trong phiên cũng xin được, miễn cứ 30 giây xin lại; thông báo vẫn chỉ nói có
+  nút chuột được bấm, không kèm vị trí. Câu "Thông báo chỉ gửi cho fcitx5" ở 1.14.5 không còn đúng. Khi app
+  X11 chạy qua Xwayland, cú bấm X server đã báo không bị tính hai lần (#1107).
+- Arch Linux: cập nhật máy không còn dừng với lỗi `/usr/share/fcitx5/default/vi_VN exists in both 'fcitx5' and
+  'fcitx5-ngosen'`. fcitx5 bản mới tự mang danh sách bộ gõ cho máy tiếng Việt, nên gói Ngó Sen không cài file này
+  nữa khi fcitx5 đã có. Danh sách của fcitx5 không có Ngó Sen, nên trên máy đó ai cài bằng gói (không qua
+  `install.sh`) phải tự thêm Ngó Sen trong Fcitx5 Configuration như trên máy không đặt tiếng Việt. (#1120)
+
+### Tài liệu
+
+- README có thêm hướng dẫn bật gợi ý trên thanh địa chỉ Firefox khi gõ ở chế độ Preedit (#1108).
+
 ## [1.14.5-1] — 02/12/2026
 
-Gõ Sen trên GNOME sửa dấu đúng và nhanh hơn trong Firefox, Chromium, VS Code, Messenger và Facebook; extension của Ngó Sen chạy được trên GNOME 51; LibreOffice Writer trên X11 không còn ra phím thô khi gõ nhanh; thanh trên cùng không còn ô trống khi Input Method Panel đặt hiện chữ (#1063, #1093, #1101, #1103).
+Bản này cải thiện hiệu năng gõ trên nhiều app: Gõ Sen sửa dấu nhanh hơn và đỡ chớp chữ hơn hẳn. Chữ sửa dở nay thường chỉ hiện khoảng 15–30 ms thay vì 40–50 ms trong Firefox, ô chat Messenger và ô bình luận Facebook; VS Code trên GNOME hết chờ khoảng 100 ms; WPS Office chỉ chờ lâu ở lần sửa dấu đầu tiên sau khi copy hay xoá đoạn đã chọn. Google Docs và Lark vẫn chờ 40 ms (#1075, #1081, #1083, #1084, #1088, #1094). Gõ cũng ít sai hơn trong Firefox và các trang Chromium trên GNOME, và trong LibreOffice Writer trên X11 (#1061, #1063, #1065, #1067, #1082, #1093, #1098, #1101). Ngoài ra: extension của Ngó Sen chạy được trên GNOME 51; thanh trên cùng không còn ô trống khi Input Method Panel đặt hiện chữ (#1063, #1103).
 Tải ở [ngosen-1.14.5-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.5-1).
 
 ### Thay đổi

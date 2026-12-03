@@ -132,6 +132,19 @@ impl<'t> Personal<'t> {
         self.tokens == 0
     }
 
+    /// Whether `word` is one of the table's or still has a learned count, so a caller keeping its
+    /// own data by word can drop what these counts dropped, as a word faded to nothing.
+    pub fn knows(&self, word: &str) -> bool {
+        let word = tone::stored_spelling(word);
+        let mut offered = self
+            .table
+            .options(&tone::strip(&word))
+            .into_iter()
+            .flatten();
+        offered.any(|id| self.table.word(id) == word)
+            || self.new_id(&word).is_some_and(|id| self.learned(id) > 0)
+    }
+
     /// Forgets everything learned.
     pub fn clear(&mut self) {
         *self = Personal::empty(self.table.clone());
@@ -899,6 +912,26 @@ mod tests {
             );
         }
         assert_eq!(f.new_weight(), 1);
+    }
+
+    #[test]
+    fn a_word_faded_to_nothing_is_no_longer_known() {
+        let t = table();
+        let mut p = Personal::new(&t);
+        assert!(p.knows("Nhà"), "a word of the table");
+        assert!(!p.knows("zorvek"), "never learned");
+        assert!(!p.knows("go"), "only other spellings in the table");
+        learn(&mut p, "nhà zorvek");
+        assert!(p.knows("Zorvek"));
+        assert!(!p.faded(0).unwrap().knows("zorvek"));
+    }
+
+    #[test]
+    fn a_word_kept_with_no_count_is_not_known() {
+        let t = table();
+        let text = format!("{HEADER}\n1\t0\tzorvek\n");
+        let p = Personal::load(&t, text.as_bytes()).unwrap();
+        assert!(!p.knows("zorvek"));
     }
 
     #[test]

@@ -5072,6 +5072,18 @@ fn a_teencode_word_is_not_erased_where_its_keys_are_sure() {
 }
 
 #[test]
+fn a_teencode_word_ended_by_enter_keeps_its_marks() {
+    let dictionary = real_dictionary();
+    for (keys, word) in [("was", "wá"), ("kos", "kó")] {
+        let mut e = teencode_engine_on(&dictionary);
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_RETURN, 0);
+        assert_eq!(e.pull_commit().trim_end(), word);
+        assert!(e.pull_changes().is_empty(), "{word}");
+    }
+}
+
+#[test]
 fn a_teencode_word_shows_while_typed_where_its_keys_are_sure() {
     let mut e = teencode_engine_on(&real_dictionary());
     assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "wá");

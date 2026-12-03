@@ -1201,13 +1201,14 @@ impl BambooEngine {
             } else {
                 let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
                 let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);
-                d.committed(
-                    &s,
-                    &self.raw_text(),
-                    typed,
-                    &|keys| self.words_near(keys),
-                    marks,
-                );
+                // Teencode is the user's choice of spelling, not one of two readings of the keys.
+                let teencode = self.teencode_word().is_some_and(|shown| shown == word);
+                let keys = if teencode {
+                    String::new()
+                } else {
+                    self.raw_text()
+                };
+                d.committed(&s, &keys, typed, &|keys| self.words_near(keys), marks);
             }
             self.diacritics = Some(d);
         }
@@ -1533,8 +1534,8 @@ impl BambooEngine {
         let composed = self.shown_by_rules();
         let showing = self.keys_by_context;
         self.keys_by_context = !self.private_field
-            && self.teencode_word().is_none()
-            && (self.diacritics.as_ref()).is_some_and(|d| d.shows_keys(&composed, &keys, showing));
+            && (self.diacritics.as_ref()).is_some_and(|d| d.shows_keys(&composed, &keys, showing))
+            && self.teencode_word().is_none();
         self.keys_by_context
     }
 

@@ -7295,6 +7295,11 @@ namespace {
                                                                                          {"dduowjcd <<s ", "đước "},
                                                                                          {"coongty ", "công ty "},
                                                                                          {"coongty <", "côngty"},
+                                                                                         {"khoongg ", "không "},
+                                                                                         {"khoonggg ", "khônggg "},
+                                                                                         {"nguwowfii ", "người "},
+                                                                                         {"thaaysy ", "thấy y "},
+                                                                                         {"khoongg <", "khôngg"},
                                                                                          {"dduowjcd  ", "được  "},
                                                                                          {"dduowjcd. ", "đượcd. "},
                                                                                          {"dduowjcd2 ", "đượcd2 "},
@@ -7357,8 +7362,8 @@ namespace {
 
     void testPreeditSpaceFixUndone() {
         realMode = ngosen::Mode::Preedit;
-        for (const auto& [keys, committed, preedit] :
-             std::vector<std::tuple<std::string, std::string, std::string>>{{"dduowjcd ", "được ", "đượcd"}, {"coongty ", "công ty ", "côngty"}}) {
+        for (const auto& [keys, committed, preedit] : std::vector<std::tuple<std::string, std::string, std::string>>{
+                 {"dduowjcd ", "được ", "đượcd"}, {"coongty ", "công ty ", "côngty"}, {"leenn ", "lên ", "lênn"}, {"awnn ", "ăn ", "ănn"}}) {
             FakeLoop            loop;
             FakeResources       resources;
             auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland", true));

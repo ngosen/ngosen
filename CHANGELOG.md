@@ -135,6 +135,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Gõ đúp chữ cái cuối rồi Space, như `khoongg` hay `nguwowfii`, nay ra `không`, `người`. Trước đây chữ thừa
+  còn lại (`khôngg`) hoặc bị tách thành một từ riêng (`người i`). Gõ từ ba lần trở lên (`khônggg`) vẫn giữ
+  nguyên, và Backspace ngay sau Space trả lại đúng chữ đã gõ. (#1138)
 - Đoán dấu: nhấn Enter ngay sau chữ cuối, như khi gửi tin nhắn, nay vẫn thêm dấu cho chữ đó và sửa lại chữ
   đứng trước khi cần. Trước đây phần đoán bị bỏ qua, nên trên Messenger "được bao nhiêu" gửi đi thành
   "được bảo nhiêu". (#1058)

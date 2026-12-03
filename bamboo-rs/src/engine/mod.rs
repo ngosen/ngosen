@@ -354,6 +354,8 @@ pub struct BambooEngine {
     pub(crate) keep_guard: Arc<WordList>,
     /// The Vietnamese word a key broke, kept as shown with the later keys after it.
     kept: Option<KeptWord>,
+    /// Retyping a word that was kept when typed, whose keys now read differently (`lenn`).
+    retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
     /// The word as shown before Space split it, dropped the keys after it, or expanded it as a
@@ -435,6 +437,7 @@ impl BambooEngine {
             dictionary,
             english_words: Arc::default(),
             keep_guard: Arc::default(),
+            retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
             dropped_word: String::new(),
@@ -1556,10 +1559,10 @@ impl BambooEngine {
             && self.dictionary.contains(&old_text.to_lowercase())
             && self.teencode_word().is_none()
             && !self.retones_into_word(old_text)
-            && {
+            && (self.retyping_kept || {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
-            }
+            })
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -1894,6 +1897,18 @@ impl BambooEngine {
                 >= 3
     }
 
+    /// Whether the keys after the kept word only repeat the key that ended it, a key pressed
+    /// twice rather than a word of its own: `ngườii` is not `người i`, but `thấyy` typed
+    /// `thaaysy` is `thấy y`.
+    fn repeats_last_key(&self, kept: &KeptWord) -> bool {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let Some(&last) = kept.keys.checked_sub(1).and_then(|i| keys.get(i)) else {
+            return false;
+        };
+        let tail = &keys[kept.keys..];
+        !tail.is_empty() && tail.iter().all(|&c| c == last)
+    }
+
     /// What Space turns a kept word into: two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
@@ -1907,7 +1922,9 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
-        if let Some(word) = self.tail_word(kept) {
+        if !self.repeats_last_key(kept)
+            && let Some(word) = self.tail_word(kept)
+        {
             return Some(format!("{} {word}", kept.shown));
         }
         let keys = self.preeditor.input_method().keys();
@@ -2011,9 +2028,11 @@ impl BambooEngine {
             self.kept = None;
             self.commit_text.clear();
             self.preedit_text = head;
+            self.retyping_kept = true;
             for &c in tail {
                 self.process_key_event(c as u32, 0);
             }
+            self.retyping_kept = false;
             if self.commit_text.is_empty() && self.get_preedit_string() == text {
                 return;
             }

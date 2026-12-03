@@ -134,7 +134,9 @@ namespace ngosen::test {
         const auto     time  = static_cast<uint32_t>(monotonicUs() / 1000);
         const uint32_t state = ((sym & WithShift) != 0U ? modifier::Shift : 0U) | ((sym & WithCtrl) != 0U ? modifier::Ctrl : 0U);
         sym &= ~(WithShift | WithCtrl);
-        FakeKey down(sym, false, state, time);
+        // Apps ignore the locks.
+        const uint32_t sent = state | (quirks_.locksOn ? modifier::Locks : 0U);
+        FakeKey        down(sym, false, sent, time);
         // The key is down from its press on, so a key forwarded while handling it counts.
         if (quirks_.keyHoldMs > 0)
             heldSym_ = sym;
@@ -211,7 +213,7 @@ namespace ngosen::test {
             loop_.pump(quirks_.keyHoldMs);
             heldSym_ = 0;
         }
-        FakeKey up(sym, true, state);
+        FakeKey up(sym, true, sent);
         handleKey(up);
         // The app learns of the release only once the input method passes it on.
         if (sym == key::Control_L)
@@ -491,7 +493,7 @@ namespace ngosen::test {
             updateDueAt_ = monotonicUs() + static_cast<uint64_t>(quirks_.updateAfterBackspaceMs) * 1000;
         bounceAfterEdit();
         bounceEmptyAfterEdit();
-        refocusAfterDeletion();
+        refocusAfterDeletion(1);
         if (quirks_.keyStepMs > 0) {
             ++backspaceBurst_;
             later(quirks_.keyStepMs * ++queuedKeys_, [this] {
@@ -543,7 +545,7 @@ namespace ngosen::test {
         ++sent_.surroundingDeletes;
         sent_.surroundingChars += static_cast<int>(size);
         ++deletions_;
-        refocusAfterDeletion();
+        refocusAfterDeletion(static_cast<int>(size));
         commitOfDeletion_   = !surroundingDropped_;
         surroundingDropped_ = quirks_.dropsSurroundingOnDelete;
         if (quirks_.oldTextAfterDeleteMs > 0) {
@@ -999,14 +1001,18 @@ namespace ngosen::test {
         });
     }
 
-    void FakeApp::refocusAfterDeletion() {
+    void FakeApp::refocusAfterDeletion(int chars) {
         if (quirks_.awayAfterDeletionMs <= 0)
             return;
-        if (quirks_.timesAwayAfterDeletion > 1) {
-            // A deletion during the departures does not start another round.
-            if (leavesLeft_ > 0)
+        if (quirks_.timesAwayAfterDeletion > 1 || quirks_.leavesPerDeletedChar) {
+            const int leaves = quirks_.timesAwayAfterDeletion * (quirks_.leavesPerDeletedChar ? chars : 1);
+            // A deletion during the departures does not start another round, but its characters add leaves.
+            if (leavesLeft_ > 0) {
+                if (quirks_.leavesPerDeletedChar)
+                    leavesLeft_ += leaves;
                 return;
-            leavesLeft_ = quirks_.timesAwayAfterDeletion;
+            }
+            leavesLeft_ = leaves;
             later(quirks_.leavesAfterDeletionMs, [this] { leaveAgainAfterDeletion(); });
             return;
         }

@@ -236,6 +236,9 @@ namespace ngosen {
                     holdEnterAfterCommit(keyEvent);
             }
         }
+        // No offer follows a modifier, so the one cleared here must not take the next key.
+        if (keyEvent.isModifier())
+            dropPickableEmoji();
         host_->resetPanel();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         if (preedit && (*preedit.get() != 0)) {
@@ -1048,7 +1051,8 @@ namespace ngosen {
             return;
         const Field field       = host_->field();
         const bool  sendsNoKeys = field.sendsNoKeys;
-        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback)
+        const bool  leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit;
+        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback && !leavesFocus)
             return;
         // Switching inside a word would leave its first letters on the other side. A click or reset
         // ends the word before this key is handled.
@@ -1059,6 +1063,10 @@ namespace ngosen {
         }
         std::string why;
         bool        toPreedit = sendsNoKeys && !canSendBackspaces();
+        if (!toPreedit && leavesFocus) {
+            toPreedit = true;
+            why       = "the field leaves focus during edits";
+        }
         if (!toPreedit && field.preeditFallback && deletesOnlyThroughSurrounding()) {
             const auto fails = wordStartFails();
             toPreedit        = !fails.empty();
@@ -1195,6 +1203,8 @@ namespace ngosen {
                 return true;
         } else {
             cancelModifierTap();
+            if (mode() == ngosen::Mode::Preedit && ngosen::key::isLockOrAltGr(keyEvent.sym()))
+                return true;
         }
         if (keyEvent.isRelease())
             return true;

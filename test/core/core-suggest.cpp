@@ -157,10 +157,10 @@ namespace {
         check(r.text == "toi g", "Backspace after an app reset still brings back what was typed", r.text);
     }
 
-    // The words of a list shown as "gõ 2. gỗ 3. gia gì", and how many have a digit.
+    // The words of a list shown as "gõ 2. gỗ 3. gia gì", and the digits before them.
     struct Listed {
         std::vector<std::string> words;
-        size_t                   digits = 0;
+        std::string              digits;
     };
 
     Listed listed(const std::string& list) {
@@ -168,7 +168,7 @@ namespace {
         std::istringstream parts(list);
         for (std::string part; parts >> part;) {
             if (part.back() == '.')
-                ++all.digits;
+                all.digits += part.substr(0, part.size() - 1);
             else
                 all.words.push_back(part);
         }
@@ -202,7 +202,7 @@ namespace {
             const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
             const auto        list = type(keys("toi ng", {Shown}), mode, makeField(), fullTable).shown[0];
             const auto        all  = listed(list);
-            check(all.digits == 4, "2 to 5 label the words after the first" + name, list);
+            check(all.digits == "2345", "2 to 5 label the words after the first" + name, list);
             for (size_t i = 1; i < all.words.size(); ++i) {
                 const std::string digit = std::to_string(i + 1);
                 auto              r     = type(keys("toi ng" + digit), mode, makeField(), fullTable);
@@ -215,7 +215,7 @@ namespace {
         }
         const auto vni  = [](FakeResources& res) { res.mutableOptions().inputMethod = "VNI"; };
         const auto list = type(keys("toi g", {Shown}), Mode::Sen, makeField(), vni).shown[0];
-        check(listed(list).digits == 0 && list != "(none)", "no digit labels where digits type marks", list);
+        check(listed(list).digits.empty() && list != "(none)", "no digit labels where digits type marks", list);
         const auto r = type(keys("toi g2"), Mode::Sen, makeField(), vni);
         check(r.text.find("g2") != std::string::npos, "2 picks nothing where digits type marks", r.text);
     }
@@ -226,7 +226,7 @@ namespace {
             const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
             const auto        list = type(keys("toi g", {Shown}), mode, makeField(), fullTable).shown[0];
             const auto        all  = listed(list);
-            check(all.words.size() == 5 && all.digits == 2, "after one letter only 2 and 3 are labels" + name, list);
+            check(all.words.size() == 5 && all.digits == "23", "after one letter only 2 and 3 are labels" + name, list);
             for (const size_t i : {1, 2}) {
                 const auto r = type(keys("toi g" + std::to_string(i + 1)), mode, makeField(), fullTable);
                 check(i < all.words.size() && r.text == "toi " + all.words[i] + " ", "2 and 3 pick after one letter" + name, r.text);

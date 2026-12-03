@@ -491,7 +491,7 @@ namespace ngosen::test {
             updateDueAt_ = monotonicUs() + static_cast<uint64_t>(quirks_.updateAfterBackspaceMs) * 1000;
         bounceAfterEdit();
         bounceEmptyAfterEdit();
-        refocusAfterDeletion();
+        refocusAfterDeletion(1);
         if (quirks_.keyStepMs > 0) {
             ++backspaceBurst_;
             later(quirks_.keyStepMs * ++queuedKeys_, [this] {
@@ -543,7 +543,7 @@ namespace ngosen::test {
         ++sent_.surroundingDeletes;
         sent_.surroundingChars += static_cast<int>(size);
         ++deletions_;
-        refocusAfterDeletion();
+        refocusAfterDeletion(static_cast<int>(size));
         commitOfDeletion_   = !surroundingDropped_;
         surroundingDropped_ = quirks_.dropsSurroundingOnDelete;
         if (quirks_.oldTextAfterDeleteMs > 0) {
@@ -999,14 +999,18 @@ namespace ngosen::test {
         });
     }
 
-    void FakeApp::refocusAfterDeletion() {
+    void FakeApp::refocusAfterDeletion(int chars) {
         if (quirks_.awayAfterDeletionMs <= 0)
             return;
-        if (quirks_.timesAwayAfterDeletion > 1) {
-            // A deletion during the departures does not start another round.
-            if (leavesLeft_ > 0)
+        if (quirks_.timesAwayAfterDeletion > 1 || quirks_.leavesPerDeletedChar) {
+            const int leaves = quirks_.timesAwayAfterDeletion * (quirks_.leavesPerDeletedChar ? chars : 1);
+            // A deletion during the departures does not start another round, but its characters add leaves.
+            if (leavesLeft_ > 0) {
+                if (quirks_.leavesPerDeletedChar)
+                    leavesLeft_ += leaves;
                 return;
-            leavesLeft_ = quirks_.timesAwayAfterDeletion;
+            }
+            leavesLeft_ = leaves;
             later(quirks_.leavesAfterDeletionMs, [this] { leaveAgainAfterDeletion(); });
             return;
         }

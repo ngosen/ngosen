@@ -953,7 +953,8 @@ namespace ngosen {
             return;
         const Field field       = host_->field();
         const bool  sendsNoKeys = field.sendsNoKeys;
-        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback)
+        const bool  leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit;
+        if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback && !leavesFocus)
             return;
         // Switching inside a word would leave its first letters on the other side. A click or reset
         // ends the word before this key is handled.
@@ -964,6 +965,10 @@ namespace ngosen {
         }
         std::string why;
         bool        toPreedit = sendsNoKeys && !canSendBackspaces();
+        if (!toPreedit && leavesFocus) {
+            toPreedit = true;
+            why       = "the field leaves focus during edits";
+        }
         if (!toPreedit && field.preeditFallback && deletesOnlyThroughSurrounding()) {
             const auto fails = wordStartFails();
             toPreedit        = !fails.empty();

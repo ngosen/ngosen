@@ -18,6 +18,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Với kiểu gõ Gạch chân (Preedit), khi Num Lock hoặc Caps Lock đang bật, bấm Shift giữa chừng không còn chốt
   chữ đang gạch chân. Bấm phím Caps Lock, Num Lock hay AltGr giữa chừng cũng không còn chốt chữ, dù đèn khoá
   bật hay tắt. Trước đây gõ `vieet`, bấm Caps Lock rồi gõ `j` ra `viêtj` thay vì `việt`. (#1128)
+- Trình soạn thảo Froala (loại ô voz.vn dùng) trên Chrome: khi thấy ô rời focus hai lần cho mỗi chữ bị xoá,
+  Ngó Sen chuyển ô đó sang gõ gạch chân, nên gõ nhanh không còn đảo hay tách chữ. Một hai chữ đầu sau khi bấm
+  vào ô vẫn có thể sai trước khi kịp chuyển. Các trình soạn thảo khác vẫn gõ kiểu Sen như cũ. (#1134)
 
 ## [1.14.6-1] — 03/12/2026
 

@@ -63,7 +63,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
   gì Đoán dấu đã học để đưa chữ bạn hay gõ liền sau các chữ đứng trước lên đầu. Với chữ chưa có trong bảng,
   khung có thể gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex, và chữ không dấu khi đã
-  được học rồi bạn gõ thêm vài lần nữa, còn chữ bạn chọn từ khung vẫn không được học. Khung nay bỏ chữ có dấu
+  được học rồi bạn gõ thêm vài lần nữa. Khung nay bỏ chữ có dấu
   viết sai như `đâuo`, `laị`, `hóan`, kể cả chữ đã học như `trờii` và `fải`. Khung cũng ẩn chữ không dấu có sẵn
   trong bảng nếu chữ đó nằm ngoài danh sách từ của Ngó Sen, như `khoong`, `nguyen`, `that`, `my` và chữ gõ kiểu
   chat như `ko`, `uk`. Chữ không dấu đã học vẫn có thể hiện, còn gõ bình thường không làm những chữ có sẵn đã bị
@@ -93,6 +93,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   phím tiết kiệm được nhờ khung gợi ý tăng khoảng 1,5 điểm phần trăm và tỉ lệ chữ Đoán dấu hiện đúng tăng
   khoảng 1,2 điểm phần trăm so với chỉ học chữ đã sửa. Chữ đoán sai mà bạn không để ý cũng bị học theo.
   (#1099)
+- Chữ bạn chọn từ khung Gợi ý chữ nay được Đoán dấu học như chữ bạn tự gõ có dấu, kể cả chữ không dấu.
+  Trước đây chữ chọn không được học, nên chọn từ khung nhiều thì Đoán dấu đoán kém hơn cả lúc tắt khung.
+  Bấm Backspace ngay sau khi chọn để trả lại chữ đã gõ, hay rời ô ngay sau khi chọn, thì chữ đó không được
+  học. Đo trên tin nhắn chat chưa
+  dùng để chỉnh, mô phỏng người chọn từ khung một nửa số lần có thể: chữ Đoán dấu hiện đúng tăng khoảng 0,5
+  điểm phần trăm khi gõ không dấu và 1,2 khi gõ Telex, phím tiết kiệm tăng khoảng 0,5 đến 0,6. (#PR)
 - Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
   `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím

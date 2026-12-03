@@ -373,6 +373,8 @@ pub struct BambooEngine {
     pub(crate) date_format: String,
     /// Set by Backspace on a word shown with its marks, which the app still shows.
     pub(crate) keep_marks_until_next_key: bool,
+    /// The key now handled comes right after a Backspace that left a word with its marks.
+    left_by_backspace: bool,
     /// Set by Backspace on English keys shown as typed, so the shorter keys stay as typed too.
     pub(crate) keep_keys_until_next_key: bool,
     /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
@@ -450,6 +452,7 @@ impl BambooEngine {
             time_format: "%H:%M".to_string(),
             date_format: "%d/%m/%Y".to_string(),
             keep_marks_until_next_key: false,
+            left_by_backspace: false,
             keep_keys_until_next_key: false,
             keys_by_context: false,
             diacritics: None,
@@ -1170,6 +1173,22 @@ impl BambooEngine {
         (restored != text).then(|| self.encode_text(&restored))
     }
 
+    /// Whether a rule or a Backspace gave `word` a spelling its keys alone do not, so that the keys
+    /// are no second reading of it: a teencode word, `textj` for tẹt, or `fair` and Backspace.
+    fn made_by_rule(&self, word: &str) -> bool {
+        let keys = self.raw_text();
+        if word == keys || !has_any_vietnamese_rune(word) {
+            return false;
+        }
+        self.kept.is_some()
+            || self.left_by_backspace
+            || self.keep_marks_until_next_key
+            || self.teencode_word().is_some_and(|shown| shown == word)
+            || self.retoned_word().is_some_and(|shown| shown == word)
+            || self.auto_marked_word().is_some_and(|shown| shown == word)
+            || self.late_tone_word().is_some_and(|shown| shown == word)
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
@@ -1191,8 +1210,12 @@ impl BambooEngine {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
                 d.committed_as_written(&s);
-            } else if self.keys_by_context && typed && !self.raw_text().is_empty() {
-                // No keys are left once a rule has made the word, such as a teencode one.
+            } else if self.keys_by_context
+                && typed
+                && !self.raw_text().is_empty()
+                && !self.made_by_rule(word)
+            {
+                // No keys are left once a full stop has ended a word a rule made.
                 let keys = self.raw_text();
                 let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
                 let composed = self.typed_alone(letters.chars());
@@ -1201,9 +1224,7 @@ impl BambooEngine {
             } else {
                 let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
                 let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);
-                // Teencode is the user's choice of spelling, not one of two readings of the keys.
-                let teencode = self.teencode_word().is_some_and(|shown| shown == word);
-                let keys = if teencode {
+                let keys = if self.made_by_rule(word) {
                     String::new()
                 } else {
                     self.raw_text()
@@ -1216,6 +1237,7 @@ impl BambooEngine {
         self.committed_now = true;
         self.preedit_text.clear();
         self.preeditor.reset();
+        self.left_by_backspace = false;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
@@ -1499,6 +1521,7 @@ impl BambooEngine {
         }
         let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
+        self.left_by_backspace = self.keep_marks_until_next_key;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         if key_val == KEY_TAB {
@@ -1535,7 +1558,8 @@ impl BambooEngine {
         let showing = self.keys_by_context;
         self.keys_by_context = !self.private_field
             && (self.diacritics.as_ref()).is_some_and(|d| d.shows_keys(&composed, &keys, showing))
-            && self.teencode_word().is_none();
+            && self.teencode_word().is_none()
+            && self.elongated_word().is_none_or(|word| word != composed);
         self.keys_by_context
     }
 

@@ -5125,6 +5125,55 @@ fn a_teencode_word_ended_by_enter_keeps_its_marks() {
 }
 
 #[test]
+fn a_marked_word_left_by_backspace_is_not_changed() {
+    for (keys, left) in [("fair", "fả"), ("boix", "bõ")] {
+        for end in [KEY_RETURN, '.' as u32] {
+            let mut e = teencode_engine_on(&real_dictionary());
+            type_keys(&mut e, keys);
+            e.process_key_event(KEY_BACKSPACE, 0);
+            assert_eq!(e.preedit_text, left);
+            e.process_key_event(end, 0);
+            let mut field = Vec::new();
+            commit_into(&mut e, &mut field);
+            apply_changes(e.pull_changes(), &mut field);
+            assert_eq!(field, [left], "{end}");
+        }
+    }
+}
+
+#[test]
+fn a_retoned_word_ended_by_enter_is_not_changed() {
+    for end in [KEY_RETURN, '.' as u32] {
+        let mut e = teencode_engine_on(&real_dictionary());
+        type_keys(&mut e, "textj");
+        e.process_key_event(end, 0);
+        let mut field = Vec::new();
+        commit_into(&mut e, &mut field);
+        apply_changes(e.pull_changes(), &mut field);
+        assert_eq!(field, ["tẹt"], "{end}");
+    }
+}
+
+#[test]
+fn a_stretched_word_shows_where_its_keys_are_sure() {
+    let mut e = teencode_engine_on(&real_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("tenxnn", '.')]);
+    assert_eq!(field, ["tẽnnn"]);
+}
+
+#[test]
+fn a_macro_expands_where_its_keys_type_a_teencode_word() {
+    for end in [' ', '.'] {
+        let mut e = teencode_engine_on(&real_dictionary());
+        e.macro_table = macro_table(&[("was", "nghĩa")]);
+        type_keys(&mut e, "was");
+        e.process_key_event(end as u32, 0);
+        assert_eq!(e.pull_commit(), format!("nghĩa{end}"));
+    }
+}
+
+#[test]
 fn a_teencode_word_shows_while_typed_where_its_keys_are_sure() {
     let mut e = teencode_engine_on(&real_dictionary());
     assert_eq!(shown_per_key(&mut e, &[], "was").last().unwrap(), "wá");

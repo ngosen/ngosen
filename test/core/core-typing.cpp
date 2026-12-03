@@ -4363,6 +4363,20 @@ namespace {
               join(host->commits()));
     }
 
+    // Delete types nothing, so an ordinary field showing nothing for it is no terminal.
+    void testDeleteIsNoXtermLetter() {
+        Field dbus            = makeField("dbus", true, "vaultid_desktop");
+        dbus.keyEventOrderFix = true;
+        for (const bool locksOn : {false, true}) {
+            std::vector<uint32_t> keys = keysOf("ddaay ");
+            keys.insert(keys.begin(), ngosen::key::Delete);
+            FakeResources plain;
+            const auto    out = ngosen::test::typeInAppTraced(plain, dbus, {.locksOn = locksOn}, keys, std::vector<int>(keys.size(), 60));
+            check(out.text == "đây " && out.sent.preedits == 0, std::string("Delete in an empty field is no sign of xterm.js") + (locksOn ? ", locks on" : ""),
+                  out.text + " preedits=" + std::to_string(out.sent.preedits));
+        }
+    }
+
     // A terminal reports nothing for the first letter, which a text box shows before the next key.
     void testXtermFirstWords() {
         const std::string sentence = "ddaay laf tieengs vieetj ";
@@ -4373,15 +4387,6 @@ namespace {
         check(text == expected, "xterm.js over D-Bus: the first words come out right", text);
         text = typeInXterm(dbus, {.locksOn = true, .keepsOnlyCommits = true}, sentence);
         check(text == expected, "xterm.js over D-Bus, locks on: the first words come out right", text);
-        // Delete types nothing, so an ordinary field showing nothing for it is no terminal.
-        for (const bool locksOn : {false, true}) {
-            std::vector<uint32_t> keys = keysOf("ddaay ");
-            keys.insert(keys.begin(), ngosen::key::Delete);
-            FakeResources plain;
-            const auto    out = ngosen::test::typeInAppTraced(plain, dbus, {.locksOn = locksOn}, keys, std::vector<int>(keys.size(), 60));
-            check(out.text == "đây " && out.sent.preedits == 0, std::string("Delete in an empty field is no sign of xterm.js") + (locksOn ? ", locks on" : ""),
-                  out.text + " preedits=" + std::to_string(out.sent.preedits));
-        }
 
         Field gnome           = makeField("ibus", true, "vaultid_desktop.desktop");
         gnome.reportedProgram = "gnome-shell";
@@ -7119,6 +7124,7 @@ int main() {
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
     testXtermLearnedApp();
+    testDeleteIsNoXtermLetter();
     testXtermFirstWords();
     testXtermRememberedAfterFocus();
     testXtermResetCommitsPreedit();

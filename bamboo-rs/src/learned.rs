@@ -12,6 +12,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use timsen::SyncJob;
 
+use crate::engine::Learning;
 use crate::handles::DiacriticsStore;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -95,6 +96,13 @@ pub fn recency_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(".recent");
     PathBuf::from(name)
+}
+
+/// Takes in when each word was last learned, kept beside the dictionary at `path`, if it is there.
+pub fn load_recency(learning: &Learning, path: &Path) {
+    if let Ok(text) = fs::read_to_string(recency_path(path)) {
+        learning.load_recency(&text);
+    }
 }
 
 /// Removes the files `start_empty` set aside beside `path` (`<name>.broken`, `<name>.broken.1`,

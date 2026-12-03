@@ -27,17 +27,30 @@ impl Recency {
     /// Notes `words`, learned in this order, as used now.
     pub fn note<'a>(&mut self, words: impl IntoIterator<Item = &'a str>) {
         for word in words {
-            self.clock += 1;
+            // A clock read from a damaged file may be at its largest.
+            self.clock = self.clock.saturating_add(1);
             self.last.insert(timsen::stored_spelling(word), self.clock);
             self.changed = true;
         }
         // Trimmed in batches, so a full list is not sorted on every word.
         if self.last.len() > MAX_WORDS + MAX_WORDS / 10 {
-            let mut ages: Vec<u64> = self.last.values().copied().collect();
-            let cut = ages.len() - MAX_WORDS;
-            let (_, &mut oldest_kept, _) = ages.select_nth_unstable(cut);
-            self.last.retain(|_, at| *at >= oldest_kept);
+            self.trim();
         }
+    }
+
+    /// Keeps the `MAX_WORDS` words used last.
+    fn trim(&mut self) {
+        let Some(cut) = self
+            .last
+            .len()
+            .checked_sub(MAX_WORDS)
+            .filter(|&cut| cut > 0)
+        else {
+            return;
+        };
+        let mut ages: Vec<u64> = self.last.values().copied().collect();
+        let (_, &mut oldest_kept, _) = ages.select_nth_unstable(cut);
+        self.last.retain(|_, at| *at >= oldest_kept);
     }
 
     /// What to add to the score of `word`, spelled as the suggestion box gives it.
@@ -91,6 +104,7 @@ impl Recency {
         if self.last.is_empty() {
             return Some(String::new());
         }
+        self.trim();
         let mut text = format!("{HEADER}\nclock\t{}\n", self.clock);
         let mut words: Vec<(&String, &u64)> = self.last.iter().collect();
         words.sort_unstable_by_key(|&(_, at)| std::cmp::Reverse(*at));
@@ -154,6 +168,23 @@ mod tests {
         assert_eq!(r.last.len(), MAX_WORDS);
         assert_eq!(r.lift("w0"), 0.0);
         assert!(r.lift(words.last().unwrap()) > 0.0);
+    }
+
+    #[test]
+    fn the_file_holds_no_more_than_the_words_kept() {
+        let mut r = Recency::default();
+        let words: Vec<String> = (0..=MAX_WORDS).map(|i| format!("w{i}")).collect();
+        r.note(words.iter().map(String::as_str));
+        let text = r.take_text().unwrap();
+        assert_eq!(Recency::read(&text).last.len(), MAX_WORDS);
+        assert_eq!(r.lift("w0"), 0.0);
+    }
+
+    #[test]
+    fn a_clock_read_at_its_largest_does_not_overflow() {
+        let mut r = Recency::read(&format!("{HEADER}\nclock\t{}\n", u64::MAX));
+        r.note(["một"]);
+        assert!(r.lift("một") > 0.0);
     }
 
     #[test]

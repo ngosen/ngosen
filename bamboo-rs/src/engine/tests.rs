@@ -5404,3 +5404,28 @@ fn suggestions_offer_the_word_used_last_first_among_words_learned_as_often() {
         assert_eq!(words[..2], [last, first], "{last} learned last");
     }
 }
+
+#[test]
+fn a_word_learned_as_typed_is_noted_as_used() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+    let mut field = Vec::new();
+    for _ in 0..timsen::MIN_LEARNED_COUNT {
+        type_into(&mut e, &mut field, &[("ghees", '.')]);
+    }
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    let kept = learning.recency_to_save().unwrap_or_default();
+    assert!(kept.contains("ghế\t"), "{kept}");
+}
+
+#[test]
+fn a_guess_left_alone_is_noted_as_used_once_learned() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut e = engine_sharing(&dictionary, &learning);
+    let mut field = Vec::new();
+    type_guesses(&mut e, &mut field);
+    type_next_run(&mut e, &mut field);
+    let kept = learning.recency_to_save().unwrap_or_default();
+    assert!(kept.contains("phím\t"), "{kept}");
+}

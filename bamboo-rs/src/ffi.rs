@@ -537,9 +537,7 @@ pub unsafe extern "C" fn DiacriticsOpen(table: *const c_char, dictionary: *const
     let dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
     // Nothing is learned until the front end says the user wants it.
     let learning = Learning::new(false);
-    if let Ok(text) = std::fs::read_to_string(crate::learned::recency_path(&path)) {
-        learning.load_recency(&text);
-    }
+    crate::learned::load_recency(&learning, &path);
     handles::new_handle(Object::Diacritics(Arc::new(DiacriticsStore {
         dictionary: Arc::new(Mutex::new(dictionary)),
         path,
@@ -593,11 +591,11 @@ pub(crate) fn save_diacritics(store: &DiacriticsStore, wait: bool) -> bool {
     if wait && let Some(running) = saving.take() {
         let _ = running.join();
     }
-    // A save still running may yet write the file, so the words used lately wait for the next.
-    let running = saving.as_ref().is_some_and(|s| !s.is_finished());
-    let recency = (!running)
-        .then(|| store.learning.recency_to_save())
-        .flatten();
+    // Forget waits only for the save it holds, so a second one must not take its place.
+    if saving.as_ref().is_some_and(|s| !s.is_finished()) {
+        return false;
+    }
+    let recency = store.learning.recency_to_save();
     let job = lock_dictionary(&store.dictionary).begin_save();
     if job.is_none() && recency.is_none() {
         return false;

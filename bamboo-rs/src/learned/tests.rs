@@ -192,16 +192,15 @@ fn forgetting_removes_what_was_used_lately() {
     store
         .learning
         .teach(&mut lock(&store.dictionary), &[Some("ngó")]);
-    let text = store.learning.recency_to_save().unwrap();
-    crate::shorthand::write_private(&recent, &text).unwrap();
+    assert!(crate::ffi::save_diacritics(&store, true));
     assert!(recent.exists());
     store.forget(|_| Ok(())).unwrap();
     assert!(!recent.exists(), "file left after forgetting");
-    assert_eq!(
-        store.learning.recency_to_save(),
-        None,
-        "nothing left to write back"
-    );
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("sen")]);
+    let kept = store.learning.recency_to_save().unwrap();
+    assert!(!kept.contains("ngó"), "{kept}");
 }
 
 #[test]
@@ -211,11 +210,9 @@ fn what_was_used_lately_is_read_back_from_its_file() {
     first
         .learning
         .teach(&mut lock(&first.dictionary), &[Some("ngó")]);
-    let text = first.learning.recency_to_save().unwrap();
-    crate::shorthand::write_private(&recency_path(&first.path), &text).unwrap();
+    assert!(crate::ffi::save_diacritics(&first, true));
     let again = store(&dir.0);
-    let read = fs::read_to_string(recency_path(&again.path)).unwrap();
-    again.learning.load_recency(&read);
+    load_recency(&again.learning, &again.path);
     again
         .learning
         .teach(&mut lock(&again.dictionary), &[Some("sen")]);
@@ -231,4 +228,19 @@ fn removing_the_files_removes_what_was_used_lately() {
     crate::shorthand::write_private(&recent, "x").unwrap();
     remove_files(&path).unwrap();
     assert!(!recent.exists());
+}
+
+#[test]
+fn a_save_waits_while_another_is_still_writing() {
+    let dir = TempDir::new("recency-overlap");
+    let store = store(&dir.0);
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    *lock(&store.saving) = Some(std::thread::spawn(move || {
+        let _ = wait.recv();
+    }));
+    learn(&store);
+    // Forget joins the one save it holds, so a second must not take its place.
+    assert!(!crate::ffi::save_diacritics(&store, false));
+    go.send(()).unwrap();
+    assert!(crate::ffi::save_diacritics(&store, true));
 }

@@ -54,6 +54,8 @@ class FileTest(unittest.TestCase):
         names = [
             "learned-diacritics",
             ".learned-diacritics.tmp",
+            "learned-diacritics.recent",
+            "learned-diacritics.recent.tmp",
             "learned-diacritics.broken",
             "learned-diacritics.broken.2",
         ]

@@ -1891,6 +1891,17 @@ impl BambooEngine {
                 >= 3
     }
 
+    /// Whether the keys after the kept word only repeat its last letter, a key pressed twice
+    /// rather than a word of its own: `ngườii` is not `người i`.
+    fn repeats_last_letter(&self, kept: &KeptWord) -> bool {
+        let Some(last) = without_diacritics(&kept.shown).chars().last() else {
+            return false;
+        };
+        let keys = self.raw_text();
+        let mut tail = keys.chars().skip(kept.keys).peekable();
+        tail.peek().is_some() && tail.all(|c| c.eq_ignore_ascii_case(&last))
+    }
+
     /// What Space turns a kept word into: two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
@@ -1904,7 +1915,9 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
-        if let Some(word) = self.tail_word(kept) {
+        if !self.repeats_last_letter(kept)
+            && let Some(word) = self.tail_word(kept)
+        {
             return Some(format!("{} {word}", kept.shown));
         }
         let keys = self.preeditor.input_method().keys();

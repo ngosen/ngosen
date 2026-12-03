@@ -5562,7 +5562,8 @@ namespace {
             state.surroundingUpdated();
             loop.pump(100);
         }
-        host->setSurrounding("other", 5);
+        // A copy one letter behind, as a lagging app reports.
+        host->setSurrounding("ti", 2);
         state.surroundingUpdated();
         press(state, 'e');
         check(!host->forwarded().empty(), "an address bar does not wait for a copy it will not use", "no backspaces at once");
@@ -5584,7 +5585,8 @@ namespace {
             loop.pump(100);
         }
         ngosen::test::captureLog(true);
-        host->setSurrounding("other", 5);
+        // A copy one letter behind, as a lagging app reports.
+        host->setSurrounding("ti", 2);
         state.surroundingUpdated();
         press(state, 'e');
         host->forgetSurrounding();

@@ -404,8 +404,14 @@ check_old_profile_cleanup() {
     # Some images (LMDE) set LC_ALL and LANGUAGE, which override LANG.
     check "fcitx5 starts on a Vietnamese desktop without a profile" start_fcitx5 -u LC_ALL -u LANGUAGE LANG=vi_VN.UTF-8
     check "fcitx5 stops on the Vietnamese desktop" stop_fcitx5
-    check "a Vietnamese desktop gets ngosen in its first profile" has_line "$profile" 'Name=ngosen'
-    check "a first profile keeps Ctrl+Shift" lacks_line "$settings" '0=Control+space'
+    # Newer fcitx5 ships its own list without Ngó Sen, and the package then leaves ours out (#1120).
+    if grep -qx '0=ngosen' /usr/share/fcitx5/default/vi_VN 2>/dev/null; then
+        check "a Vietnamese desktop gets ngosen in its first profile" has_line "$profile" 'Name=ngosen'
+        check "a first profile keeps Ctrl+Shift" lacks_line "$settings" '0=Control+space'
+    else
+        check "fcitx5 or Ngó Sen ships default/vi_VN" test -e /usr/share/fcitx5/default/vi_VN
+        echo "skip: fcitx5 ships its own default/vi_VN, so the first profile has no ngosen"
+    fi
 
     pkill -u "$user" dbus-daemon || :
     bus=

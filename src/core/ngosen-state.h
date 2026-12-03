@@ -352,20 +352,22 @@ namespace ngosen {
         void                     placeEmoji(const EmojiOffer& offer, size_t index);
         void                     dropHintBeforeKey();
 
-        // Words the one being typed may grow into, listed under the cursor; Tab takes the first.
+        // Words the one being typed may grow into, listed under the cursor; ; takes the first, Tab the second.
         std::optional<std::vector<std::string>> offeredWords_;
         bool                                    suggestOn_   = false; ///< true when the user turned word suggestions on for the app
         bool                                    suggesting_  = false; ///< the engine was asked for words in this field
         bool                                    wordsMuted_  = false; ///< Esc closed the list until the word ends
+        bool                                    digitsTyped_ = false; ///< a pick by digit was taken back, so digits type until the word ends
         bool                                    joinsLetter_ = false; ///< the word being typed began right after a letter
         std::string                             pickedWord_;          ///< what the last pick put in, for a Backspace right after it
         std::string                             pickedFrom_;          ///< what was typed before that pick
-        uint64_t                                pickedAtKey_ = 0;     ///< keyCount_ at that pick
-        uint64_t                                pickedAtUs_  = 0;
-        bool                                    pickLostRun_ = false; ///< an app reset since the pick took it out of the engine
+        uint64_t                                pickedAtKey_   = 0;   ///< keyCount_ at that pick
+        uint64_t                                pickedAtUs_    = 0;
+        bool                                    pickLostRun_   = false; ///< an app reset since the pick took it out of the engine
+        bool                                    pickedByDigit_ = false;
         bool                                    pickWaits() const;
         bool                                    fieldShowsOpenWord() const;
-        uint32_t                                pickDigit(size_t index);
+        uint32_t                                pickKey(size_t index);
         std::unique_ptr<ngosen::Timer>          wordsRecheck_; ///< looks again once the word is in the app
         bool                                    suggestsHere() const;
         void                                    syncSuggesting();

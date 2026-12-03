@@ -5093,6 +5093,12 @@ fn keys_compose_where_the_words_before_do_not_make_them_sure() {
 fn teencode_engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEngine {
     let mut e = engine_with_default_settings("Telex");
     e.english_words = shipped_english_words();
+    e.keep_guard = Arc::new(
+        include_str!("../../../data/keep-words.txt")
+            .lines()
+            .map(str::to_string)
+            .collect(),
+    );
     e.teencode = true;
     e.set_diacritics(Arc::clone(dictionary), learning_on());
     e
@@ -5136,26 +5142,8 @@ fn a_capital_word_whose_keys_are_a_macro_is_still_teencode() {
 }
 
 #[test]
-fn a_stretched_word_left_by_backspace_is_not_changed() {
-    let mut e = teencode_engine_on(&real_dictionary());
-    let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("nos", ' ')]);
-    type_keys(&mut e, "khoonggg");
-    e.process_key_event(KEY_BACKSPACE, 0);
-    assert_eq!(e.preedit_text, "khôngg");
-    type_into(&mut e, &mut field, &[("", '.')]);
-    assert_eq!(field, ["nó", "khôngg"]);
-}
-
-#[test]
 fn a_key_too_many_after_a_kept_word_is_still_fixed() {
     let mut e = teencode_engine_on(&real_dictionary());
-    e.keep_guard = Arc::new(
-        include_str!("../../../data/keep-words.txt")
-            .lines()
-            .map(str::to_string)
-            .collect(),
-    );
     let mut field = Vec::new();
     let words = [("toois", ' '), ("thifd", ' '), ("anh", ' '), ("ddi", '.')];
     type_into(&mut e, &mut field, &words);

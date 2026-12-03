@@ -3287,6 +3287,10 @@ namespace {
                 check(text == "việt", std::string("modifier tap: ") + frontend + (modifier == ngosen::key::Shift_L ? " Shift" : " Ctrl") + " keeps vieet open", text);
             }
         }
+        for (const auto& [key, name] : {std::pair{ngosen::key::Caps_Lock, "Caps Lock"}, {ngosen::key::Num_Lock, "Num Lock"}, {ngosen::key::AltGr, "AltGr"}}) {
+            const std::string text = ngosen::test::telexOutput({'v', 'i', 'e', 'e', 't', key, 'j'});
+            check(text == "việt", std::string("modifier tap: Preedit ") + name + " keeps vieet open", text);
+        }
     }
 
     // ^ is a Ctrl tap, + a Shift tap and < a backspace.

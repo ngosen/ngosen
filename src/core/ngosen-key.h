@@ -20,9 +20,9 @@ namespace ngosen {
         virtual uint32_t sym() const       = 0;
         virtual uint32_t states() const    = 0;
         virtual bool     isRelease() const = 0;
-        // The key is itself a modifier such as Shift or Ctrl.
+        // The key is itself a modifier such as Shift or Ctrl, or one isLockOrAltGr names.
         virtual bool isModifier() const = 0;
-        // Left or right Shift with no other modifier held.
+        // Left or right Shift with no Ctrl, Alt or Super held. Caps Lock and Num Lock may be on.
         virtual bool isBareShift() const = 0;
         // The hardware keycode, and the app's timestamp of the key in ms or 0 if it sends none.
         virtual uint32_t code() const = 0;

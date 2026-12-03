@@ -231,6 +231,13 @@ namespace {
         press(fcitx::Key(FcitxKey_Shift_L), false, [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("left Shift alone is bare", p.isBareShift() && p.isModifier()); });
         press(fcitx::Key(FcitxKey_Shift_R, KeyState::Shift), true, [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("releasing right Shift is bare", p.isBareShift()); });
         press(fcitx::Key(FcitxKey_Shift_L, KeyState::Ctrl), false, [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("Shift with Ctrl held is not bare", !p.isBareShift()); });
+        press(fcitx::Key(FcitxKey_Shift_L, KeyState::NumLock), false, [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("Shift with Num Lock on is bare", p.isBareShift()); });
+        press(fcitx::Key(FcitxKey_Shift_R, KeyState::CapsLock), false, [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("Shift with Caps Lock on is bare", p.isBareShift()); });
+        press(fcitx::Key(FcitxKey_Shift_L, KeyState::Mod5), false, [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("Shift with AltGr held is bare", p.isBareShift()); });
+        press(fcitx::Key(FcitxKey_Shift_L, fcitx::KeyStates{KeyState::Ctrl, KeyState::NumLock}), false,
+              [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("Shift with Ctrl held is not bare with Num Lock on either", !p.isBareShift()); });
+        for (const auto& [sym, name] : {std::pair{FcitxKey_Caps_Lock, "Caps Lock"}, {FcitxKey_Num_Lock, "Num Lock"}, {FcitxKey_ISO_Level3_Shift, "AltGr"}})
+            press(fcitx::Key(sym), false, [&](ngosen::KeyPress& p, fcitx::KeyEvent&) { check(std::string(name) + " is a modifier key", p.isModifier() && !p.isBareShift()); });
         press(fcitx::Key(FcitxKey_Control_L), false, [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("Ctrl is a modifier key", p.isModifier() && !p.isBareShift()); });
         press(fcitx::Key(FcitxKey_Left), false, [](ngosen::KeyPress& p, fcitx::KeyEvent&) { check("Left moves the cursor", p.isCursorMove()); });
         check("a letter types itself", host.keyText(FcitxKey_a) == "a");

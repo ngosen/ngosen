@@ -320,6 +320,8 @@ struct KeptWord {
     shown: String,
     // How many keys typed it; the keys after these show as typed.
     keys: usize,
+    // Left by Backspace of a word a rule made.
+    by_rule: bool,
 }
 
 /// What the rules read about the word being composed, worked out once for one look at it. Keys
@@ -1171,13 +1173,14 @@ impl BambooEngine {
     }
 
     /// Whether a rule gave `word` its spelling, so that its keys are no second reading of it: a
-    /// teencode word, or tẹt for `textj`.
+    /// teencode word, tẹt for `textj`, or khôngg left of khônggg.
     fn made_by_rule(&self, word: &str) -> bool {
         let keys = self.raw_text();
         if word == keys || !has_any_vietnamese_rune(word) {
             return false;
         }
-        self.teencode_word().is_some_and(|shown| shown == word)
+        self.kept.as_ref().is_some_and(|kept| kept.by_rule)
+            || self.teencode_word().is_some_and(|shown| shown == word)
             || self.retoned_word().is_some_and(|shown| shown == word)
             || self.auto_marked_word().is_some_and(|shown| shown == word)
             || self.late_tone_word().is_some_and(|shown| shown == word)
@@ -1415,6 +1418,7 @@ impl BambooEngine {
             self.kept = Some(KeptWord {
                 shown: left,
                 keys: self.raw_text().chars().count(),
+                by_rule: true,
             });
         }
         let preedit = self.get_preedit_string();
@@ -1528,6 +1532,7 @@ impl BambooEngine {
             self.kept = Some(KeptWord {
                 shown: old_text,
                 keys: old_keys.chars().count(),
+                by_rule: false,
             });
             new_text = self.get_preedit_string();
         }

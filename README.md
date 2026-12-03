@@ -331,7 +331,8 @@ Cài từ repo, từ package tải về hoặc dùng `--no-setup` thì chưa th�
 bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giúp):
 
 - **Thêm Ngó Sen vào danh sách bộ gõ:** mở “Cấu hình Fcitx 5” (`fcitx5-configtool`), tab bộ gõ, thêm
-  “Ngó Sen”. Máy để ngôn ngữ tiếng Việt thì fcitx5 tự thêm ở lần chạy đầu.
+  “Ngó Sen”. Máy để ngôn ngữ tiếng Việt thì fcitx5 tự thêm ở lần chạy đầu, trừ khi fcitx5 đã có sẵn danh
+  sách bộ gõ tiếng Việt của riêng nó (Arch từ fcitx5 5.1.25): khi đó vẫn phải thêm tay.
 - **Khởi động lại bộ gõ** sau mỗi lần cài hoặc cập nhật: chạy `fcitx5 -rd`. Trên KDE Wayland, đăng xuất rồi
   đăng nhập lại thay cho lệnh này.
 - **GNOME:** đặt fcitx5 tự chạy khi đăng nhập và nạp biến môi trường, rồi đăng xuất và đăng nhập lại:

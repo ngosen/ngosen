@@ -42,16 +42,18 @@ Ngó Sen is a Vietnamese input method for fcitx5.
 
 %install
 %cmake_install
-# The build leaves out default/vi_VN when fcitx5 ships its own (#1120).
-test -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN &&
-    echo %{_datadir}/fcitx5/default/vi_VN > default-im.list || : > default-im.list
 %find_lang %{name}
+# The build leaves out default/vi_VN when fcitx5 ships its own (#1120). rpmbuild rejects an
+# empty %files list, so the path joins the language list instead of a list of its own.
+if [ -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN ]; then
+    echo %{_datadir}/fcitx5/default/vi_VN >> %{name}.lang
+fi
 %py_byte_compile %{__python3} %{buildroot}%{_datadir}/fcitx5-ngosen
 
 %check
 %ctest
 
-%files -f %{name}.lang -f default-im.list
+%files -f %{name}.lang
 %{_datadir}/licenses/%{name}/GPL-3.0-or-later.txt
 %{_datadir}/licenses/%{name}/LGPL-2.1-or-later.txt
 

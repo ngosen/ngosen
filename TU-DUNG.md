@@ -59,6 +59,11 @@ fcitx5 -rd
 
 KDE Wayland: đăng xuất rồi đăng nhập lại, vì KDE tự mở fcitx5 và lệnh trên không thay được.
 
+Bản dựng cũ có cài tệp `/usr/share/fcitx5/default/vi_VN`, và `cmake --install` không xoá nó. Trên Arch,
+fcitx5 từ 5.1.25 mang tệp này của riêng nó, nên lệnh cập nhật máy sẽ báo `exists in filesystem`. Khi đó,
+nếu `pacman -Qo /usr/share/fcitx5/default/vi_VN` báo không gói nào sở hữu tệp, xoá nó đi
+(`sudo rm /usr/share/fcitx5/default/vi_VN`) rồi cập nhật lại (#1120).
+
 ## NixOS
 
 Trên NixOS không cài vào `/usr` được, nên các bước ở trên không dùng được. Hãy dựng bằng flake trong

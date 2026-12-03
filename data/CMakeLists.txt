@@ -94,7 +94,7 @@ install(FILES dictionaries/vietnamese.cm.dict english-common.txt keep-words.txt 
 # Newer fcitx5 ships its own default/vi_VN that leaves Ngó Sen out (fcitx/fcitx5#1736), and
 # two packages cannot own one file (#1120), so ours goes in only while fcitx5 has none. A file
 # equal to ours is our own package's, left on the build machine.
-set(NGOSEN_FCITX_DEFAULT_VI "${FCITX_INSTALL_PKGDATADIR}/default/vi_VN")
+set(NGOSEN_FCITX_DEFAULT_VI "${CMAKE_SYSROOT}${FCITX_INSTALL_PKGDATADIR}/default/vi_VN")
 set(NGOSEN_INSTALL_DEFAULT_VI ON)
 if (EXISTS "${NGOSEN_FCITX_DEFAULT_VI}")
     file(READ "${NGOSEN_FCITX_DEFAULT_VI}" _fcitx_default_vi)

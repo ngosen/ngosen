@@ -409,6 +409,7 @@ check_old_profile_cleanup() {
         check "a Vietnamese desktop gets ngosen in its first profile" has_line "$profile" 'Name=ngosen'
         check "a first profile keeps Ctrl+Shift" lacks_line "$settings" '0=Control+space'
     else
+        check "fcitx5 or Ngó Sen ships default/vi_VN" test -e /usr/share/fcitx5/default/vi_VN
         echo "skip: fcitx5 ships its own default/vi_VN, so the first profile has no ngosen"
     fi
 

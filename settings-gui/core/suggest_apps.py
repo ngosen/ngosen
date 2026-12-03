@@ -17,8 +17,8 @@ def toggle_hint(menu_keys, suggest_key):
             " suggestions on."
         )
     return _(
-        "With Đoán dấu on, a small list under the cursor shows up to three words the word being"
-        " typed may become; Tab takes the first. In the app you are typing in, press {menu} then"
+        "With Đoán dấu on, a small list under the cursor shows words the word being typed may"
+        " become; Tab takes the first. In the app you are typing in, press {menu} then"
         " {key} to turn it on or off for that app."
     ).format(menu=menu, key=suggest_key)
 

@@ -59,6 +59,7 @@ namespace ngosen {
         bool                       learnDiacritics                = true;
         int                        revertWords                    = 1; // RevertWords: off, sentence, last three, unsure
         int                        keepAfter                      = 1; // KeepAfter: once, three, five times, never
+        int                        wordSuggestions                = 5; // words in the suggestion box
         bool                       emojiSuggestions               = true;
         bool                       yahooEmoticons                 = true;
         bool                       englishEmojiKeywords           = true;

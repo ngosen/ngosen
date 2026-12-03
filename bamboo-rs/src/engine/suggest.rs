@@ -9,8 +9,8 @@ use bamboo_core::OutputOptions;
 use super::BambooEngine;
 use super::diacritics::Diacritics;
 
-/// How many words the box shows.
-pub const SUGGESTIONS: usize = 3;
+/// The most words the box can show; the front end shows as many of the first ones as is set.
+pub const SUGGESTIONS: usize = 6;
 
 impl BambooEngine {
     /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu.

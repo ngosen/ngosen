@@ -54,11 +54,15 @@ namespace ngosen::test {
             return chatShorthand_;
         }
         uintptr_t diacritics() const override {
-            return options_.guessDiacritics ? diacritics_ : 0;
+            if (!options_.guessDiacritics)
+                return 0;
+            return shipped_ != 0 ? shipped_ : diacritics_;
         }
         // Gives Đoán dấu a file to learn into, so a test can ask what it learned; call before building a
         // TypingState.
         void learnDiacriticsInto(const std::string& path);
+        // Đoán dấu with the table users have, for lists longer than the test table fills.
+        void useShippedDiacritics();
         // Counts the chat abbreviations taken back in a file of its own; call before building a TypingState.
         void keepShorthandIn(const std::string& path);
         // Saves what Đoán dấu learned since the last call; false when it learned nothing.
@@ -89,6 +93,7 @@ namespace ngosen::test {
         uintptr_t                chatShorthand_ = 0;
         uintptr_t                ownShorthand_  = 0;
         uintptr_t                diacritics_    = 0;
+        uintptr_t                shipped_       = 0;
         Recorder                 recorder_;
     };
 

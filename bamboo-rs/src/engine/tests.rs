@@ -4310,6 +4310,25 @@ fn suggestions_grow_the_word_being_typed_after_the_words_shown() {
 }
 
 #[test]
+fn a_shorter_box_holds_the_first_words_of_a_longer_one() {
+    let mut e = suggesting_on(&real_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    for key in "nghi".chars() {
+        type_keys(&mut e, &key.to_string());
+        let all = e.suggestions();
+        let typed = e.get_processed_string(OutputOptions::FULL_TEXT);
+        let keys = e.raw_text().to_lowercase();
+        let style = e.guess_style();
+        for rows in 1..=suggest::SUGGESTIONS {
+            let d = e.diacritics.as_ref().unwrap();
+            let some = d.suggestions(&typed, &keys, rows, style);
+            assert_eq!(some, all[..rows.min(all.len())], "{typed} {rows}");
+        }
+    }
+}
+
+#[test]
 fn suggestions_offer_words_learned_after_the_words_shown() {
     let dictionary = shared_dictionary();
     let learn = |times: u64| {
@@ -4533,7 +4552,7 @@ fn another_word_takes_the_row_of_a_second_spelling() {
     let mut e = suggesting_on(&real_dictionary());
     type_into(&mut e, &mut Vec::new(), &[("bacs", ' ')]);
     type_keys(&mut e, "s");
-    assert_eq!(e.suggestions(), ["sĩ", "sẽ", "sáu"]);
+    assert_eq!(e.suggestions()[..3], ["sĩ", "sẽ", "sáu"]);
 }
 
 #[test]

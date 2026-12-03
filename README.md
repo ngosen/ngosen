@@ -93,8 +93,10 @@ Hoàn tác.
   `cười`, `con mèo` hay `haha` là hiện `Tab: 😂 …` cạnh con trỏ; Tab để đánh số rồi chọn bằng số, Esc giữ
   nguyên chữ. Để yên 4 giây thì danh sách tự ẩn.
 - **Gợi ý chữ khi gõ:** cần bật Đoán dấu; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
-  Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện tối đa ba chữ mà nó có thể thành, dựa vào các chữ đứng trước.
-  Tab lấy chữ đầu, `2` và `3` lấy chữ thứ hai, thứ ba (trừ khi kiểu gõ dùng phím số, như VNI). Chữ chọn có
+  Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng
+  trước. Tab lấy chữ đầu đang được tô sáng, `2` và `3` lấy chữ thứ hai, thứ ba. `4` và `5` chỉ chọn khi đã gõ ít
+  nhất hai chữ cái, nên `t5` và `q5` vẫn gõ ra số. Khung không dùng phím số với kiểu gõ dấu bằng số như VNI.
+  Bấm chuột vào chữ cũng lấy được. Chữ chọn có
   sẵn dấu cách: gõ `.` `,` `!` `?` `)` ngay sau thì dấu câu thế chỗ dấu cách, bấm Space ngay sau thì không thêm
   dấu cách thứ hai. Backspace ngay sau khi chọn trả lại đúng chữ đã gõ; Esc đóng khung tới hết chữ. Khung không
   hiện trong terminal, ô mật khẩu và thanh địa chỉ. Với chữ trong bảng đoán dấu, dù có dấu hay không, khung

@@ -52,9 +52,10 @@ Qt version on KDE Plasma:
   for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
   up to five words it may become, going by the words before it. Tab takes the highlighted first word, 2 and 3
   the second and third. 4 and 5 pick only once two letters are typed, so `t5` and `q5` stay as typed. Digits
-  pick nothing when the input method types marks with them, as VNI does. A click takes any word. The word
-  comes with a space: `.` `,` `!`
-  `?` `)` typed right after take the place of that space, and Space right after adds no second one.
+  pick nothing when the input method types marks with them, as VNI does. A click takes any word. On the
+  "Đoán chữ" (Word guessing) settings page, "Số gợi ý" (Number of suggestions) changes the limit right away
+  to 3, 5 or 6 words (default 5). With six, 6 picks the sixth word once two letters are typed. The word comes
+  with a space: `.` `,` `!` `?` `)` typed right after take the place of that space, and Space right after adds no second one.
   Backspace right after a pick brings back what was typed; Esc closes the list until the word ends. The
   list does not show in terminals, password fields or address bars.
 - Separate English/Vietnamese toggle: new installations start in Vietnamese and use Ctrl+Shift, as in UniKey;

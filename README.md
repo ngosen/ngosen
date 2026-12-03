@@ -96,7 +96,9 @@ Hoàn tác.
   Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng
   trước. Tab lấy chữ đầu đang được tô sáng, `2` và `3` lấy chữ thứ hai, thứ ba. `4` và `5` chỉ chọn khi đã gõ ít
   nhất hai chữ cái, nên `t5` và `q5` vẫn gõ ra số. Khung không dùng phím số với kiểu gõ dấu bằng số như VNI.
-  Bấm chuột vào chữ cũng lấy được. Chữ chọn có
+  Bấm chuột vào chữ cũng lấy được. Ở trang **Đoán chữ** trong cửa sổ cài đặt, mục **Số gợi ý** đổi ngay số chữ
+  tối đa trong khung thành 3, 5 hoặc 6 (mặc định là 5). Nếu chọn 6, phím `6` lấy chữ thứ sáu khi đã gõ ít nhất
+  hai chữ cái. Chữ chọn có
   sẵn dấu cách: gõ `.` `,` `!` `?` `)` ngay sau thì dấu câu thế chỗ dấu cách, bấm Space ngay sau thì không thêm
   dấu cách thứ hai. Backspace ngay sau khi chọn trả lại đúng chữ đã gõ; Esc đóng khung tới hết chữ. Khung không
   hiện trong terminal, ô mật khẩu và thanh địa chỉ. Với chữ trong bảng đoán dấu, dù có dấu hay không, khung

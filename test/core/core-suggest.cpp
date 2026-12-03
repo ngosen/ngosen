@@ -223,7 +223,7 @@ namespace {
 
     void testEmojiPicker() {
         const auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
-        check(r.shown[0] != "(none)", "the emoji list Tab opened stays", r.shown[0]);
+        check(r.shown[0].rfind("1. ", 0) == 0, "the emoji list Tab opened stays", r.shown[0]);
     }
 
     void testKeysThatGoToTheApp() {

@@ -409,8 +409,10 @@ check_old_profile_cleanup() {
         check "a Vietnamese desktop gets ngosen in its first profile" has_line "$profile" 'Name=ngosen'
         check "a first profile keeps Ctrl+Shift" lacks_line "$settings" '0=Control+space'
     else
-        check "fcitx5 or Ngó Sen ships default/vi_VN" test -e /usr/share/fcitx5/default/vi_VN
-        echo "skip: fcitx5 ships its own default/vi_VN, so the first profile has no ngosen"
+        # Packages for Fedora 44 and later leave ours out even before fcitx5 ships its own.
+        rpm -q --qf '%{RELEASE}' fcitx5-ngosen 2>/dev/null | grep -qE '\.fc(4[4-9]|[5-9][0-9])' ||
+            check "fcitx5 or Ngó Sen ships default/vi_VN" test -e /usr/share/fcitx5/default/vi_VN
+        echo "skip: the Vietnamese default list has no ngosen, so neither has the first profile"
     fi
 
     pkill -u "$user" dbus-daemon || :

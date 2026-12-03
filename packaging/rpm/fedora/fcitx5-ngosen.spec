@@ -43,6 +43,11 @@ Ngó Sen is a Vietnamese input method for fcitx5.
 %install
 %cmake_install
 %find_lang %{name}
+# fcitx5 5.1.25, which ships its own default/vi_VN, reaches Fedora 44 and later as an update, so a
+# build made before the update reaches the build root would still conflict with it later.
+%if 0%{?fedora} >= 44
+rm -f %{buildroot}%{_datadir}/fcitx5/default/vi_VN
+%endif
 # The build leaves out default/vi_VN when fcitx5 ships its own (#1120). rpmbuild rejects an
 # empty %files list, so the path joins the language list instead of a list of its own.
 if [ -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN ]; then

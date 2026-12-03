@@ -24,6 +24,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   'fcitx5-ngosen'`. fcitx5 bản mới tự mang danh sách bộ gõ cho máy tiếng Việt, nên gói Ngó Sen không cài file này
   nữa khi fcitx5 đã có. Danh sách của fcitx5 không có Ngó Sen, nên trên máy đó ai cài bằng gói (không qua
   `install.sh`) phải tự thêm Ngó Sen trong Fcitx5 Configuration như trên máy không đặt tiếng Việt. (#1120)
+- Với kiểu gõ Gạch chân (Preedit) và Gợi ý emoji đang bật, nhấp phím chốt chữ (mặc định là Ctrl) hoặc Alt nay
+  đóng hẳn gợi ý hoặc bảng emoji đang mở. Trước đây khung biến mất khỏi màn hình mà vẫn nhận phím. Nếu bảng đã
+  mở, bấm Tab hoặc phím số ngay sau đó sẽ chèn một emoji không nhìn thấy. Nếu mới chỉ có gợi ý, Tab bị nuốt. (#1126)
 
 ### Tài liệu
 

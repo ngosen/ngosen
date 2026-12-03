@@ -3832,6 +3832,30 @@ namespace {
         return static_cast<size_t>(std::count_if(lines.begin(), lines.end(), [&](const std::string& line) { return has(line, part); }));
     }
 
+    // Froala in Chrome on GNOME leaves focus twice for each character an edit deletes, and keys typed while
+    // it is away go to the page, so its words go in the preedit. Draft.js leaves once per character and keeps
+    // typing in the field.
+    void testEditorLeavingTwicePerDeletionGetsPreedit() {
+        ngosen::test::AppQuirks quirks;
+        quirks.awayAfterDeletionMs        = 10;
+        quirks.leavesAfterDeletionMs      = 5;
+        quirks.backBetweenLeavesMs        = 5;
+        quirks.leavesPerDeletedChar       = true;
+        const std::string           typed = "tieengs dduwowngf nguwowif ";
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        for (const int times : {2, 1}) {
+            quirks.timesAwayAfterDeletion = times;
+            ngosen::test::captureLog(true);
+            const std::string text  = ngosen::test::typeInApp(makeField("ibus", true, "chromium"), quirks, keys, std::vector<int>(keys.size(), 120));
+            const auto        lines = ngosen::test::capturedLog();
+            ngosen::test::captureLog(false);
+            const std::string label = times == 2 ? "editor leaving twice per deleted character" : "editor leaving once per deleted character";
+            check(text == "tiếng đường người ", label + ": the words type right", text);
+            const bool preedit = countHaving(lines, "Type the word in the preedit") > 0;
+            check(preedit == (times == 2), label + (times == 2 ? ": types in the preedit" : ": keeps typing in the field"), join(lines));
+        }
+    }
+
     // A lost commit must show in the log, and a slow one must not look lost.
     void testBackspaceCommitCheck() {
         realMode            = ngosen::Mode::Sen;
@@ -6958,6 +6982,7 @@ int main() {
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
+    testEditorLeavingTwicePerDeletionGetsPreedit();
     testDeletedLetterAlsoAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();

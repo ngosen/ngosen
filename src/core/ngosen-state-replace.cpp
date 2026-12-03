@@ -483,6 +483,7 @@ namespace ngosen {
         pending_commit_string_   = addedPart;
         expected_backspaces_     = static_cast<int>(ngosen::utf8::length(deletedPart));
         deletedChars_            = expected_backspaces_;
+        editFocusOuts_           = 0;
     }
 
     void TypingState::performReplacement(const std::string& word, const std::string& deletedPart, const std::string& addedPart) {

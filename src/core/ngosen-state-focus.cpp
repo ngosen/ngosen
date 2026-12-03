@@ -207,6 +207,11 @@ namespace ngosen {
         if (mode() == ngosen::Mode::Sen && is_deleting_.load() && (expected_backspaces_ > 0 || overtype_.pending)) {
             deletionInterruptedAt_ = nowMs();
             NGOSEN_INFO("Replacement interrupted by focus out");
+            // Draft.js leaves once per deleted character; an editor that leaves twice loses keys typed meanwhile.
+            if (++editFocusOuts_ >= 2 * deletedChars_ && deletedChars_ > 0 && !sinceFocus_.leavesPerDeletion) {
+                sinceFocus_.leavesPerDeletion = true;
+                NGOSEN_INFO("Field leaves focus twice per deleted character");
+            }
         } else {
             is_deleting_.store(false);
         }

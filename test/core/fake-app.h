@@ -44,6 +44,7 @@ namespace ngosen::test {
         int  leavesAfterDeletionMs  = 0;     // as voz.vn's editor in Chrome on GNOME does several times in the 100 ms after one
         int  timesAwayAfterDeletion = 1;     // with awayAfterDeletionMs, leaves this many times in a row,
         int  backBetweenLeavesMs    = 0;     // coming back this long in between
+        bool leavesPerDeletedChar   = false; // leaves timesAwayAfterDeletion times for each deleted character, as Froala in Chrome on GNOME does
         bool redrawsOnlyOnDeletion  = false; // redraws after deletions but not insertions, as a plain Draft.js box in Chrome on GNOME does
         bool dropsOldKeyPresses     = false; // drops a Backspace press not newer than the last one, as GLFW does under XIM
         bool hidesSelectionEnd      = false; // reports a selection as the cursor at its start, as Firefox does
@@ -406,7 +407,7 @@ namespace ngosen::test {
         unsigned int                        charsForBytesBefore(size_t bytes) const;
         void                                changed();
         void                                bounceAfterEdit();
-        void                                refocusAfterDeletion();
+        void                                refocusAfterDeletion(int chars);
         void                                leaveAgainAfterDeletion();
         void                                redrawAfterEdit();
         void                                bounceEmptyAfterEdit();

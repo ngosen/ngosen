@@ -223,6 +223,7 @@ namespace ngosen {
         int                      waitBounces_           = 0;     ///< bounces during the wait that started at bouncedInWait_
         uint64_t                 bouncedInWait_         = 0;     ///< surr_wait_.startedAt of the wait those bounces came in
         int                      deletedChars_          = 0;     ///< characters the app holds to delete
+        int                      editFocusOuts_         = 0;     ///< times focus left during the current replacement
         std::vector<std::string> earlierWords_;                  ///< the current word before each of its earlier replacements
         std::string              wordBeforeReplacement_;         ///< the word the last replacement started from
         std::string              wordAfterReplacement_;          ///< the word the last replacement left
@@ -1052,6 +1053,7 @@ namespace ngosen {
             bool     textBeforeLetters   = false; ///< a report showed text before the first letter was let through
             char     firstLetter         = 0;     ///< the first letter other than a space let through since focus
             bool     firstLetterShown    = false; ///< a report showed text with that letter
+            bool     leavesPerDeletion   = false; ///< left focus at least twice per deleted character during an edit
             uint64_t firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
         };
         FieldHistory sinceFocus_;

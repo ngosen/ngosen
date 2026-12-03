@@ -123,6 +123,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   với fcitx5 (#1032).
 - Gói cài khai đủ giấy phép của bảng đoán dấu (CC BY-SA 4.0 và ODC-By 1.0) và kèm nguyên văn hai giấy phép
   này, cho gói Debian, Fedora, openSUSE, Arch, AUR và Nix. (#1070)
+- Ở kiểu Gõ Sen, khi khung Gợi ý chữ đang mở, nhấp phím chốt chữ (mặc định là `Ctrl`) thì khung nay đóng lại.
+  Trước đây khung vẫn còn trên màn hình. Bấm Tab, `2` hoặc `3` ngay sau đó thì phím bị nuốt, không gõ ra gì
+  và cũng không chọn chữ.
+  (#1125)
 
 ## [1.14.5-1] — 02/12/2026
 

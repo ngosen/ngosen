@@ -75,7 +75,7 @@ namespace ngosen::key {
         return sym == Return || sym == KP_Enter;
     }
 
-    // fcitx5 does not count these as modifiers.
+    // They only change the next key's character, yet fcitx5 does not count them as modifiers.
     inline bool isLockOrAltGr(uint32_t sym) {
         return sym == Caps_Lock || sym == Num_Lock || sym == AltGr;
     }

@@ -27,6 +27,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Với kiểu gõ Gạch chân (Preedit) và Gợi ý emoji đang bật, nhấp phím chốt chữ (mặc định là Ctrl) hoặc Alt nay
   đóng hẳn gợi ý hoặc bảng emoji đang mở. Trước đây khung biến mất khỏi màn hình mà vẫn nhận phím. Nếu bảng đã
   mở, bấm Tab hoặc phím số ngay sau đó sẽ chèn một emoji không nhìn thấy. Nếu mới chỉ có gợi ý, Tab bị nuốt. (#1126)
+- Với kiểu gõ Gạch chân (Preedit), khi Num Lock hoặc Caps Lock đang bật, bấm Shift giữa chừng không còn chốt
+  chữ đang gạch chân. Bấm phím Caps Lock, Num Lock hay AltGr giữa chừng cũng không còn chốt chữ, dù đèn khoá
+  bật hay tắt. Trước đây gõ `vieet`, bấm Caps Lock rồi gõ `j` ra `viêtj` thay vì `việt`. (#1128)
 
 ### Tài liệu
 

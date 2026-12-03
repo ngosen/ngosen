@@ -337,13 +337,14 @@ namespace ngosen {
     }
 
     bool FcitxKeyPress::isModifier() const {
-        return event_.rawKey().isModifier() || ngosen::key::isLockOrAltGr(sym());
+        return event_.rawKey().isModifier();
     }
 
     bool FcitxKeyPress::isBareShift() const {
-        // Key::check() would compare the Caps Lock and Num Lock states too.
-        constexpr uint32_t held = ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super;
-        return (sym() == ngosen::key::Shift_L || sym() == ngosen::key::Shift_R) && (states() & held) == 0;
+        // check() compares these states too, though they only choose the next key's character.
+        const auto       states = event_.rawKey().states().unset(fcitx::KeyState::CapsLock).unset(fcitx::KeyState::NumLock).unset(fcitx::KeyState::Mod5);
+        const fcitx::Key key(event_.rawKey().sym(), states);
+        return key.check(FcitxKey_Shift_L) || key.check(FcitxKey_Shift_R);
     }
 
     uint32_t FcitxKeyPress::code() const {

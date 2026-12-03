@@ -1086,10 +1086,12 @@ namespace ngosen {
         if (keyEvent.isModifier()) {
             handleModifierTap(keyEvent);
             // A tap of the lock key decides how the word is committed; a key held with it still commits the word first.
-            if (mode() != ngosen::Mode::Preedit || keyEvent.isBareShift() || ngosen::key::isLockOrAltGr(keyEvent.sym()) || isLockWordModifier(keyEvent.sym()))
+            if (mode() != ngosen::Mode::Preedit || keyEvent.isBareShift() || isLockWordModifier(keyEvent.sym()))
                 return true;
         } else {
             cancelModifierTap();
+            if (mode() == ngosen::Mode::Preedit && ngosen::key::isLockOrAltGr(keyEvent.sym()))
+                return true;
         }
         if (keyEvent.isRelease())
             return true;

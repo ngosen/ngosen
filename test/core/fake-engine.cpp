@@ -104,7 +104,7 @@ namespace ngosen::test {
     }
 
     bool FakeKey::isModifier() const {
-        return (sym_ >= key::Shift_L && sym_ <= 0xffee) || key::isLockOrAltGr(sym_);
+        return sym_ >= key::Shift_L && sym_ <= 0xffee && sym_ != key::Caps_Lock;
     }
 
     bool FakeKey::isBareShift() const {

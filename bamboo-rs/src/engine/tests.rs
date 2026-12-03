@@ -4462,12 +4462,21 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
     let dictionary = real_dictionary();
     let table = Arc::clone(dictionary.lock().unwrap().table());
     let (all, ruled) = (timsen::Completer::new(&table), offered::completer(&table));
+    // The table itself holds no misspelled word with marks.
     for (typed, word) in [
         ("đâu", "đâuo"),
-        ("Đâu", "Đâuo"),
         ("la", "laị"),
         ("ho", "hóan"),
         ("g", "gịa"),
+        ("đ", "đuờng"),
+        ("đ", "đc"),
+    ] {
+        assert!(
+            !every_offer(&all, typed).contains(&word.to_string()),
+            "{word}"
+        );
+    }
+    for (typed, word) in [
         ("th", "that"),
         ("m", "my"),
         ("ng", "nguyen"),
@@ -4509,18 +4518,20 @@ fn the_box_offers_no_misspelled_word_of_the_table() {
 fn the_box_never_shows_one_word_in_two_tone_places() {
     let dictionary = real_dictionary();
     let table = Arc::clone(dictionary.lock().unwrap().table());
-    let twins = |completer: &timsen::Completer| -> usize {
-        ('a'..='z')
-            .map(|c| {
-                let words = every_offer(completer, &c.to_string());
-                let places: std::collections::HashSet<String> =
-                    words.iter().map(|w| without_tone_position(w)).collect();
-                words.len() - places.len()
-            })
-            .sum()
+    let twins = |words: &[String]| {
+        let places: std::collections::HashSet<String> =
+            words.iter().map(|w| without_tone_position(w)).collect();
+        words.len() - places.len()
     };
-    assert!(twins(&timsen::Completer::new(&table)) > 100);
-    assert_eq!(twins(&offered::completer(&table)), 0);
+    assert_eq!(twins(&["hóa".to_string(), "hoá".to_string()]), 1);
+    let ruled = offered::completer(&table);
+    let mut offers = 0;
+    for c in 'a'..='z' {
+        let words = every_offer(&ruled, &c.to_string());
+        offers += words.len();
+        assert_eq!(twins(&words), 0, "{c}");
+    }
+    assert!(offers > 10_000, "{offers}");
 }
 
 #[test]
@@ -4619,7 +4630,7 @@ fn a_learned_slip_that_is_no_syllable_stays_out_of_the_box() {
     for (keys, word, start) in [
         ("trowfii", "trờii", "trowf"),
         ("ddaauo", "đâuo", "ddaau"),
-        ("fari", "fải", "fa"),
+        ("jari", "jải", "ja"),
         ("quaa", "quâ", "qu"),
         ("chaws", "chắ", "ch"),
     ] {

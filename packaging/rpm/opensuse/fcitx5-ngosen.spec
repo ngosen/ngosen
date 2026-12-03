@@ -42,10 +42,13 @@ find . -type f -name '*.py' -exec sed -i '1s|^#!.*env python3|#!/usr/bin/python3
 
 %install
 %cmake_install
+# The build leaves out default/vi_VN when fcitx5 ships its own (#1120).
+test -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN &&
+    echo %{_datadir}/fcitx5/default/vi_VN > default-im.list || : > default-im.list
 %find_lang %{name}
 %py3_compile %{buildroot}%{_datadir}/fcitx5-ngosen
 
-%files -f %{name}.lang
+%files -f %{name}.lang -f default-im.list
 %{_datadir}/licenses/%{name}/GPL-3.0-or-later.txt
 %{_datadir}/licenses/%{name}/LGPL-2.1-or-later.txt
 
@@ -60,7 +63,6 @@ find . -type f -name '*.py' -exec sed -i '1s|^#!.*env python3|#!/usr/bin/python3
 
 %{_datadir}/fcitx5/addon/ngosen.conf
 %{_datadir}/fcitx5/addon/ngosenmigrate.conf
-%{_datadir}/fcitx5/default/vi_VN
 %{_datadir}/fcitx5/inputmethod/ngosen.conf
 
 %{_datadir}/fcitx5/ngosen/

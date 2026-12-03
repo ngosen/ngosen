@@ -16,6 +16,7 @@
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -68,6 +69,8 @@ namespace {
         std::string              text;    // what the field holds
         std::string              preedit; // the last preedit shown, which an empty one does not clear
         std::vector<std::string> shown;
+        bool                     inRow       = false; // the last list recorded
+        int                      highlighted = -1;
     };
 
     Result type(const std::vector<uint32_t>& typed, Mode mode = Mode::Sen, Field field = makeField(), const std::function<void(FakeResources&)>& configure = {}) {
@@ -90,6 +93,8 @@ namespace {
                 for (const auto& word : app->labels())
                     list += (list.empty() ? "" : " ") + word;
                 result.shown.push_back(list.empty() ? "(none)" : list);
+                result.inRow       = app->labelsInRow();
+                result.highlighted = app->highlighted();
             } else if (key == Click) {
                 app->pickCandidate(0);
                 loop.pump(20);
@@ -152,41 +157,87 @@ namespace {
         check(r.text == "toi g", "Backspace after an app reset still brings back what was typed", r.text);
     }
 
-    // The words of a list shown as "gõ 2. gỗ 3. gia".
-    std::vector<std::string> listed(const std::string& list) {
+    // The words of a list shown as "gõ 2. gỗ 3. gia gì", and how many have a digit.
+    struct Listed {
         std::vector<std::string> words;
-        size_t                   start = 0;
-        for (const char* label : {" 2. ", " 3. "}) {
-            const size_t at = list.find(label, start);
-            if (at == std::string::npos)
-                break;
-            words.push_back(list.substr(start, at - start));
-            start = at + 4;
+        size_t                   digits = 0;
+    };
+
+    Listed listed(const std::string& list) {
+        Listed             all;
+        std::istringstream parts(list);
+        for (std::string part; parts >> part;) {
+            if (part.back() == '.')
+                ++all.digits;
+            else
+                all.words.push_back(part);
         }
-        words.push_back(list.substr(start));
-        return words;
+        return all;
+    }
+
+    void fullTable(FakeResources& resources) {
+        resources.useShippedDiacritics();
+    }
+
+    void testRow() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        r    = type(keys("toi ng", {Shown}), mode, makeField(), fullTable);
+            check(listed(r.shown[0]).words.size() == 5, "the list holds five words" + name, r.shown[0]);
+            check(r.inRow, "the list is a row" + name, "a column");
+            check(r.highlighted == 0, "the word Tab takes is highlighted" + name, std::to_string(r.highlighted));
+            for (const int rows : {3, 6}) {
+                const auto set = [rows](FakeResources& res) {
+                    fullTable(res);
+                    res.mutableOptions().wordSuggestions = rows;
+                };
+                const auto some = type(keys("toi ng", {Shown}), mode, makeField(), set);
+                check(listed(some.shown[0]).words.size() == static_cast<size_t>(rows), "the list holds as many words as set" + name, some.shown[0]);
+            }
+        }
     }
 
     void testDigits() {
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
-            const std::string name  = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
-            const auto        list  = type(keys("toi g", {Shown}), mode).shown[0];
-            const auto        words = listed(list);
-            check(words.size() == 3, "2 and 3 label the second and third words" + name, list);
-            if (words.size() != 3)
-                continue;
-            auto r = type(keys("toi g2"), mode);
-            check(r.text == "toi " + words[1] + " ", "2 takes the second word" + name, r.text);
-            r = type(keys("toi g3"), mode);
-            check(r.text == "toi " + words[2] + " ", "3 takes the third word" + name, r.text);
-            r = type(keys("toi g4 "), mode);
-            check(r.text.find('4') != std::string::npos, "4 is typed" + name, r.text);
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        list = type(keys("toi ng", {Shown}), mode, makeField(), fullTable).shown[0];
+            const auto        all  = listed(list);
+            check(all.digits == 4, "2 to 5 label the words after the first" + name, list);
+            for (size_t i = 1; i < all.words.size(); ++i) {
+                const std::string digit = std::to_string(i + 1);
+                auto              r     = type(keys("toi ng" + digit), mode, makeField(), fullTable);
+                check(r.text == "toi " + all.words[i] + " ", digit + " takes its word" + name, r.text);
+                r = type(keys("toi ng" + digit, {Back}), mode, makeField(), fullTable);
+                check(r.text + r.preedit == "toi ng", "Backspace takes back a pick by " + digit + name, r.text + r.preedit);
+            }
+            const auto r = type(keys("toi ng6 "), mode, makeField(), fullTable);
+            check(r.text.find("ng6") != std::string::npos, "a digit past the list is typed" + name, r.text);
         }
         const auto vni  = [](FakeResources& res) { res.mutableOptions().inputMethod = "VNI"; };
         const auto list = type(keys("toi g", {Shown}), Mode::Sen, makeField(), vni).shown[0];
-        check(listed(list).size() == 1 && list != "(none)", "no digit labels where digits type marks", list);
+        check(listed(list).digits == 0 && list != "(none)", "no digit labels where digits type marks", list);
         const auto r = type(keys("toi g2"), Mode::Sen, makeField(), vni);
         check(r.text.find("g2") != std::string::npos, "2 picks nothing where digits type marks", r.text);
+    }
+
+    // "t5" and "q5" are often meant as typed.
+    void testDigitsAfterOneLetter() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            const auto        list = type(keys("toi g", {Shown}), mode, makeField(), fullTable).shown[0];
+            const auto        all  = listed(list);
+            check(all.words.size() == 5 && all.digits == 2, "after one letter only 2 and 3 are labels" + name, list);
+            for (const size_t i : {1, 2}) {
+                const auto r = type(keys("toi g" + std::to_string(i + 1)), mode, makeField(), fullTable);
+                check(i < all.words.size() && r.text == "toi " + all.words[i] + " ", "2 and 3 pick after one letter" + name, r.text);
+            }
+            for (const char digit : {'4', '5'}) {
+                const auto r = type(keys(std::string("toi g") + digit + " "), mode, makeField(), fullTable);
+                check(r.text.find(std::string("g") + digit) != std::string::npos, std::string(1, digit) + " is typed after one letter" + name, r.text);
+            }
+            const auto marked = type(keys("toi dd5 "), mode, makeField(), fullTable);
+            check(marked.text.find("đ5") != std::string::npos, "a letter typed with two keys is one letter" + name, marked.text);
+        }
     }
 
     void testAfterPick() {
@@ -268,7 +319,9 @@ namespace {
 int main() {
     testList();
     testTab();
+    testRow();
     testDigits();
+    testDigitsAfterOneLetter();
     testAfterPick();
     testKeysThatGoToTheApp();
     testEmojiPicker();

@@ -113,6 +113,12 @@ namespace ngosen::test {
         DiacriticsSetLearning(diacritics_, 1);
     }
 
+    void FakeResources::useShippedDiacritics() {
+        // Opened once: it is large, and nothing is learned into it.
+        static const uintptr_t shipped = DiacriticsOpen(NGOSEN_TEST_SHIPPED_DIACRITICS, "");
+        shipped_                       = shipped;
+    }
+
     void FakeResources::keepShorthandIn(const std::string& path) {
         DeleteObject(ownShorthand_);
         ownShorthand_ = shorthand(NGOSEN_TEST_CHAT_SHORTHAND);

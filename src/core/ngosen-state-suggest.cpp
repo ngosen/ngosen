@@ -76,10 +76,11 @@ namespace ngosen {
         return s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, oldPreBuffer_, false);
     }
 
-    // 2 and 3 pick the second and third words, unless the input method types marks with them.
-    uint32_t TypingState::pickDigit(size_t index) const {
+    // 2 and up pick the words after the first, unless the input method types marks with them. After a
+    // single letter only 2 and 3 do, so "t5" and "q5" stay as typed.
+    uint32_t TypingState::pickDigit(size_t index) {
         const uint32_t digit = ngosen::key::Digit1 + static_cast<uint32_t>(index);
-        if (index < 1 || index > 2 || EngineComposesWith(bambooEngine_.handle(), digit) != 0)
+        if (index < 1 || (index > 2 && utf8::length(openWord()) < 2) || EngineComposesWith(bambooEngine_.handle(), digit) != 0)
             return 0;
         return digit;
     }
@@ -135,6 +136,7 @@ namespace ngosen {
             return;
         }
         auto words = takeWords(EngineSuggestions(bambooEngine_.handle()));
+        words.resize(std::min(words.size(), static_cast<size_t>(std::max(engine_->options().wordSuggestions, 1))));
         if (words.empty()) {
             hideWordOffer();
             return;
@@ -154,7 +156,8 @@ namespace ngosen {
                 else
                     hideWordOffer();
             },
-            ngosen::CandidateLayout::Column);
+            ngosen::CandidateLayout::Row);
+        // A row starts with no highlight; Tab takes the first word.
         host_->highlightCandidate(0);
         host_->refreshPanel();
     }

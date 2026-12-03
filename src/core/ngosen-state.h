@@ -365,7 +365,7 @@ namespace ngosen {
         bool                                    pickLostRun_ = false; ///< an app reset since the pick took it out of the engine
         bool                                    pickWaits() const;
         bool                                    fieldShowsOpenWord() const;
-        uint32_t                                pickDigit(size_t index) const;
+        uint32_t                                pickDigit(size_t index);
         std::unique_ptr<ngosen::Timer>          wordsRecheck_; ///< looks again once the word is in the app
         bool                                    suggestsHere() const;
         void                                    syncSuggesting();

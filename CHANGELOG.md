@@ -165,6 +165,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trình soạn thảo Froala (loại ô voz.vn dùng) trên Chrome: khi thấy ô rời focus hai lần cho mỗi chữ bị xoá,
   Ngó Sen chuyển ô đó sang gõ gạch chân, nên gõ nhanh không còn đảo hay tách chữ. Một hai chữ đầu sau khi bấm
   vào ô vẫn có thể sai trước khi kịp chuyển. Các trình soạn thảo khác vẫn gõ kiểu Sen như cũ. (#1134)
+- Trong app bật Teencode, gõ tắt bạn tự đặt mà tên trùng với cách gõ một chữ teencode nay bung khi bấm dấu
+  cách hay dấu câu. Trước đây, nếu đặt gõ tắt là `was` và dùng Telex, bấm dấu cách hay dấu câu sẽ ra `wá`.
+  Bấm Enter hay Tab thì gõ tắt vẫn bung như trước. (#1141)
 
 ## [1.14.6-1] — 03/12/2026
 

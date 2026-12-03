@@ -98,7 +98,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Bấm Backspace ngay sau khi chọn để trả lại chữ đã gõ, hay rời ô ngay sau khi chọn, thì chữ đó không được
   học. Đo trên tin nhắn chat chưa
   dùng để chỉnh, mô phỏng người chọn từ khung một nửa số lần có thể: chữ Đoán dấu hiện đúng tăng khoảng 0,5
-  điểm phần trăm khi gõ không dấu và 1,2 khi gõ Telex, phím tiết kiệm tăng khoảng 0,5 đến 0,6. (#PR)
+  điểm phần trăm khi gõ không dấu và 1,2 khi gõ Telex, phím tiết kiệm tăng khoảng 0,5 đến 0,6. (#1127)
 - Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
   `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím

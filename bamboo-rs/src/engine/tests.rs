@@ -5125,20 +5125,16 @@ fn a_teencode_word_ended_by_enter_keeps_its_marks() {
 }
 
 #[test]
-fn a_marked_word_left_by_backspace_is_not_changed() {
-    for (keys, left) in [("fair", "fả"), ("boix", "bõ")] {
-        for end in [KEY_RETURN, '.' as u32] {
-            let mut e = teencode_engine_on(&real_dictionary());
-            type_keys(&mut e, keys);
-            e.process_key_event(KEY_BACKSPACE, 0);
-            assert_eq!(e.preedit_text, left);
-            e.process_key_event(end, 0);
-            let mut field = Vec::new();
-            commit_into(&mut e, &mut field);
-            apply_changes(e.pull_changes(), &mut field);
-            assert_eq!(field, [left], "{end}");
-        }
-    }
+fn a_word_ended_after_backspace_is_still_fixed() {
+    let mut e = engine_on(&shared_dictionary());
+    e.set_whole_run(true);
+    e.set_fix_marks(true);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("tooi", ' ')]);
+    type_keys(&mut e, "gooxn");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    type_into(&mut e, &mut field, &[("", ' '), ("phim", '.')]);
+    assert_eq!(field, ["tôi", "gõ", "phím"]);
 }
 
 #[test]

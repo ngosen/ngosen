@@ -373,8 +373,6 @@ pub struct BambooEngine {
     pub(crate) date_format: String,
     /// Set by Backspace on a word shown with its marks, which the app still shows.
     pub(crate) keep_marks_until_next_key: bool,
-    /// The key now handled comes right after a Backspace that left a word with its marks.
-    left_by_backspace: bool,
     /// Set by Backspace on English keys shown as typed, so the shorter keys stay as typed too.
     pub(crate) keep_keys_until_next_key: bool,
     /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
@@ -452,7 +450,6 @@ impl BambooEngine {
             time_format: "%H:%M".to_string(),
             date_format: "%d/%m/%Y".to_string(),
             keep_marks_until_next_key: false,
-            left_by_backspace: false,
             keep_keys_until_next_key: false,
             keys_by_context: false,
             diacritics: None,
@@ -1173,17 +1170,14 @@ impl BambooEngine {
         (restored != text).then(|| self.encode_text(&restored))
     }
 
-    /// Whether a rule or a Backspace gave `word` a spelling its keys alone do not, so that the keys
-    /// are no second reading of it: a teencode word, `textj` for tẹt, or `fair` and Backspace.
+    /// Whether a rule gave `word` its spelling, so that its keys are no second reading of it: a
+    /// teencode word, or tẹt for `textj`.
     fn made_by_rule(&self, word: &str) -> bool {
         let keys = self.raw_text();
         if word == keys || !has_any_vietnamese_rune(word) {
             return false;
         }
-        self.kept.is_some()
-            || self.left_by_backspace
-            || self.keep_marks_until_next_key
-            || self.teencode_word().is_some_and(|shown| shown == word)
+        self.teencode_word().is_some_and(|shown| shown == word)
             || self.retoned_word().is_some_and(|shown| shown == word)
             || self.auto_marked_word().is_some_and(|shown| shown == word)
             || self.late_tone_word().is_some_and(|shown| shown == word)
@@ -1237,7 +1231,6 @@ impl BambooEngine {
         self.committed_now = true;
         self.preedit_text.clear();
         self.preeditor.reset();
-        self.left_by_backspace = false;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
@@ -1521,7 +1514,6 @@ impl BambooEngine {
         }
         let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
-        self.left_by_backspace = self.keep_marks_until_next_key;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         if key_val == KEY_TAB {

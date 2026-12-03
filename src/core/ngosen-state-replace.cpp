@@ -1443,7 +1443,7 @@ namespace ngosen {
                 passed.pop_back();
             return;
         }
-        if ((keyEvent.states() & ~(ngosen::modifier::Shift | ngosen::modifier::Locks)) != 0 || key.size() != 1 || static_cast<unsigned char>(key[0]) < ' ')
+        if ((keyEvent.states() & ~(ngosen::modifier::Shift | ngosen::modifier::Locks)) != 0 || key.size() != 1 || static_cast<unsigned char>(key[0]) < ' ' || key[0] == '\x7f')
             return;
         // A late report may not show a letter typed after our commit yet, so it counts for the next one.
         if (passed.size() >= MaxCommitsChecked)

@@ -6,6 +6,7 @@
 import unittest
 
 from core.catalog import MENU_ENTRIES
+from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QPoint
 from qtpy.QtWidgets import QScrollArea
 from support import FakeDBusHandler, app, shown
@@ -32,6 +33,13 @@ class QtTrayMenuEntriesTest(unittest.TestCase):
         self.assertFalse(any(shown(page.control_for(key)) for key in MENU_ENTRIES))
         self.assertTrue(shown(page._menu_toggle))
         self.assertEqual(page._menu_toggle.text(), "6 of 7 entries")
+
+    def test_an_older_ngosen_without_the_entries_gets_no_group(self):
+        page = DynamicSettingsPage(
+            OlderFcitx(missing=tuple(MENU_ENTRIES)), category=SettingsCategory.APPEARANCE
+        )
+        self.addCleanup(page.close)
+        self.assertIsNone(page._menu_toggle)
 
     def test_the_count_follows_a_checkbox(self):
         page = self.page()

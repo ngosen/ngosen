@@ -12,6 +12,7 @@ from urllib.parse import unquote
 # isort: off
 import window_display
 from chat_sample import ChatEngine
+from core.catalog import MENU_ENTRIES
 from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
 
@@ -684,6 +685,11 @@ class GtkTrayMenuEntriesTest(unittest.TestCase):
         page = self.window().appearance
         self.assertFalse(page.menu_entries.get_expanded())
         self.assertEqual(page.menu_entries.get_subtitle(), "6 of 7 entries")
+
+    def test_an_older_ngosen_without_the_entries_gets_no_group(self):
+        w = window.Window(None, OlderFcitx(missing=tuple(MENU_ENTRIES)))
+        self.addCleanup(w.destroy)
+        self.assertIsNone(w.appearance.menu_entries)
 
     def test_the_count_follows_a_switch(self):
         page = self.window().appearance

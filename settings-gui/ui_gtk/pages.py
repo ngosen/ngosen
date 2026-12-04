@@ -69,6 +69,9 @@ class SettingsPage:
             group = Adw.PreferencesGroup(title="" if title == TYPING_GROUP else _(title))
             add = group.add
             if title == TRAY_MENU:
+                # A Ngó Sen older than the tray menu options has none to show.
+                if not any(key in model.metadata for key in keys):
+                    continue
                 group.set_title("")
                 self.menu_entries = Adw.ExpanderRow(title=_(title))
                 group.add(self.menu_entries)

@@ -428,7 +428,7 @@ class DynamicSettingsPage(QWidget):
                     name_line = QLabel(group_label)
                     self.form.addRow(name_line, QWidget())
                     group_label = ""
-                if group == TRAY_MENU:
+                if group == TRAY_MENU and shown:
                     self._render_menu_toggle(group_label)
                     group_label = ""
                 for k in keys:

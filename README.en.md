@@ -344,6 +344,8 @@ without a `.desktop` file. On GNOME 50.0 to 50.3 it delivers keys that GNOME dro
 Typing works without the extension. When it is off, Ngó Sen gets app names from the
 `xdg-desktop-portal-gnome` package if it is installed, except for apps without a `.desktop` file. The
 "Kiểm tra máy" page reports when the portal has not provided app names and suggests enabling the extension.
+On GNOME 46 to 51 (Wayland) it also suggests turning the extension on while it is off, so Gõ Sen knows
+about clicks.
 
 The one-line installer enables the extension on GNOME 46 to 51. If you turned it off yourself, the
 installer leaves it off, except on GNOME 50.0 to 50.3, where keys are lost without it. After installing

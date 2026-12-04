@@ -62,7 +62,7 @@ class PageTest(unittest.TestCase):
 
     def test_open_setting_focuses_its_control(self):
         self.window.open_setting("RetoneSelection")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Typing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing")
         focused = app.focusWidget()
         self.assertIsInstance(focused, QCheckBox)
         self.assertEqual(focused.text(), "Change the tone of a selected word")
@@ -75,7 +75,7 @@ class PageTest(unittest.TestCase):
             if b.property("target") == ("setting", "RetoneSelection")
         )
         button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Typing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing")
         self.assertIsInstance(app.focusWidget(), QCheckBox)
 
     def test_gtk_card_links_to_pictures_of_the_gtk_window(self):

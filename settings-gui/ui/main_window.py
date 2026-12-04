@@ -58,7 +58,7 @@ class NgoSenSettingsWindow(QMainWindow):
         self._page_rows = {}
         self._page_titles = {}
         self._page_names = {}
-        # Whether an app has something of its own that Defaults clears; read from fcitx5.
+        # Whether an app has something of its own that Defaults clears, as fcitx5 last said.
         self._per_app_in_use = False
         # Saves once typing pauses instead of on every key in a text field.
         self._save_timer = QTimer(self)
@@ -88,8 +88,8 @@ class NgoSenSettingsWindow(QMainWindow):
             )
         )
 
-    def _read_per_app(self):
-        # Modes are picked per app from the tray menu while the window is open.
+    def read_per_app(self):
+        """Reads again what apps have of their own, after the tray menu or a page changed it."""
         self._per_app_in_use = defaults.per_app_in_use(self.dbus_handler)
         self.update_reset_button_state()
 
@@ -273,7 +273,7 @@ class NgoSenSettingsWindow(QMainWindow):
 
     def _check_all_pages(self):
         self._build_all_pages()
-        self._read_per_app()
+        self.read_per_app()
 
     def _setup_bottom_bar(self, layout):
         container = QFrame()
@@ -455,8 +455,10 @@ class NgoSenSettingsWindow(QMainWindow):
         """Resets all settings to their default values."""
         from core.settings_model import SettingsModel
 
-        # The key the user just set is read back, so it must not wait for the timer.
-        self.save_pending()
+        # The key the user just set is read back, so it must not wait for the timer. A reset after
+        # a failed save would put back the old value of a setting it keeps, such as learning.
+        if self.save_pending() is False:
+            return
         model = SettingsModel(self.dbus_handler)
         model.load()
         question = _("Restore all settings to defaults?")
@@ -517,7 +519,7 @@ class NgoSenSettingsWindow(QMainWindow):
         return "\n".join(messages)
 
     def save_pending(self):
-        """Saves every changed page now; one saved message covers them all."""
+        """Saves every changed page now; one saved message covers them all. False if one failed."""
         self._save_timer.stop()
         pages = self._modified_pages()
         if not pages or self.has_validation_errors():
@@ -535,7 +537,7 @@ class NgoSenSettingsWindow(QMainWindow):
                 if self.dbus_handler.get_config():
                     self.reload_pages()
                 self._show_message(_("Could not save. Check that fcitx5 is running."), error=True)
-                return
+                return False
         self._undo_to = before
         text = _("Saved “{}”.").format(label) if label else _("Saved.")
         self._show_message(text, undo=before is not None)
@@ -552,7 +554,7 @@ class NgoSenSettingsWindow(QMainWindow):
         # The tray menu and the other pages can change what a status line says.
         if event.type() == QEvent.ActivationChange and self.isActiveWindow():
             self._refresh_statuses()
-            self._read_per_app()
+            self.read_per_app()
 
     def show_check_message(self, text, undo):
         """A message from the check page, with Undo when its fix can be taken back."""
@@ -594,7 +596,7 @@ class NgoSenSettingsWindow(QMainWindow):
                 page.load_data()
             elif hasattr(page, "load_config"):
                 page.load_config()
-        self._read_per_app()
+        self.read_per_app()
         self._refresh_statuses()
 
     def on_export_backup(self):

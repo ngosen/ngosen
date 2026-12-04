@@ -146,6 +146,7 @@ class AppSwitchList(QWidget):
                     _("Could not save. Check that fcitx5 is running."), error=True
                 )
         self._show_apps()
+        getattr(self.window(), "read_per_app", lambda: None)()
 
 
 class HintLabel(QLabel):
@@ -352,6 +353,11 @@ class DynamicSettingsPage(QWidget):
         """Shows the saved settings, or `values` as unsaved changes on top of them."""
         self.blockSignals(True)
         try:
+            # Without fcitx5 the window already says it cannot be reached, and the controls drawn
+            # before stay, since a page without them breaks on the next resize. Without metadata
+            # there is nothing to draw.
+            if not self.model.load(values) or not self.all_metadata:
+                return
             while self.container_layout.count():
                 item = self.container_layout.takeAt(0)
                 if item.widget():
@@ -371,11 +377,6 @@ class DynamicSettingsPage(QWidget):
             self._mode_hint = None
             self._mode_buttons = {}
             self._tray_preview = None
-
-            # Without fcitx5 the window already says it cannot be reached; without metadata there is
-            # nothing to draw.
-            if not self.model.load(values) or not self.all_metadata:
-                return
 
             if not self.property("inTab"):
                 title = PAGE_TITLES.get(self.category, self.category.name.capitalize())

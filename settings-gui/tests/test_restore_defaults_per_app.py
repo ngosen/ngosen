@@ -30,7 +30,12 @@ class CoreDefaultsTest(unittest.TestCase):
 
     def test_an_older_ngosen_without_those_tables_still_restores(self):
         fake = FakeDBusHandler(absent_tables=("teencode_apps", "suggest_apps"))
+        written = []
+        write = fake.set_sub_config_list
+        fake.set_sub_config_list = lambda *a: written.append(a[:2]) or write(*a)
         self.assertTrue(defaults.restore(fake))
+        self.assertIn(("teencode_apps", "Apps"), written)
+        self.assertIn(("suggest_apps", "Apps"), written)
 
     def test_the_warning_says_vim_mode_stays(self):
         self.assertIn("except Vim mode", defaults.warning(_model()))
@@ -44,7 +49,21 @@ def _model():
     return model
 
 
+def control_of(window, key):
+    window._build_all_pages()
+    controls = (getattr(p, "control_for", lambda _k: None)(key) for p in window._pages)
+    return next(c for c in controls if c is not None)
+
+
 class QtRestoreDefaultsTest(unittest.TestCase):
+    def setUp(self):
+        # Reset and Undo must see the same dictionary file.
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        env = mock.patch.dict(os.environ, {"XDG_DATA_HOME": home.name})
+        env.start()
+        self.addCleanup(env.stop)
+
     def window(self, fake):
         window = NgoSenSettingsWindow(dbus_handler=fake)
         self.addCleanup(window.close)
@@ -52,11 +71,7 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         return window
 
     def reset(self, window):
-        with (
-            tempfile.TemporaryDirectory() as home,
-            mock.patch.dict(os.environ, {"XDG_DATA_HOME": home}),
-            mock.patch("ui.main_window.confirm", return_value=True),
-        ):
+        with mock.patch("ui.main_window.confirm", return_value=True):
             window.on_restore_defaults()
             window.save_pending()
 
@@ -93,12 +108,54 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         self.come_back(window)
         self.assertTrue(window.btn_reset.isEnabled())
 
+    def test_the_button_follows_the_last_app_turned_off_on_a_page(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
+        window = self.window(fake)
+        window._build_all_pages()
+        page = next(p for p in window._pages if getattr(p, "_teencode", None) is not None)
+        page._teencode._turn_off("zalo")
+        self.assertFalse(window.btn_reset.isEnabled())
+
+    def test_the_button_sees_emoji_turned_on_while_the_window_was_away(self):
+        fake = FakeDBusHandler()
+        window = self.window(fake)
+        fake.sub_configs["emoji_apps"] = [{"App": "zalo"}]
+        self.come_back(window)
+        self.assertTrue(window.btn_reset.isEnabled())
+
     def test_nothing_is_written_without_a_way_back(self):
         fake = FakeDBusHandler({"DdFreeStyle": "False"})
         window = self.window(fake)
         with mock.patch("ui.main_window.settings_snapshot.take", return_value=None):
             self.reset(window)
         self.assertEqual(fake.values["DdFreeStyle"], "False")
+
+    def test_pages_keep_their_controls_when_fcitx5_stops_answering(self):
+        fake = FakeDBusHandler()
+        window = self.window(fake)
+        window.show()
+        window._build_all_pages()
+        control = control_of(window, "DdFreeStyle")
+        errors = []
+        fake.get_config = lambda: {}
+        with mock.patch("sys.excepthook", lambda *e: errors.append(e)):
+            window.reload_pages()
+            app.sendPostedEvents(None, QEvent.DeferredDelete)
+            for name in window._page_names:
+                window.show_page(name)
+                window.resize(window.width() + 7, window.height())
+                app.processEvents()
+        self.assertEqual(errors, [])
+        self.assertIs(control_of(window, "DdFreeStyle"), control)
+
+    def test_a_change_that_could_not_be_saved_stops_the_reset(self):
+        fake = FakeDBusHandler({"DdFreeStyle": "False", "ModernStyle": "False"})
+        window = self.window(fake)
+        control_of(window, "ModernStyle").setChecked(True)
+        fake.set_config = lambda values: False
+        self.reset(window)
+        self.assertEqual(fake.values["DdFreeStyle"], "False")
+        self.assertIn("Could not save", window.message_label.text())
 
     def test_a_partial_reset_keeps_undo(self):
         fake = FakeDBusHandler({"DdFreeStyle": "False"})
@@ -110,6 +167,8 @@ class QtRestoreDefaultsTest(unittest.TestCase):
 
         with mock.patch("core.defaults.restore", side_effect=part_of_it):
             self.reset(window)
+        self.assertIn("Could not restore every default", window.message_label.text())
+        self.assertTrue(control_of(window, "DdFreeStyle").isChecked())
         self.assertIsNotNone(window._undo_to)
         window.undo()
         self.assertEqual(fake.values["DdFreeStyle"], "False")

@@ -601,14 +601,12 @@ class EmojiPage(DynamicSettingsPage):
             if done:
                 self._saved_apps = list(self.words.on_apps)
             self._show_apps()
-            if hasattr(window, "update_reset_button_state"):
-                window.update_reset_button_state()
+            getattr(window, "read_per_app", lambda: None)()
             return done
 
         # No undo when the keyboard had already turned it off.
         self._show_message(_("Emoji are off in {}.").format(app), undo=take_back if undo else None)
-        if hasattr(window, "update_reset_button_state"):
-            window.update_reset_button_state()
+        getattr(window, "read_per_app", lambda: None)()
 
     def _show_message(self, text, undo=None, error=False):
         window = self.window()

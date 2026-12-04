@@ -152,6 +152,9 @@ impl BambooEngine {
         {
             return None;
         }
+        if self.is_own_macro(&self.last_spaced_word()) {
+            return None;
+        }
         // A dictionary word the keys ask for wins: `tienf` is tiền, not tìen.
         if self.retoned_word().is_some()
             || self.auto_marked_word().is_some()

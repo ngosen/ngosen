@@ -5095,6 +5095,12 @@ fn keys_compose_where_the_words_before_do_not_make_them_sure() {
 fn teencode_engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEngine {
     let mut e = engine_with_default_settings("Telex");
     e.english_words = shipped_english_words();
+    e.keep_guard = Arc::new(
+        include_str!("../../../data/keep-words.txt")
+            .lines()
+            .map(str::to_string)
+            .collect(),
+    );
     e.teencode = true;
     e.set_diacritics(Arc::clone(dictionary), learning_on());
     e
@@ -5123,6 +5129,71 @@ fn a_teencode_word_ended_by_enter_keeps_its_marks() {
         e.process_key_event(KEY_RETURN, 0);
         assert_eq!(e.pull_commit().trim_end(), word);
         assert!(e.pull_changes().is_empty(), "{word}");
+    }
+}
+
+#[test]
+fn a_capital_word_whose_keys_are_a_macro_is_still_teencode() {
+    for end in [' ' as u32, KEY_RETURN] {
+        let mut e = teencode_engine_on(&real_dictionary());
+        e.macro_table = macro_table(&[("baw", "nghĩa")]);
+        type_keys(&mut e, "BAW");
+        e.process_key_event(end, 0);
+        assert_eq!(e.pull_commit().trim_end(), "BĂ", "{end}");
+    }
+}
+
+#[test]
+fn a_key_too_many_after_a_kept_word_is_still_fixed() {
+    let mut e = teencode_engine_on(&real_dictionary());
+    let mut field = Vec::new();
+    let words = [("toois", ' '), ("thifd", ' '), ("anh", ' '), ("ddi", '.')];
+    type_into(&mut e, &mut field, &words);
+    assert_eq!(field, ["tối", "thì", "anh", "đi"]);
+}
+
+#[test]
+fn a_word_ended_after_backspace_is_still_fixed() {
+    let mut e = engine_on(&shared_dictionary());
+    e.set_whole_run(true);
+    e.set_fix_marks(true);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("tooi", ' ')]);
+    type_keys(&mut e, "gooxn");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    type_into(&mut e, &mut field, &[("", ' '), ("phim", '.')]);
+    assert_eq!(field, ["tôi", "gõ", "phím"]);
+}
+
+#[test]
+fn a_retoned_word_ended_by_enter_is_not_changed() {
+    for end in [KEY_RETURN, '.' as u32] {
+        let mut e = teencode_engine_on(&real_dictionary());
+        type_keys(&mut e, "textj");
+        e.process_key_event(end, 0);
+        let mut field = Vec::new();
+        commit_into(&mut e, &mut field);
+        apply_changes(e.pull_changes(), &mut field);
+        assert_eq!(field, ["tẹt"], "{end}");
+    }
+}
+
+#[test]
+fn a_stretched_word_shows_where_its_keys_are_sure() {
+    let mut e = teencode_engine_on(&real_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("tenxnn", '.')]);
+    assert_eq!(field, ["tẽnnn"]);
+}
+
+#[test]
+fn a_macro_expands_where_its_keys_type_a_teencode_word() {
+    for end in [' ', '.'] {
+        let mut e = teencode_engine_on(&real_dictionary());
+        e.macro_table = macro_table(&[("was", "nghĩa")]);
+        type_keys(&mut e, "was");
+        e.process_key_event(end as u32, 0);
+        assert_eq!(e.pull_commit(), format!("nghĩa{end}"));
     }
 }
 

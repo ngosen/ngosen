@@ -109,8 +109,9 @@ class PerAppList:
         values = (self.dbus.get_config() or {}).get("values")
         if not self.load(values):
             return None
-        # A language left on screen after the switch went back to All apps is no longer shown.
-        if table == LANGUAGE and not self.each_app:
+        # A language left on screen after the switch went back to All apps is no longer shown,
+        # and without a fresh read of the switch that cannot be ruled out.
+        if table == LANGUAGE and (values is None or not self.each_app):
             return None
         app = next((a for a in self.found.apps if per_app.bare_name(a.name) == key), None)
         if app is None or table not in app.values:

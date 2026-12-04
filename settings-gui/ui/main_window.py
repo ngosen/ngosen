@@ -722,11 +722,11 @@ class NgoSenSettingsWindow(QMainWindow):
                 self._page_rows[page] = self.sidebar.row(item)
             self.content_stack.addWidget(widget)
             item.setData(Qt.UserRole + 2, widget)
-            self._keep_bottom_bar_last()
+            self.keep_bottom_bar_last()
         return widget
 
-    def _keep_bottom_bar_last(self):
-        # A page built later joins the end of the Tab order, after the bottom bar.
+    def keep_bottom_bar_last(self):
+        """Puts the bottom bar back at the end of the Tab order after a page added widgets."""
         last = self.previousInFocusChain()
         if last in self._bottom_buttons:
             return

@@ -116,6 +116,8 @@ class PerAppPage(QWidget):
             rows.addWidget(empty)
         for _app, items in apps:
             rows.addWidget(self._app_row(items))
+        # New buttons join the end of the Tab order, after the window's bottom bar.
+        getattr(self.window(), "keep_bottom_bar_last", lambda: None)()
         if focus is not None:
             self._focus(*focus)
 
@@ -150,6 +152,10 @@ class PerAppPage(QWidget):
             for n, (k, t, _button) in enumerate(buttons):
                 if (k, t) == (key, table):
                     return a, n
+        # That entry is gone, but the app may still have others.
+        for a, buttons in enumerate(self._buttons):
+            if buttons and buttons[0][0] == key:
+                return a, 0
         return app_index, button_index
 
     def _focused(self):
@@ -186,7 +192,8 @@ class PerAppPage(QWidget):
                 ),
                 _("Forget"),
             ):
-                self._focus(*self._place(key, table, app_index, button_index), (key, table))
+                app_index, button_index = self._place(key, table, app_index, button_index)
+                self._focus(app_index, button_index, (key, table))
                 return
             app_index, button_index = self._place(key, table, app_index, button_index)
             item = self.list.current(key, table)

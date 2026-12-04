@@ -20,6 +20,7 @@ CAN_RUN = ui_gtk.available() and window_display.can_show()
 
 if CAN_RUN:
     from gi.repository import Adw, Gtk
+    from test_gtk_emoji import _settle
     from ui_gtk import search, window
 
 TABLES = {
@@ -130,6 +131,27 @@ class GtkPerAppPageTest(unittest.TestCase):
         self.click(w, "Forget", "kitty")
         w.per_app.dialog.emit("response", "forget")
         self.assertEqual(fake.sub_configs["app_switches"], [])
+
+    def test_focus_stays_on_an_app_row_when_the_list_redraws(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        w.present()
+        w.show_page("per-app")
+        _settle()
+
+        def focus_in(title):
+            row = next(r for r in self.app_rows(w) if r.get_title() == title)
+            focus = w.get_focus()
+            return focus is not None and focus.is_ancestor(row)
+
+        row = next(r for r in self.app_rows(w) if r.get_title() == "zalo")
+        row.child_focus(Gtk.DirectionType.TAB_FORWARD)
+        _settle()
+        self.assertTrue(focus_in("zalo"))
+        fake.sub_configs["teencode_apps"].append({"App": "anki"})
+        w._refresh_statuses()
+        _settle()
+        self.assertTrue(focus_in("zalo"))
 
     def test_an_open_row_stays_open_when_the_other_spelling_joins(self):
         fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "gedit.desktop", "Mode": "5"}]})

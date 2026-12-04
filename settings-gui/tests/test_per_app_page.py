@@ -260,6 +260,47 @@ class QtPageTest(PerAppTestCase):
         self.button(page, "Forget the language of kitty").click()
         self.assertEqual(len(fake.sub_configs["app_switches"]), 2)
 
+    def test_forget_waits_for_a_fresh_read_of_the_switch(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})
+        _window, page = self.window(fake)
+        button = self.button(page, "Forget the language of kitty")
+        with mock.patch.object(fake, "get_config", return_value=None):
+            button.click()
+        self.assertEqual(len(fake.sub_configs["app_switches"]), 2)
+
+    def test_cancel_keeps_focus_on_the_app(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["emoji_apps"].append({"App": "kitty"})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+
+        def redraw_meanwhile(*_args):
+            fake.values["ToggleScope"] = "All apps"
+            fake.sub_configs["teencode_apps"].append({"App": "anki"})
+            window._refresh_statuses()
+            return False
+
+        with mock.patch("ui.pages.per_app.confirm", side_effect=redraw_meanwhile):
+            self.button(page, "Forget the language of kitty").click()
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off emoji in kitty")
+
+    def test_tab_reaches_the_list_before_the_bottom_bar_after_a_remove(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        self.button(page, "Turn off teencode in zalo").click()
+        settle()
+        listed = set(page.lines.findChildren(QPushButton))
+        widget = page.title
+        for _step in range(500):
+            widget = widget.nextInFocusChain()
+            if widget in listed:
+                break
+            self.assertIsNot(widget, window.btn_reset)
+        else:
+            self.fail("no list button in the Tab order")
+
     def test_the_name_follows_the_other_spelling(self):
         fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "writer.desktop", "Mode": "5"}]})
         window, page = self.window(fake)
@@ -281,7 +322,9 @@ class QtPageTest(PerAppTestCase):
         fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "<b>x</b>"}]})
         _window, page = self.window(fake)
         settle()
-        name = next(label for label in page.lines.findChildren(QLabel) if label.text() == "<b>x</b>")
+        name = next(
+            label for label in page.lines.findChildren(QLabel) if label.text() == "<b>x</b>"
+        )
         # As markup it would draw one bold "x", far narrower than the stored name.
         self.assertGreaterEqual(
             name.sizeHint().width(), name.fontMetrics().horizontalAdvance("<b>x</b>")

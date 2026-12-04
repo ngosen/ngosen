@@ -12,6 +12,11 @@ from core import per_app_page
 ICON = "view-list-symbolic"
 
 
+def _focus_row(row):
+    # grab_focus() on an expander row does nothing on libadwaita 1.5; this reaches its header.
+    row.child_focus(Gtk.DirectionType.TAB_FORWARD)
+
+
 class PerAppPage:
     """show_message(text, undo) shows a toast; undo() returns True, False or what it left.
 
@@ -116,6 +121,10 @@ class PerAppPage:
             for n, (k, t, _button) in enumerate(buttons):
                 if (k, t) == (key, table):
                     return a, n
+        # That entry is gone, but the app may still have others.
+        for a, buttons in enumerate(self._buttons):
+            if buttons and buttons[0][0] == key:
+                return a, 0
         return app_index, button_index
 
     def _focused(self):
@@ -125,6 +134,9 @@ class PerAppPage:
             for n, (key, table, button) in enumerate(buttons):
                 if button is widget:
                     return a, n, (key, table)
+        for a, row in enumerate(self._app_rows):
+            if widget is not None and (widget is row or widget.is_ancestor(row)):
+                return a, 0, (row.app_key, None)
         return None
 
     def _focus(self, app_index, button_index, same=None):
@@ -136,12 +148,17 @@ class PerAppPage:
                     row.set_expanded(True)
                     button.grab_focus()
                     return
+        # Focus was on the app's own row rather than one of its buttons.
+        for row in self._app_rows:
+            if same == (row.app_key, None):
+                _focus_row(row)
+                return
         if app_index < len(self._buttons) and self._buttons[app_index]:
             self._app_rows[app_index].set_expanded(True)
             buttons = self._buttons[app_index]
             buttons[min(button_index, len(buttons) - 1)][2].grab_focus()
         elif self._app_rows:
-            self._app_rows[min(app_index, len(self._app_rows) - 1)].grab_focus()
+            _focus_row(self._app_rows[min(app_index, len(self._app_rows) - 1)])
         else:
             self.rows.grab_focus()
 

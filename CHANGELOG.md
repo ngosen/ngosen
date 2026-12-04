@@ -176,6 +176,31 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Trước đây khung vẫn còn trên màn hình. Bấm Tab hay phím số ngay sau đó thì phím bị nuốt, không gõ ra gì
   và cũng không chọn chữ.
   (#1125)
+- Trong app bật Teencode, gõ tắt bạn tự đặt mà tên trùng với cách gõ một chữ teencode nay bung khi bấm dấu
+  cách hay dấu câu. Trước đây, nếu đặt gõ tắt là `was` và dùng Telex, bấm dấu cách hay dấu câu sẽ ra `wá`.
+  Bấm Enter hay Tab thì gõ tắt vẫn bung như trước. (#1141)
+
+## [1.14.7-1] — 04/12/2026
+Trên Fedora và openSUSE cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; kiểu gõ Gạch chân và Gõ Sen sửa nhiều lỗi khi Caps Lock, Num Lock đang bật, khi gõ trong terminal xterm.js và trình soạn thảo Froala; menu ở khay KDE hiện đúng icon Ngó Sen với bộ icon như Papirus (#1126, #1128, #1132, #1134, #1140, #1143, #1146, #1152).
+Tải ở [ngosen-1.14.7-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.7-1).
+
+### Thêm
+
+- Trang "Kiểm tra máy" trên GNOME 46 đến 51 (Wayland) gợi ý bật extension Ngó Sen khi nó đang tắt, kèm nút bật.
+  Có extension, Gõ Sen biết lúc bấm chuột nên bắt đầu từ mới thay vì sửa từ gõ trước đó, như trong Firefox và
+  Chromium. (#1143)
+
+### Sửa
+
+- Trên Fedora và openSUSE, cập nhật máy không còn dừng vì `/usr/share/fcitx5/default/vi_VN` có trong cả
+  fcitx5 5.1.25 và fcitx5-ngosen. Gói RPM của Ngó Sen nay luôn bỏ tệp đó ra, kể cả khi được dựng trước lúc
+  fcitx5 5.1.25 về máy. Ai cài bằng gói RPM (không qua `install.sh`) phải tự thêm Ngó Sen trong Fcitx5
+  Configuration. (#1140)
+- Gói của các distro dựng Ngó Sen bằng thư viện bamboo-core của distro nay phải dùng bamboo-core 0.6, từ 0.6.1 trở
+  lên. Với bản 0.5, chữ gõ lại sau Backspace bị sai (gõ `tieesng`, xoá hai chữ cái rồi gõ `nf` ra `tiếnf` thay vì
+  `tiền`) mà gói vẫn dựng được. (#1146)
+- Trên KDE Plasma với bộ icon có sẵn icon fcitx (như Papirus), menu ở khay và thông báo của Ngó Sen nay hiện
+  đúng icon Ngó Sen thay vì icon bàn phím của bộ icon đó. (#1152)
 - Với kiểu gõ Gạch chân (Preedit) và Gợi ý emoji đang bật, nhấp phím chốt chữ (mặc định là Ctrl) hoặc Alt nay
   đóng hẳn gợi ý hoặc bảng emoji đang mở. Trước đây khung biến mất khỏi màn hình mà vẫn nhận phím. Nếu bảng đã
   mở, bấm Tab hoặc phím số ngay sau đó sẽ chèn một emoji không nhìn thấy. Nếu mới chỉ có gợi ý, Tab bị nuốt. (#1126)
@@ -190,9 +215,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trình soạn thảo Froala (loại ô voz.vn dùng) trên Chrome: khi thấy ô rời focus hai lần cho mỗi chữ bị xoá,
   Ngó Sen chuyển ô đó sang gõ gạch chân, nên gõ nhanh không còn đảo hay tách chữ. Một hai chữ đầu sau khi bấm
   vào ô vẫn có thể sai trước khi kịp chuyển. Các trình soạn thảo khác vẫn gõ kiểu Sen như cũ. (#1134)
-- Trong app bật Teencode, gõ tắt bạn tự đặt mà tên trùng với cách gõ một chữ teencode nay bung khi bấm dấu
-  cách hay dấu câu. Trước đây, nếu đặt gõ tắt là `was` và dùng Telex, bấm dấu cách hay dấu câu sẽ ra `wá`.
-  Bấm Enter hay Tab thì gõ tắt vẫn bung như trước. (#1141)
+
+### Tài liệu
+
+- README có thêm biểu đồ lượt sao ở cuối trang (#1139).
 
 ## [1.14.6-1] — 03/12/2026
 

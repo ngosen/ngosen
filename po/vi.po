@@ -1591,6 +1591,14 @@ msgid "Turn on the extension: gnome-extensions enable {}, then log out and back 
 msgstr "Bật extension Ngó Sen GNOME fixes: gnome-extensions enable {}, rồi đăng xuất và đăng nhập lại."
 
 #: settings-gui/core/system_check.py
+msgid "GNOME tells Ngó Sen about mouse clicks"
+msgstr "GNOME báo cho Ngó Sen mỗi lần bấm chuột"
+
+#: settings-gui/core/system_check.py
+msgid "Optional: Gõ Sen can start a new word after a mouse click. Typing works without it."
+msgstr "Không bắt buộc: Gõ Sen có thể bắt đầu từ mới sau mỗi lần bấm chuột. Không bật vẫn gõ bình thường."
+
+#: settings-gui/core/system_check.py
 msgid "Qt apps use fcitx5"
 msgstr "App Qt gõ qua fcitx5"
 

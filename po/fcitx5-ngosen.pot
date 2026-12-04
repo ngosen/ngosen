@@ -2676,3 +2676,11 @@ msgstr ""
 #: settings-gui/core/catalog.py
 msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
 msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "GNOME tells Ngó Sen about mouse clicks"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Optional: Gõ Sen can start a new word after a mouse click. Typing works without it."
+msgstr ""

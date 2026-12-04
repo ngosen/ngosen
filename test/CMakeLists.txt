@@ -244,6 +244,8 @@ set_tests_properties(gnome_panel_theme PROPERTIES
 add_executable(menu_icon menu-icon.cpp ${PROJECT_SOURCE_DIR}/src/ngosen-menu-icon.cpp)
 target_include_directories(menu_icon PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(menu_icon PRIVATE Fcitx5::Core Fcitx5::Utils)
+target_compile_definitions(menu_icon PRIVATE NGOSEN_IM_CONF="${PROJECT_BINARY_DIR}/src/ngosen.conf")
+add_dependencies(menu_icon ngosen.conf.in-fmt)
 add_test(NAME menu_icon COMMAND menu_icon)
 set_tests_properties(menu_icon PROPERTIES LABELS "unit;icon" TIMEOUT 20)
 

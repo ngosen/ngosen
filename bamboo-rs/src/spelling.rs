@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-//! Whether the word an engine composes is Vietnamese, the same with every `bamboo-core` 0.5.x.
+//! Whether the word an engine composes is Vietnamese, the same with every `bamboo-core` release Cargo.toml accepts.
 
 use bamboo_core::{Engine, OutputOptions};
 

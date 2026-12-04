@@ -46,7 +46,7 @@ def notify(bus, message):
         dbus.Interface(proxy, "org.freedesktop.Notifications").Notify(
             "Ngó Sen",
             0,
-            "fcitx-ngosen",
+            "ngosen",
             _("Could not switch English/Vietnamese"),
             message,
             [],

@@ -49,6 +49,7 @@ namespace ngosen::test {
         bool dropsOldKeyPresses     = false; // drops a Backspace press not newer than the last one, as GLFW does under XIM
         bool hidesSelectionEnd      = false; // reports a selection as the cursor at its start, as Firefox does
         bool erasesOnPreedit        = false; // erases a selection when a preedit shows, as GTK 4 does, not on the commit
+        bool reportsErasedSelection = false; // reports a selection erased by a commit before the commit's text
         int  commitLagMs            = 0;     // applies commits this late but typed keys at once, as Firefox does over D-Bus
         int  dropsCommitNumber      = 0;     // drops the nth non-empty commit, as voz.vn's editor in Brave drops one amid backspaces
         int  backspaceLagMs         = 0;     // applies forwarded backspaces this late but commits at once, as Antigravity's editor on GNOME sometimes does

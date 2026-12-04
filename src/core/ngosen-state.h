@@ -285,7 +285,7 @@ namespace ngosen {
             bool        inWord  = false; // the key went inside the word, so a letter after it keeps the tone
             std::string key     = {};    // the tone key of a retone
             std::string after   = {};    // spaces selected after the retoned word, which the key typed over
-            bool        run     = false; // a selected run given its marks; any key but the same one types over it
+            bool        run     = false; // a selected run given its marks; a letter after it types over the run
         };
         std::string                    typedWhileOff_;
         std::optional<Retype>          retype_;

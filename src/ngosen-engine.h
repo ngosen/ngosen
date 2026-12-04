@@ -471,6 +471,7 @@ namespace fcitx {
 
         void loadWordList(ngosen::CGoObject& list, const char* path, uintptr_t (*read)(uintptr_t fd));
         void openDiacritics(bool evenIfOff = false);
+        bool selectionTableTried_ = false;
 
         /**
          * @brief Saves application-specific mode rules.

@@ -51,6 +51,7 @@ namespace {
         AppQuirks                                quirks;
         Mode                                     mode = Mode::Sen;
         std::string                              typed; // Telex keys typed first
+        std::string                              tail;  // text the app puts after them, not through the input method
         size_t                                   anchor        = 0;
         size_t                                   cursor        = 0;
         bool                                     repeatsReport = false; // reports the old state once more, as Firefox does
@@ -88,6 +89,10 @@ namespace {
             loop.pump(5);
         }
         loop.pump(150);
+        if (!run.tail.empty()) {
+            app->returnWithText(run.tail, 20);
+            loop.pump(150);
+        }
         app->select(run.anchor, run.cursor);
         // The double click that selected the word, which the click watcher sees.
         if (run.quirks.announcesSelection)
@@ -925,20 +930,77 @@ namespace {
     }
 
     // Several words selected and `key` typed over them, with Cứu dấu on or not; Đoán dấu stays off.
-    Result overRun(const std::string& typed, size_t anchor, size_t cursor, uint32_t key, std::vector<uint32_t> after = {}, bool on = true, const std::string& inputMethod = "Telex",
-                   int w2u = 1) {
+    Run runOver(const std::string& typed, size_t anchor, size_t cursor, uint32_t key, bool on = true, const std::string& inputMethod = "Telex", int w2u = 1) {
         Run run;
         run.typed     = typed;
         run.anchor    = anchor;
         run.cursor    = cursor;
         run.tone      = key;
-        run.after     = std::move(after);
         run.configure = [on, inputMethod, w2u](FakeResources& r) {
             r.mutableOptions().retoneSelection = on;
             r.mutableOptions().inputMethod     = inputMethod;
             r.mutableOptions().w2u             = w2u;
         };
+        return run;
+    }
+
+    Result overRun(const std::string& typed, size_t anchor, size_t cursor, uint32_t key, std::vector<uint32_t> after = {}, bool on = true, const std::string& inputMethod = "Telex",
+                   int w2u = 1) {
+        Run run   = runOver(typed, anchor, cursor, key, on, inputMethod, w2u);
+        run.after = std::move(after);
         return retone(run);
+    }
+
+    // The same run with Cứu dấu on and off ends with the same text.
+    void checkTypedOver(Run run, const std::string& what) {
+        const std::string on = retone(run).text;
+        run.configure        = [inner = run.configure](FakeResources& r) {
+            inner(r);
+            r.mutableOptions().retoneSelection = false;
+        };
+        const std::string off = retone(run).text;
+        check(on == off, what + " (off: " + off + ")", on);
+    }
+
+    void testRunEdges() {
+        // A Backspace here takes a letter and its combining marks, so an undo would erase more than it wrote.
+        Run marks                          = runOver("Z toi go phim", 2, 17, 'w');
+        marks.tail                         = " xa\u0301 END";
+        marks.quirks.erasesMarksWithLetter = true;
+        marks.field                        = makeField("xim");
+        marks.after                        = {ngosen::key::Escape};
+        checkTypedOver(marks, "a run with a combining mark is typed over, so Esc keeps the text around it");
+        marks.after = {'a'};
+        checkTypedOver(marks, "a run with a combining mark is typed over, so a letter keeps the text around it");
+
+        Run beforeMark  = runOver("toi go phim", 0, 11, 'w');
+        beforeMark.tail = "\u0301 Z";
+        checkTypedOver(beforeMark, "a run cut before a combining mark is typed over");
+
+        Run lineBreak  = runOver("toi go", 0, 11, 'w');
+        lineBreak.tail = "\u2028phim";
+        checkTypedOver(lineBreak, "a run over a line separator is typed over");
+
+        // The app reports the erased selection first, which ends with the key typed before it.
+        Run split                           = runOver("7, toi go phim", 1, 14, '7', true, "VNI");
+        split.quirks.reportsErasedSelection = true;
+        Result r                            = retone(split);
+        check(r.text == "7, tôi gõ phím", "a selection reported erased before the key gets its marks once", r.text);
+
+        r = overRun("X toi go phim Z", 1, 13, 'w');
+        check(r.text == "X tôi gõ phím Z", "a selection that starts with a space", r.text);
+
+        checkTypedOver(runOver("toi 12", 0, 6, 'w'), "a word and a number are not a run");
+        checkTypedOver(runOver("toi go phim", 0, 11, 'w', true, "VNI"), "w in VNI is typed over");
+    }
+
+    void testRunTypedOver() {
+        Run telex   = runOver("toi go phim", 0, 11, 'w', true, "Telex", 2);
+        telex.after = {'b', 'a', ngosen::key::space};
+        checkTypedOver(telex, "letters after w compose as if typed over the run");
+        Run vni   = runOver("toi go phim", 0, 11, '7', true, "VNI");
+        vni.after = {'a', '1'};
+        checkTypedOver(vni, "keys after 7 compose as if typed over the run");
     }
 
     void testSelectedRun() {
@@ -948,10 +1010,12 @@ namespace {
         check(r.text == "tôi gõ phím", "the selection may run either way", r.text);
         r = overRun("xin chao toi go phim", 9, 20, 'w');
         check(r.text == "xin chao tôi gõ phím", "words outside the selection stay", r.text);
-        r = overRun("toi gor", 0, 6, 'w');
-        check(r.text == "tôi gỏ", "a word the model is unsure of stays as typed", r.text);
+        r = overRun("toi go", 0, 6, 'w');
+        check(r.text == "tôi go", "a word the model is unsure of stays as typed", r.text);
         r = overRun("toi go phim", 0, 11, '7', {}, true, "VNI");
         check(r.text == "tôi gõ phím", "VNI 7 over a selected run", r.text);
+        r = overRun("toi go phim", 0, 11, '8', {}, true, "VNI");
+        check(r.text == "tôi gõ phím", "VNI 8 over a selected run", r.text);
 
         // w2u 2: w alone types ư.
         r = overRun("toi go phim", 0, 11, 'w', {}, true, "Telex", 2);
@@ -1005,6 +1069,8 @@ int main() {
     testOwnCommitReportKeepsWord();
     testLateReportsKeepWord();
     testSelectedRun();
+    testRunEdges();
+    testRunTypedOver();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));
     if (failures == 0)
         std::cout << "all retone checks passed\n";

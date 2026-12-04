@@ -80,13 +80,27 @@ namespace ngosen {
             const auto           span = replacedSpan(was, after, key);
             if (!span)
                 return {};
-            const auto [start, end]  = *span;
-            const std::u32string run = was.substr(start, end - start);
-            if (run.size() > MaxRun || run.find(U'\n') != std::u32string::npos || (start > 0 && isWordChar(was[start - 1])) || (end < was.size() && isWordChar(was[end])))
+            const auto [start, end] = *span;
+            // The selection reported before the key, where Firefox shows only its start; an erased selection
+            // reported before the key would otherwise read as the key typed over the text before it.
+            const size_t from = std::min(before.anchor(), before.cursor());
+            const size_t to   = std::max(before.anchor(), before.cursor());
+            if (start != from || (from != to && end != to))
                 return {};
-            size_t words = 0;
+            const std::u32string run = was.substr(start, end - start);
+            // A field may erase a letter with its combining marks, so writing the run back could erase more.
+            const auto combining = [](char32_t c) { return c >= 0x300 && c <= 0x36F; };
+            const auto lineBreak = [](char32_t c) { return c == U'\n' || c == U'\r' || c == 0x2028 || c == 0x2029; };
+            if (run.empty() || run.size() > MaxRun || std::any_of(run.begin(), run.end(), combining) || std::any_of(run.begin(), run.end(), lineBreak) ||
+                (end < was.size() && combining(was[end])))
+                return {};
+            if ((start > 0 && isWordChar(run.front()) && isWordChar(was[start - 1])) || (end < was.size() && isWordChar(run.back()) && isWordChar(was[end])))
+                return {};
+            // Digits stand between words, as Đoán dấu reads them.
+            const auto letter = [](char32_t c) { return isWordChar(c) && (c < U'0' || c > U'9'); };
+            size_t     words  = 0;
             for (size_t i = 0; i < run.size(); ++i)
-                words += isWordChar(run[i]) && (i == 0 || !isWordChar(run[i - 1])) ? 1 : 0;
+                words += letter(run[i]) && (i == 0 || !letter(run[i - 1])) ? 1 : 0;
             return words >= 2 ? charsOf(before.text(), start, run.size()) : std::string();
         }
 
@@ -372,13 +386,17 @@ namespace ngosen {
     // w in Telex, 7 and 8 in VNI give a word a horn or a breve, never a tone, so typed over several
     // words they can only mean the words' marks.
     bool TypingState::marksRun(uint32_t sym) const {
-        const bool candidate = sym == 'w' || sym == 'W' || sym == '7' || sym == '8';
-        return candidate && EngineComposesWith(bambooEngine_.handle(), sym) != 0;
+        const std::string& method = engine_->options().inputMethod;
+        const bool         telex  = (sym == 'w' || sym == 'W') && method.find("Telex") != std::string::npos;
+        const bool         vni    = (sym == '7' || sym == '8') && method.find("VNI") != std::string::npos;
+        return (telex || vni) && EngineComposesWith(bambooEngine_.handle(), sym) != 0;
     }
 
     void TypingState::offerRun(const std::string& run, const std::string& typed, const std::string& key) {
+        if (host_->field().hidesText())
+            return;
         const uintptr_t diacritics = engine_->selectionDiacritics();
-        if (diacritics == 0 || host_->field().hidesText())
+        if (diacritics == 0)
             return;
         // Its own engine, as for Cứu chữ, so the run is guessed without the words typed before it.
         CGoObject engine(newBambooEngine());

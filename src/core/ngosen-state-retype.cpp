@@ -250,7 +250,9 @@ namespace ngosen {
     void TypingState::reopenTypedKey() {
         // The field still shows the retoned word, so the next key replaces it with the key and itself.
         // A key inside the word has no place at its end, where the cursor now is.
-        EngineRebuildFromText(bambooEngine_.handle(), (retype_->inWord ? retype_->marked : retype_->typed).c_str());
+        // After a run the engine still holds the key as typed, which the field shows changed.
+        if (!retype_->run)
+            EngineRebuildFromText(bambooEngine_.handle(), (retype_->inWord ? retype_->marked : retype_->typed).c_str());
         oldPreBuffer_ = retype_->marked + retype_->after;
         dropRetype();
     }

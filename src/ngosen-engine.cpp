@@ -959,7 +959,9 @@ namespace fcitx {
     }
 
     uintptr_t NgoSenEngine::selectionDiacritics() {
-        if (!diacritics_) {
+        // Tried once, so a missing table is not read again at every selection.
+        if (!diacritics_ && !selectionTableTried_) {
+            selectionTableTried_ = true;
             openDiacritics(true);
             // Opened for a selection while Đoán dấu is off: it learns nothing until it is on.
             if (diacritics_)

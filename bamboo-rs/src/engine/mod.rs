@@ -1174,15 +1174,20 @@ impl BambooEngine {
     }
 
     /// The Vietnamese word the keys of a word shown as typed compose, for Đoán dấu to weigh
-    /// against them. Keys that compose no Vietnamese word, like the `pasword` of `password`, give
-    /// none: a misspelling the table knows must not win over the English word.
+    /// against them. Keys that compose no dictionary word, like the `pasword` of `password` or
+    /// the `kêp` of `keep`, give none: a spelling the table knows must not win over the English
+    /// word.
     fn composed_from_keys(&self) -> Option<String> {
         let keys = self.raw_text();
         let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
-        let composed = self.typed_alone(letters.chars());
-        composed
-            .is_vietnamese_word()
-            .then(|| composed.get_processed_str(OutputOptions::NONE))
+        let typed = self.typed_alone(letters.chars());
+        let composed = typed.get_processed_str(OutputOptions::NONE);
+        // After a digit the engine reads only the last syllable; the whole word must be one.
+        let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == composed;
+        (whole
+            && crate::syllable::is_syllable(&composed)
+            && self.dictionary.contains(&composed.to_lowercase()))
+        .then_some(composed)
     }
 
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
@@ -1208,9 +1213,11 @@ impl BambooEngine {
                 d.committed_as_written(&s);
             } else if self.keys_by_context && typed && !self.raw_text().is_empty() {
                 // No keys are left once a rule has made the word, such as a teencode one.
+                // Đoán dấu reads the word up to its last letter, so a digit after it stays outside.
+                let letters = s.trim_end_matches(|c: char| !c.is_alphabetic());
                 let composed = self
                     .composed_from_keys()
-                    .unwrap_or_else(|| word.to_string());
+                    .unwrap_or_else(|| letters.to_string());
                 d.committed_on_keys(&s, &self.raw_text(), &composed, &|keys| {
                     self.words_near(keys)
                 });

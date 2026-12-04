@@ -121,8 +121,10 @@ Hoàn tác.
   Chữ đang hiện đúng phím đã gõ như `tunx` thì bấm `Ctrl` để thêm dấu thành `tũn`.
   Ở chế độ Gõ Sen, bấm tiếp thì từ đổi qua lại giữa chữ có dấu và đúng phím đã gõ: `tieengs` + `Ctrl` `Ctrl`
   ra `tieengs`. Từ tiếng Anh lỡ bị thêm dấu cũng lấy lại được như vậy.
-- **Đoán dấu:** gõ `tôi di hoc` thì ra `tôi đi học`. Chữ đầu câu giữ dấu như bạn gõ (`toi di hoc` ra
-  `toi đi học`), vì chưa có chữ nào trước nó để biết cần dấu gì; chữ đầu gõ trượt phím vẫn được sửa.
+- **Đoán dấu:** gõ `toi di hoc` thì ra `toi đi học`, `tôi khong biet` ra `tôi không biết`. Chữ đầu câu giữ
+  dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì; chữ đầu gõ trượt phím vẫn được sửa. Câu đã
+  có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: `tôi thay pin` vẫn là `thay`,
+  vì người gõ dấu để chữ không dấu là có ý.
   Tắt sẵn; bật ở trang **Đoán chữ** trong
   cửa sổ cài đặt, nơi có thêm lựa chọn sửa cả âm tiết gõ sai (`mọi mguoifw` ra `mọi người`) và mức mạnh
   tay khi sửa. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`con` ra `còn`) thì bấm Backspace ngay

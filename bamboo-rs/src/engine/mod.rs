@@ -1657,6 +1657,7 @@ impl BambooEngine {
     ) {
         let mut diacritics = Diacritics::new(dictionary, learning);
         diacritics.set_suggesting(self.suggesting);
+        diacritics.set_spelling(Arc::clone(&self.dictionary));
         self.diacritics = Some(diacritics);
     }
 

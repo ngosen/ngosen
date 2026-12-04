@@ -12,15 +12,17 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Đoán dấu: gõ `tôi di hoc` ra `tôi đi học`, bật ở trang mới **Đoán chữ** trong cửa sổ cài đặt.
+- Đoán dấu: gõ `toi di hoc` ra `toi đi học`, `tôi khong biet` ra `tôi không biết`; câu đã có chữ bạn tự gõ
+  dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên (`tôi thay pin` vẫn là `thay`). Bật ở trang
+  mới **Đoán chữ** trong cửa sổ cài đặt.
   Trang này có thêm lựa chọn sửa cả âm tiết gõ sai, với ba mức thận trọng, vừa, mạnh. Đoán dấu học từ chữ
   bạn gõ để đoán sát cách bạn viết; việc học bật sẵn, báo một lần bằng thông báo, và trang Đoán chữ có nút
   Xem, Quên hết cùng lời nói rõ học gì, lưu ở đâu. Chữ bung ra từ gõ tắt không bao giờ được học. Trong
   terminal, Đoán dấu nghỉ trừ khi bật **Đoán cả trong terminal**, vì ở đó nó không sửa lại được chữ trước.
   Gói cài có sẵn bảng đoán dấu (12 MB), không cần tải gì thêm và không cần mạng; bảng chỉ đếm trên Wikipedia
   và FineWeb-2, nên các bản phân phối Linux đóng gói kèm được. Dòng giải thích dưới công
-  tắc nói rõ Đoán dấu giúp khi quên dấu hay gõ nhầm lúc gõ hằng ngày, đừng kỳ vọng nhiều khi bỏ dấu cả câu
-  hay thử câu lắt léo. (#1034, #1062, #1068)
+  tắc nói rõ Đoán dấu thêm dấu cho chữ gõ không dấu và sửa gõ nhầm lúc gõ hằng ngày, đừng kỳ vọng nhiều khi bỏ dấu cả câu
+  hay thử câu lắt léo. (#1034, #1062, #1068, #1153)
 - Bảng đoán dấu có sẵn còn 6.815 chữ có dấu, trước đây có 30.812. Chữ có dấu được giữ theo danh sách chính
   tả của Ngó Sen, có thêm bớt tay vài chục chữ. Bảng bỏ chữ gõ sai như `đuờng` và chữ viết tắt khi chat như
   `đc`, nên Đoán dấu không tự thêm những chữ này. Bảng vẫn giữ chữ không dấu như tên tiếng Anh, và Đoán dấu

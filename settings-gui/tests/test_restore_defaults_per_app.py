@@ -11,6 +11,7 @@ from unittest import mock
 from qtpy.QtCore import QEvent
 from support import FakeDBusHandler, app
 from ui.main_window import NgoSenSettingsWindow
+from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
 from core import defaults
 
@@ -139,7 +140,8 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         errors = []
         fake.get_config = lambda: {}
         with mock.patch("sys.excepthook", lambda *e: errors.append(e)):
-            window.reload_pages()
+            for page in window._pages:
+                getattr(page, "load_data", getattr(page, "load_config", lambda: None))()
             app.sendPostedEvents(None, QEvent.DeferredDelete)
             for name in window._page_names:
                 window.show_page(name)
@@ -147,6 +149,40 @@ class QtRestoreDefaultsTest(unittest.TestCase):
                 app.processEvents()
         self.assertEqual(errors, [])
         self.assertIs(control_of(window, "DdFreeStyle"), control)
+
+    def test_pages_wait_for_fcitx5_and_follow_it_when_the_window_comes_back(self):
+        from ui.pages.macro_editor import MacroEditorPage
+
+        fake = FakeDBusHandler()
+        window = self.window(fake)
+        answer = fake.get_config
+        fake.get_config = lambda: {}
+        window.reload_pages()
+        fake.get_config = answer
+        fake.sub_configs["ngosen-macro"] = [{"Key": "kg", "Value": "khô gà"}]
+        self.come_back(window)
+        page = next(p for p in window._pages if isinstance(p, MacroEditorPage))
+        self.assertEqual(page.table.rowCount(), 1)
+
+    def test_the_emoji_page_is_not_drawn_twice_after_a_failed_reload(self):
+        from ui.pages.emoji_page import EmojiPage
+
+        fake = FakeDBusHandler()
+        page = EmojiPage(fake)
+        self.addCleanup(page.close)
+        rows = page.form.rowCount()
+        fake.get_config = lambda: {}
+        page.load_data()
+        self.assertEqual(page.form.rowCount(), rows)
+
+    def test_a_page_whose_first_read_failed_follows_fcitx5_coming_back(self):
+        fake = FakeDBusHandler()
+        answer = fake.get_config
+        fake.get_config = lambda: {}
+        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        self.addCleanup(page.close)
+        fake.get_config = answer
+        page.refresh_status()
 
     def test_a_change_that_could_not_be_saved_stops_the_reset(self):
         fake = FakeDBusHandler({"DdFreeStyle": "False", "ModernStyle": "False"})

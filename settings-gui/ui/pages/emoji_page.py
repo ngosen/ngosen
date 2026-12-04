@@ -509,9 +509,8 @@ class EmojiPage(DynamicSettingsPage):
         self._apps_reset = False
 
     def load_config(self, values=None):
-        super().load_config(values)
-        if not self.container_layout.count():
-            return
+        if not super().load_config(values):
+            return False
         self._example = self._how_it_works()
         self.form.addRow("", self._example)
         self.form.addRow(self._separator())
@@ -521,6 +520,7 @@ class EmojiPage(DynamicSettingsPage):
         self._apply_locks()
         self._show_apps()
         self._apply_filter()
+        return True
 
     def _apply_locks(self):
         super()._apply_locks()
@@ -600,8 +600,8 @@ class EmojiPage(DynamicSettingsPage):
             done = undo()
             if done:
                 self._saved_apps = list(self.words.on_apps)
+                getattr(window, "read_per_app", lambda: None)()
             self._show_apps()
-            getattr(window, "read_per_app", lambda: None)()
             return done
 
         # No undo when the keyboard had already turned it off.

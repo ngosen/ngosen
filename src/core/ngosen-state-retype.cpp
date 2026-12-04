@@ -288,6 +288,10 @@ namespace ngosen {
             if (is_deleting_.load(std::memory_order_acquire))
                 return false;
             if ((sym == ngosen::key::Escape || sym == ngosen::key::Tab) && !keyEvent.hasModifier()) {
+                if (retype_->run && retype_->applied && !runStillShown()) {
+                    dropRetype();
+                    return false;
+                }
                 keyEvent.accept();
                 if (retype_->applied)
                     applyRetype();

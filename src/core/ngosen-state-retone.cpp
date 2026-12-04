@@ -73,6 +73,21 @@ namespace ngosen {
             return charsOf(before.text(), start, word.size());
         }
 
+        // Text a run may hold: letters, ASCII and common punctuation. A field may erase anything else
+        // together with what comes before it, so writing the run back could erase more than it wrote.
+        bool writesBack(char32_t c) {
+            static constexpr char32_t punctuation[] = {0xA0, 0xAB, 0xBB, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026};
+            if (c < 0x80)
+                return c == U'\t' || (c >= 0x20 && c < 0x7F);
+            return isWordChar(c) || std::find(std::begin(punctuation), std::end(punctuation), c) != std::end(punctuation);
+        }
+
+        // Joins the character before it, so a selection that ends right before it cuts that character.
+        bool joinsPrevious(char32_t c) {
+            return (c >= 0x300 && c <= 0x36F) || (c >= 0x1AB0 && c <= 0x1AFF) || (c >= 0x1DC0 && c <= 0x1DFF) || (c >= 0x20D0 && c <= 0x20FF) || (c >= 0xFE00 && c <= 0xFE2F) ||
+                c == 0x200D;
+        }
+
         // The run of two words or more on one line that after shows replaced by key, cut at word edges;
         // nothing when after is anything else.
         std::string replacedRun(const Surrounding& before, const Surrounding& after, const std::string& key) {
@@ -80,19 +95,14 @@ namespace ngosen {
             const auto           span = replacedSpan(was, after, key);
             if (!span)
                 return {};
-            const auto [start, end] = *span;
-            // The selection reported before the key, where Firefox shows only its start; an erased selection
-            // reported before the key would otherwise read as the key typed over the text before it.
-            const size_t from = std::min(before.anchor(), before.cursor());
-            const size_t to   = std::max(before.anchor(), before.cursor());
-            if (start != from || (from != to && end != to))
-                return {};
+            const auto [start, end]  = *span;
             const std::u32string run = was.substr(start, end - start);
-            // A field may erase a letter with its combining marks, so writing the run back could erase more.
-            const auto combining = [](char32_t c) { return c >= 0x300 && c <= 0x36F; };
-            const auto lineBreak = [](char32_t c) { return c == U'\n' || c == U'\r' || c == 0x2028 || c == 0x2029; };
-            if (run.empty() || run.size() > MaxRun || std::any_of(run.begin(), run.end(), combining) || std::any_of(run.begin(), run.end(), lineBreak) ||
-                (end < was.size() && combining(was[end])))
+            // A selection erased before the key is reported, right after text like the key, reads as the key
+            // typed over that text too.
+            const std::u32string typed = utf8::decode(key);
+            if (run.compare(0, typed.size(), typed) == 0)
+                return {};
+            if (run.empty() || run.size() > MaxRun || !std::all_of(run.begin(), run.end(), writesBack) || (end < was.size() && joinsPrevious(was[end])))
                 return {};
             if ((start > 0 && isWordChar(run.front()) && isWordChar(was[start - 1])) || (end < was.size() && isWordChar(run.back()) && isWordChar(was[end])))
                 return {};
@@ -360,14 +370,17 @@ namespace ngosen {
         const bool deleting = is_deleting_.load(std::memory_order_acquire);
         // The tone key twice undoes it, as typing it twice does in a word.
         const std::string key = host_->keyText(keyEvent.sym());
-        if (!deleting && !key.empty() && key == retype_->key) {
+        if (!deleting && !key.empty() && key == retype_->key && (!retype_->run || runStillShown())) {
             keyEvent.accept();
             applyRetype();
             return true;
         }
         // A run has no one tone to change again.
         if (retype_->run) {
-            reopenTypedKey();
+            if (runStillShown())
+                reopenTypedKey();
+            else
+                dropRetype();
             return false;
         }
         const std::string& shown = retype_->marked;
@@ -386,10 +399,25 @@ namespace ngosen {
     // w in Telex, 7 and 8 in VNI give a word a horn or a breve, never a tone, so typed over several
     // words they can only mean the words' marks.
     bool TypingState::marksRun(uint32_t sym) const {
-        const std::string& method = engine_->options().inputMethod;
-        const bool         telex  = (sym == 'w' || sym == 'W') && method.find("Telex") != std::string::npos;
-        const bool         vni    = (sym == '7' || sym == '8') && method.find("VNI") != std::string::npos;
-        return (telex || vni) && EngineComposesWith(bambooEngine_.handle(), sym) != 0;
+        if (sym <= 0x20 || sym >= 0x100)
+            return false;
+        if (const auto known = runKeys_.find(sym); known != runKeys_.end())
+            return known->second;
+        const std::string horn  = retoned("tu", sym, 0);
+        const std::string breve = retoned("an", sym, 0);
+        const bool        marks = horn == "tư" || horn == "tƯ" || breve == "ăn" || breve == "Ăn";
+        runKeys_.emplace(sym, marks);
+        return marks;
+    }
+
+    // The field still shows the run as written back, or the key while that is on its way, at the cursor; a
+    // dropped commit or a moved cursor would make putting the key back erase other text.
+    bool TypingState::runStillShown() const {
+        const Surrounding now = host_->surrounding();
+        if (!now.isValid() || now.anchor() != now.cursor())
+            return false;
+        const std::string before = charsOf(now.text(), 0, now.cursor());
+        return isEndsWith(before, retype_->marked) || isEndsWith(before, retype_->typed);
     }
 
     void TypingState::offerRun(const std::string& run, const std::string& typed, const std::string& key) {

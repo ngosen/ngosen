@@ -973,6 +973,10 @@ namespace {
         marks.after = {'a'};
         checkTypedOver(marks, "a run with a combining mark is typed over, so a letter keeps the text around it");
 
+        marks.tail  = " xa\u1ab0 END";
+        marks.after = {ngosen::key::Escape};
+        checkTypedOver(marks, "a run with a mark of another block is typed over, so Esc keeps the text around it");
+
         Run beforeMark  = runOver("toi go phim", 0, 11, 'w');
         beforeMark.tail = "\u0301 Z";
         checkTypedOver(beforeMark, "a run cut before a combining mark is typed over");
@@ -984,8 +988,13 @@ namespace {
         // The app reports the erased selection first, which ends with the key typed before it.
         Run split                           = runOver("7, toi go phim", 1, 14, '7', true, "VNI");
         split.quirks.reportsErasedSelection = true;
+        split.quirks.reportsTextAtChange    = true;
         Result r                            = retone(split);
         check(r.text == "7, tôi gõ phím", "a selection reported erased before the key gets its marks once", r.text);
+        // Reported as a bare cursor at its end, the selection does not tell where it starts.
+        split.quirks.hidesCursorMoves = true;
+        r                             = retone(split);
+        check(r.text == "7, tôi gõ phím" || r.text == "77", "a selection reported as its end, erased before the key, never marks the text before it", r.text);
 
         r = overRun("X toi go phim Z", 1, 13, 'w');
         check(r.text == "X tôi gõ phím Z", "a selection that starts with a space", r.text);
@@ -994,7 +1003,34 @@ namespace {
         checkTypedOver(runOver("toi go phim", 0, 11, 'w', true, "VNI"), "w in VNI is typed over");
     }
 
+    void testRunDropped() {
+        // The app drops the run as written back, so the field no longer shows it at the cursor.
+        Run dropped                      = runOver("", 13, 24, 'w');
+        dropped.tail                     = "LEFT-OUTSIDE toi go phim END";
+        dropped.quirks.dropsCommitNumber = 1;
+        for (const uint32_t key : {static_cast<uint32_t>(ngosen::key::Escape), static_cast<uint32_t>('b')}) {
+            dropped.after  = {key};
+            const Result r = retone(dropped);
+            check(isStartsWith(r.text, "LEFT-OUTSIDE ") && isEndsWith(r.text, " END"), "a key after the app dropped the run leaves the text around it", r.text);
+        }
+
+        // A word typed over the run fast, its letters arriving while the run is written back.
+        Run fast              = runOver("toi go phim", 0, 11, 'w');
+        fast.field            = makeField("xim");
+        fast.quirks.keyStepMs = 8;
+        fast.settleMs         = 1;
+        fast.gapMs            = 3;
+        fast.after            = {'a', 'i', 't'};
+        checkTypedOver(fast, "a word typed fast over the run");
+    }
+
     void testRunTypedOver() {
+        // Keys that add a horn or a breve in a layout of their own.
+        Run    custom = runOver("toi go phim", 0, 11, '_', true, "VNI Bàn phím tiếng Pháp");
+        Result r      = retone(custom);
+        check(r.text == "tôi gõ phím", "the French VNI key for a horn marks a run", r.text);
+        checkTypedOver(runOver("toi go phim", 0, 11, '7', true, "Microsoft layout"), "a tone key of the Microsoft layout is typed over");
+
         Run telex   = runOver("toi go phim", 0, 11, 'w', true, "Telex", 2);
         telex.after = {'b', 'a', ngosen::key::space};
         checkTypedOver(telex, "letters after w compose as if typed over the run");
@@ -1070,6 +1106,7 @@ int main() {
     testLateReportsKeepWord();
     testSelectedRun();
     testRunEdges();
+    testRunDropped();
     testRunTypedOver();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));
     if (failures == 0)

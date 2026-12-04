@@ -1073,8 +1073,9 @@ namespace ngosen::test {
     size_t FakeApp::backspaceSpan() const {
         if (!quirks_.erasesMarksWithLetter || anchor_ != cursor_)
             return 1;
-        size_t marks = 0;
-        while (marks < cursor_ && text_[cursor_ - marks - 1] >= 0x0300 && text_[cursor_ - marks - 1] <= 0x036F)
+        size_t     marks = 0;
+        const auto joins = [](char32_t c) { return (c >= 0x0300 && c <= 0x036F) || (c >= 0x1AB0 && c <= 0x1AFF) || (c >= 0x1DC0 && c <= 0x1DFF); };
+        while (marks < cursor_ && joins(text_[cursor_ - marks - 1]))
             ++marks;
         return marks < cursor_ ? marks + 1 : std::max<size_t>(marks, 1);
     }

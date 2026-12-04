@@ -68,6 +68,7 @@ namespace ngosen {
     }
 
     void TypingState::setOption() {
+        runKeys_.clear();
         if (bambooEngine_)
             setOption(bambooEngine_.handle());
     }

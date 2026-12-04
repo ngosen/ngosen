@@ -30,6 +30,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -285,7 +286,7 @@ namespace ngosen {
             bool        inWord  = false; // the key went inside the word, so a letter after it keeps the tone
             std::string key     = {};    // the tone key of a retone
             std::string after   = {};    // spaces selected after the retoned word, which the key typed over
-            bool        run     = false; // a selected run given its marks; a letter after it types over the run
+            bool        run     = false; // a selected run given its marks; a letter or digit after it types over the run
         };
         std::string                    typedWhileOff_;
         std::optional<Retype>          retype_;
@@ -461,7 +462,10 @@ namespace ngosen {
         bool        handleKeyAfterRetone(ngosen::KeyPress& keyEvent);
         std::string retoned(const std::string& word, uint32_t sym, uint32_t states) const;
         bool        marksRun(uint32_t sym) const;
-        void        offerRun(const std::string& run, const std::string& typed, const std::string& key);
+        bool        runStillShown() const;
+        // Whether each key gives a run its marks, for the options the engine has now.
+        mutable std::unordered_map<uint32_t, bool> runKeys_;
+        void                                       offerRun(const std::string& run, const std::string& typed, const std::string& key);
 
         // A word that starts with '/', such as a chat command or a file path, goes to the app as typed.
         bool slashWord_       = false;

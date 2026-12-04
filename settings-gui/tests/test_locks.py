@@ -240,6 +240,40 @@ class QtPageLocksTest(unittest.TestCase):
         app.processEvents()
         self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
 
+    def test_a_rebuilt_page_keeps_its_layout(self):
+        page = self.emoji_page_between_widths()
+        policy = page.form.rowWrapPolicy()
+        page.load_config()
+        app.processEvents()
+        self.assertEqual(page.form.rowWrapPolicy(), policy)
+
+    def test_a_scroll_bar_turning_up_does_not_overflow_the_page(self):
+        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        self.addCleanup(page.close)
+        page.show()
+        page.search.setText("no emoji has this word")
+        page._apply_filter()
+        page.resize(624, 550)
+        app.processEvents()
+        self.assertFalse(page.scroll.verticalScrollBar().isVisible())
+        page.control_for("EmojiSuggestions").setChecked(True)
+        app.processEvents()
+        self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
+
+    def emoji_page_between_widths(self):
+        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        page.resize(1100, 400)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        switch = page.control_for("EmojiSuggestions")
+        switch.setChecked(True)
+        shown_all = page.container.minimumSizeHint().width()
+        switch.setChecked(False)
+        page.resize(page.width() + shown_all - 2 - page.scroll.viewport().width(), 400)
+        app.processEvents()
+        return page
+
     def test_a_locked_setting_keeps_its_value(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "DdFreeStyle": "True"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)

@@ -893,6 +893,14 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(w.appearance.rows["IconTheme"].get_visible())
         self.assertFalse(w.appearance.rows["TrayIconSize"].get_visible())
 
+    def test_emoji_suggestions_saved_outside_the_window_show_their_rows(self):
+        fake = FakeDBusHandler({"EmojiSuggestions": "False"})
+        w = self.window(fake)
+        self.assertFalse(w.emoji.control_for("YahooEmoticons").get_visible())
+        fake.values["EmojiSuggestions"] = "True"
+        w._refresh_statuses()
+        self.assertTrue(w.emoji.control_for("YahooEmoticons").get_visible())
+
     def test_guessing_saved_outside_the_window_shows_and_unlocks(self):
         fake = FakeDBusHandler({"GuessDiacritics": "False", "GuessFixesTypos": "False"})
         w = self.window(fake)

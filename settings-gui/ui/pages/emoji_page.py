@@ -509,8 +509,9 @@ class EmojiPage(DynamicSettingsPage):
         self._apps_reset = False
 
     def load_config(self, values=None):
-        # The rebuild deletes the old example; locks applied during it must not reach it.
+        # The rebuild deletes the old example and list; locks applied during it must not reach them.
         self._example = None
+        self.view = None
         super().load_config(values)
         if not self.container_layout.count():
             return

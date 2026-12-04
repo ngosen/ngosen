@@ -363,6 +363,7 @@ class DynamicSettingsPage(QWidget):
             self._controls.clear()
             self._fields.clear()
             self._hidden_rows = []
+            self._tray_image_shows = []
             self._custom_hint = None
             self._retone_note = None
             self._convert_box = None
@@ -467,8 +468,9 @@ class DynamicSettingsPage(QWidget):
                 self._convert_box = ConvertBox(self.model, self.dbus)
                 self.form.addRow(_("Convert here:"), self._convert_box)
 
-            self._pin_label_column(self.form.rowWrapPolicy() == QFormLayout.DontWrapRows)
             self._apply_locks()
+            # Measured again once the new rows are shown, which Qt does on the next event loop pass.
+            QTimer.singleShot(0, self._update_wrap_policy)
             self.refresh_status()
             self.container_layout.addStretch()
         finally:
@@ -555,7 +557,11 @@ class DynamicSettingsPage(QWidget):
         # Measured side by side only, since labels above fields need less width.
         if self.form.rowWrapPolicy() == QFormLayout.DontWrapRows:
             self._side_by_side_width = self._side_by_side_needs()
-        too_wide = self.scroll.viewport().width() < getattr(self, "_side_by_side_width", 0)
+        room = self.scroll.viewport().width()
+        if not self.scroll.verticalScrollBar().isVisible():
+            # A row a switch brings back can make the page scroll, and the scroll bar takes room.
+            room -= self.style().pixelMetric(QStyle.PM_ScrollBarExtent)
+        too_wide = room < getattr(self, "_side_by_side_width", 0)
         narrow = self.width() < NARROW_WIDTH or too_wide
         self.form.setRowWrapPolicy(QFormLayout.WrapAllRows if narrow else QFormLayout.DontWrapRows)
         self._pin_label_column(not narrow)
@@ -726,8 +732,9 @@ class DynamicSettingsPage(QWidget):
             values = (self.dbus.get_config() or {}).get("values")
             for section in sections:
                 section.refresh(values)
-        # Guessing can be turned on from another window while this one is open.
-        follows = self.category == SettingsCategory.GUESSING
+        # A switch can be turned on from another window while this one is open, and the
+        # settings it shows or hides have to follow.
+        follows = any(key in self._controls for key in DEPENDS)
         if self._custom_hint is None and self._retone_note is None and not follows:
             return
         model = page_status.read(self.dbus)

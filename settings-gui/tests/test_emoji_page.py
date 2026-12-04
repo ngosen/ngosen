@@ -38,11 +38,12 @@ class EmojiPageTest(unittest.TestCase):
         return self.page
 
     def test_a_reload_after_a_failed_one_shows_the_new_example(self):
-        page = self.open(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        values = {"EmojiSuggestions": "False", "EnglishEmojiKeywords": "False"}
+        page = self.open(FakeDBusHandler(values))
         with mock.patch.object(self.fake, "get_config", return_value=None):
             page.load_config()
         QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-        self.fake.values["EmojiSuggestions"] = "True"
+        self.fake.values.update(EmojiSuggestions="True", EnglishEmojiKeywords="True")
         page.load_config()
         app.processEvents()
         self.assertTrue(page._example.isVisibleTo(page))

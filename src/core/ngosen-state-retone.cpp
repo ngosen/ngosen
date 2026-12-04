@@ -16,6 +16,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace ngosen {
 
@@ -38,26 +39,84 @@ namespace ngosen {
             return !word.empty() && std::all_of(word.begin(), word.end(), isWordChar) && (word.size() > 1 || word[0] >= 0x80);
         }
 
-        // The word that after shows replaced by key, or nothing when after is anything else. Only the
-        // text counts: Firefox and others report a selection as a bare cursor, or not at all.
-        std::string replacedWord(const Surrounding& before, const Surrounding& after, const std::string& key) {
-            const std::u32string was    = utf8::decode(before.text());
+        // Cứu dấu writes a run back in one go, so a long selection is typed over.
+        constexpr size_t MaxRun = 300;
+
+        // Where was held the text that after shows replaced by key, or nothing when after is anything
+        // else. Only the text counts: Firefox and others report a selection as a bare cursor, or not at all.
+        std::optional<std::pair<size_t, size_t>> replacedSpan(const std::u32string& was, const Surrounding& after, const std::string& key) {
             const std::u32string now    = utf8::decode(after.text());
             const std::u32string typed  = utf8::decode(key);
             const size_t         cursor = after.cursor();
             if (after.anchor() != cursor || cursor < typed.size() || cursor > now.size() || now.compare(cursor - typed.size(), typed.size(), typed) != 0)
-                return {};
+                return std::nullopt;
             const size_t start = cursor - typed.size();
             const size_t tail  = now.size() - cursor;
             if (was.size() <= start + tail)
-                return {};
+                return std::nullopt;
             const size_t end = was.size() - tail;
             if (was.compare(0, start, now, 0, start) != 0 || was.compare(end, tail, now, cursor, tail) != 0)
+                return std::nullopt;
+            return std::make_pair(start, end);
+        }
+
+        // The word that after shows replaced by key, or nothing when after is anything else.
+        std::string replacedWord(const Surrounding& before, const Surrounding& after, const std::string& key) {
+            const std::u32string was  = utf8::decode(before.text());
+            const auto           span = replacedSpan(was, after, key);
+            if (!span)
                 return {};
+            const auto [start, end]   = *span;
             const std::u32string word = was.substr(start, end - start);
             if (!isRetonable(word) || (start > 0 && isWordChar(was[start - 1])) || (end < was.size() && isWordChar(was[end])))
                 return {};
             return charsOf(before.text(), start, word.size());
+        }
+
+        // Text a run may hold: letters, ASCII and common punctuation. A field may erase anything else
+        // together with what comes before it, so writing the run back could erase more than it wrote.
+        bool writesBack(char32_t c) {
+            static constexpr char32_t punctuation[] = {0xA0, 0xAB, 0xBB, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026};
+            if (c < 0x80)
+                return c == U'\t' || (c >= 0x20 && c < 0x7F);
+            return isWordChar(c) || std::find(std::begin(punctuation), std::end(punctuation), c) != std::end(punctuation);
+        }
+
+        // Text right before a run that has to stay there for the run to be written over again.
+        constexpr size_t LeadChars = 40;
+
+        // The run of two words or more on one line that after shows replaced by key, cut at word edges;
+        // nothing when after is anything else.
+        TypingState::RunText replacedRun(const Surrounding& before, const Surrounding& after, const std::string& key) {
+            const std::u32string was  = utf8::decode(before.text());
+            const auto           span = replacedSpan(was, after, key);
+            if (!span)
+                return {};
+            const auto [start, end]  = *span;
+            const std::u32string run = was.substr(start, end - start);
+            // A selection erased before the key is reported, right after text like the key, reads as the key
+            // typed over that text too, unless the report before the key showed the selection.
+            const std::u32string typed    = utf8::decode(key);
+            const size_t         from     = std::min(before.anchor(), before.cursor());
+            const size_t         to       = std::max(before.anchor(), before.cursor());
+            const bool           selected = from != to && start == from && end == to;
+            if (!selected && run.compare(0, typed.size(), typed) == 0)
+                return {};
+            // Any other character right after the run but a line break may be a mark joining its last letter.
+            const bool cutsMark = end < was.size() && !writesBack(was[end]) && was[end] != U'\n' && was[end] != U'\r';
+            if (run.empty() || run.size() > MaxRun || !std::all_of(run.begin(), run.end(), writesBack) || cutsMark)
+                return {};
+            if ((start > 0 && isWordChar(run.front()) && isWordChar(was[start - 1])) || (end < was.size() && isWordChar(run.back()) && isWordChar(was[end])))
+                return {};
+            // Digits stand between words, as Đoán dấu reads them.
+            const auto letter = [](char32_t c) { return isWordChar(c) && (c < U'0' || c > U'9'); };
+            size_t     words  = 0;
+            for (size_t i = 0; i < run.size(); ++i)
+                words += letter(run[i]) && (i == 0 || !letter(run[i - 1])) ? 1 : 0;
+            if (words < 2)
+                return {};
+            const size_t leadStart = start > LeadChars ? start - LeadChars : 0;
+            return {.text = charsOf(before.text(), start, run.size()), .lead = charsOf(before.text(), leadStart, start - leadStart), .leadWhole = leadStart == 0};
         }
 
         struct KeyInWord {
@@ -106,8 +165,11 @@ namespace ngosen {
         if (!engine_->options().retoneSelection || engine_->options().outputCharset != "Unicode" || field.password || ngosen::isGnomeSearch(field))
             return;
         // Only a key the engine keeps as typed goes to the app, which then types it over the selection.
-        UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        if (!preedit || keyUtf8 != preedit.get())
+        UniqueCPtr<char>  preedit(EnginePullPreedit(bambooEngine_.handle()));
+        const bool        runKey = marksRun(sym);
+        const std::string shown  = preedit ? preedit.get() : "";
+        // Telex shows w alone as ư.
+        if (shown.empty() || (keyUtf8 != shown && !(runKey && (shown == "ư" || shown == "Ư"))))
             return;
         // WPS's own fcitx4 module declares surrounding text but never sends any.
         const bool        inPreedit = preeditBefore.has_value();
@@ -118,13 +180,14 @@ namespace ngosen {
             return;
         }
         retoneKey_    = RetoneKey{.before           = before,
-                                  .text             = keyUtf8,
+                                  .text             = shown,
                                   .sym              = sym,
                                   .states           = states,
                                   .afterClick       = clickBeforeKey_,
                                   .afterBackspace   = backspaceBeforeKey_,
                                   .reportedSinceKey = !keySinceReport_,
-                                  .inPreedit        = inPreedit};
+                                  .inPreedit        = inPreedit,
+                                  .marksRun         = runKey};
         retone_timer_ = host_->startTimer(monotonicUs() + RetoneReportUs, 0, [this](Timer&) {
             retoneKey_.reset();
             return false;
@@ -223,7 +286,17 @@ namespace ngosen {
         }
         // The replaced word is at least two bytes and the key one, so the text has to get shorter.
         // An app may report the deletion and the key separately.
-        std::string word  = after.text().size() < retoneKey_->before.text().size() ? replacedWord(retoneKey_->before, after, retoneKey_->text) : std::string();
+        const bool  shorter = after.text().size() < retoneKey_->before.text().size();
+        std::string word    = shorter ? replacedWord(retoneKey_->before, after, retoneKey_->text) : std::string();
+        if (word.empty() && shorter && retoneKey_->marksRun) {
+            if (const RunText run = replacedRun(retoneKey_->before, after, retoneKey_->text); !run.text.empty()) {
+                const std::string shown = retoneKey_->text;
+                const uint32_t    sym   = retoneKey_->sym;
+                dropRetoneKey();
+                offerRun(run, shown, host_->keyText(sym));
+                return;
+            }
+        }
         std::string typed = retoneKey_->text;
         size_t      tail  = 0;
         // A click or backspace leaves nothing selected, so the key lands in the word.
@@ -302,10 +375,18 @@ namespace ngosen {
         const bool deleting = is_deleting_.load(std::memory_order_acquire);
         // The tone key twice undoes it, as typing it twice does in a word.
         const std::string key = host_->keyText(keyEvent.sym());
-        if (!deleting && !key.empty() && key == retype_->key) {
+        if (!deleting && !key.empty() && key == retype_->key && (!retype_->run || runStillShown())) {
             keyEvent.accept();
             applyRetype();
             return true;
+        }
+        // A run has no one tone to change again.
+        if (retype_->run) {
+            if (runOrKeyShown())
+                reopenTypedKey();
+            else
+                dropRetype();
+            return false;
         }
         const std::string& shown = retype_->marked;
         const std::string  toned = deleting ? std::string() : retoned(shown, keyEvent.sym(), keyEvent.states());
@@ -318,6 +399,73 @@ namespace ngosen {
         }
         reopenTypedKey();
         return false;
+    }
+
+    // w in Telex, 7 and 8 in VNI give a word a horn or a breve, never a tone, so typed over several
+    // words they can only mean the words' marks.
+    bool TypingState::marksRun(uint32_t sym) const {
+        if (sym <= 0x20 || sym >= 0x100)
+            return false;
+        if (const auto known = runKeys_.find(sym); known != runKeys_.end())
+            return known->second;
+        // The word stays open, as a macro would expand when it ends.
+        const auto composed = [this, sym](const char* word) {
+            CGoObject engine(newBambooEngine());
+            setOption(engine.handle());
+            EngineRebuildFromText(engine.handle(), word);
+            EngineProcessKeyEvent(engine.handle(), sym, 0);
+            UniqueCPtr<char> preedit(EnginePullPreedit(engine.handle()));
+            return std::string(preedit ? preedit.get() : "");
+        };
+        const std::string horn  = composed("tu");
+        const std::string breve = composed("an");
+        const bool        marks = horn == "tư" || horn == "tƯ" || breve == "ăn" || breve == "Ăn";
+        runKeys_.emplace(sym, marks);
+        return marks;
+    }
+
+    // The field still shows, before the cursor, the text that was before the selection and then text, so that
+    // text can be replaced; a dropped commit or a moved cursor would make that remove other text.
+    bool TypingState::runShows(const std::string& text) const {
+        const Surrounding now = host_->surrounding();
+        if (!now.isValid() || now.anchor() != now.cursor())
+            return false;
+        const std::string before   = charsOf(now.text(), 0, now.cursor());
+        const std::string expected = retype_->lead + text;
+        return retype_->leadWhole ? before == expected : isEndsWith(before, expected);
+    }
+
+    bool TypingState::runStillShown() const {
+        return runShows(retype_->marked);
+    }
+
+    // A letter typed while the run is on its way replaces the run once it is written.
+    bool TypingState::runOrKeyShown() const {
+        return runShows(retype_->marked) || (pickWaits() && runShows(retype_->typed));
+    }
+
+    void TypingState::offerRun(const RunText& found, const std::string& typed, const std::string& key) {
+        const std::string& run = found.text;
+        if (host_->field().hidesText())
+            return;
+        const uintptr_t diacritics = engine_->selectionDiacritics();
+        if (diacritics == 0)
+            return;
+        // Its own engine, as for Cứu chữ, so the run is guessed without the words typed before it.
+        CGoObject engine(newBambooEngine());
+        setOption(engine.handle());
+        EngineSetDiacritics(engine.handle(), diacritics);
+        const std::vector<std::string> pieces = takeStrings(EngineRestoreSelection(engine.handle(), run.c_str()));
+        // Six strings to a piece: its kind, the text as selected, the text to write, three spellings.
+        // Only the words the model is sure of change; the rest stay as typed.
+        std::string marked;
+        for (size_t i = 0; i + 6 <= pieces.size(); i += 6)
+            marked += pieces[i] == "s" ? pieces[i + 2] : pieces[i + 1];
+        if (marked.empty() || marked == run)
+            return;
+        NGOSEN_INFO("Retone a run: " + logged(run) + " -> " + logged(marked));
+        retype_ = Retype{.typed = typed, .marked = marked, .atOnce = true, .retone = true, .key = key, .run = true, .lead = found.lead, .leadWhole = found.leadWhole};
+        applyRetypeSoon(host_->translate("Tab or Esc: put back the key"));
     }
 
     std::string TypingState::retoned(const std::string& word, uint32_t sym, uint32_t states) const {

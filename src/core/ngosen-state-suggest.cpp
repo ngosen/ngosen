@@ -24,21 +24,9 @@
 namespace ngosen {
 
     namespace {
-        constexpr uint64_t       RecheckUs = 20000;
+        constexpr uint64_t RecheckUs = 20000;
 
-        std::vector<std::string> takeWords(char** list) {
-            std::vector<std::string> words;
-            if (list == nullptr)
-                return words;
-            for (char** word = list; *word != nullptr; ++word) {
-                words.emplace_back(*word);
-                std::free(*word);
-            }
-            std::free(static_cast<void*>(list));
-            return words;
-        }
-
-        bool closesWord(const std::string& text) {
+        bool               closesWord(const std::string& text) {
             static const std::array<std::string_view, 9> marks{".", ",", "!", "?", ")", "]", "”", "’", "»"};
             return std::find(marks.begin(), marks.end(), text) != marks.end();
         }
@@ -146,7 +134,7 @@ namespace ngosen {
             hideWordOffer();
             return;
         }
-        auto words = takeWords(EngineSuggestions(bambooEngine_.handle()));
+        auto words = takeStrings(EngineSuggestions(bambooEngine_.handle()));
         words.resize(std::min(words.size(), static_cast<size_t>(std::max(engine_->options().wordSuggestions, 1))));
         if (words.empty()) {
             hideWordOffer();

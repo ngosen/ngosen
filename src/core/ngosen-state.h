@@ -30,6 +30,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -67,6 +68,13 @@ namespace ngosen {
      */
     class TypingState final {
       public:
+        // A selected run that a key typed over, with the text right before it.
+        struct RunText {
+            std::string text;
+            std::string lead;
+            bool        leadWhole = false;
+        };
+
         /**
          * @brief Constructs a new state instance.
          * @param engine What all fields share through the engine.
@@ -279,12 +287,15 @@ namespace ngosen {
         struct Retype {
             std::string typed;
             std::string marked;
-            bool        applied = false; // Tab or Esc then puts typed back
-            bool        atOnce  = false; // retyped on switching on; only Tab or Esc undoes it
-            bool        retone  = false; // a selected word retoned; a letter after it puts the key back
-            bool        inWord  = false; // the key went inside the word, so a letter after it keeps the tone
-            std::string key     = {};    // the tone key of a retone
-            std::string after   = {};    // spaces selected after the retoned word, which the key typed over
+            bool        applied   = false; // Tab or Esc then puts typed back
+            bool        atOnce    = false; // retyped on switching on; only Tab or Esc undoes it
+            bool        retone    = false; // a selected word retoned; a letter after it puts the key back
+            bool        inWord    = false; // the key went inside the word, so a letter after it keeps the tone
+            std::string key       = {};    // the tone key of a retone
+            std::string after     = {};    // spaces selected after the retoned word, which the key typed over
+            bool        run       = false; // a selected run given its marks; a letter or digit after it types over the run
+            std::string lead      = {};    // the text right before the run, which must still be there to write it again
+            bool        leadWhole = false; // lead is all the text before the run
         };
         std::string                    typedWhileOff_;
         std::optional<Retype>          retype_;
@@ -418,6 +429,7 @@ namespace ngosen {
             bool        afterBackspace   = false;
             bool        reportedSinceKey = false; ///< a changed report arrived after the previous key
             bool        inPreedit        = false; ///< the key went to the preedit, not to the app
+            bool        marksRun         = false; ///< the key gives a run its marks when typed over several words
         };
         // A retone inside a word waits for the cursor to reach the word's end.
         struct RetoneMove {
@@ -458,6 +470,13 @@ namespace ngosen {
         bool        putBackPreeditKey(ngosen::KeyPress& keyEvent, uint32_t sym);
         bool        handleKeyAfterRetone(ngosen::KeyPress& keyEvent);
         std::string retoned(const std::string& word, uint32_t sym, uint32_t states) const;
+        bool        marksRun(uint32_t sym) const;
+        bool        runShows(const std::string& text) const;
+        bool        runStillShown() const;
+        bool        runOrKeyShown() const;
+        // Whether each key gives a run its marks, for the options the engine has now.
+        mutable std::unordered_map<uint32_t, bool> runKeys_;
+        void                                       offerRun(const RunText& found, const std::string& typed, const std::string& key);
 
         // A word that starts with '/', such as a chat command or a file path, goes to the app as typed.
         bool slashWord_       = false;

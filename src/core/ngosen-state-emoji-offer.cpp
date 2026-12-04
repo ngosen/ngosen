@@ -427,6 +427,12 @@ namespace ngosen {
         host_->refreshPanel();
     }
 
+    // Keeps a preview, which takes no key, and the pause that turns it into a list.
+    void TypingState::dropPickableEmoji() {
+        if (emojiOffer_ && !emojiOffer_->preview)
+            hideEmojiOffer();
+    }
+
     void TypingState::takeEmojiKey(ngosen::KeyPress& keyEvent) {
         keyEvent.accept();
         emojiTookPress_ = true;

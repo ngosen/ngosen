@@ -64,6 +64,7 @@ Hoàn tác.
 - [🗑️ Gỡ cài đặt](#go-cai-dat)
 - [🏛️ Nguồn gốc & ghi công](#nguon-goc)
 - [English](#english)
+- [⭐ Lượt sao](#luot-sao)
 
 <a id="tinh-nang"></a>
 
@@ -332,7 +333,8 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 
 - **Thêm Ngó Sen vào danh sách bộ gõ:** mở “Cấu hình Fcitx 5” (`fcitx5-configtool`), tab bộ gõ, thêm
   “Ngó Sen”. Máy để ngôn ngữ tiếng Việt thì fcitx5 tự thêm ở lần chạy đầu, trừ khi fcitx5 đã có sẵn danh
-  sách bộ gõ tiếng Việt của riêng nó (Arch từ fcitx5 5.1.25): khi đó vẫn phải thêm tay.
+  sách bộ gõ tiếng Việt của riêng nó (Arch từ fcitx5 5.1.25), hoặc cài gói RPM (Fedora, openSUSE): khi đó vẫn phải
+  thêm tay.
 - **Khởi động lại bộ gõ** sau mỗi lần cài hoặc cập nhật: chạy `fcitx5 -rd`. Trên KDE Wayland, đăng xuất rồi
   đăng nhập lại thay cho lệnh này.
 - **GNOME:** đặt fcitx5 tự chạy khi đăng nhập và nạp biến môi trường, rồi đăng xuất và đăng nhập lại:
@@ -378,7 +380,8 @@ mà GNOME làm mất ([báo lỗi trên Launchpad](https://bugs.launchpad.net/ub
 
 Không bật extension thì vẫn gõ được. Khi tắt, Ngó Sen lấy tên app từ gói `xdg-desktop-portal-gnome` nếu máy có,
 trừ app không có tệp `.desktop`. Trang "Kiểm tra máy" báo khi portal chưa cho Ngó Sen biết tên app và gợi ý
-bật extension.
+bật extension. Trên GNOME 46 đến 51 (Wayland), trang này cũng gợi ý bật extension khi nó đang tắt, để Gõ Sen
+biết lúc bấm chuột.
 
 Lệnh cài một dòng tự bật extension trên GNOME 46 đến 51. Ai đã tự tắt extension thì lệnh cài để nguyên, trừ
 GNOME 50.0–50.3, nơi thiếu extension là mất phím. Cài từ repo hay package tải về thì đăng xuất, đăng nhập lại
@@ -524,3 +527,14 @@ mark of a selected word. A convert hotkey turns selected TCVN3 or VNI text into 
 all the same features; new features reach it a little later. If you reuse Ngó Sen's code, keep the GPL and its notices, including when
 an AI tool rewrites it. If you port its approaches to another input method, credit this repository with a link.
 The rest of this page is in Vietnamese.
+
+<a id="luot-sao"></a>
+
+## ⭐ Lượt sao
+
+<a href="https://www.star-history.com/#ngosen/ngosen&amp;Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ngosen/ngosen&amp;type=Date&amp;theme=dark">
+    <img alt="Biểu đồ lượt sao GitHub của Ngó Sen theo thời gian" src="https://api.star-history.com/svg?repos=ngosen/ngosen&amp;type=Date" width="600">
+  </picture>
+</a>

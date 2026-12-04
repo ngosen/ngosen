@@ -2290,3 +2290,11 @@ msgstr ""
 #: settings-gui/core/system_check.py
 msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Typing › Output Charset."
 msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "GNOME tells Ngó Sen about mouse clicks"
+msgstr ""
+
+#: settings-gui/core/system_check.py
+msgid "Optional: Gõ Sen can start a new word after a mouse click. Typing works without it."
+msgstr ""

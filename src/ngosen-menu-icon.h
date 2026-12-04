@@ -12,6 +12,9 @@
 
 namespace fcitx {
 
+    // Dash-free, so Plasma cannot fall back to a theme's "fcitx" icon before reaching hicolor (#1145).
+    inline constexpr char ngosenIconName[] = "ngosen";
+
     // themed if the icon theme has an icon by exactly that name, otherwise own.
     std::string menuIconName(const std::string& themeName, const std::string& themed, const std::string& own);
 

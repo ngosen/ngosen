@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.14.6
+Version:        1.14.7
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later
@@ -43,11 +43,9 @@ find . -type f -name '*.py' -exec sed -i '1s|^#!.*env python3|#!/usr/bin/python3
 %install
 %cmake_install
 %find_lang %{name}
-# The build leaves out default/vi_VN when fcitx5 ships its own (#1120). rpmbuild rejects an
-# empty %files list, so the path joins the language list instead of a list of its own.
-if [ -e %{buildroot}%{_datadir}/fcitx5/default/vi_VN ]; then
-    echo %{_datadir}/fcitx5/default/vi_VN >> %{name}.lang
-fi
+# fcitx5 5.1.25 ships its own default/vi_VN, and an RPM built against an older fcitx5 would keep
+# ours and conflict with it after an update (#1120).
+rm -f %{buildroot}%{_datadir}/fcitx5/default/vi_VN
 %py3_compile %{buildroot}%{_datadir}/fcitx5-ngosen
 
 %files -f %{name}.lang
@@ -75,6 +73,7 @@ fi
 %{_datadir}/gnome-shell/extensions/forward-keys@ngosen.github.io/
 
 %{_datadir}/icons/hicolor/scalable/apps/*fcitx-ngosen*.svg
+%{_datadir}/icons/hicolor/scalable/apps/ngosen.svg
 %{_datadir}/icons/hicolor/scalable/apps/io.github.ngosen.NgoSen.Settings.svg
 %{_datadir}/icons/hicolor/scalable/actions/ngosen-*.svg
 %{_datadir}/icons/hicolor/scalable/status/fcitx-ngosen*.svg
@@ -106,6 +105,9 @@ else
 fi
 
 %changelog
+* Fri Dec 04 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.7-1
+- On Fedora and openSUSE an upgrade no longer stops because /usr/share/fcitx5/default/vi_VN exists in both fcitx5 5.1.25 and fcitx5-ngosen: the RPM package always leaves the file out (#1140). Preedit: tapping the commit key or Alt closes an open suggestion or emoji list (#1126), and Shift, Caps Lock, Num Lock or AltGr pressed mid-word no longer commits it (#1128). Sen counts keys typed with Num Lock or Caps Lock on, so xterm.js terminals no longer double letters (#1132), and the Froala editor in Chrome switches to preedit instead of scrambling fast typing (#1134). On KDE Plasma with an icon theme that has an fcitx icon, such as Papirus, the menu and notifications show the Ngó Sen icon (#1152). Distribution builds need bamboo-core 0.6.1 or later (#1146). The Check my machine page on GNOME 46 to 51 offers to turn on the Ngó Sen extension when it is off (#1143).
+
 * Thu Dec 03 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.6-1
 - Sen in Lark (Brave) no longer deletes a mention picked from the suggestion list when typing goes on (#1114). On GNOME Wayland the Ngó Sen extension tells every program that asks about a mouse button press, not only fcitx5, and a click in an X11 app through Xwayland is no longer counted twice (#1107). On Arch Linux an upgrade no longer stops because /usr/share/fcitx5/default/vi_VN exists in both fcitx5 and fcitx5-ngosen: the package leaves the file out when fcitx5 ships its own (#1120).
 

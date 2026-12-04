@@ -65,6 +65,8 @@ namespace {
     constexpr uint32_t Left          = ngosen::key::Left;
     constexpr uint32_t Right         = ngosen::key::Right;
     constexpr uint32_t Down          = ngosen::key::Down;
+    constexpr uint32_t Ctrl          = ngosen::key::Control_L;
+    constexpr uint32_t Alt           = ngosen::key::Alt_L;
 
     Field              makeField() {
         Field field;
@@ -347,6 +349,32 @@ namespace {
         check(r.text.find("😂") == std::string::npos, "an arrow before Tab is not taken", r.text);
         r = type(keysOf("con meof") + std::vector<uint32_t>{Tab, Tab, ' ', 'a'});
         check(r.text == "con mèo 🐈 a", "typing goes on after the emoji", r.text);
+    }
+
+    // The lock key commits an underlined word and clears the panel, so no emoji may be picked unseen.
+    void testLockedWord() {
+        const auto word = keysOf("cuwowif");
+        auto       r    = type(word + std::vector<uint32_t>{Ctrl, Hint, Tab}, Mode::Preedit);
+        check(r.hints.front() == "(none)" && r.text == "cười⇥", "Tab after locking an underlined word reaches the app", r.hints.front() + " / " + r.text);
+        r = type(word + std::vector<uint32_t>{Tab, Ctrl, Hint, Tab}, Mode::Preedit);
+        check(r.hints.front() == "(none)" && r.text == "cười⇥", "locking an underlined word closes the list Tab opened", r.hints.front() + " / " + r.text);
+        r = type(word + std::vector<uint32_t>{Tab, Ctrl, '1', ' '}, Mode::Preedit);
+        check(r.text == "cười1 ", "a digit after locking an underlined word is typed", r.text);
+        r = type(word + std::vector<uint32_t>{Tab, Alt, '1', ' '}, Mode::Preedit);
+        check(r.text == "cười1 ", "a digit after Alt commits an underlined word is typed", r.text);
+        // A word shown as its keys is committed with the marks they make.
+        r = type(keysOf("tunx") + std::vector<uint32_t>{Tab, Ctrl, '1', ' '}, Mode::Preedit, makeField(),
+                 [](FakeResources& res) { res.mutableOptions().emojiWordEdits = {{.keyword = "tunx", .emoji = "🎸"}}; });
+        check(r.text == "tũn1 ", "a digit after locking a word shown as typed is typed", r.text);
+        r = type(word + std::vector<uint32_t>{Ctrl, Tab, Tab});
+        check(r.text.size() > std::string("cười ").size() && r.text.rfind("cười ", 0) == 0, "a word locked in the field still takes its emoji", r.text);
+        // A preview takes no key, so the next letter brings it back.
+        r = type(keysOf("con meof ") + std::vector<uint32_t>{Alt, 'k', Hint}, Mode::Preedit, makeField(),
+                 [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
+        check(r.hints.front() == "🐈 🐱", "a modifier keeps the preview of the sentence", r.hints.front());
+        r = type(keysOf("con meof kia") + std::vector<uint32_t>{Ctrl, Pause, Hint}, Mode::Preedit, makeField(),
+                 [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
+        check(r.hints.front().rfind("Tab:", 0) == 0, "the end of the sentence is still offered after locking a word", r.hints.front());
     }
 
     void testReplacing() {
@@ -652,6 +680,7 @@ int main() {
     testWhereNoHint();
     testHintInField();
     testPicking();
+    testLockedWord();
     testReplacing();
     testReplacingWords();
     testSlowApp();

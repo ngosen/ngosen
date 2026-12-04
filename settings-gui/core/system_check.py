@@ -56,6 +56,8 @@ class Facts:
     forward_keys_state: str = ""
     # The running GNOME Shell has the extension's code that names apps, not just its files.
     app_names_running: bool = False
+    # The running extension can watch for clicks; one from before 1.14.5 runs until the next login.
+    clicks_running: bool = False
     # Ngó Sen has heard GNOME's portal tell the focused app; None when Ngó Sen could not be asked.
     portal_answered: bool | None = None
     has_gnome_portal: bool = False
@@ -422,10 +424,28 @@ def _app_name_findings(facts):
     return [Finding(TIP, title, fix, ENABLE_FORWARD_KEYS, command)]
 
 
+def _click_findings(facts):
+    """Wayland apps do not tell an input method about clicks; the extension does on GNOME 46 to 51."""
+    shell = _version_tuple(facts.gnome_shell_version)
+    if facts.session != "wayland" or not shell or not 46 <= shell[0] <= 51:
+        return []
+    if facts.clicks_running:
+        return [Finding(OK, _("GNOME tells Ngó Sen about mouse clicks"))]
+    title = _("Optional: Gõ Sen can start a new word after a mouse click. Typing works without it.")
+    # Turning it on cannot help an extension GNOME has not loaded yet or failed to start.
+    if facts.forward_keys_state in ("", "OUT OF DATE", "ERROR", "ACTIVE"):
+        return [Finding(TIP, title, _("Log out and back in. If this stays, update Ngó Sen."))]
+    fix = _("Turn on the extension: gnome-extensions enable {}, then log out and back in.").format(
+        FORWARD_KEYS
+    )
+    command = f"gnome-extensions enable {FORWARD_KEYS}"
+    return [Finding(TIP, title, fix, ENABLE_FORWARD_KEYS, command)]
+
+
 def _forward_keys_findings(facts):
     names = _app_name_findings(facts) if _needs_shell_for_app_names(facts) else []
     if not _drops_forwarded_keys(facts.gnome_shell_version):
-        return names
+        return names + _click_findings(facts)
     if facts.forward_keys_state == "ACTIVE":
         title = _("The fix for GNOME {} is on").format(facts.gnome_shell_version)
         return [Finding(OK, title)] + names
@@ -901,6 +921,7 @@ def collect(dbus_handler, ngosen_version="", env=None):
         facts.gnome_shell_version = _gnome_shell_version()
         facts.forward_keys_state = _extension_state(FORWARD_KEYS)
         facts.app_names_running = _shell_names_apps()
+        facts.clicks_running = _shell_watches_clicks()
         facts.has_gnome_portal = _has_gnome_portal(env)
         # Asking would start fcitx5's on-demand addon for nothing elsewhere, and fcitx5 itself when
         # it is not running.
@@ -959,6 +980,12 @@ def _shell_names_apps():
     call += ["--object-path", "/io/github/ngosen/AppName"]
     call += ["--method", "io.github.ngosen.AppName.Sync"]
     return _output(call).strip() == "()"
+
+
+def _shell_watches_clicks():
+    call = ["gdbus", "introspect", "--session", "--dest", "org.gnome.Shell"]
+    call += ["--object-path", "/io/github/ngosen/AppName"]
+    return "WatchClicks" in _output(call)
 
 
 def _has_gnome_portal(env):

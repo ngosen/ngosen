@@ -1,6 +1,9 @@
 install(DIRECTORY icons/ DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/"
     PATTERN .* EXCLUDE
     PATTERN *~ EXCLUDE)
+# The name the menu and notifications look up; see ngosenIconName.
+install(FILES icons/hicolor/scalable/apps/fcitx-ngosen.svg
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps" RENAME ngosen.svg)
 
 # ── Status/tray icon coverage: hicolor status/ ────────────────────────────
 # Engine resolves icons to absolute paths (see ngosen-engine.cpp

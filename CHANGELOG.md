@@ -10,6 +10,46 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.14.7-1] — 04/12/2026
+Trên Fedora và openSUSE cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; kiểu gõ Gạch chân và Gõ Sen sửa nhiều lỗi khi Caps Lock, Num Lock đang bật, khi gõ trong terminal xterm.js và trình soạn thảo Froala; menu ở khay KDE hiện đúng icon Ngó Sen với bộ icon như Papirus (#1126, #1128, #1132, #1134, #1140, #1143, #1146, #1152).
+Tải ở [ngosen-1.14.7-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.7-1).
+
+### Thêm
+
+- Trang "Kiểm tra máy" trên GNOME 46 đến 51 (Wayland) gợi ý bật extension Ngó Sen khi nó đang tắt, kèm nút bật.
+  Có extension, Gõ Sen biết lúc bấm chuột nên bắt đầu từ mới thay vì sửa từ gõ trước đó, như trong Firefox và
+  Chromium. (#1143)
+
+### Sửa
+
+- Trên Fedora và openSUSE, cập nhật máy không còn dừng vì `/usr/share/fcitx5/default/vi_VN` có trong cả
+  fcitx5 5.1.25 và fcitx5-ngosen. Gói RPM của Ngó Sen nay luôn bỏ tệp đó ra, kể cả khi được dựng trước lúc
+  fcitx5 5.1.25 về máy. Ai cài bằng gói RPM (không qua `install.sh`) phải tự thêm Ngó Sen trong Fcitx5
+  Configuration. (#1140)
+- Gói của các distro dựng Ngó Sen bằng thư viện bamboo-core của distro nay phải dùng bamboo-core 0.6, từ 0.6.1 trở
+  lên. Với bản 0.5, chữ gõ lại sau Backspace bị sai (gõ `tieesng`, xoá hai chữ cái rồi gõ `nf` ra `tiếnf` thay vì
+  `tiền`) mà gói vẫn dựng được. (#1146)
+- Trên KDE Plasma với bộ icon có sẵn icon fcitx (như Papirus), menu ở khay và thông báo của Ngó Sen nay hiện
+  đúng icon Ngó Sen thay vì icon bàn phím của bộ icon đó. (#1152)
+- Với kiểu gõ Gạch chân (Preedit) và Gợi ý emoji đang bật, nhấp phím chốt chữ (mặc định là Ctrl) hoặc Alt nay
+  đóng hẳn gợi ý hoặc bảng emoji đang mở. Trước đây khung biến mất khỏi màn hình mà vẫn nhận phím. Nếu bảng đã
+  mở, bấm Tab hoặc phím số ngay sau đó sẽ chèn một emoji không nhìn thấy. Nếu mới chỉ có gợi ý, Tab bị nuốt. (#1126)
+- Với kiểu gõ Gạch chân (Preedit), khi Num Lock hoặc Caps Lock đang bật, bấm Shift giữa chừng không còn chốt
+  chữ đang gạch chân. Bấm phím Caps Lock, Num Lock hay AltGr giữa chừng cũng không còn chốt chữ, dù đèn khoá
+  bật hay tắt. Trước đây gõ `vieet`, bấm Caps Lock rồi gõ `j` ra `viêtj` thay vì `việt`. (#1128)
+- Trong chế độ Gõ Sen, khi Num Lock hoặc Caps Lock đang bật, Ngó Sen nay tính cả chữ gõ lúc đó khi theo dõi ô
+  gõ, như khi đèn tắt. Trước đây Ngó Sen bỏ qua các chữ này nên có thể không nhận ra terminal dùng xterm.js
+  (như terminal trong VS Code và các app Electron), làm chữ bị lặp, như "đây" thành "đaây". Cũng vì vậy, trên
+  GNOME, trang web đang bận có thể nhận chữ mới trước khi xoá chữ cũ, khiến "ngữ" thành "ngưx". Ngoài ra, bấm
+  Delete ở ô trống rồi gõ không còn làm Ngó Sen tưởng ô thường là terminal. (#1132)
+- Trình soạn thảo Froala (loại ô voz.vn dùng) trên Chrome: khi thấy ô rời focus hai lần cho mỗi chữ bị xoá,
+  Ngó Sen chuyển ô đó sang gõ gạch chân, nên gõ nhanh không còn đảo hay tách chữ. Một hai chữ đầu sau khi bấm
+  vào ô vẫn có thể sai trước khi kịp chuyển. Các trình soạn thảo khác vẫn gõ kiểu Sen như cũ. (#1134)
+
+### Tài liệu
+
+- README có thêm biểu đồ lượt sao ở cuối trang (#1139).
+
 ## [1.14.6-1] — 03/12/2026
 
 Tag người khác trong Lark (Brave) không còn bị xoá khi gõ tiếp sau khi chọn tên; trên Arch Linux cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; extension của Ngó Sen trên GNOME báo cú bấm chuột cho mọi chương trình xin nhận, không riêng fcitx5 (#1107, #1114, #1120).

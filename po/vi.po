@@ -636,6 +636,10 @@ msgid "Tab or Esc: put back the key"
 msgstr "Cứu dấu: Tab hoặc Esc để trả lại phím vừa gõ"
 
 #: src/core/ngosen-state-retone.cpp
+msgid "← →: change, Enter: keep, Tab or Esc: put back the key"
+msgstr "Cứu dấu: ← hoặc → để đổi, Enter để giữ, Tab hoặc Esc để trả lại phím vừa gõ"
+
+#: src/core/ngosen-state-retone.cpp
 msgid "The tone key again: put back the key"
 msgstr "Cứu dấu: gõ lại phím dấu để trả lại phím vừa gõ"
 
@@ -1789,9 +1793,9 @@ msgstr "Lỡ gõ tieengs vieetj khi chưa bật? Bật tiếng Việt là thành
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid ""
-"Select nhanh and type s: nhánh. s again gives back s, as do Tab and Esc in Sen. Only the tone mark changes: nguoi does not become người."
+"Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. Select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
 msgstr ""
-"Bôi đen nhanh rồi gõ s: nhánh. Gõ s lần nữa để trả lại s; ở Gõ Sen, Tab hoặc Esc cũng trả lại. Chỉ đổi dấu thanh (sắc, huyền, hỏi, ngã, nặng): nguoi không thành người được."
+"Bôi đen một từ để sửa dấu thanh (nhanh + s → nhánh). Gõ s lần nữa để trả lại s, hoặc bấm Tab hay Esc ở Gõ Sen. Bôi đen hai từ trở lên rồi bấm w (Telex) hoặc 7 hay 8 (VNI) để thêm dấu còn thiếu."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Helps when you skip a mark or mistype: tôi di hoc becomes tôi đi học, phmi becomes phím. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields."

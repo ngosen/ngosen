@@ -139,6 +139,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   dùng như trước. Cứu dấu cả câu chạy với phần bôi đen từ hai từ trở lên trên cùng một dòng, tối đa 300 ký
   tự, khi dùng bảng mã Unicode trong app cho bộ gõ đọc chữ quanh con trỏ (surrounding text). Tắt Đoán dấu
   vẫn dùng được. Bảng Đoán dấu được nạp lần đầu dùng Cứu dấu cả câu, và bộ gõ không học từ phần bôi đen. (#1150)
+- Cứu dấu cả câu hiện tối đa ba cách viết cho từng từ chưa chắc trong khung gợi ý cạnh con trỏ, kèm câu
+  đang sửa. Ngó Sen điền ngay cách đoán tốt nhất nếu chỉ thêm dấu. Bấm `←` hoặc `→` để đổi chữ ngay trong app,
+  `Enter` để giữ và sang từ tiếp theo, hoặc bấm chuột vào cách viết muốn chọn. (#1151)
 
 ### Thay đổi
 

@@ -14,7 +14,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Trang "Kiểm tra máy" trên GNOME 46 đến 51 (Wayland) gợi ý bật extension Ngó Sen khi nó đang tắt, kèm nút bật.
   Có extension, Gõ Sen biết lúc bấm chuột nên bắt đầu từ mới thay vì sửa từ gõ trước đó, như trong Firefox và
-  Chromium. (#PR)
+  Chromium. (#1143)
 
 ### Sửa
 

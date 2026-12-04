@@ -382,7 +382,7 @@ namespace ngosen {
         }
         // A run has no one tone to change again.
         if (retype_->run) {
-            if (runStillShown())
+            if (runOrKeyShown())
                 reopenTypedKey();
             else
                 dropRetype();
@@ -424,19 +424,24 @@ namespace ngosen {
         return marks;
     }
 
-    // The field still shows, before the cursor, the text that was before the selection and then the run as
-    // written back, or the key while the run is on its way; a dropped commit or a moved cursor would make
-    // putting the key back remove other text.
-    bool TypingState::runStillShown() const {
+    // The field still shows, before the cursor, the text that was before the selection and then text, so that
+    // text can be replaced; a dropped commit or a moved cursor would make that remove other text.
+    bool TypingState::runShows(const std::string& text) const {
         const Surrounding now = host_->surrounding();
         if (!now.isValid() || now.anchor() != now.cursor())
             return false;
-        const std::string before  = charsOf(now.text(), 0, now.cursor());
-        const auto        matches = [&](const std::string& run) {
-            const std::string expected = retype_->lead + run;
-            return retype_->leadWhole ? before == expected : isEndsWith(before, expected);
-        };
-        return matches(retype_->marked) || (replacementPending() && matches(retype_->typed));
+        const std::string before   = charsOf(now.text(), 0, now.cursor());
+        const std::string expected = retype_->lead + text;
+        return retype_->leadWhole ? before == expected : isEndsWith(before, expected);
+    }
+
+    bool TypingState::runStillShown() const {
+        return runShows(retype_->marked);
+    }
+
+    // A letter typed while the run is on its way replaces the run once it is written.
+    bool TypingState::runOrKeyShown() const {
+        return runShows(retype_->marked) || (pickWaits() && runShows(retype_->typed));
     }
 
     void TypingState::offerRun(const RunText& found, const std::string& typed, const std::string& key) {

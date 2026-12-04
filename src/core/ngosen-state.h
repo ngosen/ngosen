@@ -471,7 +471,9 @@ namespace ngosen {
         bool        handleKeyAfterRetone(ngosen::KeyPress& keyEvent);
         std::string retoned(const std::string& word, uint32_t sym, uint32_t states) const;
         bool        marksRun(uint32_t sym) const;
+        bool        runShows(const std::string& text) const;
         bool        runStillShown() const;
+        bool        runOrKeyShown() const;
         // Whether each key gives a run its marks, for the options the engine has now.
         mutable std::unordered_map<uint32_t, bool> runKeys_;
         void                                       offerRun(const RunText& found, const std::string& typed, const std::string& key);

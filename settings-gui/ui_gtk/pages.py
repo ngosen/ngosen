@@ -8,13 +8,16 @@ from core.catalog import (
     DEPENDS,
     HINTS,
     LEARNING_GROUP,
+    MENU_ENTRIES,
     MODE_BUTTON_ORDER,
     MODE_HINTS,
     SETTINGS_MAP,
     SUGGESTIONS_GROUP,
+    TRAY_MENU,
     TYPING_EXAMPLES,
     TYPING_GROUP,
     SettingsCategory,
+    menu_entry_count,
     shown_mode,
 )
 from core.learned import Learned, how_it_learns
@@ -56,6 +59,7 @@ class SettingsPage:
         self.on_change = on_change
         self.rows = {}
         self._following = False
+        self.menu_entries = None
         self.page = Adw.PreferencesPage(title=title, icon_name=icon)
         older, self.older_note = older_fcitx_group(model, category)
         self.page.add(older)
@@ -63,15 +67,22 @@ class SettingsPage:
         for title, keys in SETTINGS_MAP[category].items():
             # The page title already says this one.
             group = Adw.PreferencesGroup(title="" if title == TYPING_GROUP else _(title))
+            add = group.add
+            if title == TRAY_MENU:
+                group.set_title("")
+                self.menu_entries = Adw.ExpanderRow(title=_(title))
+                group.add(self.menu_entries)
+                add = self.menu_entries.add_row
             for key in keys:
                 item = model.metadata.get(key)
                 if item:
                     for row in self._rows_for(item):
-                        group.add(row)
+                        add(row)
             self._add_extras(title, group)
             self.page.add(group)
         for key, row in self.rows.items():
             row.setting_key = key
+        self._show_menu_count()
         self._apply_locks()
 
     def _add_header(self):
@@ -104,7 +115,16 @@ class SettingsPage:
         if self._following:
             return
         self.on_change(key, value)
+        if key in MENU_ENTRIES:
+            self._show_menu_count()
         self._apply_locks()
+
+    def _show_menu_count(self):
+        if self.menu_entries is None:
+            return
+        keys = [key for key in MENU_ENTRIES if key in self.rows]
+        shown = sum(self.value(key).lower() == "true" for key in keys)
+        self.menu_entries.set_subtitle(menu_entry_count(shown, len(keys)))
 
     def _show_values(self):
         """Moves the rows to the model's values, as nothing the user changed."""
@@ -117,6 +137,7 @@ class SettingsPage:
         if "Mode" in self.rows and shown_mode(self.value("Mode")) in self.mode_buttons:
             self.mode_buttons[shown_mode(self.value("Mode"))].set_active(True)
         self._following = False
+        self._show_menu_count()
         self._apply_locks()
 
     def _shown(self, key, value):

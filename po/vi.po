@@ -1343,6 +1343,11 @@ msgstr "tiếng Việt, tiếng Anh"
 msgid "Show in the tray menu"
 msgstr "Hiện trong menu khay"
 
+#: settings-gui/core/catalog.py
+#, python-brace-format
+msgid "{} of {} entries"
+msgstr "{}/{} mục"
+
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Mode switching"
 msgstr "Đổi chế độ"

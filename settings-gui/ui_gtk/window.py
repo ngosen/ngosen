@@ -455,7 +455,11 @@ class Window(Adw.ApplicationWindow):
             if control is not None:
                 self.show_page(name)
                 # A locked row takes no focus, so the user lands on what unlocks it.
-                focus_when_laid_out(page.control_for(locked_by(key, page.value_of) or key))
+                row = page.control_for(locked_by(key, page.value_of) or key)
+                group = row.get_ancestor(Adw.ExpanderRow)
+                if group is not None:
+                    group.set_expanded(True)
+                focus_when_laid_out(row)
                 return True
         return False
 

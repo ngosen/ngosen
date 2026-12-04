@@ -660,6 +660,44 @@ class GtkAppearancePageTest(unittest.TestCase):
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
+class GtkTrayMenuEntriesTest(unittest.TestCase):
+    def setUp(self):
+        Adw.init()
+        isolate(self)
+
+    def window(self):
+        w = window.Window(None, FakeDBusHandler({"ShowMenuMacro": "False"}))
+        self.addCleanup(w.destroy)
+        w.present()
+        return w
+
+    def test_the_entries_start_closed_under_a_count(self):
+        page = self.window().appearance
+        self.assertFalse(page.menu_entries.get_expanded())
+        self.assertEqual(page.menu_entries.get_subtitle(), "6 of 7 entries")
+
+    def test_the_count_follows_a_switch(self):
+        page = self.window().appearance
+        page.rows["ShowMenuCharset"].set_active(False)
+        self.assertEqual(page.menu_entries.get_subtitle(), "5 of 7 entries")
+
+    def test_a_search_result_opens_the_entries(self):
+        w = self.window()
+        w.search_entry.set_text("Capitalize Macro")
+        w._on_search(w.search_entry)
+        index = 0
+        while w.results.get_row_at_index(index).found[2] != "ShowMenuCapitalizeMacro":
+            index += 1
+        w.open_result(w.results.get_row_at_index(index))
+        self.assertTrue(w.appearance.menu_entries.get_expanded())
+
+    def test_opening_an_entry_opens_the_entries(self):
+        w = self.window()
+        self.assertTrue(w.open_setting("ShowMenuDictionary"))
+        self.assertTrue(w.appearance.menu_entries.get_expanded())
+
+
+@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
 class GtkConvertPageTest(unittest.TestCase):
     def setUp(self):
         Adw.init()

@@ -389,6 +389,7 @@ namespace {
 
     void testGuessAfterFieldShowsText();
     void testGuessProbeLearnsNothing();
+    void testGuessKeepsEnglishWords();
 
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
@@ -628,6 +629,30 @@ namespace {
         const auto path = std::filesystem::temp_directory_path() / ("ngosen-learned-" + std::to_string(::getpid()));
         std::filesystem::remove(path);
         return path.string();
+    }
+
+    // Keys that read as a common misspelling, like the doubled s of password, must not pull an
+    // English word shown as typed to that spelling.
+    void testGuessKeepsEnglishWords() {
+        for (const bool fixes : {false, true}) {
+            FakeResources resources;
+            resources.mutableOptions().guessDiacritics = true;
+            resources.mutableOptions().guessFixesTypos = fixes;
+            resources.useShippedDiacritics();
+            const Field field = makeField("wayland", true);
+            for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{{"password ", "password "},
+                                                                                              {"message ", "message "},
+                                                                                              {"hay install lai ", "hay install lại "},
+                                                                                              {"password1 ", "password1 "},
+                                                                                              {"keep ", "keep "},
+                                                                                              {"hay POST lai ", "hay POST lại "},
+                                                                                              {"toi di hoc ", "toi đi học "},
+                                                                                              {"owr SER ", "ở SẺ "}}) {
+                const std::vector<uint32_t> keys(typed.begin(), typed.end());
+                const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
+                check(text == want, std::string("Đoán dấu") + (fixes ? " fixing" : "") + ": " + typed + "gives " + want, text);
+            }
+        }
     }
 
     // A page shortcut letter is tried with the next key to see whether it starts the word; that try is
@@ -7484,6 +7509,7 @@ int main() {
     testCapitalizeStartOfText();
     testDiacriticGuess();
     testGuessProbeLearnsNothing();
+    testGuessKeepsEnglishWords();
     testRevertKey();
     testSenForwards("wayland", true);
     testSenForwards("wayland_v2", true);

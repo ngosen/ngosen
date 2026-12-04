@@ -197,7 +197,7 @@ class QtPageLocksTest(unittest.TestCase):
         controller = page.control_for("AutoNonVnRestore")
         controller.setFocus(Qt.OtherFocusReason)
         QTest.keyClick(controller, Qt.Key_Tab)
-        self.assertIs(page.focusWidget(), page.control_for("RetypeAfterSwitch"))
+        self.assertIs(page.focusWidget(), page.control_for("ModernStyle"))
 
     def test_the_macro_switch_locks_what_depends_on_it(self):
         page = MacroEditorPage(FakeDBusHandler({"EnableMacro": "True"}))

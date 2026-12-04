@@ -912,10 +912,18 @@ class GtkStatusLinesTest(unittest.TestCase):
     def test_the_retone_note_follows_the_charset(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
         w = self.window(fake)
+        self.assertIn("RetoneSelection", w.guessing.rows)
+        self.assertNotIn("RetoneSelection", w.typing.rows)
         row = w.typing.rows["OutputCharset"]
-        self.assertFalse(w.typing.retone_note.get_visible())
+        self.assertFalse(w.guessing.retone_note.get_visible())
         row.set_selected(row.values.index("VIQR"))
-        self.assertTrue(w.typing.retone_note.get_visible())
+        self.assertTrue(w.guessing.retone_note.get_visible())
+        w.guessing.rows["RetoneSelection"].set_active(False)
+        self.assertFalse(w.guessing.retone_note.get_visible())
+
+    def test_retyping_after_a_switch_has_no_row(self):
+        w = self.window(FakeDBusHandler())
+        self.assertFalse(w.open_setting("RetypeAfterSwitch"))
 
     def test_the_lines_hide_without_fcitx5(self):
         fake = Restarting({"EnableMacro": "False"})
@@ -1491,7 +1499,9 @@ class GtkWhatsNewPageTest(unittest.TestCase):
             w.set_focus(None)
             button.emit("clicked")
             if kind == "setting":
-                controls = [p.control_for(name) for p in (w.typing, w.shortcuts, w.appearance)]
+                controls = [
+                    p.control_for(name) for p in (w.typing, w.guessing, w.shortcuts, w.appearance)
+                ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
             else:
                 self.assertEqual(w.stack.get_visible_child_name(), name)
@@ -1612,7 +1622,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
     def test_without_fcitx5_open_setting_does_nothing(self):
         other = window.Window(None, NoFcitx())
         self.addCleanup(other.destroy)
-        self.assertFalse(other.open_setting("RetypeAfterSwitch"))
+        self.assertFalse(other.open_setting("RetoneSelection"))
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")

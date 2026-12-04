@@ -208,9 +208,10 @@ namespace ngosen {
     void TypingState::pickWord(size_t index) {
         hideWordOffer();
         const uintptr_t engine = bambooEngine_.handle();
+        // In the preedit the typed word lives in the engine, which the pick clears.
+        const std::string typed = openWord();
         if (EnginePick(engine, static_cast<uint32_t>(index)) == 0)
             return;
-        const std::string      typed = openWord();
         const UniqueCPtr<char> pulled(EnginePullCommit(engine));
         const std::string      picked = pulled ? pulled.get() : "";
         NGOSEN_INFO("Suggestion: " + logged(typed) + " -> " + logged(picked));

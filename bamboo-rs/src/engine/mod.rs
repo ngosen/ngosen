@@ -1187,6 +1187,36 @@ impl BambooEngine {
         )
     }
 
+    /// Whether a rule gave `word` its spelling, so that its keys are no second reading of it: a
+    /// teencode word, or tẹt for `textj`.
+    fn made_by_rule(&self, word: &str) -> bool {
+        let keys = self.raw_text();
+        if word == keys || !has_any_vietnamese_rune(word) {
+            return false;
+        }
+        self.teencode_word().is_some_and(|shown| shown == word)
+            || self.retoned_word().is_some_and(|shown| shown == word)
+            || self.auto_marked_word().is_some_and(|shown| shown == word)
+            || self.late_tone_word().is_some_and(|shown| shown == word)
+    }
+
+    /// The Vietnamese word the keys of a word shown as typed compose, for Đoán dấu to weigh
+    /// against them. Keys that compose no dictionary word, like the `pasword` of `password` or
+    /// the `kêp` of `keep`, give none: a spelling the table knows must not win over the English
+    /// word.
+    fn composed_from_keys(&self) -> Option<String> {
+        let keys = self.raw_text();
+        let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let typed = self.typed_alone(letters.chars());
+        let composed = typed.get_processed_str(OutputOptions::NONE);
+        // After a digit the engine reads only the last syllable; the whole word must be one.
+        let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == composed;
+        (whole
+            && crate::syllable::is_syllable(&composed)
+            && self.dictionary.contains(&composed.to_lowercase()))
+        .then_some(composed)
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
@@ -1208,19 +1238,24 @@ impl BambooEngine {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
                 d.committed_as_written(&s);
-            } else if self.keys_by_context && typed && !self.raw_text().is_empty() {
-                // No keys are left once a rule has made the word, such as a teencode one.
-                let keys = self.raw_text();
-                let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
-                let composed = self.typed_alone(letters.chars());
-                let composed = composed.get_processed_str(OutputOptions::NONE);
-                d.committed_on_keys(&s, &keys, &composed, &|keys| self.words_near(keys));
+            } else if self.keys_by_context
+                && typed
+                && !self.raw_text().is_empty()
+                && !self.made_by_rule(word)
+            {
+                // No keys are left once a full stop has ended a word a rule made.
+                // Đoán dấu reads the word up to its last letter, so a digit after it stays outside.
+                let letters = s.trim_end_matches(|c: char| !c.is_alphabetic());
+                let composed = self
+                    .composed_from_keys()
+                    .unwrap_or_else(|| letters.to_string());
+                d.committed_on_keys(&s, &self.raw_text(), &composed, &|keys| {
+                    self.words_near(keys)
+                });
             } else {
                 let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
                 let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);
-                // Teencode is the user's choice of spelling, not one of two readings of the keys.
-                let teencode = self.teencode_word().is_some_and(|shown| shown == word);
-                let keys = if teencode {
+                let keys = if self.made_by_rule(word) {
                     String::new()
                 } else {
                     self.raw_text()
@@ -1552,7 +1587,8 @@ impl BambooEngine {
         let showing = self.keys_by_context;
         self.keys_by_context = !self.private_field
             && (self.diacritics.as_ref()).is_some_and(|d| d.shows_keys(&composed, &keys, showing))
-            && self.teencode_word().is_none();
+            && self.teencode_word().is_none()
+            && self.elongated_word().is_none_or(|word| word != composed);
         self.keys_by_context
     }
 

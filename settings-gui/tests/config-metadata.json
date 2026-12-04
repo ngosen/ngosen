@@ -335,13 +335,6 @@
     {}
    ],
    [
-    "RetypeAfterSwitch",
-    "Boolean",
-    "Retype text typed before switching on",
-    "True",
-    {}
-   ],
-   [
     "RetoneSelection",
     "Boolean",
     "Change the tone of a selected word",

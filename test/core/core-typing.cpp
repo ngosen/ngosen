@@ -640,15 +640,14 @@ namespace {
             resources.mutableOptions().guessFixesTypos = fixes;
             resources.useShippedDiacritics();
             const Field field = makeField("wayland", true);
-            for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{
-                     {"password ", "password "},
-                     {"message ", "message "},
-                     {"hay install lai ", "hay install lại "},
-                     {"password1 ", "password1 "},
-                     {"keep ", "keep "},
-                     {"hay POST lai ", "hay POST lại "},
-                     {"toi di hoc ", "toi đi học "},
-                     {"owr SER ", "ở SẺ "}}) {
+            for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{{"password ", "password "},
+                                                                                              {"message ", "message "},
+                                                                                              {"hay install lai ", "hay install lại "},
+                                                                                              {"password1 ", "password1 "},
+                                                                                              {"keep ", "keep "},
+                                                                                              {"hay POST lai ", "hay POST lại "},
+                                                                                              {"toi di hoc ", "toi đi học "},
+                                                                                              {"owr SER ", "ở SẺ "}}) {
                 const std::vector<uint32_t> keys(typed.begin(), typed.end());
                 const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
                 check(text == want, std::string("Đoán dấu") + (fixes ? " fixing" : "") + ": " + typed + "gives " + want, text);

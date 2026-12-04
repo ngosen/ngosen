@@ -90,6 +90,10 @@ name = "rule_eval"
 path = "examples/rule_eval.rs"
 
 [[example]]
+name = "selection"
+path = "examples/selection.rs"
+
+[[example]]
 name = "typing_eval"
 path = "examples/typing_eval.rs"
 
@@ -124,6 +128,10 @@ path = "tests/personal_props.rs"
 [[test]]
 name = "run_props"
 path = "tests/run_props.rs"
+
+[[test]]
+name = "selection_props"
+path = "tests/selection_props.rs"
 
 [[test]]
 name = "shared"

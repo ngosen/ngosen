@@ -68,6 +68,30 @@ pub(crate) fn strip(word: &str) -> String {
         .collect()
 }
 
+/// The tone of a lowercase word (0 for none, else 1 to 5 in the order of [`MARKED`]) and its
+/// letters without it, wherever the tone was placed: `hòa` and `hoà` both give (1, `hoa`).
+pub(crate) fn split_tone(word: &str) -> (u8, String) {
+    let mut tone = 0;
+    let letters = word
+        .chars()
+        .map(|c| {
+            match MARKED[..6]
+                .iter()
+                .find_map(|g| g.chars().position(|x| x == c).map(|p| (g, p)))
+            {
+                Some((group, pos)) => {
+                    if tone == 0 {
+                        tone = (pos % 6) as u8;
+                    }
+                    group.chars().nth(pos - pos % 6).unwrap_or(c)
+                }
+                None => c,
+            }
+        })
+        .collect();
+    (tone, letters)
+}
+
 /// A lowercase word in the table's own tone placement: `hòa` → `hoà`. The inverse of
 /// [`with_style`] with [`ToneStyle::Old`].
 pub(crate) fn to_new(word: &str) -> String {
@@ -148,6 +172,14 @@ mod tests {
         ] {
             assert_eq!(to_new(&with_style(word, ToneStyle::Old)), word);
         }
+    }
+
+    #[test]
+    fn split_tone_keeps_the_letter_marks() {
+        assert_eq!(split_tone("đường"), (1, "đương".to_string()));
+        assert_eq!(split_tone("hòa"), split_tone("hoà"));
+        assert_eq!(split_tone("ặ"), (5, "ă".to_string()));
+        assert_eq!(split_tone("tôi"), (0, "tôi".to_string()));
     }
 
     #[test]

@@ -267,6 +267,8 @@ impl Learning {
 
 pub struct Diacritics {
     dictionary: Arc<Mutex<Dictionary>>,
+    /// Spellings a word typed without marks may mean as it is.
+    spelling: Arc<super::Dictionary>,
     learning: Arc<Learning>,
     /// The learning epoch when the run started.
     run_epoch: u64,
@@ -496,6 +498,7 @@ impl Diacritics {
         let (run_epoch, run_forgets) = (learning.epoch(), learning.forgets());
         Diacritics {
             dictionary,
+            spelling: Arc::default(),
             learning,
             run_epoch,
             run_forgets,
@@ -530,6 +533,10 @@ impl Diacritics {
             field: Vec::new(),
             field_start: 0,
         }
+    }
+
+    pub fn set_spelling(&mut self, spelling: Arc<super::Dictionary>) {
+        self.spelling = spelling;
     }
 
     /// The margin runs started from now on fix syllables the table does not know by, or None
@@ -1146,6 +1153,7 @@ impl Diacritics {
             self.run_forgets = self.learning.forgets();
             self.starts_bare = true;
         }
+        let meant_plain = !as_typed && on_keys.is_none() && self.leaves_plain(word);
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take()).unwrap_or_else(|| {
             Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
@@ -1182,7 +1190,7 @@ impl Diacritics {
             .map(|(marks, keys)| marks(keys, word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
-            _ if as_typed => run.push_as_typed(word),
+            _ if as_typed || meant_plain => run.push_as_typed(word),
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
             _ if marks_near.is_some() => {
                 let words = marks_near.unwrap_or_default();
@@ -1207,6 +1215,14 @@ impl Diacritics {
         self.typed.push(word.to_string());
         self.words += 1;
         self.counted_last = None;
+    }
+
+    /// Whether `word`, typed without marks, is a word as it is and the run already has one typed
+    /// with marks: someone who types marks left this one plain on purpose (thay after tôi).
+    fn leaves_plain(&self, word: &str) -> bool {
+        without_diacritics(word) == word
+            && self.typed.iter().any(|w| without_diacritics(w) != *w)
+            && self.spelling.contains(&word.to_lowercase())
     }
 
     /// Learns the words of the run not learned yet that were typed with marks, committed again as

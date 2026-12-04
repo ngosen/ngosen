@@ -390,6 +390,7 @@ namespace {
     void testGuessAfterFieldShowsText();
     void testGuessProbeLearnsNothing();
     void testGuessKeepsEnglishWords();
+    void testGuessKeepsPlainWordsAmongMarkedOnes();
 
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
@@ -519,13 +520,13 @@ namespace {
             text = typeGuessingInApp(reports, mode, "go ggo phim \bnay ", {.fixesTypos = true});
             check(text == "go ggo phím này ", "Đoán dấu: a word typed after that Backspace leaves the word as typed" + name, text);
             // goox types gỗ; after tôi and with phím next, gõ is meant.
-            text = typeGuessingInApp(reports, mode, "toi goox phim ", {.fixesTypos = true, .fixesMarks = true});
+            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixesTypos = true, .fixesMarks = true});
             check(text == "toi gõ phím ", "Đoán dấu: a word typed with a mark key wrong is fixed once the next word ends" + name, text);
-            text = typeGuessingInApp(reports, mode, "toi goox phim ", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixesTypos = true});
             check(text == "toi gỗ phím ", "Đoán dấu: marks are fixed only when asked for" + name, text);
-            text = typeGuessingInApp(reports, mode, "toi goox phim ", {.fixesMarks = true});
+            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixesMarks = true});
             check(text == "toi gỗ phím ", "Đoán dấu: marks are fixed only with fixing on" + name, text);
-            text = typeGuessingInApp(reports, mode, "toi goox phim \b", {.fixesTypos = true, .fixesMarks = true});
+            text = typeGuessingInApp(reports, mode, "toi goox phims \b", {.fixesTypos = true, .fixesMarks = true});
             check(text == "toi gỗ phím ", "Đoán dấu: Backspace right after a marks fix brings back what was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "ban \bf ");
             check(text == "bàn ", "Đoán dấu: Backspace reopens a guessed word, so a tone key changes it" + name, text);
@@ -655,6 +656,25 @@ namespace {
         }
     }
 
+    // Someone who types marks left a word plain on purpose: thay stays thay after tôi.
+    void testGuessKeepsPlainWordsAmongMarkedOnes() {
+        for (const bool strong : {false, true}) {
+            FakeResources resources;
+            resources.mutableOptions().guessDiacritics  = true;
+            resources.mutableOptions().guessFixesTypos  = true;
+            resources.mutableOptions().guessFixStrength = strong ? 2 : 0;
+            resources.mutableOptions().guessFixesMarks  = strong;
+            resources.useShippedDiacritics();
+            const Field field = makeField("wayland", true);
+            for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{
+                     {"tooi thay pin ", "tôi thay pin "}, {"Tooi muoons thay pin ", "Tôi muốn thay pin "}, {"tooi khong biet ", "tôi không biết "}}) {
+                const std::vector<uint32_t> keys(typed.begin(), typed.end());
+                const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
+                check(text == want, std::string("Đoán dấu") + (strong ? " strong" : "") + ": " + typed + "gives " + want, text);
+            }
+        }
+    }
+
     // A page shortcut letter is tried with the next key to see whether it starts the word; that try is
     // not typing.
     void testGuessProbeLearnsNothing() {
@@ -686,36 +706,36 @@ namespace {
     // A Ctrl tap after a space puts the words Đoán dấu changed in the sentence back as typed.
     void testRevertKey() {
         const Field field = makeField("wayland", true);
-        std::string text  = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^");
-        check(text == "tôi ban phim ", "revert key: the guessed words go back as typed", text);
+        std::string text  = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim ^");
+        check(text == "toi ban phim ", "revert key: the guessed words go back as typed", text);
         for (const char* frontend : {"dbus", "wayland_v2", "xim"}) {
-            text = typeGuessingInApp(makeField(frontend, true), ngosen::Mode::Sen, "tooi ban phim ^");
-            check(text == "tôi ban phim ", std::string("revert key: the words go back in ") + frontend, text);
+            text = typeGuessingInApp(makeField(frontend, true), ngosen::Mode::Sen, "toi ban phim ^");
+            check(text == "toi ban phim ", std::string("revert key: the words go back in ") + frontend, text);
         }
-        text = typeGuessingInApp(makeField("ibus", true), ngosen::Mode::Sen, "tooi ban phim ^");
-        check(text == "tôi bạn phím ", "revert key: nothing where the field shows its text late", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^^^");
-        check(text == "tôi ban phim ", "revert key: each tap swaps the guess and the words as typed", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^ra ");
-        check(text == "tôi ban phim ra ", "revert key: the words stay as typed after the next word", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Preedit, "tooi ban phim ^");
-        check(text == "tôi ban phim ", "revert key: in Preedit too", text);
+        text = typeGuessingInApp(makeField("ibus", true), ngosen::Mode::Sen, "toi ban phim ^");
+        check(text == "toi bạn phím ", "revert key: nothing where the field shows its text late", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim ^^^");
+        check(text == "toi ban phim ", "revert key: each tap swaps the guess and the words as typed", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim ^ra ");
+        check(text == "toi ban phim ra ", "revert key: the words stay as typed after the next word", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Preedit, "toi ban phim ^");
+        check(text == "toi ban phim ", "revert key: in Preedit too", text);
         GuessRun fixing{.fixesTypos = true};
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi ^", fixing);
         check(text == "toi gõ phmi ", "revert key: a sentence typed without marks keeps its guessed marks", text);
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phim ^");
         check(text == "toi go phim ", "revert key: with no fixed letters a sentence without marks loses its guessed marks", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim cuar toi ^", {.revertWords = 2});
-        check(text == "tôi bàn phim của toi ", "revert key: only the last three words when set so", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^", {.revertWords = 0});
-        check(text == "tôi bàn phím ", "revert key: off when set so", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim +", {.lockKey = ngosen::LockWordKey::Shift});
-        check(text == "tôi bàn phím ", "revert key: a tap of another lock key puts nothing back", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim cuar toi ^", {.revertWords = 2});
+        check(text == "toi bàn phim của toi ", "revert key: only the last three words when set so", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim ^", {.revertWords = 0});
+        check(text == "toi bàn phím ", "revert key: off when set so", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim +", {.lockKey = ngosen::LockWordKey::Shift});
+        check(text == "toi bàn phím ", "revert key: a tap of another lock key puts nothing back", text);
         GuessRun held;
         held.quirks.keyHoldMs = 400;
-        text                  = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^", held);
-        check(text == "tôi bàn phím ", "revert key: a held Ctrl puts nothing back", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "tooi ban phim ^", {.pageAt = 14, .pageShows = "xyz "});
+        text                  = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim ^", held);
+        check(text == "toi bàn phím ", "revert key: a held Ctrl puts nothing back", text);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim ^", {.pageAt = 13, .pageShows = "xyz "});
         check(text == "xyz ", "revert key: nothing when the field shows other text", text);
     }
 
@@ -7510,6 +7530,7 @@ int main() {
     testDiacriticGuess();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();
+    testGuessKeepsPlainWordsAmongMarkedOnes();
     testRevertKey();
     testSenForwards("wayland", true);
     testSenForwards("wayland_v2", true);

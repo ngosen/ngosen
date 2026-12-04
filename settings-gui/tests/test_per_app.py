@@ -129,6 +129,19 @@ class RemoveTest(unittest.TestCase):
         self.assertEqual(dbus.writes, [(MODE, "Rules")])
         self.assertEqual(dbus.sub_configs[MODE], [rule("bar", 0)])
 
+    def test_undo_puts_back_a_spelling_when_the_other_was_there_unchanged(self):
+        dbus = FakeDBusHandler(sub_configs={MODE: [rule("foo", 5)]})
+        found = per_app.read(dbus, self.config)
+        dbus.sub_configs[MODE].append(rule("foo.desktop", 2))
+        saved, undo = per_app.remove(dbus, MODE, found.app("foo"))
+        self.assertEqual(undo(), (True, []))
+        self.assertEqual(dbus.sub_configs[MODE], [rule("foo", 5), rule("foo.desktop", 2)])
+
+    def test_a_blank_row_is_written_back(self):
+        dbus = FakeDBusHandler(sub_configs={LANGUAGE: [switch("foo", True), switch("", False)]})
+        self.remove(dbus, LANGUAGE, "foo")
+        self.assertEqual(dbus.sub_configs[LANGUAGE], [switch("", False)])
+
     def test_undo_keeps_a_spelling_that_was_not_there_before(self):
         dbus = FakeDBusHandler(sub_configs={MODE: [rule("foo.desktop", 5)]})
         saved, undo = self.remove(dbus, MODE, "foo.desktop")

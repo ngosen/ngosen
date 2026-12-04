@@ -73,6 +73,7 @@ class FakeHandler:
 
     def get_sub_config_list(self, path, root_key):
         roots = {"app_rules": "Rules", "app_switches": "Switches"}
+        roots.update(dict.fromkeys(("emoji_apps", "teencode_apps", "suggest_apps"), "Apps"))
         # The real reader finds nothing under a wrong root key.
         return LISTS.get(path, []) if root_key == roots.get(path, root_key) else []
 

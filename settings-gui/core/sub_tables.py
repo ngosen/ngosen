@@ -68,6 +68,9 @@ def remove_rows(dbus, path, root_key, apps, same_app=None):
     kept = [row for row in before if row.get("App", "") not in apps]
     if not dbus.set_sub_config_list(path, root_key, kept):
         return False, None
+    ids = {same_app(app) for app in apps} if same_app else set()
+    # Rows of the app that the removal left: only a row not among them was set again since.
+    left = [row for row in kept if same_app and same_app(row.get("App", "")) in ids]
 
     def undo():
         try:
@@ -82,8 +85,8 @@ def remove_rows(dbus, path, root_key, apps, same_app=None):
             again = set(apps_in(current)) & set(apps)
             keep = again
         else:
-            ids = {same_app(app) for app in apps}
-            again = {app for app in apps_in(current) if same_app(app) in ids}
+            mine = [r for r in current if same_app(r.get("App", "")) in ids and r not in left]
+            again = set(apps_in(mine))
             keep = set(apps) if again else set()
         rows = list(current)
         # Back where each was, in order, so the first of two rows for an app still comes first.

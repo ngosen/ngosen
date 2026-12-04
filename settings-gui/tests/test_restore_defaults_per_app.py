@@ -150,20 +150,6 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertIs(control_of(window, "DdFreeStyle"), control)
 
-    def test_pages_wait_for_fcitx5_and_follow_it_when_the_window_comes_back(self):
-        from ui.pages.macro_editor import MacroEditorPage
-
-        fake = FakeDBusHandler()
-        window = self.window(fake)
-        answer = fake.get_config
-        fake.get_config = lambda: {}
-        window.reload_pages()
-        fake.get_config = answer
-        fake.sub_configs["ngosen-macro"] = [{"Key": "kg", "Value": "khô gà"}]
-        self.come_back(window)
-        page = next(p for p in window._pages if isinstance(p, MacroEditorPage))
-        self.assertEqual(page.table.rowCount(), 1)
-
     def test_the_emoji_page_is_not_drawn_twice_after_a_failed_reload(self):
         from ui.pages.emoji_page import EmojiPage
 

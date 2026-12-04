@@ -60,7 +60,6 @@ class NgoSenSettingsWindow(QMainWindow):
         self._page_names = {}
         # Whether an app has something of its own that Defaults clears, as fcitx5 last said.
         self._per_app_in_use = False
-        self._pages_stale = False
         # Saves once typing pauses instead of on every key in a text field.
         self._save_timer = QTimer(self)
         self._save_timer.setSingleShot(True)
@@ -554,9 +553,6 @@ class NgoSenSettingsWindow(QMainWindow):
         super().changeEvent(event)
         # The tray menu and the other pages can change what a status line says.
         if event.type() == QEvent.ActivationChange and self.isActiveWindow():
-            if self._pages_stale:
-                self.reload_pages()
-                return
             self._refresh_statuses()
             self.read_per_app()
 
@@ -595,11 +591,6 @@ class NgoSenSettingsWindow(QMainWindow):
 
     def reload_pages(self):
         """Shows the saved settings again after they changed outside the pages."""
-        # Read without fcitx5, the lists would come back empty and a later save would write that.
-        # The pages are read again when the window comes back to the front.
-        self._pages_stale = not self.dbus_handler.get_config()
-        if self._pages_stale:
-            return
         for page in self._pages:
             if hasattr(page, "load_data"):
                 page.load_data()

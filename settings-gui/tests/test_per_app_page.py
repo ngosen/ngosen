@@ -181,6 +181,7 @@ class QtPageTest(PerAppTestCase):
         self.assertEqual(emoji.words.on_apps, ["zalo"])
         window.show_page("per-app")
         self.button(page, "Turn off emoji in zalo").click()
+        self.assertEqual(emoji.words.on_apps, [])
         window.show_page("emoji")
         self.assertEqual(emoji.words.on_apps, [])
         self.assertFalse(emoji.is_modified())
@@ -231,9 +232,60 @@ class QtPageTest(PerAppTestCase):
         window.show()
         QApplication.setActiveWindow(window)
         self.button(page, "Turn off teencode in zalo").setFocus()
-        fake.sub_configs["app_rules"][2]["Mode"] = "1"
+        fake.sub_configs["teencode_apps"].append({"App": "anki"})
         window._refresh_statuses()
         self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in zalo")
+
+    def test_focus_follows_the_app_after_the_dialog(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["emoji_apps"].append({"App": "kitty"})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+
+        def redraw_meanwhile(*_args):
+            fake.sub_configs["teencode_apps"].append({"App": "anki"})
+            window._refresh_statuses()
+            return True
+
+        with mock.patch("ui.pages.per_app.confirm", side_effect=redraw_meanwhile):
+            self.button(page, "Forget the language of kitty").click()
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off emoji in kitty")
+
+    def test_a_language_hidden_by_all_apps_is_not_forgotten(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})
+        _window, page = self.window(fake)
+        fake.values["ToggleScope"] = "All apps"
+        self.button(page, "Forget the language of kitty").click()
+        self.assertEqual(len(fake.sub_configs["app_switches"]), 2)
+
+    def test_the_name_follows_the_other_spelling(self):
+        fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "writer.desktop", "Mode": "5"}]})
+        window, page = self.window(fake)
+        self.assertIsNotNone(self.button(page, "Remove own mode of writer.desktop"))
+        fake.sub_configs["app_rules"].append({"App": "writer", "Mode": "5"})
+        window._refresh_statuses()
+        self.assertIsNotNone(self.button(page, "Remove own mode of writer"))
+
+    def test_a_gone_item_still_updates_defaults(self):
+        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "zalo"}]})
+        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
+        window, page = self.window(fake)
+        window._check_all_pages()
+        fake.sub_configs["emoji_apps"] = []
+        self.button(page, "Turn off emoji in zalo").click()
+        self.assertFalse(window.btn_reset.isEnabled())
+
+    def test_an_app_name_is_not_read_as_markup(self):
+        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "<b>x</b>"}]})
+        _window, page = self.window(fake)
+        settle()
+        name = next(label for label in page.lines.findChildren(QLabel) if label.text() == "<b>x</b>")
+        # As markup it would draw one bold "x", far narrower than the stored name.
+        self.assertGreaterEqual(
+            name.sizeHint().width(), name.fontMetrics().horizontalAdvance("<b>x</b>")
+        )
 
     def test_the_empty_text_follows_the_mode_menu_key(self):
         os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))

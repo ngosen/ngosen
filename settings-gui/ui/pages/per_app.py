@@ -27,6 +27,8 @@ from ui.typography import emphasize, mute, page_title
 def _label(text, *style):
     label = QLabel(text)
     label.setWordWrap(True)
+    # An app name is shown as it is stored, never read as markup.
+    label.setTextFormat(Qt.PlainText)
     # App names and values are the user's own, not settings to find.
     label.searchable = False
     for apply in style:
@@ -86,7 +88,9 @@ class PerAppPage(QWidget):
     def _key(self):
         if not self._loaded:
             return None
-        apps = [(i.key, i.table, i.value) for _app, items in self.list.apps() for i in items]
+        apps = [
+            (i.key, i.table, i.app.name, i.value) for _app, items in self.list.apps() for i in items
+        ]
         return per_app_page.description(self.list.each_app), self._empty_text(), apps
 
     def _empty_text(self):
@@ -140,6 +144,14 @@ class PerAppPage(QWidget):
         self._buttons.append(buttons)
         return row
 
+    def _place(self, key, table, app_index, button_index):
+        """Where the button is now, after a redraw while a dialog was open; else where it was."""
+        for a, buttons in enumerate(self._buttons):
+            for n, (k, t, _button) in enumerate(buttons):
+                if (k, t) == (key, table):
+                    return a, n
+        return app_index, button_index
+
     def _focused(self):
         widget = QApplication.focusWidget()
         for a, buttons in enumerate(self._buttons):
@@ -174,12 +186,15 @@ class PerAppPage(QWidget):
                 ),
                 _("Forget"),
             ):
+                self._focus(*self._place(key, table, app_index, button_index), (key, table))
                 return
+            app_index, button_index = self._place(key, table, app_index, button_index)
             item = self.list.current(key, table)
         if item is None:
             # Gone or unreadable since the page drew: show what fcitx5 holds now.
             self._loaded = self.list.found is not None
             self._show(focus=(app_index, button_index))
+            self._tell_window()
             return
         message, error, undo = self.list.remove(item)
         self._loaded = self.list.found is not None

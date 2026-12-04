@@ -20,7 +20,7 @@ CAN_RUN = ui_gtk.available() and window_display.can_show()
 
 if CAN_RUN:
     from gi.repository import Adw, Gtk
-    from ui_gtk import window
+    from ui_gtk import search, window
 
 TABLES = {
     "app_rules": [{"App": "kate", "Mode": "0"}, {"App": "writer", "Mode": "5"}],
@@ -124,6 +124,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
         w = self.window(fake)
         self.click(w, "Forget", "kitty")
+        self.assertIs(w.per_app.dialog.get_root(), w)
         w.per_app.dialog.emit("response", "cancel")
         self.assertEqual(fake.sub_configs["app_switches"], TABLES["app_switches"])
         self.click(w, "Forget", "kitty")
@@ -174,7 +175,9 @@ class GtkPerAppPageTest(unittest.TestCase):
 
     def test_app_names_are_not_found_by_search(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
-        self.assertIs(w.per_app.rows.searchable, False)
+        pages = [("per-app", w.per_app.page)]
+        self.assertEqual(search.find(pages, "zalo"), [])
+        self.assertEqual(search.find(pages, "Emoji"), [])
 
 
 if __name__ == "__main__":

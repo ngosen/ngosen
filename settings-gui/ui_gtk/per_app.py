@@ -52,7 +52,9 @@ class PerAppPage:
     def _key(self):
         if not self._loaded:
             return None
-        apps = [(i.key, i.table, i.value) for _app, items in self.list.apps() for i in items]
+        apps = [
+            (i.key, i.table, i.app.name, i.value) for _app, items in self.list.apps() for i in items
+        ]
         return per_app_page.description(self.list.each_app), self._empty_text(), apps
 
     def _empty_text(self):
@@ -108,6 +110,14 @@ class PerAppPage:
         self._app_rows.append(row)
         return row
 
+    def _place(self, key, table, app_index, button_index):
+        """Where the button is now, after a redraw while a dialog was open; else where it was."""
+        for a, buttons in enumerate(self._buttons):
+            for n, (k, t, _button) in enumerate(buttons):
+                if (k, t) == (key, table):
+                    return a, n
+        return app_index, button_index
+
     def _focused(self):
         root = self.page.get_root()
         widget = root.get_focus() if root else None
@@ -158,19 +168,25 @@ class PerAppPage:
         dialog.set_close_response("cancel")
         dialog.connect(
             "response",
-            lambda _d, response: (
-                response == "forget"
-                and self._remove(self.list.current(key, table), app_index, button_index)
-            ),
+            lambda _d, response: self._answered(response, key, table, app_index, button_index),
         )
         dialog.present(self.page.get_root())
         return dialog
+
+    def _answered(self, response, key, table, app_index, button_index):
+        # The page may have redrawn while the dialog was open, so the clicked button is found again.
+        app_index, button_index = self._place(key, table, app_index, button_index)
+        if response == "forget":
+            self._remove(self.list.current(key, table), app_index, button_index)
+        else:
+            self._focus(app_index, button_index, (key, table))
 
     def _remove(self, item, app_index, button_index):
         if item is None:
             # Gone or unreadable since the page drew: show what fcitx5 holds now.
             self._loaded = self.list.found is not None
             self._show(focus=(app_index, button_index))
+            self.on_change()
             return
         message, _error, undo = self.list.remove(item)
         self._loaded = self.list.found is not None

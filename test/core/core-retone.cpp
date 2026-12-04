@@ -1247,6 +1247,20 @@ namespace {
         r                  = retone(early);
         check(!r.labels.empty() && r.text == "tôi bàn gỗ", "Right pressed while the box shows but the app does not yet show the run waits for it", r.text);
 
+        // A click lands on the word the box showed, even when keys before it are still waiting.
+        Run stale          = askRun("ban go ban", 0, 10);
+        stale.quirks.lagMs = 40;
+        stale.beforeAfter  = [](FakeApp& app, FakeLoop& loop) {
+            app.type(Right);
+            loop.pump(1);
+            app.type(ngosen::key::Return);
+            loop.pump(1);
+            app.pickCandidate(1);
+            loop.pump(300);
+        };
+        r = retone(stale);
+        check(r.text == "bàn gõ bạn" && contains(r.hintAfter, "2/3"), "a click while keys wait does not change the next word", r.text + " " + r.hintAfter);
+
         Run same         = askRun("toi ban go", 0, 10, {'a'});
         same.beforeAfter = [](FakeApp& app, FakeLoop& loop) {
             app.pickCandidate(0);

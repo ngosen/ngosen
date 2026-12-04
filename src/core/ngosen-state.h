@@ -295,6 +295,7 @@ namespace ngosen {
         struct RunAskStep {
             uint32_t              sym = 0;
             std::optional<size_t> pick;
+            std::optional<size_t> word; // the asked word a click was on
         };
 
         struct Retype {

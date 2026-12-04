@@ -544,10 +544,11 @@ namespace ngosen {
                 if (!asksRun())
                     return;
                 // A click picks the spelling and moves on, as Enter does.
-                retype_->moved = true;
-                queueRunAskStep({.pick = index});
+                retype_->moved    = true;
+                const size_t word = retype_->asking;
+                queueRunAskStep({.pick = index, .word = word});
                 if (asksRun())
-                    queueRunAskStep({.sym = ngosen::key::Return});
+                    queueRunAskStep({.sym = ngosen::key::Return, .word = word});
             },
             ngosen::CandidateLayout::Row);
         host_->highlightCandidate(static_cast<int>(ask.chosen));
@@ -619,6 +620,9 @@ namespace ngosen {
     }
 
     void TypingState::applyRunAskStep(const RunAskStep& step) {
+        // A click meant the word the box showed then.
+        if (step.word && *step.word != retype_->asking)
+            return;
         const RunAsk& ask   = retype_->asks[retype_->asking];
         const size_t  count = ask.choices.size();
         if (step.pick)

@@ -82,6 +82,12 @@ class ReadTest(unittest.TestCase):
         found = per_app.read(dbus, self.config)
         self.assertEqual(found.absent, {SUGGEST})
 
+    def test_an_older_ngosen_without_languages_still_reads(self):
+        dbus = FakeDBusHandler(absent_tables=(LANGUAGE,), sub_configs={MODE: [rule("kate", 5)]})
+        found = per_app.read(dbus, self.config)
+        self.assertEqual(found.absent, {LANGUAGE})
+        self.assertEqual(found.app("kate").shown(MODE), [(None, "Preedit")])
+
     def test_a_failed_read_is_not_an_empty_list(self):
         dbus = FakeDBusHandler(failing_tables=(EMOJI,))
         with self.assertRaises(sub_tables.ReadFailed):
@@ -92,6 +98,18 @@ class ReadTest(unittest.TestCase):
         self.assertTrue(found.empties(LANGUAGE, found.app("foo")))
         found = self.read(app_switches=[switch("foo", True), switch("bar", False)])
         self.assertFalse(found.empties(LANGUAGE, found.app("foo")))
+        found = self.read(app_switches=[switch("foo", True), switch("ctx_0x1", False)])
+        self.assertTrue(found.empties(LANGUAGE, found.app("foo")))
+
+
+def counting(dbus):
+    """Records each write as (table, root key)."""
+    dbus.writes = []
+    write = dbus.set_sub_config_list
+    dbus.set_sub_config_list = lambda path, root, rows: (
+        dbus.writes.append((path, root)) or write(path, root, rows)
+    )
+    return dbus
 
 
 class RemoveTest(unittest.TestCase):
@@ -101,6 +119,26 @@ class RemoveTest(unittest.TestCase):
 
     def remove(self, dbus, table, name):
         return per_app.remove(dbus, table, per_app.read(dbus, self.config).app(name))
+
+    def test_one_write_with_the_table_root(self):
+        dbus = counting(FakeDBusHandler(sub_configs={MODE: [rule("foo", 5), rule("bar", 0)]}))
+        self.remove(dbus, MODE, "foo")
+        self.assertEqual(dbus.writes, [(MODE, "Rules")])
+
+    def test_undo_keeps_a_value_set_again_under_the_other_spelling(self):
+        dbus = FakeDBusHandler(sub_configs={MODE: [rule("foo", 0), rule("foo.desktop", 5)]})
+        saved, undo = self.remove(dbus, MODE, "foo")
+        dbus.sub_configs[MODE] = [rule("foo", 2)]
+        self.assertEqual(undo(), (True, ["foo"]))
+        self.assertEqual(dbus.sub_configs[MODE], [rule("foo", 2)])
+
+    def test_removal_takes_off_only_the_spellings_shown_under_the_app(self):
+        rules = [rule("foo.desktop", 5), rule("foo.desktop.desktop", 2)]
+        dbus = FakeDBusHandler(sub_configs={MODE: rules})
+        found = per_app.read(dbus, self.config)
+        other = next(a for a in found.apps if "foo.desktop.desktop" in a.spellings)
+        per_app.remove(dbus, MODE, other)
+        self.assertEqual(dbus.sub_configs[MODE], [rule("foo.desktop", 5)])
 
     def test_one_removal_takes_both_spellings_off(self):
         dbus = FakeDBusHandler(sub_configs={TEENCODE: [{"App": "foo"}, {"App": "foo.desktop"}]})
@@ -140,14 +178,18 @@ class RemoveTest(unittest.TestCase):
         dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}]})
         app = per_app.read(dbus, self.config).app("foo")
         dbus.failing_tables = {EMOJI}
+        counting(dbus)
         self.assertEqual(per_app.remove(dbus, EMOJI, app), (False, None))
+        self.assertEqual(dbus.writes, [])
         self.assertEqual(dbus.sub_configs[EMOJI], [{"App": "foo"}])
 
     def test_undo_writes_nothing_when_the_table_cannot_be_read(self):
         dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}, {"App": "bar"}]})
         saved, undo = self.remove(dbus, EMOJI, "foo")
         dbus.failing_tables = {EMOJI}
+        counting(dbus)
         self.assertEqual(undo(), (False, []))
+        self.assertEqual(dbus.writes, [])
         self.assertEqual(dbus.sub_configs[EMOJI], [{"App": "bar"}])
 
 

@@ -89,21 +89,28 @@ class PerApp:
     def empties(self, table, app):
         """Whether taking the app off the table leaves it with no rows at all."""
         names = set(app.spellings)
-        return all(row.get("App", "") in names for row in self.rows.get(table) or [])
+        rows = self.rows.get(table) or []
+        return all(row.get("App", "") in names or not _named(row.get("App", "")) for row in rows)
 
 
 def read(dbus, config_dir):
     """Everything each app has of its own. Raises sub_tables.ReadFailed when a table cannot be read."""
     rows = {table: sub_tables.read(dbus, table, root) for table, root in TABLES.items()}
+    return build(rows, read_vim_apps(config_dir))
+
+
+def build(rows, vim_apps):
+    """PerApp from each table's rows, None for a table the running Ngó Sen lacks."""
     groups = {}
     for table, found in rows.items():
+        found = found or []
         # The engine keeps the last rule for an app, but the first language.
-        for row in found if table == LANGUAGE else reversed(found or []):
+        for row in found if table == LANGUAGE else reversed(found):
             app = row.get("App", "")
             if _named(app):
                 values = groups.setdefault(bare_name(app), {}).setdefault(table, {})
                 values.setdefault(app, _value(table, row))
-    for app in read_vim_apps(config_dir):
+    for app in vim_apps:
         if _named(app):
             groups.setdefault(bare_name(app), {}).setdefault(VIM, {})[app] = True
     apps = [App(_title(bare, values), values) for bare, values in groups.items()]
@@ -117,9 +124,12 @@ def _title(bare, values):
 
 
 def remove(dbus, table, app):
-    """Takes the app off one table under both spellings, in one save; as sub_tables.remove_rows."""
-    names = {bare_name(app.name), bare_name(app.name) + SUFFIX}
-    return sub_tables.remove_rows(dbus, table, TABLES[table], names)
+    """Takes the app off one table under every spelling shown for it, in one save.
+
+    Returns as sub_tables.remove_rows. Undo leaves the app alone if the keyboard set it again
+    under either spelling, since the engine prefers the exact name over the bare one.
+    """
+    return sub_tables.remove_rows(dbus, table, TABLES[table], set(app.spellings), one_app=True)
 
 
 def read_vim_apps(config_dir):

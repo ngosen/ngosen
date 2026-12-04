@@ -128,7 +128,7 @@ class SettingsReportTest(unittest.TestCase):
         handler.get_sub_config_list = lambda path, key: rules if path == "app_rules" else []
         self.assertIn("Mode: kate: OFF, kate.desktop: Preedit", self.report(handler))
 
-    def test_says_so_when_a_table_cannot_be_read(self):
+    def test_says_which_table_cannot_be_read(self):
         from core.ngosen_call import CallError
 
         handler = FakeHandler()
@@ -136,8 +136,15 @@ class SettingsReportTest(unittest.TestCase):
         def fail(path, key):
             raise CallError("org.freedesktop.DBus.Error.NoReply")
 
-        handler.read_sub_config_list = fail
-        self.assertIn("[Per app]\n(cannot be read)", self.report(handler))
+        def teencode_fails(path, key):
+            if path == "teencode_apps":
+                fail(path, key)
+            return LISTS.get(path, [])
+
+        handler.read_sub_config_list = teencode_fails
+        text = self.report(handler)
+        self.assertIn("Teencode on: (cannot be read)", text)
+        self.assertIn("Word suggestions on: kate", text)
 
     def test_counts_macros_without_their_text(self):
         text = self.report()

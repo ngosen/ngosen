@@ -87,12 +87,19 @@ def global_lines(config):
 
 
 def app_lines(handler, config_dir):
-    try:
-        found = per_app.read(handler, config_dir)
-    except sub_tables.ReadFailed:
-        return ["[Per app]", "(cannot be read)"]
+    rows, failed = {}, set()
+    # One table that cannot be read leaves the others in the report.
+    for table, root in per_app.TABLES.items():
+        try:
+            rows[table] = sub_tables.read(handler, table, root)
+        except sub_tables.ReadFailed:
+            rows[table] = []
+            failed.add(table)
+    found = per_app.build(rows, per_app.read_vim_apps(config_dir))
 
     def names(table, show):
+        if table in failed:
+            return "(cannot be read)"
         if table in found.absent:
             return "(not in this version)"
         # Each name as fcitx5 keeps it: the engine does not treat foo and foo.desktop alike.

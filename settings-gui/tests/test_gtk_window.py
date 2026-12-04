@@ -884,6 +884,15 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(w.dictionary.switch.get_active())
         self.assertEqual(fake.values, written)
 
+    def test_a_tray_icon_kind_saved_outside_the_window_shows_its_rows(self):
+        fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
+        w = self.window(fake)
+        self.assertFalse(w.appearance.rows["IconTheme"].get_visible())
+        fake.values["TrayIconKind"] = "V / E"
+        w._refresh_statuses()
+        self.assertTrue(w.appearance.rows["IconTheme"].get_visible())
+        self.assertFalse(w.appearance.rows["TrayIconSize"].get_visible())
+
     def test_guessing_saved_outside_the_window_shows_and_unlocks(self):
         fake = FakeDBusHandler({"GuessDiacritics": "False", "GuessFixesTypos": "False"})
         w = self.window(fake)

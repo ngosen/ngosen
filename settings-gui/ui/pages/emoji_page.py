@@ -31,7 +31,7 @@ from qtpy.QtWidgets import (
 
 from ui import brand
 from ui.components import KeyCap, Lines, Row
-from ui.pages.dynamic_settings import DynamicSettingsPage, HintLabel, show_row
+from ui.pages.dynamic_settings import DynamicSettingsPage, HintLabel
 from ui.typography import mute
 
 # Shorter than the Unicode names, in the order of GROUPS.
@@ -509,6 +509,8 @@ class EmojiPage(DynamicSettingsPage):
         self._apps_reset = False
 
     def load_config(self, values=None):
+        # The rebuild deletes the old example; locks applied during it must not reach it.
+        self._example = None
         super().load_config(values)
         if not self.container_layout.count():
             return
@@ -526,7 +528,7 @@ class EmojiPage(DynamicSettingsPage):
         super()._apply_locks()
         if self._example is not None:
             on = str(self.model.value_of("EmojiSuggestions")).lower() == "true"
-            show_row(self.form, self._example, on)
+            self._show_row(self._example, on)
             sentence = self.model.value_of("EmojiOfferAt") == "At the end of a sentence"
             self._word_steps.setVisible(not sentence)
             self._sentence_steps.setVisible(sentence)
@@ -548,6 +550,9 @@ class EmojiPage(DynamicSettingsPage):
         )
         layout.addWidget(self._word_steps)
         layout.addWidget(self._sentence_steps)
+        # Typed text and key names, not settings to find.
+        for label in example.findChildren(QLabel):
+            label.searchable = False
         return example
 
     def _apps_section(self):

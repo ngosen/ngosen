@@ -373,10 +373,11 @@ class ModeHintTest(unittest.TestCase):
         fake = FakeDBusHandler({"GuessDiacritics": "False", "GuessFixesTypos": "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
         self.addCleanup(page.close)
+        self.assertFalse(page.control_for("GuessFixesTypos").isVisibleTo(page))
         fake.values["GuessDiacritics"] = "True"
         page.refresh_status()
         self.assertTrue(page.control_for("GuessDiacritics").isChecked())
-        self.assertTrue(page.control_for("GuessFixesTypos").isEnabled())
+        self.assertTrue(page.control_for("GuessFixesTypos").isVisibleTo(page))
 
     def test_a_saved_off_shows_as_the_sen_it_types(self):
         fake = FakeDBusHandler({"Mode": "OFF"})

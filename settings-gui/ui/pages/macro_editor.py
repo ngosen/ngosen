@@ -130,6 +130,8 @@ class MacroEditorPage(BaseEditorPage):
 
         self.date_label = QLabel(_("Date Format:"))
         self.date_label.setBuddy(self.input_date_format)
+        # Search then opens the formats, or the switch they wait for.
+        self.placeholder_hint.setBuddy(self.input_time_format)
         fmt_grid.addWidget(self.date_label, 1, 0)
         fmt_grid.addWidget(self.input_date_format, 1, 1)
 

@@ -10,9 +10,10 @@ from core.catalog import DEPENDS, MODE_SHORTCUT_KEYS, locked_by
 from core.settings_model import SettingsModel
 from qtpy.QtCore import QPoint, Qt
 from qtpy.QtTest import QTest
-from qtpy.QtWidgets import QCheckBox
+from qtpy.QtWidgets import QCheckBox, QFormLayout
 from ui.main_window import NgoSenSettingsWindow
-from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+from ui.pages.dynamic_settings import NARROW_WIDTH, DynamicSettingsPage, SettingsCategory
+from ui.pages.emoji_page import EmojiPage
 from ui.pages.macro_editor import MacroEditorPage
 
 # isort: on
@@ -107,6 +108,14 @@ class QtWindowLocksTest(unittest.TestCase):
                 self.assertTrue(window.open_setting(key), key)
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
 
+    def test_a_switch_turned_off_elsewhere_sends_the_user_to_it(self):
+        window = self.window({"GuessDiacritics": "True"})
+        window.show_page("typing")
+        window.dbus_handler.values["GuessDiacritics"] = "False"
+        self.assertTrue(window.open_setting("GuessFixesTypos"))
+        page = self.page_with(window, "GuessFixesTypos")
+        self.assertIs(window.focusWidget(), page.control_for("GuessDiacritics"))
+
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
             window = self.window(locked)
@@ -133,6 +142,22 @@ class QtWindowLocksTest(unittest.TestCase):
         else:
             label = page.shortcut_labels.get(key) or page.form.labelForField(page._fields[key])
         return label.text().rstrip(":")
+
+    def test_a_hint_inside_a_hidden_card_opens_the_switch(self):
+        window = self.window({"EnableMacro": "False"})
+        window.search_field.setText("$TIME")
+        window.open_search_result(window.search_results.item(0))
+        page = self.page_with(window, "EnableMacro")
+        self.assertIs(window.focusWidget(), page.control_for("EnableMacro"))
+
+    def test_the_emoji_example_is_not_a_search_result(self):
+        window = self.window({"EmojiSuggestions": "False"})
+        page = self.page_with(window, "EmojiSuggestions")
+        window.search_field.setText("Tab")
+        box = window.search_results
+        targets = [box.item(r).data(Qt.UserRole) for r in range(box.count())]
+        inside = [t for t in targets if t and page._example.isAncestorOf(t[0])]
+        self.assertEqual(inside, [])
 
     def test_a_search_result_whose_setting_is_gone_opens_its_label(self):
         window = self.window(ALL_LOCKED)
@@ -178,6 +203,42 @@ class QtPageLocksTest(unittest.TestCase):
         label = page.form.labelForField(page._fields["GuessDiacritics"])
         side = page.form.labelAlignment() & Qt.AlignHorizontal_Mask
         self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, side)
+
+    def test_a_narrow_page_leaves_its_labels_alone(self):
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
+        page.resize(550, 900)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        self.assertEqual(page.form.rowWrapPolicy(), QFormLayout.WrapAllRows)
+        label = page.form.labelForField(page._fields["AutoNonVnRestore"])
+        self.assertEqual(label.minimumWidth(), 0)
+        self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, Qt.AlignLeft)
+
+    def test_rows_that_can_appear_count_toward_the_width(self):
+        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        page.resize(1100, 900)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        hidden = page.container.minimumSizeHint().width()
+        switch = page.control_for("EmojiSuggestions")
+        switch.setChecked(True)
+        shown_all = page.container.minimumSizeHint().width()
+        switch.setChecked(False)
+        self.assertLess(hidden + 4, shown_all)
+        # A viewport that fits the page only while the rows are hidden.
+        target = shown_all - 2
+        page.resize(1100, 400)
+        app.processEvents()
+        page.resize(page.width() + target - page.scroll.viewport().width(), 400)
+        app.processEvents()
+        # Wide enough for side by side; only the vertical scroll bar narrows the viewport.
+        self.assertGreaterEqual(page.width(), NARROW_WIDTH)
+        self.assertEqual(page.scroll.viewport().width(), target)
+        switch.setChecked(True)
+        app.processEvents()
+        self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
 
     def test_a_locked_setting_keeps_its_value(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "DdFreeStyle": "True"})

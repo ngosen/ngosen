@@ -147,14 +147,6 @@ class AppSwitchList(QWidget):
         self._show_apps()
 
 
-def show_row(form, field, visible):
-    """Shows or hides a form row with its label; the form closes up the space either way."""
-    field.setVisible(visible)
-    label = form.labelForField(field)
-    if label:
-        label.setVisible(visible)
-
-
 class HintLabel(QLabel):
     """A hint that wraps when the page is too narrow for it, and is as tall as its lines."""
 
@@ -286,6 +278,7 @@ class DynamicSettingsPage(QWidget):
         self.list_widgets = []  # Track list widgets for layout refresh
         self._controls = {}
         self._fields = {}
+        self._hidden_rows = []
         self._tray_image_shows = []
         self._custom_hint = None
         self._retone_note = None
@@ -369,6 +362,7 @@ class DynamicSettingsPage(QWidget):
             self.list_widgets.clear()
             self._controls.clear()
             self._fields.clear()
+            self._hidden_rows = []
             self._custom_hint = None
             self._retone_note = None
             self._convert_box = None
@@ -473,27 +467,65 @@ class DynamicSettingsPage(QWidget):
                 self._convert_box = ConvertBox(self.model, self.dbus)
                 self.form.addRow(_("Convert here:"), self._convert_box)
 
-            self._pin_label_column()
+            self._pin_label_column(self.form.rowWrapPolicy() == QFormLayout.DontWrapRows)
             self._apply_locks()
             self.refresh_status()
             self.container_layout.addStretch()
         finally:
             self.blockSignals(False)
 
-    def _pin_label_column(self):
+    def _form_labels(self):
+        items = (
+            self.form.itemAt(row, QFormLayout.LabelRole) for row in range(self.form.rowCount())
+        )
+        return [item.widget() for item in items if item and isinstance(item.widget(), QLabel)]
+
+    def _pin_label_column(self, pinned):
         # Sized for every label, hidden ones too, so turning a switch on does not move it sideways.
-        labels = [
-            self.form.itemAt(row, QFormLayout.LabelRole).widget()
-            for row in range(self.form.rowCount())
-            if self.form.itemAt(row, QFormLayout.LabelRole)
-        ]
-        width = max((label.sizeHint().width() for label in labels if label), default=0)
-        side = self.form.labelAlignment() & Qt.AlignHorizontal_Mask
+        # Labels above their fields are left as they are.
+        labels = self._form_labels()
+        width = max((label.sizeHint().width() for label in labels), default=0) if pinned else 0
+        side = self.form.labelAlignment() if pinned else Qt.AlignLeft
         for label in labels:
-            if isinstance(label, QLabel):
-                label.setMinimumWidth(width)
-                # A label as wide as its column no longer gets placed by the form.
-                label.setAlignment(side | (label.alignment() & Qt.AlignVertical_Mask))
+            label.setMinimumWidth(width)
+            # A label as wide as its column no longer gets placed by the form.
+            vertical = label.alignment() & Qt.AlignVertical_Mask
+            label.setAlignment((side & Qt.AlignHorizontal_Mask) | vertical)
+
+    def _show_row(self, field, visible):
+        """Shows or hides a form row with its label; the form closes up the space either way."""
+        field.setVisible(visible)
+        label = self.form.labelForField(field)
+        if label:
+            label.setVisible(visible)
+        if field not in self._hidden_rows:
+            self._hidden_rows.append(field)
+
+    def _side_by_side_needs(self):
+        # Rows a switch can bring back count too, or turning it on could overflow the window.
+        width = self.container.minimumSizeHint().width()
+        hidden = [field for field in self._hidden_rows if field.isHidden()]
+        if not hidden:
+            return width
+        label_width = max((label.sizeHint().width() for label in self._form_labels()), default=0)
+
+        def needs(field):
+            # A field-only row still sits in the field column, right of the labels.
+            in_column = self.form.getWidgetPosition(field)[1] == QFormLayout.FieldRole
+            return field.minimumSizeHint().width() + (label_width if in_column else 0)
+
+        rows = (
+            self.form.itemAt(row, role)
+            for row in range(self.form.rowCount())
+            for role in (QFormLayout.FieldRole, QFormLayout.SpanningRole)
+        )
+        shown = [
+            item.widget()
+            for item in rows
+            if item and item.widget() and not item.widget().isHidden()
+        ]
+        widest_shown = max((needs(field) for field in shown), default=0)
+        return width + max(0, max(needs(field) for field in hidden) - widest_shown)
 
     def control_for(self, key):
         """The widget that edits a setting, for the window to scroll to and focus."""
@@ -522,10 +554,11 @@ class DynamicSettingsPage(QWidget):
             return
         # Measured side by side only, since labels above fields need less width.
         if self.form.rowWrapPolicy() == QFormLayout.DontWrapRows:
-            self._side_by_side_width = self.container.minimumSizeHint().width()
+            self._side_by_side_width = self._side_by_side_needs()
         too_wide = self.scroll.viewport().width() < getattr(self, "_side_by_side_width", 0)
         narrow = self.width() < NARROW_WIDTH or too_wide
         self.form.setRowWrapPolicy(QFormLayout.WrapAllRows if narrow else QFormLayout.DontWrapRows)
+        self._pin_label_column(not narrow)
 
     @staticmethod
     def _separator():
@@ -735,7 +768,7 @@ class DynamicSettingsPage(QWidget):
             free = self.model.locked_by(key) is None
             field = self._fields.get(key, self._controls[key])
             if key not in MODE_SHORTCUT_KEYS:
-                show_row(self.form, field, free)
+                self._show_row(field, free)
                 continue
             # The mode list keeps its shape, so a key comes back where the user last saw it.
             field.setEnabled(free)

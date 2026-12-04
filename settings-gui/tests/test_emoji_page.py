@@ -8,6 +8,7 @@ from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app
+from qtpy.QtCore import QCoreApplication, QEvent
 from qtpy.QtWidgets import QLabel, QPushButton
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.emoji_page import EmojiPage
@@ -35,6 +36,16 @@ class EmojiPageTest(unittest.TestCase):
         self.page = self.window.show_page("emoji")
         app.processEvents()
         return self.page
+
+    def test_a_reload_after_a_failed_one_shows_the_new_example(self):
+        page = self.open(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        with mock.patch.object(self.fake, "get_config", return_value=None):
+            page.load_config()
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.fake.values["EmojiSuggestions"] = "True"
+        page.load_config()
+        app.processEvents()
+        self.assertTrue(page._example.isVisibleTo(page))
 
     def find(self, query):
         self.page.search.setText(query)

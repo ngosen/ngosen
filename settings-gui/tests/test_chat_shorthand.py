@@ -123,6 +123,7 @@ class QtPageTest(unittest.TestCase):
         page = MacroEditorPage(FakeDBusHandler())
         page.cb_enable.setChecked(False)
         self.assertTrue(page.cb_chat.isEnabled())
+        self.assertTrue(shown(page.cb_chat))
         self.assertFalse(shown(page.cb_capitalize))
 
     def test_the_switch_says_what_it_does(self):

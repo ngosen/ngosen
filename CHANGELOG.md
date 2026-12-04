@@ -150,6 +150,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   để chọn và sang từ tiếp theo. Sau một trong các thao tác này, gõ chữ cái hay chữ số sẽ giữ nguyên câu
   và bắt đầu một từ mới sau câu. Trước đó, gõ chữ cái hay chữ số vẫn gõ đè phần bôi đen. Bấm Tab, Esc hoặc
   bấm lại phím Cứu dấu vừa dùng vẫn thay phần bôi đen bằng ký tự của phím đó. (#1151)
+- Cửa sổ cài đặt có trang **Theo từng app** ở cột trái. Trang liệt kê app có chế độ gõ riêng, Emoji,
+  Teencode, **Gợi ý chữ** hoặc ngôn ngữ mà phím chuyển đã nhớ khi **Phím chuyển áp dụng cho** là **Từng app**.
+  Bạn có thể bỏ từng mục, kể cả chế độ gõ riêng, rồi bấm **Hoàn tác** để khôi phục.
+  Vim mode chỉ hiển thị. Bạn vẫn thêm app từ menu chế độ trong app. (#1163)
 
 ### Thay đổi
 

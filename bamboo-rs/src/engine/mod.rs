@@ -1173,6 +1173,18 @@ impl BambooEngine {
         (restored != text).then(|| self.encode_text(&restored))
     }
 
+    /// The Vietnamese word the keys of a word shown as typed compose, for Đoán dấu to weigh
+    /// against them. Keys that compose no Vietnamese word, like the `pasword` of `password`, give
+    /// none: a misspelling the table knows must not win over the English word.
+    fn composed_from_keys(&self) -> Option<String> {
+        let keys = self.raw_text();
+        let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let composed = self.typed_alone(letters.chars());
+        composed
+            .is_vietnamese_word()
+            .then(|| composed.get_processed_str(OutputOptions::NONE))
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
@@ -1196,11 +1208,12 @@ impl BambooEngine {
                 d.committed_as_written(&s);
             } else if self.keys_by_context && typed && !self.raw_text().is_empty() {
                 // No keys are left once a rule has made the word, such as a teencode one.
-                let keys = self.raw_text();
-                let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
-                let composed = self.typed_alone(letters.chars());
-                let composed = composed.get_processed_str(OutputOptions::NONE);
-                d.committed_on_keys(&s, &keys, &composed, &|keys| self.words_near(keys));
+                let composed = self
+                    .composed_from_keys()
+                    .unwrap_or_else(|| word.to_string());
+                d.committed_on_keys(&s, &self.raw_text(), &composed, &|keys| {
+                    self.words_near(keys)
+                });
             } else {
                 let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
                 let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);

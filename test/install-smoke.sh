@@ -166,6 +166,7 @@ is_removed() { ! is_installed "$1"; }
 
 has_line() { grep -qFx -- "$2" "$1" 2>/dev/null; }
 lacks_line() { ! has_line "$@"; }
+rpm_lacks_file() { rpm -ql "$1" >/dev/null && ! rpm -ql "$1" | grep -qFx -- "$2"; }
 lacks_keyboard() { ! grep -qs '^Name=keyboard-' "$1"; }
 
 profile=$home/.config/fcitx5/profile
@@ -405,12 +406,18 @@ check_old_profile_cleanup() {
     check "fcitx5 starts on a Vietnamese desktop without a profile" start_fcitx5 -u LC_ALL -u LANGUAGE LANG=vi_VN.UTF-8
     check "fcitx5 stops on the Vietnamese desktop" stop_fcitx5
     # Newer fcitx5 ships its own list without Ngó Sen, and the package then leaves ours out (#1120).
-    if grep -qx '0=ngosen' /usr/share/fcitx5/default/vi_VN 2>/dev/null; then
+    # RPM packages always leave it out, since they may be built before fcitx5 ships its own.
+    local default_vi=/usr/share/fcitx5/default/vi_VN
+    if rpm -q fcitx5-ngosen >/dev/null 2>&1; then
+        check "the RPM package leaves out default/vi_VN" rpm_lacks_file fcitx5-ngosen "$default_vi"
+    else
+        check "fcitx5 or Ngó Sen ships default/vi_VN" test -e "$default_vi"
+    fi
+    if grep -qx '0=ngosen' "$default_vi" 2>/dev/null; then
         check "a Vietnamese desktop gets ngosen in its first profile" has_line "$profile" 'Name=ngosen'
         check "a first profile keeps Ctrl+Shift" lacks_line "$settings" '0=Control+space'
     else
-        check "fcitx5 or Ngó Sen ships default/vi_VN" test -e /usr/share/fcitx5/default/vi_VN
-        echo "skip: fcitx5 ships its own default/vi_VN, so the first profile has no ngosen"
+        echo "skip: the Vietnamese default list has no ngosen, so neither has the first profile"
     fi
 
     pkill -u "$user" dbus-daemon || :

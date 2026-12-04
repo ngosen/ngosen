@@ -301,7 +301,7 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 - Open "Cấu hình Fcitx 5" (Fcitx5 Configuration) with `fcitx5-configtool`, go to the input method tab and
   add "Ngó Sen" to the list. If your display language is Vietnamese, fcitx5 adds Ngó Sen automatically
   on its first run, so you can skip this step, unless fcitx5 ships its own Vietnamese list (Arch from
-  fcitx5 5.1.25): then add it by hand.
+  fcitx5 5.1.25) or you install the RPM package (Fedora, openSUSE): then add it by hand.
 - On GNOME, installing from a repo or package does not replace IBus with fcitx5. Run the following block
   to start fcitx5 automatically at login and set environment variables so apps use fcitx5, then log out
   and back in:
@@ -399,6 +399,8 @@ without a `.desktop` file. On GNOME 50.0 to 50.3 it delivers keys that GNOME dro
 Typing works without the extension. When it is off, Ngó Sen gets app names from the
 `xdg-desktop-portal-gnome` package if it is installed, except for apps without a `.desktop` file. The
 "Kiểm tra máy" page reports when the portal has not provided app names and suggests enabling the extension.
+On GNOME 46 to 51 (Wayland) it also suggests turning the extension on while it is off, so Gõ Sen knows
+about clicks.
 
 The one-line installer enables the extension on GNOME 46 to 51. If you turned it off yourself, the
 installer leaves it off, except on GNOME 50.0 to 50.3, where keys are lost without it. After installing
@@ -538,3 +540,12 @@ still code modified from Ngó Sen's code.
 If you bring Ngó Sen's approaches to another input method (how it deletes text in each type of app,
 how it detects browser address fields…), even if you only take the idea, credit this repository
 with a link in your README or release notes.
+
+## Star history
+
+<a href="https://www.star-history.com/#ngosen/ngosen&amp;Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ngosen/ngosen&amp;type=Date&amp;theme=dark">
+    <img alt="Ngó Sen's GitHub stars over time" src="https://api.star-history.com/svg?repos=ngosen/ngosen&amp;type=Date" width="600">
+  </picture>
+</a>

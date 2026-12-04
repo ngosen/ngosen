@@ -444,7 +444,7 @@ namespace fcitx {
 
         // A way into Vietnamese for keyboards that cannot press the toggle key.
         vietnameseAction_ = std::make_unique<SimpleAction>();
-        vietnameseAction_->setIcon("fcitx-ngosen");
+        vietnameseAction_->setIcon(ngosenIconName);
         connections_.emplace_back(vietnameseAction_->connect<SimpleAction::Activated>([this](InputContext* ic) {
             if (ic != nullptr)
                 toggleVietnamese(ic, false);
@@ -756,7 +756,7 @@ namespace fcitx {
             // The text names the release, so it changes with each feature release.
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
-                "fcitx", 0, "fcitx-ngosen", _("What's new in Ngó Sen?"),
+                "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
                 _("Version 1.14: pick what the tray shows, change a tone in Preedit, and a guide for AI assistants. See What's new for "
                   "more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
@@ -1394,7 +1394,7 @@ namespace fcitx {
 #ifdef NGOSEN_HAS_NOTIFICATIONS
         if (auto* addon = notifications()) {
             constexpr int32_t timeoutMs = 4000;
-            convertNotificationId_ = addon->call<INotifications::sendNotification>("fcitx", convertNotificationId_, "fcitx-ngosen", _("Convert"), tip, std::vector<std::string>{},
+            convertNotificationId_ = addon->call<INotifications::sendNotification>("fcitx", convertNotificationId_, ngosenIconName, _("Convert"), tip, std::vector<std::string>{},
                                                                                    timeoutMs, nullptr, nullptr);
         }
 #endif
@@ -1862,7 +1862,7 @@ namespace fcitx {
         if (auto* addon = notifications()) {
             constexpr int32_t timeoutMs = 6000;
             pinnedOffNotificationId_    = addon->call<INotifications::sendNotification>(
-                "fcitx", pinnedOffNotificationId_, "fcitx-ngosen", _("This app is set to English"),
+                "fcitx", pinnedOffNotificationId_, ngosenIconName, _("This app is set to English"),
                 _("To use the toggle key here, go to Settings → Shortcuts → Switch Applies To and choose Each app."), std::vector<std::string>{}, timeoutMs, nullptr, nullptr);
         }
 #endif

@@ -15,7 +15,7 @@ from core import tray_image
 from core.catalog import locked_by
 from core.settings_model import SettingsModel
 from qtpy.QtCore import QCoreApplication, QEvent
-from qtpy.QtGui import QColor, QImage
+from qtpy.QtGui import QColor, QImage, QPixmap
 from qtpy.QtWidgets import QLabel, QPushButton
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -192,6 +192,17 @@ class QtTrayImageTest(unittest.TestCase):
         fake.values["TrayIconKind"] = "V / E"
         page.refresh_status()
         self.assertTrue(shown(page.control_for("IconTheme")))
+
+    def test_the_preview_follows_a_kind_changed_outside_the_window(self):
+        fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.APPEARANCE)
+        self.addCleanup(page.close)
+        fake.values["TrayIconKind"] = "vi / en"
+        with mock.patch("ui.pages.dynamic_settings.brand.tray_preview") as preview:
+            preview.return_value = QPixmap()
+            page.refresh_status()
+        names = preview.call_args.args[0]
+        self.assertTrue(names[0].startswith("fcitx-ngosen-text-vi"), names)
 
     def test_image_buttons_wait_for_a_custom_image(self):
         choose = self.page.control_for("TrayImageVietnamese")

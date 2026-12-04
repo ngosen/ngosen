@@ -733,8 +733,9 @@ class DynamicSettingsPage(QWidget):
             for section in sections:
                 section.refresh(values)
         # A switch can be turned on from another window while this one is open, and the
-        # settings it shows or hides have to follow.
-        follows = any(key in self._controls for key in DEPENDS)
+        # settings it shows or hides have to follow. The mode keys are only greyed, and their
+        # buttons are not redrawn here.
+        follows = any(key in self._controls and key not in MODE_SHORTCUT_KEYS for key in DEPENDS)
         if self._custom_hint is None and self._retone_note is None and not follows:
             return
         model = page_status.read(self.dbus)
@@ -765,6 +766,7 @@ class DynamicSettingsPage(QWidget):
         self._show_mode()
         for show in self._tray_image_shows:
             show()
+        self._update_tray_preview()
         self._following = False
         self._apply_locks()
 

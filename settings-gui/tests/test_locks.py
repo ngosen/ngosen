@@ -298,6 +298,15 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertFalse(page.shortcut_labels["ShortcutEmoji"].isEnabled())
         self.assertTrue(page.control_for("ShowModeEmoji").isEnabled())
 
+    def test_the_mode_keys_wait_for_a_reload_after_an_outside_change(self):
+        fake = FakeDBusHandler({"ShowModeEmoji": "False"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.SHORTCUTS)
+        self.addCleanup(page.close)
+        fake.values["ShowModeEmoji"] = "True"
+        page.refresh_status()
+        # The key buttons are not redrawn here, so the checkbox beside them is not either.
+        self.assertFalse(page.control_for("ShowModeEmoji").isChecked())
+
     def test_hiding_a_mode_ends_its_key_conflict(self):
         fake = FakeDBusHandler({"ShortcutPreedit": "w", "ShortcutEmoji": "w"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.SHORTCUTS)

@@ -132,13 +132,15 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Sen ghi lần dùng cuối của tối đa 10.000 chữ vào tệp `learned-diacritics.recent` cạnh tệp chữ đã học;
   Quên hết xoá cả tệp này, và tắt học thì không ghi thêm. Đo trên tập tin nhắn chat dùng để test, tỉ lệ
   phím tiết kiệm được nhờ khung gợi ý tăng khoảng 0,9 điểm phần trăm. (#1129)
-- Cứu dấu nay thêm dấu cho cả câu đang bôi đen. Bôi đen `toi go phim` rồi bấm `w` (Telex) hoặc `7` hay `8`
-  (VNI) để ra `tôi gõ phím`. Chữ nào bảng Đoán dấu chưa đủ chắc thì giữ nguyên như đã gõ. Bấm Tab, Esc hoặc
-  bấm lại phím Cứu dấu vừa dùng thì phần bôi đen được thay bằng ký tự của phím đó. Gõ tiếp một chữ cái hay
-  chữ số thì phần bôi đen bị gõ đè như trước. Các phím dấu thanh `s`, `f`, `r`, `x`, `j` vẫn gõ đè khi bôi đen nhiều từ. Cứu dấu trên một từ vẫn
-  dùng như trước. Cứu dấu cả câu chạy với phần bôi đen từ hai từ trở lên trên cùng một dòng, tối đa 300 ký
-  tự, khi dùng bảng mã Unicode trong app cho bộ gõ đọc chữ quanh con trỏ (surrounding text). Tắt Đoán dấu
-  vẫn dùng được. Bảng Đoán dấu được nạp lần đầu dùng Cứu dấu cả câu, và bộ gõ không học từ phần bôi đen. (#1150)
+- Cứu dấu nay thêm dấu cho cả câu đang bôi đen. Bôi đen `toi go phim` rồi bấm `w` (Telex) hoặc `7` hay `8` (VNI)
+  để ra `tôi gõ phím`. Chữ nào bảng Đoán dấu chưa đủ chắc thì giữ nguyên như đã gõ. Bấm Tab, Esc hoặc bấm lại
+  phím Cứu dấu vừa dùng thì phần bôi đen được thay bằng ký tự của phím đó. Gõ tiếp một chữ cái hay chữ số thì
+  phần bôi đen bị gõ đè như trước. Các phím dấu thanh `s`, `f`, `r`, `x`, `j` vẫn gõ đè khi bôi đen nhiều từ.
+  Cứu dấu trên một từ vẫn dùng như trước. Cứu dấu cả câu chạy với phần bôi đen từ hai từ trở lên trên cùng một
+  dòng, tối đa 300 ký tự, khi dùng bảng mã Unicode trong app cho bộ gõ đọc chữ quanh con trỏ (surrounding text)
+  và chỉ ở kiểu gõ Gõ Sen, nên bôi đen nhiều từ rồi bấm phím Cứu dấu ở kiểu gõ Gạch chân (Preedit) sẽ không
+  thêm dấu cho cả câu. Tắt Đoán dấu vẫn dùng được. Bảng Đoán dấu được nạp lần đầu dùng Cứu dấu cả câu, và bộ
+  gõ không học từ phần bôi đen. (#1150)
 - Cứu dấu cả câu hiện tối đa ba cách viết cho từng từ chưa chắc trong khung gợi ý cạnh con trỏ, kèm một dòng
   bên dưới ghi từ đang hỏi, từ liền trước và liền sau, cùng số thứ tự trên tổng số từ cần hỏi
   (ví dụ `tôi ‹bạn› gỗ · 1/1`). Ngó Sen điền ngay cách đoán tốt nhất nếu chỉ thêm dấu. Bấm `←` hoặc `→` để

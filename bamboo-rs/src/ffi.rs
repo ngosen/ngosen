@@ -77,7 +77,16 @@ fn c_string_array<S: AsRef<str>>(strs: &[S]) -> *mut *mut c_char {
             return array;
         }
         for (i, s) in strs.iter().enumerate() {
-            *array.add(i) = c_string(s.as_ref());
+            let p = c_string(s.as_ref());
+            if p.is_null() {
+                // A hole would end the array early and leave the rest unfreed.
+                for k in 0..i {
+                    libc::free((*array.add(k)).cast());
+                }
+                libc::free(array.cast());
+                return std::ptr::null_mut();
+            }
+            *array.add(i) = p;
         }
         *array.add(strs.len()) = std::ptr::null_mut();
         array
@@ -874,8 +883,8 @@ pub unsafe extern "C" fn EngineRestoreText(engine: usize, text: *const c_char) -
 /// For Cứu dấu on a selection: `text` with the marks Đoán dấu gives it, in the output charset, as a
 /// NULL-terminated array the caller frees, five strings to a piece in text order: the kind (`k` text
 /// kept as it is, `s` a word to write without asking, `a` a word to ask about), the text to write at
-/// once, then up to three spellings to offer, empty where there are fewer. Null without Đoán dấu or
-/// in a private field. Learns nothing.
+/// once, then up to three spellings to offer, empty where there are fewer. Null without Đoán dấu, in
+/// a private field, with an output charset other than Unicode, or out of memory. Learns nothing.
 ///
 /// # Safety
 /// `text` is null or a NUL-terminated string.

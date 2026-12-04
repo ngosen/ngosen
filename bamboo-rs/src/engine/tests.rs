@@ -3811,11 +3811,22 @@ fn a_selection_gets_marks_and_says_which_words_to_ask_about() {
         None,
         "never in a private field"
     );
+    let mut viqr = engine_on(&shared_dictionary());
+    viqr.set_output_charset("VIQR".to_string());
+    assert_eq!(viqr.restore_selection("yoga."), None, "Unicode output only");
     assert_eq!(
         new_test_engine(&[], false).restore_selection("toi"),
         None,
         "needs a table"
     );
+}
+
+#[test]
+fn a_selected_word_with_a_combining_mark_stays_as_it_is() {
+    let e = engine_on(&shared_dictionary());
+    let pieces = e.restore_selection("toi go\u{303} phim").unwrap();
+    let text: String = pieces.iter().map(diacritics::Piece::text).collect();
+    assert_eq!(text, "tôi go\u{303} phím", "no second tone");
 }
 
 #[test]

@@ -359,7 +359,7 @@ fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
     completer
 }
 
-/// Text cut into stretches of words that only spaces separate, as a sentence reads: each holds its
+/// Text cut into stretches of words that only whitespace separates, as a sentence reads: each holds its
 /// words and the text after each word. Text before the first word comes as a stretch with no words
 /// and that text as its one gap.
 fn stretches(text: &str) -> Vec<(Vec<&str>, Vec<&str>)> {
@@ -415,7 +415,7 @@ pub enum Piece {
     /// Text kept as it is, such as what lies between the words.
     Kept(String),
     /// A word: what to write at once, whether it may stay without asking, and up to three spellings
-    /// to offer, the word as typed among them.
+    /// to offer, the word as typed among them (in the tone placement set).
     Word {
         shown: String,
         sure: bool,
@@ -433,28 +433,32 @@ impl Piece {
 }
 
 /// A selection cut as `restore_runs` cuts it, each stretch of words given its marks by `select`.
-/// A stretch `select` returns the wrong number of words for is kept as it is.
+/// A stretch `select` returns the wrong number of words for is kept as it is, and so is a word next
+/// to a combining mark: the cut leaves the mark out of the word, so a mark given to the word would
+/// be a second one.
 pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece>) -> Vec<Piece> {
+    let combining = |c: char| ('\u{300}'..='\u{36f}').contains(&c);
     let mut out = Vec::new();
+    let mut before = "";
     for (words, gaps) in stretches(text) {
         let picked = if words.is_empty() {
             Vec::new()
         } else {
             select(&words)
         };
-        let picked = if picked.len() == words.len() {
-            picked
-        } else {
-            words
-                .iter()
-                .map(|w| Piece::Kept((*w).to_string()))
-                .collect()
-        };
+        let fits = picked.len() == words.len();
         for (i, gap) in gaps.iter().enumerate() {
-            out.extend(picked.get(i).cloned());
+            if let Some(word) = words.get(i) {
+                let touches = before.ends_with(combining) || gap.starts_with(combining);
+                out.push(match picked.get(i) {
+                    Some(piece) if fits && !touches => piece.clone(),
+                    _ => Piece::Kept((*word).to_string()),
+                });
+            }
             if !gap.is_empty() {
                 out.push(Piece::Kept((*gap).to_string()));
             }
+            before = gap;
         }
     }
     out

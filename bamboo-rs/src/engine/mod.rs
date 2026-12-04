@@ -1173,33 +1173,17 @@ impl BambooEngine {
         (restored != text).then(|| self.encode_text(&restored))
     }
 
-    /// For Cứu dấu on a selection: the selection with the marks Đoán dấu gives it, cut into pieces
-    /// in the output charset, each word saying whether to ask about it. `None` without Đoán dấu or
-    /// in a private field.
+    /// For Cứu dấu on a selection: the selection with the marks Đoán dấu gives it, cut into pieces,
+    /// each word saying whether to ask about it. `None` without Đoán dấu, in a private field, or
+    /// with an output charset other than Unicode, which Cứu dấu does not read.
     pub fn restore_selection(&self, text: &str) -> Option<Vec<diacritics::Piece>> {
-        if self.private_field {
+        if self.private_field || self.output_charset != "Unicode" {
             return None;
         }
-        let pieces = self
-            .diacritics
-            .as_ref()?
-            .restore_selection(text, self.guess_style());
-        let encode = |t: &str| self.encode_text(t);
         Some(
-            (pieces.into_iter())
-                .map(|p| match p {
-                    diacritics::Piece::Kept(t) => diacritics::Piece::Kept(encode(&t)),
-                    diacritics::Piece::Word {
-                        shown,
-                        sure,
-                        choices,
-                    } => diacritics::Piece::Word {
-                        shown: encode(&shown),
-                        sure,
-                        choices: choices.iter().map(|c| encode(c)).collect(),
-                    },
-                })
-                .collect(),
+            self.diacritics
+                .as_ref()?
+                .restore_selection(text, self.guess_style()),
         )
     }
 

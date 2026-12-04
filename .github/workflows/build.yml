@@ -259,9 +259,9 @@ jobs:
           cargo +1.88 test --offline --locked
 
   # Cargo.lock pins bamboo-core; distros build with their own release, anywhere in the range in
-  # Cargo.toml, so test both ends of it.
+  # Cargo.toml, so test both ends of it, typing tests included.
   rust-other-core:
-    name: Rust core tests with the ${{ matrix.core }} bamboo-core
+    name: Core tests with the ${{ matrix.core }} bamboo-core
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -270,7 +270,7 @@ jobs:
           - core: newest
             update: cargo update -p bamboo-core
           - core: oldest
-            update: cargo update -p bamboo-core --precise 0.5.2
+            update: cargo update -p bamboo-core --precise 0.6.1
     defaults:
       run:
         working-directory: bamboo-rs
@@ -284,6 +284,12 @@ jobs:
           cargo tree -i bamboo-core --depth 0
       - name: Test
         run: cargo test
+      - name: Typing tests
+        working-directory: .
+        run: |
+          cmake -S . -B build -DNGOSEN_CORE_ONLY=ON -DNGOSEN_VENDORED_CRATES=OFF
+          cmake --build build -j"$(nproc)"
+          ctest --test-dir build --output-on-failure --no-tests=error -j"$(nproc)"
 
   # The packages prefer Qt6 but still accept PyQt5, so the window must run on both.
   settings-gui:

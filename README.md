@@ -103,7 +103,9 @@ Hoàn tác.
   hai chữ cái. Chữ chọn có
   sẵn dấu cách: gõ `.` `,` `!` `?` `)` ngay sau thì dấu câu thế chỗ dấu cách, bấm Space ngay sau thì không thêm
   dấu cách thứ hai. Backspace ngay sau khi chọn trả lại đúng chữ đã gõ; Esc đóng khung tới hết chữ. Khung không
-  hiện trong terminal, ô mật khẩu và thanh địa chỉ. Với chữ trong bảng đoán dấu, dù có dấu hay không, khung
+  hiện trong terminal, ô mật khẩu và thanh địa chỉ. Trên GNOME Wayland, khung cũng không hiện ở app gõ qua IBus
+  của GNOME Shell, vì các app này báo chữ trong ô quá trễ để chọn chữ an toàn. Firefox trên KDE Wayland không
+  báo lại chữ sau khi chọn, nên ở đó Backspace ngay sau khi chọn chỉ xoá dấu cách. Với chữ trong bảng đoán dấu, dù có dấu hay không, khung
   chỉ hiện chữ có trong danh sách từ tiếng Việt của Ngó Sen (`vietnamese.cm.dict`) hoặc danh sách bổ sung gồm
   từ tiếng Anh thông dụng, tên thương hiệu, tên riêng và từ mượn (ví dụ `team`, `iphone`, `phan`, `café`,
   `lênin`). Chữ không dấu Ngó Sen đã học vẫn có thể hiện, còn chữ có dấu Ngó Sen học sau ba lần bạn tự gõ vẫn

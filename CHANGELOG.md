@@ -133,8 +133,17 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Quên hết xoá cả tệp này, và tắt học thì không ghi thêm. Đo trên tập tin nhắn chat dùng để test, tỉ lệ
   phím tiết kiệm được nhờ khung gợi ý tăng khoảng 0,9 điểm phần trăm. (#1129)
 
+### Thay đổi
+
+- Trong cửa sổ cài đặt, công tắc **Cứu dấu** chuyển từ nhóm **Sửa chữ** ở trang **Gõ chữ** sang nhóm riêng
+  **Cứu dấu** ở cuối trang **Đoán chữ**. Cứu dấu vẫn dùng được khi tắt Đoán dấu. Công tắc **Cứu chữ** không còn
+  trong cửa sổ cài đặt và Cứu chữ nay luôn bật, trừ khi bạn đã tắt từ trước. (#1142)
+
 ### Sửa
 
+- Gõ đúp chữ cái cuối rồi Space, như `khoongg` hay `nguwowfii`, nay ra `không`, `người`. Trước đây chữ thừa
+  còn lại (`khôngg`) hoặc bị tách thành một từ riêng (`người i`). Gõ từ ba lần trở lên (`khônggg`) vẫn giữ
+  nguyên, và Backspace ngay sau Space trả lại đúng chữ đã gõ. (#1138)
 - Đoán dấu: nhấn Enter ngay sau chữ cuối, như khi gửi tin nhắn, nay vẫn thêm dấu cho chữ đó và sửa lại chữ
   đứng trước khi cần. Trước đây phần đoán bị bỏ qua, nên trên Messenger "được bao nhiêu" gửi đi thành
   "được bảo nhiêu". (#1058)

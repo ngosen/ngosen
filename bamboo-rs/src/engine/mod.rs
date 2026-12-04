@@ -354,6 +354,8 @@ pub struct BambooEngine {
     pub(crate) keep_guard: Arc<WordList>,
     /// The Vietnamese word a key broke, kept as shown with the later keys after it.
     kept: Option<KeptWord>,
+    /// Retyping a word that was kept when typed, whose keys now read differently (`lenn`).
+    retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
     /// The word as shown before Space split it, dropped the keys after it, or expanded it as a
@@ -435,6 +437,7 @@ impl BambooEngine {
             dictionary,
             english_words: Arc::default(),
             keep_guard: Arc::default(),
+            retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
             dropped_word: String::new(),
@@ -1183,6 +1186,23 @@ impl BambooEngine {
             || self.late_tone_word().is_some_and(|shown| shown == word)
     }
 
+    /// The Vietnamese word the keys of a word shown as typed compose, for Đoán dấu to weigh
+    /// against them. Keys that compose no dictionary word, like the `pasword` of `password` or
+    /// the `kêp` of `keep`, give none: a spelling the table knows must not win over the English
+    /// word.
+    fn composed_from_keys(&self) -> Option<String> {
+        let keys = self.raw_text();
+        let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let typed = self.typed_alone(letters.chars());
+        let composed = typed.get_processed_str(OutputOptions::NONE);
+        // After a digit the engine reads only the last syllable; the whole word must be one.
+        let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == composed;
+        (whole
+            && crate::syllable::is_syllable(&composed)
+            && self.dictionary.contains(&composed.to_lowercase()))
+        .then_some(composed)
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
@@ -1210,11 +1230,14 @@ impl BambooEngine {
                 && !self.made_by_rule(word)
             {
                 // No keys are left once a full stop has ended a word a rule made.
-                let keys = self.raw_text();
-                let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
-                let composed = self.typed_alone(letters.chars());
-                let composed = composed.get_processed_str(OutputOptions::NONE);
-                d.committed_on_keys(&s, &keys, &composed, &|keys| self.words_near(keys));
+                // Đoán dấu reads the word up to its last letter, so a digit after it stays outside.
+                let letters = s.trim_end_matches(|c: char| !c.is_alphabetic());
+                let composed = self
+                    .composed_from_keys()
+                    .unwrap_or_else(|| letters.to_string());
+                d.committed_on_keys(&s, &self.raw_text(), &composed, &|keys| {
+                    self.words_near(keys)
+                });
             } else {
                 let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
                 let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);
@@ -1572,10 +1595,10 @@ impl BambooEngine {
             && self.dictionary.contains(&old_text.to_lowercase())
             && self.teencode_word().is_none()
             && !self.retones_into_word(old_text)
-            && {
+            && (self.retyping_kept || {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
-            }
+            })
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -1910,6 +1933,18 @@ impl BambooEngine {
                 >= 3
     }
 
+    /// Whether the keys after the kept word only repeat the key that ended it, a key pressed
+    /// twice rather than a word of its own: `ngườii` is not `người i`, but `thấyy` typed
+    /// `thaaysy` is `thấy y`.
+    fn repeats_last_key(&self, kept: &KeptWord) -> bool {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let Some(&last) = kept.keys.checked_sub(1).and_then(|i| keys.get(i)) else {
+            return false;
+        };
+        let tail = &keys[kept.keys..];
+        !tail.is_empty() && tail.iter().all(|&c| c == last)
+    }
+
     /// What Space turns a kept word into: two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
@@ -1923,7 +1958,9 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
-        if let Some(word) = self.tail_word(kept) {
+        if !self.repeats_last_key(kept)
+            && let Some(word) = self.tail_word(kept)
+        {
             return Some(format!("{} {word}", kept.shown));
         }
         let keys = self.preeditor.input_method().keys();
@@ -2027,9 +2064,11 @@ impl BambooEngine {
             self.kept = None;
             self.commit_text.clear();
             self.preedit_text = head;
+            self.retyping_kept = true;
             for &c in tail {
                 self.process_key_event(c as u32, 0);
             }
+            self.retyping_kept = false;
             if self.commit_text.is_empty() && self.get_preedit_string() == text {
                 return;
             }

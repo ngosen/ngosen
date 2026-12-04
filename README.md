@@ -74,6 +74,9 @@ Hoàn tác.
   trong ô mật khẩu.
 - **Cứu dấu:** bôi đen chữ rồi bấm phím dấu thanh để thêm, đổi hoặc bỏ dấu (`nhanh` + `s` → `nhánh`). Ở
   chế độ Gõ Sen, chỉ cần bấm chuột ngay sau từ (`nhanh|` + `s`) là sửa được dấu mà không cần bôi đen.
+  - Ở chế độ Gõ Sen, Cứu dấu cả câu bằng cách bôi đen hai từ trở lên trên cùng một dòng rồi bấm `w` (Telex)
+    hoặc `7` hay `8` (VNI), ví dụ `toi go phim` → `tôi gõ phím`. Nếu khung gợi ý hiện cạnh con trỏ, bấm `←` hoặc `→` để đổi
+    cách viết của từng từ Ngó Sen chưa chắc, bấm `Enter` để giữ và sang từ tiếp theo, hoặc bấm vào gợi ý muốn chọn.
 - **Chuyển mã:** bôi đen đoạn chữ gõ bằng bảng mã cũ (TCVN3, VNI…) rồi bấm phím chuyển mã, chữ được đổi
   sang bảng mã đã chọn (mặc định Unicode); có thể đổi chữ hoa, chữ thường hoặc bỏ dấu cùng lúc. Đặt phím và bảng mã ở trang
   **Chuyển mã** trong cửa sổ cài đặt; trang này còn có ô để dán chữ vào và chuyển ngay. Đã thử trên GNOME

@@ -141,6 +141,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   và chỉ ở kiểu gõ Gõ Sen, nên bôi đen nhiều từ rồi bấm phím Cứu dấu ở kiểu gõ Gạch chân (Preedit) sẽ không
   thêm dấu cho cả câu. Tắt Đoán dấu vẫn dùng được. Bảng Đoán dấu được nạp lần đầu dùng Cứu dấu cả câu, và bộ
   gõ không học từ phần bôi đen. (#1150)
+- Cứu dấu cả câu hiện tối đa ba cách viết cho từng từ chưa chắc trong khung gợi ý cạnh con trỏ, kèm một dòng
+  bên dưới ghi từ đang hỏi, từ liền trước và liền sau, cùng số thứ tự trên tổng số từ cần hỏi
+  (ví dụ `tôi ‹bạn› gỗ · 1/1`). Ngó Sen điền ngay cách đoán tốt nhất nếu chỉ thêm dấu. Bấm `←` hoặc `→` để
+  đổi chữ ngay trong app, bấm `Enter` để giữ và sang từ tiếp theo, hoặc bấm chuột vào cách viết muốn chọn
+  để chọn và sang từ tiếp theo. Sau một trong các thao tác này, gõ chữ cái hay chữ số sẽ giữ nguyên câu
+  và bắt đầu một từ mới sau câu. Trước đó, gõ chữ cái hay chữ số vẫn gõ đè phần bôi đen. Bấm Tab, Esc hoặc
+  bấm lại phím Cứu dấu vừa dùng vẫn thay phần bôi đen bằng ký tự của phím đó. (#1151)
 
 ### Thay đổi
 

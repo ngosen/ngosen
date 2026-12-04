@@ -551,6 +551,10 @@ msgid "Tab or Esc: put back the key"
 msgstr ""
 
 #: src/core/ngosen-state-retone.cpp
+msgid "← →: change, Enter: keep, Tab or Esc: put back the key"
+msgstr ""
+
+#: src/core/ngosen-state-retone.cpp
 msgid "The tone key again: put back the key"
 msgstr ""
 
@@ -1570,7 +1574,7 @@ msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid ""
-"Select nhanh and type s: nhánh. s again gives back s, as do Tab and Esc in Sen. Only the tone mark changes: nguoi does not become người."
+"Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. In Gõ Sen, select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py

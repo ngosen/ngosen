@@ -18,6 +18,7 @@ from core.system_check import FAIL, OK, WARN, Facts
 # isort: on
 
 FCITX = {"GTK_IM_MODULE": "fcitx", "QT_IM_MODULE": "fcitx", "XMODIFIERS": "@im=fcitx"}
+CLICK_TIP = "Optional: Gõ Sen can start a new word after a mouse click. Typing works without it."
 
 
 def facts(session, desktop, env=None, **kw):
@@ -164,7 +165,8 @@ class EvaluateTest(unittest.TestCase):
                 fcitx_version=fcitx,
                 **more,
             )
-            return [x for x in system_check.steps(f) if x.level != OK]
+            # The click tip has its own test.
+            return [x for x in system_check.steps(f) if x.level != OK and x.title != CLICK_TIP]
 
         title = "Optional: each app can keep its own typing mode. Typing works without it."
         silent = "GNOME's portal has not told Ngó Sen which app is in use"
@@ -232,6 +234,49 @@ class EvaluateTest(unittest.TestCase):
             titles(found("50.1", "INACTIVE"), WARN),
             ["GNOME 50.1 drops the keys Ngó Sen sends to apps"],
         )
+
+    def test_gnome_46_to_51_offers_the_extension_for_clicks(self):
+        def found(version, state, session="wayland", fcitx="5.1.25"):
+            f = facts(
+                session,
+                "ubuntu:GNOME",
+                gnome_shell_version=version,
+                forward_keys_state=state,
+                fcitx_version=fcitx,
+            )
+            return system_check.steps(f)
+
+        for version in ("46.0", "49.1", "50.4", "51.0"):
+            tips = [x for x in found(version, "INACTIVE") if x.level == system_check.TIP]
+            self.assertEqual(titles(tips), [CLICK_TIP], version)
+            self.assertEqual(tips[0].action, system_check.ENABLE_FORWARD_KEYS)
+            self.assertIn(
+                "GNOME tells Ngó Sen about mouse clicks", titles(found(version, "ACTIVE"), OK)
+            )
+            self.assertNotIn(CLICK_TIP, titles(found(version, "ACTIVE")), version)
+        # Not loaded until the next login: nothing to turn on yet.
+        for state in ("", "OUT OF DATE"):
+            stale = next(x for x in found("50.4", state) if x.title == CLICK_TIP)
+            self.assertEqual((stale.action, stale.command), ("", ""))
+            self.assertIn("Log out", stale.fix)
+        # The extension does not load there, and X11 apps report clicks themselves.
+        self.assertNotIn(CLICK_TIP, titles(found("45.0", "INACTIVE")))
+        self.assertNotIn(CLICK_TIP, titles(found("52.0", "INACTIVE")))
+        self.assertNotIn(CLICK_TIP, titles(found("46.0", "INACTIVE", session="x11")))
+        # One tip turns the extension on, not two.
+        self.assertEqual(
+            len(
+                [
+                    x
+                    for x in found("46.0", "INACTIVE", fcitx="5.1.19")
+                    if x.level == system_check.TIP
+                ]
+            ),
+            1,
+        )
+        self.assertNotIn(CLICK_TIP, titles(found("50.1", "INACTIVE")))
+        # Only a tip: the machine is still ready.
+        self.assertEqual(system_check.problems(found("46.0", "INACTIVE")), [])
 
     def test_optional_step_is_not_a_problem(self):
         tip = system_check.Finding(

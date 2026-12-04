@@ -422,10 +422,30 @@ def _app_name_findings(facts):
     return [Finding(TIP, title, fix, ENABLE_FORWARD_KEYS, command)]
 
 
+def _click_findings(facts):
+    """Wayland apps do not tell an input method about clicks; the extension does on GNOME 46 to 51."""
+    shell = _version_tuple(facts.gnome_shell_version)
+    if facts.session != "wayland" or not shell or not 46 <= shell[0] <= 51:
+        return []
+    if facts.forward_keys_state == "ACTIVE":
+        return [Finding(OK, _("GNOME tells Ngó Sen about mouse clicks"))]
+    title = _("Optional: Gõ Sen can start a new word after a mouse click. Typing works without it.")
+    if facts.forward_keys_state in ("", "OUT OF DATE"):
+        return [Finding(TIP, title, _("Log out and back in. If this stays, update Ngó Sen."))]
+    fix = _("Turn on the extension: gnome-extensions enable {}, then log out and back in.").format(
+        FORWARD_KEYS
+    )
+    command = f"gnome-extensions enable {FORWARD_KEYS}"
+    return [Finding(TIP, title, fix, ENABLE_FORWARD_KEYS, command)]
+
+
 def _forward_keys_findings(facts):
     names = _app_name_findings(facts) if _needs_shell_for_app_names(facts) else []
     if not _drops_forwarded_keys(facts.gnome_shell_version):
-        return names
+        # A tip about app names already turns on the same extension.
+        if any(f.level == TIP for f in names):
+            return names
+        return names + _click_findings(facts)
     if facts.forward_keys_state == "ACTIVE":
         title = _("The fix for GNOME {} is on").format(facts.gnome_shell_version)
         return [Finding(OK, title)] + names

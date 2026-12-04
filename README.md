@@ -380,7 +380,8 @@ mà GNOME làm mất ([báo lỗi trên Launchpad](https://bugs.launchpad.net/ub
 
 Không bật extension thì vẫn gõ được. Khi tắt, Ngó Sen lấy tên app từ gói `xdg-desktop-portal-gnome` nếu máy có,
 trừ app không có tệp `.desktop`. Trang "Kiểm tra máy" báo khi portal chưa cho Ngó Sen biết tên app và gợi ý
-bật extension.
+bật extension. Trên GNOME 46 đến 51 (Wayland), trang này cũng gợi ý bật extension khi nó đang tắt, để Gõ Sen
+biết lúc bấm chuột.
 
 Lệnh cài một dòng tự bật extension trên GNOME 46 đến 51. Ai đã tự tắt extension thì lệnh cài để nguyên, trừ
 GNOME 50.0–50.3, nơi thiếu extension là mất phím. Cài từ repo hay package tải về thì đăng xuất, đăng nhập lại

@@ -28,6 +28,7 @@ grid() {
         fail=1
     }
 }
+need "hicolor/scalable/apps/ngosen.svg"
 for base in fcitx-ngosen fcitx-ngosen-off; do
     for name in "$base" "$base-large" "$base-default" "$base-default-black"; do
         need "hicolor/scalable/status/$name.svg"

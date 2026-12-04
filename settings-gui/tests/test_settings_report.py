@@ -113,6 +113,12 @@ class SettingsReportTest(unittest.TestCase):
         self.assertIn("Word suggestions on: kate", text)
         self.assertIn("Vim mode on: kitty", text)
 
+    def test_a_mode_number_the_engine_does_not_know_is_off(self):
+        handler = FakeHandler()
+        rules = [{"App": "kate", "Mode": "7"}, {"App": "zed", "Mode": "8"}]
+        handler.get_sub_config_list = lambda path, key: rules if path == "app_rules" else []
+        self.assertIn("Mode: kate: OFF, zed: Sen", self.report(handler))
+
     def test_counts_macros_without_their_text(self):
         text = self.report()
         self.assertIn("Macros: 1", text)

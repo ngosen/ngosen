@@ -26,8 +26,8 @@ EDITOR_KEYS = {
     "Keymap": ["EnableCustomKeymap"],
 }
 
-# The engine reads every other number as Sen.
-APP_MODES = {"0": "OFF", "5": "Preedit"}
+# As the engine reads them; it turns every other number off.
+APP_MODES = {"5": "Preedit", **dict.fromkeys(("1", "2", "3", "4", "6", "8"), "Sen")}
 
 
 def _entries(metadata):
@@ -108,7 +108,7 @@ def read_vim_apps(config_dir):
 
 def app_lines(handler, config_dir):
     rules = handler.get_sub_config_list("app_rules", "Rules")
-    modes = {r.get("App", ""): APP_MODES.get(str(r.get("Mode")), "Sen") for r in rules}
+    modes = {r.get("App", ""): APP_MODES.get(str(r.get("Mode")), "OFF") for r in rules}
     switches = handler.get_sub_config_list("app_switches", "Switches")
     languages = {}
     for s in switches:

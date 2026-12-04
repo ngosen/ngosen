@@ -189,6 +189,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   **Hoàn tác** được. Nếu đã tắt emoji bằng phím trong app, bấm **Tắt** cho app đó nay không còn hiện nút
   **Hoàn tác** để bật lại.
   (#1158)
+- **Đưa về mặc định** tắt Teencode và **Gợi ý chữ** ở các app đã bật riêng. Hộp xác nhận cho biết Vim mode
+  từng app vẫn giữ nguyên. Trong cửa sổ Qt (KDE), nút bấm được dù chỉ khác mặc định ở chế độ gõ, Teencode
+  hoặc **Gợi ý chữ** của app. Nút cũng bỏ chế độ gõ đã chọn cho app từ menu khay sau khi mở cửa sổ cài đặt.
+  Bấm **Hoàn tác** ngay sau đó để khôi phục mọi thứ. (#1161)
 
 ## [1.14.7-1] — 04/12/2026
 Trên Fedora và openSUSE cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; kiểu gõ Gạch chân và Gõ Sen sửa nhiều lỗi khi Caps Lock, Num Lock đang bật, khi gõ trong terminal xterm.js và trình soạn thảo Froala; menu ở khay KDE hiện đúng icon Ngó Sen với bộ icon như Papirus (#1126, #1128, #1132, #1134, #1140, #1143, #1146, #1152).

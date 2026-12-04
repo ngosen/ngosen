@@ -5,12 +5,18 @@
 
 from i18n import _
 
-from core.app_modes import RememberedAppModes
+from core.app_modes import LISTS, RememberedAppModes
 from core.dictionary import Dictionary
 from core.emoji_words import EmojiWords
 from core.keymap import Keymap
 from core.macros import MacroTable
 from core.settings_model import SettingsModel
+
+# Apps turned on for Teencode or word suggestions. Writing to a table the running Ngó Sen lacks is
+# accepted and dropped, so an older one needs no check.
+APP_LISTS = ("teencode_apps", "suggest_apps")
+# What a reset clears for each app, beyond the remembered modes.
+PER_APP_LISTS = ("emoji_apps", *APP_LISTS)
 
 
 def restore(dbus):
@@ -33,14 +39,23 @@ def restore(dbus):
     emoji.restore_defaults()
     ok = emoji.save() and ok
     ok = emoji.save_apps() and ok
+    for path in APP_LISTS:
+        ok = dbus.set_sub_config_list(path, "Apps", []) and ok
     return _restore_dictionary(dbus) and ok
+
+
+def per_app_in_use(dbus):
+    """Whether an app has a mode, Emoji, Teencode or word suggestions of its own, which a reset clears."""
+    tables = [*LISTS, *((path, "Apps") for path in PER_APP_LISTS)]
+    return any(dbus.get_sub_config_list(path, key) for path, key in tables)
 
 
 def warning(model):
     """What a reset does beyond the settings the user can see on the pages."""
     cleared = _(
         "Macros, words added to the dictionary, custom keys, emoji words and what is"
-        " remembered for each app are cleared too. You can undo this right after."
+        " remembered for each app, except Vim mode, are cleared too. You can undo this right"
+        " after."
     )
     kept = _(
         "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Word"

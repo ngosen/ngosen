@@ -842,6 +842,24 @@ class GtkLocksTest(unittest.TestCase):
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
+class GtkRestoreDefaultsTest(unittest.TestCase):
+    def setUp(self):
+        Adw.init()
+        isolate(self)
+
+    def test_teencode_and_suggestions_per_app_are_cleared_and_undone(self):
+        tables = {"teencode_apps": [{"App": "zalo"}], "suggest_apps": [{"App": "firefox"}]}
+        fake = FakeDBusHandler(sub_configs={k: list(v) for k, v in tables.items()})
+        w = window.Window(None, fake)
+        self.addCleanup(w.destroy)
+        w.restore_defaults()
+        self.assertEqual(fake.sub_configs["teencode_apps"], [])
+        self.assertEqual(fake.sub_configs["suggest_apps"], [])
+        w.undo()
+        self.assertEqual(fake.sub_configs, {**fake.sub_configs, **tables})
+
+
+@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
 class GtkStatusLinesTest(unittest.TestCase):
     def setUp(self):
         isolate(self)

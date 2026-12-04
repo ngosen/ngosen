@@ -270,14 +270,8 @@ class LifeTest(WindowCase):
             self.assertTrue(self.window.message_bar.isHidden(), kwargs)
 
     def test_defaults_stay_until_closed(self):
-        self.window._reset_pending = True
-        with mock.patch.object(self.window, "_modified_pages", return_value=[]):
-            self.window.save_pending()
-        self.window._reset_pending = True
-        page = mock.Mock()
-        page.save_data.return_value = True
-        with mock.patch.object(self.window, "_modified_pages", return_value=[page]):
-            self.window.save_pending()
+        with mock.patch("ui.main_window.confirm", return_value=True):
+            self.window.on_restore_defaults()
         self.assertEqual(self.window.message_label.text(), "Defaults restored.")
         self.assertFalse(self.window.message_bar.timer.isActive())
 

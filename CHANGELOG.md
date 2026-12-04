@@ -22,7 +22,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Gói cài có sẵn bảng đoán dấu (12 MB), không cần tải gì thêm và không cần mạng; bảng chỉ đếm trên Wikipedia
   và FineWeb-2, nên các bản phân phối Linux đóng gói kèm được. Dòng giải thích dưới công
   tắc nói rõ Đoán dấu thêm dấu cho chữ gõ không dấu và sửa gõ nhầm lúc gõ hằng ngày, đừng kỳ vọng nhiều khi bỏ dấu cả câu
-  hay thử câu lắt léo. (#1034, #1062, #1068)
+  hay thử câu lắt léo. (#1034, #1062, #1068, #1153)
 - Bảng đoán dấu có sẵn còn 6.815 chữ có dấu, trước đây có 30.812. Chữ có dấu được giữ theo danh sách chính
   tả của Ngó Sen, có thêm bớt tay vài chục chữ. Bảng bỏ chữ gõ sai như `đuờng` và chữ viết tắt khi chat như
   `đc`, nên Đoán dấu không tự thêm những chữ này. Bảng vẫn giữ chữ không dấu như tên tiếng Anh, và Đoán dấu

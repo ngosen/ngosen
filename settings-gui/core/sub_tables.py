@@ -58,8 +58,11 @@ def remove_apps(dbus, path, apps):
 
     def undo():
         try:
-            current = read(dbus, path, "Apps") or []
+            current = read(dbus, path, "Apps")
         except ReadFailed:
+            return False
+        # fcitx5 drops what is written to a table the running Ngó Sen does not have.
+        if current is None:
             return False
         rows = list(current)
         # Back where each was, unless the keyboard turned it on again since.

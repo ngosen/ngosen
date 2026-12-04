@@ -82,6 +82,12 @@ class RemoveAppsTest(unittest.TestCase):
         self.assertFalse(undo())
         self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "zalo"}])
 
+    def test_undo_fails_when_ngosen_no_longer_has_the_table(self):
+        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]})
+        _saved, undo = EmojiWords(fake).disable_app("firefox")
+        fake.absent_tables.add("emoji_apps")
+        self.assertFalse(undo())
+
     def test_nothing_to_take_off_has_no_undo(self):
         fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "kate"}]})
         saved, undo = EmojiWords(fake).disable_app("firefox")
@@ -112,6 +118,12 @@ class SnapshotTest(unittest.TestCase):
         self.assertTrue(settings_snapshot.restore(fake, snapshot))
         self.assertEqual(written, ["app_rules"])
         self.assertEqual(fake.sub_configs["app_rules"], [])
+
+    def test_undo_fails_for_a_table_ngosen_no_longer_has(self):
+        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]})
+        snapshot = settings_snapshot.take(fake)
+        fake.absent_tables.add("emoji_apps")
+        self.assertFalse(settings_snapshot.restore(fake, snapshot))
 
 
 class ExportTest(unittest.TestCase):

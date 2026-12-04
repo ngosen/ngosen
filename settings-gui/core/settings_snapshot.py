@@ -58,8 +58,8 @@ def restore(dbus, snapshot):
     config = {k: v for k, v in snapshot["config"].items() if k not in SHOWN_MARKS}
     ok = dbus.set_config(config)
     for path, root_key in SUB_CONFIGS:
-        if path in snapshot and _differs(dbus, path, root_key, snapshot[path]):
-            ok = dbus.set_sub_config_list(path, root_key, snapshot[path]) and ok
+        if path in snapshot:
+            ok = _put_back(dbus, path, root_key, snapshot[path]) and ok
     dict_path = local_dict_path()
     try:
         if snapshot["dictionary"] is None:
@@ -75,9 +75,13 @@ def restore(dbus, snapshot):
     return dbus.reload_addon_config() and ok
 
 
-def _differs(dbus, path, root_key, rows):
-    # Writing an unchanged app_switches still makes fcitx5 forget windows of unnamed apps.
+def _put_back(dbus, path, root_key, rows):
     try:
-        return sub_tables.read(dbus, path, root_key) != rows
+        current = sub_tables.read(dbus, path, root_key)
     except sub_tables.ReadFailed:
-        return True
+        return dbus.set_sub_config_list(path, root_key, rows)
+    if current is None:
+        # The running Ngó Sen has no such table, and fcitx5 drops what is written to it.
+        return False
+    # Writing an unchanged app_switches still makes fcitx5 forget windows of unnamed apps.
+    return current == rows or dbus.set_sub_config_list(path, root_key, rows)

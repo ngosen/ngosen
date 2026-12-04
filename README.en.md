@@ -58,7 +58,10 @@ Qt version on KDE Plasma:
   to 3, 5 or 6 words (default 5). With six, 4 picks the sixth word once two letters are typed. The word comes
   with a space: `.` `,` `!` `?` `)` typed right after take the place of that space, and Space right after adds no second one.
   Backspace right after a pick brings back what was typed; Esc closes the list until the word ends. The
-  list does not show in terminals, password fields or address bars.
+  list does not show in terminals, password fields or address bars. On GNOME Wayland it does not show in apps
+  that type through GNOME Shell's IBus either: they report their text too late to pick a word safely. Firefox
+  on KDE Wayland does not report its text again after a pick, so there Backspace right after a pick only
+  deletes the space.
 - Separate English/Vietnamese toggle: new installations start in Vietnamese and use Ctrl+Shift, as in UniKey;
   existing installations keep their switch key and current language setting. By default, the switch changes
   all apps at once, and the choice survives logouts. In English mode, typing works as if no input method were

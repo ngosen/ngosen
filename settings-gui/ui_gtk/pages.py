@@ -265,7 +265,6 @@ class TypingPage(SettingsPage):
         self.on_tip = on_tip
         self.show_message = show_message
         self.custom_note = status_row()
-        self.retone_note = status_row()
         super().__init__(
             model, on_change, SettingsCategory.TYPING, _("Typing"), "input-keyboard-symbolic"
         )
@@ -288,8 +287,6 @@ class TypingPage(SettingsPage):
         rows = super()._rows_for(item)
         if item[0] == "InputMethod":
             rows.append(self.custom_note)
-        elif item[0] == "RetoneSelection":
-            rows.append(self.retone_note)
         return rows
 
     def refresh_status(self):
@@ -302,7 +299,6 @@ class TypingPage(SettingsPage):
             self.custom_note,
             page_status.custom_without_keys_line(model, self.model.dbus) if model else "",
         )
-        show_status(self.retone_note, page_status.retone_line(model) if model else "")
         self.teencode.refresh()
 
     def _add_header(self):
@@ -326,6 +322,7 @@ class GuessingPage(SettingsPage):
     def __init__(self, model, on_change, show_message=None):
         self.show_message = show_message
         self.learned = Learned(model.dbus)
+        self.retone_note = status_row()
         super().__init__(
             model,
             on_change,
@@ -403,8 +400,16 @@ class GuessingPage(SettingsPage):
             self.how_it_learns_lines.append(label)
         group.add(self.how_it_learns)
 
+    def _rows_for(self, item):
+        rows = super()._rows_for(item)
+        if item[0] == "RetoneSelection":
+            rows.append(self.retone_note)
+        return rows
+
     def refresh_status(self):
         super().refresh_status()
+        model = page_status.read(self.model.dbus)
+        show_status(self.retone_note, page_status.retone_line(model) if model else "")
         self._show_learned()
         self.suggest.refresh()
 

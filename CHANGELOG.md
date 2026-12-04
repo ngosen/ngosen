@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.14.7-1] — 04/12/2026
+Trên Fedora và openSUSE cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; kiểu gõ Gạch chân và Gõ Sen sửa nhiều lỗi khi Caps Lock, Num Lock đang bật, khi gõ trong terminal xterm.js và trình soạn thảo Froala; menu ở khay KDE hiện đúng icon Ngó Sen với bộ icon như Papirus (#1126, #1128, #1132, #1134, #1140, #1143, #1146, #1152).
+Tải ở [ngosen-1.14.7-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.7-1).
+
 ### Thêm
 
 - Trang "Kiểm tra máy" trên GNOME 46 đến 51 (Wayland) gợi ý bật extension Ngó Sen khi nó đang tắt, kèm nút bật.

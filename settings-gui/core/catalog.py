@@ -126,8 +126,9 @@ SETTINGS_MAP = {
     },
 }
 
-# These groups have no checkbox to carry their name, so the Qt window gives it a line of its own.
-GROUPS_WITH_NAME_LINE = {TYPING_KEYS, TRAY_ICON}
+# These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
+# line of its own.
+GROUPS_WITH_NAME_LINE = {TYPING_KEYS, TRAY_ICON, LEARNING_GROUP}
 
 # One line under a setting, saying what the user sees.
 HINTS = {
@@ -251,7 +252,7 @@ HINTS = {
         "to follow the global setting and switch key again; OFF stays set for the app and keeps it in English even when other apps type Vietnamese. "
         "With All apps, the switch key in an OFF app opens the mode menu; pick Sen or Preedit there to type Vietnamese in that app."
     ),
-    "TrayIconKind": N_("V / E and vi / en take the colour picked below."),
+    "TrayIconKind": N_("Picking V / E or vi / en adds a choice of colour for them."),
     "TrayImageVietnamese": N_("Square SVG, or PNG from 64×64, on a transparent background."),
     "TrayIconSize": N_(
         "Large draws the Ngó Sen icon bigger in its tray slot. No change on GNOME, where it already fills the slot."

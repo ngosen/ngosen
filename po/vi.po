@@ -1862,8 +1862,8 @@ msgid "With the mode menu open, press a mode's key to pick it for the app in use
 msgstr "Khi menu chế độ đang mở, bấm phím của một chế độ để chọn cho app đang dùng. Chọn chế độ mặc định của app (thường là Gõ Sen, đôi khi là Gạch chân) để app lại theo thiết lập chung và phím chuyển; Tắt vẫn được nhớ riêng cho app và giữ app gõ tiếng Anh ngay cả khi các app khác gõ tiếng Việt. Khi chọn Mọi app, bấm phím chuyển trong app đặt Tắt sẽ mở menu chế độ; chọn Gõ Sen hoặc Gạch chân tại đó để app gõ tiếng Việt."
 
 #: settings-gui/core/catalog.py
-msgid "V / E and vi / en take the colour picked below."
-msgstr "V / E và vi / en có màu theo ô chọn màu bên dưới."
+msgid "Picking V / E or vi / en adds a choice of colour for them."
+msgstr "Chọn V / E hoặc vi / en thì có thêm ô chọn màu cho chúng."
 
 #: settings-gui/core/catalog.py
 msgid "Square SVG, or PNG from 64×64, on a transparent background."

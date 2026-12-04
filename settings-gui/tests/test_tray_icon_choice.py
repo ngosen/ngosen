@@ -10,7 +10,7 @@ from unittest import mock
 from xml.etree import ElementTree
 
 # isort: off
-from support import FakeDBusHandler, app  # noqa: F401
+from support import FakeDBusHandler, app, shown  # noqa: F401
 from core import tray_image
 from core.catalog import locked_by
 from core.settings_model import SettingsModel
@@ -180,9 +180,9 @@ class QtTrayImageTest(unittest.TestCase):
 
     def test_image_buttons_wait_for_a_custom_image(self):
         choose = self.page.control_for("TrayImageVietnamese")
-        self.assertFalse(choose.isEnabled())
+        self.assertFalse(shown(choose))
         self.page.update_config("TrayIconKind", "Custom image")
-        self.assertTrue(choose.isEnabled())
+        self.assertTrue(shown(choose))
 
 
 if __name__ == "__main__":

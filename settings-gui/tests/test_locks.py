@@ -4,11 +4,11 @@
 import unittest
 
 # isort: off
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, shown
 from fake_fcitx import lock_groups, unlocker
-from core.catalog import DEPENDS, locked_by
+from core.catalog import DEPENDS, MODE_SHORTCUT_KEYS, locked_by
 from core.settings_model import SettingsModel
-from qtpy.QtCore import Qt
+from qtpy.QtCore import QPoint, Qt
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import QCheckBox
 from ui.main_window import NgoSenSettingsWindow
@@ -83,21 +83,27 @@ class QtWindowLocksTest(unittest.TestCase):
             p for p in window._pages if getattr(p, "control_for", lambda _k: None)(key) is not None
         )
 
-    def test_every_locked_setting_is_disabled_and_opens_what_unlocks_it(self):
+    @staticmethod
+    def reachable(page, key):
+        """A mode key stays in place, greyed; any other locked setting is hidden."""
+        control = page.control_for(key)
+        return control.isEnabled() if key in MODE_SHORTCUT_KEYS else control.isVisibleTo(page)
+
+    def test_every_locked_setting_is_out_of_the_way_and_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
             window = self.window(locked)
             for key in keys:
                 page = self.page_with(window, key)
-                self.assertFalse(page.control_for(key).isEnabled(), key)
+                self.assertFalse(self.reachable(page, key), key)
                 self.assertTrue(window.open_setting(key), key)
                 self.assertIs(window.focusWidget(), page.control_for(unlocker(key)), key)
 
-    def test_every_setting_is_enabled_and_opens_itself_when_unlocked(self):
+    def test_every_setting_shows_and_opens_itself_when_unlocked(self):
         for _locked, unlocked, keys in LOCK_GROUPS:
             window = self.window(unlocked)
             for key in keys:
                 page = self.page_with(window, key)
-                self.assertTrue(page.control_for(key).isEnabled(), key)
+                self.assertTrue(self.reachable(page, key), key)
                 self.assertTrue(window.open_setting(key), key)
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
 
@@ -150,11 +156,28 @@ class QtPageLocksTest(unittest.TestCase):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
         controller, dd = page.control_for("AutoNonVnRestore"), page.control_for("DdFreeStyle")
-        self.assertTrue(dd.isEnabled())
+        self.assertTrue(shown(dd))
         controller.setChecked(False)
-        self.assertFalse(dd.isEnabled())
+        self.assertFalse(shown(dd))
         controller.setChecked(True)
-        self.assertTrue(dd.isEnabled())
+        self.assertTrue(shown(dd))
+
+    def test_turning_a_switch_on_does_not_move_it(self):
+        page = DynamicSettingsPage(
+            FakeDBusHandler({"GuessDiacritics": "False"}), category=SettingsCategory.GUESSING
+        )
+        page.resize(760, 1100)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        switch = page.control_for("GuessDiacritics")
+        where = switch.mapTo(page, QPoint(0, 0))
+        switch.setChecked(True)
+        app.processEvents()
+        self.assertEqual(switch.mapTo(page, QPoint(0, 0)), where)
+        label = page.form.labelForField(page._fields["GuessDiacritics"])
+        side = page.form.labelAlignment() & Qt.AlignHorizontal_Mask
+        self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, side)
 
     def test_a_locked_setting_keeps_its_value(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "DdFreeStyle": "True"})
@@ -166,11 +189,11 @@ class QtPageLocksTest(unittest.TestCase):
     def test_locks_follow_a_reload_and_the_defaults(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
-        self.assertFalse(page.control_for("DdFreeStyle").isEnabled())
+        self.assertFalse(shown(page.control_for("DdFreeStyle")))
         page.restore_defaults()
-        self.assertTrue(page.control_for("DdFreeStyle").isEnabled())
+        self.assertTrue(shown(page.control_for("DdFreeStyle")))
         page.load_data()
-        self.assertFalse(page.control_for("DdFreeStyle").isEnabled())
+        self.assertFalse(shown(page.control_for("DdFreeStyle")))
 
     def test_a_mode_key_and_its_label_lock_with_the_mode(self):
         fake = FakeDBusHandler({"ShowModeEmoji": "True"})
@@ -209,22 +232,22 @@ class QtPageLocksTest(unittest.TestCase):
             page.time_label,
             page.date_label,
         )
-        self.assertTrue(all(w.isEnabled() for w in locked))
+        self.assertTrue(all(shown(w) for w in locked))
         page.cb_enable.setChecked(False)
-        self.assertFalse(any(w.isEnabled() for w in locked))
-        self.assertTrue(page.cb_enable.isEnabled())
-        self.assertTrue(page.input_key.isEnabled())
+        self.assertFalse(any(shown(w) for w in locked))
+        self.assertTrue(shown(page.cb_enable))
+        self.assertTrue(shown(page.input_key))
         page.cb_enable.setChecked(True)
-        self.assertTrue(all(w.isEnabled() for w in locked))
+        self.assertTrue(all(shown(w) for w in locked))
 
     def test_the_macro_locks_follow_a_reload_and_the_defaults(self):
         fake = FakeDBusHandler({"EnableMacro": "False"})
         page = MacroEditorPage(fake)
-        self.assertFalse(page.input_time_format.isEnabled())
+        self.assertFalse(shown(page.input_time_format))
         page.restore_defaults()
-        self.assertTrue(page.input_time_format.isEnabled())
+        self.assertTrue(shown(page.input_time_format))
         page.load_data()
-        self.assertFalse(page.input_time_format.isEnabled())
+        self.assertFalse(shown(page.input_time_format))
 
     def test_the_formats_sit_right_under_the_macro_switches(self):
         page = MacroEditorPage(FakeDBusHandler())

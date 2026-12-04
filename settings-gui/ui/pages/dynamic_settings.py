@@ -147,6 +147,14 @@ class AppSwitchList(QWidget):
         self._show_apps()
 
 
+def show_row(form, field, visible):
+    """Shows or hides a form row with its label; the form closes up the space either way."""
+    field.setVisible(visible)
+    label = form.labelForField(field)
+    if label:
+        label.setVisible(visible)
+
+
 class HintLabel(QLabel):
     """A hint that wraps when the page is too narrow for it, and is as tall as its lines."""
 
@@ -465,11 +473,27 @@ class DynamicSettingsPage(QWidget):
                 self._convert_box = ConvertBox(self.model, self.dbus)
                 self.form.addRow(_("Convert here:"), self._convert_box)
 
+            self._pin_label_column()
             self._apply_locks()
             self.refresh_status()
             self.container_layout.addStretch()
         finally:
             self.blockSignals(False)
+
+    def _pin_label_column(self):
+        # Sized for every label, hidden ones too, so turning a switch on does not move it sideways.
+        labels = [
+            self.form.itemAt(row, QFormLayout.LabelRole).widget()
+            for row in range(self.form.rowCount())
+            if self.form.itemAt(row, QFormLayout.LabelRole)
+        ]
+        width = max((label.sizeHint().width() for label in labels if label), default=0)
+        side = self.form.labelAlignment() & Qt.AlignHorizontal_Mask
+        for label in labels:
+            if isinstance(label, QLabel):
+                label.setMinimumWidth(width)
+                # A label as wide as its column no longer gets placed by the form.
+                label.setAlignment(side | (label.alignment() & Qt.AlignVertical_Mask))
 
     def control_for(self, key):
         """The widget that edits a setting, for the window to scroll to and focus."""
@@ -708,12 +732,16 @@ class DynamicSettingsPage(QWidget):
         for key in DEPENDS:
             if key not in self._controls:
                 continue
-            enabled = self.model.locked_by(key) is None
+            free = self.model.locked_by(key) is None
             field = self._fields.get(key, self._controls[key])
-            field.setEnabled(enabled)
+            if key not in MODE_SHORTCUT_KEYS:
+                show_row(self.form, field, free)
+                continue
+            # The mode list keeps its shape, so a key comes back where the user last saw it.
+            field.setEnabled(free)
             for label in (self.form.labelForField(field), self.shortcut_labels.get(key)):
                 if label:
-                    label.setEnabled(enabled)
+                    label.setEnabled(free)
 
     def _render_hotkey(self, item):
         key, type_str, label, default, annotations = item

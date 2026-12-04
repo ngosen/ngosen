@@ -120,7 +120,8 @@ class MacroPage:
 
     def _apply_locks(self):
         for key, row in (*self.switches.items(), *self.formats.items()):
-            row.set_sensitive(locked_by(key, self.value_of) is None)
+            row.locked = locked_by(key, self.value_of) is not None
+            row.set_visible(not row.locked)
 
     def refresh_status(self):
         """Shows why this page is not in use now, without rebuilding it."""

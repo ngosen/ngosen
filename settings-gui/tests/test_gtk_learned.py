@@ -42,8 +42,8 @@ class GtkLearnedTest(unittest.TestCase):
         self.page.show_message = lambda text, undo: self.messages.append(text)
 
     def test_buttons_work_with_guessing_off(self):
-        self.assertFalse(self.page.rows["LearnDiacritics"].get_sensitive())
-        self.assertTrue(self.page.learned_row.get_sensitive())
+        self.assertFalse(self.page.rows["LearnDiacritics"].get_visible())
+        self.assertTrue(self.page.learned_row.get_visible())
         self.assertEqual(self.page.learned_row.get_subtitle(), "Phrases learned: 4.")
 
     def test_the_chosen_strength_is_shown_whole(self):

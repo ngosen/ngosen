@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 # isort: off
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, shown
 from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QEvent
 from qtpy.QtWidgets import QLabel
@@ -167,7 +167,7 @@ class EditorPageTest(unittest.TestCase):
         dictionary.refresh_status()
         self.assertFalse(macro.cb_enable.isChecked())
         self.assertFalse(macro.cb_capitalize.isChecked())
-        self.assertFalse(macro.input_time_format.isEnabled())
+        self.assertFalse(shown(macro.input_time_format))
         self.assertFalse(macro.is_modified())
         self.assertTrue(dictionary.cb_enable.isChecked())
         self.assertFalse(dictionary.is_modified())
@@ -258,7 +258,7 @@ class TypingPageTest(unittest.TestCase):
         written.update(AutoNonVnRestore="False", OutputCharset="VIQR")
         page.refresh_status()
         self.assertFalse(page.control_for("AutoNonVnRestore").isChecked())
-        self.assertFalse(page.control_for("DdFreeStyle").isEnabled())
+        self.assertFalse(shown(page.control_for("DdFreeStyle")))
         self.assertEqual(page.control_for("OutputCharset").currentData(), "VIQR")
         self.assertFalse(page.modified_values)
         self.assertEqual(fake.values, written)

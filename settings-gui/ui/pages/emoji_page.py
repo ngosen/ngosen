@@ -31,7 +31,7 @@ from qtpy.QtWidgets import (
 
 from ui import brand
 from ui.components import KeyCap, Lines, Row
-from ui.pages.dynamic_settings import DynamicSettingsPage, HintLabel
+from ui.pages.dynamic_settings import DynamicSettingsPage, HintLabel, show_row
 from ui.typography import mute
 
 # Shorter than the Unicode names, in the order of GROUPS.
@@ -526,7 +526,7 @@ class EmojiPage(DynamicSettingsPage):
         super()._apply_locks()
         if self._example is not None:
             on = str(self.model.value_of("EmojiSuggestions")).lower() == "true"
-            self._example.setEnabled(on)
+            show_row(self.form, self._example, on)
             sentence = self.model.value_of("EmojiOfferAt") == "At the end of a sentence"
             self._word_steps.setVisible(not sentence)
             self._sentence_steps.setVisible(sentence)

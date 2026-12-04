@@ -96,7 +96,9 @@ class SettingsPage:
 
     def _apply_locks(self):
         for key in DEPENDS.keys() & self.rows.keys():
-            self.rows[key].set_sensitive(self.model.locked_by(key) is None)
+            row = self.rows[key]
+            row.locked = self.model.locked_by(key) is not None
+            row.set_visible(not row.locked)
 
     def _changed(self, key, value):
         if self._following:

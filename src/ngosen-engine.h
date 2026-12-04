@@ -228,6 +228,7 @@ namespace fcitx {
         uintptr_t diacritics() const override {
             return options_.guessDiacritics ? diacritics_.handle() : 0;
         }
+        uintptr_t         selectionDiacritics() override;
 
         ngosen::Recorder& recorder() override {
             return recorder_;
@@ -469,7 +470,7 @@ namespace fcitx {
         void loadAppRules();
 
         void loadWordList(ngosen::CGoObject& list, const char* path, uintptr_t (*read)(uintptr_t fd));
-        void openDiacritics();
+        void openDiacritics(bool evenIfOff = false);
 
         /**
          * @brief Saves application-specific mode rules.

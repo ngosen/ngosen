@@ -6,6 +6,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 /**
  * @brief Checks if string starts with prefix.
@@ -34,3 +35,6 @@ std::string withoutToneMark(const std::string& word);
 
 // Vietnamese letters lie in these Latin blocks; quotes, ellipses and other symbols end a word.
 bool isWordChar(char32_t c);
+
+// The strings of a NULL-terminated array the engine hands over, which this frees.
+std::vector<std::string> takeStrings(char** list);

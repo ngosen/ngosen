@@ -84,7 +84,7 @@ namespace {
         app->attach(&state);
         state.activate(run.mode, false);
         for (const char c : run.typed) {
-            app->type(static_cast<uint32_t>(c));
+            app->type(c == '\n' ? ngosen::key::Return : static_cast<uint32_t>(c));
             loop.pump(5);
         }
         loop.pump(150);
@@ -924,6 +924,66 @@ namespace {
         }
     }
 
+    // Several words selected and `key` typed over them, with Cứu dấu on or not; Đoán dấu stays off.
+    Result overRun(const std::string& typed, size_t anchor, size_t cursor, uint32_t key, std::vector<uint32_t> after = {}, bool on = true, const std::string& inputMethod = "Telex",
+                   int w2u = 1) {
+        Run run;
+        run.typed     = typed;
+        run.anchor    = anchor;
+        run.cursor    = cursor;
+        run.tone      = key;
+        run.after     = std::move(after);
+        run.configure = [on, inputMethod, w2u](FakeResources& r) {
+            r.mutableOptions().retoneSelection = on;
+            r.mutableOptions().inputMethod     = inputMethod;
+            r.mutableOptions().w2u             = w2u;
+        };
+        return retone(run);
+    }
+
+    void testSelectedRun() {
+        Result r = overRun("toi go phim", 0, 11, 'w');
+        check(r.text == "tôi gõ phím" && !r.hint.empty(), "w over a selected run gives it the marks the model is sure of", r.text);
+        r = overRun("toi go phim", 11, 0, 'w');
+        check(r.text == "tôi gõ phím", "the selection may run either way", r.text);
+        r = overRun("xin chao toi go phim", 9, 20, 'w');
+        check(r.text == "xin chao tôi gõ phím", "words outside the selection stay", r.text);
+        r = overRun("toi gor", 0, 6, 'w');
+        check(r.text == "tôi gỏ", "a word the model is unsure of stays as typed", r.text);
+        r = overRun("toi go phim", 0, 11, '7', {}, true, "VNI");
+        check(r.text == "tôi gõ phím", "VNI 7 over a selected run", r.text);
+
+        // w2u 2: w alone types ư.
+        r = overRun("toi go phim", 0, 11, 'w', {}, true, "Telex", 2);
+        check(r.text == "tôi gõ phím", "w over a selected run where w alone types ư", r.text);
+        const std::string overWordU = overRun("abc tuong xyz", 4, 9, 'w', {}, false, "Telex", 2).text;
+        r                           = overRun("abc tuong xyz", 4, 9, 'w', {}, true, "Telex", 2);
+        check(r.text == overWordU, "where w alone types ư, w over one selected word is typed over", r.text);
+
+        const std::string over = overRun("toi go phim", 0, 11, 'w', {}, false).text;
+        check(overRun("toi go phim", 0, 11, 'w', {ngosen::key::Escape}).text == over, "Esc puts back the key", over);
+        check(overRun("toi go phim", 0, 11, 'w', {ngosen::key::Tab}).text == over, "Tab puts back the key", over);
+        check(overRun("toi go phim", 0, 11, 'w', {'w'}).text == over, "the key again puts it back", over);
+        const std::string overA = overRun("toi go phim", 0, 11, 'w', {'a'}, false).text;
+        r                       = overRun("toi go phim", 0, 11, 'w', {'a'});
+        check(r.text == overA, "a letter after the key means the run was typed over", r.text);
+
+        const std::string overS = overRun("toi go phim", 0, 11, 's', {}, false).text;
+        r                       = overRun("toi go phim", 0, 11, 's');
+        check(r.text == overS, "a tone key over a run is typed over", r.text);
+        const std::string overWord = overRun("abc nhanh xyz", 4, 9, 'w', {}, false).text;
+        r                          = overRun("abc nhanh xyz", 4, 9, 'w');
+        check(r.text == overWord, "w over one selected word is typed over, as before", r.text);
+        Run lines               = nhanh(0, 11);
+        lines.typed             = "toi go\nphim";
+        lines.tone              = 'w';
+        lines.quirks.showsEnter = true;
+        r                       = retone(lines);
+        check(r.text == "w", "a run over two lines is typed over", r.text);
+        const std::string overOff = overRun("toi go phim", 0, 11, 'w', {}, false).text;
+        check(overOff != "tôi gõ phím", "with Cứu dấu off the run is typed over", overOff);
+    }
+
 } // namespace
 
 int main() {
@@ -944,6 +1004,7 @@ int main() {
     testCursorPassingCommitKeepsWord();
     testOwnCommitReportKeepsWord();
     testLateReportsKeepWord();
+    testSelectedRun();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));
     if (failures == 0)
         std::cout << "all retone checks passed\n";

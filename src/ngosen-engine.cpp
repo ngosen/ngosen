@@ -706,8 +706,8 @@ namespace fcitx {
     }
 
     // Opened once and kept when turned off: the table is read whole, and a field may still hold it.
-    void NgoSenEngine::openDiacritics() {
-        if (diacritics_ || !options_.guessDiacritics)
+    void NgoSenEngine::openDiacritics(bool evenIfOff) {
+        if (diacritics_ || (!options_.guessDiacritics && !evenIfOff))
             return;
         const auto      dir = userDataDir();
         std::error_code error;
@@ -956,6 +956,16 @@ namespace fcitx {
             case LockWordModifier::Disabled:
             default: o.lockWordKey = ngosen::LockWordKey::None; break;
         }
+    }
+
+    uintptr_t NgoSenEngine::selectionDiacritics() {
+        if (!diacritics_) {
+            openDiacritics(true);
+            // Opened for a selection while Đoán dấu is off: it learns nothing until it is on.
+            if (diacritics_)
+                DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
+        }
+        return diacritics_.handle();
     }
 
     void NgoSenEngine::populateConfig() {

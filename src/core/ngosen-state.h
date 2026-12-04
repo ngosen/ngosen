@@ -285,6 +285,7 @@ namespace ngosen {
             bool        inWord  = false; // the key went inside the word, so a letter after it keeps the tone
             std::string key     = {};    // the tone key of a retone
             std::string after   = {};    // spaces selected after the retoned word, which the key typed over
+            bool        run     = false; // a selected run given its marks; any key but the same one types over it
         };
         std::string                    typedWhileOff_;
         std::optional<Retype>          retype_;
@@ -418,6 +419,7 @@ namespace ngosen {
             bool        afterBackspace   = false;
             bool        reportedSinceKey = false; ///< a changed report arrived after the previous key
             bool        inPreedit        = false; ///< the key went to the preedit, not to the app
+            bool        marksRun         = false; ///< the key gives a run its marks when typed over several words
         };
         // A retone inside a word waits for the cursor to reach the word's end.
         struct RetoneMove {
@@ -458,6 +460,8 @@ namespace ngosen {
         bool        putBackPreeditKey(ngosen::KeyPress& keyEvent, uint32_t sym);
         bool        handleKeyAfterRetone(ngosen::KeyPress& keyEvent);
         std::string retoned(const std::string& word, uint32_t sym, uint32_t states) const;
+        bool        marksRun(uint32_t sym) const;
+        void        offerRun(const std::string& run, const std::string& typed, const std::string& key);
 
         // A word that starts with '/', such as a chat command or a file path, goes to the app as typed.
         bool slashWord_       = false;

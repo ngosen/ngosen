@@ -52,6 +52,11 @@ namespace ngosen {
         virtual uintptr_t diacritics() const {
             return 0;
         }
+        // The same table and dictionary for Cứu dấu on a selection, opened on first use even while
+        // Đoán dấu is off, and then learning nothing; 0 when there is no table.
+        virtual uintptr_t selectionDiacritics() {
+            return diacritics();
+        }
 
         // Shared by every field, so a saved log follows the user across windows.
         virtual Recorder& recorder() = 0;

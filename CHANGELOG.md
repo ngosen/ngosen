@@ -137,7 +137,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Trong cửa sổ cài đặt, công tắc **Cứu dấu** chuyển từ nhóm **Sửa chữ** ở trang **Gõ chữ** sang nhóm riêng
   **Cứu dấu** ở cuối trang **Đoán chữ**. Cứu dấu vẫn dùng được khi tắt Đoán dấu. Công tắc **Cứu chữ** không còn
-  trong cửa sổ cài đặt và Cứu chữ nay luôn bật, trừ khi bạn đã tắt từ trước. (#PR)
+  trong cửa sổ cài đặt và Cứu chữ nay luôn bật, trừ khi bạn đã tắt từ trước. (#1142)
 
 ### Sửa
 

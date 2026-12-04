@@ -5,7 +5,7 @@
 
 from core.per_app_page import PerAppList
 from i18n import _
-from qtpy.QtCore import Qt
+from qtpy.QtCore import Qt, QTimer
 from qtpy.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -46,7 +46,7 @@ class PerAppPage(QWidget):
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
-        scroll = QScrollArea()
+        self.scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         root.addWidget(scroll)
@@ -160,21 +160,32 @@ class PerAppPage(QWidget):
         return None
 
     def _focus(self, key, table, app_index, button_index):
+        self._give_focus(self._target(key, table, app_index, button_index))
+
+    def _target(self, key, table, app_index, button_index):
         # The same button, else the same app's button in that place, else the app now in its
         # place, else the one before, else the page title.
         for buttons in self._buttons:
             for k, t, button in buttons:
                 if (k, t) == (key, table):
-                    button.setFocus(Qt.OtherFocusReason)
-                    return
+                    return button
         for buttons in self._buttons:
             if buttons and buttons[0][0] == key:
-                buttons[min(button_index, len(buttons) - 1)][2].setFocus(Qt.OtherFocusReason)
-                return
+                return buttons[min(button_index, len(buttons) - 1)][2]
         later = [b for buttons in self._buttons[app_index:] for b in buttons]
         earlier = [b for buttons in self._buttons[:app_index] for b in buttons]
-        target = later[0][2] if later else earlier[-1][2] if earlier else self.title
-        target.setFocus(Qt.OtherFocusReason)
+        return later[0][2] if later else earlier[-1][2] if earlier else self.title
+
+    def _give_focus(self, widget):
+        widget.setFocus(Qt.OtherFocusReason)
+        # Rows added above push it down only when laid out on the next pass, and an inactive
+        # window does not scroll to it at all, so it is scrolled to then.
+        QTimer.singleShot(0, lambda: self._reveal(widget))
+
+    def _reveal(self, widget):
+        live = [b for buttons in self._buttons for _k, _t, b in buttons] + [self.title]
+        if any(widget is b for b in live) and self.window().focusWidget() is widget:
+            self.scroll.ensureWidgetVisible(widget)
 
     def _clicked(self, place):
         """place is (app key, table, app position, button position) of the clicked button."""

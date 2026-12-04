@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 from core.per_app import MODE, VIM
-from qtpy.QtCore import QEvent
+from qtpy.QtCore import QEvent, QPoint
 from qtpy.QtWidgets import QApplication, QLabel, QPushButton
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import search
@@ -326,6 +326,35 @@ class QtPageTest(PerAppTestCase):
         settle()
         self.assertIn("anki", self.texts(page))
         self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in zalo")
+
+    def test_a_focused_button_pushed_down_by_a_new_app_stays_in_view(self):
+        def run_loop():
+            # settle() alone neither lays out the rows nor runs timers.
+            for _ in range(5):
+                QApplication.processEvents()
+            settle()
+
+        apps = [{"App": f"app{n:02d}"} for n in range(1, 25)]
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": apps})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        run_loop()
+        self.button(page, "Turn off teencode in app24").setFocus()
+        run_loop()
+        # Scrolled away with the wheel after tabbing to it.
+        page.scroll.verticalScrollBar().setValue(0)
+        run_loop()
+        fake.sub_configs["teencode_apps"].insert(0, {"App": "aaa"})
+        # Qt scrolls to the focus when it is set, before the new row is laid out above it.
+        window.per_app_changed()
+        run_loop()
+        focused = QApplication.focusWidget()
+        self.assertEqual(focused.accessibleName(), "Turn off teencode in app24")
+        viewport = page.scroll.viewport()
+        top = focused.mapTo(viewport, QPoint(0, 0)).y()
+        self.assertGreaterEqual(top, 0)
+        self.assertLessEqual(top + focused.height(), viewport.height())
 
     def test_a_failed_read_says_so(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())

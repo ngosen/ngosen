@@ -1176,7 +1176,8 @@ namespace {
             app.pickCandidate(1);
             loop.pump(150);
         };
-        check(retone(click).text == "tôi bàn gỗ", "a click on a spelling writes it", retone(click).text);
+        r = retone(click);
+        check(r.text == "tôi bàn gỗ" && r.labelsAfter.empty(), "a click on a spelling writes it and moves on", r.text);
 
         const std::string over = overRun("toi ban go", 0, 10, 'w', {}, false).text;
         check(askOver("toi ban go", 0, 10, {Right, ngosen::key::Escape}).text == over, "Esc after a change puts back the run and the key", over);
@@ -1214,6 +1215,63 @@ namespace {
         check(r.text == "bạn gỗ bạn", "Right changes the word being asked", r.text);
         r = askOver("ban go ban", 0, 10, {ngosen::key::Return, Right, ngosen::key::Return, Left, ngosen::key::Return});
         check(r.text == "bạn gỗ ban" && r.labelsAfter.empty(), "each word keeps its own spelling", r.text);
+
+        // The box closed, the next key starts a word of its own.
+        for (const int w2u : {1, 2}) {
+            Run next       = askRun("toi ban go", 0, 10, {ngosen::key::Return, 'w'});
+            next.configure = [w2u](FakeResources& res) {
+                res.mutableOptions().retoneSelection = true;
+                res.mutableOptions().w2u             = w2u;
+            };
+            r = retone(next);
+            check(r.text == (w2u == 2 ? "tôi bạn gỗư" : "tôi bạn gỗw"), "a key that would join the last word starts a new one after the box closes", r.text);
+        }
+
+        // Keys pressed while the app has not yet shown the last change wait for it.
+        Run fast          = askRun("toi ban go", 0, 10, {Right, Right});
+        fast.quirks.lagMs = 40;
+        fast.gapMs        = 1;
+        r                 = retone(fast);
+        check(r.text == "tôi ban gỗ", "a second Right pressed during the first change still counts", r.text);
+        fast.after             = {Right, ngosen::key::Return};
+        fast.quirks.showsEnter = true;
+        r                      = retone(fast);
+        check(r.text == "tôi bàn gỗ" && r.labelsAfter.empty(), "Enter pressed during a change keeps it and never reaches the app", r.text);
+        fast.after = {Right, ngosen::key::Tab};
+        r          = retone(fast);
+        check(r.text == over, "Tab pressed during a change still puts back the key", r.text);
+
+        Run early          = askRun("toi ban go", 0, 10, {Right});
+        early.quirks.lagMs = 40;
+        early.settleMs     = 50;
+        r                  = retone(early);
+        check(!r.labels.empty() && r.text == "tôi bàn gỗ", "Right pressed while the box shows but the app does not yet show the run waits for it", r.text);
+
+        Run same         = askRun("toi ban go", 0, 10, {'a'});
+        same.beforeAfter = [](FakeApp& app, FakeLoop& loop) {
+            app.pickCandidate(0);
+            loop.pump(150);
+        };
+        r = retone(same);
+        check(r.text == "tôi bạn gỗa" && r.labelsAfter.empty(), "a click on the highlighted spelling keeps it, so a letter after it starts a new word", r.text);
+
+        r = askOver("toi ban go", 0, 10, {Right});
+        check(contains(r.hintAfter, "tôi ‹bàn› gỗ"), "the status line follows the spelling written", r.hintAfter);
+
+        // A word typed with its tone on another vowel than the configured style is still one of the spellings.
+        Run placed       = askRun("", 0, 8);
+        placed.tail      = "hoà hồng";
+        placed.configure = [](FakeResources& res) {
+            res.mutableOptions().retoneSelection = true;
+            res.mutableOptions().modernStyle     = false;
+            res.useShippedDiacritics();
+        };
+        r = retone(placed);
+        std::string shown;
+        for (const auto& label : r.labels)
+            shown += label + ",";
+        check(r.labels == Labels{"hoa", "hoà", "hỏa"} && r.highlighted == 1 && r.text == "hoà hồng", "a spelling with the tone on another vowel stands for the one in the box",
+              shown);
 
         Run plain = runOver("toi ban go", 0, 10, 'w');
         r         = retone(plain);

@@ -25,6 +25,9 @@ namespace ngosen {
     namespace {
         // Apps report a key they were handed within tens of milliseconds.
         constexpr uint64_t RetoneReportUs = 300000;
+        // How often, and how long, keys for the ask box wait for the app to show a change.
+        constexpr uint64_t RunAskRecheckUs = 20000;
+        constexpr uint64_t RunAskWaitUs    = 1000000;
 
         std::string        charsOf(const std::string& text, size_t from, size_t count) {
             auto start = text.begin();
@@ -460,7 +463,14 @@ namespace ngosen {
         const std::vector<std::string> pieces = takeStrings(EngineRestoreSelection(engine.handle(), run.c_str()));
         // Six strings to a piece: its kind, the text as selected, the text to write, three spellings.
         // An unsure word changes only where the box can ask about it; elsewhere it stays as typed.
-        const bool               ask = host_->field().drawsCandidates;
+        const bool ask     = host_->field().drawsCandidates;
+        const auto inStyle = [this](const std::string& word) {
+            CGoObject engine(newBambooEngine());
+            setOption(engine.handle());
+            EngineRebuildFromText(engine.handle(), word.c_str());
+            UniqueCPtr<char> preedit(EnginePullPreedit(engine.handle()));
+            return std::string(preedit ? preedit.get() : "");
+        };
         std::vector<std::string> parts;
         std::vector<RunAsk>      asks;
         std::string              marked;
@@ -473,11 +483,16 @@ namespace ngosen {
             RunAsk word{.part = parts.size() - 1};
             std::copy_if(pieces.begin() + static_cast<std::ptrdiff_t>(i + 3), pieces.begin() + static_cast<std::ptrdiff_t>(i + 6), std::back_inserter(word.choices),
                          [](const std::string& choice) { return !choice.empty(); });
-            const auto shown = std::find(word.choices.begin(), word.choices.end(), parts.back());
+            auto shown = std::find(word.choices.begin(), word.choices.end(), parts.back());
+            // The box spells words in the configured style, which may put the tone on another vowel.
             if (shown == word.choices.end())
+                shown = std::find(word.choices.begin(), word.choices.end(), inStyle(parts.back()));
+            if (shown == word.choices.end()) {
                 word.choices.insert(word.choices.begin(), parts.back());
-            else
+            } else {
+                *shown      = parts.back();
                 word.chosen = static_cast<size_t>(shown - word.choices.begin());
+            }
             if (word.choices.size() > 1)
                 asks.push_back(std::move(word));
         }
@@ -526,12 +541,13 @@ namespace ngosen {
                 // The click was on our own panel, not in the field.
                 g_mouse_clicked.store(false, std::memory_order_release);
                 needEngineReset.store(false, std::memory_order_release);
-                if (!asksRun() || is_deleting_.load(std::memory_order_acquire))
+                if (!asksRun())
                     return;
-                if (runStillShown())
-                    chooseRunSpelling(index);
-                else
-                    dropRetype();
+                // A click picks the spelling and moves on, as Enter does.
+                retype_->moved = true;
+                queueRunAskStep({.pick = index});
+                if (asksRun())
+                    queueRunAskStep({.sym = ngosen::key::Return});
             },
             ngosen::CandidateLayout::Row);
         host_->highlightCandidate(static_cast<int>(ask.chosen));
@@ -561,8 +577,68 @@ namespace ngosen {
         ask.chosen      = index;
         retype_->moved  = true;
         retype_->marked = std::accumulate(parts.begin(), parts.end(), std::string());
-        host_->highlightCandidate(static_cast<int>(index));
-        host_->refreshPanel();
+        showRunAsk();
+    }
+
+    void TypingState::queueRunAskStep(const RunAskStep& step) {
+        if (retype_->queued.empty())
+            retype_->waitUntil = ngosen::monotonicUs() + RunAskWaitUs;
+        retype_->queued.push_back(step);
+        if (runAskArmed_ || !runQueuedAsks())
+            return;
+        // Rearmed from inside rather than replaced, as fcitx5 before 5.1.7 cannot free a running timer.
+        runAskArmed_ = true;
+        runAskTimer_ = host_->startTimer(ngosen::monotonicUs() + RunAskRecheckUs, RunAskRecheckUs, [this](ngosen::Timer& timer) {
+            if (!asksRun() || !runQueuedAsks()) {
+                runAskArmed_ = false;
+                return false;
+            }
+            if (ngosen::monotonicUs() > retype_->waitUntil) {
+                runAskArmed_ = false;
+                dropRetype();
+                return false;
+            }
+            timer.rearm(ngosen::monotonicUs() + RunAskRecheckUs);
+            return true;
+        });
+    }
+
+    // Applies the queued keys while the field shows the last change; true while one waits for it. A
+    // field may show the old text, or neither, until the app has taken the whole change.
+    bool TypingState::runQueuedAsks() {
+        while (asksRun() && !retype_->queued.empty()) {
+            if (pickWaits() || !runStillShown())
+                return true;
+            const RunAskStep step = retype_->queued.front();
+            retype_->queued.erase(retype_->queued.begin());
+            applyRunAskStep(step);
+            if (retype_)
+                retype_->waitUntil = ngosen::monotonicUs() + RunAskWaitUs;
+        }
+        return false;
+    }
+
+    void TypingState::applyRunAskStep(const RunAskStep& step) {
+        const RunAsk& ask   = retype_->asks[retype_->asking];
+        const size_t  count = ask.choices.size();
+        if (step.pick)
+            chooseRunSpelling(*step.pick);
+        else if (step.sym == ngosen::key::Right)
+            chooseRunSpelling((ask.chosen + 1) % count);
+        else if (step.sym == ngosen::key::Left)
+            chooseRunSpelling((ask.chosen + count - 1) % count);
+        else if (!ngosen::key::isEnter(step.sym))
+            applyRetype();
+        else if (++retype_->asking < retype_->asks.size())
+            showRunAsk();
+        else
+            closeRunAsk();
+    }
+
+    // The engine still holds the key, which the next one could otherwise join.
+    void TypingState::closeRunAsk() {
+        dropRetype();
+        clearAllBuffers();
     }
 
     std::string TypingState::retoned(const std::string& word, uint32_t sym, uint32_t states) const {

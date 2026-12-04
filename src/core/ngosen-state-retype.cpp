@@ -276,39 +276,23 @@ namespace ngosen {
         retype_timer_.reset();
     }
 
-    // Left and Right change the asked word, Enter keeps it and asks about the next. True when the key
-    // was handled here, whether taken or passed on.
+    // Left and Right change the asked word, Enter keeps it and asks about the next, Tab, Esc or the key
+    // again put the key back. True when the key was handled here, whether taken or passed on.
     bool TypingState::handleRunAskKey(ngosen::KeyPress& keyEvent) {
-        const uint32_t sym   = keyEvent.sym();
-        const bool     plain = !keyEvent.hasModifier();
-        if (plain && (sym == ngosen::key::Left || sym == ngosen::key::Right || ngosen::key::isEnter(sym))) {
-            // Our own edit is still on its way, and a change now would land inside it.
-            if (is_deleting_.load(std::memory_order_acquire)) {
-                keyEvent.accept();
-                return true;
-            }
-            if (!runStillShown()) {
-                dropRetype();
-                return true;
-            }
+        const uint32_t    sym   = keyEvent.sym();
+        const bool        plain = !keyEvent.hasModifier();
+        const std::string text  = host_->keyText(sym);
+        const bool        step  = plain && (sym == ngosen::key::Left || sym == ngosen::key::Right || ngosen::key::isEnter(sym));
+        const bool        back  = (plain && (sym == ngosen::key::Escape || sym == ngosen::key::Tab)) || (!isShortcut(keyEvent) && !text.empty() && text == retype_->key);
+        if (step || back) {
             keyEvent.accept();
-            retype_->moved     = true;
-            const size_t count = retype_->asks[retype_->asking].choices.size();
-            const size_t at    = retype_->asks[retype_->asking].chosen;
-            if (sym == ngosen::key::Right)
-                chooseRunSpelling((at + 1) % count);
-            else if (sym == ngosen::key::Left)
-                chooseRunSpelling((at + count - 1) % count);
-            else if (++retype_->asking < retype_->asks.size())
-                showRunAsk();
-            else
-                dropRetype();
+            retype_->moved = retype_->moved || step;
+            queueRunAskStep({.sym = sym});
             return true;
         }
         // Once a spelling was picked, a letter starts a new word after the run.
-        const std::string text = host_->keyText(sym);
-        if (retype_->moved && !isShortcut(keyEvent) && text != retype_->key && isWordKey(text)) {
-            dropRetype();
+        if (retype_->moved && !isShortcut(keyEvent) && isWordKey(text)) {
+            closeRunAsk();
             return true;
         }
         return false;

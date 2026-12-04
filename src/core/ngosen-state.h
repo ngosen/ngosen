@@ -291,6 +291,12 @@ namespace ngosen {
             size_t                   chosen = 0;
         };
 
+        // A key or click for the box, kept until the app shows the change before it.
+        struct RunAskStep {
+            uint32_t              sym = 0;
+            std::optional<size_t> pick;
+        };
+
         struct Retype {
             std::string              typed;
             std::string              marked;
@@ -307,10 +313,14 @@ namespace ngosen {
             std::vector<RunAsk>      asks      = {};    // the unsure words, in order
             size_t                   asking    = 0;     // the one the box shows
             bool                     moved     = false; // an arrow or Enter went, so a letter no longer types over the run
+            std::vector<RunAskStep>  queued    = {};    // keys for the box waiting for the app to show the last change
+            uint64_t                 waitUntil = 0;     // when to stop waiting for the app
         };
         std::string                    typedWhileOff_;
         std::optional<Retype>          retype_;
         std::unique_ptr<ngosen::Timer> retype_timer_;
+        std::unique_ptr<ngosen::Timer> runAskTimer_;
+        bool                           runAskArmed_ = false;
 
         // Emoji offered for the words just typed (#110): a hint first, a numbered list after Tab.
         struct EmojiOffer {
@@ -489,6 +499,10 @@ namespace ngosen {
         void        showRunAsk();
         bool        handleRunAskKey(ngosen::KeyPress& keyEvent);
         void        chooseRunSpelling(size_t index);
+        void        queueRunAskStep(const RunAskStep& step);
+        bool        runQueuedAsks();
+        void        applyRunAskStep(const RunAskStep& step);
+        void        closeRunAsk();
         // Whether each key gives a run its marks, for the options the engine has now.
         mutable std::unordered_map<uint32_t, bool> runKeys_;
         void                                       offerRun(const RunText& found, const std::string& typed, const std::string& key);

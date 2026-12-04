@@ -187,6 +187,10 @@ namespace {
         check(r.text == "toi g", "a click on the list after the cursor moved takes nothing", r.text);
         r = type(keys("toi g", {Semi, Reset, Back}));
         check(r.text == "toi g", "Backspace after an app reset still brings back what was typed", r.text);
+        for (const uint32_t pick : {Semi, Tab}) {
+            r = type(keys("toi g", {pick, Reset, Back}), Mode::Preedit, makeField(), fullTable);
+            check(r.text + r.preedit == "toi g", "Backspace after an app reset still brings back what was typed (in the preedit)", r.text + r.preedit);
+        }
         r = type(keys("toi go ;"));
         check(r.text == "toi gõ ;", "; with no list is typed", r.text);
     }

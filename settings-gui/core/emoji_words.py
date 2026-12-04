@@ -12,6 +12,7 @@ import unicodedata
 
 from i18n import _
 
+from core import sub_tables
 from core.emoji_table import EMOJI, GROUPS
 from core.hotkeys import pretty_format_hotkey_parts
 
@@ -183,24 +184,24 @@ class EmojiWords:
         self.on_apps = apps
         return True
 
-    def disable_app(self, app):
-        """Stops offering emoji in the app; returns an undo that puts it back, or None if not saved.
+    def disable_app(self, *apps):
+        """Stops offering emoji in the apps; returns (saved, undo) as sub_tables.remove_apps.
 
         Both start from fcitx5's list, which the keyboard may have changed since the page loaded.
         """
-        before = self._read_apps()
-        if not self._write_apps([a for a in before if a != app]):
-            return None
-        place = before.index(app) if app in before else len(before)
+        saved, undo = sub_tables.remove_apps(self.dbus, ON_APPS[0], apps)
+        if saved:
+            self.on_apps = self._read_apps()
+        if undo is None:
+            return saved, None
 
-        def undo():
-            current = self._read_apps()
-            if app in current:
-                self.on_apps = current
-                return True
-            return self._write_apps([*current[:place], app, *current[place:]])
+        def undo_and_read():
+            done = undo()
+            if done:
+                self.on_apps = self._read_apps()
+            return done
 
-        return undo
+        return saved, undo_and_read
 
     def save_apps(self):
         return self._write_apps(list(self.on_apps))

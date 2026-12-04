@@ -5,6 +5,8 @@
 
 import os
 
+from core import sub_tables
+
 SUB_CONFIGS = (
     ("app_rules", "Rules"),
     ("app_switches", "Switches"),
@@ -26,13 +28,21 @@ def local_dict_path():
 
 
 def take(dbus):
-    """Returns the saved settings, or None when fcitx5 cannot be read."""
+    """Returns the saved settings, or None when fcitx5 cannot be read.
+
+    A table the running Ngó Sen does not have is left out.
+    """
     config = dbus.get_config()
     if not config:
         return None
     snapshot = {"config": config.get("values", {})}
     for path, root_key in SUB_CONFIGS:
-        snapshot[path] = dbus.get_sub_config_list(path, root_key)
+        try:
+            rows = sub_tables.read(dbus, path, root_key)
+        except sub_tables.ReadFailed:
+            return None
+        if rows is not None:
+            snapshot[path] = rows
     # Bytes, so a file that is not UTF-8 is put back as it was instead of stopping the window.
     try:
         with open(local_dict_path(), "rb") as f:
@@ -48,7 +58,8 @@ def restore(dbus, snapshot):
     config = {k: v for k, v in snapshot["config"].items() if k not in SHOWN_MARKS}
     ok = dbus.set_config(config)
     for path, root_key in SUB_CONFIGS:
-        ok = dbus.set_sub_config_list(path, root_key, snapshot[path]) and ok
+        if path in snapshot and _differs(dbus, path, root_key, snapshot[path]):
+            ok = dbus.set_sub_config_list(path, root_key, snapshot[path]) and ok
     dict_path = local_dict_path()
     try:
         if snapshot["dictionary"] is None:
@@ -62,3 +73,11 @@ def restore(dbus, snapshot):
         ok = False
     # SetConfig does not make the addon read the dictionary again.
     return dbus.reload_addon_config() and ok
+
+
+def _differs(dbus, path, root_key, rows):
+    # Writing an unchanged app_switches still makes fcitx5 forget windows of unnamed apps.
+    try:
+        return sub_tables.read(dbus, path, root_key) != rows
+    except sub_tables.ReadFailed:
+        return True

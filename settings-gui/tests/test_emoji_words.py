@@ -174,7 +174,7 @@ class OffAppsTest(unittest.TestCase):
         fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}, {"App": "kate"}]})
         table = words(fake)
         self.assertEqual(table.on_apps, ["firefox", "kate"])
-        undo = table.disable_app("firefox")
+        _saved, undo = table.disable_app("firefox")
         self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "kate"}])
         self.assertTrue(undo())
         self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "firefox"}, {"App": "kate"}])
@@ -189,7 +189,7 @@ class OffAppsTest(unittest.TestCase):
 
     def test_undo_keeps_an_app_turned_off_since(self):
         fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]})
-        undo = words(fake).disable_app("firefox")
+        _saved, undo = words(fake).disable_app("firefox")
         fake.sub_configs["emoji_apps"].append({"App": "kate"})
         self.assertTrue(undo())
         self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "firefox"}, {"App": "kate"}])

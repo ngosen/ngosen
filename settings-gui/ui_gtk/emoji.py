@@ -304,10 +304,14 @@ class EmojiPage(SettingsPage):
             self.apps.append(empty)
 
     def disable_app(self, app):
-        undo = self.words.disable_app(app)
+        saved, undo = self.words.disable_app(app)
         self._show_apps()
-        if undo is None:
+        if not saved:
             self.show_message(_("Could not save. Check that fcitx5 is running."), None)
+            return
+        if undo is None:
+            # The keyboard had already turned it off.
+            self.show_message(_("Emoji are off in {}.").format(app), None)
             return
 
         def undo_and_show():

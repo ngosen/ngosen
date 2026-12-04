@@ -588,9 +588,9 @@ class EmojiPage(DynamicSettingsPage):
             self._apps.rows.addWidget(row)
 
     def _disable_app(self, app):
-        undo = self.words.disable_app(app)
+        saved, undo = self.words.disable_app(app)
         window = self.window()
-        if undo is None:
+        if not saved:
             self._show_message(_("Could not save. Check that fcitx5 is running."), error=True)
             return
         self._saved_apps = list(self.words.on_apps)
@@ -605,7 +605,8 @@ class EmojiPage(DynamicSettingsPage):
                 window.update_reset_button_state()
             return done
 
-        self._show_message(_("Emoji are off in {}.").format(app), undo=take_back)
+        # No undo when the keyboard had already turned it off.
+        self._show_message(_("Emoji are off in {}.").format(app), undo=take_back if undo else None)
         if hasattr(window, "update_reset_button_state"):
             window.update_reset_button_state()
 

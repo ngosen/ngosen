@@ -75,7 +75,7 @@ class NgoSenSettingsWindow(QMainWindow):
         self.update_reset_button_state()
         # Defaults also resets pages not opened yet, so the button must see what they hold.
         QTimer.singleShot(0, self._check_all_pages)
-        if settings_snapshot.take(self.dbus_handler) is None:
+        if not self.dbus_handler.get_config():
             self._show_message(_("Cannot reach fcitx5, so changes will not be saved."), error=True)
 
     def update_reset_button_state(self):
@@ -516,7 +516,7 @@ class NgoSenSettingsWindow(QMainWindow):
         for page in pages:
             if page.save_data() is False:
                 # Show what fcitx5 kept, so the window does not suggest an unsaved change took.
-                if settings_snapshot.take(self.dbus_handler) is not None:
+                if self.dbus_handler.get_config():
                     self.reload_pages()
                 self._show_message(_("Could not save. Check that fcitx5 is running."), error=True)
                 return
@@ -626,18 +626,18 @@ class NgoSenSettingsWindow(QMainWindow):
         except (OSError, ValueError) as e:
             self._show_message(_("Failed to open backup file:\n") + str(e), error=True)
             return
+        failed = _("Could not restore. Check that fcitx5 is running.")
+        # Without it there is no way back from the restore.
         before = settings_snapshot.take(self.dbus_handler)
-        restored = backup.apply(self.dbus_handler, data)
-        self.reload_pages()
-        if not restored:
-            self._show_message(_("Could not restore. Check that fcitx5 is running."), error=True)
+        if before is None:
+            self._show_message(failed, error=True)
             return
+        restored = backup.apply(self.dbus_handler, data)
+        # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
+        self.reload_pages()
         self._undo_to = before
-        self._show_message(
-            _("Restored from {}.").format(os.path.basename(path)),
-            undo=before is not None,
-            keep=True,
-        )
+        text = _("Restored from {}.").format(os.path.basename(path)) if restored else failed
+        self._show_message(text, undo=True, error=not restored, keep=True)
 
     def closeEvent(self, event):
         self.save_pending()

@@ -91,6 +91,13 @@ class Restarting(FakeDBusHandler):
     def get_sub_config_list(self, path, root_key):
         return [] if self.down else super().get_sub_config_list(path, root_key)
 
+    def read_sub_config_list(self, path, root_key):
+        from core.ngosen_call import CallError
+
+        if self.down:
+            raise CallError(None)
+        return super().read_sub_config_list(path, root_key)
+
     def set_sub_config_list(self, path, root_key, data_list):
         return not self.down and super().set_sub_config_list(path, root_key, data_list)
 

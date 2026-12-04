@@ -501,7 +501,7 @@ class DynamicSettingsPage(QWidget):
             label.setMinimumWidth(width)
             # A label as wide as its column no longer gets placed by the form.
             vertical = label.alignment() & Qt.AlignVertical_Mask
-            label.setAlignment((side & Qt.AlignHorizontal_Mask) | vertical)
+            label.setAlignment(vertical | (side & Qt.AlignHorizontal_Mask))
 
     def _show_row(self, field, visible):
         """Shows or hides a form row with its label; the form closes up the space either way."""

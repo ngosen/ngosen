@@ -10,7 +10,7 @@ from core.catalog import DEPENDS, MODE_SHORTCUT_KEYS, locked_by
 from core.settings_model import SettingsModel
 from qtpy.QtCore import QPoint, Qt
 from qtpy.QtTest import QTest
-from qtpy.QtWidgets import QCheckBox, QFormLayout
+from qtpy.QtWidgets import QCheckBox, QFormLayout, QStyle
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import NARROW_WIDTH, DynamicSettingsPage, SettingsCategory
 from ui.pages.emoji_page import EmojiPage
@@ -253,9 +253,21 @@ class QtPageLocksTest(unittest.TestCase):
         page.show()
         page.search.setText("no emoji has this word")
         page._apply_filter()
-        page.resize(624, 550)
+        page.resize(2000, 2000)
+        app.processEvents()
+        # Just wide enough for labels beside their fields, and as tall as the closed page.
+        border = page.width() - page.scroll.viewport().width()
+        width = max(page._side_by_side_width + border + 1, NARROW_WIDTH)
+        page.resize(width, 2000)
+        app.processEvents()
+        page.resize(
+            width,
+            page.container.sizeHint().height() + page.height() - page.scroll.viewport().height(),
+        )
         app.processEvents()
         self.assertFalse(page.scroll.verticalScrollBar().isVisible())
+        bar = page.style().pixelMetric(QStyle.PM_ScrollBarExtent)
+        self.assertLess(page.scroll.viewport().width() - bar, page._side_by_side_width)
         page.control_for("EmojiSuggestions").setChecked(True)
         app.processEvents()
         self.assertFalse(page.scroll.horizontalScrollBar().isVisible())

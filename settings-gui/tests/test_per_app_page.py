@@ -301,6 +301,27 @@ class QtPageTest(PerAppTestCase):
         else:
             self.fail("no list button in the Tab order")
 
+    def test_focus_stays_with_the_app_when_its_button_goes(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].insert(0, {"App": "anki", "Vietnamese": "True"})
+        fake.sub_configs["emoji_apps"].append({"App": "kitty"})
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        self.button(page, "Forget the language of kitty").setFocus()
+        fake.values["ToggleScope"] = "All apps"
+        window._refresh_statuses()
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off emoji in kitty")
+
+    def test_a_failed_read_says_so(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})
+        window, page = self.window(fake)
+        button = self.button(page, "Forget the language of kitty")
+        with mock.patch.object(fake, "get_config", return_value=None):
+            button.click()
+        self.assertEqual(window.message_bar.label.text(), per_app_page.read_failed_text())
+
     def test_the_name_follows_the_other_spelling(self):
         fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "writer.desktop", "Mode": "5"}]})
         window, page = self.window(fake)

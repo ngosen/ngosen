@@ -4,7 +4,7 @@
 """The apps that have something of their own, each with a button to take it off."""
 
 from core.per_app_page import PerAppList
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk
 from i18n import _
 
 from core import per_app_page
@@ -105,7 +105,7 @@ class PerAppPage:
                 button.connect(
                     "clicked",
                     lambda _b, k=item.key, t=item.table, a=index, n=len(buttons): self.remove(
-                        k, t, a, n
+                        (k, t, a, n)
                     ),
                 )
                 line.add_suffix(button)
@@ -115,62 +115,54 @@ class PerAppPage:
         self._app_rows.append(row)
         return row
 
-    def _place(self, key, table, app_index, button_index):
-        """Where the button is now, after a redraw while a dialog was open; else where it was."""
-        for a, buttons in enumerate(self._buttons):
-            for n, (k, t, _button) in enumerate(buttons):
-                if (k, t) == (key, table):
-                    return a, n
-        # That entry is gone, but the app may still have others.
-        for a, buttons in enumerate(self._buttons):
-            if buttons and buttons[0][0] == key:
-                return a, 0
-        return app_index, button_index
-
     def _focused(self):
+        """(app key, table, app position, button position) of the focus; table None for a row."""
         root = self.page.get_root()
         widget = root.get_focus() if root else None
         for a, buttons in enumerate(self._buttons):
             for n, (key, table, button) in enumerate(buttons):
                 if button is widget:
-                    return a, n, (key, table)
+                    return key, table, a, n
         for a, row in enumerate(self._app_rows):
             if widget is not None and (widget is row or widget.is_ancestor(row)):
-                return a, 0, (row.app_key, None)
+                return row.app_key, None, a, 0
         return None
 
-    def _focus(self, app_index, button_index, same=None):
-        # The same button if it is still there, else the same app's next one, else the next app's
-        # row, else the one before.
+    def _focus(self, key, table, app_index, button_index):
+        # The same button, else the same app (its row when that had focus or it has no buttons
+        # left), else the row of the app now in its place, never a button the user did not reach.
         for row, buttons in zip(self._app_rows, self._buttons):
-            for key, table, button in buttons:
-                if (key, table) == same:
+            for k, t, button in buttons:
+                if (k, t) == (key, table):
                     row.set_expanded(True)
                     button.grab_focus()
                     return
-        # Focus was on the app's own row rather than one of its buttons.
-        for row in self._app_rows:
-            if same == (row.app_key, None):
+        for row, buttons in zip(self._app_rows, self._buttons):
+            if row.app_key != key:
+                continue
+            if table is None or not buttons:
                 _focus_row(row)
-                return
-        if app_index < len(self._buttons) and self._buttons[app_index]:
-            self._app_rows[app_index].set_expanded(True)
-            buttons = self._buttons[app_index]
-            buttons[min(button_index, len(buttons) - 1)][2].grab_focus()
-        elif self._app_rows:
+            else:
+                row.set_expanded(True)
+                buttons[min(button_index, len(buttons) - 1)][2].grab_focus()
+            return
+        if self._app_rows:
             _focus_row(self._app_rows[min(app_index, len(self._app_rows) - 1)])
         else:
             self.rows.grab_focus()
 
-    def remove(self, key, table, app_index=0, button_index=0):
-        """Takes the app's table entry off, after asking when it is the last language."""
-        item = self.list.current(key, table)
-        if item is not None and self.list.needs_confirm(item):
-            self.dialog = self._confirm(key, table, app_index, button_index)
-            return
-        self._remove(item, app_index, button_index)
+    def remove(self, place):
+        """Takes an entry off, asking first for the last language.
 
-    def _confirm(self, key, table, app_index, button_index):
+        place is (app key, table, app position, button position) of the clicked button.
+        """
+        item = self.list.current(*place[:2])
+        if item is not None and self.list.needs_confirm(item):
+            self.dialog = self._confirm(place)
+            return
+        self._remove(item, place)
+
+    def _confirm(self, place):
         dialog = Adw.AlertDialog(
             heading=_("Forget the last remembered language?"),
             body=_(
@@ -185,29 +177,34 @@ class PerAppPage:
         dialog.set_close_response("cancel")
         dialog.connect(
             "response",
-            lambda _d, response: self._answered(response, key, table, app_index, button_index),
+            lambda _d, response: self._answered(response, place),
         )
+        # Once closed, libadwaita gives focus back to the button that opened the dialog, which a
+        # redraw may have replaced; focus is placed after that.
+        dialog.connect("closed", lambda _d: GLib.idle_add(self._refocus, place))
         dialog.present(self.page.get_root())
         return dialog
 
-    def _answered(self, response, key, table, app_index, button_index):
-        # The page may have redrawn while the dialog was open, so the clicked button is found again.
-        app_index, button_index = self._place(key, table, app_index, button_index)
+    def _answered(self, response, place):
         if response == "forget":
-            self._remove(self.list.current(key, table), app_index, button_index)
-        else:
-            self._focus(app_index, button_index, (key, table))
+            self._remove(self.list.current(*place[:2]), place)
 
-    def _remove(self, item, app_index, button_index):
+    def _refocus(self, place):
+        self._focus(*place)
+        return GLib.SOURCE_REMOVE
+
+    def _remove(self, item, place):
         if item is None:
             # Gone or unreadable since the page drew: show what fcitx5 holds now.
             self._loaded = self.list.found is not None
-            self._show(focus=(app_index, button_index))
+            self._show(focus=place)
             self.on_change()
+            if self.list.read_failed:
+                self.show_message(per_app_page.read_failed_text(), None)
             return
         message, _error, undo = self.list.remove(item)
         self._loaded = self.list.found is not None
-        self._show(focus=(app_index, button_index))
+        self._show(focus=place)
         self.on_change()
         self.show_message(message, self._undo(undo) if undo else None)
 

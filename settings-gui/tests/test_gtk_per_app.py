@@ -96,7 +96,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(fake)
         shown = []
         w.per_app.show_message = lambda text, undo: shown.append((text, undo))
-        w.per_app.remove("zalo", "teencode_apps")
+        w.per_app.remove(("zalo", "teencode_apps", 0, 0))
         self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "discord"}])
         self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "zalo"}])
         text, undo = shown[0]
@@ -109,7 +109,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(fake)
         shown = []
         w.per_app.show_message = lambda text, undo: shown.append((text, undo))
-        w.per_app.remove("writer", "app_rules")
+        w.per_app.remove(("writer", "app_rules", 0, 0))
         fake.sub_configs["app_rules"].append({"App": "writer", "Mode": "1"})
         self.assertEqual(
             shown[0][1](), "Not put back in writer: it was set again from the keyboard."
@@ -153,6 +153,51 @@ class GtkPerAppPageTest(unittest.TestCase):
         _settle()
         self.assertTrue(focus_in("zalo"))
 
+    def shown(self, fake):
+        w = self.window(fake)
+        w.present()
+        w.show_page("per-app")
+        _settle()
+        return w
+
+    def focus_in(self, w, title):
+        row = next(r for r in self.app_rows(w) if r.get_title() == title)
+        focus = w.get_focus()
+        return focus is not None and focus.is_ancestor(row)
+
+    def test_focus_moves_to_the_next_app_row_not_its_button(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        fake.sub_configs["teencode_apps"].append({"App": "anki"})
+        w = self.shown(fake)
+        row = next(r for r in self.app_rows(w) if r.get_title() == "anki")
+        row.child_focus(Gtk.DirectionType.TAB_FORWARD)
+        _settle()
+        self.assertTrue(self.focus_in(w, "anki"))
+        fake.sub_configs["teencode_apps"].pop()
+        w._refresh_statuses()
+        _settle()
+        self.assertTrue(self.focus_in(w, "discord"))
+        self.assertNotIsInstance(w.get_focus(), Gtk.Button)
+
+    def test_cancel_returns_to_an_app_left_with_only_vim_mode(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_rules"] = [{"App": "writer", "Mode": "5"}]
+        fake.sub_configs["app_switches"] = [{"App": "kate", "Vietnamese": "True"}]
+        w = self.shown(fake)
+        self.click(w, "Forget", "kate")
+        # libadwaita 1.5 ignores a close before the dialog is on screen.
+        self.assertTrue(_settle(w.per_app.dialog.get_mapped))
+        fake.values["ToggleScope"] = "All apps"
+        w._refresh_statuses()
+        dialog = w.per_app.dialog
+        closed = []
+        dialog.connect("closed", lambda _d: closed.append(True))
+        # Closes it the way a response button does.
+        dialog.force_close()
+        self.assertTrue(_settle(lambda: closed))
+        _settle()
+        self.assertTrue(self.focus_in(w, "kate"))
+
     def test_an_open_row_stays_open_when_the_other_spelling_joins(self):
         fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "gedit.desktop", "Mode": "5"}]})
         w = self.window(fake)
@@ -167,7 +212,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         fake = FakeDBusHandler(sub_configs=tables())
         w = self.window(fake)
         w.per_app.show_message = lambda text, undo: None
-        w.per_app.remove("zalo", "emoji_apps")
+        w.per_app.remove(("zalo", "emoji_apps", 0, 0))
         self.assertEqual(w.emoji.words.on_apps, [])
 
     def test_the_emoji_page_keeps_unsaved_words_while_it_follows(self):
@@ -176,7 +221,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         w.emoji.words.toggle("😂", "cười")
         edits = dict(w.emoji.words.edits)
         w.per_app.show_message = lambda text, undo: None
-        w.per_app.remove("zalo", "emoji_apps")
+        w.per_app.remove(("zalo", "emoji_apps", 0, 0))
         w._refresh_statuses()
         self.assertEqual(w.emoji.words.on_apps, [])
         self.assertEqual(w.emoji.words.edits, edits)

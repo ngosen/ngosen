@@ -79,6 +79,8 @@ class PerAppList:
         )
         self.found = None
         self.each_app = False
+        # Whether the last current() could not read what it needed to decide.
+        self.read_failed = False
 
     def load(self, values=None):
         """Reads again; False when fcitx5 could not be read. values are the saved settings."""
@@ -107,11 +109,11 @@ class PerAppList:
         A button reads again when clicked: the keyboard may have changed the app since the page drew.
         """
         values = (self.dbus.get_config() or {}).get("values")
-        if not self.load(values):
+        # Without a fresh read of the switch, a language may already be hidden by All apps.
+        self.read_failed = not self.load(values) or (table == LANGUAGE and values is None)
+        if self.read_failed:
             return None
-        # A language left on screen after the switch went back to All apps is no longer shown,
-        # and without a fresh read of the switch that cannot be ruled out.
-        if table == LANGUAGE and (values is None or not self.each_app):
+        if table == LANGUAGE and not self.each_app:
             return None
         app = next((a for a in self.found.apps if per_app.bare_name(a.name) == key), None)
         if app is None or table not in app.values:

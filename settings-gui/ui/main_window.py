@@ -352,6 +352,11 @@ class NgoSenSettingsWindow(QMainWindow):
 
             return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.SHORTCUTS)
 
+        def create_per_app():
+            from ui.pages.per_app import PerAppPage
+
+            return PerAppPage(self.dbus_handler)
+
         def create_convert():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -410,6 +415,12 @@ class NgoSenSettingsWindow(QMainWindow):
             "preferences-desktop-keyboard",
             (_("Shortcuts"), create_shortcuts),
             (_("Keymap"), create_keymap),
+        )
+        self._add_page(
+            _("Per app"),
+            ("view-list-details", "view-list-symbolic", "preferences-system-windows"),
+            (None, create_per_app),
+            names=["per-app"],
         )
         self._add_page(
             _("Convert"),
@@ -575,7 +586,11 @@ class NgoSenSettingsWindow(QMainWindow):
         """Puts back the settings from before the last save, or the last fix."""
         self._save_timer.stop()
         if self._undo_fix is not None:
-            if self._undo_fix():
+            result = self._undo_fix()
+            # A text says what the undo could not put back.
+            if isinstance(result, str):
+                self._show_message(result)
+            elif result:
                 self._show_message(_("Change undone."))
             else:
                 self._show_message(_("Could not undo. Check that fcitx5 is running."), error=True)

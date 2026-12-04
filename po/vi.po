@@ -3143,3 +3143,79 @@ msgstr "Khung 5–6 chữ: phím 4 trở lên chọn khi đã gõ từ 2 chữ c
 #: settings-gui/core/catalog.py
 msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
 msgstr "Một chữ được trả về chừng ấy lần, bằng Backspace hay Ctrl, thì từ đó giữ nguyên như đã gõ."
+
+#: settings-gui/ui/main_window.py
+msgid "Per app"
+msgstr "Theo từng app"
+
+#: settings-gui/core/per_app_page.py
+msgid "Language by the switch key"
+msgstr "Ngôn ngữ phím chuyển nhớ"
+
+#: settings-gui/core/per_app_page.py
+msgid "English"
+msgstr "Tiếng Anh"
+
+#: settings-gui/core/per_app_page.py
+msgid "Remove own mode"
+msgstr "Bỏ chế độ riêng"
+
+#: settings-gui/core/per_app_page.py
+msgid "Forget"
+msgstr "Quên"
+
+#: settings-gui/core/per_app_page.py
+msgid "Remove the own mode of {}"
+msgstr "Bỏ chế độ riêng của {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "Forget the language of {}"
+msgstr "Quên ngôn ngữ đã nhớ cho {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "{} has no mode of its own now."
+msgstr "{} không còn chế độ riêng."
+
+#: settings-gui/core/per_app_page.py
+msgid "The switch key forgot the language of {}."
+msgstr "Phím chuyển đã quên ngôn ngữ của {}."
+
+#: settings-gui/core/per_app_page.py
+msgid "Teencode is off in {}."
+msgstr "Đã tắt teencode trong {}."
+
+#: settings-gui/core/per_app_page.py
+msgid "Word suggestions are off in {}."
+msgstr "Đã tắt Gợi ý chữ trong {}."
+
+#: settings-gui/core/per_app_page.py
+msgid "Not put back in {}: it was set again from the keyboard."
+msgstr "Không trả lại cho {}: bàn phím đã đặt lại."
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Set a mode menu key on the Keys page, then press it in an app to give that app its own mode or turn Emoji, Teencode or word suggestions on there."
+msgstr "Chưa app nào có gì riêng. Đặt phím menu chế độ ở trang Phím, rồi bấm phím đó trong một app để chọn chế độ riêng cho app đó, hoặc bật Emoji, Teencode hay Gợi ý chữ ở đó."
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. In the app you are typing in, press {} to give it its own mode or turn Emoji, Teencode or word suggestions on there."
+msgstr "Chưa app nào có gì riêng. Trong app đang gõ, bấm {} để chọn chế độ riêng cho app đó, hoặc bật Emoji, Teencode hay Gợi ý chữ ở đó."
+
+#: settings-gui/core/per_app_page.py
+msgid "What each app has of its own, set from the mode menu in that app. To add an app, do it there."
+msgstr "Những gì mỗi app có riêng, đặt từ menu chế độ trong chính app đó. Muốn thêm app thì làm ở đó."
+
+#: settings-gui/core/per_app_page.py
+msgid "An app without its own mode still gets the language the switch key remembered for it."
+msgstr "App không có chế độ riêng vẫn dùng ngôn ngữ phím chuyển đã nhớ cho nó."
+
+#: settings-gui/core/per_app_page.py
+msgid "Could not read what each app has of its own. Check that fcitx5 is running."
+msgstr "Không đọc được những gì từng app có riêng. Hãy xem fcitx5 có đang chạy không."
+
+#: settings-gui/ui/pages/per_app.py
+msgid "Forget the last remembered language?"
+msgstr "Quên ngôn ngữ cuối cùng đã nhớ?"
+
+#: settings-gui/ui/pages/per_app.py
+msgid "No app will have a remembered language left, so Ngó Sen also forgets the language it kept for open windows without a name."
+msgstr "Sẽ không còn app nào được nhớ ngôn ngữ, nên Ngó Sen cũng quên ngôn ngữ đã giữ cho các cửa sổ đang mở không có tên."

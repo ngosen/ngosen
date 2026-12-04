@@ -1,0 +1,165 @@
+# SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""What the per-app page shows and does, shared by the Qt and GTK windows."""
+
+import os
+
+from i18n import _
+
+from core import per_app, sub_tables
+from core.app_list import menu_key
+from core.per_app import EMOJI, LANGUAGE, MODE, SUGGEST, TEENCODE, VIM
+
+ORDER = (MODE, LANGUAGE, EMOJI, TEENCODE, SUGGEST, VIM)
+
+
+def _titles():
+    return {
+        MODE: _("Mode"),
+        LANGUAGE: _("Language by the switch key"),
+        EMOJI: _("Emoji suggestions"),
+        TEENCODE: _("Teencode"),
+        SUGGEST: _("Word suggestions"),
+        VIM: _("Vim mode"),
+    }
+
+
+def _value_text(table, value):
+    if table == MODE:
+        return {"Sen": _("Sen"), "Preedit": _("Preedit")}.get(value, _("OFF"))
+    if table == LANGUAGE:
+        return _("Vietnamese") if value else _("English")
+    return _("On")
+
+
+class Item:
+    """One thing an app has of its own, as a line of the page."""
+
+    def __init__(self, table, app):
+        self.table = table
+        self.app = app
+        self.title = _titles()[table]
+        shown = app.shown(table)
+        if shown[0][0] is None:
+            self.value = _value_text(table, shown[0][1])
+        else:
+            # The engine matches one way, so each spelling says what it gets.
+            self.value = ", ".join(f"{_value_text(table, v)} ({name})" for name, v in shown)
+        # Vim mode lives in a file the engine owns, so the window only shows it.
+        self.removable = table != VIM
+
+    @property
+    def button(self):
+        return {MODE: _("Remove own mode"), LANGUAGE: _("Forget")}.get(self.table, _("Turn off"))
+
+    @property
+    def accessible_name(self):
+        """What a screen reader says for the button: action, thing and app."""
+        names = {
+            MODE: _("Remove the own mode of {}"),
+            LANGUAGE: _("Forget the language of {}"),
+            EMOJI: _("Turn emoji off in {}"),
+            TEENCODE: _("Turn teencode off in {}"),
+            SUGGEST: _("Turn word suggestions off in {}"),
+        }
+        return names[self.table].format(self.app.name)
+
+
+class PerAppList:
+    """The apps that have something of their own, read from fcitx5 and the Vim file."""
+
+    def __init__(self, dbus, config_dir=None):
+        self.dbus = dbus
+        self.config_dir = (
+            config_dir or os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+        )
+        self.found = None
+        self.each_app = False
+
+    def load(self, values=None):
+        """Reads again; False when fcitx5 could not be read. values are the saved settings."""
+        if values is not None:
+            self.each_app = values.get("ToggleScope") == "Each app"
+        try:
+            self.found = per_app.read(self.dbus, self.config_dir)
+        except sub_tables.ReadFailed:
+            self.found = None
+            return False
+        return True
+
+    def apps(self):
+        """Each app with its items, in the order of ORDER; an app with none is left out."""
+        result = []
+        for app in self.found.apps if self.found else []:
+            # The engine reads the remembered languages only when the switch is per app.
+            tables = [t for t in ORDER if t in app.values and (t != LANGUAGE or self.each_app)]
+            if tables:
+                result.append((app, [Item(t, app) for t in tables]))
+        return result
+
+    def needs_confirm(self, item):
+        """Whether removing the item empties the language table, which the engine reads as reset."""
+        return item.table == LANGUAGE and self.found.empties(LANGUAGE, item.app)
+
+    def remove(self, item):
+        """Takes the item off fcitx5; returns (message, error, undo).
+
+        undo is None when nothing can be taken back. It returns True when everything came back, a
+        message when the keyboard had set part of it again, or False when it could not write.
+        """
+        saved, undo = per_app.remove(self.dbus, item.table, item.app)
+        name = item.app.name
+        if not saved:
+            return _("Could not save. Check that fcitx5 is running."), True, None
+        messages = {
+            MODE: _("{} has no mode of its own now."),
+            LANGUAGE: _("The switch key forgot the language of {}."),
+            EMOJI: _("Emoji are off in {}."),
+            TEENCODE: _("Teencode is off in {}."),
+            SUGGEST: _("Word suggestions are off in {}."),
+        }
+        self.load()
+        if undo is None:
+            return messages[item.table].format(name), False, None
+
+        def take_back():
+            done, kept = undo()
+            self.load()
+            if done and kept:
+                return _("Not put back in {}: it was set again from the keyboard.").format(name)
+            return done
+
+        return messages[item.table].format(name), False, take_back
+
+
+def empty_text(values):
+    """What the page says when no app has anything of its own (values: the saved settings)."""
+    menu = menu_key((values or {}).get("ModeMenuKey"))
+    if not menu:
+        return _(
+            "No app has anything of its own yet. Set a mode menu key on the Keys page, then press"
+            " it in an app to give that app its own mode or turn Emoji, Teencode or word"
+            " suggestions on there."
+        )
+    return _(
+        "No app has anything of its own yet. In the app you are typing in, press {} to give it its"
+        " own mode or turn Emoji, Teencode or word suggestions on there."
+    ).format(menu)
+
+
+def description(each_app):
+    """The text above the list."""
+    text = _(
+        "What each app has of its own, set from the mode menu in that app. To add an app, do it"
+        " there."
+    )
+    if each_app:
+        text += " " + _(
+            "An app without its own mode still gets the language the switch key remembered for it."
+        )
+    return text
+
+
+def read_failed_text():
+    return _("Could not read what each app has of its own. Check that fcitx5 is running.")

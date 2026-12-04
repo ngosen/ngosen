@@ -762,6 +762,16 @@ class EmojiPage(DynamicSettingsPage):
         QTimer.singleShot(0, self._update_wrap_policy)
         QTimer.singleShot(0, self._fill_view)
 
+    def refresh_status(self):
+        super().refresh_status()
+        # Another page or the keyboard may have changed the apps; a reset waiting to save wins.
+        if self._apps_reset or self.words.on_apps != self._saved_apps:
+            return
+        self.words.reload_apps()
+        if self.words.on_apps != self._saved_apps:
+            self._saved_apps = list(self.words.on_apps)
+            self._show_apps()
+
     def _redraw_words(self):
         if self.view is not None:
             self.view.refresh()

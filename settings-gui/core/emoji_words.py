@@ -174,6 +174,10 @@ class EmojiWords:
             shown.append(row)
         return shown
 
+    def reload_apps(self):
+        """Reads the apps again, keeping keyword changes not saved yet."""
+        self.on_apps = self._read_apps()
+
     def _read_apps(self):
         apps = [item.get("App", "") for item in self.dbus.get_sub_config_list(*ON_APPS) or []]
         return [app for app in apps if app]

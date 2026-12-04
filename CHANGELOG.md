@@ -181,6 +181,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong app bật Teencode, gõ tắt bạn tự đặt mà tên trùng với cách gõ một chữ teencode nay bung khi bấm dấu
   cách hay dấu câu. Trước đây, nếu đặt gõ tắt là `was` và dùng Telex, bấm dấu cách hay dấu câu sẽ ra `wá`.
   Bấm Enter hay Tab thì gõ tắt vẫn bung như trước. (#1141)
+- Khi cửa sổ cài đặt không đọc được từ fcitx5 danh sách app đang bật Teencode, Gợi ý chữ hoặc emoji,
+  bấm **Tắt** cạnh tên một app nay báo lỗi và giữ nguyên danh sách. **Sao lưu** cũng báo lỗi nếu
+  không đọc được bảng cần lưu. **Khôi phục** nay chỉ chạy khi lưu được trạng thái cũ để **Hoàn tác**.
+  Trước đây, bấm **Tắt** cho một app có thể tắt luôn tính năng đó ở mọi app khác. Tệp sao lưu có thể ghi
+  bảng trống, khiến bảng tương ứng bị xoá khi khôi phục trên máy khác. Bản Qt còn có thể khôi phục mà không
+  **Hoàn tác** được. Nếu đã tắt emoji bằng phím trong app, bấm **Tắt** cho app đó nay không còn hiện nút
+  **Hoàn tác** để bật lại.
+  (#1158)
 
 ## [1.14.7-1] — 04/12/2026
 Trên Fedora và openSUSE cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; kiểu gõ Gạch chân và Gõ Sen sửa nhiều lỗi khi Caps Lock, Num Lock đang bật, khi gõ trong terminal xterm.js và trình soạn thảo Froala; menu ở khay KDE hiện đúng icon Ngó Sen với bộ icon như Papirus (#1126, #1128, #1132, #1134, #1140, #1143, #1146, #1152).

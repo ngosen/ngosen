@@ -234,6 +234,10 @@ namespace ngosen {
         applyRetype();
         // Undone like a retype at once: only Tab or Esc takes it back, and the next Enter reaches the app.
         retype_->atOnce = true;
+        if (asksRun()) {
+            showRunAsk();
+            return;
+        }
         host_->setStatus(hint);
         host_->refreshPanel();
     }
@@ -272,6 +276,44 @@ namespace ngosen {
         retype_timer_.reset();
     }
 
+    // Left and Right change the asked word, Enter keeps it and asks about the next. True when the key
+    // was handled here, whether taken or passed on.
+    bool TypingState::handleRunAskKey(ngosen::KeyPress& keyEvent) {
+        const uint32_t sym   = keyEvent.sym();
+        const bool     plain = !keyEvent.hasModifier();
+        if (plain && (sym == ngosen::key::Left || sym == ngosen::key::Right || ngosen::key::isEnter(sym))) {
+            // Our own edit is still on its way, and a change now would land inside it.
+            if (is_deleting_.load(std::memory_order_acquire)) {
+                keyEvent.accept();
+                return true;
+            }
+            if (!runStillShown()) {
+                dropRetype();
+                return true;
+            }
+            keyEvent.accept();
+            retype_->moved     = true;
+            const size_t count = retype_->asks[retype_->asking].choices.size();
+            const size_t at    = retype_->asks[retype_->asking].chosen;
+            if (sym == ngosen::key::Right)
+                chooseRunSpelling((at + 1) % count);
+            else if (sym == ngosen::key::Left)
+                chooseRunSpelling((at + count - 1) % count);
+            else if (++retype_->asking < retype_->asks.size())
+                showRunAsk();
+            else
+                dropRetype();
+            return true;
+        }
+        // Once a spelling was picked, a letter starts a new word after the run.
+        const std::string text = host_->keyText(sym);
+        if (retype_->moved && !isShortcut(keyEvent) && text != retype_->key && isWordKey(text)) {
+            dropRetype();
+            return true;
+        }
+        return false;
+    }
+
     bool TypingState::handleRetypeKey(ngosen::KeyPress& keyEvent) {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
@@ -281,6 +323,8 @@ namespace ngosen {
             return false;
         }
         const uint32_t sym = keyEvent.sym();
+        if (asksRun() && handleRunAskKey(keyEvent))
+            return keyEvent.accepted();
         if (retype_->atOnce) {
             // Before the deletion check: a letter is the user's even while the retone is on its way.
             if (retype_->retone && retype_->applied && !isShortcut(keyEvent) && isWordKey(host_->keyText(sym)))

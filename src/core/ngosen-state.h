@@ -284,18 +284,29 @@ namespace ngosen {
         bool                 vimMayStay_   = false; ///< a quit command just ran, and Vim may have refused it
         bool                 vimSuspended_ = false; ///< Ctrl+Z stopped Vim; fg at the shell brings it back
 
+        // An unsure word of a selected run, which the candidate box asks about.
+        struct RunAsk {
+            size_t                   part = 0; // its place in Retype::parts
+            std::vector<std::string> choices;
+            size_t                   chosen = 0;
+        };
+
         struct Retype {
-            std::string typed;
-            std::string marked;
-            bool        applied   = false; // Tab or Esc then puts typed back
-            bool        atOnce    = false; // retyped on switching on; only Tab or Esc undoes it
-            bool        retone    = false; // a selected word retoned; a letter after it puts the key back
-            bool        inWord    = false; // the key went inside the word, so a letter after it keeps the tone
-            std::string key       = {};    // the tone key of a retone
-            std::string after     = {};    // spaces selected after the retoned word, which the key typed over
-            bool        run       = false; // a selected run given its marks; a letter or digit after it types over the run
-            std::string lead      = {};    // the text right before the run, which must still be there to write it again
-            bool        leadWhole = false; // lead is all the text before the run
+            std::string              typed;
+            std::string              marked;
+            bool                     applied   = false; // Tab or Esc then puts typed back
+            bool                     atOnce    = false; // retyped on switching on; only Tab or Esc undoes it
+            bool                     retone    = false; // a selected word retoned; a letter after it puts the key back
+            bool                     inWord    = false; // the key went inside the word, so a letter after it keeps the tone
+            std::string              key       = {};    // the tone key of a retone
+            std::string              after     = {};    // spaces selected after the retoned word, which the key typed over
+            bool                     run       = false; // a selected run given its marks; a letter or digit after it types over the run
+            std::string              lead      = {};    // the text right before the run, which must still be there to write it again
+            bool                     leadWhole = false; // lead is all the text before the run
+            std::vector<std::string> parts     = {};    // the run as written, each word and the text between apart
+            std::vector<RunAsk>      asks      = {};    // the unsure words, in order
+            size_t                   asking    = 0;     // the one the box shows
+            bool                     moved     = false; // an arrow or Enter went, so a letter no longer types over the run
         };
         std::string                    typedWhileOff_;
         std::optional<Retype>          retype_;
@@ -472,6 +483,10 @@ namespace ngosen {
         std::string retoned(const std::string& word, uint32_t sym, uint32_t states) const;
         bool        marksRun(uint32_t sym) const;
         bool        runStillShown() const;
+        bool        asksRun() const;
+        void        showRunAsk();
+        bool        handleRunAskKey(ngosen::KeyPress& keyEvent);
+        void        chooseRunSpelling(size_t index);
         // Whether each key gives a run its marks, for the options the engine has now.
         mutable std::unordered_map<uint32_t, bool> runKeys_;
         void                                       offerRun(const RunText& found, const std::string& typed, const std::string& key);

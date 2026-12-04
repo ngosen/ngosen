@@ -65,10 +65,14 @@ namespace {
     };
 
     struct Result {
-        std::string hint; // the status line once the word has changed, empty when it did not
-        std::string preedit;
-        std::string text;
-        int         shortcuts = 0; // Ctrl or Alt keys that reached the app
+        std::string              hint; // the status line once the word has changed, empty when it did not
+        std::string              preedit;
+        std::string              text;
+        int                      shortcuts = 0;   // Ctrl or Alt keys that reached the app
+        std::vector<std::string> labels;          // the candidates once the word has changed
+        int                      highlighted = 0; // the one highlighted then
+        std::vector<std::string> labelsAfter;     // the candidates once the keys in after went
+        std::string              hintAfter;
     };
 
     Result retone(const Run& run) {
@@ -105,8 +109,10 @@ namespace {
             state.surroundingUpdated();
         loop.pump(run.settleMs);
         Result result;
-        result.hint    = app->status();
-        result.preedit = app->shownPreedit();
+        result.hint        = app->status();
+        result.preedit     = app->shownPreedit();
+        result.labels      = app->labels();
+        result.highlighted = app->highlighted();
         if (run.beforeAfter)
             run.beforeAfter(*app, loop);
         for (const uint32_t sym : run.after) {
@@ -114,8 +120,10 @@ namespace {
             loop.pump(run.gapMs);
         }
         loop.pump(300);
-        result.text      = app->text();
-        result.shortcuts = app->shortcuts();
+        result.text        = app->text();
+        result.shortcuts   = app->shortcuts();
+        result.labelsAfter = app->labels();
+        result.hintAfter   = app->status();
         g_mouse_clicked.store(false);
         return result;
     }
@@ -1108,6 +1116,100 @@ namespace {
         check(overOff != "tôi gõ phím", "with Cứu dấu off the run is typed over", overOff);
     }
 
+    // The box asks the same through forwarded backspaces as through surrounding text deletion.
+    std::string askFrontend = "wayland";
+
+    // A run in a field whose panel shows candidates next to the cursor.
+    Run askRun(const std::string& typed, size_t anchor, size_t cursor, std::vector<uint32_t> after = {}) {
+        Run run                   = runOver(typed, anchor, cursor, 'w');
+        run.field                 = makeField(askFrontend);
+        run.field.drawsCandidates = true;
+        run.after                 = std::move(after);
+        return run;
+    }
+
+    Result askOver(const std::string& typed, size_t anchor, size_t cursor, std::vector<uint32_t> after = {}) {
+        return retone(askRun(typed, anchor, cursor, std::move(after)));
+    }
+
+    bool contains(const std::string& text, const std::string& part) {
+        return text.find(part) != std::string::npos;
+    }
+
+    using Labels = std::vector<std::string>;
+
+    void testRunAsk() {
+        using ngosen::key::Left;
+        using ngosen::key::Right;
+        Result r = askOver("toi ban go", 0, 10);
+        check(r.text == "tôi bạn gỗ", "an unsure word that only gains marks gets its best spelling", r.text);
+        check(r.labels == Labels{"bạn", "bàn", "ban"} && r.highlighted == 0, "the box offers the unsure word's spellings, the written one highlighted",
+              r.labels.empty() ? "no box" : r.labels[0]);
+        check(contains(r.hint, "tôi ‹bạn› gỗ") && contains(r.hint, "1/1"), "the status line shows the word in its sentence", r.hint);
+
+        check(askOver("toi ban go", 0, 10, {Right}).text == "tôi bàn gỗ", "Right writes the next spelling", askOver("toi ban go", 0, 10, {Right}).text);
+        check(askOver("toi ban go", 0, 10, {Right, Right}).text == "tôi ban gỗ", "Right again writes the one after", askOver("toi ban go", 0, 10, {Right, Right}).text);
+        check(askOver("toi ban go", 0, 10, {Right, Right, Right}).text == "tôi bạn gỗ", "Right past the last spelling wraps",
+              askOver("toi ban go", 0, 10, {Right, Right, Right}).text);
+        r = askOver("toi ban go", 0, 10, {Left});
+        check(r.text == "tôi ban gỗ" && r.labelsAfter == Labels{"bạn", "bàn", "ban"}, "Left wraps back and keeps the box", r.text);
+
+        Run click         = askRun("toi ban go", 0, 10);
+        click.beforeAfter = [](FakeApp& app, FakeLoop& loop) {
+            app.pickCandidate(1);
+            loop.pump(150);
+        };
+        check(retone(click).text == "tôi bàn gỗ", "a click on a spelling writes it", retone(click).text);
+
+        const std::string over = overRun("toi ban go", 0, 10, 'w', {}, false).text;
+        check(askOver("toi ban go", 0, 10, {Right, ngosen::key::Escape}).text == over, "Esc after a change puts back the run and the key", over);
+        check(askOver("toi ban go", 0, 10, {Right, ngosen::key::Tab}).text == over, "Tab after a change puts back the run and the key", over);
+        check(askOver("toi ban go", 0, 10, {Right, 'w'}).text == over, "the key again after a change puts it back", over);
+
+        r = askOver("toi ban go", 0, 10, {Right, ngosen::key::Return});
+        check(r.text == "tôi bàn gỗ" && r.labelsAfter.empty(), "Enter keeps the spelling and closes the box after the last word", r.text);
+        r = askOver("toi ban go", 0, 10, {ngosen::key::Return, ngosen::key::Escape});
+        check(r.text == "tôi bạn gỗ", "once the box is closed Esc leaves the run", r.text);
+
+        const std::string overA = overRun("toi ban go", 0, 10, 'w', {'a'}, false).text;
+        check(askOver("toi ban go", 0, 10, {'a'}).text == overA, "a letter before any arrow types over the run", askOver("toi ban go", 0, 10, {'a'}).text);
+        r = askOver("toi ban go", 0, 10, {Right, 'a'});
+        check(r.text == "tôi bàn gỗa" && r.labelsAfter.empty(), "a letter after an arrow closes the box and goes on", r.text);
+        r = askOver("toi ban go", 0, 10, {ngosen::key::Return, 'a'});
+        check(r.text == "tôi bạn gỗa", "a letter after the last Enter starts a new word", r.text);
+        r = askOver("toi ban go", 0, 10, {' ', 'a'});
+        check(r.text == "tôi bạn gỗ a" && r.labelsAfter.empty(), "a space keeps the run and the next word types as usual", r.text);
+
+        r = askOver("toi bans go", 0, 10);
+        check(r.text == "tôi bán gỗ", "an unsure word whose typed tone would change stays as typed", r.text);
+        check(r.labels == Labels{"bạn", "bàn", "bán"} && r.highlighted == 2, "the box highlights the word as typed", r.labels.empty() ? "no box" : r.labels[0]);
+        check(askOver("toi bans go", 0, 10, {Right}).text == "tôi bạn gỗ", "Right from the typed word wraps to the best one", askOver("toi bans go", 0, 10, {Right}).text);
+
+        r = askOver("bans gof", 0, 6);
+        check(r.text == "bán gò" && r.labels == Labels{"bạn", "bàn", "bán"}, "a run written back unchanged still asks about its unsure words", r.text);
+
+        r = askOver("ban go ban", 0, 10);
+        check(r.text == "bạn gõ bạn" && contains(r.hint, "‹bạn› gõ") && contains(r.hint, "1/3"), "the first of three unsure words is asked first", r.hint);
+        r = askOver("ban go ban", 0, 10, {ngosen::key::Return});
+        check(contains(r.hintAfter, "bạn ‹gõ› bạn") && contains(r.hintAfter, "2/3") && r.labelsAfter == Labels{"gõ", "gỗ", "go"}, "Enter moves to the next unsure word",
+              r.hintAfter);
+        r = askOver("ban go ban", 0, 10, {ngosen::key::Return, Right});
+        check(r.text == "bạn gỗ bạn", "Right changes the word being asked", r.text);
+        r = askOver("ban go ban", 0, 10, {ngosen::key::Return, Right, ngosen::key::Return, Left, ngosen::key::Return});
+        check(r.text == "bạn gỗ ban" && r.labelsAfter.empty(), "each word keeps its own spelling", r.text);
+
+        Run plain = runOver("toi ban go", 0, 10, 'w');
+        r         = retone(plain);
+        check(r.text == "tôi ban gỗ" && r.labels.empty(), "without a candidate box an unsure word stays as typed", r.text);
+
+        Run dropped                      = askRun("toi ban go", 0, 10);
+        dropped.quirks.dropsCommitNumber = 1;
+        const std::string lost           = retone(dropped).text;
+        dropped.after                    = {Right};
+        r                                = retone(dropped);
+        check(r.text == lost, "an arrow after the app dropped the run writes nothing", r.text);
+    }
+
 } // namespace
 
 int main() {
@@ -1132,6 +1234,9 @@ int main() {
     testRunEdges();
     testRunDropped();
     testRunTypedOver();
+    testRunAsk();
+    askFrontend = "xim";
+    testRunAsk();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));
     if (failures == 0)
         std::cout << "all retone checks passed\n";

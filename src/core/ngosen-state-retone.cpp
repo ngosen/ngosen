@@ -13,6 +13,8 @@
 #include "ngosen-utf8.h"
 
 #include <algorithm>
+#include <iterator>
+#include <numeric>
 #include <optional>
 #include <string>
 #include <utility>
@@ -451,15 +453,110 @@ namespace ngosen {
         EngineSetDiacritics(engine.handle(), diacritics);
         const std::vector<std::string> pieces = takeStrings(EngineRestoreSelection(engine.handle(), run.c_str()));
         // Six strings to a piece: its kind, the text as selected, the text to write, three spellings.
-        // Only the words the model is sure of change; the rest stay as typed.
-        std::string marked;
-        for (size_t i = 0; i + 6 <= pieces.size(); i += 6)
-            marked += pieces[i] == "s" ? pieces[i + 2] : pieces[i + 1];
-        if (marked.empty() || marked == run)
+        // An unsure word changes only where the box can ask about it; elsewhere it stays as typed.
+        const bool               ask = host_->field().drawsCandidates;
+        std::vector<std::string> parts;
+        std::vector<RunAsk>      asks;
+        std::string              marked;
+        for (size_t i = 0; i + 6 <= pieces.size(); i += 6) {
+            const bool unsure = ask && pieces[i] == "a";
+            parts.push_back(pieces[i] == "s" || unsure ? pieces[i + 2] : pieces[i + 1]);
+            marked += parts.back();
+            if (!unsure)
+                continue;
+            RunAsk word{.part = parts.size() - 1};
+            std::copy_if(pieces.begin() + static_cast<std::ptrdiff_t>(i + 3), pieces.begin() + static_cast<std::ptrdiff_t>(i + 6), std::back_inserter(word.choices),
+                         [](const std::string& choice) { return !choice.empty(); });
+            const auto shown = std::find(word.choices.begin(), word.choices.end(), parts.back());
+            if (shown == word.choices.end())
+                word.choices.insert(word.choices.begin(), parts.back());
+            else
+                word.chosen = static_cast<size_t>(shown - word.choices.begin());
+            if (word.choices.size() > 1)
+                asks.push_back(std::move(word));
+        }
+        if (marked.empty() || (marked == run && asks.empty()))
             return;
-        NGOSEN_INFO("Retone a run: " + logged(run) + " -> " + logged(marked));
-        retype_ = Retype{.typed = typed, .marked = marked, .atOnce = true, .retone = true, .key = key, .run = true, .lead = found.lead, .leadWhole = found.leadWhole};
+        NGOSEN_INFO("Retone a run: " + logged(run) + " -> " + logged(marked) + ", asking about " + std::to_string(asks.size()) + " words");
+        retype_ = Retype{.typed     = typed,
+                         .marked    = marked,
+                         .atOnce    = true,
+                         .retone    = true,
+                         .key       = key,
+                         .run       = true,
+                         .lead      = found.lead,
+                         .leadWhole = found.leadWhole,
+                         .parts     = std::move(parts),
+                         .asks      = std::move(asks)};
         applyRetypeSoon(host_->translate("Tab or Esc: put back the key"));
+    }
+
+    bool TypingState::asksRun() const {
+        return retype_ && retype_->run && retype_->applied && retype_->asking < retype_->asks.size();
+    }
+
+    void TypingState::showRunAsk() {
+        const RunAsk& ask   = retype_->asks[retype_->asking];
+        const auto&   parts = retype_->parts;
+        // The asked word between its neighbours, so the user sees which one it is.
+        const auto isWord = [](const std::string& part) {
+            const std::u32string chars = utf8::decode(part);
+            return !chars.empty() && isWordChar(chars.front());
+        };
+        std::string context = "‹" + parts[ask.part] + "›";
+        for (size_t i = ask.part; i-- > 0;)
+            if (isWord(parts[i])) {
+                context = parts[i] + " " + context;
+                break;
+            }
+        for (size_t i = ask.part + 1; i < parts.size(); ++i)
+            if (isWord(parts[i])) {
+                context += " " + parts[i];
+                break;
+            }
+        host_->showCandidates(
+            ask.choices, static_cast<int>(ask.choices.size()),
+            [this](size_t index) {
+                // The click was on our own panel, not in the field.
+                g_mouse_clicked.store(false, std::memory_order_release);
+                needEngineReset.store(false, std::memory_order_release);
+                if (!asksRun() || is_deleting_.load(std::memory_order_acquire))
+                    return;
+                if (runStillShown())
+                    chooseRunSpelling(index);
+                else
+                    dropRetype();
+            },
+            ngosen::CandidateLayout::Row);
+        host_->highlightCandidate(static_cast<int>(ask.chosen));
+        host_->setStatus(context + " · " + std::to_string(retype_->asking + 1) + "/" + std::to_string(retype_->asks.size()) + " · " +
+                         host_->translate("← →: change, Enter: keep, Tab or Esc: put back the key"));
+        host_->refreshPanel();
+    }
+
+    void TypingState::chooseRunSpelling(size_t index) {
+        RunAsk& ask = retype_->asks[retype_->asking];
+        if (index >= ask.choices.size() || index == ask.chosen)
+            return;
+        auto&      parts = retype_->parts;
+        const auto tail  = [&parts, &ask] {
+            std::string text;
+            for (size_t i = ask.part; i < parts.size(); ++i)
+                text += parts[i];
+            return text;
+        };
+        const std::string from = tail();
+        const std::string was  = std::exchange(parts[ask.part], ask.choices[index]);
+        // Only the text from the asked word to the cursor is written again.
+        if (!replaceRetyped(from, tail())) {
+            parts[ask.part] = was;
+            return;
+        }
+        ask.chosen      = index;
+        retype_->moved  = true;
+        retype_->marked = std::accumulate(parts.begin(), parts.end(), std::string());
+        host_->highlightCandidate(static_cast<int>(index));
+        host_->refreshPanel();
     }
 
     std::string TypingState::retoned(const std::string& word, uint32_t sym, uint32_t states) const {

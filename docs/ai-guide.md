@@ -102,8 +102,8 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
   from password fields.
 - **Cứu dấu:** select a word and type a tone key to add, change or remove its mark: `nhanh` + `s` gives
   `nhánh`. The same key again gives back the letter. In Sen, clicking right after the word is enough. It
-  needs the Unicode charset. It can be turned off in the group "Cứu dấu" on the "Đoán chữ" page. Cứu chữ is
-  always on.
+  needs the Unicode charset. It can be turned off in the group "Cứu dấu" on the "Đoán chữ" page. Cứu chữ has
+  no switch: it is on, unless it was turned off before the switch was removed.
 - **Tone placement:** "Bỏ dấu kiểu mới (oà, uý)" chooses `hoà` over `hòa`; "Gõ tự do" lets tone keys come at
   the end of the word; "Backspace xoá dấu thanh" makes Backspace remove a mark first.
 

@@ -228,11 +228,14 @@ class TypingPageTest(unittest.TestCase):
         self.assertTrue(hint_shown(page, "RetoneNote"))
         page.control_for("RetoneSelection").setChecked(False)
         self.assertFalse(hint_shown(page, "RetoneNote"))
-        unicode = DynamicSettingsPage(
-            FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"}),
-            category=SettingsCategory.GUESSING,
-        )
-        self.assertFalse(hint_shown(unicode, "RetoneNote"))
+
+    def test_retone_note_follows_a_charset_saved_from_the_typing_page(self):
+        fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        self.assertFalse(hint_shown(page, "RetoneNote"))
+        fake.values["OutputCharset"] = "VIQR"
+        page.refresh_status()
+        self.assertTrue(hint_shown(page, "RetoneNote"))
 
     def test_the_tone_and_retype_switches_left_the_typing_page(self):
         page = self.page(FakeDBusHandler())

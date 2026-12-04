@@ -260,7 +260,7 @@ FEATURES = [
             "fixed; Tab or Esc gives back what you typed."
         ),
         "example": "tieengs vieetj → tiếng việt",
-        # Always on, with no switch to open.
+        # No switch to open: it stays on unless turned off before the switch was hidden.
         "target": None,
     },
     {

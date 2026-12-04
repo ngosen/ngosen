@@ -1620,7 +1620,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
     def test_without_fcitx5_open_setting_does_nothing(self):
         other = window.Window(None, NoFcitx())
         self.addCleanup(other.destroy)
-        self.assertFalse(other.open_setting("RetypeAfterSwitch"))
+        self.assertFalse(other.open_setting("RetoneSelection"))
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")

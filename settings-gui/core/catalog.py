@@ -25,8 +25,9 @@ CONVERT_CHARSETS = N_("Charsets")
 EMOJI_GROUP = N_("Emoji")
 LEARNING_GROUP = N_("Learning")
 SUGGESTIONS_GROUP = N_("Word suggestions")
-# Restoring defaults leaves these as the user set them, since they decide what is kept about them.
-KEPT_ON_RESET = ("LearnDiacritics",)
+# Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
+# them, and RetypeAfterSwitch has no switch left, though an older running Ngó Sen still lists it.
+KEPT_ON_RESET = ("LearnDiacritics", "RetypeAfterSwitch")
 
 # A light and a dark panel, behind the tray icon preview.
 TRAY_PANEL = ("#e6e6e6", "#2d2d2d")

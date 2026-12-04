@@ -142,6 +142,33 @@ class ResetTest(unittest.TestCase):
         self.assertEqual(fake.values["LearnDiacritics"], "False")
         self.assertEqual(fake.values["GuessDiacritics"], DEFAULTS["GuessDiacritics"])
 
+    def test_reset_keeps_retyping_off_while_an_older_ngosen_runs(self):
+        # Ngó Sen before the switch was hidden still describes it, with True as its default.
+        class OlderNgoSen(FakeDBusHandler):
+            def get_config(self):
+                config = super().get_config()
+                item = ["RetypeAfterSwitch", "Boolean", "Retype", "True", {}]
+                config["metadata"][0][1].append(item)
+                return config
+
+        from core import defaults
+
+        with self.subTest("Qt"):
+            fake = OlderNgoSen({"RetypeAfterSwitch": "False"})
+            window = NgoSenSettingsWindow(dbus_handler=fake)
+            with mock.patch("ui.main_window.confirm", return_value=True):
+                window.on_restore_defaults()
+            window.save_pending()
+            self.assertEqual(fake.values["RetypeAfterSwitch"], "False")
+        with self.subTest("GTK"):
+            fake = OlderNgoSen({"RetypeAfterSwitch": "False"})
+            with (
+                tempfile.TemporaryDirectory() as home,
+                mock.patch.dict(os.environ, {"XDG_DATA_HOME": home}),
+            ):
+                defaults.restore(fake)
+            self.assertEqual(fake.values["RetypeAfterSwitch"], "False")
+
     def test_reset_button_off_when_only_learning_differs(self):
         window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler({"LearnDiacritics": "False"}))
         app.processEvents()

@@ -1499,7 +1499,9 @@ class GtkWhatsNewPageTest(unittest.TestCase):
             w.set_focus(None)
             button.emit("clicked")
             if kind == "setting":
-                controls = [p.control_for(name) for p in (w.typing, w.shortcuts, w.appearance)]
+                controls = [
+                    p.control_for(name) for p in (w.typing, w.guessing, w.shortcuts, w.appearance)
+                ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
             else:
                 self.assertEqual(w.stack.get_visible_child_name(), name)

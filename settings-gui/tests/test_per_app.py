@@ -100,6 +100,8 @@ class ReadTest(unittest.TestCase):
         self.assertFalse(found.empties(LANGUAGE, found.app("foo")))
         found = self.read(app_switches=[switch("foo", True), switch("ctx_0x1", False)])
         self.assertTrue(found.empties(LANGUAGE, found.app("foo")))
+        found = self.read(app_switches=[switch("foo", True), switch("", False)])
+        self.assertFalse(found.empties(LANGUAGE, found.app("foo")))
 
 
 def counting(dbus):
@@ -121,9 +123,18 @@ class RemoveTest(unittest.TestCase):
         return per_app.remove(dbus, table, per_app.read(dbus, self.config).app(name))
 
     def test_one_write_with_the_table_root(self):
-        dbus = counting(FakeDBusHandler(sub_configs={MODE: [rule("foo", 5), rule("bar", 0)]}))
+        rules = [rule("foo", 5), rule("foo.desktop", 2), rule("bar", 0)]
+        dbus = counting(FakeDBusHandler(sub_configs={MODE: rules}))
         self.remove(dbus, MODE, "foo")
         self.assertEqual(dbus.writes, [(MODE, "Rules")])
+        self.assertEqual(dbus.sub_configs[MODE], [rule("bar", 0)])
+
+    def test_undo_keeps_a_spelling_that_was_not_there_before(self):
+        dbus = FakeDBusHandler(sub_configs={MODE: [rule("foo.desktop", 5)]})
+        saved, undo = self.remove(dbus, MODE, "foo.desktop")
+        dbus.sub_configs[MODE] = [rule("foo", 0)]
+        self.assertEqual(undo(), (True, ["foo"]))
+        self.assertEqual(dbus.sub_configs[MODE], [rule("foo", 0)])
 
     def test_undo_keeps_a_value_set_again_under_the_other_spelling(self):
         dbus = FakeDBusHandler(sub_configs={MODE: [rule("foo", 0), rule("foo.desktop", 5)]})

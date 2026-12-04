@@ -90,7 +90,9 @@ class PerApp:
         """Whether taking the app off the table leaves it with no rows at all."""
         names = set(app.spellings)
         rows = self.rows.get(table) or []
-        return all(row.get("App", "") in names or not _named(row.get("App", "")) for row in rows)
+        # As removal writes them: only ctx_ rows are dropped.
+        apps = [row.get("App", "") for row in rows]
+        return all(app in names or app.startswith("ctx_") for app in apps)
 
 
 def read(dbus, config_dir):
@@ -129,7 +131,7 @@ def remove(dbus, table, app):
     Returns as sub_tables.remove_rows. Undo leaves the app alone if the keyboard set it again
     under either spelling, since the engine prefers the exact name over the bare one.
     """
-    return sub_tables.remove_rows(dbus, table, TABLES[table], set(app.spellings), one_app=True)
+    return sub_tables.remove_rows(dbus, table, TABLES[table], set(app.spellings), bare_name)
 
 
 def read_vim_apps(config_dir):

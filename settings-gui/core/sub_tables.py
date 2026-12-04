@@ -49,12 +49,13 @@ def remove_apps(dbus, path, apps):
     return saved, undo and (lambda: undo()[0])
 
 
-def remove_rows(dbus, path, root_key, apps, one_app=False):
+def remove_rows(dbus, path, root_key, apps, same_app=None):
     """Takes every row of the apps off a per-app table in one save.
 
     Returns (saved, undo) as remove_apps, except that undo returns (worked, kept): kept names the
-    apps left as they are because the keyboard gave them a value again since. With one_app, apps
-    are names of one app, and a value set again under any of them keeps them all.
+    apps left as they are because the keyboard gave them a value again since. With same_app, a
+    function naming the app a name belongs to, apps are one app, and a value set again under any
+    name of it keeps it as it is.
     """
     try:
         before = read(dbus, path, root_key)
@@ -77,8 +78,13 @@ def remove_rows(dbus, path, root_key, apps, one_app=False):
         if current is None:
             return False, []
         current = _named(current)
-        again = set(apps_in(current)) & set(apps)
-        keep = set(apps) if one_app and again else again
+        if same_app is None:
+            again = set(apps_in(current)) & set(apps)
+            keep = again
+        else:
+            ids = {same_app(app) for app in apps}
+            again = {app for app in apps_in(current) if same_app(app) in ids}
+            keep = set(apps) if again else set()
         rows = list(current)
         # Back where each was, in order, so the first of two rows for an app still comes first.
         for i, row in removed:

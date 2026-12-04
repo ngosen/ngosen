@@ -72,7 +72,9 @@ class FakeHandler:
         return self.config
 
     def get_sub_config_list(self, path, root_key):
-        return LISTS.get(path, [])
+        roots = {"app_rules": "Rules", "app_switches": "Switches"}
+        # The real reader finds nothing under a wrong root key.
+        return LISTS.get(path, []) if root_key == roots.get(path, root_key) else []
 
     def read_sub_config_list(self, path, root_key):
         return self.get_sub_config_list(path, root_key)

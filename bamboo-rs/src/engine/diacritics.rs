@@ -359,12 +359,12 @@ fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
     completer
 }
 
-/// Restores each stretch of words that only spaces separate as one run, as a sentence reads, and
-/// keeps everything between the words as it is.
-pub(crate) fn restore_runs(text: &str, restore: impl Fn(&[&str]) -> Vec<String>) -> String {
-    let mut out = String::new();
-    let mut words = Vec::new();
-    let mut gaps = Vec::new();
+/// Text cut into stretches of words that only whitespace separates, as a sentence reads: each holds its
+/// words and the text after each word. Text before the first word comes as a stretch with no words
+/// and that text as its one gap.
+fn stretches(text: &str) -> Vec<(Vec<&str>, Vec<&str>)> {
+    let mut out = Vec::new();
+    let (mut words, mut gaps) = (Vec::new(), Vec::new());
     let mut rest = text;
     while !rest.is_empty() {
         let (word, after) = rest.split_at(
@@ -373,26 +373,94 @@ pub(crate) fn restore_runs(text: &str, restore: impl Fn(&[&str]) -> Vec<String>)
         );
         let (gap, next) = after.split_at(after.find(char::is_alphabetic).unwrap_or(after.len()));
         if word.is_empty() {
-            out.push_str(gap);
+            out.push((Vec::new(), vec![gap]));
         } else {
             words.push(word);
             gaps.push(gap);
         }
         if !words.is_empty() && (!gap.chars().all(char::is_whitespace) || next.is_empty()) {
-            let restored = restore(&words);
-            let restored = if restored.len() == words.len() {
-                restored
-            } else {
-                words.iter().map(|w| (*w).to_string()).collect()
-            };
-            for (word, gap) in restored.iter().zip(&gaps) {
-                out.push_str(word);
-                out.push_str(gap);
-            }
-            words.clear();
-            gaps.clear();
+            out.push((std::mem::take(&mut words), std::mem::take(&mut gaps)));
         }
         rest = next;
+    }
+    out
+}
+
+/// Restores each stretch of words that only spaces separate as one run, as a sentence reads, and
+/// keeps everything between the words as it is.
+pub(crate) fn restore_runs(text: &str, restore: impl Fn(&[&str]) -> Vec<String>) -> String {
+    let mut out = String::new();
+    for (words, gaps) in stretches(text) {
+        let restored = if words.is_empty() {
+            Vec::new()
+        } else {
+            restore(&words)
+        };
+        let restored = if restored.len() == words.len() {
+            restored
+        } else {
+            words.iter().map(|w| (*w).to_string()).collect()
+        };
+        for (i, gap) in gaps.iter().enumerate() {
+            out.push_str(restored.get(i).map_or("", String::as_str));
+            out.push_str(gap);
+        }
+    }
+    out
+}
+
+/// A stretch of a selection as Cứu dấu writes it back.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Piece {
+    /// Text kept as it is, such as what lies between the words.
+    Kept(String),
+    /// A word: as it was selected, what to write at once, whether it may stay without asking, and
+    /// up to three spellings to offer, the word as typed among them (in the tone placement set).
+    Word {
+        typed: String,
+        shown: String,
+        sure: bool,
+        choices: Vec<String>,
+    },
+}
+
+impl Piece {
+    /// The text the piece writes at once.
+    pub fn text(&self) -> &str {
+        match self {
+            Piece::Kept(text) | Piece::Word { shown: text, .. } => text,
+        }
+    }
+}
+
+/// A selection cut as `restore_runs` cuts it, each stretch of words given its marks by `select`.
+/// A stretch `select` returns the wrong number of words for is kept as it is, and so is a word next
+/// to a combining mark: the cut leaves the mark out of the word, so a mark given to the word would
+/// be a second one.
+pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece>) -> Vec<Piece> {
+    let combining = |c: char| ('\u{300}'..='\u{36f}').contains(&c);
+    let mut out = Vec::new();
+    let mut before = "";
+    for (words, gaps) in stretches(text) {
+        let picked = if words.is_empty() {
+            Vec::new()
+        } else {
+            select(&words)
+        };
+        let fits = picked.len() == words.len();
+        for (i, gap) in gaps.iter().enumerate() {
+            if let Some(word) = words.get(i) {
+                let touches = before.ends_with(combining) || gap.starts_with(combining);
+                out.push(match picked.get(i) {
+                    Some(piece) if fits && !touches => piece.clone(),
+                    _ => Piece::Kept((*word).to_string()),
+                });
+            }
+            if !gap.is_empty() {
+                out.push(Piece::Kept((*gap).to_string()));
+            }
+            before = gap;
+        }
     }
     out
 }
@@ -492,6 +560,23 @@ impl Diacritics {
     pub fn restore(&self, text: &str, style: ToneStyle) -> String {
         let personal = lock(&self.dictionary).snapshot();
         restore_runs(text, |words| personal.restore(words, style))
+    }
+
+    /// A selection with the marks the dictionary gives it and the words to ask about, learning
+    /// nothing; see `timsen::Table::restore_selection`.
+    pub fn restore_selection(&self, text: &str, style: ToneStyle) -> Vec<Piece> {
+        let personal = lock(&self.dictionary).snapshot();
+        selection_pieces(text, |words| {
+            (personal.restore_selection(words, style).into_iter())
+                .zip(words)
+                .map(|(s, typed)| Piece::Word {
+                    typed: (*typed).to_string(),
+                    shown: s.shown,
+                    sure: s.sure,
+                    choices: s.choices,
+                })
+                .collect()
+        })
     }
 
     fn margin(&self) -> Option<f64> {

@@ -10,8 +10,10 @@ use crate::{Counts, Personal, Table, ToneStyle, tone};
 const START: [u32; 1] = [BOS];
 
 mod fix;
+mod selection;
 
 pub use fix::{FIX_MARGIN, Fix, MARKS_MARGIN, Nearby};
+pub use selection::{SURE_CONFIDENCE, Selected};
 
 /// Where words and counts come from.
 enum Source<'t> {
@@ -86,6 +88,9 @@ pub struct Typing<'t> {
     /// `kept[i][k]`: the text candidate k of syllable i stands for when the user typed it that way,
     /// or `None` when it is a guess spelled from the table.
     kept: Vec<Vec<Option<String>>>,
+    /// `bonus[i][k]`: added to the score of candidate k of syllable i, as evidence from how it was
+    /// typed ([`Table::restore_selection`]); zero elsewhere.
+    bonus: Vec<Vec<f64>>,
     /// `scores[i][a * opts[i].len() + b]`: best path through syllable i ending with candidate a of
     /// syllable i - 1 and candidate b of syllable i.
     scores: Vec<Vec<f64>>,
@@ -129,6 +134,7 @@ impl<'t> Typing<'t> {
             typed: Vec::new(),
             opts: Vec::new(),
             kept: Vec::new(),
+            bonus: Vec::new(),
             scores: Vec::new(),
             back: Vec::new(),
             case: Vec::new(),
@@ -162,7 +168,8 @@ impl<'t> Typing<'t> {
         }
         let o = self.src.options(&plain).unwrap_or_else(|| vec![UNK]);
         let kept = vec![None; o.len()];
-        self.push_options(syllable, o, kept);
+        let bonus = vec![0.0; o.len()];
+        self.push_options(syllable, o, kept, bonus);
     }
 
     /// Adds a word the input method could read two ways: as it interpreted the keys (`tét`) and as
@@ -179,17 +186,32 @@ impl<'t> Typing<'t> {
     fn push_kept(&mut self, typed: &str, readings: &[&str]) {
         let o = readings.iter().map(|r| self.id_of(r)).collect();
         let kept = readings.iter().map(|r| Some(r.to_string())).collect();
-        self.push_options(typed, o, kept);
+        let bonus = vec![0.0; readings.len()];
+        self.push_options(typed, o, kept, bonus);
     }
 
     fn id_of(&self, word: &str) -> u32 {
         self.src.id_of(word)
     }
 
-    fn push_options(&mut self, typed: &str, o: Vec<u32>, kept: Vec<Option<String>>) {
+    /// Adds a syllable guessed among `o`, candidate k scoring `bonus[k]` more.
+    pub(crate) fn push_weighed(&mut self, typed: &str, o: Vec<u32>, bonus: Vec<f64>) {
+        let kept = vec![None; o.len()];
+        self.push_options(typed, o, kept, bonus);
+    }
+
+    fn push_options(
+        &mut self,
+        typed: &str,
+        o: Vec<u32>,
+        kept: Vec<Option<String>>,
+        bonus: Vec<f64>,
+    ) {
         let n = self.opts.len();
         let case = case_of(typed, n == 0 && self.starts_sentence);
-        let capital: Vec<f64> = o.iter().map(|&w| self.capital(case, w)).collect();
+        let capital: Vec<f64> = (o.iter().zip(&bonus))
+            .map(|(&w, &b)| self.capital(case, w) + b)
+            .collect();
         let (pp, prev) = (self.opts_at(n, 2), self.opts_at(n, 1));
         let score: &[f64] = if n == 0 { &[0.0] } else { &self.scores[n - 1] };
         let mut next = vec![f64::NEG_INFINITY; prev.len() * o.len()];
@@ -215,6 +237,7 @@ impl<'t> Typing<'t> {
         self.typed.push(typed.to_string());
         self.opts.push(o);
         self.kept.push(kept);
+        self.bonus.push(bonus);
         self.scores.push(next);
         self.back.push(bp);
         self.case.push(case);
@@ -225,6 +248,7 @@ impl<'t> Typing<'t> {
         self.typed.pop();
         self.opts.pop();
         self.kept.pop();
+        self.bonus.pop();
         self.scores.pop();
         self.back.pop();
         self.case.pop();
@@ -384,6 +408,7 @@ impl<'t> Typing<'t> {
                     for (b, &w) in cur.iter().enumerate() {
                         let s = self.src.logp_left(u, v, w, l)
                             + self.capital(self.case[i], w)
+                            + self.bonus[i][b]
                             + beta[a * width + b];
                         let cell = &mut next[x * left.len() + a];
                         *cell = cell.max(s);

@@ -19,7 +19,7 @@ use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
 use crate::convert::{LetterCase, convert};
 use crate::engine::{
-    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, RevertScope, WordList, fading,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, Piece, RevertScope, WordList, fading,
     input_method_by_name,
 };
 use crate::handles::{self, DiacriticsStore, Object};
@@ -77,7 +77,16 @@ fn c_string_array<S: AsRef<str>>(strs: &[S]) -> *mut *mut c_char {
             return array;
         }
         for (i, s) in strs.iter().enumerate() {
-            *array.add(i) = c_string(s.as_ref());
+            let p = c_string(s.as_ref());
+            if p.is_null() {
+                // A hole would end the array early and leave the rest unfreed.
+                for k in 0..i {
+                    libc::free((*array.add(k)).cast());
+                }
+                libc::free(array.cast());
+                return std::ptr::null_mut();
+            }
+            *array.add(i) = p;
         }
         *array.add(strs.len()) = std::ptr::null_mut();
         array
@@ -869,6 +878,42 @@ pub unsafe extern "C" fn EngineRestoreText(engine: usize, text: *const c_char) -
     handles::with_engine(engine, |e| e.restore_text(&text).map(|t| c_string(&t)))
         .flatten()
         .unwrap_or(std::ptr::null_mut())
+}
+
+/// For Cứu dấu on a selection: `text` with the marks Đoán dấu gives it, in the output charset, as a
+/// NULL-terminated array the caller frees, six strings to a piece in text order: the kind (`k` text
+/// kept as it is, `s` a word to write without asking, `a` a word to ask about), the text as selected,
+/// the text to write at once, then up to three spellings to offer, empty where there are fewer. Null without Đoán dấu, in
+/// a private field, with an output charset other than Unicode, or out of memory. Learns nothing.
+///
+/// # Safety
+/// `text` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineRestoreSelection(
+    engine: usize,
+    text: *const c_char,
+) -> *mut *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let text = unsafe { string_from_c(text) };
+    let Some(pieces) = handles::with_engine(engine, |e| e.restore_selection(&text)).flatten()
+    else {
+        return std::ptr::null_mut();
+    };
+    let mut out: Vec<String> = Vec::with_capacity(pieces.len() * 6);
+    for piece in pieces {
+        let (kind, typed, choices) = match &piece {
+            Piece::Kept(text) => ("k", text, &[][..]),
+            Piece::Word {
+                typed,
+                sure,
+                choices,
+                ..
+            } => (if *sure { "s" } else { "a" }, typed, &choices[..]),
+        };
+        out.extend([kind.to_string(), typed.clone(), piece.text().to_string()]);
+        out.extend((0..3).map(|i| choices.get(i).cloned().unwrap_or_default()));
+    }
+    c_string_array(&out)
 }
 
 /// The word as shown before the last key split it, dropped its tail, or expanded it as a chat

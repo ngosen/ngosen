@@ -40,7 +40,7 @@ mod teencode;
 pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
-pub use diacritics::{Diacritics, Learning, RevertScope, fading};
+pub use diacritics::{Diacritics, Learning, Piece, RevertScope, fading};
 
 #[cfg(test)]
 mod options_tests;
@@ -1171,6 +1171,20 @@ impl BambooEngine {
         }
         let restored = self.diacritics.as_ref()?.restore(text, self.guess_style());
         (restored != text).then(|| self.encode_text(&restored))
+    }
+
+    /// For Cứu dấu on a selection: the selection with the marks Đoán dấu gives it, cut into pieces,
+    /// each word saying whether to ask about it. `None` without Đoán dấu, in a private field, or
+    /// with an output charset other than Unicode, which Cứu dấu does not read.
+    pub fn restore_selection(&self, text: &str) -> Option<Vec<diacritics::Piece>> {
+        if self.private_field || self.output_charset != "Unicode" {
+            return None;
+        }
+        Some(
+            self.diacritics
+                .as_ref()?
+                .restore_selection(text, self.guess_style()),
+        )
     }
 
     /// Whether a rule gave `word` its spelling, so that its keys are no second reading of it: a

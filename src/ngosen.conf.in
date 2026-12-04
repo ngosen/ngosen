@@ -1,6 +1,6 @@
 [InputMethod]
 Name=Ngó Sen
-Icon=fcitx-ngosen
+Icon=ngosen
 LangCode=vi
 Addon=ngosen
 Configurable=True

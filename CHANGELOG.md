@@ -25,6 +25,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Gói của các distro dựng Ngó Sen bằng thư viện bamboo-core của distro nay phải dùng bamboo-core 0.6, từ 0.6.1 trở
   lên. Với bản 0.5, chữ gõ lại sau Backspace bị sai (gõ `tieesng`, xoá hai chữ cái rồi gõ `nf` ra `tiếnf` thay vì
   `tiền`) mà gói vẫn dựng được. (#1146)
+- Trên KDE Plasma với bộ icon có sẵn icon fcitx (như Papirus), menu ở khay và thông báo của Ngó Sen nay hiện
+  đúng icon Ngó Sen thay vì icon bàn phím của bộ icon đó. (#1152)
 - Với kiểu gõ Gạch chân (Preedit) và Gợi ý emoji đang bật, nhấp phím chốt chữ (mặc định là Ctrl) hoặc Alt nay
   đóng hẳn gợi ý hoặc bảng emoji đang mở. Trước đây khung biến mất khỏi màn hình mà vẫn nhận phím. Nếu bảng đã
   mở, bấm Tab hoặc phím số ngay sau đó sẽ chèn một emoji không nhìn thấy. Nếu mới chỉ có gợi ý, Tab bị nuốt. (#1126)

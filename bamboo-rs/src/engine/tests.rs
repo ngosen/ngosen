@@ -3778,6 +3778,7 @@ fn a_selection_keeps_what_lies_between_its_words() {
     let pieces = diacritics::selection_pieces("Toi, go  phim! 12 ab", |words| {
         (words.iter())
             .map(|w| diacritics::Piece::Word {
+                typed: w.to_string(),
                 shown: w.to_uppercase(),
                 sure: true,
                 choices: vec![w.to_string()],

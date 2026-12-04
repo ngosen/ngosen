@@ -881,9 +881,9 @@ pub unsafe extern "C" fn EngineRestoreText(engine: usize, text: *const c_char) -
 }
 
 /// For Cứu dấu on a selection: `text` with the marks Đoán dấu gives it, in the output charset, as a
-/// NULL-terminated array the caller frees, five strings to a piece in text order: the kind (`k` text
-/// kept as it is, `s` a word to write without asking, `a` a word to ask about), the text to write at
-/// once, then up to three spellings to offer, empty where there are fewer. Null without Đoán dấu, in
+/// NULL-terminated array the caller frees, six strings to a piece in text order: the kind (`k` text
+/// kept as it is, `s` a word to write without asking, `a` a word to ask about), the text as selected,
+/// the text to write at once, then up to three spellings to offer, empty where there are fewer. Null without Đoán dấu, in
 /// a private field, with an output charset other than Unicode, or out of memory. Learns nothing.
 ///
 /// # Safety
@@ -899,13 +899,18 @@ pub unsafe extern "C" fn EngineRestoreSelection(
     else {
         return std::ptr::null_mut();
     };
-    let mut out: Vec<String> = Vec::with_capacity(pieces.len() * 5);
+    let mut out: Vec<String> = Vec::with_capacity(pieces.len() * 6);
     for piece in pieces {
-        let (kind, choices) = match &piece {
-            Piece::Kept(_) => ("k", &[][..]),
-            Piece::Word { sure, choices, .. } => (if *sure { "s" } else { "a" }, &choices[..]),
+        let (kind, typed, choices) = match &piece {
+            Piece::Kept(text) => ("k", text, &[][..]),
+            Piece::Word {
+                typed,
+                sure,
+                choices,
+                ..
+            } => (if *sure { "s" } else { "a" }, typed, &choices[..]),
         };
-        out.extend([kind.to_string(), piece.text().to_string()]);
+        out.extend([kind.to_string(), typed.clone(), piece.text().to_string()]);
         out.extend((0..3).map(|i| choices.get(i).cloned().unwrap_or_default()));
     }
     c_string_array(&out)

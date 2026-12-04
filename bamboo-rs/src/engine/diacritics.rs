@@ -414,9 +414,10 @@ pub(crate) fn restore_runs(text: &str, restore: impl Fn(&[&str]) -> Vec<String>)
 pub enum Piece {
     /// Text kept as it is, such as what lies between the words.
     Kept(String),
-    /// A word: what to write at once, whether it may stay without asking, and up to three spellings
-    /// to offer, the word as typed among them (in the tone placement set).
+    /// A word: as it was selected, what to write at once, whether it may stay without asking, and
+    /// up to three spellings to offer, the word as typed among them (in the tone placement set).
     Word {
+        typed: String,
         shown: String,
         sure: bool,
         choices: Vec<String>,
@@ -567,7 +568,9 @@ impl Diacritics {
         let personal = lock(&self.dictionary).snapshot();
         selection_pieces(text, |words| {
             (personal.restore_selection(words, style).into_iter())
-                .map(|s| Piece::Word {
+                .zip(words)
+                .map(|(s, typed)| Piece::Word {
+                    typed: (*typed).to_string(),
                     shown: s.shown,
                     sure: s.sure,
                     choices: s.choices,

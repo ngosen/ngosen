@@ -417,12 +417,14 @@ fn a_selection_gets_its_marks_through_the_c_interface() {
     EngineSetDiacritics(engine, diacritics);
     // SAFETY: a valid C string.
     let pieces = take_string_array(unsafe { EngineRestoreSelection(engine, text.as_ptr()) });
-    assert_eq!(pieces.len() % 5, 0, "{pieces:?}");
-    let written: String = pieces.chunks(5).map(|p| p[1].as_str()).collect();
+    assert_eq!(pieces.len() % 6, 0, "{pieces:?}");
+    let typed: String = pieces.chunks(6).map(|p| p[1].as_str()).collect();
+    assert_eq!(typed, "toi go phim.");
+    let written: String = pieces.chunks(6).map(|p| p[2].as_str()).collect();
     assert_eq!(written, "tôi gõ phím.");
-    let kinds: Vec<&str> = pieces.chunks(5).map(|p| p[0].as_str()).collect();
+    let kinds: Vec<&str> = pieces.chunks(6).map(|p| p[0].as_str()).collect();
     assert_eq!(kinds, ["s", "k", "s", "k", "s", "k"]);
-    assert_eq!(pieces[1..5], ["tôi", "tôi", "toi", ""]);
+    assert_eq!(pieces[1..6], ["toi", "tôi", "tôi", "toi", ""]);
     for handle in [engine, dict, macros, diacritics] {
         DeleteObject(handle);
     }

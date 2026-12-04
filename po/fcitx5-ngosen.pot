@@ -2706,10 +2706,6 @@ msgid "Forget"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "Remove the own mode of {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
 msgid "Forget the language of {}"
 msgstr ""
 
@@ -2734,14 +2730,6 @@ msgid "Not put back in {}: it was set again from the keyboard."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. Set a mode menu key on the Keys page, then press it in an app to give that app its own mode or turn Emoji, Teencode or word suggestions on there."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. In the app you are typing in, press {} to give it its own mode or turn Emoji, Teencode or word suggestions on there."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
 msgid "What each app has of its own, set from the mode menu in that app. To add an app, do it there."
 msgstr ""
 
@@ -2759,4 +2747,28 @@ msgstr ""
 
 #: settings-gui/ui/pages/per_app.py
 msgid "No app will have a remembered language left, so Ngó Sen also forgets the language it kept for open windows without a name."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Remove own mode of {}"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off emoji in {}"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off teencode in {}"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off word suggestions in {}"
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Set a mode menu key on the Keys page, then press it in an app while typing Vietnamese to give that app its own mode or turn Emoji, Teencode or word suggestions on there."
+msgstr ""
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Emoji, Teencode or word suggestions on there."
 msgstr ""

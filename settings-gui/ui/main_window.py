@@ -88,6 +88,11 @@ class NgoSenSettingsWindow(QMainWindow):
             )
         )
 
+    def per_app_changed(self):
+        """A page changed what an app has of its own: the other pages and Defaults follow."""
+        self._refresh_statuses()
+        self.read_per_app()
+
     def read_per_app(self):
         """Reads again what apps have of their own, after the tray menu or a page changed it."""
         self._per_app_in_use = defaults.per_app_in_use(self.dbus_handler)
@@ -584,8 +589,8 @@ class NgoSenSettingsWindow(QMainWindow):
 
     def undo(self):
         """Puts back the settings from before the last save, or the last fix."""
-        self._save_timer.stop()
         if self._undo_fix is not None:
+            # A page's own Undo leaves the other changes waiting to save.
             result = self._undo_fix()
             # A text says what the undo could not put back.
             if isinstance(result, str):
@@ -595,6 +600,7 @@ class NgoSenSettingsWindow(QMainWindow):
             else:
                 self._show_message(_("Could not undo. Check that fcitx5 is running."), error=True)
             return
+        self._save_timer.stop()
         if self._undo_to is None:
             return
         if not settings_snapshot.restore(self.dbus_handler, self._undo_to):

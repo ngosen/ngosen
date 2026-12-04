@@ -131,7 +131,7 @@ class Window(Adw.ApplicationWindow):
             keys = Keymap(self.dbus)
             keys.load()
             self.keymap = KeymapPage(keys, self.save_with_undo)
-            self.per_app = PerAppPage(self.dbus, self.show_check_message)
+            self.per_app = PerAppPage(self.dbus, self.show_check_message, self._refresh_statuses)
         return [
             ("typing", _("Typing"), "input-keyboard-symbolic", _widget(self.typing), True),
             (

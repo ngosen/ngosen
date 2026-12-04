@@ -7,6 +7,7 @@ from core.per_app_page import PerAppList
 from i18n import _
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import (
+    QApplication,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -39,6 +40,7 @@ class PerAppPage(QWidget):
         self.dbus = dbus_handler
         self.list = PerAppList(dbus_handler)
         self._shown = None
+        # Per app, its buttons as (app key, table, button).
         self._buttons = []
 
         root = QVBoxLayout(self)
@@ -78,16 +80,23 @@ class PerAppPage(QWidget):
             self._show()
 
     def _read(self):
-        values = (self.dbus.get_config() or {}).get("values") or {}
-        self._values = values
-        self._loaded = self.list.load(values)
+        self._values = (self.dbus.get_config() or {}).get("values") or {}
+        self._loaded = self.list.load(self._values)
 
     def _key(self):
         if not self._loaded:
             return None
-        return [(app.name, [(i.table, i.value) for i in items]) for app, items in self.list.apps()]
+        apps = [(i.key, i.table, i.value) for _app, items in self.list.apps() for i in items]
+        return per_app_page.description(self.list.each_app), self._empty_text(), apps
+
+    def _empty_text(self):
+        if not self._loaded:
+            return per_app_page.read_failed_text()
+        return per_app_page.empty_text(self._values)
 
     def _show(self, focus=None):
+        # A redraw the user did not ask for keeps focus on the button it was on.
+        focus = focus or self._focused()
         self._shown = self._key()
         self.hint.setText(per_app_page.description(self.list.each_app))
         rows = self.lines.rows
@@ -98,79 +107,99 @@ class PerAppPage(QWidget):
         self._buttons = []
         apps = self.list.apps() if self._loaded else []
         if not apps:
-            text = (
-                per_app_page.empty_text(self._values)
-                if self._loaded
-                else per_app_page.read_failed_text()
-            )
-            empty = _label(text, mute)
+            empty = _label(self._empty_text(), mute)
             empty.setContentsMargins(10, 8, 10, 8)
             rows.addWidget(empty)
-        for app, items in apps:
-            rows.addWidget(self._app_row(app, items))
+        for _app, items in apps:
+            rows.addWidget(self._app_row(items))
         if focus is not None:
             self._focus(*focus)
 
-    def _app_row(self, app, items):
+    def _app_row(self, items):
         row = Row()
         column = QVBoxLayout(row)
         column.setContentsMargins(10, 6, 6, 6)
         column.setSpacing(2)
-        column.addWidget(_label(app.name, emphasize))
+        column.addWidget(_label(items[0].app.name, emphasize))
         buttons = []
-        for index, item in enumerate(items):
+        index = len(self._buttons)
+        for item in items:
             line = QHBoxLayout()
             line.addWidget(_label(f"{item.title}: {item.value}"), 1)
             if item.removable:
                 button = QPushButton(item.button)
                 button.setAccessibleName(item.accessible_name)
                 button.clicked.connect(
-                    lambda _c=False, i=item, a=len(self._buttons), n=len(buttons): self._remove(
-                        i, a, n
+                    lambda _c=False, k=item.key, t=item.table, a=index, n=len(buttons): (
+                        self._clicked(k, t, a, n)
                     )
                 )
                 line.addWidget(button)
-                buttons.append(button)
+                buttons.append((item.key, item.table, button))
             column.addLayout(line)
         self._buttons.append(buttons)
         return row
 
-    def _focus(self, app_index, button_index):
-        # The next button in reading order, else the one before, else the page title.
-        flat = [b for buttons in self._buttons for b in buttons]
+    def _focused(self):
+        widget = QApplication.focusWidget()
+        for a, buttons in enumerate(self._buttons):
+            for n, (key, table, button) in enumerate(buttons):
+                if button is widget:
+                    return a, n, (key, table)
+        return None
+
+    def _focus(self, app_index, button_index, same=None):
+        # The same button if it is still there, else the next one in reading order, else the one
+        # before, else the page title.
+        flat = [button for buttons in self._buttons for button in buttons]
+        for key, table, button in flat:
+            if (key, table) == same:
+                button.setFocus(Qt.OtherFocusReason)
+                return
         before = sum(len(buttons) for buttons in self._buttons[:app_index])
         if app_index < len(self._buttons):
             before += min(button_index, len(self._buttons[app_index]))
-        target = flat[min(before, len(flat) - 1)] if flat else self.title
+        target = flat[min(before, len(flat) - 1)][2] if flat else self.title
         target.setFocus(Qt.OtherFocusReason)
 
-    def _remove(self, item, app_index, button_index):
-        if self.list.needs_confirm(item) and not confirm(
-            self,
-            _("Forget the last remembered language?"),
-            _(
-                "No app will have a remembered language left, so Ngó Sen also forgets the language"
-                " it kept for open windows without a name."
-            ),
-            _("Forget"),
-        ):
+    def _clicked(self, key, table, app_index, button_index):
+        item = self.list.current(key, table)
+        if item is not None and self.list.needs_confirm(item):
+            if not confirm(
+                self,
+                _("Forget the last remembered language?"),
+                _(
+                    "No app will have a remembered language left, so Ngó Sen also forgets the"
+                    " language it kept for open windows without a name."
+                ),
+                _("Forget"),
+            ):
+                return
+            item = self.list.current(key, table)
+        if item is None:
+            # Gone or unreadable since the page drew: show what fcitx5 holds now.
+            self._loaded = self.list.found is not None
+            self._show(focus=(app_index, button_index))
             return
         message, error, undo = self.list.remove(item)
         self._loaded = self.list.found is not None
         self._show(focus=(app_index, button_index))
+        self._tell_window()
         window = self.window()
-        getattr(window, "read_per_app", lambda: None)()
-        if undo is not None:
-            undo = self._undo(undo)
         if hasattr(window, "show_page_message"):
-            window.show_page_message(message, undo=undo, error=error)
+            window.show_page_message(message, undo=undo and self._undo(undo), error=error)
+
+    def _tell_window(self):
+        # Other pages list the same apps, and Restore defaults depends on them.
+        window = self.window()
+        getattr(window, "per_app_changed", getattr(window, "read_per_app", lambda: None))()
 
     def _undo(self, undo):
         def take_back():
             result = undo()
             self._loaded = self.list.found is not None
             self._show()
-            getattr(self.window(), "read_per_app", lambda: None)()
+            self._tell_window()
             return result
 
         return take_back

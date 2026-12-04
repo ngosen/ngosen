@@ -13,11 +13,15 @@ ICON = "view-list-symbolic"
 
 
 class PerAppPage:
-    """show_message(text, undo) shows a toast; undo() returns True, False or what it left."""
+    """show_message(text, undo) shows a toast; undo() returns True, False or what it left.
 
-    def __init__(self, dbus, show_message):
+    on_change() runs after a change here, for the pages that list the same apps.
+    """
+
+    def __init__(self, dbus, show_message, on_change=None):
         self.dbus = dbus
         self.show_message = show_message
+        self.on_change = on_change or (lambda: None)
         self.list = PerAppList(dbus)
         self.page = Adw.PreferencesPage(title=_("Per app"), icon_name=ICON)
         self.group = Adw.PreferencesGroup()
@@ -26,10 +30,12 @@ class PerAppPage:
         self.rows.searchable = False
         self.group.add(self.rows)
         self.page.add(self.group)
+        self.dialog = None
         self._shown = None
         self._expanded = set()
-        self._buttons = []
+        # Per app, its row and its buttons as (app key, table, button).
         self._app_rows = []
+        self._buttons = []
         self.refresh_status(always=True)
 
     def refresh_status(self, always=False):
@@ -46,37 +52,44 @@ class PerAppPage:
     def _key(self):
         if not self._loaded:
             return None
-        return [(app.name, [(i.table, i.value) for i in items]) for app, items in self.list.apps()]
+        apps = [(i.key, i.table, i.value) for _app, items in self.list.apps() for i in items]
+        return per_app_page.description(self.list.each_app), self._empty_text(), apps
+
+    def _empty_text(self):
+        if not self._loaded:
+            return per_app_page.read_failed_text()
+        return per_app_page.empty_text(self._values)
 
     def _show(self, focus=None):
+        # A redraw the user did not ask for keeps focus on the button it was on.
+        focus = focus or self._focused()
         self._shown = self._key()
         self.group.set_description(per_app_page.description(self.list.each_app))
-        self._expanded = {row.app_name for row in self._app_rows if row.get_expanded()}
+        self._expanded = {row.app_key for row in self._app_rows if row.get_expanded()}
         self.rows.remove_all()
         self._buttons = []
         self._app_rows = []
         apps = self.list.apps() if self._loaded else []
-        for app, items in apps:
-            self.rows.append(self._app_row(app, items))
+        for _app, items in apps:
+            self.rows.append(self._app_row(items))
         if not apps:
-            text = (
-                per_app_page.empty_text(self._values)
-                if self._loaded
-                else per_app_page.read_failed_text()
+            empty = Adw.ActionRow(
+                title=self._empty_text(), use_markup=False, css_classes=["dim-label"]
             )
-            empty = Adw.ActionRow(title=text, use_markup=False, css_classes=["dim-label"])
             empty.set_title_lines(0)
             empty.set_activatable(False)
             self.rows.append(empty)
         if focus is not None:
             self._focus(*focus)
 
-    def _app_row(self, app, items):
-        row = Adw.ExpanderRow(title=app.name, use_markup=False)
+    def _app_row(self, items):
+        row = Adw.ExpanderRow(title=items[0].app.name, use_markup=False)
         row.set_subtitle(" · ".join(item.title for item in items))
-        row.app_name = app.name
-        row.set_expanded(app.name in self._expanded)
+        # Kept by the bare name, so a row stays open when the other spelling joins it.
+        row.app_key = items[0].key
+        row.set_expanded(row.app_key in self._expanded)
         buttons = []
+        index = len(self._buttons)
         for item in items:
             line = Adw.ActionRow(title=item.title, subtitle=item.value, use_markup=False)
             if item.removable:
@@ -84,34 +97,53 @@ class PerAppPage:
                 button.update_property([Gtk.AccessibleProperty.LABEL], [item.accessible_name])
                 button.connect(
                     "clicked",
-                    lambda _b, i=item, a=len(self._buttons), n=len(buttons): self.remove(i, a, n),
+                    lambda _b, k=item.key, t=item.table, a=index, n=len(buttons): self.remove(
+                        k, t, a, n
+                    ),
                 )
                 line.add_suffix(button)
-                buttons.append(button)
+                buttons.append((item.key, item.table, button))
             row.add_row(line)
         self._buttons.append(buttons)
         self._app_rows.append(row)
         return row
 
-    def _focus(self, app_index, button_index):
-        # The same app's next button, else the next app's row, else the one before.
+    def _focused(self):
+        root = self.page.get_root()
+        widget = root.get_focus() if root else None
+        for a, buttons in enumerate(self._buttons):
+            for n, (key, table, button) in enumerate(buttons):
+                if button is widget:
+                    return a, n, (key, table)
+        return None
+
+    def _focus(self, app_index, button_index, same=None):
+        # The same button if it is still there, else the same app's next one, else the next app's
+        # row, else the one before.
+        for row, buttons in zip(self._app_rows, self._buttons):
+            for key, table, button in buttons:
+                if (key, table) == same:
+                    row.set_expanded(True)
+                    button.grab_focus()
+                    return
         if app_index < len(self._buttons) and self._buttons[app_index]:
-            row = self._app_rows[app_index]
-            row.set_expanded(True)
+            self._app_rows[app_index].set_expanded(True)
             buttons = self._buttons[app_index]
-            buttons[min(button_index, len(buttons) - 1)].grab_focus()
+            buttons[min(button_index, len(buttons) - 1)][2].grab_focus()
         elif self._app_rows:
             self._app_rows[min(app_index, len(self._app_rows) - 1)].grab_focus()
         else:
             self.rows.grab_focus()
 
-    def remove(self, item, app_index=0, button_index=0):
-        if self.list.needs_confirm(item):
-            return self._confirm(item, app_index, button_index)
+    def remove(self, key, table, app_index=0, button_index=0):
+        """Takes the app's table entry off, after asking when it is the last language."""
+        item = self.list.current(key, table)
+        if item is not None and self.list.needs_confirm(item):
+            self.dialog = self._confirm(key, table, app_index, button_index)
+            return
         self._remove(item, app_index, button_index)
-        return None
 
-    def _confirm(self, item, app_index, button_index):
+    def _confirm(self, key, table, app_index, button_index):
         dialog = Adw.AlertDialog(
             heading=_("Forget the last remembered language?"),
             body=_(
@@ -127,16 +159,23 @@ class PerAppPage:
         dialog.connect(
             "response",
             lambda _d, response: (
-                response == "forget" and self._remove(item, app_index, button_index)
+                response == "forget"
+                and self._remove(self.list.current(key, table), app_index, button_index)
             ),
         )
         dialog.present(self.page.get_root())
         return dialog
 
     def _remove(self, item, app_index, button_index):
+        if item is None:
+            # Gone or unreadable since the page drew: show what fcitx5 holds now.
+            self._loaded = self.list.found is not None
+            self._show(focus=(app_index, button_index))
+            return
         message, _error, undo = self.list.remove(item)
         self._loaded = self.list.found is not None
         self._show(focus=(app_index, button_index))
+        self.on_change()
         self.show_message(message, self._undo(undo) if undo else None)
 
     def _undo(self, undo):
@@ -144,6 +183,7 @@ class PerAppPage:
             result = undo()
             self._loaded = self.list.found is not None
             self._show()
+            self.on_change()
             return result
 
         return take_back

@@ -764,8 +764,9 @@ class EmojiPage(DynamicSettingsPage):
 
     def refresh_status(self):
         super().refresh_status()
-        # Another page or the keyboard may have changed the apps; a reset waiting to save wins.
-        if self._apps_reset or self.words.on_apps != self._saved_apps:
+        # Another page or the keyboard may have changed the apps; a reset waiting to save wins. A
+        # page built while fcitx5 was down has no list to show them in.
+        if self._example is None or self._apps_reset or self.words.on_apps != self._saved_apps:
             return
         self.words.reload_apps()
         if self.words.on_apps != self._saved_apps:

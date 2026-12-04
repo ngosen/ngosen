@@ -13,6 +13,7 @@ from core.per_app import MODE, VIM
 from qtpy.QtCore import QEvent
 from qtpy.QtWidgets import QApplication, QLabel, QPushButton
 from support import FakeDBusHandler, app  # noqa: F401
+from ui import search
 from ui.main_window import NgoSenSettingsWindow
 
 from core import per_app_page
@@ -75,7 +76,7 @@ class CoreTest(PerAppTestCase):
         zalo = self.apps()["zalo"]
         self.assertEqual(
             [i.accessible_name for i in zalo],
-            ["Turn emoji off in zalo", "Turn teencode off in zalo"],
+            ["Turn off emoji in zalo", "Turn off teencode in zalo"],
         )
 
     def test_the_empty_text_names_the_mode_menu_key(self):
@@ -109,7 +110,7 @@ class QtPageTest(PerAppTestCase):
         fake = FakeDBusHandler(sub_configs=tables())
         window, page = self.window(fake)
         window.show()
-        self.button(page, "Turn teencode off in zalo").click()
+        self.button(page, "Turn off teencode in zalo").click()
         self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "discord"}])
         self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "zalo"}])
         self.assertEqual(window.message_bar.label.text(), "Teencode is off in zalo.")
@@ -121,7 +122,7 @@ class QtPageTest(PerAppTestCase):
     def test_removing_the_mode_takes_both_spellings_and_keeps_vim(self):
         fake = FakeDBusHandler(sub_configs=tables())
         _window, page = self.window(fake)
-        self.button(page, "Remove the own mode of kate").click()
+        self.button(page, "Remove own mode of kate").click()
         self.assertEqual(fake.sub_configs["app_rules"], [{"App": "writer", "Mode": "5"}])
         self.assertIn("Vim mode: On", self.texts(page))
         self.assertIn("kate", self.texts(page))
@@ -129,7 +130,7 @@ class QtPageTest(PerAppTestCase):
     def test_undo_says_what_the_keyboard_set_again(self):
         fake = FakeDBusHandler(sub_configs=tables())
         window, page = self.window(fake)
-        self.button(page, "Remove the own mode of writer").click()
+        self.button(page, "Remove own mode of writer").click()
         fake.sub_configs["app_rules"].append({"App": "writer", "Mode": "1"})
         window.undo()
         self.assertEqual(
@@ -154,9 +155,9 @@ class QtPageTest(PerAppTestCase):
         window, page = self.window(fake)
         window.show()
         QApplication.setActiveWindow(window)
-        self.button(page, "Turn teencode off in discord").click()
+        self.button(page, "Turn off teencode in discord").click()
         focused = QApplication.focusWidget()
-        self.assertEqual(focused.accessibleName(), "Remove the own mode of kate")
+        self.assertEqual(focused.accessibleName(), "Remove own mode of kate")
 
     def test_a_failed_read_is_not_an_empty_list(self):
         fake = FakeDBusHandler(sub_configs=tables(), failing_tables={"teencode_apps"})
@@ -179,16 +180,76 @@ class QtPageTest(PerAppTestCase):
         emoji = window.content_stack.currentWidget()
         self.assertEqual(emoji.words.on_apps, ["zalo"])
         window.show_page("per-app")
-        self.button(page, "Turn emoji off in zalo").click()
+        self.button(page, "Turn off emoji in zalo").click()
         window.show_page("emoji")
         self.assertEqual(emoji.words.on_apps, [])
         self.assertFalse(emoji.is_modified())
 
     def test_app_names_are_not_found_by_search(self):
         _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
-        labels = page.lines.findChildren(QLabel)
-        self.assertTrue(labels)
-        self.assertTrue(all(label.searchable is False for label in labels))
+        settle()
+        self.assertEqual(search.find([page], "zalo"), [])
+        self.assertTrue(search.find([page], "Per app"))
+
+    def test_a_button_acts_on_the_app_as_fcitx5_holds_it_when_clicked(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        _window, page = self.window(fake)
+        fake.sub_configs["app_rules"].append({"App": "writer.desktop", "Mode": "5"})
+        self.button(page, "Remove own mode of writer").click()
+        self.assertEqual(fake.sub_configs["app_rules"], TABLES["app_rules"][:2])
+
+    def test_the_last_language_is_asked_about_as_fcitx5_holds_it_when_clicked(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})
+        _window, page = self.window(fake)
+        fake.sub_configs["app_switches"].pop()
+        with mock.patch("ui.pages.per_app.confirm", return_value=False) as asked:
+            self.button(page, "Forget the language of kitty").click()
+        asked.assert_called_once()
+        self.assertEqual(fake.sub_configs["app_switches"], TABLES["app_switches"])
+
+    def test_defaults_follow_a_change_made_here(self):
+        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "zalo"}]})
+        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
+        window, page = self.window(fake)
+        window._check_all_pages()
+        self.assertTrue(window.btn_reset.isEnabled())
+        self.button(page, "Turn off emoji in zalo").click()
+        self.assertFalse(window.btn_reset.isEnabled())
+
+    def test_undo_here_leaves_another_change_waiting_to_save(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        self.button(page, "Turn off teencode in zalo").click()
+        window._save_timer.start()
+        window.undo()
+        self.assertTrue(window._save_timer.isActive())
+
+    def test_focus_stays_on_its_button_when_another_app_changes(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        self.button(page, "Turn off teencode in zalo").setFocus()
+        fake.sub_configs["app_rules"][2]["Mode"] = "1"
+        window._refresh_statuses()
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in zalo")
+
+    def test_the_empty_text_follows_the_mode_menu_key(self):
+        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
+        fake = FakeDBusHandler(values={"ModeMenuKey": {"0": "grave"}}, sub_configs={})
+        window, page = self.window(fake)
+        fake.values["ModeMenuKey"] = {"0": "Control+grave"}
+        window._refresh_statuses()
+        self.assertIn("Ctrl+`", self.texts(page)[0])
+
+    def test_an_emoji_page_built_while_fcitx5_was_down_does_not_break(self):
+        fake = FakeDBusHandler(sub_configs={})
+        window, _page = self.window(fake)
+        with mock.patch.object(fake, "get_config", return_value=None):
+            window.show_page("emoji")
+        fake.sub_configs["emoji_apps"] = [{"App": "zalo"}]
+        window._refresh_statuses()
 
 
 if __name__ == "__main__":

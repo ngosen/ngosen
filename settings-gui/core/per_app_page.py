@@ -39,6 +39,8 @@ class Item:
     def __init__(self, table, app):
         self.table = table
         self.app = app
+        # Stays the same when the other spelling of the app comes or goes.
+        self.key = per_app.bare_name(app.name)
         self.title = _titles()[table]
         shown = app.shown(table)
         if shown[0][0] is None:
@@ -56,12 +58,13 @@ class Item:
     @property
     def accessible_name(self):
         """What a screen reader says for the button: action, thing and app."""
+        # Each starts with the button's own words, so voice control finds it by them.
         names = {
-            MODE: _("Remove the own mode of {}"),
+            MODE: _("Remove own mode of {}"),
             LANGUAGE: _("Forget the language of {}"),
-            EMOJI: _("Turn emoji off in {}"),
-            TEENCODE: _("Turn teencode off in {}"),
-            SUGGEST: _("Turn word suggestions off in {}"),
+            EMOJI: _("Turn off emoji in {}"),
+            TEENCODE: _("Turn off teencode in {}"),
+            SUGGEST: _("Turn off word suggestions in {}"),
         }
         return names[self.table].format(self.app.name)
 
@@ -97,6 +100,18 @@ class PerAppList:
             if tables:
                 result.append((app, [Item(t, app) for t in tables]))
         return result
+
+    def current(self, key, table):
+        """The item as fcitx5 holds it now, or None when it is gone or cannot be read.
+
+        A button reads again when clicked: the keyboard may have changed the app since the page drew.
+        """
+        if not self.load():
+            return None
+        app = next((a for a in self.found.apps if per_app.bare_name(a.name) == key), None)
+        if app is None or table not in app.values:
+            return None
+        return Item(table, app)
 
     def needs_confirm(self, item):
         """Whether removing the item empties the language table, which the engine reads as reset."""
@@ -139,12 +154,12 @@ def empty_text(values):
     if not menu:
         return _(
             "No app has anything of its own yet. Set a mode menu key on the Keys page, then press"
-            " it in an app to give that app its own mode or turn Emoji, Teencode or word"
-            " suggestions on there."
+            " it in an app while typing Vietnamese to give that app its own mode or turn Emoji,"
+            " Teencode or word suggestions on there."
         )
     return _(
-        "No app has anything of its own yet. In the app you are typing in, press {} to give it its"
-        " own mode or turn Emoji, Teencode or word suggestions on there."
+        "No app has anything of its own yet. In the app you are typing in, press {} while typing"
+        " Vietnamese to give it its own mode or turn Emoji, Teencode or word suggestions on there."
     ).format(menu)
 
 

@@ -71,11 +71,12 @@ class GtkPerAppPageTest(unittest.TestCase):
     def app_rows(self, w):
         return [r for r in children(w.per_app.rows) if isinstance(r, Adw.ExpanderRow)]
 
-    def item(self, w, app, table):
-        listing = w.per_app.list
-        return next(
-            i for a, items in listing.apps() if a.name == app for i in items if i.table == table
+    def click(self, w, label, app):
+        row = next(r for r in self.app_rows(w) if r.get_title() == app)
+        button = next(
+            b for b in children(row) if isinstance(b, Gtk.Button) and b.get_label() == label
         )
+        button.emit("clicked")
 
     def test_the_page_sits_after_keys(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
@@ -94,7 +95,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(fake)
         shown = []
         w.per_app.show_message = lambda text, undo: shown.append((text, undo))
-        w.per_app.remove(self.item(w, "zalo", "teencode_apps"))
+        w.per_app.remove("zalo", "teencode_apps")
         self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "discord"}])
         self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "zalo"}])
         text, undo = shown[0]
@@ -107,7 +108,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(fake)
         shown = []
         w.per_app.show_message = lambda text, undo: shown.append((text, undo))
-        w.per_app.remove(self.item(w, "writer", "app_rules"))
+        w.per_app.remove("writer", "app_rules")
         fake.sub_configs["app_rules"].append({"App": "writer", "Mode": "1"})
         self.assertEqual(
             shown[0][1](), "Not put back in writer: it was set again from the keyboard."
@@ -122,18 +123,28 @@ class GtkPerAppPageTest(unittest.TestCase):
     def test_forgetting_the_last_language_asks_first(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
         w = self.window(fake)
-        dialog = w.per_app.remove(self.item(w, "kitty", "app_switches"))
-        self.assertIsInstance(dialog, Adw.AlertDialog)
+        self.click(w, "Forget", "kitty")
+        w.per_app.dialog.emit("response", "cancel")
         self.assertEqual(fake.sub_configs["app_switches"], TABLES["app_switches"])
-        dialog.emit("response", "forget")
+        self.click(w, "Forget", "kitty")
+        w.per_app.dialog.emit("response", "forget")
         self.assertEqual(fake.sub_configs["app_switches"], [])
+
+    def test_an_open_row_stays_open_when_the_other_spelling_joins(self):
+        fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "gedit.desktop", "Mode": "5"}]})
+        w = self.window(fake)
+        row = next(r for r in self.app_rows(w) if r.get_title() == "gedit.desktop")
+        row.set_expanded(True)
+        fake.sub_configs["app_rules"].append({"App": "gedit", "Mode": "1"})
+        w._refresh_statuses()
+        row = next(r for r in self.app_rows(w) if r.get_title() == "gedit")
+        self.assertTrue(row.get_expanded())
 
     def test_the_emoji_page_follows_a_change_made_here(self):
         fake = FakeDBusHandler(sub_configs=tables())
         w = self.window(fake)
         w.per_app.show_message = lambda text, undo: None
-        w.per_app.remove(self.item(w, "zalo", "emoji_apps"))
-        w._refresh_statuses()
+        w.per_app.remove("zalo", "emoji_apps")
         self.assertEqual(w.emoji.words.on_apps, [])
 
     def test_the_emoji_page_keeps_unsaved_words_while_it_follows(self):
@@ -142,7 +153,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         w.emoji.words.toggle("😂", "cười")
         edits = dict(w.emoji.words.edits)
         w.per_app.show_message = lambda text, undo: None
-        w.per_app.remove(self.item(w, "zalo", "emoji_apps"))
+        w.per_app.remove("zalo", "emoji_apps")
         w._refresh_statuses()
         self.assertEqual(w.emoji.words.on_apps, [])
         self.assertEqual(w.emoji.words.edits, edits)

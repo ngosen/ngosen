@@ -482,7 +482,9 @@ namespace ngosen {
         bool        handleKeyAfterRetone(ngosen::KeyPress& keyEvent);
         std::string retoned(const std::string& word, uint32_t sym, uint32_t states) const;
         bool        marksRun(uint32_t sym) const;
+        bool        runShows(const std::string& text) const;
         bool        runStillShown() const;
+        bool        runOrKeyShown() const;
         bool        asksRun() const;
         void        showRunAsk();
         bool        handleRunAskKey(ngosen::KeyPress& keyEvent);

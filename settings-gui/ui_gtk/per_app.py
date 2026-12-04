@@ -13,6 +13,11 @@ ICON = "view-list-symbolic"
 
 
 def _focus_row(row):
+    # child_focus() would move on from a focus already inside the row.
+    root = row.get_root()
+    focus = root.get_focus() if root else None
+    if focus is not None and focus.is_ancestor(row):
+        return
     # grab_focus() on an expander row does nothing on libadwaita 1.5; this reaches its header.
     row.child_focus(Gtk.DirectionType.TAB_FORWARD)
 
@@ -190,7 +195,9 @@ class PerAppPage:
             self._remove(self.list.current(*place[:2]), place)
 
     def _refocus(self, place):
-        self._focus(*place)
+        # The window may have closed, or the user moved to another page, while this waited.
+        if self.page.get_mapped():
+            self._focus(*place)
         return GLib.SOURCE_REMOVE
 
     def _remove(self, item, place):

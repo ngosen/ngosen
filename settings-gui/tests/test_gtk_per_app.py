@@ -151,7 +151,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         fake.sub_configs["teencode_apps"].append({"App": "anki"})
         w._refresh_statuses()
         _settle()
-        self.assertTrue(focus_in("zalo"))
+        self.assertEqual(w.get_focus().get_title(), "zalo")
 
     def shown(self, fake):
         w = self.window(fake)
@@ -176,8 +176,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         fake.sub_configs["teencode_apps"].pop()
         w._refresh_statuses()
         _settle()
-        self.assertTrue(self.focus_in(w, "discord"))
-        self.assertNotIsInstance(w.get_focus(), Gtk.Button)
+        self.assertEqual(w.get_focus().get_title(), "discord")
 
     def test_cancel_returns_to_an_app_left_with_only_vim_mode(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
@@ -196,7 +195,27 @@ class GtkPerAppPageTest(unittest.TestCase):
         dialog.force_close()
         self.assertTrue(_settle(lambda: closed))
         _settle()
-        self.assertTrue(self.focus_in(w, "kate"))
+        self.assertEqual(w.get_focus().get_title(), "kate")
+
+    def test_forget_leaves_focus_on_the_next_app_row(self):
+        fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
+        fake.sub_configs["app_switches"] = [{"App": "anki", "Vietnamese": "True"}]
+        w = self.shown(fake)
+        next(r for r in self.app_rows(w) if r.get_title() == "discord").set_expanded(True)
+        self.click(w, "Forget", "anki")
+        dialog = w.per_app.dialog
+        self.assertTrue(_settle(dialog.get_mapped))
+        closed = []
+        dialog.connect("closed", lambda _d: closed.append(True))
+        forget = next(
+            b for b in children(dialog) if isinstance(b, Gtk.Button) and b.get_label() == "Forget"
+        )
+        forget.emit("clicked")
+        self.assertTrue(_settle(lambda: closed))
+        _settle()
+        self.assertEqual(fake.sub_configs["app_switches"], [])
+        # The row's own header, not the setting lines inside the open row.
+        self.assertEqual(w.get_focus().get_title(), "discord")
 
     def test_an_open_row_stays_open_when_the_other_spelling_joins(self):
         fake = FakeDBusHandler(sub_configs={"app_rules": [{"App": "gedit.desktop", "Mode": "5"}]})

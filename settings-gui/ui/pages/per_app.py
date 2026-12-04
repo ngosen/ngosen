@@ -7,7 +7,6 @@ from core.per_app_page import PerAppList
 from i18n import _
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import (
-    QApplication,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -115,7 +114,11 @@ class PerAppPage(QWidget):
             empty.setContentsMargins(10, 8, 10, 8)
             rows.addWidget(empty)
         for _app, items in apps:
-            rows.addWidget(self._app_row(items))
+            row = self._app_row(items)
+            rows.addWidget(row)
+            # Shown now rather than on the next event loop pass, so the focus set below sticks
+            # even while another window is active.
+            row.show()
         # New buttons join the end of the Tab order, after the window's bottom bar.
         getattr(self.window(), "keep_bottom_bar_last", lambda: None)()
         if focus is not None:
@@ -148,7 +151,8 @@ class PerAppPage(QWidget):
 
     def _focused(self):
         """(app key, table, app position, button position) of the focused button, or None."""
-        widget = QApplication.focusWidget()
+        # The window's own record, which holds even while another window is active.
+        widget = self.window().focusWidget()
         for a, buttons in enumerate(self._buttons):
             for n, (key, table, button) in enumerate(buttons):
                 if button is widget:

@@ -313,6 +313,20 @@ class QtPageTest(PerAppTestCase):
         window._refresh_statuses()
         self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off emoji in kitty")
 
+    def test_focus_survives_a_redraw_while_another_window_is_active(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        self.button(page, "Turn off teencode in zalo").setFocus()
+        QApplication.setActiveWindow(None)
+        fake.sub_configs["teencode_apps"].append({"App": "anki"})
+        # Coming back to the window is what redraws the page.
+        QApplication.setActiveWindow(window)
+        settle()
+        self.assertIn("anki", self.texts(page))
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in zalo")
+
     def test_a_failed_read_says_so(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
         fake.sub_configs["app_switches"].append({"App": "writer", "Vietnamese": "True"})

@@ -397,6 +397,38 @@ fn a_suggestion_is_picked_and_taken_back_through_the_c_interface() {
 }
 
 #[test]
+fn a_selection_gets_its_marks_through_the_c_interface() {
+    let dir = std::env::temp_dir().join(format!("ngosen-selection-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let (table, learned) = (
+        CString::new(dir.join("table").to_str().unwrap()).unwrap(),
+        CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
+    );
+    // SAFETY: valid C strings.
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), learned.as_ptr()) };
+    std::fs::remove_dir_all(&dir).unwrap();
+    let (dict, macros) = (new_dictionary(""), new_macro_table(&[]));
+    let engine = new_engine("Telex", dict, macros);
+    let text = CString::new("toi go phim.").unwrap();
+    // SAFETY: a valid C string.
+    let none = unsafe { EngineRestoreSelection(engine, text.as_ptr()) };
+    assert!(none.is_null(), "no table, no marks");
+    EngineSetDiacritics(engine, diacritics);
+    // SAFETY: a valid C string.
+    let pieces = take_string_array(unsafe { EngineRestoreSelection(engine, text.as_ptr()) });
+    assert_eq!(pieces.len() % 5, 0, "{pieces:?}");
+    let written: String = pieces.chunks(5).map(|p| p[1].as_str()).collect();
+    assert_eq!(written, "tôi gõ phím.");
+    let kinds: Vec<&str> = pieces.chunks(5).map(|p| p[0].as_str()).collect();
+    assert_eq!(kinds, ["s", "k", "s", "k", "s", "k"]);
+    assert_eq!(pieces[1..5], ["tôi", "tôi", "toi", ""]);
+    for handle in [engine, dict, macros, diacritics] {
+        DeleteObject(handle);
+    }
+}
+
+#[test]
 fn the_dictionary_every_field_shares_fades_new_words_past_the_cap() {
     let dir = std::env::temp_dir().join(format!("ngosen-fade-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

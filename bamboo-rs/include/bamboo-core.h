@@ -91,6 +91,7 @@ extern void      EngineSetRevertScope(uintptr_t engine, int scope);
 extern char*     EngineRevertShown(uintptr_t engine);
 extern char*     EngineRevert(uintptr_t engine);
 extern char*     EngineRestoreText(uintptr_t engine, cchar* text);
+extern char**    EngineRestoreSelection(uintptr_t engine, cchar* text);
 extern void      EngineSetDiacritics(uintptr_t engine, uintptr_t diacritics);
 extern void      EngineSetPrivate(uintptr_t engine, uint8_t on);
 extern void      EngineSetWholeRun(uintptr_t engine, uint8_t on);

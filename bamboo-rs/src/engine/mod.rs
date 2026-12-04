@@ -40,7 +40,7 @@ mod teencode;
 pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
-pub use diacritics::{Diacritics, Learning, RevertScope, fading};
+pub use diacritics::{Diacritics, Learning, Piece, RevertScope, fading};
 
 #[cfg(test)]
 mod options_tests;
@@ -1171,6 +1171,36 @@ impl BambooEngine {
         }
         let restored = self.diacritics.as_ref()?.restore(text, self.guess_style());
         (restored != text).then(|| self.encode_text(&restored))
+    }
+
+    /// For Cứu dấu on a selection: the selection with the marks Đoán dấu gives it, cut into pieces
+    /// in the output charset, each word saying whether to ask about it. `None` without Đoán dấu or
+    /// in a private field.
+    pub fn restore_selection(&self, text: &str) -> Option<Vec<diacritics::Piece>> {
+        if self.private_field {
+            return None;
+        }
+        let pieces = self
+            .diacritics
+            .as_ref()?
+            .restore_selection(text, self.guess_style());
+        let encode = |t: &str| self.encode_text(t);
+        Some(
+            (pieces.into_iter())
+                .map(|p| match p {
+                    diacritics::Piece::Kept(t) => diacritics::Piece::Kept(encode(&t)),
+                    diacritics::Piece::Word {
+                        shown,
+                        sure,
+                        choices,
+                    } => diacritics::Piece::Word {
+                        shown: encode(&shown),
+                        sure,
+                        choices: choices.iter().map(|c| encode(c)).collect(),
+                    },
+                })
+                .collect(),
+        )
     }
 
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {

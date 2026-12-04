@@ -3774,6 +3774,51 @@ fn text_typed_without_marks_gets_them_for_cuu_chu() {
 }
 
 #[test]
+fn a_selection_keeps_what_lies_between_its_words() {
+    let pieces = diacritics::selection_pieces("Toi, go  phim! 12 ab", |words| {
+        (words.iter())
+            .map(|w| diacritics::Piece::Word {
+                shown: w.to_uppercase(),
+                sure: true,
+                choices: vec![w.to_string()],
+            })
+            .collect()
+    });
+    let text: String = pieces.iter().map(diacritics::Piece::text).collect();
+    assert_eq!(text, "TOI, GO  PHIM! 12 AB");
+    let kept: Vec<&str> = (pieces.iter())
+        .filter_map(|p| match p {
+            diacritics::Piece::Kept(t) => Some(t.as_str()),
+            diacritics::Piece::Word { .. } => None,
+        })
+        .collect();
+    assert_eq!(kept, [", ", "  ", "! 12 "]);
+}
+
+#[test]
+fn a_selection_gets_marks_and_says_which_words_to_ask_about() {
+    let mut e = engine_on(&shared_dictionary());
+    let pieces = e.restore_selection("toi go phim.").unwrap();
+    let text: String = pieces.iter().map(diacritics::Piece::text).collect();
+    assert_eq!(text, "tôi gõ phím.");
+    assert!(pieces.iter().all(|p| match p {
+        diacritics::Piece::Word { sure, choices, .. } => *sure && !choices.is_empty(),
+        diacritics::Piece::Kept(_) => true,
+    }));
+    e.set_private(true);
+    assert_eq!(
+        e.restore_selection("toi go phim"),
+        None,
+        "never in a private field"
+    );
+    assert_eq!(
+        new_test_engine(&[], false).restore_selection("toi"),
+        None,
+        "needs a table"
+    );
+}
+
+#[test]
 fn restoring_text_needs_diacritics() {
     let e = new_test_engine(&[], false);
     assert_eq!(e.restore_text("toi go phim"), None);

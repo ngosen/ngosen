@@ -19,7 +19,7 @@ use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
 use crate::convert::{LetterCase, convert};
 use crate::engine::{
-    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, RevertScope, WordList, fading,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, Piece, RevertScope, WordList, fading,
     input_method_by_name,
 };
 use crate::handles::{self, DiacriticsStore, Object};
@@ -869,6 +869,37 @@ pub unsafe extern "C" fn EngineRestoreText(engine: usize, text: *const c_char) -
     handles::with_engine(engine, |e| e.restore_text(&text).map(|t| c_string(&t)))
         .flatten()
         .unwrap_or(std::ptr::null_mut())
+}
+
+/// For Cứu dấu on a selection: `text` with the marks Đoán dấu gives it, in the output charset, as a
+/// NULL-terminated array the caller frees, five strings to a piece in text order: the kind (`k` text
+/// kept as it is, `s` a word to write without asking, `a` a word to ask about), the text to write at
+/// once, then up to three spellings to offer, empty where there are fewer. Null without Đoán dấu or
+/// in a private field. Learns nothing.
+///
+/// # Safety
+/// `text` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineRestoreSelection(
+    engine: usize,
+    text: *const c_char,
+) -> *mut *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let text = unsafe { string_from_c(text) };
+    let Some(pieces) = handles::with_engine(engine, |e| e.restore_selection(&text)).flatten()
+    else {
+        return std::ptr::null_mut();
+    };
+    let mut out: Vec<String> = Vec::with_capacity(pieces.len() * 5);
+    for piece in pieces {
+        let (kind, choices) = match &piece {
+            Piece::Kept(_) => ("k", &[][..]),
+            Piece::Word { sure, choices, .. } => (if *sure { "s" } else { "a" }, &choices[..]),
+        };
+        out.extend([kind.to_string(), piece.text().to_string()]);
+        out.extend((0..3).map(|i| choices.get(i).cloned().unwrap_or_default()));
+    }
+    c_string_array(&out)
 }
 
 /// The word as shown before the last key split it, dropped its tail, or expanded it as a chat

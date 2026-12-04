@@ -977,6 +977,20 @@ namespace {
         marks.after = {ngosen::key::Escape};
         checkTypedOver(marks, "a run with a mark of another block is typed over, so Esc keeps the text around it");
 
+        Run beforeTitlo  = runOver("toi go phim", 0, 11, 'w');
+        beforeTitlo.tail = "\u0483 Z";
+        checkTypedOver(beforeTitlo, "a run cut before a mark of any script is typed over");
+
+        Result whole = overRun("7, toi go phim", 0, 14, '7', {}, true, "VNI");
+        check(whole.text == "7, tôi gõ phím", "a reported selection that starts with the key gets its marks", whole.text);
+
+        Run macro       = runOver("toi go phim", 0, 11, 's');
+        macro.configure = [inner = macro.configure](FakeResources& r) {
+            inner(r);
+            r.setMacros({{"tú", "tư"}});
+        };
+        checkTypedOver(macro, "a tone key is typed over even when a macro turns its word into one with a horn");
+
         Run beforeMark  = runOver("toi go phim", 0, 11, 'w');
         beforeMark.tail = "\u0301 Z";
         checkTypedOver(beforeMark, "a run cut before a combining mark is typed over");
@@ -1004,6 +1018,16 @@ namespace {
     }
 
     void testRunDropped() {
+        // A w right before the selection looks like the key on its way.
+        Run afterW                      = runOver("", 12, 24, 'w');
+        afterW.tail                     = "LEFT-OUTSIDw toi go phim END";
+        afterW.quirks.dropsCommitNumber = 1;
+        for (const uint32_t key : {static_cast<uint32_t>(ngosen::key::Escape), static_cast<uint32_t>('b')}) {
+            afterW.after   = {key};
+            const Result r = retone(afterW);
+            check(isStartsWith(r.text, "LEFT-OUTSIDw") && isEndsWith(r.text, " END"), "a key after the app dropped a run after a w leaves the text around it", r.text);
+        }
+
         // The app drops the run as written back, so the field no longer shows it at the cursor.
         Run dropped                      = runOver("", 13, 24, 'w');
         dropped.tail                     = "LEFT-OUTSIDE toi go phim END";

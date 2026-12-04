@@ -82,15 +82,12 @@ namespace ngosen {
             return isWordChar(c) || std::find(std::begin(punctuation), std::end(punctuation), c) != std::end(punctuation);
         }
 
-        // Joins the character before it, so a selection that ends right before it cuts that character.
-        bool joinsPrevious(char32_t c) {
-            return (c >= 0x300 && c <= 0x36F) || (c >= 0x1AB0 && c <= 0x1AFF) || (c >= 0x1DC0 && c <= 0x1DFF) || (c >= 0x20D0 && c <= 0x20FF) || (c >= 0xFE00 && c <= 0xFE2F) ||
-                c == 0x200D;
-        }
+        // Text right before a run that has to stay there for the run to be written over again.
+        constexpr size_t LeadChars = 40;
 
         // The run of two words or more on one line that after shows replaced by key, cut at word edges;
         // nothing when after is anything else.
-        std::string replacedRun(const Surrounding& before, const Surrounding& after, const std::string& key) {
+        TypingState::RunText replacedRun(const Surrounding& before, const Surrounding& after, const std::string& key) {
             const std::u32string was  = utf8::decode(before.text());
             const auto           span = replacedSpan(was, after, key);
             if (!span)
@@ -98,11 +95,15 @@ namespace ngosen {
             const auto [start, end]  = *span;
             const std::u32string run = was.substr(start, end - start);
             // A selection erased before the key is reported, right after text like the key, reads as the key
-            // typed over that text too.
-            const std::u32string typed = utf8::decode(key);
-            if (run.compare(0, typed.size(), typed) == 0)
+            // typed over that text too, unless the report before the key showed the selection.
+            const std::u32string typed    = utf8::decode(key);
+            const size_t         from     = std::min(before.anchor(), before.cursor());
+            const size_t         to       = std::max(before.anchor(), before.cursor());
+            const bool           selected = from != to && start == from && end == to;
+            if (!selected && run.compare(0, typed.size(), typed) == 0)
                 return {};
-            if (run.empty() || run.size() > MaxRun || !std::all_of(run.begin(), run.end(), writesBack) || (end < was.size() && joinsPrevious(was[end])))
+            // Any other character right after the run may be a mark joining its last letter.
+            if (run.empty() || run.size() > MaxRun || !std::all_of(run.begin(), run.end(), writesBack) || (end < was.size() && !writesBack(was[end])))
                 return {};
             if ((start > 0 && isWordChar(run.front()) && isWordChar(was[start - 1])) || (end < was.size() && isWordChar(run.back()) && isWordChar(was[end])))
                 return {};
@@ -111,7 +112,10 @@ namespace ngosen {
             size_t     words  = 0;
             for (size_t i = 0; i < run.size(); ++i)
                 words += letter(run[i]) && (i == 0 || !letter(run[i - 1])) ? 1 : 0;
-            return words >= 2 ? charsOf(before.text(), start, run.size()) : std::string();
+            if (words < 2)
+                return {};
+            const size_t leadStart = start > LeadChars ? start - LeadChars : 0;
+            return {.text = charsOf(before.text(), start, run.size()), .lead = charsOf(before.text(), leadStart, start - leadStart), .leadWhole = leadStart == 0};
         }
 
         struct KeyInWord {
@@ -284,7 +288,7 @@ namespace ngosen {
         const bool  shorter = after.text().size() < retoneKey_->before.text().size();
         std::string word    = shorter ? replacedWord(retoneKey_->before, after, retoneKey_->text) : std::string();
         if (word.empty() && shorter && retoneKey_->marksRun) {
-            if (const std::string run = replacedRun(retoneKey_->before, after, retoneKey_->text); !run.empty()) {
+            if (const RunText run = replacedRun(retoneKey_->before, after, retoneKey_->text); !run.text.empty()) {
                 const std::string shown = retoneKey_->text;
                 const uint32_t    sym   = retoneKey_->sym;
                 dropRetoneKey();
@@ -403,24 +407,39 @@ namespace ngosen {
             return false;
         if (const auto known = runKeys_.find(sym); known != runKeys_.end())
             return known->second;
-        const std::string horn  = retoned("tu", sym, 0);
-        const std::string breve = retoned("an", sym, 0);
+        // The word stays open, as a macro would expand when it ends.
+        const auto composed = [this, sym](const char* word) {
+            CGoObject engine(newBambooEngine());
+            setOption(engine.handle());
+            EngineRebuildFromText(engine.handle(), word);
+            EngineProcessKeyEvent(engine.handle(), sym, 0);
+            UniqueCPtr<char> preedit(EnginePullPreedit(engine.handle()));
+            return std::string(preedit ? preedit.get() : "");
+        };
+        const std::string horn  = composed("tu");
+        const std::string breve = composed("an");
         const bool        marks = horn == "tư" || horn == "tƯ" || breve == "ăn" || breve == "Ăn";
         runKeys_.emplace(sym, marks);
         return marks;
     }
 
-    // The field still shows the run as written back, or the key while that is on its way, at the cursor; a
-    // dropped commit or a moved cursor would make putting the key back erase other text.
+    // The field still shows, before the cursor, the text that was before the selection and then the run as
+    // written back, or the key while that is on its way; a dropped commit or a moved cursor would make
+    // putting the key back erase other text.
     bool TypingState::runStillShown() const {
         const Surrounding now = host_->surrounding();
         if (!now.isValid() || now.anchor() != now.cursor())
             return false;
-        const std::string before = charsOf(now.text(), 0, now.cursor());
-        return isEndsWith(before, retype_->marked) || isEndsWith(before, retype_->typed);
+        const std::string before  = charsOf(now.text(), 0, now.cursor());
+        const auto        matches = [&](const std::string& run) {
+            const std::string expected = retype_->lead + run;
+            return retype_->leadWhole ? before == expected : isEndsWith(before, expected);
+        };
+        return matches(retype_->marked) || matches(retype_->typed);
     }
 
-    void TypingState::offerRun(const std::string& run, const std::string& typed, const std::string& key) {
+    void TypingState::offerRun(const RunText& found, const std::string& typed, const std::string& key) {
+        const std::string& run = found.text;
         if (host_->field().hidesText())
             return;
         const uintptr_t diacritics = engine_->selectionDiacritics();
@@ -439,7 +458,7 @@ namespace ngosen {
         if (marked.empty() || marked == run)
             return;
         NGOSEN_INFO("Retone a run: " + logged(run) + " -> " + logged(marked));
-        retype_ = Retype{.typed = typed, .marked = marked, .atOnce = true, .retone = true, .key = key, .run = true};
+        retype_ = Retype{.typed = typed, .marked = marked, .atOnce = true, .retone = true, .key = key, .run = true, .lead = found.lead, .leadWhole = found.leadWhole};
         applyRetypeSoon(host_->translate("Tab or Esc: put back the key"));
     }
 

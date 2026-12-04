@@ -977,6 +977,11 @@ namespace {
         marks.after = {ngosen::key::Escape};
         checkTypedOver(marks, "a run with a mark of another block is typed over, so Esc keeps the text around it");
 
+        Run lineEnd            = runOver("", 5, 16, 'w');
+        lineEnd.tail           = "LEFT toi go phim\nNEXT";
+        const Result atLineEnd = retone(lineEnd);
+        check(atLineEnd.text == "LEFT tôi gõ phím\nNEXT", "a run that ends its line gets its marks", atLineEnd.text);
+
         Run beforeTitlo  = runOver("toi go phim", 0, 11, 'w');
         beforeTitlo.tail = "\u0483 Z";
         checkTypedOver(beforeTitlo, "a run cut before a mark of any script is typed over");
@@ -1018,6 +1023,18 @@ namespace {
     }
 
     void testRunDropped() {
+        // An app that took neither the deletion nor the run still shows the key, and putting it back would
+        // remove as much text as the run holds.
+        Run ignored                          = runOver("", 13, 24, 'w');
+        ignored.tail                         = "LEFT-OUTSIDE toi go phim END";
+        ignored.quirks.ignoresSurroundingDel = true;
+        ignored.quirks.dropsCommitNumber     = 1;
+        for (const uint32_t key : {static_cast<uint32_t>(ngosen::key::Escape), static_cast<uint32_t>('b')}) {
+            ignored.after  = {key};
+            const Result r = retone(ignored);
+            check(isStartsWith(r.text, "LEFT-OUTSIDE w") && isEndsWith(r.text, " END"), "a key after an app that took none of the run leaves the text around it", r.text);
+        }
+
         // A w right before the selection looks like the key on its way.
         Run afterW                      = runOver("", 12, 24, 'w');
         afterW.tail                     = "LEFT-OUTSIDw toi go phim END";

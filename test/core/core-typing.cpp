@@ -673,6 +673,17 @@ namespace {
                 check(text == want, std::string("Đoán dấu") + (strong ? " strong" : "") + ": " + typed + "gives " + want, text);
             }
         }
+        // Marks a shorthand or macro wrote were not typed, so the words after it are still guessed.
+        FakeResources resources;
+        resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().chatShorthand   = true;
+        resources.setMacros({{"abc", "tôi"}});
+        resources.useShippedDiacritics();
+        for (const std::string typed : {"hnay di hoc ", "abc di hoc "}) {
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            const std::string           text = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 20));
+            check(text.find(" đi học") != std::string::npos, "Đoán dấu: " + typed + "guesses the words after the expansion", text);
+        }
     }
 
     // A page shortcut letter is tried with the next key to see whether it starts the word; that try is

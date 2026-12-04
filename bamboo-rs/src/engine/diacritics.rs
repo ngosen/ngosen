@@ -1218,10 +1218,16 @@ impl Diacritics {
     }
 
     /// Whether `word`, typed without marks, is a word as it is and the run already has one typed
-    /// with marks: someone who types marks left this one plain on purpose (thay after tôi).
+    /// with marks: someone who types marks left this one plain on purpose (thay after tôi). The
+    /// marks of a macro, chat abbreviation or picked word were not typed.
     fn leaves_plain(&self, word: &str) -> bool {
+        let typed_marks = |(k, w): (usize, &String)| {
+            without_diacritics(w) != *w
+                && !self.from_macro.contains(&k)
+                && !self.picked.contains(&k)
+        };
         without_diacritics(word) == word
-            && self.typed.iter().any(|w| without_diacritics(w) != *w)
+            && self.typed.iter().enumerate().any(typed_marks)
             && self.spelling.contains(&word.to_lowercase())
     }
 

@@ -1574,7 +1574,7 @@ msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid ""
-"Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. Select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
+"Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. In Gõ Sen, select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py

@@ -40,8 +40,8 @@ Qt version on KDE Plasma:
   OnlyOffice does not support it yet, because the app reports neither surrounding text nor selected
   text to the input method. Tested with OnlyOffice 10.0.0 Document Editor on X11. Typing a tone key
   replaces the selected text as normal typing would. Ctrl+Z restores the text.
-  - To add missing marks across a sentence, select two or more words on one line and press `w` (Telex)
-    or either `7` or `8` (VNI), as in `toi go phim` → `tôi gõ phím`. If the suggestion box appears next
+  - In Sen, to add missing marks across a sentence, select two or more words on one line and press `w`
+    (Telex) or either `7` or `8` (VNI), as in `toi go phim` → `tôi gõ phím`. If the suggestion box appears next
     to the cursor, use `←` or `→` to change the current word, press `Enter` to keep it and move on,
     or click a suggestion.
 - Per-app mode menu: press `` ` `` to open a menu next to the cursor.

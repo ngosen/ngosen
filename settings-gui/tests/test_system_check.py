@@ -236,44 +236,43 @@ class EvaluateTest(unittest.TestCase):
         )
 
     def test_gnome_46_to_51_offers_the_extension_for_clicks(self):
-        def found(version, state, session="wayland", fcitx="5.1.25"):
+        def found(version, state, session="wayland", fcitx="5.1.25", **more):
             f = facts(
                 session,
                 "ubuntu:GNOME",
                 gnome_shell_version=version,
                 forward_keys_state=state,
                 fcitx_version=fcitx,
+                **more,
             )
             return system_check.steps(f)
 
+        def tips(got):
+            return [x for x in got if x.level == system_check.TIP]
+
+        running = {"clicks_running": True}
         for version in ("46.0", "49.1", "50.4", "51.0"):
-            tips = [x for x in found(version, "INACTIVE") if x.level == system_check.TIP]
-            self.assertEqual(titles(tips), [CLICK_TIP], version)
-            self.assertEqual(tips[0].action, system_check.ENABLE_FORWARD_KEYS)
-            self.assertIn(
-                "GNOME tells Ngó Sen about mouse clicks", titles(found(version, "ACTIVE"), OK)
-            )
-            self.assertNotIn(CLICK_TIP, titles(found(version, "ACTIVE")), version)
-        # Not loaded until the next login: nothing to turn on yet.
-        for state in ("", "OUT OF DATE"):
+            tip = tips(found(version, "INACTIVE"))
+            self.assertEqual(titles(tip), [CLICK_TIP], version)
+            self.assertEqual(tip[0].action, system_check.ENABLE_FORWARD_KEYS)
+            on = found(version, "ACTIVE", **running)
+            self.assertIn("GNOME tells Ngó Sen about mouse clicks", titles(on, OK))
+            self.assertNotIn(CLICK_TIP, titles(on), version)
+        # Turning it on cannot help: not loaded until the next login, an extension from before
+        # click watching still running, or one that failed to start.
+        for state in ("", "OUT OF DATE", "ACTIVE", "ERROR"):
             stale = next(x for x in found("50.4", state) if x.title == CLICK_TIP)
-            self.assertEqual((stale.action, stale.command), ("", ""))
+            self.assertEqual((stale.action, stale.command), ("", ""), state)
             self.assertIn("Log out", stale.fix)
         # The extension does not load there, and X11 apps report clicks themselves.
         self.assertNotIn(CLICK_TIP, titles(found("45.0", "INACTIVE")))
         self.assertNotIn(CLICK_TIP, titles(found("52.0", "INACTIVE")))
         self.assertNotIn(CLICK_TIP, titles(found("46.0", "INACTIVE", session="x11")))
-        # One tip turns the extension on, not two.
-        self.assertEqual(
-            len(
-                [
-                    x
-                    for x in found("46.0", "INACTIVE", fcitx="5.1.19")
-                    if x.level == system_check.TIP
-                ]
-            ),
-            1,
-        )
+        # Older fcitx5 also needs it for app names, and each reason shows.
+        both = tips(found("46.0", "INACTIVE", fcitx="5.1.19"))
+        self.assertEqual(len(both), 2)
+        self.assertIn(CLICK_TIP, titles(both))
+        # GNOME 50.0 to 50.3 say the bigger problem.
         self.assertNotIn(CLICK_TIP, titles(found("50.1", "INACTIVE")))
         # Only a tip: the machine is still ready.
         self.assertEqual(system_check.problems(found("46.0", "INACTIVE")), [])
@@ -819,6 +818,14 @@ class CollectTest(unittest.TestCase):
         outputs["gdbus"] = "()\n"
         with mock.patch.object(system_check.subprocess, "run", side_effect=run):
             self.assertTrue(system_check.collect(FakeDBusHandler(), env=env).app_names_running)
+        self.assertFalse(f.clicks_running)
+        # An extension from before click watching answers Sync but has no WatchClicks.
+        outputs["gdbus"] = "interface io.github.ngosen.AppName {\n  methods:\n    Sync();\n"
+        with mock.patch.object(system_check.subprocess, "run", side_effect=run):
+            self.assertFalse(system_check.collect(FakeDBusHandler(), env=env).clicks_running)
+        outputs["gdbus"] += "    WatchClicks();\n"
+        with mock.patch.object(system_check.subprocess, "run", side_effect=run):
+            self.assertTrue(system_check.collect(FakeDBusHandler(), env=env).clicks_running)
         self.assertEqual(f.input_panel_state, "INACTIVE")
         self.assertIn(
             "GNOME Shell 50.1, forward-keys: INACTIVE, input panel: INACTIVE\n",

@@ -42,7 +42,7 @@ from core.suggest_apps import SuggestApps
 from core.suggest_apps import toggle_hint as suggest_hint
 from core.teencode_apps import TeencodeApps, toggle_hint
 from i18n import _
-from qtpy.QtCore import QEvent, QSize, Qt, QTimer
+from qtpy.QtCore import QCoreApplication, QEvent, QSize, Qt, QTimer
 from qtpy.QtGui import QColor, QFontDatabase, QIcon, QPalette, QPixmap
 from qtpy.QtWidgets import (
     QWIDGETSIZE_MAX,
@@ -999,10 +999,10 @@ class DynamicSettingsPage(QWidget):
             lambda checked, k=key: self.update_config(k, "True" if checked else "False")
         )
         field = self._with_hint(cb, key)
-        self.form.addRow(group_label, field)
         if key in MENU_ENTRIES and self._menu_toggle is not None:
-            self._menu_rows.append(field)
-            self._show_row(field, self._menu_toggle.isChecked())
+            self._menu_box.layout().addWidget(field)
+        else:
+            self.form.addRow(group_label, field)
 
     def _render_menu_toggle(self, label):
         toggle = QToolButton()
@@ -1012,13 +1012,18 @@ class DynamicSettingsPage(QWidget):
         toggle.setAutoRaise(True)
         toggle.toggled.connect(self._show_menu_entries)
         self._menu_toggle = toggle
-        self._menu_rows = []
         self.form.addRow(label, toggle)
+        # One row for all entries: Qt 5 keeps the spacing of each hidden form row.
+        self._menu_box = QWidget()
+        box = QVBoxLayout(self._menu_box)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(self.form.verticalSpacing())
+        self.form.addRow("", self._menu_box)
+        self._show_row(self._menu_box, False)
 
     def _show_menu_entries(self, on):
         self._menu_toggle.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
-        for field in self._menu_rows:
-            self._show_row(field, on)
+        self._show_row(self._menu_box, on)
 
     def _show_menu_count(self):
         if self._menu_toggle is None:
@@ -1036,8 +1041,8 @@ class DynamicSettingsPage(QWidget):
         entries = [self._controls.get(key) for key in MENU_ENTRIES]
         if control is self._menu_toggle or control in entries:
             self._menu_toggle.setChecked(True)
-            self.container_layout.activate()
-            self.form.activate()
+            # The window scrolls to the control next, which needs the opened group's geometry.
+            QCoreApplication.sendPostedEvents(None, QEvent.LayoutRequest)
 
     def _tray_icon_names(self):
         return self.model.tray_icons(brand.is_dark(self))

@@ -51,6 +51,15 @@ if CAN_RUN:
     )
 
 
+def settle(seconds=0.5):
+    """Runs the main loop for a while, so animations and layout finish."""
+    end = time.monotonic() + seconds
+    context = GLib.MainContext.default()
+    while time.monotonic() < end:
+        context.iteration(False)
+        time.sleep(0.005)
+
+
 def isolate(test):
     """Keeps the dictionary files of the machine running the tests out of reach."""
     tmp = tempfile.TemporaryDirectory()
@@ -695,6 +704,27 @@ class GtkTrayMenuEntriesTest(unittest.TestCase):
         w = self.window()
         self.assertTrue(w.open_setting("ShowMenuDictionary"))
         self.assertTrue(w.appearance.menu_entries.get_expanded())
+
+    def test_an_opened_entry_is_scrolled_into_view(self):
+        w = self.window()
+        w.set_default_size(900, 500)
+        w.show_page("appearance")
+        settle()
+        self.assertTrue(w.open_setting("ShowMenuDictionary"))
+        settle(1.0)
+        row = w.appearance.control_for("ShowMenuDictionary")
+        scrolled = row.get_ancestor(Gtk.ScrolledWindow)
+        _x, top = row.translate_coordinates(scrolled, 0, 0)
+        self.assertIs(w.get_focus(), row)
+        self.assertGreaterEqual(top, 0)
+        self.assertLessEqual(top + row.get_height(), scrolled.get_height())
+
+    def test_the_group_is_one_search_result(self):
+        w = self.window()
+        w.search_entry.set_text("Show in the tray menu")
+        w._on_search(w.search_entry)
+        self.assertIsNotNone(w.results.get_row_at_index(0))
+        self.assertIsNone(w.results.get_row_at_index(1))
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")

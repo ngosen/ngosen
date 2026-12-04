@@ -6,6 +6,8 @@
 import unittest
 
 from core.catalog import MENU_ENTRIES
+from qtpy.QtCore import QPoint
+from qtpy.QtWidgets import QScrollArea
 from support import FakeDBusHandler, app, shown
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
@@ -63,6 +65,25 @@ class QtTrayMenuEntriesTest(unittest.TestCase):
         )
         self.assertTrue(shown(page.control_for("ShowMenuDictionary")))
         self.assertIs(window.focusWidget(), page.control_for("ShowMenuDictionary"))
+
+    def test_an_opened_entry_is_scrolled_into_view(self):
+        window = self.window()
+        window.resize(750, 500)
+        app.processEvents()
+        self.assertTrue(window.open_setting("ShowMenuDictionary"))
+        app.processEvents()
+        control = next(
+            p
+            for p in window._pages
+            if getattr(p, "control_for", lambda _k: None)("ShowMenuDictionary")
+        ).control_for("ShowMenuDictionary")
+        viewport = control.parentWidget()
+        while not isinstance(viewport.parentWidget(), QScrollArea):
+            viewport = viewport.parentWidget()
+        viewport = viewport.parentWidget().viewport()
+        top = control.mapTo(viewport, QPoint(0, 0)).y()
+        self.assertGreaterEqual(top, 0)
+        self.assertLessEqual(top + control.height(), viewport.height())
 
 
 if __name__ == "__main__":

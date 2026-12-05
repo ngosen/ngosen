@@ -314,6 +314,8 @@ class DynamicSettingsPage(QWidget):
         """Force layout refresh when page becomes visible to fix initialization overflow."""
         super().showEvent(event)
         QTimer.singleShot(0, self._refresh_list_layouts)
+        # A page sized while hidden measured a scroll area that had not been laid out yet.
+        QTimer.singleShot(0, self._update_wrap_policy)
         # Text typed in this window since, such as in Try it, is learned too.
         if self._learned is not None:
             self._show_learned()

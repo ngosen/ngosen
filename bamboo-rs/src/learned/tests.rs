@@ -296,6 +296,8 @@ fn a_correction_taken_back_is_saved_as_gone() {
     let first = store(&dir.0);
     learn_correction(&first);
     assert!(crate::ffi::save_diacritics(&first, true));
+    let saved = fs::read_to_string(corrections_path(&first.path)).unwrap();
+    assert!(saved.contains("cvais"), "{saved}");
     first.learning.drop_correction("cvais");
     assert!(crate::ffi::save_diacritics(&first, true));
     let again = store(&dir.0);
@@ -332,4 +334,31 @@ fn a_corrections_file_of_another_kind_reads_as_none() {
     crate::shorthand::write_private(&path, "cvais\tcái\n").unwrap();
     load_corrections(&store.learning, &store.path);
     assert_eq!(store.learning.correction("cvais"), None);
+}
+
+#[test]
+fn saving_from_the_settings_writes_the_corrections() {
+    let dir = TempDir::new("corrections-save-now");
+    let store = store(&dir.0);
+    learn_correction(&store);
+    store.save_now(sync).unwrap();
+    assert!(corrections_path(&store.path).exists());
+}
+
+#[test]
+fn a_forget_that_could_not_remove_the_corrections_leaves_them_to_the_next_save() {
+    // SAFETY: geteuid has no preconditions.
+    if unsafe { libc::geteuid() } == 0 {
+        return; // root writes anyway
+    }
+    let dir = TempDir::new("corrections-forget-fails");
+    let store = store(&dir.0);
+    learn_correction(&store);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    let mode = |m| fs::set_permissions(&dir.0, std::os::unix::fs::PermissionsExt::from_mode(m));
+    mode(0o500).unwrap();
+    assert!(store.forget(|_| Ok(())).is_err());
+    mode(0o700).unwrap();
+    crate::ffi::save_diacritics(&store, true);
+    assert!(!corrections_path(&store.path).exists());
 }

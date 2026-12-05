@@ -36,7 +36,18 @@ impl DiacriticsStore {
         if let Some(running) = saving.take() {
             let _ = running.join();
         }
+        self.write_corrections()?;
         self.write(sync)
+    }
+
+    fn write_corrections(&self) -> Result<(), String> {
+        let Some(text) = self.learning.corrections_to_save() else {
+            return Ok(());
+        };
+        crate::shorthand::write_private(&corrections_path(&self.path), &text).map_err(|e| {
+            self.learning.corrections_unsaved();
+            format!("could not write the corrections: {e}")
+        })
     }
 
     /// Forgets everything learned, in memory and in the file, and removes the unreadable files
@@ -64,8 +75,11 @@ impl DiacriticsStore {
         crate::shorthand::remove_file(&recency_path(&self.path))
             .map_err(|e| format!("could not remove what was used lately: {e}"))?;
         let _ = self.learning.corrections_to_save();
-        crate::shorthand::remove_file(&corrections_path(&self.path))
-            .map_err(|e| format!("could not remove the corrections: {e}"))?;
+        crate::shorthand::remove_file(&corrections_path(&self.path)).map_err(|e| {
+            // The next save removes them instead.
+            self.learning.corrections_unsaved();
+            format!("could not remove the corrections: {e}")
+        })?;
         set_aside.map_err(|e| format!("could not move the unreadable file away: {e}"))?;
         self.write(sync)?;
         remove_set_aside(&self.path)

@@ -93,6 +93,8 @@ class Window(Adw.ApplicationWindow):
 
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600sp"))
         narrow.add_setter(self.split, "collapsed", True)
+        narrow.connect("apply", lambda _b: self._fit_tabs(Adw.ViewSwitcherPolicy.NARROW))
+        narrow.connect("unapply", lambda _b: self._fit_tabs(Adw.ViewSwitcherPolicy.WIDE))
         self.add_breakpoint(narrow)
 
     def _data_pages(self):
@@ -102,6 +104,7 @@ class Window(Adw.ApplicationWindow):
         self.appearance = self.convert = self.emoji = self.guessing = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
+        self.switchers = {}
         if self.model.load():
             self.typing = pages.TypingPage(
                 self.model,
@@ -225,7 +228,8 @@ class Window(Adw.ApplicationWindow):
             self.tab_parents[name] = parent
             self.search_pages.append((name, page.page))
             self.page_titles[name] = page.page.get_title()
-        switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
+        switcher = Adw.ViewSwitcher(stack=stack, policy=self._tab_policy())
+        self.switchers[parent] = switcher
         switcher.set_halign(Gtk.Align.CENTER)
         switcher.set_margin_top(6)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -233,6 +237,16 @@ class Window(Adw.ApplicationWindow):
         stack.set_vexpand(True)
         box.append(stack)
         return box
+
+    def _tab_policy(self):
+        # Three Vietnamese tab labels side by side do not fit a narrow window.
+        if self.get_current_breakpoint() is None:
+            return Adw.ViewSwitcherPolicy.WIDE
+        return Adw.ViewSwitcherPolicy.NARROW
+
+    def _fit_tabs(self, policy):
+        for switcher in self.switchers.values():
+            switcher.set_policy(policy)
 
     def _add_page(self, name, title, icon, widget, searchable=True):
         self.stack.add_named(widget, name)

@@ -173,6 +173,35 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(page.rows["Mode"].get_subtitle(), MODE_HINTS["Preedit"])
         self.assertEqual(self.dbus.values, before)
 
+    def test_tabs_put_their_labels_under_the_icons_in_a_narrow_window(self):
+        # Side by side, "Chuyển mã" next to two other tabs is cut short at the narrowest width.
+        w = window.Window(None, FakeDBusHandler())
+        self.addCleanup(w.destroy)
+
+        def switchers():
+            return [
+                w.stack.get_child_by_name(name).get_first_child() for name in ("keys", "macros")
+            ]
+
+        def wait_for(done):
+            context = GLib.MainContext.default()
+            for _ in range(300):
+                if done():
+                    return
+                context.iteration(False)
+                time.sleep(0.01)
+
+        w.set_default_size(NARROWEST_WINDOW, 600)
+        w.present()
+        wait_for(lambda: w.get_current_breakpoint() is not None)
+        if w.get_frame_clock().get_frame_counter() == 0 and not REQUIRED:
+            self.skipTest("the window was never drawn, as on a locked desktop")
+        self.assertIsNotNone(w.get_current_breakpoint())
+        narrow = Adw.ViewSwitcherPolicy.NARROW
+        self.assertEqual([s.get_policy() for s in switchers()], [narrow, narrow])
+        w.reload()
+        self.assertEqual([s.get_policy() for s in switchers()], [narrow, narrow])
+
     def test_every_page_fits_the_narrowest_window(self):
         # A breakpoint window does not grow for its content, and the stack takes its widest page's
         # width, so one wide page cuts off every page on the right.
@@ -1043,8 +1072,13 @@ class GtkUndoTest(unittest.TestCase):
 
     def test_undo_stays_on_the_convert_tab(self):
         self.window.show_page("convert")
-        self.window.typing.rows["DdFreeStyle"].set_active(False)
+        before = self.dbus.values["ConvertKey"]
+        self.assertEqual(before, "")
+        self.window.convert.hotkey.emit("recorded", "Control+Shift+F9")
+        self.assertEqual(self.dbus.values["ConvertKey"], {"0": "Control+Shift+F9"})
         self.undo()
+        self.assertEqual(self.dbus.values["ConvertKey"], before)
+        self.assertEqual(self.window.convert.hotkey.key, "")
         self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
         self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
 

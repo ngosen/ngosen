@@ -32,10 +32,12 @@ namespace ngosen {
     // Whether GNOME Shell loses forwarded keys right now: a dropping version without forward-keys@ngosen.github.io running.
     // Also passes on the focused app, empty when unknown: from that extension, else from GNOME's portal
     // when watchPortal is set, and the overview's search box while it is shown. And the extension's word
-    // of a mouse button going down, which a Wayland app tells no one, with the time it was last seen up.
+    // of a mouse button going down, which a Wayland app tells no one, with the time it was last seen up,
+    // and whether GNOME Shell runs without the extension, so that no one tells clicks.
     class GnomeShellWatcher {
       public:
-        GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp, std::function<void(uint64_t)> onPointerPressed);
+        GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp, std::function<void(uint64_t)> onPointerPressed,
+                          std::function<void(bool)> onClicksUntold);
 
         const bool* dropsKeys() const {
             return &drops_keys_;
@@ -51,6 +53,7 @@ namespace ngosen {
       private:
         void                                              refresh();
         void                                              update();
+        void                                              setClicksUntold(bool untold);
         void                                              askFocusedApp();
         void                                              askOverview();
         void                                              publish();
@@ -77,6 +80,7 @@ namespace ngosen {
         std::unique_ptr<fcitx::dbus::Slot>      monitor_call_;
         std::function<void(const std::string&)> on_focused_app_;
         std::function<void(uint64_t)>           on_pointer_pressed_;
+        std::function<void(bool)>               on_clicks_untold_;
         GnomeAppNames                           names_;
         IntrospectReplyMatcher                  matcher_;
         std::string                             published_;
@@ -86,6 +90,7 @@ namespace ngosen {
         bool                                    watch_portal_     = false;
         bool                                    extension_active_ = false;
         bool                                    drops_keys_       = false;
+        bool                                    clicks_untold_    = false;
         uint64_t                                clicks_asked_us_  = 0;
     };
 #endif

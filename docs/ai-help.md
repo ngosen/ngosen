@@ -130,6 +130,8 @@ Details and fixes are in the README under
 ["Khắc phục sự cố thường gặp"](https://github.com/ngosen/ngosen#khac-phuc-su-co) (Common problems):
 
 - GNOME drops keys, or does not remember the typing mode per app: the section on the GNOME extension.
+- Firefox on GNOME Wayland types underlined (Preedit) while the GNOME extension is off, since Firefox reports
+  clicks too late for Gõ Sen. Turn the extension on, or pick Gõ Sen for Firefox in the mode menu.
 - Preedit loses the unfinished word on a click in Chrome, Chromium or Electron apps on GNOME Wayland, and in
   GTK apps using the ibus module on X11 (xed, GNOME Text Editor on Linux Mint 22): fixed in fcitx5 5.1.20.
 - By default, the Firefox address bar shows suggestions only after the underlined Preedit word is committed.

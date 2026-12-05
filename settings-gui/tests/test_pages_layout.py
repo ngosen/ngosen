@@ -35,7 +35,6 @@ class LayoutTest(unittest.TestCase):
                 "Emoji",
                 "Keys",
                 "Per app",
-                "Convert",
                 "Appearance",
                 "What's new & tips",
                 "Check my machine",

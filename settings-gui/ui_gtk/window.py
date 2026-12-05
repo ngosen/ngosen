@@ -153,11 +153,12 @@ class Window(Adw.ApplicationWindow):
                 "keys",
                 _("Keys"),
                 "preferences-desktop-keyboard-symbolic",
-                self._tabs("keys", shortcuts=self.shortcuts, keymap=self.keymap),
+                self._tabs(
+                    "keys", shortcuts=self.shortcuts, keymap=self.keymap, convert=self.convert
+                ),
                 False,
             ),
             ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
-            ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
             (
                 "appearance",
                 _("Appearance"),
@@ -450,6 +451,7 @@ class Window(Adw.ApplicationWindow):
             ("typing", self.typing),
             ("guessing", self.guessing),
             ("shortcuts", self.shortcuts),
+            ("convert", self.convert),
             ("appearance", self.appearance),
             ("macros", self.macros),
             ("emoji", self.emoji),

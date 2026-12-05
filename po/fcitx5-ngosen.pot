@@ -1917,7 +1917,7 @@ msgid "Convert selected text"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to change it to the charset you chose. Set the hotkey on the Convert page, which also converts text pasted into it."
+msgid "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, which also converts text pasted into it."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

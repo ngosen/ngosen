@@ -717,6 +717,24 @@ class GtkConvertPageTest(unittest.TestCase):
         self.assertIn("fcitx5 is not running", self.page.error.get_text())
         self.assertFalse(self.page.copy.get_sensitive())
 
+    def test_convert_is_the_third_keys_tab(self):
+        self.window.show_page("convert")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        tabs = self.window.tabs["convert"]
+        self.assertEqual(tabs.get_visible_child_name(), "convert")
+        names = [
+            tabs.get_pages().get_item(i).get_name() for i in range(tabs.get_pages().get_n_items())
+        ]
+        self.assertEqual(names, ["shortcuts", "keymap", "convert"])
+        self.assertNotIn("convert", [name for name, _title, _icon in self.window.pages])
+
+    def test_open_setting_focuses_the_hotkey(self):
+        self.window.show_page("about")
+        self.assertTrue(self.window.open_setting("ConvertKey"))
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
+        self.assertIs(self.window.get_focus(), self.page.hotkey)
+
     def test_hotkey_is_saved(self):
         self.page.hotkey.emit("recorded", "Control+Shift+F9")
         self.assertEqual(self.dbus.values["ConvertKey"], {"0": "Control+Shift+F9"})
@@ -1022,6 +1040,13 @@ class GtkUndoTest(unittest.TestCase):
         self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
         self.assertEqual(self.window.tabs["dictionary"].get_visible_child_name(), "dictionary")
         self.assertIn("typing", [name for name, _w in self.window.search_pages])
+
+    def test_undo_stays_on_the_convert_tab(self):
+        self.window.show_page("convert")
+        self.window.typing.rows["DdFreeStyle"].set_active(False)
+        self.undo()
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
 
     def test_undo_keeps_what_fcitx5_remembered_since_the_window_opened(self):
         kate = [{"App": "kate", "Mode": "3"}]
@@ -1460,6 +1485,13 @@ class GtkSearchTest(unittest.TestCase):
         self.assertIs(self.window.get_focus(), results[0].found[0])
         self.assertEqual(self.window.side_stack.get_visible_child_name(), "pages")
 
+    def test_a_found_convert_hotkey_opens_with_its_key(self):
+        row = self.window.convert.hotkey.get_ancestor(Adw.ActionRow)
+        results = [r for r in self.search(row.get_title()) if r.found[0] is row]
+        self.assertEqual(results[0].found[1:], ("convert", "ConvertKey"))
+        self.window.open_result(results[0])
+        self.assertIs(self.window.get_focus(), self.window.convert.hotkey)
+
     def test_guessing_settings_open_on_their_own_page(self):
         for key in ("GuessDiacritics", "GuessFixesTypos"):
             self.window.show_page("about")
@@ -1525,7 +1557,8 @@ class GtkWhatsNewPageTest(unittest.TestCase):
             button.emit("clicked")
             if kind == "setting":
                 controls = [
-                    p.control_for(name) for p in (w.typing, w.guessing, w.shortcuts, w.appearance)
+                    p.control_for(name)
+                    for p in (w.typing, w.guessing, w.shortcuts, w.appearance, w.convert)
                 ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
             else:

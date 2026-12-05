@@ -420,19 +420,14 @@ class NgoSenSettingsWindow(QMainWindow):
             "preferences-desktop-keyboard",
             (_("Shortcuts"), create_shortcuts),
             (_("Keymap"), create_keymap),
+            (_("Convert"), create_convert),
+            names=["shortcuts", "keymap", "convert"],
         )
         self._add_page(
             _("Per app"),
             ("view-list-details", "view-list-symbolic", "preferences-system-windows"),
             (None, create_per_app),
             names=["per-app"],
-        )
-        self._add_page(
-            _("Convert"),
-            # Breeze has character-set; elsewhere the copy Ngó Sen installs.
-            ("character-set", "ngosen-charset"),
-            (None, create_convert),
-            names=["convert"],
         )
         self._add_page(
             _("Appearance"),

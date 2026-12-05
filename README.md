@@ -79,8 +79,8 @@ Hoàn tác.
     hoặc `7` hay `8` (VNI), ví dụ `toi go phim` → `tôi gõ phím`. Nếu khung gợi ý hiện cạnh con trỏ, bấm `←` hoặc `→` để đổi
     cách viết của từng từ Ngó Sen chưa chắc, bấm `Enter` để giữ và sang từ tiếp theo, hoặc bấm vào gợi ý muốn chọn.
 - **Chuyển mã:** bôi đen đoạn chữ gõ bằng bảng mã cũ (TCVN3, VNI…) rồi bấm phím chuyển mã, chữ được đổi
-  sang bảng mã đã chọn (mặc định Unicode); có thể đổi chữ hoa, chữ thường hoặc bỏ dấu cùng lúc. Đặt phím và bảng mã ở trang
-  **Chuyển mã** trong cửa sổ cài đặt; trang này còn có ô để dán chữ vào và chuyển ngay. Đã thử trên GNOME
+  sang bảng mã đã chọn (mặc định Unicode); có thể đổi chữ hoa, chữ thường hoặc bỏ dấu cùng lúc. Đặt phím và bảng mã ở thẻ
+  **Chuyển mã** của trang **Phím** trong cửa sổ cài đặt; thẻ này còn có ô để dán chữ vào và chuyển ngay. Đã thử trên GNOME
   với Firefox, Chromium, LibreOffice Writer và GNOME Text Editor; không dùng được trong terminal.
 - **Menu chế độ riêng cho từng app:** nhấn phím `` ` `` để mở menu cạnh con trỏ, chọn **Gõ Sen (1)**,
   **Gạch chân (q)** hoặc **Tắt (e)**, bật **Gợi ý emoji (w)** hay **Gợi ý chữ (g)** cho app muốn dùng, và bật **Vim mode (v)** cho

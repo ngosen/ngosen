@@ -758,7 +758,7 @@ namespace fcitx {
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
                 _("Version 1.14: pick what the tray shows, change a tone in Preedit, and a guide for AI assistants. See What's new for "
-                                          "more."),
+                  "more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
@@ -785,7 +785,7 @@ namespace fcitx {
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, "fcitx-ngosen", _("Đoán dấu learns how you type"),
                 _("To guess marks better, it keeps the words you type with marks on this computer. See what it learned, forget it or "
-                          "turn learning off on the Word guessing page."),
+                  "turn learning off on the Word guessing page."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "guessing"}); }, [](uint32_t) {});
             // Marked only once sent, so a session without notifications tries again next time.
             config_.learningAnnounced.setValue(true);

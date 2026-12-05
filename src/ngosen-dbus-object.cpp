@@ -56,6 +56,16 @@ namespace fcitx {
         return {ok, error};
     }
 
+    std::tuple<bool, std::string> NgoSenDBusObject::learnedCorrections() {
+        auto [open, list] = engine_->learnedCorrections();
+        return {open, list};
+    }
+
+    std::tuple<std::string, std::string> NgoSenDBusObject::dropCorrection(const std::string& typed) {
+        auto [result, error] = engine_->dropCorrection(typed);
+        return {result, error};
+    }
+
     std::string NgoSenDBusObject::chatShorthandList() {
         return engine_->chatShorthandList();
     }

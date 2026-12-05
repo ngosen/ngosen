@@ -308,6 +308,15 @@ impl Learning {
         Some(text)
     }
 
+    /// Each word typed over often enough with the word it becomes, by the word typed.
+    pub fn corrections_list(&self) -> Vec<(String, String)> {
+        let mut list: Vec<_> = (self.corrections().words.iter())
+            .map(|(typed, meant)| (typed.clone(), meant.clone()))
+            .collect();
+        list.sort_unstable();
+        list
+    }
+
     /// What [`Learning::corrections_to_save`] gave could not be written.
     pub fn corrections_unsaved(&self) {
         self.corrections().changed = true;

@@ -145,7 +145,8 @@ learns, a desktop notification says so once.
   Only where Đoán dấu runs, the output is Unicode and the text is for people: not in terminals, address
   bars or password fields, as for chat abbreviations. The words it changes are kept in
   `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
-  words; with learning off it stops changing them but keeps the list.
+  words; with learning off it stops changing them but keeps the list. On the "Đoán chữ" page, "Xem chữ được thay"
+  (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.
 - View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
   chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
 

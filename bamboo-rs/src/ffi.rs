@@ -671,6 +671,37 @@ pub unsafe extern "C" fn DiacriticsSaveNow(handle: usize, written: *mut u8) -> *
     }
 }
 
+/// The corrections learned from words typed over, one per line: the word typed, a tab, the word
+/// it becomes. Null when no Đoán dấu is open.
+#[unsafe(no_mangle)]
+pub extern "C" fn DiacriticsCorrections(handle: usize) -> *mut c_char {
+    let Some(store) = handles::diacritics(handle) else {
+        return std::ptr::null_mut();
+    };
+    let lines: Vec<_> = (store.learning.corrections_list().iter())
+        .map(|(typed, meant)| format!("{typed}\t{meant}"))
+        .collect();
+    c_string(&lines.join("\n"))
+}
+
+/// Stops correcting `typed`, in every field and in the file. Returns null, or why it failed.
+///
+/// # Safety
+/// `typed` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn DiacriticsDropCorrection(
+    handle: usize,
+    typed: *const c_char,
+) -> *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let typed = unsafe { string_from_c(typed) };
+    match handles::diacritics(handle).map(|store| store.drop_correction(&typed)) {
+        Some(Ok(())) => std::ptr::null_mut(),
+        Some(Err(e)) => c_string(&e),
+        None => c_string("no Đoán dấu is open"),
+    }
+}
+
 /// Forgets everything learned, in every field and in the file. Returns null, or why it failed.
 #[unsafe(no_mangle)]
 pub extern "C" fn DiacriticsForget(handle: usize) -> *mut c_char {

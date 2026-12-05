@@ -13,7 +13,7 @@ import ui_gtk
 from core.ngosen_call import TOO_OLD
 from learned_sample import SAVED, write
 
-from core import learned
+from core import corrections, learned
 
 CAN_RUN = ui_gtk.available() and window_display.can_show()
 
@@ -40,6 +40,21 @@ class GtkLearnedTest(unittest.TestCase):
         self.page = self.window.guessing
         self.messages = []
         self.page.show_message = lambda text, undo: self.messages.append(text)
+
+    def test_the_words_it_changes_are_listed_and_one_can_be_stopped(self):
+        write(corrections.path(), "ngosen-corrections 1\nbaon\tbạn\ncvais\tcái\n")
+        self.page.refresh_status()
+        rows = self.page.correction_rows
+        self.assertEqual(
+            [(r.get_title(), r.get_subtitle()) for r in rows], [("baon", "bạn"), ("cvais", "cái")]
+        )
+        self.assertEqual(self.page.corrections_list.get_subtitle(), "Words it changes: 2.")
+        self.page.drop_correction("cvais")
+        self.assertEqual(self.messages, ["cvais stays as typed from now on."])
+        self.assertEqual([r.get_title() for r in self.page.correction_rows], ["baon"])
+        self.assertEqual(
+            corrections.read_file(corrections.path()), [corrections.Correction("baon", "bạn")]
+        )
 
     def test_buttons_work_with_guessing_off(self):
         self.assertFalse(self.page.rows["LearnDiacritics"].get_visible())

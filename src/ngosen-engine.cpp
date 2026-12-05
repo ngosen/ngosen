@@ -583,6 +583,24 @@ namespace fcitx {
         return {true, ""};
     }
 
+    std::pair<bool, std::string> NgoSenEngine::learnedCorrections() const {
+        if (!diacritics_)
+            return {false, ""};
+        const ngosen::UniqueCPtr<char> list(DiacriticsCorrections(diacritics_.handle()));
+        return {true, list ? list.get() : ""};
+    }
+
+    std::pair<std::string, std::string> NgoSenEngine::dropCorrection(const std::string& typed) {
+        if (!diacritics_)
+            return {"closed", ""};
+        const ngosen::UniqueCPtr<char> error(DiacriticsDropCorrection(diacritics_.handle(), typed.c_str()));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not drop a learned correction: ") + error.get());
+            return {"failed", error.get()};
+        }
+        return {"dropped", ""};
+    }
+
     std::string NgoSenEngine::chatShorthandList() const {
         const ngosen::UniqueCPtr<char> list(ShorthandList(chatShorthand_.handle()));
         return list ? list.get() : "";

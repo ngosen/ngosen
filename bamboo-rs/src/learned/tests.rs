@@ -362,3 +362,36 @@ fn a_forget_that_could_not_remove_the_corrections_leaves_them_to_the_next_save()
     crate::ffi::save_diacritics(&store, true);
     assert!(!corrections_path(&store.path).exists());
 }
+
+fn learn_two_corrections(store: &DiacriticsStore) {
+    learn_correction(store);
+    for _ in 0..2 {
+        store.learning.count_typed_over("baon", "bạn");
+    }
+}
+
+#[test]
+fn corrections_are_listed_by_the_word_typed() {
+    let dir = TempDir::new("corrections-list");
+    let store = store(&dir.0);
+    learn_two_corrections(&store);
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(
+        store.learning.corrections_list(),
+        [pair("baon", "bạn"), pair("cvais", "cái")]
+    );
+}
+
+#[test]
+fn a_correction_deleted_from_the_settings_is_gone_from_the_file_at_once() {
+    let dir = TempDir::new("corrections-delete");
+    let first = store(&dir.0);
+    learn_two_corrections(&first);
+    assert!(crate::ffi::save_diacritics(&first, true));
+    first.drop_correction("CVAIS").unwrap();
+    assert_eq!(first.learning.correction("cvais"), None);
+    let again = store(&dir.0);
+    load_corrections(&again.learning, &again.path);
+    assert_eq!(again.learning.correction("cvais"), None);
+    assert_eq!(again.learning.correction("baon").as_deref(), Some("bạn"));
+}

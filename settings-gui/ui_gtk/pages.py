@@ -20,6 +20,8 @@ from core.catalog import (
     menu_entry_count,
     shown_mode,
 )
+from core.corrections import Corrections
+from core.corrections import line as corrections_line
 from core.learned import Learned, how_it_learns
 from core.suggest_apps import SuggestApps
 from core.suggest_apps import toggle_hint as suggest_hint
@@ -341,6 +343,7 @@ class GuessingPage(SettingsPage):
     def __init__(self, model, on_change, show_message=None):
         self.show_message = show_message
         self.learned = Learned(model.dbus)
+        self.corrections = Corrections(model.dbus)
         self.retone_note = status_row()
         super().__init__(
             model,
@@ -403,6 +406,11 @@ class GuessingPage(SettingsPage):
         )
         self.learned_view.searchable = False
         group.add(self.learned_view)
+        self.corrections_list = Adw.ExpanderRow(title=_("Words it changes"), use_markup=False)
+        self.corrections_list.searchable = False
+        self.correction_entries = None
+        self.correction_rows = []
+        group.add(self.corrections_list)
         self.how_it_learns = Adw.ExpanderRow(
             title=_("How it learns and where it is kept"), use_markup=False
         )
@@ -430,9 +438,38 @@ class GuessingPage(SettingsPage):
         self._show_learned()
         self.suggest.refresh()
 
+    def _show_corrections(self):
+        entries, why = self.corrections.entries()
+        self.corrections_list.set_subtitle(why or corrections_line(entries))
+        self.corrections_list.set_enable_expansion(bool(entries))
+        if entries == self.correction_entries:
+            return
+        self.correction_entries = entries
+        for row in self.correction_rows:
+            self.corrections_list.remove(row)
+        self.correction_rows = [self._correction_row(entry) for entry in entries or []]
+        for row in self.correction_rows:
+            self.corrections_list.add_row(row)
+
+    def _correction_row(self, entry):
+        row = Adw.ActionRow(title=entry.typed, subtitle=entry.meant, use_markup=False)
+        button = Gtk.Button(label=_("Stop changing"), valign=Gtk.Align.CENTER)
+        button.update_property(
+            [Gtk.AccessibleProperty.LABEL], [_("Stop changing {}").format(entry.typed)]
+        )
+        button.connect("clicked", lambda _b: self.drop_correction(entry.typed))
+        row.add_suffix(button)
+        return row
+
+    def drop_correction(self, typed):
+        _done, line = self.corrections.drop(typed)
+        self._message(line)
+        self._show_corrections()
+
     def _show_learned(self):
         status = self.learned.status()
         self.learned_row.set_subtitle(status.line)
+        self._show_corrections()
         show_status(
             self.table_note,
             _("The guessing table is not installed, so Đoán dấu cannot add marks yet.")

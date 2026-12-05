@@ -250,6 +250,11 @@ namespace fcitx {
         std::pair<std::string, std::string> saveLearned();
         // Forgets what Đoán dấu learned, in memory and on disk; on failure, why.
         std::pair<bool, std::string> forgetLearned();
+        // The corrections learned from words typed over, one per line: the word typed, a tab, the
+        // word it becomes. False when Đoán dấu is not open, so the file holds them all.
+        std::pair<bool, std::string> learnedCorrections() const;
+        // Stops correcting a word: "dropped", "closed" when Đoán dấu is not open, or "failed" with why.
+        std::pair<std::string, std::string> dropCorrection(const std::string& typed);
         // The chat abbreviations, one per line: the key, its text, and "kept" when the user keeps it as
         // typed, each after a tab. Empty when the list did not load.
         std::string chatShorthandList() const;

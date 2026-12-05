@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
+from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app, shown
@@ -191,7 +192,7 @@ class QtPageLocksTest(unittest.TestCase):
         page = DynamicSettingsPage(
             FakeDBusHandler({"GuessDiacritics": "False"}), category=SettingsCategory.GUESSING
         )
-        page.resize(760, 1100)
+        page.resize(1100, 1100)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
@@ -216,6 +217,10 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, Qt.AlignLeft)
 
     def test_rows_that_can_appear_count_toward_the_width(self):
+        # Side by side at any page width, so the test does not depend on how wide the font is.
+        narrow_width = mock.patch("ui.pages.dynamic_settings.NARROW_WIDTH", 0)
+        narrow_width.start()
+        self.addCleanup(narrow_width.stop)
         page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
         page.resize(1100, 900)
         page.show()
@@ -233,8 +238,7 @@ class QtPageLocksTest(unittest.TestCase):
         app.processEvents()
         page.resize(page.width() + target - page.scroll.viewport().width(), 400)
         app.processEvents()
-        # Wide enough for side by side; only the vertical scroll bar narrows the viewport.
-        self.assertGreaterEqual(page.width(), NARROW_WIDTH)
+        # Only the vertical scroll bar narrows the viewport.
         self.assertEqual(page.scroll.viewport().width(), target)
         switch.setChecked(True)
         app.processEvents()

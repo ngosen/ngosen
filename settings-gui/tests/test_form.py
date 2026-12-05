@@ -141,6 +141,24 @@ class TypingPageTest(unittest.TestCase):
         app.processEvents()
         self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.DontWrapRows)
 
+    def test_a_page_wrapped_while_hidden_measures_again_once_shown(self):
+        # While hidden it measured against its old viewport; on screen it needs more than it has.
+        page = self.page
+        page._side_by_side_needs = lambda: (
+            page.width() + 50 if page.isVisible() else page.scroll.viewport().width()
+        )
+        narrow_width = mock.patch("ui.pages.dynamic_settings.NARROW_WIDTH", 0)
+        narrow_width.start()
+        self.addCleanup(narrow_width.stop)
+        page.resize(900, 600)
+        page._update_wrap_policy()
+        self.assertEqual(form_of(page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        page.show()
+        app.processEvents()
+        self.assertEqual(form_of(page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        page._update_wrap_policy()
+        self.assertEqual(form_of(page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+
     def test_a_failed_reload_leaves_nothing_to_measure(self):
         self.page.show()
         app.processEvents()

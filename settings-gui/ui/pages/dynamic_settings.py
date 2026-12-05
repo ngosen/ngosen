@@ -315,7 +315,7 @@ class DynamicSettingsPage(QWidget):
         super().showEvent(event)
         QTimer.singleShot(0, self._refresh_list_layouts)
         # A page sized while hidden measured a scroll area that had not been laid out yet.
-        QTimer.singleShot(0, self._update_wrap_policy)
+        QTimer.singleShot(0, self._measure_shown_page)
         # Text typed in this window since, such as in Try it, is learned too.
         if self._learned is not None:
             self._show_learned()
@@ -554,6 +554,12 @@ class DynamicSettingsPage(QWidget):
                 if list_widget.viewport() is watched:
                     self._fit_mode_rows(list_widget)
         return super().eventFilter(watched, event)
+
+    def _measure_shown_page(self):
+        self._update_wrap_policy()
+        if self.form is not None:
+            # Otherwise the new policy shows only on the next layout pass, after the first paint.
+            self.form.activate()
 
     def _update_wrap_policy(self):
         if getattr(self, "form", None) is None:

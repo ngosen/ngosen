@@ -391,6 +391,8 @@ pub struct BambooEngine {
     /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
     /// them as typed.
     keys_by_context: bool,
+    /// They show for spelling a word on the English list rather than for the words before.
+    keys_by_english: bool,
     /// Đoán dấu for this field; none leaves typing as it was.
     pub(crate) diacritics: Option<Diacritics>,
     /// Set for the next key only, after a commit whose last word Đoán dấu fixed: Backspace then
@@ -478,6 +480,7 @@ impl BambooEngine {
             keep_marks_until_next_key: false,
             keep_keys_until_next_key: false,
             keys_by_context: false,
+            keys_by_english: false,
             diacritics: None,
             fix_undoable: false,
             earlier_fix_undoable: false,
@@ -1674,14 +1677,28 @@ impl BambooEngine {
     fn shows_keys_by_context(&mut self) -> bool {
         let keys = self.raw_text();
         let composed = self.shown_by_rules();
-        let showing = self.keys_by_context;
+        let lower = keys.to_lowercase();
+        let word = self.english_words.contains(&lower);
+        // Keys held as typed for an English word they no longer spell are judged afresh when they
+        // compose a word with marks, so `is` does not keep `ist` from becoming ít.
+        let recheck = self.keys_by_context
+            && self.keys_by_english
+            && !word
+            && has_any_vietnamese_rune(&composed);
+        let english = word || (recheck && self.english_words.starts_word(&lower));
+        let showing = self.keys_by_context && !recheck;
+        // A doubled key undoes a tone or mark the keys shown never had, so it would only drop a
+        // letter the user sees typed: `kiss` would become kis.
+        let undone = showing && !has_any_vietnamese_rune(&composed);
         self.keys_by_context = !self.private_field
-            && (self.diacritics.as_ref()).is_some_and(|d| {
-                let english = self.english_words.contains(&keys.to_lowercase());
-                d.shows_keys(&composed, &keys, showing, english)
-            })
+            && (undone
+                || (self.diacritics.as_ref())
+                    .is_some_and(|d| d.shows_keys(&composed, &keys, showing, english)))
             && self.teencode_word().is_none()
             && self.elongated_word().is_none_or(|word| word != composed);
+        if !showing {
+            self.keys_by_english = english;
+        }
         self.keys_by_context
     }
 

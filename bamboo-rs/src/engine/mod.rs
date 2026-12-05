@@ -1677,19 +1677,19 @@ impl BambooEngine {
     fn shows_keys_by_context(&mut self) -> bool {
         let keys = self.raw_text();
         let composed = self.shown_by_rules();
-        let lower = keys.to_lowercase();
-        let word = self.english_words.contains(&lower);
+        let english = self.english_words.contains(&keys.to_lowercase());
         // Keys held as typed for an English word they no longer spell are judged afresh when they
         // compose a word with marks, so `is` does not keep `ist` from becoming ít.
         let recheck = self.keys_by_context
             && self.keys_by_english
-            && !word
+            && !english
             && has_any_vietnamese_rune(&composed);
-        let english = word || (recheck && self.english_words.starts_word(&lower));
         let showing = self.keys_by_context && !recheck;
-        // A doubled key undoes a tone or mark the keys shown never had, so it would only drop a
-        // letter the user sees typed: `kiss` would become kis.
-        let undone = showing && !has_any_vietnamese_rune(&composed);
+        // Telex undoes a doubled tone or mark key, here one the keys shown never had, so the
+        // composed word would lose a letter the user sees typed: `kiss` would become kis.
+        let lower: Vec<char> = keys.to_lowercase().chars().collect();
+        let doubled = lower.windows(2).any(|pair| pair[0] == pair[1]);
+        let undone = showing && doubled && !has_any_vietnamese_rune(&composed);
         self.keys_by_context = !self.private_field
             && (undone
                 || (self.diacritics.as_ref())

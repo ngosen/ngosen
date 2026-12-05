@@ -9,7 +9,7 @@ from core.emoji_words import export_words, read_shared, toggle_hint
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk
 from i18n import N_, _
 
-from ui_gtk.pages import SettingsPage
+from ui_gtk.pages import AppsOnGroup, SettingsPage
 
 ICON = "face-smile-symbolic"
 # The short names of core.emoji_table.GROUPS, in the same order.
@@ -279,54 +279,17 @@ class EmojiPage(SettingsPage):
         return self.example
 
     def _apps_group(self):
-        group = Adw.PreferencesGroup(title=_("Apps with emoji"), description=self._toggle_hint())
-        self.apps_group = group
-        self.apps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        # App names are the user's own entries, not settings to find.
-        self.apps.searchable = False
-        group.add(self.apps)
-        return group
+        self.apps = AppsOnGroup(lambda: self.words.on_apps, _("Apps with emoji"), self._toggle_hint)
+        return self.apps.group
 
     def _show_apps(self):
-        self.apps.remove_all()
-        for app in self.words.on_apps:
-            row = Adw.ActionRow(title=app, use_markup=False)
-            button = Gtk.Button(label=_("Turn off"), valign=Gtk.Align.CENTER)
-            button.update_property(
-                [Gtk.AccessibleProperty.LABEL], [_("Turn emoji off in {}").format(app)]
-            )
-            button.connect("clicked", lambda _b, app=app: self.disable_app(app))
-            row.add_suffix(button)
-            self.apps.append(row)
-        if not self.words.on_apps:
-            empty = Adw.ActionRow(title=_("Not on in any app."), css_classes=["dim-label"])
-            empty.set_activatable(False)
-            self.apps.append(empty)
-
-    def disable_app(self, app):
-        saved, undo = self.words.disable_app(app)
-        self._show_apps()
-        if not saved:
-            self.show_message(_("Could not save. Check that fcitx5 is running."), None)
-            return
-        if undo is None:
-            # The keyboard had already turned it off.
-            self.show_message(_("Emoji are off in {}.").format(app), None)
-            return
-
-        def undo_and_show():
-            ok = undo()
-            self._show_apps()
-            return ok
-
-        self.show_message(_("Emoji are off in {}.").format(app), undo_and_show)
+        self.apps.show(self.words.on_apps)
 
     def _toggle_hint(self):
         return toggle_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutEmoji"))
 
     def refresh_status(self):
         """Shows the apps turned on from the keyboard while the window was open."""
-        self.apps_group.set_description(self._toggle_hint())
         if not self.words.is_modified():
             self.words.load()
         else:

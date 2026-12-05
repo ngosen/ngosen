@@ -67,6 +67,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   language the switch key remembered (only when the switch is per app), Emoji, Teencode and word
   suggestions, each with a button that takes it off with Undo, and Vim mode shown without one.
   Apps are added in the app itself, from the mode menu. In GTK each app is an `AdwExpanderRow`.
+  The Gõ chữ, Đoán chữ and Emoji pages show only one line for Teencode, word suggestions and emoji
+  per app: the apps by name (three or fewer) or how many, and a Xem button to this page.
 - Chuyển mã: the hotkey that converts text selected in an app, the two charsets with a Đảo chiều
   button, what to do after converting, then two text boxes in the typed size: text pasted in the
   first shows converted in the second as it is typed, through the running Ngó Sen.

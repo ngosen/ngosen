@@ -234,6 +234,14 @@ class GtkPerAppPageTest(unittest.TestCase):
         w.per_app.remove(("zalo", "emoji_apps", 0, 0))
         self.assertEqual(w.emoji.words.on_apps, [])
 
+    def test_the_typing_page_line_follows_a_change_made_here(self):
+        fake = FakeDBusHandler(sub_configs=tables())
+        w = self.window(fake)
+        self.assertEqual(w.typing.teencode.row.get_title(), "On in zalo, discord")
+        w.per_app.show_message = lambda text, undo: None
+        w.per_app.remove(("zalo", "teencode_apps", 0, 0))
+        self.assertEqual(w.typing.teencode.row.get_title(), "On in discord")
+
     def test_the_emoji_page_keeps_unsaved_words_while_it_follows(self):
         fake = FakeDBusHandler(sub_configs=tables())
         w = self.window(fake)

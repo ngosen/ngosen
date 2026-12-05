@@ -6,9 +6,8 @@ import unittest
 # isort: off
 from support import FakeDBusHandler, app
 from qtpy.QtCore import QPoint
-from qtpy.QtWidgets import QLabel, QPushButton
 from ui.main_window import NgoSenSettingsWindow
-from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+from ui.pages.dynamic_settings import DynamicSettingsPage
 
 from core.suggest_apps import toggle_hint
 
@@ -26,36 +25,28 @@ class SuggestHintTest(unittest.TestCase):
 class GuessingPageTest(unittest.TestCase):
     def open(self, fake):
         self.fake = fake
-        self.page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
-        self.addCleanup(self.page.close)
-        self.page.show()
+        self.window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(self.window.close)
+        self.window.show()
+        self.page = self.window.show_page("guessing")
         app.processEvents()
 
-    def shown_texts(self):
-        labels = self.page._suggest.list.findChildren(QLabel)
-        return [label.text() for label in labels if label.isVisible()]
-
-    def test_turn_off_from_the_list(self):
+    def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):
         self.open(FakeDBusHandler(sub_configs={"suggest_apps": [{"App": "kate"}]}))
-        self.assertIn("kate", self.shown_texts())
-        buttons = [
-            b
-            for b in self.page._suggest.list.findChildren(QPushButton)
-            if b.text() == "Turn off" and b.isVisible()
-        ]
-        self.assertEqual(len(buttons), 1)
-        buttons[0].click()
-        app.processEvents()
-        self.assertEqual(self.fake.sub_configs["suggest_apps"], [])
-        self.assertIn("Not on in any app.", self.shown_texts())
+        line = self.page._suggest
+        self.assertEqual(line.text.text(), "On in kate")
+        per_app = self.window.show_page("per-app")
+        self.window.show_page("guessing")
+        line.view.click()
+        self.assertIs(self.window.content_stack.currentWidget(), per_app)
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
         self.open(FakeDBusHandler())
-        self.assertIn("Not on in any app.", self.shown_texts())
+        line = self.page._suggest
+        self.assertEqual(line.text.text(), "Not on in any app.")
         self.fake.sub_configs["suggest_apps"] = [{"App": "writer"}]
         self.page.refresh_status()
-        app.processEvents()
-        self.assertIn("writer", self.shown_texts())
+        self.assertEqual(line.text.text(), "On in writer")
 
     def test_the_number_of_suggestions_is_saved(self):
         fake = FakeDBusHandler({"GuessDiacritics": "True"})
@@ -83,7 +74,7 @@ class GuessingPageTest(unittest.TestCase):
             self.page.control_for("KeepAfter"),
             self.page._view_button,
             self.page.control_for("WordSuggestionCount"),
-            self.page._suggest.list,
+            self.page._suggest,
         ]
         tops = [widget.mapTo(self.page, QPoint(0, 0)).y() for widget in shown]
         self.assertEqual(tops, sorted(tops))

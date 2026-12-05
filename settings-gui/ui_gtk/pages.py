@@ -24,7 +24,7 @@ from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gtk
 from i18n import _
 
-from core import page_status
+from core import page_status, per_app_page
 from ui_gtk import brand
 from ui_gtk.check_page import open_uri
 from ui_gtk.status_row import older_fcitx_group, show_status, status_row
@@ -206,19 +206,16 @@ class SettingsPage:
         self._changed(key, "True" if row.get_active() else "False")
 
 
-class AppSwitchGroup:
-    """The apps where a mode menu key turned something on, each with a button to turn it off.
+class AppsOnGroup:
+    """Which apps a mode menu key turned something on in, as one row that opens the Per app page.
 
-    hint() gives the group's description; off_name names a button for screen readers, with {} for
-    the app; show_message(text, undo), if given, shows a toast; group, if given, takes the list under
-    the settings it has.
+    read_apps() gives the apps; hint() gives the group's description; group, if given, takes the
+    row under the settings it has.
     """
 
-    def __init__(self, apps, title, hint, off_name, show_message=None, group=None):
-        self.apps = apps
+    def __init__(self, read_apps, title, hint, group=None):
+        self._read_apps = read_apps
         self._hint = hint
-        self._off_name = off_name
-        self._show_message = show_message
         self.group = group or Adw.PreferencesGroup(title=title)
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         if group:
@@ -226,55 +223,50 @@ class AppSwitchGroup:
             self.list.set_margin_top(12)
         # App names are the user's own entries, not settings to find.
         self.list.searchable = False
+        self.row = Adw.ActionRow(use_markup=False)
+        self.arrow = Gtk.Image(icon_name="go-next-symbolic")
+        self.row.add_suffix(self.arrow)
+        self.row.connect("activated", self._open)
+        self.list.append(self.row)
         self.group.add(self.list)
 
     def refresh(self):
         # The keyboard may have turned it on in an app since the page was built.
-        self.apps.apps = self.apps.read()
-        self._show()
+        self.show(self._read_apps())
 
-    def _show(self):
+    def show(self, apps):
         self.group.set_description(self._hint())
-        self.list.remove_all()
-        for app in self.apps.apps:
-            row = Adw.ActionRow(title=app, use_markup=False)
-            button = Gtk.Button(label=_("Turn off"), valign=Gtk.Align.CENTER)
-            button.update_property([Gtk.AccessibleProperty.LABEL], [self._off_name.format(app)])
-            button.connect("clicked", lambda _b, app=app: self.turn_off(app))
-            row.add_suffix(button)
-            self.list.append(row)
-        if not self.apps.apps:
-            empty = Adw.ActionRow(title=_("Not on in any app."), css_classes=["dim-label"])
-            empty.set_activatable(False)
-            self.list.append(empty)
+        self.row.set_title(per_app_page.apps_on_text(apps))
+        # With no app there is nothing to open, so the row is no Tab stop either.
+        self.row.set_activatable(bool(apps))
+        self.row.set_focusable(bool(apps))
+        self.row.set_tooltip_text(_("View on the Per app page") if apps else None)
+        self.arrow.set_visible(bool(apps))
+        if apps:
+            self.row.remove_css_class("dim-label")
+        else:
+            self.row.add_css_class("dim-label")
 
-    def turn_off(self, app):
-        saved, _undo = self.apps.turn_off(app)
-        if not saved and self._show_message:
-            self._show_message(_("Could not save. Check that fcitx5 is running."), None)
-        self._show()
+    def _open(self, _row):
+        # AdwActionRow says it was activated even when it is not activatable.
+        if self.row.get_activatable():
+            getattr(self.row.get_root(), "show_page", lambda _name: None)("per-app")
 
 
 class TypingPage(SettingsPage):
-    """tip, if given, shows above the settings; on_tip(…) runs when it is clicked.
+    """tip, if given, shows above the settings; on_tip(…) runs when it is clicked."""
 
-    show_message(text, undo) shows a toast.
-    """
-
-    def __init__(self, model, on_change, tip=None, on_tip=None, show_message=None):
+    def __init__(self, model, on_change, tip=None, on_tip=None):
         self.tip = tip
         self.on_tip = on_tip
-        self.show_message = show_message
         self.custom_note = status_row()
         super().__init__(
             model, on_change, SettingsCategory.TYPING, _("Typing"), "input-keyboard-symbolic"
         )
-        self.teencode = AppSwitchGroup(
-            TeencodeApps(model.dbus),
+        self.teencode = AppsOnGroup(
+            TeencodeApps(model.dbus).read,
             _("Teencode"),
             lambda: toggle_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutTeencode")),
-            _("Turn teencode off in {}"),
-            show_message,
         )
         self.page.add(self.teencode.group)
         try_it = Adw.PreferencesGroup()
@@ -343,14 +335,12 @@ class GuessingPage(SettingsPage):
 
     def _add_extras(self, title, group):
         if title == SUGGESTIONS_GROUP:
-            self.suggest = AppSwitchGroup(
-                SuggestApps(self.model.dbus),
+            self.suggest = AppsOnGroup(
+                SuggestApps(self.model.dbus).read,
                 _(title),
                 lambda: suggest_hint(
                     self.value_of("ModeMenuKey"), self.value_of("ShortcutSuggest")
                 ),
-                _("Turn word suggestions off in {}"),
-                self.show_message,
                 group,
             )
         if title != LEARNING_GROUP:

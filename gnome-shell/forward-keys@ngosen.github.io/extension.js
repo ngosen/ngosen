@@ -22,11 +22,14 @@ const INTERFACE_XML = `<node>
     <signal name="FocusedApp"><arg type="s"/></signal>
     <method name="WatchClicks"/>
     <signal name="PointerPressed"><arg type="x"/></signal>
+    <method name="PressBackSpace"><arg type="u" direction="in"/></method>
   </interface>
 </node>`;
 // Ngó Sen's name for the overview's search box; fcitx5 itself calls it gnome-shell.
 const OVERVIEW_APP = 'gnome-shell-overview';
 const BUTTONS = Clutter.ModifierType.BUTTON1_MASK | Clutter.ModifierType.BUTTON2_MASK | Clutter.ModifierType.BUTTON3_MASK;
+// Matches fcitx5's limit; a stray call cannot erase a document.
+const MAX_BACKSPACES = 256;
 
 // mutter 50.0-50.3 drop the key events the stock forward_key builds (mutter#4853).
 function shellDropsForwardedKeys() {
@@ -133,11 +136,13 @@ export default class ForwardKeys extends Extension {
             });
         // A message to a stopped fcitx5's name makes D-Bus start it, and fcitx5 then takes over from IBus.
         this._fcitxWatch = Gio.bus_watch_name(Gio.BusType.SESSION, FCITX_SERVICE, Gio.BusNameWatcherFlags.NONE,
-            () => {
+            (_connection, _name, owner) => {
                 this._fcitxRuns = true;
+                this._fcitxOwner = owner;
             },
             () => {
                 this._fcitxRuns = false;
+                this._fcitxOwner = null;
             });
         this._updateApp();
     }
@@ -157,6 +162,8 @@ export default class ForwardKeys extends Extension {
         this._sentApp = null;
         Gio.bus_unwatch_name(this._fcitxWatch);
         this._fcitxWatch = 0;
+        this._fcitxOwner = null;
+        this._backspaceKeyboard = null;
     }
 
     // Called when fcitx5 starts after the shell, which is what happens at every login.
@@ -175,6 +182,29 @@ export default class ForwardKeys extends Extension {
             // A watch that ended keeps its timer until the next reading, which then goes on with the new watch.
             if (!this._pointerTimer)
                 this._readPointerEvery(RESTING_INTERVAL_MS);
+        }
+        invocation.return_value(null);
+    }
+
+    // XIM clients under Xwayland can drop keys an input method forwards (LibreOffice keeps one of several),
+    // and XTEST there asks the user first. Keys from a virtual keyboard reach them like typed ones.
+    PressBackSpaceAsync([count], invocation) {
+        if (!this._fcitxOwner || invocation.get_sender() !== this._fcitxOwner) {
+            invocation.return_dbus_error('org.freedesktop.DBus.Error.AccessDenied', 'Only fcitx5 may press keys');
+            return;
+        }
+        // Pressing fewer than asked would leave the caller waiting for the rest.
+        if (count > MAX_BACKSPACES) {
+            invocation.return_dbus_error('org.freedesktop.DBus.Error.InvalidArgs', `At most ${MAX_BACKSPACES} keys`);
+            return;
+        }
+        if (!this._backspaceKeyboard) {
+            const seat = global.stage.context.get_backend().get_default_seat();
+            this._backspaceKeyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        }
+        for (let i = 0; i < count; i++) {
+            this._backspaceKeyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_BackSpace, Clutter.KeyState.PRESSED);
+            this._backspaceKeyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_BackSpace, Clutter.KeyState.RELEASED);
         }
         invocation.return_value(null);
     }

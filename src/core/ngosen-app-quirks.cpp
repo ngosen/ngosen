@@ -94,8 +94,9 @@ namespace ngosen {
         }
         if (field.frontend == "xim") {
             // A forwarded key that reaches a client inside one of its own XIM requests comes back to us
-            // and lands after the commit (WordCraft); XTEST keys queue in order like typed ones.
-            return !xtestAvailable() && !takesSentKeyEvents(field);
+            // and lands after the commit (WordCraft); XTEST keys queue in order like typed ones. LibreOffice's
+            // X11 interface keeps only one of several forwarded keys, but takes the ones GNOME Shell presses.
+            return !xtestAvailable() && !takesSentKeyEvents(field) && !field.shellPressesKeys;
         }
         if (field.frontend == "ibus") {
             // SDL takes only commits and preedit from the IM.

@@ -170,6 +170,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong cửa sổ cài đặt, **Chuyển mã** chuyển từ cột bên trái sang tab thứ ba của trang **Phím**, sau **Phím tắt**
   và **Keymap**, cùng phím tắt chuyển mã, các bảng mã và ô dán văn bản. Trên trang **Có gì mới & mẹo**, thẻ
   **Chuyển mã chữ bôi đen** nay có nút **Mở cài đặt** đi thẳng tới phím tắt chuyển mã. (#1166)
+- Icon tray lúc tắt tiếng Việt (lát ngó sen) nay có màu xanh và kem như icon tiếng Việt thay vì màu xám, nên
+  không còn trông như đang bị tắt. Hai chế độ khác nhau ở hình. (#1170)
 
 ### Sửa
 

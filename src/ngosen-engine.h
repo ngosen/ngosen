@@ -468,6 +468,7 @@ namespace fcitx {
         NgoSenMode vietnameseMode() const;
         // The mode Vietnamese typing uses in appName when no rule picks one.
         NgoSenMode vietnameseModeFor(const std::string& appName) const;
+        NgoSenMode vietnameseModeFor(const std::string& appName, bool clicksUntold) const;
         // Switches the active field to appName's mode, if it is not there already.
         void applyAppMode(InputContext* ic, const std::string& appName);
         // The mode of an app without a rule: Off until the toggle key turns Vietnamese on.

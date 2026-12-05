@@ -157,6 +157,11 @@ int main(int argc, char** argv) {
     focus(engine, firefox);
     engine.shellClicksUntoldChanged(false);
     expectMode("Firefox returns to Sen once clicks are told", fcitx::NgoSenMode::Sen);
+    press(engine, firefox, FcitxKey_grave);
+    press(engine, firefox, FcitxKey_1);
+    engine.shellClicksUntoldChanged(true);
+    expectMode("Sen picked for Firefox while clicks are told stays once no one tells them", fcitx::NgoSenMode::Sen);
+    engine.shellClicksUntoldChanged(false);
 
     setGlobal(engine, false);
     focus(engine, editor);

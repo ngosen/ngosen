@@ -1427,8 +1427,12 @@ namespace fcitx {
     }
 
     NgoSenMode NgoSenEngine::vietnameseModeFor(const std::string& appName) const {
+        return vietnameseModeFor(appName, shellClicksUntold_);
+    }
+
+    NgoSenMode NgoSenEngine::vietnameseModeFor(const std::string& appName, bool clicksUntold) const {
         const NgoSenMode mode    = vietnameseMode();
-        const bool       preedit = typesInPreeditByDefault(appName) || (shellClicksUntold_ && ngosen::typesInPreeditWithoutClickReports(appName));
+        const bool       preedit = typesInPreeditByDefault(appName) || (clicksUntold && ngosen::typesInPreeditWithoutClickReports(appName));
         return mode == NgoSenMode::Sen && preedit ? NgoSenMode::Preedit : mode;
     }
 
@@ -2237,7 +2241,8 @@ namespace fcitx {
     // The Vietnamese mode an app gets anyway is not kept as a rule, so the app follows the global setting again.
     // OFF stays pinned: dropped, it would follow the switch key back to Vietnamese.
     void NgoSenEngine::keepAppMode(const std::string& appName, NgoSenMode mode) {
-        if (*config_.vietnameseOn && mode == vietnameseModeFor(appName)) {
+        // A mode that is the app's usual one only while the GNOME extension is on, or only while it is off, is the user's choice.
+        if (*config_.vietnameseOn && mode == vietnameseModeFor(appName, false) && mode == vietnameseModeFor(appName, true)) {
             // Both spellings, or a rule saved under the bare name would still apply to appName.
             clearAppRule(appName);
             const std::string bareName = stripDesktopSuffix(appName);

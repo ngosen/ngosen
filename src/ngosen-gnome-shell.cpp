@@ -114,6 +114,7 @@ namespace ngosen {
             setOwners(owner, portal_owner_);
             // A new GNOME Shell keeps the old answer until its extension's state is known, so the mode does not flicker.
             if (owner.empty()) {
+                extension_call_.reset();
                 setClicksUntold(false);
             } else {
                 refresh();

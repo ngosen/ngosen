@@ -104,6 +104,23 @@ namespace {
         check(lines(learned) == 1, "the save at exit writes nothing back");
     }
 
+    // The settings window lists the corrections and deletes one; the file follows at once.
+    void listsAndDropsCorrections(const std::filesystem::path& learned) {
+        auto corrections = learned;
+        corrections += ".corrections";
+        std::ofstream(corrections) << "ngosen-corrections 1\nbaon\tbạn\ncvais\tcái\n";
+        TestInstance        testInstance;
+        fcitx::NgoSenEngine engine(&testInstance.instance);
+        engine.setConfig(config(false));
+        check(engine.learnedCorrections() == std::pair<bool, std::string>{false, ""}, "no list while Đoán dấu is off");
+        check(engine.dropCorrection("cvais").first == "closed", "nothing to drop while Đoán dấu is off");
+        engine.setConfig(config(true));
+        check(engine.learnedCorrections() == std::pair<bool, std::string>{true, "baon\tbạn\ncvais\tcái"}, "the corrections are read back");
+        check(engine.dropCorrection("cvais").first == "dropped", "a correction is dropped");
+        check(engine.learnedCorrections().second == "baon\tbạn", "the dropped one is gone from the list");
+        check(lines(corrections) == 2, "the dropped one is gone from the file");
+    }
+
     void forgetsTheFilesWhenNeverOpened(const std::filesystem::path& learned) {
         const auto dir = learned.parent_path();
         for (const char* name : {"learned-diacritics", ".learned-diacritics.tmp", "learned-diacritics.broken", "learned-diacritics.broken.1"})
@@ -287,6 +304,11 @@ int main() {
     configureTestPaths(testName);
     std::filesystem::create_directories(dir);
     forgetsTheFilesWhenNeverOpened(dir / "learned-diacritics");
+
+    configureTestPaths(testName);
+    std::filesystem::create_directories(dir);
+    std::filesystem::copy_file(NGOSEN_TEST_DIACRITICS, dir / "diacritics.timsen");
+    listsAndDropsCorrections(dir / "learned-diacritics");
 
     configureTestPaths(testName);
     std::filesystem::create_directories(dir);

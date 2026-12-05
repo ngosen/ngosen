@@ -104,6 +104,8 @@ extern void      DiacriticsSetLearning(uintptr_t diacritics, uint8_t on);
 extern void      DiacriticsSetKeptAfter(uintptr_t diacritics, uint8_t times);
 extern char*     DiacriticsSaveNow(uintptr_t diacritics, uint8_t* written);
 extern char*     DiacriticsForget(uintptr_t diacritics);
+extern char*     DiacriticsCorrections(uintptr_t diacritics);
+extern char*     DiacriticsDropCorrection(uintptr_t diacritics, const char* typed);
 extern char*     DiacriticsRemoveFiles(const char* path);
 extern uint8_t   EngineKeptAtLastKey(uintptr_t engine);
 extern uint8_t   EngineShownAsTyped(uintptr_t engine);

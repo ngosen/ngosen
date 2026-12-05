@@ -3211,3 +3211,59 @@ msgstr "Đang bật ở {} app"
 #: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
 msgid "View on the Per app page"
 msgstr "Xem ở trang Theo từng app"
+
+#: settings-gui/core/corrections.py
+msgid "It changes no word you typed over yet."
+msgstr "Chưa thay chữ nào bạn gõ lại."
+
+#: settings-gui/core/corrections.py
+msgid "Words it changes: {}."
+msgstr "Số chữ được thay: {}."
+
+#: settings-gui/core/corrections.py
+msgid "Could not read the words it changes: {}"
+msgstr "Không đọc được danh sách chữ thay: {}"
+
+#: settings-gui/core/corrections.py
+msgid "{} stays as typed from now on."
+msgstr "Từ giờ {} giữ nguyên như gõ."
+
+#: settings-gui/core/corrections.py
+msgid "Could not stop changing it: {}"
+msgstr "Không thôi thay được: {}"
+
+#: settings-gui/core/corrections.py
+msgid "the file is not one Ngó Sen wrote"
+msgstr "tệp này không do Ngó Sen ghi"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "View the words it changes"
+msgstr "Xem chữ được thay"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Hide the words it changes"
+msgstr "Ẩn chữ được thay"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Typed"
+msgstr "Gõ"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Becomes"
+msgstr "Thành"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Words Đoán dấu changes"
+msgstr "Chữ Đoán dấu thay"
+
+#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
+msgid "Stop changing"
+msgstr "Thôi thay"
+
+#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
+msgid "Stop changing {}"
+msgstr "Thôi thay {}"
+
+#: settings-gui/ui_gtk/pages.py
+msgid "Words it changes"
+msgstr "Chữ được thay"

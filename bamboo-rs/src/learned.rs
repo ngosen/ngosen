@@ -86,6 +86,18 @@ impl DiacriticsStore {
             .map_err(|e| format!("could not remove an unreadable copy: {e}"))
     }
 
+    /// Stops correcting `typed` and writes the corrections left at once, so a restart does not
+    /// bring it back.
+    pub fn drop_correction(&self, typed: &str) -> Result<(), String> {
+        // A save running holds the corrections as they were, the dropped one included.
+        let mut saving = lock(&self.saving);
+        if let Some(running) = saving.take() {
+            let _ = running.join();
+        }
+        self.learning.drop_correction(&typed.to_lowercase());
+        self.write_corrections()
+    }
+
     fn write(&self, sync: impl FnOnce(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
         let job = {
             let mut dictionary = lock(&self.dictionary);

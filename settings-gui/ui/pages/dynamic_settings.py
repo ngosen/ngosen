@@ -35,6 +35,8 @@ from core.catalog import (
     menu_entry_count,
     shown_mode,
 )
+from core.corrections import Corrections
+from core.corrections import line as corrections_line
 from core.dbus_handler import NgoSenDBusHandler
 from core.learned import Learned, how_it_learns
 from core.settings_model import SettingsModel
@@ -46,6 +48,7 @@ from qtpy.QtCore import QCoreApplication, QEvent, QSize, Qt, QTimer
 from qtpy.QtGui import QColor, QFontDatabase, QIcon, QPalette, QPixmap
 from qtpy.QtWidgets import (
     QWIDGETSIZE_MAX,
+    QAbstractItemView,
     QButtonGroup,
     QCheckBox,
     QComboBox,
@@ -53,6 +56,7 @@ from qtpy.QtWidgets import (
     QFormLayout,
     QFrame,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -61,6 +65,8 @@ from qtpy.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QStyle,
+    QTableWidget,
+    QTableWidgetItem,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -646,9 +652,97 @@ class DynamicSettingsPage(QWidget):
         self._learned_view.searchable = False
         self._learned_view.hide()
         layout.addWidget(self._learned_view)
+        layout.addLayout(self._corrections_line())
+        layout.addWidget(self._corrections_table())
         layout.addWidget(self._how_it_learns())
         self._learned = Learned(self.dbus)
+        self._corrections = Corrections(self.dbus)
         return section
+
+    def _corrections_line(self):
+        line = QHBoxLayout()
+        self._corrections_button = QPushButton(_("View the words it changes"))
+        self._corrections_button.clicked.connect(self._toggle_corrections)
+        line.addWidget(self._corrections_button)
+        self._corrections_hint = HintLabel("")
+        self._corrections_hint.searchable = False
+        mute(self._corrections_hint)
+        line.addWidget(self._corrections_hint, 1)
+        return line
+
+    def _corrections_table(self):
+        table = QTableWidget(0, 3)
+        table.setHorizontalHeaderLabels([_("Typed"), _("Becomes"), ""])
+        header = table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        table.verticalHeader().setVisible(False)
+        table.setShowGrid(False)
+        table.setSelectionMode(QAbstractItemView.NoSelection)
+        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        # Tab goes on to the buttons and out of the list; the arrow keys move between cells.
+        table.setTabKeyNavigation(False)
+        table.setAccessibleName(_("Words Đoán dấu changes"))
+        table.setMaximumHeight(260)
+        table.searchable = False
+        table.hide()
+        self._corrections_list = table
+        self._corrections_shown = None
+        return table
+
+    def _show_corrections(self, opening=False):
+        entries, why = self._corrections.entries()
+        self._corrections_hint.setText(why or corrections_line(entries))
+        if self._corrections_list.isHidden() and not opening:
+            return
+        if entries:
+            self._fill_corrections(entries)
+            return
+        self._hide_corrections()
+        if opening and why:
+            self._page_message(why, error=True)
+
+    def _fill_corrections(self, entries):
+        table = self._corrections_list
+        # Rebuilt buttons would take the keyboard focus away.
+        if not table.isHidden() and entries == self._corrections_shown:
+            return
+        self._corrections_shown = entries
+        table.setRowCount(0)
+        table.setRowCount(len(entries))
+        # A new button would be last on the page for Tab.
+        before = table
+        for row, entry in enumerate(entries):
+            table.setItem(row, 0, QTableWidgetItem(entry.typed))
+            table.setItem(row, 1, QTableWidgetItem(entry.meant))
+            button = QPushButton(_("Stop changing"))
+            button.setAccessibleName(_("Stop changing {}").format(entry.typed))
+            button.clicked.connect(lambda _checked=False, typed=entry.typed: self._drop(typed))
+            table.setCellWidget(row, 2, button)
+            QWidget.setTabOrder(before, button)
+            before = button
+        table.show()
+        self._corrections_button.setText(_("Hide the words it changes"))
+
+    def _hide_corrections(self):
+        self._corrections_shown = None
+        self._corrections_list.hide()
+        self._corrections_list.setRowCount(0)
+        self._corrections_button.setText(_("View the words it changes"))
+
+    def _toggle_corrections(self):
+        if self._corrections_list.isHidden():
+            self._show_corrections(opening=True)
+        else:
+            self._hide_corrections()
+
+    def _drop(self, typed):
+        # Its button goes with the row.
+        self._corrections_button.setFocus()
+        done, line = self._corrections.drop(typed)
+        self._page_message(line, error=not done)
+        self._show_corrections()
 
     def _how_it_learns(self):
         box = QWidget()
@@ -684,6 +778,7 @@ class DynamicSettingsPage(QWidget):
     def _show_learned(self):
         status = self._learned.status()
         self._learned_line.setText(status.line)
+        self._show_corrections()
         self._table_note.setVisible(status.table_missing)
         if self._learned_view.isVisible():
             self._fill_learned_view()

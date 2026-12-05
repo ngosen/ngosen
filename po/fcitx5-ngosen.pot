@@ -2752,3 +2752,59 @@ msgstr ""
 #: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
 msgid "View on the Per app page"
 msgstr ""
+
+#: settings-gui/core/corrections.py
+msgid "It changes no word you typed over yet."
+msgstr ""
+
+#: settings-gui/core/corrections.py
+msgid "Words it changes: {}."
+msgstr ""
+
+#: settings-gui/core/corrections.py
+msgid "Could not read the words it changes: {}"
+msgstr ""
+
+#: settings-gui/core/corrections.py
+msgid "{} stays as typed from now on."
+msgstr ""
+
+#: settings-gui/core/corrections.py
+msgid "Could not stop changing it: {}"
+msgstr ""
+
+#: settings-gui/core/corrections.py
+msgid "the file is not one Ngó Sen wrote"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "View the words it changes"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Hide the words it changes"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Typed"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Becomes"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Words Đoán dấu changes"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
+msgid "Stop changing"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
+msgid "Stop changing {}"
+msgstr ""
+
+#: settings-gui/ui_gtk/pages.py
+msgid "Words it changes"
+msgstr ""

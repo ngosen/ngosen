@@ -199,6 +199,10 @@ msgid "Expand chat abbreviations"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Expand chat abbreviations in terminals too"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "Guess in terminals too"
 msgstr ""
 
@@ -1530,7 +1534,7 @@ msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives �
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "ch]a → chưa, m[f → mờ. Type a bracket twice to get it back: [[ → [."
+msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1559,7 +1563,7 @@ msgid ""
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, phmi becomes phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
+msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, bàn phmi becomes bàn phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -2551,6 +2555,10 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không."
 msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py

@@ -119,6 +119,19 @@ class QtPageTest(unittest.TestCase):
         again.restore_defaults()
         self.assertTrue(again.cb_chat.isChecked())
 
+    def test_the_terminal_switch_is_off_saved_and_hidden_with_the_chat_switch(self):
+        fake = FakeDBusHandler()
+        page = MacroEditorPage(fake)
+        self.assertFalse(page.cb_chat_terminals.isChecked())
+        page.cb_chat_terminals.setChecked(True)
+        self.assertTrue(page.save_data())
+        self.assertEqual(fake.values["ChatShorthandInTerminals"], "True")
+        again = MacroEditorPage(fake)
+        self.assertTrue(again.cb_chat_terminals.isChecked())
+        self.assertFalse(again.cb_chat_terminals.isHidden())
+        again.cb_chat.setChecked(False)
+        self.assertTrue(again._hinted["ChatShorthandInTerminals"].isHidden())
+
     def test_the_switch_does_not_wait_for_the_macro_switch(self):
         page = MacroEditorPage(FakeDBusHandler())
         page.cb_enable.setChecked(False)

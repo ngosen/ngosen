@@ -256,6 +256,10 @@ msgid "Expand chat abbreviations"
 msgstr "Bung chữ viết tắt khi chat"
 
 #: src/ngosen-config.h
+msgid "Expand chat abbreviations in terminals too"
+msgstr "Bung chữ viết tắt cả trong terminal"
+
+#: src/ngosen-config.h
 msgid "Guess in terminals too"
 msgstr "Đoán cả trong terminal"
 
@@ -1757,8 +1761,8 @@ msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives �
 msgstr "Trong từ: nhw → như, còn w đứng riêng vẫn là w. Mọi nơi: w đứng riêng cũng ra ư. uw thì luôn ra ư."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "ch]a → chưa, m[f → mờ. Type a bracket twice to get it back: [[ → [."
-msgstr "ch]a → chưa, m[f → mờ. Gõ ngoặc hai lần để lấy lại dấu ngoặc: [[ → [."
+msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
+msgstr "ch]a → chưa, m[f → mờ. Kiểu Non-Start để nguyên dấu ngoặc ở đầu chữ: [[ vẫn là [[."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "ban and Space twice gives “ban. ”."
@@ -1787,8 +1791,8 @@ msgstr ""
 "Bôi đen một từ để sửa dấu thanh (nhanh + s → nhánh). Gõ s lần nữa để trả lại s, hoặc bấm Tab hay Esc ở Gõ Sen. Ở Gõ Sen, bôi đen hai từ trở lên rồi bấm w (Telex) hoặc 7 hay 8 (VNI) để thêm dấu còn thiếu."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, phmi becomes phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
-msgstr "Thêm dấu cho chữ gõ không dấu và sửa gõ nhầm: toi di hoc ra toi đi học, tôi khong biet ra tôi không biết, phmi ra phím. Câu đã có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: tôi thay pin vẫn là thay. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu. Chạm Ctrl ngay sau dấu cách thì các chữ đã đổi trong câu trở về như lúc gõ; chạm lần nữa để lấy lại chữ máy đổi. Câu gõ không dấu thì chỉ chữ bị sửa mới trở về; không có chữ nào bị sửa thì dấu máy thêm trở về. Chỉ chạy khi phím giữ chữ như đã gõ là Ctrl."
+msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, bàn phmi becomes bàn phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
+msgstr "Thêm dấu cho chữ gõ không dấu và sửa gõ nhầm: toi di hoc ra toi đi học, tôi khong biet ra tôi không biết, bàn phmi ra bàn phím. Câu đã có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: tôi thay pin vẫn là thay. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu. Chạm Ctrl ngay sau dấu cách thì các chữ đã đổi trong câu trở về như lúc gõ; chạm lần nữa để lấy lại chữ máy đổi. Câu gõ không dấu thì chỉ chữ bị sửa mới trở về; không có chữ nào bị sửa thì dấu máy thêm trở về. Chỉ chạy khi phím giữ chữ như đã gõ là Ctrl."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid ""
@@ -3019,6 +3023,10 @@ msgstr "Mức mạnh hơn sửa được nhiều lỗi gõ hơn, nhưng thỉnh 
 #: settings-gui/core/catalog.py
 msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
 msgstr "ko thành không, dc thành được. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ."
+
+#: settings-gui/core/catalog.py
+msgid "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không."
+msgstr "Cho ai chat trong app terminal, ở kiểu Gõ Sen. Lệnh gõ ra cũng bị bung: cd ko thành cd không."
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Chat abbreviations"

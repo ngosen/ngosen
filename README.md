@@ -92,9 +92,10 @@ Hoàn tác.
   Muốn giữ từ tiếng Anh trùng cách gõ tiếng Việt thì gõ đúp phím dấu (`thiss` → `this`).
 - **Lệnh và đường dẫn:** từ bắt đầu bằng `/` giữ nguyên như gõ (`/cost`, `cd /usr/share`).
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space ra `được`, `coongty` + Space ra `công ty`, `nhuwg` + Space
-  ra `nhưng`; bấm Backspace ngay sau đó thì trả lại đúng chữ đã gõ.
+  ra `nhưng`; bấm Backspace ngay sau đó thì trả lại chữ như lúc chưa bấm Space (`đượcd`, `côngty`).
 - **Gợi ý emoji khi gõ:** tắt sẵn; bật cho từng app bằng **Gợi ý emoji (w)** trong menu `` ` ``. Khi bật, gõ xong
-  `cười`, `con mèo` hay `haha` là hiện `Tab: 😂 …` cạnh con trỏ; Tab để đánh số rồi chọn bằng số, Esc giữ
+  `cười`, `con mèo` hay `haha` là hiện emoji hợp với chữ đó cạnh con trỏ (`cười` ra `Tab: 😂 …`, `con mèo` ra
+  `Tab: 🐈 🐱`); Tab để đánh số rồi chọn bằng số, Esc giữ
   nguyên chữ. Để yên 4 giây thì danh sách tự ẩn.
 - **Gợi ý chữ khi gõ:** cần bật Đoán dấu; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
   Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng
@@ -128,7 +129,7 @@ Hoàn tác.
   vì người gõ dấu để chữ không dấu là có ý.
   Tắt sẵn; bật ở trang **Đoán chữ** trong
   cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`), với mức mạnh
-  tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`con` ra `còn`) thì bấm Backspace ngay
+  tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`van con` ra `van còn`) thì bấm Backspace ngay
   sau dấu cách: chữ trở về đúng như đã gõ. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ
   kế tiếp; Backspace ngay sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Đoán
   dấu đã đổi trong câu trở về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi; câu gõ toàn không dấu thì
@@ -145,7 +146,11 @@ Hoàn tác.
   trong terminal, ô mật khẩu, ô địa chỉ (Firefox không báo đâu là ô địa chỉ, nên ở đó thường vẫn bung), và
   ở kiểu gõ gạch chân trong app không báo chữ cho bộ gõ, vì ở đó Backspace không lấy lại được. Trong
   VS Code và các trình soạn code cùng họ, chữ viết tắt bung ở ô soạn thảo; terminal gắn sẵn thì Ngó Sen
-  nhận ra từ chữ thứ hai gõ vào đó ở kiểu Gõ Sen, còn ở kiểu gõ gạch chân thì chưa nhận ra được.
+  nhận ra từ chữ thứ hai gõ vào đó ở kiểu Gõ Sen, còn ở kiểu gõ gạch chân thì chưa nhận ra được. Ai chat
+  trong app terminal thì bật **Bung chữ viết tắt cả trong terminal** ở cùng trang; khi đó lệnh gõ ra cũng
+  bị bung (`cd ko` thành `cd không`). Công tắc này chỉ có tác dụng ở kiểu Gõ Sen và ở các terminal mà Ngó Sen
+  nhận ra lúc hỏi mật khẩu (Konsole, kitty, GNOME Terminal, xfce4-terminal, Alacritty, Ghostty…), để mật
+  khẩu gõ ở `sudo` không bị đổi; terminal trong VS Code hay trong trình duyệt thì vẫn không bung.
 - **Trang "Kiểm tra máy":** tìm lỗi thiết lập của desktop, cho biết còn mấy việc cần sửa và sửa từng việc
   bằng một nút bấm.
 

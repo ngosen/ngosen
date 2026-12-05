@@ -309,6 +309,29 @@ namespace {
         check(dot.text.find(". ") == std::string::npos && dot.text.find(" .") != std::string::npos, "a period that types a mark keeps the space", dot.text);
     }
 
+    // Chromium and Electron apps on GNOME come through GNOME Shell's IBus, which reports a few ms after each edit.
+    void testOverIbus() {
+        AppQuirks late;
+        late.reportDelayMs       = 14;
+        late.reportsTextAtChange = true;
+        for (const bool relayed : {false, true}) {
+            Field ibus          = makeField();
+            ibus.frontend       = "ibus";
+            ibus.relayedByShell = relayed;
+            ibus.program        = relayed ? "chromium_chromium" : "";
+            for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+                const std::string name = std::string(mode == Mode::Sen ? " (in the field" : " (in the preedit") + (relayed ? ", through GNOME Shell)" : ")");
+                const auto        r    = type(keys("toi g", {Shown}), mode, ibus, fullTable, late);
+                check(r.shown[0] != "(none)", "the list shows in an IBus field" + name, r.shown[0]);
+                const std::string word   = listed(r.shown[0]).words.empty() ? "?" : listed(r.shown[0]).words[0];
+                const auto        picked = type(keys("toi g", {Semi}), mode, ibus, fullTable, late);
+                check(picked.text == "toi " + word + " ", "; takes the first word in an IBus field" + name, picked.text);
+                const auto back = type(keys("toi g", {Semi, Back}), mode, ibus, fullTable, late);
+                check(back.text + back.preedit == "toi g", "Backspace takes a pick back in an IBus field" + name, back.text + back.preedit);
+            }
+        }
+    }
+
     void testEmojiPicker() {
         const auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
         check(r.shown[0].rfind("1. ", 0) == 0, "the emoji list Tab opened stays", r.shown[0]);
@@ -360,10 +383,13 @@ namespace {
         terminal.terminal = true;
         off               = type(keys("toi g", {Shown}), Mode::Sen, terminal, [](FakeResources& res) { res.mutableOptions().guessInTerminals = true; });
         check(off.shown[0] == "(none)", "none in a terminal", off.shown[0]);
-        Field ibus    = makeField();
-        ibus.frontend = "ibus";
-        off           = type(keys("toi g", {Shown}), Mode::Sen, ibus);
-        check(off.shown[0] == "(none)", "none where the field reports its text late", off.shown[0]);
+        Field silent           = makeField();
+        silent.surroundingText = false;
+        off                    = type(keys("toi g", {Shown}), Mode::Sen, silent);
+        check(off.shown[0] == "(none)", "none where the field does not report its text", off.shown[0]);
+        silent.frontend = "ibus";
+        off             = type(keys("toi g", {Shown}), Mode::Sen, silent);
+        check(off.shown[0] == "(none)", "none in an IBus field that does not report its text", off.shown[0]);
         Field noPanel           = makeField();
         noPanel.drawsCandidates = false;
         off                     = type(keys("toi g", {Shown, Tab}), Mode::Sen, noPanel);
@@ -387,6 +413,7 @@ int main() {
     testLockedWord();
     testEmojiPicker();
     testWhereNoList();
+    testOverIbus();
     if (failures)
         std::cerr << failures << " failure(s)\n";
     return failures ? 1 : 0;

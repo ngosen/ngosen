@@ -287,6 +287,13 @@
     {}
    ],
    [
+    "ChatShorthandInTerminals",
+    "Boolean",
+    "Expand chat abbreviations in terminals too",
+    "False",
+    {}
+   ],
+   [
     "LockWordModifier",
     "Enum",
     "Key to Keep the Word as Typed",

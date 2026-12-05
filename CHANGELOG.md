@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Công tắc **Bung chữ viết tắt cả trong terminal** ở trang **Gõ tắt**, tắt sẵn: cho ai chat trong app
+  terminal, ở kiểu Gõ Sen. Bật lên thì lệnh gõ ra cũng bị bung (`cd ko` thành `cd không`). Chỉ bung ở các
+  terminal mà Ngó Sen nhận ra lúc hỏi mật khẩu, nên terminal trong VS Code hay trình duyệt vẫn không. (#1173)
 - Đoán dấu học từ chữ bạn xoá rồi gõ lại: Backspace ngay sau một chữ sai, xoá rồi gõ chữ đúng hai lần liền
   theo cùng một cách (`cvais` thành `cái`), thì lần sau gõ `cvais` rồi dấu cách ra luôn `cái`. Chỉ học khi
   chữ cũ không phải chữ tiếng Việt hay tiếng Anh và hai chữ khác nhau một hai chữ cái; không ở terminal, ô
@@ -73,6 +76,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   dấu cách:
   `.` `,` `!` `?` `)` gõ ngay sau thì thế chỗ dấu cách, Space ngay sau không thêm dấu cách thứ hai. Backspace
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
+  Trên GNOME, khung hiện cả trong Chrome, Chromium và app Electron như VS Code (#1177).
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
   gì Đoán dấu đã học để đưa chữ bạn hay gõ liền sau các chữ đứng trước lên đầu. Với chữ chưa có trong bảng,
   khung có thể gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex, và chữ không dấu khi đã
@@ -179,6 +183,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Đoán dấu: gõ riêng một chữ tiếng Anh mà Telex đọc ra chữ Việt, như `test`, `best`, `here`, nay giữ nguyên
+  chữ tiếng Anh khi bảng chữ thấy chữ đó hay gặp hơn. Trước đây phải chắc tới 99% mới giữ, nên `test` ra
+  `tét`. Có chữ Việt đứng trước thì vẫn theo chữ Việt: `cái rét này`. (#1180)
 - Gõ đúp chữ cái cuối rồi Space, như `khoongg` hay `nguwowfii`, nay ra `không`, `người`. Trước đây chữ thừa
   còn lại (`khôngg`) hoặc bị tách thành một từ riêng (`người i`). Gõ từ ba lần trở lên (`khônggg`) vẫn giữ
   nguyên, và Backspace ngay sau Space trả lại đúng chữ đã gõ. (#1138)

@@ -145,6 +145,9 @@ HINTS = {
     "ChatShorthand": N_(
         "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
     ),
+    "ChatShorthandInTerminals": N_(
+        "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không."
+    ),
     "AutoNonVnRestore": N_("Typing windows still gives windows."),
     "LockWordModifier": N_(
         "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro. Alt also shows the menu bar in some apps."
@@ -167,7 +170,9 @@ HINTS = {
     "W2U": N_(
         "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. uw always gives ư."
     ),
-    "BracketTransform": N_("ch]a → chưa, m[f → mờ. Type a bracket twice to get it back: [[ → [."),
+    "BracketTransform": N_(
+        "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
+    ),
     "DoubleSpaceToPeriod": N_("ban and Space twice gives “ban. ”."),
     "DoubleHyphenToEmDash": N_("a--b → a—b."),
     "AutoCapitalizeAfterPunctuation": N_("ban. tooi → ban. Tôi. The same after Enter."),
@@ -198,7 +203,7 @@ HINTS = {
     ),
     "GuessDiacritics": N_(
         "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học,"
-        " tôi khong biet becomes tôi không biết, phmi becomes phím. Once a sentence has a word you"
+        " tôi khong biet becomes tôi không biết, bàn phmi becomes bàn phím. Once a sentence has a word you"
         " typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay."
         " The first word of a sentence keeps the marks you typed: nothing before it tells which"
         " it needs. Made for everyday typing; do not expect much from whole sentences typed without marks"
@@ -319,6 +324,7 @@ DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
     "GuessFixStrength": ("GuessDiacritics", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
+    "ChatShorthandInTerminals": ("ChatShorthand", "True"),
     "LearnDiacritics": ("GuessDiacritics", "True"),
     "KeepAfter": ("LearnDiacritics", "True"),
     "WordSuggestionCount": ("GuessDiacritics", "True"),

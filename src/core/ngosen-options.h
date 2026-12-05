@@ -43,6 +43,7 @@ namespace ngosen {
         bool                       enableMacroInOffMode           = false;
         bool                       capitalizeMacro                = true;
         bool                       chatShorthand                  = true;
+        bool                       chatShorthandInTerminals       = false;
         LockWordKey                lockWordKey                    = LockWordKey::Ctrl;
         bool                       autoCapitalizeAfterPunctuation = false;
         bool                       capitalizeStartOfText          = false;

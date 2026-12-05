@@ -18,6 +18,7 @@ EDITOR_KEYS = {
         "CapitalizeMacro",
         "EnableMacroInOffMode",
         "ChatShorthand",
+        "ChatShorthandInTerminals",
         "TimeFormat",
         "DateFormat",
     ],

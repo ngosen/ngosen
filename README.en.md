@@ -122,6 +122,16 @@ learns, a desktop notification says so once.
   put back as typed with Backspace three times after a wrong guess (the count is kept in memory only), and
   words you pick from the suggestion box, with marks or without, unless Backspace right after takes the
   pick back. Words it marked itself only once you leave them so through the next run. Not text from macros.
+- Words typed without marks on purpose: a word without marks that Ngó Sen does not know, such as a name
+  or `khum`, is learned once you typed it and went on typing three times, so fixing typos leaves it alone;
+  after that, each time you type it and go on counts again. Once learned three times, the suggestion box
+  can offer it. Only words of 2 to 10 letters, and not in a terminal or a field that may be a command
+  line. Until a word is learned, its count stays in memory and starts again when fcitx5 restarts.
+- Fading: words the guessing table lacks, such as names or `khum`, fade, with marks or without. Once
+  their counts add up to more than 260, they are halved, more than once if needed, as are the runs of two
+  or three words holding one; a word whose count reaches zero is forgotten, so Đoán dấu may fix it again.
+  A word you keep typing is learned again, so it lasts longer than a slip left alone. Words in the table,
+  and runs of only such words, never fade.
 - What is kept: runs of one, two and three words with how often each came, and where a run of typing
   started and ended. Put together, they can show short sentences you typed.
 - When: when a run of typing ends, that is, you leave the field, click, press Enter, or type 200
@@ -147,6 +157,10 @@ learns, a desktop notification says so once.
   clears it.
 - View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
   chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
+- Chat abbreviations: one you take back with Backspace twice in a row stays as typed. Ngó Sen keeps only
+  which ones and how often, in `~/.local/share/ngosen/kept-chat-shorthand`, and nothing else you type.
+  It counts while learning is on, with Đoán dấu on or off; "Quên hết" clears this too, and the "Gõ tắt"
+  (Macro) page can make each one expand again.
 
 ## Which mode to use
 

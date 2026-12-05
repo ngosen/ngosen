@@ -45,6 +45,27 @@ except ImportError:
     __version__ = "dev version"
 
 
+def _focus_when_opened(row):
+    """Focuses a row, first opening the closed group holding it."""
+    group = row.get_ancestor(Adw.ExpanderRow)
+    revealer = row.get_ancestor(Gtk.Revealer)
+    if group is None or revealer is None or group.get_expanded():
+        focus_when_laid_out(row)
+        return
+    group.set_expanded(True)
+    if revealer.get_child_revealed():
+        focus_when_laid_out(row)
+        return
+
+    # Scrolling to the row while the group slides open would stop short of it.
+    def revealed(revealer, _param):
+        if revealer.get_child_revealed():
+            revealer.disconnect(handler)
+            focus_when_laid_out(row)
+
+    handler = revealer.connect("notify::child-revealed", revealed)
+
+
 class Window(Adw.ApplicationWindow):
     def __init__(self, app, dbus=None):
         super().__init__(
@@ -476,7 +497,8 @@ class Window(Adw.ApplicationWindow):
             if control is not None:
                 self.show_page(name)
                 # A locked row takes no focus, so the user lands on what unlocks it.
-                focus_when_laid_out(page.control_for(locked_by(key, page.value_of) or key))
+                row = page.control_for(locked_by(key, page.value_of) or key)
+                _focus_when_opened(row)
                 return True
         return False
 

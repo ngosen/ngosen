@@ -1187,6 +1187,11 @@ msgstr ""
 msgid "Show in the tray menu"
 msgstr ""
 
+#: settings-gui/core/catalog.py
+#, python-brace-format
+msgid "{} of {} entries"
+msgstr ""
+
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Mode switching"
 msgstr ""

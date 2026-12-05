@@ -164,6 +164,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   và **Cứu dấu**. Tắt **Bật gõ tắt** thì các ô định dạng giờ, ngày ẩn đi. Ô tìm kiếm vẫn tìm được các mục
   đang ẩn và đưa bạn tới công tắc cần bật. Riêng ở trang **Phím tắt**, phím của từng chế độ vẫn hiện mờ
   nếu chế độ đó không có trong menu, để danh sách giữ nguyên thứ tự. (#1159)
+- Trong cửa sổ cài đặt, trang **Giao diện** thu gọn **Hiện trong menu khay** thành một dòng ghi số mục đang bật,
+  ví dụ "6/7 mục". Bấm vào dòng này để xem các ô chọn. Ô tìm kiếm vẫn tìm được từng mục. Khi mở một kết quả,
+  nhóm tự mở trước. Các mục đang hiện trong menu khay giữ nguyên. (#1160)
 - Trong cửa sổ cài đặt, **Chuyển mã** chuyển từ cột bên trái sang tab thứ ba của trang **Phím**, sau **Phím tắt**
   và **Keymap**, cùng phím tắt chuyển mã, các bảng mã và ô dán văn bản. Trên trang **Có gì mới & mẹo**, thẻ
   **Chuyển mã chữ bôi đen** nay có nút **Mở cài đặt** đi thẳng tới phím tắt chuyển mã. (#1166)

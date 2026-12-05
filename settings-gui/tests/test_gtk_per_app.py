@@ -44,6 +44,14 @@ def children(widget):
         child = child.get_next_sibling()
 
 
+def _open(dialog):
+    # libadwaita opens a dialog's sheet a few frames after mapping it and ignores a close before.
+    return any(
+        type(c).__name__ in ("AdwFloatingSheet", "AdwBottomSheet") and c.get_property("open")
+        for c in children(dialog)
+    )
+
+
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
 class GtkPerAppPageTest(unittest.TestCase):
     def setUp(self):
@@ -184,8 +192,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         fake.sub_configs["app_switches"] = [{"App": "kate", "Vietnamese": "True"}]
         w = self.shown(fake)
         self.click(w, "Forget", "kate")
-        # libadwaita 1.5 ignores a close before the dialog is on screen.
-        self.assertTrue(_settle(w.per_app.dialog.get_mapped))
+        self.assertTrue(_settle(lambda: _open(w.per_app.dialog)))
         fake.values["ToggleScope"] = "All apps"
         w._refresh_statuses()
         dialog = w.per_app.dialog
@@ -204,7 +211,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         next(r for r in self.app_rows(w) if r.get_title() == "discord").set_expanded(True)
         self.click(w, "Forget", "anki")
         dialog = w.per_app.dialog
-        self.assertTrue(_settle(dialog.get_mapped))
+        self.assertTrue(_settle(lambda: _open(dialog)))
         closed = []
         dialog.connect("closed", lambda _d: closed.append(True))
         forget = next(

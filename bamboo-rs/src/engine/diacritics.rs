@@ -814,7 +814,9 @@ impl Diacritics {
         let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
         let share = growths.raw_share(dictionary.table(), &context, composed, keys);
-        if english && !showing && share.is_some_and(|s| s >= ENGLISH_SHARE) {
+        // A crude word is one the table must be surer of than RAW_CONFIDENCE: `sex` for sẽ.
+        let crude = !shows_keys_at(Some(RAW_CONFIDENCE), keys, false);
+        if english && !showing && !crude && share.is_some_and(|s| s >= ENGLISH_SHARE) {
             return true;
         }
         shows_keys_at(share, keys, showing)

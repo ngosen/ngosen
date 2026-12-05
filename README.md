@@ -187,10 +187,12 @@ báo của desktop.
   `~/.local/share/ngosen/learned-diacritics.recent`. Tệp giữ tối đa 10.000 chữ, chữ lâu không dùng nhất
   bị bỏ trước, chữ đã phai khỏi tệp trên cũng bị bỏ, và được ghi cùng lúc, xoá cùng lúc với tệp trên.
 - **Chữ bạn xoá rồi gõ lại:** Backspace ngay sau một chữ sai (máy sửa sai, hay bạn gõ nhầm như `cvais`),
-  xoá rồi gõ chữ đúng (`cái`) hai lần liền theo cùng một cách thì từ lần sau gõ `cvais` ra luôn `cái`. Chỉ
-  học khi chữ cũ không phải một chữ tiếng Việt, chữ mới có trong danh sách chính tả, và hai chữ chỉ lệch một
-  hai phím; Backspace ngay sau lần thay thì trả lại chữ đã gõ và thôi thay. Chỉ ở ô Đoán dấu đang chạy.
-  Phần này chỉ nằm trong bộ nhớ: khởi động lại fcitx5 là mất, và **Quên hết** cũng xoá.
+  xoá rồi gõ chữ đúng (`cái`) hai lần liền theo cùng một cách thì từ lần sau gõ `cvais` rồi dấu cách ra
+  luôn `cái`. Chỉ học khi chữ cũ không phải chữ tiếng Việt, chữ tiếng Anh hay chữ viết hoa cả, chữ mới có
+  trong danh sách chính tả, và bỏ dấu đi thì hai chữ khác nhau một hai chữ cái (chỉ khác dấu thì để Đoán
+  dấu lo). Backspace ngay sau lần thay thì trả lại chữ đã gõ và thôi thay. Chỉ ở ô Đoán dấu đang chạy và là
+  chữ viết cho người đọc: không ở terminal, ô địa chỉ, ô mật khẩu, cũng như chữ viết tắt khi chat. Phần này
+  chỉ nằm trong bộ nhớ: khởi động lại fcitx5 là mất, và **Quên hết** cũng xoá.
 - **Xem, quên, tắt:** trang **Đoán chữ** có nút **Xem**, nút **Quên hết** và công tắc **Học từ chữ bạn
   gõ**. "Khôi phục mặc định" không xoá những gì đã học và giữ nguyên công tắc học.
 - **Chữ viết tắt khi chat:** chữ nào bạn lấy lại bằng Backspace hai lần liền thì được để nguyên như gõ.

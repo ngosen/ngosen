@@ -138,9 +138,12 @@ learns, a desktop notification says so once.
   with it.
 - Words you erase and retype: press Backspace right after a wrong word (a wrong fix, or a typo like
   `cvais`), erase it and type the right word (`cái`) the same way twice in a row, and from then on `cvais`
-  gives `cái`. Only learned when the old word is no Vietnamese word, the new one is in the spelling list,
-  and they are a key or two apart; Backspace right after the change gives back what you typed and stops
-  it. Only where Đoán dấu runs. Kept in memory only: restarting fcitx5 or "Quên hết" clears it.
+  and Space gives `cái`. Only learned when the old word is no Vietnamese or English word and not in
+  capitals, the new one is in the spelling list, and without marks they differ in one or two letters
+  (words that differ only in marks are left to Đoán dấu). Backspace right after the change gives back what
+  you typed and stops it. Only where Đoán dấu runs and the text is for people: not in terminals, address
+  bars or password fields, as for chat abbreviations. Kept in memory only: restarting fcitx5 or "Quên hết"
+  clears it.
 - View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
   chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
 

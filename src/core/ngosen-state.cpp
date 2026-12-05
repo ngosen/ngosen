@@ -124,13 +124,15 @@ namespace ngosen {
         return isCommandLine() || marksEachField();
     }
 
-    // Abbreviations belong to text written for people: a command, an address or a password keeps its letters.
+    // Abbreviations and corrections of words typed over belong to text written for people: a command, an
+    // address or a password keeps its letters.
     void TypingState::syncShorthand() {
         const Field field = host_->field();
         // Backspace gives the typed key back by deleting the expansion, which a preedit needs the field's text for.
         const bool givesBack = mode() != ngosen::Mode::Preedit || field.surroundingText;
-        const bool here      = engine_->options().chatShorthand && mode() != ngosen::Mode::Off && !field.hidesText() && !hiddenInput_ && !inAddressBar() && !isCommandLine() &&
-            !inEditorTerminal() && givesBack;
+        const bool forPeople = mode() != ngosen::Mode::Off && !field.hidesText() && !hiddenInput_ && !inAddressBar() && !isCommandLine() && !inEditorTerminal() && givesBack;
+        EngineSetCorrecting(bambooEngine_.handle(), forPeople ? 1 : 0);
+        const bool      here   = engine_->options().chatShorthand && forPeople;
         const uintptr_t wanted = here ? engine_->chatShorthand() : 0;
         if (wanted == shorthand_)
             return;

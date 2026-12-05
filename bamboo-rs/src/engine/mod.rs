@@ -416,6 +416,11 @@ pub struct BambooEngine {
     expanded_correction: bool,
     /// A word Backspace reopened, until the next word is committed in its place.
     reopened_word: Option<String>,
+    /// The single word the last commit held, which Backspace may reopen to type over.
+    last_word: Option<String>,
+    /// Whether words typed over are learned and corrected here: only where Backspace gives a
+    /// correction back and a word is text for people, as for chat abbreviations.
+    pub(crate) corrects: bool,
     /// The one the last commit expanded, until the next key shows the user left it in place.
     unjudged: String,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
@@ -482,6 +487,8 @@ impl BambooEngine {
             expanded_from: String::new(),
             expanded_correction: false,
             reopened_word: None,
+            last_word: None,
+            corrects: false,
             unjudged: String::new(),
             taken_back: None,
             left_as_typed: None,
@@ -530,7 +537,7 @@ impl BambooEngine {
 
     /// What the user typed over `word` with often enough. One in capitals is left alone.
     fn correction_text(&self, word: &str) -> Option<String> {
-        if self.private_field {
+        if self.private_field || !self.corrects || self.taken_back.as_deref() == Some(word) {
             return None;
         }
         let text = self.diacritics.as_ref()?.correction(word)?;
@@ -539,6 +546,17 @@ impl BambooEngine {
             MacroCase::Capitalized => Some(capitalize_first(&text)),
             MacroCase::AllCapital | MacroCase::NoChange => None,
         }
+    }
+
+    /// Whether `word`, reopened and typed over, may have been a typo: not an English word or one
+    /// kept as typed, and not in capitals, which may be a name of its own.
+    fn may_be_corrected(&self, word: &str) -> bool {
+        let lower = word.to_lowercase();
+        matches!(
+            determine_macro_case(word),
+            MacroCase::AllSmall | MacroCase::Capitalized
+        ) && !self.english_words.contains(&lower)
+            && !self.keep_guard.contains(&lower)
     }
 
     /// What `word` expands to, and what made it. The user's own entry comes first.
@@ -551,10 +569,7 @@ impl BambooEngine {
         if self.taken_back.as_deref() == Some(word) {
             return None;
         }
-        if let Some(text) = self.abbreviation_text(word) {
-            return Some((text, Expansion::Abbreviation));
-        }
-        Some((self.correction_text(word)?, Expansion::Correction))
+        Some((self.abbreviation_text(word)?, Expansion::Abbreviation))
     }
 
     fn macro_for(&self, word: &str) -> Option<String> {
@@ -1112,7 +1127,12 @@ impl BambooEngine {
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
-        if let Some((expanded, kind)) = self.expansion_of(old_text) {
+        // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
+        let correction = (key == ' ')
+            .then(|| self.correction_text(old_text))
+            .flatten()
+            .map(|text| (text, Expansion::Correction));
+        if let Some((expanded, kind)) = self.expansion_of(old_text).or(correction) {
             let written = kind != Expansion::Macro;
             self.preeditor.reset();
             self.commits_macro = true;
@@ -1263,6 +1283,8 @@ impl BambooEngine {
             self.reopened_word.take()
         };
         if !s.is_empty() {
+            let words = diacritics::words_of(&s);
+            self.last_word = (words.len() == 1).then(|| words[0].to_string());
             self.left_as_typed = kept;
             self.last_commit_macro = !typed;
             self.last_commit_abbreviation = written;
@@ -1274,8 +1296,9 @@ impl BambooEngine {
             d.set_style(self.guess_style());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
-            if let Some(reopened) = reopened.filter(|_| typed && !written)
+            if let Some(reopened) = reopened.filter(|_| typed && !written && self.corrects)
                 && diacritics::words_of(&s).len() == 1
+                && self.may_be_corrected(&reopened)
             {
                 d.typed_over(&reopened, word);
             }
@@ -2085,7 +2108,9 @@ impl BambooEngine {
         self.commits_macro = from_macro;
         self.commits_abbreviation = from_abbreviation;
         self.taken_back = taken_back;
-        self.reopened_word = (!text.is_empty() && !expanded && !from_macro && !from_abbreviation)
+        // A word Space split or shortened is not the one the field showed, so it is no typo.
+        let shown_whole = self.last_word.as_deref() == Some(text);
+        self.reopened_word = (shown_whole && !expanded && !from_macro && !from_abbreviation)
             .then(|| text.to_string());
     }
 

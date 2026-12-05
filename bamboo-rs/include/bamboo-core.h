@@ -94,6 +94,7 @@ extern char*     EngineRestoreText(uintptr_t engine, cchar* text);
 extern char**    EngineRestoreSelection(uintptr_t engine, cchar* text);
 extern void      EngineSetDiacritics(uintptr_t engine, uintptr_t diacritics);
 extern void      EngineSetPrivate(uintptr_t engine, uint8_t on);
+extern void      EngineSetCorrecting(uintptr_t engine, uint8_t on);
 extern void      EngineSetWholeRun(uintptr_t engine, uint8_t on);
 extern void      EngineEndWord(uintptr_t engine);
 extern uintptr_t DiacriticsOpen(const char* table, const char* dictionary);

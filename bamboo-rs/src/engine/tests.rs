@@ -5741,6 +5741,7 @@ fn a_guess_left_alone_is_noted_as_used_once_learned() {
 fn engine_correcting(words: &[&str], learning: Arc<Learning>) -> BambooEngine {
     let mut e = new_test_engine(words, false);
     e.set_diacritics(shared_dictionary(), learning);
+    e.corrects = true;
     e
 }
 
@@ -5792,11 +5793,13 @@ fn backspace_takes_a_correction_back_for_good() {
 fn only_a_slip_into_a_word_from_one_that_is_none_is_learned() {
     let cases = [
         // The word typed over is a word: rewritten on purpose.
-        (&["hai", "hải"][..], "hai", "hair"),
+        (&["hai", "hao"][..], "hai", "hao"),
         // Too far apart.
         (&["bạn"][..], "toi", "banj"),
         // The new word is none.
-        (&["cái"][..], "cvais", "cxyz"),
+        (&["cái"][..], "cvais", "caif"),
+        // Only marks differ: Đoán dấu tells those apart by the words around them.
+        (&["đường"][..], "duong", "dduwowngf"),
     ];
     for (words, keys, over) in cases {
         let mut e = engine_correcting(words, learning_on());
@@ -5871,4 +5874,81 @@ fn a_fix_undone_and_typed_over_twice_is_corrected_so() {
         commit_reopened(&mut e, &mut field);
     }
     assert_eq!(commit_of(&mut e, "phmi"), "phim ");
+}
+
+#[test]
+fn words_typed_over_are_left_alone_where_the_field_takes_no_corrections() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    e.corrects = false;
+    let typed = type_over(&mut e, "cvais", "cais");
+    type_over(&mut e, "cvais", "cais");
+    e.corrects = true;
+    assert_eq!(
+        commit_of(&mut e, "cvais"),
+        format!("{typed} "),
+        "not learned there"
+    );
+
+    type_over(&mut e, "cvais", "cais");
+    type_over(&mut e, "cvais", "cais");
+    e.corrects = false;
+    assert_eq!(
+        commit_of(&mut e, "cvais"),
+        format!("{typed} "),
+        "not applied there"
+    );
+}
+
+#[test]
+fn an_english_word_or_one_in_capitals_typed_over_is_no_typo() {
+    for (keys, over, english) in [("dog", "dongf", &["dog"][..]), ("CVAIS", "CAIS", &[][..])] {
+        let mut e = engine_correcting(&["dòng", "cái"], learning_on());
+        e.english_words = Arc::new(english.iter().map(|w| w.to_string()).collect());
+        let typed = type_over(&mut e, keys, over).to_lowercase();
+        type_over(&mut e, keys, over);
+        let lower = keys.to_lowercase();
+        assert_eq!(commit_of(&mut e, &lower), format!("{typed} "), "{keys}");
+    }
+}
+
+#[test]
+fn a_word_the_field_did_not_show_whole_is_no_typo() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..2 {
+        // Space split côngty into two words, so Backspace restores a word the field never showed.
+        commit_of(&mut e, "toi");
+        e.process_key_event(KEY_BACKSPACE, 0);
+        e.reopen_committed("cvais");
+        for _ in "cvais".chars() {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        e.process_key_event(KEY_SPACE, 0);
+        e.pull_commit();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn another_word_typed_over_in_between_starts_the_count_again() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    let typed = type_over(&mut e, "cvais", "cais");
+    type_over(&mut e, "cvais", "cvai");
+    type_over(&mut e, "cvais", "cais");
+    assert_eq!(commit_of(&mut e, "cvais"), format!("{typed} "));
+    type_over(&mut e, "cvais", "cais");
+    assert_eq!(commit_of(&mut e, "cvais"), "cái ");
+}
+
+#[test]
+fn a_correction_waits_for_space() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    let typed = type_over(&mut e, "cvais", "cais");
+    type_over(&mut e, "cvais", "cais");
+    for end in ['.', ','] {
+        e.reset();
+        type_keys(&mut e, "cvais");
+        e.process_key_event(end as u32, 0);
+        assert_eq!(e.pull_commit(), format!("{typed}{end}"));
+    }
 }

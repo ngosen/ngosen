@@ -280,6 +280,11 @@ impl Learning {
         }
     }
 
+    /// `typed` was reopened and committed some other way: the count starts again.
+    fn uncount_typed_over(&self, typed: &str) {
+        self.typed_over().remove(typed);
+    }
+
     /// The word `typed`, in lower case, was corrected to.
     fn correction(&self, typed: &str) -> Option<String> {
         if !self.on.load(Ordering::SeqCst) {
@@ -693,22 +698,23 @@ impl Diacritics {
 
     /// Word `typed` was reopened and committed again as `meant`: a correction when the two are a
     /// slip or two apart and only `meant` is a word. A word that is one was rewritten on purpose.
+    /// Words that differ only in marks are Đoán dấu's to tell apart by the words around them.
     pub fn typed_over(&self, typed: &str, meant: &str) {
         let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
-        if typed == meant
-            || !could_be_corrected(&typed)
-            || !could_be_corrected(&meant)
-            || self.spelling.contains(&typed)
-            || !self.spelling.contains(&meant)
-        {
-            return;
-        }
         let (from, to) = (without_diacritics(&typed), without_diacritics(&meant));
         let slips = slips_apart(&from, &to);
-        if slips > 2 || slips * 2 > from.chars().count().max(to.chars().count()) {
-            return;
+        let corrects = could_be_corrected(&typed)
+            && could_be_corrected(&meant)
+            && !self.spelling.contains(&typed)
+            && self.spelling.contains(&meant)
+            && slips > 0
+            && slips <= 2
+            && slips * 2 <= from.chars().count().max(to.chars().count());
+        if corrects {
+            self.learning.count_typed_over(&typed, &meant);
+        } else {
+            self.learning.uncount_typed_over(&typed);
         }
-        self.learning.count_typed_over(&typed, &meant);
     }
 
     /// The word `typed` became when it was typed over often enough.

@@ -1534,7 +1534,7 @@ msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives �
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "ch]a → chưa, m[f → mờ. Type a bracket twice to get it back: [[ → [."
+msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py

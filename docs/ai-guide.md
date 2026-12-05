@@ -94,7 +94,7 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
   marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Vẫn gõ dd ra đ khi tự khôi
   phục" keeps `đ` when Space would restore `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
-  gives back what was typed.
+  gives back the word as it showed before Space (`đượcd`, `côngty`).
 - **Cứu chữ:** typed `tieengs vieetj` with Vietnamese off? Switch Vietnamese on and it becomes `tiếng việt`.
   `Tab` or `Esc` gives back what was typed. It retypes at once when every word changes; when some word
   would stay as typed (`abc tieengs`), it only offers: "Cứu chữ: Enter để đổi, Tab hoặc Esc để giữ nguyên"
@@ -129,7 +129,7 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
 
 Off until turned on for an app with `w` in the `` ` `` menu. With "Gợi ý emoji" set to "Ở cuối câu" (the
 default), the emoji of words like `cười`, `con mèo` or `haha` show while the sentence is typed, and after
-`. ! ?` or a short pause `Tab: 😂 …` shows next to the cursor (in Preedit, finish the word first); with "Sau mỗi từ" it shows after each such word.
+`. ! ?` or a short pause `Tab:` and the emoji (`Tab: 😂 …` for `cười`) show next to the cursor (in Preedit, finish the word first); with "Sau mỗi từ" it shows after each such word.
 Once `Tab:` shows, `Tab` numbers the emoji, a number picks one, `Esc` keeps the text; a number typed before `Tab` stays a number.
 Left alone for 4 seconds, the list hides. The "Emoji" page also sets where the emoji goes, Yahoo
 Messenger codes like `=))`, English keywords and the user's own words, which "Xuất…" and "Nhập…" share. Its

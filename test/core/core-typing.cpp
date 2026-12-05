@@ -1422,6 +1422,8 @@ namespace {
                  {"bafn phmi ", "bàn phím "},
                  {"tooi thay pin ", "tôi thay pin "},
                  {"moji mguoifw ", "mọi người "},
+                 {"van con ", "van còn "},
+                 {"van con \b", "van con"},
              }) {
             const std::string text = typeGuessingInApp(reports, ngosen::Mode::Sen, typed, {.shippedTable = true});
             check(text == wanted, "documented example: " + typed, text);

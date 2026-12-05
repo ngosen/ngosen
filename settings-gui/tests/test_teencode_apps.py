@@ -5,23 +5,15 @@ import unittest
 
 # isort: off
 from support import FakeDBusHandler, app
-from qtpy.QtWidgets import QLabel, QPushButton
-from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+from qtpy.QtCore import Qt
+from ui.main_window import NgoSenSettingsWindow
 
-from core.teencode_apps import TeencodeApps, toggle_hint
+from core.teencode_apps import toggle_hint
 
 # isort: on
 
 
 class TeencodeAppsTest(unittest.TestCase):
-    def test_turning_off_keeps_apps_the_keyboard_added_since(self):
-        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "discord"}]})
-        apps = TeencodeApps(fake)
-        fake.sub_configs["teencode_apps"].append({"App": "zalo"})
-        self.assertTrue(apps.turn_off("discord"))
-        self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "zalo"}])
-        self.assertEqual(apps.apps, ["zalo"])
-
     def test_the_hint_names_the_keys(self):
         hint = toggle_hint({"0": "grave"}, "t")
         self.assertIn("then t", hint)
@@ -31,36 +23,36 @@ class TeencodeAppsTest(unittest.TestCase):
 class TypingPageTest(unittest.TestCase):
     def open(self, fake):
         self.fake = fake
-        self.page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
-        self.addCleanup(self.page.close)
-        self.page.show()
+        self.window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(self.window.close)
+        self.window.show()
+        self.page = self.window.show_page("typing")
         app.processEvents()
 
-    def shown_texts(self):
-        labels = self.page._teencode.list.findChildren(QLabel)
-        return [label.text() for label in labels if label.isVisible()]
-
-    def test_turn_off_from_the_list(self):
+    def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):
         self.open(FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "discord"}]}))
-        self.assertIn("discord", self.shown_texts())
-        buttons = [
-            b
-            for b in self.page.findChildren(QPushButton)
-            if b.text() == "Turn off" and b.isVisible()
-        ]
-        self.assertEqual(len(buttons), 1)
-        buttons[0].click()
-        app.processEvents()
-        self.assertEqual(self.fake.sub_configs["teencode_apps"], [])
-        self.assertIn("Not on in any app.", self.shown_texts())
+        line = self.page._teencode
+        self.assertEqual(line.text.text(), "On in discord")
+        per_app = self.window.show_page("per-app")
+        self.window.show_page("typing")
+        line.view.click()
+        self.assertIs(self.window.content_stack.currentWidget(), per_app)
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
         self.open(FakeDBusHandler())
-        self.assertIn("Not on in any app.", self.shown_texts())
+        line = self.page._teencode
+        self.assertEqual(line.text.text(), "Not on in any app.")
+        self.assertFalse(line.view.isVisibleTo(line))
+        height = line.sizeHint().height()
         self.fake.sub_configs["teencode_apps"] = [{"App": "zalo"}]
         self.page.refresh_status()
-        app.processEvents()
-        self.assertIn("zalo", self.shown_texts())
+        self.assertEqual(line.text.text(), "On in zalo")
+        self.assertTrue(line.view.isVisibleTo(line))
+        self.assertEqual(line.sizeHint().height(), height)
+
+    def test_an_app_name_is_not_read_as_markup(self):
+        self.open(FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "<b>x</b>"}]}))
+        self.assertEqual(self.page._teencode.text.textFormat(), Qt.PlainText)
 
 
 if __name__ == "__main__":

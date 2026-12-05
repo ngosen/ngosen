@@ -138,13 +138,15 @@ list "App đã bật emoji" has a "Tắt" button for each app.
 ## Converting old text
 
 Select text typed in an old charset (TCVN3, VNI…) and press the convert key set on the "Chuyển mã" (Convert)
-page. The text becomes Unicode in place; `Ctrl+Z` brings it back. The same page converts pasted text and can
+tab of the "Phím" (Keys) page. The text becomes Unicode in place; `Ctrl+Z` brings it back. The same tab converts
+pasted text and can
 change case or remove marks. It does not work in terminals.
 
 ## The settings window
 
 Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-ngosen-settings`. Pages: "Gõ chữ"
-(Typing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Emoji", "Phím" (Keys), "Chuyển mã" (Convert), "Giao
+(Typing), "Đoán chữ" (Word guessing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Emoji", "Phím" (Keys: shortcuts,
+keymap and "Chuyển mã" (Convert)), "Theo từng app" (Per app), "Giao
 diện" (Appearance: language, tray icon, tray menu entries), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra
 máy" (Check my machine), "Giới thiệu" (About).
 

@@ -1384,7 +1384,7 @@ namespace fcitx {
         switch (stateFor(ic)->convertSelection()) {
             case ngosen::ConvertResult::Converted: return true;
             case ngosen::ConvertResult::Refused: return false;
-            case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert page."); break;
+            case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert tab of the Keys page."); break;
             case ngosen::ConvertResult::NoSelection: tip = _("Select the text to convert, then press the key again."); break;
             case ngosen::ConvertResult::Busy: tip = _("Finish the word being typed, then press the key again."); break;
         }

@@ -145,9 +145,16 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   để chọn và sang từ tiếp theo. Sau một trong các thao tác này, gõ chữ cái hay chữ số sẽ giữ nguyên câu
   và bắt đầu một từ mới sau câu. Trước đó, gõ chữ cái hay chữ số vẫn gõ đè phần bôi đen. Bấm Tab, Esc hoặc
   bấm lại phím Cứu dấu vừa dùng vẫn thay phần bôi đen bằng ký tự của phím đó. (#1151)
+- Cửa sổ cài đặt có trang **Theo từng app** ở cột trái. Trang liệt kê app có chế độ gõ riêng, Emoji,
+  Teencode, **Gợi ý chữ** hoặc ngôn ngữ mà phím chuyển đã nhớ khi **Phím chuyển áp dụng cho** là **Từng app**.
+  Bạn có thể bỏ từng mục, kể cả chế độ gõ riêng, rồi bấm **Hoàn tác** để khôi phục.
+  Vim mode chỉ hiển thị. Bạn vẫn thêm app từ menu chế độ trong app. (#1163)
 
 ### Thay đổi
 
+- Trong cửa sổ cài đặt, danh sách app đã bật Teencode ở **Gõ chữ**, Gợi ý chữ ở **Đoán chữ** và Emoji ở
+  **Emoji** nay thu gọn thành một dòng ghi tên nếu có tối đa 3 app, ghi số lượng nếu có nhiều hơn hoặc ghi
+  "Chưa bật ở app nào." Bấm **Xem** (bấm vào dòng ở version GTK) để mở **Theo từng app**. (#1164)
 - Trong cửa sổ cài đặt, công tắc **Cứu dấu** chuyển từ nhóm **Sửa chữ** ở trang **Gõ chữ** sang nhóm riêng
   **Cứu dấu** ở cuối trang **Đoán chữ**. Cứu dấu vẫn dùng được khi tắt Đoán dấu. Công tắc **Cứu chữ** không còn
   trong cửa sổ cài đặt và Cứu chữ nay luôn bật, trừ khi bạn đã tắt từ trước. (#1142)
@@ -157,6 +164,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   và **Cứu dấu**. Tắt **Bật gõ tắt** thì các ô định dạng giờ, ngày ẩn đi. Ô tìm kiếm vẫn tìm được các mục
   đang ẩn và đưa bạn tới công tắc cần bật. Riêng ở trang **Phím tắt**, phím của từng chế độ vẫn hiện mờ
   nếu chế độ đó không có trong menu, để danh sách giữ nguyên thứ tự. (#1159)
+- Trong cửa sổ cài đặt, **Chuyển mã** chuyển từ cột bên trái sang tab thứ ba của trang **Phím**, sau **Phím tắt**
+  và **Keymap**, cùng phím tắt chuyển mã, các bảng mã và ô dán văn bản. Trên trang **Có gì mới & mẹo**, thẻ
+  **Chuyển mã chữ bôi đen** nay có nút **Mở cài đặt** đi thẳng tới phím tắt chuyển mã. (#1166)
 
 ### Sửa
 
@@ -182,6 +192,18 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong app bật Teencode, gõ tắt bạn tự đặt mà tên trùng với cách gõ một chữ teencode nay bung khi bấm dấu
   cách hay dấu câu. Trước đây, nếu đặt gõ tắt là `was` và dùng Telex, bấm dấu cách hay dấu câu sẽ ra `wá`.
   Bấm Enter hay Tab thì gõ tắt vẫn bung như trước. (#1141)
+- Khi cửa sổ cài đặt không đọc được từ fcitx5 danh sách app đang bật Teencode, Gợi ý chữ hoặc emoji,
+  bấm **Tắt** cạnh tên một app nay báo lỗi và giữ nguyên danh sách. **Sao lưu** cũng báo lỗi nếu
+  không đọc được bảng cần lưu. **Khôi phục** nay chỉ chạy khi lưu được trạng thái cũ để **Hoàn tác**.
+  Trước đây, bấm **Tắt** cho một app có thể tắt luôn tính năng đó ở mọi app khác. Tệp sao lưu có thể ghi
+  bảng trống, khiến bảng tương ứng bị xoá khi khôi phục trên máy khác. Bản Qt còn có thể khôi phục mà không
+  **Hoàn tác** được. Nếu đã tắt emoji bằng phím trong app, bấm **Tắt** cho app đó nay không còn hiện nút
+  **Hoàn tác** để bật lại.
+  (#1158)
+- **Đưa về mặc định** tắt Teencode và **Gợi ý chữ** ở các app đã bật riêng. Hộp xác nhận cho biết Vim mode
+  từng app vẫn giữ nguyên. Trong cửa sổ Qt (KDE), nút bấm được dù chỉ khác mặc định ở chế độ gõ, Teencode
+  hoặc **Gợi ý chữ** của app. Nút cũng bỏ chế độ gõ đã chọn cho app từ menu khay sau khi mở cửa sổ cài đặt.
+  Bấm **Hoàn tác** ngay sau đó để khôi phục mọi thứ. (#1161)
 
 ## [1.14.7-1] — 04/12/2026
 Trên Fedora và openSUSE cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; kiểu gõ Gạch chân và Gõ Sen sửa nhiều lỗi khi Caps Lock, Num Lock đang bật, khi gõ trong terminal xterm.js và trình soạn thảo Froala; menu ở khay KDE hiện đúng icon Ngó Sen với bộ icon như Papirus (#1126, #1128, #1132, #1134, #1140, #1143, #1146, #1152).

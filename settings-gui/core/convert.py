@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Converting text on the Convert page, through the Ngó Sen that fcitx5 runs."""
+"""Converting text on the Convert tab, through the Ngó Sen that fcitx5 runs."""
 
 from i18n import _
 

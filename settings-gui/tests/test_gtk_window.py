@@ -91,6 +91,13 @@ class Restarting(FakeDBusHandler):
     def get_sub_config_list(self, path, root_key):
         return [] if self.down else super().get_sub_config_list(path, root_key)
 
+    def read_sub_config_list(self, path, root_key):
+        from core.ngosen_call import CallError
+
+        if self.down:
+            raise CallError(None)
+        return super().read_sub_config_list(path, root_key)
+
     def set_sub_config_list(self, path, root_key, data_list):
         return not self.down and super().set_sub_config_list(path, root_key, data_list)
 
@@ -165,6 +172,51 @@ class GtkWindowTest(unittest.TestCase):
         self.assertTrue(page.mode_buttons["Preedit"].get_active())
         self.assertEqual(page.rows["Mode"].get_subtitle(), MODE_HINTS["Preedit"])
         self.assertEqual(self.dbus.values, before)
+
+    def test_tabs_put_their_labels_under_the_icons_in_a_narrow_window(self):
+        # Side by side, "Chuyển mã" next to two other tabs is cut short in a narrow window and just
+        # above the width where the sidebar comes back.
+        def opened(width):
+            w = window.Window(None, FakeDBusHandler())
+            self.addCleanup(w.destroy)
+            w.set_default_size(width, 600)
+            w.present()
+            context = GLib.MainContext.default()
+            for _ in range(300):
+                if w.get_width() > 0 and w.split.get_width() > 0:
+                    break
+                context.iteration(False)
+                time.sleep(0.01)
+            for _ in range(20):
+                context.iteration(False)
+            if w.get_width() == 0 and not REQUIRED:
+                self.skipTest("the window was never laid out, as on a locked desktop")
+            return w
+
+        def policies(w):
+            return [
+                w.stack.get_child_by_name(n).get_first_child().get_policy()
+                for n in ("keys", "macros")
+            ]
+
+        def sp(value):
+            return round(Adw.LengthUnit.to_px(Adw.LengthUnit.SP, value, None))
+
+        narrow, wide = Adw.ViewSwitcherPolicy.NARROW, Adw.ViewSwitcherPolicy.WIDE
+        w = opened(NARROWEST_WINDOW)
+        self.assertTrue(0 < w.get_width() <= sp(600))
+        self.assertTrue(w.split.get_collapsed())
+        self.assertEqual(policies(w), [narrow, narrow])
+        w.reload()
+        self.assertEqual(policies(w), [narrow, narrow])
+        w = opened(sp(630))
+        self.assertTrue(sp(600) < w.get_width() <= sp(660))
+        self.assertFalse(w.split.get_collapsed())
+        self.assertEqual(policies(w), [narrow, narrow])
+        w = opened(sp(900))
+        self.assertGreater(w.get_width(), sp(660))
+        self.assertIsNone(w.get_current_breakpoint())
+        self.assertEqual(policies(w), [wide, wide])
 
     def test_every_page_fits_the_narrowest_window(self):
         # A breakpoint window does not grow for its content, and the stack takes its widest page's
@@ -710,6 +762,24 @@ class GtkConvertPageTest(unittest.TestCase):
         self.assertIn("fcitx5 is not running", self.page.error.get_text())
         self.assertFalse(self.page.copy.get_sensitive())
 
+    def test_convert_is_the_third_keys_tab(self):
+        self.window.show_page("convert")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        tabs = self.window.tabs["convert"]
+        self.assertEqual(tabs.get_visible_child_name(), "convert")
+        names = [
+            tabs.get_pages().get_item(i).get_name() for i in range(tabs.get_pages().get_n_items())
+        ]
+        self.assertEqual(names, ["shortcuts", "keymap", "convert"])
+        self.assertNotIn("convert", [name for name, _title, _icon in self.window.pages])
+
+    def test_open_setting_focuses_the_hotkey(self):
+        self.window.show_page("about")
+        self.assertTrue(self.window.open_setting("ConvertKey"))
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
+        self.assertIs(self.window.get_focus(), self.page.hotkey)
+
     def test_hotkey_is_saved(self):
         self.page.hotkey.emit("recorded", "Control+Shift+F9")
         self.assertEqual(self.dbus.values["ConvertKey"], {"0": "Control+Shift+F9"})
@@ -833,6 +903,24 @@ class GtkLocksTest(unittest.TestCase):
         self.assertFalse(w.macros.formats["TimeFormat"].get_visible())
         w.undo()
         self.assertTrue(w.macros.formats["TimeFormat"].get_visible())
+
+
+@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
+class GtkRestoreDefaultsTest(unittest.TestCase):
+    def setUp(self):
+        Adw.init()
+        isolate(self)
+
+    def test_teencode_and_suggestions_per_app_are_cleared_and_undone(self):
+        tables = {"teencode_apps": [{"App": "zalo"}], "suggest_apps": [{"App": "firefox"}]}
+        fake = FakeDBusHandler(sub_configs={k: list(v) for k, v in tables.items()})
+        w = window.Window(None, fake)
+        self.addCleanup(w.destroy)
+        w.restore_defaults()
+        self.assertEqual(fake.sub_configs["teencode_apps"], [])
+        self.assertEqual(fake.sub_configs["suggest_apps"], [])
+        w.undo()
+        self.assertEqual(fake.sub_configs, {**fake.sub_configs, **tables})
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -1015,6 +1103,18 @@ class GtkUndoTest(unittest.TestCase):
         self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
         self.assertEqual(self.window.tabs["dictionary"].get_visible_child_name(), "dictionary")
         self.assertIn("typing", [name for name, _w in self.window.search_pages])
+
+    def test_undo_stays_on_the_convert_tab(self):
+        self.window.show_page("convert")
+        before = self.dbus.values["ConvertKey"]
+        self.assertEqual(before, "")
+        self.window.convert.hotkey.emit("recorded", "Control+Shift+F9")
+        self.assertEqual(self.dbus.values["ConvertKey"], {"0": "Control+Shift+F9"})
+        self.undo()
+        self.assertEqual(self.dbus.values["ConvertKey"], before)
+        self.assertEqual(self.window.convert.hotkey.key, "")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
 
     def test_undo_keeps_what_fcitx5_remembered_since_the_window_opened(self):
         kate = [{"App": "kate", "Mode": "3"}]
@@ -1453,6 +1553,13 @@ class GtkSearchTest(unittest.TestCase):
         self.assertIs(self.window.get_focus(), results[0].found[0])
         self.assertEqual(self.window.side_stack.get_visible_child_name(), "pages")
 
+    def test_a_found_convert_hotkey_opens_with_its_key(self):
+        row = self.window.convert.hotkey.get_ancestor(Adw.ActionRow)
+        results = [r for r in self.search(row.get_title()) if r.found[0] is row]
+        self.assertEqual(results[0].found[1:], ("convert", "ConvertKey"))
+        self.window.open_result(results[0])
+        self.assertIs(self.window.get_focus(), self.window.convert.hotkey)
+
     def test_guessing_settings_open_on_their_own_page(self):
         for key in ("GuessDiacritics", "GuessFixesTypos"):
             self.window.show_page("about")
@@ -1518,7 +1625,8 @@ class GtkWhatsNewPageTest(unittest.TestCase):
             button.emit("clicked")
             if kind == "setting":
                 controls = [
-                    p.control_for(name) for p in (w.typing, w.guessing, w.shortcuts, w.appearance)
+                    p.control_for(name)
+                    for p in (w.typing, w.guessing, w.shortcuts, w.appearance, w.convert)
                 ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
             else:

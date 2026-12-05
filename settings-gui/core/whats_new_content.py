@@ -143,11 +143,11 @@ FEATURES = [
         "title": N_("Convert selected text"),
         "how": N_(
             "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to "
-            "change it to the charset you chose. Set the hotkey on the Convert page, which also "
-            "converts text pasted into it."
+            "change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, "
+            "which also converts text pasted into it."
         ),
         "example": "",
-        "target": ("page", "convert"),
+        "target": ("setting", "ConvertKey"),
     },
     {
         "version": "1.11",

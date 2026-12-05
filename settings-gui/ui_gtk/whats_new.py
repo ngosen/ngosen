@@ -13,7 +13,6 @@ from ui_gtk.focus import focus_when_laid_out
 PAGE_TITLES = {
     "macros": _("Macros"),
     "check": _("Check my machine"),
-    "convert": _("Convert"),
     "emoji": _("Emoji"),
 }
 

@@ -405,6 +405,7 @@ namespace ngosen {
         uint32_t                                pickKey(size_t index);
         std::unique_ptr<ngosen::Timer>          wordsRecheck_; ///< looks again once the word is in the app
         bool                                    suggestsHere() const;
+        bool                                    reportsTextByNextKey() const;
         void                                    syncSuggesting();
         void                                    noteWordStart();
         void                                    updateWordOffer();

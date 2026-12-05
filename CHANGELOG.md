@@ -183,6 +183,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Đoán dấu: gõ riêng một chữ tiếng Anh mà Telex đọc ra chữ Việt, như `test`, `best`, `here`, nay giữ nguyên
+  chữ tiếng Anh khi bảng chữ thấy chữ đó hay gặp hơn. Trước đây phải chắc tới 99% mới giữ, nên `test` ra
+  `tét`. Có chữ Việt đứng trước thì vẫn theo chữ Việt: `cái rét này`.
 - Gõ đúp chữ cái cuối rồi Space, như `khoongg` hay `nguwowfii`, nay ra `không`, `người`. Trước đây chữ thừa
   còn lại (`khôngg`) hoặc bị tách thành một từ riêng (`người i`). Gõ từ ba lần trở lên (`khônggg`) vẫn giữ
   nguyên, và Backspace ngay sau Space trả lại đúng chữ đã gõ. (#1138)

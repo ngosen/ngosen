@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 use timsen::{
     Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, RAW_CONFIDENCE, Reach, Run, Table,
-    ToneStyle,
+    ToneStyle, shows_keys_at,
 };
 
 use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
@@ -41,6 +41,10 @@ pub fn fading(mut dictionary: timsen::Dictionary) -> timsen::Dictionary {
 /// The confidence under which the revert key's `RevertScope::Unsure` counts a guess as unsure.
 /// Wrong guesses often score above 0.9, so a lower bar leaves them in place.
 const UNSURE: f64 = 0.99;
+
+/// Keys that spell an English word show as typed once the table finds them the likelier reading:
+/// test alone stays test, while cais rest still gives cái rét.
+const ENGLISH_SHARE: f64 = 0.5;
 
 /// Runs whose guesses left alone can wait to be learned; past that the oldest is learned.
 pub(crate) const MAX_LEFT_RUNS: usize = 16;
@@ -797,8 +801,9 @@ impl Diacritics {
     }
 
     /// Whether the keys of a word being typed show as typed rather than as `composed`, after the
-    /// words the run shows: `showing` says whether they do now.
-    pub fn shows_keys(&self, composed: &str, keys: &str, showing: bool) -> bool {
+    /// words the run shows: `showing` says whether they do now, `english` whether the keys spell
+    /// an English word.
+    pub fn shows_keys(&self, composed: &str, keys: &str, showing: bool, english: bool) -> bool {
         if composed == keys {
             return showing;
         }
@@ -808,7 +813,11 @@ impl Diacritics {
             .get_or_init(|| shared_completer(dictionary.table()));
         let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
-        growths.shows_keys(dictionary.table(), &context, composed, keys, showing)
+        let share = growths.raw_share(dictionary.table(), &context, composed, keys);
+        if english && !showing && share.is_some_and(|s| s >= ENGLISH_SHARE) {
+            return true;
+        }
+        shows_keys_at(share, keys, showing)
     }
 
     /// Takes a picked word back out of the run: the text the field shows from it to the cursor.

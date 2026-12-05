@@ -641,7 +641,10 @@ namespace {
                                                                                           {"keep ", "keep "},
                                                                                           {"hay POST lai ", "hay POST lại "},
                                                                                           {"toi di hoc ", "toi đi học "},
-                                                                                          {"owr SER ", "ở SẺ "}}) {
+                                                                                          {"owr SER ", "ở SẺ "},
+                                                                                          {"test ", "test "},
+                                                                                          {"best ", "best "},
+                                                                                          {"cais rest nayf ", "cái rét này "}}) {
             const std::vector<uint32_t> keys(typed.begin(), typed.end());
             const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
             check(text == want, std::string("Đoán dấu: ") + typed + "gives " + want, text);

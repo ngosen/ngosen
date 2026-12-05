@@ -1676,7 +1676,10 @@ impl BambooEngine {
         let composed = self.shown_by_rules();
         let showing = self.keys_by_context;
         self.keys_by_context = !self.private_field
-            && (self.diacritics.as_ref()).is_some_and(|d| d.shows_keys(&composed, &keys, showing))
+            && (self.diacritics.as_ref()).is_some_and(|d| {
+                let english = self.english_words.contains(&keys.to_lowercase());
+                d.shows_keys(&composed, &keys, showing, english)
+            })
             && self.teencode_word().is_none()
             && self.elongated_word().is_none_or(|word| word != composed);
         self.keys_by_context

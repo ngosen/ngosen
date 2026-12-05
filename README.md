@@ -162,12 +162,12 @@ báo của desktop.
   như đã gõ đủ ba lần sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
   có dấu hay không, trừ khi bấm Backspace ngay sau khi chọn. Chữ máy tự thêm dấu chỉ được học khi bạn để nguyên tới hết đợt
   gõ kế tiếp. Không học chữ bung ra từ gõ tắt.
-- **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng hay `khum`, được học sau ba
+- **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng `gemini`, được học sau ba
   lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa; từ đó, mỗi lần bạn gõ nó rồi gõ
-  tiếp lại được tính thêm. Học đủ ba lần thì khung **Gợi ý chữ** có thể đưa nó ra. Chỉ chữ dài 2 đến 10
+  tiếp lại được tính thêm. Gõ tới lần thứ năm thì khung **Gợi ý chữ** có thể đưa nó ra. Chỉ chữ dài 2 đến 10
   chữ cái, và không học trong terminal hay ô có thể là dòng
   lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ; khởi động lại fcitx5 thì đếm lại từ đầu.
-- **Phai dần:** chữ không có trong bảng đoán dấu, như tên riêng hay `khum`, có dấu hay không, sẽ phai dần.
+- **Phai dần:** chữ không có trong bảng đoán dấu, như tên riêng `gemini`, có dấu hay không, sẽ phai dần.
   Khi tổng số đếm hiện có của các chữ này vượt 260, số đếm của chúng, và của các cụm 2 hoặc 3 chữ có chứa
   chúng, giảm một nửa, nhiều lần nếu cần; chữ về 0 thì bị quên, và Đoán dấu có thể sửa nó trở lại. Chữ bạn
   vẫn hay gõ thì được học lại nên còn lâu hơn chữ gõ nhầm rồi bỏ đó. Chữ có trong bảng và cụm chỉ gồm chữ

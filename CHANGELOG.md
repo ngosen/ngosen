@@ -43,7 +43,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   `việt` gõ xong. Vì lúc đó chữ được sửa là từ đứng trước, việc này chỉ chạy ở ô nhập cho bộ gõ xem chữ đang
   có. Backspace ngay sau từ kế tiếp trả lại đúng chữ đã gõ; trả lại đủ ba lần thì từ đó về sau giữ nguyên
   chữ ấy. (#1037, #1038, #1054)
-- Đoán chữ nay học cả chữ không dấu bạn gõ cố ý: chữ mà Ngó Sen chưa biết, như tên riêng hay `khum`,
+- Đoán chữ nay học cả chữ không dấu bạn gõ cố ý: chữ mà Ngó Sen chưa biết, như tên riêng `gemini`,
   sau ba lần gõ rồi gõ tiếp thì được nhớ, và phần sửa âm tiết gõ sai không đổi nó nữa. Chỉ chữ dài 2 đến
   10 chữ cái; không học trong terminal và ô mật khẩu; nút **Xem** hiện chữ đã nhớ, **Quên hết** xoá được.
   (#1047)
@@ -87,7 +87,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   những gì đã học. Bấm Quên hết ở trang Đoán chữ thì khung cũng quên theo.
   (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099, #1116, #1117, #1119,
   #1122, #1124, #1133)
-- Chữ ngoài bảng đoán dấu, như tên riêng hay `khum`, nay phai dần dù có dấu hay không. Khi tổng số đếm hiện có
+- Chữ ngoài bảng đoán dấu, như tên riêng `gemini`, nay phai dần dù có dấu hay không. Khi tổng số đếm hiện có
   của nhóm này vượt 260, số đếm của mỗi chữ và mỗi cụm 2–3 chữ có chứa chữ ngoài bảng giảm một nửa, nhiều lần
   nếu cần; chữ về 0 thì bị quên và Đoán dấu có thể sửa lại. Chữ vẫn hay gõ thì được học lại nên còn lâu hơn chữ
   gõ nhầm; chữ trong bảng và cụm chỉ gồm chữ trong bảng không phai.

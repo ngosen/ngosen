@@ -36,7 +36,7 @@ namespace ngosen {
     // under the cursor cannot be mistaken for the field's own.
     bool TypingState::suggestsHere() const {
         const Options& o = engine_->options();
-        if (!suggestOn_ || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode" || !reportsTextInTime())
+        if (!suggestOn_ || diacritics_ == 0 || retype_ || privateField_ || hiddenInput_ || o.outputCharset != "Unicode" || !reportsTextByNextKey())
             return false;
         if (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit)
             return false;
@@ -49,6 +49,12 @@ namespace ngosen {
         if ((ngosen::isElectronCodeEditor(field) || mayShowWebTerminal()) && !sinceFocus_.letterShown)
             return false;
         return mode() == ngosen::Mode::Preedit || canSendBackspaces();
+    }
+
+    // IBus reports a few ms after each edit, late for the edit's own checks but in time for the next key,
+    // which is all a pick and its take-back need.
+    bool TypingState::reportsTextByNextKey() const {
+        return host_->field().surroundingText;
     }
 
     // A replacement still on its way, its commit included, would land after the pick.
@@ -257,7 +263,7 @@ namespace ngosen {
             return false;
         const Surrounding s       = host_->surrounding();
         const bool        clicked = g_mouse_clicked.load(std::memory_order_acquire);
-        if (clicked || !reportsTextInTime() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, pickedWord_, false))
+        if (clicked || !reportsTextByNextKey() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, pickedWord_, false))
             return false;
         // VIQR types marks with . and ?; after an app reset the engine no longer holds the pick.
         const uintptr_t engine = bambooEngine_.handle();
@@ -288,7 +294,7 @@ namespace ngosen {
     // Backspace right after a pick: the engine reopens what was typed, once the field shows the pick.
     std::optional<std::string> TypingState::takeBackPick() {
         const std::string picked = std::exchange(pickedWord_, {});
-        if (picked.empty() || keyCount_ != pickedAtKey_ + 1 || !reportsTextInTime())
+        if (picked.empty() || keyCount_ != pickedAtKey_ + 1 || !reportsTextByNextKey())
             return std::nullopt;
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, picked, false))

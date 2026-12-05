@@ -130,10 +130,15 @@ namespace ngosen {
         const Field field = host_->field();
         // Backspace gives the typed key back by deleting the expansion, which a preedit needs the field's text for.
         const bool givesBack = mode() != ngosen::Mode::Preedit || field.surroundingText;
-        const bool forPeople = mode() != ngosen::Mode::Off && !field.hidesText() && !hiddenInput_ && !inAddressBar() && !isCommandLine() && !inEditorTerminal() && givesBack;
+        const bool mayExpand = mode() != ngosen::Mode::Off && !field.hidesText() && !hiddenInput_ && !inAddressBar() && givesBack;
+        const bool forPeople = mayExpand && !isCommandLine() && !inEditorTerminal();
         EngineSetCorrecting(bambooEngine_.handle(), forPeople ? 1 : 0);
-        const bool      here   = engine_->options().chatShorthand && forPeople;
-        const uintptr_t wanted = here ? engine_->chatShorthand() : 0;
+        // Some people chat in a terminal. Only one whose pty is read shows when it asks for a password, and
+        // only Sen can take an expansion back there.
+        const ngosen::Options& o       = engine_->options();
+        const bool             inShell = mode() == ngosen::Mode::Sen && ngosen::runsShellOnPty(field) && o.chatShorthandInTerminals;
+        const bool             here    = o.chatShorthand && (forPeople || (mayExpand && inShell));
+        const uintptr_t        wanted  = here ? engine_->chatShorthand() : 0;
         if (wanted == shorthand_)
             return;
         EngineSetShorthand(bambooEngine_.handle(), wanted);

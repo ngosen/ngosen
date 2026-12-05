@@ -256,6 +256,10 @@ msgid "Expand chat abbreviations"
 msgstr "Bung chữ viết tắt khi chat"
 
 #: src/ngosen-config.h
+msgid "Expand chat abbreviations in terminals too"
+msgstr "Bung chữ viết tắt cả trong terminal"
+
+#: src/ngosen-config.h
 msgid "Guess in terminals too"
 msgstr "Đoán cả trong terminal"
 
@@ -3019,6 +3023,10 @@ msgstr "Mức mạnh hơn sửa được nhiều lỗi gõ hơn, nhưng thỉnh 
 #: settings-gui/core/catalog.py
 msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
 msgstr "ko thành không, dc thành được. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ."
+
+#: settings-gui/core/catalog.py
+msgid "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không."
+msgstr "Cho ai chat trong app terminal, ở kiểu Gõ Sen. Lệnh gõ ra cũng bị bung: cd ko thành cd không."
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Chat abbreviations"

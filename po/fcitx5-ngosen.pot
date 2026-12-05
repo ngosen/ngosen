@@ -199,6 +199,10 @@ msgid "Expand chat abbreviations"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Expand chat abbreviations in terminals too"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "Guess in terminals too"
 msgstr ""
 
@@ -2551,6 +2555,10 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không."
 msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py

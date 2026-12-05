@@ -145,6 +145,9 @@ HINTS = {
     "ChatShorthand": N_(
         "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
     ),
+    "ChatShorthandInTerminals": N_(
+        "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không."
+    ),
     "AutoNonVnRestore": N_("Typing windows still gives windows."),
     "LockWordModifier": N_(
         "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro. Alt also shows the menu bar in some apps."
@@ -319,6 +322,7 @@ DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
     "GuessFixStrength": ("GuessDiacritics", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
+    "ChatShorthandInTerminals": ("ChatShorthand", "True"),
     "LearnDiacritics": ("GuessDiacritics", "True"),
     "KeepAfter": ("LearnDiacritics", "True"),
     "WordSuggestionCount": ("GuessDiacritics", "True"),

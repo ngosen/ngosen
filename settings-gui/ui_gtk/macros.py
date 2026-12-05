@@ -73,6 +73,11 @@ class MacroPage:
     def _chat(self):
         group = Adw.PreferencesGroup(title=_("Chat abbreviations"))
         group.add(self._switch("ChatShorthand", _("Expand chat abbreviations")))
+        group.add(
+            self._switch(
+                "ChatShorthandInTerminals", _("Expand chat abbreviations in terminals too")
+            )
+        )
         self.chat_list = Adw.ExpanderRow(title=_("The list"), use_markup=False)
         # The built-in entries are not settings to find.
         self.chat_list.searchable = False

@@ -42,13 +42,15 @@ Ask the user to open the settings window ("Cài đặt Ngó Sen" in the app menu
 remove anything they do not want to share, and paste it to you. The first line gives the Ngó Sen and fcitx5
 versions, the second the distro, desktop and session.
 
-If you can run commands, run `ngosen-check` instead. It prints the same check with each step's fix, changes
-nothing, and leaves out app names and typed text. If the command is missing, the installed version is older.
-In the fcitx5 edition, `ngosen-check --settings` also prints the settings as the settings window shows them and what is set for
-each app, by name; use it before asking the user which options are on.
+If you can run commands, run `ngosen-check` instead (the IBus edition's command is below). It prints the same
+check with each step's fix, changes nothing, and leaves out app names and typed text. If the command is
+missing, the installed version is older. In the fcitx5 edition, `ngosen-check --settings` also prints the
+settings as the settings window shows them and what is set for each app, by name; use it before asking the
+user which options are on.
 
 IBus edition: the page is "Kiểm tra" (Check), in the settings window opened by searching "Ngó Sen" in the app
-list, or on GNOME from Settings › Keyboard › "Tiếng Việt (Ngó Sen)". Its `ngosen-check` takes no options.
+list, or on GNOME from Settings › Keyboard › "Tiếng Việt (Ngó Sen)". Run `ibus-ngosen-check`, which takes no
+options. Releases before 1.6.5 name it `ngosen-check`, and releases before 1.6.0 have neither: use the page.
 
 ### 2. Old version
 
@@ -93,10 +95,11 @@ avoids the known click problems.
 ### 6. Still wrong: report it
 
 Ask the user to type until the mistake happens, then save the typing log at once: "Lưu nhật ký gõ" (Save
-typing log) in the Ngó Sen menu (the tray, or the top bar on GNOME), or `ngosen-save-log` in a terminal. The log keeps
-only the last two thousand events, about half a minute of typing in a browser, so typing on after the
-mistake pushes it out. Wait a second between two saves, since a save in the same second replaces the
-previous file. The file is `~/.local/state/ngosen/typing-<date>-<time>.log`.
+typing log) in the Ngó Sen menu (the tray, or the top bar on GNOME), or `ngosen-save-log` in a terminal (in
+the IBus edition `ibus-ngosen-save-log`, or `ngosen-save-log` only if that is missing). The log keeps only the
+last two thousand events, about half a minute of typing in a browser, so typing on after the mistake pushes it
+out. Wait a second between two saves, since a save in the same second replaces the previous file. The file is
+`~/.local/state/ngosen/typing-<date>-<time>.log`.
 
 Help the user fill in the [bug report form](https://github.com/ngosen/ngosen/issues/new?template=bug_report.yml):
 keys typed, what appeared, what was expected, the app and how it was installed, the typing mode, and the

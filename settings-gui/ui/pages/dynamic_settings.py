@@ -358,6 +358,8 @@ class DynamicSettingsPage(QWidget):
                 item = self.container_layout.takeAt(0)
                 if item.widget():
                     item.widget().deleteLater()
+            # A reload that fails leaves no form; a resize or show must not reach the deleted one.
+            self.form = None
             self.button_groups.clear()
             self.shortcut_labels.clear()
             self.shortcut_warning_labels.clear()

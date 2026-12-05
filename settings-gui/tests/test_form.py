@@ -126,14 +126,29 @@ class TypingPageTest(unittest.TestCase):
         app.processEvents()
         self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.DontWrapRows)
 
-    def test_a_page_shown_wide_after_being_built_hidden_lays_out_side_by_side(self):
-        # Pages behind the current one are sized while hidden, before their scroll area is.
+    def test_a_page_sized_wide_while_hidden_lays_out_side_by_side_once_shown(self):
+        # A page shown narrow once, then sized wide while another page is in front of it: its
+        # scroll area is not laid out again until it is shown.
+        self.page.resize(500, 600)
+        self.page.show()
+        app.processEvents()
+        self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        self.page.hide()
         self.page.resize(1400, 600)
         app.processEvents()
         self.page.show()
         app.processEvents()
         app.processEvents()
         self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.DontWrapRows)
+
+    def test_a_failed_reload_leaves_nothing_to_measure(self):
+        self.page.show()
+        app.processEvents()
+        with mock.patch.object(self.page.model, "load", return_value=False):
+            self.page.load_config()
+        app.sendPostedEvents(None, QEvent.DeferredDelete)
+        # Shown again later, the page measures; the deleted form must not be reached.
+        self.page._update_wrap_policy()
 
     def test_labels_go_above_fields_when_larger_text_does_not_fit(self):
         font = self.page.font()

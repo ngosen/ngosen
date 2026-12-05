@@ -19,7 +19,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   theo cùng một cách (`cvais` thành `cái`), thì lần sau gõ `cvais` rồi dấu cách ra luôn `cái`. Chỉ học khi
   chữ cũ không phải chữ tiếng Việt hay tiếng Anh và hai chữ khác nhau một hai chữ cái; không ở terminal, ô
   địa chỉ. Backspace ngay sau lần thay thì thôi thay. Danh sách chữ thay được lưu cạnh tệp chữ đã học, nên
-  khởi động lại fcitx5 vẫn còn; **Quên hết** xoá cả nó. (#1171, #PRNUM)
+  khởi động lại fcitx5 vẫn còn; **Quên hết** xoá cả nó. (#1171, #1181)
 - Đoán dấu: gõ `toi di hoc` ra `toi đi học`, `tôi khong biet` ra `tôi không biết`; câu đã có chữ bạn tự gõ
   dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên (`tôi thay pin` vẫn là `thay`). Bật ở trang
   mới **Đoán chữ** trong cửa sổ cài đặt.

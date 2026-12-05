@@ -165,7 +165,7 @@ msgstr "Chuyển mã"
 
 #: src/ngosen-engine.cpp
 msgid "The selected text is the same in both charsets. Check the charsets on the Convert tab of the Keys page."
-msgstr "Chữ bôi đen giống nhau ở cả hai bảng mã. Xem lại bảng mã ở thẻ Chuyển mã của trang Phím."
+msgstr "Chữ bôi đen giống nhau ở cả hai bảng mã. Xem lại bảng mã ở tab Chuyển mã của trang Phím."
 
 #: src/ngosen-engine.cpp
 msgid "Select the text to convert, then press the key again."
@@ -2156,7 +2156,7 @@ msgstr "Chuyển mã chữ bôi đen"
 
 #: settings-gui/core/whats_new_content.py
 msgid "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, which also converts text pasted into it."
-msgstr "Bôi đen đoạn chữ gõ bằng TCVN3, VNI hay bảng mã khác rồi bấm phím tắt chuyển mã, chữ được đổi sang bảng mã đã chọn. Đặt phím tắt ở thẻ Chuyển mã của trang Phím; thẻ này cũng chuyển được chữ dán vào."
+msgstr "Bôi đen đoạn chữ gõ bằng TCVN3, VNI hay bảng mã khác rồi bấm phím tắt chuyển mã, chữ được đổi sang bảng mã đã chọn. Đặt phím tắt ở tab Chuyển mã của trang Phím; tab này cũng chuyển được chữ dán vào."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Extra keys after a word"

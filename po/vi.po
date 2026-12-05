@@ -252,10 +252,6 @@ msgid "Also fix syllables typed wrong"
 msgstr "Sửa cả âm tiết gõ sai"
 
 #: src/ngosen-config.h
-msgid "Also fix marks typed wrong (experimental)"
-msgstr "Sửa cả dấu gõ nhầm (thử nghiệm)"
-
-#: src/ngosen-config.h
 msgid "How boldly to fix"
 msgstr "Sửa mạnh tay đến đâu"
 
@@ -280,10 +276,6 @@ msgid "Strong"
 msgstr "Mạnh"
 
 #: src/ngosen-config.h
-msgid "Ctrl after a space puts back"
-msgstr "Ctrl sau dấu cách trả về"
-
-#: src/ngosen-config.h
 msgid "Number of suggestions"
 msgstr "Số gợi ý"
 
@@ -294,18 +286,6 @@ msgstr "Giữ chữ như đã gõ khi trả về"
 #: src/ngosen-config.h
 msgid "Off"
 msgstr "Tắt"
-
-#: src/ngosen-config.h
-msgid "Every changed word in the sentence"
-msgstr "Mọi chữ đã đổi trong câu"
-
-#: src/ngosen-config.h
-msgid "The last three words"
-msgstr "Ba chữ cuối"
-
-#: src/ngosen-config.h
-msgid "Only words it was unsure of"
-msgstr "Chỉ chữ máy không chắc"
 
 #: src/ngosen-config.h
 msgid "Once"
@@ -1806,12 +1786,8 @@ msgstr ""
 "Bôi đen một từ để sửa dấu thanh (nhanh + s → nhánh). Gõ s lần nữa để trả lại s, hoặc bấm Tab hay Esc ở Gõ Sen. Ở Gõ Sen, bôi đen hai từ trở lên rồi bấm w (Telex) hoặc 7 hay 8 (VNI) để thêm dấu còn thiếu."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, phmi becomes phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields."
-msgstr "Thêm dấu cho chữ gõ không dấu và sửa gõ nhầm: toi di hoc ra toi đi học, tôi khong biet ra tôi không biết, phmi ra phím. Câu đã có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: tôi thay pin vẫn là thay. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "tôi gỗ phím becomes tôi gõ phím once phím is typed: a mark key typed wrong is fixed when the words around it clearly want another word. It puts right about one such slip in four and now and then changes a word typed on purpose; Backspace right after puts it back, and the third time keeps the word."
-msgstr "tôi gỗ phím thành tôi gõ phím khi gõ xong phím: phím dấu gõ nhầm được sửa khi các chữ xung quanh cho thấy rõ là chữ khác. Sửa được khoảng 1 trong 4 lỗi kiểu này, và thỉnh thoảng đổi nhầm một chữ cố ý gõ; bấm Backspace ngay sau đó thì trả lại, và trả lại đến lần thứ ba thì giữ luôn chữ đó."
+msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, phmi becomes phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
+msgstr "Thêm dấu cho chữ gõ không dấu và sửa gõ nhầm: toi di hoc ra toi đi học, tôi khong biet ra tôi không biết, phmi ra phím. Câu đã có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: tôi thay pin vẫn là thay. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu. Chạm Ctrl ngay sau dấu cách thì các chữ đã đổi trong câu trở về như lúc gõ; chạm lần nữa để lấy lại chữ máy đổi. Câu gõ không dấu thì chỉ chữ bị sửa mới trở về; không có chữ nào bị sửa thì dấu máy thêm trở về. Chỉ chạy khi phím giữ chữ như đã gõ là Ctrl."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "phmi becomes phím. Off, a syllable no word matches stays as typed."
@@ -3118,10 +3094,6 @@ msgstr "Chữ viết tắt khi chat mà bạn trả lại bằng Backspace hai l
 #: src/ngosen-engine.cpp
 msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
 msgstr "Ngó Sen vừa bung một chữ viết tắt khi chat. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Xem danh sách hoặc tắt ở trang Gõ tắt."
-
-#: settings-gui/core/catalog.py
-msgid "Tap Ctrl right after a space and the words Đoán dấu changed in the sentence go back as you typed them; tap again for its words. In a sentence typed without marks only fixed letters go back, or the marks when no letter was fixed. Works while Ctrl is the key to keep a word as typed."
-msgstr "Chạm Ctrl ngay sau dấu cách thì các chữ Đoán dấu đã đổi trong câu trở về như lúc gõ; chạm lần nữa để lấy lại chữ máy đổi. Câu gõ không dấu thì chỉ chữ bị sửa mới trở về; không có chữ nào bị sửa thì dấu máy thêm trở về. Chỉ chạy khi phím giữ chữ như đã gõ là Ctrl."
 
 #: settings-gui/core/catalog.py
 msgid "With 5 or 6 words, keys 4 and up pick once two letters of the word are typed."

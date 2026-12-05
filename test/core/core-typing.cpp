@@ -303,7 +303,6 @@ namespace {
         bool                                             doubleSpace    = false;
         bool                                             fixesTypos     = false;
         int                                              fixStrength    = 0;
-        bool                                             fixesMarks     = false;
         bool                                             guess          = true;
         bool                                             inTerminals    = false;
         bool                                             shorthand      = false;
@@ -312,10 +311,9 @@ namespace {
         std::vector<std::pair<std::string, std::string>> macros;
         std::string                                      keptIn; // the file that counts the chat abbreviations taken back
         int                                              keyMs = 50;
-        std::string                                      charset;               // the output charset, if not the default
-        bool*                                            learned     = nullptr; // set to whether Đoán dấu learned anything
-        int                                              revertWords = 1;
-        ngosen::LockWordKey                              lockKey     = ngosen::LockWordKey::Ctrl;
+        std::string                                      charset;           // the output charset, if not the default
+        bool*                                            learned = nullptr; // set to whether Đoán dấu learned anything
+        ngosen::LockWordKey                              lockKey = ngosen::LockWordKey::Ctrl;
     };
 
     std::string learnedFile();
@@ -331,11 +329,9 @@ namespace {
         resources.mutableOptions().doubleSpaceToPeriod  = run.doubleSpace;
         resources.mutableOptions().guessFixesTypos      = run.fixesTypos;
         resources.mutableOptions().guessFixStrength     = run.fixStrength;
-        resources.mutableOptions().guessFixesMarks      = run.fixesMarks;
         resources.mutableOptions().guessInTerminals     = run.inTerminals;
         resources.mutableOptions().chatShorthand        = run.shorthand;
         resources.mutableOptions().enableMacroInOffMode = run.macrosWhileOff;
-        resources.mutableOptions().revertWords          = run.revertWords;
         resources.mutableOptions().lockWordKey          = run.lockKey;
         if (!run.charset.empty())
             resources.mutableOptions().outputCharset = run.charset;
@@ -519,15 +515,9 @@ namespace {
             check(text.rfind("go gõ", 0) == 0, "Đoán dấu: Ctrl+Backspace keeps such a fix" + name, text);
             text = typeGuessingInApp(reports, mode, "go ggo phim \bnay ", {.fixesTypos = true});
             check(text == "go ggo phím này ", "Đoán dấu: a word typed after that Backspace leaves the word as typed" + name, text);
-            // goox types gỗ; after tôi and with phím next, gõ is meant.
-            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixesTypos = true, .fixesMarks = true});
-            check(text == "toi gõ phím ", "Đoán dấu: a word typed with a mark key wrong is fixed once the next word ends" + name, text);
-            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixesTypos = true});
-            check(text == "toi gỗ phím ", "Đoán dấu: marks are fixed only when asked for" + name, text);
-            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixesMarks = true});
-            check(text == "toi gỗ phím ", "Đoán dấu: marks are fixed only with fixing on" + name, text);
-            text = typeGuessingInApp(reports, mode, "toi goox phims \b", {.fixesTypos = true, .fixesMarks = true});
-            check(text == "toi gỗ phím ", "Đoán dấu: Backspace right after a marks fix brings back what was typed" + name, text);
+            // goox types gỗ: a mark key typed wrong stays as typed even where gõ fits better.
+            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixesTypos = true, .fixStrength = 2});
+            check(text == "toi gỗ phím ", "Đoán dấu: a mark key typed wrong stays as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "ban \bf ");
             check(text == "bàn ", "Đoán dấu: Backspace reopens a guessed word, so a tone key changes it" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go \b ");
@@ -663,7 +653,6 @@ namespace {
             resources.mutableOptions().guessDiacritics  = true;
             resources.mutableOptions().guessFixesTypos  = true;
             resources.mutableOptions().guessFixStrength = strong ? 2 : 0;
-            resources.mutableOptions().guessFixesMarks  = strong;
             resources.useShippedDiacritics();
             const Field field = makeField("wayland", true);
             for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{
@@ -736,10 +725,9 @@ namespace {
         check(text == "toi gõ phmi ", "revert key: a sentence typed without marks keeps its guessed marks", text);
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phim ^");
         check(text == "toi go phim ", "revert key: with no fixed letters a sentence without marks loses its guessed marks", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim cuar toi ^", {.revertWords = 2});
-        check(text == "toi bàn phim của toi ", "revert key: only the last three words when set so", text);
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim ^", {.revertWords = 0});
-        check(text == "toi bàn phím ", "revert key: off when set so", text);
+        // của was typed with its marks, so only the guessed words go back.
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim cuar toi ^");
+        check(text == "toi ban phim của toi ", "revert key: every changed word in the sentence goes back", text);
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi ban phim +", {.lockKey = ngosen::LockWordKey::Shift});
         check(text == "toi bàn phím ", "revert key: a tap of another lock key puts nothing back", text);
         GuessRun held;

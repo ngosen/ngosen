@@ -139,16 +139,6 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(FixStrength, N_("Cautious"), N_("Medium"), N_("Strong"));
 
-    // Which words a Ctrl tap after a space puts back as typed.
-    enum class RevertWords : std::uint8_t {
-        Off       = 0,
-        Sentence  = 1,
-        LastThree = 2,
-        Unsure    = 3,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(RevertWords, N_("Off"), N_("Every changed word in the sentence"), N_("The last three words"), N_("Only words it was unsure of"));
-
     // How often a word must be put back before Đoán dấu keeps it as typed.
     enum class KeepAfter : std::uint8_t {
         Once       = 0,
@@ -391,13 +381,10 @@ namespace fcitx {
         Option<bool>       guessFixesTypos{this, "GuessFixesTypos", _("Also fix syllables typed wrong"), ngosen::defaultOptions.guessFixesTypos};
         OptionWithAnnotation<FixStrength, FixStrengthI18NAnnotation> guessFixStrength{this, "GuessFixStrength", _("How boldly to fix"),
                                                                                       static_cast<FixStrength>(ngosen::defaultOptions.guessFixStrength)};
-        Option<bool> guessFixesMarks{this, "GuessFixesMarks", _("Also fix marks typed wrong (experimental)"), ngosen::defaultOptions.guessFixesMarks};
-        Option<bool> guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
-        Option<bool> learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
-        OptionWithAnnotation<RevertWords, RevertWordsI18NAnnotation>                 revertWords{this, "RevertWords", _("Ctrl after a space puts back"),
-                                                                                                 static_cast<RevertWords>(ngosen::defaultOptions.revertWords)};
-        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation>                     keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
-                                                                                               static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
+        Option<bool>                                             guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
+        Option<bool>                                             learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
+        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation> keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
+                                                                           static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
         OptionWithAnnotation<WordSuggestionCount, WordSuggestionCountI18NAnnotation> wordSuggestionCount{this, "WordSuggestionCount", _("Number of suggestions"),
                                                                                                          WordSuggestionCount::Five};
         Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};

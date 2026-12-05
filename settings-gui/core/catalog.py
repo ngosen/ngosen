@@ -77,9 +77,7 @@ SETTINGS_MAP = {
             "GuessDiacritics",
             "GuessFixesTypos",
             "GuessFixStrength",
-            "GuessFixesMarks",
             "GuessInTerminals",
-            "RevertWords",
         ],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
         SUGGESTIONS_GROUP: ["WordSuggestionCount"],
@@ -199,28 +197,19 @@ HINTS = {
         " The first word of a sentence keeps the marks you typed: nothing before it tells which"
         " it needs. Made for everyday typing; do not expect much from whole sentences typed without marks"
         " or tricky sentences made to be hard to guess. A word can change again as the next ones"
-        " come; Backspace right after a word puts it back as typed. Never in password fields."
+        " come; Backspace right after a word puts it back as typed. Never in password fields. Tap"
+        " Ctrl right after a space and the words it changed in the sentence go back as typed; tap"
+        " again for its words. In a sentence typed without marks only the words it fixed go back,"
+        " or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
     ),
     "GuessFixesTypos": N_("phmi becomes phím. Off, a syllable no word matches stays as typed."),
     "GuessFixStrength": N_(
         "Stronger fixes more typos, and now and then changes a word that was right. A new level"
         " applies from the next thing you type."
     ),
-    "GuessFixesMarks": N_(
-        "tôi gỗ phím becomes tôi gõ phím once phím is typed: a mark key typed wrong is fixed "
-        "when the words around it clearly want another word. It puts right about one such slip "
-        "in four and now and then changes a word typed on purpose; Backspace right after puts it "
-        "back, and the third time keeps the word."
-    ),
     "GuessInTerminals": N_(
         "A terminal does not let Ngó Sen read back what you typed, so guesses there are wrong more"
         " often and Backspace cannot bring back what you typed."
-    ),
-    "RevertWords": N_(
-        "Tap Ctrl right after a space and the words Đoán dấu changed in the sentence go back as"
-        " you typed them; tap again for its words. In a sentence typed without marks only fixed"
-        " letters go back, or the marks when no letter was fixed. Works while Ctrl is the key to"
-        " keep a word as typed."
     ),
     "KeepAfter": N_(
         "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
@@ -325,10 +314,8 @@ DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
     "GuessFixesTypos": ("GuessDiacritics", "True"),
     "GuessFixStrength": ("GuessFixesTypos", "True"),
-    "GuessFixesMarks": ("GuessFixesTypos", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "LearnDiacritics": ("GuessDiacritics", "True"),
-    "RevertWords": ("GuessDiacritics", "True"),
     "KeepAfter": ("LearnDiacritics", "True"),
     "WordSuggestionCount": ("GuessDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),

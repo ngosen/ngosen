@@ -159,6 +159,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Trên GNOME (Wayland) khi extension của Ngó Sen đang tắt, Firefox và các trình duyệt dựa trên Firefox mặc
+  định gõ kiểu Gạch chân thay vì Gõ Sen. Không có extension, Firefox báo cú bấm chuột quá muộn nên Gõ Sen có
+  thể sửa nhầm chữ gõ trước cú bấm. Chọn lại Gõ Sen trong menu chế độ thì Ngó Sen vẫn nhớ; bật extension thì
+  Firefox về lại Gõ Sen. (#1176)
 - Trong cửa sổ cài đặt, danh sách app đã bật Teencode ở **Gõ chữ**, Gợi ý chữ ở **Đoán chữ** và Emoji ở
   **Emoji** nay thu gọn thành một dòng ghi tên nếu có tối đa 3 app, ghi số lượng nếu có nhiều hơn hoặc ghi
   "Chưa bật ở app nào." Bấm **Xem** (bấm vào dòng ở version GTK) để mở **Theo từng app**. (#1164)

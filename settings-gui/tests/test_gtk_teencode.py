@@ -13,8 +13,8 @@ import ui_gtk
 CAN_RUN = ui_gtk.available() and window_display.can_show()
 
 if CAN_RUN:
-    from gi.repository import Adw, Gtk
-    from test_gtk_emoji import _children, _rows, _settle
+    from gi.repository import Adw
+    from test_gtk_emoji import _settle
     from test_gtk_window import isolate
     from ui_gtk import window
 
@@ -31,21 +31,46 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         _settle()
         self.page = self.window.typing
 
-    def titles(self):
-        return [r.get_title() for r in _rows(self.page.teencode.list)]
-
-    def test_turn_off_from_the_list(self):
-        self.assertEqual(self.titles(), ["discord"])
-        row = next(_rows(self.page.teencode.list))
-        button = next(c for c in _children(row) if isinstance(c, Gtk.Button))
-        button.emit("clicked")
-        self.assertEqual(self.dbus.sub_configs["teencode_apps"], [])
-        self.assertEqual(self.titles(), [window._("Not on in any app.")])
+    def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):
+        line = self.page.teencode
+        self.assertEqual(line.row.get_title(), "On in discord")
+        self.assertTrue(line.row.get_focusable())
+        # What Enter or Space on the focused row does.
+        line.row.activate()
+        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
         self.dbus.sub_configs["teencode_apps"].append({"App": "zalo"})
         self.page.refresh_status()
-        self.assertEqual(self.titles(), ["discord", "zalo"])
+        self.assertEqual(self.page.teencode.row.get_title(), "On in discord, zalo")
+
+    def test_the_line_follows_the_first_and_last_app(self):
+        line = self.page.teencode
+        self.dbus.sub_configs["teencode_apps"] = []
+        self.page.refresh_status()
+        self.dbus.sub_configs["teencode_apps"] = [{"App": "zalo"}]
+        self.page.refresh_status()
+        self.assertTrue(line.row.get_activatable())
+        self.assertTrue(line.row.get_focusable())
+        self.assertEqual(line.row.get_tooltip_text(), window._("View on the Per app page"))
+        line.row.activate()
+        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
+        self.dbus.sub_configs["teencode_apps"] = []
+        self.page.refresh_status()
+        self.assertFalse(line.row.get_activatable())
+        self.assertFalse(line.row.get_focusable())
+        self.assertIsNone(line.row.get_tooltip_text())
+
+    def test_an_empty_line_is_no_tab_stop_and_opens_nothing(self):
+        self.dbus.sub_configs["teencode_apps"] = []
+        self.page.refresh_status()
+        line = self.page.teencode
+        self.assertEqual(line.row.get_title(), window._("Not on in any app."))
+        self.assertFalse(line.row.get_activatable())
+        self.assertFalse(line.row.get_focusable())
+        self.assertIsNone(line.row.get_tooltip_text())
+        line.row.activate()
+        self.assertEqual(self.window.stack.get_visible_child_name(), "typing")
 
 
 if __name__ == "__main__":

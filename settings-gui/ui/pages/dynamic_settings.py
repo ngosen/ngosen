@@ -64,7 +64,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import convert, page_status, tray_image
+from core import convert, page_status, per_app_page, tray_image
 from ui import brand
 from ui.components import (
     HotkeyEditorWidget,
@@ -82,69 +82,54 @@ from ui.typography import emphasize, mute, page_title
 NARROW_WIDTH = 620
 
 
-class AppSwitchList(QWidget):
-    """The apps where a mode menu key turned something on, each with a button to turn it off.
+class AppsOnLine(QWidget):
+    """Which apps a mode menu key turned something on in, with a button to the Per app page.
 
-    hint(values) gives the text above the list; off_name names a button for screen readers, with
-    {} for the app.
+    read_apps() gives the apps; hint(values) gives the text above the line.
     """
 
-    def __init__(self, apps, hint, off_name):
+    def __init__(self, read_apps, hint):
         super().__init__()
-        self.apps = apps
+        self._read_apps = read_apps
         self._hint = hint
-        self._off_name = off_name
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.hint = HintLabel(hint({}))
         mute(self.hint)
         layout.addWidget(self.hint)
-        self.list = Lines()
-        self.list.setMaximumWidth(460)
-        layout.addWidget(self.list)
-        self._show_apps()
+        lines = Lines()
+        lines.setMaximumWidth(460)
+        row = Row()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(10, 4, 6, 4)
+        # App names are the user's own entries, not settings to find.
+        self.text = QLabel()
+        self.text.searchable = False
+        self.text.setWordWrap(True)
+        self.text.setTextFormat(Qt.PlainText)
+        line.addWidget(self.text, 1)
+        self.view = QPushButton(_("View"))
+        self.view.setAccessibleName(_("View on the Per app page"))
+        self.view.clicked.connect(self._open)
+        # The line keeps its height when the keyboard turns the first app on.
+        policy = self.view.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        self.view.setSizePolicy(policy)
+        line.addWidget(self.view)
+        lines.rows.addWidget(row)
+        layout.addWidget(lines)
+        self.show_apps(read_apps())
 
     def refresh(self, values):
         self.hint.setText(self._hint(values or {}))
-        apps = self.apps.read()
-        # Rows added to a shown list appear a pass later, so rebuild only on a change.
-        if apps != self.apps.apps:
-            self.apps.apps = apps
-            self._show_apps()
+        self.show_apps(self._read_apps())
 
-    def _show_apps(self):
-        rows = self.list.rows
-        while rows.count():
-            widget = rows.takeAt(0).widget()
-            widget.hide()
-            widget.deleteLater()
-        if not self.apps.apps:
-            empty = QLabel(_("Not on in any app."))
-            empty.searchable = False
-            empty.setContentsMargins(10, 8, 10, 8)
-            mute(empty)
-            rows.addWidget(empty)
-        for app in self.apps.apps:
-            row = Row()
-            line = QHBoxLayout(row)
-            line.setContentsMargins(10, 4, 6, 4)
-            name = QLabel(app)
-            name.searchable = False
-            line.addWidget(name, 1)
-            button = QPushButton(_("Turn off"))
-            button.setAccessibleName(self._off_name.format(app))
-            button.clicked.connect(lambda _checked=False, a=app: self._turn_off(a))
-            line.addWidget(button)
-            rows.addWidget(row)
+    def show_apps(self, apps):
+        self.text.setText(per_app_page.apps_on_text(apps))
+        self.view.setVisible(bool(apps))
 
-    def _turn_off(self, app):
-        if not self.apps.turn_off(app):
-            window = self.window()
-            if hasattr(window, "show_page_message"):
-                window.show_page_message(
-                    _("Could not save. Check that fcitx5 is running."), error=True
-                )
-        self._show_apps()
+    def _open(self):
+        getattr(self.window(), "show_page", lambda _name: None)("per-app")
 
 
 class HintLabel(QLabel):
@@ -351,9 +336,18 @@ class DynamicSettingsPage(QWidget):
         self.layout.addWidget(self.scroll)
 
     def load_config(self, values=None):
-        """Shows the saved settings, or `values` as unsaved changes on top of them."""
+        """Shows the saved settings, or `values` as unsaved changes on top of them.
+
+        Returns whether the page was drawn again.
+        """
         self.blockSignals(True)
         try:
+            # Without fcitx5 the window already says it cannot be reached. Without metadata there
+            # is nothing to draw.
+            loaded = self.model.load(values) and bool(self.all_metadata)
+            # Controls drawn before stay, since a page without them breaks on the next resize.
+            if not loaded and self.container_layout.count():
+                return False
             while self.container_layout.count():
                 item = self.container_layout.takeAt(0)
                 if item.widget():
@@ -377,11 +371,8 @@ class DynamicSettingsPage(QWidget):
             self._mode_hint = None
             self._mode_buttons = {}
             self._tray_preview = None
-
-            # Without fcitx5 the window already says it cannot be reached; without metadata there is
-            # nothing to draw.
-            if not self.model.load(values) or not self.all_metadata:
-                return
+            if not loaded:
+                return False
 
             if not self.property("inTab"):
                 title = PAGE_TITLES.get(self.category, self.category.name.capitalize())
@@ -477,6 +468,7 @@ class DynamicSettingsPage(QWidget):
             QTimer.singleShot(0, self._update_wrap_policy)
             self.refresh_status()
             self.container_layout.addStretch()
+            return True
         finally:
             self.blockSignals(False)
 
@@ -608,18 +600,14 @@ class DynamicSettingsPage(QWidget):
         )
 
     def _teencode_section(self):
-        self._teencode = AppSwitchList(
-            TeencodeApps(self.dbus),
-            self._menu_hint(toggle_hint, "ShortcutTeencode"),
-            _("Turn teencode off in {}"),
+        self._teencode = AppsOnLine(
+            TeencodeApps(self.dbus).read, self._menu_hint(toggle_hint, "ShortcutTeencode")
         )
         return self._teencode
 
     def _suggest_section(self):
-        self._suggest = AppSwitchList(
-            SuggestApps(self.dbus),
-            self._menu_hint(suggest_hint, "ShortcutSuggest"),
-            _("Turn word suggestions off in {}"),
+        self._suggest = AppsOnLine(
+            SuggestApps(self.dbus).read, self._menu_hint(suggest_hint, "ShortcutSuggest")
         )
         return self._suggest
 

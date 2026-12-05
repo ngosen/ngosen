@@ -191,10 +191,6 @@ msgid "Add marks to words typed without them"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Also fix syllables typed wrong"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "How boldly to fix"
 msgstr ""
 
@@ -1571,10 +1567,6 @@ msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc bec
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "phmi becomes phím. Off, a syllable no word matches stays as typed."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid ""
 "Words you type with marks are kept on this computer so guesses fit how you "
 "write. Never in password fields, and never sent anywhere."
@@ -2626,7 +2618,7 @@ msgid "Ngó Sen did not answer. Try again."
 msgstr ""
 
 #: settings-gui/core/learned.py
-msgid "A word without marks that Ngó Sen does not know, such as a name or khum, is learned once you typed it and went on typing three times, so fixing typos leaves it alone; after that, each time you type it and go on counts again. Only words of 2 to 10 letters, only while typos are fixed, and not in a terminal or a field that may be a command line. Until a word is learned, its count stays in memory and starts again when fcitx5 restarts."
+msgid "A word without marks that Ngó Sen does not know, such as a name or khum, is learned once you typed it and went on typing three times, so fixing typos leaves it alone; after that, each time you type it and go on counts again. Only words of 2 to 10 letters, and not in a terminal or a field that may be a command line. Until a word is learned, its count stays in memory and starts again when fcitx5 restarts."
 msgstr ""
 
 #: settings-gui/core/learned.py

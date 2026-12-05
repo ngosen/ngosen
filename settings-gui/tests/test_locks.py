@@ -63,12 +63,12 @@ class LockedByTest(unittest.TestCase):
 
     def test_a_lock_follows_the_chain_to_what_can_be_changed(self):
         def lock(**values):
-            return locked_by("GuessFixStrength", values.get)
+            return locked_by("KeepAfter", values.get)
 
-        self.assertEqual(lock(GuessDiacritics="False", GuessFixesTypos="True"), "GuessDiacritics")
-        self.assertEqual(lock(GuessDiacritics="False", GuessFixesTypos="False"), "GuessDiacritics")
-        self.assertEqual(lock(GuessDiacritics="True", GuessFixesTypos="False"), "GuessFixesTypos")
-        self.assertIsNone(lock(GuessDiacritics="True", GuessFixesTypos="True"))
+        self.assertEqual(lock(GuessDiacritics="False", LearnDiacritics="True"), "GuessDiacritics")
+        self.assertEqual(lock(GuessDiacritics="False", LearnDiacritics="False"), "GuessDiacritics")
+        self.assertEqual(lock(GuessDiacritics="True", LearnDiacritics="False"), "LearnDiacritics")
+        self.assertIsNone(lock(GuessDiacritics="True", LearnDiacritics="True"))
 
     def test_no_chain_comes_back_to_where_it_started(self):
         for key in DEPENDS:
@@ -121,8 +121,8 @@ class QtWindowLocksTest(unittest.TestCase):
         window = self.window({"GuessDiacritics": "True"})
         window.show_page("typing")
         window.dbus_handler.values["GuessDiacritics"] = "False"
-        self.assertTrue(window.open_setting("GuessFixesTypos"))
-        page = self.page_with(window, "GuessFixesTypos")
+        self.assertTrue(window.open_setting("GuessFixStrength"))
+        page = self.page_with(window, "GuessFixStrength")
         self.assertIs(window.focusWidget(), page.control_for("GuessDiacritics"))
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):

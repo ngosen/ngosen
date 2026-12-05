@@ -356,13 +356,6 @@
     {}
    ],
    [
-    "GuessFixesTypos",
-    "Boolean",
-    "Also fix syllables typed wrong",
-    "False",
-    {}
-   ],
-   [
     "GuessFixStrength",
     "Enum",
     "How boldly to fix",

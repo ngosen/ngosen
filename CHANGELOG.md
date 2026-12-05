@@ -22,21 +22,21 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Đoán dấu: gõ `toi di hoc` ra `toi đi học`, `tôi khong biet` ra `tôi không biết`; câu đã có chữ bạn tự gõ
   dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên (`tôi thay pin` vẫn là `thay`). Bật ở trang
   mới **Đoán chữ** trong cửa sổ cài đặt.
-  Trang này có thêm lựa chọn sửa cả âm tiết gõ sai, với ba mức thận trọng, vừa, mạnh. Đoán dấu học từ chữ
+  Đoán dấu cũng sửa âm tiết gõ trượt phím, với ba mức chọn ở trang này: thận trọng, vừa, mạnh. Đoán dấu học từ chữ
   bạn gõ để đoán sát cách bạn viết; việc học bật sẵn, báo một lần bằng thông báo, và trang Đoán chữ có nút
   Xem, Quên hết cùng lời nói rõ học gì, lưu ở đâu. Chữ bung ra từ gõ tắt không bao giờ được học. Trong
   terminal, Đoán dấu nghỉ trừ khi bật **Đoán cả trong terminal**, vì ở đó nó không sửa lại được chữ trước.
   Gói cài có sẵn bảng đoán dấu (12 MB), không cần tải gì thêm và không cần mạng; bảng chỉ đếm trên Wikipedia
   và FineWeb-2, nên các bản phân phối Linux đóng gói kèm được. Dòng giải thích dưới công
   tắc nói rõ Đoán dấu thêm dấu cho chữ gõ không dấu và sửa gõ nhầm lúc gõ hằng ngày, đừng kỳ vọng nhiều khi bỏ dấu cả câu
-  hay thử câu lắt léo. (#1034, #1062, #1068, #1153)
+  hay thử câu lắt léo. (#1034, #1062, #1068, #1153, #1172)
 - Bảng đoán dấu có sẵn còn 6.815 chữ có dấu, trước đây có 30.812. Chữ có dấu được giữ theo danh sách chính
   tả của Ngó Sen, có thêm bớt tay vài chục chữ. Bảng bỏ chữ gõ sai như `đuờng` và chữ viết tắt khi chat như
   `đc`, nên Đoán dấu không tự thêm những chữ này. Bảng vẫn giữ chữ không dấu như tên tiếng Anh, và Đoán dấu
   vẫn học chữ bạn gõ như trước. Tỷ lệ đoán đúng gần như trước trên Wikipedia và diễn đàn, giảm khoảng 0,4
   điểm phần trăm trên một tập bình luận mạng xã hội viết nhiều chữ tắt. Một vài từ tiếng Anh như `andre`
   không còn bị thêm dấu thành `andré`. (#1137)
-- Đoán chữ sửa được từ gõ trượt phím khi bật **Sửa cả âm tiết gõ sai**: bấm nhầm phím bên cạnh (`mguoifw`),
+- Đoán chữ sửa được từ gõ trượt phím: bấm nhầm phím bên cạnh (`mguoifw`),
   hai phím ngược thứ tự, bấm đúp một phím (`nguoiwff`) hay thừa một phím (`nguwowpif`) đều ra `người` khi
   các chữ đứng trước cho thấy đó là chữ bạn định gõ, như sau `mọi`. Mỗi từ chỉ sửa một lần trượt, và chỉ
   sửa khi rất chắc, nên nhiều từ gõ trượt vẫn giữ nguyên. Backspace ngay sau khi sửa trả lại đúng chữ đã gõ.
@@ -120,7 +120,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
   `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím
   (`mguoifw`) vẫn được sửa. (#1074)
-- Sửa cả âm tiết gõ sai nay sửa được nhiều chữ gõ ngược hai phím liền nhau hơn, cả chữ đầu câu: `lmaf` ra
+- Phần sửa âm tiết gõ sai nay sửa được nhiều chữ gõ ngược hai phím liền nhau hơn, cả chữ đầu câu: `lmaf` ra
   `làm`, `toi tahyas` ra `toi thấy`. Hai phím gõ ngược hiếm khi tình cờ ra một chữ khác, nên chữ chỉ cách
   một lần đảo phím được ưu tiên hơn giữ nguyên chữ đã gõ. Ngược lại, thừa một phím nằm xa phím bên cạnh
   nay ít được coi là gõ trượt hơn. Backspace ngay sau khi sửa vẫn trả lại đúng chữ đã gõ. (#1086)

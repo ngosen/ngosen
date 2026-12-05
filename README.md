@@ -127,8 +127,8 @@ Hoàn tác.
   có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: `tôi thay pin` vẫn là `thay`,
   vì người gõ dấu để chữ không dấu là có ý.
   Tắt sẵn; bật ở trang **Đoán chữ** trong
-  cửa sổ cài đặt, nơi có thêm lựa chọn sửa cả âm tiết gõ sai (`mọi mguoifw` ra `mọi người`) và mức mạnh
-  tay khi sửa. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`con` ra `còn`) thì bấm Backspace ngay
+  cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`), với mức mạnh
+  tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`con` ra `còn`) thì bấm Backspace ngay
   sau dấu cách: chữ trở về đúng như đã gõ. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ
   kế tiếp; Backspace ngay sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Đoán
   dấu đã đổi trong câu trở về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi; câu gõ toàn không dấu thì
@@ -169,7 +169,7 @@ báo của desktop.
 - **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng hay `khum`, được học sau ba
   lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa; từ đó, mỗi lần bạn gõ nó rồi gõ
   tiếp lại được tính thêm. Học đủ ba lần thì khung **Gợi ý chữ** có thể đưa nó ra. Chỉ chữ dài 2 đến 10
-  chữ cái, chỉ khi đang bật **Sửa cả âm tiết gõ sai**, và không học trong terminal hay ô có thể là dòng
+  chữ cái, và không học trong terminal hay ô có thể là dòng
   lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ; khởi động lại fcitx5 thì đếm lại từ đầu.
 - **Phai dần:** chữ không có trong bảng đoán dấu, như tên riêng hay `khum`, có dấu hay không, sẽ phai dần.
   Khi tổng số đếm hiện có của các chữ này vượt 260, số đếm của chúng, và của các cụm 2 hoặc 3 chữ có chứa

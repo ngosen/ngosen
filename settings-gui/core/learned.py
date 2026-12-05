@@ -41,8 +41,7 @@ def how_it_learns(file=None):
             "A word without marks that Ngó Sen does not know, such as a name or khum, is learned"
             " once you typed it and went on typing three times, so fixing typos leaves it alone;"
             " after that, each time you type it and go on counts again. Only words of 2 to 10"
-            " letters, only while typos are fixed, and not in a terminal or a field that may be a"
-            " command line. Until a word is learned, its count stays in memory and starts again"
+            " letters, and not in a terminal or a field that may be a command line. Until a word is learned, its count stays in memory and starts again"
             " when fcitx5 restarts."
         ),
         _(

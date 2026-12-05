@@ -50,7 +50,6 @@ namespace {
         c.setValueByPath("DoubleHyphenToEmDash", "True");
         c.setValueByPath("RawWordAfterSlash", "False");
         c.setValueByPath("GuessDiacritics", "True");
-        c.setValueByPath("GuessFixesTypos", "True");
         c.setValueByPath("GuessFixStrength", "Strong");
         c.setValueByPath("GuessInTerminals", "True");
         c.setValueByPath("ChatShorthandInTerminals", "True");
@@ -97,7 +96,6 @@ namespace {
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
-        check(step + ": GuessFixesTypos", o.guessFixesTypos == c.guessFixesTypos.value());
         check(step + ": GuessFixStrength", o.guessFixStrength == static_cast<int>(c.guessFixStrength.value()));
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
@@ -149,7 +147,6 @@ namespace {
         check("default DoubleHyphenToEmDash", o.doubleHyphenToEmDash == d.doubleHyphenToEmDash);
         check("default RawWordAfterSlash", o.rawWordAfterSlash == d.rawWordAfterSlash);
         check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
-        check("default GuessFixesTypos", o.guessFixesTypos == d.guessFixesTypos);
         check("default GuessFixStrength", o.guessFixStrength == d.guessFixStrength);
         check("default GuessInTerminals", o.guessInTerminals == d.guessInTerminals);
         check("default LearnDiacritics", o.learnDiacritics == d.learnDiacritics);

@@ -301,7 +301,6 @@ namespace {
         bool                                             suggestsSelected = true;
         ngosen::test::AppQuirks                          quirks;
         bool                                             doubleSpace          = false;
-        bool                                             fixesTypos           = false;
         int                                              fixStrength          = 0;
         bool                                             guess                = true;
         bool                                             inTerminals          = false;
@@ -313,9 +312,10 @@ namespace {
         std::vector<std::pair<std::string, std::string>> macros;
         std::string                                      keptIn; // the file that counts the chat abbreviations taken back
         int                                              keyMs = 50;
-        std::string                                      charset;           // the output charset, if not the default
-        bool*                                            learned = nullptr; // set to whether Đoán dấu learned anything
-        ngosen::LockWordKey                              lockKey = ngosen::LockWordKey::Ctrl;
+        std::string                                      charset;                // the output charset, if not the default
+        bool*                                            learned      = nullptr; // set to whether Đoán dấu learned anything
+        ngosen::LockWordKey                              lockKey      = ngosen::LockWordKey::Ctrl;
+        bool                                             shippedTable = false; // the table users get, which knows chat words
     };
 
     std::string learnedFile();
@@ -329,7 +329,6 @@ namespace {
         FakeResources resources;
         resources.mutableOptions().guessDiacritics          = run.guess;
         resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
-        resources.mutableOptions().guessFixesTypos          = run.fixesTypos;
         resources.mutableOptions().guessFixStrength         = run.fixStrength;
         resources.mutableOptions().guessInTerminals         = run.inTerminals;
         resources.mutableOptions().chatShorthand            = run.shorthand;
@@ -343,6 +342,8 @@ namespace {
             resources.setMacros(run.macros);
         if (!run.keptIn.empty())
             resources.keepShorthandIn(run.keptIn);
+        if (run.shippedTable)
+            resources.useShippedDiacritics();
         if (run.holdsTerminal)
             resources.noteWebTerminal(field.program);
         const std::string learned = run.learned != nullptr ? learnedFile() : std::string();
@@ -456,7 +457,7 @@ namespace {
         check(text == "ta bàn phím\n", "Đoán dấu: Enter after the guess waits for a commit the app applies late", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bban ");
         check(text == "không xban ", "Đoán dấu: letters typed after Backspace into a word stay as typed", text);
-        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bggo phim ", {.fixesTypos = true});
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bggo phim ");
         check(text == "không xggo phim ", "Đoán dấu: a later word leaves letters joined to an earlier word as typed", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "xas xo\b\b\bban ", {.charset = "Unicode tổ hợp"});
         check(text == "xa\u0301ban ", "Đoán dấu: letters joined to a decomposed mark stay as typed", text);
@@ -482,45 +483,45 @@ namespace {
         check(text == "ta bàn phím.abc ", "Đoán dấu: a key typed while the preedit changes an earlier word is typed once", text);
         for (const auto mode : {ngosen::Mode::Sen, preedit}) {
             const std::string name = mode == preedit ? " (preedit)" : "";
-            text                   = typeGuessingInApp(reports, mode, "toi go phmi ", {.fixesTypos = true});
+            text                   = typeGuessingInApp(reports, mode, "toi go phmi ");
             check(text == "toi gõ phím ", "Đoán dấu: a syllable typed wrong is fixed" + name, text);
-            text = typeGuessingInApp(reports, mode, "toi go phmi \b ", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "toi go phmi \b ");
             check(text == "toi gõ phmi ", "Đoán dấu: Backspace right after a fix brings back what was typed" + name, text);
-            text = typeGuessingInApp(makeField("wayland", false), mode, "toi go phmi \b ", {.fixesTypos = true});
+            text = typeGuessingInApp(makeField("wayland", false), mode, "toi go phmi \b ");
             check(text == "toi gõ phím ", "Đoán dấu: Backspace after a fix in a field that shows nothing only deletes" + name, text);
-            text = typeGuessingInApp(reports, mode, "toi go phmi2 \b ", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "toi go phmi2 \b ");
             check(text.find('2') != std::string::npos, "Đoán dấu: Backspace after a fixed word with a digit keeps the digit" + name, text);
-            text = typeGuessingInApp(reports, mode, "mguoifw ", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "mguoifw ");
             check(text == "người ", "Đoán dấu: a word one slip from the keys of another is fixed" + name, text);
-            text = typeGuessingInApp(reports, mode, "mguoifw \b ", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "mguoifw \b ");
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.
             for (const auto& [strength, fixed] : {std::pair{0, "ta cno. toi gõ ggo "}, {1, "ta có. toi gõ ggo "}, {2, "ta có. toi gõ gõ "}}) {
-                text = typeGuessingInApp(reports, mode, "ta cno. toi go ggo ", {.fixesTypos = true, .fixStrength = strength});
+                text = typeGuessingInApp(reports, mode, "ta cno. toi go ggo ", {.fixStrength = strength});
                 check(text == fixed, "Đoán dấu: fixing strength " + std::to_string(strength) + " fixes what wins by its margin" + name, text);
             }
             // ggo falls short of the margin after gõ; phim after it settles it.
-            text = typeGuessingInApp(reports, mode, "go ggo phim ", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "go ggo phim ");
             check(text == "go gõ phím ", "Đoán dấu: a word short of the margin is fixed once the next word ends" + name, text);
             // With the preedit the field is still empty when its first word ends.
-            text = typeGuessingInApp(reports, mode, "ggo phim ", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "ggo phim ");
             check(text == "gõ phím ", "Đoán dấu: the first word of a field is fixed once the next word ends" + name, text);
-            text = typeGuessingInApp(makeField("wayland", false), mode, "go ggo phim ", {.fixesTypos = true});
+            text = typeGuessingInApp(makeField("wayland", false), mode, "go ggo phim ");
             check(text == "go ggo phím ", "Đoán dấu: a field that shows nothing keeps the word before the last as typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \b", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "go ggo phim \b");
             check(text == "go ggo phím ", "Đoán dấu: Backspace right after a fix to the word before brings back what was typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \b\b", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "go ggo phim \b\b");
             check(text == "go ggo phím", "Đoán dấu: the Backspace after that one takes only the space" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \b", {.pageAt = 12, .pageShows = "ga ga phim ", .fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "go ggo phim \b", {.pageAt = 12, .pageShows = "ga ga phim "});
             check(text == "ga ga phim", "Đoán dấu: Backspace in a field the page changed after such a fix only deletes" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \x7f\b", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "go ggo phim \x7f\b");
             check(text == "go gõ phím", "Đoán dấu: Backspace after another key keeps such a fix" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \x17", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "go ggo phim \x17");
             check(text.rfind("go gõ", 0) == 0, "Đoán dấu: Ctrl+Backspace keeps such a fix" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \bnay ", {.fixesTypos = true});
+            text = typeGuessingInApp(reports, mode, "go ggo phim \bnay ");
             check(text == "go ggo phím này ", "Đoán dấu: a word typed after that Backspace leaves the word as typed" + name, text);
             // goox types gỗ: a mark key typed wrong stays as typed even where gõ fits better.
-            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixesTypos = true, .fixStrength = 2});
+            text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixStrength = 2});
             check(text == "toi gỗ phím ", "Đoán dấu: a mark key typed wrong stays as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "ban \bf ");
             check(text == "bàn ", "Đoán dấu: Backspace reopens a guessed word, so a tone key changes it" + name, text);
@@ -531,29 +532,29 @@ namespace {
             check(learned, "Đoán dấu: learns a word typed, taken back by Backspace and typed on" + name, "nothing");
             typeGuessingInApp(reports, mode, "nsen \b.", {.macros = {{"nsen", "ngó"}}, .learned = &learned});
             check(!learned, "Đoán dấu: never learns a macro's word taken back by Backspace" + name, "learned");
-            typeGuessingInApp(reports, mode, "khum. khum. khum.", {.fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(reports, mode, "khum. khum. khum.", {.learned = &learned});
             check(learned, "Đoán dấu: learns a plain word typed and left alone three times" + name, "nothing");
-            typeGuessingInApp(reports, mode, "khum. khum.", {.fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(reports, mode, "khum. khum.", {.learned = &learned});
             check(!learned, "Đoán dấu: a plain word typed twice is not learned" + name, "learned");
-            typeGuessingInApp(reports, mode, "khum.\b.\b. khum.", {.fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(reports, mode, "khum.\b.\b. khum.", {.learned = &learned});
             check(!learned, "Đoán dấu: a plain word ended again after Backspace is left alone once" + name, "learned");
-            typeGuessingInApp(reports, mode, "khum\nkhum\nkhum\n", {.quirks = {.showsEnter = true}, .fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(reports, mode, "khum\nkhum\nkhum\n", {.quirks = {.showsEnter = true}, .learned = &learned});
             check(learned, "Đoán dấu: Enter leaves a plain word alone" + name, "nothing");
-            typeGuessingInApp(reports, mode, "khum \nkhum \nkhum \n", {.quirks = {.showsEnter = true}, .fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(reports, mode, "khum \nkhum \nkhum \n", {.quirks = {.showsEnter = true}, .learned = &learned});
             check(learned, "Đoán dấu: Enter after a space leaves a plain word alone" + name, "nothing");
-            typeGuessingInApp(reports, mode, "khum \tkhum \tkhum \t", {.fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(reports, mode, "khum \tkhum \tkhum \t", {.learned = &learned});
             check(learned, "Đoán dấu: Tab after a space leaves a plain word alone" + name, "nothing");
-            typeGuessingInApp(makeField("wayland", false), mode, "khum.\b\b\b\b\bkhum.\b\b\b\b\bkhum.", {.fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(makeField("wayland", false), mode, "khum.\b\b\b\b\bkhum.\b\b\b\b\bkhum.", {.learned = &learned});
             check(!learned, "Đoán dấu: a plain word erased where the field shows nothing was not left alone" + name, "learned");
-            typeGuessingInApp(reports, mode, "khum.\x17khum.\x17khum.", {.fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(reports, mode, "khum.\x17khum.\x17khum.", {.learned = &learned});
             check(!learned, "Đoán dấu: a plain word erased with Ctrl+Backspace was not left alone" + name, "learned");
-            typeGuessingInApp(reports, mode, "khum.\b\b\b\b\bkhum.\b\b\b\b\bkhum.", {.fixesTypos = true, .learned = &learned});
+            typeGuessingInApp(reports, mode, "khum.\b\b\b\b\bkhum.\b\b\b\b\bkhum.", {.learned = &learned});
             check(!learned, "Đoán dấu: a plain word erased letter by letter was not left alone" + name, "learned");
-            typeGuessingInApp(makeField("wayland", true, "org.kde.konsole"), mode, "khum. khum. khum.", {.fixesTypos = true, .inTerminals = true, .learned = &learned});
+            typeGuessingInApp(makeField("wayland", true, "org.kde.konsole"), mode, "khum. khum. khum.", {.inTerminals = true, .learned = &learned});
             check(!learned, "Đoán dấu: never learns a plain word on a command line" + name, "learned");
             if (mode == ngosen::Mode::Sen) {
                 // The undo finds a whole macro where it looks for one word, and leaves Backspace as it was.
-                text = typeGuessingInApp(reports, mode, "tgp \bf", {.fixesTypos = true, .macros = {{"tgp", "toi go phmi"}}});
+                text = typeGuessingInApp(reports, mode, "tgp \bf", {.macros = {{"tgp", "toi go phmi"}}});
                 check(!isEndsWith(text, "phímf"), "Đoán dấu: Backspace after a macro still reopens its last word", text);
             }
         }
@@ -629,24 +630,21 @@ namespace {
     // Keys that read as a common misspelling, like the doubled s of password, must not pull an
     // English word shown as typed to that spelling.
     void testGuessKeepsEnglishWords() {
-        for (const bool fixes : {false, true}) {
-            FakeResources resources;
-            resources.mutableOptions().guessDiacritics = true;
-            resources.mutableOptions().guessFixesTypos = fixes;
-            resources.useShippedDiacritics();
-            const Field field = makeField("wayland", true);
-            for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{{"password ", "password "},
-                                                                                              {"message ", "message "},
-                                                                                              {"hay install lai ", "hay install lại "},
-                                                                                              {"password1 ", "password1 "},
-                                                                                              {"keep ", "keep "},
-                                                                                              {"hay POST lai ", "hay POST lại "},
-                                                                                              {"toi di hoc ", "toi đi học "},
-                                                                                              {"owr SER ", "ở SẺ "}}) {
-                const std::vector<uint32_t> keys(typed.begin(), typed.end());
-                const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
-                check(text == want, std::string("Đoán dấu") + (fixes ? " fixing" : "") + ": " + typed + "gives " + want, text);
-            }
+        FakeResources resources;
+        resources.mutableOptions().guessDiacritics = true;
+        resources.useShippedDiacritics();
+        const Field field = makeField("wayland", true);
+        for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{{"password ", "password "},
+                                                                                          {"message ", "message "},
+                                                                                          {"hay install lai ", "hay install lại "},
+                                                                                          {"password1 ", "password1 "},
+                                                                                          {"keep ", "keep "},
+                                                                                          {"hay POST lai ", "hay POST lại "},
+                                                                                          {"toi di hoc ", "toi đi học "},
+                                                                                          {"owr SER ", "ở SẺ "}}) {
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
+            check(text == want, std::string("Đoán dấu: ") + typed + "gives " + want, text);
         }
     }
 
@@ -655,7 +653,6 @@ namespace {
         for (const bool strong : {false, true}) {
             FakeResources resources;
             resources.mutableOptions().guessDiacritics  = true;
-            resources.mutableOptions().guessFixesTypos  = true;
             resources.mutableOptions().guessFixStrength = strong ? 2 : 0;
             resources.useShippedDiacritics();
             const Field field = makeField("wayland", true);
@@ -724,8 +721,7 @@ namespace {
         check(text == "toi ban phim ra ", "revert key: the words stay as typed after the next word", text);
         text = typeGuessingInApp(field, ngosen::Mode::Preedit, "toi ban phim ^");
         check(text == "toi ban phim ", "revert key: in Preedit too", text);
-        GuessRun fixing{.fixesTypos = true};
-        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi ^", fixing);
+        text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phmi ^");
         check(text == "toi gõ phmi ", "revert key: a sentence typed without marks keeps its guessed marks", text);
         text = typeGuessingInApp(field, ngosen::Mode::Sen, "toi go phim ^");
         check(text == "toi go phim ", "revert key: with no fixed letters a sentence without marks loses its guessed marks", text);
@@ -1438,7 +1434,7 @@ namespace {
             const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
             std::string       text = typeGuessingInApp(reports, mode, "ko dc. Hnay ", {.shorthand = true});
             check(text == "không được. Hôm nay ", "chat shorthand: expands at a word end" + name, text);
-            text = typeGuessingInApp(reports, mode, "ko dc ");
+            text = typeGuessingInApp(reports, mode, "ko dc ", {.shippedTable = true});
             check(text == "ko dc ", "chat shorthand: off unless asked for" + name, text);
             text = typeGuessingInApp(makeField("wayland", true, "firefox"), mode, "ko ", {.shorthand = true});
             check(text == "không ", "chat shorthand: on in a browser, though a page may show a terminal" + name, text);
@@ -1449,30 +1445,31 @@ namespace {
                 text = typeGuessingInApp(makeField("wayland", true, "code"), mode, "as ko dc ", {.quirks = {.reportDelayMs = delayMs}, .shorthand = true, .keyMs = gapMs});
                 check(text == "á không được ", "chat shorthand: on in an editor field that reports " + std::to_string(delayMs) + " ms late" + name, text);
             }
-            text = typeGuessingInApp(makeField("wayland", true, "hyper"), mode, "ko ", {.shorthand = true, .holdsTerminal = true});
+            text = typeGuessingInApp(makeField("wayland", true, "hyper"), mode, "ko ", {.shorthand = true, .holdsTerminal = true, .shippedTable = true});
             check(text == "ko ", "chat shorthand: off in an app found to be a terminal" + name, text);
             text = typeGuessingInApp(reports, mode, "ko ", {.shorthand = true, .macros = {{"ko", "kansas"}}});
             check(text == "kansas ", "chat shorthand: the user's own macro wins" + name, text);
             for (const auto& [where, field] : keptAsTyped) {
-                text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true});
+                text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shippedTable = true});
                 check(text == "ko ", "chat shorthand: off in " + where + name, text);
             }
             // Asked to, only in Sen and in a terminal whose password prompts can be seen.
             const bool sen = mode == ngosen::Mode::Sen;
-            text           = typeGuessingInApp(konsole, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true});
+            text           = typeGuessingInApp(konsole, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == (sen ? "không " : "ko "), "chat shorthand: in a terminal when asked to, in Sen only" + name, text);
-            text = typeGuessingInApp(konsole, mode, "ko \b.", {.shorthand = true, .shorthandInTerminals = true});
+            text = typeGuessingInApp(konsole, mode, "ko \b.", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == "ko.", "chat shorthand: Backspace gives the key back in a terminal" + name, text);
-            text = typeGuessingInApp(konsole, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .hidesInput = true});
+            text = typeGuessingInApp(konsole, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .hidesInput = true, .shippedTable = true});
             check(text == "ko ", "chat shorthand: still off at a terminal's password prompt" + name, text);
-            text = typeGuessingInApp(terminal, mode, "ko ", {.quirks = {.erasesOnDel = true}, .shorthand = true, .shorthandInTerminals = true});
+            text = typeGuessingInApp(terminal, mode, "ko ", {.quirks = {.erasesOnDel = true}, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == "ko ", "chat shorthand: still off in a terminal whose password prompts cannot be seen" + name, text);
-            text = typeGuessingInApp(makeField("wayland", true, "hyper"), mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .holdsTerminal = true});
+            text =
+                typeGuessingInApp(makeField("wayland", true, "hyper"), mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .holdsTerminal = true, .shippedTable = true});
             check(text == "ko ", "chat shorthand: still off in an app found to be a web terminal" + name, text);
-            text = typeGuessingInApp(konsole, mode, "ko ", {.shorthandInTerminals = true});
+            text = typeGuessingInApp(konsole, mode, "ko ", {.shorthandInTerminals = true, .shippedTable = true});
             check(text == "ko ", "chat shorthand: terminals follow the main switch" + name, text);
             for (const auto& [where, field] : {std::pair{"a password field", password}, std::pair{"an address bar", address}}) {
-                text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true});
+                text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
                 check(text == "ko ", "chat shorthand: still off in " + std::string(where) + " with terminals on" + name, text);
             }
             bool learned = true;
@@ -1486,12 +1483,13 @@ namespace {
             text = typeGuessingInApp(reports, mode, "Hnay,\b.", {.shorthand = true});
             check(text == "Hôm nay.", "chat shorthand: Backspace after a comma takes the comma" + name, text);
             // A preedit field that shows no text cannot have a word deleted from it.
-            text = typeGuessingInApp(makeField("wayland", false), mode, "ko ", {.shorthand = true});
+            text = typeGuessingInApp(makeField("wayland", false), mode, "ko ", {.shorthand = true, .shippedTable = true});
             check(text == (mode == ngosen::Mode::Sen ? "không " : "ko "), "chat shorthand: off where Backspace could not give the key back" + name, text);
-            text = typeGuessingInApp(makeField("wayland", false), mode, "ko \b.", {.shorthand = true});
+            text = typeGuessingInApp(makeField("wayland", false), mode, "ko \b.", {.shorthand = true, .shippedTable = true});
             check(text == "ko.", "chat shorthand: Backspace where the field shows nothing" + name, text);
             // Firefox sets no address bar flag; what follows the cursor there reads as an address.
-            text = typeGuessingInApp(makeField("wayland", true, "firefox"), mode, "ko ", {.pageAt = 2, .suggests = ".com", .suggestsSelected = false, .shorthand = true});
+            text = typeGuessingInApp(makeField("wayland", true, "firefox"), mode, "ko ",
+                                     {.pageAt = 2, .suggests = ".com", .suggestsSelected = false, .shorthand = true, .shippedTable = true});
             check(text == "ko .com", "chat shorthand: off in an address bar that sets no flag" + name, text);
             text = typeGuessingInApp(reports, mode, "ko \x17", {.shorthand = true});
             check(text == "không", "chat shorthand: Ctrl+Backspace keeps the expansion" + name, text);
@@ -1533,7 +1531,7 @@ namespace {
             typeGuessingInApp(makeField("wayland", true, "code"), ngosen::Mode::Sen, "laf ko dc ", {.quirks = {.keepsOnlyCommits = true}, .shorthand = true});
         check(inTerminal == "là ko dc ", "chat shorthand: off in an editor's terminal, which shows no typed letter", inTerminal);
         const std::string askedTo = typeGuessingInApp(makeField("wayland", true, "code"), ngosen::Mode::Sen, "laf ko dc ",
-                                                      {.quirks = {.keepsOnlyCommits = true}, .shorthand = true, .shorthandInTerminals = true});
+                                                      {.quirks = {.keepsOnlyCommits = true}, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
         check(askedTo == "là ko dc ", "chat shorthand: still off in an editor's terminal when asked to", askedTo);
         const std::string text = typeGuessingInApp(reports, ngosen::Mode::Off, "e ko ", {.shorthand = true, .macrosWhileOff = true, .macros = {{"e", "em"}}});
         check(text == "em ko ", "chat shorthand: off while Vietnamese is off, where the user's macros still expand", text);

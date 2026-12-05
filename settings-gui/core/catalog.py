@@ -199,8 +199,8 @@ HINTS = {
         " or tricky sentences made to be hard to guess. A word can change again as the next ones"
         " come; Backspace right after a word puts it back as typed. Never in password fields. Tap"
         " Ctrl right after a space and the words it changed in the sentence go back as typed; tap"
-        " again for its words. In a sentence typed without marks only fixed letters go back, or the"
-        " marks when no letter was fixed. Ctrl does this while it is the key to keep a word as typed."
+        " again for its words. In a sentence typed without marks only the words it fixed go back,"
+        " or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
     ),
     "GuessFixesTypos": N_("phmi becomes phím. Off, a syllable no word matches stays as typed."),
     "GuessFixStrength": N_(

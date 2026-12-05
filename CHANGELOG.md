@@ -76,6 +76,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   dấu cách:
   `.` `,` `!` `?` `)` gõ ngay sau thì thế chỗ dấu cách, Space ngay sau không thêm dấu cách thứ hai. Backspace
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
+  Trên GNOME, khung hiện cả trong Chrome, Chromium và app Electron như VS Code (#1177).
   Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
   gì Đoán dấu đã học để đưa chữ bạn hay gõ liền sau các chữ đứng trước lên đầu. Với chữ chưa có trong bảng,
   khung có thể gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex, và chữ không dấu khi đã

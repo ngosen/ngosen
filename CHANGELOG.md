@@ -163,6 +163,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trong cửa sổ cài đặt, công tắc **Cứu dấu** chuyển từ nhóm **Sửa chữ** ở trang **Gõ chữ** sang nhóm riêng
   **Cứu dấu** ở cuối trang **Đoán chữ**. Cứu dấu vẫn dùng được khi tắt Đoán dấu. Công tắc **Cứu chữ** không còn
   trong cửa sổ cài đặt và Cứu chữ nay luôn bật, trừ khi bạn đã tắt từ trước. (#1142)
+- Trong cửa sổ cài đặt, các mục trước đây hiện mờ khi tắt công tắc mà chúng phụ thuộc nay được ẩn đi.
+  Khi bật lại công tắc, các mục hiện ngay bên dưới và giữ nguyên giá trị đã chọn. Tắt **Đoán dấu** thì
+  trang **Đoán chữ** chỉ còn công tắc **Đoán dấu**, nhóm **Học** (nút **Xem**, **Quên hết**), **Gợi ý chữ**
+  và **Cứu dấu**. Tắt **Bật gõ tắt** thì các ô định dạng giờ, ngày ẩn đi. Ô tìm kiếm vẫn tìm được các mục
+  đang ẩn và đưa bạn tới công tắc cần bật. Riêng ở trang **Phím tắt**, phím của từng chế độ vẫn hiện mờ
+  nếu chế độ đó không có trong menu, để danh sách giữ nguyên thứ tự. (#1159)
 - Trong cửa sổ cài đặt, **Chuyển mã** chuyển từ cột bên trái sang tab thứ ba của trang **Phím**, sau **Phím tắt**
   và **Keymap**, cùng phím tắt chuyển mã, các bảng mã và ô dán văn bản. Trên trang **Có gì mới & mẹo**, thẻ
   **Chuyển mã chữ bôi đen** nay có nút **Mở cài đặt** đi thẳng tới phím tắt chuyển mã. (#1166)

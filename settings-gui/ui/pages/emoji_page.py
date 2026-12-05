@@ -509,7 +509,14 @@ class EmojiPage(DynamicSettingsPage):
         self._apps_reset = False
 
     def load_config(self, values=None):
+        # The rebuild deletes the old example and list; locks applied during it must not reach them.
+        example, view = self._example, self.view
+        self._example = None
+        self.view = None
         if not super().load_config(values):
+            if self.container_layout.count():
+                # A failed reload keeps the old controls.
+                self._example, self.view = example, view
             return False
         self._example = self._how_it_works()
         self.form.addRow("", self._example)
@@ -526,7 +533,7 @@ class EmojiPage(DynamicSettingsPage):
         super()._apply_locks()
         if self._example is not None:
             on = str(self.model.value_of("EmojiSuggestions")).lower() == "true"
-            self._example.setEnabled(on)
+            self._show_row(self._example, on)
             sentence = self.model.value_of("EmojiOfferAt") == "At the end of a sentence"
             self._word_steps.setVisible(not sentence)
             self._sentence_steps.setVisible(sentence)
@@ -548,6 +555,9 @@ class EmojiPage(DynamicSettingsPage):
         )
         layout.addWidget(self._word_steps)
         layout.addWidget(self._sentence_steps)
+        # Typed text and key names, not settings to find.
+        for label in example.findChildren(QLabel):
+            label.searchable = False
         return example
 
     def _apps_section(self):

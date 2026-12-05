@@ -263,6 +263,7 @@ class DynamicSettingsPage(QWidget):
         self.list_widgets = []  # Track list widgets for layout refresh
         self._controls = {}
         self._fields = {}
+        self._hidden_rows = []
         self._tray_image_shows = []
         self._custom_hint = None
         self._retone_note = None
@@ -298,6 +299,8 @@ class DynamicSettingsPage(QWidget):
         """Force layout refresh when page becomes visible to fix initialization overflow."""
         super().showEvent(event)
         QTimer.singleShot(0, self._refresh_list_layouts)
+        # A page sized while hidden measured a scroll area that had not been laid out yet.
+        QTimer.singleShot(0, self._measure_shown_page)
         # Text typed in this window since, such as in Try it, is learned too.
         if self._learned is not None:
             self._show_learned()
@@ -349,12 +352,16 @@ class DynamicSettingsPage(QWidget):
                 item = self.container_layout.takeAt(0)
                 if item.widget():
                     item.widget().deleteLater()
+            # A reload that fails leaves no form; a resize or show must not reach the deleted one.
+            self.form = None
             self.button_groups.clear()
             self.shortcut_labels.clear()
             self.shortcut_warning_labels.clear()
             self.list_widgets.clear()
             self._controls.clear()
             self._fields.clear()
+            self._hidden_rows = []
+            self._tray_image_shows = []
             self._custom_hint = None
             self._retone_note = None
             self._convert_box = None
@@ -457,11 +464,66 @@ class DynamicSettingsPage(QWidget):
                 self.form.addRow(_("Convert here:"), self._convert_box)
 
             self._apply_locks()
+            # Measured again once the new rows are shown, which Qt does on the next event loop pass.
+            QTimer.singleShot(0, self._update_wrap_policy)
             self.refresh_status()
             self.container_layout.addStretch()
             return True
         finally:
             self.blockSignals(False)
+
+    def _form_labels(self):
+        items = (
+            self.form.itemAt(row, QFormLayout.LabelRole) for row in range(self.form.rowCount())
+        )
+        return [item.widget() for item in items if item and isinstance(item.widget(), QLabel)]
+
+    def _pin_label_column(self, pinned):
+        # Sized for every label, hidden ones too, so turning a switch on does not move it sideways.
+        # Labels above their fields are left as they are.
+        labels = self._form_labels()
+        width = max((label.sizeHint().width() for label in labels), default=0) if pinned else 0
+        side = self.form.labelAlignment() if pinned else Qt.AlignLeft
+        for label in labels:
+            label.setMinimumWidth(width)
+            # A label as wide as its column no longer gets placed by the form.
+            vertical = label.alignment() & Qt.AlignVertical_Mask
+            label.setAlignment(vertical | (side & Qt.AlignHorizontal_Mask))
+
+    def _show_row(self, field, visible):
+        """Shows or hides a form row with its label; the form closes up the space either way."""
+        field.setVisible(visible)
+        label = self.form.labelForField(field)
+        if label:
+            label.setVisible(visible)
+        if field not in self._hidden_rows:
+            self._hidden_rows.append(field)
+
+    def _side_by_side_needs(self):
+        # Rows a switch can bring back count too, or turning it on could overflow the window.
+        width = self.container.minimumSizeHint().width()
+        hidden = [field for field in self._hidden_rows if field.isHidden()]
+        if not hidden:
+            return width
+        label_width = max((label.sizeHint().width() for label in self._form_labels()), default=0)
+
+        def needs(field):
+            # A field-only row still sits in the field column, right of the labels.
+            in_column = self.form.getWidgetPosition(field)[1] == QFormLayout.FieldRole
+            return field.minimumSizeHint().width() + (label_width if in_column else 0)
+
+        rows = (
+            self.form.itemAt(row, role)
+            for row in range(self.form.rowCount())
+            for role in (QFormLayout.FieldRole, QFormLayout.SpanningRole)
+        )
+        shown = [
+            item.widget()
+            for item in rows
+            if item and item.widget() and not item.widget().isHidden()
+        ]
+        widest_shown = max((needs(field) for field in shown), default=0)
+        return width + max(0, max(needs(field) for field in hidden) - widest_shown)
 
     def control_for(self, key):
         """The widget that edits a setting, for the window to scroll to and focus."""
@@ -485,15 +547,26 @@ class DynamicSettingsPage(QWidget):
                     self._fit_mode_rows(list_widget)
         return super().eventFilter(watched, event)
 
+    def _measure_shown_page(self):
+        self._update_wrap_policy()
+        if self.form is not None:
+            # Otherwise the new policy shows only on the next layout pass, after the first paint.
+            self.form.activate()
+
     def _update_wrap_policy(self):
         if getattr(self, "form", None) is None:
             return
         # Measured side by side only, since labels above fields need less width.
         if self.form.rowWrapPolicy() == QFormLayout.DontWrapRows:
-            self._side_by_side_width = self.container.minimumSizeHint().width()
-        too_wide = self.scroll.viewport().width() < getattr(self, "_side_by_side_width", 0)
+            self._side_by_side_width = self._side_by_side_needs()
+        room = self.scroll.viewport().width()
+        if not self.scroll.verticalScrollBar().isVisible():
+            # A row a switch brings back can make the page scroll, and the scroll bar takes room.
+            room -= self.style().pixelMetric(QStyle.PM_ScrollBarExtent)
+        too_wide = room < getattr(self, "_side_by_side_width", 0)
         narrow = self.width() < NARROW_WIDTH or too_wide
         self.form.setRowWrapPolicy(QFormLayout.WrapAllRows if narrow else QFormLayout.DontWrapRows)
+        self._pin_label_column(not narrow)
 
     @staticmethod
     def _separator():
@@ -657,8 +730,10 @@ class DynamicSettingsPage(QWidget):
             values = (self.dbus.get_config() or {}).get("values")
             for section in sections:
                 section.refresh(values)
-        # Guessing can be turned on from another window while this one is open.
-        follows = self.category == SettingsCategory.GUESSING
+        # A switch can be turned on from another window while this one is open, and the
+        # settings it shows or hides have to follow. The mode keys are only greyed, and their
+        # buttons are not redrawn here.
+        follows = any(key in self._controls and key not in MODE_SHORTCUT_KEYS for key in DEPENDS)
         if self._custom_hint is None and self._retone_note is None and not follows:
             return
         model = page_status.read(self.dbus)
@@ -689,6 +764,7 @@ class DynamicSettingsPage(QWidget):
         self._show_mode()
         for show in self._tray_image_shows:
             show()
+        self._update_tray_preview()
         self._following = False
         self._apply_locks()
 
@@ -696,12 +772,16 @@ class DynamicSettingsPage(QWidget):
         for key in DEPENDS:
             if key not in self._controls:
                 continue
-            enabled = self.model.locked_by(key) is None
+            free = self.model.locked_by(key) is None
             field = self._fields.get(key, self._controls[key])
-            field.setEnabled(enabled)
+            if key not in MODE_SHORTCUT_KEYS:
+                self._show_row(field, free)
+                continue
+            # The mode list keeps its shape, so a key comes back where the user last saw it.
+            field.setEnabled(free)
             for label in (self.form.labelForField(field), self.shortcut_labels.get(key)):
                 if label:
-                    label.setEnabled(enabled)
+                    label.setEnabled(free)
 
     def _render_hotkey(self, item):
         key, type_str, label, default, annotations = item

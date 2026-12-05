@@ -28,7 +28,9 @@ def find(pages, query):
 def _rows(widget):
     child = widget.get_first_child()
     while child is not None:
-        if child.get_visible() and getattr(child, "searchable", True):
+        # A row hidden by its switch is still found, and opens that switch.
+        shown = child.get_visible() or getattr(child, "locked", False)
+        if shown and getattr(child, "searchable", True):
             if isinstance(child, Adw.PreferencesRow):
                 yield child
             yield from _rows(child)

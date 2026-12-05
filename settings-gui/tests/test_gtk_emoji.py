@@ -164,7 +164,7 @@ class GtkEmojiPageTest(unittest.TestCase):
 
     def test_a_locked_setting_opens_the_switch_that_unlocks_it(self):
         page = self.open(self.fake({"EmojiSuggestions": "False"})).emoji
-        self.assertFalse(page.control_for("YahooEmoticons").get_sensitive())
+        self.assertFalse(page.control_for("YahooEmoticons").get_visible())
         w = page.page.get_root()
         self.assertTrue(w.open_setting("YahooEmoticons"))
         self.assertIs(w.get_focus(), page.control_for("EmojiSuggestions"))

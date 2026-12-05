@@ -357,7 +357,7 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertIs(self.page.control_for("ChatShorthand"), row)
         self.assertEqual(row.get_subtitle(), HINTS["ChatShorthand"])
         self.page.switches["EnableMacro"].set_active(False)
-        self.assertTrue(row.get_sensitive())
+        self.assertTrue(row.get_visible())
         row.set_active(False)
         self.assertEqual(self.dbus.values["ChatShorthand"], "False")
         self.assertFalse(
@@ -691,17 +691,17 @@ class GtkAppearancePageTest(unittest.TestCase):
 
     def test_letters_unlock_the_icon_colour(self):
         theme = self.page.rows["IconTheme"]
-        self.assertFalse(theme.get_sensitive())
+        self.assertFalse(theme.get_visible())
         kind = self.page.rows["TrayIconKind"]
         kind.set_selected(kind.values.index("vi / en"))
-        self.assertTrue(theme.get_sensitive())
+        self.assertTrue(theme.get_visible())
         names, _dark = self.page.model.tray_icons(True)
         self.assertTrue(names[0].startswith("fcitx-ngosen-text-vi-"))
 
     def test_picked_image_goes_where_trays_find_it(self):
         kind = self.page.rows["TrayIconKind"]
         kind.set_selected(kind.values.index("Custom image"))
-        self.assertTrue(self.page.rows["TrayImageVietnamese"].get_sensitive())
+        self.assertTrue(self.page.rows["TrayImageVietnamese"].get_visible())
         source = os.path.join(os.environ["XDG_DATA_HOME"], "flag.svg")
         with open(source, "w", encoding="utf-8") as f:
             f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>')
@@ -824,27 +824,28 @@ class GtkLocksTest(unittest.TestCase):
         pages = (w.typing, w.guessing, w.shortcuts, w.appearance, w.macros, w.emoji)
         return next(p for p in pages if p.control_for(key) is not None)
 
-    def test_every_locked_setting_is_insensitive_and_opens_what_unlocks_it(self):
+    @staticmethod
+    def shown(w, page, key):
+        """A mode key stays in place, greyed; any other locked row is hidden."""
+        if page is w.shortcuts:
+            return w.shortcuts.mode_keys[key].get_sensitive()
+        return page.control_for(key).get_visible()
+
+    def test_every_locked_setting_is_out_of_the_way_and_opens_what_unlocks_it(self):
         for values, _unlocked, keys in lock_groups():
             w = self.window(values)
             for key in keys:
                 page = self.page_with(w, key)
-                locked = (
-                    w.shortcuts.mode_keys[key] if page is w.shortcuts else page.control_for(key)
-                )
-                self.assertFalse(locked.get_sensitive(), key)
+                self.assertFalse(self.shown(w, page, key), key)
                 self.assertTrue(w.open_setting(key), key)
                 self.assertIs(w.get_focus(), page.control_for(unlocker(key)), key)
 
-    def test_every_setting_is_sensitive_and_opens_itself_when_unlocked(self):
+    def test_every_setting_shows_and_opens_itself_when_unlocked(self):
         for _locked, values, keys in lock_groups():
             w = self.window(values)
             for key in keys:
                 page = self.page_with(w, key)
-                locked = (
-                    w.shortcuts.mode_keys[key] if page is w.shortcuts else page.control_for(key)
-                )
-                self.assertTrue(locked.get_sensitive(), key)
+                self.assertTrue(self.shown(w, page, key), key)
                 self.assertTrue(w.open_setting(key), key)
                 self.assertIs(w.get_focus(), page.control_for(key), key)
 
@@ -867,11 +868,11 @@ class GtkLocksTest(unittest.TestCase):
             (w.typing.rows["AutoNonVnRestore"], w.typing.rows["DdFreeStyle"], True),
             (w.macros.switches["EnableMacro"], w.macros.formats["DateFormat"], True),
         ):
-            self.assertTrue(locked.get_sensitive())
+            self.assertTrue(locked.get_visible())
             controller.set_active(not switch)
-            self.assertFalse(locked.get_sensitive())
+            self.assertFalse(locked.get_visible())
             controller.set_active(switch)
-            self.assertTrue(locked.get_sensitive())
+            self.assertTrue(locked.get_visible())
 
     def test_a_locked_mode_keeps_its_checkbox_and_row(self):
         w = self.window({"ShowModeEmoji": "True"})
@@ -889,19 +890,19 @@ class GtkLocksTest(unittest.TestCase):
     def test_locks_follow_undo_and_the_defaults(self):
         w = self.window({"AutoNonVnRestore": "True"})
         w.typing.rows["AutoNonVnRestore"].set_active(False)
-        self.assertFalse(w.typing.rows["DdFreeStyle"].get_sensitive())
+        self.assertFalse(w.typing.rows["DdFreeStyle"].get_visible())
         w.undo()
-        self.assertTrue(w.typing.rows["DdFreeStyle"].get_sensitive())
+        self.assertTrue(w.typing.rows["DdFreeStyle"].get_visible())
         w.typing.rows["AutoNonVnRestore"].set_active(False)
         w.restore_defaults()
-        self.assertTrue(w.typing.rows["DdFreeStyle"].get_sensitive())
+        self.assertTrue(w.typing.rows["DdFreeStyle"].get_visible())
 
     def test_the_macro_locks_follow_undo(self):
         w = self.window({"EnableMacro": "True"})
         w.macros.switches["EnableMacro"].set_active(False)
-        self.assertFalse(w.macros.formats["TimeFormat"].get_sensitive())
+        self.assertFalse(w.macros.formats["TimeFormat"].get_visible())
         w.undo()
-        self.assertTrue(w.macros.formats["TimeFormat"].get_sensitive())
+        self.assertTrue(w.macros.formats["TimeFormat"].get_visible())
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -967,9 +968,26 @@ class GtkStatusLinesTest(unittest.TestCase):
         written = dict(fake.values)
         w._refresh_statuses()
         self.assertFalse(w.macros.switches["EnableMacro"].get_active())
-        self.assertFalse(w.macros.formats["TimeFormat"].get_sensitive())
+        self.assertFalse(w.macros.formats["TimeFormat"].get_visible())
         self.assertTrue(w.dictionary.switch.get_active())
         self.assertEqual(fake.values, written)
+
+    def test_a_tray_icon_kind_saved_outside_the_window_shows_its_rows(self):
+        fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
+        w = self.window(fake)
+        self.assertFalse(w.appearance.rows["IconTheme"].get_visible())
+        fake.values["TrayIconKind"] = "V / E"
+        w._refresh_statuses()
+        self.assertTrue(w.appearance.rows["IconTheme"].get_visible())
+        self.assertFalse(w.appearance.rows["TrayIconSize"].get_visible())
+
+    def test_emoji_suggestions_saved_outside_the_window_show_their_rows(self):
+        fake = FakeDBusHandler({"EmojiSuggestions": "False"})
+        w = self.window(fake)
+        self.assertFalse(w.emoji.control_for("YahooEmoticons").get_visible())
+        fake.values["EmojiSuggestions"] = "True"
+        w._refresh_statuses()
+        self.assertTrue(w.emoji.control_for("YahooEmoticons").get_visible())
 
     def test_guessing_saved_outside_the_window_shows_and_unlocks(self):
         fake = FakeDBusHandler({"GuessDiacritics": "False", "GuessFixesTypos": "False"})
@@ -978,7 +996,7 @@ class GtkStatusLinesTest(unittest.TestCase):
         written = dict(fake.values)
         w._refresh_statuses()
         self.assertTrue(w.guessing.rows["GuessDiacritics"].get_active())
-        self.assertTrue(w.guessing.rows["GuessFixesTypos"].get_sensitive())
+        self.assertTrue(w.guessing.rows["GuessFixesTypos"].get_visible())
         self.assertEqual(fake.values, written)
 
     def test_the_custom_note_needs_keys_as_in_the_qt_window(self):
@@ -1028,7 +1046,7 @@ class GtkStatusLinesTest(unittest.TestCase):
         written = dict(fake.values)
         w._refresh_statuses()
         self.assertFalse(w.typing.rows["AutoNonVnRestore"].get_active())
-        self.assertFalse(w.typing.rows["DdFreeStyle"].get_sensitive())
+        self.assertFalse(w.typing.rows["DdFreeStyle"].get_visible())
         row = w.typing.rows["OutputCharset"]
         self.assertEqual(row.values[row.get_selected()], "VIQR")
         self.assertEqual(fake.values, written)

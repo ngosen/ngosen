@@ -10,11 +10,12 @@ from unittest import mock
 from xml.etree import ElementTree
 
 # isort: off
-from support import FakeDBusHandler, app  # noqa: F401
+from support import FakeDBusHandler, app, shown  # noqa: F401
 from core import tray_image
 from core.catalog import locked_by
 from core.settings_model import SettingsModel
-from qtpy.QtGui import QColor, QImage
+from qtpy.QtCore import QCoreApplication, QEvent
+from qtpy.QtGui import QColor, QImage, QPixmap
 from qtpy.QtWidgets import QLabel, QPushButton
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -178,11 +179,36 @@ class QtTrayImageTest(unittest.TestCase):
         self.assertEqual(len(image_buttons), 4)
         self.assertEqual(len(set(image_buttons)), 4)
 
+    def test_the_icon_kind_changes_after_the_defaults(self):
+        self.page.restore_defaults()
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.page.update_config("TrayIconKind", "Custom image")
+        self.assertTrue(shown(self.page.control_for("TrayImageVietnamese")))
+
+    def test_a_kind_changed_outside_the_window_shows_its_rows(self):
+        fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.APPEARANCE)
+        self.addCleanup(page.close)
+        fake.values["TrayIconKind"] = "V / E"
+        page.refresh_status()
+        self.assertTrue(shown(page.control_for("IconTheme")))
+
+    def test_the_preview_follows_a_kind_changed_outside_the_window(self):
+        fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.APPEARANCE)
+        self.addCleanup(page.close)
+        fake.values["TrayIconKind"] = "vi / en"
+        with mock.patch("ui.pages.dynamic_settings.brand.tray_preview") as preview:
+            preview.return_value = QPixmap()
+            page.refresh_status()
+        names = preview.call_args.args[0]
+        self.assertTrue(names[0].startswith("fcitx-ngosen-text-vi"), names)
+
     def test_image_buttons_wait_for_a_custom_image(self):
         choose = self.page.control_for("TrayImageVietnamese")
-        self.assertFalse(choose.isEnabled())
+        self.assertFalse(shown(choose))
         self.page.update_config("TrayIconKind", "Custom image")
-        self.assertTrue(choose.isEnabled())
+        self.assertTrue(shown(choose))
 
 
 if __name__ == "__main__":

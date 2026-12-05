@@ -208,6 +208,7 @@ class Window(Adw.ApplicationWindow):
         for page in (
             self.typing,
             self.guessing,
+            self.appearance,
             self.macros,
             self.dictionary,
             self.keymap,

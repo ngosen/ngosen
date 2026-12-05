@@ -126,6 +126,48 @@ class TypingPageTest(unittest.TestCase):
         app.processEvents()
         self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.DontWrapRows)
 
+    def test_a_page_sized_wide_while_hidden_lays_out_side_by_side_once_shown(self):
+        # A page shown narrow once, then sized wide while another page is in front of it: its
+        # scroll area is not laid out again until it is shown.
+        self.page.resize(500, 600)
+        self.page.show()
+        app.processEvents()
+        self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        self.page.hide()
+        self.page.resize(1400, 600)
+        app.processEvents()
+        self.page.show()
+        app.processEvents()
+        app.processEvents()
+        self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.DontWrapRows)
+
+    def test_a_page_wrapped_while_hidden_measures_again_once_shown(self):
+        # While hidden it measured against its old viewport; on screen it needs more than it has.
+        page = self.page
+        page._side_by_side_needs = lambda: (
+            page.width() + 50 if page.isVisible() else page.scroll.viewport().width()
+        )
+        narrow_width = mock.patch("ui.pages.dynamic_settings.NARROW_WIDTH", 0)
+        narrow_width.start()
+        self.addCleanup(narrow_width.stop)
+        page.resize(900, 600)
+        page._update_wrap_policy()
+        self.assertEqual(form_of(page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        page.show()
+        app.processEvents()
+        self.assertEqual(form_of(page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        page._update_wrap_policy()
+        self.assertEqual(form_of(page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+
+    def test_a_failed_reload_leaves_nothing_to_measure(self):
+        self.page.show()
+        app.processEvents()
+        with mock.patch.object(self.page.model, "load", return_value=False):
+            self.page.load_config()
+        app.sendPostedEvents(None, QEvent.DeferredDelete)
+        # Shown again later, the page measures; the deleted form must not be reached.
+        self.page._update_wrap_policy()
+
     def test_labels_go_above_fields_when_larger_text_does_not_fit(self):
         font = self.page.font()
         font.setPointSizeF(font.pointSizeF() * 1.4)
@@ -373,10 +415,11 @@ class ModeHintTest(unittest.TestCase):
         fake = FakeDBusHandler({"GuessDiacritics": "False", "GuessFixesTypos": "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
         self.addCleanup(page.close)
+        self.assertFalse(page.control_for("GuessFixesTypos").isVisibleTo(page))
         fake.values["GuessDiacritics"] = "True"
         page.refresh_status()
         self.assertTrue(page.control_for("GuessDiacritics").isChecked())
-        self.assertTrue(page.control_for("GuessFixesTypos").isEnabled())
+        self.assertTrue(page.control_for("GuessFixesTypos").isVisibleTo(page))
 
     def test_a_saved_off_shows_as_the_sen_it_types(self):
         fake = FakeDBusHandler({"Mode": "OFF"})

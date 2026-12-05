@@ -90,8 +90,8 @@ class MacroEditorPage(BaseEditorPage):
         content_layout = QVBoxLayout()
         editor_card.content_layout.addLayout(content_layout)
 
-        # Next to the switch that locks it; the macro table would push it far away.
-        dynamic_card = CardWidget()
+        # Next to the switch it depends on; the macro table would push it far away.
+        self.dynamic_card = dynamic_card = CardWidget()
         dynamic_layout = QVBoxLayout()
 
         # Hint text
@@ -130,6 +130,8 @@ class MacroEditorPage(BaseEditorPage):
 
         self.date_label = QLabel(_("Date Format:"))
         self.date_label.setBuddy(self.input_date_format)
+        # Search then opens the formats, or the switch they wait for.
+        self.placeholder_hint.setBuddy(self.input_time_format)
         fmt_grid.addWidget(self.date_label, 1, 0)
         fmt_grid.addWidget(self.input_date_format, 1, 1)
 
@@ -337,10 +339,9 @@ class MacroEditorPage(BaseEditorPage):
 
     def _apply_locks(self):
         for key, control in self.controls.items():
-            self._hinted.get(key, control).setEnabled(locked_by(key, self.value_of) is None)
-        self.placeholder_hint.setEnabled(self.input_time_format.isEnabled())
-        self.time_label.setEnabled(self.input_time_format.isEnabled())
-        self.date_label.setEnabled(self.input_date_format.isEnabled())
+            self._hinted.get(key, control).setVisible(locked_by(key, self.value_of) is None)
+        # The card holds only the formats and their hint.
+        self.dynamic_card.setVisible(locked_by("TimeFormat", self.value_of) is None)
 
     def load_data(self):
         self.blockSignals(True)

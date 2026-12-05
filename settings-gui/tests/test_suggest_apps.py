@@ -4,7 +4,7 @@
 import unittest
 
 # isort: off
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, shown
 from qtpy.QtCore import QPoint
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import DynamicSettingsPage
@@ -66,7 +66,7 @@ class GuessingPageTest(unittest.TestCase):
 
     def test_the_number_of_suggestions_needs_guessing(self):
         self.open(FakeDBusHandler({"GuessDiacritics": "False"}))
-        self.assertFalse(self.page.control_for("WordSuggestionCount").isEnabled())
+        self.assertFalse(shown(self.page.control_for("WordSuggestionCount")))
 
     def test_the_apps_are_listed_under_the_number_and_learned_under_learning(self):
         self.open(FakeDBusHandler({"GuessDiacritics": "True"}))

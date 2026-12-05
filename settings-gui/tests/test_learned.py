@@ -9,7 +9,7 @@ from unittest import mock
 from core.ngosen_call import NO_REPLY, NOT_LOADED, NOT_RUNNING, TOO_OLD
 from learned_sample import SAVED, write
 from qtpy.QtWidgets import QLabel, QPlainTextEdit, QPushButton
-from support import FakeDBusHandler, app  # noqa: F401
+from support import FakeDBusHandler, app, shown  # noqa: F401
 from ui.pages import dynamic_settings
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -206,8 +206,14 @@ class GuessingPageTest(unittest.TestCase):
     def button(self, text):
         return next(b for b in self.page.findChildren(QPushButton) if b.text() == text)
 
+    def test_the_learning_group_keeps_its_name_with_guessing_off(self):
+        names = [label for label in self.page.findChildren(QLabel) if label.text() == "Learning:"]
+        self.assertEqual(len(names), 1)
+        self.assertTrue(shown(names[0]))
+
     def test_buttons_work_with_guessing_off(self):
-        self.assertFalse(self.page.control_for("LearnDiacritics").isEnabled())
+        self.assertFalse(shown(self.page.control_for("LearnDiacritics")))
+        self.assertTrue(shown(self.button("View")))
         self.assertTrue(self.button("View").isEnabled())
         self.assertTrue(self.button("Forget all…").isEnabled())
         self.assertEqual(self.page._learned_line.text(), "Phrases learned: 4.")

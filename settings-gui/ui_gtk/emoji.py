@@ -290,6 +290,7 @@ class EmojiPage(SettingsPage):
 
     def refresh_status(self):
         """Shows the apps turned on from the keyboard while the window was open."""
+        super().refresh_status()
         if not self.words.is_modified():
             self.words.load()
         else:

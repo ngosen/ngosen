@@ -11,7 +11,7 @@ from core.ngosen_call import NO_REPLY, NOT_RUNNING, TOO_OLD
 from qtpy.QtCore import Qt
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import QLabel, QPushButton
-from support import FakeDBusHandler, app  # noqa: F401
+from support import FakeDBusHandler, app, shown  # noqa: F401
 from ui.pages.macro_editor import MacroEditorPage
 
 from core import chat_shorthand
@@ -123,7 +123,8 @@ class QtPageTest(unittest.TestCase):
         page = MacroEditorPage(FakeDBusHandler())
         page.cb_enable.setChecked(False)
         self.assertTrue(page.cb_chat.isEnabled())
-        self.assertFalse(page.cb_capitalize.isEnabled())
+        self.assertTrue(shown(page.cb_chat))
+        self.assertFalse(shown(page.cb_capitalize))
 
     def test_the_switch_says_what_it_does(self):
         page = MacroEditorPage(FakeDBusHandler())

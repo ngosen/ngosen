@@ -208,14 +208,19 @@ class NgoSenSettingsWindow(QMainWindow):
             return
         target, page, key = found
         self.search_field.clear()
+        # Showing the page first lets it catch up with fcitx5, which can hide the target.
+        self._select(page)
         self.reveal((self._control_to_open(page, key) if key else None) or target, page)
 
-    def reveal(self, target, page):
-        """Shows the page and tab holding a widget, scrolls to it and puts the focus on it."""
+    def _select(self, page):
         self.sidebar.setCurrentRow(self._page_rows[page])
         tabs = self.content_stack.currentWidget()
         if isinstance(tabs, QTabWidget):
             tabs.setCurrentWidget(page)
+
+    def reveal(self, target, page):
+        """Shows the page and tab holding a widget, scrolls to it and puts the focus on it."""
+        self._select(page)
         parent = target.parentWidget()
         while parent and not isinstance(parent, QScrollArea):
             parent = parent.parentWidget()
@@ -232,6 +237,7 @@ class NgoSenSettingsWindow(QMainWindow):
         for page in self._pages:
             control = getattr(page, "control_for", lambda _key: None)(key)
             if control is not None:
+                self._select(page)
                 self.reveal(self._control_to_open(page, key), page)
                 return True
         return False

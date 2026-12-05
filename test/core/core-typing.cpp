@@ -5592,6 +5592,19 @@ namespace {
         }
     }
 
+    // LibreOffice's X11 interface over XIM keeps one of the backspaces forwarded in a row (#1165); keys
+    // GNOME Shell presses reach it like typed ones.
+    void testShellPressedBackspacesForXim() {
+        ngosen::test::AppQuirks office;
+        office.takesXTest           = true;
+        office.keepsOneForwardedKey = true;
+        Field field                 = makeField("xim", false, "soffice");
+        field.shellPressesKeys      = true;
+        const auto        keys      = keysOf("chungs ddeens ");
+        const std::string text      = ngosen::test::typeInApp(field, office, keys, std::vector<int>(keys.size(), 150));
+        check(text == "chúng đến ", "xim under GNOME: backspaces go out as keys GNOME Shell presses", text);
+    }
+
     // A busy LibreOffice document can take a deletion ahead of keys still queued, which reads as a dropped
     // deletion; the next document is not busy.
     void testLibreOfficeDropMarksOneDocument() {
@@ -6967,6 +6980,7 @@ int main() {
     testMessengerCommitsAfterSurroundingDelete();
     testEmptiedFieldCommitsAtOnce();
     testForwardedKeysNewerThanTyped();
+    testShellPressedBackspacesForXim();
     testKeyDuringReplacement();
     testCommitAfterTheReport();
     testCommitAfterFieldRefocus();

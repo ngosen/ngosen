@@ -9,6 +9,7 @@
 #include "ngosen-key.h"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 
 namespace fcitx {
@@ -24,11 +25,13 @@ namespace ngosen {
       public:
         // shellDropsKeys, when set, says whether GNOME Shell currently loses the keys we forward;
         // shellFocusedApp, when set, names the app GNOME Shell has focused; focusInUs, when set, is when the
-        // engine last saw a field take focus; fcitxNamesShellApps says fcitx5 names the apps GNOME Shell relays.
+        // engine last saw a field take focus; fcitxNamesShellApps says fcitx5 names the apps GNOME Shell relays;
+        // shellPressesKeys, when set, says whether shellPressBackSpace can have GNOME Shell press keys.
         FcitxHost(fcitx::InputContext* ic, fcitx::Instance* instance, const bool* shellDropsKeys = nullptr, const std::string* shellFocusedApp = nullptr,
-                  const uint64_t* focusInUs = nullptr, bool fcitxNamesShellApps = false) :
+                  const uint64_t* focusInUs = nullptr, bool fcitxNamesShellApps = false, const bool* shellPressesKeys = nullptr,
+                  std::function<bool(int)> shellPressBackSpace = {}) :
             ic_(ic), instance_(instance), shell_drops_keys_(shellDropsKeys), shell_focused_app_(shellFocusedApp), focus_in_us_(focusInUs),
-            fcitx_names_shell_apps_(fcitxNamesShellApps) {}
+            fcitx_names_shell_apps_(fcitxNamesShellApps), shell_presses_keys_(shellPressesKeys), shell_press_backspace_(std::move(shellPressBackSpace)) {}
 
         void                         commitText(const std::string& text) override;
         void                         forwardKey(EditKey key, bool release, uint32_t time) override;
@@ -72,6 +75,8 @@ namespace ngosen {
         const std::string*                          shell_focused_app_;
         const uint64_t*                             focus_in_us_;
         bool                                        fcitx_names_shell_apps_;
+        const bool*                                 shell_presses_keys_;
+        std::function<bool(int)>                    shell_press_backspace_;
     };
 
     class FcitxKeyPress final : public KeyPress {

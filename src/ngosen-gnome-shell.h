@@ -48,11 +48,21 @@ namespace ngosen {
         // Asks the extension to tell clicks for a while; called for each typed key.
         void watchClicks();
 
+        // Whether the running extension can press keys, which reach X11 windows like typed ones.
+        const bool* pressesKeys() const {
+            return &presses_keys_;
+        }
+
+        // Asks the extension to press BackSpace count times; false when it cannot.
+        bool pressBackSpace(int count);
+
       private:
         void                                              refresh();
         void                                              update();
         void                                              askFocusedApp();
         void                                              askOverview();
+        void                                              askKeyPresses();
+        void                                              setPressesKeys(bool presses);
         void                                              publish();
         void                                              setOwners(const std::string& shell, const std::string& portal);
         void                                              startMonitor();
@@ -71,6 +81,8 @@ namespace ngosen {
         std::unique_ptr<fcitx::dbus::Slot>                click_call_;
         std::unique_ptr<fcitx::dbus::Slot>                overview_signal_;
         std::unique_ptr<fcitx::dbus::Slot>                overview_call_;
+        std::unique_ptr<fcitx::dbus::Slot>                introspect_call_;
+        std::unique_ptr<fcitx::dbus::Slot>                press_call_;
         // Declared before its slots, which must go first.
         std::unique_ptr<fcitx::dbus::Bus>       monitor_bus_;
         std::unique_ptr<fcitx::dbus::Slot>      monitor_filter_;
@@ -86,6 +98,7 @@ namespace ngosen {
         bool                                    watch_portal_     = false;
         bool                                    extension_active_ = false;
         bool                                    drops_keys_       = false;
+        bool                                    presses_keys_     = false;
         uint64_t                                clicks_asked_us_  = 0;
     };
 #endif

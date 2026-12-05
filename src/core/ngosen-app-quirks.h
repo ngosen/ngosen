@@ -12,8 +12,8 @@
 namespace ngosen {
 
     // True when the frontend can deliver backspaces itself, so XTEST is not needed: the Wayland
-    // input-method frontend, XIM clients under Xwayland, and IBus, D-Bus and fcitx4 clients other than SDL
-    // and those takesSentKeyEvents picks.
+    // input-method frontend, XIM clients under Xwayland when GNOME Shell cannot press keys for us, and IBus,
+    // D-Bus and fcitx4 clients other than SDL and those takesSentKeyEvents picks.
     bool forwardsBackspaces(const Field& field);
 
     // True for Wine over XIM and WPS over IBus under Xwayland, where XTEST asks the user first:

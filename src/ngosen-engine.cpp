@@ -307,7 +307,9 @@ namespace fcitx {
     NgoSenEngine::NgoSenEngine(Instance* instance) :
         instance_(instance), factory_([this](InputContext& ic) {
             return new TypingStateProperty(std::make_unique<ngosen::TypingState>(
-                this, std::make_unique<ngosen::FcitxHost>(&ic, instance_, shellDropsKeys(), &shellFocusedApp_, &focusInUs_, ngosen::fcitxNamesGnomeApps(Instance::version()))));
+                this,
+                std::make_unique<ngosen::FcitxHost>(&ic, instance_, shellDropsKeys(), &shellFocusedApp_, &focusInUs_, ngosen::fcitxNamesGnomeApps(Instance::version()),
+                                                    shellPressesKeys(), [this](int count) { return shellPressBackSpace(count); })));
         }) { //NOLINT
         Init();
         {
@@ -523,6 +525,22 @@ namespace fcitx {
             return gnomeShell_->dropsKeys();
 #endif
         return nullptr;
+    }
+
+    const bool* NgoSenEngine::shellPressesKeys() const {
+#ifdef NGOSEN_HAS_DBUS
+        if (gnomeShell_)
+            return gnomeShell_->pressesKeys();
+#endif
+        return nullptr;
+    }
+
+    bool NgoSenEngine::shellPressBackSpace(int count) {
+#ifdef NGOSEN_HAS_DBUS
+        if (gnomeShell_)
+            return gnomeShell_->pressBackSpace(count);
+#endif
+        return false;
     }
 
     bool NgoSenEngine::gnomePortalAnswered() const {

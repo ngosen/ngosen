@@ -520,6 +520,8 @@ namespace fcitx {
         void saveTypingLog(InputContext* ic);
         // Null when nothing tells whether GNOME Shell loses forwarded keys.
         const bool* shellDropsKeys() const;
+        const bool* shellPressesKeys() const;
+        bool        shellPressBackSpace(int count);
         std::string shellFocusedApp_;
         uint64_t    focusInUs_      = 0;
         uint64_t    lastKeyPressUs_ = 0;

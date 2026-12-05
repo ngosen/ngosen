@@ -66,6 +66,16 @@ class RemoveAppsTest(unittest.TestCase):
         self.assertTrue(undo())
         self.assertEqual(fake.sub_configs["teencode_apps"], rows)
 
+    def test_undo_puts_back_the_other_apps_when_one_was_turned_on_again(self):
+        rows = [{"App": "foo"}, {"App": "bar"}, {"App": "kate"}]
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": rows})
+        _saved, undo = AppList(fake, "teencode_apps").turn_off("foo", "bar")
+        fake.sub_configs["teencode_apps"].append({"App": "foo"})
+        self.assertTrue(undo())
+        self.assertEqual(
+            fake.sub_configs["teencode_apps"], [{"App": "kate"}, {"App": "bar"}, {"App": "foo"}]
+        )
+
     def test_a_failed_read_writes_nothing(self):
         fake = FakeDBusHandler(
             sub_configs={"teencode_apps": [{"App": "discord"}]}, failing_tables={"teencode_apps"}

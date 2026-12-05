@@ -72,7 +72,13 @@ class FakeHandler:
         return self.config
 
     def get_sub_config_list(self, path, root_key):
-        return LISTS.get(path, [])
+        roots = {"app_rules": "Rules", "app_switches": "Switches"}
+        roots.update(dict.fromkeys(("emoji_apps", "teencode_apps", "suggest_apps"), "Apps"))
+        # The real reader finds nothing under a wrong root key.
+        return LISTS.get(path, []) if root_key == roots.get(path, root_key) else []
+
+    def read_sub_config_list(self, path, root_key):
+        return self.get_sub_config_list(path, root_key)
 
 
 class SettingsReportTest(unittest.TestCase):
@@ -118,6 +124,30 @@ class SettingsReportTest(unittest.TestCase):
         rules = [{"App": "kate", "Mode": "7"}, {"App": "zed", "Mode": "8"}]
         handler.get_sub_config_list = lambda path, key: rules if path == "app_rules" else []
         self.assertIn("Mode: kate: OFF, zed: Sen", self.report(handler))
+
+    def test_keeps_both_spellings_of_an_app(self):
+        handler = FakeHandler()
+        rules = [{"App": "kate", "Mode": "0"}, {"App": "kate.desktop", "Mode": "5"}]
+        handler.get_sub_config_list = lambda path, key: rules if path == "app_rules" else []
+        self.assertIn("Mode: kate: OFF, kate.desktop: Preedit", self.report(handler))
+
+    def test_says_which_table_cannot_be_read(self):
+        from core.ngosen_call import CallError
+
+        handler = FakeHandler()
+
+        def fail(path, key):
+            raise CallError("org.freedesktop.DBus.Error.NoReply")
+
+        def teencode_fails(path, key):
+            if path == "teencode_apps":
+                fail(path, key)
+            return LISTS.get(path, [])
+
+        handler.read_sub_config_list = teencode_fails
+        text = self.report(handler)
+        self.assertIn("Teencode on: (cannot be read)", text)
+        self.assertIn("Word suggestions on: kate", text)
 
     def test_counts_macros_without_their_text(self):
         text = self.report()

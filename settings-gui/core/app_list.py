@@ -22,11 +22,3 @@ class AppList:
         """fcitx5's list, which the keyboard may have changed since the page loaded."""
         items = self.dbus.get_sub_config_list(self.table, "Apps") or []
         return [app for app in (item.get("App", "") for item in items) if app]
-
-    def turn_off(self, app):
-        """Takes app off the list; returns False if fcitx5 did not save it."""
-        apps = [a for a in self.read() if a != app]
-        if not self.dbus.set_sub_config_list(self.table, "Apps", [{"App": a} for a in apps]):
-            return False
-        self.apps = apps
-        return True

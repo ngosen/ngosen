@@ -113,6 +113,17 @@ class AutosaveTest(unittest.TestCase):
         window.btn_undo.click()
         self.assertEqual(fake.sub_configs["app_rules"], [{"App": "kate", "Mode": "3"}])
 
+    def test_a_restore_with_no_way_back_writes_nothing(self):
+        path = os.path.join(self.data_home, "b.json")
+        fake = FakeDBusHandler()
+        window = self.open_window(fake)
+        window.export_backup(path)
+        fake.sub_configs["app_rules"] = [{"App": "kate", "Mode": "3"}]
+        # Undo would need the keymap, which fcitx5 does not give now.
+        fake.failing_tables.add("custom_keymap")
+        window.restore_backup(path)
+        self.assertEqual(fake.sub_configs["app_rules"], [{"App": "kate", "Mode": "3"}])
+
     def test_undo_brings_back_rules_and_dictionary(self):
         dict_path = os.path.join(self.data_home, "fcitx5/ngosen/vietnamese.cm.dict")
         os.makedirs(os.path.dirname(dict_path))

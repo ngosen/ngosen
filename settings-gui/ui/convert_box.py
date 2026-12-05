@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Two text boxes on the Convert page: text pasted in the first shows converted in the second."""
+"""Two text boxes on the Convert tab: text pasted in the first shows converted in the second."""
 
 from i18n import _
 from qtpy.QtCore import QTimer

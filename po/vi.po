@@ -164,8 +164,8 @@ msgid "Convert"
 msgstr "Chuyển mã"
 
 #: src/ngosen-engine.cpp
-msgid "The selected text is the same in both charsets. Check the charsets on the Convert page."
-msgstr "Chữ bôi đen giống nhau ở cả hai bảng mã. Xem lại bảng mã ở trang Chuyển mã."
+msgid "The selected text is the same in both charsets. Check the charsets on the Convert tab of the Keys page."
+msgstr "Chữ bôi đen giống nhau ở cả hai bảng mã. Xem lại bảng mã ở tab Chuyển mã của trang Phím."
 
 #: src/ngosen-engine.cpp
 msgid "Select the text to convert, then press the key again."
@@ -2028,8 +2028,8 @@ msgid "Menu"
 msgstr "Menu"
 
 #: settings-gui/core/defaults.py
-msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app are cleared too. You can undo this right after."
-msgstr "Gõ tắt, từ đã thêm vào từ điển, phím tự đặt, từ gợi ý emoji và những gì đã nhớ cho từng app cũng bị xoá. Có thể hoàn tác ngay sau đó."
+msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app, except Vim mode, are cleared too. You can undo this right after."
+msgstr "Gõ tắt, từ đã thêm vào từ điển, phím tự đặt, từ gợi ý emoji và những gì đã nhớ cho từng app, trừ Vim mode, cũng bị xoá. Có thể hoàn tác ngay sau đó."
 
 #: settings-gui/core/defaults.py
 msgid "The key that switches between Vietnamese and English goes back to Ctrl+Shift."
@@ -2160,8 +2160,8 @@ msgid "Convert selected text"
 msgstr "Chuyển mã chữ bôi đen"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to change it to the charset you chose. Set the hotkey on the Convert page, which also converts text pasted into it."
-msgstr "Bôi đen đoạn chữ gõ bằng TCVN3, VNI hay bảng mã khác rồi bấm phím tắt chuyển mã, chữ được đổi sang bảng mã đã chọn. Đặt phím tắt ở trang Chuyển mã; trang này cũng chuyển được chữ dán vào."
+msgid "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, which also converts text pasted into it."
+msgstr "Bôi đen đoạn chữ gõ bằng TCVN3, VNI hay bảng mã khác rồi bấm phím tắt chuyển mã, chữ được đổi sang bảng mã đã chọn. Đặt phím tắt ở tab Chuyển mã của trang Phím; tab này cũng chuyển được chữ dán vào."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Extra keys after a word"
@@ -2767,11 +2767,7 @@ msgstr "App đã bật emoji"
 msgid "Emoji and their words"
 msgstr "Emoji và từ gợi ý"
 
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Turn emoji off in {}"
-msgstr "Tắt emoji trong {}"
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
+#: settings-gui/core/per_app_page.py
 msgid "Emoji are off in {}."
 msgstr "Đã tắt emoji trong {}."
 
@@ -2835,8 +2831,7 @@ msgstr "Đặt phím mở menu chế độ và phím teencode ở trang Phím đ
 msgid "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
 msgstr "Teencode giữ các chữ như zậy, đag, nhữg thay vì trả về phím đã gõ. Ở app đang gõ, bấm {menu} rồi {key} để bật hay tắt teencode cho riêng app đó."
 
-#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py settings-gui/ui/pages/emoji_page.py
-#: settings-gui/ui_gtk/emoji.py
+#: settings-gui/core/per_app_page.py
 msgid "Not on in any app."
 msgstr "Chưa bật ở app nào."
 
@@ -2845,10 +2840,6 @@ msgstr "Chưa bật ở app nào."
 msgid "Turn off"
 msgstr "Tắt"
 
-#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
-msgid "Turn teencode off in {}"
-msgstr "Tắt teencode trong {}"
-
 #: settings-gui/core/suggest_apps.py
 msgid "Set a mode menu key and a word suggestions key on the Keys page to turn word suggestions on."
 msgstr "Đặt phím mở menu chế độ và phím Gợi ý chữ ở trang Phím để bật Gợi ý chữ."
@@ -2856,10 +2847,6 @@ msgstr "Đặt phím mở menu chế độ và phím Gợi ý chữ ở trang Ph
 #: settings-gui/core/suggest_apps.py
 msgid "With Đoán dấu on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
 msgstr "Khi bật Đoán dấu, khung nhỏ dưới con trỏ hiện các chữ mà chữ đang gõ có thể thành. Phím ; lấy chữ đầu, Tab lấy chữ thứ hai. Ở app đang gõ, bấm {menu} rồi {key} để bật hay tắt Gợi ý chữ cho riêng app đó."
-
-#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
-msgid "Turn word suggestions off in {}"
-msgstr "Tắt Gợi ý chữ trong {}"
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "Export…"
@@ -3148,3 +3135,103 @@ msgstr "Khung 5–6 chữ: phím 4 trở lên chọn khi đã gõ từ 2 chữ c
 #: settings-gui/core/catalog.py
 msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
 msgstr "Một chữ được trả về chừng ấy lần, bằng Backspace hay Ctrl, thì từ đó giữ nguyên như đã gõ."
+
+#: settings-gui/ui/main_window.py
+msgid "Per app"
+msgstr "Theo từng app"
+
+#: settings-gui/core/per_app_page.py
+msgid "Language by the switch key"
+msgstr "Ngôn ngữ phím chuyển nhớ"
+
+#: settings-gui/core/per_app_page.py
+msgid "English"
+msgstr "Tiếng Anh"
+
+#: settings-gui/core/per_app_page.py
+msgid "Remove own mode"
+msgstr "Bỏ chế độ riêng"
+
+#: settings-gui/core/per_app_page.py
+msgid "Forget"
+msgstr "Quên"
+
+#: settings-gui/core/per_app_page.py
+msgid "Forget the language of {}"
+msgstr "Quên ngôn ngữ đã nhớ cho {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "{} has no mode of its own now."
+msgstr "{} không còn chế độ riêng."
+
+#: settings-gui/core/per_app_page.py
+msgid "The switch key forgot the language of {}."
+msgstr "Phím chuyển đã quên ngôn ngữ của {}."
+
+#: settings-gui/core/per_app_page.py
+msgid "Teencode is off in {}."
+msgstr "Đã tắt teencode trong {}."
+
+#: settings-gui/core/per_app_page.py
+msgid "Word suggestions are off in {}."
+msgstr "Đã tắt Gợi ý chữ trong {}."
+
+#: settings-gui/core/per_app_page.py
+msgid "Not put back in {}: it was set again from the keyboard."
+msgstr "Không trả lại cho {}: bàn phím đã đặt lại."
+
+#: settings-gui/core/per_app_page.py
+msgid "What each app has of its own, set from the mode menu in that app. To add an app, do it there."
+msgstr "Những gì mỗi app có riêng, đặt từ menu chế độ trong chính app đó. Muốn thêm app thì làm ở đó."
+
+#: settings-gui/core/per_app_page.py
+msgid "An app without its own mode still gets the language the switch key remembered for it."
+msgstr "App không có chế độ riêng vẫn dùng ngôn ngữ phím chuyển đã nhớ cho nó."
+
+#: settings-gui/core/per_app_page.py
+msgid "Could not read what each app has of its own. Check that fcitx5 is running."
+msgstr "Không đọc được những gì từng app có riêng. Hãy xem fcitx5 có đang chạy không."
+
+#: settings-gui/ui/pages/per_app.py
+msgid "Forget the last remembered language?"
+msgstr "Quên ngôn ngữ cuối cùng đã nhớ?"
+
+#: settings-gui/ui/pages/per_app.py
+msgid "No app will have a remembered language left, so Ngó Sen also forgets the language it kept for open windows without a name."
+msgstr "Sẽ không còn app nào được nhớ ngôn ngữ, nên Ngó Sen cũng quên ngôn ngữ đã giữ cho các cửa sổ đang mở không có tên."
+
+#: settings-gui/core/per_app_page.py
+msgid "Remove own mode of {}"
+msgstr "Bỏ chế độ riêng của {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off emoji in {}"
+msgstr "Tắt emoji trong {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off teencode in {}"
+msgstr "Tắt teencode trong {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "Turn off word suggestions in {}"
+msgstr "Tắt Gợi ý chữ trong {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. Set a mode menu key on the Keys page, then press it in an app while typing Vietnamese to give that app its own mode or turn Emoji, Teencode or word suggestions on there."
+msgstr "Chưa app nào có gì riêng. Đặt phím menu chế độ ở trang Phím, rồi bấm phím đó trong một app khi đang gõ tiếng Việt để chọn chế độ riêng cho app đó, hoặc bật Emoji, Teencode hay Gợi ý chữ ở đó."
+
+#: settings-gui/core/per_app_page.py
+msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Emoji, Teencode or word suggestions on there."
+msgstr "Chưa app nào có gì riêng. Trong app đang gõ, bấm {} khi đang gõ tiếng Việt để chọn chế độ riêng cho app đó, hoặc bật Emoji, Teencode hay Gợi ý chữ ở đó."
+
+#: settings-gui/core/per_app_page.py
+msgid "On in {}"
+msgstr "Đang bật ở {}"
+
+#: settings-gui/core/per_app_page.py
+msgid "On in {} apps"
+msgstr "Đang bật ở {} app"
+
+#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
+msgid "View on the Per app page"
+msgstr "Xem ở trang Theo từng app"

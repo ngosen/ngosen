@@ -164,27 +164,34 @@ class NgoSenDBusHandler:
         )
 
     def get_sub_config_list(self, path: str, root_key: str) -> list:
-        """Get sub config list from Fcitx5 and convert to Python list."""
-        if not self.iface:
-            return []
+        """Get sub config list from Fcitx5, or [] when it cannot be read: for display only."""
         try:
-            full_path = f"{self.addon_name}/{path}"
-            values, metadata = self.iface.GetConfig(full_path)
-            clean_values = self._clean_dbus(values)
-
-            array_dict = clean_values.get(root_key, {})
-            if isinstance(array_dict, dict):
-                sorted_keys = sorted(
-                    array_dict.keys(),
-                    key=lambda k: (0, int(k)) if str(k).isdigit() else (1, str(k)),
-                )
-                return [array_dict[k] for k in sorted_keys]
-            elif isinstance(array_dict, list):
-                return array_dict
-            return []
+            return self.read_sub_config_list(path, root_key)
         except Exception as e:
             print(f"Failed to fetch sub config ({path}): {e}")
             return []
+
+    def read_sub_config_list(self, path: str, root_key: str) -> list:
+        """Like get_sub_config_list, but raises ngosen_call.CallError when it cannot be read."""
+        from core.ngosen_call import CallError
+
+        iface = self.iface
+        if not iface:
+            raise CallError(None)
+        try:
+            values, _metadata = iface.GetConfig(f"{self.addon_name}/{path}")
+        except dbus.DBusException as e:
+            raise CallError(e.get_dbus_name(), e.get_dbus_message() or "") from e
+        array_dict = self._clean_dbus(values).get(root_key, {})
+        if isinstance(array_dict, dict):
+            sorted_keys = sorted(
+                array_dict.keys(),
+                key=lambda k: (0, int(k)) if str(k).isdigit() else (1, str(k)),
+            )
+            return [array_dict[k] for k in sorted_keys]
+        if isinstance(array_dict, list):
+            return array_dict
+        return []
 
     def set_sub_config_list(self, path: str, root_key: str, data_list: list) -> bool:
         """Set sub config list and send to Fcitx5. Returns True on success, False otherwise."""

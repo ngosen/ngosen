@@ -272,3 +272,64 @@ fn a_word_faded_from_the_dictionary_is_not_kept_as_used() {
     let kept = fs::read_to_string(recency_path(&store.path)).unwrap_or_default();
     assert!(!kept.contains("zqzq"), "{kept}");
 }
+
+fn learn_correction(store: &DiacriticsStore) {
+    for _ in 0..2 {
+        store.learning.count_typed_over("cvais", "cái");
+    }
+}
+
+#[test]
+fn corrections_are_read_back_from_their_file() {
+    let dir = TempDir::new("corrections-read");
+    let first = store(&dir.0);
+    learn_correction(&first);
+    assert!(crate::ffi::save_diacritics(&first, true));
+    let again = store(&dir.0);
+    load_corrections(&again.learning, &again.path);
+    assert_eq!(again.learning.correction("cvais").as_deref(), Some("cái"));
+}
+
+#[test]
+fn a_correction_taken_back_is_saved_as_gone() {
+    let dir = TempDir::new("corrections-drop");
+    let first = store(&dir.0);
+    learn_correction(&first);
+    assert!(crate::ffi::save_diacritics(&first, true));
+    first.learning.drop_correction("cvais");
+    assert!(crate::ffi::save_diacritics(&first, true));
+    let again = store(&dir.0);
+    load_corrections(&again.learning, &again.path);
+    assert_eq!(again.learning.correction("cvais"), None);
+}
+
+#[test]
+fn forgetting_removes_the_corrections() {
+    let dir = TempDir::new("corrections-forget");
+    let store = store(&dir.0);
+    learn_correction(&store);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(corrections_path(&store.path).exists());
+    store.forget(|_| Ok(())).unwrap();
+    assert!(!corrections_path(&store.path).exists());
+    assert_eq!(store.learning.correction("cvais"), None);
+}
+
+#[test]
+fn removing_the_files_removes_the_corrections() {
+    let dir = TempDir::new("corrections-remove");
+    let path = dir.0.join("learned");
+    crate::shorthand::write_private(&corrections_path(&path), "x").unwrap();
+    remove_files(&path).unwrap();
+    assert!(!corrections_path(&path).exists());
+}
+
+#[test]
+fn a_corrections_file_of_another_kind_reads_as_none() {
+    let dir = TempDir::new("corrections-other");
+    let store = store(&dir.0);
+    let path = corrections_path(&store.path);
+    crate::shorthand::write_private(&path, "cvais\tcái\n").unwrap();
+    load_corrections(&store.learning, &store.path);
+    assert_eq!(store.learning.correction("cvais"), None);
+}

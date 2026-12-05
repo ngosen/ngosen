@@ -3001,6 +3001,10 @@ msgid "Kept in {} as plain text only you can read, saved every 5 minutes when th
 msgstr "Lưu ở {} dạng văn bản thường, chỉ bạn đọc được. Ghi 5 phút một lần khi có gì mới, và khi fcitx5 thoát. Không gửi đi đâu."
 
 #: settings-gui/core/learned.py
+msgid "A word you erase right after typing it and type over the same way twice, such as cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
+msgstr "Chữ bạn xoá ngay sau khi gõ rồi gõ lại theo cùng một cách hai lần, như cvais thành cái, thì từ đó về sau thành luôn chữ ấy. Danh sách này lưu ở {}."
+
+#: settings-gui/core/learned.py
 msgid "The typing log is separate: it is written only when you choose Save typing log."
 msgstr "Nhật ký gõ là chuyện khác: chỉ được ghi ra khi bạn chọn Lưu nhật ký gõ."
 

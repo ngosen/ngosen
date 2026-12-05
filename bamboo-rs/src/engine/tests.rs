@@ -5829,6 +5829,11 @@ fn corrections_need_learning_and_go_with_a_forget() {
     type_over(&mut e, "cvais", "cais");
     type_over(&mut e, "cvais", "cais");
     assert_eq!(commit_of(&mut e, "cvais"), "cái ");
+    // Learning off stops using them; like the words learned, they stay until forgotten.
+    learning.set(false);
+    assert_eq!(commit_of(&mut e, "cvais"), format!("{typed} "));
+    learning.set(true);
+    assert_eq!(commit_of(&mut e, "cvais"), "cái ");
     learning.forgot();
     assert_eq!(commit_of(&mut e, "cvais"), format!("{typed} "));
 }

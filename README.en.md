@@ -143,8 +143,9 @@ learns, a desktop notification says so once.
   is in the spelling list, and without marks they differ in one or two letters (words that differ only in
   marks are left to Đoán dấu). Backspace right after the change gives back what you typed and stops it.
   Only where Đoán dấu runs, the output is Unicode and the text is for people: not in terminals, address
-  bars or password fields, as for chat abbreviations. Kept in memory only: restarting fcitx5 or "Quên hết"
-  clears it.
+  bars or password fields, as for chat abbreviations. The words it changes are kept in
+  `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
+  words; with learning off it stops changing them but keeps the list.
 - View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
   chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
 

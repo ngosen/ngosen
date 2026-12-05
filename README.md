@@ -196,8 +196,9 @@ báo của desktop.
   chữ tiếng Việt, chữ tiếng Anh, chữ viết tắt khi chat hay chữ viết hoa cả, chữ mới có trong danh sách chính
   tả, và bỏ dấu đi thì hai chữ khác nhau một hai chữ cái (chỉ khác dấu thì để Đoán dấu lo). Backspace ngay
   sau lần thay thì trả lại chữ đã gõ và thôi thay. Chỉ ở ô Đoán dấu đang chạy, xuất Unicode, và là chữ viết
-  cho người đọc: không ở terminal, ô địa chỉ, ô mật khẩu, cũng như chữ viết tắt khi chat. Phần này chỉ nằm
-  trong bộ nhớ: khởi động lại fcitx5 là mất, và **Quên hết** cũng xoá.
+  cho người đọc: không ở terminal, ô địa chỉ, ô mật khẩu, cũng như chữ viết tắt khi chat. Danh sách chữ thay
+  lưu ở `~/.local/share/ngosen/learned-diacritics.corrections`, ghi và xoá cùng lúc với tệp chữ đã học; tắt
+  học thì thôi thay nhưng vẫn giữ danh sách.
 - **Xem, quên, tắt:** trang **Đoán chữ** có nút **Xem**, nút **Quên hết** và công tắc **Học từ chữ bạn
   gõ**. "Khôi phục mặc định" không xoá những gì đã học và giữ nguyên công tắc học.
 - **Chữ viết tắt khi chat:** chữ nào bạn lấy lại bằng Backspace hai lần liền thì được để nguyên như gõ.

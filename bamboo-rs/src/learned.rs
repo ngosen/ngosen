@@ -63,6 +63,9 @@ impl DiacriticsStore {
             .recency_to_save(&lock(&self.dictionary).snapshot());
         crate::shorthand::remove_file(&recency_path(&self.path))
             .map_err(|e| format!("could not remove what was used lately: {e}"))?;
+        let _ = self.learning.corrections_to_save();
+        crate::shorthand::remove_file(&corrections_path(&self.path))
+            .map_err(|e| format!("could not remove the corrections: {e}"))?;
         set_aside.map_err(|e| format!("could not move the unreadable file away: {e}"))?;
         self.write(sync)?;
         remove_set_aside(&self.path)
@@ -104,6 +107,21 @@ pub fn recency_path(path: &Path) -> PathBuf {
 pub fn load_recency(learning: &Learning, path: &Path) {
     if let Ok(text) = fs::read_to_string(recency_path(path)) {
         learning.load_recency(&text);
+    }
+}
+
+/// The file that keeps the words typed over often enough and what each becomes, for the
+/// dictionary at `path`.
+pub fn corrections_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".corrections");
+    PathBuf::from(name)
+}
+
+/// Takes in the corrections kept beside the dictionary at `path`, if they are there.
+pub fn load_corrections(learning: &Learning, path: &Path) {
+    if let Ok(text) = fs::read_to_string(corrections_path(path)) {
+        learning.load_corrections(&text);
     }
 }
 
@@ -159,6 +177,7 @@ pub fn remove_files(path: &Path) -> io::Result<()> {
     }
     remove_set_aside(path)?;
     crate::shorthand::remove_file(&recency_path(path))?;
+    crate::shorthand::remove_file(&corrections_path(path))?;
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
     match File::open(dir.unwrap_or(Path::new("."))) {
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),

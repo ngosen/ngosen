@@ -48,8 +48,8 @@ In the fcitx5 edition, `ngosen-check --settings` also prints the settings as the
 each app, by name; use it before asking the user which options are on.
 
 IBus edition: the page is "Kiểm tra" (Check), in the settings window opened by searching "Ngó Sen" in the app
-list, or on GNOME from Settings › Keyboard › "Tiếng Việt (Ngó Sen)". Its command is `ibus-ngosen-check`, or
-`ngosen-check` before ibus-ngosen 1.7.0, and takes no options.
+list, or on GNOME from Settings › Keyboard › "Tiếng Việt (Ngó Sen)". Run `ibus-ngosen-check`, which takes no
+options; only if it is missing, the IBus release is older and its command is `ngosen-check`.
 
 ### 2. Old version
 
@@ -94,10 +94,10 @@ avoids the known click problems.
 ### 6. Still wrong: report it
 
 Ask the user to type until the mistake happens, then save the typing log at once: "Lưu nhật ký gõ" (Save
-typing log) in the Ngó Sen menu (the tray, or the top bar on GNOME), or `ngosen-save-log` in a terminal
-(`ibus-ngosen-save-log` in the IBus edition from 1.7.0). The log keeps only the last two thousand events,
-about half a minute of typing in a browser, so typing on after the mistake pushes it out. Wait a second
-between two saves, since a save in the same second replaces the previous file. The file is
+typing log) in the Ngó Sen menu (the tray, or the top bar on GNOME), or `ngosen-save-log` in a terminal (in
+the IBus edition `ibus-ngosen-save-log`, or `ngosen-save-log` only if that is missing). The log keeps only the
+last two thousand events, about half a minute of typing in a browser, so typing on after the mistake pushes it
+out. Wait a second between two saves, since a save in the same second replaces the previous file. The file is
 `~/.local/state/ngosen/typing-<date>-<time>.log`.
 
 Help the user fill in the [bug report form](https://github.com/ngosen/ngosen/issues/new?template=bug_report.yml):

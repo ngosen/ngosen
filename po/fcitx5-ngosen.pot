@@ -2534,6 +2534,10 @@ msgid "Kept in {} as plain text only you can read, saved every 5 minutes when th
 msgstr ""
 
 #: settings-gui/core/learned.py
+msgid "A word you erase right after typing it and type over the same way twice, such as cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
+msgstr ""
+
+#: settings-gui/core/learned.py
 msgid "The typing log is separate: it is written only when you choose Save typing log."
 msgstr ""
 

@@ -80,6 +80,10 @@ def how_it_learns(file=None):
             " Which ones is kept in {}, counted while learning is on, with Đoán dấu on or off;"
             " the Macros page lists them and can make one expand again."
         ).format(shown_path(os.path.join(os.path.dirname(file or path()), KEPT_SHORTHAND))),
+        _(
+            "A word you erase right after typing it and type over the same way twice, such as"
+            " cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
+        ).format(shown_path((file or path()) + ".corrections")),
         _("The typing log is separate: it is written only when you choose Save typing log."),
     ]
 
@@ -110,11 +114,13 @@ def shown(found):
 
 def remove_files(file):
     """Removes the file, its temporary copy and copies set aside as unreadable, as the engine does.
-    The chat abbreviations kept as typed and the words used lately, kept beside it, go too."""
+    The chat abbreviations kept as typed, the words used lately and the corrections, kept beside
+    it, go too."""
     folder, name = os.path.split(file)
     folder = folder or "."
     kept = os.path.join(folder, KEPT_SHORTHAND)
     recent = file + ".recent"
+    corrections = file + ".corrections"
     for each in (
         file,
         os.path.join(folder, f".{name}.tmp"),
@@ -122,6 +128,8 @@ def remove_files(file):
         kept + ".tmp",
         recent,
         recent + ".tmp",
+        corrections,
+        corrections + ".tmp",
     ):
         try:
             os.remove(each)

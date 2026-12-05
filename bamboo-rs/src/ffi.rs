@@ -547,6 +547,7 @@ pub unsafe extern "C" fn DiacriticsOpen(table: *const c_char, dictionary: *const
     // Nothing is learned until the front end says the user wants it.
     let learning = Learning::new(false);
     crate::learned::load_recency(&learning, &path);
+    crate::learned::load_corrections(&learning, &path);
     handles::new_handle(Object::Diacritics(Arc::new(DiacriticsStore {
         dictionary: Arc::new(Mutex::new(dictionary)),
         path,
@@ -606,20 +607,27 @@ pub(crate) fn save_diacritics(store: &DiacriticsStore, wait: bool) -> bool {
     }
     let known = lock_dictionary(&store.dictionary).snapshot();
     let recency = store.learning.recency_to_save(&known);
+    let corrections = store.learning.corrections_to_save();
     let job = lock_dictionary(&store.dictionary).begin_save();
-    if job.is_none() && recency.is_none() {
+    if job.is_none() && recency.is_none() && corrections.is_none() {
         return false;
     }
     let dictionary = Arc::clone(&store.dictionary);
-    let (learning, recency_path) = (
+    let (learning, recency_path, corrections_path) = (
         Arc::clone(&store.learning),
         crate::learned::recency_path(&store.path),
+        crate::learned::corrections_path(&store.path),
     );
     let save = std::thread::spawn(move || {
         if let Some(text) = recency
             && crate::shorthand::write_private(&recency_path, &text).is_err()
         {
             learning.recency_unsaved();
+        }
+        if let Some(text) = corrections
+            && crate::shorthand::write_private(&corrections_path, &text).is_err()
+        {
+            learning.corrections_unsaved();
         }
         let Some(job) = job else {
             return;

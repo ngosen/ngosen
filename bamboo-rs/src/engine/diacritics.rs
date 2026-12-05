@@ -28,6 +28,8 @@ const KEPT_AFTER: u8 = 3;
 /// How many times in a row a word is reopened and typed over as the same word before it is
 /// corrected so at its word end.
 const CORRECTED_AFTER: u8 = 2;
+/// The first line of the file corrections are kept in.
+const CORRECTIONS_HEADER: &str = "ngosen-corrections 1";
 /// What the counts of the learned words the table lacks may add up to before they are halved: a
 /// slip left alone fades, while a word typed on is learned again.
 pub const NEW_WORDS_CAP: u64 = 260;
@@ -178,10 +180,17 @@ pub struct Learning {
     /// For each word reopened and typed over, the word it became and how many times in a row.
     /// Kept in memory only.
     typed_over: Mutex<HashMap<String, (String, u8)>>,
-    /// The words typed over often enough, and the word each becomes. Kept in memory only.
-    corrections: Mutex<HashMap<String, String>>,
+    /// The words typed over often enough, and the word each becomes.
+    corrections: Mutex<Corrections>,
     /// When each learned word was last learned, for the suggestion box.
     recency: Mutex<Recency>,
+}
+
+#[derive(Default)]
+struct Corrections {
+    words: HashMap<String, String>,
+    /// Whether `words` changed since [`Learning::corrections_to_save`] last gave them.
+    changed: bool,
 }
 
 impl Learning {
@@ -259,13 +268,58 @@ impl Learning {
         self.typed_over.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn corrections(&self) -> MutexGuard<'_, HashMap<String, String>> {
+    fn corrections(&self) -> MutexGuard<'_, Corrections> {
         self.corrections.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Takes in what [`Learning::corrections_to_save`] gave in an earlier session; anything else
+    /// reads as no corrections.
+    pub fn load_corrections(&self, text: &str) {
+        let mut lines = text.lines();
+        if lines.next() != Some(CORRECTIONS_HEADER) {
+            return;
+        }
+        let words = lines
+            .filter_map(|line| {
+                let (typed, meant) = line.split_once('\t')?;
+                let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
+                (could_be_corrected(&typed) && could_be_corrected(&meant) && typed != meant)
+                    .then_some((typed, meant))
+            })
+            .collect();
+        *self.corrections() = Corrections {
+            words,
+            changed: false,
+        };
+    }
+
+    /// The text to keep the corrections in, if they changed since the last call; empty when
+    /// there are none.
+    pub fn corrections_to_save(&self) -> Option<String> {
+        let mut corrections = self.corrections();
+        if !std::mem::take(&mut corrections.changed) {
+            return None;
+        }
+        if corrections.words.is_empty() {
+            return Some(String::new());
+        }
+        let mut words: Vec<_> = corrections.words.iter().collect();
+        words.sort_unstable();
+        let mut text = format!("{CORRECTIONS_HEADER}\n");
+        for (typed, meant) in words {
+            text.push_str(&format!("{typed}\t{meant}\n"));
+        }
+        Some(text)
+    }
+
+    /// What [`Learning::corrections_to_save`] gave could not be written.
+    pub fn corrections_unsaved(&self) {
+        self.corrections().changed = true;
     }
 
     /// Counts `typed` reopened and typed over as `meant`, both lower case; corrected so once that
     /// happened often enough in a row.
-    fn count_typed_over(&self, typed: &str, meant: &str) {
+    pub(crate) fn count_typed_over(&self, typed: &str, meant: &str) {
         if !self.on.load(Ordering::SeqCst) {
             return;
         }
@@ -279,8 +333,11 @@ impl Learning {
         entry.1 += 1;
         if entry.1 >= CORRECTED_AFTER {
             counts.remove(typed);
-            self.corrections()
+            let mut corrections = self.corrections();
+            let before = corrections
+                .words
                 .insert(typed.to_string(), meant.to_string());
+            corrections.changed |= before.as_deref() != Some(meant);
         }
     }
 
@@ -290,15 +347,17 @@ impl Learning {
     }
 
     /// The word `typed`, in lower case, was corrected to.
-    fn correction(&self, typed: &str) -> Option<String> {
+    pub(crate) fn correction(&self, typed: &str) -> Option<String> {
         if !self.on.load(Ordering::SeqCst) {
             return None;
         }
-        self.corrections().get(typed).cloned()
+        self.corrections().words.get(typed).cloned()
     }
 
-    fn drop_correction(&self, typed: &str) {
-        self.corrections().remove(typed);
+    pub(crate) fn drop_correction(&self, typed: &str) {
+        let mut corrections = self.corrections();
+        corrections.changed |= corrections.words.remove(typed).is_some();
+        drop(corrections);
         self.typed_over().remove(typed);
     }
 
@@ -332,7 +391,10 @@ impl Learning {
         self.left_alone().clear();
         self.put_back().clear();
         self.typed_over().clear();
-        self.corrections().clear();
+        let mut corrections = self.corrections();
+        corrections.changed |= !corrections.words.is_empty();
+        corrections.words.clear();
+        drop(corrections);
         self.recency().clear();
         self.forgets.fetch_add(1, Ordering::SeqCst);
         self.epoch.fetch_add(1, Ordering::SeqCst);
@@ -347,7 +409,6 @@ impl Learning {
             self.left_alone().clear();
             self.put_back().clear();
             self.typed_over().clear();
-            self.corrections().clear();
             self.epoch.fetch_add(1, Ordering::SeqCst);
         }
     }

@@ -50,7 +50,7 @@ user which options are on.
 
 IBus edition: the page is "Kiểm tra" (Check), in the settings window opened by searching "Ngó Sen" in the app
 list, or on GNOME from Settings › Keyboard › "Tiếng Việt (Ngó Sen)". Run `ibus-ngosen-check`, which takes no
-options. Releases before 1.7.0 name it `ngosen-check`, and releases before 1.6.0 have neither: use the page.
+options. Releases before 1.6.5 name it `ngosen-check`, and releases before 1.6.0 have neither: use the page.
 
 ### 2. Old version
 

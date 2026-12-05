@@ -21,6 +21,7 @@
 #include "ngosen-fcitx-host.h"
 #include "ngosen-gnome-shell.h"
 #include "ngosen-gnome-apps.h"
+#include "ngosen-app-quirks.h"
 #include "ngosen-migration.h"
 #include "ngosen-ui-text.h"
 #ifdef NGOSEN_HAS_DBUS
@@ -457,11 +458,11 @@ namespace fcitx {
             // fcitx5 started outside the session, for example by hand, lacks it.
             if (sessionType.empty())
                 NGOSEN_INFO("XDG_SESSION_TYPE is not set; not watching GNOME's portal for the focused app");
-            gnomeShell_ = std::make_unique<ngosen::GnomeShellWatcher>(
-                dbusAddon->call<IDBusModule::bus>(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
-                [this](uint64_t upAtUs) { shellPointerPressed(upAtUs); });
             // An X11 session shows every click to the X11 watcher already. fcitx5 may lack either variable.
             shellTellsClicks_ = sessionType == "wayland" || !getEnv("WAYLAND_DISPLAY").empty();
+            gnomeShell_       = std::make_unique<ngosen::GnomeShellWatcher>(
+                dbusAddon->call<IDBusModule::bus>(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
+                [this](uint64_t upAtUs) { shellPointerPressed(upAtUs); }, [this](bool untold) { shellClicksUntoldChanged(untold && shellTellsClicks_); });
         }
 #endif
 
@@ -1426,8 +1427,9 @@ namespace fcitx {
     }
 
     NgoSenMode NgoSenEngine::vietnameseModeFor(const std::string& appName) const {
-        const NgoSenMode mode = vietnameseMode();
-        return mode == NgoSenMode::Sen && typesInPreeditByDefault(appName) ? NgoSenMode::Preedit : mode;
+        const NgoSenMode mode    = vietnameseMode();
+        const bool       preedit = typesInPreeditByDefault(appName) || (shellClicksUntold_ && ngosen::typesInPreeditWithoutClickReports(appName));
+        return mode == NgoSenMode::Sen && preedit ? NgoSenMode::Preedit : mode;
     }
 
     std::optional<std::string> NgoSenEngine::appRuleName(const std::string& appName) const {
@@ -2205,17 +2207,31 @@ namespace fcitx {
                 stateFor(ic)->setEmojiOn(emojiOnFor(appName));
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
             }
-            const NgoSenMode mode = modeFor(appName);
-            if (ic == activeContext_ && mode != realMode) {
-                // The word belongs to the app being left.
-                auto* state = stateFor(ic);
-                state->commitBuffer();
-                state->reset();
-                state->forgetKeysWhileOff();
-                showMode(ic, mode, false);
-            }
+            applyAppMode(ic, appName);
             return true;
         });
+    }
+
+    void NgoSenEngine::shellClicksUntoldChanged(bool untold) {
+        shellClicksUntold_ = untold;
+        if (!factory_.registered())
+            return;
+        instance_->inputContextManager().foreachFocused([this](InputContext* ic) {
+            applyAppMode(ic, getProgramName(ic));
+            return true;
+        });
+    }
+
+    void NgoSenEngine::applyAppMode(InputContext* ic, const std::string& appName) {
+        const NgoSenMode mode = modeFor(appName);
+        if (ic != activeContext_ || mode == realMode)
+            return;
+        // The word was typed in the mode being left.
+        auto* state = stateFor(ic);
+        state->commitBuffer();
+        state->reset();
+        state->forgetKeysWhileOff();
+        showMode(ic, mode, false);
     }
 
     // The Vietnamese mode an app gets anyway is not kept as a rule, so the app follows the global setting again.

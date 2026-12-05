@@ -67,11 +67,11 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   language the switch key remembered (only when the switch is per app), Emoji, Teencode and word
   suggestions, each with a button that takes it off with Undo, and Vim mode shown without one.
   Apps are added in the app itself, from the mode menu. In GTK each app is an `AdwExpanderRow`.
-- Phím: three tabs, Phím tắt, Keymap and Chuyển mã. Chuyển mã is a tab here because it is a
-  hotkey with its settings, set once and rarely opened again.
 - Chuyển mã: the hotkey that converts text selected in an app, the two charsets with a Đảo chiều
   button, what to do after converting, then two text boxes in the typed size: text pasted in the
   first shows converted in the second as it is typed, through the running Ngó Sen.
+  It is the third tab of Phím, after Phím tắt and Keymap: a hotkey with its settings, set once
+  and rarely opened again.
 - Đoán chữ: everything that guesses words for the user, one switch per job, so a later guesser
   gets a row here rather than a new page.
 - Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting), then the tips as plain lines. Nothing

@@ -14,7 +14,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Công tắc **Bung chữ viết tắt cả trong terminal** ở trang **Gõ tắt**, tắt sẵn: cho ai chat trong app
   terminal. Bật lên thì lệnh gõ ra cũng bị bung (`cd ko` thành `cd không`); chỗ terminal hỏi mật khẩu thì
-  vẫn không bung.
+  vẫn không bung. (#1173)
 - Đoán dấu học từ chữ bạn xoá rồi gõ lại: Backspace ngay sau một chữ sai, xoá rồi gõ chữ đúng hai lần liền
   theo cùng một cách (`cvais` thành `cái`), thì lần sau gõ `cvais` rồi dấu cách ra luôn `cái`. Chỉ học khi
   chữ cũ không phải chữ tiếng Việt hay tiếng Anh và hai chữ khác nhau một hai chữ cái; không ở terminal, ô

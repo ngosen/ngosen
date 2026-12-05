@@ -3232,6 +3232,10 @@ msgstr "Từ giờ {} giữ nguyên như gõ."
 msgid "Could not stop changing it: {}"
 msgstr "Không thôi thay được: {}"
 
+#: settings-gui/core/corrections.py
+msgid "the file is not one Ngó Sen wrote"
+msgstr "tệp này không do Ngó Sen ghi"
+
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "View the words it changes"
 msgstr "Xem chữ được thay"

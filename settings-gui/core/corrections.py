@@ -4,6 +4,7 @@
 """The words Đoán dấu changes because the user typed them over, and stopping one."""
 
 import os
+import tempfile
 from collections import namedtuple
 
 from i18n import _
@@ -32,31 +33,43 @@ def parse(listing):
     return found
 
 
-def read_file(file):
-    """The corrections kept in `file`; none when it is missing or of another kind."""
+def _read(file):
+    """The corrections kept in `file`, or None when it is of another kind."""
     try:
         with open(file, encoding="utf-8", errors="replace") as f:
             text = f.read()
     except FileNotFoundError:
         return []
     first, _sep, rest = text.partition("\n")
-    return parse(rest) if first == HEADER else []
+    return parse(rest) if first == HEADER else None
+
+
+def read_file(file):
+    """The corrections kept in `file`; none when it is missing or of another kind."""
+    return _read(file) or []
 
 
 def drop_from_file(file, typed):
     """Writes `file` again without the correction of `typed`, as the engine would."""
-    left = [entry for entry in read_file(file) if entry.typed != typed]
+    kept = _read(file)
+    if kept is None:
+        raise OSError(0, _("the file is not one Ngó Sen wrote"))
+    left = [entry for entry in kept if entry.typed != typed]
     if not left:
         try:
             os.remove(file)
         except FileNotFoundError:
             pass
         return
-    unfinished = file + ".tmp"
-    descriptor = os.open(unfinished, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as f:
-        f.write(HEADER + "\n" + "".join(f"{e.typed}\t{e.meant}\n" for e in left))
-    os.replace(unfinished, file)
+    # mkstemp makes the file private and its name unique to this writer.
+    descriptor, unfinished = tempfile.mkstemp(dir=os.path.dirname(file), suffix=".tmp")
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as f:
+            f.write(HEADER + "\n" + "".join(f"{e.typed}\t{e.meant}\n" for e in left))
+        os.replace(unfinished, file)
+    except BaseException:
+        os.unlink(unfinished)
+        raise
 
 
 def line(entries):
@@ -109,6 +122,13 @@ class Corrections:
             drop_from_file(self.file, typed)
         except OSError as e:
             return False, _("Could not stop changing it: {}").format(e.strerror)
+        # Đoán dấu turned on since the first answer read the file before it changed.
+        try:
+            result, error = self.dbus.call_ngosen("DropCorrection", typed)
+        except CallError:
+            return True, done
+        if str(result) == "failed":
+            return False, _("Could not stop changing it: {}").format(error)
         return True, done
 
 

@@ -48,6 +48,20 @@ class FileTest(unittest.TestCase):
         drop_from_file(self.file, "baon")
         self.assertFalse(os.path.exists(self.file))
 
+    def test_a_file_of_another_kind_is_left_alone(self):
+        write(self.file, "other\ncvais\tcái\n")
+        with self.assertRaises(OSError):
+            drop_from_file(self.file, "cvais")
+        with open(self.file, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "other\ncvais\tcái\n")
+
+    def test_a_left_over_tmp_does_not_change_the_mode(self):
+        write(self.file, SAVED)
+        write(self.file + ".tmp", "")
+        os.chmod(self.file + ".tmp", 0o644)
+        drop_from_file(self.file, "cvais")
+        self.assertEqual(stat.S_IMODE(os.stat(self.file).st_mode), 0o600)
+
 
 class AskingTest(unittest.TestCase):
     def setUp(self):
@@ -109,6 +123,21 @@ class AskingTest(unittest.TestCase):
             self.assertEqual(self.corrections().drop("cvais")[0], True)
             self.assertEqual(read_file(self.file), [Correction("baon", "bạn")], answer)
 
+    def test_a_ngosen_that_opens_meanwhile_is_asked_again(self):
+        # Đoán dấu turned on before the file is written loads the old file.
+        self.fake.ngosen_answers = {"DropCorrection": ("closed", "")}
+        asked = self.fake.call_ngosen
+
+        def opening(method, *args):
+            answer = asked(method, *args)
+            self.fake.ngosen_answers = {"DropCorrection": ("dropped", "")}
+            return answer
+
+        self.fake.call_ngosen = opening
+        self.assertEqual(self.corrections().drop("cvais")[0], True)
+        self.assertEqual(self.fake.ngosen_calls, ["DropCorrection", "DropCorrection"])
+        self.assertEqual(read_file(self.file), [Correction("baon", "bạn")])
+
 
 class GuessingPageTest(unittest.TestCase):
     def setUp(self):
@@ -145,6 +174,12 @@ class GuessingPageTest(unittest.TestCase):
         self.assertEqual(self.page._corrections_hint.text(), "Words it changes: 1.")
         self.button("Hide the words it changes").click()
         self.assertTrue(table.isHidden())
+
+    def test_an_unchanged_refresh_keeps_the_buttons(self):
+        self.button("View the words it changes").click()
+        button = self.page._corrections_list.cellWidget(1, 2)
+        self.page._show_corrections()
+        self.assertIs(self.page._corrections_list.cellWidget(1, 2), button)
 
     def test_an_empty_list_does_not_open(self):
         os.remove(self.file)

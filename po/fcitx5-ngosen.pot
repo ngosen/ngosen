@@ -2773,6 +2773,10 @@ msgstr ""
 msgid "Could not stop changing it: {}"
 msgstr ""
 
+#: settings-gui/core/corrections.py
+msgid "the file is not one Ngó Sen wrote"
+msgstr ""
+
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "View the words it changes"
 msgstr ""

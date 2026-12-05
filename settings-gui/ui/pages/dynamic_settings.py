@@ -688,6 +688,7 @@ class DynamicSettingsPage(QWidget):
         table.searchable = False
         table.hide()
         self._corrections_list = table
+        self._corrections_shown = None
         return table
 
     def _show_corrections(self, opening=False):
@@ -704,6 +705,10 @@ class DynamicSettingsPage(QWidget):
 
     def _fill_corrections(self, entries):
         table = self._corrections_list
+        # Rebuilt buttons would take the keyboard focus away.
+        if not table.isHidden() and entries == self._corrections_shown:
+            return
+        self._corrections_shown = entries
         table.setRowCount(0)
         table.setRowCount(len(entries))
         # A new button would be last on the page for Tab.
@@ -721,6 +726,7 @@ class DynamicSettingsPage(QWidget):
         self._corrections_button.setText(_("Hide the words it changes"))
 
     def _hide_corrections(self):
+        self._corrections_shown = None
         self._corrections_list.hide()
         self._corrections_list.setRowCount(0)
         self._corrections_button.setText(_("View the words it changes"))

@@ -201,7 +201,7 @@ HINTS = {
     ),
     "GuessDiacritics": N_(
         "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học,"
-        " tôi khong biet becomes tôi không biết, phmi becomes phím. Once a sentence has a word you"
+        " tôi khong biet becomes tôi không biết, bàn phmi becomes bàn phím. Once a sentence has a word you"
         " typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay."
         " The first word of a sentence keeps the marks you typed: nothing before it tells which"
         " it needs. Made for everyday typing; do not expect much from whole sentences typed without marks"

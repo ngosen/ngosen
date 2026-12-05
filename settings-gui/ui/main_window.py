@@ -88,6 +88,11 @@ class NgoSenSettingsWindow(QMainWindow):
             )
         )
 
+    def per_app_changed(self):
+        """A page changed what an app has of its own: the other pages and Defaults follow."""
+        self._refresh_statuses()
+        self.read_per_app()
+
     def read_per_app(self):
         """Reads again what apps have of their own, after the tray menu or a page changed it."""
         self._per_app_in_use = defaults.per_app_in_use(self.dbus_handler)
@@ -352,6 +357,11 @@ class NgoSenSettingsWindow(QMainWindow):
 
             return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.SHORTCUTS)
 
+        def create_per_app():
+            from ui.pages.per_app import PerAppPage
+
+            return PerAppPage(self.dbus_handler)
+
         def create_convert():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -410,6 +420,12 @@ class NgoSenSettingsWindow(QMainWindow):
             "preferences-desktop-keyboard",
             (_("Shortcuts"), create_shortcuts),
             (_("Keymap"), create_keymap),
+        )
+        self._add_page(
+            _("Per app"),
+            ("view-list-details", "view-list-symbolic", "preferences-system-windows"),
+            (None, create_per_app),
+            names=["per-app"],
         )
         self._add_page(
             _("Convert"),
@@ -573,13 +589,18 @@ class NgoSenSettingsWindow(QMainWindow):
 
     def undo(self):
         """Puts back the settings from before the last save, or the last fix."""
-        self._save_timer.stop()
         if self._undo_fix is not None:
-            if self._undo_fix():
+            # A page's own Undo leaves the other changes waiting to save.
+            result = self._undo_fix()
+            # A text says what the undo could not put back.
+            if isinstance(result, str):
+                self._show_message(result)
+            elif result:
                 self._show_message(_("Change undone."))
             else:
                 self._show_message(_("Could not undo. Check that fcitx5 is running."), error=True)
             return
+        self._save_timer.stop()
         if self._undo_to is None:
             return
         if not settings_snapshot.restore(self.dbus_handler, self._undo_to):
@@ -701,11 +722,11 @@ class NgoSenSettingsWindow(QMainWindow):
                 self._page_rows[page] = self.sidebar.row(item)
             self.content_stack.addWidget(widget)
             item.setData(Qt.UserRole + 2, widget)
-            self._keep_bottom_bar_last()
+            self.keep_bottom_bar_last()
         return widget
 
-    def _keep_bottom_bar_last(self):
-        # A page built later joins the end of the Tab order, after the bottom bar.
+    def keep_bottom_bar_last(self):
+        """Puts the bottom bar back at the end of the Tab order after a page added widgets."""
         last = self.previousInFocusChain()
         if last in self._bottom_buttons:
             return

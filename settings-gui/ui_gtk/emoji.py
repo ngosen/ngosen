@@ -329,7 +329,10 @@ class EmojiPage(SettingsPage):
         self.apps_group.set_description(self._toggle_hint())
         if not self.words.is_modified():
             self.words.load()
-            self._show_apps()
+        else:
+            # Keyword changes not saved yet stay; the apps are saved as soon as they change.
+            self.words.reload_apps()
+        self._show_apps()
 
     def _words_group(self):
         group = Adw.PreferencesGroup(

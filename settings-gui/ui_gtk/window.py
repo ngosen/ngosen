@@ -25,7 +25,7 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 from i18n import _  # noqa: E402
 
 from core import backup, check_reminder, defaults, settings_snapshot  # noqa: E402
-from ui_gtk import brand, emoji, pages, search  # noqa: E402
+from ui_gtk import brand, emoji, pages, per_app, search  # noqa: E402
 from ui_gtk.appearance import AppearancePage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
 from ui_gtk.convert import ConvertPage  # noqa: E402
@@ -33,6 +33,7 @@ from ui_gtk.dictionary import DictionaryPage  # noqa: E402
 from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
+from ui_gtk.per_app import PerAppPage  # noqa: E402
 from ui_gtk.shortcuts import ShortcutsPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
 
@@ -98,7 +99,7 @@ class Window(Adw.ApplicationWindow):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
         self.typing = self.macros = self.dictionary = self.keymap = self.shortcuts = None
-        self.appearance = self.convert = self.emoji = self.guessing = None
+        self.appearance = self.convert = self.emoji = self.guessing = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
         if self.model.load():
@@ -130,6 +131,7 @@ class Window(Adw.ApplicationWindow):
             keys = Keymap(self.dbus)
             keys.load()
             self.keymap = KeymapPage(keys, self.save_with_undo)
+            self.per_app = PerAppPage(self.dbus, self.show_check_message, self._refresh_statuses)
         return [
             ("typing", _("Typing"), "input-keyboard-symbolic", _widget(self.typing), True),
             (
@@ -154,6 +156,7 @@ class Window(Adw.ApplicationWindow):
                 self._tabs("keys", shortcuts=self.shortcuts, keymap=self.keymap),
                 False,
             ),
+            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
             ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
             (
                 "appearance",
@@ -203,6 +206,7 @@ class Window(Adw.ApplicationWindow):
             self.dictionary,
             self.keymap,
             self.emoji,
+            self.per_app,
         ):
             if page:
                 page.refresh_status()
@@ -488,7 +492,11 @@ class Window(Adw.ApplicationWindow):
         self._show(toast)
 
     def _undo_fix(self, undo):
-        if not undo():
+        result = undo()
+        # A text says what the undo could not put back.
+        if isinstance(result, str):
+            self._show(Adw.Toast(title=result))
+        elif not result:
             self._show(
                 Adw.Toast(title=_("Could not undo. Check that fcitx5 is running."), timeout=0)
             )

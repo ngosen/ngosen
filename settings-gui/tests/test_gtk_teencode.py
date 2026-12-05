@@ -34,8 +34,9 @@ class GtkTeencodeAppsTest(unittest.TestCase):
     def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):
         line = self.page.teencode
         self.assertEqual(line.row.get_title(), "On in discord")
-        self.assertTrue(line.row.get_activatable())
-        line.row.emit("activated")
+        self.assertTrue(line.row.get_focusable())
+        # What Enter or Space on the focused row does.
+        line.row.activate()
         self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
@@ -43,12 +44,16 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.page.refresh_status()
         self.assertEqual(self.page.teencode.row.get_title(), "On in discord, zalo")
 
-    def test_no_app_leaves_nothing_to_open(self):
+    def test_an_empty_line_is_no_tab_stop_and_opens_nothing(self):
         self.dbus.sub_configs["teencode_apps"] = []
         self.page.refresh_status()
         line = self.page.teencode
         self.assertEqual(line.row.get_title(), window._("Not on in any app."))
         self.assertFalse(line.row.get_activatable())
+        self.assertFalse(line.row.get_focusable())
+        self.assertIsNone(line.row.get_tooltip_text())
+        line.row.activate()
+        self.assertEqual(self.window.stack.get_visible_child_name(), "typing")
 
 
 if __name__ == "__main__":

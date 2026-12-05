@@ -54,6 +54,17 @@ def settled(page):
     return page
 
 
+def at_bottom(scroll):
+    """Scrolls to the end again if the page grew after it was scrolled there."""
+    bar = scroll.verticalScrollBar()
+    for _ in range(10):
+        if bar.value() == bar.maximum():
+            return
+        bar.setValue(bar.maximum())
+        app.processEvents()
+    raise AssertionError("the page kept growing")
+
+
 class WindowCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -138,6 +149,7 @@ class CoverTest(WindowCase):
             scroll.verticalScrollBar().setValue(scroll.verticalScrollBar().maximum())
             self.window._show_message("Saved.", undo=True)
             app.processEvents()
+            at_bottom(scroll)
             bar = on_screen(self.window.message_bar)
             for widget in controls_of(page):
                 self.assertFalse(on_screen(widget).intersects(bar), (page, widget))

@@ -5,6 +5,7 @@ import unittest
 
 # isort: off
 from support import FakeDBusHandler, app
+from qtpy.QtCore import Qt
 from ui.main_window import NgoSenSettingsWindow
 
 from core.teencode_apps import toggle_hint
@@ -48,6 +49,10 @@ class TypingPageTest(unittest.TestCase):
         self.assertEqual(line.text.text(), "On in zalo")
         self.assertTrue(line.view.isVisibleTo(line))
         self.assertEqual(line.sizeHint().height(), height)
+
+    def test_an_app_name_is_not_read_as_markup(self):
+        self.open(FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "<b>x</b>"}]}))
+        self.assertEqual(self.page._teencode.text.textFormat(), Qt.PlainText)
 
 
 if __name__ == "__main__":

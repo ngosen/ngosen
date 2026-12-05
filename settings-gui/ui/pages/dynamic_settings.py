@@ -106,6 +106,7 @@ class AppsOnLine(QWidget):
         self.text = QLabel()
         self.text.searchable = False
         self.text.setWordWrap(True)
+        self.text.setTextFormat(Qt.PlainText)
         line.addWidget(self.text, 1)
         self.view = QPushButton(_("View"))
         self.view.setAccessibleName(_("View on the Per app page"))

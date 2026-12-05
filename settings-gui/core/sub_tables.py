@@ -39,22 +39,13 @@ def apps_in(rows):
     return [app for app in (row.get("App", "") for row in rows) if app]
 
 
-def remove_apps(dbus, path, apps):
-    """Takes apps off a per-app list in one save.
-
-    Returns (saved, undo). saved is False when fcitx5 could not be read or did not save. undo puts
-    back the apps that were on the list, and is None when none were; it returns whether it worked.
-    """
-    saved, undo = remove_rows(dbus, path, "Apps", apps)
-    return saved, undo and (lambda: undo()[0])
-
-
-def remove_rows(dbus, path, root_key, apps, same_app=None):
+def remove_rows(dbus, path, root_key, apps, same_app):
     """Takes every row of the apps off a per-app table in one save.
 
-    Returns (saved, undo) as remove_apps, except that undo returns (worked, kept): kept names the
-    apps left as they are because the keyboard gave them a value again since. With same_app, a
-    function naming the app a name belongs to, apps are one app, and a value set again under any
+    Returns (saved, undo). saved is False when fcitx5 could not be read or did not save. undo is None
+    when none of the apps was on the table; otherwise it puts the rows back and returns (worked,
+    kept): kept names the apps left as they are because the keyboard gave them a value again since.
+    same_app names the app a name belongs to: the apps are one app, and a value set again under any
     name of it keeps it as it is.
     """
     try:
@@ -68,9 +59,9 @@ def remove_rows(dbus, path, root_key, apps, same_app=None):
     kept = [row for row in before if row.get("App", "") not in apps]
     if not dbus.set_sub_config_list(path, root_key, kept):
         return False, None
-    ids = {same_app(app) for app in apps} if same_app else set()
+    ids = {same_app(app) for app in apps}
     # Rows of the app that the removal left: only a row not among them was set again since.
-    left = [row for row in kept if same_app and same_app(row.get("App", "")) in ids]
+    left = [row for row in kept if same_app(row.get("App", "")) in ids]
 
     def undo():
         try:
@@ -81,13 +72,9 @@ def remove_rows(dbus, path, root_key, apps, same_app=None):
         if current is None:
             return False, []
         current = _named(current)
-        if same_app is None:
-            again = set(apps_in(current)) & set(apps)
-            keep = again
-        else:
-            mine = [r for r in current if same_app(r.get("App", "")) in ids and r not in left]
-            again = set(apps_in(mine))
-            keep = set(apps) if again else set()
+        mine = [r for r in current if same_app(r.get("App", "")) in ids and r not in left]
+        again = set(apps_in(mine))
+        keep = set(apps) if again else set()
         rows = list(current)
         # Back where each was, in order, so the first of two rows for an app still comes first.
         for i, row in removed:

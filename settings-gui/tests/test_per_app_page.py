@@ -84,6 +84,11 @@ class CoreTest(PerAppTestCase):
         self.assertEqual(per_app_page.apps_on_text(["a", "b", "c"]), "On in a, b, c")
         self.assertEqual(per_app_page.apps_on_text(["a", "b", "c", "d"]), "On in 4 apps")
 
+    def test_a_line_counts_an_app_once_under_both_spellings(self):
+        apps = ["discord", "firefox", "firefox.desktop", "kate"]
+        self.assertEqual(per_app_page.apps_on_text(apps), "On in discord, firefox, kate")
+        self.assertEqual(per_app_page.apps_on_text(["zalo.desktop"]), "On in zalo.desktop")
+
     def test_the_empty_text_names_the_mode_menu_key(self):
         self.assertIn("Keys page", per_app_page.empty_text({}))
         self.assertIn("Ctrl+`", per_app_page.empty_text({"ModeMenuKey": {"0": "Control+grave"}}))

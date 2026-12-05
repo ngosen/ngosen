@@ -224,7 +224,6 @@ class AppsOnGroup:
         # App names are the user's own entries, not settings to find.
         self.list.searchable = False
         self.row = Adw.ActionRow(use_markup=False)
-        self.row.set_tooltip_text(_("View on the Per app page"))
         self.arrow = Gtk.Image(icon_name="go-next-symbolic")
         self.row.add_suffix(self.arrow)
         self.row.connect("activated", self._open)
@@ -238,7 +237,10 @@ class AppsOnGroup:
     def show(self, apps):
         self.group.set_description(self._hint())
         self.row.set_title(per_app_page.apps_on_text(apps))
+        # With no app there is nothing to open, so the row is no Tab stop either.
         self.row.set_activatable(bool(apps))
+        self.row.set_focusable(bool(apps))
+        self.row.set_tooltip_text(_("View on the Per app page") if apps else None)
         self.arrow.set_visible(bool(apps))
         if apps:
             self.row.remove_css_class("dim-label")
@@ -246,7 +248,9 @@ class AppsOnGroup:
             self.row.add_css_class("dim-label")
 
     def _open(self, _row):
-        getattr(self.row.get_root(), "show_page", lambda _name: None)("per-app")
+        # AdwActionRow says it was activated even when it is not activatable.
+        if self.row.get_activatable():
+            getattr(self.row.get_root(), "show_page", lambda _name: None)("per-app")
 
 
 class TypingPage(SettingsPage):

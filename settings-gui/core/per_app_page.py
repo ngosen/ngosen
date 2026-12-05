@@ -157,11 +157,19 @@ class PerAppList:
 
 def apps_on_text(apps):
     """The line that stands in for a per-app list: the apps by name, or how many when many."""
-    if not apps:
+    # foo and foo.desktop are one app, as on the Per app page.
+    spellings = {}
+    for app in apps:
+        spellings.setdefault(per_app.bare_name(app), set()).add(app)
+    names = [
+        bare if bare in found or len(found) != 1 else next(iter(found))
+        for bare, found in spellings.items()
+    ]
+    if not names:
         return _("Not on in any app.")
-    if len(apps) <= 3:
-        return _("On in {}").format(", ".join(apps))
-    return _("On in {} apps").format(len(apps))
+    if len(names) <= 3:
+        return _("On in {}").format(", ".join(names))
+    return _("On in {} apps").format(len(names))
 
 
 def empty_text(values):

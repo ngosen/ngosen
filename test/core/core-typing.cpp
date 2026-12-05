@@ -300,14 +300,15 @@ namespace {
         std::string                                      suggests; // or adds this after the cursor, as autofill does
         bool                                             suggestsSelected = true;
         ngosen::test::AppQuirks                          quirks;
-        bool                                             doubleSpace    = false;
-        bool                                             fixesTypos     = false;
-        int                                              fixStrength    = 0;
-        bool                                             guess          = true;
-        bool                                             inTerminals    = false;
-        bool                                             shorthand      = false;
-        bool                                             holdsTerminal  = false; // the app was found to hold an xterm.js terminal
-        bool                                             macrosWhileOff = false;
+        bool                                             doubleSpace          = false;
+        bool                                             fixesTypos           = false;
+        int                                              fixStrength          = 0;
+        bool                                             guess                = true;
+        bool                                             inTerminals          = false;
+        bool                                             shorthand            = false;
+        bool                                             shorthandInTerminals = false;
+        bool                                             holdsTerminal        = false; // the app was found to hold an xterm.js terminal
+        bool                                             macrosWhileOff       = false;
         std::vector<std::pair<std::string, std::string>> macros;
         std::string                                      keptIn; // the file that counts the chat abbreviations taken back
         int                                              keyMs = 50;
@@ -325,14 +326,15 @@ namespace {
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
-        resources.mutableOptions().guessDiacritics      = run.guess;
-        resources.mutableOptions().doubleSpaceToPeriod  = run.doubleSpace;
-        resources.mutableOptions().guessFixesTypos      = run.fixesTypos;
-        resources.mutableOptions().guessFixStrength     = run.fixStrength;
-        resources.mutableOptions().guessInTerminals     = run.inTerminals;
-        resources.mutableOptions().chatShorthand        = run.shorthand;
-        resources.mutableOptions().enableMacroInOffMode = run.macrosWhileOff;
-        resources.mutableOptions().lockWordKey          = run.lockKey;
+        resources.mutableOptions().guessDiacritics          = run.guess;
+        resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
+        resources.mutableOptions().guessFixesTypos          = run.fixesTypos;
+        resources.mutableOptions().guessFixStrength         = run.fixStrength;
+        resources.mutableOptions().guessInTerminals         = run.inTerminals;
+        resources.mutableOptions().chatShorthand            = run.shorthand;
+        resources.mutableOptions().chatShorthandInTerminals = run.shorthandInTerminals;
+        resources.mutableOptions().enableMacroInOffMode     = run.macrosWhileOff;
+        resources.mutableOptions().lockWordKey              = run.lockKey;
         if (!run.charset.empty())
             resources.mutableOptions().outputCharset = run.charset;
         if (!run.macros.empty())
@@ -1423,9 +1425,15 @@ namespace {
         password.password    = true;
         Field address        = reports;
         address.url          = true;
-        const std::vector<std::pair<std::string, Field>> keptAsTyped{
+        // A field flagged as a terminal is erased by DEL in the commit.
+        const ngosen::test::AppQuirks                    erasesOnDel{.erasesOnDel = true};
+        const std::vector<std::pair<std::string, Field>> terminals{
             {"a terminal", terminal},
             {"a terminal that sets no terminal flag", makeField("wayland", true, "org.kde.konsole")},
+        };
+        const std::vector<std::pair<std::string, Field>> keptAsTyped{
+            terminals[0],
+            terminals[1],
             {"a password field", password},
             {"an address bar", address},
         };
@@ -1451,6 +1459,20 @@ namespace {
             for (const auto& [where, field] : keptAsTyped) {
                 text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true});
                 check(text == "ko ", "chat shorthand: off in " + where + name, text);
+            }
+            for (const auto& [where, field] : terminals) {
+                text = typeGuessingInApp(field, mode, "ko ", {.quirks = erasesOnDel, .shorthand = true, .shorthandInTerminals = true});
+                check(text == "không ", "chat shorthand: on in " + where + " when asked to" + name, text);
+            }
+            text = typeGuessingInApp(makeField("wayland", true, "hyper"), mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .holdsTerminal = true});
+            check(text == "không ", "chat shorthand: on in an app found to be a terminal when asked to" + name, text);
+            text = typeGuessingInApp(terminal, mode, "ko \b.", {.quirks = erasesOnDel, .shorthand = true, .shorthandInTerminals = true});
+            check(text == "ko.", "chat shorthand: Backspace gives the key back in a terminal" + name, text);
+            text = typeGuessingInApp(terminal, mode, "ko ", {.shorthandInTerminals = true});
+            check(text == "ko ", "chat shorthand: terminals follow the main switch" + name, text);
+            for (const auto& [where, field] : {std::pair{"a password field", password}, std::pair{"an address bar", address}}) {
+                text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true});
+                check(text == "ko ", "chat shorthand: still off in " + std::string(where) + " with terminals on" + name, text);
             }
             bool learned = true;
             typeGuessingInApp(reports, mode, "hnay.", {.shorthand = true, .learned = &learned});

@@ -917,6 +917,7 @@ namespace fcitx {
         o.enableMacroInOffMode           = config_.enableMacroInOffMode.value();
         o.capitalizeMacro                = config_.capitalizeMacro.value();
         o.chatShorthand                  = config_.chatShorthand.value();
+        o.chatShorthandInTerminals       = config_.chatShorthandInTerminals.value();
         o.autoCapitalizeAfterPunctuation = config_.autoCapitalizeAfterPunctuation.value();
         o.capitalizeStartOfText          = config_.capitalizeStartOfText.value();
         o.doubleSpaceToPeriod            = config_.doubleSpaceToPeriod.value();

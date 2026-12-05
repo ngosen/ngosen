@@ -374,6 +374,16 @@ class GtkMacroPageTest(unittest.TestCase):
             window.Window(None, self.dbus).macros.switches["ChatShorthand"].get_active()
         )
 
+    def test_the_terminal_switch_is_off_and_hides_with_the_chat_switch(self):
+        row = self.page.switches["ChatShorthandInTerminals"]
+        self.assertFalse(row.get_active())
+        self.assertEqual(row.get_subtitle(), HINTS["ChatShorthandInTerminals"])
+        self.assertTrue(row.get_visible())
+        row.set_active(True)
+        self.assertEqual(self.dbus.values["ChatShorthandInTerminals"], "True")
+        self.page.switches["ChatShorthand"].set_active(False)
+        self.assertFalse(row.get_visible())
+
     def test_the_chat_list_says_why_it_is_empty(self):
         self.assertEqual(
             self.page.chat_list.get_subtitle(),

@@ -53,6 +53,7 @@ namespace {
         c.setValueByPath("GuessFixesTypos", "True");
         c.setValueByPath("GuessFixStrength", "Strong");
         c.setValueByPath("GuessInTerminals", "True");
+        c.setValueByPath("ChatShorthandInTerminals", "True");
         c.setValueByPath("LearnDiacritics", "False");
         c.setValueByPath("KeepAfter", "Never");
         c.setValueByPath("WordSuggestionCount", "6 words");
@@ -89,6 +90,7 @@ namespace {
         check(step + ": EnableMacroInOffMode", o.enableMacroInOffMode == c.enableMacroInOffMode.value());
         check(step + ": CapitalizeMacro", o.capitalizeMacro == c.capitalizeMacro.value());
         check(step + ": ChatShorthand", o.chatShorthand == c.chatShorthand.value());
+        check(step + ": ChatShorthandInTerminals", o.chatShorthandInTerminals == c.chatShorthandInTerminals.value());
         check(step + ": AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation == c.autoCapitalizeAfterPunctuation.value());
         check(step + ": CapitalizeStartOfText", o.capitalizeStartOfText == c.capitalizeStartOfText.value());
         check(step + ": DoubleSpaceToPeriod", o.doubleSpaceToPeriod == c.doubleSpaceToPeriod.value());
@@ -139,6 +141,7 @@ namespace {
         check("default EnableMacroInOffMode", o.enableMacroInOffMode == d.enableMacroInOffMode);
         check("default CapitalizeMacro", o.capitalizeMacro == d.capitalizeMacro);
         check("default ChatShorthand", o.chatShorthand == d.chatShorthand);
+        check("default ChatShorthandInTerminals", o.chatShorthandInTerminals == d.chatShorthandInTerminals);
         check("default LockWordModifier", o.lockWordKey == d.lockWordKey);
         check("default AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation == d.autoCapitalizeAfterPunctuation);
         check("default CapitalizeStartOfText", o.capitalizeStartOfText == d.capitalizeStartOfText);

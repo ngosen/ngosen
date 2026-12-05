@@ -130,10 +130,13 @@ namespace ngosen {
         const Field field = host_->field();
         // Backspace gives the typed key back by deleting the expansion, which a preedit needs the field's text for.
         const bool givesBack = mode() != ngosen::Mode::Preedit || field.surroundingText;
-        const bool forPeople = mode() != ngosen::Mode::Off && !field.hidesText() && !hiddenInput_ && !inAddressBar() && !isCommandLine() && !inEditorTerminal() && givesBack;
+        const bool mayExpand = mode() != ngosen::Mode::Off && !field.hidesText() && !hiddenInput_ && !inAddressBar() && givesBack;
+        const bool forPeople = mayExpand && !isCommandLine() && !inEditorTerminal();
         EngineSetCorrecting(bambooEngine_.handle(), forPeople ? 1 : 0);
-        const bool      here   = engine_->options().chatShorthand && forPeople;
-        const uintptr_t wanted = here ? engine_->chatShorthand() : 0;
+        // Some people chat in a terminal; a password prompt there still keeps its letters.
+        const ngosen::Options& o      = engine_->options();
+        const bool             here   = o.chatShorthand && (forPeople || (mayExpand && o.chatShorthandInTerminals));
+        const uintptr_t        wanted = here ? engine_->chatShorthand() : 0;
         if (wanted == shorthand_)
             return;
         EngineSetShorthand(bambooEngine_.handle(), wanted);

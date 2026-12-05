@@ -211,6 +211,7 @@ class MacroEditorPage(BaseEditorPage):
             "CapitalizeMacro": self.cb_capitalize,
             "EnableMacroInOffMode": self.cb_enable_off_mode,
             "ChatShorthand": self.cb_chat,
+            "ChatShorthandInTerminals": self.cb_chat_terminals,
             "TimeFormat": self.input_time_format,
             "DateFormat": self.input_date_format,
         }
@@ -219,8 +220,15 @@ class MacroEditorPage(BaseEditorPage):
         card = CardWidget()
         self.cb_chat = QCheckBox(_("Expand chat abbreviations"))
         self.cb_chat.toggled.connect(self._on_item_changed)
+        self.cb_chat.toggled.connect(lambda _checked: self._apply_locks())
         self._hinted["ChatShorthand"] = with_hint_below(self.cb_chat, _(HINTS["ChatShorthand"]))[0]
         card.content_layout.addWidget(self._hinted["ChatShorthand"])
+        self.cb_chat_terminals = QCheckBox(_("Expand chat abbreviations in terminals too"))
+        self.cb_chat_terminals.toggled.connect(self._on_item_changed)
+        self._hinted["ChatShorthandInTerminals"] = with_hint_below(
+            self.cb_chat_terminals, _(HINTS["ChatShorthandInTerminals"])
+        )[0]
+        card.content_layout.addWidget(self._hinted["ChatShorthandInTerminals"])
         line = QHBoxLayout()
         self.chat_view_button = QPushButton(_("View the list"))
         self.chat_view_button.clicked.connect(self._toggle_chat_list)
@@ -326,6 +334,7 @@ class MacroEditorPage(BaseEditorPage):
             ("CapitalizeMacro", self.cb_capitalize),
             ("EnableMacroInOffMode", self.cb_enable_off_mode),
             ("ChatShorthand", self.cb_chat),
+            ("ChatShorthandInTerminals", self.cb_chat_terminals),
         ):
             with QSignalBlocker(box):
                 box.setChecked(self.macros.options[key])
@@ -362,6 +371,7 @@ class MacroEditorPage(BaseEditorPage):
         self.cb_capitalize.setChecked(options["CapitalizeMacro"])
         self.cb_enable_off_mode.setChecked(options["EnableMacroInOffMode"])
         self.cb_chat.setChecked(options["ChatShorthand"])
+        self.cb_chat_terminals.setChecked(options["ChatShorthandInTerminals"])
         for combo, key in (
             (self.input_time_format, "TimeFormat"),
             (self.input_date_format, "DateFormat"),
@@ -375,6 +385,7 @@ class MacroEditorPage(BaseEditorPage):
             "CapitalizeMacro": self.cb_capitalize.isChecked(),
             "EnableMacroInOffMode": self.cb_enable_off_mode.isChecked(),
             "ChatShorthand": self.cb_chat.isChecked(),
+            "ChatShorthandInTerminals": self.cb_chat_terminals.isChecked(),
             "TimeFormat": self.input_time_format.currentData(),
             "DateFormat": self.input_date_format.currentData(),
         }

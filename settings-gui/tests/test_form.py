@@ -126,6 +126,15 @@ class TypingPageTest(unittest.TestCase):
         app.processEvents()
         self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.DontWrapRows)
 
+    def test_a_page_shown_wide_after_being_built_hidden_lays_out_side_by_side(self):
+        # Pages behind the current one are sized while hidden, before their scroll area is.
+        self.page.resize(1400, 600)
+        app.processEvents()
+        self.page.show()
+        app.processEvents()
+        app.processEvents()
+        self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.DontWrapRows)
+
     def test_labels_go_above_fields_when_larger_text_does_not_fit(self):
         font = self.page.font()
         font.setPointSizeF(font.pointSizeF() * 1.4)

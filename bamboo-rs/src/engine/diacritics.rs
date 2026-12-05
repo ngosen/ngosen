@@ -25,6 +25,9 @@ const MEANT_AFTER: u8 = 3;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 3;
+/// How many times in a row a word is reopened and typed over as the same word before it is
+/// corrected so at its word end.
+const CORRECTED_AFTER: u8 = 2;
 /// What the counts of the learned words the table lacks may add up to before they are halved: a
 /// slip left alone fades, while a word typed on is learned again.
 pub const NEW_WORDS_CAP: u64 = 260;
@@ -77,6 +80,37 @@ fn carries_mark_key(keys: &str) -> bool {
 /// Whether a word could be meant as typed: plain letters, neither one alone nor a long string.
 fn could_be_meant(word: &str) -> bool {
     (2..=10).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_alphabetic())
+}
+
+/// Whether a word reopened and typed over may be learned as a correction: letters only, neither
+/// one alone nor a long string.
+fn could_be_corrected(word: &str) -> bool {
+    (2..=12).contains(&word.chars().count()) && word.chars().all(char::is_alphabetic)
+}
+
+/// The fewest letters to add, drop, change or swap with the next one to turn `a` into `b`.
+fn slips_apart(a: &str, b: &str) -> usize {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut d = vec![vec![0; b.len() + 1]; a.len() + 1];
+    for (i, row) in d.iter_mut().enumerate() {
+        row[0] = i;
+    }
+    for (j, cell) in d[0].iter_mut().enumerate() {
+        *cell = j;
+    }
+    for i in 1..=a.len() {
+        for j in 1..=b.len() {
+            let change = usize::from(a[i - 1] != b[j - 1]);
+            let mut best = (d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1)
+                .min(d[i - 1][j - 1] + change);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                best = best.min(d[i - 2][j - 2] + 1);
+            }
+            d[i][j] = best;
+        }
+    }
+    d[a.len()][b.len()]
 }
 
 /// A change and where it sits in the field: `after` committed words lie between it and the
@@ -137,6 +171,11 @@ pub struct Learning {
     put_back: Mutex<HashMap<String, u8>>,
     /// How many of those it takes to learn the word as typed; 0 never learns it.
     kept_after: AtomicU8,
+    /// For each word reopened and typed over, the word it became and how many times in a row.
+    /// Kept in memory only.
+    typed_over: Mutex<HashMap<String, (String, u8)>>,
+    /// The words typed over often enough, and the word each becomes. Kept in memory only.
+    corrections: Mutex<HashMap<String, String>>,
     /// When each learned word was last learned, for the suggestion box.
     recency: Mutex<Recency>,
 }
@@ -150,6 +189,8 @@ impl Learning {
             left_alone: Mutex::default(),
             put_back: Mutex::default(),
             kept_after: AtomicU8::new(KEPT_AFTER),
+            typed_over: Mutex::default(),
+            corrections: Mutex::default(),
             recency: Mutex::default(),
         }
     }
@@ -210,6 +251,53 @@ impl Learning {
         kept
     }
 
+    fn typed_over(&self) -> MutexGuard<'_, HashMap<String, (String, u8)>> {
+        self.typed_over.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn corrections(&self) -> MutexGuard<'_, HashMap<String, String>> {
+        self.corrections.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Counts `typed` reopened and typed over as `meant`, both lower case; corrected so once that
+    /// happened often enough in a row.
+    fn count_typed_over(&self, typed: &str, meant: &str) {
+        if !self.on.load(Ordering::SeqCst) {
+            return;
+        }
+        let mut counts = self.typed_over();
+        let entry = counts
+            .entry(typed.to_string())
+            .or_insert_with(|| (meant.to_string(), 0));
+        if entry.0 != meant {
+            *entry = (meant.to_string(), 0);
+        }
+        entry.1 += 1;
+        if entry.1 >= CORRECTED_AFTER {
+            counts.remove(typed);
+            self.corrections()
+                .insert(typed.to_string(), meant.to_string());
+        }
+    }
+
+    /// `typed` was reopened and committed some other way: the count starts again.
+    fn uncount_typed_over(&self, typed: &str) {
+        self.typed_over().remove(typed);
+    }
+
+    /// The word `typed`, in lower case, was corrected to.
+    fn correction(&self, typed: &str) -> Option<String> {
+        if !self.on.load(Ordering::SeqCst) {
+            return None;
+        }
+        self.corrections().get(typed).cloned()
+    }
+
+    fn drop_correction(&self, typed: &str) {
+        self.corrections().remove(typed);
+        self.typed_over().remove(typed);
+    }
+
     /// Counts a word typed and left alone; true once that happened often enough to mean it.
     fn means(&self, word: &str) -> bool {
         let word = word.to_lowercase();
@@ -239,6 +327,8 @@ impl Learning {
     pub fn forgot(&self) {
         self.left_alone().clear();
         self.put_back().clear();
+        self.typed_over().clear();
+        self.corrections().clear();
         self.recency().clear();
         self.forgets.fetch_add(1, Ordering::SeqCst);
         self.epoch.fetch_add(1, Ordering::SeqCst);
@@ -252,6 +342,8 @@ impl Learning {
         if self.on.swap(on, Ordering::SeqCst) != on {
             self.left_alone().clear();
             self.put_back().clear();
+            self.typed_over().clear();
+            self.corrections().clear();
             self.epoch.fetch_add(1, Ordering::SeqCst);
         }
     }
@@ -602,6 +694,42 @@ impl Diacritics {
                         || run.shown().get(k) != self.typed.get(k) && !self.can_undo_earlier()
                 })
             })
+    }
+
+    /// Word `typed` was reopened and committed again as `meant`: a correction when the two are a
+    /// slip or two apart and only `meant` is a word. A word that is one was rewritten on purpose.
+    /// Words that differ only in marks are Đoán dấu's to tell apart by the words around them.
+    pub fn typed_over(&self, typed: &str, meant: &str) {
+        let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
+        let (from, to) = (without_diacritics(&typed), without_diacritics(&meant));
+        let slips = slips_apart(&from, &to);
+        let corrects = could_be_corrected(&typed)
+            && could_be_corrected(&meant)
+            && !self.spelling.contains(&typed)
+            && self.spelling.contains(&meant)
+            && slips > 0
+            && slips <= 2
+            && slips * 2 <= from.chars().count().max(to.chars().count());
+        if corrects {
+            self.learning.count_typed_over(&typed, &meant);
+        } else {
+            self.learning.uncount_typed_over(&typed);
+        }
+    }
+
+    /// Word `typed` was reopened and replaced by something other than one typed word.
+    pub fn not_typed_over(&self, typed: &str) {
+        self.learning.uncount_typed_over(&typed.to_lowercase());
+    }
+
+    /// The word `typed` became when it was typed over often enough.
+    pub fn correction(&self, typed: &str) -> Option<String> {
+        self.learning.correction(&typed.to_lowercase())
+    }
+
+    /// Backspace took a correction of `typed` back: it stays as typed.
+    pub fn correction_taken_back(&self, typed: &str) {
+        self.learning.drop_correction(&typed.to_lowercase());
     }
 
     /// Takes the last word committed out of the run when it was fixed, for the engine to reopen

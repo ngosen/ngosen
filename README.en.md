@@ -136,6 +136,11 @@ learns, a desktop notification says so once.
   `~/.local/share/ngosen/learned-diacritics.recent`. It keeps at most 10,000 words, dropping the ones
   least lately used first and the ones faded from the file above, and is saved and removed together
   with it.
+- Words you erase and retype: press Backspace right after a wrong word (a wrong fix, or a typo like
+  `cvais`), erase it and type the right word (`cái`) the same way twice in a row, and from then on `cvais`
+  gives `cái`. Only learned when the old word is no Vietnamese word, the new one is in the spelling list,
+  and they are a key or two apart; Backspace right after the change gives back what you typed and stops
+  it. Only where Đoán dấu runs. Kept in memory only: restarting fcitx5 or "Quên hết" clears it.
 - View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
   chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
 

@@ -159,6 +159,17 @@ impl FromIterator<String> for WordList {
     }
 }
 
+/// What made the text a word expanded to.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Expansion {
+    /// The user's own macro.
+    Macro,
+    /// A chat abbreviation.
+    Abbreviation,
+    /// A word the user typed over the same way often enough.
+    Correction,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MacroCase {
     AllSmall,
@@ -401,6 +412,10 @@ pub struct BambooEngine {
     commits_pick: bool,
     /// The chat abbreviation the last key expanded with a space, as typed.
     expanded_from: String,
+    /// Whether that expansion was a correction learned from words typed over.
+    expanded_correction: bool,
+    /// A word Backspace reopened, until the next word is committed in its place.
+    reopened_word: Option<String>,
     /// The one the last commit expanded, until the next key shows the user left it in place.
     unjudged: String,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
@@ -465,6 +480,8 @@ impl BambooEngine {
             commits_abbreviation: false,
             commits_pick: false,
             expanded_from: String::new(),
+            expanded_correction: false,
+            reopened_word: None,
             unjudged: String::new(),
             taken_back: None,
             left_as_typed: None,
@@ -511,18 +528,33 @@ impl BambooEngine {
         }
     }
 
-    /// What `word` expands to, and whether that is a chat abbreviation's text. The user's own
-    /// entry comes first.
-    fn expansion_of(&self, word: &str) -> Option<(String, bool)> {
+    /// What the user typed over `word` with often enough. One in capitals is left alone.
+    fn correction_text(&self, word: &str) -> Option<String> {
+        if self.private_field {
+            return None;
+        }
+        let text = self.diacritics.as_ref()?.correction(word)?;
+        match determine_macro_case(word) {
+            MacroCase::AllSmall => Some(text),
+            MacroCase::Capitalized => Some(capitalize_first(&text)),
+            MacroCase::AllCapital | MacroCase::NoChange => None,
+        }
+    }
+
+    /// What `word` expands to, and what made it. The user's own entry comes first.
+    fn expansion_of(&self, word: &str) -> Option<(String, Expansion)> {
         if self.macro_enabled
             && let Some(text) = self.macro_table.get(word)
         {
-            return Some((self.expand_macro(word, text), false));
+            return Some((self.expand_macro(word, text), Expansion::Macro));
         }
         if self.taken_back.as_deref() == Some(word) {
             return None;
         }
-        Some((self.abbreviation_text(word)?, true))
+        if let Some(text) = self.abbreviation_text(word) {
+            return Some((text, Expansion::Abbreviation));
+        }
+        Some((self.correction_text(word)?, Expansion::Correction))
     }
 
     fn macro_for(&self, word: &str) -> Option<String> {
@@ -1080,18 +1112,20 @@ impl BambooEngine {
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
-        if let Some((expanded, abbreviation)) = self.expansion_of(old_text) {
+        if let Some((expanded, kind)) = self.expansion_of(old_text) {
+            let written = kind != Expansion::Macro;
             self.preeditor.reset();
             self.commits_macro = true;
-            self.commits_abbreviation = abbreviation;
-            if abbreviation {
+            self.commits_abbreviation = written;
+            if kind == Expansion::Abbreviation {
                 self.unjudged = old_text.to_string();
                 self.shorthand.expanded(old_text, &expanded);
             }
             // After a comma or a full stop Backspace takes that key, as it does after any word.
-            if abbreviation && key == ' ' {
+            if written && key == ' ' {
                 self.dropped_word = old_text.to_string();
                 self.expanded_from = old_text.to_string();
+                self.expanded_correction = kind == Expansion::Correction;
             }
             return (format!("{expanded}{key}"), true);
         }
@@ -1222,6 +1256,12 @@ impl BambooEngine {
         let written = std::mem::take(&mut self.commits_abbreviation);
         let picked = std::mem::take(&mut self.commits_pick);
         let kept = self.taken_back.take();
+        // Backspace emptying the reopened word commits nothing; the word typed next replaces it.
+        let reopened = if s.is_empty() {
+            None
+        } else {
+            self.reopened_word.take()
+        };
         if !s.is_empty() {
             self.left_as_typed = kept;
             self.last_commit_macro = !typed;
@@ -1234,6 +1274,11 @@ impl BambooEngine {
             d.set_style(self.guess_style());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
+            if let Some(reopened) = reopened.filter(|_| typed && !written)
+                && diacritics::words_of(&s).len() == 1
+            {
+                d.typed_over(&reopened, word);
+            }
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
@@ -1375,6 +1420,7 @@ impl BambooEngine {
 
     fn backspace(&mut self) -> bool {
         if self.preedit_text.is_empty() {
+            self.reopened_word = None;
             // The app deletes the end of the run, which then no longer matches the field.
             if !self.private_field
                 && let Some(d) = &mut self.diacritics
@@ -1474,6 +1520,7 @@ impl BambooEngine {
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
         self.dropped_word.clear();
         self.expanded_from.clear();
+        self.expanded_correction = false;
         self.picked_from = None;
         self.suggested.clear();
         let unjudged = std::mem::take(&mut self.unjudged);
@@ -1516,10 +1563,10 @@ impl BambooEngine {
                     && Self::is_valid_state(state);
                 let word = self.macro_word();
                 let text = match self.expansion_of(&word) {
-                    Some((macro_text, abbreviation)) if enter => {
+                    Some((macro_text, kind)) if enter => {
                         self.commits_macro = true;
-                        self.commits_abbreviation = abbreviation;
-                        if abbreviation {
+                        self.commits_abbreviation = kind != Expansion::Macro;
+                        if kind == Expansion::Abbreviation {
                             self.shorthand.expanded(&word, &macro_text);
                             self.unjudged = word;
                         }
@@ -1536,6 +1583,8 @@ impl BambooEngine {
                 };
                 self.commit_preedit_and_reset(text);
             }
+            // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
+            self.reopened_word = None;
             if !self.private_field
                 && let Some(d) = &mut self.diacritics
             {
@@ -1754,6 +1803,7 @@ impl BambooEngine {
         }
         let (shown, typed) = self.diacritics.as_mut()?.undo_fix()?;
         self.rebuild_preedit(&typed);
+        self.reopened_word = Some(typed);
         Some(self.encode_text(&shown))
     }
 
@@ -1884,6 +1934,7 @@ impl BambooEngine {
     }
 
     pub fn reset(&mut self) {
+        self.reopened_word = None;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
@@ -2014,8 +2065,15 @@ impl BambooEngine {
             (self.last_commit_macro, self.last_commit_abbreviation);
         let expanded = !text.is_empty() && self.expanded_from == text;
         if expanded {
-            self.shorthand.taken_back(text);
+            if self.expanded_correction
+                && let Some(d) = &self.diacritics
+            {
+                d.correction_taken_back(text);
+            } else {
+                self.shorthand.taken_back(text);
+            }
             self.expanded_from.clear();
+            self.expanded_correction = false;
             self.unjudged.clear();
         }
         let kept = expanded || self.left_as_typed.as_deref() == Some(text);
@@ -2027,6 +2085,8 @@ impl BambooEngine {
         self.commits_macro = from_macro;
         self.commits_abbreviation = from_abbreviation;
         self.taken_back = taken_back;
+        self.reopened_word = (!text.is_empty() && !expanded && !from_macro && !from_abbreviation)
+            .then(|| text.to_string());
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {

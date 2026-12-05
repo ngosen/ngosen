@@ -174,40 +174,49 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(self.dbus.values, before)
 
     def test_tabs_put_their_labels_under_the_icons_in_a_narrow_window(self):
-        # Side by side, "Chuyển mã" next to two other tabs needs about 400 px; just above the width
-        # where the sidebar comes back, the page has less.
-        def policies(width):
+        # Side by side, "Chuyển mã" next to two other tabs is cut short in a narrow window and just
+        # above the width where the sidebar comes back.
+        def opened(width):
             w = window.Window(None, FakeDBusHandler())
             self.addCleanup(w.destroy)
             w.set_default_size(width, 600)
             w.present()
             context = GLib.MainContext.default()
             for _ in range(300):
-                if w.split.get_width() > 0 and w.stack.get_width() > 0:
+                if w.get_width() > 0 and w.split.get_width() > 0:
                     break
                 context.iteration(False)
                 time.sleep(0.01)
             for _ in range(20):
                 context.iteration(False)
-            if w.stack.get_width() == 0 and not REQUIRED:
+            if w.get_width() == 0 and not REQUIRED:
                 self.skipTest("the window was never laid out, as on a locked desktop")
-            switchers = [w.stack.get_child_by_name(n).get_first_child() for n in ("keys", "macros")]
-            return w, [s.get_policy() for s in switchers]
+            return w
+
+        def policies(w):
+            return [
+                w.stack.get_child_by_name(n).get_first_child().get_policy()
+                for n in ("keys", "macros")
+            ]
+
+        def sp(value):
+            return round(Adw.LengthUnit.to_px(Adw.LengthUnit.SP, value, None))
 
         narrow, wide = Adw.ViewSwitcherPolicy.NARROW, Adw.ViewSwitcherPolicy.WIDE
-        w, found = policies(NARROWEST_WINDOW)
+        w = opened(NARROWEST_WINDOW)
+        self.assertTrue(0 < w.get_width() <= sp(600))
         self.assertTrue(w.split.get_collapsed())
-        self.assertEqual(found, [narrow, narrow])
+        self.assertEqual(policies(w), [narrow, narrow])
         w.reload()
-        found = [
-            w.stack.get_child_by_name(n).get_first_child().get_policy() for n in ("keys", "macros")
-        ]
-        self.assertEqual(found, [narrow, narrow])
-        w, found = policies(630)
+        self.assertEqual(policies(w), [narrow, narrow])
+        w = opened(sp(630))
+        self.assertTrue(sp(600) < w.get_width() <= sp(660))
         self.assertFalse(w.split.get_collapsed())
-        self.assertEqual(found, [narrow, narrow])
-        w, found = policies(900)
-        self.assertEqual(found, [wide, wide])
+        self.assertEqual(policies(w), [narrow, narrow])
+        w = opened(sp(900))
+        self.assertGreater(w.get_width(), sp(660))
+        self.assertIsNone(w.get_current_breakpoint())
+        self.assertEqual(policies(w), [wide, wide])
 
     def test_every_page_fits_the_narrowest_window(self):
         # A breakpoint window does not grow for its content, and the stack takes its widest page's

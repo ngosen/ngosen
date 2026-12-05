@@ -315,17 +315,21 @@ namespace ngosen {
     }
 
     bool GnomeShellWatcher::pressBackSpace(int count) {
-        if (!presses_keys_ || count <= 0)
+        // The extension refuses more, as no word needs them.
+        constexpr int MaxBackSpaces = 256;
+        if (!presses_keys_ || count <= 0 || count > MaxBackSpaces)
             return false;
-        auto press = bus_->createMethodCall(ShellService, AppNamePath, AppNameInterface, "PressBackSpace");
+        // The extension answers at once. Waiting for it means a failed press is known before the
+        // replacement waits for keys that will never come back.
+        constexpr uint64_t PressReplyTimeoutUs = 200000;
+        auto               press               = bus_->createMethodCall(ShellService, AppNamePath, AppNameInterface, "PressBackSpace");
         press << static_cast<uint32_t>(count);
-        press_call_ = press.callAsync(ReplyTimeoutUs, [this](fcitx::dbus::Message& reply) {
-            if (reply.isError()) {
-                NGOSEN_WARN("The GNOME Shell extension did not press backspaces: " + reply.errorMessage());
-                setPressesKeys(false);
-            }
-            return true;
-        });
+        auto reply = press.call(PressReplyTimeoutUs);
+        if (reply.isError()) {
+            NGOSEN_WARN("The GNOME Shell extension did not press backspaces: " + reply.errorMessage());
+            setPressesKeys(false);
+            return false;
+        }
         return true;
     }
 

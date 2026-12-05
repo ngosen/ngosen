@@ -82,7 +82,6 @@ namespace ngosen {
         std::unique_ptr<fcitx::dbus::Slot>                overview_signal_;
         std::unique_ptr<fcitx::dbus::Slot>                overview_call_;
         std::unique_ptr<fcitx::dbus::Slot>                introspect_call_;
-        std::unique_ptr<fcitx::dbus::Slot>                press_call_;
         // Declared before its slots, which must go first.
         std::unique_ptr<fcitx::dbus::Bus>       monitor_bus_;
         std::unique_ptr<fcitx::dbus::Slot>      monitor_filter_;

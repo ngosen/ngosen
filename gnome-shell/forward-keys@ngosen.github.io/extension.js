@@ -28,8 +28,8 @@ const INTERFACE_XML = `<node>
 // Ngó Sen's name for the overview's search box; fcitx5 itself calls it gnome-shell.
 const OVERVIEW_APP = 'gnome-shell-overview';
 const BUTTONS = Clutter.ModifierType.BUTTON1_MASK | Clutter.ModifierType.BUTTON2_MASK | Clutter.ModifierType.BUTTON3_MASK;
-// More than any word needs, so a stray call cannot erase a document.
-const MAX_BACKSPACES = 64;
+// Matches fcitx5's limit; a stray call cannot erase a document.
+const MAX_BACKSPACES = 256;
 
 // mutter 50.0-50.3 drop the key events the stock forward_key builds (mutter#4853).
 function shellDropsForwardedKeys() {
@@ -193,11 +193,16 @@ export default class ForwardKeys extends Extension {
             invocation.return_dbus_error('org.freedesktop.DBus.Error.AccessDenied', 'Only fcitx5 may press keys');
             return;
         }
+        // Pressing fewer than asked would leave the caller waiting for the rest.
+        if (count > MAX_BACKSPACES) {
+            invocation.return_dbus_error('org.freedesktop.DBus.Error.InvalidArgs', `At most ${MAX_BACKSPACES} keys`);
+            return;
+        }
         if (!this._backspaceKeyboard) {
             const seat = global.stage.context.get_backend().get_default_seat();
             this._backspaceKeyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         }
-        for (let i = 0; i < Math.min(count, MAX_BACKSPACES); i++) {
+        for (let i = 0; i < count; i++) {
             this._backspaceKeyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_BackSpace, Clutter.KeyState.PRESSED);
             this._backspaceKeyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.KEY_BackSpace, Clutter.KeyState.RELEASED);
         }

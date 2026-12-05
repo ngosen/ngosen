@@ -13,8 +13,8 @@ import ui_gtk
 CAN_RUN = ui_gtk.available() and window_display.can_show()
 
 if CAN_RUN:
-    from gi.repository import Adw, Gtk
-    from test_gtk_emoji import _children, _rows, _settle
+    from gi.repository import Adw
+    from test_gtk_emoji import _children, _settle
     from test_gtk_window import isolate
     from ui_gtk import window
 
@@ -31,21 +31,24 @@ class GtkSuggestAppsTest(unittest.TestCase):
         _settle()
         self.page = self.window.guessing
 
-    def titles(self):
-        return [r.get_title() for r in _rows(self.page.suggest.list)]
-
-    def test_turn_off_from_the_list(self):
-        self.assertEqual(self.titles(), ["kate"])
-        row = next(_rows(self.page.suggest.list))
-        button = next(c for c in _children(row) if isinstance(c, Gtk.Button))
-        button.emit("clicked")
-        self.assertEqual(self.dbus.sub_configs["suggest_apps"], [])
-        self.assertEqual(self.titles(), [window._("Not on in any app.")])
+    def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):
+        line = self.page.suggest
+        self.assertEqual(line.row.get_title(), "On in kate")
+        self.assertTrue(line.row.get_activatable())
+        line.row.emit("activated")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
-        self.dbus.sub_configs["suggest_apps"].append({"App": "writer"})
+        self.dbus.sub_configs["suggest_apps"].append({"App": "zalo"})
         self.page.refresh_status()
-        self.assertEqual(self.titles(), ["kate", "writer"])
+        self.assertEqual(self.page.suggest.row.get_title(), "On in kate, zalo")
+
+    def test_no_app_leaves_nothing_to_open(self):
+        self.dbus.sub_configs["suggest_apps"] = []
+        self.page.refresh_status()
+        line = self.page.suggest
+        self.assertEqual(line.row.get_title(), window._("Not on in any app."))
+        self.assertFalse(line.row.get_activatable())
 
     def test_the_number_of_suggestions_is_above_the_apps(self):
         row = self.page.rows["WordSuggestionCount"]

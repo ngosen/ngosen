@@ -31,7 +31,7 @@ from qtpy.QtWidgets import (
 
 from ui import brand
 from ui.components import KeyCap, Lines, Row
-from ui.pages.dynamic_settings import DynamicSettingsPage, HintLabel
+from ui.pages.dynamic_settings import AppsOnLine, DynamicSettingsPage, HintLabel
 from ui.typography import mute
 
 # Shorter than the Unicode names, in the order of GROUPS.
@@ -551,62 +551,11 @@ class EmojiPage(DynamicSettingsPage):
         return example
 
     def _apps_section(self):
-        section = QWidget()
-        layout = QVBoxLayout(section)
-        layout.setContentsMargins(0, 0, 0, 0)
-        hint = HintLabel(self._toggle_hint())
-        self._apps_hint = hint
-        mute(hint)
-        layout.addWidget(hint)
-        self._apps = Lines()
-        self._apps.setMaximumWidth(460)
-        layout.addWidget(self._apps)
-        return section
+        self._apps = AppsOnLine(lambda: self.words.on_apps, self._toggle_hint)
+        return self._apps
 
     def _show_apps(self):
-        while self._apps.rows.count():
-            widget = self._apps.rows.takeAt(0).widget()
-            widget.hide()
-            widget.deleteLater()
-        if not self.words.on_apps:
-            empty = QLabel(_("Not on in any app."))
-            empty.searchable = False
-            empty.setContentsMargins(10, 8, 10, 8)
-            mute(empty)
-            self._apps.rows.addWidget(empty)
-        for app in self.words.on_apps:
-            row = Row()
-            layout = QHBoxLayout(row)
-            layout.setContentsMargins(10, 4, 6, 4)
-            name = QLabel(app)
-            name.searchable = False
-            layout.addWidget(name, 1)
-            button = QPushButton(_("Turn off"))
-            button.setAccessibleName(_("Turn emoji off in {}").format(app))
-            button.clicked.connect(lambda _checked=False, a=app: self._disable_app(a))
-            layout.addWidget(button)
-            self._apps.rows.addWidget(row)
-
-    def _disable_app(self, app):
-        saved, undo = self.words.disable_app(app)
-        window = self.window()
-        if not saved:
-            self._show_message(_("Could not save. Check that fcitx5 is running."), error=True)
-            return
-        self._saved_apps = list(self.words.on_apps)
-        self._show_apps()
-
-        def take_back():
-            done = undo()
-            if done:
-                self._saved_apps = list(self.words.on_apps)
-                getattr(window, "read_per_app", lambda: None)()
-            self._show_apps()
-            return done
-
-        # No undo when the keyboard had already turned it off.
-        self._show_message(_("Emoji are off in {}.").format(app), undo=take_back if undo else None)
-        getattr(window, "read_per_app", lambda: None)()
+        self._apps.show_apps(self.words.on_apps)
 
     def _show_message(self, text, undo=None, error=False):
         window = self.window()
@@ -757,7 +706,7 @@ class EmojiPage(DynamicSettingsPage):
     def showEvent(self, event):
         super().showEvent(event)
         # The Keys page keeps its own copy of the settings, so ask fcitx5.
-        self._apps_hint.setText(self._toggle_hint(self.dbus.get_config().get("values")))
+        self._apps.hint.setText(self._toggle_hint(self.dbus.get_config().get("values")))
         # Built hidden at window start, the form may have chosen its layout for a stale width.
         QTimer.singleShot(0, self._update_wrap_policy)
         QTimer.singleShot(0, self._fill_view)

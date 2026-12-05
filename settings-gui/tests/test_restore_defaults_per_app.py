@@ -109,14 +109,6 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         self.come_back(window)
         self.assertTrue(window.btn_reset.isEnabled())
 
-    def test_the_button_follows_the_last_app_turned_off_on_a_page(self):
-        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        window = self.window(fake)
-        window._build_all_pages()
-        page = next(p for p in window._pages if getattr(p, "_teencode", None) is not None)
-        page._teencode._turn_off("zalo")
-        self.assertFalse(window.btn_reset.isEnabled())
-
     def test_the_button_sees_emoji_turned_on_while_the_window_was_away(self):
         fake = FakeDBusHandler()
         window = self.window(fake)

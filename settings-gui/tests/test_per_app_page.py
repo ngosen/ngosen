@@ -79,6 +79,11 @@ class CoreTest(PerAppTestCase):
             ["Turn off emoji in zalo", "Turn off teencode in zalo"],
         )
 
+    def test_a_line_names_up_to_three_apps_and_counts_more(self):
+        self.assertEqual(per_app_page.apps_on_text([]), "Not on in any app.")
+        self.assertEqual(per_app_page.apps_on_text(["a", "b", "c"]), "On in a, b, c")
+        self.assertEqual(per_app_page.apps_on_text(["a", "b", "c", "d"]), "On in 4 apps")
+
     def test_the_empty_text_names_the_mode_menu_key(self):
         self.assertIn("Keys page", per_app_page.empty_text({}))
         self.assertIn("Ctrl+`", per_app_page.empty_text({"ModeMenuKey": {"0": "Control+grave"}}))
@@ -372,6 +377,15 @@ class QtPageTest(PerAppTestCase):
         fake.sub_configs["app_rules"].append({"App": "writer", "Mode": "5"})
         window._refresh_statuses()
         self.assertIsNotNone(self.button(page, "Remove own mode of writer"))
+
+    def test_the_typing_page_line_follows_a_change_made_here(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
+        window, page = self.window(fake)
+        typing = window.show_page("typing")
+        self.assertEqual(typing._teencode.text.text(), "On in zalo")
+        window.show_page("per-app")
+        self.button(page, "Turn off teencode in zalo").click()
+        self.assertEqual(typing._teencode.text.text(), "Not on in any app.")
 
     def test_a_gone_item_still_updates_defaults(self):
         fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "zalo"}]})

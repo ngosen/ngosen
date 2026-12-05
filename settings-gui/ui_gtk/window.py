@@ -108,7 +108,6 @@ class Window(Adw.ApplicationWindow):
                 self.save,
                 tip=random_tip(),
                 on_tip=self.show_tips,
-                show_message=self.show_check_message,
             )
             self.guessing = pages.GuessingPage(
                 self.model, self.save, show_message=self.show_check_message

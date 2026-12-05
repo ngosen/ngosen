@@ -155,6 +155,15 @@ class PerAppList:
         return messages[item.table].format(name), False, take_back
 
 
+def apps_on_text(apps):
+    """The line that stands in for a per-app list: the apps by name, or how many when many."""
+    if not apps:
+        return _("Not on in any app.")
+    if len(apps) <= 3:
+        return _("On in {}").format(", ".join(apps))
+    return _("On in {} apps").format(len(apps))
+
+
 def empty_text(values):
     """What the page says when no app has anything of its own (values: the saved settings)."""
     menu = menu_key((values or {}).get("ModeMenuKey"))

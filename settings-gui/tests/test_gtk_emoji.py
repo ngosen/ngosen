@@ -19,7 +19,7 @@ CAN_RUN = ui_gtk.available() and window_display.can_show()
 if CAN_RUN:
     from core.catalog import SETTINGS_MAP, SettingsCategory
     from core.emoji_table import EMOJI, GROUPS
-    from gi.repository import Adw, GLib, Gtk
+    from gi.repository import Adw, GLib
     from test_gtk_window import Restarting, isolate
     from ui_gtk import window
 
@@ -119,20 +119,10 @@ class GtkEmojiPageTest(unittest.TestCase):
         self.assertTrue(self.chip(row, "cười").get_active())
         self.assertFalse(row.reset.get_visible())
 
-    def test_turn_back_on_saves_and_undo_turns_it_off_again(self):
-        rows = list(_rows(self.page.apps))
-        self.assertEqual([r.get_title() for r in rows], ["firefox"])
-        button = next(c for c in _children(rows[0]) if isinstance(c, Gtk.Button))
-        button.emit("clicked")
-        self.assertEqual(self.dbus.sub_configs["emoji_apps"], [])
-        self.assertEqual(
-            [r.get_title() for r in _rows(self.page.apps)], [window._("Not on in any app.")]
-        )
-        toast = self.window.toast
-        self.assertEqual(toast.get_title(), window._("Emoji are off in {}.").format("firefox"))
-        toast.emit("button-clicked")
-        self.assertEqual(self.dbus.sub_configs["emoji_apps"], [{"App": "firefox"}])
-        self.assertEqual([r.get_title() for r in _rows(self.page.apps)], ["firefox"])
+    def test_the_apps_line_shows_them_on_the_per_app_page(self):
+        self.assertEqual(self.page.apps.row.get_title(), "On in firefox")
+        self.page.apps.row.emit("activated")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
 
     def test_the_filters_change_the_count(self):
         def count():

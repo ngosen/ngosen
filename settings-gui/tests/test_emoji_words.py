@@ -169,32 +169,6 @@ class FilterTest(unittest.TestCase):
         self.assertGreater(len(table.rows(only_on=True)), 900)
 
 
-class OffAppsTest(unittest.TestCase):
-    def test_turning_emoji_back_on_and_undo(self):
-        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}, {"App": "kate"}]})
-        table = words(fake)
-        self.assertEqual(table.on_apps, ["firefox", "kate"])
-        _saved, undo = table.disable_app("firefox")
-        self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "kate"}])
-        self.assertTrue(undo())
-        self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "firefox"}, {"App": "kate"}])
-
-    def test_turning_back_on_keeps_an_app_turned_off_since(self):
-        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]})
-        table = words(fake)
-        fake.sub_configs["emoji_apps"].append({"App": "kate"})
-        table.disable_app("firefox")
-        self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "kate"}])
-        self.assertEqual(table.on_apps, ["kate"])
-
-    def test_undo_keeps_an_app_turned_off_since(self):
-        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]})
-        _saved, undo = words(fake).disable_app("firefox")
-        fake.sub_configs["emoji_apps"].append({"App": "kate"})
-        self.assertTrue(undo())
-        self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "firefox"}, {"App": "kate"}])
-
-
 class ToggleHintTest(unittest.TestCase):
     def test_names_the_keys_the_user_set(self):
         self.assertIn("press ` then w", toggle_hint({"0": "grave"}, "w"))

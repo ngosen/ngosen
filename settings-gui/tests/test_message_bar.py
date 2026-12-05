@@ -39,6 +39,21 @@ def controls_of(page):
     return found
 
 
+def settled(page):
+    """The page once its layout stops changing: wrapped hints take their height a few passes late,
+    and a user scrolls a page that has been drawn."""
+    scroll = page.findChild(QScrollArea)
+    heights = []
+    for _ in range(20):
+        app.processEvents()
+        if scroll is None:
+            break
+        heights.append(scroll.widget().height())
+        if len(heights) >= 3 and len(set(heights[-3:])) == 1:
+            break
+    return page
+
+
 class WindowCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -58,15 +73,13 @@ class WindowCase(unittest.TestCase):
         window = self.window
         for row in range(window.sidebar.count()):
             window.sidebar.setCurrentRow(row)
-            app.processEvents()
             current = window.content_stack.currentWidget()
             if isinstance(current, QTabWidget):
                 for tab in range(current.count()):
                     current.setCurrentIndex(tab)
-                    app.processEvents()
-                    yield current.widget(tab)
+                    yield settled(current.widget(tab))
             else:
-                yield current
+                yield settled(current)
 
 
 class StaysPutTest(WindowCase):

@@ -195,10 +195,6 @@ msgid "Also fix syllables typed wrong"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Also fix marks typed wrong (experimental)"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "How boldly to fix"
 msgstr ""
 
@@ -223,10 +219,6 @@ msgid "Strong"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Ctrl after a space puts back"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "Number of suggestions"
 msgstr ""
 
@@ -236,18 +228,6 @@ msgstr ""
 
 #: src/ngosen-config.h
 msgid "Off"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Every changed word in the sentence"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "The last three words"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Only words it was unsure of"
 msgstr ""
 
 #: src/ngosen-config.h
@@ -1578,11 +1558,7 @@ msgid ""
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, phmi becomes phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "tôi gỗ phím becomes tôi gõ phím once phím is typed: a mark key typed wrong is fixed when the words around it clearly want another word. It puts right about one such slip in four and now and then changes a word typed on purpose; Backspace right after puts it back, and the third time keeps the word."
+msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, phmi becomes phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only fixed letters go back, or the marks when no letter was fixed. Ctrl does this while it is the key to keep a word as typed."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -2663,10 +2639,6 @@ msgstr ""
 
 #: src/ngosen-engine.cpp
 msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Tap Ctrl right after a space and the words Đoán dấu changed in the sentence go back as you typed them; tap again for its words. In a sentence typed without marks only fixed letters go back, or the marks when no letter was fixed. Works while Ctrl is the key to keep a word as typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py

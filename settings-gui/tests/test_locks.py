@@ -7,7 +7,7 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app, shown
 from fake_fcitx import lock_groups, unlocker
-from core.catalog import DEPENDS, MODE_SHORTCUT_KEYS, locked_by
+from core.catalog import DEPENDS, MODE_SHORTCUT_KEYS, SETTINGS_MAP, locked_by
 from core.settings_model import SettingsModel
 from qtpy.QtCore import QPoint, Qt
 from qtpy.QtTest import QTest
@@ -52,6 +52,14 @@ class LockedByTest(unittest.TestCase):
         for key, (controller, _needed) in DEPENDS.items():
             self.assertIn(key, model.metadata)
             self.assertIn(controller, model.metadata)
+
+    def test_every_listed_setting_is_one_fcitx5_reports(self):
+        model = SettingsModel(FakeDBusHandler())
+        model.load()
+        for groups in SETTINGS_MAP.values():
+            for keys in groups.values():
+                for key in keys:
+                    self.assertIn(key, model.metadata)
 
     def test_a_lock_follows_the_chain_to_what_can_be_changed(self):
         def lock(**values):

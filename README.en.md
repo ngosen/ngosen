@@ -87,8 +87,7 @@ Qt version on KDE Plasma:
   marks, a plain word that is a word as it is stays so (`tôi thay pin` keeps `thay`): someone who types
   marks left it plain on purpose. Off by default; turn it
   on on the "Đoán chữ" (Word guessing) settings page, which can also fix syllables typed wrong, at three
-  levels of boldness, and, as an experiment, marks typed wrong (`tôi gỗ phím` to `tôi gõ phím`) when the
-  words around show it. Backspace right after the space puts a word it marked or fixed back as typed
+  levels of boldness. Backspace right after the space puts a word it marked or fixed back as typed
   (`còn` back to `con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả
   trong terminal" (Guess in terminals too) is on: there it cannot correct earlier words, so it guesses
   wrong more often. It learns from what you type; see [What word guessing learns](#what-word-guessing-learns).

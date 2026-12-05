@@ -91,11 +91,14 @@ class Window(Adw.ApplicationWindow):
         self.split.set_content(self.content)
         self.set_content(self.split)
 
+        # Three Vietnamese tab labels do not fit side by side just above 600sp, where the sidebar
+        # comes back and takes part of the width.
+        self.add_breakpoint(Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 660sp")))
+        # Added last, so it is the one used where both match.
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600sp"))
         narrow.add_setter(self.split, "collapsed", True)
-        narrow.connect("apply", lambda _b: self._fit_tabs(Adw.ViewSwitcherPolicy.NARROW))
-        narrow.connect("unapply", lambda _b: self._fit_tabs(Adw.ViewSwitcherPolicy.WIDE))
         self.add_breakpoint(narrow)
+        self.connect("notify::current-breakpoint", lambda *_args: self._fit_tabs())
 
     def _data_pages(self):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
@@ -239,14 +242,13 @@ class Window(Adw.ApplicationWindow):
         return box
 
     def _tab_policy(self):
-        # Three Vietnamese tab labels side by side do not fit a narrow window.
         if self.get_current_breakpoint() is None:
             return Adw.ViewSwitcherPolicy.WIDE
         return Adw.ViewSwitcherPolicy.NARROW
 
-    def _fit_tabs(self, policy):
+    def _fit_tabs(self):
         for switcher in self.switchers.values():
-            switcher.set_policy(policy)
+            switcher.set_policy(self._tab_policy())
 
     def _add_page(self, name, title, icon, widget, searchable=True):
         self.stack.add_named(widget, name)

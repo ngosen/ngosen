@@ -174,33 +174,40 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(self.dbus.values, before)
 
     def test_tabs_put_their_labels_under_the_icons_in_a_narrow_window(self):
-        # Side by side, "Chuyển mã" next to two other tabs is cut short at the narrowest width.
-        w = window.Window(None, FakeDBusHandler())
-        self.addCleanup(w.destroy)
-
-        def switchers():
-            return [
-                w.stack.get_child_by_name(name).get_first_child() for name in ("keys", "macros")
-            ]
-
-        def wait_for(done):
+        # Side by side, "Chuyển mã" next to two other tabs needs about 400 px; just above the width
+        # where the sidebar comes back, the page has less.
+        def policies(width):
+            w = window.Window(None, FakeDBusHandler())
+            self.addCleanup(w.destroy)
+            w.set_default_size(width, 600)
+            w.present()
             context = GLib.MainContext.default()
             for _ in range(300):
-                if done():
-                    return
+                if w.split.get_width() > 0 and w.stack.get_width() > 0:
+                    break
                 context.iteration(False)
                 time.sleep(0.01)
+            for _ in range(20):
+                context.iteration(False)
+            if w.stack.get_width() == 0 and not REQUIRED:
+                self.skipTest("the window was never laid out, as on a locked desktop")
+            switchers = [w.stack.get_child_by_name(n).get_first_child() for n in ("keys", "macros")]
+            return w, [s.get_policy() for s in switchers]
 
-        w.set_default_size(NARROWEST_WINDOW, 600)
-        w.present()
-        wait_for(lambda: w.get_current_breakpoint() is not None)
-        if w.get_frame_clock().get_frame_counter() == 0 and not REQUIRED:
-            self.skipTest("the window was never drawn, as on a locked desktop")
-        self.assertIsNotNone(w.get_current_breakpoint())
-        narrow = Adw.ViewSwitcherPolicy.NARROW
-        self.assertEqual([s.get_policy() for s in switchers()], [narrow, narrow])
+        narrow, wide = Adw.ViewSwitcherPolicy.NARROW, Adw.ViewSwitcherPolicy.WIDE
+        w, found = policies(NARROWEST_WINDOW)
+        self.assertTrue(w.split.get_collapsed())
+        self.assertEqual(found, [narrow, narrow])
         w.reload()
-        self.assertEqual([s.get_policy() for s in switchers()], [narrow, narrow])
+        found = [
+            w.stack.get_child_by_name(n).get_first_child().get_policy() for n in ("keys", "macros")
+        ]
+        self.assertEqual(found, [narrow, narrow])
+        w, found = policies(630)
+        self.assertFalse(w.split.get_collapsed())
+        self.assertEqual(found, [narrow, narrow])
+        w, found = policies(900)
+        self.assertEqual(found, [wide, wide])
 
     def test_every_page_fits_the_narrowest_window(self):
         # A breakpoint window does not grow for its content, and the stack takes its widest page's

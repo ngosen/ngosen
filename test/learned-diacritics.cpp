@@ -224,7 +224,8 @@ namespace {
         context.surroundingText().setText("toi gõ phím. ", cursor, anchor);
         context.updateSurroundingText();
         change(engine, context);
-        // The app no longer shows a selection.
+        // End moves the cursor back to the end, where typing goes on.
+        pressKey(engine, context, FcitxKey_End);
         context.surroundingText().setText("toi gõ phím. ", 13, 13);
         context.updateSurroundingText();
         type(engine, context, "toi ban. ");

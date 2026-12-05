@@ -91,9 +91,14 @@ class Window(Adw.ApplicationWindow):
         self.split.set_content(self.content)
         self.set_content(self.split)
 
+        # Three Vietnamese tab labels do not fit side by side just above 600sp, where the sidebar
+        # comes back and takes part of the width.
+        self.add_breakpoint(Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 660sp")))
+        # Added last, so it is the one used where both match.
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600sp"))
         narrow.add_setter(self.split, "collapsed", True)
         self.add_breakpoint(narrow)
+        self.connect("notify::current-breakpoint", lambda *_args: self._fit_tabs())
 
     def _data_pages(self):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
@@ -102,6 +107,7 @@ class Window(Adw.ApplicationWindow):
         self.appearance = self.convert = self.emoji = self.guessing = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
+        self.switchers = {}
         if self.model.load():
             self.typing = pages.TypingPage(
                 self.model,
@@ -152,11 +158,12 @@ class Window(Adw.ApplicationWindow):
                 "keys",
                 _("Keys"),
                 "preferences-desktop-keyboard-symbolic",
-                self._tabs("keys", shortcuts=self.shortcuts, keymap=self.keymap),
+                self._tabs(
+                    "keys", shortcuts=self.shortcuts, keymap=self.keymap, convert=self.convert
+                ),
                 False,
             ),
             ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
-            ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
             (
                 "appearance",
                 _("Appearance"),
@@ -223,7 +230,8 @@ class Window(Adw.ApplicationWindow):
             self.tab_parents[name] = parent
             self.search_pages.append((name, page.page))
             self.page_titles[name] = page.page.get_title()
-        switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
+        switcher = Adw.ViewSwitcher(stack=stack, policy=self._tab_policy())
+        self.switchers[parent] = switcher
         switcher.set_halign(Gtk.Align.CENTER)
         switcher.set_margin_top(6)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -231,6 +239,15 @@ class Window(Adw.ApplicationWindow):
         stack.set_vexpand(True)
         box.append(stack)
         return box
+
+    def _tab_policy(self):
+        if self.get_current_breakpoint() is None:
+            return Adw.ViewSwitcherPolicy.WIDE
+        return Adw.ViewSwitcherPolicy.NARROW
+
+    def _fit_tabs(self):
+        for switcher in self.switchers.values():
+            switcher.set_policy(self._tab_policy())
 
     def _add_page(self, name, title, icon, widget, searchable=True):
         self.stack.add_named(widget, name)
@@ -449,6 +466,7 @@ class Window(Adw.ApplicationWindow):
             ("typing", self.typing),
             ("guessing", self.guessing),
             ("shortcuts", self.shortcuts),
+            ("convert", self.convert),
             ("appearance", self.appearance),
             ("macros", self.macros),
             ("emoji", self.emoji),

@@ -25,7 +25,6 @@ from ui.typography import emphasize, page_title
 PAGE_TITLES = {
     "macros": _("Macros"),
     "check": _("Check my machine"),
-    "convert": _("Convert"),
     "emoji": _("Emoji"),
 }
 

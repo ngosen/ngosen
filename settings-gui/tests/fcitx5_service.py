@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A fake fcitx5 controller on a private D-Bus session, for tests that go through dbus-python.
 
-Run as a script, it serves the controller and appends each SetConfig to a JSON lines log.
+Run as a script, it serves the controller and appends each SetConfig to a JSON lines log. It keeps
+the tables written to it, and can stand in for a Ngó Sen that lacks a table or one whose reads fail.
 """
 
 import importlib.util
@@ -36,6 +37,7 @@ class PrivateFcitx5:
 
     def __init__(self, tmp_dir):
         self.log = os.path.join(tmp_dir, "set-config.jsonl")
+        self.tables_file = os.path.join(tmp_dir, "tables.json")
         # No service directories: a GTK window would otherwise start the desktop's portals,
         # which outlive the test.
         config = os.path.join(tmp_dir, "bus.conf")
@@ -50,11 +52,25 @@ class PrivateFcitx5:
         self.env = dict(os.environ, DBUS_SESSION_BUS_ADDRESS=address)
         self.service = None
 
-    def start(self, log=None):
-        """Starts, or restarts, fcitx5; SetConfig calls go to `log`."""
+    def start(self, log=None, tables=None, absent=(), failing=()):
+        """Starts, or restarts, fcitx5; SetConfig calls go to `log`.
+
+        tables maps a table to (root key, rows). Reading a table in absent fails as fcitx5 does
+        for one the addon lacks; reading one in failing fails as a lost fcitx5 would.
+        """
         self.stop_service()
+        spec = {
+            "tables": {
+                path: {key: {str(i): row for i, row in enumerate(rows)}}
+                for path, (key, rows) in (tables or {}).items()
+            },
+            "absent": list(absent),
+            "failing": list(failing),
+        }
+        with open(self.tables_file, "w", encoding="utf-8") as f:
+            json.dump(spec, f)
         self.service = subprocess.Popen(
-            [sys.executable, __file__, log or self.log],
+            [sys.executable, __file__, log or self.log, self.tables_file],
             env=self.env,
             stdout=subprocess.PIPE,
             text=True,
@@ -82,7 +98,7 @@ class PrivateFcitx5:
         self.daemon.communicate()
 
 
-def _serve(log):
+def _serve(log, tables_file):
     import dbus
     import dbus.service
     from dbus.mainloop.glib import DBusGMainLoop
@@ -92,6 +108,9 @@ def _serve(log):
         metadata = json.load(f)
     values = {item[0]: item[3] for group in metadata for item in group[1]}
     addon = "fcitx://config/addon/ngosen"
+    with open(tables_file, encoding="utf-8") as f:
+        spec = json.load(f)
+    tables = spec["tables"]
 
     def to_dbus(value, variant_level=0):
         if isinstance(value, dict):
@@ -123,7 +142,16 @@ def _serve(log):
         def GetConfig(self, uri):
             if uri == addon:
                 return to_dbus(values, variant_level=1), groups
-            return dbus.Dictionary({}, signature="sv", variant_level=1), []
+            table = uri.removeprefix(addon + "/")
+            if table in spec["failing"]:
+                raise dbus.exceptions.DBusException(
+                    "no reply", name="org.freedesktop.DBus.Error.NoReply"
+                )
+            if table in spec["absent"]:
+                raise dbus.exceptions.DBusException(
+                    "Failed to get addon config.", name="org.freedesktop.DBus.Error.Failed"
+                )
+            return to_dbus(tables.get(table, {}), variant_level=1), []
 
         @dbus.service.method(
             "org.fcitx.Fcitx.Controller1", in_signature="sv", message_keyword="message"
@@ -137,6 +165,8 @@ def _serve(log):
                 )
             if uri == addon:
                 values.update(plain(new_values))
+            elif uri.startswith(addon + "/") and uri[len(addon) + 1 :] not in spec["absent"]:
+                tables[uri[len(addon) + 1 :]] = plain(new_values)
             with open(log, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"uri": str(uri), "values": plain(new_values)}) + "\n")
 
@@ -154,4 +184,4 @@ def _serve(log):
 
 
 if __name__ == "__main__":
-    _serve(sys.argv[1])
+    _serve(sys.argv[1], sys.argv[2])

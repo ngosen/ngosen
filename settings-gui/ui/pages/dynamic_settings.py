@@ -138,7 +138,8 @@ class AppSwitchList(QWidget):
             rows.addWidget(row)
 
     def _turn_off(self, app):
-        if not self.apps.turn_off(app):
+        saved, _undo = self.apps.turn_off(app)
+        if not saved:
             window = self.window()
             if hasattr(window, "show_page_message"):
                 window.show_page_message(

@@ -108,6 +108,18 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(target.sub_configs["app_rules"], rules)
         self.assertEqual(target.sub_configs["app_switches"], switches)
 
+    def test_a_table_fcitx5_did_not_give_writes_no_file(self):
+        # Restoring an empty list from it would clear the macros on the machine it goes to.
+        source = fake_fcitx.FakeDBusHandler(
+            sub_configs={"ngosen-macro": [{"Key": "vn", "Value": "Việt Nam"}]},
+            failing_tables={"ngosen-macro"},
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            with self.assertRaises(ValueError):
+                backup.export(source, path)
+            self.assertFalse(os.path.exists(path))
+
     def test_teencode_apps_come_back(self):
         apps = [{"App": "discord"}]
         source = fake_fcitx.FakeDBusHandler(sub_configs={"teencode_apps": apps})

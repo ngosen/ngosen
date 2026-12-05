@@ -172,6 +172,16 @@ class EmojiPageTest(unittest.TestCase):
         self.assertIn("firefox", self.shown_texts())
         self.assertFalse(self.page.is_modified())
 
+    def test_undo_does_not_turn_on_an_app_the_keyboard_turned_off(self):
+        self.open(FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]}))
+        self.fake.sub_configs["emoji_apps"] = []
+        buttons = [b for b in self.page.findChildren(QPushButton) if b.text() == "Turn off"]
+        buttons[0].click()
+        app.processEvents()
+        self.window.undo()
+        app.processEvents()
+        self.assertEqual(self.fake.sub_configs["emoji_apps"], [])
+
     def shown_texts(self):
         return [label.text() for label in self.page._apps.findChildren(QLabel) if label.isVisible()]
 

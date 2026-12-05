@@ -9,6 +9,7 @@ from datetime import datetime
 
 from i18n import _
 
+from core import sub_tables
 from core.emoji_words import SHARE_KIND
 from core.settings_snapshot import SHOWN_MARKS, local_dict_path
 
@@ -43,7 +44,14 @@ def export(dbus, path):
         raise ValueError("fcitx5 did not return the settings")
     backup = {"config": config.get("values", {})}
     for name, (sub_path, root_key) in SUB_CONFIGS.items():
-        backup[name] = dbus.get_sub_config_list(sub_path, root_key)
+        try:
+            rows = sub_tables.read(dbus, sub_path, root_key)
+        except sub_tables.ReadFailed:
+            # An empty list in the file would clear this table on the machine it is restored to.
+            raise ValueError(f"fcitx5 did not return the {name}") from None
+        # A Ngó Sen without the table: the file leaves that table alone when restored.
+        if rows is not None:
+            backup[name] = rows
     if os.path.exists(local_dict_path()):
         with open(local_dict_path(), encoding="utf-8") as f:
             backup["dictionary"] = f.read()

@@ -249,7 +249,8 @@ class AppSwitchGroup:
             self.list.append(empty)
 
     def turn_off(self, app):
-        if not self.apps.turn_off(app) and self._show_message:
+        saved, _undo = self.apps.turn_off(app)
+        if not saved and self._show_message:
             self._show_message(_("Could not save. Check that fcitx5 is running."), None)
         self._show()
 

@@ -18,9 +18,18 @@ class TeencodeAppsTest(unittest.TestCase):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "discord"}]})
         apps = TeencodeApps(fake)
         fake.sub_configs["teencode_apps"].append({"App": "zalo"})
-        self.assertTrue(apps.turn_off("discord"))
+        saved, _undo = apps.turn_off("discord")
+        self.assertTrue(saved)
         self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "zalo"}])
         self.assertEqual(apps.apps, ["zalo"])
+
+    def test_a_failed_read_takes_nothing_off(self):
+        fake = FakeDBusHandler(
+            sub_configs={"teencode_apps": [{"App": "discord"}, {"App": "zalo"}]},
+            failing_tables={"teencode_apps"},
+        )
+        TeencodeApps(fake).turn_off("discord")
+        self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "discord"}, {"App": "zalo"}])
 
     def test_the_hint_names_the_keys(self):
         hint = toggle_hint({"0": "grave"}, "t")

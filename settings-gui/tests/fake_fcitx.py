@@ -65,11 +65,15 @@ class FakeDBusHandler:
 
     addon_name = "fcitx://config/addon/ngosen"
 
-    def __init__(self, values=None, sub_configs=None):
+    def __init__(self, values=None, sub_configs=None, absent_tables=(), failing_tables=()):
         self.iface = object()
         self.values = copy.deepcopy(DEFAULTS)
         self.values.update(values or {})
         self.sub_configs = copy.deepcopy(sub_configs or {})
+        # Tables a Ngó Sen older than the window lacks, and tables whose reads fail while writes
+        # still go through.
+        self.absent_tables = set(absent_tables)
+        self.failing_tables = set(failing_tables)
         self.reloads = []
         # As install.sh leaves it: Ngó Sen in place of the only keyboard.
         self.group = ("Default", "us", [("ngosen", "")])
@@ -110,10 +114,24 @@ class FakeDBusHandler:
         return answer
 
     def get_sub_config_list(self, path, root_key):
+        if path in self.absent_tables or path in self.failing_tables:
+            return []
         return copy.deepcopy(self.sub_configs.get(path, []))
 
+    def read_sub_config_list(self, path, root_key):
+        from core.ngosen_call import CallError
+        from core.sub_tables import NO_SUCH_TABLE
+
+        if path in self.failing_tables:
+            raise CallError("org.freedesktop.DBus.Error.NoReply")
+        if path in self.absent_tables:
+            raise CallError(*NO_SUCH_TABLE)
+        return self.get_sub_config_list(path, root_key)
+
     def set_sub_config_list(self, path, root_key, data_list):
-        self.sub_configs[path] = copy.deepcopy(data_list)
+        # fcitx5 accepts a table the addon does not have and drops it.
+        if path not in self.absent_tables:
+            self.sub_configs[path] = copy.deepcopy(data_list)
         return True
 
     def reload_addon_config(self):

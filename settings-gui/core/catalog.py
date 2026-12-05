@@ -147,7 +147,7 @@ HINTS = {
         "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
     ),
     "ChatShorthandInTerminals": N_(
-        "For chatting in a terminal app. Commands get them too: cd ko becomes cd không."
+        "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không."
     ),
     "AutoNonVnRestore": N_("Typing windows still gives windows."),
     "LockWordModifier": N_(

@@ -139,7 +139,9 @@ class AppSwitchList(QWidget):
 
     def _turn_off(self, app):
         saved, _undo = self.apps.turn_off(app)
-        if not saved:
+        if saved:
+            getattr(self.window(), "read_per_app", lambda: None)()
+        else:
             window = self.window()
             if hasattr(window, "show_page_message"):
                 window.show_page_message(
@@ -349,9 +351,18 @@ class DynamicSettingsPage(QWidget):
         self.layout.addWidget(self.scroll)
 
     def load_config(self, values=None):
-        """Shows the saved settings, or `values` as unsaved changes on top of them."""
+        """Shows the saved settings, or `values` as unsaved changes on top of them.
+
+        Returns whether the page was drawn again.
+        """
         self.blockSignals(True)
         try:
+            # Without fcitx5 the window already says it cannot be reached. Without metadata there
+            # is nothing to draw.
+            loaded = self.model.load(values) and bool(self.all_metadata)
+            # Controls drawn before stay, since a page without them breaks on the next resize.
+            if not loaded and self.container_layout.count():
+                return False
             while self.container_layout.count():
                 item = self.container_layout.takeAt(0)
                 if item.widget():
@@ -371,11 +382,8 @@ class DynamicSettingsPage(QWidget):
             self._mode_hint = None
             self._mode_buttons = {}
             self._tray_preview = None
-
-            # Without fcitx5 the window already says it cannot be reached; without metadata there is
-            # nothing to draw.
-            if not self.model.load(values) or not self.all_metadata:
-                return
+            if not loaded:
+                return False
 
             if not self.property("inTab"):
                 title = PAGE_TITLES.get(self.category, self.category.name.capitalize())
@@ -469,6 +477,7 @@ class DynamicSettingsPage(QWidget):
             self._apply_locks()
             self.refresh_status()
             self.container_layout.addStretch()
+            return True
         finally:
             self.blockSignals(False)
 

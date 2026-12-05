@@ -717,6 +717,11 @@ impl Diacritics {
         }
     }
 
+    /// Word `typed` was reopened and replaced by something other than one typed word.
+    pub fn not_typed_over(&self, typed: &str) {
+        self.learning.uncount_typed_over(&typed.to_lowercase());
+    }
+
     /// The word `typed` became when it was typed over often enough.
     pub fn correction(&self, typed: &str) -> Option<String> {
         self.learning.correction(&typed.to_lowercase())

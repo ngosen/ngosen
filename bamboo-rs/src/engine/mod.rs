@@ -410,6 +410,9 @@ pub struct BambooEngine {
     commits_abbreviation: bool,
     /// That text is a word picked from the suggestion box: left as written, but learned.
     commits_pick: bool,
+    /// That text is a correction of a word typed over: guessed like the word the user typed in
+    /// its place, but not by the keys of the word it replaced.
+    commits_correction: bool,
     /// The chat abbreviation the last key expanded with a space, as typed.
     expanded_from: String,
     /// Whether that expansion was a correction learned from words typed over.
@@ -484,6 +487,7 @@ impl BambooEngine {
             commits_macro: false,
             commits_abbreviation: false,
             commits_pick: false,
+            commits_correction: false,
             expanded_from: String::new(),
             expanded_correction: false,
             reopened_word: None,
@@ -537,7 +541,12 @@ impl BambooEngine {
 
     /// What the user typed over `word` with often enough. One in capitals is left alone.
     fn correction_text(&self, word: &str) -> Option<String> {
-        if self.private_field || !self.corrects || self.taken_back.as_deref() == Some(word) {
+        // Backspace gives a correction back by rebuilding the word, which only Unicode allows.
+        if self.private_field
+            || !self.corrects
+            || self.output_charset != "Unicode"
+            || self.taken_back.as_deref() == Some(word)
+        {
             return None;
         }
         let text = self.diacritics.as_ref()?.correction(word)?;
@@ -548,8 +557,8 @@ impl BambooEngine {
         }
     }
 
-    /// Whether `word`, reopened and typed over, may have been a typo: not an English word or one
-    /// kept as typed, and not in capitals, which may be a name of its own.
+    /// Whether `word`, reopened and typed over, may have been a typo: not an English word, one
+    /// kept as typed or a chat abbreviation, and not in capitals, which may be a name of its own.
     fn may_be_corrected(&self, word: &str) -> bool {
         let lower = word.to_lowercase();
         matches!(
@@ -557,6 +566,8 @@ impl BambooEngine {
             MacroCase::AllSmall | MacroCase::Capitalized
         ) && !self.english_words.contains(&lower)
             && !self.keep_guard.contains(&lower)
+            && self.shorthand.get(word).is_none()
+            && !self.shorthand.keeps(word)
     }
 
     /// What `word` expands to, and what made it. The user's own entry comes first.
@@ -1136,7 +1147,8 @@ impl BambooEngine {
             let written = kind != Expansion::Macro;
             self.preeditor.reset();
             self.commits_macro = true;
-            self.commits_abbreviation = written;
+            self.commits_abbreviation = kind == Expansion::Abbreviation;
+            self.commits_correction = kind == Expansion::Correction;
             if kind == Expansion::Abbreviation {
                 self.unjudged = old_text.to_string();
                 self.shorthand.expanded(old_text, &expanded);
@@ -1275,6 +1287,7 @@ impl BambooEngine {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
         let picked = std::mem::take(&mut self.commits_pick);
+        let correction = std::mem::take(&mut self.commits_correction);
         let kept = self.taken_back.take();
         // Backspace emptying the reopened word commits nothing; the word typed next replaces it.
         let reopened = if s.is_empty() {
@@ -1296,11 +1309,16 @@ impl BambooEngine {
             d.set_style(self.guess_style());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
-            if let Some(reopened) = reopened.filter(|_| typed && !written && self.corrects)
-                && diacritics::words_of(&s).len() == 1
-                && self.may_be_corrected(&reopened)
-            {
-                d.typed_over(&reopened, word);
+            if let Some(reopened) = reopened.filter(|_| self.corrects) {
+                if typed
+                    && !written
+                    && diacritics::words_of(&s).len() == 1
+                    && self.may_be_corrected(&reopened)
+                {
+                    d.typed_over(&reopened, word);
+                } else {
+                    d.not_typed_over(&reopened);
+                }
             }
             if picked {
                 d.committed_as_picked(&s);
@@ -1323,7 +1341,7 @@ impl BambooEngine {
             } else {
                 let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
                 let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);
-                let keys = if self.made_by_rule(word) {
+                let keys = if correction || self.made_by_rule(word) {
                     String::new()
                 } else {
                     self.raw_text()

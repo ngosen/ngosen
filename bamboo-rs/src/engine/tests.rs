@@ -5872,8 +5872,23 @@ fn a_fix_undone_and_typed_over_twice_is_corrected_so() {
         }
         type_keys(&mut e, "phim");
         commit_reopened(&mut e, &mut field);
+        assert_eq!(
+            field.last().map(String::as_str),
+            Some("phím"),
+            "guessed afresh"
+        );
     }
     assert_eq!(commit_of(&mut e, "phmi"), "phim ");
+
+    // The correction gets the marks the word typed in its place got.
+    e.reset();
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("phmi", ' ')],
+    );
+    assert_eq!(field, ["toi", "gõ", "phím"]);
 }
 
 #[test]
@@ -5951,4 +5966,39 @@ fn a_correction_waits_for_space() {
         e.process_key_event(end as u32, 0);
         assert_eq!(e.pull_commit(), format!("{typed}{end}"));
     }
+}
+
+#[test]
+fn a_chat_abbreviation_typed_over_stays_the_users() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    e.shorthand = shorthand(&[("cvais", "cũng vậy")]);
+    e.shorthand.set_learning(true);
+    e.shorthand.taken_back("cvais");
+    e.shorthand.taken_back("cvais");
+    let typed = type_over(&mut e, "cvais", "cais");
+    type_over(&mut e, "cvais", "cais");
+    assert_eq!(commit_of(&mut e, "cvais"), format!("{typed} "));
+}
+
+#[test]
+fn a_macro_typed_in_between_starts_the_count_again() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("zz", "cà phê")]);
+    let typed = type_over(&mut e, "cvais", "cais");
+    type_over(&mut e, "cvais", "zz");
+    type_over(&mut e, "cvais", "cais");
+    assert_eq!(commit_of(&mut e, "cvais"), format!("{typed} "));
+}
+
+#[test]
+fn a_correction_needs_unicode_to_be_given_back() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    let typed = type_over(&mut e, "cvais", "cais");
+    type_over(&mut e, "cvais", "cais");
+    e.output_charset = "VIQR".to_string();
+    assert_eq!(
+        commit_of(&mut e, "cvais"),
+        e.encode_text(&format!("{typed} "))
+    );
 }

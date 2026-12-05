@@ -1413,6 +1413,23 @@ namespace {
         }
     }
 
+    // The examples the README and the settings hints give, typed on the table users get.
+    void testDocumentedExamples() {
+        const Field reports = makeField("wayland", true);
+        for (const auto& [typed, wanted] : std::vector<std::pair<std::string, std::string>>{
+                 {"toi di hoc ", "toi đi học "},
+                 {"tooi khong biet ", "tôi không biết "},
+                 {"bafn phmi ", "bàn phím "},
+                 {"tooi thay pin ", "tôi thay pin "},
+                 {"moji mguoifw ", "mọi người "},
+                 {"van con ", "van còn "},
+                 {"van con \b", "van con"},
+             }) {
+            const std::string text = typeGuessingInApp(reports, ngosen::Mode::Sen, typed, {.shippedTable = true});
+            check(text == wanted, "documented example: " + typed, text);
+        }
+    }
+
     // Chat abbreviations expand in text written for people, and nowhere a command, an address or a
     // password is typed.
     void testChatShorthand() {
@@ -7637,6 +7654,7 @@ int main() {
     testMacroCapitalized();
     testMacroKeyCase();
     testChatShorthand();
+    testDocumentedExamples();
     testBackspaceIntoLastWord("wayland", true);
     testBackspaceIntoLastWord("wayland", false);
     {

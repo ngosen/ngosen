@@ -92,9 +92,10 @@ Hoàn tác.
   Muốn giữ từ tiếng Anh trùng cách gõ tiếng Việt thì gõ đúp phím dấu (`thiss` → `this`).
 - **Lệnh và đường dẫn:** từ bắt đầu bằng `/` giữ nguyên như gõ (`/cost`, `cd /usr/share`).
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space ra `được`, `coongty` + Space ra `công ty`, `nhuwg` + Space
-  ra `nhưng`; bấm Backspace ngay sau đó thì trả lại đúng chữ đã gõ.
+  ra `nhưng`; bấm Backspace ngay sau đó thì trả lại chữ như lúc chưa bấm Space (`đượcd`, `côngty`).
 - **Gợi ý emoji khi gõ:** tắt sẵn; bật cho từng app bằng **Gợi ý emoji (w)** trong menu `` ` ``. Khi bật, gõ xong
-  `cười`, `con mèo` hay `haha` là hiện `Tab: 😂 …` cạnh con trỏ; Tab để đánh số rồi chọn bằng số, Esc giữ
+  `cười`, `con mèo` hay `haha` là hiện emoji hợp với chữ đó cạnh con trỏ (`cười` ra `Tab: 😂 …`, `con mèo` ra
+  `Tab: 🐈 🐱`); Tab để đánh số rồi chọn bằng số, Esc giữ
   nguyên chữ. Để yên 4 giây thì danh sách tự ẩn.
 - **Gợi ý chữ khi gõ:** cần bật Đoán dấu; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
   Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng
@@ -128,7 +129,7 @@ Hoàn tác.
   vì người gõ dấu để chữ không dấu là có ý.
   Tắt sẵn; bật ở trang **Đoán chữ** trong
   cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`), với mức mạnh
-  tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`con` ra `còn`) thì bấm Backspace ngay
+  tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`van con` ra `van còn`) thì bấm Backspace ngay
   sau dấu cách: chữ trở về đúng như đã gõ. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ
   kế tiếp; Backspace ngay sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Đoán
   dấu đã đổi trong câu trở về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi; câu gõ toàn không dấu thì
@@ -166,12 +167,12 @@ báo của desktop.
   như đã gõ đủ ba lần sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
   có dấu hay không, trừ khi bấm Backspace ngay sau khi chọn. Chữ máy tự thêm dấu chỉ được học khi bạn để nguyên tới hết đợt
   gõ kế tiếp. Không học chữ bung ra từ gõ tắt.
-- **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng hay `khum`, được học sau ba
+- **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng, được học sau ba
   lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa; từ đó, mỗi lần bạn gõ nó rồi gõ
   tiếp lại được tính thêm. Học đủ ba lần thì khung **Gợi ý chữ** có thể đưa nó ra. Chỉ chữ dài 2 đến 10
   chữ cái, và không học trong terminal hay ô có thể là dòng
   lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ; khởi động lại fcitx5 thì đếm lại từ đầu.
-- **Phai dần:** chữ không có trong bảng đoán dấu, như tên riêng hay `khum`, có dấu hay không, sẽ phai dần.
+- **Phai dần:** chữ không có trong bảng đoán dấu, như tên riêng, có dấu hay không, sẽ phai dần.
   Khi tổng số đếm hiện có của các chữ này vượt 260, số đếm của chúng, và của các cụm 2 hoặc 3 chữ có chứa
   chúng, giảm một nửa, nhiều lần nếu cần; chữ về 0 thì bị quên, và Đoán dấu có thể sửa nó trở lại. Chữ bạn
   vẫn hay gõ thì được học lại nên còn lâu hơn chữ gõ nhầm rồi bỏ đó. Chữ có trong bảng và cụm chỉ gồm chữ

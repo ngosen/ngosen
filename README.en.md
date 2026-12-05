@@ -50,7 +50,8 @@ Qt version on KDE Plasma:
   (usually Gõ Sen) to return to the global settings; choosing "Tắt" is still remembered for that app.
   The menu only opens while Vietnamese is enabled.
 - Emoji suggestions: off until turned on for an app with "Gợi ý emoji" (w). Then after a word such as
-  `cười`, `con mèo` or `haha`, `Tab: 😂 …` appears next to the cursor. Tab numbers the emoji, a number
+  `cười`, `con mèo` or `haha`, emoji for it appear next to the cursor (`Tab: 😂 …` after `cười`,
+  `Tab: 🐈 🐱` after `con mèo`). Tab numbers the emoji, a number
   picks one, Esc keeps the text. Left alone for 4 seconds, the list goes away.
 - Word suggestions: need Đoán dấu (adding marks to words typed without them), and are off until turned on
   for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
@@ -88,7 +89,7 @@ Qt version on KDE Plasma:
   marks left it plain on purpose. Off by default; turn it
   on on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
   levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed
-  (`còn` back to `con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả
+  (`van còn` back to `van con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả
   trong terminal" (Guess in terminals too) is on: there it cannot correct earlier words, so it guesses
   wrong more often. It learns from what you type; see [What word guessing learns](#what-word-guessing-learns).
 - Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`.

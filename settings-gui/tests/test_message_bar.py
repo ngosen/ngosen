@@ -102,8 +102,7 @@ class AtBottomTest(unittest.TestCase):
         plan = ["wait", "wait", "grow", "wait", "wait", "grow"]
         QTimer.singleShot(0, lambda: step(plan))
         at_bottom(scroll)
-        for _ in range(10):
-            app.processEvents()
+        # The cover walk reads the geometry as soon as at_bottom returns.
         self.assertEqual(filler.minimumHeight(), 600)
         self.assertEqual(bar.value(), bar.maximum())
 

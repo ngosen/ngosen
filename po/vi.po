@@ -248,10 +248,6 @@ msgid "Add marks to words typed without them"
 msgstr "Thêm dấu cho chữ gõ không dấu (Đoán dấu)"
 
 #: src/ngosen-config.h
-msgid "Also fix syllables typed wrong"
-msgstr "Sửa cả âm tiết gõ sai"
-
-#: src/ngosen-config.h
 msgid "How boldly to fix"
 msgstr "Sửa mạnh tay đến đâu"
 
@@ -1795,10 +1791,6 @@ msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc bec
 msgstr "Thêm dấu cho chữ gõ không dấu và sửa gõ nhầm: toi di hoc ra toi đi học, tôi khong biet ra tôi không biết, phmi ra phím. Câu đã có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: tôi thay pin vẫn là thay. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu. Chạm Ctrl ngay sau dấu cách thì các chữ đã đổi trong câu trở về như lúc gõ; chạm lần nữa để lấy lại chữ máy đổi. Câu gõ không dấu thì chỉ chữ bị sửa mới trở về; không có chữ nào bị sửa thì dấu máy thêm trở về. Chỉ chạy khi phím giữ chữ như đã gõ là Ctrl."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "phmi becomes phím. Off, a syllable no word matches stays as typed."
-msgstr "phmi thành phím. Tắt thì âm tiết không khớp chữ nào giữ nguyên như đã gõ."
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid ""
 "Words you type with marks are kept on this computer so guesses fit how you "
 "write. Never in password fields, and never sent anywhere."
@@ -3085,8 +3077,8 @@ msgid "Ngó Sen did not answer. Try again."
 msgstr "Ngó Sen không trả lời. Thử lại nhé."
 
 #: settings-gui/core/learned.py
-msgid "A word without marks that Ngó Sen does not know, such as a name or khum, is learned once you typed it and went on typing three times, so fixing typos leaves it alone; after that, each time you type it and go on counts again. Only words of 2 to 10 letters, only while typos are fixed, and not in a terminal or a field that may be a command line. Until a word is learned, its count stays in memory and starts again when fcitx5 restarts."
-msgstr "Chữ không dấu mà Ngó Sen chưa biết, như tên riêng hay khum, được học sau ba lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa; từ đó, mỗi lần bạn gõ nó rồi gõ tiếp lại được tính thêm. Chỉ chữ dài 2 đến 10 chữ cái, chỉ khi đang bật sửa âm tiết gõ sai, và không học trong terminal hay ô có thể là dòng lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ, khởi động lại fcitx5 thì đếm lại từ đầu."
+msgid "A word without marks that Ngó Sen does not know, such as a name or khum, is learned once you typed it and went on typing three times, so fixing typos leaves it alone; after that, each time you type it and go on counts again. Only words of 2 to 10 letters, and not in a terminal or a field that may be a command line. Until a word is learned, its count stays in memory and starts again when fcitx5 restarts."
+msgstr "Chữ không dấu mà Ngó Sen chưa biết, như tên riêng hay khum, được học sau ba lần bạn gõ nó rồi gõ tiếp, để phần sửa âm tiết gõ sai không đổi nó nữa; từ đó, mỗi lần bạn gõ nó rồi gõ tiếp lại được tính thêm. Chỉ chữ dài 2 đến 10 chữ cái, và không học trong terminal hay ô có thể là dòng lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ, khởi động lại fcitx5 thì đếm lại từ đầu."
 
 #: settings-gui/core/learned.py
 msgid "Words the guessing table lacks, such as names or khum, fade, with marks or without. Once their counts add up to more than 260, they are halved, more than once if needed, as are the runs of two or three words holding one; a word whose count reaches zero is forgotten, so Đoán dấu may fix it again. A word you keep typing is learned again, so it lasts longer than a slip left alone. Words in the table, and runs of only such words, never fade."

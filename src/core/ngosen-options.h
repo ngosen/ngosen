@@ -52,7 +52,6 @@ namespace ngosen {
         bool                       retoneSelection                = true;
         bool                       rawWordAfterSlash              = true;
         bool                       guessDiacritics                = false;
-        bool                       guessFixesTypos                = false;
         int                        guessFixStrength               = 0; // FixStrength: cautious, medium, strong
         bool                       guessInTerminals               = false;
         bool                       learnDiacritics                = true;

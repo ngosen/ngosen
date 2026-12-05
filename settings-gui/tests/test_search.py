@@ -71,7 +71,7 @@ class SearchTest(unittest.TestCase):
             self.assertIsInstance(self.window.focusWidget(), widget_type, key)
 
     def test_guessing_settings_open_on_their_own_page(self):
-        for key in ("GuessDiacritics", "GuessFixesTypos"):
+        for key in ("GuessDiacritics", "GuessFixStrength"):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing", key)
 

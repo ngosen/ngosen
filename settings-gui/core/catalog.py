@@ -82,7 +82,6 @@ SETTINGS_MAP = {
     SettingsCategory.GUESSING: {
         N_("Adding marks"): [
             "GuessDiacritics",
-            "GuessFixesTypos",
             "GuessFixStrength",
             "GuessInTerminals",
         ],
@@ -209,7 +208,6 @@ HINTS = {
         " again for its words. In a sentence typed without marks only the words it fixed go back,"
         " or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
     ),
-    "GuessFixesTypos": N_("phmi becomes phím. Off, a syllable no word matches stays as typed."),
     "GuessFixStrength": N_(
         "Stronger fixes more typos, and now and then changes a word that was right. A new level"
         " applies from the next thing you type."
@@ -319,8 +317,7 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
-    "GuessFixesTypos": ("GuessDiacritics", "True"),
-    "GuessFixStrength": ("GuessFixesTypos", "True"),
+    "GuessFixStrength": ("GuessDiacritics", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "LearnDiacritics": ("GuessDiacritics", "True"),
     "KeepAfter": ("LearnDiacritics", "True"),

@@ -1064,13 +1064,13 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(w.emoji.control_for("YahooEmoticons").get_visible())
 
     def test_guessing_saved_outside_the_window_shows_and_unlocks(self):
-        fake = FakeDBusHandler({"GuessDiacritics": "False", "GuessFixesTypos": "False"})
+        fake = FakeDBusHandler({"GuessDiacritics": "False"})
         w = self.window(fake)
         fake.values["GuessDiacritics"] = "True"
         written = dict(fake.values)
         w._refresh_statuses()
         self.assertTrue(w.guessing.rows["GuessDiacritics"].get_active())
-        self.assertTrue(w.guessing.rows["GuessFixesTypos"].get_visible())
+        self.assertTrue(w.guessing.rows["GuessFixStrength"].get_visible())
         self.assertEqual(fake.values, written)
 
     def test_the_custom_note_needs_keys_as_in_the_qt_window(self):
@@ -1635,7 +1635,7 @@ class GtkSearchTest(unittest.TestCase):
         self.assertIs(self.window.get_focus(), self.window.convert.hotkey)
 
     def test_guessing_settings_open_on_their_own_page(self):
-        for key in ("GuessDiacritics", "GuessFixesTypos"):
+        for key in ("GuessDiacritics", "GuessFixStrength"):
             self.window.show_page("about")
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.stack.get_visible_child_name(), "guessing", key)

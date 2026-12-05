@@ -150,4 +150,8 @@ namespace ngosen {
     // report that does not come at once says nothing about the deletion.
     bool reportsReplacementsWithLaterKey(const Field& field);
 
+    // Firefox and its forks on Wayland show a click only in the text they report afterwards, which can
+    // come late or look like typing, so a tone key in Sen may change the word typed before the click.
+    bool typesInPreeditWithoutClickReports(const std::string& appName);
+
 } // namespace ngosen

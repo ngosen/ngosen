@@ -98,8 +98,9 @@ namespace ngosen {
     } // namespace
 
     GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp,
-                                         std::function<void(uint64_t)> onPointerPressed) :
-        bus_(bus), watcher_(*bus), on_focused_app_(std::move(onFocusedApp)), on_pointer_pressed_(std::move(onPointerPressed)), watch_portal_(watchPortal) {
+                                         std::function<void(uint64_t)> onPointerPressed, std::function<void(bool)> onClicksUntold) :
+        bus_(bus), watcher_(*bus), on_focused_app_(std::move(onFocusedApp)), on_pointer_pressed_(std::move(onPointerPressed)), on_clicks_untold_(std::move(onClicksUntold)),
+        watch_portal_(watchPortal) {
         // GNOME reports an extension's state as a double, which fcitx5 does not read by default.
         fcitx::dbus::VariantTypeRegistry::defaultRegistry().registerType<double>();
         fcitx::dbus::VariantTypeRegistry::defaultRegistry().registerType<std::vector<std::string>>();
@@ -111,7 +112,11 @@ namespace ngosen {
             names_.setExtensionRunning(false);
             names_.setOverviewActive(false);
             setOwners(owner, portal_owner_);
-            if (!owner.empty()) {
+            // A new GNOME Shell keeps the old answer until its extension's state is known, so the mode does not flicker.
+            if (owner.empty()) {
+                extension_call_.reset();
+                setClicksUntold(false);
+            } else {
                 refresh();
                 askFocusedApp();
                 askOverview();
@@ -287,6 +292,7 @@ namespace ngosen {
             names_.setExtensionRunning(extension_active_);
             publish();
             askKeyPresses();
+            setClicksUntold(!extension_active_);
             return true;
         });
     }
@@ -333,6 +339,14 @@ namespace ngosen {
         return true;
     }
 
+    void GnomeShellWatcher::setClicksUntold(bool untold) {
+        if (untold == clicks_untold_)
+            return;
+        clicks_untold_ = untold;
+        NGOSEN_INFO(untold ? "GNOME Shell runs without the Ngó Sen extension; no one tells clicks" : "Clicks are told, or GNOME Shell is not running");
+        on_clicks_untold_(untold);
+    }
+
     void GnomeShellWatcher::update() {
         const bool drops = gnomeShellDropsForwardedKeys(version_) && !extension_active_;
         if (drops == drops_keys_)
@@ -342,7 +356,7 @@ namespace ngosen {
     }
 #elif defined(NGOSEN_HAS_DBUS)
     GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool /*watchPortal*/, std::function<void(const std::string&)> /*onFocusedApp*/,
-                                         std::function<void(uint64_t)> /*onPointerPressed*/) : bus_(bus), watcher_(*bus) {}
+                                         std::function<void(uint64_t)> /*onPointerPressed*/, std::function<void(bool)> /*onClicksUntold*/) : bus_(bus), watcher_(*bus) {}
 
     void GnomeShellWatcher::watchClicks() {}
 

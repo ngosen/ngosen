@@ -22,9 +22,9 @@ namespace ngosen {
 
         // The app's own program name. IBus names a client "<toolkit>-im:<program>" (gtk3-im:firefox), and a
         // snap's program repeats the snap name (firefox_firefox).
-        std::string appName(const Field& field) {
-            std::string program = stripDesktopSuffix(field.program);
-            if (field.frontend == "ibus") {
+        std::string programName(const std::string& name, bool viaIbus) {
+            std::string program = stripDesktopSuffix(name);
+            if (viaIbus) {
                 const size_t colon = program.find(':');
                 if (colon != std::string::npos && isEndsWith(program.substr(0, colon), "-im"))
                     program.erase(0, colon + 1);
@@ -33,6 +33,10 @@ namespace ngosen {
                     program.erase(underscore);
             }
             return program;
+        }
+
+        std::string appName(const Field& field) {
+            return programName(field.program, field.frontend == "ibus");
         }
 
         // Debian names its Firefox ESR program firefox-esr. GNOME names relayed apps by desktop file, a
@@ -316,6 +320,11 @@ namespace ngosen {
         const std::string program = appName(field);
         return isFirefoxFamily(program) || program == "epiphany" || program == "org.gnome.Epiphany" || isStartsWith(program, "vaultid") || isElectronCodeEditorName(program) ||
             (field.frontend == "ibus" && program == "gnome-shell");
+    }
+
+    // Rule names keep IBus's spelling of a client, so either spelling may come here.
+    bool typesInPreeditWithoutClickReports(const std::string& appName) {
+        return isFirefoxFamily(programName(appName, true));
     }
 
     // The forks share Firefox's address bar.

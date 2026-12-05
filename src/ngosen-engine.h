@@ -239,6 +239,8 @@ namespace fcitx {
         // GNOME Shell's extension saw a mouse button go down, so the next key starts a new word. The
         // button was still up at upAtUs, on CLOCK_MONOTONIC.
         void shellPointerPressed(uint64_t upAtUs);
+        // Whether GNOME Shell on Wayland runs without the extension, so no one tells Ngó Sen of a click.
+        void shellClicksUntoldChanged(bool untold);
         // The mode appName types in: its toggle-key switch, else its menu rule, else the last switch.
         NgoSenMode modeFor(const std::string& appName) const;
         // Whether the field offers emoji, which the app's entry in the emoji menu decides.
@@ -331,6 +333,7 @@ namespace fcitx {
         std::unique_ptr<ngosen::GnomeShellWatcher> gnomeShell_;
         bool                                       shellTellsClicks_ = false;
 #endif
+        bool shellClicksUntold_ = false;
 #ifdef NGOSEN_HAS_NOTIFICATIONS
         FCITX_ADDON_DEPENDENCY_LOADER(notifications, instance_->addonManager());
 #endif
@@ -465,6 +468,9 @@ namespace fcitx {
         NgoSenMode vietnameseMode() const;
         // The mode Vietnamese typing uses in appName when no rule picks one.
         NgoSenMode vietnameseModeFor(const std::string& appName) const;
+        NgoSenMode vietnameseModeFor(const std::string& appName, bool clicksUntold) const;
+        // Switches the active field to appName's mode, if it is not there already.
+        void applyAppMode(InputContext* ic, const std::string& appName);
         // The mode of an app without a rule: Off until the toggle key turns Vietnamese on.
         NgoSenMode globalMode() const;
         // The mode an app gets when the user has picked none for it.

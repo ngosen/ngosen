@@ -47,7 +47,7 @@ def children(widget):
 def _open(dialog):
     # libadwaita opens a dialog's sheet a few frames after mapping it and ignores a close before.
     return any(
-        type(c).__name__ in ("AdwFloatingSheet", "AdwBottomSheet") and c.get_property("open")
+        c.__gtype__.name in ("AdwFloatingSheet", "AdwBottomSheet") and c.get_property("open")
         for c in children(dialog)
     )
 

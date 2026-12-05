@@ -8,7 +8,7 @@ from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app
-from qtpy.QtCore import QPoint, QRect, Qt
+from qtpy.QtCore import QPoint, QRect, Qt, QTimer
 from qtpy.QtGui import QColor, QPalette
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import (
@@ -21,6 +21,8 @@ from qtpy.QtWidgets import (
     QScrollArea,
     QStyleFactory,
     QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
 from ui import brand
 from ui.main_window import NgoSenSettingsWindow
@@ -40,29 +42,70 @@ def controls_of(page):
 
 
 def settled(page):
-    """The page once its layout stops changing: wrapped hints take their height a few passes late,
-    and a user scrolls a page that has been drawn."""
+    """The page once its layout has stopped changing: wrapped hints take their height late, and a
+    user scrolls a page that has been drawn."""
     scroll = page.findChild(QScrollArea)
-    heights = []
-    for _ in range(20):
+    if scroll is not None:
+        _until_still(lambda: scroll.widget().height())
+    else:
         app.processEvents()
-        if scroll is None:
-            break
-        heights.append(scroll.widget().height())
-        if len(heights) >= 3 and len(set(heights[-3:])) == 1:
-            break
     return page
 
 
 def at_bottom(scroll):
-    """Scrolls to the end again if the page grew after it was scrolled there."""
+    """Scrolls to the end and stays there until the page stops growing."""
     bar = scroll.verticalScrollBar()
-    for _ in range(10):
-        if bar.value() == bar.maximum():
+
+    def scrolled():
+        bar.setValue(bar.maximum())
+        return bar.maximum(), scroll.widget().height()
+
+    _until_still(scrolled)
+    bar.setValue(bar.maximum())
+
+
+def _until_still(measure):
+    # Counting event-loop passes is not enough: a layout can change after a few quiet ones.
+    seen = []
+    for _ in range(50):
+        QTest.qWait(10)
+        seen.append(measure())
+        if len(seen) >= 3 and len(set(seen[-3:])) == 1:
             return
+    raise AssertionError("the page kept changing")
+
+
+class AtBottomTest(unittest.TestCase):
+    def test_it_waits_for_a_page_that_grows_late(self):
+        scroll = QScrollArea()
+        self.addCleanup(scroll.close)
+        scroll.setWidgetResizable(True)
+        page = QWidget()
+        filler = QWidget()
+        filler.setMinimumHeight(400)
+        QVBoxLayout(page).addWidget(filler)
+        scroll.setWidget(page)
+        scroll.resize(200, 100)
+        scroll.show()
+        app.processEvents()
+
+        def step(plan):
+            if plan[0] == "grow":
+                filler.setMinimumHeight(filler.minimumHeight() + 100)
+            if plan[1:]:
+                QTimer.singleShot(0, lambda: step(plan[1:]))
+
+        bar = scroll.verticalScrollBar()
         bar.setValue(bar.maximum())
         app.processEvents()
-    raise AssertionError("the page kept growing")
+        # Two growths with quiet passes before and between them.
+        plan = ["wait", "wait", "grow", "wait", "wait", "grow"]
+        QTimer.singleShot(0, lambda: step(plan))
+        at_bottom(scroll)
+        for _ in range(10):
+            app.processEvents()
+        self.assertEqual(filler.minimumHeight(), 600)
+        self.assertEqual(bar.value(), bar.maximum())
 
 
 class WindowCase(unittest.TestCase):

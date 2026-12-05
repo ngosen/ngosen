@@ -44,6 +44,23 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.page.refresh_status()
         self.assertEqual(self.page.teencode.row.get_title(), "On in discord, zalo")
 
+    def test_the_line_follows_the_first_and_last_app(self):
+        line = self.page.teencode
+        self.dbus.sub_configs["teencode_apps"] = []
+        self.page.refresh_status()
+        self.dbus.sub_configs["teencode_apps"] = [{"App": "zalo"}]
+        self.page.refresh_status()
+        self.assertTrue(line.row.get_activatable())
+        self.assertTrue(line.row.get_focusable())
+        self.assertEqual(line.row.get_tooltip_text(), window._("View on the Per app page"))
+        line.row.activate()
+        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
+        self.dbus.sub_configs["teencode_apps"] = []
+        self.page.refresh_status()
+        self.assertFalse(line.row.get_activatable())
+        self.assertFalse(line.row.get_focusable())
+        self.assertIsNone(line.row.get_tooltip_text())
+
     def test_an_empty_line_is_no_tab_stop_and_opens_nothing(self):
         self.dbus.sub_configs["teencode_apps"] = []
         self.page.refresh_status()

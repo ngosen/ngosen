@@ -211,14 +211,17 @@ class RemoveTest(unittest.TestCase):
         dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}]})
         saved, undo = self.remove(dbus, EMOJI, "foo")
         dbus.absent_tables.add(EMOJI)
+        counting(dbus)
         self.assertEqual(undo(), (False, []))
+        self.assertEqual(dbus.writes, [])
 
     def test_an_app_the_keyboard_already_took_off_has_nothing_to_undo(self):
         dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}, {"App": "bar"}]})
         app = per_app.read(dbus, self.config).app("foo")
         dbus.sub_configs[EMOJI] = [{"App": "bar"}]
+        counting(dbus)
         self.assertEqual(per_app.remove(dbus, EMOJI, app), (True, None))
-        self.assertEqual(dbus.sub_configs[EMOJI], [{"App": "bar"}])
+        self.assertEqual(dbus.writes, [])
 
     def test_undo_writes_nothing_when_the_table_cannot_be_read(self):
         dbus = FakeDBusHandler(sub_configs={EMOJI: [{"App": "foo"}, {"App": "bar"}]})

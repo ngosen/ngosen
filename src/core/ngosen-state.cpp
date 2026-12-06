@@ -139,6 +139,7 @@ namespace ngosen {
         const bool             inShell = mode() == ngosen::Mode::Sen && ngosen::runsShellOnPty(field) && o.chatShorthandInTerminals;
         const bool             here    = o.chatShorthand && (forPeople || (mayExpand && inShell));
         const uintptr_t        wanted  = here ? engine_->chatShorthand() : 0;
+        EngineSetInShell(bambooEngine_.handle(), here && !forPeople ? 1 : 0);
         if (wanted == shorthand_)
             return;
         EngineSetShorthand(bambooEngine_.handle(), wanted);

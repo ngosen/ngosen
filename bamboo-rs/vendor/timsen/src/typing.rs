@@ -329,6 +329,18 @@ impl<'t> Typing<'t> {
         out
     }
 
+    /// Which syllables a listed name or saying respells, so a caller can trust them where it would
+    /// not trust a guess, such as at the start of a sentence.
+    pub fn listed(&self) -> Vec<bool> {
+        let extras = self.src.table().extras();
+        if !extras.has_lists() {
+            return vec![false; self.typed.len()];
+        }
+        let plain: Vec<String> = self.typed.iter().map(|t| tone::strip(t)).collect();
+        let respelled = extras.respell(&plain, &self.case);
+        respelled.iter().map(Option::is_some).collect()
+    }
+
     /// Candidate k of syllable i, spelled for output.
     fn spell_one(&self, i: usize, k: usize, style: ToneStyle) -> String {
         if let Some(text) = &self.kept[i][k] {

@@ -113,6 +113,38 @@ fn a_run_being_typed_shows_the_saying() {
 }
 
 #[test]
+fn listed_tells_which_syllables_the_lists_respell() {
+    let t = table_with_extras();
+    let listed = |starts, run: &str| typing(&t, starts, &words(run)).listed();
+    // A name at a sentence start counts: its other words carry the capitals.
+    assert_eq!(listed(true, "Ha Noi rat dep"), [true, true, false, false]);
+    assert_eq!(
+        listed(false, "toi thich Go Phim"),
+        [false, false, true, true]
+    );
+    assert_eq!(listed(false, "toi thich go phim"), [false; 4]);
+    assert_eq!(
+        listed(true, "nguoi ta co go cua"),
+        [false, true, true, true, true]
+    );
+    assert_eq!(listed(true, "toi thich"), [false; 2]);
+}
+
+#[test]
+fn a_run_lists_only_the_syllables_it_shows() {
+    let t = table_with_extras();
+    let mut run = Run::new(Typing::new(&t), 0.0);
+    for w in ["Ha", "Noi", "va"] {
+        run.push(w);
+    }
+    assert_eq!(run.listed(), [true, true, false]);
+    let mut next = run.next(Typing::new(&t));
+    next.push("Go");
+    next.push("Phim");
+    assert_eq!(next.listed(), [true, true]);
+}
+
+#[test]
 fn a_broken_extras_file_is_an_error_and_changes_nothing() {
     let mut t = Table::open(fixture("tiny.timsen")).unwrap();
     let good = std::fs::read_to_string(fixture("tiny.extras")).unwrap();

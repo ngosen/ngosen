@@ -2315,6 +2315,36 @@ fn a_listed_name_keeps_its_marks_as_a_sentence_s_first_word() {
 }
 
 #[test]
+fn a_first_word_shows_as_typed_unless_a_slip_or_a_name_changes_it() {
+    let change = |first, old: &[&str], new: &[&str]| timsen::Change {
+        first,
+        old: old.iter().map(|w| w.to_string()).collect(),
+        new: new.iter().map(|w| w.to_string()).collect(),
+    };
+    let first = |c, typed| diacritics::unmarked_first(c, typed);
+    assert_eq!(
+        first(change(0, &["Go", "ban"], &["Gõ", "bán"]), "Go"),
+        Some(change(1, &["ban"], &["bán"]))
+    );
+    assert_eq!(first(change(0, &["Go"], &["Gõ"]), "Go"), None);
+    // Marks a name gave it go once the name no longer matches.
+    assert_eq!(
+        first(change(0, &["Gỗ"], &["Gõ"]), "Go"),
+        Some(change(0, &["Gỗ"], &["Go"]))
+    );
+    assert_eq!(
+        first(change(0, &["Gó"], &["Gõ"]), "Gó"),
+        None,
+        "typed marks stay"
+    );
+    assert_eq!(
+        first(change(0, &["phmi"], &["phím"]), "phmi"),
+        Some(change(0, &["phmi"], &["phím"])),
+        "a slip is still fixed"
+    );
+}
+
+#[test]
 fn a_syllable_nothing_knows_reaches_the_field_fixed() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();

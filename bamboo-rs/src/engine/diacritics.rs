@@ -641,21 +641,22 @@ pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece
     out
 }
 
-/// `change` without the marks it would give the run's first word: with no word before it, the
-/// guess has nothing to go on. A slip or the raw letters still change it.
-fn unmarked_first(mut change: Change) -> Option<Change> {
-    let gives_marks = |old: &str, new: &str| {
-        let plain = without_diacritics(new);
-        plain != new && without_diacritics(old) == plain
-    };
-    if change.first == 0 && gives_marks(&change.old[0], &change.new[0]) {
+/// `change` with the run's first word, `typed`, left as typed where a guess would give it marks:
+/// with no word before it, the guess has nothing to go on. A slip or the raw letters still change
+/// it, and marks a name gave it go once the name no longer matches.
+pub(super) fn unmarked_first(mut change: Change, typed: &str) -> Option<Change> {
+    if change.first == 0 {
+        let plain = without_diacritics(&change.new[0]);
+        if plain != change.new[0] && without_diacritics(&change.old[0]) == plain {
+            let as_typed = without_diacritics(typed) == plain;
+            change.new[0] = if as_typed { typed } else { &change.old[0] }.to_string();
+        }
         let same = (change.old.iter().zip(&change.new))
-            .skip(1)
             .take_while(|(old, new)| old == new)
             .count();
-        change.first = 1 + same;
-        change.old.drain(..change.first);
-        change.new.drain(..change.first);
+        change.first = same;
+        change.old.drain(..same);
+        change.new.drain(..same);
     }
     (!change.old.is_empty()).then_some(change)
 }
@@ -1396,7 +1397,7 @@ impl Diacritics {
         let listed_first = || run.listed(ended).first() == Some(&true);
         let change = change.and_then(|c| {
             if self.starts_bare && !listed_first() {
-                unmarked_first(c)
+                unmarked_first(c, self.typed.first().map_or("", String::as_str))
             } else {
                 Some(c)
             }

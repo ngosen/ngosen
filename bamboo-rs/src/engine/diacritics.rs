@@ -939,9 +939,12 @@ impl Diacritics {
             let dictionary = lock(&self.dictionary);
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
         };
+        let saying = table
+            .saying_rest(&context, style)
+            .map(|rest| rest.join(" "));
         let words = completer.next_words(&learned, &context, n, style);
         if words.first().is_none_or(|w| w.1 < NEXT_SURE) {
-            return Vec::new();
+            return saying.into_iter().collect();
         }
         // After a word written with a capital, a word that makes a listed name with it gets one too.
         // A word in capitals is a heading's, whose words keep the case the user gives them.
@@ -955,7 +958,11 @@ impl Diacritics {
                 word
             }
         };
-        words.into_iter().map(|w| names(w.0)).collect()
+        let words = words.into_iter().map(|w| names(w.0));
+        let mut offered: Vec<String> = saying.into_iter().chain(words).collect();
+        offered.dedup();
+        offered.truncate(n);
+        offered
     }
 
     /// The spellings with marks of `typed`, a word without marks that starts a run, best first,

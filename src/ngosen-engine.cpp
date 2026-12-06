@@ -732,22 +732,17 @@ namespace fcitx {
         std::filesystem::create_directories(dir, error);
         // The dictionary learns from what the user typed; keep it from other users.
         std::filesystem::permissions(dir, std::filesystem::perms::owner_all, error);
-        // The user's own copy wins over the shipped one.
-        const auto locate = [&dir](const std::string& name) {
-            std::error_code error;
-            std::string     path = (dir / name).string();
-            // A directory the user cannot read must not stop the settings from loading.
-            if (!std::filesystem::exists(path, error)) {
+        std::string table = (dir / "diacritics.timsen").string();
+        // A directory the user cannot read must not stop the settings from loading.
+        if (!std::filesystem::exists(table, error)) {
 #if NGOSEN_USE_MODERN_FCITX_API
-                path = StandardPaths::global().locate(StandardPathsType::PkgData, "ngosen/" + name).string();
+            table = StandardPaths::global().locate(StandardPathsType::PkgData, "ngosen/diacritics.timsen").string();
 #else
-                path = StandardPath::global().locate(StandardPath::Type::PkgData, "ngosen/" + name);
+            table = StandardPath::global().locate(StandardPath::Type::PkgData, "ngosen/diacritics.timsen");
 #endif
-            }
-            return path;
-        };
-        const std::string table   = locate("diacritics.timsen");
-        const std::string names   = locate("diacritics.names");
+        }
+        // Only the names beside the table: a list made for another table can give marks it never had.
+        const std::string names   = table.empty() ? "" : std::filesystem::path(table).replace_filename("diacritics.names").string();
         const std::string learned = (dir / "learned-diacritics").string();
         diacritics_.reset(DiacriticsOpen(table.c_str(), names.c_str(), learned.c_str()));
         if (!diacritics_) {

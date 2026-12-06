@@ -115,7 +115,7 @@ fn a_run_being_typed_shows_the_saying() {
 #[test]
 fn listed_tells_which_syllables_the_lists_respell() {
     let t = table_with_extras();
-    let listed = |starts, run: &str| typing(&t, starts, &words(run)).listed();
+    let listed = |starts, run: &str| typing(&t, starts, &words(run)).listed(true);
     // A name at a sentence start counts: its other words carry the capitals.
     assert_eq!(listed(true, "Ha Noi rat dep"), [true, true, false, false]);
     assert_eq!(
@@ -137,11 +137,38 @@ fn a_run_lists_only_the_syllables_it_shows() {
     for w in ["Ha", "Noi", "va"] {
         run.push(w);
     }
-    assert_eq!(run.listed(), [true, true, false]);
+    assert_eq!(run.listed(false), [true, true, false]);
     let mut next = run.next(Typing::new(&t));
     next.push("Go");
     next.push("Phim");
-    assert_eq!(next.listed(), [true, true]);
+    assert_eq!(next.listed(false), [true, true]);
+}
+
+#[test]
+fn listed_leaves_out_what_the_lists_do_not_spell() {
+    let t = table_with_extras();
+    // Typed with marks: the marks stay, whatever the list says.
+    let typed = typing(&t, false, &words("toi Gõ Phim"));
+    assert_eq!(typed.finish(ToneStyle::New)[1], "Gõ");
+    assert_eq!(typed.listed(true), [false, false, true]);
+    // A syllable with two readings shows one of them, not the list's.
+    let mut run = Run::new(Typing::new(&t).mid_sentence(), 0.0).keeping_shown(true);
+    run.push("toi");
+    run.push_either("Gõ", "Gox");
+    run.push("Phim");
+    assert_eq!(run.listed(true), [false, false, true]);
+}
+
+#[test]
+fn listed_name_gives_the_marks_of_the_name_with_those_letters() {
+    let t = table_with_extras();
+    let name = |words: &[&str], style| t.listed_name(words, style);
+    assert_eq!(name(&["Ha", "Noi"], ToneStyle::New), Some(words("hà nội")));
+    assert_eq!(name(&["hả", "nói"], ToneStyle::New), Some(words("hà nội")));
+    assert_eq!(name(&["ha"], ToneStyle::New), None);
+    assert_eq!(name(&["toi", "go"], ToneStyle::New), None);
+    let plain = Table::open(fixture("tiny.timsen")).unwrap();
+    assert_eq!(plain.listed_name(&["ha", "noi"], ToneStyle::New), None);
 }
 
 #[test]

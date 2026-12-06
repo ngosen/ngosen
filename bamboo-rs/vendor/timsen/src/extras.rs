@@ -221,6 +221,11 @@ impl Extras {
             .unwrap_or(self.cap_default)
     }
 
+    /// The marked words of the name with the letters `plain`.
+    pub(crate) fn name(&self, plain: &[String]) -> Option<&[String]> {
+        self.names.get(plain)
+    }
+
     pub(crate) fn has_lists(&self) -> bool {
         !self.sayings.is_empty() || !self.names.is_empty()
     }

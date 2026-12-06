@@ -308,37 +308,44 @@ impl<'t> Typing<'t> {
         picks
     }
 
-    /// The picks spelled, then respelled where the run types a listed name or saying. A syllable
-    /// typed with marks keeps them.
+    /// The picks spelled, then respelled where the run types a listed name or saying.
     fn spell(&self, picks: &[usize], style: ToneStyle) -> Vec<String> {
         let mut out: Vec<String> = (picks.iter().enumerate())
             .map(|(i, &k)| self.spell_one(i, k, style))
             .collect();
-        let extras = self.src.table().extras();
-        if !extras.has_lists() {
-            return out;
-        }
-        let plain: Vec<String> = self.typed.iter().map(|t| tone::strip(t)).collect();
-        for (i, word) in extras.respell(&plain, &self.case).into_iter().enumerate() {
-            if let Some(word) = word
-                && self.kept[i][picks[i]].is_none()
-            {
+        for (i, word) in self.list_words(picks).into_iter().enumerate() {
+            if let Some(word) = word {
                 out[i] = tone::apply_case(&self.typed[i], &tone::with_style(&word, style));
             }
         }
         out
     }
 
-    /// Which syllables a listed name or saying respells, so a caller can trust them where it would
-    /// not trust a guess, such as at the start of a sentence.
-    pub fn listed(&self) -> Vec<bool> {
+    /// The words the lists give the picks; a syllable typed with marks keeps them.
+    fn list_words(&self, picks: &[usize]) -> Vec<Option<String>> {
         let extras = self.src.table().extras();
         if !extras.has_lists() {
-            return vec![false; self.typed.len()];
+            return vec![None; picks.len()];
         }
         let plain: Vec<String> = self.typed.iter().map(|t| tone::strip(t)).collect();
-        let respelled = extras.respell(&plain, &self.case);
-        respelled.iter().map(Option::is_some).collect()
+        let mut words = extras.respell(&plain, &self.case);
+        for (i, word) in words.iter_mut().enumerate() {
+            if self.kept[i][picks[i]].is_some() {
+                *word = None;
+            }
+        }
+        words
+    }
+
+    /// Which syllables of [`Typing::guess`], or of [`Typing::finish`] when `ended`, a listed name or
+    /// saying spells, so a caller can trust them where it would not trust a guess, such as at the
+    /// start of a sentence.
+    pub fn listed(&self, ended: bool) -> Vec<bool> {
+        let picks = self.best_path(ended);
+        self.list_words(&picks)
+            .iter()
+            .map(Option::is_some)
+            .collect()
     }
 
     /// Candidate k of syllable i, spelled for output.

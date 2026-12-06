@@ -9,6 +9,7 @@ use std::ops::Range;
 use std::path::Path;
 
 use crate::extras::Extras;
+use crate::{ToneStyle, tone};
 
 pub const BOS: u32 = 0;
 pub const EOS: u32 = 1;
@@ -380,6 +381,17 @@ impl Table {
     pub fn load_extras(&mut self, input: impl BufRead) -> Result<(), Error> {
         self.extras = Extras::read(self, input)?;
         Ok(())
+    }
+
+    /// The marks of the listed name spelled with the letters of `words`, case aside, in `style`;
+    /// none when no name or two names have those letters.
+    pub fn listed_name(&self, words: &[&str], style: ToneStyle) -> Option<Vec<String>> {
+        let plain: Vec<String> = words
+            .iter()
+            .map(|w| tone::strip(&w.to_lowercase()))
+            .collect();
+        let marked = self.extras.name(&plain)?;
+        Some(marked.iter().map(|w| tone::with_style(w, style)).collect())
     }
 
     pub(crate) fn extras(&self) -> &Extras {

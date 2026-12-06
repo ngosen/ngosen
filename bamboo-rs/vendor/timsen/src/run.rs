@@ -498,9 +498,9 @@ impl<'t> Run<'t> {
         }
     }
 
-    /// [`Typing::listed`] for the syllables the field shows, counted like [`Run::shown`].
-    pub fn listed(&self) -> Vec<bool> {
-        self.typing.listed().split_off(self.context.len())
+    /// [`Typing::listed`] for the syllables [`Run::change`] would show, counted like [`Run::shown`].
+    pub fn listed(&self, ended: bool) -> Vec<bool> {
+        self.typing.listed(ended).split_off(self.context.len())
     }
 
     /// The run as the field shows it.

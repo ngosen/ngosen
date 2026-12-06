@@ -1393,7 +1393,7 @@ impl Diacritics {
         };
         let change = run.change(ended, self.reach, self.style);
         // A listed name or saying is no guess, so it keeps its marks there too.
-        let listed_first = || run.listed().first() == Some(&true);
+        let listed_first = || run.listed(ended).first() == Some(&true);
         let change = change.and_then(|c| {
             if self.starts_bare && !listed_first() {
                 unmarked_first(c)

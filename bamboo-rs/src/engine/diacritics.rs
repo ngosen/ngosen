@@ -906,12 +906,32 @@ impl Diacritics {
         }
         let shown = self.run.as_ref().map_or(&[][..], Run::shown);
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
-        let learned = lock(&self.dictionary).snapshot();
+        let (learned, table) = {
+            let dictionary = lock(&self.dictionary);
+            (dictionary.snapshot(), Arc::clone(dictionary.table()))
+        };
         let words = completer.next_words(&learned, &context, n, style);
         if words.first().is_none_or(|w| w.1 < NEXT_SURE) {
             return Vec::new();
         }
-        words.into_iter().map(|w| w.0).collect()
+        // After a word written with a capital, a word that makes a listed name with it gets one too.
+        let last = context
+            .last()
+            .filter(|w| w.chars().next().is_some_and(char::is_uppercase));
+        let last = last.map(|w| w.to_lowercase());
+        let names = |word: String| {
+            let listed = last.as_ref().is_some_and(|last| {
+                table
+                    .listed_name(&[last, &word], style)
+                    .is_some_and(|n| n[0] == *last && n[1] == word)
+            });
+            if listed {
+                super::capitalize_first(&word)
+            } else {
+                word
+            }
+        };
+        words.into_iter().map(|w| names(w.0)).collect()
     }
 
     /// The spellings with marks of `typed`, a word without marks that starts a run, best first,

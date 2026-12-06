@@ -156,7 +156,7 @@ Hoàn tác.
   ở kiểu gõ gạch chân trong app không báo chữ cho bộ gõ, vì ở đó Backspace không lấy lại được. Trong
   VS Code và các trình soạn code cùng họ, chữ viết tắt bung ở ô soạn thảo; terminal gắn sẵn thì Ngó Sen
   nhận ra từ chữ thứ hai gõ vào đó ở kiểu Gõ Sen, còn ở kiểu gõ gạch chân thì chưa nhận ra được. Ai chat
-  trong app terminal thì bật **Bung chữ viết tắt và sửa phím gõ nhầm cả trong terminal** ở cùng trang. Công
+  trong app terminal thì bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở cùng trang. Công
   tắc này còn sửa chữ gõ đảo hai phím hay thừa một phím khi bảng chắc chắn (`xin hcaof` thành `xin chào`),
   với bảng mã Unicode, chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
   dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Khi bật Đoán dấu và học, chữ bạn gõ lại thành một

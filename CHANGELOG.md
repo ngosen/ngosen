@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Terminal: công tắc **Bung chữ viết tắt và sửa phím gõ nhầm cả trong terminal** (tên cũ: Bung chữ viết tắt cả
+- Terminal: công tắc **Cả trong terminal, kèm sửa phím gõ nhầm** (tên cũ: Bung chữ viết tắt cả
   trong terminal) giờ sửa luôn chữ gõ đảo hai phím hay thừa một phím khi chắc chắn, ở dấu cách (`xin hcaof` thành
   `xin chào`), kể cả khi Đoán dấu tắt, với bảng mã Unicode. Chỉ thêm dấu bạn đã gõ, không bỏ phím gõ đôi, Backspace ngay sau dấu cách
   lấy lại được. Gõ lại 30.935 dòng lệnh của tldr-pages, không chữ nào bị sửa. (#1193, #1194)

@@ -76,7 +76,7 @@ class MacroPage:
         group.add(
             self._switch(
                 "ChatShorthandInTerminals",
-                _("Expand chat abbreviations and fix slips in terminals too"),
+                _("Also in terminals, with slip fixes"),
             )
         )
         self.chat_list = Adw.ExpanderRow(title=_("The list"), use_markup=False)

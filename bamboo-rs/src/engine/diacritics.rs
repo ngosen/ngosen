@@ -476,6 +476,8 @@ pub struct Diacritics {
     picked: Vec<usize>,
     /// How many words the last pick committed, for Backspace to take them all back.
     last_pick: usize,
+    /// Whether a run end split the last pick, so Backspace could not reopen all of it.
+    pick_split: bool,
     /// Words of the run typed without marks that nothing knew, or only learning knew: one left
     /// alone often enough, or already learned, is learned as meant.
     plain: Vec<usize>,
@@ -687,6 +689,7 @@ impl Diacritics {
             from_macro: Vec::new(),
             picked: Vec::new(),
             last_pick: 0,
+            pick_split: false,
             plain: Vec::new(),
             counts_plain: false,
             counted_last: None,
@@ -930,7 +933,7 @@ impl Diacritics {
     /// to the cursor. None when the last words are not those, or before the changes are applied.
     pub fn take_back_pick(&mut self) -> Option<String> {
         self.settle_revert();
-        if self.last_pick == 0 {
+        if self.last_pick == 0 || self.pick_split {
             return None;
         }
         let first = self.typed.len().checked_sub(self.last_pick)?;
@@ -1183,10 +1186,7 @@ impl Diacritics {
             self.last_pick += 1;
         }
         self.picked.sort_unstable();
-        // Words a run end split off are not in the run, so Backspace could not reopen them all.
-        if self.last_pick < words_of(text).len() {
-            self.last_pick = 0;
-        }
+        self.pick_split = self.last_pick < words_of(text).len();
     }
 
     /// A word typed and committed as its keys because the words before made them sure, with

@@ -5041,6 +5041,18 @@ fn a_pick_across_a_run_end_is_not_taken_back() {
 }
 
 #[test]
+fn a_split_pick_before_a_reset_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_phrase(&mut e, &mut field, "Việt-Nam Giang");
+    // The front end may still take the whole pick back after a reset.
+    e.reset();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("ban", '.')]);
+    assert_eq!(times_learned(&dictionary, "nam"), 0);
+}
+
+#[test]
 fn a_failed_take_back_leaves_the_pick() {
     let dictionary = shared_dictionary();
     let mut e = suggesting_on(&dictionary);

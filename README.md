@@ -100,7 +100,9 @@ Hoàn tác.
 - **Gợi ý chữ khi gõ:** cần bật Đoán dấu; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
   Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng
   trước. Chữ đầu câu gõ không dấu thì Đoán dấu để nguyên, nên khung mời luôn bản có dấu của nó (`viet` ra
-  `Việt`, `toi` ra `tôi`); chọn thì Ngó Sen nhớ. Vừa gõ xong một chữ và dấu cách (hoặc vừa chọn một chữ), nếu chữ
+  `Việt`, `toi` ra `tôi`), kèm cả tên riêng nó mở đầu khi chữ sau gần như chắc (`viet` ra `Việt Nam`); chọn thì
+  Ngó Sen nhớ. Sau một chữ viết hoa, chữ gợi ý ghép với nó thành tên riêng cũng được viết hoa (`Việt` rồi `Nam`).
+  Vừa gõ xong một chữ và dấu cách (hoặc vừa chọn một chữ), nếu chữ
   hay đi sau khá chắc thì khung hiện luôn những chữ đó trước khi gõ chữ cái nào: `;` hoặc Tab lấy, Esc ẩn, gõ tiếp
   thì khung đổi theo chữ đang gõ. Sau dấu chấm không có khung này. `;` lấy chữ đầu đang được tô sáng, Tab lấy chữ thứ hai, `1` `2` `3` lấy chữ thứ ba, tư, năm. Phím số
   chỉ chọn khi đã gõ ít nhất hai chữ cái, nên `x2` và `t5` vẫn gõ ra số. Phím nào kiểu gõ dùng

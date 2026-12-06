@@ -41,6 +41,10 @@ const SPELLINGS: [(&str, &str); 19] = [
     ("tỷ", "tỉ"),
 ];
 
+/// A finished word typed hides longer words this many times rarer: the least that hid no word
+/// meant on forum and chat text, and still hides `nhâng` after `nhân`.
+const RARE_FLOOR: f64 = 3000.0;
+
 static WORDS: LazyLock<HashSet<&str>> =
     LazyLock::new(|| LISTED.lines().chain(KEEP.lines()).collect());
 static JUNK_WORDS: LazyLock<HashSet<&str>> = LazyLock::new(|| JUNK.lines().collect());
@@ -63,4 +67,5 @@ pub(super) fn completer(table: &Table) -> Completer {
         new.is_ascii() || is_listed(new, old) || could_be_word(new) || could_be_word(old)
     })
     .with_twins(table, &SPELLINGS)
+    .with_floor(RARE_FLOOR)
 }

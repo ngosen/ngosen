@@ -45,7 +45,7 @@ pub(crate) struct Phrases {
     /// Hash of the unmarked words -> where the marked words are: run and first word. `None` when two
     /// entries read the same letters differently, or two letter sequences share the hash.
     index: HashMap<u64, Option<(u32, u32)>>,
-    /// Hashes of the unmarked words found in more than one place with the same marks.
+    /// Hashes of the unmarked words found with the same marks in places that go on differently.
     shared: HashSet<u64>,
     /// Lengths matched, longest first.
     lengths: Vec<usize>,
@@ -89,7 +89,12 @@ impl Phrases {
                                 .eq(marked.iter().copied())
                         });
                         if same {
-                            p.shared.insert(*e.key());
+                            let (r0, s0) =
+                                e.get().map_or((0, 0), |(r, s)| (r as usize, s as usize));
+                            let first = p.runs[r0].split(' ').skip(s0 + n);
+                            if !first.eq(run[start + n..].iter().copied()) {
+                                p.shared.insert(*e.key());
+                            }
                         } else {
                             e.insert(None);
                         }
@@ -114,8 +119,8 @@ impl Phrases {
         same.then_some(marked)
     }
 
-    /// The words after `marked`, whose letters are `plain`, in the one place they are found; none
-    /// when they are found nowhere, in two places, or at the end of a run.
+    /// The words after `marked`, whose letters are `plain`, where they are found; none when they are
+    /// found nowhere, in places that go on differently, or at the end of a run.
     fn rest(&self, plain: &[String], marked: &[String]) -> Option<Vec<&str>> {
         let k = key(plain);
         if self.shared.contains(&k) {

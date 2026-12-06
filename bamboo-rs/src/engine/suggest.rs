@@ -12,6 +12,10 @@ use super::diacritics::Diacritics;
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
 
+/// The share of the table's weight a run's first word typed so far must hold as a whole word, not
+/// the start of a longer one, for its spelling with marks to come first.
+const WHOLE_FIRST: f64 = 0.2;
+
 impl BambooEngine {
     /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu.
     pub fn set_suggesting(&mut self, on: bool) {
@@ -24,7 +28,8 @@ impl BambooEngine {
 
     /// Up to `SUGGESTIONS` words the word being typed may grow into, best first. Empty with
     /// nothing typed, in a private field, with the box off, in a legacy charset, whose text a
-    /// take-back cannot rebuild, or while the field shows other than the word composed.
+    /// take-back cannot rebuild, or while the field shows other than the word composed. A run's
+    /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
     pub fn suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
@@ -37,7 +42,13 @@ impl BambooEngine {
         }
         let keys = self.raw_text().to_lowercase();
         if let Some(d) = &self.diacritics {
-            self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, self.guess_style());
+            let style = self.guess_style();
+            self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
+            // Tab would pick a mark instead of expanding the user's own macro.
+            if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
+                let (marks, whole) = d.first_word_marks(&typed, style);
+                add_marked(&mut self.suggested, &marks, whole);
+            }
         }
         self.suggested.clone()
     }
@@ -90,4 +101,16 @@ impl BambooEngine {
         self.rebuild_preedit(&typed);
         Some(self.encode_text(&shown))
     }
+}
+
+/// Adds a first word's spellings with marks, best first, to the longer words offered.
+fn add_marked(words: &mut Vec<String>, marks: &[String], whole: f64) {
+    let Some((best, others)) = marks.split_first() else {
+        return;
+    };
+    // Letters that more often begin a longer word leave the rows ; and Tab pick to that word.
+    let at = if whole >= WHOLE_FIRST { 0 } else { 2 };
+    words.insert(at.min(words.len()), best.clone());
+    words.extend(others.iter().cloned());
+    words.truncate(SUGGESTIONS);
 }

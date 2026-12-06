@@ -246,9 +246,11 @@ namespace ngosen {
         // Backspace right after takes the pick back, not a fix the run made before it.
         lastWord_.clear();
         droppedWord_.clear();
-        pickedWord_    = spelledAtWordEnd(picked);
-        pickedFrom_    = typed;
-        pickedAtKey_   = keyCount_;
+        pickedWord_  = spelledAtWordEnd(picked);
+        pickedFrom_  = typed;
+        pickedAtKey_ = keyCount_;
+        // The space before a pick made with nothing typed is not the first of two.
+        isPrevSpace_   = false;
         pickedAtUs_    = ngosen::monotonicUs();
         pickLostRun_   = false;
         pickedByDigit_ = false;

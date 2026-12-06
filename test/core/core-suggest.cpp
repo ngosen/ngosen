@@ -421,6 +421,10 @@ namespace {
             r = type(keys("toi go ban 2"), mode);
             check(endsWith(r.text + r.preedit, " 2"), "a digit after a space is typed" + name, r.text + r.preedit);
         }
+        auto r = type(keys("toi go ban ", {Home, Click}));
+        check(r.text.find("thích") == std::string::npos, "a click on the next-word list after the cursor moved takes nothing", r.text);
+        r = type(keys("toi go ban ", {Semi, ' ', ' '}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().doubleSpaceToPeriod = true; });
+        check(r.text.find("thích.") == std::string::npos, "a double space after a next-word pick adds no period", r.text);
     }
 
 } // namespace

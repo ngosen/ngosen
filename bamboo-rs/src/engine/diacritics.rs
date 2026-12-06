@@ -930,9 +930,15 @@ impl Diacritics {
     /// to the cursor. None when the last words are not those, or before the changes are applied.
     pub fn take_back_pick(&mut self) -> Option<String> {
         self.settle_revert();
+        if self.last_pick == 0 {
+            return None;
+        }
         let first = self.typed.len().checked_sub(self.last_pick)?;
         let all_picked = (first..self.typed.len()).all(|k| self.picked.contains(&k));
-        if !self.changes.is_empty() || self.last_pick == 0 || !all_picked {
+        // A word reopens only after the one key that ended it, so check all before taking any.
+        let between = self.field.len().checked_sub(self.last_pick)?..self.field.len() - 1;
+        let single_keys = (self.field[between].iter()).all(|(_, after)| after.chars().count() <= 1);
+        if !self.changes.is_empty() || !all_picked || !single_keys {
             return None;
         }
         let mut shown = self.pop_last_word()?.0;
@@ -1177,6 +1183,10 @@ impl Diacritics {
             self.last_pick += 1;
         }
         self.picked.sort_unstable();
+        // Words a run end split off are not in the run, so Backspace could not reopen them all.
+        if self.last_pick < words_of(text).len() {
+            self.last_pick = 0;
+        }
     }
 
     /// A word typed and committed as its keys because the words before made them sure, with
@@ -1210,6 +1220,9 @@ impl Diacritics {
         let keys = (words_of(text).len() == 1).then_some(keys);
         self.settle_revert();
         self.drop_forgotten_run();
+        if !text.is_empty() {
+            self.last_pick = 0;
+        }
         self.later_fix = false;
         let reopened = self.reopened.take();
         let last = text.rfind(char::is_alphabetic);
@@ -1500,6 +1513,12 @@ impl Diacritics {
         }
         let shown = self.run.as_ref().map_or(&[][..], Run::shown);
         let left = shown.len().saturating_sub(usize::from(!typed_on));
+        // Backspace may take back every word of the last pick.
+        let left_picks = if typed_on {
+            left
+        } else {
+            left.min(shown.len().saturating_sub(self.last_pick))
+        };
         // Words an undo left before the last were typed on, whatever ends the run now.
         self.guess_end = self.guess_end.min(shown.len()).max(left);
         let allowed = self.learning.allows(self.run_epoch);
@@ -1521,7 +1540,7 @@ impl Diacritics {
                     || self.picked.contains(&k);
                 // Backspace may still take back a pick the run stopped on, and a dropped edit may
                 // have kept one from the field.
-                let pick_unsure = self.picked.contains(&k) && (k >= left || self.unshown);
+                let pick_unsure = self.picked.contains(&k) && (k >= left_picks || self.unshown);
                 let right = (known || meant.contains(&k)) && !self.from_macro.contains(&k);
                 let right = right && !pick_unsure;
                 (k >= self.learned && right && w == s && !self.held.contains(&k))

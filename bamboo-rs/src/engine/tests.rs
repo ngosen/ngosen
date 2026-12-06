@@ -5011,6 +5011,47 @@ fn backspace_takes_back_every_word_of_a_pick() {
 }
 
 #[test]
+fn a_phrase_picked_before_a_reset_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_viet_nam(&mut e, &mut field);
+    // Backspace may still take the whole pick back after a reset.
+    e.reset();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("ban", '.')]);
+    assert_eq!(times_learned(&dictionary, "việt"), 0);
+    assert_eq!(times_learned(&dictionary, "nam"), 0);
+}
+
+fn picked_phrase(e: &mut BambooEngine, field: &mut Vec<String>, phrase: &str) {
+    type_keys(e, "viet");
+    e.suggestions();
+    e.suggested = vec![phrase.to_string()];
+    assert!(e.pick(0));
+    commit_into(e, field);
+}
+
+#[test]
+fn a_pick_across_a_run_end_is_not_taken_back() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_phrase(&mut e, &mut field, "Việt-Nam");
+    assert_eq!(e.take_back_pick(), None);
+}
+
+#[test]
+fn a_failed_take_back_leaves_the_pick() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    picked_phrase(&mut e, &mut field, "Việt  Nam");
+    assert_eq!(e.take_back_pick(), None);
+    type_into(&mut e, &mut field, &[("dep", '.')]);
+    assert_eq!(times_learned(&dictionary, "nam"), 1);
+}
+
+#[test]
 fn a_pick_taken_back_is_not_learned() {
     let dictionary = shared_dictionary();
     let mut e = suggesting_on(&dictionary);

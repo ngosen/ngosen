@@ -1222,6 +1222,21 @@ fn a_command_line_slip_fix_keeps_keys_other_than_letters() {
 }
 
 #[test]
+fn a_command_line_word_glued_to_a_key_passed_on_is_not_fixed() {
+    // With macros off the engine passes a digit on, so the word after it starts on its own.
+    let committed = |keys: &str| {
+        let mut e = shell_fixing_engine(true);
+        e.macro_enabled = false;
+        type_keys(&mut e, keys);
+        e.commit_text.clone()
+    };
+    assert_eq!(committed("xin hcaof "), "chào ");
+    assert_eq!(committed("xin 9hcaof "), "hcaof ");
+    assert_eq!(committed("9 xin hcaof "), "chào ", "a space between");
+    assert_eq!(committed("9xin hcaof "), "chào ", "a word between");
+}
+
+#[test]
 fn a_command_line_word_kept_and_reopened_is_not_fixed_on_the_next_space() {
     let mut e = shell_fixing_engine(true);
     type_keys(&mut e, "tooi xin hcaof ");
@@ -6412,6 +6427,81 @@ fn backspace_takes_a_correction_back_for_good() {
     e.process_key_event(KEY_SPACE, 0);
     assert_eq!(e.pull_commit(), format!("{typed} "));
     assert_eq!(commit_of(&mut e, "cvais"), format!("{typed} "));
+}
+
+/// A command line with Đoán dấu off in the field, learning through `learning`. Slips are not
+/// fixed, as one would make cvais cái without anything learned.
+fn shell_learning(words: &[&str], learning: Arc<Learning>) -> BambooEngine {
+    let mut e = new_test_engine(words, false);
+    e.in_shell = true;
+    e.shell_learning = Some(learning);
+    e
+}
+
+#[test]
+fn a_command_line_learns_a_word_typed_over_only_with_marks() {
+    let learning = learning_on();
+    let mut e = shell_learning(&["cái", "main"], Arc::clone(&learning));
+    let typed = type_over(&mut e, "cvais", "cais");
+    type_over(&mut e, "cvais", "cais");
+    assert_eq!(commit_of(&mut e, "cvais"), "cái ");
+    take_back(&mut e, &typed);
+    e.process_key_event(KEY_SPACE, 0);
+    assert_eq!(e.pull_commit(), format!("{typed} "), "taken back");
+    assert_eq!(commit_of(&mut e, "cvais"), format!("{typed} "), "for good");
+    // A command typed over stays as it is.
+    type_over(&mut e, "mian", "main");
+    type_over(&mut e, "mian", "main");
+    assert_eq!(commit_of(&mut e, "mian"), "mian ");
+    let mut chat = engine_correcting(&["main"], learning);
+    assert_eq!(
+        commit_of(&mut chat, "mian"),
+        "mian ",
+        "nor learned for elsewhere"
+    );
+
+    let mut off = shell_learning(&["cái"], Arc::new(Learning::new(false)));
+    type_over(&mut off, "cvais", "cais");
+    let typed = type_over(&mut off, "cvais", "cais");
+    assert_eq!(
+        commit_of(&mut off, "cvais"),
+        format!("{typed} "),
+        "learning off"
+    );
+}
+
+#[test]
+fn a_command_line_corrects_no_command_no_word_after_a_digit_and_learns_nothing_private() {
+    let learning = learning_on();
+    learning.load_corrections("ngosen-corrections 1\nvk\tvợ\ncvais\tcái\n");
+    let mut e = shell_learning(&["cái", "vợ"], Arc::clone(&learning));
+    assert_eq!(commit_of(&mut e, "cvais"), "cái ");
+    assert_eq!(commit_of(&mut e, "vk"), "vk ", "a command");
+    assert!(!commit_of(&mut e, "9cvais").contains('á'), "after a digit");
+    let fresh = learning_on();
+    let mut private = shell_learning(&["cái"], Arc::clone(&fresh));
+    private.set_private(true);
+    type_over(&mut private, "cvais", "cais");
+    type_over(&mut private, "cvais", "cais");
+    assert_eq!(fresh.correction("cvais"), None, "private");
+}
+
+#[test]
+fn a_command_line_uses_only_corrections_with_marks() {
+    let learning = learning_on();
+    let mut chat = engine_correcting(&["cái", "main"], Arc::clone(&learning));
+    for (keys, over) in [
+        ("cvais", "cais"),
+        ("cvais", "cais"),
+        ("mian", "main"),
+        ("mian", "main"),
+    ] {
+        type_over(&mut chat, keys, over);
+    }
+    assert_eq!(commit_of(&mut chat, "mian"), "main ", "learned in chat");
+    let mut e = shell_learning(&["cái", "main"], learning);
+    assert_eq!(commit_of(&mut e, "cvais"), "cái ");
+    assert_eq!(commit_of(&mut e, "mian"), "mian ");
 }
 
 #[test]

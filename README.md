@@ -161,7 +161,9 @@ Hoàn tác.
   trong app terminal thì bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở cùng trang. Công
   tắc này còn sửa chữ gõ đảo hai phím hay thừa một phím khi bảng chắc chắn (`xin hcaof` thành `xin chào`),
   với bảng mã Unicode (không phải Unicode tổ hợp), chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
-  dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Trong terminal, chữ viết
+  dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Khi bật Đoán dấu và học, chữ bạn gõ lại thành một
+  chữ có dấu (Backspace rồi gõ `cais` đè lên `cvaif`) cũng được học như ở app chat; gõ lại không dấu (`mian` thành
+  `main`) thì không học, vì đó thường là lệnh. Trong terminal, chữ viết
   tắt chỉ bung khi gõ dấu cách, không bung trước dấu chấm, `/`, `|` hay Enter, và không đổi những chữ trùng
   tên lệnh như `dc`, `vd`, `ns`; dù vậy lệnh gõ ra vẫn có thể bị bung (`cd ko ` thành `cd không `). Công tắc này chỉ có tác dụng ở kiểu Gõ Sen và ở các terminal mà Ngó Sen
   nhận ra lúc hỏi mật khẩu (Konsole, kitty, GNOME Terminal, xfce4-terminal, Alacritty, Ghostty…), để mật
@@ -198,8 +200,8 @@ báo của desktop.
   xoá bằng Backspace vẫn có thể đã được học.
 - **Không học:** trong ô mật khẩu hay ô báo là riêng tư. Trong terminal chỉ học khi bật **Đoán cả trong
   terminal**, và khi đó vẫn không học lúc Ngó Sen nhận ra terminal đang giấu chữ (đoán theo dấu hiệu nên
-  có thể sót). Không học ở chế độ Off, hay khi tắt Đoán dấu hoặc
-  tắt học.
+  có thể sót). Chữ gõ lại để thay (xem dưới) thì trong terminal học theo công tắc sửa phím gõ nhầm ở trang
+  **Gõ tắt**. Không học ở chế độ Off, hay khi tắt Đoán dấu hoặc tắt học.
 - **Lưu ở đâu:** `~/.local/share/ngosen/learned-diacritics`, dạng văn bản thường, chỉ bạn đọc được. Ghi 5
   phút một lần khi có gì mới, và khi fcitx5 thoát. Không gửi đi đâu.
 - **Chữ dùng gần đây:** để khung gợi ý đưa chữ bạn mới dùng lên trước, Ngó Sen ghi thêm mỗi chữ đã học
@@ -212,7 +214,8 @@ báo của desktop.
   chữ tiếng Việt, chữ tiếng Anh, chữ viết tắt khi chat hay chữ viết hoa cả, chữ mới có trong danh sách chính
   tả, và bỏ dấu đi thì hai chữ khác nhau một hai chữ cái (chỉ khác dấu thì để Đoán dấu lo). Backspace ngay
   sau lần thay thì trả lại chữ đã gõ và thôi thay. Chỉ ở ô Đoán dấu đang chạy, xuất Unicode, và là chữ viết
-  cho người đọc: không ở terminal, ô địa chỉ, ô mật khẩu, cũng như chữ viết tắt khi chat. Danh sách chữ thay
+  cho người đọc: không ở ô địa chỉ, ô mật khẩu, cũng như chữ viết tắt khi chat; trong terminal chỉ khi bật
+  công tắc sửa phím gõ nhầm ở trang **Gõ tắt**, và chỉ thay bằng chữ có dấu. Danh sách chữ thay
   lưu ở `~/.local/share/ngosen/learned-diacritics.corrections`, ghi và xoá cùng lúc với tệp chữ đã học; tắt
   học thì thôi thay nhưng vẫn giữ danh sách. Trang **Đoán chữ** có nút **Xem chữ được thay** để xem danh sách
   và **Thôi thay** từng chữ.

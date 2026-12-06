@@ -435,8 +435,12 @@ pub struct BambooEngine {
     pub(crate) in_shell: bool,
     /// The dictionary that fixes slips of the keys on a command line; `None` leaves them.
     pub(crate) shell_fixing: Option<Arc<Mutex<timsen::Dictionary>>>,
+    /// What the user taught, for learning and using words typed over on a command line.
+    pub(crate) shell_learning: Option<Arc<Learning>>,
     /// The last words of the command line, so that a slip is weighed in its sentence.
     pub(crate) shell_context: Vec<String>,
+    /// The word being typed follows a character passed on to the app: it ends a longer token.
+    pub(crate) glued: bool,
     /// The one the last commit expanded, until the next key shows the user left it in place.
     unjudged: String,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
@@ -510,6 +514,8 @@ impl BambooEngine {
             in_shell: false,
             shell_fixing: None,
             shell_context: Vec::new(),
+            glued: false,
+            shell_learning: None,
             unjudged: String::new(),
             taken_back: None,
             left_as_typed: None,
@@ -570,6 +576,31 @@ impl BambooEngine {
             return None;
         }
         let text = self.diacritics.as_ref()?.correction(word)?;
+        self.with_case_of(word, text)
+    }
+
+    /// The correction learned for `word` on a command line: only one with marks, as no command has
+    /// them.
+    fn shell_correction_text(&self, word: &str) -> Option<String> {
+        if !self.in_shell || self.private_field || self.output_charset != "Unicode" {
+            return None;
+        }
+        if self.taken_back.as_deref() == Some(word)
+            || self.glued
+            || SHELL_COMMANDS.contains(&word.to_lowercase().as_str())
+        {
+            return None;
+        }
+        let text = self
+            .shell_learning
+            .as_ref()?
+            .correction(&word.to_lowercase())?;
+        (without_diacritics(&text) != text)
+            .then(|| self.with_case_of(word, text))
+            .flatten()
+    }
+
+    fn with_case_of(&self, word: &str, text: String) -> Option<String> {
         match determine_macro_case(word) {
             MacroCase::AllSmall => Some(text),
             MacroCase::Capitalized => Some(capitalize_first(&text)),
@@ -1161,7 +1192,9 @@ impl BambooEngine {
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
         let correction = (key == ' ')
-            .then(|| self.correction_text(old_text))
+            .then(|| {
+                (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
+            })
             .flatten()
             .map(|text| (text, Expansion::Correction));
         let slip = || {
@@ -1325,6 +1358,25 @@ impl BambooEngine {
         };
         if self.shell_fixing.is_some() {
             self.note_shell_context(&s);
+        }
+        self.glued = false;
+        if !self.corrects
+            && self.in_shell
+            && !self.private_field
+            && let (Some(learning), Some(reopened)) = (&self.shell_learning, reopened.as_deref())
+        {
+            // A command typed over is no slip to learn, and only a Vietnamese word has marks.
+            let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
+            if typed
+                && !written
+                && diacritics::words_of(&s).len() == 1
+                && without_diacritics(word) != word
+                && self.may_be_corrected(reopened)
+            {
+                diacritics::typed_over(learning, &self.dictionary, reopened, word);
+            } else {
+                learning.uncount_typed_over(&reopened.to_lowercase());
+            }
         }
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
@@ -1657,6 +1709,7 @@ impl BambooEngine {
             }
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
+            self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
             if !self.private_field
                 && let Some(d) = &mut self.diacritics
             {
@@ -2158,6 +2211,10 @@ impl BambooEngine {
                 && let Some(d) = &self.diacritics
             {
                 d.correction_taken_back(text);
+            } else if self.expanded_correction
+                && let Some(learning) = &self.shell_learning
+            {
+                learning.drop_correction(&text.to_lowercase());
             } else {
                 self.shorthand.taken_back(text);
             }

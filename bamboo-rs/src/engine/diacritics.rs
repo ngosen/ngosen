@@ -101,6 +101,31 @@ fn could_be_corrected(word: &str) -> bool {
     (2..=12).contains(&word.chars().count()) && word.chars().all(char::is_alphabetic)
 }
 
+/// Word `typed` was reopened and committed again as `meant`: counted as a correction when the two
+/// are a slip or two apart and only `meant` is a word in `spelling`.
+pub(crate) fn typed_over(
+    learning: &Learning,
+    spelling: &super::Dictionary,
+    typed: &str,
+    meant: &str,
+) {
+    let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
+    let (from, to) = (without_diacritics(&typed), without_diacritics(&meant));
+    let slips = slips_apart(&from, &to);
+    let corrects = could_be_corrected(&typed)
+        && could_be_corrected(&meant)
+        && !spelling.contains(&typed)
+        && spelling.contains(&meant)
+        && slips > 0
+        && slips <= 2
+        && slips * 2 <= from.chars().count().max(to.chars().count());
+    if corrects {
+        learning.count_typed_over(&typed, &meant);
+    } else {
+        learning.uncount_typed_over(&typed);
+    }
+}
+
 /// The fewest letters to add, drop, change or swap with the next one to turn `a` into `b`.
 fn slips_apart(a: &str, b: &str) -> usize {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
@@ -369,7 +394,7 @@ impl Learning {
     }
 
     /// `typed` was reopened and committed some other way: the count starts again.
-    fn uncount_typed_over(&self, typed: &str) {
+    pub(crate) fn uncount_typed_over(&self, typed: &str) {
         self.typed_over().remove(typed);
     }
 
@@ -828,21 +853,7 @@ impl Diacritics {
     /// slip or two apart and only `meant` is a word. A word that is one was rewritten on purpose.
     /// Words that differ only in marks are Đoán dấu's to tell apart by the words around them.
     pub fn typed_over(&self, typed: &str, meant: &str) {
-        let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
-        let (from, to) = (without_diacritics(&typed), without_diacritics(&meant));
-        let slips = slips_apart(&from, &to);
-        let corrects = could_be_corrected(&typed)
-            && could_be_corrected(&meant)
-            && !self.spelling.contains(&typed)
-            && self.spelling.contains(&meant)
-            && slips > 0
-            && slips <= 2
-            && slips * 2 <= from.chars().count().max(to.chars().count());
-        if corrects {
-            self.learning.count_typed_over(&typed, &meant);
-        } else {
-            self.learning.uncount_typed_over(&typed);
-        }
+        typed_over(&self.learning, &self.spelling, typed, meant);
     }
 
     /// Word `typed` was reopened and replaced by something other than one typed word.

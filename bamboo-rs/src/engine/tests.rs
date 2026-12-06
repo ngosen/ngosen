@@ -2294,6 +2294,27 @@ fn the_first_word_of_a_run_is_not_given_marks() {
 }
 
 #[test]
+fn a_listed_name_keeps_its_marks_as_a_sentence_s_first_word() {
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ngỗ bán\n";
+    let typed = [("Go", ' '), ("Ban", ' '), ("toi", '.')];
+    let first = |names: Option<&str>, typed: &[(&str, char)]| {
+        let mut table = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+        if let Some(names) = names {
+            table.load_extras(names.as_bytes()).unwrap();
+        }
+        let dictionary = timsen::Dictionary::new(Arc::new(table));
+        let mut e = engine_on(&Arc::new(std::sync::Mutex::new(dictionary)));
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, typed);
+        field[..2].to_vec()
+    };
+    assert_eq!(first(Some(names), &typed), ["Gỗ", "Bán"]);
+    assert_eq!(first(None, &typed)[0], "Go", "a guess still leaves it");
+    let lower = [("go", ' '), ("ban", ' '), ("toi", '.')];
+    assert_eq!(first(Some(names), &lower)[0], "go", "not typed as a name");
+}
+
+#[test]
 fn a_syllable_nothing_knows_reaches_the_field_fixed() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();

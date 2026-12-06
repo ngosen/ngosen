@@ -4418,15 +4418,58 @@ fn a_first_word_picked_with_marks_is_typed_and_learned() {
     let mut e = suggesting_on(&dictionary);
     let mut field = Vec::new();
     type_keys(&mut e, "toi");
-    let row = e
-        .suggestions()
-        .iter()
-        .position(|w| w == "tôi")
-        .expect("offered");
-    assert!(e.pick(row));
+    let row = e.suggestions().iter().position(|w| w == "tôi");
+    assert!(e.pick(row.expect("offered")));
     commit_into(&mut e, &mut field);
-    apply_changes(e.pull_changes(), &mut field);
-    assert_eq!(field, ["tôi"]);
+    type_into(&mut e, &mut field, &[("di", '.')]);
+    assert_eq!(field[0], "tôi");
+    assert_eq!(times_learned(&dictionary, "tôi"), 1);
+}
+
+#[test]
+fn a_first_word_pick_taken_back_offers_its_marks_again() {
+    let mut e = suggesting_on(&real_dictionary());
+    let mut field = Vec::new();
+    type_keys(&mut e, "toi");
+    let row = e.suggestions().iter().position(|w| w == "tôi");
+    assert!(e.pick(row.expect("offered")));
+    commit_into(&mut e, &mut field);
+    assert!(e.take_back_pick().is_some());
+    assert_eq!(e.get_preedit_string(), "toi");
+    assert!(e.suggestions().contains(&"tới".to_string()));
+}
+
+#[test]
+fn the_marks_of_a_first_word_need_the_box_on() {
+    let mut e = suggesting_on(&real_dictionary());
+    e.set_suggesting(false);
+    type_keys(&mut e, "toi");
+    assert!(e.suggestions().is_empty());
+    assert!(!e.pick(0));
+}
+
+#[test]
+fn the_marks_of_a_first_word_are_only_words_the_box_offers() {
+    let mut e = suggesting_on(&real_dictionary());
+    type_keys(&mut e, "roet");
+    assert!(!e.suggestions().contains(&"roẹt".to_string()));
+}
+
+#[test]
+fn the_row_of_a_first_word_weighs_only_words_the_box_offers() {
+    let mut e = suggesting_on(&real_dictionary());
+    type_keys(&mut e, "op");
+    let words = e.suggestions();
+    assert_ne!(words.first().map(String::as_str), Some("ốp"), "{words:?}");
+}
+
+#[test]
+fn a_users_macro_keeps_its_word_from_the_marks() {
+    let mut e = suggesting_on(&real_dictionary());
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("nguoi", "nguoi dung")]);
+    type_keys(&mut e, "nguoi");
+    assert!(e.suggestions().is_empty());
 }
 
 #[test]

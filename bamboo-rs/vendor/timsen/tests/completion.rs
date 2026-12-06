@@ -107,18 +107,39 @@ fn the_raw_share_counts_words_on_each_side() {
 }
 
 #[test]
-fn the_whole_share_weighs_the_word_typed_against_longer_ones() {
+fn the_whole_words_weigh_the_word_typed_against_longer_ones() {
     let t = table();
+    let p = Personal::new(&t);
     let c = Completer::new(&t);
+    let whole = |typed: &str| c.whole_words(&p, &[], typed, ToneStyle::New);
     // nhà against nhanh; nothing grows from nhanh; no word is just "nh".
-    let nha = c.whole_share(&t, &[], "nha").unwrap();
+    let (words, nha) = whole("nha").unwrap();
     assert!(0.0 < nha && nha < 1.0, "{nha}");
-    assert_eq!(c.whole_share(&t, &[], "nhanh"), Some(1.0));
-    assert_eq!(c.whole_share(&t, &[], "nh"), Some(0.0));
+    assert!(words.contains(&"nhà".to_string()), "{words:?}");
+    assert!(!words.contains(&"nhanh".to_string()), "{words:?}");
+    assert_eq!(whole("nhanh").map(|w| w.1), Some(1.0));
+    assert_eq!(whole("nh"), Some((Vec::new(), 0.0)));
     // Marks typed do not narrow it: the box offers by letters.
-    assert_eq!(c.whole_share(&t, &[], "nhà"), Some(nha));
-    assert_eq!(c.whole_share(&t, &[], "xyzq"), None);
-    assert_eq!(c.whole_share(&t, &[], ""), None);
+    assert_eq!(whole("nhà").map(|w| w.1), Some(nha));
+    assert_eq!(whole("xyzq"), None);
+    assert_eq!(whole(""), None);
+}
+
+#[test]
+fn the_whole_words_leave_out_what_the_rule_hides() {
+    let t = table();
+    let p = Personal::new(&t);
+    let longer = Completer::with_rule(&t, |new, _| new != "nhanh", |_, _| false);
+    assert_eq!(
+        longer
+            .whole_words(&p, &[], "nha", ToneStyle::New)
+            .map(|w| w.1),
+        Some(1.0)
+    );
+    let whole = Completer::with_rule(&t, |new, _| new != "nhà", |_, _| false);
+    let (words, share) = whole.whole_words(&p, &[], "nha", ToneStyle::New).unwrap();
+    assert!(!words.contains(&"nhà".to_string()), "{words:?}");
+    assert!(share < 1.0, "{share}");
 }
 
 #[test]

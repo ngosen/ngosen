@@ -369,24 +369,36 @@ impl Completer {
         (all > 0.0).then(|| raw / all)
     }
 
-    /// How much of the table's weight after `context` goes to words with the letters of `typed`
-    /// and no more (`ha` → hà, hạ), among the words the box offers that grow from those letters
-    /// (hai, hay). `None` when the box offers none.
-    pub fn whole_share(&self, table: &Table, context: &[&str], typed: &str) -> Option<f64> {
-        if typed.is_empty() || self.plain.len() != table.len() {
+    /// The words the box offers with the letters of `typed` and no more (`ha` → hà, hạ), tones
+    /// placed as `style` says, and their share of the weight after `context` among the words the
+    /// box offers that grow from those letters (hai, hay), by the table and what was learned.
+    /// `None` when the box offers none.
+    pub fn whole_words(
+        &self,
+        personal: &Personal,
+        context: &[&str],
+        typed: &str,
+        style: ToneStyle,
+    ) -> Option<(Vec<String>, f64)> {
+        let source = Source::Learned(personal);
+        if typed.is_empty() || self.plain.len() != source.table().len() {
             return None;
         }
         let plain = tone::strip(&typed.to_lowercase());
-        let (u, v) = context_ids(table, context);
-        let (mut whole, mut all) = (0.0, 0.0);
+        let (u, v) = context_ids(source.table(), context);
+        let (mut words, mut whole, mut all) = (Vec::new(), 0.0, 0.0);
         for &id in self.starting_with(&plain) {
-            let p = table.logp(u, v, id).exp();
+            if !self.allows(source, id) {
+                continue;
+            }
+            let p = source.logp(u, v, id).exp();
             all += p;
-            if tone::strip(table.word(id)) == plain {
+            if tone::strip(source.word(id)) == plain {
                 whole += p;
+                words.push(tone::with_style(source.word(id), style));
             }
         }
-        (all > 0.0).then(|| whole / all)
+        (all > 0.0).then(|| (words, whole / all))
     }
 
     /// Whether the keys pressed so far for a word should show after this key instead of what the

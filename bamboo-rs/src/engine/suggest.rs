@@ -44,8 +44,11 @@ impl BambooEngine {
         if let Some(d) = &self.diacritics {
             let style = self.guess_style();
             self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
-            let (marks, whole) = d.first_word_marks(&typed, style);
-            add_marked(&mut self.suggested, &marks, whole);
+            // Tab would pick a mark instead of expanding the user's own macro.
+            if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
+                let (marks, whole) = d.first_word_marks(&typed, style);
+                add_marked(&mut self.suggested, &marks, whole);
+            }
         }
         self.suggested.clone()
     }

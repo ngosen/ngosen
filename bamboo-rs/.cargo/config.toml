@@ -1,9 +1,9 @@
 [source.crates-io]
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/ngosen/timsen?rev=f62fe2efcc7ab2e00bd14047081a880f14743abc"]
+[source."git+https://github.com/ngosen/timsen?rev=d84b00d72000132e5ddf4f9f602cc6a4362fde35"]
 git = "https://github.com/ngosen/timsen"
-rev = "f62fe2efcc7ab2e00bd14047081a880f14743abc"
+rev = "d84b00d72000132e5ddf4f9f602cc6a4362fde35"
 replace-with = "vendored-sources"
 
 [source.vendored-sources]

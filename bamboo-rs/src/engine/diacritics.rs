@@ -870,19 +870,29 @@ impl Diacritics {
         completer.complete_boosted(&learned, &context, typed, keys, n, style, &lift)
     }
 
-    /// The spellings with marks of `typed`, a word without marks that starts a run, best first.
-    /// Such a word is left plain at its word end, so the box offers its marks instead.
+    /// The spellings with marks of `typed`, a word without marks that starts a run, best first,
+    /// and the share of `Completer::whole_words`; none when the box offers no word of just those
+    /// letters. Such a word is left plain at its word end, so the box offers its marks instead.
     pub fn first_word_marks(&self, typed: &str, style: ToneStyle) -> (Vec<String>, f64) {
-        let starts_run = self.run.is_none() || self.over;
-        if !starts_run || without_diacritics(typed) != typed {
+        // A word taken back out of a run leaves it empty, and the next word starts it anew.
+        let starts_run =
+            (self.run.as_ref()).is_none_or(|run| self.over || self.starts_bare && run.is_empty());
+        let Some(completer) = self.completer.as_ref().filter(|_| starts_run) else {
+            return (Vec::new(), 0.0);
+        };
+        if without_diacritics(typed) != typed {
             return (Vec::new(), 0.0);
         }
         let dictionary = lock(&self.dictionary);
-        let whole = (self.completer.as_ref())
-            .and_then(|c| c.whole_share(dictionary.table(), &[], typed))
-            .unwrap_or(1.0);
+        let learned = dictionary.snapshot();
         let mut typing = dictionary.typing();
         drop(dictionary);
+        let Some((words, whole)) = completer.whole_words(&learned, &[], typed, style) else {
+            return (Vec::new(), 0.0);
+        };
+        if words.is_empty() {
+            return (Vec::new(), whole);
+        }
         typing.push(typed);
         let best = typing.choices(1, false, style).pop();
         let marks = (best.into_iter().flat_map(|c| c.spellings))

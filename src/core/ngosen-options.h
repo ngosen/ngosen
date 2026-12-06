@@ -55,6 +55,7 @@ namespace ngosen {
         bool                       guessDiacritics                = false;
         int                        guessFixStrength               = 0; // FixStrength: cautious, medium, strong
         bool                       guessInTerminals               = false;
+        bool                       guessSayings                   = false;
         bool                       learnDiacritics                = true;
         int                        keepAfter                      = 1; // KeepAfter: once, three, five times, never
         int                        wordSuggestions                = 5; // words in the suggestion box

@@ -84,6 +84,7 @@ SETTINGS_MAP = {
             "GuessDiacritics",
             "GuessFixStrength",
             "GuessInTerminals",
+            "GuessSayings",
         ],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
         SUGGESTIONS_GROUP: ["WordSuggestionCount"],
@@ -221,6 +222,11 @@ HINTS = {
         "A terminal does not let Ngó Sen read back what you typed, so guesses there are wrong more"
         " often and Backspace cannot bring back what you typed."
     ),
+    "GuessSayings": N_(
+        "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000"
+        " lines once four words in a row match. Uses about 8 MB more memory, which stays taken"
+        " until Ngó Sen restarts even after you turn this off."
+    ),
     "KeepAfter": N_(
         "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
     ),
@@ -324,6 +330,7 @@ DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
     "GuessFixStrength": ("GuessDiacritics", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
+    "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
     "LearnDiacritics": ("GuessDiacritics", "True"),
     "KeepAfter": ("LearnDiacritics", "True"),

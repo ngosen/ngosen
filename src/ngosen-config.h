@@ -382,6 +382,7 @@ namespace fcitx {
         OptionWithAnnotation<FixStrength, FixStrengthI18NAnnotation> guessFixStrength{this, "GuessFixStrength", _("How boldly to fix"),
                                                                                       static_cast<FixStrength>(ngosen::defaultOptions.guessFixStrength)};
         Option<bool>                                             guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
+        Option<bool>                                             guessSayings{this, "GuessSayings", _("Know sayings and old verse"), ngosen::defaultOptions.guessSayings};
         Option<bool>                                             learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
         OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation> keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
                                                                            static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};

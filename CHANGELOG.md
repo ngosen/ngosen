@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Đoán dấu: công tắc mới **Biết ca dao, tục ngữ và thơ xưa** (tắt sẵn) ở trang Đoán chữ. Bật lên thì ca dao, tục
+  ngữ và câu thơ cũ gõ không dấu ra đúng dấu khi khớp từ bốn chữ liền nhau, theo danh sách khoảng 43.000 câu
+  (Wikiquote, Wiktionary, Wikisource). Tốn thêm khoảng 8 MB bộ nhớ. (#PR)
 - Đoán dấu biết 15.170 tên người và nơi chốn (từ Wikidata): gõ một tên từ hai chữ trở lên, viết hoa từng chữ
   ở giữa câu, thì tên ra đúng dấu. Gõ thử 3.125 tên không dấu, số tên ra đúng trọn tăng từ 86,8% lên 97,0%.
   Tốn thêm khoảng 2 MB bộ nhớ. (#1189)

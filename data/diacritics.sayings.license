@@ -1,0 +1,9 @@
+diacritics.sayings is the extras file Ngó Sen loads when "Know sayings and old verse" is on, in the
+extras format of Tim Sen (https://github.com/ngosen/timsen). Its sayings are those of Tim Sen's
+version 2 extras file (research.fetch_sayings, research.extras): ca dao and tục ngữ from the
+Vietnamese Wikiquote, idiom and proverb titles from the Vietnamese and English Wiktionary, both
+under CC BY-SA 4.0, and Huình Tịnh Của's "Tục ngữ, cổ ngữ, gia ngôn" (1896) and classic verse from
+the Vietnamese Wikisource, in the public domain by age. Its names are those of diacritics.names,
+which come from Wikidata under CC0 1.0.
+
+SPDX-License-Identifier: CC-BY-SA-4.0 AND CC0-1.0

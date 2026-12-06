@@ -207,6 +207,10 @@ msgid "Guess in terminals too"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Know sayings and old verse"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "Cautious"
 msgstr ""
 
@@ -2551,6 +2555,10 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "A terminal does not let Ngó Sen read back what you typed, so guesses there are wrong more often and Backspace cannot bring back what you typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
 msgstr ""
 
 #: settings-gui/core/catalog.py

@@ -381,6 +381,13 @@
     {}
    ],
    [
+    "GuessSayings",
+    "Boolean",
+    "Know sayings and old verse",
+    "False",
+    {}
+   ],
+   [
     "LearnDiacritics",
     "Boolean",
     "Learn from what you type",

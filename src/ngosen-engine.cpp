@@ -741,10 +741,10 @@ namespace fcitx {
             table = StandardPath::global().locate(StandardPath::Type::PkgData, "ngosen/diacritics.timsen");
 #endif
         }
-        // Only the names beside the table: a list made for another table can give marks it never had.
-        const std::string names   = table.empty() ? "" : std::filesystem::path(table).replace_filename("diacritics.names").string();
+        diacriticsTable_          = table;
+        const std::string extras  = extrasBesideTable(options_.guessSayings);
         const std::string learned = (dir / "learned-diacritics").string();
-        diacritics_.reset(DiacriticsOpen(table.c_str(), names.c_str(), learned.c_str()));
+        diacritics_.reset(DiacriticsOpen(table.c_str(), extras.c_str(), learned.c_str()));
         if (!diacritics_) {
             NGOSEN_WARN("Đoán dấu has no table: put one at " + (dir / "diacritics.timsen").string());
             return;
@@ -948,6 +948,7 @@ namespace fcitx {
         o.guessDiacritics                = config_.guessDiacritics.value();
         o.guessFixStrength               = static_cast<int>(config_.guessFixStrength.value());
         o.guessInTerminals               = config_.guessInTerminals.value();
+        o.guessSayings                   = config_.guessSayings.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
         o.keepAfter                      = static_cast<int>(config_.keepAfter.value());
         o.wordSuggestions                = wordsShown(config_.wordSuggestionCount.value());
@@ -976,6 +977,14 @@ namespace fcitx {
         }
     }
 
+    std::string NgoSenEngine::extrasBesideTable(bool sayings) const {
+        if (diacriticsTable_.empty())
+            return "";
+        // Only lists beside the table: a list made for another table can give marks it never had.
+        // The sayings file holds the names too.
+        return std::filesystem::path(diacriticsTable_).replace_filename(sayings ? "diacritics.sayings" : "diacritics.names").string();
+    }
+
     uintptr_t NgoSenEngine::selectionDiacritics() {
         // Tried once, so a missing table is not read again at every selection.
         if (!diacritics_ && !selectionTableTried_) {
@@ -997,6 +1006,11 @@ namespace fcitx {
             DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
             static constexpr uint8_t keptAfter[] = {1, 3, 5, 0};
             DiacriticsSetKeptAfter(diacritics_.handle(), keptAfter[std::clamp(options_.keepAfter, 0, 3)]);
+            const std::string extras = extrasBesideTable(options_.guessSayings);
+            if (!DiacriticsSetExtras(diacritics_.handle(), extras.c_str())) {
+                NGOSEN_WARN("Đoán dấu could not load " + extras);
+                DiacriticsSetExtras(diacritics_.handle(), extrasBesideTable(false).c_str());
+            }
         }
         if (chatShorthand_)
             ShorthandSetLearning(chatShorthand_.handle(), options_.learnDiacritics ? 1 : 0);

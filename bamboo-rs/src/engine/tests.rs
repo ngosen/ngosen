@@ -4543,12 +4543,16 @@ fn a_plain_first_word_is_offered_with_the_name_it_begins() {
         e.suggestions()
     };
     let with = open(Some(names));
-    for (typed, word) in [("viet", "việt"), ("Viet", "Việt")] {
+    for (typed, word, name) in [
+        ("viet", "việt", "Việt Nam"),
+        ("Viet", "Việt", "Việt Nam"),
+        ("VIET", "VIỆT", "VIỆT NAM"),
+    ] {
         let words = offered(&with, typed);
         let at = words.iter().position(|w| w == word).unwrap();
         assert_eq!(
             words.get(at + 1).map(String::as_str),
-            Some("Việt Nam"),
+            Some(name),
             "{words:?}"
         );
     }
@@ -4821,8 +4825,24 @@ fn after_a_capitalized_word_the_box_offers_the_rest_of_its_name_with_a_capital()
     let capital = [("toi", ' '), ("go", ' '), ("Ban", ' ')];
     let lower = [("toi", ' '), ("go", ' '), ("ban", ' ')];
     assert_eq!(offered(names, &capital), ["Thích"]);
+    let heading = [("TOI", ' '), ("GO", ' '), ("BAN", ' ')];
+    assert_eq!(
+        offered(names, &heading),
+        ["thích"],
+        "a heading keeps the user's case"
+    );
     assert_eq!(offered(names, &lower), ["thích"]);
     assert_eq!(offered(None, &capital), ["thích"]);
+}
+
+#[test]
+fn a_name_is_told_whichever_tone_style_its_marks_are_in() {
+    let mut table = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\nhoà bình\n";
+    table.load_extras(names.as_bytes()).unwrap();
+    assert!(diacritics::makes_name(&table, "Hoà", "bình"));
+    assert!(diacritics::makes_name(&table, "Hòa", "bình"));
+    assert!(!diacritics::makes_name(&table, "Hoa", "bình"));
 }
 
 #[test]

@@ -32,6 +32,8 @@ pub struct Completer {
     rule: Option<Rule>,
     /// The other spelling of each word of [`Completer::with_twins`], both ways.
     twins: HashMap<u32, u32>,
+    /// What [`Completer::with_floor`] was given, or 0 for none.
+    floor: f64,
 }
 
 type Keeps = dyn Fn(&str, &str) -> bool + Send + Sync;
@@ -64,6 +66,7 @@ impl Completer {
             by_plain,
             rule: None,
             twins: HashMap::new(),
+            floor: 0.0,
         }
     }
 
@@ -104,6 +107,16 @@ impl Completer {
                 self.twins.extend([(a, b), (b, a)]);
             }
         }
+        self
+    }
+
+    /// Leaves out, when what was typed is itself a word the box offers, the words counted fewer
+    /// than `1 / ratio` times as often as it (`nhân` → nhâng), so a finished word is not shown
+    /// rare longer ones. Words seen after the context stay. Only [`Completer::complete`],
+    /// [`Completer::complete_learned`] and [`Completer::complete_boosted`] change; a ratio that is
+    /// not positive leaves out nothing.
+    pub fn with_floor(mut self, ratio: f64) -> Completer {
+        self.floor = if ratio > 0.0 { ratio } else { 0.0 };
         self
     }
 
@@ -261,6 +274,9 @@ impl Completer {
         } else {
             most
         };
+        // The floor weighs only words offered for their count alone: one seen after the context has
+        // more to say for it.
+        let least = self.least_count(source, &typed_low);
         let mut others: Vec<(f64, u32)> = Vec::new();
         let second = if keys == first { "" } else { keys.as_str() };
         for prefix in [first.as_str(), second] {
@@ -278,6 +294,7 @@ impl Completer {
                     || others.iter().any(|&(_, o)| o == id)
                     || followers.binary_search(&id).is_ok()
                     || !fits(id)
+                    || source.uni(id) < least
                     || !self.allows(source, id)
                 {
                     continue;
@@ -416,6 +433,16 @@ impl Completer {
             return showing;
         }
         shows_keys_at(self.raw_share(table, context, typed, keys), keys, showing)
+    }
+
+    /// The fewest counts a word must have to be offered after `typed`, by [`Completer::with_floor`].
+    fn least_count(&self, source: Source, typed: &str) -> f64 {
+        let own = id_of(source.table(), typed);
+        let offered = self.plain.get(own as usize).is_some_and(|p| !p.is_empty());
+        if self.floor == 0.0 || !offered || !self.allows(source, own) {
+            return 0.0;
+        }
+        source.uni(own) / self.floor
     }
 
     /// Whether the rule lets the box offer a word.

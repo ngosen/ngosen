@@ -107,6 +107,41 @@ fn the_raw_share_counts_words_on_each_side() {
 }
 
 #[test]
+fn the_floor_hides_words_far_rarer_than_the_word_typed() {
+    let t = Table::open(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/long.timsen"
+    ))
+    .unwrap();
+    // có is counted 1,580 times; cóm, cón and cóng 5 times each.
+    let offers = |c: &Completer, typed: &str, keys: &str| {
+        c.complete(&t, &[], typed, keys, 6, ToneStyle::New)
+    };
+    let all = offers(&Completer::new(&t), "có", "cos");
+    assert!(all.contains(&"cóng".to_string()), "{all:?}");
+    assert!(offers(&Completer::new(&t).with_floor(100.0), "có", "cos").is_empty());
+    assert_eq!(
+        offers(&Completer::new(&t).with_floor(1000.0), "có", "cos"),
+        all
+    );
+    assert_eq!(
+        offers(&Completer::new(&t).with_floor(0.0), "có", "cos"),
+        all
+    );
+    // A word seen after the context stays; learning one counts it up past the floor.
+    let floor = Completer::new(&t).with_floor(100.0);
+    let after = floor.complete(&t, &["có"], "có", "cos", 6, ToneStyle::New);
+    assert!(after.contains(&"cóng".to_string()), "{after:?}");
+    let mut p = Personal::new(&t);
+    p.learn(&[Some("tôi"), Some("cóm")]);
+    let learned = floor.complete_learned(&p, &[], "có", "cos", 6, ToneStyle::New);
+    assert_eq!(learned, ["cóm"]);
+    // A rare word typed is weighed against itself.
+    let rare = offers(&Completer::new(&t).with_floor(100.0), "cón", "cons");
+    assert!(rare.contains(&"cóng".to_string()), "{rare:?}");
+}
+
+#[test]
 fn the_whole_words_weigh_the_word_typed_against_longer_ones() {
     let t = table();
     let p = Personal::new(&t);

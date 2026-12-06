@@ -16,7 +16,7 @@ crate-type = ["staticlib", "rlib"]
 # With 0.5.x a word retyped after backspaces comes out wrong.
 bamboo-core = ">=0.6.1, <0.7"
 libc = "0.2"
-timsen = { git = "https://github.com/ngosen/timsen", rev = "d84b00d72000132e5ddf4f9f602cc6a4362fde35" }
+timsen = { git = "https://github.com/ngosen/timsen", rev = "91e7a464eaee8470e3eb471f96bd46ffe2738a92" }
 
 [profile.release]
 lto = true

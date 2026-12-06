@@ -189,6 +189,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Ô gợi ý: gõ trọn một chữ thông dụng thì không còn mời chữ dài hơn mà hiếm hơn cả nghìn lần, như `nhân` mời
+  `nhâng`, `dân` mời `đâng`, `nên` mời `nếnh`. Chữ dài hơn hay dùng vẫn được mời: `dân` → dâng, `vân` → vâng,
+  `xin` → xinh. (#1186)
 - Đoán dấu: gõ riêng một chữ tiếng Anh mà Telex đọc ra chữ Việt, như `test`, `best`, `here`, nay giữ nguyên
   chữ tiếng Anh khi bảng chữ thấy chữ đó hay gặp hơn. Trước đây phải chắc tới 99% mới giữ, nên `test` ra
   `tét`. Có chữ Việt đứng trước thì vẫn theo chữ Việt: `cái rét này`. (#1180)

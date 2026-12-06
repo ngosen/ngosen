@@ -4401,6 +4401,33 @@ fn suggestions_grow_the_word_being_typed_after_the_words_shown() {
 }
 
 #[test]
+fn a_whole_word_typed_is_not_offered_far_rarer_longer_ones() {
+    let dictionary = real_dictionary();
+    for (keys, rare, kept) in [
+        ("nhaan", "nhâng", None),
+        ("chaan", "châng", None),
+        ("daan", "đâng", Some("dâng")),
+        ("vaan", "", Some("vâng")),
+        ("xin", "", Some("xinh")),
+    ] {
+        let mut e = suggesting_on(&dictionary);
+        type_into(&mut e, &mut Vec::new(), &[("toi", ' ')]);
+        type_keys(&mut e, keys);
+        let words = e.suggestions();
+        assert!(!words.iter().any(|w| w == rare), "{keys}: {words:?}");
+        if let Some(kept) = kept {
+            assert!(words.iter().any(|w| w == kept), "{keys}: {words:?}");
+        }
+    }
+    // A rarer word the context calls for stays.
+    let mut e = suggesting_on(&dictionary);
+    type_into(&mut e, &mut Vec::new(), &[("tee", ' ')]);
+    type_keys(&mut e, "cos");
+    let words = e.suggestions();
+    assert!(words.iter().any(|w| w == "cóng"), "{words:?}");
+}
+
+#[test]
 fn a_plain_first_word_is_offered_with_its_marks() {
     let dictionary = real_dictionary();
     for (typed, offered) in [

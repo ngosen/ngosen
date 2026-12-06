@@ -530,15 +530,17 @@ pub extern "C" fn EnginePullChanges(engine: usize) -> *mut c_char {
 }
 
 /// The shipped table at `table`, with the names list at `names` when one loads: listed names typed
-/// with capitals take their marks.
-pub(crate) fn open_table(table: &str, names: &str) -> Option<timsen::Table> {
+/// with capitals take their marks. Also says whether the list loaded.
+pub(crate) fn open_table(table: &str, names: &str) -> Option<(timsen::Table, bool)> {
     let mut table = timsen::Table::open(table).ok()?;
     // A list that does not load leaves the table as it was: names keep the table's reading.
-    if let Ok(file) = File::open(names) {
-        let _ = table.load_extras(BufReader::new(file));
-    }
-    Some(table)
+    let loaded =
+        File::open(names).is_ok_and(|file| table.load_extras(BufReader::new(file)).is_ok());
+    Some((table, loaded))
 }
+
+/// An extras file with nothing in it, for a table whose list is gone.
+const NO_EXTRAS: &str = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 0\n";
 
 /// Opens the shipped table at `table`, with the names list at `names`, and the personal dictionary
 /// kept in `dictionary`, for every field to share. Returns 0 when the table does not load. A dictionary file that does not load
@@ -560,10 +562,10 @@ pub unsafe extern "C" fn DiacriticsOpen(
             string_from_c(dictionary),
         )
     };
-    let Some(table) = open_table(&table, &names) else {
+    let Some((table, loaded)) = open_table(&table, &names) else {
         return 0;
     };
-    let extras = Mutex::new(names);
+    let extras = Mutex::new(if loaded { names } else { String::new() });
     let path = std::path::PathBuf::from(dictionary);
     let dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
     // Nothing is learned until the front end says the user wants it.
@@ -599,6 +601,9 @@ fn set_extras(store: &DiacriticsStore, extras: String) -> bool {
     }
     let table = Arc::clone(lock_dictionary(&store.dictionary).table());
     let Ok(file) = File::open(&extras) else {
+        // No file means no list, as when the table opened without one.
+        let _ = table.set_extras(NO_EXTRAS.as_bytes());
+        loaded.clear();
         return false;
     };
     if table.set_extras(BufReader::new(file)).is_err() {

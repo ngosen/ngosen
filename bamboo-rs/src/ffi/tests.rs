@@ -371,7 +371,7 @@ fn the_names_list_beside_the_table_gives_listed_names_their_marks() {
     )
     .unwrap();
     let restore = |names: &str| {
-        let table = open_table(table.to_str().unwrap(), names).unwrap();
+        let (table, _) = open_table(table.to_str().unwrap(), names).unwrap();
         table.restore(&["toi", "Go", "Ban"], timsen::ToneStyle::New)[1..].to_vec()
     };
     let listed = restore(names.to_str().unwrap());
@@ -433,6 +433,45 @@ fn the_extras_file_changes_while_open_and_what_was_learned_stays() {
     assert_eq!(kept, before, "what was learned moves to the new table");
     assert_eq!(after_broken, with_sayings, "the loaded file stays");
     assert_eq!(back, plain);
+}
+
+#[test]
+fn a_missing_extras_file_is_never_taken_as_loaded() {
+    let dir = std::env::temp_dir().join(format!("ngosen-missing-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let sayings = "timsen-extras 1\ncapitals 0 0\nsayings 4 1\ntôi gỗ bán phím\nnames 0\n";
+    std::fs::write(dir.join("sayings"), sayings).unwrap();
+    let path = |name: &str| CString::new(dir.join(name).to_str().unwrap()).unwrap();
+    let (table, learned) = (path("table"), path("learned"));
+    // SAFETY: valid C strings.
+    let handle = unsafe { DiacriticsOpen(table.as_ptr(), path("none").as_ptr(), learned.as_ptr()) };
+    let store = handles::diacritics(handle).unwrap();
+    let restore = || {
+        let dictionary = lock_dictionary(&store.dictionary);
+        let words = ["toi", "go", "ban", "phim"];
+        dictionary
+            .table()
+            .restore(&words, timsen::ToneStyle::New)
+            .join(" ")
+    };
+    // SAFETY: valid C strings.
+    let set = |name: &str| unsafe { DiacriticsSetExtras(handle, path(name).as_ptr()) };
+    let missing_at_open = set("none");
+    assert_eq!(set("sayings"), 1);
+    let missing_later = set("none");
+    let after_missing = restore();
+    std::fs::remove_dir_all(&dir).unwrap();
+    DeleteObject(handle);
+    assert_eq!(
+        missing_at_open, 0,
+        "a file missing when opened did not load"
+    );
+    assert_eq!(missing_later, 0);
+    assert_ne!(
+        after_missing, "tôi gỗ bán phím",
+        "a missing file takes the old one away"
+    );
 }
 
 #[test]

@@ -1,7 +1,7 @@
 diacritics.names lists Vietnamese names of people and places of two words or more, with their marks,
 in the extras format of Tim Sen (https://github.com/ngosen/timsen). The names come from Wikidata
 (research.fetch_names), which is under CC0 1.0. Each name's marks are the ones Tim Sen's corpora
-write in at least nine of ten capitalized uses of its letters, and names below that were left out
-(research.names); the corpora gave only that choice, no text of theirs.
+write in at least nine of ten of at least five capitalized uses of its letters, which can differ
+from the spelling on Wikidata; names below that were left out (research.names).
 
 SPDX-License-Identifier: CC0-1.0

@@ -105,7 +105,7 @@ else
 fi
 
 %changelog
-* Sun Dec 06 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.8-1
+* Mon Dec 07 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.8-1
 - Sen in LibreOffice running its X11 interface (VCL gen) on GNOME Wayland no longer leaves old letters behind when a mark is added (chungs gave Chunúng): the Ngó Sen extension presses Backspace like a typed key; log in again after the update so GNOME loads the new extension (#1167). On GNOME Wayland with the Ngó Sen extension off, Firefox and Firefox-based browsers type in Preedit instead of Sen by default, since without the extension Firefox reports clicks too late; with the extension on the default is Sen again, and a mode picked for Firefox from the mode menu is always kept (#1178).
 
 * Fri Dec 04 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.7-1

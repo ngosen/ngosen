@@ -10,7 +10,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
-## [1.14.8-1] — 06/12/2026
+## [1.14.8-1] — 07/12/2026
 Gõ Sen trong LibreOffice giao diện X11 trên GNOME Wayland không còn để sót chữ cũ khi thêm dấu; Firefox trên GNOME khi extension Ngó Sen đang tắt mặc định gõ kiểu Gạch chân (#1167, #1178).
 Tải ở [ngosen-1.14.8-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.8-1).
 

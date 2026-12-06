@@ -474,6 +474,8 @@ pub struct Diacritics {
     /// Words of the run picked from the suggestion box: learned as words typed with marks are,
     /// but the last only once typed on.
     picked: Vec<usize>,
+    /// How many words the last pick committed, for Backspace to take them all back.
+    last_pick: usize,
     /// Words of the run typed without marks that nothing knew, or only learning knew: one left
     /// alone often enough, or already learned, is learned as meant.
     plain: Vec<usize>,
@@ -684,6 +686,7 @@ impl Diacritics {
             held: Vec::new(),
             from_macro: Vec::new(),
             picked: Vec::new(),
+            last_pick: 0,
             plain: Vec::new(),
             counts_plain: false,
             counted_last: None,
@@ -923,15 +926,23 @@ impl Diacritics {
         shows_keys_at(share, keys, showing)
     }
 
-    /// Takes a picked word back out of the run: the text the field shows from it to the cursor.
-    /// None when the last word is not one, or before the changes are applied.
+    /// Takes the words of the last pick back out of the run: the text the field shows from them
+    /// to the cursor. None when the last words are not those, or before the changes are applied.
     pub fn take_back_pick(&mut self) -> Option<String> {
         self.settle_revert();
-        let last = self.typed.len().checked_sub(1);
-        if !self.changes.is_empty() || last.is_none() || self.picked.last().copied() != last {
+        let first = self.typed.len().checked_sub(self.last_pick)?;
+        let all_picked = (first..self.typed.len()).all(|k| self.picked.contains(&k));
+        if !self.changes.is_empty() || self.last_pick == 0 || !all_picked {
             return None;
         }
-        self.pop_last_word().map(|(shown, _, _)| shown)
+        let mut shown = self.pop_last_word()?.0;
+        for _ in 1..self.last_pick {
+            // The word before ends with what the field shows between the two.
+            self.tail = self.field.last().map(|(_, after)| after.clone());
+            shown = self.pop_last_word()?.0 + &shown;
+        }
+        self.last_pick = 0;
+        Some(shown)
     }
 
     /// Whether the last commit ended in a word that made the word before it fixed: an undo would
@@ -1149,17 +1160,23 @@ impl Diacritics {
         self.take_in(text, "", None, true);
     }
 
-    /// A word picked from the suggestion box and the space after it: never guessed, and learned
-    /// as one typed with marks, since the user chose that spelling.
+    /// Words picked from the suggestion box and the space after them: never guessed, and learned
+    /// as typed with marks, since the user chose that spelling.
     pub fn committed_as_picked(&mut self, text: &str) {
         self.take_in(text, "", None, true);
-        let Some(at) = self.typed.len().checked_sub(1) else {
-            return;
-        };
-        if self.from_macro.last() == Some(&at) {
-            self.from_macro.pop();
+        self.last_pick = 0;
+        for _ in words_of(text) {
+            let Some(at) = self.typed.len().checked_sub(self.last_pick + 1) else {
+                break;
+            };
+            let Some(i) = self.from_macro.iter().rposition(|&k| k == at) else {
+                break;
+            };
+            self.from_macro.remove(i);
             self.picked.push(at);
+            self.last_pick += 1;
         }
+        self.picked.sort_unstable();
     }
 
     /// A word typed and committed as its keys because the words before made them sure, with

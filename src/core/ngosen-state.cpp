@@ -142,7 +142,9 @@ namespace ngosen {
         const uintptr_t        wanted  = here ? engine_->chatShorthand() : 0;
         EngineSetInShell(bambooEngine_.handle(), here && !forPeople ? 1 : 0);
         // The table opens even with Đoán dấu off, as for Cứu dấu, and learns nothing from a command line.
-        const uintptr_t fixing = here && !forPeople ? engine_->selectionDiacritics() : 0;
+        // Backspace gives a fix back by rebuilding the word, which Unicode tổ hợp does not allow.
+        const bool      rebuilds = o.outputCharset == "Unicode";
+        const uintptr_t fixing   = here && !forPeople && rebuilds ? engine_->selectionDiacritics() : 0;
         if (fixing != shellFixing_) {
             EngineSetShellFixing(bambooEngine_.handle(), fixing);
             shellFixing_ = fixing;

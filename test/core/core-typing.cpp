@@ -1505,6 +1505,9 @@ namespace {
             }
             text = typeGuessingInApp(konsole, mode, "xin hcaof \b.", {.guess = false, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == "xin hcaof.", "slip fix: Backspace gives the keys back in a terminal" + name, text);
+            text = typeGuessingInApp(konsole, mode, "xin hcaof \b.",
+                                     {.guess = false, .shorthand = true, .shorthandInTerminals = true, .charset = "Unicode tổ hợp", .shippedTable = true});
+            check(text == "xin hcaof.", "slip fix: none where Backspace cannot give the keys back" + name, text);
             text = typeGuessingInApp(konsole, mode, "xin hcaof ", {.guess = false, .shorthand = true, .shippedTable = true});
             check(text == "xin hcaof ", "slip fix: not in a terminal unless asked to" + name, text);
             text = typeGuessingInApp(reports, mode, "xin hcaof ", {.guess = false, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});

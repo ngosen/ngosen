@@ -39,6 +39,7 @@ namespace ngosen {
         bambooEngine_.reset(newBambooEngine());
         diacritics_   = 0;
         shorthand_    = 0;
+        shellFixing_  = 0;
         suggesting_   = false;
         privateField_ = false;
         setOption();
@@ -140,6 +141,12 @@ namespace ngosen {
         const bool             here    = o.chatShorthand && (forPeople || (mayExpand && inShell));
         const uintptr_t        wanted  = here ? engine_->chatShorthand() : 0;
         EngineSetInShell(bambooEngine_.handle(), here && !forPeople ? 1 : 0);
+        // The table opens even with Đoán dấu off, as for Cứu dấu, and learns nothing from a command line.
+        const uintptr_t fixing = here && !forPeople ? engine_->selectionDiacritics() : 0;
+        if (fixing != shellFixing_) {
+            EngineSetShellFixing(bambooEngine_.handle(), fixing);
+            shellFixing_ = fixing;
+        }
         if (wanted == shorthand_)
             return;
         EngineSetShorthand(bambooEngine_.handle(), wanted);

@@ -26,23 +26,23 @@ impl BambooEngine {
         }
     }
 
-    /// Up to `SUGGESTIONS` words the word being typed may grow into, best first. Empty with
-    /// nothing typed, in a private field, with the box off, in a legacy charset, whose text a
+    /// Up to `SUGGESTIONS` words the word being typed may grow into, best first; with nothing
+    /// typed yet after a word and a space, the words likely to come next. Empty in a private field, with the box off, in a legacy charset, whose text a
     /// take-back cannot rebuild, or while the field shows other than the word composed. A run's
     /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
     pub fn suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
-        if typed.is_empty()
-            || self.private_field
-            || self.output_charset != "Unicode"
-            || self.preedit_text != typed
-        {
+        if self.private_field || self.output_charset != "Unicode" || self.preedit_text != typed {
             return Vec::new();
         }
         let keys = self.raw_text().to_lowercase();
         if let Some(d) = &self.diacritics {
             let style = self.guess_style();
+            if typed.is_empty() {
+                self.suggested = d.next_words(SUGGESTIONS, style);
+                return self.suggested.clone();
+            }
             self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
             // Tab would pick a mark instead of expanding the user's own macro.
             if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {

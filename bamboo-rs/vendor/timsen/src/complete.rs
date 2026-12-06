@@ -185,6 +185,63 @@ impl Completer {
         self.offer(source, context, typed, keys, n, style, Some(boost))
     }
 
+    /// Up to `n` words the box offers that were seen after `context`, by the table and what was
+    /// learned, each with its score after the context, best first; none with no context or after
+    /// an unknown word. For the box before a letter is typed: the caller decides how high the
+    /// first must score. Scores back off from trigrams to bigrams, so they need not sum to one.
+    pub fn next_words(
+        &self,
+        personal: &Personal,
+        context: &[&str],
+        n: usize,
+        style: ToneStyle,
+    ) -> Vec<(String, f64)> {
+        let source = Source::Learned(personal);
+        let table = source.table();
+        if n == 0 || context.is_empty() || self.plain.len() != table.len() {
+            return Vec::new();
+        }
+        let (u, v) = source.context_ids(context);
+        // Unknown words share one id, so their followers belong to none of them.
+        if v == UNK {
+            return Vec::new();
+        }
+        let offered = |id: u32| match self.plain.get(id as usize) {
+            Some(p) => !p.is_empty(),
+            None => !source.new_plain(id).is_empty(),
+        };
+        let mut ids: Vec<u32> = table
+            .bigram_next(source.in_table(v))
+            .chain(table.trigram_next(source.in_table(u), source.in_table(v)))
+            .chain(source.after(v).iter().copied())
+            .filter(|&id| id > UNK && offered(id) && self.allows(source, id))
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        let mut scored: Vec<(f64, u32)> = ids
+            .into_iter()
+            .map(|id| (source.logp(u, v, id).exp(), id))
+            .collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| source.order(a.1, b.1)));
+        let mut words: Vec<(u32, f64)> = Vec::new();
+        for (p, id) in scored {
+            if words.len() == n {
+                break;
+            }
+            if self
+                .twins
+                .get(&id)
+                .is_none_or(|t| words.iter().all(|w| w.0 != *t))
+            {
+                words.push((id, p));
+            }
+        }
+        words
+            .into_iter()
+            .map(|(id, p)| (tone::with_style(source.word(id), style), p))
+            .collect()
+    }
+
     /// The word the table saw most often after the last word of `context` and then `word`, with
     /// the share of the times it saw `word` there that this word came next. `None` when no word
     /// the box offers was seen there. Only `completion_eval --phrases` reads it; the box itself

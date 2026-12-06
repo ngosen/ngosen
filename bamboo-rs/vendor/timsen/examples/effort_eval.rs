@@ -127,6 +127,11 @@ struct Options {
     pairs_of_text: bool,
     /// The rows that can be taken while the word shown has one letter.
     after_one: usize,
+    /// The rows that can be taken before the first letter, from `Completer::next_words`; 0 shows
+    /// no box there.
+    next: usize,
+    /// How high the first of those words must score for that box to show.
+    next_share: f64,
     /// Share of the words typed with one slip of the finger and left so; with `habits`, the share of
     /// the words the typist slips on by habit, always the same way, in half of the times typed.
     slips: f64,
@@ -176,6 +181,12 @@ struct Totals {
     forgets: usize,
     forgets_real: usize,
     wanted_forgotten: usize,
+    /// Before the first letter: boxes shown, with the word wanted in the first row, in the rows that
+    /// can be taken, and words taken there.
+    next_looks: usize,
+    next_top: usize,
+    next_right: usize,
+    next_taken: usize,
 }
 
 impl Totals {
@@ -200,6 +211,10 @@ impl Totals {
         self.forgets += o.forgets;
         self.forgets_real += o.forgets_real;
         self.wanted_forgotten += o.wanted_forgotten;
+        self.next_looks += o.next_looks;
+        self.next_top += o.next_top;
+        self.next_right += o.next_right;
+        self.next_taken += o.next_taken;
     }
 }
 
@@ -455,6 +470,10 @@ impl Pass<'_> {
     ) -> Option<Taken> {
         let want = &truth[at];
         let ending = |words: usize| usize::from(at + words == truth.len());
+        if let Some(taken) = self.pick_next(personal, context, (at, truth), bases.0, (rows_seen, t))
+        {
+            return Some(taken);
+        }
         let last = keys.len().min(GLANCES + 1);
         let mut declined = false;
         for (typed, (shown, pressed)) in keys.iter().enumerate().take(last.saturating_sub(1)) {
@@ -514,6 +533,41 @@ impl Pass<'_> {
             });
         }
         None
+    }
+
+    /// The box before the first letter: the word taken there, if any, for one key and its space.
+    fn pick_next(
+        &self,
+        personal: &Personal,
+        context: &[&str],
+        (at, truth): (usize, &[String]),
+        base: usize,
+        (rows_seen, t): (&mut Vec<String>, &mut Totals),
+    ) -> Option<Taken> {
+        // The arm with no box has none before a letter either.
+        if self.options.next == 0 || self.options.rows == 0 {
+            return None;
+        }
+        let next = (self.completer).next_words(personal, context, self.options.next, STYLE);
+        if next.first().is_none_or(|w| w.1 < self.options.next_share) {
+            return None;
+        }
+        let offered: Vec<String> = next.into_iter().map(|w| w.0).collect();
+        rows_seen.extend(offered.iter().cloned());
+        let row = offered.iter().position(|w| *w == truth[at]);
+        t.next_looks += 1;
+        t.next_top += usize::from(row == Some(0));
+        t.next_right += usize::from(row.is_some());
+        row?;
+        let cost = 1 + usize::from(at + 1 == truth.len());
+        if cost >= base || self.draw(Draw::Takes, at) >= self.options.takes {
+            return None;
+        }
+        t.next_taken += 1;
+        Some(Taken {
+            keys: cost,
+            words: vec![truth[at].clone()],
+        })
     }
 
     /// Types a run: how each word got there, and the run as typing shows it at its end.
@@ -848,7 +902,26 @@ fn digit_tokens(completer: &Completer, table: &Table, text: &str) -> [Digits; 3]
     found
 }
 
+fn report_next(half: &str, t: &Totals) {
+    let share = |n: usize, of: usize| 100.0 * n as f64 / of.max(1) as f64;
+    if t.next_looks > 0 {
+        println!(
+            "  before a letter, {half}: shown {} ({:.1}% of words)  first row right {} ({:.2}%)  \
+             takeable rows right {} ({:.2}%)  taken {} ({:.2}% of words)",
+            t.next_looks,
+            share(t.next_looks, t.words),
+            t.next_top,
+            share(t.next_top, t.next_looks),
+            t.next_right,
+            share(t.next_right, t.next_looks),
+            t.next_taken,
+            share(t.next_taken, t.words),
+        );
+    }
+}
+
 fn report(name: &str, half: &str, t: &Totals, base: &Totals) {
+    report_next(half, t);
     if t.words == 0 {
         return;
     }
@@ -950,6 +1023,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .transpose()?,
         pairs_of_text: flag(&mut args, "--pairs-of-text"),
         after_one: option(&mut args, "--after-one")?.map_or(Ok(usize::MAX), |v| v.parse())?,
+        next: option(&mut args, "--next")?.map_or(Ok(0), |v| v.parse())?,
+        next_share: share(&mut args, "--next-share", 0.0)?,
         slips: share(&mut args, "--slips", 0.0)?,
         habits: flag(&mut args, "--habits"),
         forget: None,

@@ -1026,8 +1026,11 @@ namespace ngosen {
             noteTypedForEmoji(keyEvent, wordBefore);
             updateEmojiOffer();
         }
-        if (typedKey)
+        if (typedKey) {
+            const bool space = keyEvent.sym() == ngosen::key::space && !keyEvent.hasModifier();
+            nextWordsKey_    = std::exchange(pickedByKey_, false) || space;
             updateWordOffer();
+        }
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             keySinceReport_ = true;
             clickBeforeKey_ = false;

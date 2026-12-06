@@ -12,6 +12,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Gợi ý chữ: gõ xong một chữ và dấu cách, hoặc vừa chọn một chữ, thì khung hiện luôn chữ hay đi sau khi Ngó Sen
+  khá chắc, chưa cần gõ chữ cái nào: `;` hoặc Tab lấy, Esc ẩn, phím số vẫn gõ ra số. (#1188)
 - Gợi ý chữ: chữ đầu câu gõ không dấu (Đoán dấu để nguyên chữ này) thì khung mời luôn bản có dấu của nó:
   gõ `viet` có `Việt`, gõ `toi` có `tôi`. Chọn thì Ngó Sen nhớ. (#1183)
 - Công tắc **Bung chữ viết tắt cả trong terminal** ở trang **Gõ tắt**, tắt sẵn: cho ai chat trong app

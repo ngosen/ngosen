@@ -133,8 +133,8 @@ namespace {
             const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
             const auto        r    = type(keys("toi g", {Shown}), mode);
             check(offers(r.shown[0], "gõ"), "the list grows the word being typed" + name, r.shown[0]);
-            const auto ended = type(keys("toi go ", {Shown}), mode);
-            check(ended.shown[0] == "(none)", "no list once the word ends" + name, ended.shown[0]);
+            const auto ended = type(keys("toi go. ", {Shown}), mode);
+            check(ended.shown[0] == "(none)", "no list after a sentence ends" + name, ended.shown[0]);
         }
     }
 
@@ -191,8 +191,8 @@ namespace {
             r = type(keys("toi g", {pick, Reset, Back}), Mode::Preedit, makeField(), fullTable);
             check(r.text + r.preedit == "toi g", "Backspace after an app reset still brings back what was typed (in the preedit)", r.text + r.preedit);
         }
-        r = type(keys("toi go ;"));
-        check(r.text == "toi gõ ;", "; with no list is typed", r.text);
+        r = type(keys("toi go. ;"));
+        check(r.text == "toi gõ. ;", "; with no list is typed", r.text);
     }
 
     void testRow() {
@@ -399,11 +399,40 @@ namespace {
         check(off.text.find("g;") != std::string::npos, "; is typed where no list shows", off.text);
     }
 
+    bool endsWith(const std::string& text, const std::string& end) {
+        return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
+    }
+
+    // The test table saw only thích after bàn.
+    void testNextWords() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            auto              r    = type(keys("toi go ban ", {Shown}), mode);
+            check(offers(r.shown[0], "thích"), "the list offers the next word after a space" + name, r.shown[0]);
+            r = type(keys("toi go ban ", {Semi}), mode);
+            check(endsWith(r.text, " thích "), "; takes the next word" + name, r.text);
+            r = type(keys("toi go ban ", {Semi, Back}), mode);
+            // The preedit recorded is the last one shown, which the take-back leaves empty.
+            check(endsWith(r.text, " ") && r.text.find("thích") == std::string::npos, "Backspace takes back a next-word pick" + name, r.text);
+            r = type(keys("toi g", {Semi, Shown}), mode);
+            check(r.shown[0] != "(none)", "a pick lists the next word" + name, r.shown[0]);
+            r = type(keys("toi go ban ", {Esc, Shown}), mode);
+            check(r.shown[0] == "(none)", "Esc hides the next-word list" + name, r.shown[0]);
+            r = type(keys("toi go ban 2"), mode);
+            check(endsWith(r.text + r.preedit, " 2"), "a digit after a space is typed" + name, r.text + r.preedit);
+        }
+        auto r = type(keys("toi go ban ", {Home, Click}));
+        check(r.text.find("thích") == std::string::npos, "a click on the next-word list after the cursor moved takes nothing", r.text);
+        r = type(keys("toi go ban ", {Semi, ' ', ' '}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().doubleSpaceToPeriod = true; });
+        check(r.text.find("thích.") == std::string::npos, "a double space after a next-word pick adds no period", r.text);
+    }
+
 } // namespace
 
 int main() {
     testList();
     testFirstKeys();
+    testNextWords();
     testRow();
     testDigits();
     testDigitsAfterOneLetter();

@@ -136,7 +136,9 @@ namespace ngosen {
             wordsMuted_ = digitsTyped_ = false;
         // The emoji list takes the panel; a sentence preview gives it up while a word is typed.
         const bool emojiShown = emojiOffer_ && !emojiOffer_->preview;
-        if (word.empty() || wordsMuted_ || joinsLetter_ || emojiShown || !suggesting_ || !suggestsHere()) {
+        // Before a letter, only right after a word ends: the engine offers what may come next.
+        const bool unwanted = word.empty() ? !nextWordsKey_ : wordsMuted_ || joinsLetter_;
+        if (unwanted || emojiShown || !suggesting_ || !suggestsHere()) {
             hideWordOffer();
             return;
         }
@@ -208,6 +210,7 @@ namespace ngosen {
         emojiTakenSyms_.push_back(sym);
         pickWord(index);
         pickedByDigit_ = sym >= ngosen::key::Digit1 && sym <= ngosen::key::Digit9;
+        pickedByKey_   = true;
         return true;
     }
 
@@ -243,9 +246,11 @@ namespace ngosen {
         // Backspace right after takes the pick back, not a fix the run made before it.
         lastWord_.clear();
         droppedWord_.clear();
-        pickedWord_    = spelledAtWordEnd(picked);
-        pickedFrom_    = typed;
-        pickedAtKey_   = keyCount_;
+        pickedWord_  = spelledAtWordEnd(picked);
+        pickedFrom_  = typed;
+        pickedAtKey_ = keyCount_;
+        // The space before a pick made with nothing typed is not the first of two.
+        isPrevSpace_   = false;
         pickedAtUs_    = ngosen::monotonicUs();
         pickLostRun_   = false;
         pickedByDigit_ = false;

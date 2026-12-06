@@ -400,6 +400,8 @@ namespace ngosen {
         uint64_t                                pickedAtUs_    = 0;
         bool                                    pickLostRun_   = false; ///< an app reset since the pick took it out of the engine
         bool                                    pickedByDigit_ = false;
+        bool                                    pickedByKey_   = false; ///< the key just handled took a word from the list
+        bool                                    nextWordsKey_  = false; ///< that key, or a space, ended a word: the list may offer the next
         bool                                    pickWaits() const;
         bool                                    fieldShowsOpenWord() const;
         uint32_t                                pickKey(size_t index);

@@ -47,6 +47,7 @@ namespace ngosen::test {
         bool leavesPerDeletedChar   = false; // leaves timesAwayAfterDeletion times for each deleted character, as Froala in Chrome on GNOME does
         bool redrawsOnlyOnDeletion  = false; // redraws after deletions but not insertions, as a plain Draft.js box in Chrome on GNOME does
         bool dropsOldKeyPresses     = false; // drops a Backspace press not newer than the last one, as GLFW does under XIM
+        bool keepsOneForwardedKey   = false; // applies only the first of the backspaces forwarded between edits, as LibreOffice's X11 interface does over XIM
         bool hidesSelectionEnd      = false; // reports a selection as the cursor at its start, as Firefox does
         bool erasesOnPreedit        = false; // erases a selection when a preedit shows, as GTK 4 does, not on the commit
         int  commitLagMs            = 0;     // applies commits this late but typed keys at once, as Firefox does over D-Bus
@@ -445,6 +446,7 @@ namespace ngosen::test {
         uint64_t                            updateDueAt_       = 0;
         static constexpr uint64_t           CrossingUs         = 3000; ///< how close to the update a commit is lost
         uint32_t                            lastBackSpaceAt_   = 0;
+        bool                                keptForwarded_     = false;
         uint32_t                            heldSym_           = 0;
         bool                                backspaceLeftDown_ = false;
         int                                 slowestCommitMs_   = 0;

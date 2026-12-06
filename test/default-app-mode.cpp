@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * @file default-app-mode.cpp
- * @brief Headless test: deepin-editor types in Preedit unless the user picked a mode for it.
+ * @brief Headless test: deepin-editor, and Firefox while no one tells clicks, type in Preedit unless
+ * the user picked a mode for them.
  *
  * deepin-editor stalls between edits, and fcitx5-qt applies our commit before the keys let through
  * ahead of it, so fast typing in Sen scrambles words there. Preedit sends no keys and types it right.
- * argv[1] = "override" writes a user rule picking Sen for deepin-editor first.
+ * argv[1] = "override" writes user rules picking Sen for deepin-editor and Firefox first.
  */
 
 #include "ngosen-engine.h"
@@ -89,7 +90,7 @@ int main(int argc, char** argv) {
         // loadAppRules runs in the engine constructor, so the rule must be on disk first.
         const auto    rulesFile = std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen-app-rules.conf";
         std::ofstream file(rulesFile, std::ios::trunc);
-        file << "deepin-editor=2\nkate=2\n";
+        file << "deepin-editor=2\nkate=2\nfirefox=2\n";
     }
 
     TestInstance        testInstance;
@@ -113,6 +114,10 @@ int main(int argc, char** argv) {
             std::cerr << "FAIL: the menu marks kate's rule: cursor " << (menu ? std::to_string(menu->globalCursorIndex()) : "no menu") << '\n';
             ++failures;
         }
+        engine.shellClicksUntoldChanged(true);
+        TestInputContext firefox(&testInstance.instance, "firefox");
+        focus(engine, firefox);
+        expectMode("the user's Sen rule for Firefox wins while no one tells clicks", fcitx::NgoSenMode::Sen);
         return failures == 0 ? 0 : 1;
     }
     expectMode("deepin-editor types in Preedit", fcitx::NgoSenMode::Preedit);
@@ -138,6 +143,25 @@ int main(int argc, char** argv) {
     TestInputContext desktopNamed(&testInstance.instance, "deepin-editor.desktop");
     focus(engine, desktopNamed);
     expectMode("deepin-editor.desktop types in Preedit", fcitx::NgoSenMode::Preedit);
+
+    TestInputContext firefox(&testInstance.instance, "firefox");
+    focus(engine, firefox);
+    expectMode("Firefox keeps Sen while clicks are told", fcitx::NgoSenMode::Sen);
+    engine.shellClicksUntoldChanged(true);
+    expectMode("Firefox turns to Preedit once no one tells clicks", fcitx::NgoSenMode::Preedit);
+    TestInputContext flatpak(&testInstance.instance, "org.mozilla.firefox.desktop");
+    focus(engine, flatpak);
+    expectMode("Firefox's Flatpak types in Preedit while no one tells clicks", fcitx::NgoSenMode::Preedit);
+    focus(engine, other);
+    expectMode("another app keeps Sen while no one tells clicks", fcitx::NgoSenMode::Sen);
+    focus(engine, firefox);
+    engine.shellClicksUntoldChanged(false);
+    expectMode("Firefox returns to Sen once clicks are told", fcitx::NgoSenMode::Sen);
+    press(engine, firefox, FcitxKey_grave);
+    press(engine, firefox, FcitxKey_1);
+    engine.shellClicksUntoldChanged(true);
+    expectMode("Sen picked for Firefox while clicks are told stays once no one tells them", fcitx::NgoSenMode::Sen);
+    engine.shellClicksUntoldChanged(false);
 
     setGlobal(engine, false);
     focus(engine, editor);

@@ -21,6 +21,7 @@
 #include "ngosen-fcitx-host.h"
 #include "ngosen-gnome-shell.h"
 #include "ngosen-gnome-apps.h"
+#include "ngosen-app-quirks.h"
 #include "ngosen-migration.h"
 #include "ngosen-ui-text.h"
 #ifdef NGOSEN_HAS_DBUS
@@ -307,7 +308,9 @@ namespace fcitx {
     NgoSenEngine::NgoSenEngine(Instance* instance) :
         instance_(instance), factory_([this](InputContext& ic) {
             return new TypingStateProperty(std::make_unique<ngosen::TypingState>(
-                this, std::make_unique<ngosen::FcitxHost>(&ic, instance_, shellDropsKeys(), &shellFocusedApp_, &focusInUs_, ngosen::fcitxNamesGnomeApps(Instance::version()))));
+                this,
+                std::make_unique<ngosen::FcitxHost>(&ic, instance_, shellDropsKeys(), &shellFocusedApp_, &focusInUs_, ngosen::fcitxNamesGnomeApps(Instance::version()),
+                                                    shellPressesKeys(), [this](int count) { return shellPressBackSpace(count); })));
         }) { //NOLINT
         Init();
         {
@@ -455,11 +458,11 @@ namespace fcitx {
             // fcitx5 started outside the session, for example by hand, lacks it.
             if (sessionType.empty())
                 NGOSEN_INFO("XDG_SESSION_TYPE is not set; not watching GNOME's portal for the focused app");
-            gnomeShell_ = std::make_unique<ngosen::GnomeShellWatcher>(
-                dbusAddon->call<IDBusModule::bus>(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
-                [this](uint64_t upAtUs) { shellPointerPressed(upAtUs); });
             // An X11 session shows every click to the X11 watcher already. fcitx5 may lack either variable.
             shellTellsClicks_ = sessionType == "wayland" || !getEnv("WAYLAND_DISPLAY").empty();
+            gnomeShell_       = std::make_unique<ngosen::GnomeShellWatcher>(
+                dbusAddon->call<IDBusModule::bus>(), watchPortal, [this](const std::string& app) { shellFocusedAppChanged(app); },
+                [this](uint64_t upAtUs) { shellPointerPressed(upAtUs); }, [this](bool untold) { shellClicksUntoldChanged(untold && shellTellsClicks_); });
         }
 #endif
 
@@ -523,6 +526,22 @@ namespace fcitx {
             return gnomeShell_->dropsKeys();
 #endif
         return nullptr;
+    }
+
+    const bool* NgoSenEngine::shellPressesKeys() const {
+#ifdef NGOSEN_HAS_DBUS
+        if (gnomeShell_)
+            return gnomeShell_->pressesKeys();
+#endif
+        return nullptr;
+    }
+
+    bool NgoSenEngine::shellPressBackSpace(int count) {
+#ifdef NGOSEN_HAS_DBUS
+        if (gnomeShell_)
+            return gnomeShell_->pressBackSpace(count);
+#endif
+        return false;
     }
 
     bool NgoSenEngine::gnomePortalAnswered() const {
@@ -1408,8 +1427,13 @@ namespace fcitx {
     }
 
     NgoSenMode NgoSenEngine::vietnameseModeFor(const std::string& appName) const {
-        const NgoSenMode mode = vietnameseMode();
-        return mode == NgoSenMode::Sen && typesInPreeditByDefault(appName) ? NgoSenMode::Preedit : mode;
+        return vietnameseModeFor(appName, shellClicksUntold_);
+    }
+
+    NgoSenMode NgoSenEngine::vietnameseModeFor(const std::string& appName, bool clicksUntold) const {
+        const NgoSenMode mode    = vietnameseMode();
+        const bool       preedit = typesInPreeditByDefault(appName) || (clicksUntold && ngosen::typesInPreeditWithoutClickReports(appName));
+        return mode == NgoSenMode::Sen && preedit ? NgoSenMode::Preedit : mode;
     }
 
     std::optional<std::string> NgoSenEngine::appRuleName(const std::string& appName) const {
@@ -2187,23 +2211,38 @@ namespace fcitx {
                 stateFor(ic)->setEmojiOn(emojiOnFor(appName));
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
             }
-            const NgoSenMode mode = modeFor(appName);
-            if (ic == activeContext_ && mode != realMode) {
-                // The word belongs to the app being left.
-                auto* state = stateFor(ic);
-                state->commitBuffer();
-                state->reset();
-                state->forgetKeysWhileOff();
-                showMode(ic, mode, false);
-            }
+            applyAppMode(ic, appName);
             return true;
         });
+    }
+
+    void NgoSenEngine::shellClicksUntoldChanged(bool untold) {
+        shellClicksUntold_ = untold;
+        if (!factory_.registered())
+            return;
+        instance_->inputContextManager().foreachFocused([this](InputContext* ic) {
+            applyAppMode(ic, getProgramName(ic));
+            return true;
+        });
+    }
+
+    void NgoSenEngine::applyAppMode(InputContext* ic, const std::string& appName) {
+        const NgoSenMode mode = modeFor(appName);
+        if (ic != activeContext_ || mode == realMode)
+            return;
+        // The word was typed in the mode being left.
+        auto* state = stateFor(ic);
+        state->commitBuffer();
+        state->reset();
+        state->forgetKeysWhileOff();
+        showMode(ic, mode, false);
     }
 
     // The Vietnamese mode an app gets anyway is not kept as a rule, so the app follows the global setting again.
     // OFF stays pinned: dropped, it would follow the switch key back to Vietnamese.
     void NgoSenEngine::keepAppMode(const std::string& appName, NgoSenMode mode) {
-        if (*config_.vietnameseOn && mode == vietnameseModeFor(appName)) {
+        // A mode that is the app's usual one only while the GNOME extension is on, or only while it is off, is the user's choice.
+        if (*config_.vietnameseOn && mode == vietnameseModeFor(appName, false) && mode == vietnameseModeFor(appName, true)) {
             // Both spellings, or a rule saved under the bare name would still apply to appName.
             clearAppRule(appName);
             const std::string bareName = stripDesktopSuffix(appName);

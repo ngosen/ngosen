@@ -131,6 +131,7 @@ namespace ngosen::test {
     }
 
     void FakeApp::type(uint32_t sym) {
+        keptForwarded_       = false;
         const auto     time  = static_cast<uint32_t>(monotonicUs() / 1000);
         const uint32_t state = ((sym & WithShift) != 0U ? modifier::Shift : 0U) | ((sym & WithCtrl) != 0U ? modifier::Ctrl : 0U);
         sym &= ~(WithShift | WithCtrl);
@@ -328,6 +329,7 @@ namespace ngosen::test {
     }
 
     void FakeApp::commitText(const std::string& text) {
+        keptForwarded_             = false;
         const std::string reported = std::exchange(rewritesCommitEvent_, false) ? text + "x" : text;
         if (holdsCommitEvents_)
             heldCommitEvents_.push_back(reported);
@@ -471,6 +473,8 @@ namespace ngosen::test {
         if (key != EditKey::BackSpace || release)
             return;
         ++sent_.forwardedBackSpaces;
+        if (quirks_.keepsOneForwardedKey && std::exchange(keptForwarded_, true))
+            return;
         if (quirks_.dropsForwardedKeys || (quirks_.dropsForwardedHeldKey && heldSym_ == key::BackSpace))
             return;
         if (quirks_.ctrlBackSpaceDeletesWord && ctrlDown_) {

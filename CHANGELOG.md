@@ -21,8 +21,8 @@ Tải ở [ngosen-1.14.8-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
   GNOME nạp extension mới. (#1167)
 - Trên GNOME (Wayland) khi extension của Ngó Sen đang tắt, Firefox và các trình duyệt dựa trên Firefox mặc
   định gõ kiểu Gạch chân thay vì Gõ Sen. Không có extension, Firefox báo cú bấm chuột quá muộn nên Gõ Sen có
-  thể sửa nhầm chữ gõ trước cú bấm. Chọn lại Gõ Sen trong menu chế độ thì Ngó Sen vẫn nhớ; bật extension thì
-  Firefox về lại Gõ Sen. (#1178)
+  thể sửa nhầm chữ gõ trước cú bấm. Bật extension thì mặc định về lại Gõ Sen; chế độ chọn riêng cho Firefox
+  trong menu chế độ thì luôn được giữ. (#1178)
 
 ## [1.14.7-1] — 04/12/2026
 Trên Fedora và openSUSE cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; kiểu gõ Gạch chân và Gõ Sen sửa nhiều lỗi khi Caps Lock, Num Lock đang bật, khi gõ trong terminal xterm.js và trình soạn thảo Froala; menu ở khay KDE hiện đúng icon Ngó Sen với bộ icon như Papirus (#1126, #1128, #1132, #1134, #1140, #1143, #1146, #1152).

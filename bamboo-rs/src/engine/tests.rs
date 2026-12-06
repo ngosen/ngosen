@@ -2315,6 +2315,27 @@ fn a_listed_name_keeps_its_marks_as_a_sentence_s_first_word() {
 }
 
 #[test]
+fn a_first_word_goes_back_as_typed_when_its_name_is_erased() {
+    let mut table = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ngõ bàn\n";
+    table.load_extras(names.as_bytes()).unwrap();
+    let dictionary = Arc::new(std::sync::Mutex::new(timsen::Dictionary::new(Arc::new(
+        table,
+    ))));
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("Go", ' '), ("Ban", ' ')]);
+    assert_eq!(field, ["Gõ", "Bàn"]);
+    assert!(undo_with_backspace(&mut e, &mut field));
+    for _ in 0..3 {
+        e.process_key_event(KEY_BACKSPACE, 0);
+    }
+    type_keys(&mut e, "phim");
+    commit_reopened(&mut e, &mut field);
+    assert_eq!(field[0], "Go", "{field:?}");
+}
+
+#[test]
 fn a_first_word_shows_as_typed_unless_a_slip_or_a_name_changes_it() {
     let change = |first, old: &[&str], new: &[&str]| timsen::Change {
         first,

@@ -4672,6 +4672,53 @@ fn no_suggestions_with_the_box_off_nothing_typed_or_a_private_field() {
     assert!(e.suggestions().is_empty(), "private");
 }
 
+#[test]
+fn after_a_space_the_box_offers_the_next_word() {
+    let dictionary = shared_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("ban", ' ')],
+    );
+    // The test table saw only thích after bàn.
+    assert_eq!(e.suggestions(), ["thích"]);
+    assert!(e.pick(0));
+    commit_into(&mut e, &mut field);
+    assert_eq!(field.last().map(String::as_str), Some("thích"));
+    type_into(&mut e, &mut field, &[("", '.')]);
+    assert_eq!(times_learned(&dictionary, "thích"), 1);
+}
+
+#[test]
+fn a_next_word_pick_is_taken_back_whole() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("ban", ' ')],
+    );
+    e.suggestions();
+    assert!(e.pick(0));
+    commit_into(&mut e, &mut field);
+    assert_eq!(e.take_back_pick().as_deref(), Some("thích "));
+    assert_eq!(e.get_preedit_string(), "");
+}
+
+#[test]
+fn no_next_words_after_a_sentence_end() {
+    let mut e = suggesting_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("ban", '.')],
+    );
+    assert!(e.suggestions().is_empty());
+}
+
 /// Every word the box can offer after `typed`, best first, with nothing learned.
 fn every_offer(completer: &timsen::Completer, typed: &str) -> Vec<String> {
     let dictionary = real_dictionary();

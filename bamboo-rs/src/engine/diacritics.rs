@@ -48,6 +48,10 @@ const UNSURE: f64 = 0.99;
 /// test alone stays test, while cais rest still gives cái rét.
 const ENGLISH_SHARE: f64 = 0.5;
 
+/// How likely the first word after a space must be for the box to show before a letter: below
+/// it the box mostly offers words the user did not mean.
+const NEXT_SURE: f64 = 0.2;
+
 /// Runs whose guesses left alone can wait to be learned; past that the oldest is learned.
 pub(crate) const MAX_LEFT_RUNS: usize = 16;
 
@@ -868,6 +872,25 @@ impl Diacritics {
         let recency = self.learning.recency();
         let lift = |word: &str| recency.lift(word);
         completer.complete_boosted(&learned, &context, typed, keys, n, style, &lift)
+    }
+
+    /// Up to `n` words likely to follow the run's words, best first, for the box before a letter is
+    /// typed: only right after a word and a space, and only when the first is likely enough.
+    pub fn next_words(&self, n: usize, style: ToneStyle) -> Vec<String> {
+        let Some(completer) = &self.completer else {
+            return Vec::new();
+        };
+        if self.over || self.tail.as_deref() != Some(" ") {
+            return Vec::new();
+        }
+        let shown = self.run.as_ref().map_or(&[][..], Run::shown);
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let learned = lock(&self.dictionary).snapshot();
+        let words = completer.next_words(&learned, &context, n, style);
+        if words.first().is_none_or(|w| w.1 < NEXT_SURE) {
+            return Vec::new();
+        }
+        words.into_iter().map(|w| w.0).collect()
     }
 
     /// The spellings with marks of `typed`, a word without marks that starts a run, best first,

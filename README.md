@@ -159,7 +159,9 @@ Hoàn tác.
   trong app terminal thì bật **Bung chữ viết tắt và sửa phím gõ nhầm cả trong terminal** ở cùng trang. Công
   tắc này còn sửa chữ gõ đảo hai phím hay thừa một phím khi bảng chắc chắn (`xin hcaof` thành `xin chào`),
   với bảng mã Unicode, chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
-  dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Trong terminal, chữ viết
+  dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Khi bật Đoán dấu và học, chữ bạn gõ lại thành một
+  chữ có dấu (Backspace rồi gõ `cais` đè lên `cvaif`) cũng được học như ở app chat; gõ lại không dấu (`mian` thành
+  `main`) thì không học, vì đó thường là lệnh. Trong terminal, chữ viết
   tắt chỉ bung khi gõ dấu cách, không bung trước dấu chấm, `/`, `|` hay Enter, và không đổi những chữ trùng
   tên lệnh như `dc`, `vd`, `ns`; dù vậy lệnh gõ ra vẫn có thể bị bung (`cd ko ` thành `cd không `). Công tắc này chỉ có tác dụng ở kiểu Gõ Sen và ở các terminal mà Ngó Sen
   nhận ra lúc hỏi mật khẩu (Konsole, kitty, GNOME Terminal, xfce4-terminal, Alacritty, Ghostty…), để mật

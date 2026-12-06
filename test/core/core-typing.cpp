@@ -1509,6 +1509,13 @@ namespace {
             check(text == "xin hcaof ", "slip fix: not in a terminal unless asked to" + name, text);
             text = typeGuessingInApp(reports, mode, "xin hcaof ", {.guess = false, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == "xin hcaof ", "slip fix: only on a command line" + name, text);
+            // A word typed over with marks twice is learned there, and a command typed over is not.
+            bool learnedThere = false;
+            text              = typeGuessingInApp(konsole, mode, "cvaif \b\b\b\b\b\bcais cvaif \b\b\b\b\b\bcais cvaif ",
+                                                  {.shorthand = true, .shorthandInTerminals = true, .learned = &learnedThere});
+            check(text == (sen ? "cái cái cái " : "cái cái cvaif "), "terminal learning: a word typed over with marks" + name, text);
+            text = typeGuessingInApp(konsole, mode, "mian \b\b\b\b\bmain mian \b\b\b\b\bmain mian ", {.shorthand = true, .shorthandInTerminals = true, .learned = &learnedThere});
+            check(text == "main main mian ", "terminal learning: not a command typed over" + name, text);
             for (const auto& [where, field] : {std::pair{"a password field", password}, std::pair{"an address bar", address}}) {
                 text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
                 check(text == "ko ", "chat shorthand: still off in " + std::string(where) + " with terminals on" + name, text);

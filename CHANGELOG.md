@@ -16,9 +16,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   trong terminal) giờ sửa luôn chữ gõ đảo hai phím hay thừa một phím khi chắc chắn, ở dấu cách (`xin hcaof` thành
   `xin chào`), kể cả khi Đoán dấu tắt, với bảng mã Unicode. Chỉ thêm dấu bạn đã gõ, không bỏ phím gõ đôi, Backspace ngay sau dấu cách
   lấy lại được. Gõ lại 30.935 dòng lệnh của tldr-pages, không chữ nào bị sửa. (#1193, #1194)
-- Terminal: khi bật Đoán dấu và học, chữ bạn Backspace rồi gõ lại thành một chữ có dấu cũng được học trong
-  terminal (gõ lại `cvaif` thành `cái` hai lần, lần sau tự ra `cái`). Gõ lại không dấu, như sửa tên lệnh, thì
-  không học. (#1196)
+- Terminal: khi bật Đoán dấu, học và công tắc sửa phím gõ nhầm trong terminal, chữ bạn Backspace rồi gõ lại
+  thành một chữ có dấu cũng được học trong terminal (gõ lại `cvaif` thành `cái` hai lần, lần sau tự ra
+  `cái`). Gõ lại không dấu, như sửa tên lệnh, thì không học. (#1196)
 - Đoán dấu: công tắc mới **Biết ca dao, tục ngữ và thơ xưa** (tắt sẵn) ở trang Đoán chữ. Bật lên thì ca dao, tục
   ngữ và câu thơ cũ gõ không dấu ra đúng dấu khi khớp từ bốn chữ liền nhau, theo danh sách khoảng 43.000 câu
   (Wikiquote, Wiktionary, Wikisource). Tốn thêm khoảng 8 MB bộ nhớ. (#1192)

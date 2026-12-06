@@ -439,6 +439,8 @@ pub struct BambooEngine {
     pub(crate) shell_learning: Option<Arc<Learning>>,
     /// The last words of the command line, so that a slip is weighed in its sentence.
     pub(crate) shell_context: Vec<String>,
+    /// The word being typed follows a character passed on to the app: it ends a longer token.
+    pub(crate) glued: bool,
     /// The one the last commit expanded, until the next key shows the user left it in place.
     unjudged: String,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
@@ -512,6 +514,7 @@ impl BambooEngine {
             in_shell: false,
             shell_fixing: None,
             shell_context: Vec::new(),
+            glued: false,
             shell_learning: None,
             unjudged: String::new(),
             taken_back: None,
@@ -582,7 +585,10 @@ impl BambooEngine {
         if !self.in_shell || self.private_field || self.output_charset != "Unicode" {
             return None;
         }
-        if self.taken_back.as_deref() == Some(word) {
+        if self.taken_back.as_deref() == Some(word)
+            || self.glued
+            || SHELL_COMMANDS.contains(&word.to_lowercase().as_str())
+        {
             return None;
         }
         let text = self
@@ -1353,7 +1359,10 @@ impl BambooEngine {
         if self.shell_fixing.is_some() {
             self.note_shell_context(&s);
         }
+        self.glued = false;
         if !self.corrects
+            && self.in_shell
+            && !self.private_field
             && let (Some(learning), Some(reopened)) = (&self.shell_learning, reopened.as_deref())
         {
             // A command typed over is no slip to learn, and only a Vietnamese word has marks.
@@ -1700,6 +1709,7 @@ impl BambooEngine {
             }
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
+            self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
             if !self.private_field
                 && let Some(d) = &mut self.diacritics
             {

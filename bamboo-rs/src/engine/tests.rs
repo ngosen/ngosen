@@ -1222,6 +1222,21 @@ fn a_command_line_slip_fix_keeps_keys_other_than_letters() {
 }
 
 #[test]
+fn a_command_line_word_glued_to_a_key_passed_on_is_not_fixed() {
+    // With macros off the engine passes a digit on, so the word after it starts on its own.
+    let committed = |keys: &str| {
+        let mut e = shell_fixing_engine(true);
+        e.macro_enabled = false;
+        type_keys(&mut e, keys);
+        e.commit_text.clone()
+    };
+    assert_eq!(committed("xin hcaof "), "chào ");
+    assert_eq!(committed("xin 9hcaof "), "hcaof ");
+    assert_eq!(committed("9 xin hcaof "), "chào ", "a space between");
+    assert_eq!(committed("9xin hcaof "), "chào ", "a word between");
+}
+
+#[test]
 fn a_command_line_word_kept_and_reopened_is_not_fixed_on_the_next_space() {
     let mut e = shell_fixing_engine(true);
     type_keys(&mut e, "tooi xin hcaof ");
@@ -6395,6 +6410,22 @@ fn a_command_line_learns_a_word_typed_over_only_with_marks() {
         format!("{typed} "),
         "learning off"
     );
+}
+
+#[test]
+fn a_command_line_corrects_no_command_no_word_after_a_digit_and_learns_nothing_private() {
+    let learning = learning_on();
+    learning.load_corrections("ngosen-corrections 1\nvk\tvợ\ncvais\tcái\n");
+    let mut e = shell_learning(&["cái", "vợ"], Arc::clone(&learning));
+    assert_eq!(commit_of(&mut e, "cvais"), "cái ");
+    assert_eq!(commit_of(&mut e, "vk"), "vk ", "a command");
+    assert!(!commit_of(&mut e, "9cvais").contains('á'), "after a digit");
+    let fresh = learning_on();
+    let mut private = shell_learning(&["cái"], Arc::clone(&fresh));
+    private.set_private(true);
+    type_over(&mut private, "cvais", "cais");
+    type_over(&mut private, "cvais", "cais");
+    assert_eq!(fresh.correction("cvais"), None, "private");
 }
 
 #[test]

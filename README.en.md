@@ -146,8 +146,9 @@ learns, a desktop notification says so once.
 - When: when a run of typing ends, that is, you leave the field, click, press Enter, or type 200
   syllables. Text typed and then deleted with Backspace may still have been learned.
 - Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
-  not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Nothing in Off mode,
-  or with Đoán dấu or learning off.
+  not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
+  (below) are learned in a terminal with the slip fix switch on the "Gõ tắt" page instead. Nothing in Off
+  mode, or with Đoán dấu or learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
   when there is something new and when fcitx5 quits. Nothing is sent anywhere.
 - Used lately: so the suggestion box can offer the words you used lately first, Ngó Sen also notes when
@@ -161,8 +162,9 @@ learns, a desktop notification says so once.
   when the old word is no Vietnamese or English word, no chat abbreviation and not in capitals, the new one
   is in the spelling list, and without marks they differ in one or two letters (words that differ only in
   marks are left to Đoán dấu). Backspace right after the change gives back what you typed and stops it.
-  Only where Đoán dấu runs, the output is Unicode and the text is for people: not in terminals, address
-  bars or password fields, as for chat abbreviations. The words it changes are kept in
+  Only where Đoán dấu runs, the output is Unicode and the text is for people: not in address bars or
+  password fields, as for chat abbreviations; in a terminal only with the slip fix switch on the "Gõ tắt"
+  page on, and only into words with marks. The words it changes are kept in
   `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
   words; with learning off it stops changing them but keeps the list. On the "Đoán chữ" page, "Xem chữ được thay"
   (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.

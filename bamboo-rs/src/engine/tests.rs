@@ -4960,6 +4960,64 @@ fn a_name_is_told_whichever_tone_style_its_marks_are_in() {
     );
 }
 
+fn sayings_dictionary(sayings: bool) -> Arc<std::sync::Mutex<timsen::Dictionary>> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+    let mut table = timsen::Table::open(path).unwrap();
+    if sayings {
+        let list = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.sayings");
+        table
+            .load_extras(std::fs::read(list).unwrap().as_slice())
+            .unwrap();
+    }
+    Arc::new(std::sync::Mutex::new(timsen::Dictionary::new(Arc::new(
+        table,
+    ))))
+}
+
+#[test]
+fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
+    let dictionary = sayings_dictionary(true);
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    let typed = [("mot", ' '), ("con", ' '), ("sau", ' '), ("lam", ' ')];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["một", "con", "sâu", "làm"]);
+    assert_eq!(
+        e.suggestions().first().map(String::as_str),
+        Some("rầu nồi canh")
+    );
+    assert!(e.pick(0));
+    commit_into(&mut e, &mut field);
+    assert_eq!(field[4..], ["rầu", "nồi", "canh"]);
+    assert_eq!(e.take_back_pick().as_deref(), Some("rầu nồi canh "));
+    // With no next word sure enough, the saying is offered alone.
+    let mut e = suggesting_on(&dictionary);
+    let unsure = [("khi", ' '), ("troi", ' '), ("gio", ' '), ("bao", ' ')];
+    type_into(&mut e, &mut Vec::new(), &unsure);
+    assert_eq!(e.suggestions(), ["ầm ầm"]);
+    // A one-word rest the table also offers takes one row.
+    let mut e = suggesting_on(&dictionary);
+    let one = [("rox", ' '), ("rangf", ' '), ("nhuw", ' '), ("ban", ' ')];
+    type_into(&mut e, &mut Vec::new(), &one);
+    let offered = e.suggestions();
+    assert_eq!(offered.first().map(String::as_str), Some("ngày"));
+    assert_eq!(offered.iter().filter(|w| *w == "ngày").count(), 1);
+    // A listed name the rest goes on gets its capital.
+    let mut e = suggesting_on(&dictionary);
+    let name = [("aos", ' '), ("nhung", ' '), ("trao", ' '), ("Quan", ' ')];
+    type_into(&mut e, &mut Vec::new(), &name);
+    assert_eq!(
+        e.suggestions().first().map(String::as_str),
+        Some("Vũ từ đây")
+    );
+    let mut e = suggesting_on(&sayings_dictionary(false));
+    type_into(&mut e, &mut Vec::new(), &typed);
+    assert!(
+        !e.suggestions().iter().any(|w| w.contains(' ')),
+        "no saying with the list off"
+    );
+}
+
 #[test]
 fn a_next_word_pick_is_taken_back_whole() {
     let mut e = suggesting_on(&shared_dictionary());

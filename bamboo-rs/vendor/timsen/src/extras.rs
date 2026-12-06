@@ -2,8 +2,8 @@
 //! word is written with a capital mid-sentence, and lists of sayings and names whose marks a run
 //! takes when it types them.
 
-use std::collections::HashMap;
 use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::BufRead;
 
@@ -45,6 +45,8 @@ pub(crate) struct Phrases {
     /// Hash of the unmarked words -> where the marked words are: run and first word. `None` when two
     /// entries read the same letters differently, or two letter sequences share the hash.
     index: HashMap<u64, Option<(u32, u32)>>,
+    /// Hashes of the unmarked words found in more than one place with the same marks.
+    shared: HashSet<u64>,
     /// Lengths matched, longest first.
     lengths: Vec<usize>,
 }
@@ -86,7 +88,9 @@ impl Phrases {
                                 .take(n)
                                 .eq(marked.iter().copied())
                         });
-                        if !same {
+                        if same {
+                            p.shared.insert(*e.key());
+                        } else {
                             e.insert(None);
                         }
                     }
@@ -108,6 +112,23 @@ impl Phrases {
         let same = marked.len() == plain.len()
             && marked.iter().zip(plain).all(|(m, p)| tone::strip(m) == *p);
         same.then_some(marked)
+    }
+
+    /// The words after `marked`, whose letters are `plain`, in the one place they are found; none
+    /// when they are found nowhere, in two places, or at the end of a run.
+    fn rest(&self, plain: &[String], marked: &[String]) -> Option<Vec<&str>> {
+        let k = key(plain);
+        if self.shared.contains(&k) {
+            return None;
+        }
+        let (r, s) = (*self.index.get(&k)?)?;
+        let mut run = self.runs[r as usize].split(' ').skip(s as usize);
+        let window: Vec<&str> = run.by_ref().take(plain.len()).collect();
+        if window.len() != marked.len() || window.iter().zip(marked).any(|(w, m)| w != m) {
+            return None;
+        }
+        let rest: Vec<&str> = run.collect();
+        (!rest.is_empty()).then_some(rest)
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -239,6 +260,15 @@ impl Extras {
     /// The marked words of the name with the letters `plain`.
     pub(crate) fn name(&self, plain: &[String]) -> Option<Vec<&str>> {
         self.names.get(plain)
+    }
+
+    /// The rest of the one saying whose window of `min_match` words ends `words`, lower case with
+    /// marks placed the new way.
+    pub(crate) fn saying_rest(&self, words: &[String]) -> Option<Vec<&str>> {
+        let k = self.min_match;
+        let window = words.get(words.len().checked_sub(k).filter(|_| k > 0)?..)?;
+        let plain: Vec<String> = window.iter().map(|w| tone::strip(w)).collect();
+        self.sayings.rest(&plain, window)
     }
 
     pub(crate) fn has_lists(&self) -> bool {

@@ -204,6 +204,29 @@ fn listed_name_gives_the_marks_of_the_name_with_those_letters() {
 }
 
 #[test]
+fn saying_rest_gives_the_words_left_of_the_one_saying_the_last_words_begin() {
+    let t = table_with_extras();
+    let rest = |words: &[&str]| t.saying_rest(words, ToneStyle::New);
+    assert_eq!(rest(&["ta", "có", "gỗ"]), Some(words("cửa")));
+    assert_eq!(rest(&["người", "Ta", "Có", "Gỗ"]), Some(words("cửa")));
+    // Nothing left, too few words, or other marks than the saying's.
+    assert_eq!(rest(&["có", "gỗ", "cửa"]), None);
+    assert_eq!(rest(&["có", "gỗ"]), None);
+    assert_eq!(rest(&["ta", "co", "go"]), None);
+    // Two sayings that go on differently from the same words.
+    let mut two = Table::open(fixture("tiny.timsen")).unwrap();
+    let text = std::fs::read_to_string(fixture("tiny.extras")).unwrap();
+    let text = text.replace(
+        "sayings 3 1\nta có gỗ cửa\n",
+        "sayings 3 2\nta có gỗ cửa\nta có gỗ phím\n",
+    );
+    two.load_extras(text.as_bytes()).unwrap();
+    assert_eq!(two.saying_rest(&["ta", "có", "gỗ"], ToneStyle::New), None);
+    let plain = Table::open(fixture("tiny.timsen")).unwrap();
+    assert_eq!(plain.saying_rest(&["ta", "có", "gỗ"], ToneStyle::New), None);
+}
+
+#[test]
 fn a_broken_extras_file_is_an_error_and_changes_nothing() {
     let mut t = Table::open(fixture("tiny.timsen")).unwrap();
     let good = std::fs::read_to_string(fixture("tiny.extras")).unwrap();

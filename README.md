@@ -130,7 +130,7 @@ Hoàn tác.
   dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì; chữ đầu gõ trượt phím vẫn được sửa. Câu đã
   có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: `tôi thay pin` vẫn là `thay`,
   vì người gõ dấu để chữ không dấu là có ý. Tên người và nơi chốn từ hai chữ trở lên, gõ viết hoa từng chữ ở
-  giữa câu, lấy dấu theo một danh sách 15.625 tên (từ Wikidata), kể cả tên ít gặp mà Đoán dấu đoán sai.
+  giữa câu, lấy dấu theo một danh sách 15.170 tên (từ Wikidata), kể cả tên ít gặp mà Đoán dấu đoán sai.
   Tắt sẵn; bật ở trang **Đoán chữ** trong
   cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`), với mức mạnh
   tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`van con` ra `van còn`) thì bấm Backspace ngay

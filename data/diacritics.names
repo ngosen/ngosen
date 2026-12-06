@@ -1,7 +1,7 @@
 timsen-extras 1
 capitals 0 0
 sayings 4 0
-names 15625
+names 15170
 phan tấn cẩn
 trần anh vinh
 bùi thị trường
@@ -40,7 +40,6 @@ bích trâm
 nguyễn huỳnh anh phi
 quản trọng hoàng
 nguyễn văn vực
-minh mẫn
 nguyễn ngọc lâm
 văn công khai
 đào văn long
@@ -128,7 +127,6 @@ bảy đen
 dương đình nghệ
 khúc hạo
 ngô thái bá
-đạo chích
 diêu bình trọng
 ngô đình luyện
 mạnh minh thị
@@ -172,7 +170,6 @@ lê thần tông
 lê thuần tông
 lê trung tông
 lý soạn
-lý tín
 lý thủ trinh
 mạc mậu hợp
 mạc toàn
@@ -203,7 +200,6 @@ lý phong
 lỗ hoàn công
 chu duật việt
 tây hương cục
-dưa leo
 khương hối
 lý do độc
 dương bưu
@@ -247,8 +243,6 @@ trương lăng hách
 vương đình khải
 vương kiến
 tần lương ngọc
-hoàng hậu
-kiểu cực
 phạm gia túc
 lê quang cường
 cơ quý lịch
@@ -281,7 +275,6 @@ lục hạo đông
 phạm hùng dũng
 từ đức soái
 vi lâm đạo bái
-khu liên
 khánh vy
 liêu lập
 chế mân
@@ -294,7 +287,6 @@ quách tùng khiêm
 lê ngọc quang
 dư cảnh thiên
 chu vũ vương
-mạnh thường quân
 quy sơn linh hựu
 mao giới
 hoàng thị duyên
@@ -327,7 +319,6 @@ từ thủ thịnh
 viên quý nhân
 quan vịnh hà
 hạ hầu uy
-lịch sinh
 khước chính
 phan thị minh khai
 bùi thị xuân
@@ -381,7 +372,6 @@ trần quốc nam
 đỗ minh tuấn
 la nhất châu
 anh đức
-anh bằng
 anh vũ
 anh việt thanh
 anh việt thu
@@ -501,7 +491,6 @@ cao xuân huy
 mộ dung xung
 miêu kiều vĩ
 tô định phương
-phạm hoà bình
 chu cẩm phong
 chu mạnh trinh
 chu ngọc anh
@@ -512,7 +501,6 @@ bắc nguỵ hiếu trang đế
 bắc nguỵ tiết mẫn đế
 bắc nguỵ văn thành đế
 chàng lía
-chân nguyên
 chung quân
 khất phục sí bàn
 mộ dung vĩ
@@ -522,13 +510,10 @@ thốc phát lợi lộc cô
 thốc phát nục đàn
 tiền lưu
 chính hữu
-đồng minh tại
-đoan trang
 châu đông vũ
 chung ly muội
 lưu đông đông
 cát anh
-công lý
 công thị nghĩa
 cù chính lan
 cù thị hậu
@@ -691,7 +676,6 @@ hoàng hữu đản
 hoàng hữu nhân
 hoàng hữu phước
 hoàng hữu xứng
-hoàng kim
 hoàng kim giao
 hoàng lê kha
 hà quang dự
@@ -773,7 +757,6 @@ hồ đắc khải
 đắc khải
 hồ đức việt
 hồ anh dũng
-anh dũng
 hồ bá ôn
 bá ôn
 họ cuồng
@@ -795,7 +778,6 @@ hồ quang hiếu
 hồ sĩ đống
 hồ sĩ dương
 hồ sĩ tạo
-sĩ tạo
 hồ tá khanh
 hồ tùng mậu
 tùng mậu
@@ -1057,7 +1039,6 @@ lư nhất vũ
 lư văn điền
 lương đắc bằng
 lương chi mai
-lương duyên
 lương hữu khánh
 lương khánh thiện
 lương khắc ninh
@@ -1110,7 +1091,6 @@ giang còi
 minh đức triều tâm ảnh
 minh béo
 minh cảnh
-minh châu
 minh huệ
 minh thuận
 minh vương
@@ -1182,7 +1162,6 @@ nguyễn cao cường
 nguyễn cao sơn
 nguyễn chánh sắt
 nguyễn chánh tín
-ngọc bích
 ngọc bảo
 ngọc châu
 ngọc giàu
@@ -1259,7 +1238,6 @@ mạc tử sanh
 mạc thị bưởi
 mạc thị giai
 mạnh đình
-mạnh phát
 mạnh quỳnh
 mẫn bá xuân
 nông quốc chấn
@@ -1267,7 +1245,6 @@ nông quốc tuấn
 nông thị trưng
 mặc kỳ đạo lạc
 mặc thế nhân
-mẹ suốt
 mộng cầm
 nguyễn chánh thi
 nguyễn chí dũng
@@ -1325,7 +1302,6 @@ ngọc hà
 ngọc linh
 nguỵ khắc đản
 nguỵ văn thà
-nhiêu tâm
 nghiêm ích khiêm
 nghiêm chưởng châu
 nghiêm vũ khải
@@ -1388,7 +1364,6 @@ nguyễn thị quang thái
 nguyễn thị rành
 nguyễn thị sen
 mỹ duyên
-mỹ lệ
 nguyễn hữu độ
 nguyễn hữu tín
 nguyễn hữu tước
@@ -1450,7 +1425,6 @@ nguyễn kiều
 nguyễn kim khoa
 nguyễn kim ngân
 nguyễn kinh chi
-nguyên lão
 nguyễn lân dũng
 nguyễn lân việt
 nguyễn lương bằng
@@ -1536,7 +1510,6 @@ nguyễn tôn nhan
 nguyễn tông quai
 nguyễn tăng cường
 nguyễn tăng long
-như phong
 như quỳnh
 nhượng tống
 nhật ngân
@@ -1831,7 +1804,6 @@ phùng xuân nhạ
 quy sắc
 quyền linh
 cao thái hà
-sơn ca
 sơn hà
 sơn nam
 sơn tùng
@@ -1871,7 +1843,6 @@ thuý mùi
 thuý nga
 thăng long
 thư ngọc hầu
-thường chiếu
 trần công lại
 trần công minh
 trần công thuật
@@ -2010,13 +1981,11 @@ thái công triều
 thái phụng nê
 thái phiên
 thái văn lung
-thâm tâm
 thân đức nam
 thân cảnh phúc
 thân nhân trung
 thân trọng huề
 thân văn khoa
-thép mới
 thích đức nhuận
 thi sách
 thi văn tám
@@ -2142,7 +2111,6 @@ thẩm oánh
 thẩm thệ hà
 thẩm văn tú
 thập nhất
-thế anh
 thế lữ
 thanh hằng
 thọ tịch chi
@@ -2293,7 +2261,6 @@ tăng bạt hổ
 tăng minh phụng
 tăng nhật tuệ
 tư mã sở chi
-tương lai
 tưởng dân bảo
 tạ đình đề
 tạ đức trí
@@ -2339,7 +2306,6 @@ vũ xuân thiều
 vương đình nhỏ
 vương giát
 vương hồng sển
-vương quốc chính
 vương sư bá
 vương tả quải
 vương thừa vũ
@@ -2457,7 +2423,6 @@ nguyễn phúc
 đỗ việt khoa
 đỗ xuân công
 đỗ xuân hợp
-đội cung
 đào sư tích
 đào thế tuấn
 đào trí phú
@@ -2596,7 +2561,6 @@ hà duy
 hà khả cương
 hà lạc hội
 hầu hi dật
-công dã tràng
 công tích ai
 công tôn long
 công thúc toạ
@@ -2646,7 +2610,6 @@ bác quả đạc
 thuần vu quỳnh
 kịch tân
 lâu kính
-lưu âm
 lư gia tích
 tư mã hi
 tư mã tử như
@@ -2713,7 +2676,6 @@ hứa kim tuyền
 bùi đình hoài sa
 bùi cường
 sĩ cát xạ
-sĩ tiếp
 tắc lặc
 hạ hầu bác
 hoàng ngọc đường
@@ -2757,8 +2719,6 @@ hoàn nhan xương
 lâu thất
 mậu lâm
 ngô đô bổ
-nghĩa đạo
-nhân thọ
 ngô quang đoan
 ngô văn cấn
 ngô văn tuấn
@@ -2786,7 +2746,6 @@ phan tiến dũng
 phan trung điền
 phan xuân sang
 phan xuân tuy
-tâm kinh
 tô anh dũng
 tạ biên cương
 thiệu ánh dương
@@ -2800,7 +2759,6 @@ trần ngọc danh
 trần ngọc giàu
 trần quang tứ
 trần thị thu xuân
-trình bảo
 trịnh thị ngọc lữ
 triều phát
 hứa văn tấn
@@ -2811,7 +2769,6 @@ huỳnh quốc việt
 huỳnh thị hưởng
 huỳnh thị hằng
 khương dừa
-khả năng
 khổng tử
 kiều nga
 tái thuyên
@@ -2915,14 +2872,12 @@ phạm thanh phong
 tất bình
 khương huy
 lý thạch tùng
-quốc huy
 thái duẫn cách
 thượng duy thăng
 trần đắc
 vũ công tuyền
 nhạc gian
 nguyễn văn chánh
-hồ điệp
 hoàng hoa thám
 nguyễn danh dũng
 trương trì hào
@@ -2941,11 +2896,9 @@ lò văn phương
 nông sinh văn
 đa minh hoàng minh tiến
 nguyễn văn minh
-gia kỳ
 nguyễn duy quang
 ba nhĩ đồ
 ba tư cáp
-trúc thông
 lịch du
 trương kim xưng
 trương nghĩa triều
@@ -2992,7 +2945,6 @@ thái khải dĩnh
 gia luật lý hồ
 hằng xương
 hồ thanh minh
-bảo anh
 khánh minh
 mộ dung lệnh
 mộ dung nạp
@@ -3031,11 +2983,9 @@ dương văn đức
 lê văn hưu
 chu khuê
 chu mãi thần
-lý chuẩn
 lý lai hanh
 lý nhân đạt
 lý nhạc thành
-lý nhiệm
 lý phượng bưu
 lý quang địa
 lý toàn lược
@@ -3060,7 +3010,6 @@ huỳnh công đến
 phạm ngọc khôi
 tạ minh thảo
 thái phỉ anh a
-thế bình
 nguyễn phan quế mai
 nguyễn thế dân
 nhâm mạnh dũng
@@ -3078,7 +3027,6 @@ lý thành đống
 mỹ anh
 huỳnh dịch bân
 lý thánh thiên
-lý thông
 ân khai sơn
 ân trọng kham
 đoàn hưng trí
@@ -3300,7 +3248,6 @@ vương quang nhường
 nguyễn hữu thị
 vũ quốc thông
 bích trà
-hoàng cung
 khải anh
 mông điềm
 mạnh linh
@@ -3381,7 +3328,6 @@ vương nghị
 vương sĩ trinh
 cam mậu
 vương y
-vương mưu
 vương minh
 vương nguyên
 vương thông
@@ -3393,14 +3339,12 @@ mạc hộ bạt
 đông hán
 nguyễn nhược thị bích
 viên tề quy
-đoàn thêm
 nguyễn thế mạnh
 phan chí hiếu
 mông đắc ân
 mông ngao
 tiết cô duyên
 chá a của
-cảnh huống
 cảnh nhạn sinh
 gia luật thuần
 tập trinh
@@ -3623,7 +3567,6 @@ lý thái bảo
 nguyễn tiến lợi
 phạm thị bình
 hồ văn cường
-huy công
 bùi mộng điệp
 bùi tiến dũng
 đinh tiên hoàng
@@ -3691,7 +3634,6 @@ mã đoan lâm
 miên huân
 hoàng cơ thuỵ
 chu bình vương
-hạ mang
 hạ tiết
 hồ văn lợi
 thẩm phối
@@ -3837,7 +3779,6 @@ tiết cư chính
 trần quán anh
 la thăng
 hoa hâm
-phú quý
 tiết nhân quý
 trần hữu tấn
 trường sơn
@@ -3885,7 +3826,6 @@ diễm lộc
 ngô hạp lư
 trần hồng
 thiên sơn
-vương phong
 bùi anh tuấn
 ngô phương lan
 đào khản
@@ -3955,7 +3895,6 @@ phạm văn quyến
 phạm văn trà
 vương trọng
 xuân hoàng
-chim trắng
 trung trung đỉnh
 nguyễn khắc phê
 thái anh văn
@@ -4013,7 +3952,6 @@ vũ đình thân
 hoàng sơn
 nguyễn minh tâm
 phan ngọc khuê
-đình chiến
 hoàng giang
 nguyễn thế phương
 hoàng trần cương
@@ -4049,17 +3987,14 @@ nguyễn tường tam
 ân hiếu tổ
 đỗ tuệ độ
 bất không kim cương
-lý siêu
 phạm lãi
 ngưu phụ
 nguyệt đình
-sĩ nhân
 mạnh kiến trụ
 viên vịnh nghi
 hoắc tuấn
 đát kỷ
 ôn đình quân
-bộ chất
 hướng trung phát
 chung gia hân
 quách kim long
@@ -4067,7 +4002,6 @@ thiệu mỹ kỳ
 bành thanh hoa
 ngũ bỉnh giám
 nguyễn quốc quân
-cao kiệt
 lăng mông sơ
 ô mã nhi
 trịnh thành công
@@ -4124,7 +4058,6 @@ nguyễn linh nga
 cung lâm na
 lý đông sinh
 vương bá đương
-cao nhất công
 trần hi
 tưởng siêu lương
 nguyễn phúc bảo ân
@@ -4223,7 +4156,6 @@ phí cao vân
 tôn thiệu sính
 tưởng thiên lưu
 thẩm hiểu minh
-tiểu liên
 trình lệ hoa
 vũ trọng phụng
 oánh sơn thiệu cẩn
@@ -4245,7 +4177,6 @@ vũ soạn
 hứa ái chu
 lý ngang
 lý thư lỗi
-lục châu
 nột nhĩ đồ
 nguyễn phúc hồng y
 nhan vô do
@@ -4280,8 +4211,6 @@ nguyễn tấn trịnh
 hồ anh thái
 tín trường tinh
 vương siêu
-vệ giới
-tích bảo
 thái khiết
 thời quang huy
 trương nhược quân
@@ -4302,7 +4231,6 @@ cận hấp
 hột thạch liệt chí ninh
 đặng thị kiều trinh
 đoàn mạnh giao
-bình minh
 cát phượng
 châu tuyết vân
 chí trung
@@ -4326,7 +4254,6 @@ phạm thu hà
 nguyễn nam trung
 hà văn thắm
 hoà hiệp
-hoạ mi
 hồ đức phớc
 đức phớc
 hồ bắc
@@ -4373,7 +4300,6 @@ nguyễn thị định
 đoàn văn khâm
 công thúc tổ loại
 công văn trung
-chân không
 cung đình quỳ
 dương bá nuôi
 dương không lộ
@@ -4451,7 +4377,6 @@ tài huệ tâm
 hồ tá bang
 hồ thị chỉ
 hồng ngát
-hữu phương
 hoàng như tiếp
 hoàng tích mịnh
 hoàng tế mỹ
@@ -4553,7 +4478,6 @@ tô nhĩ phát
 tần sinh tường
 thư thanh hữu
 thần bảo trụ
-tinh tế
 uẩn trứ
 vương dữ ba
 vương gia nhĩ
@@ -4622,7 +4546,6 @@ vũ nhật tân
 giang gia mẫn
 thiên hoàng minh trị
 trương vinh lân
-lưu cao
 lưu dịch minh
 mai văn phấn
 mã hoá đằng
@@ -4646,7 +4569,6 @@ húc liệt ngột
 bạch ẩn huệ hạc
 tạ tuyết tâm
 thi nại am
-lưu huỳnh
 dự nhượng
 vương nguyên cơ
 trần quốc hải
@@ -4656,7 +4578,6 @@ bì báo tử
 chương tử di
 tào tiết
 trần vĩnh kỳ
-vương quốc
 viên văn khang
 trương bích thần
 vương kỳ sơn
@@ -4706,7 +4627,6 @@ bùi ngọc dương
 bùi trân phượng
 cù huy chử
 ca lê thuần
-chiến thắng
 dương cẩm chương
 dương mỹ linh
 dương thuý vi
@@ -4769,7 +4689,6 @@ vũ như canh
 đào duy minh
 đào thiện thi
 hồ cương quyết
-cương quyết
 phạm huy
 phạm toàn
 phạm trung tuyến
@@ -4828,7 +4747,6 @@ ma văn kháng
 liêu hữu phương
 mã nghi minh
 trần hữu đông triều
-lý nghệ
 tăng khánh hồng
 phan đăng di
 giang trần quách tân
@@ -4958,7 +4876,6 @@ hoàng xán xán
 trác lâm
 kim kiếm khiếu
 lạc tân cơ
-miên hoa
 hồ đức hoà
 huỳnh tấn tài
 nguyễn thị tuyết dung
@@ -4967,9 +4884,7 @@ doãn lực
 hoàn trạch
 khâu quốc chính
 lý thượng phúc
-phương chính
 trương thăng dân
-vương cung
 đàm thị thuỳ dung
 đào duy dếnh
 đào hữu liêu
@@ -5433,7 +5348,6 @@ phạm kiêu tuấn
 quách nguyên cường
 sát ni
 tôn thất trạch
-tất công
 tần phi
 thường đinh cầu
 thạch tác thục
@@ -5459,7 +5373,6 @@ anh tuấn
 bộ thúc thặng
 chu hạc tân
 chu khiết quỳnh
-hậu xử
 hoàng quốc hiển
 lý khắc ninh
 bùi bị
@@ -5750,7 +5663,6 @@ trần tuấn minh
 thường vạn toàn
 lê tuấn minh
 nguyễn thái đại văn
-là hoàng hậu
 hứa kì lượng
 trịnh nghiệp thành
 trần thị kim thanh
@@ -5862,7 +5774,6 @@ nguyễn phúc quang tĩnh
 phạm duy cường
 sở hùng đán
 thạch giám
-hình phi
 lý hoành nghị
 ngô cẩn ngôn
 nguyễn phúc miên mật
@@ -5875,7 +5786,6 @@ nguyễn hữu phúc
 an triệu khánh
 bành dục sướng
 bạch lữ
-cốc chủ
 chu sinh lĩnh
 dương chân nhất
 dương phụng lan
@@ -5883,7 +5793,6 @@ hà vệ đông
 hầu sử quang
 hoàng thủ hoành
 trình danh chấn
-tôn phu nhân
 đường nhất quân
 dịch hội mãn
 hoàng thanh trang
@@ -6069,7 +5978,6 @@ quang tèo
 âu hồng nhung
 thuận trị
 thoại miêu
-tiết công
 trương quang lục
 trần đình gia
 trần bá dương
@@ -6264,7 +6172,6 @@ mai trung thứ
 tiết doanh
 phó giới tử
 bồ tiên vạn nô
-diễn đàn
 thác bạt ế hoè
 thác bạt hạ nhục
 dương nghĩa thần
@@ -6371,7 +6278,6 @@ phí tuấn long
 trịnh xuân thuận
 trương chí hiền
 triệu gia
-triệu thôi
 vương phi phi
 diêm liên khoa
 phạm trường long
@@ -6479,7 +6385,6 @@ hề mộng dao
 lại thanh đức
 mộng song sơ thạch
 trần nguyên quang
-hình loan
 lý lam thanh
 thường ngộ xuân
 nguyễn phúc phương mai
@@ -6657,7 +6562,6 @@ ngô học khiêm
 lê công vinh
 triều tiên thuần tổ
 viên hoà bình
-cao nguyên
 mật am hàm kiệt
 nguyệt xứng
 hoàng chân y
@@ -6670,7 +6574,6 @@ chu lệ kỳ
 dương huệ nghiên
 hứa sở cơ
 hứa vĩ luân
-lý thiết
 uyển dung
 đồ u u
 mai khôi
@@ -6856,7 +6759,6 @@ sát hợp đài
 cao ly trung huệ vương
 hữu ngọc
 triều tiên duệ tông
-cảnh hư
 triều tiên minh tông
 triều tiên nhân tông
 triều tiên văn tông
@@ -7070,7 +6972,6 @@ từ hồng sơn
 từ ngọc lương
 vương vũ
 bùi thị minh
-thái phu nhân
 võ anh kiệt
 võ hồng thắng
 võ ngọc thành
@@ -7154,7 +7055,6 @@ liêu thái tổ
 vinh lưu vương
 bà huyện thanh quan
 bằng cường
-bất khuất
 chu sinh hiền
 nguyễn phúc bửu hội
 bạc qua qua
@@ -7239,7 +7139,6 @@ trương lương dĩnh
 châu văn tiếp
 chế a nan
 chế lan viên
-chế năng
 phạm đoan trang
 từ lưu bình
 thái lệ tân
@@ -7286,7 +7185,6 @@ sỹ giáp
 đàm vĩnh hưng
 trần quang khải
 đào duy từ
-dân chủ
 đan hà tử thuần
 thiệu trọng hành
 tiết hãn cần
@@ -7346,8 +7244,6 @@ tiền hoằng tông
 võ thừa tự
 tư mã lệnh cơ
 tần ngạn
-toàn dịch
-vương thái hậu
 hạng yên
 ngạch diệc đô
 tăng xán
@@ -7355,7 +7251,6 @@ thân bao tư
 đàm toàn bá
 giang mỹ nghi
 lý lăng dung
-lý lưu
 lộ huệ nam
 diêu doanh doanh
 diêu tử linh
@@ -7449,7 +7344,6 @@ phan lạc tuyên
 trần minh đức
 dương siêu việt
 hà văn đại
-kinh siêu
 lê trung ngọc
 lý tử thất
 lại mỹ vân
@@ -7635,7 +7529,6 @@ lê mỹ huyên
 nguyễn công huân
 diệc tư mã nhân
 cổ kim thành
-cao các
 cao minh đạt
 cao thị ngọc dung
 chân dung tông diễn
@@ -7644,7 +7537,6 @@ tô ân xô
 tô thanh sơn
 tùng chi
 tăng ngọc tuấn
-từ giấy
 từ kỳ phong
 thái thanh quý
 thái vân linh
@@ -7770,7 +7662,6 @@ mai ái trực
 ngô đức thọ
 ngô tố dụng
 ngô văn đức
-nguyên uỷ
 nguyễn đình tiết
 nguyễn đức minh
 nguyễn biên thuỳ
@@ -7861,7 +7752,6 @@ nguyễn đức thịnh
 nguyễn anh quân
 nguyễn bích lan
 nguyễn hồng đào
-đàm chính
 mộ dung thiệp quy
 bàn văn thạch
 bùi đắc trụ
@@ -8004,7 +7894,6 @@ ngô đình nhu
 nguyễn phan hách
 phan hữu dật
 võ huy tâm
-biết linh
 bảy viễn
 lê phước tứ
 lê phụ trần
@@ -8098,7 +7987,6 @@ lê nguyên vỹ
 đỗ thị tùng
 đinh gia quế
 đinh thị hạnh
-bình an
 bùi bài bình
 bùi công nam
 bùi lan hương
@@ -8241,7 +8129,6 @@ lê thế tông
 nhã nhĩ cáp tề
 tập đình
 a lý hải nha
-sủi cảo
 cao nhạc
 hoàng đình bảo
 hoàng ngũ phúc
@@ -8328,7 +8215,6 @@ uông việt
 hoàn tuyên
 thoát hoan
 phá lục hàn bạt lăng
-thạch sùng
 bạch văn tuyển
 mãn quế
 mao dĩ thăng
@@ -8421,7 +8307,6 @@ triệu đức phương
 triệu nhĩ tốn
 lý quang bật
 trần bách tường
-cơ xương
 lý khai phục
 lý mậu trinh
 lý nguyên cát
@@ -8446,7 +8331,6 @@ thái minh lượng
 vương bảo minh
 tôn truyền phương
 tề huệ công
-tế xã
 trần hạo dân
 trần pháp dung
 văn tiến dũng
@@ -8710,7 +8594,6 @@ thang ân bá
 uông đông thành
 vương liên
 tống sở du
-cao thích
 mai nghiêu thần
 thần kiếm
 tư mã sư
@@ -8775,7 +8658,6 @@ lâm diệu khả
 lý bạch
 lý hương cầm
 lưu thanh vân
-la liệt
 mao trạch dân
 vương kim bình
 phí ngọc thanh
@@ -8909,7 +8791,6 @@ trương huyền tịnh
 trương thiên tích
 hoàng sào
 lưu trình cường
-tế công
 đàm vịnh lân
 trần cảnh nhuận
 trần kỳ mỹ
@@ -8918,7 +8799,6 @@ cao khai đạo
 lý thuần phong
 nam nhạc hoài nhượng
 lý khắc dụng
-lưu thông
 quan chi lâm
 từ bi hồng
 kim thụ nhân
@@ -9078,10 +8958,8 @@ thích vy
 bộ hiệp
 chu linh thạch
 hán văn đế
-hoàng quý phi
 lưu cung
 lưu hồng
-vương phu nhân
 tôn đức thắng
 tôn lỗ dục
 ngô di ngô
@@ -9117,7 +8995,6 @@ hán hoà đế
 ngô thế phiên
 thạc tắc
 hán thuận đế
-lưu ý
 tôn chính tài
 hán hiến đế
 quách anh
@@ -9145,12 +9022,10 @@ tư mã luân
 tấn huệ đế
 đình phùng
 lương vũ đế
-pháp chính
 phòng huyền linh
 quách hoài
 quán khâu kiệm
 đế ất
-bình phi
 công tôn uyên
 hà hồng sân
 sĩ nhiếp
@@ -9202,7 +9077,6 @@ tây hạ nghị tông
 liêm pha
 tây hạ sùng tông
 mục nhĩ cáp tề
-nữ anh
 tổ đại thọ
 tống thái tổ
 tống thái tông
@@ -9430,7 +9304,6 @@ cao ly anh tông
 thác bạt sa mạc hãn
 vương diên chính
 châu thái
-hạng trang
 tạ đạo uẩn
 tập minh trạch
 ngư triều ân
@@ -9465,7 +9338,6 @@ gia luật sa
 liễu hạ huệ
 trương xử cẩn
 dương hạc linh
-dịch thông
 chân yết thanh liễu
 châu kiệt
 chu khắc hoa
@@ -9477,7 +9349,6 @@ ngô trọng ung
 trương dục lâm
 trương thiết lâm
 trương trọng vũ
-trường trung
 trương văn lễ
 triệu đức chiêu
 triệu nguyên nghiễm
@@ -9494,10 +9365,8 @@ nguyễn trần duy nhất
 ngôn yển
 nhiễm ung
 cảnh thọ
-tiệp dư
 quách ái
 vi khuê
-đáp ứng
 hùng đại lâm
 lịch cơ
 lý quy nhân
@@ -9629,7 +9498,6 @@ dương sùng dũng
 diệp đông tùng
 hàm huy
 hồ hoà bình
-hoà bình
 hoàng khôn minh
 lưu hiểu khải
 lam thiên lập
@@ -9733,7 +9601,6 @@ hồ tông hiến
 võ xương
 đáp lạt ma bát lạt
 hà tư nguyên
-sát tất
 tích bảo tề thiên cổ
 gia luật di liệt
 khoái triệt
@@ -9926,7 +9793,6 @@ lương gia nhân
 lê xuân đức
 lê xuân sang
 lưu phước lượng
-lại anh tuấn
 lộc thị đào
 lữ quang ngời
 la hán quế sâm
@@ -10316,7 +10182,6 @@ huấn hoa hồng
 hà duy phiên
 hồ tiến thiệu
 mạc văn khoa
-nhiếp chính
 phạm hồng thái
 đường ý tông
 đỗ phương thuấn
@@ -10407,7 +10272,6 @@ chúc đam
 liên hoa sắc
 nguyễn khắc xương
 bùi duy tân
-tùng quân
 trương thị diệu ngọc
 phạm quý
 đỗ hữu châu
@@ -10532,7 +10396,6 @@ trần quốc cường
 vũ hoành
 nguyễn tường lâm
 nguyễn hữu phước
-tăng phúc
 tiêu quan âm
 tiêu nậu cân
 phù ngạn khanh
@@ -10625,7 +10488,6 @@ nguyễn minh vũ
 phạm đình thái ngân
 diệp bảo ngọc
 bùi thị cẩm
-uy vũ
 pháp kiều
 hồ việt trung
 việt trung
@@ -10736,7 +10598,6 @@ vương hồng
 hà ngại
 nguyễn thị châu
 ban tiệp dư
-kim cương
 nguyễn xuân phong
 nguyễn đình hoè
 a túc
@@ -10763,7 +10624,6 @@ hoàng triêm
 kinh dương vương
 tống giai
 mai đình
-cung hoàng hậu
 lê minh thành
 lê kinh duệ
 hoàng bảo châu
@@ -10773,7 +10633,6 @@ bùi độ
 na nhĩ bố
 từ thanh nghĩa
 trần tuệ lâm
-trạm nhiên
 hoàng đức thảo
 kiều thu hoạch
 sỹ đan
@@ -10833,7 +10692,6 @@ nam yết
 đảo song tử đông
 song tử đông
 đảo vĩnh viễn
-vĩnh viễn
 bờ biển ngà
 long tuyền
 phụng thiên
@@ -10841,11 +10699,9 @@ nha khắc thạch
 vũ xương
 lý kiến
 phúc hải
-cộng hoà
 đô giang yển
 thành đô
 đông dương
-cao yếu
 hưng ninh
 giang môn
 quảng châu
@@ -10857,29 +10713,23 @@ mịch la
 đức hoành
 nam hải
 phật sơn
-như cao
 phù dung
 lục phong
 ấn độ
 long hải
 chương châu
-thạch sư
 lô loan
 nghi hưng
-vô tích
 ai cập
 nam úc
 đức huệ
-bắc trung bộ
 quỳnh sơn
 trịnh châu
 ôn túc
 xương cát
-bố tha
 cửu long trại thành
 hải châu
 trừ châu
-ô tô
 thạch gia trang
 xương giang
 giang âm
@@ -10905,8 +10755,6 @@ ngạch mẫn
 nhược khương
 phú uẩn
 dung thuỳ
-danh sơn
-bộ tư pháp
 tây hồ
 đồng bằng sông cửu long
 đông phổ
@@ -10924,7 +10772,6 @@ tháp đại nhạn
 bắc ấn độ
 liêu đông
 chân lạp
-như ý
 lâu lan
 trận quan độ
 đông bắc trung quốc
@@ -10957,7 +10804,6 @@ nam khê
 hàm dương
 cảnh đức trấn
 chúc dung
-trường châu
 ngô châu
 linh ẩn tự
 xích liệp giác
@@ -10991,7 +10837,6 @@ an thạnh đông
 an thạnh nam
 an thạnh thuỷ
 an thới đông
-an toàn
 an trường
 vĩnh long
 an vĩnh ngãi
@@ -11019,7 +10864,6 @@ bần yên nhân
 bắc lệnh
 bắc ruộng
 băng cốc
-bằng hữu
 bạch đằng
 bạch hạc
 bạch ngọc
@@ -11041,7 +10885,6 @@ cao ngọc
 lào cai
 phú thọ
 cao thịnh
-bảy ngàn
 bàn tân định
 bàu năng
 bàu trắng
@@ -11053,11 +10896,9 @@ bản rịa
 bản vược
 bản xèo
 bảo linh
-bảo toàn
 bon phặng
 vịnh bái tử long
 bái tử long
-báo đáp
 bát đại sơn
 bát mọt
 bộc nhiêu
@@ -11070,7 +10911,6 @@ bến lức
 bến nhà rồng
 bến sung
 bến thành
-bến xe miền tây
 ngũ chỉ sơn
 phà vàm cống
 vĩnh bình
@@ -11078,7 +10918,6 @@ bồ đề
 bồ sao
 bồ xuyên
 cam an bắc
-cam chính
 cam hải đông
 cam hải tây
 cam hiệp bắc
@@ -11159,15 +10998,12 @@ cự khối
 chuế lưu
 chuyên mỹ
 chuyên ngoại
-cây dương
 cây thị
 cô tô
 công sơn
 cù lao xanh
 cảng tiên sa
 cảnh hưng
-cần kiệm
-cần yên
 cắm muộn
 buôn tría
 búng lao
@@ -11188,7 +11024,6 @@ cành nàng
 lục gia chuỷ
 chàng sơn
 chánh hội
-chân lý
 chân mộng
 chiềng bôm
 chiềng bằng
@@ -11205,12 +11040,9 @@ cốc rế
 cốc san
 cồn hến
 cổ nhuế
-cục sở hữu trí tuệ
 cửa tùng
 cửa tư hiền
 cửa thuận an
-cách bi
-cách linh
 cái chiên
 cái tàu hạ
 cái tắc
@@ -11247,10 +11079,8 @@ chiềng khoa
 chiềng khoang
 chiềng khoi
 chiềng khoong
-chính công
 chính gián
 chính mỹ
-chính nghĩa
 chùa địch lộng
 chùa bích động
 chùa bổ đà
@@ -11278,17 +11108,14 @@ chùa phước lâm
 phước lâm
 cư suê
 cư yang
-cương chính
 cương gián
 cương sơn
-cường thịnh
 cải đan
 cảng hải phòng
 cảng nghi sơn
 diễn châu
 điện thắng
 diễn thịnh
-dương liễu
 dương nội
 chùa tây phương
 tây phương
@@ -11305,18 +11132,14 @@ chư răng
 chương dương
 chương xá
 chấn thịnh
-chất bình
 chế cu nha
-chế tạo
 chợ âm phủ
 chợ đà lạt
 đà lạt
-chợ dân sinh
 chợ kỳ lừa
 kỳ lừa
 chợ kim biên
 chợ lầu
-cuối hạ
 cung an định
 cung diên thọ
 hưng hải
@@ -11330,13 +11153,9 @@ dền sáng
 dị chế
 dịch vọng hậu
 cầu ánh sao
-ánh sao
 cầu ông lãnh
-ông lãnh
 cầu ông lớn
-ông lớn
 ông thìn
-cầu đất
 bến thuỷ ii
 cầu cốc lếu
 cốc lếu
@@ -11362,7 +11181,6 @@ thê húc
 cầu thia
 cầu tiên sơn
 cầu trường tiền
-cầu tre
 yên bái
 cẩm duệ
 ea ô
@@ -11381,10 +11199,8 @@ ea lâm
 ea lê
 dồm cang
 dữu lâu
-duy nhất
 duy phiên
 duyên hà
-duyên hải
 duyên thái
 duyệt trung
 ea pô
@@ -11398,21 +11214,17 @@ dìn chin
 dĩ an
 dũng liệt
 danh sỹ
-lộc phát
 nam phúc thăng
 ghềnh ráng
 gián khẩu
 giáp đắt
 giáp bát
-giáp lai
 gia bình
 gia hưng
-gia hiệp
 gia lâm
 gia lộc
 gia thắng
 gia thuận
-gia xuyên
 giao lạc
 giao thịnh
 cảng sài gòn
@@ -11445,7 +11257,6 @@ hà lộc
 hậu mỹ phú
 hậu mỹ trinh
 hành thịnh
-hào phú
 hát lừu
 hát môn
 hoà định đông
@@ -11468,7 +11279,6 @@ hiệp lợi
 hiệp mỹ đông
 hiệp ninh
 chuyết chính viên
-xã hay
 hoài hảo
 hoài phú
 hoài sơn
@@ -11494,8 +11304,6 @@ châu nhân
 diên sanh
 hàm đức
 hàm cường
-hàm cần
-hàm hiệp
 hàm kiệm
 hàm liêm
 hàm minh
@@ -11514,13 +11322,11 @@ hồ đại lải
 hồ đồng chương
 hồ bảy mẫu
 hồ con rùa
-con rùa
 hồ dầu tiếng
 dầu tiếng
 hồ kẻ gỗ
 kẻ gỗ
 hữu hoà
-hữu liên
 ia boòng
 hoa lư
 hoang thèn
@@ -11568,13 +11374,10 @@ hồng thuận
 hội an đông
 hội sơn
 hớn quản
-hợp đồng
 hợp hưng
 hợp minh
-hợp nhất
 hừa ngài
 hữu đạo
-hàm chính
 huổi só
 hồ quan sơn
 hồ suối hai
@@ -11597,7 +11400,6 @@ hồng ngự
 hồng phúc
 ka đô
 bảo thắng
-kháng chiến
 khánh công
 khánh hoà
 khánh hưng
@@ -11654,7 +11456,6 @@ hưng tổ miếu
 hưng xuân
 khuất xá
 khun há
-khuyến nông
 kiên lương
 kiến tường
 kiệt sơn
@@ -11662,17 +11463,14 @@ khuê mỹ
 khuê ngọc điền
 khuê trung
 keng đu
-khởi nghĩa
 khởi nghĩa bắc sơn
 khuôn hà
 khuôn lùng
-kim bài
 kim bôi
 kim chính
 kim liên
 kim song trường
 kim thái
-khai sơn
 kênh xáng xà no
 kông lơng khơng
 kông yang
@@ -11707,7 +11505,6 @@ loan mỹ
 kéo yên
 trận nhai môn
 liêm cần
-liêm chính
 liêm chung
 liêm hải
 liêm sơn
@@ -11726,9 +11523,7 @@ lợi thuận
 lục hồn
 lục thôn
 sông lại giang
-lại giang
 linh sơn
-linh thông
 linh xuân
 tiên du
 lâm hợp
@@ -11740,20 +11535,16 @@ lay nưa
 lái hiếu
 lâu thượng
 kẻ sặt
-kế thành
 kỳ hải
 kỳ khang
 kỳ lạc
-kỳ liên
 kỳ long
-kỳ phương
 kỳ sơn
 kỳ xuân
 liên bạt
 liên hương
 liên hợp
 liên lộc
-liên minh
 liên trung
 liên xuân
 long hựu tây
@@ -11786,13 +11577,10 @@ mai tùng
 minh đại
 minh chuẩn
 minh hạc
-minh hợp
 minh hoàng
 minh khương
 minh lộc
-minh nông
 minh ngọc
-minh phát
 minh sơn
 minh tân
 lĩnh nam
@@ -11807,16 +11595,12 @@ lóng phiêng
 lùng khấu nhin
 lùng phình
 lý bôn
-lý học
 lý nhơn
-lý quốc
 lăng đồng khánh
 lăng bà vú
 lăng cha cả
 lăng dục đức
 lạc tánh
-lạc vệ
-lạc viên
 lạc xuân
 lạch tray
 lại xuân
@@ -11862,7 +11646,6 @@ mỹ xuyên
 na khê
 na sầm
 khánh hợp
-bình hợp
 ngàm đăng vài
 ngán chiên
 ngã bảy
@@ -11882,7 +11665,6 @@ máy tơ
 mê pu
 mô rai
 môn sơn
-mù cả
 mù sang
 măng đen
 măng bút
@@ -11891,12 +11673,9 @@ măng ri
 mũi điện
 mũi kê gà
 mễ trì
-mỏ vàng
 mồ sì san
-mộ đạo
 mộc bác
 mộc nam
-một ngàn
 mường é
 mường đăng
 mường đun
@@ -11979,7 +11758,6 @@ nga vịnh
 nga yên
 nghi công nam
 nghi kiều
-nghi liên
 nghi mỹ
 nghi thịnh
 nghi thiết
@@ -11999,16 +11777,12 @@ nghĩa đàn
 nghĩa hưng
 nghĩa hương
 nghĩa hải
-nghĩa hợp
 nghĩa hiếu
-nghĩa kỳ
 nghĩa khánh
-nghĩa lâm
 nghĩa lộc
 nghĩa long
 nghĩa mai
 nghĩa ninh
-nghĩa phong
 ngũ hùng
 ngư lộc
 ngư thuỷ trung
@@ -12018,8 +11792,6 @@ ngọc chúc
 ngọc chiến
 ngọc hồi
 nông thượng
-nông trường
-nông trang
 nùng nàng
 núi đèo
 núi hàm rồng
@@ -12041,8 +11813,6 @@ nhuận đức
 nhuận trạch
 nhân huệ
 nhân mục
-nhân quyền
-nhân thắng
 nhôn mai
 nhơn châu
 phong cốc
@@ -12141,7 +11911,6 @@ nhượng bạn
 phả lại
 phấn mễ
 phật tích
-phố mới
 phố tràng tiền
 phổ khánh
 phụng châu
@@ -12213,7 +11982,6 @@ quất động
 quất lâm
 quất lưu
 quế ninh
-quốc dân
 xã ray
 đảo hải nam
 sin suối hồ
@@ -12222,7 +11990,6 @@ pô kô
 rạch chèo
 rạch sỏi
 rạp công nhân
-rừng thông
 sa bình
 sa huỳnh
 sa kỳ
@@ -12246,12 +12013,10 @@ sùng nhơn
 tham đôn
 điện biên
 thanh chương
-trường sinh
 xăm khoè
 đoài dương
 thành bát quái
 thành cổ quảng trị
-thành lập
 thác cát cát
 thác voi
 thác yang bay
@@ -12263,7 +12028,6 @@ thanh xuân trung
 thiên hương
 thiên tôn
 thiên vương cổ sát
-thiết kế
 sảng mộc
 sảng tủng
 sủng là
@@ -12275,7 +12039,6 @@ thái mỹ
 thái niên
 thái tổ miếu
 thái xuyên
-tháp đôi
 tháp bánh ít
 tháp cánh tiên
 tháp dương long
@@ -12295,14 +12058,11 @@ thạch khôi
 thạch khoán
 thạch kiệt
 thạch kim
-thạch lương
 thạch lỗi
 thạch mỹ
 thạch ngọc
 thạch vĩnh
 thạch xuân
-quyết chiến
-quyết tâm
 song khủa
 song phụng
 song thuận
@@ -12321,7 +12081,6 @@ bến tre
 sông ba chẽ
 ba chẽ
 sông cái lớn
-cái lớn
 sông cái ninh hoà
 cái ninh hoà
 cái phan thiết
@@ -12360,14 +12119,12 @@ thiện phiến
 thiện thuật
 thiệu duy
 thiệu giang
-thiệu giao
 thiệu thịnh
 sen phương
 sen thượng
 sơ pai
 sơn công
 sơn cương
-sơn cao
 sơn châu
 sơn hàm
 sơn hải
@@ -12377,7 +12134,6 @@ cầu rào
 dương hồng thuỷ
 kiến xương
 mường bo
-tân học
 thài phìn tủng
 sam mứn
 sà dề phìn
@@ -12402,7 +12158,6 @@ sông luỹ
 sông lạch tray
 sông mã
 sông mỹ thanh
-sông nước đục
 nước đức
 sông ngàn sâu
 ngàn sâu
@@ -12421,7 +12176,6 @@ trung kênh
 trung kỳ
 trung lèng hồ
 trung lý
-trung lập
 trung lập hạ
 trung lập thượng
 trung lộc
@@ -12453,8 +12207,6 @@ sơn phước
 sơn tây
 sơn thành tây
 sơn thái
-sơn thượng
-sơn thuỷ
 sơn xuân
 lương tài
 thọ nghiệp
@@ -12486,15 +12238,12 @@ trung mỹ tây
 trung ngãi
 trung sơn trầm
 trung sơn
-trung tâm
-trung tâm hội nghị quốc gia
 trung thành đông
 trung thành tây
 trung thịnh
 trung trực
 thuận thiên
 thuận an
-thuận lợi
 thuận nghĩa hoà
 thuận phước
 thuận sơn
@@ -12519,7 +12268,6 @@ trí quả
 trùng khánh
 trúc bạch
 trúc lâm thiền viện
-trúc lâu
 cầu đồng quang
 tà mít
 tà nung
@@ -12530,7 +12278,6 @@ trực chính
 trực thuận
 trực tuấn
 uy nỗ
-tinh nhuệ
 đại học huế
 trường long hoà
 trường long tây
@@ -12539,7 +12286,6 @@ tuyên bình tây
 tuyết nghĩa
 tốt động
 thọ vực
-thống nhất
 thới an đông
 thới an hội
 thới bình
@@ -12571,7 +12317,6 @@ thạnh thới an
 thạnh thới thuận
 thải giàng phố
 thất khê
-thần sa
 thanh khê đông
 thanh khê tây
 thanh liên
@@ -12608,7 +12353,6 @@ tân thới hiệp
 văn khúc
 văn miếu trấn biên
 văn nghĩa
-văn xuôi
 yên bồng
 yên chính
 yên giang
@@ -12701,7 +12445,6 @@ tả phời
 tả sử choóng
 tả thanh oai
 tảo dương văn
-tất thắng
 tử nê
 viêng lán
 vĩnh thịnh
@@ -12719,7 +12462,6 @@ xuân cầu
 ân hảo tây
 tập ngãi
 tằng loỏng
-tế nông
 tịnh ấn tây
 tịnh khê
 võ liệt
@@ -12727,7 +12469,6 @@ võ miếu
 võng la
 vong xuyên
 vịnh xuân đài
-vực trường
 xuân cao
 xà phiên
 ân tường đông
@@ -12763,7 +12504,6 @@ an khê
 đèo lũng lô
 lũng lô
 đèo ngoạn mục
-ngoạn mục
 đèo pha đin
 pha đin
 đình ba dân
@@ -12789,9 +12529,7 @@ sốp cộp
 đại hoà lộc
 đại hải
 đại lãnh
-đại lịch
 đại lộ thăng long
-đại mạch
 đại mỗ
 đại ngãi
 đại phác
@@ -12823,16 +12561,12 @@ voi phục
 đinh trang thượng
 đoài côn
 đoài khôn
-đoàn kết
-đoàn lập
-đồng ruộng
 đồng rui
 đồng tâm
 đồ sơn
 xuy xá
 đại trạch
 đại xuân
-đạo nghĩa
 đảo hà nam
 hà nam
 đầm cù mông
@@ -12890,7 +12624,6 @@ cửa lấp
 hồ đồng mô
 nậm pì
 đông đan
-thuyền doanh
 thuyền sơn
 xuyên vị
 quận king
@@ -12914,7 +12647,6 @@ ga thái nguyên
 chợ đồng xuân
 thành nghệ an
 trận tương dương
-diệp tập
 hoành thôn
 tống trạm
 tướng quân áo
@@ -12955,19 +12687,16 @@ lầu năm góc
 quốc hội hoa kỳ
 đường bùi viện
 tân cửu long
-vùng đông bắc
 bạch long vĩ
 đông nam hoa kỳ
 quảng trường thời đại
 bãi tư chính
 đại cốc tự
 kim khẩu hà
-mạnh liên
 tây minh
 tây ấn độ
 sông vĩnh định
 âm sơn
-lạc giang
 tô châu viên lâm
 trận di lăng
 cửu hoa sơn
@@ -12981,7 +12710,6 @@ tuy viễn
 thọ ninh
 đá xu bi
 an giang
-đại nhạc
 tần hoàng đảo
 huệ sơn
 hạc bích
@@ -12997,15 +12725,12 @@ sóc châu
 chiêu thống
 tây bắc trung quốc
 tháp lôi phong
-bộ ngoại giao
 cung đại minh
 đan giang khẩu
-cầu thống nhất
 tháp trắng
 đại vũ khẩu
 đông nam á
 tiểu kim
-đường cao
 bộc dương
 thẩm dương
 đại trúc
@@ -13025,7 +12750,6 @@ hồ tây
 cái rồng
 cái vồn
 cát linh
-công hải
 cầu đông trù
 cầu nhị thiên đường
 nhị thiên đường
@@ -13052,7 +12776,6 @@ kim sơn đồn
 kinh khẩu
 nhuận châu
 thượng cam lĩnh
-thạch lâu
 tuy lăng
 liên vân cảng
 hoài âm
@@ -13073,9 +12796,7 @@ lâm nghi
 ninh dương
 tích khê
 vô lệ
-vô vi
 vưu khê
-đồng minh
 bình ấp
 khuê văn
 lâm thuật
@@ -13096,7 +12817,6 @@ thập yển
 tín dương
 thương khâu
 trú mã điếm
-hoạch gia
 hứa xương
 trầm khâu
 tây bình
@@ -13112,7 +12832,6 @@ hắc hạt tử
 hoắc sơn
 huy châu
 kim hương
-mẫu đơn
 nghênh giang
 nghĩa an
 phúc sơn
@@ -13121,9 +12840,7 @@ sư tử sơn
 đài nhi trang
 nhà hát lớn hà nội
 chùa một cột
-một cột
 hoài lai
-linh thạch
 phú bình
 nhuế thành
 đạt châu
@@ -13145,24 +12862,18 @@ thiên nguyên
 hiếu xương
 côn đô luân
 hoàn giang
-không động
 lục khúc
-mạch tích
 sa pha đầu
-hợp thuỷ
 ngô trung
-qua châu
 lan khảo
 thông hứa
 nội hoàng
 hoàng thạch cảng
 lạc ninh
-dân quyền
 thạch long
 triệu lăng
 vệ đông
 y xuyên
-công an
 kinh châu
 hoài dương
 kiến an
@@ -13177,13 +12888,11 @@ vượng giác
 hán khẩu
 hải yến
 vũ ấp
-hải cảng
 khai bình
 lạc đình
 loan bình
 phong nhuận
 quảng bình
-viên khúc
 đồn lưu
 ưng thủ doanh tử
 hợp giang
@@ -13194,7 +12903,6 @@ toại ninh
 đông ấn hà lan
 giang hải
 hoài tập
-kiếm các
 ngũ thông kiều
 phàn chi hoa
 gia dục quan
@@ -13203,14 +12911,12 @@ mộc xuyên
 nga sơn
 ngọc khê
 kiềm tây nam
-sắc đạt
 mi đàm
 tất tiết
 nạp ung
 xích phong
 thiên chúc
 hoành sơn
-bảo kê
 ninh cường
 thái bạch
 thạch bình
@@ -13231,10 +12937,7 @@ lục xuân
 la bình
 ngọc bình
 thông hải
-uy tín
-đại lý
 vương ích
-định biên
 đại hội thánh mẫu
 điếm giang
 điệu binh sơn
@@ -13244,13 +12947,11 @@ hồng bàng
 liên thành
 miên trúc
 nạp khê
-nhiêu bình
 tân bắc
 thuận xương
 công chúa lĩnh
 hoắc châu
 đại hưng an lĩnh
-đức cách
 cảnh thái
 khang nhạc
 ngô bảo
@@ -13278,16 +12979,13 @@ tuy khê
 phòng thành cảng
 đông ninh
 cao bưu
-bức màn sắt
 hưng đức
-bộ nông nghiệp
 đa luân
 tây hoa kỳ
 trân châu cảng
 hạ áo
 sùng thánh tự
 vạn lý trường thành
-doanh sơn
 hoài viễn
 hợp phố
 chùa bạch mã
@@ -13334,7 +13032,6 @@ vô cực
 lâm tây
 lạp sơn
 thanh hà môn
-công nông
 khách lạt thấm tả dực
 mai lý tư
 nam phiếu
@@ -13346,7 +13043,6 @@ tiêm thảo bình
 vạn bách lâm
 tập hiền
 vũ long
-cái châu
 khắc sơn
 vĩnh niên
 cung trường lĩnh
@@ -13386,9 +13082,7 @@ sa thị
 yển sư
 phong trạch
 thạch môn
-hương châu
 đông đức
-kỳ lân
 bàn long
 tân la
 tùng khê
@@ -13401,10 +13095,8 @@ nghi lương
 tùng phan
 song lưu
 thất lý hà
-cánh đồng chết
 diêm biên
 lâm quế
-tây khu
 vị ương
 lộc khuyến
 liệt sơn
@@ -13426,7 +13118,6 @@ ngân xuyên
 tại hàn
 khúc giang
 yết dương
-toàn châu
 nộn giang
 thiết lực
 vệ huy
@@ -13466,7 +13157,6 @@ khâm châu
 thất tinh
 thiết sơn cảng
 trác ni
-nhân hoài
 tiểu linh
 ôn giang
 bình viễn
@@ -13476,7 +13166,6 @@ cát châu
 cát thuỷ
 duyên sơn
 lâm xuyên
-hỗ trợ
 hoành phong
 quảng xương
 thông sơn
@@ -13484,7 +13173,6 @@ vĩnh phong
 bồng lai
 diêm lương
 sùng tả
-hữu giang
 chu khẩu điếm
 huỳnh dương
 kim ngưu
@@ -13498,11 +13186,8 @@ giang đông
 vũ nghĩa
 giới hưu
 kim khê
-lương bình
-lạc nghiệp
 ngũ đại liên trì
 hồng hồ
-hợp sơn
 khải lý
 khai viễn
 lão hà khẩu
@@ -13513,7 +13198,6 @@ phụng tiết
 bàn thạch
 dư hàng
 phổ lan điếm
-hợp tác
 tô gia đồn
 phật giáo hoà hảo
 nam áo
@@ -13535,7 +13219,6 @@ toại khê
 ông nguyễn
 huệ an
 kiến âu
-bộ đất đai
 trấn giang
 bành thuỷ
 hải bột loan
@@ -13546,19 +13229,16 @@ trung ai cập
 nam luân đôn
 vườn quốc gia cát tiên
 đại ninh
-nhuận dương
 tiếng phần lan
 liên hoa than
 nguyệt nha tuyền
 đảo phục sinh
-phục sinh
 hồ nhuận
 việt thành lĩnh
 hổ khiêu hiệp
 phú quốc
 vịnh phần lan
 phần lan
-trung hoàn
 đèo hải vân
 đại mạo sơn
 sầm nưa
@@ -13570,7 +13250,6 @@ sông hương
 quảng đông
 liên xô
 quảng tây
-tưởng niệm
 hy lạp
 chợ bình tây
 bình tây
@@ -13583,18 +13262,15 @@ hiền lương
 vườn quốc gia cát bà
 cát bà
 tân trúc
-búp bê
 nam trang đầu
 sông layon
 vùng ngũ đại hồ
 nhu nhiên
 vùng nam cực
 đảo rắn
-phủ toàn quyền
 kiêu ngựa
 sê pôn
 núi voi
-quốc hội
 đô bàng lĩnh
 manh chử lĩnh
 mãnh hổ
@@ -13603,9 +13279,7 @@ thái cực điện
 trường xuân cung
 đá cỏ my
 đá hoài ân
-lưỡi liềm
 ứng thiên phủ
-cổng địa ngục
 toà thánh
 châu phi
 tôn ngộ
@@ -13644,7 +13318,6 @@ bắc tân uyên
 bắc từ liêm
 nhơn thạnh trung
 ninh phụng
-pháo đài
 phước chiến
 phong lộc
 tổng cọt
@@ -13653,7 +13326,6 @@ thường thới tiền
 thạch liên
 thạch xá
 thịnh đán
-thống kênh
 thanh hồng
 thiệu hợp
 thung lũng vàng
@@ -13668,7 +13340,6 @@ hoà chánh
 hải đăng vũng tàu
 hoàng xuân
 ia mơ nông
-kỳ lợi
 lao chải
 long biên
 mỹ hạnh nam
@@ -13697,7 +13368,6 @@ biển đen
 gia nghĩa
 nam từ liêm
 nghĩa hội
-tây bắc
 giang tô
 cổ cốt
 tháp quảng châu
@@ -13705,7 +13375,6 @@ núi lão quân
 loa châu môn
 chiết giang
 ga ninh bình
-bờ tây
 diễn đàn kinh tế thế giới
 biển bắc
 tây hy lạp
@@ -13732,17 +13401,14 @@ bình long
 đảo thổ chu
 vòng bắc cực
 hồ muối lớn
-muối lớn
 trận đồng hới
 côn lôn
 phật bình
 vương quốc anh
-toà thị chính
 bắc anh
 việt nam cộng hoà
 nhật bản
 đại học trung sơn
-phước đức
 tề tề cáp nhĩ
 bửu hoà
 ga đài bắc
@@ -13755,10 +13421,8 @@ dầu giây
 bột hải
 vòng nam cực
 chùa linh ứng
-linh ứng
 khánh bình
 nhạc lộc
-hoành sa
 bình phước xuân
 điện kính thiên
 ia tơi
@@ -13848,7 +13512,6 @@ truy bác
 châu huy
 lục khẩu
 song tử
-ngân hàng trung ương
 lục ngạn
 trác lộc
 nghi xương
@@ -13857,12 +13520,10 @@ bành hồ
 sông thao
 nam cát tiên
 bàu hàm
-chung lâu
 chung nam sơn
 chung sơn
 lục bàn thuỷ
 trung hoa
-trung hưng
 trung mưu
 trung nam hải
 trung nam trung quốc
@@ -13930,14 +13591,12 @@ an xuyên
 hoài hà
 vĩnh chánh
 bàu sen
-nàng tiên cá
 tân vĩnh hiệp
 vọng đông
 liên chung
 hồ động đình
 sông san
 tương giang
-cách mạng tháng mười
 tân đông hiệp
 cầu ghềnh
 thăng phước
@@ -13946,10 +13605,8 @@ hoàng ninh
 long bình tân
 quế sơn
 an châu
-đại hồng
 quế thọ
 sông la ngà
-đại hiệp
 bà rịa
 sông xoài
 ga tháp chàm
@@ -13959,14 +13616,12 @@ hang én
 sen thuỷ
 cục hàng hải
 cù lao phố
-nhân dân
 châu phú
 hoà vang
 đồi thánh giá
 quế châu
 tây xương
 bàu chinh
-phong thuỷ
 đài loan
 cảng long beach
 duy châu
@@ -13997,7 +13652,6 @@ mỹ phú đông
 biển đỏ
 trà tập
 óc eo
-xích đạo
 điện nam đông
 đức mẹ sầu bi
 bắc síp
@@ -14011,7 +13665,6 @@ thạch mão
 biển chết
 chợ lớn
 cố đô hoa lư
-đất đỏ
 hố nai
 sông đạm thuỷ
 lai châu
@@ -14023,12 +13676,10 @@ mỹ hội đông
 trận liêu dương
 vĩnh hậu
 vạn phật thánh thành
-nghĩa phương
 trận đồi thịt băm
 cam túc
 sông neo
 sông tiên hưng
-bộ công an
 cầu bình khánh
 bình khánh
 cầu cửa đại
@@ -14039,11 +13690,8 @@ kênh nguyễn văn tiếp
 kim môn
 quế hiệp
 gò công
-song kiếm
 vĩnh gia
-lực lượng
 bắc đẩu
-vùng bắc cực
 cầu bắc luân ii
 bắc luân ii
 cao bi điếm
@@ -14138,7 +13786,6 @@ la mã
 đền hai bà trưng
 nghi đô
 cao câu ly
-giải phóng
 bách tế
 luy lâu
 sông kiến giang
@@ -14159,14 +13806,12 @@ sông đa nhim
 cầu nhật tân
 nhật tân
 cầu vĩnh tuy
-bộ y tế
 kinh môn
 nam sách
 cầu hổ môn
 cầu chương dương
 cầu thăng long
 cầu thanh trì
-bệnh viện da liễu
 đường phạm ngũ lão
 mãn châu quốc
 đại học bách khoa hà nội
@@ -14199,11 +13844,9 @@ tu mơ rông
 nhà trần
 đại vận hà
 dương sóc
-trường đại học bách khoa
 đảo song tử tây
 song tử tây
 thảo cầm viên sài gòn
-kênh đôi
 núi đá bia
 đá bia
 núi hàm lợn
@@ -14215,13 +13858,11 @@ vịnh vĩnh hy
 đầm an khê
 đầm cầu hai
 đa kao
-cái răng
 chợ tân định
 đôn hoàng
 cầu bến thuỷ
 cầu châu giang
 cầu tân an
-tình yêu
 chợ an đông
 cửa sót
 cái bè
@@ -14269,7 +13910,6 @@ sông rào quán
 rào quán
 sông rác
 vĩnh phước
-hòn đá lửa
 kênh cái sắn
 miếu bà chúa xứ núi sam
 sông ia pết
@@ -14283,14 +13923,11 @@ cầu nhật lệ
 hòn đá bạc
 viện tim
 cầu cửa hội
-cầu hoà bình
 cầu phong châu
 cầu sông ba
 sông ba
 cầu tình húc
-tác của
 vũng áng
-chân mây
 phan rí
 chợ bến thành
 cầu kiến an
@@ -14356,7 +13993,6 @@ ngọc lũ i
 trà ka
 sông đáy
 thuỵ điển
-đại học quốc tế
 đan mạch
 tam kỳ
 bạc liêu
@@ -14394,22 +14030,18 @@ hắc thuỷ
 biển đông
 tân hà lan
 sùng minh
-tây nam
 trận a sầu
 mộc sách
 phát diệm
-bắc bán cầu
 u minh hạ
 thánh địa mỹ sơn
 trận phụng thiên
 cù lao chàm
 bưng riềng
-tiếng nguồn
 phú sĩ
 lương ninh
 liên trạch
 ngư thuỷ
-ninh quốc
 bác ngao
 bình cốc
 võ ninh
@@ -14422,7 +14054,6 @@ thạch cảnh sơn
 thuận nghĩa
 lễ chúa thánh thần hiện xuống
 ai lao sơn
-ái dân
 tam môn hiệp
 thiên ninh
 tiểu hưng an
@@ -14430,15 +14061,12 @@ sừng châu phi
 thuỵ sĩ
 mê kông
 mặt trăng
-nam bán cầu
-nội địa
 học viện kỹ thuật quân sự
 di hoà viên
 phúc kiến
 rừng đen
 cầu phú mỹ
 trận bắc ninh
-an cư
 bờ đông hoa kỳ
 đại việt
 đông bắc đại tây dương
@@ -14456,7 +14084,6 @@ chùa hoằng pháp
 thổ nhĩ kỳ
 xô viết
 sầm sơn
-thiên niên kỷ
 tây phi
 cầu cổng vàng
 đường đồng khởi
@@ -14473,21 +14100,17 @@ hoàng hạc lâu
 xiêng khoảng
 tắc sơn
 châu âu
-tiếng thét
 an nhơn
 hoắc khâu
 lôi sơn
 bắc cảng
 tây hạp
-vùng đất thấp
 ngô kiều
 biển na uy
 rừng đại tây dương
 thiểm tây
 nam xoá
 suối nghệ
-quận trung tâm
-vùng bắc
 cúc phương
 tây nam anh
 đông bắc anh
@@ -14522,7 +14145,6 @@ thượng nin
 châu á
 núi bà đen
 bà đen
-kỳ cùng
 tỉnh ai cập
 nhà xanh
 bàn môn điếm
@@ -14585,10 +14207,7 @@ sông công
 cù lao dung
 cư kuin
 sông cổ chiên
-màu sắc
 tiệc ly
-làng văn hoá
-đập đá
 sông cà lồ
 cà lồ
 sông cà ty
@@ -14597,11 +14216,8 @@ cái nha trang
 đèo cả
 đèo cù mông
 cái đôi vàm
-công bằng
 châu nam cực
 sông cửa lớn
-cửa lớn
-trường đại học kinh tế
 đại học đà nẵng
 cư pui
 đá kỳ vân
@@ -14609,7 +14225,6 @@ cư pui
 bãi thám hiểm
 tiếng nhật
 hang hươu
-song chuỳ
 trận trân châu cảng
 a lạp sơn khẩu
 đá ninh hoà
@@ -14638,9 +14253,6 @@ giang khẩu
 châu đại dương
 đá ga ven
 hồ gấu lớn
-gấu lớn
-toàn cầu
-dinh tổng thống
 ga giáp bát
 sông áp lục
 áp lục
@@ -14661,7 +14273,6 @@ ga phùng khoang
 ga thượng đình
 ga văn quán
 ga yên nghĩa
-đại giáp
 bãi trăng khuyết
 ngô thế
 thạch cương
@@ -14696,14 +14307,12 @@ hóc môn
 hiệp hưng
 hiệp tùng
 hoàng sa
-trường đại học quốc tế
 ga lào cai
 trần ngọc bích
 bắc cực nga
 biển ả rập
 bố trạch
 triệu khánh
-đại danh
 huệ châu
 phố hàng mã
 đền hùng
@@ -14725,19 +14334,15 @@ khẩn lợi
 tích thạch sơn
 ga cầu giấy
 viễn đông nga
-vùng tây nam
 ga cầu diễn
 linh vũ
 nam đài loan
 điện mặt trời dầu tiếng
 đèo le
 hang lùng khuý
-mũi trâu
 tài hồ sìn
 núi trường lệ
 sông cam lộ
-sông nước trong
-nước trong
 cầu bạch đằng
 cầu phú hữu
 cầu thạch hãn
@@ -14751,7 +14356,6 @@ hàm ninh
 trung sơn đường
 pác nặm
 sân vua cùi
-miền bắc
 cát bối
 ngân long
 cần giờ
@@ -14763,7 +14367,6 @@ tháp luân đôn
 hoài nhân
 lâm thao
 miêu lật
-kế sách
 kon rẫy
 khang ba thập
 hách chương
@@ -14802,7 +14405,6 @@ châu mỹ tây ban nha
 thâm thuỷ bộ
 thượng hải
 mẫn hàng
-thành phố
 trường ninh
 vân tiêu
 chùa hàm long
@@ -14815,7 +14417,6 @@ liêm thuỷ
 đá gò già
 bãi xà cừ
 úc nam
-ôn tuyền
 đường rừng sác
 xã loup
 đá ken nan
@@ -14848,7 +14449,6 @@ bãi rạch vang
 đá tiên nữ
 duy mộng
 an nhơn bắc
-đá nhỏ
 đá suối ngọc
 đá tốc tan
 đảo ốc hoa
@@ -14864,13 +14464,10 @@ bãi cỏ mây
 đá bình sơn
 thập vạn đại sơn
 ở thuỵ
-chim biển
 đá sơn hà
 mỏ cày bắc
 mỏ cày nam
-bộ giáo dục và đào tạo
 bộ giao thông vận tải
-bộ nội vụ
 trường sa đông
 trung đài loan
 đá tư nghĩa
@@ -14895,7 +14492,6 @@ mường thín
 mường thanh
 mường toong
 mỹ trạch
-tháp đồng hồ
 phước bình
 mỹ đình
 mỹ lộc
@@ -14908,7 +14504,6 @@ na cô sa
 trận hồng kông
 bát chưởng
 trận guam
-đại học kinh tế quốc dân
 uông thanh
 nhị nhân
 mông cương
@@ -14940,7 +14535,6 @@ nông thịnh
 noãn noãn
 ninh thạnh lợi
 khẩn đinh
-cao thủ
 hồng kiều
 kiều đầu
 tú cô loan
@@ -14948,7 +14542,6 @@ tú cô loan
 luân bối
 vọng an
 mỹ nùng
-nhân ái
 trác khê
 na mã hạ
 ngũ kết
@@ -14966,7 +14559,6 @@ sâm lâm
 xuân nhật
 lục giáp
 nam tây
-nội môn
 mạch liêu
 đại nội
 hoàng thạch
@@ -14985,10 +14577,8 @@ tam địa môn
 sa bình bá
 tây đức
 nam xuyên
-trường thọ
 hợp xuyên
 khê khẩu
-tốt bản
 đại túc
 tiềm giang
 thiên môn
@@ -15035,7 +14625,6 @@ quài nưa
 quài tở
 quách phẩm
 quách phẩm bắc
-thiên nga
 điện bàn
 kim đan
 quảng uyên
@@ -15047,7 +14636,6 @@ sông quây sơn
 quây sơn
 bãi cỏ rong
 ma lật pha
-sùng tín
 đá long hải
 bắc luân đôn
 cảnh sơn
@@ -15067,14 +14655,12 @@ si pa phìn
 lăng minh mạng
 lăng tự đức
 ga phượng sơn
-trầm cao
 sông sỏi
 miền bắc thái lan
 li đảo
 sông pha
 sơn trà
 đảo sinh tồn
-sinh tồn
 hồng giang
 hội trạch
 đá chữ vạn
@@ -15108,21 +14694,17 @@ lương châu
 nghiễn sơn
 tiếng nga
 cầu thị nại
-khối thịnh vượng chung
 cầu thủ thiêm
 cầu thuận phước
-thông nông
 nghi sơn
 tây dương
 hồ thác bà
 thủ thừa
-thuần mang
 thuận bắc
 thuận nam
 sông trà khúc
 trà khúc
 trà cú
-tổ chức y tế thế giới
 cầu trần thị lý
 kiến ninh
 triệu sơn
@@ -15130,7 +14712,6 @@ trung trạch
 sông trà bồng
 trà bồng
 sông trẹm
-trí phải
 chùa từ đàm
 tiếng trung quốc
 lăng ông
@@ -15155,7 +14736,6 @@ sông vàm nao
 vàm nao
 viên an đông
 vị xuyên
-văn minh
 vĩnh chấp
 vĩnh phú tây
 vũ loan
@@ -15182,7 +14762,6 @@ bát đạt lĩnh
 xuân lạc
 bạch thuỷ
 bảo khang
-bảo tháp
 yên khánh
 xuân trạch
 tử cấm thành
@@ -15190,8 +14769,6 @@ yên nhuận
 yên lạc
 lạc cảnh đại nam văn hiến
 đất mũi
-đất mới
-địa linh
 đồng tháp mười
 đức ninh đông
 sông ông đốc
@@ -15203,17 +14780,14 @@ bắc đới hà
 bác hồ
 tam giác vàng
 cối kê
-vùng tây bắc
 trận xích bích
 cầu tháp luân đôn
 biển san hô
-cục điều tra liên bang
 châu mỹ
 ba đồn
 hồ nhĩ hải
 tam giang nguyên
 núi bạch vân
-chị em
 thiên an môn
 lưu công
 liên hiệp pháp
@@ -15238,13 +14812,11 @@ trần quốc
 hoài đức
 phủ chủ tịch
 từ liêm
-thanh xuân
 la bố lâm khải
 phúc miên
 cầu thiên thần
 tây song bản nạp
 cánh đồng chum
-trung ương
 bắc nguỵ
 tam thanh sơn
 lăng chủ tịch hồ chí minh
@@ -15262,7 +14834,6 @@ tiếng thuỵ điển
 tiếng na uy
 tiếng đan mạch
 núi thanh thành
-ngày thứ hai
 liễu giang
 vườn viên minh
 ngoại mông
@@ -15296,7 +14867,6 @@ bắc cực
 liên thuỷ
 hồ dương hà
 đền hoa sen
-thạch bích
 phiên ngung
 vũ di sơn
 mặc giang
@@ -15304,7 +14874,6 @@ tây bắc hoa kỳ
 mỹ lan
 phú sĩ ngũ hồ
 túc ninh
-tín châu
 thái cốc
 tây nam phi
 bình lạc
@@ -15316,7 +14885,6 @@ trịnh công
 chùa thiên mụ
 thiên mụ
 trần hoàng na
-tập mỹ
 chợ đông ba
 chùa đại bi
 hữu nhật
@@ -15362,9 +14930,7 @@ can lộc
 phúc lộc
 phúc thịnh
 buôn hồ
-cục hải quan
 thới sơn
-cái ngang
 chơn thành
 đồng xoài
 trảng bom
@@ -15393,7 +14959,6 @@ bình liêu
 việt an
 hồng phong
 hữu lũng
-yên bình
 tân sơn hoà
 tân sơn nhất
 bảy hiền
@@ -15420,8 +14985,6 @@ rạch kiến
 an lộc
 ngũ hiệp
 phù lưu
-hạnh phúc
-quyết thắng
 nam trực
 chiên đàn
 tam phước
@@ -15448,10 +15011,8 @@ thành sen
 quảng oai
 cẩm xuyên
 hải hậu
-vĩnh cửu
 phong hiệp
 đông phước
-nhân nghĩa
 cao lộc
 phước sơn
 yên viên
@@ -15459,34 +15020,28 @@ yên nghĩa
 mỹ an
 phước an
 hải sơn
-toàn thắng
 an hiệp
 mỹ chánh hoà
 yên sở
 tân mai
 đại kim
 chiềng sơ
-hiệp lực
 mỹ phước
 châu hưng
 hồng minh
 sìn hồ
 phong thổ
-liên hiệp
 thượng cốc
 tân phú trung
 bắc yên
 việt hồng
 hương bình
-phong thái
 vịnh lăng cô
 lộc an
 tả phìn
 rạng đông
-kiến thiết
 trà my
 vĩnh phú
-gia hội
 hương khê
 quỳnh nhai
 mường la
@@ -15513,7 +15068,6 @@ phổ yên
 quế phong
 bộ lao động
 vịnh đồng la
-cây trường
 bình chuẩn
 đại hàn đế quốc
 quế phước
@@ -15523,7 +15077,6 @@ sơn kỳ
 phước hậu
 sơn giang
 tam chúc
-ninh châu
 vĩnh thông
 chợ rã
 nghĩa trung
@@ -15535,16 +15088,13 @@ châu khê
 nhơn hội
 lộc thuận
 lộc hưng
-trấn biên
 đức xuân
-canh tân
 xuân hải
 xuân thọ
 ô loan
 bình lộc
 phước thái
 đại phước
-hưng thịnh
 khánh xuân
 đồng lộc
 trường lưu
@@ -15576,12 +15126,9 @@ bắc việt
 yên phúc
 cửa lò
 quảng khê
-tam hợp
 nghĩa giang
 vị khê
 mỹ sơn
-hợp kim
-hợp lý
 nật sơn
 ma đa guôi
 nghĩa thuận
@@ -15602,9 +15149,7 @@ hồng gai
 mỹ yên
 long hiệp
 nhà xuất bản hội nhà văn
-độc lập
 minh xuân
-quốc gia pháp
 chùa phổ minh
 phước hội
 di lăng

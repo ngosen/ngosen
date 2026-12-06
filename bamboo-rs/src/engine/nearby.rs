@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use bamboo_core::Engine;
+use timsen::Nearby;
 
 use super::BambooEngine;
 use crate::text::without_diacritics;
@@ -34,6 +35,10 @@ pub(crate) const BESIDE_BONUS: f64 = 8.0;
 /// The one fixing margin the extra key beside its neighbour earns its bonus at: the highest fixes
 /// only what is sure on its own, and at the lowest the bonus fixes too many words meant as typed.
 pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
+
+/// How far the word a slip gives must beat keeping the keys typed on a command line, in timsen's
+/// units: the cautious fixing margin.
+const SHELL_FIX_MARGIN: f64 = 4.0;
 
 /// The cheapest slip that leads to a key string or a word, and whether two keys typed in the
 /// wrong order, or an extra key beside its neighbour that is not a mark key, is such a slip.
@@ -157,6 +162,31 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
         .collect()
 }
 
+/// The key strings with two neighbouring keys put back in order or one key left out. A key typed
+/// twice keeps both: `less` is no slip.
+fn swapped_or_stray(keys: &str) -> Vec<(String, Slip)> {
+    let k = keys.as_bytes();
+    let mut out = Vec::new();
+    for i in 0..k.len() {
+        let doubled = (i > 0 && k[i - 1] == k[i]) || k.get(i + 1) == Some(&k[i]);
+        if !doubled && k.len() > 1 {
+            out.push(([&k[..i], &k[i + 1..]].concat(), Slip::easy()));
+        }
+        if k.get(i + 1).is_some_and(|&next| next != k[i]) {
+            let mut swapped = k.to_vec();
+            swapped.swap(i, i + 1);
+            let slip = Slip {
+                swapped: true,
+                ..Slip::easy()
+            };
+            out.push((swapped, slip));
+        }
+    }
+    (out.into_iter())
+        .filter_map(|(keys, slip)| Some((String::from_utf8(keys).ok()?, slip)))
+        .collect()
+}
+
 /// The letters `keys` type whatever their marks: without the mark keys after a vowel, with each
 /// doubled a, e, o or d typed once, and a w with no vowel before it as the u of ư.
 fn letters_of(keys: &[u8]) -> Vec<u8> {
@@ -204,6 +234,68 @@ impl BambooEngine {
         let text = std::mem::take(&mut self.commit_text);
         let word = text.trim_end();
         (!word.is_empty() && word.chars().all(char::is_alphabetic)).then(|| word.to_lowercase())
+    }
+
+    /// The word two keys typed in the wrong order or one key too many made of `shown`, on a command
+    /// line: only one the table is sure of and whose marks the keys typed (`lmaf` for làm). `tahy`
+    /// stays, as thấy needs a mark no key typed.
+    pub(crate) fn shell_fix(&self, shown: &str) -> Option<String> {
+        let dictionary = self.shell_fixing.as_ref()?;
+        let lower = shown.to_lowercase();
+        let keys = self.raw_text().to_ascii_lowercase();
+        // Backspace gives the fix back by rebuilding the word, which only Unicode allows.
+        if self.private_field
+            || self.output_charset != "Unicode"
+            || self.taken_back.as_deref() == Some(shown)
+            || !self.may_be_corrected(shown)
+            || super::SHELL_COMMANDS.contains(&lower.as_str())
+            // Replaying keys other than letters commits part of them early, which the fix would drop.
+            || keys.len() > LONGEST
+            || !keys.bytes().all(|b| b.is_ascii_lowercase())
+        {
+            return None;
+        }
+        let near = self.words_of(swapped_or_stray(&keys));
+        let nearby: Vec<Nearby> = (near.iter())
+            .map(|w| Nearby {
+                word: &w.word,
+                cost: w.slip.cost,
+                keep_bonus: 0.0,
+                later_bonus: 0.0,
+            })
+            .collect();
+        let fix = {
+            let dictionary = dictionary.lock().unwrap_or_else(|e| e.into_inner());
+            let mut typing = dictionary.typing().mid_sentence();
+            let before = &self.shell_context[self.shell_context.len().saturating_sub(2)..];
+            for word in before {
+                typing.push(word);
+            }
+            typing.push(shown);
+            typing.fix_nearby(before.len(), false, &nearby)?
+        };
+        let made = near
+            .iter()
+            .find(|w| timsen::stored_spelling(&w.word) == fix.word)?;
+        // may_be_corrected lets through only small letters or a capital first.
+        (fix.margin >= SHELL_FIX_MARGIN).then(|| match super::determine_macro_case(shown) {
+            super::MacroCase::Capitalized => super::capitalize_first(&made.word),
+            _ => made.word.clone(),
+        })
+    }
+
+    /// Keeps the last words of the line when `committed` is one word and a space, or forgets them.
+    /// Three are kept, so that the two before a word Backspace reopens are still known.
+    pub(crate) fn note_shell_context(&mut self, committed: &str) {
+        let words = super::diacritics::words_of(committed);
+        match words.as_slice() {
+            [word] if committed.strip_suffix(' ') == Some(*word) => {
+                self.shell_context.push(word.to_string());
+                let extra = self.shell_context.len().saturating_sub(3);
+                self.shell_context.drain(..extra);
+            }
+            _ => self.shell_context.clear(),
+        }
     }
 
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest

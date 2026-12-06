@@ -17,6 +17,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Tốn thêm khoảng 2 MB bộ nhớ. (#1189)
 - Đoán dấu: tên trong danh sách gõ ở đầu câu cũng ra đúng dấu (`Ha Noi` → Hà Nội), dù chữ đầu câu khác vẫn để
   nguyên như gõ. (#1190)
+- Gợi ý chữ: chữ đầu câu gõ không dấu thì khung mời kèm tên riêng nó mở đầu khi chữ sau gần như chắc (`viet` →
+  Việt Nam); sau một chữ viết hoa, chữ gợi ý ghép với nó thành tên riêng cũng được viết hoa. (#1191)
 - Gợi ý chữ: gõ xong một chữ và dấu cách, hoặc vừa chọn một chữ, thì khung hiện luôn chữ hay đi sau khi Ngó Sen
   khá chắc, chưa cần gõ chữ cái nào: `;` hoặc Tab lấy, Esc ẩn, phím số vẫn gõ ra số. (#1188)
 - Gợi ý chữ: chữ đầu câu gõ không dấu (Đoán dấu để nguyên chữ này) thì khung mời luôn bản có dấu của nó:

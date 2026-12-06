@@ -4526,6 +4526,65 @@ fn a_plain_first_word_is_offered_with_its_marks() {
 }
 
 #[test]
+fn a_plain_first_word_is_offered_with_the_name_it_begins() {
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 2\nviệt nam\nhà nội\n";
+    let open = |names: Option<&str>| {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+        let mut table = timsen::Table::open(path).unwrap();
+        if let Some(names) = names {
+            table.load_extras(names.as_bytes()).unwrap();
+        }
+        let dictionary = timsen::Dictionary::new(Arc::new(table));
+        Arc::new(std::sync::Mutex::new(dictionary))
+    };
+    let offered = |dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>, typed: &str| {
+        let mut e = suggesting_on(dictionary);
+        type_keys(&mut e, typed);
+        e.suggestions()
+    };
+    let with = open(Some(names));
+    for (typed, word, name) in [
+        ("viet", "việt", "Việt Nam"),
+        ("Viet", "Việt", "Việt Nam"),
+        ("VIET", "VIỆT", "VIỆT NAM"),
+    ] {
+        let words = offered(&with, typed);
+        let at = words.iter().position(|w| w == word).unwrap();
+        assert_eq!(
+            words.get(at + 1).map(String::as_str),
+            Some(name),
+            "{words:?}"
+        );
+    }
+    let mut e = suggesting_on(&with);
+    type_keys(&mut e, "viet");
+    let at = e
+        .suggestions()
+        .iter()
+        .position(|w| w == "Việt Nam")
+        .unwrap();
+    assert!(e.pick(at));
+    assert_eq!(e.pull_commit(), "Việt Nam ");
+    let pairs = |words: Vec<String>| words.into_iter().filter(|w| w.contains(' ')).count();
+    // `thành phố` follows often but is no listed name.
+    assert_eq!(pairs(offered(&with, "thanh")), 0);
+    assert_eq!(pairs(offered(&open(None), "viet")), 0);
+    // A one-letter word in a heading is no capital of its own.
+    let yen = open(Some(
+        "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ný yên\n",
+    ));
+    let after = |typed: &[(&str, char)]| {
+        let mut e = suggesting_on(&yen);
+        type_into(&mut e, &mut Vec::new(), typed);
+        e.suggestions()
+    };
+    let capital = after(&[("huyeejn", ' '), ("Ys", ' ')]);
+    assert!(capital.iter().any(|w| w == "Yên"), "{capital:?}");
+    let heading = after(&[("HUYEEJN", ' '), ("YS", ' ')]);
+    assert!(!heading.iter().any(|w| w == "Yên"), "{heading:?}");
+}
+
+#[test]
 fn letters_that_mostly_begin_a_longer_word_keep_it_first() {
     let mut e = suggesting_on(&real_dictionary());
     type_keys(&mut e, "ha");
@@ -4761,6 +4820,49 @@ fn after_a_space_the_box_offers_the_next_word() {
     assert_eq!(field.last().map(String::as_str), Some("thích"));
     type_into(&mut e, &mut field, &[("", '.')]);
     assert_eq!(times_learned(&dictionary, "thích"), 1);
+}
+
+#[test]
+fn after_a_capitalized_word_the_box_offers_the_rest_of_its_name_with_a_capital() {
+    let offered = |names: Option<&str>, typed: &[(&str, char)]| {
+        let mut table = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+        if let Some(names) = names {
+            table.load_extras(names.as_bytes()).unwrap();
+        }
+        let dictionary = timsen::Dictionary::new(Arc::new(table));
+        let mut e = suggesting_on(&Arc::new(std::sync::Mutex::new(dictionary)));
+        type_into(&mut e, &mut Vec::new(), typed);
+        e.suggestions()
+    };
+    let names = Some("timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\nbạn thích\n");
+    let capital = [("toi", ' '), ("go", ' '), ("Ban", ' ')];
+    let lower = [("toi", ' '), ("go", ' '), ("ban", ' ')];
+    assert_eq!(offered(names, &capital), ["Thích"]);
+    let heading = [("TOI", ' '), ("GO", ' '), ("BAN", ' ')];
+    assert_eq!(
+        offered(names, &heading),
+        ["thích"],
+        "a heading keeps the user's case"
+    );
+    assert_eq!(offered(names, &lower), ["thích"]);
+    assert_eq!(offered(None, &capital), ["thích"]);
+}
+
+#[test]
+fn a_name_is_told_whichever_tone_style_its_marks_are_in() {
+    let mut table = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\nhoà bình\n";
+    table.load_extras(names.as_bytes()).unwrap();
+    assert!(diacritics::makes_name(&table, "Hoà", "bình"));
+    assert!(diacritics::makes_name(&table, "Hòa", "bình"));
+    assert!(!diacritics::makes_name(&table, "Hoa", "bình"));
+    let mut mixed = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\nthuỷ hoà\n";
+    mixed.load_extras(names.as_bytes()).unwrap();
+    assert!(
+        diacritics::makes_name(&mixed, "Thủy", "hoà"),
+        "old style, then new"
+    );
 }
 
 #[test]

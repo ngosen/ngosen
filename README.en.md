@@ -93,8 +93,8 @@ Qt version on KDE Plasma:
   With "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) on, ca dao, tục ngữ and old verse
   typed without marks take theirs from a list of about 43,000 lines once four words in a row match
   (`ai ai cung tuong bau hien` gives `ai ai cũng tưởng bậu hiền`); it is off by default, as it takes about
-  8 MB more memory. With suggestions on, the box offers the rest of a line once its first four words are
-  typed (`mot con sau lam` offers `rầu nồi canh`).
+  8 MB more memory. With suggestions on, the box offers the rest of a line once four words of it in a
+  row are typed, if the list goes on only one way from them (`mot con sau lam` offers `rầu nồi canh`).
   Off by default; turn it
   on on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
   levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed

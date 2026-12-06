@@ -939,28 +939,29 @@ impl Diacritics {
             let dictionary = lock(&self.dictionary);
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
         };
-        let saying = table
-            .saying_rest(&context, style)
-            .map(|rest| rest.join(" "));
         let words = completer.next_words(&learned, &context, n, style);
-        if words.first().is_none_or(|w| w.1 < NEXT_SURE) {
-            return saying.into_iter().collect();
-        }
+        let sure = words.first().is_some_and(|w| w.1 >= NEXT_SURE);
         // After a word written with a capital, a word that makes a listed name with it gets one too.
         // A word in capitals is a heading's, whose words keep the case the user gives them.
         let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
         let last = (context.last())
             .filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
-        let names = |word: String| {
-            if last.is_some_and(|last| makes_name(&table, last, &word)) {
-                super::capitalize_first(&word)
+        let names = |words: Vec<String>| {
+            let first = words.first().map_or("", String::as_str);
+            let makes = last.is_some_and(|last| makes_name(&table, last, first));
+            let text = words.join(" ");
+            if makes {
+                super::capitalize_first(&text)
             } else {
-                word
+                text
             }
         };
-        let words = words.into_iter().map(|w| names(w.0));
-        let mut offered: Vec<String> = saying.into_iter().chain(words).collect();
-        offered.dedup();
+        let saying = table.saying_rest(&context, style).map(names);
+        let words = (words.into_iter())
+            .filter(|_| sure)
+            .map(|w| names(vec![w.0]))
+            .filter(|w| saying.as_ref() != Some(w));
+        let mut offered: Vec<String> = saying.clone().into_iter().chain(words).collect();
         offered.truncate(n);
         offered
     }

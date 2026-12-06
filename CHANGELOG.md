@@ -15,8 +15,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Đoán dấu: công tắc mới **Biết ca dao, tục ngữ và thơ xưa** (tắt sẵn) ở trang Đoán chữ. Bật lên thì ca dao, tục
   ngữ và câu thơ cũ gõ không dấu ra đúng dấu khi khớp từ bốn chữ liền nhau, theo danh sách khoảng 43.000 câu
   (Wikiquote, Wiktionary, Wikisource). Tốn thêm khoảng 8 MB bộ nhớ. (#1192)
-- Gợi ý chữ: khi bật cả **Biết ca dao, tục ngữ và thơ xưa**, gõ xong bốn chữ đầu của một câu thì ô gợi ý đưa
-  luôn phần còn lại, chọn một lần là xong (`mot con sau lam` gợi `rầu nồi canh`). (#1197)
+- Gợi ý chữ: khi bật cả **Biết ca dao, tục ngữ và thơ xưa**, gõ xong bốn chữ liền nhau của một câu thì ô gợi ý
+  đưa luôn phần còn lại, chọn một lần là xong (`mot con sau lam` gợi `rầu nồi canh`), nếu trong danh sách
+  chỉ có một cách đi tiếp từ bốn chữ đó. (#1197)
 - Đoán dấu biết 15.170 tên người và nơi chốn (từ Wikidata): gõ một tên từ hai chữ trở lên, viết hoa từng chữ
   ở giữa câu, thì tên ra đúng dấu. Gõ thử 3.125 tên không dấu, số tên ra đúng trọn tăng từ 86,8% lên 97,0%.
   Tốn thêm khoảng 2 MB bộ nhớ. (#1189)

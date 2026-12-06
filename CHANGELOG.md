@@ -12,6 +12,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Gợi ý chữ: chữ đầu câu gõ không dấu (Đoán dấu để nguyên chữ này) thì khung mời luôn bản có dấu của nó:
+  gõ `viet` có `Việt`, gõ `toi` có `tôi`. Chọn thì Ngó Sen nhớ. (#1183)
 - Công tắc **Bung chữ viết tắt cả trong terminal** ở trang **Gõ tắt**, tắt sẵn: cho ai chat trong app
   terminal, ở kiểu Gõ Sen. Bật lên thì lệnh gõ ra cũng bị bung (`cd ko` thành `cd không`). Chỉ bung ở các
   terminal mà Ngó Sen nhận ra lúc hỏi mật khẩu, nên terminal trong VS Code hay trình duyệt vẫn không. (#1173)

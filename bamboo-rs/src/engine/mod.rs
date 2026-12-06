@@ -289,6 +289,8 @@ const WORDS_SHORTER_WHEN_CAPITALIZED: &str = include_str!("english-words-shorter
 // English words typed like a Vietnamese one whose tone was typed or changed after the final
 // consonant (`parts` and pát, `ehr` and ẻh); they stay English.
 const ENGLISH_RETONE_LOOKALIKES: &str = include_str!("english-retone-lookalikes.txt");
+// Common commands that are also chat abbreviations; a command line keeps them as typed.
+const SHELL_COMMANDS: [&str; 8] = ["dc", "sx", "vd", "cx", "ns", "tq", "ae", "vk"];
 const FINAL_CONSONANTS: [&str; 4] = ["c", "ch", "p", "t"];
 // English words typed like a Vietnamese one with its ê, â, ơ or ư left out (`hues` and huế); they
 // stay English.
@@ -426,6 +428,9 @@ pub struct BambooEngine {
     /// Whether words typed over are learned and corrected here: only where Backspace gives a
     /// correction back and a word is text for people, as for chat abbreviations.
     pub(crate) corrects: bool,
+    /// Whether the field is a shell's command line: chat abbreviations expand only at Space there,
+    /// and never those that are also commands.
+    pub(crate) in_shell: bool,
     /// The one the last commit expanded, until the next key shows the user left it in place.
     unjudged: String,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
@@ -496,6 +501,7 @@ impl BambooEngine {
             reopened_word: None,
             last_word: None,
             corrects: false,
+            in_shell: false,
             unjudged: String::new(),
             taken_back: None,
             left_as_typed: None,
@@ -534,6 +540,9 @@ impl BambooEngine {
 
     /// What the chat abbreviation `word` stands for. One in capitals is a name of its own, as KO is.
     fn abbreviation_text(&self, word: &str) -> Option<String> {
+        if self.in_shell && SHELL_COMMANDS.contains(&word.to_lowercase().as_str()) {
+            return None;
+        }
         let text = self.shorthand.get(word)?;
         match determine_macro_case(word) {
             MacroCase::AllSmall => Some(text.to_string()),
@@ -574,20 +583,21 @@ impl BambooEngine {
     }
 
     /// What `word` expands to, and what made it. The user's own entry comes first.
-    fn expansion_of(&self, word: &str) -> Option<(String, Expansion)> {
+    fn expansion_of(&self, word: &str, at_space: bool) -> Option<(String, Expansion)> {
         if self.macro_enabled
             && let Some(text) = self.macro_table.get(word)
         {
             return Some((self.expand_macro(word, text), Expansion::Macro));
         }
-        if self.taken_back.as_deref() == Some(word) {
+        // On a command line, punctuation, Tab and Enter belong to the command.
+        if self.taken_back.as_deref() == Some(word) || self.in_shell && !at_space {
             return None;
         }
         Some((self.abbreviation_text(word)?, Expansion::Abbreviation))
     }
 
     fn macro_for(&self, word: &str) -> Option<String> {
-        self.expansion_of(word).map(|(text, _)| text)
+        self.expansion_of(word, false).map(|(text, _)| text)
     }
 
     fn get_macro_text(&self) -> Option<String> {
@@ -1146,7 +1156,7 @@ impl BambooEngine {
             .then(|| self.correction_text(old_text))
             .flatten()
             .map(|text| (text, Expansion::Correction));
-        if let Some((expanded, kind)) = self.expansion_of(old_text).or(correction) {
+        if let Some((expanded, kind)) = self.expansion_of(old_text, key == ' ').or(correction) {
             let written = kind != Expansion::Macro;
             self.preeditor.reset();
             self.commits_macro = true;
@@ -1606,7 +1616,7 @@ impl BambooEngine {
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
                 let word = self.macro_word();
-                let text = match self.expansion_of(&word) {
+                let text = match self.expansion_of(&word, false) {
                     Some((macro_text, kind)) if enter => {
                         self.commits_macro = true;
                         self.commits_abbreviation = kind != Expansion::Macro;

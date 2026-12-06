@@ -1106,6 +1106,38 @@ fn enter_commits_shorthand_and_tab_does_not() {
 }
 
 #[test]
+fn a_command_line_expands_shorthand_only_at_space() {
+    for (keys, want) in [
+        ("ko ", "không "),
+        ("ko.", "ko."),
+        ("ko/", "ko/"),
+        ("dc ", "dc "),
+        ("Vk ", "Vk "),
+    ] {
+        let mut e = shorthand_engine("Telex");
+        e.in_shell = true;
+        type_keys(&mut e, keys);
+        assert_eq!(e.commit_text, want, "{keys}");
+    }
+
+    let mut e = shorthand_engine("Telex");
+    e.in_shell = true;
+    type_keys(&mut e, "ko");
+    e.process_key_event(KEY_RETURN, 0);
+    assert_eq!(e.commit_text, "ko");
+
+    let mut e = shorthand_engine("Telex");
+    e.in_shell = true;
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("dc", "da co")]);
+    type_keys(&mut e, "dc.");
+    assert_eq!(
+        e.commit_text, "da co.",
+        "a user's own macro is theirs to keep"
+    );
+}
+
+#[test]
 fn test_can_process_key() {
     let e = new_test_engine(&[], false);
     for kv in [KEY_SPACE, KEY_BACKSPACE, ',' as u32, 'a' as u32, 'w' as u32] {

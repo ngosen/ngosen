@@ -1483,6 +1483,11 @@ namespace {
             check(text == (sen ? "không " : "ko "), "chat shorthand: in a terminal when asked to, in Sen only" + name, text);
             text = typeGuessingInApp(konsole, mode, "ko \b.", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
             check(text == "ko.", "chat shorthand: Backspace gives the key back in a terminal" + name, text);
+            // A command line takes punctuation, Enter and commands of the same name as they are.
+            for (const std::string typed : {"ko.", "ko/", "ko|", "ko\n", "dc ", "vk "}) {
+                text = typeGuessingInApp(konsole, mode, typed, {.quirks = {.showsEnter = true}, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+                check(text == typed, "chat shorthand: a terminal keeps " + typed + name, text);
+            }
             text = typeGuessingInApp(konsole, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .hidesInput = true, .shippedTable = true});
             check(text == "ko ", "chat shorthand: still off at a terminal's password prompt" + name, text);
             text = typeGuessingInApp(terminal, mode, "ko ", {.quirks = {.erasesOnDel = true}, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});

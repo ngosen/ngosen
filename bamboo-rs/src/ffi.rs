@@ -744,6 +744,12 @@ pub extern "C" fn EngineSetCorrecting(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.corrects = on != 0);
 }
 
+/// Whether the field is a shell's command line, where chat abbreviations expand only at Space.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetInShell(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.in_shell = on != 0);
+}
+
 /// A password or other private field: nothing typed there is guessed or learned.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetPrivate(engine: usize, on: u8) {

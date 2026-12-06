@@ -641,6 +641,21 @@ pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece
     out
 }
 
+/// `change` reaching back to the run's first word when `shown` gives it marks it was not typed with,
+/// which a name gave it before it stopped matching: the guess may want those marks too.
+fn with_first(shown: &[String], change: Option<Change>, typed: &str) -> Option<Change> {
+    let first = shown.first()?;
+    let stale = first != typed && without_diacritics(first) == without_diacritics(typed);
+    if !stale || change.as_ref().is_some_and(|c| c.first == 0) {
+        return change;
+    }
+    let (from, mut old, mut new) =
+        change.map_or((1, Vec::new(), Vec::new()), |c| (c.first, c.old, c.new));
+    old.splice(0..0, shown[..from].iter().cloned());
+    new.splice(0..0, shown[..from].iter().cloned());
+    Some(Change { first: 0, old, new })
+}
+
 /// `change` with the run's first word, `typed`, left as typed where a guess would give it marks:
 /// with no word before it, the guess has nothing to go on. A slip or the raw letters still change
 /// it, and marks a name gave it go once the name no longer matches.
@@ -1392,16 +1407,15 @@ impl Diacritics {
         let Some(run) = self.run.as_mut().filter(|_| !self.over) else {
             return;
         };
-        let change = run.change(ended, self.reach, self.style);
+        let mut change = run.change(ended, self.reach, self.style);
         // A listed name or saying is no guess, so it keeps its marks there too.
-        let listed_first = || run.listed(ended).first() == Some(&true);
-        let change = change.and_then(|c| {
-            if self.starts_bare && !listed_first() {
-                unmarked_first(c, self.typed.first().map_or("", String::as_str))
-            } else {
-                Some(c)
+        if self.starts_bare && run.listed(ended).first() != Some(&true) {
+            let typed = self.typed.first().map_or("", String::as_str);
+            if self.reach == Reach::Run {
+                change = with_first(run.shown(), change, typed);
             }
-        });
+            change = change.and_then(|c| unmarked_first(c, typed));
+        }
         if let Some(change) = change
             && run.apply(&change)
         {

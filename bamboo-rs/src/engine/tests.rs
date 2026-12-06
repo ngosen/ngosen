@@ -2294,6 +2294,78 @@ fn the_first_word_of_a_run_is_not_given_marks() {
 }
 
 #[test]
+fn a_listed_name_keeps_its_marks_as_a_sentence_s_first_word() {
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ngỗ bán\n";
+    let typed = [("Go", ' '), ("Ban", ' '), ("toi", '.')];
+    let first = |names: Option<&str>, typed: &[(&str, char)]| {
+        let mut table = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+        if let Some(names) = names {
+            table.load_extras(names.as_bytes()).unwrap();
+        }
+        let dictionary = timsen::Dictionary::new(Arc::new(table));
+        let mut e = engine_on(&Arc::new(std::sync::Mutex::new(dictionary)));
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, typed);
+        field[..2].to_vec()
+    };
+    assert_eq!(first(Some(names), &typed), ["Gỗ", "Bán"]);
+    assert_eq!(first(None, &typed)[0], "Go", "a guess still leaves it");
+    let lower = [("go", ' '), ("ban", ' '), ("toi", '.')];
+    assert_eq!(first(Some(names), &lower)[0], "go", "not typed as a name");
+}
+
+#[test]
+fn a_first_word_goes_back_as_typed_when_its_name_is_erased() {
+    let mut table = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ngõ bàn\n";
+    table.load_extras(names.as_bytes()).unwrap();
+    let dictionary = Arc::new(std::sync::Mutex::new(timsen::Dictionary::new(Arc::new(
+        table,
+    ))));
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("Go", ' '), ("Ban", ' ')]);
+    assert_eq!(field, ["Gõ", "Bàn"]);
+    assert!(undo_with_backspace(&mut e, &mut field));
+    for _ in 0..3 {
+        e.process_key_event(KEY_BACKSPACE, 0);
+    }
+    type_keys(&mut e, "phim");
+    commit_reopened(&mut e, &mut field);
+    assert_eq!(field[0], "Go", "{field:?}");
+}
+
+#[test]
+fn a_first_word_shows_as_typed_unless_a_slip_or_a_name_changes_it() {
+    let change = |first, old: &[&str], new: &[&str]| timsen::Change {
+        first,
+        old: old.iter().map(|w| w.to_string()).collect(),
+        new: new.iter().map(|w| w.to_string()).collect(),
+    };
+    let first = |c, typed| diacritics::unmarked_first(c, typed);
+    assert_eq!(
+        first(change(0, &["Go", "ban"], &["Gõ", "bán"]), "Go"),
+        Some(change(1, &["ban"], &["bán"]))
+    );
+    assert_eq!(first(change(0, &["Go"], &["Gõ"]), "Go"), None);
+    // Marks a name gave it go once the name no longer matches.
+    assert_eq!(
+        first(change(0, &["Gỗ"], &["Gõ"]), "Go"),
+        Some(change(0, &["Gỗ"], &["Go"]))
+    );
+    assert_eq!(
+        first(change(0, &["Gó"], &["Gõ"]), "Gó"),
+        None,
+        "typed marks stay"
+    );
+    assert_eq!(
+        first(change(0, &["phmi"], &["phím"]), "phmi"),
+        Some(change(0, &["phmi"], &["phím"])),
+        "a slip is still fixed"
+    );
+}
+
+#[test]
 fn a_syllable_nothing_knows_reaches_the_field_fixed() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();

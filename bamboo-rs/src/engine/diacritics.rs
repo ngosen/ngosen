@@ -641,21 +641,37 @@ pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece
     out
 }
 
-/// `change` without the marks it would give the run's first word: with no word before it, the
-/// guess has nothing to go on. A slip or the raw letters still change it.
-fn unmarked_first(mut change: Change) -> Option<Change> {
-    let gives_marks = |old: &str, new: &str| {
-        let plain = without_diacritics(new);
-        plain != new && without_diacritics(old) == plain
-    };
-    if change.first == 0 && gives_marks(&change.old[0], &change.new[0]) {
+/// `change` reaching back to the run's first word when `shown` gives it marks it was not typed with,
+/// which a name gave it before it stopped matching: the guess may want those marks too.
+fn with_first(shown: &[String], change: Option<Change>, typed: &str) -> Option<Change> {
+    let first = shown.first()?;
+    let stale = first != typed && without_diacritics(first) == without_diacritics(typed);
+    if !stale || change.as_ref().is_some_and(|c| c.first == 0) {
+        return change;
+    }
+    let (from, mut old, mut new) =
+        change.map_or((1, Vec::new(), Vec::new()), |c| (c.first, c.old, c.new));
+    old.splice(0..0, shown[..from].iter().cloned());
+    new.splice(0..0, shown[..from].iter().cloned());
+    Some(Change { first: 0, old, new })
+}
+
+/// `change` with the run's first word, `typed`, left as typed where a guess would give it marks:
+/// with no word before it, the guess has nothing to go on. A slip or the raw letters still change
+/// it, and marks a name gave it go once the name no longer matches.
+pub(super) fn unmarked_first(mut change: Change, typed: &str) -> Option<Change> {
+    if change.first == 0 {
+        let plain = without_diacritics(&change.new[0]);
+        if plain != change.new[0] && without_diacritics(&change.old[0]) == plain {
+            let as_typed = without_diacritics(typed) == plain;
+            change.new[0] = if as_typed { typed } else { &change.old[0] }.to_string();
+        }
         let same = (change.old.iter().zip(&change.new))
-            .skip(1)
             .take_while(|(old, new)| old == new)
             .count();
-        change.first = 1 + same;
-        change.old.drain(..change.first);
-        change.new.drain(..change.first);
+        change.first = same;
+        change.old.drain(..same);
+        change.new.drain(..same);
     }
     (!change.old.is_empty()).then_some(change)
 }
@@ -1391,14 +1407,15 @@ impl Diacritics {
         let Some(run) = self.run.as_mut().filter(|_| !self.over) else {
             return;
         };
-        let change = run.change(ended, self.reach, self.style);
-        let change = change.and_then(|c| {
-            if self.starts_bare {
-                unmarked_first(c)
-            } else {
-                Some(c)
+        let mut change = run.change(ended, self.reach, self.style);
+        // A listed name or saying is no guess, so it keeps its marks there too.
+        if self.starts_bare && run.listed(ended).first() != Some(&true) {
+            let typed = self.typed.first().map_or("", String::as_str);
+            if self.reach == Reach::Run {
+                change = with_first(run.shown(), change, typed);
             }
-        });
+            change = change.and_then(|c| unmarked_first(c, typed));
+        }
         if let Some(change) = change
             && run.apply(&change)
         {

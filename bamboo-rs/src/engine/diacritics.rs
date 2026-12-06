@@ -52,6 +52,9 @@ const ENGLISH_SHARE: f64 = 0.5;
 /// it the box mostly offers words the user did not mean.
 const NEXT_SURE: f64 = 0.2;
 
+/// How likely the word after a run's first word must be for the box to offer the name the two make.
+const PAIR_SURE: f64 = 0.4;
+
 /// Runs whose guesses left alone can wait to be learned; past that the oldest is learned.
 pub(crate) const MAX_LEFT_RUNS: usize = 16;
 
@@ -121,6 +124,17 @@ fn slips_apart(a: &str, b: &str) -> usize {
         }
     }
     d[a.len()][b.len()]
+}
+
+/// What the box offers for a run's first word typed without marks.
+#[derive(Default)]
+pub struct FirstWord {
+    /// Its spellings with marks, best first.
+    pub marks: Vec<String>,
+    /// The share of `Completer::whole_words`.
+    pub whole: f64,
+    /// The listed name the best spelling begins (`Việt Nam`), with capitals.
+    pub name: Option<String>,
 }
 
 /// A change and where it sits in the field: `after` committed words lie between it and the
@@ -901,34 +915,48 @@ impl Diacritics {
     }
 
     /// The spellings with marks of `typed`, a word without marks that starts a run, best first,
-    /// and the share of `Completer::whole_words`; none when the box offers no word of just those
-    /// letters. Such a word is left plain at its word end, so the box offers its marks instead.
-    pub fn first_word_marks(&self, typed: &str, style: ToneStyle) -> (Vec<String>, f64) {
+    /// the share of `Completer::whole_words`, and the listed name the best one begins when the
+    /// next word is sure enough; none when the box offers no word of just those letters. Such a
+    /// word is left plain at its word end, so the box offers its marks instead.
+    pub fn first_word_marks(&self, typed: &str, style: ToneStyle) -> FirstWord {
         // A word taken back out of a run leaves it empty, and the next word starts it anew.
         let starts_run =
             (self.run.as_ref()).is_none_or(|run| self.over || self.starts_bare && run.is_empty());
         let Some(completer) = self.completer.as_ref().filter(|_| starts_run) else {
-            return (Vec::new(), 0.0);
+            return FirstWord::default();
         };
         if without_diacritics(typed) != typed {
-            return (Vec::new(), 0.0);
+            return FirstWord::default();
         }
         let dictionary = lock(&self.dictionary);
         let learned = dictionary.snapshot();
+        let table = Arc::clone(dictionary.table());
         let mut typing = dictionary.typing();
         drop(dictionary);
         let Some((words, whole)) = completer.whole_words(&learned, &[], typed, style) else {
-            return (Vec::new(), 0.0);
+            return FirstWord::default();
         };
         if words.is_empty() {
-            return (Vec::new(), whole);
+            return FirstWord {
+                whole,
+                ..FirstWord::default()
+            };
         }
         typing.push(typed);
         let best = typing.choices(1, false, style).pop();
-        let marks = (best.into_iter().flat_map(|c| c.spellings))
+        let marks: Vec<String> = (best.into_iter().flat_map(|c| c.spellings))
             .filter(|s| without_diacritics(s) != *s)
             .collect();
-        (marks, whole)
+        let name = marks.first().and_then(|first| {
+            let first = first.to_lowercase();
+            let (next, score) = completer.next_words(&learned, &[&first], 1, style).pop()?;
+            let name = table.listed_name(&[&first, &next], style)?;
+            (score >= PAIR_SURE && name == [first, next]).then(|| {
+                let words: Vec<String> = name.iter().map(|w| super::capitalize_first(w)).collect();
+                words.join(" ")
+            })
+        });
+        FirstWord { marks, whole, name }
     }
 
     /// Whether the keys of a word being typed show as typed rather than as `composed`, after the

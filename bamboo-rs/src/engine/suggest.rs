@@ -7,7 +7,7 @@
 use bamboo_core::OutputOptions;
 
 use super::BambooEngine;
-use super::diacritics::Diacritics;
+use super::diacritics::{Diacritics, FirstWord};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
@@ -46,8 +46,7 @@ impl BambooEngine {
             self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
             // Tab would pick a mark instead of expanding the user's own macro.
             if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
-                let (marks, whole) = d.first_word_marks(&typed, style);
-                add_marked(&mut self.suggested, &marks, whole);
+                add_marked(&mut self.suggested, d.first_word_marks(&typed, style));
             }
         }
         self.suggested.clone()
@@ -103,14 +102,18 @@ impl BambooEngine {
     }
 }
 
-/// Adds a first word's spellings with marks, best first, to the longer words offered.
-fn add_marked(words: &mut Vec<String>, marks: &[String], whole: f64) {
-    let Some((best, others)) = marks.split_first() else {
+/// Adds a first word's spellings with marks, best first, and the name the best one begins, to the
+/// longer words offered.
+fn add_marked(words: &mut Vec<String>, first: FirstWord) {
+    let Some((best, others)) = first.marks.split_first() else {
         return;
     };
     // Letters that more often begin a longer word leave the rows ; and Tab pick to that word.
-    let at = if whole >= WHOLE_FIRST { 0 } else { 2 };
-    words.insert(at.min(words.len()), best.clone());
+    let at = (if first.whole >= WHOLE_FIRST { 0 } else { 2 }).min(words.len());
+    words.insert(at, best.clone());
+    if let Some(name) = first.name {
+        words.insert(at + 1, name);
+    }
     words.extend(others.iter().cloned());
     words.truncate(SUGGESTIONS);
 }

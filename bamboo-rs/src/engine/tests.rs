@@ -4505,6 +4505,44 @@ fn a_plain_first_word_is_offered_with_its_marks() {
 }
 
 #[test]
+fn a_plain_first_word_is_offered_with_the_name_it_begins() {
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 2\nviệt nam\nhà nội\n";
+    let open = |names: Option<&str>| {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+        let mut table = timsen::Table::open(path).unwrap();
+        if let Some(names) = names {
+            table.load_extras(names.as_bytes()).unwrap();
+        }
+        let dictionary = timsen::Dictionary::new(Arc::new(table));
+        Arc::new(std::sync::Mutex::new(dictionary))
+    };
+    let offered = |dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>, typed: &str| {
+        let mut e = suggesting_on(dictionary);
+        type_keys(&mut e, typed);
+        e.suggestions()
+    };
+    let with = open(Some(names));
+    for (typed, word) in [("viet", "việt"), ("Viet", "Việt")] {
+        let words = offered(&with, typed);
+        let at = words.iter().position(|w| w == word).unwrap();
+        assert_eq!(
+            words.get(at + 1).map(String::as_str),
+            Some("Việt Nam"),
+            "{words:?}"
+        );
+    }
+    let mut e = suggesting_on(&with);
+    type_keys(&mut e, "viet");
+    let at = e.suggestions().iter().position(|w| w == "Việt Nam").unwrap();
+    assert!(e.pick(at));
+    assert_eq!(e.pull_commit(), "Việt Nam ");
+    let pairs = |words: Vec<String>| words.into_iter().filter(|w| w.contains(' ')).count();
+    // `thành phố` follows often but is no listed name.
+    assert_eq!(pairs(offered(&with, "thanh")), 0);
+    assert_eq!(pairs(offered(&open(None), "viet")), 0);
+}
+
+#[test]
 fn letters_that_mostly_begin_a_longer_word_keep_it_first() {
     let mut e = suggesting_on(&real_dictionary());
     type_keys(&mut e, "ha");

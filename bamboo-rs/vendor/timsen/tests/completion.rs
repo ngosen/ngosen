@@ -107,6 +107,21 @@ fn the_raw_share_counts_words_on_each_side() {
 }
 
 #[test]
+fn the_whole_share_weighs_the_word_typed_against_longer_ones() {
+    let t = table();
+    let c = Completer::new(&t);
+    // nhà against nhanh; nothing grows from nhanh; no word is just "nh".
+    let nha = c.whole_share(&t, &[], "nha").unwrap();
+    assert!(0.0 < nha && nha < 1.0, "{nha}");
+    assert_eq!(c.whole_share(&t, &[], "nhanh"), Some(1.0));
+    assert_eq!(c.whole_share(&t, &[], "nh"), Some(0.0));
+    // Marks typed do not narrow it: the box offers by letters.
+    assert_eq!(c.whole_share(&t, &[], "nhà"), Some(nha));
+    assert_eq!(c.whole_share(&t, &[], "xyzq"), None);
+    assert_eq!(c.whole_share(&t, &[], ""), None);
+}
+
+#[test]
 fn the_keys_show_at_the_raw_confidence_and_stay_until_the_composed_side_wins() {
     assert!(!shows_keys_at(Some(0.98), "tes", false));
     assert!(shows_keys_at(Some(RAW_CONFIDENCE), "tes", false));

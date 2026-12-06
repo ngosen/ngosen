@@ -369,6 +369,26 @@ impl Completer {
         (all > 0.0).then(|| raw / all)
     }
 
+    /// How much of the table's weight after `context` goes to words with the letters of `typed`
+    /// and no more (`ha` → hà, hạ), among the words the box offers that grow from those letters
+    /// (hai, hay). `None` when the box offers none.
+    pub fn whole_share(&self, table: &Table, context: &[&str], typed: &str) -> Option<f64> {
+        if typed.is_empty() || self.plain.len() != table.len() {
+            return None;
+        }
+        let plain = tone::strip(&typed.to_lowercase());
+        let (u, v) = context_ids(table, context);
+        let (mut whole, mut all) = (0.0, 0.0);
+        for &id in self.starting_with(&plain) {
+            let p = table.logp(u, v, id).exp();
+            all += p;
+            if tone::strip(table.word(id)) == plain {
+                whole += p;
+            }
+        }
+        (all > 0.0).then(|| whole / all)
+    }
+
     /// Whether the keys pressed so far for a word should show after this key instead of what the
     /// input method composed of them, given whether they show now: [`shows_keys_at`] with
     /// [`Completer::raw_share`]. Where the two are the same, what shows stays.

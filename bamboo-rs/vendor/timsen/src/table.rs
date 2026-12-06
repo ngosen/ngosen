@@ -404,6 +404,19 @@ impl Table {
         Some(marked.iter().map(|w| tone::with_style(w, style)).collect())
     }
 
+    /// The words that finish the one listed saying the last words of `words` come from, case aside,
+    /// in `style`: what to offer once its first words are typed. None when no saying or two of them
+    /// go on from those words, or the saying ends there.
+    pub fn saying_rest(&self, words: &[&str], style: ToneStyle) -> Option<Vec<String>> {
+        let marked: Vec<String> = words
+            .iter()
+            .map(|w| tone::to_new(&w.to_lowercase()))
+            .collect();
+        let extras = self.extras();
+        let rest = extras.saying_rest(&marked)?;
+        Some(rest.iter().map(|w| tone::with_style(w, style)).collect())
+    }
+
     pub(crate) fn extras(&self) -> Arc<Extras> {
         Arc::clone(&self.extras.read().unwrap_or_else(PoisonError::into_inner))
     }

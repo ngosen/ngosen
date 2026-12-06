@@ -136,6 +136,8 @@ Hoàn tác.
   Bật thêm **Biết ca dao, tục ngữ và thơ xưa** thì ca dao, tục ngữ và câu thơ cũ gõ không dấu lấy dấu theo
   một danh sách khoảng 43.000 câu khi khớp từ bốn chữ liền nhau (`ai ai cung tuong bau hien` ra `ai ai cũng
   tưởng bậu hiền`); công tắc này tắt sẵn vì tốn thêm khoảng 8 MB bộ nhớ.
+  Khi bật cả **Gợi ý chữ (g)**, gõ xong bốn chữ liền nhau của một câu thì ô gợi ý đưa luôn phần còn lại,
+  nếu trong danh sách chỉ có một cách đi tiếp từ bốn chữ đó (`mot con sau lam` gợi `rầu nồi canh`).
   Tắt sẵn; bật ở trang **Đoán chữ** trong
   cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`), với mức mạnh
   tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`van con` ra `van còn`) thì bấm Backspace ngay
@@ -158,7 +160,7 @@ Hoàn tác.
   nhận ra từ chữ thứ hai gõ vào đó ở kiểu Gõ Sen, còn ở kiểu gõ gạch chân thì chưa nhận ra được. Ai chat
   trong app terminal thì bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở cùng trang. Công
   tắc này còn sửa chữ gõ đảo hai phím hay thừa một phím khi bảng chắc chắn (`xin hcaof` thành `xin chào`),
-  với bảng mã Unicode, chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
+  với bảng mã Unicode (không phải Unicode tổ hợp), chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
   dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Khi bật Đoán dấu và học, chữ bạn gõ lại thành một
   chữ có dấu (Backspace rồi gõ `cais` đè lên `cvaif`) cũng được học như ở app chat; gõ lại không dấu (`mian` thành
   `main`) thì không học, vì đó thường là lệnh. Trong terminal, chữ viết

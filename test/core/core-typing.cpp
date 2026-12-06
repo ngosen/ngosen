@@ -1497,6 +1497,18 @@ namespace {
             check(text == "ko ", "chat shorthand: still off in an app found to be a web terminal" + name, text);
             text = typeGuessingInApp(konsole, mode, "ko ", {.shorthandInTerminals = true, .shippedTable = true});
             check(text == "ko ", "chat shorthand: terminals follow the main switch" + name, text);
+            // Two keys swapped are fixed there too, with Đoán dấu off, and Backspace gives them back.
+            for (const bool guess : {false, true}) {
+                const std::string with = guess ? ", Đoán dấu on" : ", Đoán dấu off";
+                text = typeGuessingInApp(konsole, mode, "xin hcaof ", {.guess = guess, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+                check(text == (sen ? "xin chào " : "xin hcaof "), "slip fix: in a terminal when asked to, in Sen only" + with + name, text);
+            }
+            text = typeGuessingInApp(konsole, mode, "xin hcaof \b.", {.guess = false, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+            check(text == "xin hcaof.", "slip fix: Backspace gives the keys back in a terminal" + name, text);
+            text = typeGuessingInApp(konsole, mode, "xin hcaof ", {.guess = false, .shorthand = true, .shippedTable = true});
+            check(text == "xin hcaof ", "slip fix: not in a terminal unless asked to" + name, text);
+            text = typeGuessingInApp(reports, mode, "xin hcaof ", {.guess = false, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+            check(text == "xin hcaof ", "slip fix: only on a command line" + name, text);
             for (const auto& [where, field] : {std::pair{"a password field", password}, std::pair{"an address bar", address}}) {
                 text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
                 check(text == "ko ", "chat shorthand: still off in " + std::string(where) + " with terminals on" + name, text);

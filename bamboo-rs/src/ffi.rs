@@ -529,17 +529,38 @@ pub extern "C" fn EnginePullChanges(engine: usize) -> *mut c_char {
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// Opens the shipped table at `table` and the personal dictionary kept in `dictionary`, for every
-/// field to share. Returns 0 when the table does not load. A dictionary file that does not load
+/// The shipped table at `table`, with the names list at `names` when one loads: listed names typed
+/// with capitals take their marks.
+pub(crate) fn open_table(table: &str, names: &str) -> Option<timsen::Table> {
+    let mut table = timsen::Table::open(table).ok()?;
+    // A list that does not load leaves the table as it was: names keep the table's reading.
+    if let Ok(file) = File::open(names) {
+        let _ = table.load_extras(BufReader::new(file));
+    }
+    Some(table)
+}
+
+/// Opens the shipped table at `table`, with the names list at `names`, and the personal dictionary
+/// kept in `dictionary`, for every field to share. Returns 0 when the table does not load. A dictionary file that does not load
 /// leaves it empty and never written over; `DiacriticsProblem` says why.
 ///
 /// # Safety
 /// Each pointer is null or a NUL-terminated string.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn DiacriticsOpen(table: *const c_char, dictionary: *const c_char) -> usize {
+pub unsafe extern "C" fn DiacriticsOpen(
+    table: *const c_char,
+    names: *const c_char,
+    dictionary: *const c_char,
+) -> usize {
     // SAFETY: the caller passes valid C strings or null.
-    let (table, dictionary) = unsafe { (string_from_c(table), string_from_c(dictionary)) };
-    let Ok(table) = timsen::Table::open(&table) else {
+    let (table, names, dictionary) = unsafe {
+        (
+            string_from_c(table),
+            string_from_c(names),
+            string_from_c(dictionary),
+        )
+    };
+    let Some(table) = open_table(&table, &names) else {
         return 0;
     };
     let path = std::path::PathBuf::from(dictionary);

@@ -88,7 +88,9 @@ Qt version on KDE Plasma:
   `tôi không biết`. The first word of a sentence keeps the marks you typed, as nothing before it tells
   which it needs; a slip of the finger there is still fixed. Once a sentence has a word you typed with
   marks, a plain word that is a word as it is stays so (`tôi thay pin` keeps `thay`): someone who types
-  marks left it plain on purpose. Off by default; turn it
+  marks left it plain on purpose. Names of people and places of two words or more, typed with each word
+  capitalized mid-sentence, take their marks from a list of 15,170 names (from Wikidata), rare ones included.
+  Off by default; turn it
   on on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
   levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed
   (`van còn` back to `van con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả

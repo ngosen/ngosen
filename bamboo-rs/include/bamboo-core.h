@@ -98,7 +98,7 @@ extern void      EngineSetCorrecting(uintptr_t engine, uint8_t on);
 extern void      EngineSetInShell(uintptr_t engine, uint8_t on);
 extern void      EngineSetWholeRun(uintptr_t engine, uint8_t on);
 extern void      EngineEndWord(uintptr_t engine);
-extern uintptr_t DiacriticsOpen(const char* table, const char* dictionary);
+extern uintptr_t DiacriticsOpen(const char* table, const char* names, const char* dictionary);
 extern char*     DiacriticsProblem(uintptr_t diacritics);
 extern uint8_t   DiacriticsSave(uintptr_t diacritics, uint8_t wait);
 extern void      DiacriticsSetLearning(uintptr_t diacritics, uint8_t on);

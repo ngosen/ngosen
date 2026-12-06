@@ -741,8 +741,10 @@ namespace fcitx {
             table = StandardPath::global().locate(StandardPath::Type::PkgData, "ngosen/diacritics.timsen");
 #endif
         }
+        // Only the names beside the table: a list made for another table can give marks it never had.
+        const std::string names   = table.empty() ? "" : std::filesystem::path(table).replace_filename("diacritics.names").string();
         const std::string learned = (dir / "learned-diacritics").string();
-        diacritics_.reset(DiacriticsOpen(table.c_str(), learned.c_str()));
+        diacritics_.reset(DiacriticsOpen(table.c_str(), names.c_str(), learned.c_str()));
         if (!diacritics_) {
             NGOSEN_WARN("Đoán dấu has no table: put one at " + (dir / "diacritics.timsen").string());
             return;

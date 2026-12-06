@@ -208,7 +208,8 @@ impl<'t> Typing<'t> {
         bonus: Vec<f64>,
     ) {
         let n = self.opts.len();
-        let case = case_of(typed, n == 0 && self.starts_sentence);
+        let before = self.typed.last().map(String::as_str);
+        let case = case_of(typed, n == 0 && self.starts_sentence, before);
         let capital: Vec<f64> = (o.iter().zip(&bonus))
             .map(|(&w, &b)| self.capital(case, w) + b)
             .collect();

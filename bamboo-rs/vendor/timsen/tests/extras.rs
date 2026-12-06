@@ -113,6 +113,18 @@ fn a_run_being_typed_shows_the_saying() {
 }
 
 #[test]
+fn a_heading_in_capitals_is_not_read_as_a_name() {
+    let mut t = Table::open(fixture("tiny.timsen")).unwrap();
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ná bán\n";
+    t.load_extras(names.as_bytes()).unwrap();
+    let plain = Table::open(fixture("tiny.timsen")).unwrap();
+    // `A` alone after a word in capitals is part of the heading, not a capital mid-sentence.
+    let restore = |t: &Table, run: &str| typing(t, false, &words(run)).finish(ToneStyle::New);
+    assert_eq!(restore(&t, "toi GO A BAN"), restore(&plain, "toi GO A BAN"));
+    assert_eq!(restore(&t, "toi go A Ban")[2..], ["Á", "Bán"]);
+}
+
+#[test]
 fn listed_tells_which_syllables_the_lists_respell() {
     let t = table_with_extras();
     let listed = |starts, run: &str| typing(&t, starts, &words(run)).listed(true);

@@ -101,6 +101,26 @@ fn a_word_typed_with_marks_is_not_respelled() {
 }
 
 #[test]
+fn a_shared_table_takes_new_extras_for_the_typing_that_follows() {
+    let t = std::sync::Arc::new(Table::open(fixture("tiny.timsen")).unwrap());
+    let restore = |t: &Table| typing(t, true, &words("nguoi ta co go cua")).finish(ToneStyle::New);
+    let plain = restore(&t);
+    let before = typing(&t, true, &words("nguoi ta co go cua"));
+    let extras = std::fs::read(fixture("tiny.extras")).unwrap();
+    t.set_extras(extras.as_slice()).unwrap();
+    assert_ne!(plain[3], "gỗ");
+    assert_eq!(restore(&t)[3], "gỗ");
+    // A run begun before keeps the extras it began with.
+    assert_eq!(before.finish(ToneStyle::New), plain);
+    assert!(t.set_extras("timsen-extras 1\n".as_bytes()).is_err());
+    assert_eq!(
+        restore(&t)[3],
+        "gỗ",
+        "a bad file leaves the extras as they were"
+    );
+}
+
+#[test]
 fn a_run_being_typed_shows_the_saying() {
     let t = table_with_extras();
     let mut run = Run::new(Typing::new(&t), 0.0);

@@ -563,6 +563,7 @@ pub unsafe extern "C" fn DiacriticsOpen(
     let Some(table) = open_table(&table, &names) else {
         return 0;
     };
+    let extras = Mutex::new(names);
     let path = std::path::PathBuf::from(dictionary);
     let dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
     // Nothing is learned until the front end says the user wants it.
@@ -574,7 +575,37 @@ pub unsafe extern "C" fn DiacriticsOpen(
         path,
         learning: Arc::new(learning),
         saving: Mutex::default(),
+        extras,
     })))
+}
+
+/// Loads the extras file at `extras` into the table every field shares, in place of the one
+/// loaded now; a run already begun keeps the old one. Returns 0, leaving the file loaded now,
+/// when `extras` does not load.
+///
+/// # Safety
+/// `extras` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn DiacriticsSetExtras(handle: usize, extras: *const c_char) -> u8 {
+    // SAFETY: the caller passes a valid C string or null.
+    let extras = unsafe { string_from_c(extras) };
+    handles::diacritics(handle).is_some_and(|store| set_extras(&store, extras)) as u8
+}
+
+fn set_extras(store: &DiacriticsStore, extras: String) -> bool {
+    let mut loaded = store.extras.lock().unwrap_or_else(|e| e.into_inner());
+    if *loaded == extras {
+        return true;
+    }
+    let table = Arc::clone(lock_dictionary(&store.dictionary).table());
+    let Ok(file) = File::open(&extras) else {
+        return false;
+    };
+    if table.set_extras(BufReader::new(file)).is_err() {
+        return false;
+    }
+    *loaded = extras;
+    true
 }
 
 /// Turns learning on or off in every field; a run open while it changes learns nothing.

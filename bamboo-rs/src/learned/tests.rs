@@ -38,6 +38,7 @@ fn store(dir: &Path) -> DiacriticsStore {
         path,
         learning: Arc::new(Learning::new(true)),
         saving: Mutex::default(),
+        extras: Mutex::default(),
     }
 }
 

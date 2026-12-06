@@ -158,7 +158,7 @@ Hoàn tác.
   nhận ra từ chữ thứ hai gõ vào đó ở kiểu Gõ Sen, còn ở kiểu gõ gạch chân thì chưa nhận ra được. Ai chat
   trong app terminal thì bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở cùng trang. Công
   tắc này còn sửa chữ gõ đảo hai phím hay thừa một phím khi bảng chắc chắn (`xin hcaof` thành `xin chào`),
-  với bảng mã Unicode, chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
+  với bảng mã Unicode (không phải Unicode tổ hợp), chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
   dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Trong terminal, chữ viết
   tắt chỉ bung khi gõ dấu cách, không bung trước dấu chấm, `/`, `|` hay Enter, và không đổi những chữ trùng
   tên lệnh như `dc`, `vd`, `ns`; dù vậy lệnh gõ ra vẫn có thể bị bung (`cd ko ` thành `cd không `). Công tắc này chỉ có tác dụng ở kiểu Gõ Sen và ở các terminal mà Ngó Sen

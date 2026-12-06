@@ -9,7 +9,7 @@
 //! the typed keys for English words, macros and the output charset.
 
 use std::cell::OnceCell;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use bamboo_core::advanced::encode;
 use bamboo_core::{
@@ -168,6 +168,8 @@ enum Expansion {
     Abbreviation,
     /// A word the user typed over the same way often enough.
     Correction,
+    /// A word with two keys typed in the wrong order or one too many, on a command line.
+    Slip,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -431,6 +433,10 @@ pub struct BambooEngine {
     /// Whether the field is a shell's command line: chat abbreviations expand only at Space there,
     /// and never those that are also commands.
     pub(crate) in_shell: bool,
+    /// The dictionary that fixes slips of the keys on a command line; `None` leaves them.
+    pub(crate) shell_fixing: Option<Arc<Mutex<timsen::Dictionary>>>,
+    /// The last words of the command line, so that a slip is weighed in its sentence.
+    pub(crate) shell_context: Vec<String>,
     /// The one the last commit expanded, until the next key shows the user left it in place.
     unjudged: String,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
@@ -502,6 +508,8 @@ impl BambooEngine {
             last_word: None,
             corrects: false,
             in_shell: false,
+            shell_fixing: None,
+            shell_context: Vec::new(),
             unjudged: String::new(),
             taken_back: None,
             left_as_typed: None,
@@ -1156,7 +1164,14 @@ impl BambooEngine {
             .then(|| self.correction_text(old_text))
             .flatten()
             .map(|text| (text, Expansion::Correction));
-        if let Some((expanded, kind)) = self.expansion_of(old_text, key == ' ').or(correction) {
+        let slip = || {
+            (key == ' ')
+                .then(|| self.shell_fix(old_text))
+                .flatten()
+                .map(|text| (text, Expansion::Slip))
+        };
+        let expansion = self.expansion_of(old_text, key == ' ').or(correction);
+        if let Some((expanded, kind)) = expansion.or_else(slip) {
             let written = kind != Expansion::Macro;
             self.preeditor.reset();
             self.commits_macro = true;
@@ -1308,6 +1323,9 @@ impl BambooEngine {
         } else {
             self.reopened_word.take()
         };
+        if self.shell_fixing.is_some() {
+            self.note_shell_context(&s);
+        }
         if !s.is_empty() {
             let words = diacritics::words_of(&s);
             self.last_word = (words.len() == 1).then(|| words[0].to_string());
@@ -2153,6 +2171,8 @@ impl BambooEngine {
             d.taken_back(text);
         }
         self.rebuild_from_text(text);
+        // The word is being typed again, so it no longer comes before the next one.
+        self.shell_context.pop();
         self.commits_macro = from_macro;
         self.commits_abbreviation = from_abbreviation;
         self.taken_back = taken_back;

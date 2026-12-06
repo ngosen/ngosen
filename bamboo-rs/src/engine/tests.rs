@@ -1137,6 +1137,101 @@ fn a_command_line_expands_shorthand_only_at_space() {
     );
 }
 
+fn shell_fixing_engine(on: bool) -> BambooEngine {
+    let mut e = shorthand_engine("Telex");
+    e.in_shell = true;
+    if on {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+        let table = timsen::Table::open(path).unwrap();
+        let dictionary = timsen::Dictionary::new(Arc::new(table));
+        e.shell_fixing = Some(Arc::new(std::sync::Mutex::new(dictionary)));
+    }
+    e
+}
+
+#[test]
+fn a_command_line_fixes_only_keys_swapped_or_one_too_many_and_adds_no_marks() {
+    let committed = |on: bool, keys: &str| {
+        let mut e = shell_fixing_engine(on);
+        type_keys(&mut e, keys);
+        e.commit_text.clone()
+    };
+    for (keys, want) in [
+        ("xin hcaof ", "chào "),
+        ("toi khoong beiets ", "biết "),
+        ("suwar loioix ", "lỗi "),
+        ("vieetj Nma ", "Nam "),
+        ("hocj snih ", "sinh "),
+        // là, làm and mà are each one slip away, and nothing comes before to choose.
+        ("lmaf ", "lmaf "),
+        // The fix would need marks no key typed: thấy.
+        ("tooi tahy ", "tahy "),
+        ("chucs mnug ", "mnug "),
+        ("cos tehe ", "tehe "),
+        ("ddi hcoj ", "hcoj "),
+        ("less ", "less "),
+        ("XIN HCAOF ", "HCAOF "),
+        // A key typed twice is meant: looix would be lỗi.
+        ("suwar looiix ", "looiix "),
+        // Only words a space ends are what came before.
+        ("xin/hcaof ", "hcaof "),
+    ] {
+        assert_eq!(committed(true, keys), want, "{keys}");
+    }
+    assert_ne!(
+        committed(false, "xin hcaof "),
+        "chào ",
+        "only when it is on"
+    );
+    assert_eq!(
+        committed(true, "xin hcaof."),
+        committed(false, "xin hcaof."),
+        "only at Space"
+    );
+}
+
+#[test]
+fn backspace_right_after_a_slip_fixed_on_a_command_line_gives_the_keys_back() {
+    let mut e = shell_fixing_engine(true);
+    type_keys(&mut e, "xin hcaof ");
+    assert_eq!(e.commit_text, "chào ");
+    take_back(&mut e, "hcaof");
+    e.process_key_event(KEY_SPACE, 0);
+    assert_eq!(e.commit_text, "hcaof ", "taken back stays");
+}
+
+#[test]
+fn a_command_line_slip_fix_keeps_keys_other_than_letters() {
+    for (keys, want) in [
+        // Replaying the keys commits xx1 early; the fix must not drop it.
+        ("xin xx1chaof ", "xx1chào "),
+        // A word with a digit is not one that came before.
+        ("xin9 hcaof ", "hcaof "),
+    ] {
+        let mut e = shell_fixing_engine(true);
+        e.macro_enabled = true;
+        type_keys(&mut e, keys);
+        let plain = {
+            let mut e = shell_fixing_engine(false);
+            e.macro_enabled = true;
+            type_keys(&mut e, keys);
+            e.commit_text.clone()
+        };
+        assert_eq!(e.commit_text, plain, "{keys} (want {want})");
+    }
+}
+
+#[test]
+fn a_command_line_word_kept_and_reopened_is_not_fixed_on_the_next_space() {
+    let mut e = shell_fixing_engine(true);
+    type_keys(&mut e, "tooi xin hcaof ");
+    assert_eq!(e.commit_text, "hcaof ");
+    e.pull_commit();
+    e.reopen_committed("hcaof");
+    e.process_key_event(KEY_SPACE, 0);
+    assert_eq!(e.commit_text, "hcaof ");
+}
+
 #[test]
 fn test_can_process_key() {
     let e = new_test_engine(&[], false);

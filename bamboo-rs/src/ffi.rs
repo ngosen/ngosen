@@ -807,6 +807,16 @@ pub extern "C" fn EngineSetInShell(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.in_shell = on != 0);
 }
 
+/// The Đoán dấu handle whose table fixes swapped or extra keys on a command line; 0 for none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetShellFixing(engine: usize, handle: usize) {
+    let store = handles::diacritics(handle);
+    handles::with_engine(engine, |e| {
+        e.shell_fixing = store.map(|store| Arc::clone(&store.dictionary));
+        e.shell_context.clear();
+    });
+}
+
 /// A password or other private field: nothing typed there is guessed or learned.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetPrivate(engine: usize, on: u8) {

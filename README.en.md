@@ -56,8 +56,12 @@ Qt version on KDE Plasma:
 - Word suggestions: need Đoán dấu (adding marks to words typed without them), and are off until turned on
   for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
   up to five words it may become, going by the words before it. A sentence's first word typed without marks,
-  which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`); a pick is learned.
-  `;` takes the highlighted first word, Tab the
+  which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`), and the name it
+  starts when the next word is nearly sure (`viet` offers `Việt Nam`); a pick is learned. After a word with a
+  capital, a word that makes a name with it is offered with one too (`Việt`, then `Nam`). Right after a word
+  and a space (or a pick), when the words that usually follow are likely enough, the list shows them before
+  any letter is typed: `;` or Tab takes one, Esc hides the list, and typing on changes it to the word being
+  typed. It does not show after a full stop. While typing, `;` takes the highlighted first word, Tab the
   second, and 1, 2 and 3 the third to fifth. Digits pick only once two letters are typed, so `x2` and `t5` stay
   as typed. A key the input method types marks with, such as a digit in VNI, picks nothing. A click takes any
   word. To type a digit right after a word while the list shows, tap the word lock key (Ctrl by default) first. After Backspace takes back a pick made with a digit, digits type until the word ends. On the

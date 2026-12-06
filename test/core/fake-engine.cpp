@@ -93,7 +93,7 @@ namespace ngosen::test {
         keepWords_                           = keepWords;
         chatShorthand_                       = chatShorthand;
         // Each its own, so what one test teaches Đoán dấu never reaches another.
-        diacritics_ = DiacriticsOpen(NGOSEN_TEST_DIACRITICS, "");
+        diacritics_ = DiacriticsOpen(NGOSEN_TEST_DIACRITICS, "", "");
     }
 
     void FakeResources::setMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
@@ -109,13 +109,13 @@ namespace ngosen::test {
 
     void FakeResources::learnDiacriticsInto(const std::string& path) {
         DeleteObject(diacritics_);
-        diacritics_ = DiacriticsOpen(NGOSEN_TEST_DIACRITICS, path.c_str());
+        diacritics_ = DiacriticsOpen(NGOSEN_TEST_DIACRITICS, "", path.c_str());
         DiacriticsSetLearning(diacritics_, 1);
     }
 
     void FakeResources::useShippedDiacritics() {
         // Opened once: it is large, and nothing is learned into it.
-        static const uintptr_t shipped = DiacriticsOpen(NGOSEN_TEST_SHIPPED_DIACRITICS, "");
+        static const uintptr_t shipped = DiacriticsOpen(NGOSEN_TEST_SHIPPED_DIACRITICS, NGOSEN_TEST_SHIPPED_NAMES, "");
         shipped_                       = shipped;
     }
 

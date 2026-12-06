@@ -358,6 +358,34 @@ fn a_waiting_save_waits_for_the_one_running() {
 }
 
 #[test]
+fn the_names_list_beside_the_table_gives_listed_names_their_marks() {
+    let dir = std::env::temp_dir().join(format!("ngosen-names-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let table = dir.join("table");
+    std::fs::write(&table, include_bytes!("../engine/tiny.timsen")).unwrap();
+    let names = dir.join("names");
+    std::fs::write(
+        &names,
+        "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ngỗ bán\n",
+    )
+    .unwrap();
+    let restore = |names: &str| {
+        let table = open_table(table.to_str().unwrap(), names).unwrap();
+        table.restore(&["toi", "Go", "Ban"], timsen::ToneStyle::New)[1..].to_vec()
+    };
+    let listed = restore(names.to_str().unwrap());
+    let missing = restore(dir.join("none").to_str().unwrap());
+    let unlisted = restore("");
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(listed, ["Gỗ", "Bán"]);
+    assert_ne!(unlisted, ["Gỗ", "Bán"]);
+    assert_eq!(
+        missing, unlisted,
+        "a missing list leaves the table as it is"
+    );
+}
+
+#[test]
 fn a_suggestion_is_picked_and_taken_back_through_the_c_interface() {
     let dir = std::env::temp_dir().join(format!("ngosen-suggest-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -367,7 +395,7 @@ fn a_suggestion_is_picked_and_taken_back_through_the_c_interface() {
         CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
     );
     // SAFETY: valid C strings.
-    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), learned.as_ptr()) };
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), c"".as_ptr(), learned.as_ptr()) };
     std::fs::remove_dir_all(&dir).unwrap();
     let (dict, macros) = (new_dictionary(""), new_macro_table(&[]));
     let engine = new_engine("Telex", dict, macros);
@@ -406,7 +434,7 @@ fn a_selection_gets_its_marks_through_the_c_interface() {
         CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
     );
     // SAFETY: valid C strings.
-    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), learned.as_ptr()) };
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), c"".as_ptr(), learned.as_ptr()) };
     std::fs::remove_dir_all(&dir).unwrap();
     let (dict, macros) = (new_dictionary(""), new_macro_table(&[]));
     let engine = new_engine("Telex", dict, macros);
@@ -440,7 +468,7 @@ fn the_dictionary_every_field_shares_fades_new_words_past_the_cap() {
         CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
     );
     // SAFETY: valid C strings.
-    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), learned.as_ptr()) };
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), c"".as_ptr(), learned.as_ptr()) };
     std::fs::remove_dir_all(&dir).unwrap();
     let store = handles::diacritics(diacritics).unwrap();
     let weight = {

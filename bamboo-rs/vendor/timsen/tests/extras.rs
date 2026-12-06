@@ -222,6 +222,18 @@ fn saying_rest_gives_the_words_left_of_the_one_saying_the_last_words_begin() {
     );
     two.load_extras(text.as_bytes()).unwrap();
     assert_eq!(two.saying_rest(&["ta", "có", "gỗ"], ToneStyle::New), None);
+    // The same saying listed twice goes on the same way.
+    let mut again = Table::open(fixture("tiny.timsen")).unwrap();
+    let text = std::fs::read_to_string(fixture("tiny.extras")).unwrap();
+    let text = text.replace(
+        "sayings 3 1\nta có gỗ cửa\n",
+        "sayings 3 2\nta có gỗ cửa\nta có gỗ cửa\n",
+    );
+    again.load_extras(text.as_bytes()).unwrap();
+    assert_eq!(
+        again.saying_rest(&["ta", "có", "gỗ"], ToneStyle::New),
+        Some(words("cửa"))
+    );
     let plain = Table::open(fixture("tiny.timsen")).unwrap();
     assert_eq!(plain.saying_rest(&["ta", "có", "gỗ"], ToneStyle::New), None);
 }

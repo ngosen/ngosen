@@ -4990,6 +4990,11 @@ fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
     commit_into(&mut e, &mut field);
     assert_eq!(field[4..], ["rầu", "nồi", "canh"]);
     assert_eq!(e.take_back_pick().as_deref(), Some("rầu nồi canh "));
+    // A line the list holds more than once is still offered.
+    let mut e = suggesting_on(&dictionary);
+    let listed_twice = [("ba", ' '), ("cay", ' '), ("chum", ' '), ("lai", ' ')];
+    type_into(&mut e, &mut Vec::new(), &listed_twice);
+    assert_eq!(e.suggestions().first().map(String::as_str), Some("nên hòn núi cao"));
     // With no next word sure enough, the saying is offered alone.
     let mut e = suggesting_on(&dictionary);
     let unsure = [("khi", ' '), ("troi", ' '), ("gio", ' '), ("bao", ' ')];

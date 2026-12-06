@@ -75,8 +75,8 @@ Comment: Counts of word sequences written by Tim Sen (https://github.com/ngosen/
 Files: data/diacritics.names
 Copyright: Wikidata contributors
 License: CC0-1.0
-Comment: Names of people and places from Wikidata, kept where Tim Sen's corpora write them with
- these marks. Sources: fcitx5/ngosen/diacritics.names.license.
+Comment: Names of people and places from Wikidata, with the marks Tim Sen's corpora write them
+ with. Sources: fcitx5/ngosen/diacritics.names.license.
 
 Files: bamboo-rs/vendor/bamboo-core/*
 Copyright: 2018 Luong Thanh Lam <ltlam93@gmail.com>

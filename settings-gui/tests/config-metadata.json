@@ -289,7 +289,7 @@
    [
     "ChatShorthandInTerminals",
     "Boolean",
-    "Expand chat abbreviations and fix slips in terminals too",
+    "Also in terminals, with slip fixes",
     "False",
     {}
    ],

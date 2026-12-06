@@ -256,8 +256,8 @@ msgid "Expand chat abbreviations"
 msgstr "Bung chữ viết tắt khi chat"
 
 #: src/ngosen-config.h
-msgid "Expand chat abbreviations and fix slips in terminals too"
-msgstr "Bung chữ viết tắt và sửa phím gõ nhầm cả trong terminal"
+msgid "Also in terminals, with slip fixes"
+msgstr "Cả trong terminal, kèm sửa phím gõ nhầm"
 
 #: src/ngosen-config.h
 msgid "Guess in terminals too"

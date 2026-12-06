@@ -224,7 +224,7 @@ class MacroEditorPage(BaseEditorPage):
         self._hinted["ChatShorthand"] = with_hint_below(self.cb_chat, _(HINTS["ChatShorthand"]))[0]
         card.content_layout.addWidget(self._hinted["ChatShorthand"])
         self.cb_chat_terminals = QCheckBox(
-            _("Expand chat abbreviations and fix slips in terminals too")
+            _("Also in terminals, with slip fixes")
         )
         self.cb_chat_terminals.toggled.connect(self._on_item_changed)
         self._hinted["ChatShorthandInTerminals"] = with_hint_below(

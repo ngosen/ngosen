@@ -12,8 +12,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Đoán dấu biết 15.625 tên người và nơi chốn (từ Wikidata): gõ một tên từ hai chữ trở lên, viết hoa từng chữ
-  ở giữa câu, thì tên ra đúng dấu. Gõ thử 3.125 tên không dấu, số tên ra đúng trọn tăng từ 86,8% lên 97,5%.
+- Đoán dấu biết 15.170 tên người và nơi chốn (từ Wikidata): gõ một tên từ hai chữ trở lên, viết hoa từng chữ
+  ở giữa câu, thì tên ra đúng dấu. Gõ thử 3.125 tên không dấu, số tên ra đúng trọn tăng từ 86,8% lên 97,0%.
   Tốn thêm khoảng 2 MB bộ nhớ. (#1189)
 - Gợi ý chữ: gõ xong một chữ và dấu cách, hoặc vừa chọn một chữ, thì khung hiện luôn chữ hay đi sau khi Ngó Sen
   khá chắc, chưa cần gõ chữ cái nào: `;` hoặc Tab lấy, Esc ẩn, phím số vẫn gõ ra số. (#1188)

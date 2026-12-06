@@ -658,9 +658,10 @@ pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece
 /// Whether `a` then `b` make a listed name, case aside, whichever tone style their marks are in.
 pub(super) fn makes_name(table: &timsen::Table, a: &str, b: &str) -> bool {
     let (a, b) = (a.to_lowercase(), b.to_lowercase());
-    [ToneStyle::New, ToneStyle::Old].into_iter().any(|style| {
-        (table.listed_name(&[&a, &b], style)).is_some_and(|name| name[0] == a && name[1] == b)
-    })
+    let styles = [ToneStyle::New, ToneStyle::Old].map(|style| table.listed_name(&[&a, &b], style));
+    // Each word may be marked in either style, so they are matched one by one.
+    let matches = |i: usize, word: &str| styles.iter().flatten().any(|name| name[i] == word);
+    matches(0, &a) && matches(1, &b)
 }
 
 /// Whether a word of two letters or more is written in capitals.
@@ -944,9 +945,9 @@ impl Diacritics {
         }
         // After a word written with a capital, a word that makes a listed name with it gets one too.
         // A word in capitals is a heading's, whose words keep the case the user gives them.
-        let last = context
-            .last()
-            .filter(|w| w.chars().next().is_some_and(char::is_uppercase) && !in_capitals(w));
+        let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
+        let last = (context.last())
+            .filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
         let names = |word: String| {
             if last.is_some_and(|last| makes_name(&table, last, &word)) {
                 super::capitalize_first(&word)

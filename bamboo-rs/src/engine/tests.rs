@@ -4569,6 +4569,19 @@ fn a_plain_first_word_is_offered_with_the_name_it_begins() {
     // `thành phố` follows often but is no listed name.
     assert_eq!(pairs(offered(&with, "thanh")), 0);
     assert_eq!(pairs(offered(&open(None), "viet")), 0);
+    // A one-letter word in a heading is no capital of its own.
+    let yen = open(Some(
+        "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ný yên\n",
+    ));
+    let after = |typed: &[(&str, char)]| {
+        let mut e = suggesting_on(&yen);
+        type_into(&mut e, &mut Vec::new(), typed);
+        e.suggestions()
+    };
+    let capital = after(&[("huyeejn", ' '), ("Ys", ' ')]);
+    assert!(capital.iter().any(|w| w == "Yên"), "{capital:?}");
+    let heading = after(&[("HUYEEJN", ' '), ("YS", ' ')]);
+    assert!(!heading.iter().any(|w| w == "Yên"), "{heading:?}");
 }
 
 #[test]
@@ -4843,6 +4856,13 @@ fn a_name_is_told_whichever_tone_style_its_marks_are_in() {
     assert!(diacritics::makes_name(&table, "Hoà", "bình"));
     assert!(diacritics::makes_name(&table, "Hòa", "bình"));
     assert!(!diacritics::makes_name(&table, "Hoa", "bình"));
+    let mut mixed = timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap();
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\nthuỷ hoà\n";
+    mixed.load_extras(names.as_bytes()).unwrap();
+    assert!(
+        diacritics::makes_name(&mixed, "Thủy", "hoà"),
+        "old style, then new"
+    );
 }
 
 #[test]

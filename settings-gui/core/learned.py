@@ -38,14 +38,14 @@ def how_it_learns(file=None):
             " wrong guess. Not words it guessed itself, and not text from macros."
         ),
         _(
-            "A word without marks that Ngó Sen does not know, such as a name or khum, is learned"
+            "A word without marks that Ngó Sen does not know, such as the name gemini, is learned"
             " once you typed it and went on typing three times, so fixing typos leaves it alone;"
             " after that, each time you type it and go on counts again. Only words of 2 to 10"
-            " letters, and not in a terminal or a field that may be a command line. Until a word is learned, its count stays in memory and starts again"
-            " when fcitx5 restarts."
+            " letters, and not in a terminal or a field that may be a command line. Until a word"
+            " is learned, its count stays in memory and starts again when fcitx5 restarts."
         ),
         _(
-            "Words the guessing table lacks, such as names or khum, fade, with marks or without."
+            "Words the guessing table lacks, such as the name gemini, fade, with marks or without."
             " Once their counts add up to more than 260, they are halved, more than once if"
             " needed, as are the runs of two or three words holding one; a word whose count"
             " reaches zero is forgotten, so Đoán dấu may fix it again. A word you keep typing is"

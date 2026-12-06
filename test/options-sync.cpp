@@ -52,6 +52,7 @@ namespace {
         c.setValueByPath("GuessDiacritics", "True");
         c.setValueByPath("GuessFixStrength", "Strong");
         c.setValueByPath("GuessInTerminals", "True");
+        c.setValueByPath("GuessSayings", "True");
         c.setValueByPath("ChatShorthandInTerminals", "True");
         c.setValueByPath("LearnDiacritics", "False");
         c.setValueByPath("KeepAfter", "Never");
@@ -98,6 +99,7 @@ namespace {
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
         check(step + ": GuessFixStrength", o.guessFixStrength == static_cast<int>(c.guessFixStrength.value()));
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
+        check(step + ": GuessSayings", o.guessSayings == c.guessSayings.value());
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
         check(step + ": KeepAfter", o.keepAfter == static_cast<int>(c.keepAfter.value()));
         check(step + ": WordSuggestionCount", std::to_string(o.wordSuggestions) + " words" == fcitx::WordSuggestionCountToString(c.wordSuggestionCount.value()));
@@ -149,6 +151,7 @@ namespace {
         check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
         check("default GuessFixStrength", o.guessFixStrength == d.guessFixStrength);
         check("default GuessInTerminals", o.guessInTerminals == d.guessInTerminals);
+        check("default GuessSayings", o.guessSayings == d.guessSayings);
         check("default LearnDiacritics", o.learnDiacritics == d.learnDiacritics);
         check("default KeepAfter", o.keepAfter == d.keepAfter);
         check("default WordSuggestionCount", o.wordSuggestions == d.wordSuggestions);

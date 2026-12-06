@@ -90,6 +90,10 @@ Qt version on KDE Plasma:
   marks, a plain word that is a word as it is stays so (`tôi thay pin` keeps `thay`): someone who types
   marks left it plain on purpose. Names of people and places of two words or more, typed with each word
   capitalized mid-sentence, take their marks from a list of 15,170 names (from Wikidata), rare ones included.
+  With "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) on, ca dao, tục ngữ and old verse
+  typed without marks take theirs from a list of about 43,000 lines once four words in a row match
+  (`ai ai cung tuong bau hien` gives `ai ai cũng tưởng bậu hiền`); it is off by default, as it takes about
+  8 MB more memory.
   Off by default; turn it
   on on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
   levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed

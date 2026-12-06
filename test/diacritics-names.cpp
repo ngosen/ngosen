@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Đoán dấu loads the names list that sits beside the table it uses, never one from another install.
+// Đoán dấu loads the lists that sit beside the table it uses, never ones from another install, and
+// the sayings only while they are turned on.
 #include "ngosen-engine.h"
 #include "test-input-context.h"
 
@@ -22,16 +23,18 @@ namespace {
         }
     }
 
-    // Whether typing "toi Go Ban " gives the marks the list "gỗ bán" holds.
-    bool namesApply() {
-        TestInstance        testInstance;
-        fcitx::NgoSenEngine engine(&testInstance.instance);
-        fcitx::RawConfig    c;
+    void configure(fcitx::NgoSenEngine& engine, bool sayings) {
+        fcitx::RawConfig c;
         c.setValueByPath("Mode", "Preedit");
         c.setValueByPath("VietnameseOn", "True");
         c.setValueByPath("InputMethod", "Telex");
         c.setValueByPath("GuessDiacritics", "True");
+        c.setValueByPath("GuessSayings", sayings ? "True" : "False");
         engine.setConfig(c);
+    }
+
+    // What a field holds after typing `keys` into a new one.
+    std::string typed(TestInstance& testInstance, fcitx::NgoSenEngine& engine, const std::string& keys) {
         TestInputContext context(&testInstance.instance, "kate");
         context.setCapabilityFlags({fcitx::CapabilityFlag::Preedit, fcitx::CapabilityFlag::SurroundingText});
         context.focusIn();
@@ -40,7 +43,7 @@ namespace {
         engine.activate(entry, focus);
         // The field holds what was committed, so a later word can change an earlier one.
         std::string text;
-        for (const char ch : std::string("toi Go Ban ")) {
+        for (const char ch : keys) {
             const size_t     deletes = context.deletes().size(), commits = context.commits().size();
             const fcitx::Key key(ch == ' ' ? FcitxKey_space : static_cast<fcitx::KeySym>(ch));
             fcitx::KeyEvent  down(&context, key, false);
@@ -62,7 +65,15 @@ namespace {
             context.surroundingText().setText(text, fcitx::utf8::length(text), fcitx::utf8::length(text));
             context.updateSurroundingText();
         }
-        return text.find("Gỗ Bán") != std::string::npos;
+        return text;
+    }
+
+    // Whether typing "toi Go Ban " gives the marks the list "gỗ bán" holds.
+    bool namesApply() {
+        TestInstance        testInstance;
+        fcitx::NgoSenEngine engine(&testInstance.instance);
+        configure(engine, false);
+        return typed(testInstance, engine, "toi Go Ban ").find("Gỗ Bán") != std::string::npos;
     }
 
 } // namespace
@@ -91,5 +102,17 @@ int main() {
 
     std::ofstream(root / "data/fcitx5/ngosen/diacritics.names") << names;
     check(namesApply(), "the list beside the shipped table is used");
+
+    // The sayings, turned on and off while the engine runs.
+    std::ofstream(root / "data/fcitx5/ngosen/diacritics.sayings") << "timsen-extras 1\ncapitals 0 0\nsayings 4 1\ntôi gỗ bán phím\nnames 0\n";
+    TestInstance        testInstance;
+    fcitx::NgoSenEngine engine(&testInstance.instance);
+    const std::string   saying = "tôi gỗ bán phím";
+    configure(engine, false);
+    check(typed(testInstance, engine, "toi go ban phim ").find(saying) == std::string::npos, "the sayings are off by default");
+    configure(engine, true);
+    check(typed(testInstance, engine, "toi go ban phim ").find(saying) != std::string::npos, "turned on, a saying gets its marks");
+    configure(engine, false);
+    check(typed(testInstance, engine, "toi go ban phim ").find(saying) == std::string::npos, "turned off again, it does not");
     return failures == 0 ? 0 : 1;
 }

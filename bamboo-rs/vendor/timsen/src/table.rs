@@ -7,6 +7,7 @@ use std::fmt;
 use std::io::BufRead;
 use std::ops::Range;
 use std::path::Path;
+use std::sync::{Arc, PoisonError, RwLock};
 
 use crate::extras::Extras;
 use crate::{ToneStyle, tone};
@@ -104,7 +105,8 @@ pub struct Table {
     plain: Strings,
     cand_start: usize,
     cand_ids: usize,
-    extras: Extras,
+    /// Behind a lock so a table already shared can take another file; a run keeps the one it began with.
+    extras: RwLock<Arc<Extras>>,
 }
 
 struct Cursor<'a> {
@@ -370,7 +372,7 @@ impl Table {
             plain,
             cand_start,
             cand_ids,
-            extras: Extras::default(),
+            extras: RwLock::default(),
         })
     }
 
@@ -379,7 +381,14 @@ impl Table {
     /// in a run. A table without extras restores from its counts alone. A bad file is an `Error`
     /// and leaves the table as it was.
     pub fn load_extras(&mut self, input: impl BufRead) -> Result<(), Error> {
-        self.extras = Extras::read(self, input)?;
+        self.set_extras(input)
+    }
+
+    /// Like [`Table::load_extras`], on a table already shared: typing begun after it reads the new
+    /// file, typing begun before keeps the one it began with.
+    pub fn set_extras(&self, input: impl BufRead) -> Result<(), Error> {
+        let extras = Arc::new(Extras::read(self, input)?);
+        *self.extras.write().unwrap_or_else(PoisonError::into_inner) = extras;
         Ok(())
     }
 
@@ -390,12 +399,13 @@ impl Table {
             .iter()
             .map(|w| tone::strip(&w.to_lowercase()))
             .collect();
-        let marked = self.extras.name(&plain)?;
+        let extras = self.extras();
+        let marked = extras.name(&plain)?;
         Some(marked.iter().map(|w| tone::with_style(w, style)).collect())
     }
 
-    pub(crate) fn extras(&self) -> &Extras {
-        &self.extras
+    pub(crate) fn extras(&self) -> Arc<Extras> {
+        Arc::clone(&self.extras.read().unwrap_or_else(PoisonError::into_inner))
     }
 
     /// Log unkept share of context `u v`; a context the table dropped says nothing, so it is 0.

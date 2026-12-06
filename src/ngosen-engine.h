@@ -477,6 +477,9 @@ namespace fcitx {
         void loadWordList(ngosen::CGoObject& list, const char* path, uintptr_t (*read)(uintptr_t fd));
         void openDiacritics(bool evenIfOff = false);
         bool selectionTableTried_ = false;
+        // The table Đoán dấu opened; its lists sit beside it.
+        std::string diacriticsTable_;
+        std::string extrasBesideTable(bool sayings) const;
 
         /**
          * @brief Saves application-specific mode rules.

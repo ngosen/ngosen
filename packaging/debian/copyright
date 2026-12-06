@@ -78,6 +78,15 @@ License: CC0-1.0
 Comment: Names of people and places from Wikidata, with the marks Tim Sen's corpora write them
  with. Sources: fcitx5/ngosen/diacritics.names.license.
 
+Files: data/diacritics.sayings
+Copyright: Vietnamese Wikiquote contributors
+           Vietnamese and English Wiktionary contributors
+           Wikidata contributors
+License: CC-BY-SA-4.0 and CC0-1.0
+Comment: Ca dao, tục ngữ, idioms and verse from Wikiquote and Wiktionary (CC BY-SA 4.0) and from
+ Wikisource texts in the public domain by age, with the names of data/diacritics.names (CC0 1.0).
+ Sources: fcitx5/ngosen/diacritics.sayings.license.
+
 Files: bamboo-rs/vendor/bamboo-core/*
 Copyright: 2018 Luong Thanh Lam <ltlam93@gmail.com>
            2024 nguien <nguyen10t2lhp@gmail.com>

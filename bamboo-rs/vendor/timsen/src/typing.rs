@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::extras::{Case, case_of};
+use crate::extras::{Case, Extras, case_of};
 use crate::shared::Shared;
 use crate::table::{BOS, EOS, UNK};
 use crate::{Counts, Personal, Table, ToneStyle, tone};
@@ -83,6 +83,8 @@ impl<'t> Source<'t> {
 /// spelling after every syllable costs one step, not a new search over the whole run.
 pub struct Typing<'t> {
     src: Source<'t>,
+    /// The table's extras when this typing began.
+    extras: Arc<Extras>,
     typed: Vec<String>,
     opts: Vec<Vec<u32>>,
     /// `kept[i][k]`: the text candidate k of syllable i stands for when the user typed it that way,
@@ -130,6 +132,7 @@ impl<'t> Typing<'t> {
 
     fn from_source(src: Source<'t>) -> Typing<'t> {
         Typing {
+            extras: src.table().extras(),
             src,
             typed: Vec::new(),
             opts: Vec::new(),
@@ -153,7 +156,7 @@ impl<'t> Typing<'t> {
     /// What a capital adds to candidate `w` of a syllable whose case is `case`.
     fn capital(&self, case: Case, w: u32) -> f64 {
         if case == Some(true) {
-            self.src.table().extras().capital(w)
+            self.extras.capital(w)
         } else {
             0.0
         }
@@ -324,7 +327,7 @@ impl<'t> Typing<'t> {
 
     /// The words the lists give the picks; a syllable typed with marks keeps them.
     fn list_words(&self, picks: &[usize]) -> Vec<Option<String>> {
-        let extras = self.src.table().extras();
+        let extras = &self.extras;
         if !extras.has_lists() {
             return vec![None; picks.len()];
         }

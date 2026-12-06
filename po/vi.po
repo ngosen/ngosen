@@ -264,6 +264,10 @@ msgid "Guess in terminals too"
 msgstr "Đoán cả trong terminal"
 
 #: src/ngosen-config.h
+msgid "Know sayings and old verse"
+msgstr "Biết ca dao, tục ngữ và thơ xưa"
+
+#: src/ngosen-config.h
 msgid "Cautious"
 msgstr "Thận trọng"
 
@@ -3019,6 +3023,10 @@ msgstr "Những gì Đoán dấu đã học vẫn được giữ, cùng công t�
 #: settings-gui/core/catalog.py
 msgid "A terminal does not let Ngó Sen read back what you typed, so guesses there are wrong more often and Backspace cannot bring back what you typed."
 msgstr "Terminal không cho Ngó Sen đọc lại chữ đã gõ, nên ở đó Đoán dấu đoán sai nhiều hơn và Backspace không trả lại được chữ như đã gõ."
+
+#: settings-gui/core/catalog.py
+msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
+msgstr "Ca dao, tục ngữ và thơ gõ không dấu được đặt dấu theo một danh sách khoảng 43.000 câu, khi khớp từ bốn chữ liền nhau. Tốn thêm khoảng 8 MB bộ nhớ; tắt đi thì phần này vẫn bị giữ cho tới khi Ngó Sen khởi động lại."
 
 #: settings-gui/core/catalog.py
 msgid "Stronger fixes more typos, and now and then changes a word that was right. A new level applies from the next thing you type."

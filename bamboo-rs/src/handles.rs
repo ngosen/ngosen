@@ -28,6 +28,8 @@ pub struct DiacriticsStore {
     /// The file the dictionary is kept in.
     pub path: std::path::PathBuf,
     pub learning: Arc<crate::engine::Learning>,
+    /// The extras file loaded with the table.
+    pub extras: Mutex<String>,
     pub saving: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 

@@ -103,6 +103,7 @@ extern char*     DiacriticsProblem(uintptr_t diacritics);
 extern uint8_t   DiacriticsSave(uintptr_t diacritics, uint8_t wait);
 extern void      DiacriticsSetLearning(uintptr_t diacritics, uint8_t on);
 extern void      DiacriticsSetKeptAfter(uintptr_t diacritics, uint8_t times);
+extern uint8_t   DiacriticsSetExtras(uintptr_t diacritics, const char* extras);
 extern char*     DiacriticsSaveNow(uintptr_t diacritics, uint8_t* written);
 extern char*     DiacriticsForget(uintptr_t diacritics);
 extern char*     DiacriticsCorrections(uintptr_t diacritics);

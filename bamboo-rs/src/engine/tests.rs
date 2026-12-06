@@ -1201,6 +1201,38 @@ fn backspace_right_after_a_slip_fixed_on_a_command_line_gives_the_keys_back() {
 }
 
 #[test]
+fn a_command_line_slip_fix_keeps_keys_other_than_letters() {
+    for (keys, want) in [
+        // Replaying the keys commits xx1 early; the fix must not drop it.
+        ("xin xx1chaof ", "xx1chào "),
+        // A word with a digit is not one that came before.
+        ("xin9 hcaof ", "hcaof "),
+    ] {
+        let mut e = shell_fixing_engine(true);
+        e.macro_enabled = true;
+        type_keys(&mut e, keys);
+        let plain = {
+            let mut e = shell_fixing_engine(false);
+            e.macro_enabled = true;
+            type_keys(&mut e, keys);
+            e.commit_text.clone()
+        };
+        assert_eq!(e.commit_text, plain, "{keys} (want {want})");
+    }
+}
+
+#[test]
+fn a_command_line_word_kept_and_reopened_is_not_fixed_on_the_next_space() {
+    let mut e = shell_fixing_engine(true);
+    type_keys(&mut e, "tooi xin hcaof ");
+    assert_eq!(e.commit_text, "hcaof ");
+    e.pull_commit();
+    e.reopen_committed("hcaof");
+    e.process_key_event(KEY_SPACE, 0);
+    assert_eq!(e.commit_text, "hcaof ");
+}
+
+#[test]
 fn test_can_process_key() {
     let e = new_test_engine(&[], false);
     for kv in [KEY_SPACE, KEY_BACKSPACE, ',' as u32, 'a' as u32, 'w' as u32] {

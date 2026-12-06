@@ -242,16 +242,20 @@ impl BambooEngine {
     pub(crate) fn shell_fix(&self, shown: &str) -> Option<String> {
         let dictionary = self.shell_fixing.as_ref()?;
         let lower = shown.to_lowercase();
+        let keys = self.raw_text().to_ascii_lowercase();
         // Backspace gives the fix back by rebuilding the word, which only Unicode allows.
         if self.private_field
             || self.output_charset != "Unicode"
             || self.taken_back.as_deref() == Some(shown)
             || !self.may_be_corrected(shown)
             || super::SHELL_COMMANDS.contains(&lower.as_str())
+            // Replaying keys other than letters commits part of them early, which the fix would drop.
+            || keys.len() > LONGEST
+            || !keys.bytes().all(|b| b.is_ascii_lowercase())
         {
             return None;
         }
-        let near = self.words_of(swapped_or_stray(&self.raw_text().to_ascii_lowercase()));
+        let near = self.words_of(swapped_or_stray(&keys));
         let nearby: Vec<Nearby> = (near.iter())
             .map(|w| Nearby {
                 word: &w.word,
@@ -263,11 +267,12 @@ impl BambooEngine {
         let fix = {
             let dictionary = dictionary.lock().unwrap_or_else(|e| e.into_inner());
             let mut typing = dictionary.typing().mid_sentence();
-            for word in &self.shell_context {
+            let before = &self.shell_context[self.shell_context.len().saturating_sub(2)..];
+            for word in before {
                 typing.push(word);
             }
             typing.push(shown);
-            typing.fix_nearby(self.shell_context.len(), false, &nearby)?
+            typing.fix_nearby(before.len(), false, &nearby)?
         };
         let made = near
             .iter()
@@ -279,14 +284,14 @@ impl BambooEngine {
         })
     }
 
-    /// Keeps the last two words of the line `committed` ends, or forgets them when it ends any
-    /// other way than with a space.
+    /// Keeps the last words of the line when `committed` is one word and a space, or forgets them.
+    /// Three are kept, so that the two before a word Backspace reopens are still known.
     pub(crate) fn note_shell_context(&mut self, committed: &str) {
         let words = super::diacritics::words_of(committed);
         match words.as_slice() {
-            [word] if committed.ends_with(' ') => {
+            [word] if committed.strip_suffix(' ') == Some(*word) => {
                 self.shell_context.push(word.to_string());
-                let extra = self.shell_context.len().saturating_sub(2);
+                let extra = self.shell_context.len().saturating_sub(3);
                 self.shell_context.drain(..extra);
             }
             _ => self.shell_context.clear(),

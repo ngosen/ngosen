@@ -43,7 +43,7 @@ const SPELLINGS: [(&str, &str); 19] = [
 
 /// A finished word typed hides longer words this many times rarer: the least that hid no word
 /// meant on forum and chat text, and still hides `nhâng` after `nhân`.
-const RARE_FLOOR: f64 = 3000.0;
+const RARE_FLOOR: f64 = 1000.0;
 
 static WORDS: LazyLock<HashSet<&str>> =
     LazyLock::new(|| LISTED.lines().chain(KEEP.lines()).collect());

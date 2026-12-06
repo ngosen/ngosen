@@ -128,6 +128,14 @@ fn the_floor_hides_words_far_rarer_than_the_word_typed() {
         offers(&Completer::new(&t).with_floor(0.0), "có", "cos"),
         all
     );
+    // A word seen after the context stays; learning one counts it up past the floor.
+    let floor = Completer::new(&t).with_floor(100.0);
+    let after = floor.complete(&t, &["có"], "có", "cos", 6, ToneStyle::New);
+    assert!(after.contains(&"cóng".to_string()), "{after:?}");
+    let mut p = Personal::new(&t);
+    p.learn(&[Some("tôi"), Some("cóm")]);
+    let learned = floor.complete_learned(&p, &[], "có", "cos", 6, ToneStyle::New);
+    assert_eq!(learned, ["cóm"]);
     // A rare word typed is weighed against itself.
     let rare = offers(&Completer::new(&t).with_floor(100.0), "cón", "cons");
     assert!(rare.contains(&"cóng".to_string()), "{rare:?}");

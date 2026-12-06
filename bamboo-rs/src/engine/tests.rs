@@ -4387,6 +4387,12 @@ fn a_whole_word_typed_is_not_offered_far_rarer_longer_ones() {
             assert!(words.iter().any(|w| w == kept), "{keys}: {words:?}");
         }
     }
+    // A rarer word the context calls for stays.
+    let mut e = suggesting_on(&dictionary);
+    type_into(&mut e, &mut Vec::new(), &[("tee", ' ')]);
+    type_keys(&mut e, "cos");
+    let words = e.suggestions();
+    assert!(words.iter().any(|w| w == "cóng"), "{words:?}");
 }
 
 #[test]

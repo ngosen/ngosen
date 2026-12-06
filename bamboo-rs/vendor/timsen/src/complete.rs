@@ -112,8 +112,9 @@ impl Completer {
 
     /// Leaves out, when what was typed is itself a word the box offers, the words counted fewer
     /// than `1 / ratio` times as often as it (`nhân` → nhâng), so a finished word is not shown
-    /// rare longer ones. Only [`Completer::complete`], [`Completer::complete_learned`] and
-    /// [`Completer::complete_boosted`] change; a ratio that is not positive leaves out nothing.
+    /// rare longer ones. Words seen after the context stay. Only [`Completer::complete`],
+    /// [`Completer::complete_learned`] and [`Completer::complete_boosted`] change; a ratio that is
+    /// not positive leaves out nothing.
     pub fn with_floor(mut self, ratio: f64) -> Completer {
         self.floor = if ratio > 0.0 { ratio } else { 0.0 };
         self
@@ -273,6 +274,9 @@ impl Completer {
         } else {
             most
         };
+        // The floor weighs only words offered for their count alone: one seen after the context has
+        // more to say for it.
+        let least = self.least_count(source, &typed_low);
         let mut others: Vec<(f64, u32)> = Vec::new();
         let second = if keys == first { "" } else { keys.as_str() };
         for prefix in [first.as_str(), second] {
@@ -290,6 +294,7 @@ impl Completer {
                     || others.iter().any(|&(_, o)| o == id)
                     || followers.binary_search(&id).is_ok()
                     || !fits(id)
+                    || source.uni(id) < least
                     || !self.allows(source, id)
                 {
                     continue;
@@ -301,13 +306,11 @@ impl Completer {
 
         // Only now, so the loop above passes over every follower and the rule is not asked again.
         followers.retain(|&id| self.allows(source, id));
-        let least = self.least_count(source, &typed_low);
 
         // Two counts can round to one score, so equal scores go by count, as the cut above did.
         let mut scored: Vec<(f64, f64, u32)> = followers
             .into_iter()
             .chain(others.into_iter().map(|(_, id)| id))
-            .filter(|&id| source.uni(id) >= least)
             .map(|id| {
                 let lift = boost.map_or(0.0, |b| b(source.word(id)));
                 let lift = if lift.is_finite() { lift } else { 0.0 };

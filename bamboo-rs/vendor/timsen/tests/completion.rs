@@ -142,6 +142,31 @@ fn the_floor_hides_words_far_rarer_than_the_word_typed() {
 }
 
 #[test]
+fn the_next_words_are_those_seen_after_the_context() {
+    let t = table();
+    let p = Personal::new(&t);
+    let c = Completer::new(&t);
+    let next = c.next_words(&p, &["bàn"], 3, ToneStyle::New);
+    assert_eq!(next.first().map(|w| w.0.as_str()), Some("phím"), "{next:?}");
+    assert!(next.windows(2).all(|w| w[0].1 >= w[1].1), "{next:?}");
+    assert!(next.iter().all(|w| 0.0 < w.1 && w.1 <= 1.0), "{next:?}");
+    assert!(c.next_words(&p, &[], 3, ToneStyle::New).is_empty());
+    assert!(c.next_words(&p, &["bàn"], 0, ToneStyle::New).is_empty());
+    // A word learned after the context is offered there.
+    let mut p = Personal::new(&t);
+    for _ in 0..3 {
+        p.learn(&[Some("bàn"), Some("gỗ")]);
+    }
+    let learned = c.next_words(&p, &["bàn"], 3, ToneStyle::New);
+    assert!(learned.iter().any(|w| w.0 == "gỗ"), "{learned:?}");
+    // A word neither the table nor the user knows says nothing of what follows.
+    for _ in 0..3 {
+        p.learn(&[Some("zùa"), Some("mẽ")]);
+    }
+    assert!(c.next_words(&p, &["xừa"], 3, ToneStyle::New).is_empty());
+}
+
+#[test]
 fn the_whole_words_weigh_the_word_typed_against_longer_ones() {
     let t = table();
     let p = Personal::new(&t);

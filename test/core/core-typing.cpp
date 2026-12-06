@@ -1485,11 +1485,8 @@ namespace {
             check(text == "ko.", "chat shorthand: Backspace gives the key back in a terminal" + name, text);
             // A command line takes punctuation, Enter and commands of the same name as they are.
             for (const std::string typed : {"ko.", "ko/", "ko|", "ko\n", "dc ", "vk "}) {
-                text = typeGuessingInApp(konsole, mode, typed, {.shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
-                // The fake app runs no command on Enter, so the line stays without it.
-                const bool        enter = typed.back() == '\n';
-                const std::string kept  = enter ? typed.substr(0, typed.size() - 1) : typed;
-                check(text == kept, "chat shorthand: a terminal keeps " + kept + (enter ? "<Enter>" : "") + name, text);
+                text = typeGuessingInApp(konsole, mode, typed, {.quirks = {.showsEnter = true}, .shorthand = true, .shorthandInTerminals = true, .shippedTable = true});
+                check(text == typed, "chat shorthand: a terminal keeps " + typed + name, text);
             }
             text = typeGuessingInApp(konsole, mode, "ko ", {.shorthand = true, .shorthandInTerminals = true, .hidesInput = true, .shippedTable = true});
             check(text == "ko ", "chat shorthand: still off at a terminal's password prompt" + name, text);

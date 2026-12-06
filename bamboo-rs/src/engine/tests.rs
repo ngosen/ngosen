@@ -4369,6 +4369,67 @@ fn suggestions_grow_the_word_being_typed_after_the_words_shown() {
 }
 
 #[test]
+fn a_plain_first_word_is_offered_with_its_marks() {
+    let dictionary = real_dictionary();
+    for (typed, offered) in [
+        ("viet", "việt"),
+        ("Viet", "Việt"),
+        ("toi", "tôi"),
+        ("nguoi", "người"),
+    ] {
+        let mut e = suggesting_on(&dictionary);
+        type_keys(&mut e, typed);
+        let words = e.suggestions();
+        assert_eq!(
+            words.first().map(String::as_str),
+            Some(offered),
+            "{typed}: {words:?}"
+        );
+    }
+    // A run ended by a full stop: the next word starts one again.
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("ok", '.')]);
+    type_keys(&mut e, " toi");
+    assert_eq!(e.suggestions().first().map(String::as_str), Some("tôi"));
+}
+
+#[test]
+fn letters_that_mostly_begin_a_longer_word_keep_it_first() {
+    let mut e = suggesting_on(&real_dictionary());
+    type_keys(&mut e, "ha");
+    let words = e.suggestions();
+    assert_eq!(words.iter().position(|w| w == "hà"), Some(2), "{words:?}");
+}
+
+#[test]
+fn a_plain_word_within_a_run_is_not_offered_with_marks() {
+    let mut e = suggesting_on(&real_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' ')]);
+    type_keys(&mut e, "nguoi");
+    let words = e.suggestions();
+    assert!(!words.contains(&"người".to_string()), "{words:?}");
+}
+
+#[test]
+fn a_first_word_picked_with_marks_is_typed_and_learned() {
+    let dictionary = real_dictionary();
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    type_keys(&mut e, "toi");
+    let row = e
+        .suggestions()
+        .iter()
+        .position(|w| w == "tôi")
+        .expect("offered");
+    assert!(e.pick(row));
+    commit_into(&mut e, &mut field);
+    apply_changes(e.pull_changes(), &mut field);
+    assert_eq!(field, ["tôi"]);
+}
+
+#[test]
 fn a_shorter_box_holds_the_first_words_of_a_longer_one() {
     let mut e = suggesting_on(&real_dictionary());
     let mut field = Vec::new();

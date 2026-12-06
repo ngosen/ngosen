@@ -870,6 +870,27 @@ impl Diacritics {
         completer.complete_boosted(&learned, &context, typed, keys, n, style, &lift)
     }
 
+    /// The spellings with marks of `typed`, a word without marks that starts a run, best first.
+    /// Such a word is left plain at its word end, so the box offers its marks instead.
+    pub fn first_word_marks(&self, typed: &str, style: ToneStyle) -> (Vec<String>, f64) {
+        let starts_run = self.run.is_none() || self.over;
+        if !starts_run || without_diacritics(typed) != typed {
+            return (Vec::new(), 0.0);
+        }
+        let dictionary = lock(&self.dictionary);
+        let whole = (self.completer.as_ref())
+            .and_then(|c| c.whole_share(dictionary.table(), &[], typed))
+            .unwrap_or(1.0);
+        let mut typing = dictionary.typing();
+        drop(dictionary);
+        typing.push(typed);
+        let best = typing.choices(1, false, style).pop();
+        let marks = (best.into_iter().flat_map(|c| c.spellings))
+            .filter(|s| without_diacritics(s) != *s)
+            .collect();
+        (marks, whole)
+    }
+
     /// Whether the keys of a word being typed show as typed rather than as `composed`, after the
     /// words the run shows: `showing` says whether they do now, `english` whether the keys spell
     /// an English word.

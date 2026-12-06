@@ -81,5 +81,15 @@ int main() {
 
     std::ofstream(root / "data/ngosen/diacritics.names") << names;
     check(namesApply(), "the list beside the user's table is used");
+
+    // The shipped table, with a list only in the user's directory.
+    configureTestPaths(testName);
+    std::filesystem::create_directories(root / "data/ngosen");
+    std::filesystem::copy_file(NGOSEN_TEST_DIACRITICS, root / "data/fcitx5/ngosen/diacritics.timsen");
+    std::ofstream(root / "data/ngosen/diacritics.names") << names;
+    check(!namesApply(), "a user's list is not used with the shipped table");
+
+    std::ofstream(root / "data/fcitx5/ngosen/diacritics.names") << names;
+    check(namesApply(), "the list beside the shipped table is used");
     return failures == 0 ? 0 : 1;
 }

@@ -5063,6 +5063,16 @@ fn a_saying_is_not_offered_after_words_common_in_prose_but_one_word_on() {
     let (field, words) = offered(&quote);
     assert_eq!(field, ["tiền", "bạc", "có", "thể", "thay"]);
     assert_eq!(words.first().map(String::as_str), Some("đổi luật pháp"));
+    let past = [
+        ("hai", ' '),
+        ("ban", ' '),
+        ("tay", ' '),
+        ("trang", ' '),
+        ("lam", ' '),
+    ];
+    let (field, words) = offered(&past);
+    assert_eq!(field, ["hai", "bàn", "tay", "trắng", "làm"]);
+    assert_eq!(words.first().map(String::as_str), Some("nên cơ đồ"));
     // A note on a poem is no saying.
     let (_, words) = offered(&[("la", ' '), ("mot", ' '), ("trong", ' '), ("nhung", ' ')]);
     assert!(!words.iter().any(|w| w.contains(' ')), "{words:?}");

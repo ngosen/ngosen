@@ -307,11 +307,11 @@ namespace fcitx {
             return program.empty() || program == "wayland" || program == "x11" || program == "gnome-shell";
         }
 
-        int wordsShown(WordSuggestionCount count) {
-            switch (count) {
-                case WordSuggestionCount::Three: return 3;
-                case WordSuggestionCount::Six: return 6;
-                default: return 5;
+        int phraseWords(WordPhrases phrases) {
+            switch (phrases) {
+                case WordPhrases::TwoWords: return 2;
+                case WordPhrases::ThreeWords: return 3;
+                default: return 0;
             }
         }
 
@@ -970,7 +970,7 @@ namespace fcitx {
         o.guessSayings                   = config_.guessSayings.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
         o.keepAfter                      = static_cast<int>(config_.keepAfter.value());
-        o.wordSuggestions                = wordsShown(config_.wordSuggestionCount.value());
+        o.phraseWords                    = phraseWords(config_.wordPhrases.value());
         o.emojiSuggestions               = config_.emojiSuggestions.value();
         o.yahooEmoticons                 = config_.yahooEmoticons.value();
         o.englishEmojiKeywords           = config_.englishEmojiKeywords.value();

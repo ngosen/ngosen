@@ -149,14 +149,14 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Three times"), N_("Five times"), N_("Never"));
 
-    // The words the suggestion box shows.
-    enum class WordSuggestionCount : std::uint8_t {
-        Three,
-        Five,
-        Six,
+    // The most words of a phrase the suggestion box offers beside single words.
+    enum class WordPhrases : std::uint8_t {
+        Off,
+        TwoWords,
+        ThreeWords,
     };
 
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(WordSuggestionCount, N_("3 words"), N_("5 words"), N_("6 words"));
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(WordPhrases, N_("Off"), N_("2 words"), N_("3 words (experimental)"));
 
     enum class EmojiOfferAt : std::uint8_t {
         EachWord,
@@ -387,8 +387,7 @@ namespace fcitx {
         Option<bool>                                             learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
         OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation> keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
                                                                            static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
-        OptionWithAnnotation<WordSuggestionCount, WordSuggestionCountI18NAnnotation> wordSuggestionCount{this, "WordSuggestionCount", _("Number of suggestions"),
-                                                                                                         WordSuggestionCount::Five};
+        OptionWithAnnotation<WordPhrases, WordPhrasesI18NAnnotation> wordPhrases{this, "WordPhrases", _("Phrase suggestions"), WordPhrases::Off};
         Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
         Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
         Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};

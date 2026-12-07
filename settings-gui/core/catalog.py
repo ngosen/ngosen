@@ -87,7 +87,7 @@ SETTINGS_MAP = {
             "GuessSayings",
         ],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
-        SUGGESTIONS_GROUP: ["WordSuggestionCount"],
+        SUGGESTIONS_GROUP: ["WordPhrases"],
         # Not in DEPENDS: it works with guessing off.
         N_("Cứu dấu"): ["RetoneSelection"],
     },
@@ -231,8 +231,9 @@ HINTS = {
     "KeepAfter": N_(
         "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
     ),
-    "WordSuggestionCount": N_(
-        "With 5 or 6 words, keys 4 and up pick once two letters of the word are typed."
+    "WordPhrases": N_(
+        "Also offers the word being typed with the words that often follow it, such as công ty"
+        " for cong. With 3 words, a third word comes only when it is likely."
     ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write. Never"
@@ -335,7 +336,7 @@ DEPENDS = {
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
     "LearnDiacritics": ("GuessDiacritics", "True"),
     "KeepAfter": ("LearnDiacritics", "True"),
-    "WordSuggestionCount": ("GuessDiacritics", "True"),
+    "WordPhrases": ("GuessDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),

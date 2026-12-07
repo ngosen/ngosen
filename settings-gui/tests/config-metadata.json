@@ -422,20 +422,20 @@
     {}
    ],
    [
-    "WordSuggestionCount",
+    "WordPhrases",
     "Enum",
-    "Number of suggestions",
-    "5 words",
+    "Phrase suggestions",
+    "Off",
     {
      "EnumI18n": {
-      "0": "3 words",
-      "1": "5 words",
-      "2": "6 words"
+      "0": "Off",
+      "1": "2 words",
+      "2": "3 words (experimental)"
      },
      "Enum": {
-      "0": "3 words",
-      "1": "5 words",
-      "2": "6 words"
+      "0": "Off",
+      "1": "2 words",
+      "2": "3 words (experimental)"
      }
     }
    ],

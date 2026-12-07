@@ -392,6 +392,7 @@ namespace ngosen {
         std::optional<std::vector<std::string>> offeredWords_;
         bool                                    suggestOn_   = false; ///< true when the user turned word suggestions on for the app
         bool                                    suggesting_  = false; ///< the engine was asked for words in this field
+        int                                     phraseWords_ = 0;     ///< the most words of a phrase the engine was told to offer
         bool                                    wordsMuted_  = false; ///< Esc closed the list until the word ends
         bool                                    digitsTyped_ = false; ///< a pick by digit was taken back, so digits type until the word ends
         bool                                    joinsLetter_ = false; ///< the word being typed began right after a letter

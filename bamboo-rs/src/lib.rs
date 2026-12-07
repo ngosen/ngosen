@@ -25,3 +25,7 @@ mod time_format;
 
 #[cfg(unix)]
 pub use ffi::*;
+
+/// The engine this crate is built on, at the version it was built with, for programs that take
+/// the crate as Rust.
+pub use bamboo_core;

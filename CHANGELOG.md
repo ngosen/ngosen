@@ -104,7 +104,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   được. Ở trang Đoán chữ trong cửa sổ cài đặt, mục “Gợi ý cụm chữ” (tắt sẵn) cho khung đưa thêm tối đa hai
   cụm ngay sau ô đầu: chữ đang gõ kèm chữ hay đi sau nó (`cong` gợi `công ty`, `cộng hoà`; `troi` gợi `trời ơi`,
   `trời đất`); chọn “3 chữ (thử nghiệm)” thì thêm chữ thứ ba khi khá chắc. Mục này thay cho “Số gợi ý”: khung
-  luôn có tối đa năm ô. Chữ chọn có sẵn
+  luôn có tối đa năm ô (#1209). Chữ chọn có sẵn
   dấu cách:
   `.` `,` `!` `?` `)` gõ ngay sau thì thế chỗ dấu cách, Space ngay sau không thêm dấu cách thứ hai. Backspace
   ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.

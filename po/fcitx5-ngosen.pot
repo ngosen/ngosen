@@ -1826,7 +1826,7 @@ msgid "Press ` and then g in an app to see up to five words for the one you are 
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Abbreviations people type in chat expand as you type. Backspace right after the space keeps what you typed, and one you take back twice stays as typed from then on. See the list or turn this off on the Macros page."
+msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space keeps what you typed, and one you take back twice stays as typed from then on. See the list or turn this off on the Macros page."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

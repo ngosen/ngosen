@@ -2180,8 +2180,8 @@ msgid "Press ` and then g in an app to see up to five words for the one you are 
 msgstr "Bấm ` rồi g trong một app để thấy tối đa năm gợi ý cho chữ đang gõ, và chữ hay đi sau ngay khi gõ dấu cách. ; lấy chữ đầu, Tab lấy chữ thứ hai. Bật Biết ca dao, tục ngữ và thơ xưa thì gõ xong bốn chữ của một câu là khung đưa phần còn lại."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Abbreviations people type in chat expand as you type. Backspace right after the space keeps what you typed, and one you take back twice stays as typed from then on. See the list or turn this off on the Macros page."
-msgstr "Chữ viết tắt hay gõ khi chat tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách thì giữ nguyên chữ đã gõ, và chữ nào bạn trả lại hai lần thì từ đó để nguyên. Xem danh sách hoặc tắt ở trang Gõ tắt."
+msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space keeps what you typed, and one you take back twice stays as typed from then on. See the list or turn this off on the Macros page."
+msgstr "Chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách thì giữ nguyên chữ đã gõ, và chữ nào bạn trả lại hai lần thì từ đó để nguyên. Xem danh sách hoặc tắt ở trang Gõ tắt."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks for a whole sentence"

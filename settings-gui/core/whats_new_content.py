@@ -42,11 +42,11 @@ FEATURES = [
         "version": "1.15",
         "title": N_("Chat abbreviations"),
         "how": N_(
-            "Abbreviations people type in chat expand as you type. Backspace right after the space "
-            "keeps what you typed, and one you take back twice stays as typed from then on. See the "
-            "list or turn this off on the Macros page."
+            "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace "
+            "right after the space keeps what you typed, and one you take back twice stays as typed "
+            "from then on. See the list or turn this off on the Macros page."
         ),
-        "example": "ko → không",
+        "example": "",
         "target": ("page", "macros"),
     },
     {

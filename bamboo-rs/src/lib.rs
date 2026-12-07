@@ -5,10 +5,16 @@
 //! Per-key typing logic of Ngó Sen on top of the `bamboo-core` crate, exported with the C
 //! interface in `include/bamboo-core.h`.
 
+// The C interface is for fcitx5 and IBus on Linux; other platforms take the crate as Rust.
+#![cfg_attr(not(unix), allow(dead_code, unused_imports))]
+
 mod convert;
 mod engine;
+#[cfg(unix)]
 mod ffi;
+#[cfg(unix)]
 mod handles;
+#[cfg(unix)]
 mod learned;
 mod macro_table;
 mod shorthand;
@@ -17,4 +23,9 @@ mod syllable;
 mod text;
 mod time_format;
 
+#[cfg(unix)]
 pub use ffi::*;
+
+/// The engine this crate is built on, at the version it was built with, for programs that take
+/// the crate as Rust.
+pub use bamboo_core;

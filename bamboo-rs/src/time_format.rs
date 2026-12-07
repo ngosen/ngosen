@@ -33,12 +33,15 @@ const DAYS: [&str; 7] = [
 const FALLBACK_FORMAT: &str = "%H:%M:%S %d/%m/%Y";
 
 fn local_now() -> libc::tm {
-    // SAFETY: time(NULL) only reads the clock; localtime_r writes into `tm`, which is a plain
-    // C struct for which all-zero bytes are a valid value.
+    // SAFETY: time(NULL) only reads the clock; localtime_r and localtime_s write into `tm`, which
+    // is a plain C struct for which all-zero bytes are a valid value.
     unsafe {
         let now = libc::time(std::ptr::null_mut());
         let mut tm: libc::tm = std::mem::zeroed();
+        #[cfg(not(windows))]
         libc::localtime_r(&now, &mut tm);
+        #[cfg(windows)]
+        libc::localtime_s(&mut tm, &now);
         tm
     }
 }

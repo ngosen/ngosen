@@ -66,9 +66,10 @@ Qt version on KDE Plasma:
   as typed. A key the input method types marks with, such as a digit in VNI, picks nothing. A click takes any
   word. To type a digit right after a word while the list shows, tap the word lock key (Ctrl by default) first. After Backspace takes back a pick made with a digit, digits type until the word ends. On the
   "Đoán chữ" (Word guessing) settings page, "Gợi ý cụm chữ" (Phrase suggestions, off by default) adds up to two
-  phrases right after the first word, where Tab takes them: the word being typed with a word that often follows
+  phrases right after the first word, where Tab takes the first (with no other word, a phrase takes the first row): the word being typed with a word that often follows
   it (`cong` offers `công ty`, `cộng hoà`; `troi` offers `trời ơi`, `trời đất`). "3 chữ (thử nghiệm)" (3 words,
-  experimental) adds a third word when it is likely. Phrases show from the second letter on, and a sentence's
+  experimental) adds a third word when it is likely. Phrases do not show for a word that is one of your macros (Tab still expands it), show from the second letter
+  on, and a sentence's
   first word left without marks does not count as context. The word comes
   with a space: `.` `,` `!` `?` `)` typed right after take the place of that space, and Space right after adds no second one.
   Backspace right after a pick brings back what was typed; Esc closes the list until the word ends. The

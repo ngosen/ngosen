@@ -284,9 +284,10 @@ impl Completer {
                 if p2 < least[0] || runs.iter().filter(|r| r.1[0] == w).count() == PHRASE_NEXT {
                     break;
                 }
-                let third = (self.scored_after(source, w, x).into_iter())
-                    .next()
-                    .filter(|&(p3, _)| words >= 3 && p3 >= least[1]);
+                let third = (words >= 3)
+                    .then(|| self.scored_after(source, w, x).into_iter().next())
+                    .flatten()
+                    .filter(|&(p3, _)| p3 >= least[1]);
                 let p3 = third.map_or(1.0, |t| t.0);
                 runs.push((
                     p1 * p2 * p3,

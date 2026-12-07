@@ -57,11 +57,11 @@ impl BambooEngine {
             // Tab would pick a mark instead of expanding the user's own macro.
             if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
                 add_marked(&mut self.suggested, d.first_word_marks(&typed, style));
-            }
-            // One letter begins too many words for a phrase to be worth its row.
-            if self.phrase_words >= 2 && typed.chars().count() >= 2 {
-                let phrases = d.phrases(&typed, &keys, self.phrase_words, PHRASES, style);
-                add_phrases(&mut self.suggested, phrases);
+                // One letter begins too many words for a phrase to be worth its row.
+                if self.phrase_words >= 2 && typed.chars().count() >= 2 {
+                    let phrases = d.phrases(&typed, &keys, self.phrase_words, PHRASES, style);
+                    add_phrases(&mut self.suggested, phrases);
+                }
             }
         }
         self.suggested.clone()
@@ -121,10 +121,13 @@ impl BambooEngine {
 fn add_phrases(words: &mut Vec<String>, phrases: Vec<String>) {
     let mut at = words.len().min(1);
     for phrase in phrases {
-        if !words.contains(&phrase) {
-            words.insert(at, phrase);
-            at += 1;
+        // A phrase already offered, as a name may be, moves to its rank among the phrases.
+        if let Some(i) = words.iter().position(|w| *w == phrase) {
+            words.remove(i);
+            at -= usize::from(i < at);
         }
+        words.insert(at, phrase);
+        at += 1;
     }
     words.truncate(SUGGESTIONS);
 }

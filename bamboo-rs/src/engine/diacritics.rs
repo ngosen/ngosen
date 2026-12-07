@@ -708,11 +708,17 @@ pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece
 
 /// Whether `a` then `b` make a listed name, case aside, whichever tone style their marks are in.
 pub(super) fn makes_name(table: &timsen::Table, a: &str, b: &str) -> bool {
-    let (a, b) = (a.to_lowercase(), b.to_lowercase());
-    let styles = [ToneStyle::New, ToneStyle::Old].map(|style| table.listed_name(&[&a, &b], style));
+    is_listed_name(table, &[a, b])
+}
+
+/// Whether `words`, case aside, are a listed name.
+fn is_listed_name(table: &timsen::Table, words: &[&str]) -> bool {
+    let low: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
+    let low: Vec<&str> = low.iter().map(String::as_str).collect();
+    let styles = [ToneStyle::New, ToneStyle::Old].map(|style| table.listed_name(&low, style));
     // Each word may be marked in either style, so they are matched one by one.
     let matches = |i: usize, word: &str| styles.iter().flatten().any(|name| name[i] == word);
-    matches(0, &a) && matches(1, &b)
+    low.iter().enumerate().all(|(i, w)| matches(i, w))
 }
 
 /// Whether a word of two letters or more is written in capitals.
@@ -990,13 +996,21 @@ impl Diacritics {
         (runs.into_iter())
             .map(|run| {
                 let parts: Vec<&str> = run.split(' ').collect();
-                let name = !in_capitals(typed) && makes_name(&table, parts[0], parts[1]);
-                if !name {
+                // The longest name the run begins with gets its capitals.
+                let name = (2..=parts.len())
+                    .rev()
+                    .find(|&k| !in_capitals(typed) && is_listed_name(&table, &parts[..k]));
+                let Some(k) = name else {
                     return run;
-                }
-                let capitals: Vec<String> = (parts.iter().take(2))
-                    .map(|w| super::capitalize_first(w))
-                    .chain(parts.iter().skip(2).map(|w| w.to_string()))
+                };
+                let capitals: Vec<String> = (parts.iter().enumerate())
+                    .map(|(i, w)| {
+                        if i < k {
+                            super::capitalize_first(w)
+                        } else {
+                            w.to_string()
+                        }
+                    })
                     .collect();
                 capitals.join(" ")
             })

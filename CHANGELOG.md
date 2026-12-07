@@ -20,8 +20,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   thành một chữ có dấu cũng được học trong terminal (gõ lại `cvaif` thành `cái` hai lần, lần sau tự ra
   `cái`). Gõ lại không dấu, như sửa tên lệnh, thì không học. (#1196)
 - Sửa phím gõ nhầm: chữ gõ lệch một phím hai chỗ (`retne` cho `trên`) giờ được sửa như chữ đảo hai
-  phím, ở ô gõ thường lẫn trong terminal. Trên 2.000 câu thử, số chữ như vậy được sửa đúng tăng từ 46%
-  lên 93%, không chữ nào bị sửa sai; gõ lại 30.935 dòng lệnh tldr-pages vẫn không chữ nào bị đổi. (#1208)
+  phím, ở ô gõ thường lẫn trong terminal. Trên 2.000 câu thử, ở ô gõ thường số chữ như vậy được sửa đúng
+  tăng từ 46% lên 93%, trong terminal từ 30% lên 43%, không chữ nào bị sửa sai; gõ lại 30.935 dòng lệnh
+  tldr-pages vẫn không chữ nào bị đổi. (#1208)
 - Đoán dấu: công tắc mới **Biết ca dao, tục ngữ và thơ xưa** (tắt sẵn) ở trang Đoán chữ. Bật lên thì ca dao, tục
   ngữ và câu thơ cũ gõ không dấu ra đúng dấu khi khớp từ bốn chữ liền nhau, theo danh sách khoảng 41.000 câu
   (Wikiquote, Wiktionary, Wikisource). Danh sách chỉ giữ dòng thơ 4–8 chữ, nên bỏ được phần lớn lời chú

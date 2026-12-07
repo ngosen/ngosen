@@ -5748,13 +5748,12 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_as_the_word_ends() {
 }
 
 #[test]
-fn a_key_typed_two_places_off_is_fixed_once_the_next_word_ends() {
+fn a_key_typed_two_places_off_is_fixed_at_its_space() {
     let dictionary = real_dictionary();
     let mut e = engine_on(&dictionary);
     let mut field = Vec::new();
     type_into(&mut e, &mut field, &[("nam", ' '), ("retne", ' ')]);
-    type_into(&mut e, &mut field, &[("ban", ' '), ("ddaau", ' ')]);
-    assert_eq!(field[1], "trên");
+    assert_eq!(field, ["nam", "trên"]);
 }
 
 #[test]

@@ -53,7 +53,7 @@ class GtkSuggestAppsTest(unittest.TestCase):
     def test_phrase_suggestions_are_above_the_apps(self):
         row = self.page.rows["WordPhrases"]
         self.assertEqual(row.values, ["Off", "2 words", "3 words (experimental)"])
-        self.assertEqual(row.values[row.get_selected()], "Off")
+        self.assertEqual(row.values[row.get_selected()], "2 words")
         inside = list(_children(self.page.suggest.group))
         self.assertLess(inside.index(row), inside.index(self.page.suggest.list))
 

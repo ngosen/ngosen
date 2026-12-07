@@ -58,11 +58,11 @@ class GuessingPageTest(unittest.TestCase):
             for p in window._pages
             if isinstance(p, DynamicSettingsPage) and p.control_for("WordPhrases")
         )
-        self.assertEqual(combo.currentData(), "Off")
+        self.assertEqual(combo.currentData(), "2 words")
         self.assertEqual([combo.itemData(i) for i in range(combo.count())], PHRASES)
-        combo.setCurrentIndex(1)
+        combo.setCurrentIndex(0)
         window.save_pending()
-        self.assertEqual(fake.values["WordPhrases"], "2 words")
+        self.assertEqual(fake.values["WordPhrases"], "Off")
 
     def test_phrase_suggestions_need_guessing(self):
         self.open(FakeDBusHandler({"GuessDiacritics": "False"}))

@@ -278,10 +278,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Add the target
         run: rustup target add ${{ matrix.target }}
+      # The tests compile too: tests/ uses the crate the way those programs do.
       - name: Check
         env:
           RUSTFLAGS: -D warnings
-        run: cargo check --lib --offline --locked --target ${{ matrix.target }}
+        run: cargo check --lib --tests --offline --locked --target ${{ matrix.target }}
 
   # Cargo.lock pins bamboo-core; distros build with their own release, anywhere in the range in
   # Cargo.toml, so test both ends of it, typing tests included.

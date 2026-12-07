@@ -1162,6 +1162,7 @@ fn a_command_line_fixes_only_keys_swapped_or_one_too_many_and_adds_no_marks() {
         ("suwar loioix ", "lỗi "),
         ("vieetj Nma ", "Nam "),
         ("hocj snih ", "sinh "),
+        ("nawmf retne ", "trên "),
         // là, làm and mà are each one slip away, and nothing comes before to choose.
         ("lmaf ", "lmaf "),
         // The fix would need marks no key typed: thấy.
@@ -5744,6 +5745,15 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_as_the_word_ends() {
         type_into(&mut e, &mut field, typed);
         assert_eq!(field, fixed);
     }
+}
+
+#[test]
+fn a_key_typed_two_places_off_is_fixed_at_its_space() {
+    let dictionary = real_dictionary();
+    let mut e = engine_on(&dictionary);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("nam", ' '), ("retne", ' ')]);
+    assert_eq!(field, ["nam", "trên"]);
 }
 
 #[test]

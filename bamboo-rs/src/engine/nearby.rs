@@ -18,12 +18,13 @@ use crate::text::without_diacritics;
 const ROWS: [(&str, f32); 3] = [("qwertyuiop", 0.0), ("asdfghjkl", 0.25), ("zxcvbnm", 0.75)];
 
 /// The cost, in timsen's units, of a slip made easily: a neighbouring key, two keys in the wrong
-/// order, a key hit twice or once for twice, an extra key beside the one meant.
+/// order or one key two places off, a key hit twice or once for twice, an extra key beside the
+/// one meant.
 const EASY: f64 = 1.0;
 /// An extra key that is neither a repeat nor beside the key before or after it.
 const STRAY: f64 = 4.0;
 
-/// How far a word that two keys typed in the wrong order would have made beats keeping the word
+/// How far a word that keys typed in the wrong order would have made beats keeping the word
 /// typed, in timsen's units: a swap seldom makes another word.
 pub(crate) const SWAP_BONUS: f64 = 8.0;
 
@@ -40,7 +41,7 @@ pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
 /// units: the cautious fixing margin.
 const SHELL_FIX_MARGIN: f64 = 4.0;
 
-/// The cheapest slip that leads to a key string or a word, and whether two keys typed in the
+/// The cheapest slip that leads to a key string or a word, and whether keys typed in the
 /// wrong order, or an extra key beside its neighbour that is not a mark key, is such a slip.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Slip {
@@ -50,6 +51,15 @@ pub struct Slip {
 }
 
 impl Slip {
+    /// Keys typed in the wrong order: two neighbours swapped, or one key two places off.
+    fn swapped() -> Slip {
+        Slip {
+            cost: EASY,
+            swapped: true,
+            beside: false,
+        }
+    }
+
     fn easy() -> Slip {
         Slip {
             cost: EASY,
@@ -141,13 +151,14 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
         }
         add([before, rest].concat(), extra_key(prev, here, next));
         if let Some(next) = next.filter(|&n| n != here) {
-            let swap = Slip {
-                cost: EASY,
-                swapped: true,
-                beside: false,
-            };
-            add([before, &[next, here], &rest[1..]].concat(), swap);
+            add(
+                [before, &[next, here], &rest[1..]].concat(),
+                Slip::swapped(),
+            );
         }
+    }
+    for keys in two_places_off(typed) {
+        add(keys, Slip::swapped());
     }
     // A mark key left out may belong after the last key typed too.
     for i in (0..=typed.len()).filter(|_| marks) {
@@ -162,8 +173,8 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
         .collect()
 }
 
-/// The key strings with two neighbouring keys put back in order or one key left out. A key typed
-/// twice keeps both: `less` is no slip.
+/// The key strings with two neighbouring keys put back in order, a key two places off put back,
+/// or one key left out. A key typed twice keeps both: `less` is no slip.
 fn swapped_or_stray(keys: &str) -> Vec<(String, Slip)> {
     let k = keys.as_bytes();
     let mut out = Vec::new();
@@ -175,16 +186,30 @@ fn swapped_or_stray(keys: &str) -> Vec<(String, Slip)> {
         if k.get(i + 1).is_some_and(|&next| next != k[i]) {
             let mut swapped = k.to_vec();
             swapped.swap(i, i + 1);
-            let slip = Slip {
-                swapped: true,
-                ..Slip::easy()
-            };
-            out.push((swapped, slip));
+            out.push((swapped, Slip::swapped()));
         }
     }
+    out.extend(two_places_off(k).map(|keys| (keys, Slip::swapped())));
     (out.into_iter())
         .filter_map(|(keys, slip)| Some((String::from_utf8(keys).ok()?, slip)))
         .collect()
+}
+
+/// The key strings with one key of `keys` moved two places, as a key typed ahead of the two keys
+/// before it or after the two keys that follow it.
+fn two_places_off(keys: &[u8]) -> impl Iterator<Item = Vec<u8>> + '_ {
+    (0..keys.len()).flat_map(move |from| {
+        [from.checked_sub(2), Some(from + 2)]
+            .into_iter()
+            .flatten()
+            .filter(move |&to| to < keys.len() && keys[to] != keys[from])
+            .map(move |to| {
+                let mut moved = keys.to_vec();
+                let key = moved.remove(from);
+                moved.insert(to, key);
+                moved
+            })
+    })
 }
 
 /// The letters `keys` type whatever their marks: without the mark keys after a vowel, with each
@@ -236,7 +261,7 @@ impl BambooEngine {
         (!word.is_empty() && word.chars().all(char::is_alphabetic)).then(|| word.to_lowercase())
     }
 
-    /// The word two keys typed in the wrong order or one key too many made of `shown`, on a command
+    /// The word keys typed in the wrong order or one key too many made of `shown`, on a command
     /// line: only one the table is sure of and whose marks the keys typed (`lmaf` for làm). `tahy`
     /// stays, as thấy needs a mark no key typed.
     pub(crate) fn shell_fix(&self, shown: &str) -> Option<String> {
@@ -470,6 +495,18 @@ mod tests {
             };
             assert_eq!(e.words_of(slips), [lam]);
         }
+    }
+
+    #[test]
+    fn a_key_two_places_off_is_slipped_as_easily_as_two_keys_swapped() {
+        let swapped = Slip {
+            cost: EASY,
+            swapped: true,
+            beside: false,
+        };
+        assert_eq!(slip("retne", "trene"), Some(swapped));
+        assert_eq!(slip("tenre", "trene"), Some(swapped));
+        assert_eq!(slip("ertne", "trene"), None, "two keys off is two slips");
     }
 
     #[test]

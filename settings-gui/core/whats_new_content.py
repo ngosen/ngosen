@@ -24,7 +24,7 @@ FEATURES = [
             "learns from what you type. In most apps, Backspace right after the space gives back what "
             "you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
         ),
-        "example": "toi khong biet → tôi không biết, mguoifw → người",
+        "example": "toi khong biet → tôi không biết",
         "target": ("setting", "GuessDiacritics"),
     },
     {
@@ -46,7 +46,7 @@ FEATURES = [
             "keeps what you typed, and one you take back twice stays as typed from then on. See the "
             "list or turn this off on the Macros page."
         ),
-        "example": "ko → không, dc → được, cviec → công việc",
+        "example": "ko → không, dc → được",
         "target": ("page", "macros"),
     },
     {

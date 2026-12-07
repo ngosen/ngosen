@@ -149,7 +149,10 @@ namespace ngosen {
         if (xtestAvailable()) {
             return xtestSendKeys(count);
         }
-        return ngosen::takesSentKeyEvents(field()) && xsendKeys(count);
+        const Field f = field();
+        if (ngosen::takesSentKeyEvents(f))
+            return xsendKeys(count);
+        return f.shellPressesKeys && count > 0 && shell_press_backspace_ && shell_press_backspace_(count);
     }
 
     Surrounding FcitxHost::surrounding() const {
@@ -187,6 +190,8 @@ namespace ngosen {
         f.appNameCurrent = focus_in_us_ != nullptr && monotonicUs() > *focus_in_us_ + 50000;
         // fcitx5 before 5.1.22 names every app GNOME Shell relays after the shell; fixed GNOME versions come with newer fcitx5.
         f.sendsNoKeys = shell_drops_keys_ != nullptr && *shell_drops_keys_ && f.frontend == "ibus" && ic_->program() == "gnome-shell";
+        // Keys GNOME Shell presses go to the focused window; only X11 windows need them.
+        f.shellPressesKeys = shell_presses_keys_ != nullptr && *shell_presses_keys_ && f.frontend == "xim";
         return f;
     }
 

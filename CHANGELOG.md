@@ -253,6 +253,20 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   hoặc **Gợi ý chữ** của app. Nút cũng bỏ chế độ gõ đã chọn cho app từ menu khay sau khi mở cửa sổ cài đặt.
   Bấm **Hoàn tác** ngay sau đó để khôi phục mọi thứ. (#1161)
 
+## [1.14.8-1] — 07/12/2026
+Gõ Sen trong LibreOffice giao diện X11 trên GNOME Wayland không còn để sót chữ cũ khi thêm dấu; Firefox trên GNOME khi extension Ngó Sen đang tắt mặc định gõ kiểu Gạch chân (#1167, #1178).
+Tải ở [ngosen-1.14.8-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.8-1).
+
+### Sửa
+
+- Gõ Sen trong LibreOffice chạy giao diện X11 (VCL `gen`) trên GNOME Wayland không còn để sót chữ cũ khi thêm dấu
+  (`chungs` ra `Chunúng`): extension Ngó Sen bấm Backspace như phím gõ thật. Cần đăng nhập lại sau khi cập nhật để
+  GNOME nạp extension mới. (#1167)
+- Trên GNOME (Wayland) khi extension của Ngó Sen đang tắt, Firefox và các trình duyệt dựa trên Firefox mặc
+  định gõ kiểu Gạch chân thay vì Gõ Sen. Không có extension, Firefox báo cú bấm chuột quá muộn nên Gõ Sen có
+  thể sửa nhầm chữ gõ trước cú bấm. Bật extension thì mặc định về lại Gõ Sen; chế độ chọn riêng cho Firefox
+  trong menu chế độ thì luôn được giữ. (#1178)
+
 ## [1.14.7-1] — 04/12/2026
 Trên Fedora và openSUSE cập nhật máy không còn dừng vì file `default/vi_VN` trùng với gói fcitx5; kiểu gõ Gạch chân và Gõ Sen sửa nhiều lỗi khi Caps Lock, Num Lock đang bật, khi gõ trong terminal xterm.js và trình soạn thảo Froala; menu ở khay KDE hiện đúng icon Ngó Sen với bộ icon như Papirus (#1126, #1128, #1132, #1134, #1140, #1143, #1146, #1152).
 Tải ở [ngosen-1.14.7-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.7-1).

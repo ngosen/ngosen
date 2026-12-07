@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.14.7
+Version:        1.14.8
 Release:        1%{?dist}
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Mon Dec 07 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.8-1
+- Sen in LibreOffice running its X11 interface (VCL gen) on GNOME Wayland no longer leaves old letters behind when a mark is added (chungs gave Chunúng): the Ngó Sen extension presses Backspace like a typed key; log in again after the update so GNOME loads the new extension (#1167). On GNOME Wayland with the Ngó Sen extension off, Firefox and Firefox-based browsers type in Preedit instead of Sen by default, since without the extension Firefox reports clicks too late; with the extension on the default is Sen again, and a mode picked for Firefox from the mode menu is always kept (#1178).
+
 * Fri Dec 04 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.7-1
 - On Fedora and openSUSE an upgrade no longer stops because /usr/share/fcitx5/default/vi_VN exists in both fcitx5 5.1.25 and fcitx5-ngosen: the RPM package always leaves the file out (#1140). Preedit: tapping the commit key or Alt closes an open suggestion or emoji list (#1126), and Shift, Caps Lock, Num Lock or AltGr pressed mid-word no longer commits it (#1128). Sen counts keys typed with Num Lock or Caps Lock on, so xterm.js terminals no longer double letters (#1132), and the Froala editor in Chrome switches to preedit instead of scrambling fast typing (#1134). On KDE Plasma with an icon theme that has an fcitx icon, such as Papirus, the menu and notifications show the Ngó Sen icon (#1152). Distribution builds need bamboo-core 0.6.1 or later (#1146). The Check my machine page on GNOME 46 to 51 offers to turn on the Ngó Sen extension when it is off (#1143).
 

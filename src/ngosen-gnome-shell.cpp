@@ -98,19 +98,25 @@ namespace ngosen {
     } // namespace
 
     GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp,
-                                         std::function<void(uint64_t)> onPointerPressed) :
-        bus_(bus), watcher_(*bus), on_focused_app_(std::move(onFocusedApp)), on_pointer_pressed_(std::move(onPointerPressed)), watch_portal_(watchPortal) {
+                                         std::function<void(uint64_t)> onPointerPressed, std::function<void(bool)> onClicksUntold) :
+        bus_(bus), watcher_(*bus), on_focused_app_(std::move(onFocusedApp)), on_pointer_pressed_(std::move(onPointerPressed)), on_clicks_untold_(std::move(onClicksUntold)),
+        watch_portal_(watchPortal) {
         // GNOME reports an extension's state as a double, which fcitx5 does not read by default.
         fcitx::dbus::VariantTypeRegistry::defaultRegistry().registerType<double>();
         fcitx::dbus::VariantTypeRegistry::defaultRegistry().registerType<std::vector<std::string>>();
         owner_entry_ = watcher_.watchService(ShellService, [this](const std::string&, const std::string&, const std::string& owner) {
             version_.clear();
             extension_active_ = false;
+            setPressesKeys(false);
             update();
             names_.setExtensionRunning(false);
             names_.setOverviewActive(false);
             setOwners(owner, portal_owner_);
-            if (!owner.empty()) {
+            // A new GNOME Shell keeps the old answer until its extension's state is known, so the mode does not flicker.
+            if (owner.empty()) {
+                extension_call_.reset();
+                setClicksUntold(false);
+            } else {
                 refresh();
                 askFocusedApp();
                 askOverview();
@@ -285,8 +291,60 @@ namespace ngosen {
             update();
             names_.setExtensionRunning(extension_active_);
             publish();
+            askKeyPresses();
+            setClicksUntold(!extension_active_);
             return true;
         });
+    }
+
+    // An extension from before PressBackSpace keeps running until the next login.
+    void GnomeShellWatcher::askKeyPresses() {
+        if (!extension_active_) {
+            setPressesKeys(false);
+            return;
+        }
+        auto introspect  = bus_->createMethodCall(ShellService, AppNamePath, "org.freedesktop.DBus.Introspectable", "Introspect");
+        introspect_call_ = introspect.callAsync(ReplyTimeoutUs, [this](fcitx::dbus::Message& reply) {
+            std::string xml;
+            if (!reply.isError())
+                reply >> xml;
+            setPressesKeys(xml.find("<method name=\"PressBackSpace\">") != std::string::npos);
+            return true;
+        });
+    }
+
+    void GnomeShellWatcher::setPressesKeys(bool presses) {
+        if (presses == presses_keys_)
+            return;
+        presses_keys_ = presses;
+        NGOSEN_INFO(presses ? "The GNOME Shell extension presses backspaces for X11 apps" : "The GNOME Shell extension does not press keys");
+    }
+
+    bool GnomeShellWatcher::pressBackSpace(int count) {
+        // The extension refuses more, as no word needs them.
+        constexpr int MaxBackSpaces = 256;
+        if (!presses_keys_ || count <= 0 || count > MaxBackSpaces)
+            return false;
+        // The extension answers at once. Waiting for it means a failed press is known before the
+        // replacement waits for keys that will never come back.
+        constexpr uint64_t PressReplyTimeoutUs = 200000;
+        auto               press               = bus_->createMethodCall(ShellService, AppNamePath, AppNameInterface, "PressBackSpace");
+        press << static_cast<uint32_t>(count);
+        auto reply = press.call(PressReplyTimeoutUs);
+        if (reply.isError()) {
+            NGOSEN_WARN("The GNOME Shell extension did not press backspaces: " + reply.errorMessage());
+            setPressesKeys(false);
+            return false;
+        }
+        return true;
+    }
+
+    void GnomeShellWatcher::setClicksUntold(bool untold) {
+        if (untold == clicks_untold_)
+            return;
+        clicks_untold_ = untold;
+        NGOSEN_INFO(untold ? "GNOME Shell runs without the Ngó Sen extension; no one tells clicks" : "Clicks are told, or GNOME Shell is not running");
+        on_clicks_untold_(untold);
     }
 
     void GnomeShellWatcher::update() {
@@ -298,9 +356,13 @@ namespace ngosen {
     }
 #elif defined(NGOSEN_HAS_DBUS)
     GnomeShellWatcher::GnomeShellWatcher(fcitx::dbus::Bus* bus, bool /*watchPortal*/, std::function<void(const std::string&)> /*onFocusedApp*/,
-                                         std::function<void(uint64_t)> /*onPointerPressed*/) : bus_(bus), watcher_(*bus) {}
+                                         std::function<void(uint64_t)> /*onPointerPressed*/, std::function<void(bool)> /*onClicksUntold*/) : bus_(bus), watcher_(*bus) {}
 
     void GnomeShellWatcher::watchClicks() {}
+
+    bool GnomeShellWatcher::pressBackSpace(int /*count*/) {
+        return false;
+    }
 #endif
 
 } // namespace ngosen

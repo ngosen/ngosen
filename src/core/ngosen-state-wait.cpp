@@ -349,7 +349,7 @@ namespace ngosen {
         const Field field = host_->field();
         if (field.sendsNoKeys)
             return field.surroundingText || ngosen::erasesWithCommittedDel(field);
-        return ngosen::forwardsBackspaces(field) || ngosen::erasesWithCommittedDel(field) || xtestAvailable() || ngosen::takesSentKeyEvents(field);
+        return ngosen::forwardsBackspaces(field) || ngosen::erasesWithCommittedDel(field) || xtestAvailable() || ngosen::takesSentKeyEvents(field) || field.shellPressesKeys;
     }
 
     void TypingState::deferTimedCommit(uint64_t deliverAtUs) {

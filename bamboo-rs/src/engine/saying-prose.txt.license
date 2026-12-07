@@ -1,0 +1,7 @@
+saying-prose.txt lists four-word runs of data/diacritics.sayings that web text mostly goes on from
+otherwise: after them the suggestion box offers no saying, which it does again one word on.
+They were found by counting, in FineWeb-2 Vietnamese text, how often the text went on with the
+saying after each run.
+
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: LGPL-2.1-or-later

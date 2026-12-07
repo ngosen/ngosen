@@ -1,0 +1,519 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! The key strings one slip of the fingers away from the keys of a word, for Đoán dấu to ask
+//! which words those would have typed.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use bamboo_core::Engine;
+use timsen::Nearby;
+
+use super::BambooEngine;
+use crate::text::without_diacritics;
+
+/// Each row of letter keys with how far it is shifted to the right of the top row, in key widths.
+const ROWS: [(&str, f32); 3] = [("qwertyuiop", 0.0), ("asdfghjkl", 0.25), ("zxcvbnm", 0.75)];
+
+/// The cost, in timsen's units, of a slip made easily: a neighbouring key, two keys in the wrong
+/// order, a key hit twice or once for twice, an extra key beside the one meant.
+const EASY: f64 = 1.0;
+/// An extra key that is neither a repeat nor beside the key before or after it.
+const STRAY: f64 = 4.0;
+
+/// How far a word that two keys typed in the wrong order would have made beats keeping the word
+/// typed, in timsen's units: a swap seldom makes another word.
+pub(crate) const SWAP_BONUS: f64 = 8.0;
+
+/// How far a word that the keys without an extra key beside its neighbour would have made beats
+/// keeping the word typed, once the next word ends: the next word has to agree, since such a key
+/// often makes another word.
+pub(crate) const BESIDE_BONUS: f64 = 8.0;
+
+/// The one fixing margin the extra key beside its neighbour earns its bonus at: the highest fixes
+/// only what is sure on its own, and at the lowest the bonus fixes too many words meant as typed.
+pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
+
+/// How far the word a slip gives must beat keeping the keys typed on a command line, in timsen's
+/// units: the cautious fixing margin.
+const SHELL_FIX_MARGIN: f64 = 4.0;
+
+/// The cheapest slip that leads to a key string or a word, and whether two keys typed in the
+/// wrong order, or an extra key beside its neighbour that is not a mark key, is such a slip.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Slip {
+    pub cost: f64,
+    pub swapped: bool,
+    pub beside: bool,
+}
+
+impl Slip {
+    fn easy() -> Slip {
+        Slip {
+            cost: EASY,
+            swapped: false,
+            beside: false,
+        }
+    }
+
+    fn cheaper(self, other: Slip) -> Slip {
+        match self.cost.total_cmp(&other.cost) {
+            std::cmp::Ordering::Less => self,
+            std::cmp::Ordering::Greater => other,
+            std::cmp::Ordering::Equal => Slip {
+                cost: self.cost,
+                swapped: self.swapped || other.swapped,
+                beside: self.beside || other.beside,
+            },
+        }
+    }
+}
+
+/// A word that keys one slip away from the ones typed would have made.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WordNear {
+    pub word: String,
+    pub slip: Slip,
+}
+
+/// The keys that add a mark to the letters typed before them: a tone, or w for a horn or breve.
+const MARK_KEYS: &[u8] = b"sfrxjw";
+
+/// Every further key of a word is some ten more key strings to type through the engine, and no
+/// syllable takes more keys than this, even with one too many.
+const LONGEST: usize = 12;
+
+fn place(key: u8) -> Option<(usize, f32)> {
+    ROWS.iter().enumerate().find_map(|(row, (keys, shift))| {
+        let i = keys.bytes().position(|k| k == key)?;
+        Some((row, i as f32 + shift))
+    })
+}
+
+fn near(a: u8, b: u8) -> bool {
+    let (Some((row_a, x_a)), Some((row_b, x_b))) = (place(a), place(b)) else {
+        return false;
+    };
+    a != b && row_a.abs_diff(row_b) <= 1 && (x_a - x_b).abs() <= 1.0
+}
+
+/// The slip of typing `here` between `prev` and `next` by mistake. A mark key is not counted as
+/// beside its neighbour, as one is mostly typed for its mark.
+fn extra_key(prev: Option<u8>, here: u8, next: Option<u8>) -> Slip {
+    let repeat = prev == Some(here) || next == Some(here);
+    let beside = [prev, next].iter().flatten().any(|&k| near(k, here));
+    Slip {
+        cost: if repeat || beside { EASY } else { STRAY },
+        swapped: false,
+        beside: beside && !repeat && !MARK_KEYS.contains(&here),
+    }
+}
+
+/// The key strings that `keys`, lowercase letters, are one slip away from, each with the cost of
+/// the cheapest slip that leads there. A key hit for one far from it and a key left out are not
+/// tried, unless the key left out is one of a doubled pair or, with `marks`, a mark key: any other
+/// takes a string for every letter at every place.
+pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
+    let typed = keys.as_bytes();
+    if typed.len() > LONGEST || !typed.iter().all(u8::is_ascii_lowercase) {
+        return Vec::new();
+    }
+    let mut out: BTreeMap<Vec<u8>, Slip> = BTreeMap::new();
+    let mut add = |keys: Vec<u8>, slip: Slip| {
+        let least = out.entry(keys).or_insert(slip);
+        *least = least.cheaper(slip);
+    };
+    for i in 0..typed.len() {
+        let (before, after) = typed.split_at(i);
+        let (here, rest) = (after[0], &after[1..]);
+        let (prev, next) = (before.last().copied(), rest.first().copied());
+        add([before, &[here], after].concat(), Slip::easy());
+        // After a or o, the letter again and w each add a mark, and one is typed for the other.
+        let marks = |key: u8| {
+            prev.is_some_and(|p| {
+                b"ao".contains(&p) && [here, key].contains(&p) && [here, key].contains(&b'w')
+            })
+        };
+        for key in (b'a'..=b'z').filter(|&k| k != here && (near(k, here) || marks(k))) {
+            add([before, &[key], rest].concat(), Slip::easy());
+        }
+        add([before, rest].concat(), extra_key(prev, here, next));
+        if let Some(next) = next.filter(|&n| n != here) {
+            let swap = Slip {
+                cost: EASY,
+                swapped: true,
+                beside: false,
+            };
+            add([before, &[next, here], &rest[1..]].concat(), swap);
+        }
+    }
+    // A mark key left out may belong after the last key typed too.
+    for i in (0..=typed.len()).filter(|_| marks) {
+        let (before, after) = typed.split_at(i);
+        for &key in MARK_KEYS {
+            add([before, &[key], after].concat(), Slip::easy());
+        }
+    }
+    out.remove(typed);
+    (out.into_iter())
+        .filter_map(|(keys, slip)| Some((String::from_utf8(keys).ok()?, slip)))
+        .collect()
+}
+
+/// The key strings with two neighbouring keys put back in order or one key left out. A key typed
+/// twice keeps both: `less` is no slip.
+fn swapped_or_stray(keys: &str) -> Vec<(String, Slip)> {
+    let k = keys.as_bytes();
+    let mut out = Vec::new();
+    for i in 0..k.len() {
+        let doubled = (i > 0 && k[i - 1] == k[i]) || k.get(i + 1) == Some(&k[i]);
+        if !doubled && k.len() > 1 {
+            out.push(([&k[..i], &k[i + 1..]].concat(), Slip::easy()));
+        }
+        if k.get(i + 1).is_some_and(|&next| next != k[i]) {
+            let mut swapped = k.to_vec();
+            swapped.swap(i, i + 1);
+            let slip = Slip {
+                swapped: true,
+                ..Slip::easy()
+            };
+            out.push((swapped, slip));
+        }
+    }
+    (out.into_iter())
+        .filter_map(|(keys, slip)| Some((String::from_utf8(keys).ok()?, slip)))
+        .collect()
+}
+
+/// The letters `keys` type whatever their marks: without the mark keys after a vowel, with each
+/// doubled a, e, o or d typed once, and a w with no vowel before it as the u of ư.
+fn letters_of(keys: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(keys.len());
+    let mut vowel = false;
+    for &key in keys {
+        let key = if key == b'w' && !vowel { b'u' } else { key };
+        let doubled = b"aeod".contains(&key) && out.last() == Some(&key);
+        if doubled || (vowel && MARK_KEYS.contains(&key)) {
+            continue;
+        }
+        vowel |= b"aeiouy".contains(&key);
+        out.push(key);
+    }
+    out
+}
+
+impl BambooEngine {
+    /// An engine that types as this one does, with no macros and no Đoán dấu: it shows only what
+    /// the keys themselves type.
+    fn typing_alone(&self) -> BambooEngine {
+        let method = self.preeditor.input_method();
+        let dictionary = Arc::clone(&self.dictionary);
+        let mut alone = BambooEngine::new(method.clone(), dictionary, Arc::default());
+        alone.preeditor = Engine::with_config(method.clone(), self.preeditor.config());
+        alone.english_words = Arc::clone(&self.english_words);
+        alone.keep_guard = Arc::clone(&self.keep_guard);
+        alone.auto_non_vn_restore = self.auto_non_vn_restore;
+        alone.dd_free_style = self.dd_free_style;
+        alone.spell_check_with_dicts = self.spell_check_with_dicts;
+        alone.teencode = self.teencode;
+        alone
+    }
+
+    /// The word in the field once `keys` and a space are typed, lowercase, or None when they
+    /// leave anything but one word there.
+    fn word_typed(&mut self, keys: &str) -> Option<String> {
+        self.reset();
+        for key in keys.chars().chain([' ']) {
+            self.process_key_event(key as u32, 0);
+        }
+        if self.commit_text.is_empty() {
+            self.commit_preedit();
+        }
+        let text = std::mem::take(&mut self.commit_text);
+        let word = text.trim_end();
+        (!word.is_empty() && word.chars().all(char::is_alphabetic)).then(|| word.to_lowercase())
+    }
+
+    /// The word two keys typed in the wrong order or one key too many made of `shown`, on a command
+    /// line: only one the table is sure of and whose marks the keys typed (`lmaf` for làm). `tahy`
+    /// stays, as thấy needs a mark no key typed.
+    pub(crate) fn shell_fix(&self, shown: &str) -> Option<String> {
+        let dictionary = self.shell_fixing.as_ref()?;
+        let lower = shown.to_lowercase();
+        let keys = self.raw_text().to_ascii_lowercase();
+        // Backspace gives the fix back by rebuilding the word, which only Unicode allows.
+        if self.private_field
+            || self.output_charset != "Unicode"
+            || self.taken_back.as_deref() == Some(shown)
+            || self.glued
+            || !self.may_be_corrected(shown)
+            || super::SHELL_COMMANDS.contains(&lower.as_str())
+            // Replaying keys other than letters commits part of them early, which the fix would drop.
+            || keys.len() > LONGEST
+            || !keys.bytes().all(|b| b.is_ascii_lowercase())
+        {
+            return None;
+        }
+        let near = self.words_of(swapped_or_stray(&keys));
+        let nearby: Vec<Nearby> = (near.iter())
+            .map(|w| Nearby {
+                word: &w.word,
+                cost: w.slip.cost,
+                keep_bonus: 0.0,
+                later_bonus: 0.0,
+            })
+            .collect();
+        let fix = {
+            let dictionary = dictionary.lock().unwrap_or_else(|e| e.into_inner());
+            let mut typing = dictionary.typing().mid_sentence();
+            let before = &self.shell_context[self.shell_context.len().saturating_sub(2)..];
+            for word in before {
+                typing.push(word);
+            }
+            typing.push(shown);
+            typing.fix_nearby(before.len(), false, &nearby)?
+        };
+        let made = near
+            .iter()
+            .find(|w| timsen::stored_spelling(&w.word) == fix.word)?;
+        // may_be_corrected lets through only small letters or a capital first.
+        (fix.margin >= SHELL_FIX_MARGIN).then(|| match super::determine_macro_case(shown) {
+            super::MacroCase::Capitalized => super::capitalize_first(&made.word),
+            _ => made.word.clone(),
+        })
+    }
+
+    /// Keeps the last words of the line when `committed` is one word and a space, or forgets them.
+    /// Three are kept, so that the two before a word Backspace reopens are still known.
+    pub(crate) fn note_shell_context(&mut self, committed: &str) {
+        let words = super::diacritics::words_of(committed);
+        match words.as_slice() {
+            [word] if committed.strip_suffix(' ') == Some(*word) => {
+                self.shell_context.push(word.to_string());
+                let extra = self.shell_context.len().saturating_sub(3);
+                self.shell_context.drain(..extra);
+            }
+            _ => self.shell_context.clear(),
+        }
+    }
+
+    /// The words that keys one slip away from `keys` would have typed, each with the cheapest
+    /// slip that types it.
+    pub(crate) fn words_near(&self, keys: &str) -> Vec<WordNear> {
+        self.words_of(one_slip_away(&keys.to_ascii_lowercase(), self.fix_marks))
+    }
+
+    /// The words that keys one slip away from `keys` would have typed and that differ from
+    /// `shown`, what the keys typed, only in marks. When `shown` is the keys themselves, as for a
+    /// word the engine took back to its keys, any word a slip of mark keys gives counts.
+    pub(crate) fn marks_near(&self, keys: &str, shown: &str) -> Vec<WordNear> {
+        let typed = keys.to_ascii_lowercase();
+        let letters = letters_of(typed.as_bytes());
+        let slips = (one_slip_away(&typed, true).into_iter())
+            .filter(|(keys, _)| letters_of(keys.as_bytes()) == letters)
+            .collect();
+        let shown = shown.to_lowercase();
+        let (plain, as_keys) = (without_diacritics(&shown), shown == typed);
+        let mut words = self.words_of(slips);
+        words.retain(|w| w.word != shown && (as_keys || without_diacritics(&w.word) == plain));
+        words
+    }
+
+    /// The words `slips` type, each with the cheapest slip that types it.
+    fn words_of(&self, slips: Vec<(String, Slip)>) -> Vec<WordNear> {
+        if slips.is_empty() {
+            return Vec::new();
+        }
+        let mut alone = self.typing_alone();
+        let mut words: BTreeMap<String, Slip> = BTreeMap::new();
+        for (keys, slip) in slips {
+            if let Some(word) = alone.word_typed(&keys) {
+                let least = words.entry(word).or_insert(slip);
+                *least = least.cheaper(slip);
+            }
+        }
+        (words.into_iter())
+            .map(|(word, slip)| WordNear { word, slip })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn slip(typed: &str, meant: &str) -> Option<Slip> {
+        (one_slip_away(typed, false).into_iter())
+            .find_map(|(keys, slip)| (keys == meant).then_some(slip))
+    }
+
+    fn cost(typed: &str, meant: &str) -> Option<f64> {
+        slip(typed, meant).map(|s| s.cost)
+    }
+
+    #[test]
+    fn slips_made_easily_cost_one() {
+        // A neighbouring key, on the row above the one meant, on its row and on the row below.
+        assert_eq!(cost("jguoiwf", "nguoiwf"), Some(EASY));
+        assert_eq!(cost("mguoiwf", "nguoiwf"), Some(EASY));
+        assert_eq!(cost("ngjoiwf", "nguoiwf"), Some(EASY));
+        // Two keys in the wrong order.
+        assert_eq!(cost("nguoifw", "nguoiwf"), Some(EASY));
+        // A key hit twice, and one of a doubled pair left out.
+        assert_eq!(cost("nguoiwff", "nguoiwf"), Some(EASY));
+        assert_eq!(cost("nguoif", "nguooif"), Some(EASY));
+        // An extra key beside the one before it.
+        assert_eq!(cost("nguopiwf", "nguoiwf"), Some(EASY));
+        // oo for ow.
+        assert_eq!(cost("nguooif", "nguowif"), Some(EASY));
+        assert_eq!(cost("nguowif", "nguooif"), Some(EASY));
+    }
+
+    #[test]
+    fn only_an_extra_key_beside_its_neighbour_that_marks_nothing_counts_as_beside() {
+        let beside = |typed, meant| slip(typed, meant).map(|s| s.beside);
+        assert_eq!(beside("cvais", "cais"), Some(true));
+        assert_eq!(beside("cvvais", "cvais"), Some(false), "a repeat");
+        assert_eq!(beside("lasm", "lam"), Some(false), "a mark key");
+        assert_eq!(beside("cpais", "cais"), Some(false), "a stray key");
+    }
+
+    #[test]
+    fn an_equally_cheap_extra_key_beside_marks_the_slip_beside() {
+        let beside = Slip {
+            beside: true,
+            ..Slip::easy()
+        };
+        assert!(Slip::easy().cheaper(beside).beside);
+        assert!(beside.cheaper(Slip::easy()).beside);
+    }
+
+    #[test]
+    fn only_two_keys_in_the_wrong_order_count_as_swapped() {
+        assert_eq!(slip("lmaf", "mlaf").map(|s| s.swapped), Some(true));
+        assert_eq!(slip("lmaf", "lamf").map(|s| s.swapped), Some(true));
+        assert_eq!(slip("jguoiwf", "nguoiwf").map(|s| s.swapped), Some(false));
+        assert_eq!(slip("cvais", "cais").map(|s| s.swapped), Some(false));
+    }
+
+    #[test]
+    fn an_equally_cheap_swap_marks_the_slip_swapped() {
+        let (plain, swap) = (
+            Slip::easy(),
+            Slip {
+                cost: EASY,
+                swapped: true,
+                beside: false,
+            },
+        );
+        assert!(plain.cheaper(swap).swapped);
+        assert!(swap.cheaper(plain).swapped);
+        let stray = Slip {
+            cost: STRAY,
+            swapped: true,
+            beside: false,
+        };
+        assert!(!plain.cheaper(stray).swapped);
+    }
+
+    #[test]
+    fn a_word_one_swap_away_is_marked_swapped() {
+        let e = crate::engine::tests::new_test_engine(&[], false);
+        let lam = e.words_near("lmaf").into_iter().find(|w| w.word == "làm");
+        assert_eq!(lam.map(|w| w.slip.swapped), Some(true));
+    }
+
+    #[test]
+    fn a_word_typed_by_a_swap_and_another_slip_alike_counts_as_swapped() {
+        let e = crate::engine::tests::new_test_engine(&[], false);
+        let (plain, swap) = (
+            Slip::easy(),
+            Slip {
+                cost: EASY,
+                swapped: true,
+                beside: false,
+            },
+        );
+        for slips in [
+            [("lafm", plain), ("lamf", swap)],
+            [("lamf", swap), ("lafm", plain)],
+        ] {
+            let slips = slips.map(|(keys, slip)| (keys.to_string(), slip)).to_vec();
+            let lam = WordNear {
+                word: "làm".to_string(),
+                slip: swap,
+            };
+            assert_eq!(e.words_of(slips), [lam]);
+        }
+    }
+
+    #[test]
+    fn a_word_typed_by_an_extra_key_beside_and_another_slip_alike_counts_as_beside() {
+        let e = crate::engine::tests::new_test_engine(&[], false);
+        let (plain, beside) = (
+            Slip::easy(),
+            Slip {
+                beside: true,
+                ..Slip::easy()
+            },
+        );
+        for slips in [
+            [("lafm", plain), ("lamf", beside)],
+            [("lamf", beside), ("lafm", plain)],
+        ] {
+            let slips = slips.map(|(keys, slip)| (keys.to_string(), slip)).to_vec();
+            let lam = WordNear {
+                word: "làm".to_string(),
+                slip: beside,
+            };
+            assert_eq!(e.words_of(slips), [lam]);
+        }
+    }
+
+    #[test]
+    fn a_stray_extra_key_costs_more() {
+        assert_eq!(cost("nguwowpif", "nguwowif"), Some(STRAY));
+    }
+
+    #[test]
+    fn a_far_key_and_a_key_left_out_are_not_tried() {
+        assert_eq!(cost("pguoiwf", "nguoiwf"), None);
+        assert_eq!(cost("nguiwf", "nguoiwf"), None);
+    }
+
+    #[test]
+    fn only_lowercase_letters_of_a_syllable_are_searched() {
+        assert!(one_slip_away("nguoi72", false).is_empty());
+        assert!(one_slip_away("Nguoiwf", false).is_empty());
+        assert!(one_slip_away("internationalization", false).is_empty());
+        assert!(!one_slip_away("nghieengs", false).is_empty());
+    }
+
+    #[test]
+    fn a_mark_key_left_out_is_tried_only_when_asked() {
+        let left_out = |marks| {
+            (one_slip_away("nhung", marks).into_iter())
+                .find_map(|(keys, slip)| (keys == "nhuwng").then_some(slip.cost))
+        };
+        assert_eq!(left_out(true), Some(EASY));
+        assert_eq!(left_out(false), None);
+    }
+
+    #[test]
+    fn the_letters_of_keys_leave_their_marks_out() {
+        assert_eq!(letters_of(b"dduowcj"), b"duoc");
+        assert_eq!(letters_of(b"goox"), letters_of(b"gox"));
+        // Before a vowel, s and r are letters.
+        assert_eq!(letters_of(b"sowr"), b"so");
+        // A w with no vowel before it types ư.
+        assert_eq!(letters_of(b"thwr"), letters_of(b"thuwr"));
+    }
+
+    #[test]
+    fn the_keys_typed_are_not_among_them() {
+        assert_eq!(cost("aab", "aab"), None);
+        assert!(one_slip_away("", false).is_empty());
+    }
+}

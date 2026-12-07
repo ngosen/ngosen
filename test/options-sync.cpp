@@ -43,11 +43,20 @@ namespace {
         c.setValueByPath("EnableMacro", "False");
         c.setValueByPath("EnableMacroInOffMode", "True");
         c.setValueByPath("CapitalizeMacro", "False");
+        c.setValueByPath("ChatShorthand", "True");
         c.setValueByPath("LockWordModifier", "Alt");
         c.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
         c.setValueByPath("DoubleSpaceToPeriod", "True");
         c.setValueByPath("DoubleHyphenToEmDash", "True");
         c.setValueByPath("RawWordAfterSlash", "False");
+        c.setValueByPath("GuessDiacritics", "True");
+        c.setValueByPath("GuessFixStrength", "Strong");
+        c.setValueByPath("GuessInTerminals", "True");
+        c.setValueByPath("GuessSayings", "True");
+        c.setValueByPath("ChatShorthandInTerminals", "True");
+        c.setValueByPath("LearnDiacritics", "False");
+        c.setValueByPath("KeepAfter", "Never");
+        c.setValueByPath("WordSuggestionCount", "6 words");
         c.setValueByPath("MessengerSelectOvertype", "False");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
@@ -80,11 +89,20 @@ namespace {
         check(step + ": EnableMacro", o.enableMacro == c.enableMacro.value());
         check(step + ": EnableMacroInOffMode", o.enableMacroInOffMode == c.enableMacroInOffMode.value());
         check(step + ": CapitalizeMacro", o.capitalizeMacro == c.capitalizeMacro.value());
+        check(step + ": ChatShorthand", o.chatShorthand == c.chatShorthand.value());
+        check(step + ": ChatShorthandInTerminals", o.chatShorthandInTerminals == c.chatShorthandInTerminals.value());
         check(step + ": AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation == c.autoCapitalizeAfterPunctuation.value());
         check(step + ": CapitalizeStartOfText", o.capitalizeStartOfText == c.capitalizeStartOfText.value());
         check(step + ": DoubleSpaceToPeriod", o.doubleSpaceToPeriod == c.doubleSpaceToPeriod.value());
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
+        check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
+        check(step + ": GuessFixStrength", o.guessFixStrength == static_cast<int>(c.guessFixStrength.value()));
+        check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
+        check(step + ": GuessSayings", o.guessSayings == c.guessSayings.value());
+        check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
+        check(step + ": KeepAfter", o.keepAfter == static_cast<int>(c.keepAfter.value()));
+        check(step + ": WordSuggestionCount", std::to_string(o.wordSuggestions) + " words" == fcitx::WordSuggestionCountToString(c.wordSuggestionCount.value()));
         check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
         check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
         check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
@@ -122,12 +140,21 @@ namespace {
         check("default EnableMacro", o.enableMacro == d.enableMacro);
         check("default EnableMacroInOffMode", o.enableMacroInOffMode == d.enableMacroInOffMode);
         check("default CapitalizeMacro", o.capitalizeMacro == d.capitalizeMacro);
+        check("default ChatShorthand", o.chatShorthand == d.chatShorthand);
+        check("default ChatShorthandInTerminals", o.chatShorthandInTerminals == d.chatShorthandInTerminals);
         check("default LockWordModifier", o.lockWordKey == d.lockWordKey);
         check("default AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation == d.autoCapitalizeAfterPunctuation);
         check("default CapitalizeStartOfText", o.capitalizeStartOfText == d.capitalizeStartOfText);
         check("default DoubleSpaceToPeriod", o.doubleSpaceToPeriod == d.doubleSpaceToPeriod);
         check("default DoubleHyphenToEmDash", o.doubleHyphenToEmDash == d.doubleHyphenToEmDash);
         check("default RawWordAfterSlash", o.rawWordAfterSlash == d.rawWordAfterSlash);
+        check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
+        check("default GuessFixStrength", o.guessFixStrength == d.guessFixStrength);
+        check("default GuessInTerminals", o.guessInTerminals == d.guessInTerminals);
+        check("default GuessSayings", o.guessSayings == d.guessSayings);
+        check("default LearnDiacritics", o.learnDiacritics == d.learnDiacritics);
+        check("default KeepAfter", o.keepAfter == d.keepAfter);
+        check("default WordSuggestionCount", o.wordSuggestions == d.wordSuggestions);
         check("default RetypeAfterSwitch", o.retypeAfterSwitch == d.retypeAfterSwitch);
         check("default RetoneSelection", o.retoneSelection == d.retoneSelection);
         check("default MessengerSelectOvertype", o.messengerSelectOvertype == d.messengerSelectOvertype);
@@ -148,11 +175,12 @@ int main() {
     fcitx::NgoSenEngine engine(&testInstance.instance);
     checkMatches("defaults", engine);
     checkCoreDefaults(engine.options());
+    check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());
     check("the changed values took effect",
           engine.config().inputMethod.value() == "VNI" && engine.config().waitSurroundingTimeoutMs.value() == 222 &&
-              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt);
+              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().wordSuggestions == 6);
     checkMatches("settings window", engine);
 
     TestInputContext context(&testInstance.instance);

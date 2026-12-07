@@ -143,11 +143,11 @@ FEATURES = [
         "title": N_("Convert selected text"),
         "how": N_(
             "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to "
-            "change it to the charset you chose. Set the hotkey on the Convert page, which also "
-            "converts text pasted into it."
+            "change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, "
+            "which also converts text pasted into it."
         ),
         "example": "",
-        "target": ("page", "convert"),
+        "target": ("setting", "ConvertKey"),
     },
     {
         "version": "1.11",
@@ -260,7 +260,8 @@ FEATURES = [
             "fixed; Tab or Esc gives back what you typed."
         ),
         "example": "tieengs vieetj → tiếng việt",
-        "target": ("setting", "RetypeAfterSwitch"),
+        # No switch to open: it stays on unless turned off before the switch was hidden.
+        "target": None,
     },
     {
         "version": "1.6",

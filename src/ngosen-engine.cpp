@@ -150,6 +150,19 @@ namespace fcitx {
 #endif
         }
 
+        std::filesystem::path userDataDir() {
+#if NGOSEN_USE_MODERN_FCITX_API
+            return StandardPaths::global().userDirectory(StandardPathsType::Data) / "ngosen";
+#else
+            return std::filesystem::path(StandardPath::global().userDirectory(StandardPath::Type::Data)) / "ngosen";
+#endif
+        }
+
+        // Which chat abbreviations the user took back, and how often in a row.
+        std::string keptShorthandFile() {
+            return (userDataDir() / "kept-chat-shorthand").string();
+        }
+
         void migrateLegacyMode(RawConfig& config) {
             if (const auto* mode = config.valueByPath("Mode"); mode != nullptr && isFormerSenModeName(*mode)) {
                 config.setValueByPath("Mode", "Sen");
@@ -177,7 +190,7 @@ namespace fcitx {
     // to FcitxKey_f.
     static bool isAppModeMenuReservedKey(KeySym sym, const ngosenConfig& config) {
         if (sym == Key(*config.shortcutSen).sym() || sym == Key(*config.shortcutPreedit).sym() || sym == Key(*config.shortcutEmoji).sym() ||
-            sym == Key(*config.shortcutTeencode).sym() || sym == Key(*config.shortcutOff).sym()) {
+            sym == Key(*config.shortcutTeencode).sym() || sym == Key(*config.shortcutSuggest).sym() || sym == Key(*config.shortcutOff).sym()) {
             return true;
         }
 
@@ -294,6 +307,14 @@ namespace fcitx {
             return program.empty() || program == "wayland" || program == "x11" || program == "gnome-shell";
         }
 
+        int wordsShown(WordSuggestionCount count) {
+            switch (count) {
+                case WordSuggestionCount::Three: return 3;
+                case WordSuggestionCount::Six: return 6;
+                default: return 5;
+            }
+        }
+
         std::string contextRuleName(InputContext* ic) {
             std::ostringstream oss;
             oss << "ctx_" << static_cast<const void*>(ic);
@@ -362,6 +383,7 @@ namespace fcitx {
                 std::lock_guard<std::mutex> lock(appRulesMutex_);
                 emojiApps_.erase(appName);
                 teencodeApps_.erase(appName);
+                suggestApps_.erase(appName);
                 vimApps_.erase(appName);
             }
         });
@@ -484,6 +506,8 @@ namespace fcitx {
         loadEmojiApps();
         teencodeAppsPath_ = configDir + "/ngosen-teencode-apps.conf";
         loadTeencodeApps();
+        suggestAppsPath_ = configDir + "/ngosen-suggest-apps.conf";
+        loadSuggestApps();
         enlargePanelFont();
         menuEntries_ = {{vietnameseAction_.get(), nullptr},
                         {inputMethodAction_.get(), &config_.showMenuInputMethod},
@@ -544,6 +568,72 @@ namespace fcitx {
         return false;
     }
 
+    std::pair<std::string, std::string> NgoSenEngine::diacriticsStatus() const {
+        if (!diacritics_)
+            return {options_.guessDiacritics ? "missing" : "off", ""};
+        const ngosen::UniqueCPtr<char> problem(DiacriticsProblem(diacritics_.handle()));
+        return {"loaded", problem ? problem.get() : ""};
+    }
+
+    std::pair<std::string, std::string> NgoSenEngine::saveLearned() {
+        uint8_t                        written = 0;
+        const ngosen::UniqueCPtr<char> error(DiacriticsSaveNow(diacritics_.handle(), &written));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not save what Đoán dấu learned: ") + error.get());
+            return {"failed", error.get()};
+        }
+        return {written != 0 ? "saved" : "unchanged", ""};
+    }
+
+    std::pair<bool, std::string> NgoSenEngine::forgetLearned() {
+        // Kept while Đoán dấu is off, and saved at exit, so it must forget too.
+        const std::string              learned = (userDataDir() / "learned-diacritics").string();
+        const ngosen::UniqueCPtr<char> error(diacritics_ ? DiacriticsForget(diacritics_.handle()) : DiacriticsRemoveFiles(learned.c_str()));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not forget what Đoán dấu learned: ") + error.get());
+            return {false, error.get()};
+        }
+        const ngosen::UniqueCPtr<char> keptError(chatShorthand_ ? ShorthandForget(chatShorthand_.handle()) : ShorthandRemoveFile(keptShorthandFile().c_str()));
+        if (keptError) {
+            NGOSEN_WARN(std::string("Could not forget the chat abbreviations kept as typed: ") + keptError.get());
+            return {false, keptError.get()};
+        }
+        NGOSEN_INFO("Đoán dấu forgot what it learned.");
+        return {true, ""};
+    }
+
+    std::pair<bool, std::string> NgoSenEngine::learnedCorrections() const {
+        if (!diacritics_)
+            return {false, ""};
+        const ngosen::UniqueCPtr<char> list(DiacriticsCorrections(diacritics_.handle()));
+        return {true, list ? list.get() : ""};
+    }
+
+    std::pair<std::string, std::string> NgoSenEngine::dropCorrection(const std::string& typed) {
+        if (!diacritics_)
+            return {"closed", ""};
+        const ngosen::UniqueCPtr<char> error(DiacriticsDropCorrection(diacritics_.handle(), typed.c_str()));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not drop a learned correction: ") + error.get());
+            return {"failed", error.get()};
+        }
+        return {"dropped", ""};
+    }
+
+    std::string NgoSenEngine::chatShorthandList() const {
+        const ngosen::UniqueCPtr<char> list(ShorthandList(chatShorthand_.handle()));
+        return list ? list.get() : "";
+    }
+
+    std::pair<bool, std::string> NgoSenEngine::expandShorthandAgain(const std::string& key) {
+        const ngosen::UniqueCPtr<char> error(ShorthandExpandAgain(chatShorthand_.handle(), key.c_str()));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not expand a chat abbreviation again: ") + error.get());
+            return {false, error.get()};
+        }
+        return {true, ""};
+    }
+
     bool NgoSenEngine::gnomePortalAnswered() const {
 #ifdef NGOSEN_HAS_DBUS
         if (gnomeShell_)
@@ -553,6 +643,7 @@ namespace fcitx {
     }
 
     NgoSenEngine::~NgoSenEngine() {
+        DiacriticsSave(diacritics_.handle(), 1);
         stop_flag_monitor.store(true, std::memory_order_release);
         if (mouse_thread.joinable()) {
             mouse_thread.join();
@@ -619,19 +710,25 @@ namespace fcitx {
                 }
             }
         }
-        loadWordList(englishWords_, "ngosen/english-common.txt");
-        loadWordList(keepWords_, "ngosen/keep-words.txt");
+        loadWordList(englishWords_, "ngosen/english-common.txt", NewWordList);
+        loadWordList(keepWords_, "ngosen/keep-words.txt", NewWordList);
+        const bool hadShorthand = static_cast<bool>(chatShorthand_);
+        loadWordList(chatShorthand_, "ngosen/chat-shorthand.tsv", NewShorthand);
+        // Read once: a count the file could not take is still held here.
+        if (chatShorthand_ && !hadShorthand)
+            ShorthandKeepIn(chatShorthand_.handle(), keptShorthandFile().c_str());
         loadAppRules();
         loadVimApps();
         loadWebTerminalApps();
         loadEmojiApps();
         loadTeencodeApps();
+        loadSuggestApps();
         enlargePanelFont();
         populateConfig();
     }
 
     // The list changes only with the package, so a settings reload keeps it.
-    void NgoSenEngine::loadWordList(ngosen::CGoObject& list, const char* path) {
+    void NgoSenEngine::loadWordList(ngosen::CGoObject& list, const char* path, uintptr_t (*read)(uintptr_t fd)) {
         if (list)
             return;
 #if NGOSEN_USE_MODERN_FCITX_API
@@ -640,9 +737,47 @@ namespace fcitx {
         auto fd = StandardPath::global().open(StandardPath::Type::PkgData, path, O_RDONLY);
 #endif
         if (fd.isValid())
-            list.reset(NewWordList(fd.release()));
+            list.reset(read(fd.release()));
         else
             NGOSEN_WARN(std::string("Word list not found: ") + path);
+    }
+
+    // Opened once and kept when turned off: the table is read whole, and a field may still hold it.
+    void NgoSenEngine::openDiacritics(bool evenIfOff) {
+        if (diacritics_ || (!options_.guessDiacritics && !evenIfOff))
+            return;
+        const auto      dir = userDataDir();
+        std::error_code error;
+        std::filesystem::create_directories(dir, error);
+        // The dictionary learns from what the user typed; keep it from other users.
+        std::filesystem::permissions(dir, std::filesystem::perms::owner_all, error);
+        std::string table = (dir / "diacritics.timsen").string();
+        // A directory the user cannot read must not stop the settings from loading.
+        if (!std::filesystem::exists(table, error)) {
+#if NGOSEN_USE_MODERN_FCITX_API
+            table = StandardPaths::global().locate(StandardPathsType::PkgData, "ngosen/diacritics.timsen").string();
+#else
+            table = StandardPath::global().locate(StandardPath::Type::PkgData, "ngosen/diacritics.timsen");
+#endif
+        }
+        diacriticsTable_          = table;
+        const std::string extras  = extrasBesideTable(options_.guessSayings);
+        const std::string learned = (dir / "learned-diacritics").string();
+        diacritics_.reset(DiacriticsOpen(table.c_str(), extras.c_str(), learned.c_str()));
+        if (!diacritics_) {
+            NGOSEN_WARN("Đoán dấu has no table: put one at " + (dir / "diacritics.timsen").string());
+            return;
+        }
+        if (const ngosen::UniqueCPtr<char> problem(DiacriticsProblem(diacritics_.handle())); problem)
+            NGOSEN_WARN("Đoán dấu could not read what it learned, so it learns nothing new: " + std::string(problem.get()));
+        // Saving after every word would wear out the disk for little.
+        constexpr uint64_t saveEveryUs = 5ULL * 60 * 1000 * 1000;
+        saveDiacriticsTimer_ = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + saveEveryUs, 0, [this](EventSourceTime* source, uint64_t) {
+            DiacriticsSave(diacritics_.handle(), 0);
+            source->setNextInterval(saveEveryUs);
+            source->setOneShot();
+            return true;
+        });
     }
 
     void NgoSenEngine::announceRelease(const std::string& release) {
@@ -666,6 +801,68 @@ namespace fcitx {
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
+#endif
+    }
+
+    void NgoSenEngine::announceLearning() {
+#ifdef NGOSEN_HAS_NOTIFICATIONS
+        const bool learning = diacritics_ && options_.guessDiacritics && options_.learnDiacritics;
+        if (!learning || *config_.learningAnnounced || (announceLearningTimer_ && announceLearningTimer_->isEnabled()))
+            return;
+        // Waits like announceRelease, for the desktop to come up.
+        constexpr uint64_t delayUs = 5000000;
+        announceLearningTimer_     = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + delayUs, 0, [this](EventSourceTime*, uint64_t) {
+            // Learning may have been turned off while this waited.
+            if (*config_.learningAnnounced || !options_.guessDiacritics || !options_.learnDiacritics)
+                return false;
+            auto* addon = notifications();
+            if (addon == nullptr) {
+                NGOSEN_WARN("No notifications addon; that Đoán dấu learns is not announced");
+                return false;
+            }
+            constexpr int32_t neverExpire = 0;
+            addon->call<INotifications::sendNotification>(
+                "fcitx", 0, "fcitx-ngosen", _("Đoán dấu learns how you type"),
+                _("To guess marks better, it keeps the words you type with marks on this computer. See what it learned, forget it or "
+                  "turn learning off on the Word guessing page."),
+                std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "guessing"}); }, [](uint32_t) {});
+            // Marked only once sent, so a session without notifications tries again next time.
+            config_.learningAnnounced.setValue(true);
+            saveConfig();
+            return false;
+        });
+#endif
+    }
+
+    void NgoSenEngine::announceShorthand() {
+#ifdef NGOSEN_HAS_NOTIFICATIONS
+        if (!chatShorthand_ || !options_.chatShorthand || *config_.chatShorthandAnnounced)
+            return;
+        if (!awaitsShorthandUse_) {
+            ShorthandAwaitUse(chatShorthand_.handle());
+            awaitsShorthandUse_ = true;
+        }
+        const ngosen::UniqueCPtr<char> first(ShorthandTakeFirstUse(chatShorthand_.handle()));
+        if (!first)
+            return;
+        awaitsShorthandUse_ = false;
+        auto* addon         = notifications();
+        if (addon == nullptr) {
+            NGOSEN_WARN("No notifications addon; the first chat abbreviation is not announced");
+            return;
+        }
+        std::string title = first.get();
+        if (const auto tab = title.find('\t'); tab != std::string::npos)
+            title.replace(tab, 1, " → ");
+        constexpr int32_t neverExpire = 0;
+        addon->call<INotifications::sendNotification>(
+            "fcitx", 0, "fcitx-ngosen", title,
+            _("Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn "
+              "this off on the Macros page."),
+            std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "macros"}); }, [](uint32_t) {});
+        // Marked only once sent, so a session without notifications tries again next time.
+        config_.chatShorthandAnnounced.setValue(true);
+        saveConfig();
 #endif
     }
 
@@ -706,6 +903,19 @@ namespace fcitx {
             teencodeAppsTable_.apps.setValue(std::move(apps));
             return &teencodeAppsTable_;
         }
+        if (path == "suggest_apps") {
+            std::vector<ngosenAppName> apps;
+            {
+                std::lock_guard<std::mutex> lock(appRulesMutex_);
+                for (const auto& app : suggestApps_) {
+                    if (!isStartsWith(app, "ctx_"))
+                        apps.emplace_back().app.setValue(app);
+                }
+            }
+            std::sort(apps.begin(), apps.end(), [](const auto& a, const auto& b) { return *a.app < *b.app; });
+            suggestAppsTable_.apps.setValue(std::move(apps));
+            return &suggestAppsTable_;
+        }
         if (path == "emoji_words")
             return &emojiWordsTable_;
         return nullptr;
@@ -714,7 +924,13 @@ namespace fcitx {
     void NgoSenEngine::setConfig(const RawConfig& config) {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
+        // A settings window that read the marks before a notice went out writes the old ones back.
+        const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
         config_.load(migrated, true);
+        if (toldLearning)
+            config_.learningAnnounced.setValue(true);
+        if (toldShorthand)
+            config_.chatShorthandAnnounced.setValue(true);
         saveConfig();
         populateConfig();
     }
@@ -739,6 +955,8 @@ namespace fcitx {
         o.enableMacro                    = config_.enableMacro.value();
         o.enableMacroInOffMode           = config_.enableMacroInOffMode.value();
         o.capitalizeMacro                = config_.capitalizeMacro.value();
+        o.chatShorthand                  = config_.chatShorthand.value();
+        o.chatShorthandInTerminals       = config_.chatShorthandInTerminals.value();
         o.autoCapitalizeAfterPunctuation = config_.autoCapitalizeAfterPunctuation.value();
         o.capitalizeStartOfText          = config_.capitalizeStartOfText.value();
         o.doubleSpaceToPeriod            = config_.doubleSpaceToPeriod.value();
@@ -746,6 +964,13 @@ namespace fcitx {
         o.retypeAfterSwitch              = config_.retypeAfterSwitch.value();
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();
+        o.guessDiacritics                = config_.guessDiacritics.value();
+        o.guessFixStrength               = static_cast<int>(config_.guessFixStrength.value());
+        o.guessInTerminals               = config_.guessInTerminals.value();
+        o.guessSayings                   = config_.guessSayings.value();
+        o.learnDiacritics                = config_.learnDiacritics.value();
+        o.keepAfter                      = static_cast<int>(config_.keepAfter.value());
+        o.wordSuggestions                = wordsShown(config_.wordSuggestionCount.value());
         o.emojiSuggestions               = config_.emojiSuggestions.value();
         o.yahooEmoticons                 = config_.yahooEmoticons.value();
         o.englishEmojiKeywords           = config_.englishEmojiKeywords.value();
@@ -771,9 +996,45 @@ namespace fcitx {
         }
     }
 
+    std::string NgoSenEngine::extrasBesideTable(bool sayings) const {
+        if (diacriticsTable_.empty())
+            return "";
+        // Only lists beside the table: a list made for another table can give marks it never had.
+        // The sayings file holds the names too.
+        return std::filesystem::path(diacriticsTable_).replace_filename(sayings ? "diacritics.sayings" : "diacritics.names").string();
+    }
+
+    uintptr_t NgoSenEngine::selectionDiacritics() {
+        // Tried once, so a missing table is not read again at every selection.
+        if (!diacritics_ && !selectionTableTried_) {
+            selectionTableTried_ = true;
+            openDiacritics(true);
+            // Opened for a selection while Đoán dấu is off: it learns nothing until it is on.
+            if (diacritics_)
+                DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
+        }
+        return diacritics_.handle();
+    }
+
     void NgoSenEngine::populateConfig() {
         ngosen::setUiVietnamese(*config_.uiLanguage == UiLanguage::Vietnamese);
         syncOptions();
+        openDiacritics();
+        // Kept open while Đoán dấu is off, so it learns nothing then either.
+        if (diacritics_) {
+            DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
+            static constexpr uint8_t keptAfter[] = {1, 3, 5, 0};
+            DiacriticsSetKeptAfter(diacritics_.handle(), keptAfter[std::clamp(options_.keepAfter, 0, 3)]);
+            const std::string extras = extrasBesideTable(options_.guessSayings);
+            if (!DiacriticsSetExtras(diacritics_.handle(), extras.c_str())) {
+                NGOSEN_WARN("Đoán dấu could not load " + extras);
+                DiacriticsSetExtras(diacritics_.handle(), extrasBesideTable(false).c_str());
+            }
+        }
+        if (chatShorthand_)
+            ShorthandSetLearning(chatShorthand_.handle(), options_.learnDiacritics ? 1 : 0);
+        announceLearning();
+        announceShorthand();
         refreshEngine();
         refreshOption();
         updateInputMethodAction(nullptr);
@@ -855,6 +1116,17 @@ namespace fcitx {
             }
             saveTeencodeApps();
             refreshEngine();
+        } else if (path == "suggest_apps") {
+            suggestAppsTable_.load(config, true);
+            {
+                std::lock_guard<std::mutex> lock(appRulesMutex_);
+                for (auto it = suggestApps_.begin(); it != suggestApps_.end();)
+                    it = isStartsWith(*it, "ctx_") ? std::next(it) : suggestApps_.erase(it);
+                for (const auto& entry : *suggestAppsTable_.apps)
+                    suggestApps_.insert(*entry.app);
+            }
+            saveSuggestApps();
+            refreshEngine();
         } else if (path == "emoji_words") {
             emojiWordsTable_.load(config, true);
             safeSaveAsIni(emojiWordsTable_, EmojiWordsFile);
@@ -911,6 +1183,7 @@ namespace fcitx {
         stateFor(ic)->setVimKeys(vimModeFor(appName));
         stateFor(ic)->setEmojiOn(emojiOnFor(appName));
         stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
+        stateFor(ic)->setSuggestOn(suggestOnFor(appName));
         showMode(ic, targetMode, event.type() == EventType::InputContextFocusIn);
         stateFor(ic)->offerRetype();
     }
@@ -983,6 +1256,8 @@ namespace fcitx {
         auto*                 state = stateFor(keyEvent.inputContext());
         ngosen::FcitxKeyPress press(keyEvent);
         state->keyEvent(press);
+        if (awaitsShorthandUse_)
+            announceShorthand();
     }
 
     bool modeMenuCanDraw(const std::string& currentUi, const std::string& frontend, const std::string& display, bool clientDrawsPanel) {
@@ -1035,6 +1310,8 @@ namespace fcitx {
             toggleEmoji(ic);
         } else if (teencodeMenuKey_ != FcitxKey_None && keySym == teencodeMenuKey_) {
             toggleTeencode(ic);
+        } else if (suggestMenuKey_ != FcitxKey_None && keySym == suggestMenuKey_) {
+            toggleSuggest(ic);
         } else if (auto it = modeMenuMapping_.find(keySym); it != modeMenuMapping_.end()) {
             NGOSEN_INFO("Selected mode: " + ngosen::ModeI18NAnnotation::toString(it->second));
             pickMenuMode(ic, it->second);
@@ -1160,7 +1437,7 @@ namespace fcitx {
         switch (stateFor(ic)->convertSelection()) {
             case ngosen::ConvertResult::Converted: return true;
             case ngosen::ConvertResult::Refused: return false;
-            case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert page."); break;
+            case ngosen::ConvertResult::Unchanged: tip = _("The selected text is the same in both charsets. Check the charsets on the Convert tab of the Keys page."); break;
             case ngosen::ConvertResult::NoSelection: tip = _("Select the text to convert, then press the key again."); break;
             case ngosen::ConvertResult::Busy: tip = _("Finish the word being typed, then press the key again."); break;
         }
@@ -1236,6 +1513,7 @@ namespace fcitx {
             state->setEngine();
             state->setEmojiOn(emojiOnFor(getProgramName(ic)));
             state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
+            state->setSuggestOn(suggestOnFor(getProgramName(ic)));
             if (ic->hasFocus()) {
                 // Re-resolve the focused window's rule; setEngine() must not
                 // reset it to the global mode.
@@ -1859,6 +2137,32 @@ namespace fcitx {
         stateFor(ic)->setTeencodeOn(on);
     }
 
+    bool NgoSenEngine::suggestOnFor(const std::string& appName) const {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        return listsApp(suggestApps_, appName);
+    }
+
+    void NgoSenEngine::loadSuggestApps() {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        readAppList(suggestAppsPath_, suggestApps_);
+    }
+
+    void NgoSenEngine::saveSuggestApps() const {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        writeAppList(suggestAppsPath_, "# Apps where Ngó Sen suggests words, one per line", suggestApps_);
+    }
+
+    void NgoSenEngine::toggleSuggest(InputContext* ic) {
+        bool on = false;
+        {
+            std::lock_guard<std::mutex> lock(appRulesMutex_);
+            on = flipApp(suggestApps_, currentConfigureApp_);
+        }
+        saveSuggestApps();
+        closeModeMenuPanel(ic, true);
+        stateFor(ic)->setSuggestOn(on);
+    }
+
     std::vector<NgoSenEngine::ModeMenuItem> NgoSenEngine::modeMenuItems() {
         auto                                          getShortcut = [](const std::string& shortcut) { return Key(shortcut).sym(); };
 
@@ -1866,6 +2170,9 @@ namespace fcitx {
             {"Sen", {NgoSenMode::Sen, _("Sen"), getShortcut(*config_.shortcutSen), *config_.showModeSen}},
             {"Preedit", {NgoSenMode::Preedit, _("Preedit"), getShortcut(*config_.shortcutPreedit), *config_.showModePreedit}},
             {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, false, true}},
+            // Hidden while Đoán dấu is off: the words come from it.
+            {"Suggest",
+             {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && *config_.guessDiacritics, false, false, false, true}},
             // Teencode only changes which words restore to their keys.
             {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, false, false, true}},
             {"Off", {NgoSenMode::Off, _("OFF"), getShortcut(*config_.shortcutOff), *config_.showModeOff}},
@@ -1909,6 +2216,7 @@ namespace fcitx {
         vimMenuKey_      = FcitxKey_None;
         emojiMenuKey_    = FcitxKey_None;
         teencodeMenuKey_ = FcitxKey_None;
+        suggestMenuKey_  = FcitxKey_None;
 
         // A switch for the app keeps the typing mode; its key flips it.
         auto appendSwitch = [&](const ModeMenuItem& info, KeySym& menuKey, const std::string& label, void (NgoSenEngine::*toggle)(InputContext*)) {
@@ -1934,6 +2242,10 @@ namespace fcitx {
             }
             if (info.teencode) {
                 appendSwitch(info, teencodeMenuKey_, teencodeOnFor(currentConfigureApp_) ? _("Teencode: on") : _("Teencode: off"), &NgoSenEngine::toggleTeencode);
+                continue;
+            }
+            if (info.suggest) {
+                appendSwitch(info, suggestMenuKey_, suggestOnFor(currentConfigureApp_) ? _("Word suggestions: on") : _("Word suggestions: off"), &NgoSenEngine::toggleSuggest);
                 continue;
             }
             if (hasShortcut && usedModeKeys.insert(info.key).second) {
@@ -2210,6 +2522,7 @@ namespace fcitx {
             if (ic == activeContext_) {
                 stateFor(ic)->setEmojiOn(emojiOnFor(appName));
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
+                stateFor(ic)->setSuggestOn(suggestOnFor(appName));
             }
             applyAppMode(ic, appName);
             return true;

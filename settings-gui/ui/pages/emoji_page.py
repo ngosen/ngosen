@@ -31,7 +31,7 @@ from qtpy.QtWidgets import (
 
 from ui import brand
 from ui.components import KeyCap, Lines, Row
-from ui.pages.dynamic_settings import DynamicSettingsPage, HintLabel
+from ui.pages.dynamic_settings import AppsOnLine, DynamicSettingsPage, HintLabel
 from ui.typography import mute
 
 # Shorter than the Unicode names, in the order of GROUPS.
@@ -509,9 +509,15 @@ class EmojiPage(DynamicSettingsPage):
         self._apps_reset = False
 
     def load_config(self, values=None):
-        super().load_config(values)
-        if not self.container_layout.count():
-            return
+        # The rebuild deletes the old example and list; locks applied during it must not reach them.
+        example, view = self._example, self.view
+        self._example = None
+        self.view = None
+        if not super().load_config(values):
+            if self.container_layout.count():
+                # A failed reload keeps the old controls.
+                self._example, self.view = example, view
+            return False
         self._example = self._how_it_works()
         self.form.addRow("", self._example)
         self.form.addRow(self._separator())
@@ -521,12 +527,13 @@ class EmojiPage(DynamicSettingsPage):
         self._apply_locks()
         self._show_apps()
         self._apply_filter()
+        return True
 
     def _apply_locks(self):
         super()._apply_locks()
         if self._example is not None:
             on = str(self.model.value_of("EmojiSuggestions")).lower() == "true"
-            self._example.setEnabled(on)
+            self._show_row(self._example, on)
             sentence = self.model.value_of("EmojiOfferAt") == "At the end of a sentence"
             self._word_steps.setVisible(not sentence)
             self._sentence_steps.setVisible(sentence)
@@ -548,66 +555,17 @@ class EmojiPage(DynamicSettingsPage):
         )
         layout.addWidget(self._word_steps)
         layout.addWidget(self._sentence_steps)
+        # Typed text and key names, not settings to find.
+        for label in example.findChildren(QLabel):
+            label.searchable = False
         return example
 
     def _apps_section(self):
-        section = QWidget()
-        layout = QVBoxLayout(section)
-        layout.setContentsMargins(0, 0, 0, 0)
-        hint = HintLabel(self._toggle_hint())
-        self._apps_hint = hint
-        mute(hint)
-        layout.addWidget(hint)
-        self._apps = Lines()
-        self._apps.setMaximumWidth(460)
-        layout.addWidget(self._apps)
-        return section
+        self._apps = AppsOnLine(lambda: self.words.on_apps, self._toggle_hint)
+        return self._apps
 
     def _show_apps(self):
-        while self._apps.rows.count():
-            widget = self._apps.rows.takeAt(0).widget()
-            widget.hide()
-            widget.deleteLater()
-        if not self.words.on_apps:
-            empty = QLabel(_("Not on in any app."))
-            empty.searchable = False
-            empty.setContentsMargins(10, 8, 10, 8)
-            mute(empty)
-            self._apps.rows.addWidget(empty)
-        for app in self.words.on_apps:
-            row = Row()
-            layout = QHBoxLayout(row)
-            layout.setContentsMargins(10, 4, 6, 4)
-            name = QLabel(app)
-            name.searchable = False
-            layout.addWidget(name, 1)
-            button = QPushButton(_("Turn off"))
-            button.setAccessibleName(_("Turn emoji off in {}").format(app))
-            button.clicked.connect(lambda _checked=False, a=app: self._disable_app(a))
-            layout.addWidget(button)
-            self._apps.rows.addWidget(row)
-
-    def _disable_app(self, app):
-        undo = self.words.disable_app(app)
-        window = self.window()
-        if undo is None:
-            self._show_message(_("Could not save. Check that fcitx5 is running."), error=True)
-            return
-        self._saved_apps = list(self.words.on_apps)
-        self._show_apps()
-
-        def take_back():
-            done = undo()
-            if done:
-                self._saved_apps = list(self.words.on_apps)
-            self._show_apps()
-            if hasattr(window, "update_reset_button_state"):
-                window.update_reset_button_state()
-            return done
-
-        self._show_message(_("Emoji are off in {}.").format(app), undo=take_back)
-        if hasattr(window, "update_reset_button_state"):
-            window.update_reset_button_state()
+        self._apps.show_apps(self.words.on_apps)
 
     def _show_message(self, text, undo=None, error=False):
         window = self.window()
@@ -758,10 +716,21 @@ class EmojiPage(DynamicSettingsPage):
     def showEvent(self, event):
         super().showEvent(event)
         # The Keys page keeps its own copy of the settings, so ask fcitx5.
-        self._apps_hint.setText(self._toggle_hint(self.dbus.get_config().get("values")))
+        self._apps.hint.setText(self._toggle_hint(self.dbus.get_config().get("values")))
         # Built hidden at window start, the form may have chosen its layout for a stale width.
         QTimer.singleShot(0, self._update_wrap_policy)
         QTimer.singleShot(0, self._fill_view)
+
+    def refresh_status(self):
+        super().refresh_status()
+        # Another page or the keyboard may have changed the apps; a reset waiting to save wins. A
+        # page built while fcitx5 was down has no list to show them in.
+        if self._example is None or self._apps_reset or self.words.on_apps != self._saved_apps:
+            return
+        self.words.reload_apps()
+        if self.words.on_apps != self._saved_apps:
+            self._saved_apps = list(self.words.on_apps)
+            self._show_apps()
 
     def _redraw_words(self):
         if self.view is not None:

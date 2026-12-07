@@ -41,6 +41,40 @@ namespace fcitx {
         return *on;
     }
 
+    std::tuple<std::string, std::string> NgoSenDBusObject::diacriticsStatus() {
+        auto [table, problem] = engine_->diacriticsStatus();
+        return {table, problem};
+    }
+
+    std::tuple<std::string, std::string> NgoSenDBusObject::saveLearned() {
+        auto [result, error] = engine_->saveLearned();
+        return {result, error};
+    }
+
+    std::tuple<bool, std::string> NgoSenDBusObject::forgetLearned() {
+        auto [ok, error] = engine_->forgetLearned();
+        return {ok, error};
+    }
+
+    std::tuple<bool, std::string> NgoSenDBusObject::learnedCorrections() {
+        auto [open, list] = engine_->learnedCorrections();
+        return {open, list};
+    }
+
+    std::tuple<std::string, std::string> NgoSenDBusObject::dropCorrection(const std::string& typed) {
+        auto [result, error] = engine_->dropCorrection(typed);
+        return {result, error};
+    }
+
+    std::string NgoSenDBusObject::chatShorthandList() {
+        return engine_->chatShorthandList();
+    }
+
+    std::tuple<bool, std::string> NgoSenDBusObject::expandShorthandAgain(const std::string& key) {
+        auto [ok, error] = engine_->expandShorthandAgain(key);
+        return {ok, error};
+    }
+
     std::string NgoSenDBusObject::convertText(const std::string& text, const std::string& from, const std::string& to, int32_t letterCase, bool stripDiacritics) {
         const ngosen::UniqueCPtr<char> converted(ConvertText(text.c_str(), from.c_str(), to.c_str(), letterCase, stripDiacritics));
         if (!converted)

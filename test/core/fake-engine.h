@@ -50,6 +50,26 @@ namespace ngosen::test {
         uintptr_t keepWords() const override {
             return keepWords_;
         }
+        uintptr_t chatShorthand() const override {
+            return chatShorthand_;
+        }
+        uintptr_t diacritics() const override {
+            if (!options_.guessDiacritics)
+                return 0;
+            return shipped_ != 0 ? shipped_ : diacritics_;
+        }
+        uintptr_t selectionDiacritics() override {
+            return shipped_ != 0 ? shipped_ : diacritics_;
+        }
+        // Gives Đoán dấu a file to learn into, so a test can ask what it learned; call before building a
+        // TypingState.
+        void learnDiacriticsInto(const std::string& path);
+        // Đoán dấu with the table users have, for lists longer than the test table fills.
+        void useShippedDiacritics();
+        // Counts the chat abbreviations taken back in a file of its own; call before building a TypingState.
+        void keepShorthandIn(const std::string& path);
+        // Saves what Đoán dấu learned since the last call; false when it learned nothing.
+        bool learnedDiacritics();
         // Replaces the macro table; call before building a TypingState.
         void setMacros(const std::vector<std::pair<std::string, std::string>>& macros);
         bool anyTerminalHidesInput() const override {
@@ -69,10 +89,14 @@ namespace ngosen::test {
       private:
         Options                  options_;
         std::vector<KeymapEntry> customKeymap_;
-        uintptr_t                dictionary_   = 0;
-        uintptr_t                macroTable_   = 0;
-        uintptr_t                englishWords_ = 0;
-        uintptr_t                keepWords_    = 0;
+        uintptr_t                dictionary_    = 0;
+        uintptr_t                macroTable_    = 0;
+        uintptr_t                englishWords_  = 0;
+        uintptr_t                keepWords_     = 0;
+        uintptr_t                chatShorthand_ = 0;
+        uintptr_t                ownShorthand_  = 0;
+        uintptr_t                diacritics_    = 0;
+        uintptr_t                shipped_       = 0;
         Recorder                 recorder_;
     };
 

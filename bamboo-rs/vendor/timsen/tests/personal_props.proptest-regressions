@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc a0ce7af0e6b2fab22823ba5a77bede9c4bdfbc3900dd54d29d1b2cf7854f5268 # shrinks to learned = [[Some("a")], [Some("a")], [Some("a"), Some("go")]], cap = 0, typed = ["a"]

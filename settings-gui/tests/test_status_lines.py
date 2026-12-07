@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 # isort: off
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, shown
 from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QEvent
 from qtpy.QtWidgets import QLabel
@@ -167,7 +167,7 @@ class EditorPageTest(unittest.TestCase):
         dictionary.refresh_status()
         self.assertFalse(macro.cb_enable.isChecked())
         self.assertFalse(macro.cb_capitalize.isChecked())
-        self.assertFalse(macro.input_time_format.isEnabled())
+        self.assertFalse(shown(macro.input_time_format))
         self.assertFalse(macro.is_modified())
         self.assertTrue(dictionary.cb_enable.isChecked())
         self.assertFalse(dictionary.is_modified())
@@ -221,13 +221,26 @@ class TypingPageTest(unittest.TestCase):
         return DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
 
     def test_retone_note_follows_the_charset(self):
-        page = self.page(FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"}))
-        self.assertFalse(hint_shown(page, "RetoneNote"))
-        combo = page.control_for("OutputCharset")
-        combo.setCurrentIndex(combo.findData("VIQR"))
+        page = DynamicSettingsPage(
+            FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "VIQR"}),
+            category=SettingsCategory.GUESSING,
+        )
         self.assertTrue(hint_shown(page, "RetoneNote"))
         page.control_for("RetoneSelection").setChecked(False)
         self.assertFalse(hint_shown(page, "RetoneNote"))
+
+    def test_retone_note_follows_a_charset_saved_from_the_typing_page(self):
+        fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        self.assertFalse(hint_shown(page, "RetoneNote"))
+        fake.values["OutputCharset"] = "VIQR"
+        page.refresh_status()
+        self.assertTrue(hint_shown(page, "RetoneNote"))
+
+    def test_the_tone_and_retype_switches_left_the_typing_page(self):
+        page = self.page(FakeDBusHandler())
+        self.assertIsNone(page.control_for("RetoneSelection"))
+        self.assertIsNone(page.control_for("RetypeAfterSwitch"))
 
     def test_the_notes_hide_without_fcitx5(self):
         fake = NoFcitx({"InputMethod": "Custom"})
@@ -245,7 +258,7 @@ class TypingPageTest(unittest.TestCase):
         written.update(AutoNonVnRestore="False", OutputCharset="VIQR")
         page.refresh_status()
         self.assertFalse(page.control_for("AutoNonVnRestore").isChecked())
-        self.assertFalse(page.control_for("DdFreeStyle").isEnabled())
+        self.assertFalse(shown(page.control_for("DdFreeStyle")))
         self.assertEqual(page.control_for("OutputCharset").currentData(), "VIQR")
         self.assertFalse(page.modified_values)
         self.assertEqual(fake.values, written)

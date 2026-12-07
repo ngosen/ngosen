@@ -5,7 +5,7 @@
 
 from enum import Enum
 
-from i18n import N_
+from i18n import N_, _
 
 
 class SettingsCategory(Enum):
@@ -14,14 +14,27 @@ class SettingsCategory(Enum):
     SHORTCUTS = "shortcuts"
     CONVERT = "convert"
     EMOJI = "emoji"
+    GUESSING = "guessing"
 
 
 TYPING_GROUP = N_("Typing")
 TYPING_KEYS = N_("Typing keys")
 MODE_SWITCHING = N_("Mode switching")
 TRAY_ICON = N_("Tray icon")
+TRAY_MENU = N_("Show in the tray menu")
 CONVERT_CHARSETS = N_("Charsets")
 EMOJI_GROUP = N_("Emoji")
+LEARNING_GROUP = N_("Learning")
+SUGGESTIONS_GROUP = N_("Word suggestions")
+# Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
+# them, and RetypeAfterSwitch has no switch left, though an older running Ngó Sen still lists it.
+KEPT_ON_RESET = ("LearnDiacritics", "RetypeAfterSwitch")
+
+
+def menu_entry_count(shown, total):
+    """The line on the closed tray menu group: how many of its entries the menu shows."""
+    return _("{} of {} entries").format(shown, total)
+
 
 # A light and a dark panel, behind the tray icon preview.
 TRAY_PANEL = ("#e6e6e6", "#2d2d2d")
@@ -44,6 +57,9 @@ MENU_ICON_FALLBACKS = {
     "format-text-capitalize": "ngosen-auto-capitalize",
 }
 
+# A page whose title is not its category's name.
+PAGE_TITLES = {SettingsCategory.GUESSING: N_("Word guessing")}
+
 # Groups show in this order; the first checkbox of a group carries the group name.
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
@@ -52,8 +68,6 @@ SETTINGS_MAP = {
         N_("Fixing words"): [
             "AutoNonVnRestore",
             "DdFreeStyle",
-            "RetypeAfterSwitch",
-            "RetoneSelection",
         ],
         N_("Tone marks"): ["ModernStyle", "FreeMarking", "BackspaceRemovesTone"],
         TYPING_KEYS: ["W2U", "BracketTransform", "LockWordModifier"],
@@ -64,6 +78,18 @@ SETTINGS_MAP = {
             "CapitalizeStartOfText",
             "RawWordAfterSlash",
         ],
+    },
+    SettingsCategory.GUESSING: {
+        N_("Adding marks"): [
+            "GuessDiacritics",
+            "GuessFixStrength",
+            "GuessInTerminals",
+            "GuessSayings",
+        ],
+        LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
+        SUGGESTIONS_GROUP: ["WordSuggestionCount"],
+        # Not in DEPENDS: it works with guessing off.
+        N_("Cứu dấu"): ["RetoneSelection"],
     },
     SettingsCategory.EMOJI: {
         EMOJI_GROUP: [
@@ -80,6 +106,7 @@ SETTINGS_MAP = {
             "ShortcutSen",
             "ShortcutPreedit",
             "ShortcutEmoji",
+            "ShortcutSuggest",
             "ShortcutTeencode",
             "ShortcutOff",
             "ShortcutVim",
@@ -99,13 +126,14 @@ SETTINGS_MAP = {
             "TrayIconSize",
             "IconTheme",
         ],
-        N_("Show in the tray menu"): list(MENU_ENTRIES),
+        TRAY_MENU: list(MENU_ENTRIES),
         N_("Settings Window"): ["SettingsToolkit"],
     },
 }
 
-# These groups have no checkbox to carry their name, so the Qt window gives it a line of its own.
-GROUPS_WITH_NAME_LINE = {TYPING_KEYS, TRAY_ICON}
+# These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
+# line of its own.
+GROUPS_WITH_NAME_LINE = {TYPING_KEYS, TRAY_ICON, LEARNING_GROUP}
 
 # One line under a setting, saying what the user sees.
 HINTS = {
@@ -115,6 +143,13 @@ HINTS = {
     ),
     "CapitalizeMacro": N_("kg gives khô gà, Kg gives Khô gà, KG gives KHÔ GÀ."),
     "EnableMacroInOffMode": N_("Abbreviations also expand while the mode is Off."),
+    "ChatShorthand": N_(
+        "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
+    ),
+    "ChatShorthandInTerminals": N_(
+        "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không. "
+        "Two keys swapped or one too many are fixed when sure: xin hcaof becomes xin chào."
+    ),
     "AutoNonVnRestore": N_("Typing windows still gives windows."),
     "LockWordModifier": N_(
         "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro. Alt also shows the menu bar in some apps."
@@ -137,18 +172,17 @@ HINTS = {
     "W2U": N_(
         "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. uw always gives ư."
     ),
-    "BracketTransform": N_("ch]a → chưa, m[f → mờ. Type a bracket twice to get it back: [[ → [."),
+    "BracketTransform": N_(
+        "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
+    ),
     "DoubleSpaceToPeriod": N_("ban and Space twice gives “ban. ”."),
     "DoubleHyphenToEmDash": N_("a--b → a—b."),
     "AutoCapitalizeAfterPunctuation": N_("ban. tooi → ban. Tôi. The same after Enter."),
     "CapitalizeStartOfText": N_(
         "xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
     ),
-    "RetypeAfterSwitch": N_(
-        "Typed tieengs vieetj before switching on? Switch on and it becomes tiếng việt. Tab or Esc gives back what you typed."
-    ),
     "RetoneSelection": N_(
-        "Select nhanh and type s: nhánh. s again gives back s, as do Tab and Esc in Sen. Only the tone mark changes: nguoi does not become người."
+        "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. In Gõ Sen, select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
     ),
     "EmojiSuggestions": N_(
         "cười shows Tab: 😂 … next to the cursor. Tab numbers them: 1–5 picks one, Tab, Space or Enter the first, Esc keeps the word. haha and :) are replaced. Only where the hint is known to show."
@@ -168,6 +202,41 @@ HINTS = {
     ),
     "EmojiPlacement": N_(
         "After the word: cười 😂. Instead of the word: 😂. haha and :) are always replaced."
+    ),
+    "GuessDiacritics": N_(
+        "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học,"
+        " tôi khong biet becomes tôi không biết, bàn phmi becomes bàn phím. Once a sentence has a word you"
+        " typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay."
+        " The first word of a sentence keeps the marks you typed: nothing before it tells which"
+        " it needs. Made for everyday typing; do not expect much from whole sentences typed without marks"
+        " or tricky sentences made to be hard to guess. A word can change again as the next ones"
+        " come; Backspace right after a word puts it back as typed. Never in password fields. Tap"
+        " Ctrl right after a space and the words it changed in the sentence go back as typed; tap"
+        " again for its words. In a sentence typed without marks only the words it fixed go back,"
+        " or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
+    ),
+    "GuessFixStrength": N_(
+        "Stronger fixes more typos, and now and then changes a word that was right. A new level"
+        " applies from the next thing you type."
+    ),
+    "GuessInTerminals": N_(
+        "A terminal does not let Ngó Sen read back what you typed, so guesses there are wrong more"
+        " often and Backspace cannot bring back what you typed."
+    ),
+    "GuessSayings": N_(
+        "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000"
+        " lines once four words in a row match. Uses about 8 MB more memory, which stays taken"
+        " until Ngó Sen restarts even after you turn this off."
+    ),
+    "KeepAfter": N_(
+        "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
+    ),
+    "WordSuggestionCount": N_(
+        "With 5 or 6 words, keys 4 and up pick once two letters of the word are typed."
+    ),
+    "LearnDiacritics": N_(
+        "Words you type with marks are kept on this computer so guesses fit how you write. Never"
+        " in password fields, and never sent anywhere."
     ),
     "RawWordAfterSlash": N_(
         "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
@@ -189,7 +258,7 @@ HINTS = {
         "to follow the global setting and switch key again; OFF stays set for the app and keeps it in English even when other apps type Vietnamese. "
         "With All apps, the switch key in an OFF app opens the mode menu; pick Sen or Preedit there to type Vietnamese in that app."
     ),
-    "TrayIconKind": N_("V / E and vi / en take the colour picked below."),
+    "TrayIconKind": N_("Picking V / E or vi / en adds a choice of colour for them."),
     "TrayImageVietnamese": N_("Square SVG, or PNG from 64×64, on a transparent background."),
     "TrayIconSize": N_(
         "Large draws the Ngó Sen icon bigger in its tray slot. No change on GNOME, where it already fills the slot."
@@ -230,6 +299,7 @@ MODE_SHORTCUT_TO_VISIBILITY = {
     "ShortcutSen": "ShowModeSen",
     "ShortcutPreedit": "ShowModePreedit",
     "ShortcutEmoji": "ShowModeEmoji",
+    "ShortcutSuggest": "ShowModeSuggest",
     "ShortcutTeencode": "ShowModeTeencode",
     "ShortcutOff": "ShowModeOff",
     "ShortcutVim": "ShowModeVim",
@@ -248,6 +318,7 @@ MODE_KEY_TO_INTERNAL_NAME = {
     "ShortcutSen": "Sen",
     "ShortcutPreedit": "Preedit",
     "ShortcutEmoji": "Emoji",
+    "ShortcutSuggest": "Suggest",
     "ShortcutTeencode": "Teencode",
     "ShortcutOff": "Off",
     "ShortcutVim": "Vim",
@@ -258,6 +329,13 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
+    "GuessFixStrength": ("GuessDiacritics", "True"),
+    "GuessInTerminals": ("GuessDiacritics", "True"),
+    "GuessSayings": ("GuessDiacritics", "True"),
+    "ChatShorthandInTerminals": ("ChatShorthand", "True"),
+    "LearnDiacritics": ("GuessDiacritics", "True"),
+    "KeepAfter": ("LearnDiacritics", "True"),
+    "WordSuggestionCount": ("GuessDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),
@@ -310,4 +388,9 @@ def locked_by(key, value_of):
     value_of(name) gives a setting's value, or None when fcitx5 does not report that setting.
     """
     controller, needed = DEPENDS.get(key, (None, None))
-    return controller if controller and not _holds(controller, needed, value_of) else None
+    if controller is None:
+        return None
+    # A controller locked itself cannot be changed, so what locks it comes first.
+    return locked_by(controller, value_of) or (
+        None if _holds(controller, needed, value_of) else controller
+    )

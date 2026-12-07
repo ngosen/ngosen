@@ -1,0 +1,16 @@
+diacritics.timsen is the small table of Tim Sen (https://github.com/ngosen/timsen): counts of
+syllables and of two- and three-syllable sequences, written by research.table. It holds no running
+text from the corpora it was counted in:
+
+- Vietnamese Wikipedia (wikimedia/wikipedia 20231101.vi), CC BY-SA 4.0,
+  https://creativecommons.org/licenses/by-sa/4.0/
+- FineWeb-2 vie_Latn (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), made available by
+  Hugging Face under the Open Data Commons Attribution License (ODC-By) v1.0,
+  https://opendatacommons.org/licenses/by/1-0/, plus the Common Crawl terms of use
+
+Of the words with marks counted there, only those on Ngó Sen's spelling list were kept, with a few
+added to and taken off that list by hand. The list served as a filter; the counts are from the corpora.
+
+The counts are licensed under CC BY-SA 4.0.
+
+SPDX-License-Identifier: CC-BY-SA-4.0 AND ODC-By-1.0

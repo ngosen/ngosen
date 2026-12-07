@@ -280,6 +280,20 @@
     {}
    ],
    [
+    "ChatShorthand",
+    "Boolean",
+    "Expand chat abbreviations",
+    "True",
+    {}
+   ],
+   [
+    "ChatShorthandInTerminals",
+    "Boolean",
+    "Also in terminals, with slip fixes",
+    "False",
+    {}
+   ],
+   [
     "LockWordModifier",
     "Enum",
     "Key to Keep the Word as Typed",
@@ -328,13 +342,6 @@
     {}
    ],
    [
-    "RetypeAfterSwitch",
-    "Boolean",
-    "Retype text typed before switching on",
-    "True",
-    {}
-   ],
-   [
     "RetoneSelection",
     "Boolean",
     "Change the tone of a selected word",
@@ -342,11 +349,95 @@
     {}
    ],
    [
+    "GuessDiacritics",
+    "Boolean",
+    "Add marks to words typed without them",
+    "False",
+    {}
+   ],
+   [
+    "GuessFixStrength",
+    "Enum",
+    "How boldly to fix",
+    "Cautious",
+    {
+     "EnumI18n": {
+      "0": "Cautious",
+      "1": "Medium",
+      "2": "Strong"
+     },
+     "Enum": {
+      "0": "Cautious",
+      "1": "Medium",
+      "2": "Strong"
+     }
+    }
+   ],
+   [
+    "GuessInTerminals",
+    "Boolean",
+    "Guess in terminals too",
+    "False",
+    {}
+   ],
+   [
+    "GuessSayings",
+    "Boolean",
+    "Know sayings and old verse",
+    "False",
+    {}
+   ],
+   [
+    "LearnDiacritics",
+    "Boolean",
+    "Learn from what you type",
+    "True",
+    {}
+   ],
+   [
+    "KeepAfter",
+    "Enum",
+    "Keep a word as typed once put back",
+    "Three times",
+    {
+     "EnumI18n": {
+      "0": "Once",
+      "1": "Three times",
+      "2": "Five times",
+      "3": "Never"
+     },
+     "Enum": {
+      "0": "Once",
+      "1": "Three times",
+      "2": "Five times",
+      "3": "Never"
+     }
+    }
+   ],
+   [
     "RawWordAfterSlash",
     "Boolean",
     "Type a word that starts with / as is",
     "True",
     {}
+   ],
+   [
+    "WordSuggestionCount",
+    "Enum",
+    "Number of suggestions",
+    "5 words",
+    {
+     "EnumI18n": {
+      "0": "3 words",
+      "1": "5 words",
+      "2": "6 words"
+     },
+     "Enum": {
+      "0": "3 words",
+      "1": "5 words",
+      "2": "6 words"
+     }
+    }
    ],
    [
     "EmojiSuggestions",
@@ -634,6 +725,20 @@
     {}
    ],
    [
+    "ShowModeSuggest",
+    "Boolean",
+    "Show word suggestions",
+    "True",
+    {}
+   ],
+   [
+    "ShortcutSuggest",
+    "String",
+    "Shortcut for word suggestions",
+    "g",
+    {}
+   ],
+   [
     "ShowModeTeencode",
     "Boolean",
     "Show teencode",
@@ -693,7 +798,7 @@
     "ModeOrder",
     "String",
     "Mode Order",
-    "Sen,Preedit,Emoji,Teencode,Off,Vim",
+    "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim",
     {}
    ],
    [

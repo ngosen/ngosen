@@ -1,7 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -12,6 +14,7 @@ from qtpy.QtWidgets import QApplication, QComboBox, QPushButton
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import convert_box
 from ui.convert_box import ConvertBox
+from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
 from core import convert
@@ -51,6 +54,27 @@ class ExplainTest(unittest.TestCase):
         self.model.set("ConvertStripDiacritics", "True")
         convert.convert(fake, self.model, "abc")
         self.assertEqual(fake.conversions, [("abc", "TCVN3 (ABC)", "Unicode", 4, True)])
+
+
+class ConvertTabTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patcher = mock.patch.dict(os.environ, {"XDG_DATA_HOME": tmp.name})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
+        self.addCleanup(self.window.close)
+        self.window.show()
+
+    def test_text_pasted_on_the_keys_tab_shows_converted(self):
+        box = self.window.show_page("convert").findChild(ConvertBox)
+        box.source.setPlainText("TiÕng ViÖt")
+        for _ in range(100):
+            if box.result.toPlainText():
+                break
+            QTest.qWait(20)
+        self.assertEqual(box.result.toPlainText(), "Tiếng Việt")
 
 
 class ConvertPageTest(unittest.TestCase):

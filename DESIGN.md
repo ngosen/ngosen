@@ -60,12 +60,22 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 
 - Window: sidebar list on the left, page on the right. Below about 620px wide the form labels go
   above their fields.
-- Sidebar: the wordmark, a search field, then eight pages with a small line icon each:
-  Gõ chữ, Gõ tắt & Từ điển, Phím, Chuyển mã, Giao diện, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
+- Sidebar: the wordmark, a search field, then ten pages with a small line icon each:
+  Gõ chữ, Đoán chữ, Gõ tắt & Từ điển, Emoji, Phím, Theo từng app, Giao diện, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
+- Theo từng app: every app that has something of its own, read from fcitx5: its own mode, the
+  language the switch key remembered (only when the switch is per app), Emoji, Teencode and word
+  suggestions, each with a button that takes it off with Undo, and Vim mode shown without one.
+  Apps are added in the app itself, from the mode menu. In GTK each app is an `AdwExpanderRow`.
+  The Gõ chữ, Đoán chữ and Emoji pages show only one line for Teencode, word suggestions and emoji
+  per app: the apps by name (three or fewer) or how many, and a Xem button to this page.
 - Chuyển mã: the hotkey that converts text selected in an app, the two charsets with a Đảo chiều
   button, what to do after converting, then two text boxes in the typed size: text pasted in the
   first shows converted in the second as it is typed, through the running Ngó Sen.
+  It is the third tab of Phím, after Phím tắt and Keymap: a hotkey with its settings, set once
+  and rarely opened again.
+- Đoán chữ: everything that guesses words for the user, one switch per job, so a later guesser
+  gets a row here rather than a new page.
 - Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting), then the tips as plain lines. Nothing
   on it is a control, so the search field skips it. Gõ chữ shows one tip, picked at random, above
   its form.
@@ -74,8 +84,10 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   the group name in the label column ("Cách bỏ dấu:", "Gõ nhanh:"). A group with no checkbox to
   carry the name ("Phím gõ:") gets a line of its own.
 - The most common changes come first on Gõ chữ: Chế độ gõ, Kiểu gõ, Bảng mã.
-- A setting that does nothing because of a switch next to it is disabled, keeping its value
-  (`DEPENDS` in `core/catalog.py`). Search and "Mở cài đặt" land on that switch. Lists the user
+- A setting that does nothing because of a switch next to it is hidden, keeping its value
+  (`DEPENDS` in `core/catalog.py`), and comes back right under that switch when it is turned on.
+  Search still finds it, and it and "Mở cài đặt" land on that switch. The exception is a mode's key
+  on Phím tắt: it stays in the list, disabled, so the list keeps its order and shape. Lists the user
   writes (macros, dictionary, keymap) stay editable, so they can be filled before being turned on.
 - Bottom bar: Đưa về mặc định… on the left; Sao lưu… and Khôi phục… on the right. Only on pages with
   settings: Có gì mới, Kiểm tra máy and Giới thiệu have nothing there to reset or back up.
@@ -110,7 +122,7 @@ settings only through `settings-gui/core/`, so both windows save the same values
 
 - **libadwaita 1.5 or newer** (Ubuntu 24.04, Mint 22, Debian 13, Fedora 43). Where the system has an
   older one (Debian 12, Mint 21) the installer picks the Qt window.
-- **Stock widgets.** `AdwNavigationSplitView` with the eight pages in the sidebar, as in GNOME
+- **Stock widgets.** `AdwNavigationSplitView` with the ten pages in the sidebar, as in GNOME
   Settings; below about 600sp only one side shows. Each page is an `AdwPreferencesPage` of
   `AdwPreferencesGroup`s with `AdwSwitchRow`, `AdwComboRow`, `AdwEntryRow` and `AdwSpinRow`. A
   hint is the row's subtitle. No CSS beyond the brand marks and the accent colour.

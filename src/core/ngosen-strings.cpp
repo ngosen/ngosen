@@ -10,9 +10,22 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <cstdlib>
 #include <string_view>
 #include <utility>
 #include <vector>
+
+std::vector<std::string> takeStrings(char** list) {
+    std::vector<std::string> strings;
+    if (list == nullptr)
+        return strings;
+    for (char** s = list; *s != nullptr; ++s) {
+        strings.emplace_back(*s);
+        std::free(*s);
+    }
+    std::free(static_cast<void*>(list));
+    return strings;
+}
 
 bool isStartsWith(const std::string& str, const std::string& prefix) {
 #if __cplusplus >= 202002L

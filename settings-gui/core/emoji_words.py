@@ -173,6 +173,10 @@ class EmojiWords:
             shown.append(row)
         return shown
 
+    def reload_apps(self):
+        """Reads the apps again, keeping keyword changes not saved yet."""
+        self.on_apps = self._read_apps()
+
     def _read_apps(self):
         apps = [item.get("App", "") for item in self.dbus.get_sub_config_list(*ON_APPS) or []]
         return [app for app in apps if app]
@@ -182,25 +186,6 @@ class EmojiWords:
             return False
         self.on_apps = apps
         return True
-
-    def disable_app(self, app):
-        """Stops offering emoji in the app; returns an undo that puts it back, or None if not saved.
-
-        Both start from fcitx5's list, which the keyboard may have changed since the page loaded.
-        """
-        before = self._read_apps()
-        if not self._write_apps([a for a in before if a != app]):
-            return None
-        place = before.index(app) if app in before else len(before)
-
-        def undo():
-            current = self._read_apps()
-            if app in current:
-                self.on_apps = current
-                return True
-            return self._write_apps([*current[:place], app, *current[place:]])
-
-        return undo
 
     def save_apps(self):
         return self._write_apps(list(self.on_apps))

@@ -108,6 +108,18 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(target.sub_configs["app_rules"], rules)
         self.assertEqual(target.sub_configs["app_switches"], switches)
 
+    def test_a_table_fcitx5_did_not_give_writes_no_file(self):
+        # Restoring an empty list from it would clear the macros on the machine it goes to.
+        source = fake_fcitx.FakeDBusHandler(
+            sub_configs={"ngosen-macro": [{"Key": "vn", "Value": "Việt Nam"}]},
+            failing_tables={"ngosen-macro"},
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            with self.assertRaises(ValueError):
+                backup.export(source, path)
+            self.assertFalse(os.path.exists(path))
+
     def test_teencode_apps_come_back(self):
         apps = [{"App": "discord"}]
         source = fake_fcitx.FakeDBusHandler(sub_configs={"teencode_apps": apps})
@@ -117,6 +129,24 @@ class RoundTripTest(unittest.TestCase):
             backup.export(source, path)
             self.assertTrue(backup.apply(target, backup.load(path)))
         self.assertEqual(target.sub_configs["teencode_apps"], apps)
+
+    def test_word_suggestion_apps_come_back(self):
+        apps = [{"App": "kate"}]
+        source = fake_fcitx.FakeDBusHandler(sub_configs={"suggest_apps": apps})
+        target = fake_fcitx.FakeDBusHandler()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            backup.export(source, path)
+            self.assertTrue(backup.apply(target, backup.load(path)))
+        self.assertEqual(target.sub_configs["suggest_apps"], apps)
+
+    def test_a_backup_does_not_bring_back_a_notice_already_shown(self):
+        for mark in ("LearningAnnounced", "ChatShorthandAnnounced"):
+            target = fake_fcitx.FakeDBusHandler({mark: "True"})
+            data = {"config": {"DdFreeStyle": "False", mark: "False"}}
+            self.assertTrue(backup.apply(target, data))
+            self.assertEqual(target.values["DdFreeStyle"], "False")
+            self.assertEqual(target.values[mark], "True", mark)
 
     def test_an_older_backup_brings_its_rules_back_without_todays_switches(self):
         rules = [{"App": "kate", "Mode": "0"}]

@@ -44,6 +44,19 @@ namespace ngosen {
         virtual uintptr_t keepWords() const {
             return 0;
         }
+        // Chat abbreviations expanded for everyone; 0 for none.
+        virtual uintptr_t chatShorthand() const {
+            return 0;
+        }
+        // Đoán dấu's table and personal dictionary, shared by every field; 0 while it is off.
+        virtual uintptr_t diacritics() const {
+            return 0;
+        }
+        // The same table and dictionary for Cứu dấu on a selection, opened on first use even while
+        // Đoán dấu is off, and then learning nothing; 0 when there is no table.
+        virtual uintptr_t selectionDiacritics() {
+            return diacritics();
+        }
 
         // Shared by every field, so a saved log follows the user across windows.
         virtual Recorder& recorder() = 0;

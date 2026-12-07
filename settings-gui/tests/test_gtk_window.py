@@ -11,7 +11,9 @@ from urllib.parse import unquote
 
 # isort: off
 import window_display
-from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups
+from chat_sample import ChatEngine
+from core.catalog import MENU_ENTRIES
+from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
 
 # isort: on
@@ -25,7 +27,6 @@ NARROWEST_WINDOW = 360
 if CAN_RUN:
     from core.brand import MESSENGER_URL
     from core.catalog import (
-        DEPENDS,
         HINTS,
         MODE_BUTTON_ORDER,
         MODE_HINTS,
@@ -49,6 +50,15 @@ if CAN_RUN:
         update_repo,
         whats_new_content,
     )
+
+
+def settle(seconds=0.5):
+    """Runs the main loop for a while, so animations and layout finish."""
+    end = time.monotonic() + seconds
+    context = GLib.MainContext.default()
+    while time.monotonic() < end:
+        context.iteration(False)
+        time.sleep(0.005)
 
 
 def isolate(test):
@@ -90,6 +100,13 @@ class Restarting(FakeDBusHandler):
 
     def get_sub_config_list(self, path, root_key):
         return [] if self.down else super().get_sub_config_list(path, root_key)
+
+    def read_sub_config_list(self, path, root_key):
+        from core.ngosen_call import CallError
+
+        if self.down:
+            raise CallError(None)
+        return super().read_sub_config_list(path, root_key)
 
     def set_sub_config_list(self, path, root_key, data_list):
         return not self.down and super().set_sub_config_list(path, root_key, data_list)
@@ -165,6 +182,51 @@ class GtkWindowTest(unittest.TestCase):
         self.assertTrue(page.mode_buttons["Preedit"].get_active())
         self.assertEqual(page.rows["Mode"].get_subtitle(), MODE_HINTS["Preedit"])
         self.assertEqual(self.dbus.values, before)
+
+    def test_tabs_put_their_labels_under_the_icons_in_a_narrow_window(self):
+        # Side by side, "Chuyển mã" next to two other tabs is cut short in a narrow window and just
+        # above the width where the sidebar comes back.
+        def opened(width):
+            w = window.Window(None, FakeDBusHandler())
+            self.addCleanup(w.destroy)
+            w.set_default_size(width, 600)
+            w.present()
+            context = GLib.MainContext.default()
+            for _ in range(300):
+                if w.get_width() > 0 and w.split.get_width() > 0:
+                    break
+                context.iteration(False)
+                time.sleep(0.01)
+            for _ in range(20):
+                context.iteration(False)
+            if w.get_width() == 0 and not REQUIRED:
+                self.skipTest("the window was never laid out, as on a locked desktop")
+            return w
+
+        def policies(w):
+            return [
+                w.stack.get_child_by_name(n).get_first_child().get_policy()
+                for n in ("keys", "macros")
+            ]
+
+        def sp(value):
+            return round(Adw.LengthUnit.to_px(Adw.LengthUnit.SP, value, None))
+
+        narrow, wide = Adw.ViewSwitcherPolicy.NARROW, Adw.ViewSwitcherPolicy.WIDE
+        w = opened(NARROWEST_WINDOW)
+        self.assertTrue(0 < w.get_width() <= sp(600))
+        self.assertTrue(w.split.get_collapsed())
+        self.assertEqual(policies(w), [narrow, narrow])
+        w.reload()
+        self.assertEqual(policies(w), [narrow, narrow])
+        w = opened(sp(630))
+        self.assertTrue(sp(600) < w.get_width() <= sp(660))
+        self.assertFalse(w.split.get_collapsed())
+        self.assertEqual(policies(w), [narrow, narrow])
+        w = opened(sp(900))
+        self.assertGreater(w.get_width(), sp(660))
+        self.assertIsNone(w.get_current_breakpoint())
+        self.assertEqual(policies(w), [wide, wide])
 
     def test_every_page_fits_the_narrowest_window(self):
         # A breakpoint window does not grow for its content, and the stack takes its widest page's
@@ -288,6 +350,79 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(self.dbus.values["EnableMacro"], "False")
         self.page.formats["TimeFormat"].set_selected(1)
         self.assertEqual(self.dbus.values["TimeFormat"], "%H:%M:%S")
+
+    def chat_rows(self, page):
+        return [
+            (
+                row.get_title(),
+                row.get_subtitle(),
+                [b.get_label() for b in _children(row) if isinstance(b, Gtk.Button)],
+            )
+            for row in page.chat_rows
+        ]
+
+    def test_the_chat_switch_saves_and_does_not_wait_for_the_macro_switch(self):
+        row = self.page.switches["ChatShorthand"]
+        self.assertTrue(row.get_active())
+        self.assertIs(self.page.control_for("ChatShorthand"), row)
+        self.assertEqual(row.get_subtitle(), HINTS["ChatShorthand"])
+        self.page.switches["EnableMacro"].set_active(False)
+        self.assertTrue(row.get_visible())
+        row.set_active(False)
+        self.assertEqual(self.dbus.values["ChatShorthand"], "False")
+        self.assertFalse(
+            window.Window(None, self.dbus).macros.switches["ChatShorthand"].get_active()
+        )
+
+    def test_the_terminal_switch_is_off_and_hides_with_the_chat_switch(self):
+        row = self.page.switches["ChatShorthandInTerminals"]
+        self.assertFalse(row.get_active())
+        self.assertEqual(row.get_subtitle(), HINTS["ChatShorthandInTerminals"])
+        self.assertTrue(row.get_visible())
+        row.set_active(True)
+        self.assertEqual(self.dbus.values["ChatShorthandInTerminals"], "True")
+        self.page.switches["ChatShorthand"].set_active(False)
+        self.assertFalse(row.get_visible())
+
+    def test_the_chat_list_says_why_it_is_empty(self):
+        self.assertEqual(
+            self.page.chat_list.get_subtitle(),
+            "Ngó Sen is not running. Type something with it, then try again.",
+        )
+        self.assertFalse(self.page.chat_list.get_enable_expansion())
+        self.assertEqual(self.page.chat_rows, [])
+
+    def test_the_chat_list_puts_the_kept_keys_first(self):
+        dbus = ChatEngine(kept=["ko"])
+        page = window.Window(None, dbus).macros
+        self.assertEqual(page.chat_list.get_subtitle(), "Kept as typed: ko.")
+        self.assertTrue(page.chat_list.get_enable_expansion())
+        self.assertEqual(
+            self.chat_rows(page),
+            [("ko", "không", ["Expand again"]), ("ae", "anh em", []), ("dc", "được", [])],
+        )
+        # Taken back while the window was in the background.
+        dbus.kept.add("dc")
+        page.refresh_status()
+        self.assertEqual(page.chat_list.get_subtitle(), "Kept as typed: dc, ko.")
+        self.assertEqual([row[0] for row in self.chat_rows(page)], ["dc", "ko", "ae"])
+
+    def test_expand_again_gives_the_key_back_to_the_engine(self):
+        dbus = ChatEngine(kept=["ko"])
+        main = window.Window(None, dbus)
+        page = main.macros
+        button = next(b for b in _children(page.chat_rows[0]) if isinstance(b, Gtk.Button))
+        button.emit("clicked")
+        self.assertIn(("ExpandShorthandAgain", "ko"), dbus.asked)
+        self.assertEqual(main.toast.get_title(), "ko expands again.")
+        self.assertEqual(page.chat_list.get_subtitle(), "None is kept as typed.")
+        self.assertEqual(self.chat_rows(page)[0], ("ae", "anh em", []))
+
+    def test_expand_again_says_why_it_could_not(self):
+        main = window.Window(None, ChatEngine(kept=["ko"], refuses="Permission denied"))
+        main.macros.expand_again("ko")
+        self.assertEqual(main.toast.get_title(), "Could not expand it again: Permission denied")
+        self.assertEqual(self.chat_rows(main.macros)[0][2], ["Expand again"])
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -498,9 +633,13 @@ class GtkShortcutsPageTest(unittest.TestCase):
 
     def test_dropping_a_mode_saves_the_order(self):
         self.assertTrue(self.page.move("Off", "Sen"))
-        self.assertEqual(self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Emoji,Teencode,Vim")
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Emoji,Suggest,Teencode,Vim"
+        )
         self.page.move("Sen", "Emoji")
-        self.assertEqual(self.dbus.values["ModeOrder"], "Off,Preedit,Emoji,Sen,Teencode,Vim")
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Off,Preedit,Emoji,Sen,Suggest,Teencode,Vim"
+        )
 
     def test_show_page_opens_the_shortcuts_tab(self):
         self.window.show_page("keymap")
@@ -572,17 +711,17 @@ class GtkAppearancePageTest(unittest.TestCase):
 
     def test_letters_unlock_the_icon_colour(self):
         theme = self.page.rows["IconTheme"]
-        self.assertFalse(theme.get_sensitive())
+        self.assertFalse(theme.get_visible())
         kind = self.page.rows["TrayIconKind"]
         kind.set_selected(kind.values.index("vi / en"))
-        self.assertTrue(theme.get_sensitive())
+        self.assertTrue(theme.get_visible())
         names, _dark = self.page.model.tray_icons(True)
         self.assertTrue(names[0].startswith("fcitx-ngosen-text-vi-"))
 
     def test_picked_image_goes_where_trays_find_it(self):
         kind = self.page.rows["TrayIconKind"]
         kind.set_selected(kind.values.index("Custom image"))
-        self.assertTrue(self.page.rows["TrayImageVietnamese"].get_sensitive())
+        self.assertTrue(self.page.rows["TrayImageVietnamese"].get_visible())
         source = os.path.join(os.environ["XDG_DATA_HOME"], "flag.svg")
         with open(source, "w", encoding="utf-8") as f:
             f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>')
@@ -590,6 +729,70 @@ class GtkAppearancePageTest(unittest.TestCase):
         copy = self.dbus.values["TrayImageVietnamese"]
         self.assertIn("/icons/hicolor/scalable/apps/ngosen-tray-vi-", copy)
         self.assertEqual(self.page.model.tray_icons(False)[0][0], copy)
+
+
+@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
+class GtkTrayMenuEntriesTest(unittest.TestCase):
+    def setUp(self):
+        Adw.init()
+        isolate(self)
+
+    def window(self):
+        w = window.Window(None, FakeDBusHandler({"ShowMenuMacro": "False"}))
+        self.addCleanup(w.destroy)
+        w.present()
+        return w
+
+    def test_the_entries_start_closed_under_a_count(self):
+        page = self.window().appearance
+        self.assertFalse(page.menu_entries.get_expanded())
+        self.assertEqual(page.menu_entries.get_subtitle(), "6 of 7 entries")
+
+    def test_an_older_ngosen_without_the_entries_gets_no_group(self):
+        w = window.Window(None, OlderFcitx(missing=tuple(MENU_ENTRIES)))
+        self.addCleanup(w.destroy)
+        self.assertIsNone(w.appearance.menu_entries)
+
+    def test_the_count_follows_a_switch(self):
+        page = self.window().appearance
+        page.rows["ShowMenuCharset"].set_active(False)
+        self.assertEqual(page.menu_entries.get_subtitle(), "5 of 7 entries")
+
+    def test_a_search_result_opens_the_entries(self):
+        w = self.window()
+        w.search_entry.set_text("Capitalize Macro")
+        w._on_search(w.search_entry)
+        index = 0
+        while w.results.get_row_at_index(index).found[2] != "ShowMenuCapitalizeMacro":
+            index += 1
+        w.open_result(w.results.get_row_at_index(index))
+        self.assertTrue(w.appearance.menu_entries.get_expanded())
+
+    def test_opening_an_entry_opens_the_entries(self):
+        w = self.window()
+        self.assertTrue(w.open_setting("ShowMenuDictionary"))
+        self.assertTrue(w.appearance.menu_entries.get_expanded())
+
+    def test_an_opened_entry_is_scrolled_into_view(self):
+        w = self.window()
+        w.set_default_size(900, 500)
+        w.show_page("appearance")
+        settle()
+        self.assertTrue(w.open_setting("ShowMenuDictionary"))
+        settle(1.0)
+        row = w.appearance.control_for("ShowMenuDictionary")
+        scrolled = row.get_ancestor(Gtk.ScrolledWindow)
+        _x, top = row.translate_coordinates(scrolled, 0, 0)
+        self.assertIs(w.get_focus(), row)
+        self.assertGreaterEqual(top, 0)
+        self.assertLessEqual(top + row.get_height(), scrolled.get_height())
+
+    def test_the_group_is_one_search_result(self):
+        w = self.window()
+        w.search_entry.set_text("Show in the tray menu")
+        w._on_search(w.search_entry)
+        self.assertIsNotNone(w.results.get_row_at_index(0))
+        self.assertIsNone(w.results.get_row_at_index(1))
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -643,6 +846,24 @@ class GtkConvertPageTest(unittest.TestCase):
         self.assertIn("fcitx5 is not running", self.page.error.get_text())
         self.assertFalse(self.page.copy.get_sensitive())
 
+    def test_convert_is_the_third_keys_tab(self):
+        self.window.show_page("convert")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        tabs = self.window.tabs["convert"]
+        self.assertEqual(tabs.get_visible_child_name(), "convert")
+        names = [
+            tabs.get_pages().get_item(i).get_name() for i in range(tabs.get_pages().get_n_items())
+        ]
+        self.assertEqual(names, ["shortcuts", "keymap", "convert"])
+        self.assertNotIn("convert", [name for name, _title, _icon in self.window.pages])
+
+    def test_open_setting_focuses_the_hotkey(self):
+        self.window.show_page("about")
+        self.assertTrue(self.window.open_setting("ConvertKey"))
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
+        self.assertIs(self.window.get_focus(), self.page.hotkey)
+
     def test_hotkey_is_saved(self):
         self.page.hotkey.emit("recorded", "Control+Shift+F9")
         self.assertEqual(self.dbus.values["ConvertKey"], {"0": "Control+Shift+F9"})
@@ -684,30 +905,31 @@ class GtkLocksTest(unittest.TestCase):
 
     @staticmethod
     def page_with(w, key):
-        pages = (w.typing, w.shortcuts, w.appearance, w.macros, w.emoji)
+        pages = (w.typing, w.guessing, w.shortcuts, w.appearance, w.macros, w.emoji)
         return next(p for p in pages if p.control_for(key) is not None)
 
-    def test_every_locked_setting_is_insensitive_and_opens_what_unlocks_it(self):
+    @staticmethod
+    def shown(w, page, key):
+        """A mode key stays in place, greyed; any other locked row is hidden."""
+        if page is w.shortcuts:
+            return w.shortcuts.mode_keys[key].get_sensitive()
+        return page.control_for(key).get_visible()
+
+    def test_every_locked_setting_is_out_of_the_way_and_opens_what_unlocks_it(self):
         for values, _unlocked, keys in lock_groups():
             w = self.window(values)
             for key in keys:
                 page = self.page_with(w, key)
-                locked = (
-                    w.shortcuts.mode_keys[key] if page is w.shortcuts else page.control_for(key)
-                )
-                self.assertFalse(locked.get_sensitive(), key)
+                self.assertFalse(self.shown(w, page, key), key)
                 self.assertTrue(w.open_setting(key), key)
-                self.assertIs(w.get_focus(), page.control_for(DEPENDS[key][0]), key)
+                self.assertIs(w.get_focus(), page.control_for(unlocker(key)), key)
 
-    def test_every_setting_is_sensitive_and_opens_itself_when_unlocked(self):
+    def test_every_setting_shows_and_opens_itself_when_unlocked(self):
         for _locked, values, keys in lock_groups():
             w = self.window(values)
             for key in keys:
                 page = self.page_with(w, key)
-                locked = (
-                    w.shortcuts.mode_keys[key] if page is w.shortcuts else page.control_for(key)
-                )
-                self.assertTrue(locked.get_sensitive(), key)
+                self.assertTrue(self.shown(w, page, key), key)
                 self.assertTrue(w.open_setting(key), key)
                 self.assertIs(w.get_focus(), page.control_for(key), key)
 
@@ -722,7 +944,7 @@ class GtkLocksTest(unittest.TestCase):
                 while w.results.get_row_at_index(index).found[2] != key:
                     index += 1
                 w.open_result(w.results.get_row_at_index(index))
-                self.assertIs(w.get_focus(), page.control_for(DEPENDS[key][0]), key)
+                self.assertIs(w.get_focus(), page.control_for(unlocker(key)), key)
 
     def test_a_controller_locks_and_unlocks_at_once(self):
         w = self.window({"AutoNonVnRestore": "True", "EnableMacro": "True"})
@@ -730,11 +952,11 @@ class GtkLocksTest(unittest.TestCase):
             (w.typing.rows["AutoNonVnRestore"], w.typing.rows["DdFreeStyle"], True),
             (w.macros.switches["EnableMacro"], w.macros.formats["DateFormat"], True),
         ):
-            self.assertTrue(locked.get_sensitive())
+            self.assertTrue(locked.get_visible())
             controller.set_active(not switch)
-            self.assertFalse(locked.get_sensitive())
+            self.assertFalse(locked.get_visible())
             controller.set_active(switch)
-            self.assertTrue(locked.get_sensitive())
+            self.assertTrue(locked.get_visible())
 
     def test_a_locked_mode_keeps_its_checkbox_and_row(self):
         w = self.window({"ShowModeEmoji": "True"})
@@ -752,19 +974,37 @@ class GtkLocksTest(unittest.TestCase):
     def test_locks_follow_undo_and_the_defaults(self):
         w = self.window({"AutoNonVnRestore": "True"})
         w.typing.rows["AutoNonVnRestore"].set_active(False)
-        self.assertFalse(w.typing.rows["DdFreeStyle"].get_sensitive())
+        self.assertFalse(w.typing.rows["DdFreeStyle"].get_visible())
         w.undo()
-        self.assertTrue(w.typing.rows["DdFreeStyle"].get_sensitive())
+        self.assertTrue(w.typing.rows["DdFreeStyle"].get_visible())
         w.typing.rows["AutoNonVnRestore"].set_active(False)
         w.restore_defaults()
-        self.assertTrue(w.typing.rows["DdFreeStyle"].get_sensitive())
+        self.assertTrue(w.typing.rows["DdFreeStyle"].get_visible())
 
     def test_the_macro_locks_follow_undo(self):
         w = self.window({"EnableMacro": "True"})
         w.macros.switches["EnableMacro"].set_active(False)
-        self.assertFalse(w.macros.formats["TimeFormat"].get_sensitive())
+        self.assertFalse(w.macros.formats["TimeFormat"].get_visible())
         w.undo()
-        self.assertTrue(w.macros.formats["TimeFormat"].get_sensitive())
+        self.assertTrue(w.macros.formats["TimeFormat"].get_visible())
+
+
+@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
+class GtkRestoreDefaultsTest(unittest.TestCase):
+    def setUp(self):
+        Adw.init()
+        isolate(self)
+
+    def test_teencode_and_suggestions_per_app_are_cleared_and_undone(self):
+        tables = {"teencode_apps": [{"App": "zalo"}], "suggest_apps": [{"App": "firefox"}]}
+        fake = FakeDBusHandler(sub_configs={k: list(v) for k, v in tables.items()})
+        w = window.Window(None, fake)
+        self.addCleanup(w.destroy)
+        w.restore_defaults()
+        self.assertEqual(fake.sub_configs["teencode_apps"], [])
+        self.assertEqual(fake.sub_configs["suggest_apps"], [])
+        w.undo()
+        self.assertEqual(fake.sub_configs, {**fake.sub_configs, **tables})
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -812,8 +1052,35 @@ class GtkStatusLinesTest(unittest.TestCase):
         written = dict(fake.values)
         w._refresh_statuses()
         self.assertFalse(w.macros.switches["EnableMacro"].get_active())
-        self.assertFalse(w.macros.formats["TimeFormat"].get_sensitive())
+        self.assertFalse(w.macros.formats["TimeFormat"].get_visible())
         self.assertTrue(w.dictionary.switch.get_active())
+        self.assertEqual(fake.values, written)
+
+    def test_a_tray_icon_kind_saved_outside_the_window_shows_its_rows(self):
+        fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
+        w = self.window(fake)
+        self.assertFalse(w.appearance.rows["IconTheme"].get_visible())
+        fake.values["TrayIconKind"] = "V / E"
+        w._refresh_statuses()
+        self.assertTrue(w.appearance.rows["IconTheme"].get_visible())
+        self.assertFalse(w.appearance.rows["TrayIconSize"].get_visible())
+
+    def test_emoji_suggestions_saved_outside_the_window_show_their_rows(self):
+        fake = FakeDBusHandler({"EmojiSuggestions": "False"})
+        w = self.window(fake)
+        self.assertFalse(w.emoji.control_for("YahooEmoticons").get_visible())
+        fake.values["EmojiSuggestions"] = "True"
+        w._refresh_statuses()
+        self.assertTrue(w.emoji.control_for("YahooEmoticons").get_visible())
+
+    def test_guessing_saved_outside_the_window_shows_and_unlocks(self):
+        fake = FakeDBusHandler({"GuessDiacritics": "False"})
+        w = self.window(fake)
+        fake.values["GuessDiacritics"] = "True"
+        written = dict(fake.values)
+        w._refresh_statuses()
+        self.assertTrue(w.guessing.rows["GuessDiacritics"].get_active())
+        self.assertTrue(w.guessing.rows["GuessFixStrength"].get_visible())
         self.assertEqual(fake.values, written)
 
     def test_the_custom_note_needs_keys_as_in_the_qt_window(self):
@@ -835,10 +1102,18 @@ class GtkStatusLinesTest(unittest.TestCase):
     def test_the_retone_note_follows_the_charset(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
         w = self.window(fake)
+        self.assertIn("RetoneSelection", w.guessing.rows)
+        self.assertNotIn("RetoneSelection", w.typing.rows)
         row = w.typing.rows["OutputCharset"]
-        self.assertFalse(w.typing.retone_note.get_visible())
+        self.assertFalse(w.guessing.retone_note.get_visible())
         row.set_selected(row.values.index("VIQR"))
-        self.assertTrue(w.typing.retone_note.get_visible())
+        self.assertTrue(w.guessing.retone_note.get_visible())
+        w.guessing.rows["RetoneSelection"].set_active(False)
+        self.assertFalse(w.guessing.retone_note.get_visible())
+
+    def test_retyping_after_a_switch_has_no_row(self):
+        w = self.window(FakeDBusHandler())
+        self.assertFalse(w.open_setting("RetypeAfterSwitch"))
 
     def test_the_lines_hide_without_fcitx5(self):
         fake = Restarting({"EnableMacro": "False"})
@@ -855,7 +1130,7 @@ class GtkStatusLinesTest(unittest.TestCase):
         written = dict(fake.values)
         w._refresh_statuses()
         self.assertFalse(w.typing.rows["AutoNonVnRestore"].get_active())
-        self.assertFalse(w.typing.rows["DdFreeStyle"].get_sensitive())
+        self.assertFalse(w.typing.rows["DdFreeStyle"].get_visible())
         row = w.typing.rows["OutputCharset"]
         self.assertEqual(row.values[row.get_selected()], "VIQR")
         self.assertEqual(fake.values, written)
@@ -912,6 +1187,18 @@ class GtkUndoTest(unittest.TestCase):
         self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
         self.assertEqual(self.window.tabs["dictionary"].get_visible_child_name(), "dictionary")
         self.assertIn("typing", [name for name, _w in self.window.search_pages])
+
+    def test_undo_stays_on_the_convert_tab(self):
+        self.window.show_page("convert")
+        before = self.dbus.values["ConvertKey"]
+        self.assertEqual(before, "")
+        self.window.convert.hotkey.emit("recorded", "Control+Shift+F9")
+        self.assertEqual(self.dbus.values["ConvertKey"], {"0": "Control+Shift+F9"})
+        self.undo()
+        self.assertEqual(self.dbus.values["ConvertKey"], before)
+        self.assertEqual(self.window.convert.hotkey.key, "")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
 
     def test_undo_keeps_what_fcitx5_remembered_since_the_window_opened(self):
         kate = [{"App": "kate", "Mode": "3"}]
@@ -1350,6 +1637,20 @@ class GtkSearchTest(unittest.TestCase):
         self.assertIs(self.window.get_focus(), results[0].found[0])
         self.assertEqual(self.window.side_stack.get_visible_child_name(), "pages")
 
+    def test_a_found_convert_hotkey_opens_with_its_key(self):
+        row = self.window.convert.hotkey.get_ancestor(Adw.ActionRow)
+        results = [r for r in self.search(row.get_title()) if r.found[0] is row]
+        self.assertEqual(results[0].found[1:], ("convert", "ConvertKey"))
+        self.window.open_result(results[0])
+        self.assertIs(self.window.get_focus(), self.window.convert.hotkey)
+
+    def test_guessing_settings_open_on_their_own_page(self):
+        for key in ("GuessDiacritics", "GuessFixStrength"):
+            self.window.show_page("about")
+            self.assertTrue(self.window.open_setting(key), key)
+            self.assertEqual(self.window.stack.get_visible_child_name(), "guessing", key)
+            self.assertIsNone(self.window.typing.control_for(key), key)
+
     def test_enter_right_after_typing_opens_what_was_typed(self):
         self.search("about")
         self.window.search_entry.set_text("dd to produce")
@@ -1407,7 +1708,10 @@ class GtkWhatsNewPageTest(unittest.TestCase):
             w.set_focus(None)
             button.emit("clicked")
             if kind == "setting":
-                controls = [p.control_for(name) for p in (w.typing, w.shortcuts, w.appearance)]
+                controls = [
+                    p.control_for(name)
+                    for p in (w.typing, w.guessing, w.shortcuts, w.appearance, w.convert)
+                ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
             else:
                 self.assertEqual(w.stack.get_visible_child_name(), name)
@@ -1528,7 +1832,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
     def test_without_fcitx5_open_setting_does_nothing(self):
         other = window.Window(None, NoFcitx())
         self.addCleanup(other.destroy)
-        self.assertFalse(other.open_setting("RetypeAfterSwitch"))
+        self.assertFalse(other.open_setting("RetoneSelection"))
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")

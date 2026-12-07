@@ -11,12 +11,26 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::engine::{BambooEngine, Dictionary, WordList};
 use crate::macro_table::MacroTable;
+use crate::shorthand::Shorthand;
 
 pub enum Object {
     Engine(Box<BambooEngine>),
     MacroTable(Arc<MacroTable>),
     Dictionary(Arc<Dictionary>),
     WordList(Arc<WordList>),
+    Diacritics(Arc<DiacriticsStore>),
+    Shorthand(Arc<Shorthand>),
+}
+
+/// Đoán dấu's personal dictionary, which every field shares, and the save writing it, if any.
+pub struct DiacriticsStore {
+    pub dictionary: Arc<Mutex<timsen::Dictionary>>,
+    /// The file the dictionary is kept in.
+    pub path: std::path::PathBuf,
+    pub learning: Arc<crate::engine::Learning>,
+    /// The extras file loaded with the table.
+    pub extras: Mutex<String>,
+    pub saving: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
 struct Registry {
@@ -69,6 +83,20 @@ pub fn word_list(handle: usize) -> Option<Arc<WordList>> {
     }
 }
 
+pub fn diacritics(handle: usize) -> Option<Arc<DiacriticsStore>> {
+    match registry().objects.get(&handle) {
+        Some(Object::Diacritics(store)) => Some(Arc::clone(store)),
+        _ => None,
+    }
+}
+
+pub fn shorthand(handle: usize) -> Option<Arc<Shorthand>> {
+    match registry().objects.get(&handle) {
+        Some(Object::Shorthand(shorthand)) => Some(Arc::clone(shorthand)),
+        _ => None,
+    }
+}
+
 pub fn delete_handle(handle: usize) {
     registry().objects.remove(&handle);
 }
@@ -84,6 +112,8 @@ mod tests {
         assert!(macro_table(0).is_none());
         assert!(dictionary(0).is_none());
         assert!(word_list(0).is_none());
+        assert!(diacritics(0).is_none());
+        assert!(shorthand(0).is_none());
         delete_handle(0);
     }
 

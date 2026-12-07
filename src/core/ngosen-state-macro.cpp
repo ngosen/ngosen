@@ -8,6 +8,7 @@
  */
 // TypingState: macros, double space to period, double hyphen to em dash, and the key that locks a word.
 #include "ngosen-state.h"
+#include "ngosen-app-quirks.h"
 #include "ngosen-clock.h"
 #include "ngosen-globals.h"
 #include "ngosen-keysym.h"
@@ -20,7 +21,15 @@
 
 namespace ngosen {
 
+    namespace {
+        constexpr uint64_t QuickTapUs = 300000;
+        // Backspaces sent before the app sees the lock key go up would delete as Ctrl+BackSpace, the whole word.
+        constexpr uint64_t LockKeyUpUs = 30000;
+    } // namespace
+
     void TypingState::handleDoubleSpaceReplacement() {
+        // Đoán dấu still expects the space it saw, so its next change would not find it.
+        dropGuessRun();
         performReplacement(oldPreBuffer_, " ", ". ");
         NGOSEN_INFO("Commit: . ");
         if (engine_->options().autoCapitalizeAfterPunctuation) {
@@ -43,19 +52,24 @@ namespace ngosen {
         const auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (!pulled || *pulled.get() == 0)
             return false;
-        const std::string expansion = spelledAtWordEnd(pulled.get());
-        if (oldPreBuffer_ == expansion)
+        // The Enter waits for the replacement, so the guess may still change earlier words.
+        const auto        guess     = takeGuess(pulled.get(), oldPreBuffer_);
+        const std::string expansion = spelledAtWordEnd(guess ? guess->text : pulled.get());
+        const std::string inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
+        if (inField == expansion)
             return false;
         std::string deletedPart;
         std::string addedPart;
-        ngosen::utf8::compareAndSplitStrings(oldPreBuffer_, expansion, deletedPart, addedPart);
+        ngosen::utf8::compareAndSplitStrings(inField, expansion, deletedPart, addedPart);
         // Same limits as a word a space ends: a field that cannot take the edit keeps the typed word.
         if (!deletedPart.empty() && (!canSendBackspaces() || keepsWordRaw(deletedPart))) {
+            if (guess)
+                dropGuessRun();
             rawWord_ = false;
             lastWord_.clear();
             return false;
         }
-        NGOSEN_INFO("Word before Enter: " + logged(oldPreBuffer_) + " -> " + logged(expansion));
+        NGOSEN_INFO("Word before Enter: " + logged(inField) + " -> " + logged(expansion));
         hasHistory_ = false;
         ResetEngine(bambooEngine_.handle());
         oldPreBuffer_.clear();
@@ -68,13 +82,15 @@ namespace ngosen {
         enter_after_replacement_ = true;
         enter_after_key_         = ngosen::EditKey::Return;
         enter_key_live_          = true;
-        performReplacement(oldPreBuffer_, deletedPart, addedPart);
+        performReplacement(inField, deletedPart, addedPart);
         enter_key_live_ = false;
-        // Done already, so the Enter can go to the app as typed.
-        if (!enter_after_replacement_)
-            keyEvent.passToApp();
-        else
+        if (enter_after_replacement_)
             keyEvent.accept();
+        // Done already, but a D-Bus or IBus app can take the Enter before the commit just sent.
+        else if (ngosen::keyOvertakesCommit(host_->field()))
+            holdEnterAfterCommit(keyEvent);
+        else
+            keyEvent.passToApp();
         return true;
     }
 
@@ -191,8 +207,10 @@ namespace ngosen {
         if (!isLockWordModifier(keyEvent.sym())) {
             tracking_modifier_tap_ = false;
             // A waiting swap would go out with this modifier held.
-            if (!keyEvent.isRelease())
+            if (!keyEvent.isRelease()) {
                 lockSwapDue_ = false;
+                revertDue_   = false;
+            }
             return;
         }
         if (!keyEvent.isRelease()) {
@@ -201,11 +219,14 @@ namespace ngosen {
             tracking_modifier_tap_  = (keyEvent.states() & held) == 0;
             // Pressed again before the swap ran: the swap would go out with Ctrl down, and this tap takes it back.
             tapTakesBackSwap_ = std::exchange(lockSwapDue_, false);
+            revertDue_        = false;
+            tapPressedUs_     = ngosen::monotonicUs();
             return;
         }
         if (!tracking_modifier_tap_)
             return;
         tracking_modifier_tap_ = false;
+        tapWasQuick_           = ngosen::monotonicUs() - tapPressedUs_ < QuickTapUs;
         if (std::exchange(tapTakesBackSwap_, false)) {
             NGOSEN_INFO("Locked word swap taken back");
             return;
@@ -233,8 +254,11 @@ namespace ngosen {
         // A tap between words leaves the last word open to Backspace.
         const uintptr_t          engine = bambooEngine_.handle();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(engine));
-        if (!preedit || *preedit.get() == 0)
+        if (!preedit || *preedit.get() == 0) {
+            if (tapWasQuick_)
+                revertChangedWordsSoon();
             return;
+        }
         ngosen::UniqueCPtr<char> keys(EnginePullRawText(engine));
         ngosen::UniqueCPtr<char> composed(EnginePullComposed(engine));
         LockedWord               word{.keys = keys ? keys.get() : "", .composed = composed ? composed.get() : "", .showsComposed = true};
@@ -249,6 +273,7 @@ namespace ngosen {
             dropPickableEmoji();
         // The word is already in the app; the engine only has to forget it. Off mode keeps a word for macros too.
         ResetEngine(engine);
+        hideWordOffer();
         oldPreBuffer_.clear();
         lastWord_.clear();
         hasHistory_ = false;
@@ -262,11 +287,9 @@ namespace ngosen {
             swapLockedWordSoon();
     }
 
-    // Backspaces sent before the app sees the lock key go up would delete as Ctrl+BackSpace, the whole word.
     void TypingState::swapLockedWordSoon() {
-        constexpr uint64_t LockKeyUpUs = 30000;
-        lockSwapDue_                   = true;
-        lock_swap_timer_               = host_->startTimer(ngosen::monotonicUs() + LockKeyUpUs, 0, [this](ngosen::Timer&) {
+        lockSwapDue_     = true;
+        lock_swap_timer_ = host_->startTimer(ngosen::monotonicUs() + LockKeyUpUs, 0, [this](ngosen::Timer&) {
             runDueLockSwap();
             return false;
         });
@@ -277,6 +300,46 @@ namespace ngosen {
             return;
         if (lockedWord_ && !is_deleting_.load(std::memory_order_acquire) && lockedWordStillThere())
             swapLockedWord();
+    }
+
+    void TypingState::revertChangedWordsSoon() {
+        revertDue_    = true;
+        revert_timer_ = host_->startTimer(ngosen::monotonicUs() + LockKeyUpUs, 0, [this](ngosen::Timer&) {
+            revertChangedWords();
+            return false;
+        });
+    }
+
+    void TypingState::revertChangedWords() {
+        if (!std::exchange(revertDue_, false) || is_deleting_.load(std::memory_order_acquire) || g_mouse_clicked.load(std::memory_order_acquire) || !reportsTextInTime())
+            return;
+        const uintptr_t          engine = bambooEngine_.handle();
+        ngosen::UniqueCPtr<char> shown(EngineRevertShown(engine));
+        if (!shown)
+            return;
+        const std::string before = spelledAtWordEnd(shown.get());
+        const Surrounding s      = host_->surrounding();
+        // Putting words back teaches them as typed, so not when the field shows other text.
+        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, before, false)) {
+            NGOSEN_INFO("Revert: the field shows other text");
+            return;
+        }
+        ngosen::UniqueCPtr<char> reverted(EngineRevert(engine));
+        if (!reverted)
+            return;
+        std::string deletedPart;
+        std::string addedPart;
+        ngosen::utf8::compareAndSplitStrings(before, spelledAtWordEnd(reverted.get()), deletedPart, addedPart);
+        // Backspace must not reopen the last word as the field showed it before.
+        lastWord_.clear();
+        droppedWord_.clear();
+        NGOSEN_INFO("Revert: changed words swapped");
+        if (mode() == ngosen::Mode::Sen) {
+            performReplacement(before, deletedPart, addedPart);
+            return;
+        }
+        deleteBeforeCursor(ngosen::utf8::length(deletedPart));
+        commit(addedPart);
     }
 
     void TypingState::commitComposedPreedit(const std::string& composed) {

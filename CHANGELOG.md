@@ -10,6 +10,248 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Terminal: công tắc **Cả trong terminal, kèm sửa phím gõ nhầm** (tên cũ: Bung chữ viết tắt cả
+  trong terminal) giờ sửa luôn chữ gõ đảo hai phím hay thừa một phím khi chắc chắn, ở dấu cách (`xin hcaof` thành
+  `xin chào`), kể cả khi Đoán dấu tắt, với bảng mã Unicode (không phải Unicode tổ hợp). Chỉ thêm dấu bạn đã gõ, không bỏ phím gõ đôi, Backspace ngay sau dấu cách
+  lấy lại được. Gõ lại 30.935 dòng lệnh của tldr-pages, không chữ nào bị sửa. (#1193, #1194, #1198)
+- Terminal: khi bật Đoán dấu, học và công tắc sửa phím gõ nhầm trong terminal, chữ bạn Backspace rồi gõ lại
+  thành một chữ có dấu cũng được học trong terminal (gõ lại `cvaif` thành `cái` hai lần, lần sau tự ra
+  `cái`). Gõ lại không dấu, như sửa tên lệnh, thì không học. (#1196)
+- Đoán dấu: công tắc mới **Biết ca dao, tục ngữ và thơ xưa** (tắt sẵn) ở trang Đoán chữ. Bật lên thì ca dao, tục
+  ngữ và câu thơ cũ gõ không dấu ra đúng dấu khi khớp từ bốn chữ liền nhau, theo danh sách khoảng 43.000 câu
+  (Wikiquote, Wiktionary, Wikisource). Tốn thêm khoảng 8 MB bộ nhớ. (#1192)
+- Gợi ý chữ: khi bật cả **Biết ca dao, tục ngữ và thơ xưa**, gõ xong bốn chữ liền nhau của một câu thì ô gợi ý
+  đưa luôn phần còn lại, chọn một lần là xong (`mot con sau lam` gợi `rầu nồi canh`), nếu trong danh sách
+  chỉ có một cách đi tiếp từ bốn chữ đó. (#1197)
+- Đoán dấu biết 15.170 tên người và nơi chốn (từ Wikidata): gõ một tên từ hai chữ trở lên, viết hoa từng chữ
+  ở giữa câu, thì tên ra đúng dấu. Gõ thử 3.125 tên không dấu, số tên ra đúng trọn tăng từ 86,8% lên 97,0%.
+  Tốn thêm khoảng 2 MB bộ nhớ. (#1189)
+- Đoán dấu: tên trong danh sách gõ ở đầu câu cũng ra đúng dấu (`Ha Noi` → Hà Nội), dù chữ đầu câu khác vẫn để
+  nguyên như gõ. (#1190)
+- Gợi ý chữ: chữ đầu câu gõ không dấu thì khung mời kèm tên riêng nó mở đầu khi chữ sau gần như chắc (`viet` →
+  Việt Nam); sau một chữ viết hoa, chữ gợi ý ghép với nó thành tên riêng cũng được viết hoa. (#1191)
+- Gợi ý chữ: gõ xong một chữ và dấu cách, hoặc vừa chọn một chữ, thì khung hiện luôn chữ hay đi sau khi Ngó Sen
+  khá chắc, chưa cần gõ chữ cái nào: `;` hoặc Tab lấy, Esc ẩn, phím số vẫn gõ ra số. (#1188)
+- Gợi ý chữ: chữ đầu câu gõ không dấu (Đoán dấu để nguyên chữ này) thì khung mời luôn bản có dấu của nó:
+  gõ `viet` có `Việt`, gõ `toi` có `tôi`. Chọn thì Ngó Sen nhớ. (#1183)
+- Công tắc **Bung chữ viết tắt cả trong terminal** ở trang **Gõ tắt**, tắt sẵn: cho ai chat trong app
+  terminal, ở kiểu Gõ Sen. Bật lên thì lệnh gõ ra cũng bị bung (`cd ko` thành `cd không`). Chỉ bung ở các
+  terminal mà Ngó Sen nhận ra lúc hỏi mật khẩu, nên terminal trong VS Code hay trình duyệt vẫn không. (#1173)
+  Trong terminal, chữ viết tắt chỉ bung khi gõ dấu cách, không bung trước dấu chấm, `/`, `|` hay Enter, và
+  không đổi những chữ trùng tên lệnh như `dc`, `vd`, `ns`. (#1184)
+- Đoán dấu học từ chữ bạn xoá rồi gõ lại: Backspace ngay sau một chữ sai, xoá rồi gõ chữ đúng hai lần liền
+  theo cùng một cách (`cvais` thành `cái`), thì lần sau gõ `cvais` rồi dấu cách ra luôn `cái`. Chỉ học khi
+  chữ cũ không phải chữ tiếng Việt hay tiếng Anh và hai chữ khác nhau một hai chữ cái; không ở terminal, ô
+  địa chỉ. Backspace ngay sau lần thay thì thôi thay. Danh sách chữ thay được lưu cạnh tệp chữ đã học, nên
+  khởi động lại fcitx5 vẫn còn; **Quên hết** xoá cả nó. (#1171, #1181)
+  Trang **Đoán chữ** có nút **Xem chữ được thay** để xem danh sách và **Thôi thay** từng chữ. (#1182)
+- Đoán dấu: gõ `toi di hoc` ra `toi đi học`, `tôi khong biet` ra `tôi không biết`; câu đã có chữ bạn tự gõ
+  dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên (`tôi thay pin` vẫn là `thay`). Bật ở trang
+  mới **Đoán chữ** trong cửa sổ cài đặt.
+  Đoán dấu cũng sửa âm tiết gõ trượt phím, với ba mức chọn ở trang này: thận trọng, vừa, mạnh. Đoán dấu học từ chữ
+  bạn gõ để đoán sát cách bạn viết; việc học bật sẵn, báo một lần bằng thông báo, và trang Đoán chữ có nút
+  Xem, Quên hết cùng lời nói rõ học gì, lưu ở đâu. Chữ bung ra từ gõ tắt không bao giờ được học. Trong
+  terminal, Đoán dấu nghỉ trừ khi bật **Đoán cả trong terminal**, vì ở đó nó không sửa lại được chữ trước.
+  Gói cài có sẵn bảng đoán dấu (12 MB), không cần tải gì thêm và không cần mạng; bảng chỉ đếm trên Wikipedia
+  và FineWeb-2, nên các bản phân phối Linux đóng gói kèm được. Dòng giải thích dưới công
+  tắc nói rõ Đoán dấu thêm dấu cho chữ gõ không dấu và sửa gõ nhầm lúc gõ hằng ngày, đừng kỳ vọng nhiều khi bỏ dấu cả câu
+  hay thử câu lắt léo. (#1034, #1062, #1068, #1153, #1172)
+- Bảng đoán dấu có sẵn còn 6.815 chữ có dấu, trước đây có 30.812. Chữ có dấu được giữ theo danh sách chính
+  tả của Ngó Sen, có thêm bớt tay vài chục chữ. Bảng bỏ chữ gõ sai như `đuờng` và chữ viết tắt khi chat như
+  `đc`, nên Đoán dấu không tự thêm những chữ này. Bảng vẫn giữ chữ không dấu như tên tiếng Anh, và Đoán dấu
+  vẫn học chữ bạn gõ như trước. Tỷ lệ đoán đúng gần như trước trên Wikipedia và diễn đàn, giảm khoảng 0,4
+  điểm phần trăm trên một tập bình luận mạng xã hội viết nhiều chữ tắt. Một vài từ tiếng Anh như `andre`
+  không còn bị thêm dấu thành `andré`. (#1137)
+- Đoán chữ sửa được từ gõ trượt phím: bấm nhầm phím bên cạnh (`mguoifw`),
+  hai phím ngược thứ tự, bấm đúp một phím (`nguoiwff`) hay thừa một phím (`nguwowpif`) đều ra `người` khi
+  các chữ đứng trước cho thấy đó là chữ bạn định gõ, như sau `mọi`. Mỗi từ chỉ sửa một lần trượt, và chỉ
+  sửa khi rất chắc, nên nhiều từ gõ trượt vẫn giữ nguyên. Backspace ngay sau khi sửa trả lại đúng chữ đã gõ.
+  (#1036)
+- Đoán chữ sửa được nhiều từ gõ trượt hơn: từ chưa đủ chắc lúc gõ xong thì được xét lại khi bạn gõ xong từ
+  kế tiếp, có thêm từ đó làm căn cứ. Gõ `tooi nois tieegns vieetj` thì `tieegns` thành `tiếng` ngay khi
+  `việt` gõ xong. Vì lúc đó chữ được sửa là từ đứng trước, việc này chỉ chạy ở ô nhập cho bộ gõ xem chữ đang
+  có. Backspace ngay sau từ kế tiếp trả lại đúng chữ đã gõ; trả lại đủ ba lần thì từ đó về sau giữ nguyên
+  chữ ấy. (#1037, #1038, #1054)
+- Đoán chữ nay học cả chữ không dấu bạn gõ cố ý: chữ mà Ngó Sen chưa biết, như tên riêng `gemini`,
+  sau ba lần gõ rồi gõ tiếp thì được nhớ, và phần sửa âm tiết gõ sai không đổi nó nữa. Chỉ chữ dài 2 đến
+  10 chữ cái; không học trong terminal và ô mật khẩu; nút **Xem** hiện chữ đã nhớ, **Quên hết** xoá được.
+  (#1047)
+- Đoán dấu: chạm nhanh `Ctrl` ngay sau dấu cách thì các chữ Đoán dấu đã đổi trong câu trở về như lúc gõ,
+  chạm lần nữa thì lấy lại chữ máy đổi. Câu gõ toàn không dấu thì chỉ chữ bị sửa mới trở về, dấu máy thêm
+  vẫn giữ; câu không có chữ nào bị sửa thì dấu máy thêm trở về, để `kho ca dao` không bị kẹt thành
+  `khô cá đao`. Chỉ chạy khi phím chốt chữ là `Ctrl`, và ở app báo chữ kịp cho bộ gõ. (#1060, #1064)
+- Đoán dấu: bấm Backspace ngay sau dấu cách thì chữ Đoán dấu vừa thêm dấu trở về đúng như đã gõ, như với
+  chữ bị sửa: gõ `con` ra `còn`, Backspace lại thành `con`. Nếu chữ đó vừa làm Đoán dấu sửa chữ đứng trước
+  thì Backspace trả lại chữ được sửa trước. (#1071)
+- Gõ tắt có sẵn chữ viết tắt khi chat, bật sẵn: `ko` thành `không`, `dc` thành `được`, `cviec` thành
+  `công việc`. Lần đầu bung, Ngó Sen báo một lần bằng thông báo của desktop. Backspace ngay sau dấu cách trả
+  lại chữ đã gõ; chữ nào bạn trả lại hai lần liền thì từ đó giữ nguyên như gõ. Trang Gõ tắt có danh sách
+  các chữ viết tắt, chữ đang được giữ nguyên đứng đầu kèm nút **Bung lại**, và công tắc **Bung chữ viết tắt
+  khi chat** để tắt. Không bung trong terminal, ô mật khẩu, ô địa chỉ, và ở kiểu gõ gạch chân trong app
+  không báo chữ cho bộ gõ. Trong VS Code và các trình soạn code cùng họ, chữ viết tắt bung ở ô soạn thảo,
+  còn terminal gắn sẵn được nhận ra từ chữ thứ hai ở kiểu Gõ Sen.
+  (#1039, #1040, #1042, #1043, #1045, #1046, #1048, #1049, #1051)
+- Gợi ý chữ khi gõ, cần bật Đoán dấu: tắt sẵn, bật cho từng app bằng phím `g` trong menu `` ` ``. Đang gõ một
+  chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng trước
+  (trước đây khung xếp dọc, tối đa ba chữ). `;` lấy chữ đầu đang được tô sáng, Tab lấy chữ thứ hai, `1` `2`
+  `3` lấy chữ thứ ba, tư, năm. Phím số chỉ chọn khi đã gõ ít nhất hai chữ cái, nên `x2` và `t5` vẫn gõ ra số;
+  nhấp `Ctrl` trước thì số gõ ra số. Lỡ chọn bằng số thì Backspace trả lại chữ đã gõ và phím số gõ ra số tới hết
+  chữ đó. Phím nào kiểu gõ dùng để bỏ dấu (như phím số với VNI) thì không chọn chữ. Bấm chuột vào chữ cũng lấy
+  được. Ở trang Đoán chữ trong cửa sổ cài đặt, mục “Số gợi ý” đổi ngay số chữ tối đa trong khung thành 3, 5
+  hoặc 6 (mặc định là 5). Nếu chọn 6, phím `4` lấy chữ thứ sáu khi đã gõ ít nhất hai chữ cái. Chữ chọn có sẵn
+  dấu cách:
+  `.` `,` `!` `?` `)` gõ ngay sau thì thế chỗ dấu cách, Space ngay sau không thêm dấu cách thứ hai. Backspace
+  ngay sau khi chọn trả lại đúng chữ đã gõ. Không hiện trong terminal, ô mật khẩu và thanh địa chỉ.
+  Trên GNOME, khung hiện cả trong Chrome, Chromium và app Electron như VS Code (#1177).
+  Trang Đoán chữ trong cửa sổ cài đặt liệt kê các app đang bật, tắt được từng app. Khung nay dùng thêm những
+  gì Đoán dấu đã học để đưa chữ bạn hay gõ liền sau các chữ đứng trước lên đầu. Với chữ chưa có trong bảng,
+  khung có thể gợi ý chữ có dấu sau ba lần bạn tự gõ có dấu, chẳng hạn bằng Telex, và chữ không dấu khi đã
+  được học rồi bạn gõ thêm vài lần nữa. Khung nay bỏ chữ có dấu
+  viết sai như `đâuo`, `laị`, `hóan`, kể cả chữ đã học như `trờii` và `fải`. Khung cũng ẩn chữ không dấu có sẵn
+  trong bảng nếu chữ đó nằm ngoài danh sách từ của Ngó Sen, như `khoong`, `nguyen`, `that`, `my` và chữ gõ kiểu
+  chat như `ko`, `uk`. Chữ không dấu đã học vẫn có thể hiện, còn gõ bình thường không làm những chữ có sẵn đã bị
+  ẩn hiện lại vì Ngó Sen không học chúng khi bạn gõ. Trong khung không còn hai gợi ý chỉ khác nhau ở chỗ đặt
+  dấu thanh. Với 19 cặp là hai cách viết của cùng một chữ, như `lý` và `lí`, `kỹ` và `kĩ`, `quý` và `quí`,
+  khung chỉ hiện cách viết xếp cao hơn và dùng chỗ trống để hiện thêm chữ khác nếu có. Những chữ trông giống
+  nhau như `hai` và `hay` hoặc `ty` và `ti` vẫn hiện riêng. Đoán dấu vẫn khôi phục chữ như trước và giữ nguyên
+  những gì đã học. Bấm Quên hết ở trang Đoán chữ thì khung cũng quên theo.
+  (#1072, #1073, #1076, #1077, #1078, #1079, #1080, #1092, #1095, #1099, #1116, #1117, #1119,
+  #1122, #1124, #1133)
+- Chữ ngoài bảng đoán dấu, như tên riêng `gemini`, nay phai dần dù có dấu hay không. Khi tổng số đếm hiện có
+  của nhóm này vượt 260, số đếm của mỗi chữ và mỗi cụm 2–3 chữ có chứa chữ ngoài bảng giảm một nửa, nhiều lần
+  nếu cần; chữ về 0 thì bị quên và Đoán dấu có thể sửa lại. Chữ vẫn hay gõ thì được học lại nên còn lâu hơn chữ
+  gõ nhầm; chữ trong bảng và cụm chỉ gồm chữ trong bảng không phai.
+  (#1095)
+- Chữ bạn mở lại bằng Backspace ngay sau dấu cách nay chỉ được Đoán dấu học khi bạn gõ xong chữ đó. Trước
+  đây, chữ được học cả lúc mở lại lẫn lúc gõ xong. Giờ chữ đó chỉ được học một lần, theo chữ bạn gõ xong, nên
+  chữ gõ nhầm mở lại để sửa không bị học. Chữ đã học sau `.` hoặc Enter, và chữ Ngó Sen vừa tự sửa khi bạn
+  bấm dấu cách, vẫn được tính thêm một lần nếu bạn mở lại rồi gõ xong lần nữa.
+  (#1097)
+- Đoán dấu nay học cả chữ nó thêm dấu mà bạn để nguyên, như gõ `di` ra `đi` rồi giữ chữ đó. Trước đây chỉ
+  học chữ bạn tự gõ có dấu, chữ bạn sửa lại cho đúng hoặc chữ không dấu bạn gõ đủ nhiều lần. Ngó Sen chờ
+  tới khi bạn gõ xong đợt kế tiếp (tới `.` hay Enter) để bạn còn kịp sửa. Nếu bạn dùng Cứu dấu, bấm phím
+  Cứu chữ để trả lại chữ đã gõ, hoàn tác, xoá hay gõ đè lên chữ, hoặc mở lại chữ bằng Backspace thì chữ đoán
+  đó không được học. Cách này bỏ qua chữ đầu câu (vẫn giữ nguyên không dấu) và chữ đã được sửa lỗi gõ sai.
+  Việc học dùng công tắc sẵn có. Tắt học hoặc bấm Quên hết thì bỏ các chữ đang chờ.
+  Đo trên tập tin nhắn chat dùng để test, mô phỏng gõ không dấu và giữ lại một phần tư số chữ đoán sai, tỉ lệ
+  phím tiết kiệm được nhờ khung gợi ý tăng khoảng 1,5 điểm phần trăm và tỉ lệ chữ Đoán dấu hiện đúng tăng
+  khoảng 1,2 điểm phần trăm so với chỉ học chữ đã sửa. Chữ đoán sai mà bạn không để ý cũng bị học theo.
+  (#1099)
+- Chữ bạn chọn từ khung Gợi ý chữ nay được Đoán dấu học như chữ bạn tự gõ có dấu, kể cả chữ không dấu.
+  Trước đây chữ chọn không được học, nên chọn từ khung nhiều thì Đoán dấu đoán kém hơn cả lúc tắt khung.
+  Bấm Backspace ngay sau khi chọn để trả lại chữ đã gõ, hay rời ô ngay sau khi chọn, thì chữ đó không được
+  học. Đo trên tin nhắn chat chưa
+  dùng để chỉnh, mô phỏng người chọn từ khung một nửa số lần có thể: chữ Đoán dấu hiện đúng tăng khoảng 0,5
+  điểm phần trăm khi gõ không dấu và 1,2 khi gõ Telex, phím tiết kiệm tăng khoảng 0,5 đến 0,6. (#1127)
+- Đoán dấu không thêm dấu cho chữ đầu câu, hay chữ đầu tiên sau khi bấm chuột sang chỗ khác: chưa có chữ
+  nào đứng trước thì chưa biết chữ đó cần dấu gì, và trước đây cứ 4 lần thì đoán sai khoảng 1. Gõ
+  `toi di hoc` nay ra `toi đi học`. Các chữ sau vẫn đoán đúng như trước, và chữ đầu gõ trượt phím
+  (`mguoifw`) vẫn được sửa. (#1074)
+- Phần sửa âm tiết gõ sai nay sửa được nhiều chữ gõ ngược hai phím liền nhau hơn, cả chữ đầu câu: `lmaf` ra
+  `làm`, `toi tahyas` ra `toi thấy`. Hai phím gõ ngược hiếm khi tình cờ ra một chữ khác, nên chữ chỉ cách
+  một lần đảo phím được ưu tiên hơn giữ nguyên chữ đã gõ. Ngược lại, thừa một phím nằm xa phím bên cạnh
+  nay ít được coi là gõ trượt hơn. Backspace ngay sau khi sửa vẫn trả lại đúng chữ đã gõ. (#1086)
+- Ở mức sửa **vừa**, chữ gõ thừa một phím nằm cạnh phím đúng nay được sửa khi gõ xong từ kế tiếp:
+  `tôi cvais này` thành `tôi cái này`. Chữ đó chỉ được sửa khi từ kế tiếp cũng cho thấy rõ, vì thừa một
+  phím cạnh bên hay tình cờ ra một chữ khác. Mức thận trọng và mức mạnh không đổi; phím gõ đúp và phím
+  dấu (s f r x j w) không tính. (#1087)
+- Đoán dấu hiện chữ tiếng Anh đúng như gõ ngay khi đang gõ, khi các chữ đứng trước cho thấy rất rõ đó là
+  chữ tiếng Anh: sau `viết`, gõ `test` hiện `tes`, `test` chứ không còn `té`, `tét` rồi mới đổi khi bấm
+  Space. Chữ đầu câu, ô mật khẩu và terminal vẫn gõ như cũ. (#1089)
+- Khung gợi ý ưu tiên chữ bạn mới dùng hơn chữ dùng đã lâu, ngoài việc tính chữ nào được học nhiều. Độ
+  gần đây tính theo số chữ bạn gõ sau đó, không theo giờ, nên nghỉ một tuần không làm chữ nào tụt hạng. Ngó
+  Sen ghi lần dùng cuối của tối đa 10.000 chữ vào tệp `learned-diacritics.recent` cạnh tệp chữ đã học;
+  Quên hết xoá cả tệp này, và tắt học thì không ghi thêm. Đo trên tập tin nhắn chat dùng để test, tỉ lệ
+  phím tiết kiệm được nhờ khung gợi ý tăng khoảng 0,9 điểm phần trăm. (#1129)
+- Cứu dấu nay thêm dấu cho cả câu đang bôi đen. Bôi đen `toi go phim` rồi bấm `w` (Telex) hoặc `7` hay `8` (VNI)
+  để ra `tôi gõ phím`. Chữ nào bảng Đoán dấu chưa đủ chắc thì giữ nguyên như đã gõ. Bấm Tab, Esc hoặc bấm lại
+  phím Cứu dấu vừa dùng thì phần bôi đen được thay bằng ký tự của phím đó. Gõ tiếp một chữ cái hay chữ số thì
+  phần bôi đen bị gõ đè như trước. Các phím dấu thanh `s`, `f`, `r`, `x`, `j` vẫn gõ đè khi bôi đen nhiều từ.
+  Cứu dấu trên một từ vẫn dùng như trước. Cứu dấu cả câu chạy với phần bôi đen từ hai từ trở lên trên cùng một
+  dòng, tối đa 300 ký tự, khi dùng bảng mã Unicode trong app cho bộ gõ đọc chữ quanh con trỏ (surrounding text)
+  và chỉ ở kiểu gõ Gõ Sen, nên bôi đen nhiều từ rồi bấm phím Cứu dấu ở kiểu gõ Gạch chân (Preedit) sẽ không
+  thêm dấu cho cả câu. Tắt Đoán dấu vẫn dùng được. Bảng Đoán dấu được nạp lần đầu dùng Cứu dấu cả câu, và bộ
+  gõ không học từ phần bôi đen. (#1150)
+- Cứu dấu cả câu hiện tối đa ba cách viết cho từng từ chưa chắc trong khung gợi ý cạnh con trỏ, kèm một dòng
+  bên dưới ghi từ đang hỏi, từ liền trước và liền sau, cùng số thứ tự trên tổng số từ cần hỏi
+  (ví dụ `tôi ‹bạn› gỗ · 1/1`). Ngó Sen điền ngay cách đoán tốt nhất nếu chỉ thêm dấu. Bấm `←` hoặc `→` để
+  đổi chữ ngay trong app, bấm `Enter` để giữ và sang từ tiếp theo, hoặc bấm chuột vào cách viết muốn chọn
+  để chọn và sang từ tiếp theo. Sau một trong các thao tác này, gõ chữ cái hay chữ số sẽ giữ nguyên câu
+  và bắt đầu một từ mới sau câu. Trước đó, gõ chữ cái hay chữ số vẫn gõ đè phần bôi đen. Bấm Tab, Esc hoặc
+  bấm lại phím Cứu dấu vừa dùng vẫn thay phần bôi đen bằng ký tự của phím đó. (#1151)
+- Cửa sổ cài đặt có trang **Theo từng app** ở cột trái. Trang liệt kê app có chế độ gõ riêng, Emoji,
+  Teencode, **Gợi ý chữ** hoặc ngôn ngữ mà phím chuyển đã nhớ khi **Phím chuyển áp dụng cho** là **Từng app**.
+  Bạn có thể bỏ từng mục, kể cả chế độ gõ riêng, rồi bấm **Hoàn tác** để khôi phục.
+  Vim mode chỉ hiển thị. Bạn vẫn thêm app từ menu chế độ trong app. (#1163)
+
+### Thay đổi
+
+- Trong cửa sổ cài đặt, danh sách app đã bật Teencode ở **Gõ chữ**, Gợi ý chữ ở **Đoán chữ** và Emoji ở
+  **Emoji** nay thu gọn thành một dòng ghi tên nếu có tối đa 3 app, ghi số lượng nếu có nhiều hơn hoặc ghi
+  "Chưa bật ở app nào." Bấm **Xem** (bấm vào dòng ở version GTK) để mở **Theo từng app**. (#1164)
+- Trong cửa sổ cài đặt, công tắc **Cứu dấu** chuyển từ nhóm **Sửa chữ** ở trang **Gõ chữ** sang nhóm riêng
+  **Cứu dấu** ở cuối trang **Đoán chữ**. Cứu dấu vẫn dùng được khi tắt Đoán dấu. Công tắc **Cứu chữ** không còn
+  trong cửa sổ cài đặt và Cứu chữ nay luôn bật, trừ khi bạn đã tắt từ trước. (#1142)
+- Trong cửa sổ cài đặt, các mục trước đây hiện mờ khi tắt công tắc mà chúng phụ thuộc nay được ẩn đi.
+  Khi bật lại công tắc, các mục hiện ngay bên dưới và giữ nguyên giá trị đã chọn. Tắt **Đoán dấu** thì
+  trang **Đoán chữ** chỉ còn công tắc **Đoán dấu**, nhóm **Học** (nút **Xem**, **Quên hết**), **Gợi ý chữ**
+  và **Cứu dấu**. Tắt **Bật gõ tắt** thì các ô định dạng giờ, ngày ẩn đi. Ô tìm kiếm vẫn tìm được các mục
+  đang ẩn và đưa bạn tới công tắc cần bật. Riêng ở trang **Phím tắt**, phím của từng chế độ vẫn hiện mờ
+  nếu chế độ đó không có trong menu, để danh sách giữ nguyên thứ tự. (#1159)
+- Trong cửa sổ cài đặt, trang **Giao diện** thu gọn **Hiện trong menu khay** thành một dòng ghi số mục đang bật,
+  ví dụ "6/7 mục". Bấm vào dòng này để xem các ô chọn. Ô tìm kiếm vẫn tìm được từng mục. Khi mở một kết quả,
+  nhóm tự mở trước. Các mục đang hiện trong menu khay giữ nguyên. (#1160)
+- Trong cửa sổ cài đặt, **Chuyển mã** chuyển từ cột bên trái sang tab thứ ba của trang **Phím**, sau **Phím tắt**
+  và **Keymap**, cùng phím tắt chuyển mã, các bảng mã và ô dán văn bản. Trên trang **Có gì mới & mẹo**, thẻ
+  **Chuyển mã chữ bôi đen** nay có nút **Mở cài đặt** đi thẳng tới phím tắt chuyển mã. (#1166)
+- Icon tray lúc tắt tiếng Việt (lát ngó sen) nay có màu xanh và kem như icon tiếng Việt thay vì màu xám, nên
+  không còn trông như đang bị tắt. Hai chế độ khác nhau ở hình. (#1170)
+
+### Sửa
+
+- Ô gợi ý: gõ trọn một chữ thông dụng thì không còn mời chữ dài hơn mà hiếm hơn cả nghìn lần, như `nhân` mời
+  `nhâng`, `dân` mời `đâng`, `nên` mời `nếnh`. Chữ dài hơn hay dùng vẫn được mời: `dân` → dâng, `vân` → vâng,
+  `xin` → xinh. (#1186)
+- Đoán dấu: gõ riêng một chữ tiếng Anh mà Telex đọc ra chữ Việt, như `test`, `best`, `here`, nay giữ nguyên
+  chữ tiếng Anh khi bảng chữ thấy chữ đó hay gặp hơn. Trước đây phải chắc tới 99% mới giữ, nên `test` ra
+  `tét`. Có chữ Việt đứng trước thì vẫn theo chữ Việt: `cái rét này`. (#1180)
+- Gõ đúp chữ cái cuối rồi Space, như `khoongg` hay `nguwowfii`, nay ra `không`, `người`. Trước đây chữ thừa
+  còn lại (`khôngg`) hoặc bị tách thành một từ riêng (`người i`). Gõ từ ba lần trở lên (`khônggg`) vẫn giữ
+  nguyên, và Backspace ngay sau Space trả lại đúng chữ đã gõ. (#1138)
+- Đoán dấu: nhấn Enter ngay sau chữ cuối, như khi gửi tin nhắn, nay vẫn thêm dấu cho chữ đó và sửa lại chữ
+  đứng trước khi cần. Trước đây phần đoán bị bỏ qua, nên trên Messenger "được bao nhiêu" gửi đi thành
+  "được bảo nhiêu". (#1058)
+- Đoán dấu: xoá lùi vào chữ trước để sửa rồi gõ tiếp, nay phần gõ thêm giữ nguyên như đã gõ. Trước đây máy
+  tưởng đó là một chữ mới và thêm dấu riêng cho nó, nên sửa "dấy" thành "dấu" lại ra "dấừ". (#1059)
+- Terminal của Xfce (xfce4-terminal) được nhận ra là terminal như Konsole: ở dấu nhắc mật khẩu phím vào
+  đúng như gõ, và chữ có dấu tách rời xoá đúng bằng Backspace. (#1034)
+- Trên KDE Plasma (Wayland), WPS Office gõ được tiếng Việt mà không cần tự đặt `QT_IM_MODULE=fcitx`, kể cả khi cài
+  Ngó Sen từ kho gói hay AUR hoặc cài WPS sau: mỗi lần đăng nhập, Ngó Sen tự cho lối tắt WPS (và bản Flatpak) chạy
+  với fcitx5 (#1032).
+- Gói cài khai đủ giấy phép của bảng đoán dấu (CC BY-SA 4.0 và ODC-By 1.0) và kèm nguyên văn hai giấy phép
+  này, cho gói Debian, Fedora, openSUSE, Arch, AUR và Nix. (#1070)
+- Ở kiểu Gõ Sen, khi khung Gợi ý chữ đang mở, nhấp phím chốt chữ (mặc định là `Ctrl`) thì khung nay đóng lại.
+  Trước đây khung vẫn còn trên màn hình. Bấm Tab hay phím số ngay sau đó thì phím bị nuốt, không gõ ra gì
+  và cũng không chọn chữ.
+  (#1125)
+- Trong app bật Teencode, gõ tắt bạn tự đặt mà tên trùng với cách gõ một chữ teencode nay bung khi bấm dấu
+  cách hay dấu câu. Trước đây, nếu đặt gõ tắt là `was` và dùng Telex, bấm dấu cách hay dấu câu sẽ ra `wá`.
+  Bấm Enter hay Tab thì gõ tắt vẫn bung như trước. (#1141)
+- Khi cửa sổ cài đặt không đọc được từ fcitx5 danh sách app đang bật Teencode, Gợi ý chữ hoặc emoji,
+  bấm **Tắt** cạnh tên một app nay báo lỗi và giữ nguyên danh sách. **Sao lưu** cũng báo lỗi nếu
+  không đọc được bảng cần lưu. **Khôi phục** nay chỉ chạy khi lưu được trạng thái cũ để **Hoàn tác**.
+  Trước đây, bấm **Tắt** cho một app có thể tắt luôn tính năng đó ở mọi app khác. Tệp sao lưu có thể ghi
+  bảng trống, khiến bảng tương ứng bị xoá khi khôi phục trên máy khác. Bản Qt còn có thể khôi phục mà không
+  **Hoàn tác** được. Nếu đã tắt emoji bằng phím trong app, bấm **Tắt** cho app đó nay không còn hiện nút
+  **Hoàn tác** để bật lại.
+  (#1158)
+- **Đưa về mặc định** tắt Teencode và **Gợi ý chữ** ở các app đã bật riêng. Hộp xác nhận cho biết Vim mode
+  từng app vẫn giữ nguyên. Trong cửa sổ Qt (KDE), nút bấm được dù chỉ khác mặc định ở chế độ gõ, Teencode
+  hoặc **Gợi ý chữ** của app. Nút cũng bỏ chế độ gõ đã chọn cho app từ menu khay sau khi mở cửa sổ cài đặt.
+  Bấm **Hoàn tác** ngay sau đó để khôi phục mọi thứ. (#1161)
+
 ## [1.14.8-1] — 07/12/2026
 Gõ Sen trong LibreOffice giao diện X11 trên GNOME Wayland không còn để sót chữ cũ khi thêm dấu; Firefox trên GNOME khi extension Ngó Sen đang tắt mặc định gõ kiểu Gạch chân (#1167, #1178).
 Tải ở [ngosen-1.14.8-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.14.8-1).

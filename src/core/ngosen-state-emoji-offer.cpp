@@ -160,6 +160,7 @@ namespace ngosen {
 
     void TypingState::panelWasCleared(bool rebuild) {
         emojiOffer_.reset();
+        offeredWords_.reset();
         emojiPause_.reset();
         if (rebuild && previewsSentence())
             offerForSentence(true, true);
@@ -342,6 +343,8 @@ namespace ngosen {
     }
 
     void TypingState::showEmojiOffer() {
+        // The panel holds one list, and the word list gives it up.
+        offeredWords_.reset();
         const auto emoji = offeredEmoji();
         if (emojiOffer_->inField) {
             const auto& all  = emoji;

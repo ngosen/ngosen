@@ -221,6 +221,38 @@ int main() {
         engine.setConfig(off);
     }
 
+    // With Đoán dấu on, g turns word suggestions on for the app and keeps the typing mode.
+    const auto suggestApps = [] {
+        std::ifstream file(std::filesystem::temp_directory_path() / "fcitx5-ngosen-mode-menu-keys/config/fcitx5/conf/ngosen-suggest-apps.conf");
+        std::string   line;
+        std::string   apps;
+        while (std::getline(file, line)) {
+            if (!line.empty() && line[0] != '#')
+                apps += line + ";";
+        }
+        return apps;
+    };
+    {
+        fcitx::RawConfig guess;
+        guess.setValueByPath("GuessDiacritics", "True");
+        engine.setConfig(guess);
+        press(engine, entry, *context, FcitxKey_grave);
+        list = menu(*context);
+        check(list && list->totalSize() == 8, "with Đoán dấu on the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
+        check(list && label(*list, 4) == "   [g] Word suggestions: off", "the word suggestions switch starts off", list ? label(*list, 4) : "no menu");
+        press(engine, entry, *context, FcitxKey_g);
+        check(!menu(*context), "g closes the menu", "menu still open");
+        check(realMode.load() == ngosen::Mode::Preedit, "g keeps the typing mode", modeName(realMode.load()));
+        check(suggestApps() == "gedit;", "g saves word suggestions on for gedit", suggestApps());
+        press(engine, entry, *context, FcitxKey_grave);
+        list = menu(*context);
+        check(list && label(*list, 4) == "   [g] Word suggestions: on", "the menu shows word suggestions on", list ? label(*list, 4) : "no menu");
+        press(engine, entry, *context, FcitxKey_g);
+        check(suggestApps().empty(), "g again turns word suggestions off", suggestApps());
+        guess.setValueByPath("GuessDiacritics", "False");
+        engine.setConfig(guess);
+    }
+
     // A window without a name keeps its emoji switch through a settings reload, and loses it when it closes.
     auto unnamed = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell");
     unnamed->focusIn();

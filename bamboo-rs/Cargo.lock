@@ -37,6 +37,7 @@ version = "0.1.0"
 dependencies = [
  "bamboo-core",
  "libc",
+ "timsen",
 ]
 
 [[package]]
@@ -162,6 +163,11 @@ dependencies = [
  "quote",
  "unicode-ident",
 ]
+
+[[package]]
+name = "timsen"
+version = "0.1.0"
+source = "git+https://github.com/ngosen/timsen?rev=4b465b8d555e7cb516ccdce59b399021f1218c14#4b465b8d555e7cb516ccdce59b399021f1218c14"
 
 [[package]]
 name = "unicode-ident"

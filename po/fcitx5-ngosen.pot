@@ -492,7 +492,7 @@ msgid "Đoán dấu adds marks as you type"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Words typed without marks get them, and slipped keys are fixed. Press Backspace right after the space to get back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Word guessing page."
+msgid "Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Word guessing page."
 msgstr ""
 
 

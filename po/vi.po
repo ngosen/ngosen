@@ -577,8 +577,8 @@ msgid "Đoán dấu adds marks as you type"
 msgstr "Đoán dấu thêm dấu khi bạn gõ"
 
 #: src/ngosen-engine.cpp
-msgid "Words typed without marks get them, and slipped keys are fixed. Press Backspace right after the space to get back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Word guessing page."
-msgstr "Chữ gõ không dấu được thêm dấu, chữ gõ trượt phím được sửa. Bấm Backspace ngay sau dấu cách để lấy lại đúng chữ đã gõ. Để đoán đúng hơn, Đoán dấu lưu những chữ có dấu bạn gõ, ngay trên máy này. Xem những gì đã học, quên hết hoặc tắt ở trang Đoán chữ."
+msgid "Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Word guessing page."
+msgstr "Chữ gõ không dấu được thêm dấu, chữ gõ trượt phím được sửa. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ. Để đoán đúng hơn, Đoán dấu lưu những chữ có dấu bạn gõ, ngay trên máy này. Xem những gì đã học, quên hết hoặc tắt ở trang Đoán chữ."
 
 
 #: src/ngosen-engine.cpp:1057

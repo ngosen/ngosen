@@ -823,8 +823,8 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, "fcitx-ngosen", _("Đoán dấu adds marks as you type"),
-                _("Words typed without marks get them, and slipped keys are fixed. Press Backspace right after the space to get back "
-                  "what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, "
+                _("Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives "
+                  "back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, "
                   "forget it or turn it off on the Word guessing page."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "guessing"}); }, [](uint32_t) {});
             // Marked only once sent, so a session without notifications tries again next time.

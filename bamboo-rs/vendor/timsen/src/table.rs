@@ -408,13 +408,22 @@ impl Table {
     /// in `style`: what to offer once its first words are typed. None when no saying or two of them
     /// go on from those words, or the saying ends there.
     pub fn saying_rest(&self, words: &[&str], style: ToneStyle) -> Option<Vec<String>> {
+        let mut rests = self.saying_rests(words, style);
+        (rests.len() == 1).then(|| rests.remove(0))
+    }
+
+    /// [`Table::saying_rest`] for each way the listed sayings go on from the last words of
+    /// `words`, in list order: variants of one saying (`thái sơn`, `ngất trời`) all come. Empty
+    /// when they go on more than [`crate::MAX_SAYING_RESTS`] ways, as words common to many lines do.
+    pub fn saying_rests(&self, words: &[&str], style: ToneStyle) -> Vec<Vec<String>> {
         let marked: Vec<String> = words
             .iter()
             .map(|w| tone::to_new(&w.to_lowercase()))
             .collect();
         let extras = self.extras();
-        let rest = extras.saying_rest(&marked)?;
-        Some(rest.iter().map(|w| tone::with_style(w, style)).collect())
+        (extras.saying_rests(&marked).into_iter())
+            .map(|rest| rest.iter().map(|w| tone::with_style(w, style)).collect())
+            .collect()
     }
 
     pub(crate) fn extras(&self) -> Arc<Extras> {

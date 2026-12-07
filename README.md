@@ -137,7 +137,8 @@ Hoàn tác.
   một danh sách khoảng 43.000 câu khi khớp từ bốn chữ liền nhau (`ai ai cung tuong bau hien` ra `ai ai cũng
   tưởng bậu hiền`); công tắc này tắt sẵn vì tốn thêm khoảng 8 MB bộ nhớ.
   Khi bật cả **Gợi ý chữ (g)**, gõ xong bốn chữ liền nhau của một câu thì ô gợi ý đưa luôn phần còn lại,
-  nếu trong danh sách chỉ có một cách đi tiếp từ bốn chữ đó (`mot con sau lam` gợi `rầu nồi canh`).
+  (`mot con sau lam` gợi `rầu nồi canh`). Câu có dị bản thì ô đưa đủ các bản, tối đa ba (`cong cha nhu nui`
+  gợi `thái sơn` và `ngất trời`); bốn chữ đi tiếp nhiều cách hơn thế thì không đưa gì.
   Tắt sẵn; bật ở trang **Đoán chữ** trong
   cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`), với mức mạnh
   tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`van con` ra `van còn`) thì bấm Backspace ngay

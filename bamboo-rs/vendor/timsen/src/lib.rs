@@ -21,6 +21,7 @@ mod typing;
 
 pub use complete::{Completer, MIN_FOREIGN_COUNT, MIN_LEARNED_COUNT, shows_keys_at};
 pub use dictionary::{Dictionary, SaveJob, SyncJob};
+pub use extras::MAX_SAYING_RESTS;
 pub use personal::{MAX_WEIGHT, Personal};
 pub use run::{Change, Held, MAX_RUN, Reach, Run};
 pub use table::{Error, Table};

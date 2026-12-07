@@ -2,8 +2,8 @@
 //! word is written with a capital mid-sentence, and lists of sayings and names whose marks a run
 //! takes when it types them.
 
+use std::collections::HashMap;
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::BufRead;
 
@@ -13,6 +13,9 @@ use crate::{Table, tone};
 const MAGIC: &str = "timsen-extras 1";
 /// More lines than any real list holds; bounds what a broken header can make us allocate.
 const MAX_LINES: usize = 10_000_000;
+/// The most ways a saying's words may go on for each to be offered; more mark words common to
+/// many lines, not the start of one.
+pub const MAX_SAYING_RESTS: usize = 3;
 
 /// The case of a syllable as typed: `Some(true)` for a capital mid-sentence, `Some(false)` for lower
 /// case mid-sentence, `None` when its case says nothing (it starts a sentence, or is all capitals).
@@ -45,8 +48,9 @@ pub(crate) struct Phrases {
     /// Hash of the unmarked words -> where the marked words are: run and first word. `None` when two
     /// entries read the same letters differently, or two letter sequences share the hash.
     index: HashMap<u64, Option<(u32, u32)>>,
-    /// Hashes of the unmarked words found with the same marks in places that go on differently.
-    shared: HashSet<u64>,
+    /// For unmarked words found with the same marks in places that go on differently, those other
+    /// places, one for each other way they go on, up to one more than [`MAX_SAYING_RESTS`].
+    others: HashMap<u64, Vec<(u32, u32)>>,
     /// Lengths matched, longest first.
     lengths: Vec<usize>,
 }
@@ -89,11 +93,18 @@ impl Phrases {
                                 .eq(marked.iter().copied())
                         });
                         if same {
-                            let (r0, s0) =
-                                e.get().map_or((0, 0), |(r, s)| (r as usize, s as usize));
-                            let first = p.runs[r0].split(' ').skip(s0 + n);
-                            if !first.eq(run[start + n..].iter().copied()) {
-                                p.shared.insert(*e.key());
+                            let goes_on = |&(r, s): &(u32, u32)| {
+                                let after = p.runs[r as usize].split(' ').skip(s as usize + n);
+                                after.eq(run[start + n..].iter().copied())
+                            };
+                            let first = e.get().expect("same needs a place");
+                            let known = p.others.get(e.key()).map_or(&[][..], Vec::as_slice);
+                            if !goes_on(&first)
+                                && !known.iter().any(goes_on)
+                                && known.len() <= MAX_SAYING_RESTS
+                            {
+                                let others = p.others.entry(*e.key()).or_default();
+                                others.push((r as u32, start as u32));
                             }
                         } else {
                             e.insert(None);
@@ -119,21 +130,33 @@ impl Phrases {
         same.then_some(marked)
     }
 
-    /// The words after `marked`, whose letters are `plain`, where they are found; none when they are
-    /// found nowhere, in places that go on differently, or at the end of a run.
-    fn rest(&self, plain: &[String], marked: &[String]) -> Option<Vec<&str>> {
+    /// The ways the words after `marked`, whose letters are `plain`, go on where they are found,
+    /// in list order; none when they are found nowhere, end every run they are in, or go on more
+    /// than [`MAX_SAYING_RESTS`] ways.
+    fn rests(&self, plain: &[String], marked: &[String]) -> Vec<Vec<&str>> {
         let k = key(plain);
-        if self.shared.contains(&k) {
-            return None;
-        }
-        let (r, s) = (*self.index.get(&k)?)?;
-        let mut run = self.runs[r as usize].split(' ').skip(s as usize);
+        let Some(Some(first)) = self.index.get(&k).copied() else {
+            return Vec::new();
+        };
+        let mut run = self.runs[first.0 as usize]
+            .split(' ')
+            .skip(first.1 as usize);
         let window: Vec<&str> = run.by_ref().take(plain.len()).collect();
         if window.len() != marked.len() || window.iter().zip(marked).any(|(w, m)| w != m) {
-            return None;
+            return Vec::new();
         }
-        let rest: Vec<&str> = run.collect();
-        (!rest.is_empty()).then_some(rest)
+        let places = std::iter::once(&first).chain(self.others.get(&k).into_iter().flatten());
+        let rests: Vec<Vec<&str>> = places
+            .map(|&(r, s)| {
+                let run = self.runs[r as usize].split(' ');
+                run.skip(s as usize + plain.len()).collect::<Vec<&str>>()
+            })
+            .filter(|rest| !rest.is_empty())
+            .collect();
+        if rests.len() > MAX_SAYING_RESTS {
+            return Vec::new();
+        }
+        rests
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -267,13 +290,16 @@ impl Extras {
         self.names.get(plain)
     }
 
-    /// The rest of the one saying whose window of `min_match` words ends `words`, lower case with
+    /// The ways the sayings whose window of `min_match` words ends `words` go on, lower case with
     /// marks placed the new way.
-    pub(crate) fn saying_rest(&self, words: &[String]) -> Option<Vec<&str>> {
+    pub(crate) fn saying_rests(&self, words: &[String]) -> Vec<Vec<&str>> {
         let k = self.min_match;
-        let window = words.get(words.len().checked_sub(k).filter(|_| k > 0)?..)?;
+        let Some(window) = (words.len().checked_sub(k).filter(|_| k > 0)).map(|s| &words[s..])
+        else {
+            return Vec::new();
+        };
         let plain: Vec<String> = window.iter().map(|w| tone::strip(w)).collect();
-        self.sayings.rest(&plain, window)
+        self.sayings.rests(&plain, window)
     }
 
     pub(crate) fn has_lists(&self) -> bool {

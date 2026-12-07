@@ -74,6 +74,13 @@ fn opens_prose(context: &[&str]) -> bool {
 /// How likely the word after a run's first word must be for the box to offer the name the two make.
 const PAIR_SURE: f64 = 0.4;
 
+/// How likely a phrase's second word must be after its first: low, since a phrase takes a row
+/// of its own and a wrong one is passed over, not committed.
+const PHRASE_NEXT: f64 = 0.08;
+
+/// How likely a phrase's third word must be after the two before it.
+const PHRASE_THIRD: f64 = 0.3;
+
 /// Runs whose guesses left alone can wait to be learned; past that the oldest is learned.
 pub(crate) const MAX_LEFT_RUNS: usize = 16;
 
@@ -952,6 +959,48 @@ impl Diacritics {
         let recency = self.learning.recency();
         let lift = |word: &str| recency.lift(word);
         completer.complete_boosted(&learned, &context, typed, keys, n, style, &lift)
+    }
+
+    /// Up to `n` runs of up to `words` words that begin with a word begun as `typed`, with keys
+    /// `keys`, after the words the run shows, best first; a run that makes a listed name gets
+    /// its capitals (`viet` → `Việt Nam`).
+    pub fn phrases(
+        &self,
+        typed: &str,
+        keys: &str,
+        words: usize,
+        n: usize,
+        style: ToneStyle,
+    ) -> Vec<String> {
+        let Some(completer) = &self.completer else {
+            return Vec::new();
+        };
+        let (learned, table) = {
+            let dictionary = lock(&self.dictionary);
+            (dictionary.snapshot(), Arc::clone(dictionary.table()))
+        };
+        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let mut context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        // A first word left plain on purpose leads the table to runs it saw typed without marks.
+        if self.starts_bare && context.first().is_some_and(|w| without_diacritics(w) == *w) {
+            context.remove(0);
+        }
+        let least = [PHRASE_NEXT, PHRASE_THIRD];
+        let runs = completer.phrases(&learned, &context, typed, keys, words, n, least, style);
+        (runs.into_iter())
+            .map(|run| {
+                let parts: Vec<&str> = run.split(' ').collect();
+                let name = !in_capitals(typed) && makes_name(&table, parts[0], parts[1]);
+                if !name {
+                    return run;
+                }
+                let capitals: Vec<String> = (parts.iter().take(2))
+                    .map(|w| super::capitalize_first(w))
+                    .chain(parts.iter().skip(2).map(|w| w.to_string()))
+                    .collect();
+                capitals.join(" ")
+            })
+            .collect()
     }
 
     /// Up to `n` words likely to follow the run's words, best first, for the box before a letter is

@@ -81,6 +81,7 @@ extern void      EngineErasedBack(uintptr_t engine);
 extern void      EngineGuessChanged(uintptr_t engine, const char* word);
 extern void      EngineEditDropped(uintptr_t engine);
 extern void      EngineSetSuggesting(uintptr_t engine, uint8_t on);
+extern void      EngineSetPhraseWords(uintptr_t engine, uint8_t words);
 extern char**    EngineSuggestions(uintptr_t engine);
 extern uint8_t   EnginePick(uintptr_t engine, uint32_t index);
 extern char*     EngineTakeBackPick(uintptr_t engine);

@@ -932,6 +932,12 @@ pub extern "C" fn EngineSetSuggesting(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.set_suggesting(on != 0));
 }
 
+/// Lets the suggestion box offer phrases of up to `words` words; under 2 offers none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetPhraseWords(engine: usize, words: u8) {
+    handles::with_engine(engine, |e| e.set_phrase_words(usize::from(words)));
+}
+
 /// The words the word being typed may grow into, best first, as a NULL-terminated array the
 /// caller frees; empty when there are none.
 #[unsafe(no_mangle)]

@@ -458,6 +458,8 @@ pub struct BambooEngine {
     pub(crate) fix_marks: bool,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
+    /// The most words a phrase in the box may have; under 2 offers none.
+    phrase_words: usize,
     /// The words the suggestion box last showed, for a pick to take.
     suggested: Vec<String>,
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
@@ -524,6 +526,7 @@ impl BambooEngine {
             private_field: false,
             fix_marks: false,
             suggesting: false,
+            phrase_words: 0,
             suggested: Vec::new(),
             picked_from: None,
         }

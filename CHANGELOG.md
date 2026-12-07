@@ -21,8 +21,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   `cái`). Gõ lại không dấu, như sửa tên lệnh, thì không học. (#1196)
 - Đoán dấu: công tắc mới **Biết ca dao, tục ngữ và thơ xưa** (tắt sẵn) ở trang Đoán chữ. Bật lên thì ca dao, tục
   ngữ và câu thơ cũ gõ không dấu ra đúng dấu khi khớp từ bốn chữ liền nhau, theo danh sách khoảng 41.000 câu
-  (Wikiquote, Wiktionary, Wikisource). Danh sách chỉ giữ dòng thơ 4–8 chữ, bỏ lời chú thích và văn xuôi
-  lẫn trong trang thơ. Tốn thêm khoảng 8 MB bộ nhớ. (#1192, #1204)
+  (Wikiquote, Wiktionary, Wikisource). Danh sách chỉ giữ dòng thơ 4–8 chữ, nên bỏ được phần lớn lời chú
+  thích và văn xuôi lẫn trong trang thơ. Tốn thêm khoảng 8 MB bộ nhớ. (#1192, #1204)
 - Gợi ý chữ: khi bật cả **Biết ca dao, tục ngữ và thơ xưa**, gõ xong bốn chữ liền nhau của một câu thì ô gợi ý
   đưa luôn phần còn lại, chọn một lần là xong (`mot con sau lam` gợi `rầu nồi canh`), nếu trong danh sách
   chỉ có một cách đi tiếp từ bốn chữ đó. Sau chín cụm văn thường hay dùng như `có thể thay đổi`, `lại một lần

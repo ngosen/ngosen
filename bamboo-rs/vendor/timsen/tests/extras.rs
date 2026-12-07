@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use timsen::{Reach, Run, Table, ToneStyle, Typing};
+use timsen::{MAX_SAYING_RESTS, Reach, Run, Table, ToneStyle, Typing};
 
 fn fixture(name: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -236,6 +236,48 @@ fn saying_rest_gives_the_words_left_of_the_one_saying_the_last_words_begin() {
     );
     let plain = Table::open(fixture("tiny.timsen")).unwrap();
     assert_eq!(plain.saying_rest(&["ta", "có", "gỗ"], ToneStyle::New), None);
+}
+
+fn with_sayings(lines: &[&str]) -> Table {
+    let mut t = Table::open(fixture("tiny.timsen")).unwrap();
+    let text = std::fs::read_to_string(fixture("tiny.extras")).unwrap();
+    let listed = format!("sayings 3 {}\n{}\n", lines.len(), lines.join("\n"));
+    t.load_extras(
+        text.replace("sayings 3 1\nta có gỗ cửa\n", &listed)
+            .as_bytes(),
+    )
+    .unwrap();
+    t
+}
+
+#[test]
+fn saying_rests_gives_every_way_a_saying_goes_on_up_to_a_few() {
+    let rests = |t: &Table| t.saying_rests(&["ta", "có", "gỗ"], ToneStyle::New);
+    let two = with_sayings(&["ta có gỗ cửa", "ta có gỗ phím đàn"]);
+    assert_eq!(rests(&two), [words("cửa"), words("phím đàn")]);
+    // A line ending where another goes on leaves the one way.
+    let ends = with_sayings(&["người ta có gỗ", "ta có gỗ cửa"]);
+    assert_eq!(rests(&ends), [words("cửa")]);
+    assert_eq!(
+        ends.saying_rest(&["ta", "có", "gỗ"], ToneStyle::New),
+        Some(words("cửa"))
+    );
+    let three = with_sayings(&[
+        "ta có gỗ cửa",
+        "ta có gỗ phím",
+        "ta có gỗ cửa",
+        "ta có gỗ lim",
+    ]);
+    assert_eq!(rests(&three).len(), 3);
+    // Words that go on many ways are common to many lines, not a saying's start.
+    let many = with_sayings(&[
+        "ta có gỗ cửa",
+        "ta có gỗ phím",
+        "ta có gỗ lim",
+        "ta có gỗ mun",
+    ]);
+    assert!(rests(&many).is_empty());
+    const { assert!(MAX_SAYING_RESTS == 3) };
 }
 
 #[test]

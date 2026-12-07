@@ -5014,6 +5014,12 @@ fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
         e.suggestions().first().map(String::as_str),
         Some("nên hòn núi cao")
     );
+    // Variants of a line are offered side by side, in the list's order.
+    let mut e = suggesting_on(&dictionary);
+    let variants = [("cong", ' '), ("cha", ' '), ("nhu", ' '), ("nui", ' ')];
+    type_into(&mut e, &mut Vec::new(), &variants);
+    let offered = e.suggestions();
+    assert_eq!(offered[..2], ["thái sơn", "ngất trời"], "{offered:?}");
     // With no next word sure enough, the saying is offered alone.
     let mut e = suggesting_on(&dictionary);
     let unsure = [("khi", ' '), ("troi", ' '), ("gio", ' '), ("bao", ' ')];

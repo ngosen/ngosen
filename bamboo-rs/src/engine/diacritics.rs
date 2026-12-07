@@ -986,15 +986,17 @@ impl Diacritics {
                 text
             }
         };
-        let saying = (!opens_prose(&context))
-            .then(|| table.saying_rest(&context, style))
-            .flatten()
-            .map(names);
+        let sayings: Vec<String> = if opens_prose(&context) {
+            Vec::new()
+        } else {
+            let rests = table.saying_rests(&context, style);
+            rests.into_iter().map(names).collect()
+        };
         let words = (words.into_iter())
             .filter(|_| sure)
             .map(|w| names(vec![w.0]))
-            .filter(|w| saying.as_ref() != Some(w));
-        let mut offered: Vec<String> = saying.clone().into_iter().chain(words).collect();
+            .filter(|w| !sayings.contains(w));
+        let mut offered: Vec<String> = sayings.iter().cloned().chain(words).collect();
         offered.truncate(n);
         offered
     }

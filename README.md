@@ -139,7 +139,8 @@ Hoàn tác.
   Khi bật cả **Gợi ý chữ (g)**, gõ xong bốn chữ liền nhau của một câu thì ô gợi ý đưa luôn phần còn lại,
   nếu trong danh sách chỉ có một cách đi tiếp từ bốn chữ đó (`mot con sau lam` gợi `rầu nồi canh`).
   Tắt sẵn; bật ở trang **Đoán chữ** trong
-  cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`), với mức mạnh
+  cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`) hay gõ lệch một phím hai chỗ
+  (`retne` ra `trên`), với mức mạnh
   tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`van con` ra `van còn`) thì bấm Backspace ngay
   sau dấu cách: chữ trở về đúng như đã gõ. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ
   kế tiếp; Backspace ngay sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Đoán
@@ -159,7 +160,7 @@ Hoàn tác.
   VS Code và các trình soạn code cùng họ, chữ viết tắt bung ở ô soạn thảo; terminal gắn sẵn thì Ngó Sen
   nhận ra từ chữ thứ hai gõ vào đó ở kiểu Gõ Sen, còn ở kiểu gõ gạch chân thì chưa nhận ra được. Ai chat
   trong app terminal thì bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở cùng trang. Công
-  tắc này còn sửa chữ gõ đảo hai phím hay thừa một phím khi bảng chắc chắn (`xin hcaof` thành `xin chào`),
+  tắc này còn sửa chữ gõ đảo hai phím, lệch một phím hai chỗ hay thừa một phím khi bảng chắc chắn (`xin hcaof` thành `xin chào`),
   với bảng mã Unicode (không phải Unicode tổ hợp), chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
   dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Khi bật Đoán dấu và học, chữ bạn gõ lại thành một
   chữ có dấu (Backspace rồi gõ `cais` đè lên `cvaif`) cũng được học như ở app chat; gõ lại không dấu (`mian` thành

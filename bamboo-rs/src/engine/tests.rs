@@ -5020,6 +5020,16 @@ fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
     type_into(&mut e, &mut Vec::new(), &variants);
     let offered = e.suggestions();
     assert_eq!(offered[..2], ["thái sơn", "ngất trời"], "{offered:?}");
+    // A copy with a typo in the sources does not give the line a second reading.
+    let mut e = suggesting_on(&dictionary);
+    let mut field = Vec::new();
+    let kieu = [("hai", ' '), ("duong", ' '), ("la", ' '), ("ngon", ' ')];
+    type_into(&mut e, &mut field, &kieu);
+    assert_eq!(field, ["hải", "đường", "lả", "ngọn"]);
+    assert_eq!(
+        e.suggestions().first().map(String::as_str),
+        Some("đông lân")
+    );
     // With no next word sure enough, the saying is offered alone.
     let mut e = suggesting_on(&dictionary);
     let unsure = [("khi", ' '), ("troi", ' '), ("gio", ' '), ("bao", ' ')];

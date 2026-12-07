@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.14.8
+Version:        1.15.0
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Mon Dec 07 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.15.0-1
+- Đoán dấu, on by default, adds marks to words typed without them and fixes slipped keys, learning from what you type; Backspace right after the space gives the word back. Word suggestions (g in the ` menu) offer the next word, names and lines of old verse. Chat abbreviations such as ko for không expand by default. Selecting a sentence typed without marks and pressing a mark key adds marks to all of it. The settings window has a Per app page.
+
 * Mon Dec 07 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.8-1
 - Sen in LibreOffice running its X11 interface (VCL gen) on GNOME Wayland no longer leaves old letters behind when a mark is added (chungs gave Chunúng): the Ngó Sen extension presses Backspace like a typed key; log in again after the update so GNOME loads the new extension (#1167). On GNOME Wayland with the Ngó Sen extension off, Firefox and Firefox-based browsers type in Preedit instead of Sen by default, since without the extension Firefox reports clicks too late; with the extension on the default is Sen again, and a mode picked for Firefox from the mode menu is always kept (#1178).
 

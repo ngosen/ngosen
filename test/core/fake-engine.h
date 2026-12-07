@@ -20,7 +20,8 @@ namespace ngosen::test {
     void                      captureLog(bool on);
     std::vector<std::string>& capturedLog();
 
-    // Settings as a fresh install has them, with the system dictionary and an empty macro table.
+    // Settings as a fresh install has them but with Đoán dấu off, with the system dictionary and an empty
+    // macro table.
     class FakeResources final : public EngineResources {
       public:
         FakeResources();

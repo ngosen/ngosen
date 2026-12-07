@@ -196,6 +196,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Đoán dấu nay bật sẵn, ở mức sửa **Thận trọng**: gõ không dấu cũng ra chữ có dấu, chữ gõ trượt phím được sửa.
+  Lần đầu, Ngó Sen báo một lần rằng ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ.
+  Không muốn dùng thì tắt ở trang **Đoán chữ**. (#1213)
 - Trong cửa sổ cài đặt, danh sách app đã bật Teencode ở **Gõ chữ**, Gợi ý chữ ở **Đoán chữ** và Emoji ở
   **Emoji** nay thu gọn thành một dòng ghi tên nếu có tối đa 3 app, ghi số lượng nếu có nhiều hơn hoặc ghi
   "Chưa bật ở app nào." Bấm **Xem** (bấm vào dòng ở version GTK) để mở **Theo từng app**. (#1164)

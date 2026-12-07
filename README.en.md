@@ -105,8 +105,8 @@ Qt version on KDE Plasma:
   row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
   (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
   prose, such as `có thể thay đổi`, the box waits for one more word of the line.
-  Off by default; turn it
-  on on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
+  On by default; turn it
+  off on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
   levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed
   (`van còn` back to `van con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả
   trong terminal" (Guess in terminals too) is on: there it cannot correct earlier words, so it guesses

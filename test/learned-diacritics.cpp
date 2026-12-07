@@ -121,6 +121,11 @@ namespace {
         check(lines(corrections) == 2, "the dropped one is gone from the file");
     }
 
+    // A saved choice is read as the engine starts, before any table is opened.
+    void saveGuessingOff(const char* testName) {
+        std::ofstream(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen.conf") << "GuessDiacritics=False\n";
+    }
+
     void forgetsTheFilesWhenNeverOpened(const std::filesystem::path& learned) {
         const auto dir = learned.parent_path();
         for (const char* name : {"learned-diacritics", ".learned-diacritics.tmp", "learned-diacritics.broken", "learned-diacritics.broken.1"})
@@ -303,11 +308,13 @@ int main() {
 
     configureTestPaths(testName);
     std::filesystem::create_directories(dir);
+    saveGuessingOff(testName);
     forgetsTheFilesWhenNeverOpened(dir / "learned-diacritics");
 
     configureTestPaths(testName);
     std::filesystem::create_directories(dir);
     std::filesystem::copy_file(NGOSEN_TEST_DIACRITICS, dir / "diacritics.timsen");
+    saveGuessingOff(testName);
     listsAndDropsCorrections(dir / "learned-diacritics");
 
     configureTestPaths(testName);

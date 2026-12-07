@@ -95,7 +95,7 @@ class ResetTest(unittest.TestCase):
         self.assertEqual(fake.sub_configs["ngosen-macro"], [])
 
     def test_reset_keeps_learning_as_set(self):
-        fake = FakeDBusHandler({"LearnDiacritics": "False", "GuessDiacritics": "True"})
+        fake = FakeDBusHandler({"LearnDiacritics": "False", "GuessDiacritics": "False"})
         window = NgoSenSettingsWindow(dbus_handler=fake)
         with mock.patch("ui.main_window.confirm", return_value=True):
             window.on_restore_defaults()
@@ -133,7 +133,7 @@ class ResetTest(unittest.TestCase):
     def test_reset_from_the_gtk_window_keeps_learning_as_set(self):
         from core import defaults
 
-        fake = FakeDBusHandler({"LearnDiacritics": "False", "GuessDiacritics": "True"})
+        fake = FakeDBusHandler({"LearnDiacritics": "False", "GuessDiacritics": "False"})
         with (
             tempfile.TemporaryDirectory() as home,
             mock.patch.dict(os.environ, {"XDG_DATA_HOME": home}),

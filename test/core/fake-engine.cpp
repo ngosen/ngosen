@@ -78,6 +78,8 @@ namespace ngosen::test {
     FakeResources::FakeResources() {
         static const bool initialized = (Init(), true);
         (void)initialized;
+        // Tests of plain typing should not depend on the guessing table; those that guess turn it on.
+        options_.guessDiacritics = false;
 
         char* empty[] = {nullptr};
         macroTable_   = NewMacroTable(empty);

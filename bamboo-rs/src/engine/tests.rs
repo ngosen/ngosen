@@ -5042,6 +5042,56 @@ fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
 }
 
 #[test]
+fn a_saying_is_not_offered_after_words_common_in_prose_but_one_word_on() {
+    let dictionary = sayings_dictionary(true);
+    let offered = |typed: &[(&str, char)]| {
+        let mut e = suggesting_on(&dictionary);
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, typed);
+        (field, e.suggestions())
+    };
+    let (field, words) = offered(&[("co", ' '), ("the", ' '), ("thay", ' '), ("doi", ' ')]);
+    assert_eq!(field, ["có", "thể", "thay", "đổi"]);
+    assert!(!words.iter().any(|w| w.contains(' ')), "{words:?}");
+    let quote = [
+        ("tien", ' '),
+        ("bac", ' '),
+        ("co", ' '),
+        ("the", ' '),
+        ("thay", ' '),
+    ];
+    let (field, words) = offered(&quote);
+    assert_eq!(field, ["tiền", "bạc", "có", "thể", "thay"]);
+    assert_eq!(words.first().map(String::as_str), Some("đổi luật pháp"));
+    let past = [
+        ("hai", ' '),
+        ("ban", ' '),
+        ("tay", ' '),
+        ("trang", ' '),
+        ("lam", ' '),
+    ];
+    let (field, words) = offered(&past);
+    assert_eq!(field, ["hai", "bàn", "tay", "trắng", "làm"]);
+    assert_eq!(words.first().map(String::as_str), Some("nên cơ đồ"));
+    // A note on a poem is no saying.
+    let (_, words) = offered(&[("la", ' '), ("mot", ' '), ("trong", ' '), ("nhung", ' ')]);
+    assert!(!words.iter().any(|w| w.contains(' ')), "{words:?}");
+}
+
+#[test]
+fn every_run_held_back_opens_a_listed_saying() {
+    let dictionary = sayings_dictionary(true);
+    let table = Arc::clone(dictionary.lock().unwrap().table());
+    for run in include_str!("saying-prose.txt").lines() {
+        let words: Vec<&str> = run.split(' ').collect();
+        assert!(
+            table.saying_rest(&words, timsen::ToneStyle::New).is_some(),
+            "{run}"
+        );
+    }
+}
+
+#[test]
 fn a_next_word_pick_is_taken_back_whole() {
     let mut e = suggesting_on(&shared_dictionary());
     let mut field = Vec::new();

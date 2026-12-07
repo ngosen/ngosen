@@ -51,6 +51,25 @@ const ENGLISH_SHARE: f64 = 0.5;
 /// How likely the first word after a space must be for the box to show before a letter: below
 /// it the box mostly offers words the user did not mean.
 const NEXT_SURE: f64 = 0.2;
+/// Runs of a listed saying that ordinary text mostly goes on from otherwise.
+const SAYING_PROSE: &str = include_str!("saying-prose.txt");
+
+/// Whether the box holds back a saying after `context`: its last words are common in prose.
+fn opens_prose(context: &[&str]) -> bool {
+    static RUNS: OnceLock<Vec<Vec<&str>>> = OnceLock::new();
+    let runs = RUNS.get_or_init(|| {
+        SAYING_PROSE
+            .lines()
+            .map(|l| l.split(' ').collect())
+            .collect()
+    });
+    runs.iter().any(|run| {
+        context.len() >= run.len()
+            && (context[context.len() - run.len()..].iter())
+                .zip(run)
+                .all(|(typed, listed)| timsen::stored_spelling(typed) == *listed)
+    })
+}
 
 /// How likely the word after a run's first word must be for the box to offer the name the two make.
 const PAIR_SURE: f64 = 0.4;
@@ -967,7 +986,10 @@ impl Diacritics {
                 text
             }
         };
-        let saying = table.saying_rest(&context, style).map(names);
+        let saying = (!opens_prose(&context))
+            .then(|| table.saying_rest(&context, style))
+            .flatten()
+            .map(names);
         let words = (words.into_iter())
             .filter(|_| sure)
             .map(|w| names(vec![w.0]))

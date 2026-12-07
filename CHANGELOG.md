@@ -24,7 +24,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   (Wikiquote, Wiktionary, Wikisource). Tốn thêm khoảng 8 MB bộ nhớ. (#1192)
 - Gợi ý chữ: khi bật cả **Biết ca dao, tục ngữ và thơ xưa**, gõ xong bốn chữ liền nhau của một câu thì ô gợi ý
   đưa luôn phần còn lại, chọn một lần là xong (`mot con sau lam` gợi `rầu nồi canh`), nếu trong danh sách
-  chỉ có một cách đi tiếp từ bốn chữ đó. (#1197)
+  chỉ có một cách đi tiếp từ bốn chữ đó. Sau chín cụm văn thường hay dùng như `có thể thay đổi`, `lại một lần
+  nữa`, ô gợi ý chờ bạn gõ thêm chữ của câu rồi mới đưa. (#1197, #1203)
 - Đoán dấu biết 15.170 tên người và nơi chốn (từ Wikidata): gõ một tên từ hai chữ trở lên, viết hoa từng chữ
   ở giữa câu, thì tên ra đúng dấu. Gõ thử 3.125 tên không dấu, số tên ra đúng trọn tăng từ 86,8% lên 97,0%.
   Tốn thêm khoảng 2 MB bộ nhớ. (#1189)

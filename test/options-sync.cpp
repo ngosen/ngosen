@@ -56,7 +56,7 @@ namespace {
         c.setValueByPath("ChatShorthandInTerminals", "True");
         c.setValueByPath("LearnDiacritics", "False");
         c.setValueByPath("KeepAfter", "Never");
-        c.setValueByPath("WordSuggestionCount", "6 words");
+        c.setValueByPath("WordPhrases", "3 words (experimental)");
         c.setValueByPath("MessengerSelectOvertype", "False");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
@@ -102,7 +102,7 @@ namespace {
         check(step + ": GuessSayings", o.guessSayings == c.guessSayings.value());
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
         check(step + ": KeepAfter", o.keepAfter == static_cast<int>(c.keepAfter.value()));
-        check(step + ": WordSuggestionCount", std::to_string(o.wordSuggestions) + " words" == fcitx::WordSuggestionCountToString(c.wordSuggestionCount.value()));
+        check(step + ": WordPhrases", o.phraseWords == (c.wordPhrases.value() == fcitx::WordPhrases::Off ? 0 : static_cast<int>(c.wordPhrases.value()) + 1));
         check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
         check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
         check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
@@ -154,7 +154,7 @@ namespace {
         check("default GuessSayings", o.guessSayings == d.guessSayings);
         check("default LearnDiacritics", o.learnDiacritics == d.learnDiacritics);
         check("default KeepAfter", o.keepAfter == d.keepAfter);
-        check("default WordSuggestionCount", o.wordSuggestions == d.wordSuggestions);
+        check("default WordPhrases", o.phraseWords == d.phraseWords);
         check("default RetypeAfterSwitch", o.retypeAfterSwitch == d.retypeAfterSwitch);
         check("default RetoneSelection", o.retoneSelection == d.retoneSelection);
         check("default MessengerSelectOvertype", o.messengerSelectOvertype == d.messengerSelectOvertype);
@@ -180,7 +180,7 @@ int main() {
     engine.setConfig(changedConfig());
     check("the changed values took effect",
           engine.config().inputMethod.value() == "VNI" && engine.config().waitSurroundingTimeoutMs.value() == 222 &&
-              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().wordSuggestions == 6);
+              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().phraseWords == 3);
     checkMatches("settings window", engine);
 
     TestInputContext context(&testInstance.instance);

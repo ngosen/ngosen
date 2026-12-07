@@ -14,6 +14,12 @@ pub const MIN_FOREIGN_COUNT: f64 = 500.0;
 /// offered back.
 pub const MIN_LEARNED_COUNT: u64 = 3;
 
+/// The first words [`Completer::phrases`] goes on from: what was typed rarely means more of them.
+const PHRASE_FIRST: usize = 3;
+
+/// The runs [`Completer::phrases`] makes from one first word, so one word does not fill the box.
+const PHRASE_NEXT: usize = 2;
+
 const ONSETS: [&str; 26] = [
     "ngh", "ng", "nh", "ch", "gh", "gi", "kh", "ph", "qu", "th", "tr", "b", "c", "d", "g", "h",
     "k", "l", "m", "n", "p", "r", "s", "t", "v", "x",
@@ -206,25 +212,8 @@ impl Completer {
         if v == UNK {
             return Vec::new();
         }
-        let offered = |id: u32| match self.plain.get(id as usize) {
-            Some(p) => !p.is_empty(),
-            None => !source.new_plain(id).is_empty(),
-        };
-        let mut ids: Vec<u32> = table
-            .bigram_next(source.in_table(v))
-            .chain(table.trigram_next(source.in_table(u), source.in_table(v)))
-            .chain(source.after(v).iter().copied())
-            .filter(|&id| id > UNK && offered(id) && self.allows(source, id))
-            .collect();
-        ids.sort_unstable();
-        ids.dedup();
-        let mut scored: Vec<(f64, u32)> = ids
-            .into_iter()
-            .map(|id| (source.logp(u, v, id).exp(), id))
-            .collect();
-        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| source.order(a.1, b.1)));
         let mut words: Vec<(u32, f64)> = Vec::new();
-        for (p, id) in scored {
+        for (p, id) in self.scored_after(source, u, v) {
             if words.len() == n {
                 break;
             }
@@ -264,6 +253,122 @@ impl Completer {
             .map(|x| (table.trigram(v, w, x), x))
             .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))?;
         Some((table.word(x).to_string(), (count / seen).min(1.0)))
+    }
+
+    /// Up to `n` runs of `words` words (2 or 3) that begin with a word `typed` is or grows into
+    /// (`cong` → công ty, `troi` → trời ơi, trời đất), best first by how likely the whole run is
+    /// after `context`, by the table and what was learned. `typed` and `keys` are as for
+    /// [`Completer::complete`]. Each word after the first must take at least `least[0]` of what
+    /// follows the words before it; a third word that takes less than `least[1]` leaves the run at
+    /// two. Runs take the case of `typed` and the tone placement of `style`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn phrases(
+        &self,
+        personal: &Personal,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+        words: usize,
+        n: usize,
+        least: [f64; 2],
+        style: ToneStyle,
+    ) -> Vec<String> {
+        let source = Source::Learned(personal);
+        if n == 0 || words < 2 || typed.is_empty() || self.plain.len() != source.table().len() {
+            return Vec::new();
+        }
+        let (u, v) = source.context_ids(context);
+        let mut runs: Vec<(f64, Vec<u32>)> = Vec::new();
+        for (p1, w) in self.first_words(source, u, v, typed, keys) {
+            for (p2, x) in self.scored_after(source, v, w) {
+                if p2 < least[0] || runs.iter().filter(|r| r.1[0] == w).count() == PHRASE_NEXT {
+                    break;
+                }
+                let third = (words >= 3)
+                    .then(|| self.scored_after(source, w, x).into_iter().next())
+                    .flatten()
+                    .filter(|&(p3, _)| p3 >= least[1]);
+                let p3 = third.map_or(1.0, |t| t.0);
+                runs.push((
+                    p1 * p2 * p3,
+                    [w, x].into_iter().chain(third.map(|t| t.1)).collect(),
+                ));
+            }
+        }
+        runs.sort_by(|a, b| b.0.total_cmp(&a.0));
+        runs.truncate(n);
+        (runs.into_iter())
+            .map(|(_, run)| {
+                let spelled: Vec<String> = (run.iter())
+                    .map(|&id| tone::with_style(source.word(id), style))
+                    .collect();
+                with_case(typed, &spelled.join(" "))
+            })
+            .collect()
+    }
+
+    /// The words of the table `typed` is or grows into that score highest after `u v`, at most
+    /// [`PHRASE_FIRST`], each with its score.
+    fn first_words(
+        &self,
+        source: Source,
+        u: u32,
+        v: u32,
+        typed: &str,
+        keys: &str,
+    ) -> Vec<(f64, u32)> {
+        let typed_low = typed.to_lowercase();
+        let keys = keys.to_lowercase();
+        let tones = tones(&typed_low);
+        let typed_len = typed_low.chars().count();
+        let first = tone::strip(&typed_low);
+        let fits = |id: u32| {
+            let word = source.word(id);
+            let composed = word.chars().count() >= typed_len
+                && (tones.is_empty() || tones == self::tones(word))
+                && typed_low
+                    .chars()
+                    .zip(word.chars())
+                    .all(|(t, w)| covers(t, w));
+            composed || (!keys.is_empty() && word.starts_with(&keys))
+        };
+        let mut ids: Vec<u32> = self.starting_with(&first).to_vec();
+        if !keys.is_empty() && keys != first {
+            ids.extend_from_slice(self.starting_with(&keys));
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        let mut scored: Vec<(f64, u32)> = (ids.into_iter())
+            .filter(|&id| fits(id) && self.allows(source, id))
+            .map(|id| (source.logp(u, v, id).exp(), id))
+            .collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| source.order(a.1, b.1)));
+        scored.truncate(PHRASE_FIRST);
+        scored
+    }
+
+    /// The words the box offers that were seen after `u v`, by the table and what was learned,
+    /// each with its score after them, best first.
+    fn scored_after(&self, source: Source, u: u32, v: u32) -> Vec<(f64, u32)> {
+        let table = source.table();
+        let offered = |id: u32| match self.plain.get(id as usize) {
+            Some(p) => !p.is_empty(),
+            None => !source.new_plain(id).is_empty(),
+        };
+        let mut ids: Vec<u32> = table
+            .bigram_next(source.in_table(v))
+            .chain(table.trigram_next(source.in_table(u), source.in_table(v)))
+            .chain(source.after(v).iter().copied())
+            .filter(|&id| id > UNK && offered(id) && self.allows(source, id))
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        let mut scored: Vec<(f64, u32)> = ids
+            .into_iter()
+            .map(|id| (source.logp(u, v, id).exp(), id))
+            .collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| source.order(a.1, b.1)));
+        scored
     }
 
     #[allow(clippy::too_many_arguments)]

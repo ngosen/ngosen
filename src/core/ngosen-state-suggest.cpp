@@ -142,6 +142,10 @@ namespace ngosen {
             hideWordOffer();
             return;
         }
+        if (const int phrases = engine_->options().phraseWords; phrases != phraseWords_) {
+            EngineSetPhraseWords(bambooEngine_.handle(), static_cast<uint8_t>(phrases));
+            phraseWords_ = phrases;
+        }
         auto words = takeStrings(EngineSuggestions(bambooEngine_.handle()));
         words.resize(std::min(words.size(), static_cast<size_t>(std::max(engine_->options().wordSuggestions, 1))));
         if (words.empty()) {

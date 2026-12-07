@@ -13,7 +13,7 @@ from core.suggest_apps import toggle_hint
 
 # isort: on
 
-COUNTS = ["3 words", "5 words", "6 words"]
+PHRASES = ["Off", "2 words", "3 words (experimental)"]
 
 
 class SuggestHintTest(unittest.TestCase):
@@ -48,32 +48,32 @@ class GuessingPageTest(unittest.TestCase):
         self.page.refresh_status()
         self.assertEqual(line.text.text(), "On in writer")
 
-    def test_the_number_of_suggestions_is_saved(self):
+    def test_phrase_suggestions_are_saved(self):
         fake = FakeDBusHandler({"GuessDiacritics": "True"})
         window = NgoSenSettingsWindow(dbus_handler=fake)
         self.addCleanup(window.close)
         window._build_all_pages()
         combo = next(
-            p.control_for("WordSuggestionCount")
+            p.control_for("WordPhrases")
             for p in window._pages
-            if isinstance(p, DynamicSettingsPage) and p.control_for("WordSuggestionCount")
+            if isinstance(p, DynamicSettingsPage) and p.control_for("WordPhrases")
         )
-        self.assertEqual(combo.currentData(), "5 words")
-        self.assertEqual([combo.itemData(i) for i in range(combo.count())], COUNTS)
+        self.assertEqual(combo.currentData(), "2 words")
+        self.assertEqual([combo.itemData(i) for i in range(combo.count())], PHRASES)
         combo.setCurrentIndex(0)
         window.save_pending()
-        self.assertEqual(fake.values["WordSuggestionCount"], "3 words")
+        self.assertEqual(fake.values["WordPhrases"], "Off")
 
-    def test_the_number_of_suggestions_needs_guessing(self):
+    def test_phrase_suggestions_need_guessing(self):
         self.open(FakeDBusHandler({"GuessDiacritics": "False"}))
-        self.assertFalse(shown(self.page.control_for("WordSuggestionCount")))
+        self.assertFalse(shown(self.page.control_for("WordPhrases")))
 
-    def test_the_apps_are_listed_under_the_number_and_learned_under_learning(self):
+    def test_the_apps_are_listed_under_phrases_and_learned_under_learning(self):
         self.open(FakeDBusHandler({"GuessDiacritics": "True"}))
         shown = [
             self.page.control_for("KeepAfter"),
             self.page._view_button,
-            self.page.control_for("WordSuggestionCount"),
+            self.page.control_for("WordPhrases"),
             self.page._suggest,
         ]
         tops = [widget.mapTo(self.page, QPoint(0, 0)).y() for widget in shown]

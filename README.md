@@ -108,9 +108,12 @@ Hoàn tác.
   chỉ chọn khi đã gõ ít nhất hai chữ cái, nên `x2` và `t5` vẫn gõ ra số. Phím nào kiểu gõ dùng
   để bỏ dấu (như phím số với VNI) thì không chọn chữ. Bấm chuột vào chữ cũng lấy được. Muốn gõ số liền sau chữ
   khi khung đang hiện thì nhấp phím chốt chữ (mặc định là `Ctrl`) rồi gõ số. Lỡ chọn bằng số thì Backspace
-  trả lại chữ đã gõ, và phím số gõ ra số cho tới hết chữ đó. Ở trang **Đoán chữ** trong cửa sổ cài đặt, mục **Số gợi ý** đổi ngay số chữ
-  tối đa trong khung thành 3, 5 hoặc 6 (mặc định là 5). Nếu chọn 6, phím `4` lấy chữ thứ sáu khi đã gõ ít nhất
-  hai chữ cái. Chữ chọn có
+  trả lại chữ đã gõ, và phím số gõ ra số cho tới hết chữ đó. Ở trang **Đoán chữ** trong cửa sổ cài đặt, mục **Gợi ý cụm chữ**
+  (mặc định **2 chữ**) cho khung đưa thêm tối đa bốn cụm ngay sau ô đầu (ô đầu vẫn là chữ đơn) (Tab lấy cụm đầu; không có chữ nào khác thì
+  cụm đứng ô đầu): chữ đang gõ kèm chữ hay đi sau nó
+  (`cong` gợi `công ty`, `cộng hoà`; `troi` gợi `trời ơi`, `trời đất`). Chọn **3 chữ (thử nghiệm)** thì cụm có
+  thêm chữ thứ ba khi chữ đó khá chắc. Cụm không hiện khi chữ đang gõ là chữ tắt của bạn (Tab vẫn bung chữ tắt), chỉ hiện từ chữ cái thứ hai, và ở đầu câu gõ không dấu thì chữ đầu
+  không được tính làm ngữ cảnh. Chữ chọn có
   sẵn dấu cách: gõ `.` `,` `!` `?` `)` ngay sau thì dấu câu thế chỗ dấu cách, bấm Space ngay sau thì không thêm
   dấu cách thứ hai. Backspace ngay sau khi chọn trả lại đúng chữ đã gõ; Esc đóng khung tới hết chữ. Khung không
   hiện trong terminal, ô mật khẩu và thanh địa chỉ. Trên GNOME Wayland, khung cũng không hiện ở app gõ qua IBus

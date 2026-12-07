@@ -223,7 +223,7 @@ msgid "Strong"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Number of suggestions"
+msgid "Phrase suggestions"
 msgstr ""
 
 #: src/ngosen-config.h
@@ -243,15 +243,11 @@ msgid "Three times"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "3 words"
+msgid "2 words"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "5 words"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "6 words"
+msgid "3 words (experimental)"
 msgstr ""
 
 #: src/ngosen-config.h
@@ -2646,7 +2642,9 @@ msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the sp
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "With 5 or 6 words, keys 4 and up pick once two letters of the word are typed."
+msgid ""
+"Also offers the word being typed with the words that often follow it, such as "
+"công ty for cong. With 3 words, a third word comes only when it is likely."
 msgstr ""
 
 #: settings-gui/core/catalog.py

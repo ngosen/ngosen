@@ -167,6 +167,32 @@ fn the_next_words_are_those_seen_after_the_context() {
 }
 
 #[test]
+fn phrases_go_on_from_the_word_typed_with_the_words_that_follow_it() {
+    let t = table();
+    let p = Personal::new(&t);
+    let c = Completer::new(&t);
+    let phrases = |typed: &str, words: usize, least: [f64; 2]| {
+        c.phrases(&p, &[], typed, typed, words, 3, least, ToneStyle::New)
+    };
+    // The word typed itself starts a run, not only the words that grow from it.
+    assert_eq!(phrases("chuc", 2, [0.1, 0.3])[0], "chúc anh");
+    assert_eq!(phrases("Chuc", 2, [0.1, 0.3])[0], "Chúc anh");
+    assert_eq!(phrases("chuc", 3, [0.1, 0.3])[0], "chúc anh khoẻ");
+    // A third word not sure enough leaves the run at two; a second not sure enough, no run.
+    assert_eq!(phrases("chuc", 3, [0.1, 1.1])[0], "chúc anh");
+    assert!(phrases("chuc", 2, [1.1, 0.3]).is_empty());
+    assert!(phrases("chuc", 1, [0.1, 0.3]).is_empty());
+    assert!(phrases("", 2, [0.1, 0.3]).is_empty());
+    // What was learned goes on from a word too.
+    let mut p = Personal::new(&t);
+    for _ in 0..3 {
+        p.learn(&[Some("bàn"), Some("gỗ")]);
+    }
+    let learned = c.phrases(&p, &[], "ban", "ban", 2, 3, [0.0, 1.1], ToneStyle::New);
+    assert!(learned.contains(&"bàn gỗ".to_string()), "{learned:?}");
+}
+
+#[test]
 fn the_whole_words_weigh_the_word_typed_against_longer_ones() {
     let t = table();
     let p = Personal::new(&t);

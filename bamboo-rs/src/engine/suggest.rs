@@ -12,6 +12,9 @@ use super::diacritics::{Diacritics, FirstWord};
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
 
+/// The most phrases the box shows: all its rows but the first, which keeps the best single word.
+const PHRASES: usize = 4;
+
 /// The share of the table's weight a run's first word typed so far must hold as a whole word, not
 /// the start of a longer one, for its spelling with marks to come first.
 const WHOLE_FIRST: f64 = 0.2;
@@ -24,6 +27,13 @@ impl BambooEngine {
         if let Some(d) = &mut self.diacritics {
             d.set_suggesting(on);
         }
+    }
+
+    /// Lets the box offer phrases of up to `words` words beginning with the word being typed;
+    /// under 2 offers none.
+    pub fn set_phrase_words(&mut self, words: usize) {
+        self.phrase_words = words;
+        self.suggested.clear();
     }
 
     /// Up to `SUGGESTIONS` words the word being typed may grow into, best first; with nothing
@@ -47,6 +57,11 @@ impl BambooEngine {
             // Tab would pick a mark instead of expanding the user's own macro.
             if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
                 add_marked(&mut self.suggested, d.first_word_marks(&typed, style));
+                // One letter begins too many words for a phrase to be worth its row.
+                if self.phrase_words >= 2 && typed.chars().count() >= 2 {
+                    let phrases = d.phrases(&typed, &keys, self.phrase_words, PHRASES, style);
+                    add_phrases(&mut self.suggested, phrases);
+                }
             }
         }
         self.suggested.clone()
@@ -100,6 +115,21 @@ impl BambooEngine {
         self.rebuild_preedit(&typed);
         Some(self.encode_text(&shown))
     }
+}
+
+/// Puts phrases right after the first word offered, where Tab picks the first of them.
+fn add_phrases(words: &mut Vec<String>, phrases: Vec<String>) {
+    let mut at = words.len().min(1);
+    for phrase in phrases {
+        // A phrase already offered, as a name may be, moves to its rank among the phrases.
+        if let Some(i) = words.iter().position(|w| *w == phrase) {
+            words.remove(i);
+            at -= usize::from(i < at);
+        }
+        words.insert(at, phrase);
+        at += 1;
+    }
+    words.truncate(SUGGESTIONS);
 }
 
 /// Adds a first word's spellings with marks, best first, and the name the best one begins, to the

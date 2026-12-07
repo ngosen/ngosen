@@ -280,8 +280,8 @@ msgid "Strong"
 msgstr "Mạnh"
 
 #: src/ngosen-config.h
-msgid "Number of suggestions"
-msgstr "Số gợi ý"
+msgid "Phrase suggestions"
+msgstr "Gợi ý cụm chữ"
 
 #: src/ngosen-config.h
 msgid "Keep a word as typed once put back"
@@ -300,16 +300,12 @@ msgid "Three times"
 msgstr "Ba lần"
 
 #: src/ngosen-config.h
-msgid "3 words"
-msgstr "3 chữ"
+msgid "2 words"
+msgstr "2 chữ"
 
 #: src/ngosen-config.h
-msgid "5 words"
-msgstr "5 chữ"
-
-#: src/ngosen-config.h
-msgid "6 words"
-msgstr "6 chữ"
+msgid "3 words (experimental)"
+msgstr "3 chữ (thử nghiệm)"
 
 #: src/ngosen-config.h
 msgid "Five times"
@@ -3113,8 +3109,12 @@ msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the sp
 msgstr "Ngó Sen vừa bung một chữ viết tắt khi chat. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Xem danh sách hoặc tắt ở trang Gõ tắt."
 
 #: settings-gui/core/catalog.py
-msgid "With 5 or 6 words, keys 4 and up pick once two letters of the word are typed."
-msgstr "Khung 5–6 chữ: phím 4 trở lên chọn khi đã gõ từ 2 chữ cái."
+msgid ""
+"Also offers the word being typed with the words that often follow it, such as "
+"công ty for cong. With 3 words, a third word comes only when it is likely."
+msgstr ""
+"Đưa thêm chữ đang gõ kèm những chữ hay đi sau nó, như công ty khi gõ cong. "
+"Chọn 3 chữ thì chữ thứ ba chỉ hiện khi khá chắc."
 
 #: settings-gui/core/catalog.py
 msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."

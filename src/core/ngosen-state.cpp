@@ -41,6 +41,7 @@ namespace ngosen {
         shorthand_    = 0;
         shellFixing_  = 0;
         suggesting_   = false;
+        phraseWords_  = 0;
         privateField_ = false;
         setOption();
         tracking_modifier_tap_ = false;

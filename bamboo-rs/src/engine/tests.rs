@@ -6796,3 +6796,93 @@ fn a_correction_needs_unicode_to_be_given_back() {
         e.encode_text(&format!("{typed} "))
     );
 }
+
+/// The shipped table with the listed names, which give phrases their capitals.
+fn names_dictionary() -> Arc<std::sync::Mutex<timsen::Dictionary>> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+    let mut table = timsen::Table::open(path).unwrap();
+    let names = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.names");
+    table
+        .load_extras(std::fs::read(names).unwrap().as_slice())
+        .unwrap();
+    Arc::new(std::sync::Mutex::new(timsen::Dictionary::new(Arc::new(
+        table,
+    ))))
+}
+
+#[test]
+fn with_phrases_on_the_box_offers_the_word_typed_and_what_follows_it() {
+    let dictionary = names_dictionary();
+    let offered = |words: usize, before: &[(&str, char)], keys: &str| {
+        let mut e = suggesting_on(&dictionary);
+        e.set_phrase_words(words);
+        type_into(&mut e, &mut Vec::new(), before);
+        type_keys(&mut e, keys);
+        (e.suggestions(), e)
+    };
+    let (words, _) = offered(0, &[("cuar", ' ')], "cong");
+    assert!(!words.iter().any(|w| w.contains(' ')), "off: {words:?}");
+    // The first phrase takes the second row, which Tab picks.
+    let (words, mut e) = offered(2, &[("cuar", ' ')], "cong");
+    assert_eq!(
+        words.get(1).map(String::as_str),
+        Some("công ty"),
+        "{words:?}"
+    );
+    // Up to four phrases, after the first row's single word.
+    assert!(!words[0].contains(' '), "{words:?}");
+    assert!(
+        words.iter().filter(|w| w.contains(' ')).count() <= 4,
+        "{words:?}"
+    );
+    assert!(words.contains(&"cộng đồng".to_string()), "{words:?}");
+    assert!(words.len() <= suggest::SUGGESTIONS);
+    assert!(e.pick(1));
+    assert_eq!(e.pull_commit(), "công ty ");
+    let (words, _) = offered(2, &[], "troi");
+    assert!(words.contains(&"trời đất".to_string()), "{words:?}");
+    // A listed name gets its capitals; a third word comes only when asked for and sure.
+    let (words, _) = offered(2, &[("toi", ' '), ("o", ' ')], "viet");
+    assert!(words.contains(&"Việt Nam".to_string()), "{words:?}");
+    let (two, _) = offered(2, &[("o", ' '), ("ho", ' ')], "chi");
+    let (three, _) = offered(3, &[("o", ' '), ("ho", ' ')], "chi");
+    assert!(two.contains(&"Chí Minh".to_string()), "{two:?}");
+    assert!(three.iter().all(|w| w.split(' ').count() <= 3), "{three:?}");
+    // A first word left plain is no context: after it the table knows runs typed without marks.
+    let (words, _) = offered(2, &[("ho", ' ')], "chi");
+    assert!(!words.contains(&"chi minh".to_string()), "{words:?}");
+    // One letter offers no phrase.
+    let (words, _) = offered(2, &[("cuar", ' ')], "c");
+    assert!(!words.iter().any(|w| w.contains(' ')), "{words:?}");
+}
+
+#[test]
+fn phrases_keep_tab_for_macros_their_order_and_the_capitals_of_long_names() {
+    let dictionary = names_dictionary();
+    let offered = |words: usize, before: &[(&str, char)], keys: &str| {
+        let mut e = suggesting_on(&dictionary);
+        e.set_phrase_words(words);
+        type_into(&mut e, &mut Vec::new(), before);
+        type_keys(&mut e, keys);
+        e.suggestions()
+    };
+    // Tab expands the user's own macro, so no phrase may take its row.
+    let mut e = suggesting_on(&dictionary);
+    e.set_phrase_words(2);
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("troi", "trời ơi là trời")]);
+    type_keys(&mut e, "troi");
+    let words = e.suggestions();
+    assert!(!words.iter().any(|w| w.contains(' ')), "{words:?}");
+    // A phrase already offered as a name keeps its rank among the phrases.
+    let words = offered(2, &[], "viet");
+    let at = |w: &str| words.iter().position(|o| o == w);
+    assert!(at("Việt Nam").is_some(), "{words:?}");
+    assert!(
+        at("viết tắt").is_none_or(|t| at("Việt Nam") < Some(t)),
+        "{words:?}"
+    );
+    // A name of three words gets all its capitals.
+    let words = offered(3, &[("thanh", ' '), ("pho", ' ')], "ho");
+    assert!(words.contains(&"Hồ Chí Minh".to_string()), "{words:?}");
+}

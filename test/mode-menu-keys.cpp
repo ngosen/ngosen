@@ -81,6 +81,8 @@ int main() {
     config.setValueByPath("ModeOrder", "Sen,Preedit,Emoji,Off,Default");
     config.setValueByPath("ShowModeDefault", "True");
     config.setValueByPath("ShortcutDefault", "r");
+    // The word suggestions switch joins the menu only with Đoán dấu on, checked further down.
+    config.setValueByPath("GuessDiacritics", "False");
     engine.setConfig(config);
 
     auto context = std::make_unique<TestInputContext>(&testInstance.instance, "gedit");

@@ -221,8 +221,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Ca dao và câu thơ có bản chép sai chính tả trong nguồn (`bờ song`, `êch ngồi đáy giếng`, `hải đường là
   ngọn` cho câu Kiều `lả ngọn`) nay được Đoán dấu thêm dấu và ô gợi ý đưa phần còn lại: gõ `hai duong la ngon`
-  ra `hải đường lả ngọn` rồi mời `đông lân`, trước đó ra `hai dương là ngôn`. Sửa 22 lỗi, số cụm bốn chữ bị
-  chặn vì đọc được hai cách giảm từ 98 xuống 70; số còn lại là hai câu khác nhau hay cách viết cũ, giữ nguyên. (#1212)
+  ra `hải đường lả ngọn` rồi mời `đông lân`, trước đó ra `hai dương là ngôn`. Sửa 17 lỗi, số cụm bốn chữ bị
+  chặn vì đọc được hai cách giảm từ 98 xuống 77; số còn lại là hai câu khác nhau hay cách viết cũ, giữ nguyên. (#1212)
 - Ô gợi ý: gõ trọn một chữ thông dụng thì không còn mời chữ dài hơn mà hiếm hơn cả nghìn lần, như `nhân` mời
   `nhâng`, `dân` mời `đâng`, `nên` mời `nếnh`. Chữ dài hơn hay dùng vẫn được mời: `dân` → dâng, `vân` → vâng,
   `xin` → xinh. (#1186)

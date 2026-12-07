@@ -99,7 +99,8 @@ Qt version on KDE Plasma:
   (`ai ai cung tuong bau hien` gives `ai ai cũng tưởng bậu hiền`); it is off by default, as it takes about
   8 MB more memory. With suggestions on, the box offers the rest of a line once four words of it in a
   row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
-  (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none.
+  (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
+  prose, such as `có thể thay đổi`, the box waits for one more word of the line.
   Off by default; turn it
   on on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
   levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed

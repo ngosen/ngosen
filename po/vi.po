@@ -2168,16 +2168,12 @@ msgid "Emoji suggestions are off until you turn them on for an app: press ` and 
 msgstr "Gợi ý emoji mặc định tắt, muốn bật cho app nào thì bấm ` rồi w trong app đó. Bấm Tab để đánh số emoji, rồi bấm số để chọn; trước khi bấm Tab, phím số gõ như thường. Không thao tác trong 4 giây thì danh sách ẩn đi."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Marks for words typed without them"
-msgstr "Thêm dấu cho chữ gõ không dấu"
+msgid "Marks as you type"
+msgstr "Thêm dấu khi gõ"
 
 #: settings-gui/core/whats_new_content.py
 msgid "Đoán dấu, now on by default, adds marks as you type and fixes slipped keys, and it learns from what you type. In most apps, Backspace right after the space gives back what you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
 msgstr "Đoán dấu, nay bật sẵn, thêm dấu khi bạn gõ và sửa chữ gõ trượt phím, và học từ chữ bạn gõ. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ. Tắt hoặc chọn mức mạnh tay ở trang Đoán chữ."
-
-#: settings-gui/core/whats_new_content.py
-msgid "Word suggestions while you type"
-msgstr "Gợi ý chữ khi gõ"
 
 #: settings-gui/core/whats_new_content.py
 msgid "Press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."

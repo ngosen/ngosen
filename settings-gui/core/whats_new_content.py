@@ -18,24 +18,24 @@ from core.brand import AI_HELP_URL
 FEATURES = [
     {
         "version": "1.15",
-        "title": N_("Marks for words typed without them"),
+        "title": N_("Marks as you type"),
         "how": N_(
             "Đoán dấu, now on by default, adds marks as you type and fixes slipped keys, and it "
             "learns from what you type. In most apps, Backspace right after the space gives back what "
             "you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
         ),
-        "example": "toi khong biet → tôi không biết",
+        "example": "di hoc → đi học",
         "target": ("setting", "GuessDiacritics"),
     },
     {
         "version": "1.15",
-        "title": N_("Word suggestions while you type"),
+        "title": N_("Word suggestions"),
         "how": N_(
             "Press ` and then g in an app to see up to five words for the one you are typing, and the "
             "word that often comes next after a space. ; takes the first, Tab the second. Turn on "
             "Know sayings and old verse to get the rest of a line once four words of it are typed."
         ),
-        "example": "mot con sau lam → rầu nồi canh",
+        "example": "",
         "target": ("setting", "GuessSayings"),
     },
     {
@@ -46,7 +46,7 @@ FEATURES = [
             "keeps what you typed, and one you take back twice stays as typed from then on. See the "
             "list or turn this off on the Macros page."
         ),
-        "example": "ko → không, dc → được",
+        "example": "ko → không",
         "target": ("page", "macros"),
     },
     {

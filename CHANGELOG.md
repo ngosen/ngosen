@@ -101,7 +101,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   `3` lấy chữ thứ ba, tư, năm. Phím số chỉ chọn khi đã gõ ít nhất hai chữ cái, nên `x2` và `t5` vẫn gõ ra số;
   nhấp `Ctrl` trước thì số gõ ra số. Lỡ chọn bằng số thì Backspace trả lại chữ đã gõ và phím số gõ ra số tới hết
   chữ đó. Phím nào kiểu gõ dùng để bỏ dấu (như phím số với VNI) thì không chọn chữ. Bấm chuột vào chữ cũng lấy
-  được. Ở trang Đoán chữ trong cửa sổ cài đặt, mục “Gợi ý cụm chữ” (mặc định 2 chữ, chọn Tắt để bỏ) cho khung đưa thêm tối đa hai
+  được. Ở trang Đoán chữ trong cửa sổ cài đặt, mục “Gợi ý cụm chữ” (mặc định 2 chữ, chọn Tắt để bỏ) cho khung đưa thêm tối đa bốn
   cụm ngay sau ô đầu: chữ đang gõ kèm chữ hay đi sau nó (`cong` gợi `công ty`, `cộng hoà`; `troi` gợi `trời ơi`,
   `trời đất`); chọn “3 chữ (thử nghiệm)” thì thêm chữ thứ ba khi khá chắc. Mục này thay cho “Số gợi ý”: khung
   luôn có tối đa năm ô (#1209). Chữ chọn có sẵn

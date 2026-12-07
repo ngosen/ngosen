@@ -6819,6 +6819,13 @@ fn with_phrases_on_the_box_offers_the_word_typed_and_what_follows_it() {
         Some("công ty"),
         "{words:?}"
     );
+    // Up to four phrases, after the first row's single word.
+    assert!(!words[0].contains(' '), "{words:?}");
+    assert!(
+        words.iter().filter(|w| w.contains(' ')).count() <= 4,
+        "{words:?}"
+    );
+    assert!(words.contains(&"cộng đồng".to_string()), "{words:?}");
     assert!(words.len() <= suggest::SUGGESTIONS);
     assert!(e.pick(1));
     assert_eq!(e.pull_commit(), "công ty ");

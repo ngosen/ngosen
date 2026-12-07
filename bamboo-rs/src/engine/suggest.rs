@@ -12,8 +12,8 @@ use super::diacritics::{Diacritics, FirstWord};
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
 
-/// The most phrases the box shows beside single words.
-const PHRASES: usize = 2;
+/// The most phrases the box shows: all its rows but the first, which keeps the best single word.
+const PHRASES: usize = 4;
 
 /// The share of the table's weight a run's first word typed so far must hold as a whole word, not
 /// the start of a longer one, for its spelling with marks to come first.

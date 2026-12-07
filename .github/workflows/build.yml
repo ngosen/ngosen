@@ -268,6 +268,31 @@ jobs:
           rustup toolchain install 1.88 --profile minimal
           cargo +1.88 test --offline --locked
 
+  # The Android keyboard and the Windows input method build this crate too.
+  rust-cross:
+    name: Rust core builds for ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - aarch64-linux-android
+          - armv7-linux-androideabi
+          - x86_64-linux-android
+          - x86_64-pc-windows-gnullvm
+          - i686-pc-windows-gnullvm
+    defaults:
+      run:
+        working-directory: bamboo-rs
+    steps:
+      - uses: actions/checkout@v7
+      - name: Add the target
+        run: rustup target add ${{ matrix.target }}
+      - name: Check
+        env:
+          RUSTFLAGS: -D warnings
+        run: cargo check --lib --offline --locked --target ${{ matrix.target }}
+
   # Cargo.lock pins bamboo-core; distros build with their own release, anywhere in the range in
   # Cargo.toml, so test both ends of it, typing tests included.
   rust-other-core:

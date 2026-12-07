@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, ErrorKind, Write};
+#[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
@@ -191,18 +192,18 @@ pub fn write_private(path: &Path, text: &str) -> io::Result<()> {
         return remove_file(path);
     }
     if let Some(dir) = path.parent() {
-        fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(dir)?;
+        let mut builder = fs::DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        builder.mode(0o700);
+        builder.create(dir)?;
     }
     let unfinished = unfinished(path);
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&unfinished)?;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    options.mode(0o600);
+    let mut file = options.open(&unfinished)?;
     file.write_all(text.as_bytes())?;
     drop(file);
     fs::rename(&unfinished, path)
@@ -396,6 +397,7 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
     }
 
+    #[cfg(unix)]
     #[test]
     fn the_file_is_for_its_owner_only() {
         use std::os::unix::fs::PermissionsExt;

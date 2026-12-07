@@ -17,7 +17,9 @@ fn type_keys(engine: &mut Engine, keys: &str) {
 fn telex_keys_compose_a_word() {
     let mut engine = Engine::new(InputMethod::telex());
     type_keys(&mut engine, "Vieejt");
-    assert_eq!(engine.output_str(), "Việt");
+    // Borrowed, as the caller passes it on to functions taking &str.
+    let word: &str = engine.output_str();
+    assert_eq!(word, "Việt");
     engine.reset();
     assert_eq!(engine.output_str(), "");
 }

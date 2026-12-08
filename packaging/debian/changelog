@@ -2,7 +2,7 @@ fcitx5-ngosen (1:1.15.0-1) unstable; urgency=medium
 
   * Đoán dấu, on by default, adds marks to words typed without them and fixes slipped keys, learning from what you type; Backspace right after the space gives the word back. Word suggestions (g in the ` menu) offer the next word, names and lines of old verse. Chat abbreviations such as ko for không expand by default. Selecting a sentence typed without marks and pressing a mark key adds marks to all of it. The settings window has a Per app page.
 
- -- Nguyen Phi <nguyenphidt@gmail.com>  Mon, 07 Dec 2026 12:00:00 +0700
+ -- Nguyen Phi <nguyenphidt@gmail.com>  Tue, 08 Dec 2026 12:00:00 +0700
 
 fcitx5-ngosen (1:1.14.8-1) unstable; urgency=medium
 

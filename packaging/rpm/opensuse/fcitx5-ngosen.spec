@@ -108,7 +108,7 @@ else
 fi
 
 %changelog
-* Mon Dec 07 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.15.0-1
+* Tue Dec 08 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.15.0-1
 - Đoán dấu, on by default, adds marks to words typed without them and fixes slipped keys, learning from what you type; Backspace right after the space gives the word back. Word suggestions (g in the ` menu) offer the next word, names and lines of old verse. Chat abbreviations such as ko for không expand by default. Selecting a sentence typed without marks and pressing a mark key adds marks to all of it. The settings window has a Per app page.
 
 * Mon Dec 07 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.14.8-1

@@ -619,3 +619,24 @@ mod peek {
 
 mod expand;
 mod store;
+
+#[test]
+fn a_word_reads_as_keys_and_as_composed() {
+    let mut t = telex();
+    typed(&mut t, "tieengs");
+    assert_eq!(t.raw_text(), "tieengs");
+    assert_eq!(t.composed_text(), "tiếng");
+    let mut t = telex();
+    typed(&mut t, "rose");
+    assert_eq!((t.preedit(), t.raw_text().as_str()), ("rose", "rose"));
+    assert_eq!(t.composed_text(), "roé");
+    let mut t = telex();
+    typed(&mut t, "html");
+    assert_eq!(t.raw_text(), "html");
+    assert_eq!(t.composed_text(), "", "no Vietnamese word starts so");
+    t.reset();
+    assert_eq!(
+        (t.raw_text(), t.composed_text()),
+        (String::new(), String::new())
+    );
+}

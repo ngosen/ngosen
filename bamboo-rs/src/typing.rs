@@ -272,14 +272,15 @@ impl Typing {
     /// added: replace that Space with `take_commit`, or with the mark when it gives nothing, then
     /// apply `take_change`. False, doing nothing, on any later key; send the key on as usual then.
     pub fn close_pick(&mut self, key: Key) -> bool {
-        let closed = self.engine.close_pick(key.key_value());
-        if closed {
-            self.steps.clear();
-            if !self.engine.preedit_text.is_empty() {
-                self.steps.push(Step::Key(key, self.engine.drop_kept_tail));
-            }
+        // VIQR types marks with `.` and `?`, which then close nothing.
+        if self.composes_with(key) || !self.engine.close_pick(key.key_value()) {
+            return false;
         }
-        closed
+        self.steps.push(Step::Key(key, self.engine.drop_kept_tail));
+        if self.engine.preedit_text.is_empty() {
+            self.steps.clear();
+        }
+        true
     }
 
     /// For Backspace right after a pick: takes the picked word back and makes what was typed

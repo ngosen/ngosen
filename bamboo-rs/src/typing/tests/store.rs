@@ -389,6 +389,17 @@ fn a_closing_mark_takes_the_place_of_the_space_a_pick_added() {
     pick_into(&mut t, &mut text, "việt");
     type_key(&mut t, &mut text, key_of('a'));
     assert!(!t.close_pick(key_of('.')));
+    // VIQR types a mark with `.`, so it closes nothing.
+    let viqr = Settings {
+        input_method: "VIQR".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&viqr, &Lists::new("", ""));
+    t.set_store(Some(&store));
+    t.set_suggesting(true);
+    let mut text = field(&mut t, "toi hoc tieng vie");
+    pick_into(&mut t, &mut text, "việt");
+    assert!(!t.close_pick(key_of('.')));
 }
 
 #[test]

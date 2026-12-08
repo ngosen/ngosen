@@ -288,7 +288,7 @@ impl Typing {
     /// with it. None on any later key, or while `take_change` still holds a change.
     pub fn take_back_pick(&mut self) -> Option<String> {
         let shown = self.engine.take_back_pick()?;
-        self.restart_steps();
+        self.record_rebuilt();
         Some(shown)
     }
 
@@ -298,15 +298,14 @@ impl Typing {
     /// on any later key, or while `take_change` still holds a change.
     pub fn undo_fix(&mut self) -> Option<String> {
         let shown = self.engine.undo_fix()?;
-        self.restart_steps();
+        self.record_rebuilt();
         Some(shown)
     }
 
-    /// For a word put back in the preedit by the engine: peek starts from it.
-    fn restart_steps(&mut self) {
-        self.steps.clear();
-        self.steps
-            .push(Step::Rebuild(self.engine.preedit_text.clone()));
+    /// A word the engine put back in the preedit, for peek to rebuild.
+    fn record_rebuilt(&mut self) {
+        let word = self.engine.preedit_text.clone();
+        self.steps.push(Step::Rebuild(word));
     }
 
     /// Finishes the word being typed; `take_commit` then gives its text.
@@ -325,8 +324,6 @@ impl Typing {
     /// Makes `word`, found before the cursor, the word being typed. The preedit may then differ
     /// from `word`, as `cafe` from `café`, so compare before replacing the field's text.
     pub fn rebuild(&mut self, word: &str) {
-        // The word replaces whatever was being typed, so nothing before it needs doing again.
-        self.steps.clear();
         self.step(Step::Rebuild(word.to_string()));
     }
 

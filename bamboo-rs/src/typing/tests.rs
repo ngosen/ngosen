@@ -568,16 +568,15 @@ mod peek {
     }
 
     #[test]
-    fn a_rebuilt_word_keeps_little_to_type_again() {
-        // A field that resyncs after every Backspace rebuilds the word each time.
+    fn a_word_rebuilt_after_an_english_one_peeks_as_typed() {
         let mut t = telex();
-        for i in 0..2000 {
-            t.rebuild(if i % 2 == 0 { "ba" } else { "b" });
-        }
-        assert!(t.steps.len() < 10, "{}", t.steps.len());
-        let asked = t.peek(Key::Char('a')).preedit;
-        t.key(Key::Char('a'));
-        assert_eq!((asked.as_str(), t.preedit()), ("ba", "ba"));
+        typed(&mut t, "cafe");
+        t.key(Key::Backspace);
+        t.rebuild("chàod");
+        let asked = t.peek(Key::Char(' '));
+        t.key(Key::Char(' '));
+        // The keys typed before the rebuild still shape it.
+        assert_eq!(asked.commit, t.take_commit());
     }
 }
 

@@ -1452,8 +1452,10 @@ impl Diacritics {
                 last.push_str(&after);
             }
             if piece.ends_with(|c: char| !c.is_alphabetic() && c != ' ') {
-                // A digit begins a word of its own, so a word committed before is not the last.
-                let newer = !open && piece.ends_with(char::is_alphanumeric);
+                // A digit after a space begins a word of its own, so the word before is not the
+                // last; right after the word it is part of it.
+                let apart = (self.field.last()).is_none_or(|(_, after)| after.len() > piece.len());
+                let newer = !open && apart && piece.ends_with(char::is_alphanumeric);
                 if self.reach == Reach::Run || !newer {
                     self.change(true);
                 }

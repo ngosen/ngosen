@@ -101,6 +101,20 @@ fn never_changes_a_word_before_the_last() {
 }
 
 #[test]
+fn a_digit_right_after_a_committed_word_is_part_of_it() {
+    let dir = TempDir::new("glued");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "ta ban");
+    t.commit_word();
+    text += &t.take_commit();
+    for c in "2 ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "ta bản2 ");
+}
+
+#[test]
 fn a_long_sentence_keeps_its_earlier_words_when_it_rolls_over() {
     let dir = TempDir::new("rollover");
     let store = open(&dir.learned());

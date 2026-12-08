@@ -4,7 +4,7 @@
 
 //! The typing API as a touch keyboard uses it, from outside the crate.
 
-use ngosen_bamboo::typing::{INPUT_METHODS, Key, Lists, Settings, Typing};
+use ngosen_bamboo::typing::{INPUT_METHODS, Key, Lists, Settings, Store, Typing};
 
 fn type_text(typing: &mut Typing, text: &str) -> String {
     let mut committed = String::new();
@@ -70,8 +70,30 @@ fn engines_move_to_another_thread() {
     fn is_send<T: Send>() {}
     is_send::<Typing>();
     is_send::<Lists>();
+    fn is_shared<T: Send + Sync + Clone>() {}
+    is_shared::<Store>();
     let lists = Lists::new("", "");
     let mut typing = Typing::new(&Settings::default(), &lists);
     let typed = std::thread::spawn(move || type_text(&mut typing, "chaof "));
     assert_eq!(typed.join().unwrap(), "chào ");
+}
+
+#[test]
+fn a_keyboard_guesses_marks_with_a_store() {
+    let dir = std::env::temp_dir().join(format!("ngosen-typing-store-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let table = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../data/diacritics.timsen"
+    ));
+    let store = Store::open(table.unwrap(), &[], dir.join("learned")).unwrap();
+    let mut typing = Typing::new(&Settings::default(), &Lists::new("", ""));
+    typing.set_store(Some(&store));
+    let mut field = type_text(&mut typing, "toi di hoc");
+    assert!(typing.key(Key::Char(' ')));
+    field += &typing.take_commit();
+    let (old, new) = typing.take_change().unwrap();
+    assert_eq!(field, "toi di hoc ");
+    assert_eq!((old.as_str(), new.as_str()), ("di hoc ", "đi học "));
+    std::fs::remove_dir_all(&dir).unwrap();
 }

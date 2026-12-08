@@ -56,8 +56,8 @@ pub struct Settings {
     /// One of the names the Linux addon lists, such as "Telex" or "VNI". Any other name gives an
     /// input method without rules.
     pub input_method: String,
-    /// Tone marks on the old place, as in "hoà", rather than "hòa".
-    pub old_tone_place: bool,
+    /// Tone marks on the newer place, as in "hoà", rather than "hòa"; the Linux "Use oà, uý".
+    pub modern_tone_place: bool,
     pub teencode: bool,
 }
 
@@ -65,7 +65,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             input_method: "Telex".to_string(),
-            old_tone_place: true,
+            modern_tone_place: true,
             teencode: false,
         }
     }
@@ -311,8 +311,8 @@ impl Typing {
 fn config(settings: &Settings) -> Config {
     Config::builder()
         .free_tone_marking(true)
-        // bamboo-core calls the old place Traditional.
-        .tone_style(if settings.old_tone_place {
+        // bamboo-core calls the newer place Traditional.
+        .tone_style(if settings.modern_tone_place {
             ToneStyle::Traditional
         } else {
             ToneStyle::Modern

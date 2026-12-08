@@ -29,7 +29,7 @@ fn a_keyboard_types_a_sentence() {
 fn settings_are_plain_values() {
     let settings = Settings {
         input_method: "VNI".to_string(),
-        old_tone_place: false,
+        modern_tone_place: false,
         ..Settings::default()
     };
     let mut typing = Typing::new(&settings, &Lists::new("", ""));

@@ -86,7 +86,7 @@ fn input_methods_start_with_the_default() {
 fn tone_place_follows_the_setting() {
     assert_eq!(typed(&mut telex(), "hoaf "), "hoà ");
     let new_place = Settings {
-        old_tone_place: false,
+        modern_tone_place: false,
         ..Settings::default()
     };
     assert_eq!(typed(&mut typing(new_place), "hoaf "), "hòa ");
@@ -296,7 +296,7 @@ mod same_as_c {
                 auto_capitalize_macro: true,
                 spell_check_with_dicts: true,
                 output_charset: c"Unicode".as_ptr(),
-                modern_style: settings.old_tone_place,
+                modern_style: settings.modern_tone_place,
                 free_marking: true,
                 w2u: 1,
                 bracket_transform: 0,
@@ -373,7 +373,7 @@ mod same_as_c {
     #[test]
     fn new_tone_place_matches_the_c_interface() {
         let settings = Settings {
-            old_tone_place: false,
+            modern_tone_place: false,
             ..Settings::default()
         };
         check(settings, TELEX);

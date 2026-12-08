@@ -463,3 +463,28 @@ fn a_word_put_back_often_enough_is_learned_as_typed() {
         );
     }
 }
+
+#[test]
+fn a_pick_from_an_old_list_does_nothing() {
+    let dir = TempDir::new("stale");
+    let store = open(&dir.learned());
+    let offered = || {
+        let mut t = suggesting(&store);
+        field(&mut t, "toi hoc tieng vie");
+        assert!(!t.suggestions().is_empty());
+        t
+    };
+    let mut t = offered();
+    t.rebuild("nam");
+    assert!(!t.pick(0), "the word changed");
+    let mut t = offered();
+    t.set_private();
+    assert!(!t.pick(0), "the field turned private");
+    let mut t = offered();
+    t.set_store(None);
+    assert!(!t.pick(0), "the store is gone");
+    let mut t = offered();
+    store.forget().unwrap();
+    assert!(!t.pick(0), "the store forgot since");
+    assert_eq!(t.take_commit(), "");
+}

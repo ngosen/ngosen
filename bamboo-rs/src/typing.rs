@@ -240,6 +240,75 @@ impl Typing {
         self.engine.pull_field_change()
     }
 
+    /// Turns the suggestion box on or off for this field. It needs a store.
+    pub fn set_suggesting(&mut self, on: bool) {
+        self.engine.set_suggesting(on);
+    }
+
+    /// Lets the box offer phrases of up to `words` words that begin with the word being typed;
+    /// under 2 offers none.
+    pub fn set_phrase_words(&mut self, words: usize) {
+        self.engine.set_phrase_words(words);
+    }
+
+    /// Up to six words or phrases the word being typed may grow into, best first; with nothing
+    /// typed after a word and a Space, the words likely to come next. Empty with the box off, with
+    /// no store, or in a private field.
+    pub fn suggestions(&mut self) -> Vec<String> {
+        self.engine.suggestions()
+    }
+
+    /// Commits suggestion `i` of the last `suggestions` and a Space in place of the word being
+    /// typed: replace the preedit with `take_commit`. False when there is no such suggestion.
+    pub fn pick(&mut self, i: usize) -> bool {
+        let picked = self.engine.pick(i);
+        if picked {
+            self.steps.clear();
+        }
+        picked
+    }
+
+    /// For a closing mark typed right after a pick, which takes the place of the Space the pick
+    /// added: replace that Space with `take_commit`, or with the mark when it gives nothing, then
+    /// apply `take_change`. False, doing nothing, on any later key; send the key on as usual then.
+    pub fn close_pick(&mut self, key: Key) -> bool {
+        let closed = self.engine.close_pick(key.key_value());
+        if closed {
+            self.steps.clear();
+            if !self.engine.preedit_text.is_empty() {
+                self.steps.push(Step::Key(key, self.engine.drop_kept_tail));
+            }
+        }
+        closed
+    }
+
+    /// For Backspace right after a pick: takes the picked word back and makes what was typed
+    /// before it the word being typed again. Returns what the field shows from the picked word to
+    /// the cursor (`việt `): replace it with `preedit`, or call `reset` if the field no longer ends
+    /// with it. None on any later key, or while `take_change` still holds a change.
+    pub fn take_back_pick(&mut self) -> Option<String> {
+        let shown = self.engine.take_back_pick()?;
+        self.restart_steps();
+        Some(shown)
+    }
+
+    /// For Backspace right after the key that committed a word Đoán dấu changed: makes the word as
+    /// typed the word being typed again, and returns what the field shows from it to the cursor
+    /// (`đi `): replace it with `preedit`. Committed again unchanged, the word stays as typed. None
+    /// on any later key, or while `take_change` still holds a change.
+    pub fn undo_fix(&mut self) -> Option<String> {
+        let shown = self.engine.undo_fix()?;
+        self.restart_steps();
+        Some(shown)
+    }
+
+    /// For a word put back in the preedit by the engine: peek starts from it.
+    fn restart_steps(&mut self) {
+        self.steps.clear();
+        self.steps
+            .push(Step::Rebuild(self.engine.preedit_text.clone()));
+    }
+
     /// Finishes the word being typed; `take_commit` then gives its text.
     pub fn commit_word(&mut self) {
         self.step(Step::CommitWord);

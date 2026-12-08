@@ -65,6 +65,12 @@ impl Store {
         self.0.save_all(timsen::SyncJob::sync).map(|_| ())
     }
 
+    /// How many times a word must be put back as typed, with `Typing::undo_fix`, before it is
+    /// learned so; 0 for never.
+    pub fn set_kept_after(&self, times: u8) {
+        self.0.learning.set_kept_after(times);
+    }
+
     /// Forgets everything learned, in memory and on the disk. Sentences open in a field learn
     /// nothing and stop guessing with it.
     pub fn forget(&self) -> Result<(), String> {

@@ -95,5 +95,16 @@ fn a_keyboard_guesses_marks_with_a_store() {
     let (old, new) = typing.take_change().unwrap();
     assert_eq!(field, "toi di hoc ");
     assert_eq!((old.as_str(), new.as_str()), ("di hoc ", "đi học "));
+    // The box offers words for the next one typed, and Backspace takes a pick back.
+    typing.set_suggesting(true);
+    assert_eq!(type_text(&mut typing, "tieng vie"), "tieng ");
+    let change = typing.take_change();
+    assert_eq!(change, Some(("tieng ".to_string(), "tiếng ".to_string())));
+    let offered = typing.suggestions();
+    let i = offered.iter().position(|w| w == "việt").unwrap();
+    assert!(typing.pick(i));
+    assert_eq!(typing.take_commit(), "việt ");
+    assert_eq!(typing.take_back_pick().as_deref(), Some("việt "));
+    assert_eq!(typing.preedit(), "vie");
     std::fs::remove_dir_all(&dir).unwrap();
 }

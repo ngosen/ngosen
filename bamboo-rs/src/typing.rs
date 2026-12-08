@@ -270,6 +270,18 @@ impl Typing {
         &self.engine.preedit_text
     }
 
+    /// The keys typed for the word being typed (`tieengs`). With `composed_text`, a lock-word key
+    /// can keep either form: the Linux addon commits the word shown, then calls `reset`.
+    pub fn raw_text(&self) -> String {
+        self.engine.raw_text()
+    }
+
+    /// The word the keys compose (`tiếng`), with its marks even while the preedit shows the keys;
+    /// empty when the spelling rules reject it.
+    pub fn composed_text(&self) -> String {
+        self.engine.composed_text()
+    }
+
     /// The text the last key finished, which takes the place of the word shown; empty when none.
     pub fn take_commit(&mut self) -> String {
         self.engine.pull_commit()

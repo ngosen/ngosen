@@ -554,7 +554,7 @@ namespace ngosen {
         void recordKey(const ngosen::KeyPress& keyEvent);
 
         void handleKey(ngosen::KeyPress& keyEvent);
-        void resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord = false);
+        void resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord = false, bool keepRun = false);
         bool keepsWordOnAppReset() const;
         // Typed text as a log line may show it: hidden in a password or private field.
         std::string logged(const std::string& text) const;

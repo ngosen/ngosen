@@ -1650,7 +1650,8 @@ namespace ngosen {
             locked = lockedWord_;
         // A Firefox that just opened resets well after our commit; Backspace still checks the field first.
         constexpr uint64_t SpaceFixResetUs = 250000;
-        const bool         ownCommit       = !lastWord_.empty() && ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
+        const bool         ownWordEnd      = ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
+        const bool         ownCommit       = ownWordEnd && !lastWord_.empty();
         std::string        committed       = ownCommit ? lastWord_ : std::string();
         std::string        dropped         = ownCommit ? droppedWord_ : std::string();
         const bool         ownPick         = !pickedWord_.empty() && ngosen::monotonicUs() - pickedAtUs_ < SpaceFixResetUs;
@@ -1659,7 +1660,11 @@ namespace ngosen {
         const bool         emojiMuted      = emojiMuted_;
         // Firefox resets after each key; the preview stays unless the field shows the cursor moved.
         holdEmojiPreview_ = emojiOffer_ && emojiOffer_->preview;
-        resetField(false, true, keep);
+        // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
+        // been committed by the app itself, so it is not kept.
+        const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
+        const bool                     keepRun = ownWordEnd && openKeys && *openKeys.get() == 0;
+        resetField(false, true, keep, keepRun);
         holdEmojiPreview_ = false;
         emojiMuted_       = emojiMuted;
         lockedWord_       = std::move(locked);
@@ -1722,7 +1727,7 @@ namespace ngosen {
         return word && *word.get() != 0 && !endsBeforeCursor(s, word.get(), false);
     }
 
-    void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord) {
+    void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
@@ -1778,7 +1783,7 @@ namespace ngosen {
                     NGOSEN_INFO("Commit: " + logged(pulled.get()));
                 }
             }
-            if (!keepOpenWord) {
+            if (!keepOpenWord && !keepRun) {
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 hasHistory_ = false;

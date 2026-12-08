@@ -4324,6 +4324,42 @@ namespace {
         return std::vector<uint32_t>(typed.begin(), typed.end());
     }
 
+    // Firefox over fcitx5-gtk resets the context after each commit, the Space that ends a word included.
+    void testGuessThroughFirefoxResets() {
+        struct Case {
+            const char* typed;
+            bool        backSpace;
+            const char* want;
+            const char* step;
+        };
+        const Case cases[] = {{"toi di hoc ", false, "toi đi học ", "Đoán dấu: Firefox's reset after Space keeps the words before"},
+                              {"nam retne ", true, "nam retne", "Đoán dấu: Firefox's reset after Space keeps the fix for Backspace to take back"}};
+        for (const auto& c : cases) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().guessDiacritics = true;
+            resources.useShippedDiacritics();
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("dbus", true, "firefox"), ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            std::vector<uint32_t> keys = keysOf(c.typed);
+            if (c.backSpace)
+                keys.push_back(ngosen::key::BackSpace);
+            for (const uint32_t key : keys) {
+                app->type(key);
+                loop.pump(30);
+                // The engine passes a reset on only when no word is open.
+                if (state.isEmptyHistory())
+                    state.appReset();
+                loop.pump(120);
+            }
+            loop.pump(300);
+            check(app->text() == c.want, c.step, app->text());
+        }
+    }
+
     // The fake app's quirks must break the text the way the real apps do, or a test on them proves
     // nothing about the path that avoids them.
     void testSurroundingQuirksBreakText() {
@@ -7617,6 +7653,7 @@ int main() {
     testDiacriticGuess();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();
+    testGuessThroughFirefoxResets();
     testGuessKeepsPlainWordsAmongMarkedOnes();
     testRevertKey();
     testSenForwards("wayland", true);

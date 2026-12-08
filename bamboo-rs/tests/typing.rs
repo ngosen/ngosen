@@ -53,6 +53,19 @@ fn a_keyboard_lists_input_methods_and_their_keys() {
 }
 
 #[test]
+fn a_key_is_asked_about_before_it_is_typed() {
+    let lists = Lists::new("", "");
+    let mut typing = Typing::new(&Settings::default(), &lists);
+    type_text(&mut typing, "vieej");
+    let peek = typing.peek(Key::Char('t'));
+    assert_eq!(peek, typing.peek(Key::Char('t')));
+    assert_eq!(typing.preedit(), "việ");
+    assert!(typing.key(Key::Char('t')));
+    assert_eq!((peek.took, peek.preedit.as_str()), (true, typing.preedit()));
+    assert_eq!(typing.peek(Key::Char(' ')).commit, "việt ");
+}
+
+#[test]
 fn engines_move_to_another_thread() {
     fn is_send<T: Send>() {}
     is_send::<Typing>();

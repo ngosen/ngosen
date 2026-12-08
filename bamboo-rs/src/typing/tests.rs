@@ -218,6 +218,23 @@ fn private_field_stays_private() {
     assert!(t.engine.private_field);
 }
 
+/// Key sequences the checks below type; `⌫` is Backspace and `⏎` Enter.
+const TELEX: &[&str] = &[
+    "Tieengs Vieejt raast hay, tooi ddi hocj luc 7h30. ",
+    "Hoaf thuyr DDuwowngf nguowif khoer. ",
+    "issue file juts commit push kiss tesst is ist ",
+    "dduowcjd khoongd bieetss ",
+    "vieejt⌫⌫et nam⌫⌫⌫ ⌫⌫ xin chaof⏎ban ",
+    "123 4.5, (abc) \"trichs\" ok! a1 b2c ",
+    "zaayj fair ddag wa ",
+    "abc（！）vieejt（ ",
+];
+
+const VNI: &[&str] = &[
+    "Tie61ng Vie65t ra61t hay, to6i d9i ho5c 7h30. ",
+    "Hoa2 thuy3 D9u7o7ng2 issue file ",
+];
+
 /// Each key through `Typing` and through the C interface with the Linux addon's default options
 /// must leave the same text. This checks the wrapper and its defaults, not the C++ shell.
 #[cfg(unix)]
@@ -334,22 +351,6 @@ mod same_as_c {
             .collect()
     }
 
-    const TELEX: &[&str] = &[
-        "Tieengs Vieejt raast hay, tooi ddi hocj luc 7h30. ",
-        "Hoaf thuyr DDuwowngf nguowif khoer. ",
-        "issue file juts commit push kiss tesst is ist ",
-        "dduowcjd khoongd bieetss ",
-        "vieejt⌫⌫et nam⌫⌫⌫ ⌫⌫ xin chaof⏎ban ",
-        "123 4.5, (abc) \"trichs\" ok! a1 b2c ",
-        "zaayj fair ddag wa ",
-        "abc（！）vieejt（ ",
-    ];
-
-    const VNI: &[&str] = &[
-        "Tie61ng Vie65t ra61t hay, to6i d9i ho5c 7h30. ",
-        "Hoa2 thuy3 D9u7o7ng2 issue file ",
-    ];
-
     fn check(settings: Settings, sequences: &[&str]) {
         let lists = Lists::new(ENGLISH, KEEP);
         for keys in sequences {
@@ -394,5 +395,175 @@ mod same_as_c {
             ..Settings::default()
         };
         check(settings, VNI);
+    }
+}
+
+/// `peek` must tell what each key then does, and leave the engine as if it had not been asked.
+mod peek {
+    use super::*;
+
+    #[derive(Clone, Copy)]
+    enum Op<'a> {
+        Keys(&'a str),
+        DropTail,
+        CommitWord,
+        Reset,
+        Rebuild(&'a str),
+        /// Takes back the dropped word, or else the last commit without its Space.
+        Reopen,
+    }
+    use Op::*;
+
+    /// Runs `ops` on an engine asked to peek before every key and on one never asked, checking at
+    /// each key that the peek told what the key did and that both engines show the same.
+    fn check(settings: &Settings, ops: &[Op]) {
+        let lists = Lists::new(ENGLISH, KEEP);
+        let mut asked = Typing::new(settings, &lists);
+        let mut left = Typing::new(settings, &lists);
+        let (mut last_commit, mut dropped) = (String::new(), String::new());
+        for (i, op) in ops.iter().enumerate() {
+            let mut both = |f: &dyn Fn(&mut Typing)| {
+                f(&mut asked);
+                f(&mut left);
+            };
+            match *op {
+                Keys(keys) => {
+                    for c in keys.chars() {
+                        let key = key_of(c);
+                        // Other keys asked about first must change nothing.
+                        asked.peek(Key::Char('a'));
+                        asked.peek(Key::Backspace);
+                        let peek = asked.peek(key);
+                        let took = asked.key(key);
+                        left.key(key);
+                        let commit = asked.take_commit();
+                        let at = format!("{settings:?}, op {i}, key {c:?}");
+                        assert_eq!(peek.took, took, "{at}");
+                        assert_eq!(peek.preedit, asked.preedit(), "{at}");
+                        assert_eq!(peek.commit, commit, "{at}");
+                        assert_eq!(left.take_commit(), commit, "{at}");
+                        assert_eq!(left.preedit(), asked.preedit(), "{at}");
+                        if !commit.is_empty() {
+                            last_commit = commit;
+                        }
+                        let d = asked.take_dropped_word();
+                        assert_eq!(left.take_dropped_word(), d, "{at}");
+                        dropped = d;
+                    }
+                }
+                DropTail => both(&|t| t.set_drop_kept_tail(true)),
+                CommitWord => {
+                    both(&|t| t.commit_word());
+                    let commit = asked.take_commit();
+                    assert_eq!(left.take_commit(), commit);
+                    last_commit = commit;
+                }
+                Reset => both(&|t| t.reset()),
+                Rebuild(word) => both(&|t| t.rebuild(word)),
+                Reopen => {
+                    let word = if dropped.is_empty() {
+                        last_commit.trim_end().to_string()
+                    } else {
+                        std::mem::take(&mut dropped)
+                    };
+                    both(&|t| t.reopen_committed(&word));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn telex_sequences() {
+        for keys in TELEX {
+            check(&Settings::default(), &[Keys(keys)]);
+        }
+    }
+
+    #[test]
+    fn vni_and_teencode_sequences() {
+        let vni = Settings {
+            input_method: "VNI".to_string(),
+            ..Settings::default()
+        };
+        for keys in VNI {
+            check(&vni, &[Keys(keys)]);
+        }
+        let teencode = Settings {
+            teencode: true,
+            ..Settings::default()
+        };
+        for keys in TELEX {
+            check(&teencode, &[Keys(keys)]);
+        }
+    }
+
+    #[test]
+    fn rebuilt_reopened_and_reset_words() {
+        let s = Settings::default();
+        check(
+            &s,
+            &[Keys("chaof "), Reopen, Keys("s "), Reopen, Keys("⌫⌫x ")],
+        );
+        check(
+            &s,
+            &[Keys("dduowcjd"), DropTail, Keys(" "), Reopen, Keys("⌫ ")],
+        );
+        check(&s, &[Keys("kiss "), Reopen, Keys("⌫⌫ss ")]);
+        check(&s, &[Rebuild("Người"), Keys("z ")]);
+        check(
+            &s,
+            &[Keys("toi "), Rebuild("ddi"), Keys("f "), Reopen, Keys("j ")],
+        );
+        check(
+            &s,
+            &[
+                Keys("vieejt"),
+                CommitWord,
+                Keys("nam"),
+                Reset,
+                Keys("hoaf "),
+            ],
+        );
+        check(&s, &[Keys("isue"), CommitWord, Reopen, Keys("s ")]);
+    }
+
+    #[test]
+    fn private_field() {
+        let mut t = telex();
+        t.set_private();
+        typed(&mut t, "dduowcjd");
+        t.set_drop_kept_tail(true);
+        assert_eq!(t.peek(Key::Char(' ')).commit, "đượcd ");
+    }
+
+    #[test]
+    fn an_unread_commit_shows_in_the_peek() {
+        let mut t = telex();
+        t.key(Key::Char('a'));
+        t.key(Key::Char(' '));
+        assert_eq!(t.peek(Key::Char('b')).commit, "a ");
+        t.key(Key::Char('b'));
+        assert_eq!(t.take_commit(), "a ");
+    }
+
+    #[test]
+    fn a_word_erased_leaves_nothing_to_type_again() {
+        let mut t = telex();
+        for _ in 0..50 {
+            typed(&mut t, "ab⌫⌫");
+        }
+        assert!(t.steps.len() < 4);
+        assert_eq!(t.peek(Key::Char('a')).preedit, "a");
+    }
+
+    #[test]
+    fn a_long_text_keeps_little_to_type_again() {
+        let mut t = telex();
+        for _ in 0..50 {
+            typed(&mut t, TELEX[0]);
+        }
+        typed(&mut t, "Vieej");
+        assert!(t.steps.len() < 10);
+        assert_eq!(t.peek(Key::Char('t')).preedit, "Việt");
     }
 }

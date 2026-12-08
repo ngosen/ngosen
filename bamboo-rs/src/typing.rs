@@ -99,8 +99,10 @@ pub struct Typing {
     settings: Settings,
     lists: Lists,
     /// What was done to the engine since the word shown began, for a scratch engine to do again.
-    /// Nothing before it changes what the keys type: macros, abbreviations and Đoán dấu are off.
+    /// Nothing before it changes what the keys type: macros and abbreviations are off, and a
+    /// peek leaves Đoán dấu out.
     steps: Vec<Step>,
+    store: Option<Store>,
 }
 
 /// One thing done to the engine, to do again on a scratch engine.
@@ -166,6 +168,7 @@ impl Typing {
             settings: settings.clone(),
             lists: lists.clone(),
             steps: Vec::new(),
+            store: None,
         }
     }
 
@@ -273,6 +276,15 @@ impl Typing {
     /// follows it, even after its Space; words before it never do, so a typo only the next word
     /// would show stays. Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {
+        // Setting it again, as a settings refresh may, must keep the sentence being guessed.
+        let same = match (store, &self.store) {
+            (Some(new), Some(old)) => Arc::ptr_eq(&new.0, &old.0),
+            (None, None) => true,
+            _ => false,
+        };
+        if same {
+            return;
+        }
         match store {
             Some(store) => {
                 let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
@@ -282,6 +294,7 @@ impl Typing {
             }
             None => self.engine.remove_diacritics(),
         }
+        self.store = store.cloned();
     }
 
     /// Lets the next key, if it is Space, split a kept word or drop the keys typed after it. Allow

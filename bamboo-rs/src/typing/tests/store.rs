@@ -182,6 +182,8 @@ fn forgets_in_memory_and_on_the_disk() {
 fn a_bad_table_does_not_open_and_a_bad_file_is_told() {
     let dir = TempDir::new("bad");
     assert!(Store::open(b"not a table".to_vec(), &[], dir.learned()).is_err());
+    // A directory would be moved aside whole by `forget`.
+    assert!(Store::open(table(), &[], &dir.0).is_err());
     std::fs::write(dir.learned(), "not a dictionary").unwrap();
     let store = open(&dir.learned());
     assert!(store.problem().is_some());
@@ -238,4 +240,17 @@ fn peeking_changes_nothing_the_store_does() {
     assert_eq!(asked_text, "toi bàn bánh mì. toi đi học ");
     assert_eq!(asked_text, left_text);
     assert_eq!(learned_ban(&store), "bàn");
+}
+
+#[test]
+fn setting_the_same_store_again_keeps_the_sentence() {
+    let dir = TempDir::new("again");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "toi ");
+    t.set_store(Some(&store.clone()));
+    for c in "di hoc ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "toi đi học ");
 }

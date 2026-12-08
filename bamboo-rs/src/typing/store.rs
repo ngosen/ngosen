@@ -17,15 +17,21 @@ impl Store {
     /// `diacritics.sayings` beside it, or nothing. What is learned is kept in the file `path`,
     /// with files of its own beside it, in a directory that exists. Learning starts off.
     ///
-    /// Fails only when `table` does not load. A personal file that does not load leaves the
-    /// store empty and never written over; `problem` says why.
+    /// Fails when `table` does not load or `path` is a directory. A personal file that does not
+    /// load leaves the store empty and never written over; `problem` says why.
     pub fn open(table: Vec<u8>, extras: &[u8], path: impl Into<PathBuf>) -> Result<Store, String> {
+        let path = path.into();
+        // Recovering from a file that does not load moves it aside, which must not take a
+        // directory's files with it.
+        if path.is_dir() {
+            return Err(format!("{} is a directory", path.display()));
+        }
         let mut table = timsen::Table::from_bytes(table).map_err(|e| e.to_string())?;
         // A list that does not load leaves the table as it was, as on Linux.
         if !extras.is_empty() {
             let _ = table.load_extras(extras);
         }
-        let store = DiacriticsStore::open(table, String::new(), path.into());
+        let store = DiacriticsStore::open(table, String::new(), path);
         Ok(Store(Arc::new(store)))
     }
 

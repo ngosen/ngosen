@@ -6955,6 +6955,16 @@ fn backspace_keeps_keys_the_next_key_may_need() {
             wrong.push(format!("{keys}: {:?}", e.preedit_text));
         }
     }
+    // VNI's tone keys are digits, which an identifier keeps as typed.
+    let mut e = engine_with_default_settings("VNI");
+    e.english_words = Arc::new(shipped_english().iter().map(|w| w.to_string()).collect());
+    type_keys(&mut e, "A1534n");
+    e.process_key_event(KEY_BACKSPACE, 0);
+    type_keys(&mut e, "B");
+    e.process_key_event(KEY_SPACE, 0);
+    if e.commit_text != "A1534B " {
+        wrong.push(format!("VNI A1534n⌫B: {:?}", e.commit_text));
+    }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
 

@@ -1564,7 +1564,9 @@ impl BambooEngine {
             dropped = false;
             for i in (1..keys.len()).rev() {
                 let key = keys[i].to_ascii_lowercase();
-                if !tone_keys.contains(&key) || letters.contains(key) {
+                // Digit and symbol tone keys (VNI, VIQR) stay, as an identifier shows them.
+                if !key.is_ascii_alphabetic() || !tone_keys.contains(&key) || letters.contains(key)
+                {
                     continue;
                 }
                 let key = keys.remove(i);

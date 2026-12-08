@@ -1202,7 +1202,7 @@ impl Diacritics {
             return None;
         }
         let end = self.words - 1;
-        self.queue(change, end, self.learning.forgets());
+        self.queue(change, end);
         self.put_back_as_typed(at);
         self.pull_field_change()
     }
@@ -1312,7 +1312,7 @@ impl Diacritics {
             return None;
         }
         let end = self.words - (run.len() - change.first - change.old.len());
-        self.queue(change, end, self.learning.forgets());
+        self.queue(change, end);
         self.later_fix = false;
         self.pull_field_change()
     }
@@ -1601,8 +1601,7 @@ impl Diacritics {
             && run.apply(&change)
         {
             let end = self.words - (run.len() - change.first - change.old.len());
-            // Guessed from what the run held, so it counts as made when the run began.
-            self.queue(change, end, self.run_forgets);
+            self.queue(change, end);
         }
     }
 
@@ -1911,12 +1910,9 @@ impl Diacritics {
         self.pull().1
     }
 
-    /// Queues `change`, made when the forget count was `forgets`, unless a forget came since.
-    fn queue(&mut self, change: Change, end: usize, forgets: u64) {
+    fn queue(&mut self, change: Change, end: usize) {
         self.drop_changes_before_forget();
-        if forgets == self.changes_forgets {
-            self.changes.push((change, end));
-        }
+        self.changes.push((change, end));
     }
 
     /// A guess made before a forget may carry a word the user asked to forget.

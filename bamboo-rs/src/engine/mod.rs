@@ -1518,6 +1518,21 @@ impl BambooEngine {
         }
     }
 
+    /// The second s of `iss` takes the tone off and shows as the s, so erasing that s leaves the
+    /// first s as a key that shows nothing; the next key would bring it back (`ish`).
+    fn drop_mark_key_left(&mut self, active: &str) {
+        let keys = self.raw_text();
+        let mut fewer = keys.clone();
+        fewer.pop();
+        let shows = |keys: &str| {
+            self.typed_alone(keys.chars())
+                .get_processed_str(OutputOptions::NONE)
+        };
+        if shows(&keys) != active && shows(&fewer) == active {
+            self.retype_keys(&fewer, false);
+        }
+    }
+
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
     fn drop_last_key(&mut self, as_typed: bool) {
         let mut keys = self.raw_text();
@@ -1619,6 +1634,8 @@ impl BambooEngine {
             let active = self.get_processed_string(OutputOptions::NONE);
             if composed.is_some_and(|c| c != active) && self.get_preedit_string() != keys {
                 self.retype_keys(&keys, false);
+            } else {
+                self.drop_mark_key_left(&active);
             }
         }
         self.keep_marks_until_next_key = !shown_as_typed;

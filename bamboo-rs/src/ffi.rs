@@ -19,10 +19,11 @@ use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
 use crate::convert::{LetterCase, convert};
 use crate::engine::{
-    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Learning, Piece, RevertScope, WordList, fading,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, Piece, RevertScope, WordList,
     input_method_by_name,
 };
-use crate::handles::{self, DiacriticsStore, Object};
+use crate::handles::{self, Object};
+use crate::learned::DiacriticsStore;
 use crate::macro_table::MacroTable;
 use crate::shorthand::Shorthand;
 use crate::syllable::is_syllable;
@@ -565,20 +566,9 @@ pub unsafe extern "C" fn DiacriticsOpen(
     let Some((table, loaded)) = open_table(&table, &names) else {
         return 0;
     };
-    let extras = Mutex::new(if loaded { names } else { String::new() });
-    let path = std::path::PathBuf::from(dictionary);
-    let dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
-    // Nothing is learned until the front end says the user wants it.
-    let learning = Learning::new(false);
-    crate::learned::load_recency(&learning, &path);
-    crate::learned::load_corrections(&learning, &path);
-    handles::new_handle(Object::Diacritics(Arc::new(DiacriticsStore {
-        dictionary: Arc::new(Mutex::new(dictionary)),
-        path,
-        learning: Arc::new(learning),
-        saving: Mutex::default(),
-        extras,
-    })))
+    let extras = if loaded { names } else { String::new() };
+    let store = DiacriticsStore::open(table, extras, std::path::PathBuf::from(dictionary));
+    handles::new_handle(Object::Diacritics(Arc::new(store)))
 }
 
 /// Loads the extras file at `extras` into the table every field shares, in place of the one
@@ -633,10 +623,8 @@ pub extern "C" fn DiacriticsSetKeptAfter(handle: usize, times: u8) {
 /// Why the personal dictionary file did not load; null when it did.
 #[unsafe(no_mangle)]
 pub extern "C" fn DiacriticsProblem(handle: usize) -> *mut c_char {
-    let store = handles::diacritics(handle);
-    let dictionary = store.as_deref().map(|s| lock_dictionary(&s.dictionary));
-    match dictionary.as_ref().and_then(|d| d.problem()) {
-        Some(problem) => c_string(&problem.to_string()),
+    match handles::diacritics(handle).and_then(|store| store.problem()) {
+        Some(problem) => c_string(&problem),
         None => std::ptr::null_mut(),
     }
 }
@@ -650,61 +638,7 @@ fn lock_dictionary(d: &Mutex<timsen::Dictionary>) -> std::sync::MutexGuard<'_, t
 /// written, a save already running included. Returns whether there was anything to save.
 #[unsafe(no_mangle)]
 pub extern "C" fn DiacriticsSave(handle: usize, wait: u8) -> u8 {
-    handles::diacritics(handle).is_some_and(|store| save_diacritics(&store, wait != 0)) as u8
-}
-
-pub(crate) fn save_diacritics(store: &DiacriticsStore, wait: bool) -> bool {
-    let mut saving = store.saving.lock().unwrap_or_else(|e| e.into_inner());
-    if wait && let Some(running) = saving.take() {
-        let _ = running.join();
-    }
-    // Forget waits only for the save it holds, so a second one must not take its place.
-    if saving.as_ref().is_some_and(|s| !s.is_finished()) {
-        return false;
-    }
-    let known = lock_dictionary(&store.dictionary).snapshot();
-    let recency = store.learning.recency_to_save(&known);
-    let corrections = store.learning.corrections_to_save();
-    let job = lock_dictionary(&store.dictionary).begin_save();
-    if job.is_none() && recency.is_none() && corrections.is_none() {
-        return false;
-    }
-    let dictionary = Arc::clone(&store.dictionary);
-    let (learning, recency_path, corrections_path) = (
-        Arc::clone(&store.learning),
-        crate::learned::recency_path(&store.path),
-        crate::learned::corrections_path(&store.path),
-    );
-    let save = std::thread::spawn(move || {
-        if let Some(text) = recency
-            && crate::shorthand::write_private(&recency_path, &text).is_err()
-        {
-            learning.recency_unsaved();
-        }
-        if let Some(text) = corrections
-            && crate::shorthand::write_private(&corrections_path, &text).is_err()
-        {
-            learning.corrections_unsaved();
-        }
-        let Some(job) = job else {
-            return;
-        };
-        let written = job.write();
-        // A failed save leaves the dictionary owing one, so the next save tries again.
-        let Ok(Some(sync)) = lock_dictionary(&dictionary).finish_save(job, written) else {
-            return;
-        };
-        // The directory sync is slow on a busy disk, so it runs without holding the dictionary,
-        // which every typed word needs.
-        let synced = sync.sync();
-        let _ = lock_dictionary(&dictionary).finish_sync(sync, synced);
-    });
-    if wait {
-        let _ = save.join();
-    } else {
-        *saving = Some(save);
-    }
-    true
+    handles::diacritics(handle).is_some_and(|store| store.save(wait != 0)) as u8
 }
 
 /// Saves what was learned and returns once it is on the disk, for the settings window to read the

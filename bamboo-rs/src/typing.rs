@@ -357,6 +357,7 @@ impl Typing {
         self.engine.reset();
         // Backspace can no longer bring it back once the cursor has left.
         self.engine.dropped_word.clear();
+        self.engine.accept_expansion();
         self.steps.clear();
     }
 
@@ -459,9 +460,19 @@ fn set_expansions(
     engine.macro_table =
         macros.map_or_else(|| Arc::new(MacroTable::default()), |m| Arc::clone(&m.table));
     engine.auto_capitalize_macro = macros.is_none_or(|m| m.capitalize);
-    // The user moved on from the last abbreviation; the table being replaced counts that.
-    engine.accept_expansion();
-    engine.shorthand = shorthand.map(|s| Arc::clone(&s.0)).unwrap_or_default();
+    let shorthand = shorthand.map(|s| Arc::clone(&s.0)).unwrap_or_default();
+    if !Arc::ptr_eq(&engine.shorthand, &shorthand) {
+        // Backspace can no longer take the last abbreviation back from the table being replaced.
+        engine.accept_expansion();
+        engine.shorthand = shorthand;
+    }
+}
+
+impl Drop for Typing {
+    fn drop(&mut self) {
+        // The field closed on the last abbreviation: another field may share its counts.
+        self.engine.accept_expansion();
+    }
 }
 
 /// The input method's rules as the Linux addon sets them by default.

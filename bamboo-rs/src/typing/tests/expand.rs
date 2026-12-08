@@ -86,3 +86,35 @@ fn turning_abbreviations_off_counts_the_last_as_kept() {
     assert_eq!(take_back_ko(&shorthand), "không ");
     assert_eq!(take_back_ko(&shorthand), "không ");
 }
+
+#[test]
+fn an_abbreviation_left_by_closing_the_field_counts_as_kept() {
+    let shorthand = ChatShorthand::open(None);
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    t.reset();
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    {
+        let mut t = telex();
+        t.set_shorthand(Some(&shorthand));
+        assert_eq!(typed(&mut t, "ko "), "không ");
+    }
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    assert_eq!(take_back_ko(&shorthand), "không ");
+}
+
+#[test]
+fn setting_the_same_tables_again_keeps_the_take_back() {
+    let shorthand = ChatShorthand::open(None);
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    t.set_shorthand(Some(&shorthand));
+    t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], true)));
+    let dropped = t.take_dropped_word();
+    t.reopen_committed(&dropped);
+    assert_eq!(typed(&mut t, " ko "), "ko ko ");
+}

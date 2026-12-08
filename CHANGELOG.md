@@ -13,7 +13,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Sửa
 
 - Máy big-endian (s390x): Ngó Sen nay thấy cú bấm chuột trong app X11, như trên máy thường. Trước đó cú bấm bị
-  bỏ qua, nên bấm sang chỗ khác rồi gõ tiếp có thể sửa nhầm chữ đã gõ ở chỗ cũ. (#1225)
+  bỏ qua: bấm ra ngoài không đóng menu `` ` ``, và gõ tiếp sau khi bấm sang chỗ khác có thể xoá nhầm chữ. (#1225)
 
 ## [1.15.0-1] — 08/12/2026
 

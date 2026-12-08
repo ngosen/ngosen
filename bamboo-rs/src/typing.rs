@@ -77,6 +77,9 @@ pub struct Guessing {
     /// A word typed without marks that is a word as it is ("nha", "chua") keeps no added marks
     /// and is learned as typed: its marks were left out on purpose.
     pub plain_words_meant: bool,
+    /// After a word and a Space, `suggestions` offers the words likely to come next however
+    /// unsure the first is.
+    pub next_words_always: bool,
 }
 
 /// A key the engine may take.

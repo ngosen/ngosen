@@ -557,6 +557,8 @@ pub struct Diacritics {
     /// A word typed without marks that is a word as it is was meant so: it keeps no added marks
     /// and is learned as typed.
     plain_meant: bool,
+    /// The words likely to come next are offered however unsure the first is.
+    next_always: bool,
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
     /// still reopen it. It is kept with the forget count then, as a forget clears what it counted.
     counted_last: Option<(String, u64)>,
@@ -804,6 +806,7 @@ impl Diacritics {
             plain: Vec::new(),
             counts_plain: false,
             plain_meant: false,
+            next_always: false,
             counted_last: None,
             reopened: None,
             tail: None,
@@ -840,6 +843,11 @@ impl Diacritics {
     /// Whether a word typed without marks that is a word as it is was meant so.
     pub fn set_plain_meant(&mut self, on: bool) {
         self.plain_meant = on;
+    }
+
+    /// Whether the words likely to come next are offered however unsure the first is.
+    pub fn set_next_always(&mut self, on: bool) {
+        self.next_always = on;
     }
 
     /// How far back a change may reach.
@@ -1050,7 +1058,7 @@ impl Diacritics {
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
         };
         let words = completer.next_words(&learned, &context, n, style);
-        let sure = words.first().is_some_and(|w| w.1 >= NEXT_SURE);
+        let sure = self.next_always || words.first().is_some_and(|w| w.1 >= NEXT_SURE);
         // After a word written with a capital, a word that makes a listed name with it gets one too.
         // A word in capitals is a heading's, whose words keep the case the user gives them.
         let heading = context.iter().rev().take(2).any(|w| in_capitals(w));

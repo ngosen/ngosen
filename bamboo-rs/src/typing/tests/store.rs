@@ -495,6 +495,7 @@ fn plain_words_that_are_words_stay_plain() {
     let store = open(&dir.learned());
     let meant = Guessing {
         plain_words_meant: true,
+        ..Guessing::default()
     };
     for (keys, linux, phone) in [
         ("e an chua ", "e ăn chứa ", "e an chua "),
@@ -519,7 +520,10 @@ fn plain_words_meant_are_learned_as_typed() {
         let store = open(&dir.learned());
         store.set_learning(true);
         let mut t = guessing(&store);
-        t.set_guessing(Guessing { plain_words_meant });
+        t.set_guessing(Guessing {
+            plain_words_meant,
+            ..Guessing::default()
+        });
         field(&mut t, "toi an chua nhe. ");
         let mut saved = Vec::new();
         store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
@@ -528,6 +532,25 @@ fn plain_words_meant_are_learned_as_typed() {
             saved.lines().any(|l| l.ends_with("\tchua")),
             learned,
             "plain words meant: {plain_words_meant}"
+        );
+    }
+}
+
+#[test]
+fn next_words_come_however_unsure_the_first_is() {
+    let dir = TempDir::new("next");
+    let store = open(&dir.learned());
+    for (next_words_always, offered) in [(false, false), (true, true)] {
+        let mut t = suggesting(&store);
+        t.set_guessing(Guessing {
+            next_words_always,
+            ..Guessing::default()
+        });
+        field(&mut t, "tooi ");
+        assert_eq!(
+            !t.suggestions().is_empty(),
+            offered,
+            "always: {next_words_always}"
         );
     }
 }

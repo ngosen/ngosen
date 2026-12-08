@@ -1938,6 +1938,7 @@ impl BambooEngine {
     pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
         if let Some(d) = &mut self.diacritics {
             d.set_plain_meant(guessing.plain_words_meant);
+            d.set_next_always(guessing.next_words_always);
         }
     }
 

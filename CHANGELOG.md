@@ -222,6 +222,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Firefox trên X11: Đoán dấu nay thêm dấu khi gõ cả câu không dấu (`toi di hoc` ra `toi đi học`), và Backspace
+  ngay sau dấu cách lại lấy lại được chữ đã gõ. Trước đó Firefox báo làm lại từ đầu sau mỗi dấu cách nên mọi chữ
+  đều bị coi là chữ đầu câu và để nguyên. (#1217)
 - Ca dao và câu thơ có bản chép sai chính tả trong nguồn (`bờ song`, `êch ngồi đáy giếng`, `hải đường là
   ngọn` cho câu Kiều `lả ngọn`) nay được Đoán dấu thêm dấu và ô gợi ý đưa phần còn lại: gõ `hai duong la ngon`
   ra `hải đường lả ngọn` rồi mời `đông lân`, trước đó ra `hai dương là ngôn`. Sửa 17 lỗi, số cụm bốn chữ bị

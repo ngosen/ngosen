@@ -351,6 +351,62 @@ fn a_word_rebuilt_after_a_forget_is_learned() {
 }
 
 #[test]
+fn a_word_after_a_digit_typed_before_a_forget_is_learned() {
+    let dir = TempDir::new("forget-digit");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = guessing(&store);
+    t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], true)));
+    let mut text = field(&mut t, "1");
+    store.forget().unwrap();
+    for c in "vieets. ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(kept.contains("viết"), "{text:?} {kept:?}");
+}
+
+#[test]
+fn a_word_typed_after_a_pick_taken_back_is_learned() {
+    let dir = TempDir::new("forget-take-back");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "vie");
+    store.forget().unwrap();
+    pick_into(&mut t, &mut text, "việt");
+    assert!(t.take_back_pick().is_some());
+    for _ in 0..3 {
+        t.key(Key::Backspace);
+    }
+    for c in "mif. ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(kept.contains("mì"), "{kept:?}");
+}
+
+#[test]
+fn a_pick_taken_back_after_a_forget_is_still_not_learned() {
+    let dir = TempDir::new("forget-reopen");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "vie");
+    store.forget().unwrap();
+    pick_into(&mut t, &mut text, "việt");
+    assert!(t.take_back_pick().is_some());
+    for c in "ts. ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(!kept.contains("viết"), "{kept:?}");
+}
+
+#[test]
 fn a_guess_from_before_a_forget_is_not_given() {
     for set_again in [false, true] {
         let dir = TempDir::new("queued");

@@ -110,6 +110,9 @@ struct Reverted {
     guessed: Vec<String>,
 }
 
+/// A word start no learning epoch or forget count matches.
+const BEFORE_ANY: (u64, u64) = (u64::MAX, u64::MAX);
+
 /// Whether keys hold a mark key after a vowel, as those of a word the engine took back do.
 fn carries_mark_key(keys: &str) -> bool {
     let vowel = keys.find(|c: char| "aeiouyAEIOUY".contains(c));
@@ -980,6 +983,13 @@ impl Diacritics {
         if from_macro {
             self.from_macro.pop();
         }
+        let begun_before = self.begun_before.last() == Some(&self.typed.len());
+        if begun_before {
+            self.begun_before.pop();
+        }
+        // The word reopens as it began, so one begun before a forget stays out of learning.
+        let now = (self.learning.epoch(), self.learning.forgets());
+        self.word_since = Some(if begun_before { BEFORE_ANY } else { now });
         self.picked.retain(|&k| k < self.typed.len());
         self.plain.retain(|&k| k < self.typed.len());
         self.words -= 1;

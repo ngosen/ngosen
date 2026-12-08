@@ -4324,6 +4324,48 @@ namespace {
         return std::vector<uint32_t>(typed.begin(), typed.end());
     }
 
+    // Firefox over fcitx5-gtk resets the context after each commit, the Space that ends a word included.
+    void testGuessThroughFirefoxResets() {
+        struct Case {
+            const char* typed;
+            const char* fixed; // the text before Backspace, when the case presses it
+            const char* want;
+            const char* step;
+        };
+        const Case cases[] = {{"toi di hoc ", nullptr, "toi đi học ", "Đoán dấu: Firefox's reset after Space keeps the words before"},
+                              {"nam retne ", "nam trên ", "nam retne", "Đoán dấu: Firefox's reset after Space keeps the fix for Backspace to take back"}};
+        for (const char* frontend : {"dbus", "fcitx4"}) {
+            for (const auto& c : cases) {
+                realMode = ngosen::Mode::Sen;
+                FakeLoop      loop;
+                FakeResources resources;
+                resources.mutableOptions().guessDiacritics = true;
+                resources.useShippedDiacritics();
+                auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField(frontend, true, "firefox"), ngosen::test::AppQuirks{});
+                auto*               app   = owned.get();
+                ngosen::TypingState state(&resources, std::move(owned));
+                app->attach(&state);
+                const auto type = [&](uint32_t key) {
+                    app->type(key);
+                    loop.pump(30);
+                    // The engine passes a reset on only when no word is open.
+                    if (state.isEmptyHistory())
+                        state.appReset();
+                    loop.pump(120);
+                };
+                for (const uint32_t key : keysOf(c.typed))
+                    type(key);
+                const std::string step = std::string(frontend) + ": " + c.step;
+                if (c.fixed != nullptr) {
+                    check(app->text() == c.fixed, step + " (fixed first)", app->text());
+                    type(ngosen::key::BackSpace);
+                }
+                loop.pump(300);
+                check(app->text() == c.want, step, app->text());
+            }
+        }
+    }
+
     // The fake app's quirks must break the text the way the real apps do, or a test on them proves
     // nothing about the path that avoids them.
     void testSurroundingQuirksBreakText() {
@@ -7617,6 +7659,7 @@ int main() {
     testDiacriticGuess();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();
+    testGuessThroughFirefoxResets();
     testGuessKeepsPlainWordsAmongMarkedOnes();
     testRevertKey();
     testSenForwards("wayland", true);

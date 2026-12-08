@@ -14,6 +14,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Máy big-endian (s390x): Ngó Sen nay thấy cú bấm chuột trong app X11, như trên máy thường. Trước đó cú bấm bị
   bỏ qua: bấm ra ngoài không đóng menu `` ` ``, và gõ tiếp sau khi bấm sang chỗ khác có thể xoá nhầm chữ. (#1225)
+- Extension GNOME Shell nay bấm Backspace giúp cả bản IBus (ibus-ngosen), không chỉ fcitx5: LibreOffice giao
+  diện X11 trên GNOME Wayland hết gõ `chungs` ra `Chunúng` với bản IBus. (#1229)
 
 ## [1.15.0-1] — 08/12/2026
 

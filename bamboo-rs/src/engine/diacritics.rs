@@ -478,7 +478,7 @@ impl Learning {
         self.epoch.fetch_add(1, Ordering::SeqCst);
     }
 
-    fn forgets(&self) -> u64 {
+    pub(crate) fn forgets(&self) -> u64 {
         self.forgets.load(Ordering::SeqCst)
     }
 

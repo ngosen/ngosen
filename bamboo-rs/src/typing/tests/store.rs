@@ -256,3 +256,22 @@ fn setting_the_same_store_again_keeps_the_sentence() {
     }
     assert_eq!(text, "toi đi học ");
 }
+
+#[test]
+fn setting_a_store_again_after_forget_drops_the_sentence() {
+    let dir = TempDir::new("forgot");
+    let store = open(&dir.learned());
+    // Without the English list only the words before can keep `test` as typed.
+    let plain = || {
+        let mut t = Typing::new(&Settings::default(), &Lists::new("", ""));
+        t.set_store(Some(&store));
+        t
+    };
+    assert_eq!(field(&mut plain(), "test "), "tét ");
+    assert_eq!(field(&mut plain(), "vieets test "), "viết test ");
+    let mut t = plain();
+    field(&mut t, "vieets ");
+    store.forget().unwrap();
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "test "), "tét ");
+}

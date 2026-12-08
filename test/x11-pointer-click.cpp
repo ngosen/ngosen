@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ngosen-pointer.h"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -38,6 +39,19 @@ namespace {
         if (actual == expected)
             return true;
         std::cerr << "Step: " << step << "\nExpected: " << (expected ? "click" : "no click") << "\nActual: " << (actual ? "click" : "no click") << '\n';
+        return false;
+    }
+
+    // XI2 masks are byte arrays the server never swaps: event 15 is bit 7 of byte 1 on every host.
+    bool selectsRawButtonPress() {
+        const std::array<uint8_t, 4> expected{0x00, 0x80, 0x00, 0x00};
+        const std::array<uint8_t, 4> actual = ngosen::rawButtonPressMask();
+        if (actual == expected)
+            return true;
+        std::cerr << "Step: raw button press mask\nExpected: 00 80 00 00\nActual:" << std::hex;
+        for (const uint8_t byte : actual)
+            std::cerr << ' ' << static_cast<int>(byte);
+        std::cerr << std::dec << '\n';
         return false;
     }
 
@@ -315,6 +329,7 @@ int main() {
     ok &= expectClick("button release", 35, XInputOpcode, 16, 1, false);
     ok &= expectClick("event of another extension", 35, XInputOpcode + 1, 15, 1, false);
     ok &= expectClick("core key press", 2, XInputOpcode, 15, 1, false);
+    ok &= selectsRawButtonPress();
 
     // ctest runs with an empty DISPLAY: the watcher must give up at once so the server path takes over.
     std::atomic<bool> stop{false};

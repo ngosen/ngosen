@@ -411,6 +411,8 @@ mod peek {
         Rebuild(&'a str),
         /// Takes back the dropped word, or else the last commit without its Space.
         Reopen,
+        /// Backspace right after a Space that dropped keys or expanded an abbreviation.
+        TakeBack,
     }
     use Op::*;
 
@@ -475,6 +477,12 @@ mod peek {
                     };
                     both(&|t| t.reopen_committed(&word));
                 }
+                TakeBack => {
+                    let shown = asked.take_back_word();
+                    assert_eq!(left.take_back_word(), shown, "op {i}");
+                    assert!(shown.is_some(), "op {i}");
+                    dropped.clear();
+                }
             }
         }
     }
@@ -519,6 +527,11 @@ mod peek {
             &[Keys("ko "), Reopen, Keys(" ko "), Reopen, Keys(" ko ")],
         );
         check_with(&s, &setup, &[Keys("ko "), Reopen, Keys("⌫x ")]);
+        check_with(
+            &s,
+            &setup,
+            &[Keys("ko "), TakeBack, Keys(" ko "), TakeBack, Keys(" ko ")],
+        );
     }
 
     #[test]

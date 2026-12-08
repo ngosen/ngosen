@@ -126,6 +126,8 @@ pub struct Typing {
     guessing: Guessing,
     macros: Option<Macros>,
     shorthand: Option<ChatShorthand>,
+    /// The keys the last key dropped or expanded, and what it committed, until anything else.
+    dropped: Option<(String, String)>,
 }
 
 /// One thing done to the engine, to do again on a scratch engine.
@@ -199,6 +201,7 @@ impl Typing {
             guessing: Guessing::default(),
             macros: None,
             shorthand: None,
+            dropped: None,
         }
     }
 
@@ -209,6 +212,7 @@ impl Typing {
     }
 
     fn record(&mut self, step: Step) {
+        self.dropped = None;
         self.steps.push(step);
         // A word finished or erased leaves nothing the next keys depend on.
         if self.engine.preedit_text.is_empty() {
@@ -220,7 +224,11 @@ impl Typing {
     /// field itself; either way, read `preedit` and `take_commit` afterwards.
     pub fn key(&mut self, key: Key) -> bool {
         let drop = self.engine.drop_kept_tail;
-        self.step(Step::Key(key, drop))
+        let took = self.step(Step::Key(key, drop));
+        let dropped = &self.engine.dropped_word;
+        self.dropped =
+            (!dropped.is_empty()).then(|| (dropped.clone(), self.engine.commit_text.clone()));
+        took
     }
 
     /// What `key` would do, leaving this engine as it is: a scratch engine with the same settings
@@ -275,7 +283,16 @@ impl Typing {
     /// What Đoán dấu changed since the last call, as `(old, new)`: once the commit is in, the
     /// field ends with `old` and should end with `new`. Apply it before sending the key on.
     pub fn take_change(&mut self) -> Option<(String, String)> {
-        self.engine.pull_field_change()
+        let change = self.engine.pull_field_change();
+        if let (Some((old, new)), Some((_, shown))) = (&change, self.dropped.as_mut()) {
+            if old == shown {
+                *shown = new.clone();
+            } else {
+                // Taking the last word back alone would leave the changed words before it.
+                self.dropped = None;
+            }
+        }
+        change
     }
 
     /// Turns the suggestion box on or off for this field. It needs a store.
@@ -302,6 +319,7 @@ impl Typing {
         let picked = self.engine.pick(i);
         if picked {
             self.steps.clear();
+            self.dropped = None;
         }
         picked
     }
@@ -314,10 +332,7 @@ impl Typing {
         if self.composes_with(key) || !self.engine.close_pick(key.key_value()) {
             return false;
         }
-        self.steps.push(Step::Key(key, self.engine.drop_kept_tail));
-        if self.engine.preedit_text.is_empty() {
-            self.steps.clear();
-        }
+        self.record(Step::Key(key, self.engine.drop_kept_tail));
         true
     }
 
@@ -341,9 +356,33 @@ impl Typing {
         Some(shown)
     }
 
+    /// For Backspace right after the Space that dropped the keys typed after a word (`dduowcjd`
+    /// gave `được `) or expanded a chat abbreviation (`ko` gave `không `): makes the keys as typed
+    /// the word being typed again, and returns what that Space committed: if the field ends with
+    /// it, replace it with `preedit`. An abbreviation taken back twice in a row stays as typed.
+    /// None on any later key, while `take_change` still holds a change, or once it changed the
+    /// words before. The Linux addon tries `take_back_pick` and `undo_fix` first.
+    pub fn take_back_word(&mut self) -> Option<String> {
+        self.take_back_shown()?;
+        let (dropped, shown) = self.dropped.take()?;
+        self.reopen_committed(&dropped);
+        Some(shown)
+    }
+
+    /// What `take_back_word` would return, changing nothing: check that the field still ends
+    /// with it first, as taking an abbreviation back counts toward keeping it as typed.
+    pub fn take_back_shown(&self) -> Option<&str> {
+        // The change was made for the field as the commit left it.
+        if self.engine.has_field_change() {
+            return None;
+        }
+        self.dropped.as_ref().map(|(_, shown)| shown.as_str())
+    }
+
     /// A word the engine put back in the preedit, for peek to rebuild.
     fn record_rebuilt(&mut self) {
         let word = self.engine.preedit_text.clone();
+        self.dropped = None;
         self.steps.push(Step::Rebuild(word));
     }
 
@@ -358,6 +397,7 @@ impl Typing {
         // Backspace can no longer bring it back once the cursor has left.
         self.engine.dropped_word.clear();
         self.engine.accept_expansion();
+        self.dropped = None;
         self.steps.clear();
     }
 
@@ -380,6 +420,7 @@ impl Typing {
     pub fn set_private(&mut self) {
         self.engine.set_private(true);
         self.engine.drop_kept_tail = false;
+        self.dropped = None;
         // A password is typed as it is.
         set_expansions(&mut self.engine, None, None);
     }
@@ -399,12 +440,15 @@ impl Typing {
     }
 
     fn apply_expansions(&mut self) {
-        if !self.engine.private_field {
-            set_expansions(
+        let private = self.engine.private_field;
+        if !private
+            && set_expansions(
                 &mut self.engine,
                 self.macros.as_ref(),
                 self.shorthand.as_ref(),
-            );
+            )
+        {
+            self.dropped = None;
         }
     }
 
@@ -452,20 +496,23 @@ impl Typing {
     }
 }
 
+/// Returns whether that ended the take-back of an abbreviation.
 fn set_expansions(
     engine: &mut BambooEngine,
     macros: Option<&Macros>,
     shorthand: Option<&ChatShorthand>,
-) {
+) -> bool {
     engine.macro_table =
         macros.map_or_else(|| Arc::new(MacroTable::default()), |m| Arc::clone(&m.table));
     engine.auto_capitalize_macro = macros.is_none_or(|m| m.capitalize);
     let shorthand = shorthand.map(|s| Arc::clone(&s.0)).unwrap_or_default();
     if !Arc::ptr_eq(&engine.shorthand, &shorthand) {
         // Backspace can no longer take the last abbreviation back from the table being replaced.
-        engine.accept_expansion();
+        let ended = engine.accept_expansion();
         engine.shorthand = shorthand;
+        return ended;
     }
+    false
 }
 
 impl Drop for Typing {

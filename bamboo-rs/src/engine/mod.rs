@@ -2040,6 +2040,11 @@ impl BambooEngine {
     /// The changes for the front end, in the field's charset: once the last commit is in the
     /// field, it ends with the first text, from the first word changed on, and should end with the
     /// second instead.
+    /// Whether `pull_field_change` holds a change the field does not show yet.
+    pub(crate) fn has_field_change(&self) -> bool {
+        self.diacritics.as_ref().is_some_and(|d| d.has_changes())
+    }
+
     pub fn pull_field_change(&mut self) -> Option<(String, String)> {
         let (old, new) = self.diacritics.as_mut()?.pull_field_change()?;
         Some((self.encode_text(&old), self.encode_text(&new)))
@@ -2255,12 +2260,13 @@ impl BambooEngine {
     }
 
     /// Counts the abbreviation last expanded as kept by the user, against the table that expanded
-    /// it.
-    pub(crate) fn accept_expansion(&mut self) {
+    /// it. Returns whether there was one.
+    pub(crate) fn accept_expansion(&mut self) -> bool {
         let unjudged = std::mem::take(&mut self.unjudged);
         if !unjudged.is_empty() {
             self.shorthand.accepted(&unjudged);
         }
+        !unjudged.is_empty()
     }
 
     /// The word the last reopen keeps as typed: the next Space does not expand it again.

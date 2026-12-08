@@ -942,6 +942,10 @@ impl Diacritics {
     /// Takes the last word committed out of the run when it was fixed, for the engine to reopen
     /// as typed. Returns the text the field shows from that word on, which the commit ended, and
     /// the word as typed. Committed again unchanged, it stays as typed and is learned so.
+    pub fn has_changes(&self) -> bool {
+        !self.changes.is_empty()
+    }
+
     pub fn undo_fix(&mut self) -> Option<(String, String)> {
         self.settle_revert();
         // Until the front end applies the changes, the field does not show the fix.

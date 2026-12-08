@@ -11,7 +11,7 @@ use timsen::{Completer, Table};
 
 use crate::syllable::is_syllable;
 
-const LISTED: &str = include_str!("../../../data/dictionaries/vietnamese.cm.dict");
+pub(crate) const LISTED: &str = include_str!("../../../data/dictionaries/vietnamese.cm.dict");
 /// Right words the list lacks.
 const KEEP: &str = include_str!("suggest-keep.txt");
 /// Listed forms that are no words.

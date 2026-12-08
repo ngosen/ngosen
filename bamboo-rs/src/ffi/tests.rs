@@ -350,9 +350,9 @@ fn a_waiting_save_waits_for_the_one_running() {
         extras: Mutex::default(),
     };
     lock_dictionary(&store.dictionary).learn(&[Some("ngó"), Some("sen")]);
-    assert!(save_diacritics(&store, false));
+    assert!(store.save(false));
     lock_dictionary(&store.dictionary).learn(&[Some("gõ"), Some("phím")]);
-    save_diacritics(&store, true);
+    store.save(true);
     let dirty = lock_dictionary(&store.dictionary).is_dirty();
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(!dirty, "everything learned is in the file");

@@ -41,6 +41,8 @@ pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
 pub use diacritics::{Diacritics, Learning, Piece, RevertScope, fading};
+/// The Vietnamese spelling list the Linux addon installs as `vietnamese.cm.dict`.
+pub(crate) use offered::LISTED as LISTED_WORDS;
 
 #[cfg(test)]
 mod options_tests;
@@ -462,6 +464,8 @@ pub struct BambooEngine {
     phrase_words: usize,
     /// The words the suggestion box last showed, for a pick to take.
     suggested: Vec<String>,
+    /// The word typed and the forget count when the box showed them, for a pick to check.
+    suggested_for: (String, u64),
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
     picked_from: Option<String>,
 }
@@ -528,6 +532,7 @@ impl BambooEngine {
             suggesting: false,
             phrase_words: 0,
             suggested: Vec::new(),
+            suggested_for: (String::new(), 0),
             picked_from: None,
         }
     }
@@ -1513,6 +1518,25 @@ impl BambooEngine {
         }
     }
 
+    /// The second s of `iss` takes the tone off and shows as the s, so that s stands for two keys:
+    /// erasing it must drop both, or the next key brings the first back (`ish`).
+    fn last_letter_has_two_keys(&self) -> bool {
+        let shown = self.get_preedit_string();
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let [.., first, last] = keys[..] else {
+            return false;
+        };
+        if first != last || !shown.ends_with(last) {
+            return false;
+        }
+        let mut left = shown;
+        left.pop();
+        let fewer = &keys[..keys.len() - 2];
+        self.typed_alone(fewer.iter().copied())
+            .get_processed_str(OutputOptions::NONE)
+            == left
+    }
+
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
     fn drop_last_key(&mut self, as_typed: bool) {
         let mut keys = self.raw_text();
@@ -1604,6 +1628,7 @@ impl BambooEngine {
         } else {
             let mut keys = self.raw_text();
             keys.pop();
+            let two_keys = self.last_letter_has_two_keys();
             let composed = (shown_as_typed && self.keys_compose_word()).then(|| {
                 self.typed_alone(keys.chars())
                     .get_processed_str(OutputOptions::NONE)
@@ -1613,6 +1638,9 @@ impl BambooEngine {
             // `dduowjcd` takes the stroke off đ, which removing the d alone leaves undone.
             let active = self.get_processed_string(OutputOptions::NONE);
             if composed.is_some_and(|c| c != active) && self.get_preedit_string() != keys {
+                self.retype_keys(&keys, false);
+            } else if two_keys {
+                keys.pop();
                 self.retype_keys(&keys, false);
             }
         }
@@ -1650,10 +1678,7 @@ impl BambooEngine {
         self.expanded_correction = false;
         self.picked_from = None;
         self.suggested.clear();
-        let unjudged = std::mem::take(&mut self.unjudged);
-        if !unjudged.is_empty() {
-            self.shorthand.accepted(&unjudged);
-        }
+        self.accept_expansion();
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
@@ -1929,6 +1954,16 @@ impl BambooEngine {
         }
     }
 
+    /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
+    pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
+        if let Some(d) = &mut self.diacritics {
+            d.set_plain_meant(guessing.plain_words_meant);
+            d.set_next_always(guessing.next_words_always);
+            d.set_space_settles(guessing.space_settles);
+            d.set_changes_nothing(guessing.changes_nothing);
+        }
+    }
+
     /// Whether words without marks that nothing knows count here toward being learned as meant.
     /// A command line's are commands and file names.
     pub fn set_counting_plain_words(&mut self, on: bool) {
@@ -2028,6 +2063,11 @@ impl BambooEngine {
     /// The changes for the front end, in the field's charset: once the last commit is in the
     /// field, it ends with the first text, from the first word changed on, and should end with the
     /// second instead.
+    /// Whether `pull_field_change` holds a change the field does not show yet.
+    pub(crate) fn has_field_change(&self) -> bool {
+        self.diacritics.as_ref().is_some_and(|d| d.has_changes())
+    }
+
     pub fn pull_field_change(&mut self) -> Option<(String, String)> {
         let (old, new) = self.diacritics.as_mut()?.pull_field_change()?;
         Some((self.encode_text(&old), self.encode_text(&new)))
@@ -2240,6 +2280,26 @@ impl BambooEngine {
         let shown_whole = self.last_word.as_deref() == Some(text);
         self.reopened_word = (shown_whole && !expanded && !from_macro && !from_abbreviation)
             .then(|| text.to_string());
+    }
+
+    /// Counts the abbreviation last expanded as kept by the user, against the table that expanded
+    /// it. Returns whether there was one.
+    pub(crate) fn accept_expansion(&mut self) -> bool {
+        let unjudged = std::mem::take(&mut self.unjudged);
+        if !unjudged.is_empty() {
+            self.shorthand.accepted(&unjudged);
+        }
+        !unjudged.is_empty()
+    }
+
+    /// The word the last reopen keeps as typed: the next Space does not expand it again.
+    pub(crate) fn held_as_typed(&self) -> Option<&str> {
+        self.taken_back.as_deref()
+    }
+
+    /// Keeps the reopened `word` as typed, as `reopen_committed` decided on another engine.
+    pub(crate) fn hold_as_typed(&mut self, word: &str) {
+        self.taken_back = Some(word.to_string());
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {

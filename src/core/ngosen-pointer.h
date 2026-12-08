@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -38,5 +39,8 @@ namespace ngosen {
 
     // True for an XInput2 raw button press other than the wheel (buttons 4 to 7).
     bool isRawClickEvent(const uint8_t* event, uint8_t xinputOpcode);
+
+    // The XInput2 event mask that selects raw button presses, in the bytes the X server reads.
+    std::array<uint8_t, 4> rawButtonPressMask();
 
 } // namespace ngosen

@@ -488,3 +488,167 @@ fn a_pick_from_an_old_list_does_nothing() {
     assert!(!t.pick(0), "the store forgot since");
     assert_eq!(t.take_commit(), "");
 }
+
+#[test]
+fn plain_words_that_are_words_stay_plain() {
+    let dir = TempDir::new("plain");
+    let store = open(&dir.learned());
+    let meant = Guessing {
+        plain_words_meant: true,
+        ..Guessing::default()
+    };
+    for (keys, linux, phone) in [
+        ("e an chua ", "e ăn chứa ", "e an chua "),
+        ("ban oi ", "ban ơi ", "ban oi "),
+        // A word that is none as typed still gets its marks.
+        ("toi di hoc ", "toi đi học ", "toi di học "),
+    ] {
+        let mut t = guessing(&store);
+        assert_eq!(field(&mut t, keys), linux);
+        // Set before the store, it still holds.
+        let mut t = telex();
+        t.set_guessing(meant);
+        t.set_store(Some(&store));
+        assert_eq!(field(&mut t, keys), phone);
+    }
+}
+
+#[test]
+fn plain_words_meant_are_learned_as_typed() {
+    for (plain_words_meant, learned) in [(false, false), (true, true)] {
+        let dir = TempDir::new("plain-learned");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = guessing(&store);
+        t.set_guessing(Guessing {
+            plain_words_meant,
+            ..Guessing::default()
+        });
+        field(&mut t, "toi an chua nhe. ");
+        let mut saved = Vec::new();
+        store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+        let saved = String::from_utf8(saved).unwrap();
+        assert_eq!(
+            saved.lines().any(|l| l.ends_with("\tchua")),
+            learned,
+            "plain words meant: {plain_words_meant}"
+        );
+    }
+}
+
+#[test]
+fn next_words_come_however_unsure_the_first_is() {
+    let dir = TempDir::new("next");
+    let store = open(&dir.learned());
+    for (next_words_always, offered) in [(false, false), (true, true)] {
+        let mut t = suggesting(&store);
+        t.set_guessing(Guessing {
+            next_words_always,
+            ..Guessing::default()
+        });
+        field(&mut t, "tooi ");
+        assert_eq!(
+            !t.suggestions().is_empty(),
+            offered,
+            "always: {next_words_always}"
+        );
+    }
+}
+
+#[test]
+fn a_key_after_the_space_leaves_the_word() {
+    let dir = TempDir::new("settles");
+    let store = open(&dir.learned());
+    let settles = Guessing {
+        space_settles: true,
+        ..Guessing::default()
+    };
+    for (last, linux, phone) in [
+        (Key::Char('.'), "ta bản .", "ta ban ."),
+        (Key::Enter, "ta bản ", "ta ban "),
+    ] {
+        for (g, want) in [(Guessing::default(), linux), (settles, phone)] {
+            let mut t = guessing(&store);
+            t.set_guessing(g);
+            let mut text = field(&mut t, "ta ban ");
+            type_key(&mut t, &mut text, last);
+            assert_eq!(text, want, "{g:?}");
+        }
+    }
+    // Right after the word, the key still may change it.
+    let mut t = guessing(&store);
+    t.set_guessing(settles);
+    assert_eq!(field(&mut t, "ta ban."), "ta bản.");
+}
+
+#[test]
+fn a_field_that_changes_nothing_still_offers_words() {
+    let dir = TempDir::new("nothing");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    t.set_guessing(Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    });
+    let mut text = String::new();
+    for c in "toi an chua ta ban .".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "toi an chua ta ban .");
+    let mut text = field(&mut t, " tieng vie");
+    pick_into(&mut t, &mut text, "việt");
+    assert_eq!(text, " tieng việt ");
+}
+
+#[test]
+fn a_key_after_any_space_leaves_the_word_and_only_then() {
+    let dir = TempDir::new("settles-space");
+    let store = open(&dir.learned());
+    let settles = || {
+        let mut t = guessing(&store);
+        t.set_guessing(Guessing {
+            space_settles: true,
+            ..Guessing::default()
+        });
+        t
+    };
+    let mut t = settles();
+    let mut text = field(&mut t, "ta ban  ");
+    type_key(&mut t, &mut text, Key::Enter);
+    assert_eq!(text, "ta ban  ");
+    // A word committed with nothing after it has had no Space yet.
+    let mut t = settles();
+    let mut text = field(&mut t, "ta ban");
+    t.commit_word();
+    text += &t.take_commit();
+    type_key(&mut t, &mut text, key_of('.'));
+    assert_eq!(text, "ta bản.");
+}
+
+#[test]
+fn a_field_that_changes_nothing_types_as_one_without_a_store() {
+    let dir = TempDir::new("nothing-keys");
+    let store = open(&dir.learned());
+    let mut plain = telex();
+    let typed = field(&mut plain, "vieets test ");
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    });
+    assert_eq!(field(&mut t, "vieets test "), typed);
+}
+
+#[test]
+fn changing_nothing_holds_for_the_word_just_typed() {
+    let dir = TempDir::new("nothing-late");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "ta ban ");
+    t.set_guessing(Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    });
+    type_key(&mut t, &mut text, key_of('.'));
+    assert_eq!(text, "ta ban .");
+}

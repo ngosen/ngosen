@@ -71,6 +71,23 @@ impl Default for Settings {
     }
 }
 
+/// How Đoán dấu guesses where a store is set. The default is the Linux addon's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Guessing {
+    /// A word typed without marks that is a word as it is ("nha", "chua") keeps no added marks
+    /// and is learned as typed: its marks were left out on purpose.
+    pub plain_words_meant: bool,
+    /// After a word and a Space, `suggestions` offers the words likely to come next however
+    /// unsure the first is.
+    pub next_words_always: bool,
+    /// Only the key right after a word may change it: punctuation or Enter typed after its Space
+    /// leaves it as the Space did.
+    pub space_settles: bool,
+    /// No word changes, so `take_change` gives nothing: Đoán dấu only learns from the words
+    /// typed, for `suggestions` to offer.
+    pub changes_nothing: bool,
+}
+
 /// A key the engine may take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
@@ -104,6 +121,7 @@ pub struct Typing {
     steps: Vec<Step>,
 
     store: Option<Store>,
+    guessing: Guessing,
 }
 
 /// One thing done to the engine, to do again on a scratch engine.
@@ -170,6 +188,7 @@ impl Typing {
             lists: lists.clone(),
             steps: Vec::new(),
             store: None,
+            guessing: Guessing::default(),
         }
     }
 
@@ -361,10 +380,21 @@ impl Typing {
                 (self.engine).set_diacritics(Arc::clone(dictionary), Arc::clone(learning));
                 self.engine.set_whole_run(false);
                 self.engine.set_counting_plain_words(true);
+                self.apply_guessing();
             }
             None => self.engine.remove_diacritics(),
         }
         self.store = store.cloned();
+    }
+
+    /// How Đoán dấu guesses here, now and with any store set later.
+    pub fn set_guessing(&mut self, guessing: Guessing) {
+        self.guessing = guessing;
+        self.apply_guessing();
+    }
+
+    fn apply_guessing(&mut self) {
+        self.engine.set_guessing(self.guessing);
     }
 
     /// Lets the next key, if it is Space, split a kept word or drop the keys typed after it. Allow

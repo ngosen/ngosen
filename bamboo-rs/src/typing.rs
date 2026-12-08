@@ -83,6 +83,9 @@ pub struct Guessing {
     /// Only the key right after a word may change it: punctuation or Enter typed after its Space
     /// leaves it as the Space did.
     pub space_settles: bool,
+    /// No word changes, so `take_change` gives nothing: Đoán dấu only learns from the words
+    /// typed, for `suggestions` to offer.
+    pub changes_nothing: bool,
 }
 
 /// A key the engine may take.

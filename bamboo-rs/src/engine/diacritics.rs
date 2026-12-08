@@ -561,6 +561,8 @@ pub struct Diacritics {
     next_always: bool,
     /// Only the key right after a word may change it, not one typed after its space.
     space_settles: bool,
+    /// No word changes: Đoán dấu only learns and offers words.
+    changes_nothing: bool,
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
     /// still reopen it. It is kept with the forget count then, as a forget clears what it counted.
     counted_last: Option<(String, u64)>,
@@ -810,6 +812,7 @@ impl Diacritics {
             plain_meant: false,
             next_always: false,
             space_settles: false,
+            changes_nothing: false,
             counted_last: None,
             reopened: None,
             tail: None,
@@ -856,6 +859,11 @@ impl Diacritics {
     /// Whether a key typed after a word's space leaves that word alone.
     pub fn set_space_settles(&mut self, on: bool) {
         self.space_settles = on;
+    }
+
+    /// Whether every word stays as typed, for a field that only wants words offered.
+    pub fn set_changes_nothing(&mut self, on: bool) {
+        self.changes_nothing = on;
     }
 
     /// How far back a change may reach.
@@ -1719,7 +1727,7 @@ impl Diacritics {
             .map(|(marks, keys)| marks(keys, word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
-            _ if as_typed || meant_plain => run.push_as_typed(word),
+            _ if as_typed || meant_plain || self.changes_nothing => run.push_as_typed(word),
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
             _ if marks_near.is_some() => {
                 let words = marks_near.unwrap_or_default();

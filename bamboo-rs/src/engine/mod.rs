@@ -1940,6 +1940,7 @@ impl BambooEngine {
             d.set_plain_meant(guessing.plain_words_meant);
             d.set_next_always(guessing.next_words_always);
             d.set_space_settles(guessing.space_settles);
+            d.set_changes_nothing(guessing.changes_nothing);
         }
     }
 

@@ -580,3 +580,22 @@ fn a_key_after_the_space_leaves_the_word() {
     t.set_guessing(settles);
     assert_eq!(field(&mut t, "ta ban."), "ta bản.");
 }
+
+#[test]
+fn a_field_that_changes_nothing_still_offers_words() {
+    let dir = TempDir::new("nothing");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    t.set_guessing(Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    });
+    let mut text = String::new();
+    for c in "toi an chua ta ban .".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "toi an chua ta ban .");
+    let mut text = field(&mut t, " tieng vie");
+    pick_into(&mut t, &mut text, "việt");
+    assert_eq!(text, " tieng việt ");
+}

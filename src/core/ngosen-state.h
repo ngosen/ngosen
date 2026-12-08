@@ -183,7 +183,7 @@ namespace ngosen {
         /**
          * @brief Clears all internal buffers.
          */
-        void clearAllBuffers(bool keepOpenWord = false);
+        void clearAllBuffers(bool keepOpenWord = false, bool keepRun = false);
 
         /**
          * @brief Checks if history buffer is empty.

@@ -1661,9 +1661,9 @@ namespace ngosen {
         // Firefox resets after each key; the preview stays unless the field shows the cursor moved.
         holdEmojiPreview_ = emojiOffer_ && emojiOffer_->preview;
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
-        // been committed by the app itself, so it is not kept.
+        // been committed by the app itself, and a pick has its own way back, so neither is kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
-        const bool                     keepRun = ownWordEnd && openKeys && *openKeys.get() == 0;
+        const bool                     keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
         resetField(false, true, keep, keepRun);
         holdEmojiPreview_ = false;
         emojiMuted_       = emojiMuted;
@@ -1790,7 +1790,7 @@ namespace ngosen {
             }
         }
         if (host_->field().frontend != "dbus")
-            clearAllBuffers(keepOpenWord);
+            clearAllBuffers(keepOpenWord, keepRun);
         if (!isFocusOut && !keepOpenWord && host_->field().frontend == "wayland" && marksEachField())
             resetLetterCheckOnFieldChange();
         shouldCapitalize_ = keepCapitalize;
@@ -1869,7 +1869,7 @@ namespace ngosen {
         return is_deleting_.load(std::memory_order_acquire) && ngosen::key::isBackspace(sym) && !ngosen::forwardsBackspaces(host_->field());
     }
 
-    void TypingState::clearAllBuffers(bool keepOpenWord) {
+    void TypingState::clearAllBuffers(bool keepOpenWord, bool keepRun) {
         NGOSEN_DEBUG("Clear all buffers");
         lockedWord_.reset();
         if (is_deleting_.load(std::memory_order_acquire)) {
@@ -1904,7 +1904,7 @@ namespace ngosen {
         isPrevSpace_          = false;
         isPrevHyphen_         = false;
         isPrevPunctuation_    = false;
-        if (bambooEngine_ && !keepOpenWord)
+        if (bambooEngine_ && !keepOpenWord && !keepRun)
             ResetEngine(bambooEngine_.handle());
     }
 

@@ -480,7 +480,7 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.14: pick what the tray shows, change a tone in Preedit, and a guide for AI assistants. See What's new for more."
+msgid "Version 1.15: Đoán dấu adds marks to words typed without them, word suggestions, and chat abbreviations. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -1811,6 +1811,30 @@ msgstr ""
 
 #: settings-gui/core/whats_new_content.py
 msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as usual. Left alone for 4 seconds, the list hides."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Marks as you type"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Đoán dấu, now on by default, adds marks as you type and fixes slipped keys, and it learns from what you type. In most apps, Backspace right after the space gives back what you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space keeps what you typed, and one you take back twice stays as typed from then on. See the list or turn this off on the Macros page."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Marks for a whole sentence"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Select a sentence typed without marks and press w (Telex) or 7 or 8 (VNI). Words Đoán dấu is not sure of stay as typed and are offered in a box to choose from."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

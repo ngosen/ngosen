@@ -554,6 +554,9 @@ pub struct Diacritics {
     plain: Vec<usize>,
     /// Whether this field counts those words.
     counts_plain: bool,
+    /// A word typed without marks that is a word as it is was meant so: it keeps no added marks
+    /// and is learned as typed.
+    plain_meant: bool,
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
     /// still reopen it. It is kept with the forget count then, as a forget clears what it counted.
     counted_last: Option<(String, u64)>,
@@ -800,6 +803,7 @@ impl Diacritics {
             pick_split: false,
             plain: Vec::new(),
             counts_plain: false,
+            plain_meant: false,
             counted_last: None,
             reopened: None,
             tail: None,
@@ -831,6 +835,11 @@ impl Diacritics {
         if !on {
             self.plain.clear();
         }
+    }
+
+    /// Whether a word typed without marks that is a word as it is was meant so.
+    pub fn set_plain_meant(&mut self, on: bool) {
+        self.plain_meant = on;
     }
 
     /// How far back a change may reach.
@@ -1652,7 +1661,8 @@ impl Diacritics {
             self.run_forgets = self.learning.forgets();
             self.starts_bare = true;
         }
-        let meant_plain = !as_typed && on_keys.is_none() && self.leaves_plain(word);
+        let left_plain = self.leaves_plain(word) || self.plain_meant && self.is_plain_word(word);
+        let meant_plain = !as_typed && on_keys.is_none() && left_plain;
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take()).unwrap_or_else(|| {
             Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
@@ -1725,9 +1735,12 @@ impl Diacritics {
                 && !self.from_macro.contains(&k)
                 && !self.picked.contains(&k)
         };
-        without_diacritics(word) == word
-            && self.typed.iter().enumerate().any(typed_marks)
-            && self.spelling.contains(&word.to_lowercase())
+        self.is_plain_word(word) && self.typed.iter().enumerate().any(typed_marks)
+    }
+
+    /// Whether `word` has no marks and is a word as it is.
+    fn is_plain_word(&self, word: &str) -> bool {
+        without_diacritics(word) == word && self.spelling.contains(&word.to_lowercase())
     }
 
     /// Learns the words of the run not learned yet that were typed with marks, committed again as
@@ -1766,6 +1779,7 @@ impl Diacritics {
         let run: Vec<Option<&str>> = (self.typed.iter().zip(shown).enumerate())
             .map(|(k, (w, s))| {
                 let known = without_diacritics(w) != *w
+                    || self.plain_meant && self.is_plain_word(w)
                     || self.undone.contains(&k)
                     || self.picked.contains(&k);
                 // Backspace may still take back a pick the run stopped on, and a dropped edit may

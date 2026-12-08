@@ -488,3 +488,46 @@ fn a_pick_from_an_old_list_does_nothing() {
     assert!(!t.pick(0), "the store forgot since");
     assert_eq!(t.take_commit(), "");
 }
+
+#[test]
+fn plain_words_that_are_words_stay_plain() {
+    let dir = TempDir::new("plain");
+    let store = open(&dir.learned());
+    let meant = Guessing {
+        plain_words_meant: true,
+    };
+    for (keys, linux, phone) in [
+        ("e an chua ", "e ăn chứa ", "e an chua "),
+        ("ban oi ", "ban ơi ", "ban oi "),
+        // A word that is none as typed still gets its marks.
+        ("toi di hoc ", "toi đi học ", "toi di học "),
+    ] {
+        let mut t = guessing(&store);
+        assert_eq!(field(&mut t, keys), linux);
+        // Set before the store, it still holds.
+        let mut t = telex();
+        t.set_guessing(meant);
+        t.set_store(Some(&store));
+        assert_eq!(field(&mut t, keys), phone);
+    }
+}
+
+#[test]
+fn plain_words_meant_are_learned_as_typed() {
+    for (plain_words_meant, learned) in [(false, false), (true, true)] {
+        let dir = TempDir::new("plain-learned");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = guessing(&store);
+        t.set_guessing(Guessing { plain_words_meant });
+        field(&mut t, "toi an chua nhe. ");
+        let mut saved = Vec::new();
+        store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+        let saved = String::from_utf8(saved).unwrap();
+        assert_eq!(
+            saved.lines().any(|l| l.ends_with("\tchua")),
+            learned,
+            "plain words meant: {plain_words_meant}"
+        );
+    }
+}

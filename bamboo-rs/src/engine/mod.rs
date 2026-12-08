@@ -1934,6 +1934,13 @@ impl BambooEngine {
         }
     }
 
+    /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
+    pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
+        if let Some(d) = &mut self.diacritics {
+            d.set_plain_meant(guessing.plain_words_meant);
+        }
+    }
+
     /// Whether words without marks that nothing knows count here toward being learned as meant.
     /// A command line's are commands and file names.
     pub fn set_counting_plain_words(&mut self, on: bool) {

@@ -48,10 +48,9 @@ namespace ngosen {
         using VersionReplyFn  = uint8_t* (*)(XcbConnection*, XcbCookie, void**);
         using SelectEventsFn  = XcbCookie (*)(XcbConnection*, uint32_t, uint16_t, const XcbEventMask*);
 
-        constexpr uint8_t  GeGeneric         = 35;
-        constexpr uint16_t RawButtonPress    = 15;
-        constexpr uint16_t AllMasterDevices  = 1;
-        constexpr uint32_t RawButtonPressBit = 1U << RawButtonPress;
+        constexpr uint8_t  GeGeneric        = 35;
+        constexpr uint16_t RawButtonPress   = 15;
+        constexpr uint16_t AllMasterDevices = 1;
 
         template <typename T>
         T symbol(void* lib, const char* name) {
@@ -99,8 +98,10 @@ namespace ngosen {
             }
 
             root = *roots(getSetup(conn)).data;
-            const XcbEventMask mask{AllMasterDevices, 1, RawButtonPressBit};
-            void*              error = requestCheck(conn, select(conn, root, 1, &mask));
+            XcbEventMask mask{AllMasterDevices, 1, 0};
+            const auto   bits = rawButtonPressMask();
+            std::memcpy(&mask.mask, bits.data(), bits.size());
+            void* error = requestCheck(conn, select(conn, root, 1, &mask));
             if (error != nullptr) {
                 std::free(error);
                 NGOSEN_WARN("XInput2 unavailable: cannot select raw button events");
@@ -316,6 +317,13 @@ namespace ngosen {
         std::lock_guard lock(mutex_);
         ++ticket_;
         return std::exchange(text_, std::nullopt);
+    }
+
+    std::array<uint8_t, 4> rawButtonPressMask() {
+        // Set the bit as XISetMask does: the server reads the mask as bytes and never swaps it.
+        std::array<uint8_t, 4> bytes{};
+        bytes[RawButtonPress >> 3] |= static_cast<uint8_t>(1U << (RawButtonPress & 7));
+        return bytes;
     }
 
     bool isRawClickEvent(const uint8_t* event, uint8_t xinputOpcode) {

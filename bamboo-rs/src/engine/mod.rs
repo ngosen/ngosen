@@ -1539,10 +1539,11 @@ impl BambooEngine {
 
     /// A tone key a later one replaced (the s and j of `tesjs`, shown té) would come back with
     /// the next key, so the word keeps only the tone keys that still compose what it shows.
-    /// Keys that may start an English word are kept for it.
+    /// Keys that may start an English or kept word are kept for it.
     fn drop_dead_keys(&mut self) {
         let raw = self.raw_text();
-        if self.english_words.starts_word(&raw.to_lowercase()) {
+        let lower = raw.to_lowercase();
+        if self.english_words.starts_word(&lower) || self.keep_guard.starts_word(&lower) {
             return;
         }
         let shown = self.get_preedit_string();
@@ -1685,7 +1686,10 @@ impl BambooEngine {
                 keys.pop();
                 self.retype_keys(&keys, false);
             }
-            self.drop_dead_keys();
+            // A word shown as typed keeps every key the user saw.
+            if !shown_as_typed {
+                self.drop_dead_keys();
+            }
         }
         self.keep_marks_until_next_key = !shown_as_typed;
         self.keep_keys_until_next_key = english;

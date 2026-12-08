@@ -6931,14 +6931,19 @@ fn shipped_english() -> Vec<&'static str> {
 
 #[test]
 fn backspace_keeps_keys_the_next_key_may_need() {
-    // The r of `hoars` starts hoarse; the w of `aw` and `ow` lets the vowel stretch as ă and ơ.
+    // The r of `hoars` starts hoarse, `ASR` starts the kept ASRock and `BASF` shows as typed;
+    // the w of `aw` and `ow` lets the vowel stretch as ă and ơ.
     let mut wrong = Vec::new();
     for (keys, want) in [
         ("hoarsi⌫e", "hoarse"),
         ("away⌫a", "ăaa"),
         ("nhowoy⌫oo", "nhơooo"),
+        ("ASRi⌫ock", "ASRock"),
+        ("BASFt⌫Shares", "BASFShares"),
     ] {
         let mut e = engine_with_english(&shipped_english());
+        let kept = include_str!("../../../data/keep-words.txt");
+        e.keep_guard = Arc::new(kept.lines().map(str::to_string).collect());
         for c in keys.chars() {
             if c == '⌫' {
                 e.process_key_event(KEY_BACKSPACE, 0);

@@ -566,6 +566,19 @@ mod peek {
         assert!(t.steps.len() < 10);
         assert_eq!(t.peek(Key::Char('t')).preedit, "Việt");
     }
+
+    #[test]
+    fn a_rebuilt_word_keeps_little_to_type_again() {
+        // A field that resyncs after every Backspace rebuilds the word each time.
+        let mut t = telex();
+        for i in 0..2000 {
+            t.rebuild(if i % 2 == 0 { "ba" } else { "b" });
+        }
+        assert!(t.steps.len() < 10, "{}", t.steps.len());
+        let asked = t.peek(Key::Char('a')).preedit;
+        t.key(Key::Char('a'));
+        assert_eq!((asked.as_str(), t.preedit()), ("ba", "ba"));
+    }
 }
 
 mod store;

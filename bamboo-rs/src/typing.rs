@@ -256,6 +256,8 @@ impl Typing {
     /// Makes `word`, found before the cursor, the word being typed. The preedit may then differ
     /// from `word`, as `cafe` from `café`, so compare before replacing the field's text.
     pub fn rebuild(&mut self, word: &str) {
+        // The word replaces whatever was being typed, so nothing before it needs doing again.
+        self.steps.clear();
         self.step(Step::Rebuild(word.to_string()));
     }
 

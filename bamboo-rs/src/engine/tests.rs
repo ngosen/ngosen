@@ -6922,3 +6922,31 @@ fn phrases_keep_tab_for_macros_their_order_and_the_capitals_of_long_names() {
     let words = offered(3, &[("thanh", ' '), ("pho", ' ')], "ho");
     assert!(words.contains(&"Hồ Chí Minh".to_string()), "{words:?}");
 }
+
+fn shipped_english() -> Vec<&'static str> {
+    include_str!("../../../data/english-common.txt")
+        .lines()
+        .collect()
+}
+
+#[test]
+fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
+    // With the shipped list, `ish` starts English words, so the s left showed again as typed.
+    for (keys, want) in [
+        ("iss⌫h", "ih"),
+        ("chaoss⌫h", "chaoh"),
+        ("issue⌫⌫⌫h", "ih"),
+        ("iss⌫s", "í"),
+        ("grass2iss⌫", "grass2i"),
+    ] {
+        let mut e = engine_with_english(&shipped_english());
+        for c in keys.chars() {
+            if c == '⌫' {
+                e.process_key_event(KEY_BACKSPACE, 0);
+            } else {
+                type_keys(&mut e, &c.to_string());
+            }
+        }
+        assert_eq!(e.preedit_text, want, "{keys}");
+    }
+}

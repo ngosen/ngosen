@@ -1518,6 +1518,25 @@ impl BambooEngine {
         }
     }
 
+    /// The second s of `iss` takes the tone off and shows as the s, so that s stands for two keys:
+    /// erasing it must drop both, or the next key brings the first back (`ish`).
+    fn last_letter_has_two_keys(&self) -> bool {
+        let shown = self.get_preedit_string();
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let [.., first, last] = keys[..] else {
+            return false;
+        };
+        if first != last || !shown.ends_with(last) {
+            return false;
+        }
+        let mut left = shown;
+        left.pop();
+        let fewer = &keys[..keys.len() - 2];
+        self.typed_alone(fewer.iter().copied())
+            .get_processed_str(OutputOptions::NONE)
+            == left
+    }
+
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
     fn drop_last_key(&mut self, as_typed: bool) {
         let mut keys = self.raw_text();
@@ -1609,6 +1628,7 @@ impl BambooEngine {
         } else {
             let mut keys = self.raw_text();
             keys.pop();
+            let two_keys = self.last_letter_has_two_keys();
             let composed = (shown_as_typed && self.keys_compose_word()).then(|| {
                 self.typed_alone(keys.chars())
                     .get_processed_str(OutputOptions::NONE)
@@ -1618,6 +1638,9 @@ impl BambooEngine {
             // `dduowjcd` takes the stroke off đ, which removing the d alone leaves undone.
             let active = self.get_processed_string(OutputOptions::NONE);
             if composed.is_some_and(|c| c != active) && self.get_preedit_string() != keys {
+                self.retype_keys(&keys, false);
+            } else if two_keys {
+                keys.pop();
                 self.retype_keys(&keys, false);
             }
         }

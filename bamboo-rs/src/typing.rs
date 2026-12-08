@@ -15,7 +15,9 @@ use crate::engine::{
 };
 use crate::macro_table::MacroTable;
 
+mod expand;
 mod store;
+pub use expand::{ChatShorthand, Macros};
 pub use store::Store;
 
 /// The names `Settings::input_method` takes, in the order the Linux addon lists them.
@@ -116,12 +118,14 @@ pub struct Typing {
     settings: Settings,
     lists: Lists,
     /// What was done to the engine since the word shown began, for a scratch engine to do again.
-    /// Nothing before it changes what the keys type: macros and abbreviations are off, and a
-    /// peek leaves Đoán dấu out.
+    /// Nothing before it changes what the keys type, but for the macros, the abbreviations and
+    /// a word kept as typed, which a scratch engine is given; a peek leaves Đoán dấu out.
     steps: Vec<Step>,
 
     store: Option<Store>,
     guessing: Guessing,
+    macros: Option<Macros>,
+    shorthand: Option<ChatShorthand>,
 }
 
 /// One thing done to the engine, to do again on a scratch engine.
@@ -131,7 +135,8 @@ enum Step {
     Key(Key, bool),
     CommitWord,
     Rebuild(String),
-    Reopen(String),
+    /// A word taken back from the field, and whether it was then kept as typed.
+    Reopen(String, bool),
 }
 
 /// What a key would do, as `Typing::key`, `preedit` and `take_commit` would then tell.
@@ -173,8 +178,11 @@ fn apply(engine: &mut BambooEngine, step: &Step) -> bool {
             engine.rebuild_from_text(word);
             false
         }
-        Step::Reopen(word) => {
+        Step::Reopen(word, held) => {
             engine.reopen_committed(word);
+            if *held {
+                engine.hold_as_typed(word);
+            }
             false
         }
     }
@@ -189,17 +197,23 @@ impl Typing {
             steps: Vec::new(),
             store: None,
             guessing: Guessing::default(),
+            macros: None,
+            shorthand: None,
         }
     }
 
     fn step(&mut self, step: Step) -> bool {
         let took = apply(&mut self.engine, &step);
+        self.record(step);
+        took
+    }
+
+    fn record(&mut self, step: Step) {
         self.steps.push(step);
         // A word finished or erased leaves nothing the next keys depend on.
         if self.engine.preedit_text.is_empty() {
             self.steps.clear();
         }
-        took
     }
 
     /// Types `key`. False means the engine left the key to the caller, which then sends it to the
@@ -213,10 +227,15 @@ impl Typing {
     /// does again what was done since the word shown began, then types `key`. Đoán dấu is left
     /// out, so with a store set the preedit and commit can differ where the words before keep a
     /// word's keys as typed (`test` after `viết`), and its changes come only from `take_change`.
+    /// Backspace right after a commit is tried as the engine takes it, without the take-backs
+    /// `take_back_pick` and `undo_fix` make.
     pub fn peek(&self, key: Key) -> Peek {
         let mut scratch = new_engine(&self.settings, &self.lists);
         if self.engine.private_field {
             scratch.set_private(true);
+        } else {
+            // Trying keys counts nothing: only a reopen of an expansion it made would.
+            set_expansions(&mut scratch, self.macros.as_ref(), self.shorthand.as_ref());
         }
         for step in &self.steps {
             apply(&mut scratch, step);
@@ -338,6 +357,7 @@ impl Typing {
         self.engine.reset();
         // Backspace can no longer bring it back once the cursor has left.
         self.engine.dropped_word.clear();
+        self.engine.accept_expansion();
         self.steps.clear();
     }
 
@@ -350,7 +370,9 @@ impl Typing {
     /// Takes back the word the last commit ended with, without the Space or punctuation after it,
     /// to type on, as Backspace into a finished word does. The preedit may differ as in `rebuild`.
     pub fn reopen_committed(&mut self, word: &str) {
-        self.step(Step::Reopen(word.to_string()));
+        self.engine.reopen_committed(word);
+        let held = self.engine.held_as_typed() == Some(word);
+        self.record(Step::Reopen(word.to_string(), held));
     }
 
     /// A password or other private field: nothing typed here is remembered or guessed, and Space
@@ -358,6 +380,32 @@ impl Typing {
     pub fn set_private(&mut self) {
         self.engine.set_private(true);
         self.engine.drop_kept_tail = false;
+        // A password is typed as it is.
+        set_expansions(&mut self.engine, None, None);
+    }
+
+    /// Expands the user's `macros` here; None stops it. Set this and the abbreviations between
+    /// words: a peek types the word again with those set now.
+    pub fn set_macros(&mut self, macros: Option<&Macros>) {
+        self.macros = macros.cloned();
+        self.apply_expansions();
+    }
+
+    /// Expands the chat abbreviations of `shorthand` here; None stops it, as the Linux addon does
+    /// in a terminal.
+    pub fn set_shorthand(&mut self, shorthand: Option<&ChatShorthand>) {
+        self.shorthand = shorthand.cloned();
+        self.apply_expansions();
+    }
+
+    fn apply_expansions(&mut self) {
+        if !self.engine.private_field {
+            set_expansions(
+                &mut self.engine,
+                self.macros.as_ref(),
+                self.shorthand.as_ref(),
+            );
+        }
     }
 
     /// Lets Đoán dấu give marks to the words typed here, with `store`'s table and what it
@@ -401,6 +449,29 @@ impl Typing {
     /// it only where the word in the field can be replaced; a private field never allows it.
     pub fn set_drop_kept_tail(&mut self, on: bool) {
         self.engine.drop_kept_tail = on && !self.engine.private_field;
+    }
+}
+
+fn set_expansions(
+    engine: &mut BambooEngine,
+    macros: Option<&Macros>,
+    shorthand: Option<&ChatShorthand>,
+) {
+    engine.macro_table =
+        macros.map_or_else(|| Arc::new(MacroTable::default()), |m| Arc::clone(&m.table));
+    engine.auto_capitalize_macro = macros.is_none_or(|m| m.capitalize);
+    let shorthand = shorthand.map(|s| Arc::clone(&s.0)).unwrap_or_default();
+    if !Arc::ptr_eq(&engine.shorthand, &shorthand) {
+        // Backspace can no longer take the last abbreviation back from the table being replaced.
+        engine.accept_expansion();
+        engine.shorthand = shorthand;
+    }
+}
+
+impl Drop for Typing {
+    fn drop(&mut self) {
+        // The field closed on the last abbreviation: another field may share its counts.
+        self.engine.accept_expansion();
     }
 }
 

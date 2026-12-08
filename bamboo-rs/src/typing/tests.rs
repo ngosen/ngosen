@@ -417,9 +417,16 @@ mod peek {
     /// Runs `ops` on an engine asked to peek before every key and on one never asked, checking at
     /// each key that the peek told what the key did and that both engines show the same.
     fn check(settings: &Settings, ops: &[Op]) {
+        check_with(settings, &|_| {}, ops);
+    }
+
+    /// [`check`] with engines first given what `setup` sets.
+    fn check_with(settings: &Settings, setup: &dyn Fn(&mut Typing), ops: &[Op]) {
         let lists = Lists::new(ENGLISH, KEEP);
         let mut asked = Typing::new(settings, &lists);
         let mut left = Typing::new(settings, &lists);
+        setup(&mut asked);
+        setup(&mut left);
         let (mut last_commit, mut dropped) = (String::new(), String::new());
         for (i, op) in ops.iter().enumerate() {
             let mut both = |f: &dyn Fn(&mut Typing)| {
@@ -495,6 +502,23 @@ mod peek {
         for keys in TELEX {
             check(&teencode, &[Keys(keys)]);
         }
+    }
+
+    #[test]
+    fn macros_and_abbreviations_peek_as_typed() {
+        let setup = |t: &mut Typing| {
+            t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], true)));
+            // One each, so that a take-back counts once.
+            t.set_shorthand(Some(&ChatShorthand::open(None)));
+        };
+        let s = Settings::default();
+        check_with(&s, &setup, &[Keys("vn ko. Vn, ko ")]);
+        check_with(
+            &s,
+            &setup,
+            &[Keys("ko "), Reopen, Keys(" ko "), Reopen, Keys(" ko ")],
+        );
+        check_with(&s, &setup, &[Keys("ko "), Reopen, Keys("⌫x ")]);
     }
 
     #[test]
@@ -580,4 +604,5 @@ mod peek {
     }
 }
 
+mod expand;
 mod store;

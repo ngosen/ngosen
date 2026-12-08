@@ -678,6 +678,7 @@ fn an_abbreviation_comes_back_only_once_the_change_with_it_is_in() {
     let mut t = guessing(&store);
     t.set_shorthand(Some(&shorthand));
     assert_eq!(typed(&mut t, "toi ban ko "), "toi ban không ");
+    assert_eq!(t.take_back_shown(), None);
     assert_eq!(t.take_back_word(), None);
     let change = ("ban không ".to_string(), "bán không ".to_string());
     assert_eq!(t.take_change(), Some(change));

@@ -2260,12 +2260,13 @@ impl BambooEngine {
     }
 
     /// Counts the abbreviation last expanded as kept by the user, against the table that expanded
-    /// it.
-    pub(crate) fn accept_expansion(&mut self) {
+    /// it. Returns whether there was one.
+    pub(crate) fn accept_expansion(&mut self) -> bool {
         let unjudged = std::mem::take(&mut self.unjudged);
         if !unjudged.is_empty() {
             self.shorthand.accepted(&unjudged);
         }
+        !unjudged.is_empty()
     }
 
     /// The word the last reopen keeps as typed: the next Space does not expand it again.

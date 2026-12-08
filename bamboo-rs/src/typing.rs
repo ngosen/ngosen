@@ -354,13 +354,20 @@ impl Typing {
     /// None on any later key, or while `take_change` still holds a change. The Linux addon tries
     /// `take_back_pick` and `undo_fix` first.
     pub fn take_back_word(&mut self) -> Option<String> {
+        self.take_back_shown()?;
+        let (dropped, shown) = self.dropped.take()?;
+        self.reopen_committed(&dropped);
+        Some(shown)
+    }
+
+    /// What `take_back_word` would return, changing nothing: check that the field still ends
+    /// with it first, as taking an abbreviation back counts toward keeping it as typed.
+    pub fn take_back_shown(&self) -> Option<&str> {
         // The change was made for the field as the commit left it.
         if self.engine.has_field_change() {
             return None;
         }
-        let (dropped, shown) = self.dropped.take()?;
-        self.reopen_committed(&dropped);
-        Some(shown)
+        self.dropped.as_ref().map(|(_, shown)| shown.as_str())
     }
 
     /// A word the engine put back in the preedit, for peek to rebuild.
@@ -424,12 +431,15 @@ impl Typing {
     }
 
     fn apply_expansions(&mut self) {
-        if !self.engine.private_field {
-            set_expansions(
+        let private = self.engine.private_field;
+        if !private
+            && set_expansions(
                 &mut self.engine,
                 self.macros.as_ref(),
                 self.shorthand.as_ref(),
-            );
+            )
+        {
+            self.dropped = None;
         }
     }
 
@@ -477,20 +487,26 @@ impl Typing {
     }
 }
 
+/// Returns whether that ended the take-back of an abbreviation.
 fn set_expansions(
     engine: &mut BambooEngine,
     macros: Option<&Macros>,
     shorthand: Option<&ChatShorthand>,
-) {
+) -> bool {
     engine.macro_table =
         macros.map_or_else(|| Arc::new(MacroTable::default()), |m| Arc::clone(&m.table));
     engine.auto_capitalize_macro = macros.is_none_or(|m| m.capitalize);
     let shorthand = shorthand.map(|s| Arc::clone(&s.0)).unwrap_or_default();
     if !Arc::ptr_eq(&engine.shorthand, &shorthand) {
         // Backspace can no longer take the last abbreviation back from the table being replaced.
-        engine.accept_expansion();
+        let ended = engine.accept_expansion();
+        if ended {
+            engine.dropped_word.clear();
+        }
         engine.shorthand = shorthand;
+        return ended;
     }
+    false
 }
 
 impl Drop for Typing {

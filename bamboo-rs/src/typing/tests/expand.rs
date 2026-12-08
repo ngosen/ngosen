@@ -180,3 +180,38 @@ fn only_the_next_backspace_takes_a_word_back() {
     t.take_dropped_word();
     assert_eq!(t.take_back_word().as_deref(), Some("không "));
 }
+
+#[test]
+fn another_abbreviations_table_ends_the_take_back() {
+    let mut t = telex();
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    assert_eq!(t.take_back_word(), None);
+}
+
+#[test]
+fn settings_set_again_leave_dropped_keys_to_take_back() {
+    let mut t = telex();
+    typed(&mut t, "dduowcjd");
+    t.set_drop_kept_tail(true);
+    assert_eq!(typed(&mut t, " "), "được ");
+    t.set_shorthand(None);
+    t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], true)));
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    assert_eq!(t.take_back_word().as_deref(), Some("được "));
+}
+
+#[test]
+fn the_word_to_take_back_can_be_checked_first() {
+    let shorthand = ChatShorthand::open(None);
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    assert_eq!(t.take_back_shown(), Some("không "));
+    // The field no longer ends with it: the caller resets instead, and counts nothing.
+    t.reset();
+    assert_eq!(t.take_back_shown(), None);
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    assert_eq!(take_back_ko(&shorthand), "không ");
+}

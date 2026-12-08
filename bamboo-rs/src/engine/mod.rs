@@ -1683,7 +1683,9 @@ impl BambooEngine {
         self.earlier_fix_undoable = false;
         self.revertable = false;
         self.committed_now = false;
+        let opens = self.opens_word();
         let used = self.handle_key_event(key_val, state);
+        self.word_may_start(opens);
         self.drop_kept_tail = false;
         let fixing = self.committed_now && !self.private_field;
         self.fix_undoable = fixing && self.diacritics.as_ref().is_some_and(Diacritics::can_undo);
@@ -2303,6 +2305,7 @@ impl BambooEngine {
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {
+        let opens = self.opens_word();
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
@@ -2313,6 +2316,21 @@ impl BambooEngine {
             d.reset();
         }
         self.rebuild_preedit(text);
+        self.word_may_start(opens);
+    }
+
+    /// Whether a letter would begin a word: Đoán dấu splits words at digits as well.
+    fn opens_word(&self) -> bool {
+        !self.preedit_text.ends_with(char::is_alphabetic)
+    }
+
+    fn word_may_start(&mut self, opens: bool) {
+        if opens
+            && !self.opens_word()
+            && let Some(d) = &mut self.diacritics
+        {
+            d.word_starts();
+        }
     }
 
     fn rebuild_preedit(&mut self, text: &str) {

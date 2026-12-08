@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {ClickWatch, RESTING_INTERVAL_MS} from './click-watch.js';
 import {PendingKeys} from './pending-keys.js';
+import {PRESS_CALLER_NAMES, PressCallers} from './press-callers.js';
 
 const PASS_THROUGH = Symbol('pass through');
 
@@ -138,12 +139,15 @@ export default class ForwardKeys extends Extension {
         this._fcitxWatch = Gio.bus_watch_name(Gio.BusType.SESSION, FCITX_SERVICE, Gio.BusNameWatcherFlags.NONE,
             (_connection, _name, owner) => {
                 this._fcitxRuns = true;
-                this._fcitxOwner = owner;
             },
             () => {
                 this._fcitxRuns = false;
-                this._fcitxOwner = null;
             });
+        this._pressCallers = new PressCallers();
+        this._pressCallerWatches = PRESS_CALLER_NAMES.map(name => Gio.bus_watch_name(Gio.BusType.SESSION, name,
+            Gio.BusNameWatcherFlags.NONE,
+            (_connection, _name, owner) => this._pressCallers.setOwner(name, owner),
+            () => this._pressCallers.setOwner(name, null)));
         this._updateApp();
     }
 
@@ -162,7 +166,9 @@ export default class ForwardKeys extends Extension {
         this._sentApp = null;
         Gio.bus_unwatch_name(this._fcitxWatch);
         this._fcitxWatch = 0;
-        this._fcitxOwner = null;
+        this._pressCallerWatches.forEach(id => Gio.bus_unwatch_name(id));
+        this._pressCallerWatches = null;
+        this._pressCallers = null;
         this._backspaceKeyboard = null;
     }
 
@@ -189,8 +195,8 @@ export default class ForwardKeys extends Extension {
     // XIM clients under Xwayland can drop keys an input method forwards (LibreOffice keeps one of several),
     // and XTEST there asks the user first. Keys from a virtual keyboard reach them like typed ones.
     PressBackSpaceAsync([count], invocation) {
-        if (!this._fcitxOwner || invocation.get_sender() !== this._fcitxOwner) {
-            invocation.return_dbus_error('org.freedesktop.DBus.Error.AccessDenied', 'Only fcitx5 may press keys');
+        if (!this._pressCallers.allows(invocation.get_sender())) {
+            invocation.return_dbus_error('org.freedesktop.DBus.Error.AccessDenied', 'Only Ngó Sen may press keys');
             return;
         }
         // Pressing fewer than asked would leave the caller waiting for the rest.

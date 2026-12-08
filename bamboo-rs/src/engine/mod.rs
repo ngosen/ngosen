@@ -464,6 +464,8 @@ pub struct BambooEngine {
     phrase_words: usize,
     /// The words the suggestion box last showed, for a pick to take.
     suggested: Vec<String>,
+    /// The word typed and the forget count when the box showed them, for a pick to check.
+    suggested_for: (String, u64),
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
     picked_from: Option<String>,
 }
@@ -530,6 +532,7 @@ impl BambooEngine {
             suggesting: false,
             phrase_words: 0,
             suggested: Vec::new(),
+            suggested_for: (String::new(), 0),
             picked_from: None,
         }
     }

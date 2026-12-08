@@ -950,6 +950,11 @@ impl Diacritics {
         Some((shown, typed, from_macro))
     }
 
+    /// How many times what was learned has been forgotten, to tell a word offered before.
+    pub fn forgets(&self) -> u64 {
+        self.learning.forgets()
+    }
+
     /// Turns word completion on or off for this field.
     pub fn set_suggesting(&mut self, on: bool) {
         self.completer = on.then(|| shared_completer(lock(&self.dictionary).table()));

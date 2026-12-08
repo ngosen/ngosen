@@ -56,8 +56,8 @@ pub struct Settings {
     /// One of the names the Linux addon lists, such as "Telex" or "VNI". Any other name gives an
     /// input method without rules.
     pub input_method: String,
-    /// Tone marks on the old place, as in "hoà", rather than "hòa".
-    pub old_tone_place: bool,
+    /// Tone marks on the newer place, as in "hoà", rather than "hòa"; the Linux "Use oà, uý".
+    pub modern_tone_place: bool,
     pub teencode: bool,
 }
 
@@ -65,7 +65,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             input_method: "Telex".to_string(),
-            old_tone_place: true,
+            modern_tone_place: true,
             teencode: false,
         }
     }
@@ -240,6 +240,75 @@ impl Typing {
         self.engine.pull_field_change()
     }
 
+    /// Turns the suggestion box on or off for this field. It needs a store.
+    pub fn set_suggesting(&mut self, on: bool) {
+        self.engine.set_suggesting(on);
+    }
+
+    /// Lets the box offer phrases of up to `words` words that begin with the word being typed;
+    /// under 2 offers none.
+    pub fn set_phrase_words(&mut self, words: usize) {
+        self.engine.set_phrase_words(words);
+    }
+
+    /// Up to six words or phrases the word being typed may grow into, best first; with nothing
+    /// typed after a word and a Space, the words likely to come next. Empty with the box off, with
+    /// no store, or in a private field.
+    pub fn suggestions(&mut self) -> Vec<String> {
+        self.engine.suggestions()
+    }
+
+    /// Commits suggestion `i` of the last `suggestions` and a Space in place of the word being
+    /// typed: replace the preedit with `take_commit`. False when there is no such suggestion.
+    pub fn pick(&mut self, i: usize) -> bool {
+        let picked = self.engine.pick(i);
+        if picked {
+            self.steps.clear();
+        }
+        picked
+    }
+
+    /// For a closing mark typed right after a pick, which takes the place of the Space the pick
+    /// added: replace that Space with `take_commit`, or with the mark when it gives nothing, then
+    /// apply `take_change`. False, doing nothing, on any later key; send the key on as usual then.
+    pub fn close_pick(&mut self, key: Key) -> bool {
+        // VIQR types marks with `.` and `?`, which then close nothing.
+        if self.composes_with(key) || !self.engine.close_pick(key.key_value()) {
+            return false;
+        }
+        self.steps.push(Step::Key(key, self.engine.drop_kept_tail));
+        if self.engine.preedit_text.is_empty() {
+            self.steps.clear();
+        }
+        true
+    }
+
+    /// For Backspace right after a pick: takes the picked word back and makes what was typed
+    /// before it the word being typed again. Returns what the field shows from the picked word to
+    /// the cursor (`việt `): replace it with `preedit`, or call `reset` if the field no longer ends
+    /// with it. None on any later key, or while `take_change` still holds a change.
+    pub fn take_back_pick(&mut self) -> Option<String> {
+        let shown = self.engine.take_back_pick()?;
+        self.record_rebuilt();
+        Some(shown)
+    }
+
+    /// For Backspace right after the key that committed a word Đoán dấu changed: makes the word as
+    /// typed the word being typed again, and returns what the field shows from it to the cursor
+    /// (`đi `): replace it with `preedit`. Committed again unchanged, the word stays as typed. None
+    /// on any later key, or while `take_change` still holds a change.
+    pub fn undo_fix(&mut self) -> Option<String> {
+        let shown = self.engine.undo_fix()?;
+        self.record_rebuilt();
+        Some(shown)
+    }
+
+    /// A word the engine put back in the preedit, for peek to rebuild.
+    fn record_rebuilt(&mut self) {
+        let word = self.engine.preedit_text.clone();
+        self.steps.push(Step::Rebuild(word));
+    }
+
     /// Finishes the word being typed; `take_commit` then gives its text.
     pub fn commit_word(&mut self) {
         self.step(Step::CommitWord);
@@ -309,8 +378,8 @@ impl Typing {
 fn config(settings: &Settings) -> Config {
     Config::builder()
         .free_tone_marking(true)
-        // bamboo-core calls the old place Traditional.
-        .tone_style(if settings.old_tone_place {
+        // bamboo-core calls the newer place Traditional.
+        .tone_style(if settings.modern_tone_place {
             ToneStyle::Traditional
         } else {
             ToneStyle::Modern

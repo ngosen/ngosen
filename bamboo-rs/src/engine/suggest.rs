@@ -48,6 +48,7 @@ impl BambooEngine {
         }
         let keys = self.raw_text().to_lowercase();
         if let Some(d) = &self.diacritics {
+            self.suggested_for = (typed.clone(), d.forgets());
             let style = self.guess_style();
             if typed.is_empty() {
                 self.suggested = d.next_words(SUGGESTIONS, style);
@@ -76,6 +77,12 @@ impl BambooEngine {
         };
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
         self.suggested.clear();
+        // A list shown for another word, before a forget, or before the field turned private.
+        let (shown_for, forgets) = &self.suggested_for;
+        let current = (self.diacritics.as_ref()).is_some_and(|d| d.forgets() == *forgets);
+        if self.private_field || !current || *shown_for != typed {
+            return false;
+        }
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;

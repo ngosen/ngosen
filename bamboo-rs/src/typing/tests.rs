@@ -86,7 +86,7 @@ fn input_methods_start_with_the_default() {
 fn tone_place_follows_the_setting() {
     assert_eq!(typed(&mut telex(), "hoaf "), "hoà ");
     let new_place = Settings {
-        old_tone_place: false,
+        modern_tone_place: false,
         ..Settings::default()
     };
     assert_eq!(typed(&mut typing(new_place), "hoaf "), "hòa ");
@@ -296,7 +296,7 @@ mod same_as_c {
                 auto_capitalize_macro: true,
                 spell_check_with_dicts: true,
                 output_charset: c"Unicode".as_ptr(),
-                modern_style: settings.old_tone_place,
+                modern_style: settings.modern_tone_place,
                 free_marking: true,
                 w2u: 1,
                 bracket_transform: 0,
@@ -373,7 +373,7 @@ mod same_as_c {
     #[test]
     fn new_tone_place_matches_the_c_interface() {
         let settings = Settings {
-            old_tone_place: false,
+            modern_tone_place: false,
             ..Settings::default()
         };
         check(settings, TELEX);
@@ -565,6 +565,18 @@ mod peek {
         typed(&mut t, "Vieej");
         assert!(t.steps.len() < 10);
         assert_eq!(t.peek(Key::Char('t')).preedit, "Việt");
+    }
+
+    #[test]
+    fn a_word_rebuilt_after_an_english_one_peeks_as_typed() {
+        let mut t = telex();
+        typed(&mut t, "cafe");
+        t.key(Key::Backspace);
+        t.rebuild("chàod");
+        let asked = t.peek(Key::Char(' '));
+        t.key(Key::Char(' '));
+        // The keys typed before the rebuild still shape it.
+        assert_eq!(asked.commit, t.take_commit());
     }
 }
 

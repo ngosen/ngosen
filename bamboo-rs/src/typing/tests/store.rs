@@ -322,3 +322,169 @@ fn a_guess_from_before_a_forget_is_not_given() {
         assert!(change.is_none(), "set again: {set_again}: {change:?}");
     }
 }
+
+fn suggesting(store: &Store) -> Typing {
+    let mut t = guessing(store);
+    t.set_suggesting(true);
+    t
+}
+
+/// Picks `word` from the box, as the front end does, into `text`.
+fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
+    let i = t.suggestions().iter().position(|w| w == word);
+    assert!(t.pick(i.unwrap_or(usize::MAX)), "{word} not offered");
+    *text += &t.take_commit();
+}
+
+/// Whether peek tells what the key then does.
+fn peek_matches(t: &mut Typing, key: Key) {
+    let asked = t.peek(key);
+    let took = t.key(key);
+    assert_eq!(asked.took, took);
+    assert_eq!(asked.preedit, t.preedit());
+    assert_eq!(asked.commit, t.take_commit());
+}
+
+#[test]
+fn offers_words_and_picks_one() {
+    let dir = TempDir::new("pick");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "toi hoc tieng vie");
+    assert!(t.suggestions().contains(&"việt".to_string()));
+    pick_into(&mut t, &mut text, "việt");
+    assert_eq!((text.as_str(), t.preedit()), ("toi học tiếng việt ", ""));
+    assert!(!t.pick(usize::MAX));
+    peek_matches(&mut t, key_of('a'));
+}
+
+#[test]
+fn backspace_right_after_a_pick_brings_back_what_was_typed() {
+    let dir = TempDir::new("take-back");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "toi hoc tieng vie");
+    pick_into(&mut t, &mut text, "việt");
+    assert_eq!(t.take_back_pick().as_deref(), Some("việt "));
+    assert_eq!(t.preedit(), "vie");
+    peek_matches(&mut t, key_of('t'));
+    assert_eq!(t.take_back_pick(), None, "only right after the pick");
+}
+
+#[test]
+fn a_closing_mark_takes_the_place_of_the_space_a_pick_added() {
+    let dir = TempDir::new("close");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "toi hoc tieng vie");
+    pick_into(&mut t, &mut text, "việt");
+    assert!(t.close_pick(key_of('.')));
+    text.pop();
+    text += &t.take_commit();
+    assert_eq!(t.take_change(), None);
+    assert_eq!(text, "toi học tiếng việt.");
+    // On any later key the mark is typed as usual.
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "toi hoc tieng vie");
+    pick_into(&mut t, &mut text, "việt");
+    type_key(&mut t, &mut text, key_of('a'));
+    assert!(!t.close_pick(key_of('.')));
+    // VIQR types a mark with `.`, so it closes nothing.
+    let viqr = Settings {
+        input_method: "VIQR".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&viqr, &Lists::new("", ""));
+    t.set_store(Some(&store));
+    t.set_suggesting(true);
+    let mut text = field(&mut t, "toi hoc tieng vie");
+    pick_into(&mut t, &mut text, "việt");
+    assert!(!t.close_pick(key_of('.')));
+}
+
+#[test]
+fn backspace_right_after_a_guess_puts_the_word_back_as_typed() {
+    let dir = TempDir::new("undo");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "toi di ");
+    assert_eq!(text, "toi đi ");
+    let shown = t.undo_fix().unwrap();
+    text.truncate(text.len() - shown.len());
+    assert_eq!((shown.as_str(), t.preedit()), ("đi ", "di"));
+    peek_matches(&mut t, key_of('a'));
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "toi di ");
+    let shown = t.undo_fix().unwrap();
+    // The preedit shows `di` in its place.
+    text.truncate(text.len() - shown.len());
+    type_key(&mut t, &mut text, key_of(' '));
+    assert_eq!(text, "toi di ", "committed again unchanged, it stays");
+    assert_eq!(t.undo_fix(), None, "only right after the key");
+}
+
+#[test]
+fn no_box_without_a_store_or_in_a_private_field() {
+    let mut t = telex();
+    t.set_suggesting(true);
+    field(&mut t, "vie");
+    assert_eq!(t.suggestions(), Vec::<String>::new());
+    assert!(!t.pick(0));
+    let dir = TempDir::new("private-box");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    t.set_private();
+    field(&mut t, "vie");
+    assert_eq!(t.suggestions(), Vec::<String>::new());
+}
+
+#[test]
+fn a_word_put_back_often_enough_is_learned_as_typed() {
+    for (times, learned) in [(0, false), (1, true)] {
+        let dir = TempDir::new("kept");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        store.set_kept_after(times);
+        let mut t = guessing(&store);
+        let mut text = field(&mut t, "toi di ");
+        let shown = t.undo_fix().unwrap();
+        text.truncate(text.len() - shown.len());
+        for c in " nhe. ".chars() {
+            type_key(&mut t, &mut text, key_of(c));
+        }
+        assert_eq!(text, "toi di nhé. ");
+        let mut saved = Vec::new();
+        store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+        let saved = String::from_utf8(saved).unwrap();
+        assert_eq!(
+            saved.lines().any(|l| l.ends_with("\tdi")),
+            learned,
+            "kept after {times}"
+        );
+    }
+}
+
+#[test]
+fn a_pick_from_an_old_list_does_nothing() {
+    let dir = TempDir::new("stale");
+    let store = open(&dir.learned());
+    let offered = || {
+        let mut t = suggesting(&store);
+        field(&mut t, "toi hoc tieng vie");
+        assert!(!t.suggestions().is_empty());
+        t
+    };
+    let mut t = offered();
+    t.rebuild("nam");
+    assert!(!t.pick(0), "the word changed");
+    let mut t = offered();
+    t.set_private();
+    assert!(!t.pick(0), "the field turned private");
+    let mut t = offered();
+    t.set_store(None);
+    assert!(!t.pick(0), "the store is gone");
+    let mut t = offered();
+    store.forget().unwrap();
+    assert!(!t.pick(0), "the store forgot since");
+    assert_eq!(t.take_commit(), "");
+}

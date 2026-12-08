@@ -1605,7 +1605,10 @@ impl Diacritics {
         }
         if self.run.as_ref().is_some_and(Run::is_full) {
             // The full run ends here: its last change before the words of the next run arrive.
-            self.change(true);
+            // Its last word is no longer the last one typed, so only a whole-run field takes it.
+            if self.reach == Reach::Run {
+                self.change(true);
+            }
             self.learn(true);
             self.set_aside_guesses();
             let typing = lock(&self.dictionary).typing();

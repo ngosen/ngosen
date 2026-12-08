@@ -99,6 +99,22 @@ fn never_changes_a_word_before_the_last() {
 }
 
 #[test]
+fn a_long_sentence_keeps_its_earlier_words_when_it_rolls_over() {
+    let dir = TempDir::new("rollover");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    for c in "a ".repeat(198).chars() {
+        t.key(Key::Char(c));
+        t.take_commit();
+        if let Some((old, _)) = t.take_change() {
+            assert!(!old.trim_end().contains(' '), "changed {old:?}");
+        }
+    }
+    // The run fills up here, and its last word is no longer the last one typed.
+    assert_eq!(field(&mut t, "ta de hoc "), "ta để học ");
+}
+
+#[test]
 fn a_failed_side_file_still_saves_the_dictionary() {
     let dir = TempDir::new("side");
     let store = open(&dir.learned());

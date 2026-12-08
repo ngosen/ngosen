@@ -8,7 +8,7 @@ from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app
-from qtpy.QtCore import QPoint, QRect, Qt
+from qtpy.QtCore import QPoint, QRect, Qt, QTimer
 from qtpy.QtGui import QColor, QPalette
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import (
@@ -21,6 +21,8 @@ from qtpy.QtWidgets import (
     QScrollArea,
     QStyleFactory,
     QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
 from ui import brand
 from ui.main_window import NgoSenSettingsWindow
@@ -37,6 +39,72 @@ def controls_of(page):
     for kind in (QAbstractButton, QComboBox, QLineEdit, QAbstractItemView):
         found += [widget for widget in page.findChildren(kind) if widget.isVisible()]
     return found
+
+
+def settled(page):
+    """The page once its layout has stopped changing: wrapped hints take their height late, and a
+    user scrolls a page that has been drawn."""
+    scroll = page.findChild(QScrollArea)
+    if scroll is not None:
+        _until_still(lambda: scroll.widget().height())
+    else:
+        app.processEvents()
+    return page
+
+
+def at_bottom(scroll):
+    """Scrolls to the end and stays there until the page stops growing."""
+    bar = scroll.verticalScrollBar()
+
+    def scrolled():
+        bar.setValue(bar.maximum())
+        return bar.maximum(), scroll.widget().height()
+
+    _until_still(scrolled)
+    bar.setValue(bar.maximum())
+
+
+def _until_still(measure):
+    # Counting event-loop passes is not enough: a layout can change after a few quiet ones.
+    seen = []
+    for _ in range(50):
+        QTest.qWait(10)
+        seen.append(measure())
+        if len(seen) >= 3 and len(set(seen[-3:])) == 1:
+            return
+    raise AssertionError("the page kept changing")
+
+
+class AtBottomTest(unittest.TestCase):
+    def test_it_waits_for_a_page_that_grows_late(self):
+        scroll = QScrollArea()
+        self.addCleanup(scroll.close)
+        scroll.setWidgetResizable(True)
+        page = QWidget()
+        filler = QWidget()
+        filler.setMinimumHeight(400)
+        QVBoxLayout(page).addWidget(filler)
+        scroll.setWidget(page)
+        scroll.resize(200, 100)
+        scroll.show()
+        app.processEvents()
+
+        def step(plan):
+            if plan[0] == "grow":
+                filler.setMinimumHeight(filler.minimumHeight() + 100)
+            if plan[1:]:
+                QTimer.singleShot(0, lambda: step(plan[1:]))
+
+        bar = scroll.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        app.processEvents()
+        # Two growths with quiet passes before and between them.
+        plan = ["wait", "wait", "grow", "wait", "wait", "grow"]
+        QTimer.singleShot(0, lambda: step(plan))
+        at_bottom(scroll)
+        # The cover walk reads the geometry as soon as at_bottom returns.
+        self.assertEqual(filler.minimumHeight(), 600)
+        self.assertEqual(bar.value(), bar.maximum())
 
 
 class WindowCase(unittest.TestCase):
@@ -58,15 +126,13 @@ class WindowCase(unittest.TestCase):
         window = self.window
         for row in range(window.sidebar.count()):
             window.sidebar.setCurrentRow(row)
-            app.processEvents()
             current = window.content_stack.currentWidget()
             if isinstance(current, QTabWidget):
                 for tab in range(current.count()):
                     current.setCurrentIndex(tab)
-                    app.processEvents()
-                    yield current.widget(tab)
+                    yield settled(current.widget(tab))
             else:
-                yield current
+                yield settled(current)
 
 
 class StaysPutTest(WindowCase):
@@ -125,6 +191,7 @@ class CoverTest(WindowCase):
             scroll.verticalScrollBar().setValue(scroll.verticalScrollBar().maximum())
             self.window._show_message("Saved.", undo=True)
             app.processEvents()
+            at_bottom(scroll)
             bar = on_screen(self.window.message_bar)
             for widget in controls_of(page):
                 self.assertFalse(on_screen(widget).intersects(bar), (page, widget))
@@ -270,14 +337,8 @@ class LifeTest(WindowCase):
             self.assertTrue(self.window.message_bar.isHidden(), kwargs)
 
     def test_defaults_stay_until_closed(self):
-        self.window._reset_pending = True
-        with mock.patch.object(self.window, "_modified_pages", return_value=[]):
-            self.window.save_pending()
-        self.window._reset_pending = True
-        page = mock.Mock()
-        page.save_data.return_value = True
-        with mock.patch.object(self.window, "_modified_pages", return_value=[page]):
-            self.window.save_pending()
+        with mock.patch("ui.main_window.confirm", return_value=True):
+            self.window.on_restore_defaults()
         self.assertEqual(self.window.message_label.text(), "Defaults restored.")
         self.assertFalse(self.window.message_bar.timer.isActive())
 

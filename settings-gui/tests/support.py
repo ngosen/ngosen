@@ -24,3 +24,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from qtpy.QtWidgets import QApplication  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
+
+
+def shown(widget):
+    """Whether a widget shows once its window does; isVisible() is False until then."""
+    return widget.isVisibleTo(widget.window())

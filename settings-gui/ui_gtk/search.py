@@ -25,11 +25,16 @@ def find(pages, query):
     return found
 
 
-def _rows(widget):
+def _rows(widget, group=None):
     child = widget.get_first_child()
     while child is not None:
-        if child.get_visible() and getattr(child, "searchable", True):
+        # A row hidden by its switch is still found, and opens that switch.
+        shown = child.get_visible() or getattr(child, "locked", False)
+        if shown and getattr(child, "searchable", True):
+            # An expander row draws its title with a row of its own inside.
             if isinstance(child, Adw.PreferencesRow):
-                yield child
-            yield from _rows(child)
+                inner = group is not None and child.get_title() == group.get_title()
+                if not inner:
+                    yield child
+            yield from _rows(child, child if isinstance(child, Adw.ExpanderRow) else group)
         child = child.get_next_sibling()

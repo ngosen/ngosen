@@ -68,6 +68,15 @@ elif case == "backup":
     from core import backup
 
     print(backup.apply(dbus, backup.load(sys.argv[3])))
+elif case == "read":
+    from core import sub_tables
+
+    for path in sys.argv[3:]:
+        try:
+            print(path, sub_tables.read(dbus, path, "Apps"))
+        except sub_tables.ReadFailed:
+            print(path, "failed")
+    print(True)
 """
 
 # A backup as the IBus edition writes it, with every list the fcitx5 edition restores.
@@ -80,6 +89,7 @@ BACKUP = """{
   "emoji_words": [{"Keyword": "vui", "Emoji": "😀", "On": "True"}],
   "emoji_apps": [{"App": "firefox"}],
   "teencode_apps": [{"App": "discord"}],
+  "suggest_apps": [{"App": "kate"}],
   "dictionary": "ngosen\\n",
   "meta": {"version": 1, "edition": "ibus"}
 }
@@ -95,7 +105,7 @@ class ListsReachFcitx5Test(unittest.TestCase):
         self.addCleanup(self.fcitx5.close)
         self.fcitx5.start()
 
-    def save(self, case, *args):
+    def run_case(self, case, *args):
         env = dict(self.fcitx5.env, XDG_DATA_HOME=os.path.join(self.tmp.name, "data"))
         result = subprocess.run(
             [sys.executable, "-c", SAVE, GUI_DIR, case, *args],
@@ -106,6 +116,10 @@ class ListsReachFcitx5Test(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         self.assertEqual(result.stdout.split()[-1:], ["True"], result.stdout[-2000:])
+        return result.stdout
+
+    def save(self, case, *args):
+        self.run_case(case, *args)
         return {
             c["uri"].removeprefix(ADDON + "/"): c["values"] for c in self.fcitx5.set_config_calls()
         }
@@ -137,6 +151,25 @@ class ListsReachFcitx5Test(unittest.TestCase):
         saved = self.save("emoji_apps")
         self.assertEqual(saved["emoji_apps"], {"Apps": {"0": {"App": "firefox"}}})
 
+    def test_reading_tells_a_missing_table_from_a_failed_read(self):
+        self.fcitx5.start(
+            tables={"teencode_apps": ("Apps", [{"App": "discord"}])},
+            absent=("suggest_apps", "app_rules"),
+            failing=("emoji_apps",),
+        )
+        lines = self.run_case(
+            "read", "teencode_apps", "suggest_apps", "app_rules", "emoji_apps"
+        ).splitlines()
+        self.assertEqual(
+            lines[:4],
+            [
+                "teencode_apps [{'App': 'discord'}]",
+                "suggest_apps None",
+                "app_rules failed",
+                "emoji_apps failed",
+            ],
+        )
+
     def test_restoring_a_backup(self):
         path = os.path.join(self.tmp.name, "backup.json")
         with open(path, "w", encoding="utf-8") as f:
@@ -152,6 +185,7 @@ class ListsReachFcitx5Test(unittest.TestCase):
             "emoji_words": {"Words": {"0": {"Keyword": "vui", "Emoji": "😀", "On": "True"}}},
             "emoji_apps": {"Apps": {"0": {"App": "firefox"}}},
             "teencode_apps": {"Apps": {"0": {"App": "discord"}}},
+            "suggest_apps": {"Apps": {"0": {"App": "kate"}}},
         }
         for uri, values in expected.items():
             self.assertEqual(saved[uri], values, uri)

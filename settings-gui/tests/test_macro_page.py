@@ -6,7 +6,7 @@ import re
 import unittest
 
 # isort: off
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, shown
 from qtpy.QtCore import QPoint, QPointF, Qt
 from qtpy.QtGui import QWheelEvent
 from qtpy.QtWidgets import (
@@ -60,7 +60,7 @@ class WordsTest(unittest.TestCase):
         self.assertIs(buddies["Abbreviation:"], self.page.input_key)
         self.assertIs(buddies["Expanded Text:"], self.page.input_val)
 
-    def test_the_hints_dim_with_their_switch(self):
+    def test_the_hints_hide_with_their_switch(self):
         hints = [
             label
             for label in self.page.findChildren(QLabel)
@@ -68,9 +68,9 @@ class WordsTest(unittest.TestCase):
         ]
         self.assertEqual(len(hints), 3)
         self.page.cb_enable.setChecked(False)
-        self.assertEqual([hint.isEnabled() for hint in hints], [False] * 3)
+        self.assertEqual([shown(hint) for hint in hints], [False] * 3)
         self.page.cb_enable.setChecked(True)
-        self.assertEqual([hint.isEnabled() for hint in hints], [True] * 3)
+        self.assertEqual([shown(hint) for hint in hints], [True] * 3)
 
     def test_new_texts_have_a_vietnamese_text(self):
         po = os.path.join(os.path.dirname(__file__), "..", "..", "po", "vi.po")

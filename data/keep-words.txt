@@ -9305,7 +9305,6 @@ chymotrypsins
 chymous
 chôl
 chămpa
-chơii
 chơimobile
 chơj
 ci
@@ -27817,7 +27816,6 @@ khoum
 khoums
 khz
 khôgn
-khôngg
 khôngggg
 khônh
 khônng
@@ -30155,7 +30153,6 @@ lytton
 lyx
 lêi
 lênin
-lênn
 lêvin
 lôgic
 lôgo
@@ -50611,7 +50608,6 @@ thânh
 thêo
 thêy
 thôgn
-thôii
 thôiiiii
 thônng
 thôu
@@ -52200,7 +52196,6 @@ tyrr
 tyrrhenian
 tysander
 tzupo
-tôii
 tôj
 tôju
 tôl
@@ -56058,14 +56053,12 @@ zyrians
 ănggola
 ănghen
 ăngtraxit
-ănn
 đaghextan
 đagn
 đalai
 đambri
 đamg
 đaminh
-đangg
 đaq
 đavid
 đax
@@ -56075,7 +56068,6 @@ zyrians
 đell
 đeos
 đey
-đii
 điii
 điiii
 điiiiii
@@ -56108,7 +56100,6 @@ zyrians
 đăklay
 đămri
 ơh
-ơii
 ơiii
 ơiiii
 ơiiiii

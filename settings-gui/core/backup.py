@@ -9,8 +9,9 @@ from datetime import datetime
 
 from i18n import _
 
+from core import sub_tables
 from core.emoji_words import SHARE_KIND
-from core.settings_snapshot import local_dict_path
+from core.settings_snapshot import SHOWN_MARKS, local_dict_path
 
 COMPONENTS = (
     "config",
@@ -21,6 +22,7 @@ COMPONENTS = (
     "emoji_words",
     "emoji_apps",
     "teencode_apps",
+    "suggest_apps",
     "dictionary",
 )
 SUB_CONFIGS = {
@@ -31,6 +33,7 @@ SUB_CONFIGS = {
     "emoji_words": ("emoji_words", "Words"),
     "emoji_apps": ("emoji_apps", "Apps"),
     "teencode_apps": ("teencode_apps", "Apps"),
+    "suggest_apps": ("suggest_apps", "Apps"),
 }
 
 
@@ -41,7 +44,14 @@ def export(dbus, path):
         raise ValueError("fcitx5 did not return the settings")
     backup = {"config": config.get("values", {})}
     for name, (sub_path, root_key) in SUB_CONFIGS.items():
-        backup[name] = dbus.get_sub_config_list(sub_path, root_key)
+        try:
+            rows = sub_tables.read(dbus, sub_path, root_key)
+        except sub_tables.ReadFailed:
+            # An empty list in the file would clear this table on the machine it is restored to.
+            raise ValueError(f"fcitx5 did not return the {name}") from None
+        # A Ngó Sen without the table: the file leaves that table alone when restored.
+        if rows is not None:
+            backup[name] = rows
     if os.path.exists(local_dict_path()):
         with open(local_dict_path(), encoding="utf-8") as f:
             backup["dictionary"] = f.read()
@@ -114,7 +124,8 @@ def apply(dbus, backup):
     """Writes what the backup holds and leaves the rest alone. Returns False if a part failed."""
     ok = True
     if "config" in backup:
-        ok = dbus.set_config(backup["config"]) and ok
+        config = {k: v for k, v in backup["config"].items() if k not in SHOWN_MARKS}
+        ok = dbus.set_config(config) and ok
     if "rules" in backup and "switches" not in backup and _edition(backup) != "ibus":
         # A backup from before switches existed: today's switches would override its rules.
         # The IBus edition has no switches of its own, so this machine's stay.

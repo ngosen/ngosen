@@ -92,7 +92,7 @@ endforeach()
 
 add_custom_target(ngosen_icons ALL DEPENDS ${NGOSEN_PNG_OUTPUTS})
 
-install(FILES dictionaries/vietnamese.cm.dict english-common.txt keep-words.txt DESTINATION "${FCITX_INSTALL_PKGDATADIR}/ngosen")
+install(FILES dictionaries/vietnamese.cm.dict english-common.txt keep-words.txt chat-shorthand.tsv diacritics.timsen diacritics.timsen.license diacritics.names diacritics.names.license diacritics.sayings diacritics.sayings.license DESTINATION "${FCITX_INSTALL_PKGDATADIR}/ngosen")
 # fcitx5 adds this input method to the first profile it builds on a Vietnamese desktop.
 # Newer fcitx5 ships its own default/vi_VN that leaves Ngó Sen out (fcitx/fcitx5#1736), and
 # two packages cannot own one file (#1120), so ours goes in only while fcitx5 has none. A file

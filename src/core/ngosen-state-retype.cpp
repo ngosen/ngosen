@@ -47,7 +47,8 @@ namespace ngosen {
         if (g_mouse_clicked.exchange(false, std::memory_order_acq_rel))
             typedWhileOff_.clear();
         const uint32_t sym = key.sym();
-        if (host_->field().password || isShortcut(key)) {
+        // Another input method gets these keys, so passesHiddenInput never sees them.
+        if (host_->field().password || isShortcut(key) || terminalHidesInput()) {
             typedWhileOff_.clear();
         } else if (ngosen::key::isBackspace(sym)) {
             if (!typedWhileOff_.empty())
@@ -76,20 +77,38 @@ namespace ngosen {
     std::string TypingState::addMarks(const std::string& typed) {
         std::string out;
         ResetEngine(bambooEngine_.handle());
+        // Its own engine, so Đoán dấu never learns keys typed while Vietnamese was off.
+        CGoObject engine(newBambooEngine());
+        setOption(engine.handle());
         for (const char c : typed) {
-            const bool               processed = EngineProcessKeyEvent(bambooEngine_.handle(), static_cast<unsigned char>(c), 0) != 0U;
-            ngosen::UniqueCPtr<char> commit(EnginePullCommit(bambooEngine_.handle()));
+            const bool               processed = EngineProcessKeyEvent(engine.handle(), static_cast<unsigned char>(c), 0) != 0U;
+            ngosen::UniqueCPtr<char> commit(EnginePullCommit(engine.handle()));
             if (commit)
                 out += commit.get();
             if (!processed)
                 out += c;
         }
-        EngineCommitPreedit(bambooEngine_.handle());
-        ngosen::UniqueCPtr<char> rest(EnginePullCommit(bambooEngine_.handle()));
+        EngineCommitPreedit(engine.handle());
+        ngosen::UniqueCPtr<char> rest(EnginePullCommit(engine.handle()));
         if (rest)
             out += rest.get();
-        ResetEngine(bambooEngine_.handle());
         return out;
+    }
+
+    // Words with no Telex key in them can still take marks from Đoán dấu. Telex leaves each word
+    // alone, so the result is only offered, never applied at once.
+    std::string TypingState::guessMarks(const std::string& typed) {
+        const uintptr_t diacritics = engine_->diacritics();
+        if (diacritics == 0 || host_->field().hidesText() || !guessesHere())
+            return typed;
+        CGoObject engine(newBambooEngine());
+        setOption(engine.handle());
+        EngineSetDiacritics(engine.handle(), diacritics);
+        const ngosen::UniqueCPtr<char> guessed(EngineRestoreText(engine.handle(), typed.c_str()));
+        if (!guessed)
+            return typed;
+        NGOSEN_INFO("Guess: Cứu chữ offers marks");
+        return guessed.get();
     }
 
     bool TypingState::everyWordTakesMarks(const std::string& typed) {
@@ -111,6 +130,10 @@ namespace ngosen {
 
     bool TypingState::reportsTextInTime() const {
         return host_->field().surroundingText && !ngosen::surroundingTextLags(host_->field());
+    }
+
+    bool TypingState::terminalHidesInput() const {
+        return ngosen::runsShellOnPty(host_->field()) && engine_->anyTerminalHidesInput();
     }
 
     // mayDropStart also accepts a field that holds only the end of typed.
@@ -149,11 +172,14 @@ namespace ngosen {
             return;
         if (!bambooEngine_ || !engine_->options().retypeAfterSwitch || typed.empty() || ngosen::isGnomeSearch(host_->field()))
             return;
-        if (!canReplaceInApp())
+        // The switch comes before the key that would tell a password prompt is showing.
+        if (!canReplaceInApp() || terminalHidesInput())
             return;
         if (!typedBeforeCursor(typed, true))
             return;
         std::string marked = addMarks(typed);
+        if (marked == typed)
+            marked = guessMarks(typed);
         if (marked == typed)
             return;
         // A word Telex leaves alone is likely English typed on purpose, so then only offer.
@@ -208,6 +234,10 @@ namespace ngosen {
         applyRetype();
         // Undone like a retype at once: only Tab or Esc takes it back, and the next Enter reaches the app.
         retype_->atOnce = true;
+        if (asksRun()) {
+            showRunAsk();
+            return;
+        }
         host_->setStatus(hint);
         host_->refreshPanel();
     }
@@ -224,7 +254,9 @@ namespace ngosen {
     void TypingState::reopenTypedKey() {
         // The field still shows the retoned word, so the next key replaces it with the key and itself.
         // A key inside the word has no place at its end, where the cursor now is.
-        EngineRebuildFromText(bambooEngine_.handle(), (retype_->inWord ? retype_->marked : retype_->typed).c_str());
+        // After a run the engine still holds the key as typed, which the field shows changed.
+        if (!retype_->run)
+            EngineRebuildFromText(bambooEngine_.handle(), (retype_->inWord ? retype_->marked : retype_->typed).c_str());
         oldPreBuffer_ = retype_->marked + retype_->after;
         dropRetype();
     }
@@ -244,6 +276,28 @@ namespace ngosen {
         retype_timer_.reset();
     }
 
+    // Left and Right change the asked word, Enter keeps it and asks about the next, Tab, Esc or the key
+    // again put the key back. True when the key was handled here, whether taken or passed on.
+    bool TypingState::handleRunAskKey(ngosen::KeyPress& keyEvent) {
+        const uint32_t    sym   = keyEvent.sym();
+        const bool        plain = !keyEvent.hasModifier();
+        const std::string text  = host_->keyText(sym);
+        const bool        step  = plain && (sym == ngosen::key::Left || sym == ngosen::key::Right || ngosen::key::isEnter(sym));
+        const bool        back  = (plain && (sym == ngosen::key::Escape || sym == ngosen::key::Tab)) || (!isShortcut(keyEvent) && !text.empty() && text == retype_->key);
+        if (step || back) {
+            keyEvent.accept();
+            retype_->moved = retype_->moved || step;
+            queueRunAskStep({.sym = sym});
+            return true;
+        }
+        // Once a spelling was picked, a letter starts a new word after the run.
+        if (retype_->moved && !isShortcut(keyEvent) && isWordKey(text)) {
+            closeRunAsk();
+            return true;
+        }
+        return false;
+    }
+
     bool TypingState::handleRetypeKey(ngosen::KeyPress& keyEvent) {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
@@ -253,6 +307,8 @@ namespace ngosen {
             return false;
         }
         const uint32_t sym = keyEvent.sym();
+        if (asksRun() && handleRunAskKey(keyEvent))
+            return keyEvent.accepted();
         if (retype_->atOnce) {
             // Before the deletion check: a letter is the user's even while the retone is on its way.
             if (retype_->retone && retype_->applied && !isShortcut(keyEvent) && isWordKey(host_->keyText(sym)))
@@ -260,6 +316,10 @@ namespace ngosen {
             if (is_deleting_.load(std::memory_order_acquire))
                 return false;
             if ((sym == ngosen::key::Escape || sym == ngosen::key::Tab) && !keyEvent.hasModifier()) {
+                if (retype_->run && retype_->applied && !runStillShown()) {
+                    dropRetype();
+                    return false;
+                }
                 keyEvent.accept();
                 if (retype_->applied)
                     applyRetype();

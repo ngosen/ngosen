@@ -9,7 +9,7 @@
 //! the typed keys for English words, macros and the output charset.
 
 use std::cell::OnceCell;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use bamboo_core::advanced::encode;
 use bamboo_core::{
@@ -18,6 +18,7 @@ use bamboo_core::{
 };
 
 use crate::macro_table::MacroTable;
+use crate::shorthand::Shorthand;
 use crate::spelling::VietnameseSpelling;
 use crate::text::{
     Typed, has_any_vietnamese_rune, has_any_vietnamese_vowel, is_word_break_symbol, vowel_count,
@@ -26,9 +27,22 @@ use crate::text::{
 use crate::time_format::format_time;
 use packed::Packed;
 
+mod diacritics;
 mod elongated;
+mod nearby;
+mod offered;
 mod packed;
+mod recency;
+mod suggest;
 mod teencode;
+
+#[cfg(test)]
+pub use diacritics::FieldChange;
+#[cfg(test)]
+pub use diacritics::NEW_WORDS_CAP;
+pub use diacritics::{Diacritics, Learning, Piece, RevertScope, fading};
+/// The Vietnamese spelling list the Linux addon installs as `vietnamese.cm.dict`.
+pub(crate) use offered::LISTED as LISTED_WORDS;
 
 #[cfg(test)]
 mod options_tests;
@@ -145,6 +159,19 @@ impl FromIterator<String> for WordList {
         words.dedup();
         Self(words.iter().map(String::as_str).collect())
     }
+}
+
+/// What made the text a word expanded to.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Expansion {
+    /// The user's own macro.
+    Macro,
+    /// A chat abbreviation.
+    Abbreviation,
+    /// A word the user typed over the same way often enough.
+    Correction,
+    /// A word with two keys typed in the wrong order or one too many, on a command line.
+    Slip,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -266,6 +293,8 @@ const WORDS_SHORTER_WHEN_CAPITALIZED: &str = include_str!("english-words-shorter
 // English words typed like a Vietnamese one whose tone was typed or changed after the final
 // consonant (`parts` and pát, `ehr` and ẻh); they stay English.
 const ENGLISH_RETONE_LOOKALIKES: &str = include_str!("english-retone-lookalikes.txt");
+// Common commands that are also chat abbreviations; a command line keeps them as typed.
+const SHELL_COMMANDS: [&str; 8] = ["dc", "sx", "vd", "cx", "ns", "tq", "ae", "vk"];
 const FINAL_CONSONANTS: [&str; 4] = ["c", "ch", "p", "t"];
 // English words typed like a Vietnamese one with its ê, â, ơ or ư left out (`hues` and huế); they
 // stay English.
@@ -334,15 +363,20 @@ impl WordFacts<'_> {
 pub struct BambooEngine {
     pub(crate) preeditor: Engine,
     pub(crate) macro_table: Arc<MacroTable>,
+    /// Chat abbreviations expanded for everyone; empty turns them off.
+    pub(crate) shorthand: Arc<Shorthand>,
     pub(crate) dictionary: Arc<Dictionary>,
     pub(crate) english_words: Arc<WordList>,
     /// Words whose keys may break a Vietnamese word on purpose; empty turns keeping words off.
     pub(crate) keep_guard: Arc<WordList>,
     /// The Vietnamese word a key broke, kept as shown with the later keys after it.
     kept: Option<KeptWord>,
+    /// Retyping a word that was kept when typed, whose keys now read differently (`lenn`).
+    retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
-    /// The word as shown before Space split it or dropped the keys after it.
+    /// The word as shown before Space split it, dropped the keys after it, or expanded it as a
+    /// chat abbreviation.
     pub(crate) dropped_word: String,
     pub(crate) auto_non_vn_restore: bool,
     pub(crate) dd_free_style: bool,
@@ -360,6 +394,78 @@ pub struct BambooEngine {
     pub(crate) keep_marks_until_next_key: bool,
     /// Set by Backspace on English keys shown as typed, so the shorter keys stay as typed too.
     pub(crate) keep_keys_until_next_key: bool,
+    /// The words before make Đoán dấu sure enough of the keys of the word themselves to show
+    /// them as typed.
+    keys_by_context: bool,
+    /// They show for spelling a word on the English list rather than for the words before.
+    keys_by_english: bool,
+    /// Đoán dấu for this field; none leaves typing as it was.
+    pub(crate) diacritics: Option<Diacritics>,
+    /// Set for the next key only, after a commit whose last word Đoán dấu fixed: Backspace then
+    /// takes the fix back.
+    fix_undoable: bool,
+    /// Whether Backspace now would take back a fix made to the word before the last.
+    earlier_fix_undoable: bool,
+    /// The last key committed a word, so the revert key may still change the run.
+    revertable: bool,
+    /// Which changed words the revert key puts back, or None for a key that does nothing.
+    revert_scope: Option<RevertScope>,
+    /// Whether the key being handled committed text.
+    committed_now: bool,
+    /// The text about to be committed is a macro's, which Đoán dấu never learns.
+    commits_macro: bool,
+    /// That text is a chat abbreviation's, which Đoán dấu leaves as written.
+    commits_abbreviation: bool,
+    /// That text is a word picked from the suggestion box: left as written, but learned.
+    commits_pick: bool,
+    /// That text is a correction of a word typed over: guessed like the word the user typed in
+    /// its place, but not by the keys of the word it replaced.
+    commits_correction: bool,
+    /// The chat abbreviation the last key expanded with a space, as typed.
+    expanded_from: String,
+    /// Whether that expansion was a correction learned from words typed over.
+    expanded_correction: bool,
+    /// A word Backspace reopened, until the next word is committed in its place.
+    reopened_word: Option<String>,
+    /// The single word the last commit held, which Backspace may reopen to type over.
+    last_word: Option<String>,
+    /// Whether words typed over are learned and corrected here: only where Backspace gives a
+    /// correction back and a word is text for people, as for chat abbreviations.
+    pub(crate) corrects: bool,
+    /// Whether the field is a shell's command line: chat abbreviations expand only at Space there,
+    /// and never those that are also commands.
+    pub(crate) in_shell: bool,
+    /// The dictionary that fixes slips of the keys on a command line; `None` leaves them.
+    pub(crate) shell_fixing: Option<Arc<Mutex<timsen::Dictionary>>>,
+    /// What the user taught, for learning and using words typed over on a command line.
+    pub(crate) shell_learning: Option<Arc<Learning>>,
+    /// The last words of the command line, so that a slip is weighed in its sentence.
+    pub(crate) shell_context: Vec<String>,
+    /// The word being typed follows a character passed on to the app: it ends a longer token.
+    pub(crate) glued: bool,
+    /// The one the last commit expanded, until the next key shows the user left it in place.
+    unjudged: String,
+    /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
+    taken_back: Option<String>,
+    /// The one the last commit left as typed: taken back again, it stays so.
+    left_as_typed: Option<String>,
+    /// Whether a macro put the last text committed there: text taken back from it is still the
+    /// macro's.
+    last_commit_macro: bool,
+    /// The same for a chat abbreviation.
+    last_commit_abbreviation: bool,
+    /// A field that has been a password or sensitive field, which never reaches Đoán dấu again.
+    pub(crate) private_field: bool,
+    /// Whether Đoán dấu also fixes a word it knows that differs from the one meant only in marks.
+    pub(crate) fix_marks: bool,
+    /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
+    suggesting: bool,
+    /// The most words a phrase in the box may have; under 2 offers none.
+    phrase_words: usize,
+    /// The words the suggestion box last showed, for a pick to take.
+    suggested: Vec<String>,
+    /// What was typed before the last pick, for the next key only: Backspace brings it back.
+    picked_from: Option<String>,
 }
 
 impl BambooEngine {
@@ -371,9 +477,11 @@ impl BambooEngine {
         Self {
             preeditor: Engine::with_config(input_method, default_config()),
             macro_table,
+            shorthand: Arc::default(),
             dictionary,
             english_words: Arc::default(),
             keep_guard: Arc::default(),
+            retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
             dropped_word: String::new(),
@@ -390,6 +498,39 @@ impl BambooEngine {
             date_format: "%d/%m/%Y".to_string(),
             keep_marks_until_next_key: false,
             keep_keys_until_next_key: false,
+            keys_by_context: false,
+            keys_by_english: false,
+            diacritics: None,
+            fix_undoable: false,
+            earlier_fix_undoable: false,
+            revertable: false,
+            revert_scope: None,
+            committed_now: false,
+            commits_macro: false,
+            commits_abbreviation: false,
+            commits_pick: false,
+            commits_correction: false,
+            expanded_from: String::new(),
+            expanded_correction: false,
+            reopened_word: None,
+            last_word: None,
+            corrects: false,
+            in_shell: false,
+            shell_fixing: None,
+            shell_context: Vec::new(),
+            glued: false,
+            shell_learning: None,
+            unjudged: String::new(),
+            taken_back: None,
+            left_as_typed: None,
+            last_commit_macro: false,
+            last_commit_abbreviation: false,
+            private_field: false,
+            fix_marks: false,
+            suggesting: false,
+            phrase_words: 0,
+            suggested: Vec::new(),
+            picked_from: None,
         }
     }
 
@@ -412,13 +553,99 @@ impl BambooEngine {
         text
     }
 
-    fn get_macro_text(&self) -> Option<String> {
-        if !self.macro_enabled || self.macro_table.is_empty() {
+    fn is_own_macro(&self, word: &str) -> bool {
+        self.macro_enabled && self.macro_table.get(word).is_some()
+    }
+
+    /// What the chat abbreviation `word` stands for. One in capitals is a name of its own, as KO is.
+    fn abbreviation_text(&self, word: &str) -> Option<String> {
+        if self.in_shell && SHELL_COMMANDS.contains(&word.to_lowercase().as_str()) {
             return None;
         }
-        let text = self.macro_word();
-        let macro_val = self.macro_table.get(&text)?;
-        Some(self.expand_macro(&text, macro_val))
+        let text = self.shorthand.get(word)?;
+        match determine_macro_case(word) {
+            MacroCase::AllSmall => Some(text.to_string()),
+            MacroCase::Capitalized => Some(capitalize_first(text)),
+            MacroCase::AllCapital | MacroCase::NoChange => None,
+        }
+    }
+
+    /// What the user typed over `word` with often enough. One in capitals is left alone.
+    fn correction_text(&self, word: &str) -> Option<String> {
+        // Backspace gives a correction back by rebuilding the word, which only Unicode allows.
+        if self.private_field
+            || !self.corrects
+            || self.output_charset != "Unicode"
+            || self.taken_back.as_deref() == Some(word)
+        {
+            return None;
+        }
+        let text = self.diacritics.as_ref()?.correction(word)?;
+        self.with_case_of(word, text)
+    }
+
+    /// The correction learned for `word` on a command line: only one with marks, as no command has
+    /// them.
+    fn shell_correction_text(&self, word: &str) -> Option<String> {
+        if !self.in_shell || self.private_field || self.output_charset != "Unicode" {
+            return None;
+        }
+        if self.taken_back.as_deref() == Some(word)
+            || self.glued
+            || SHELL_COMMANDS.contains(&word.to_lowercase().as_str())
+        {
+            return None;
+        }
+        let text = self
+            .shell_learning
+            .as_ref()?
+            .correction(&word.to_lowercase())?;
+        (without_diacritics(&text) != text)
+            .then(|| self.with_case_of(word, text))
+            .flatten()
+    }
+
+    fn with_case_of(&self, word: &str, text: String) -> Option<String> {
+        match determine_macro_case(word) {
+            MacroCase::AllSmall => Some(text),
+            MacroCase::Capitalized => Some(capitalize_first(&text)),
+            MacroCase::AllCapital | MacroCase::NoChange => None,
+        }
+    }
+
+    /// Whether `word`, reopened and typed over, may have been a typo: not an English word, one
+    /// kept as typed or a chat abbreviation, and not in capitals, which may be a name of its own.
+    fn may_be_corrected(&self, word: &str) -> bool {
+        let lower = word.to_lowercase();
+        matches!(
+            determine_macro_case(word),
+            MacroCase::AllSmall | MacroCase::Capitalized
+        ) && !self.english_words.contains(&lower)
+            && !self.keep_guard.contains(&lower)
+            && self.shorthand.get(word).is_none()
+            && !self.shorthand.keeps(word)
+    }
+
+    /// What `word` expands to, and what made it. The user's own entry comes first.
+    fn expansion_of(&self, word: &str, at_space: bool) -> Option<(String, Expansion)> {
+        if self.macro_enabled
+            && let Some(text) = self.macro_table.get(word)
+        {
+            return Some((self.expand_macro(word, text), Expansion::Macro));
+        }
+        // On a command line, punctuation, Tab and Enter belong to the command.
+        if self.taken_back.as_deref() == Some(word) || self.in_shell && !at_space {
+            return None;
+        }
+        Some((self.abbreviation_text(word)?, Expansion::Abbreviation))
+    }
+
+    fn macro_for(&self, word: &str) -> Option<String> {
+        self.expansion_of(word, false).map(|(text, _)| text)
+    }
+
+    fn get_macro_text(&self) -> Option<String> {
+        self.macro_for(&self.macro_word())
     }
 
     fn word_facts(&self) -> WordFacts<'_> {
@@ -437,7 +664,7 @@ impl BambooEngine {
         if vn_seq.is_empty() {
             return false;
         }
-        if self.macro_enabled && self.macro_table.get(&self.last_spaced_word()).is_some() {
+        if self.is_own_macro(&self.last_spaced_word()) {
             return false;
         }
         // dd stays đ even outside Vietnamese words, since abbreviations use it a lot.
@@ -488,7 +715,7 @@ impl BambooEngine {
             && self.spell_check_with_dicts
             && !self.dictionary.is_empty()
             && word.is_vietnamese_prefix()
-            && !(self.macro_enabled && self.macro_table.get(&self.last_spaced_word()).is_some())
+            && !self.is_own_macro(&self.last_spaced_word())
             && !(self.dd_free_style && vn_seq.contains('đ'))
             && has_any_vietnamese_rune(vn_seq)
             && !self.dictionary.starts_word(vn_seq)
@@ -501,12 +728,13 @@ impl BambooEngine {
 
     /// The text typed since the last space. The crate's punctuation mode reads only the active
     /// syllable, which a digit or symbol has already committed: macro keys like `123` need this.
-    /// The text a macro is looked up by: a kept word as shown, since its keys no longer compose it.
+    /// The text a macro is looked up by: a kept word, or keys shown as typed, as shown, since the
+    /// keys no longer compose what the user sees.
     fn macro_word(&self) -> String {
-        match self.kept {
-            Some(_) => self.get_preedit_string(),
-            None => self.last_spaced_word(),
+        if self.kept.is_some() || self.keys_by_context {
+            return self.get_preedit_string();
         }
+        self.last_spaced_word()
     }
 
     fn last_spaced_word(&self) -> String {
@@ -533,7 +761,7 @@ impl BambooEngine {
             && self
                 .get_processed_string(OutputOptions::LOWER_CASE)
                 .is_empty()
-            && !(self.macro_enabled && self.macro_table.get(&self.last_spaced_word()).is_some())
+            && !self.is_own_macro(&self.last_spaced_word())
             && has_any_vietnamese_rune(&self.shown_as_composed())
             && self.must_fallback_to_english()
     }
@@ -543,6 +771,14 @@ impl BambooEngine {
     }
 
     pub(crate) fn get_preedit_string(&self) -> String {
+        if self.keys_by_context {
+            return self.raw_text();
+        }
+        self.shown_by_rules()
+    }
+
+    /// The word as the rules show it, whatever the words before it.
+    fn shown_by_rules(&self) -> String {
         if let Some(kept) = &self.kept {
             let tail: String = self.raw_text().chars().skip(kept.keys).collect();
             return format!("{}{tail}", kept.shown);
@@ -551,11 +787,14 @@ impl BambooEngine {
             return word;
         }
         let word = self.word_facts();
+        // A chat abbreviation shows as its letters, while the keys after it compose as without it.
+        let abbreviation = self.abbreviation_text(&self.last_spaced_word()).is_some();
         let as_typed = self.keep_keys_until_next_key
-            || self.should_fallback_to_english(true, &word)
             || self.keys_start_english_over_name(&word)
-            || self.starts_no_dictionary_word(&word)
-            || self.word_before_digits_is_english();
+            || !abbreviation
+                && (self.should_fallback_to_english(true, &word)
+                    || self.starts_no_dictionary_word(&word)
+                    || self.word_before_digits_is_english());
         // Keys such as `aaaf` compose no mark to restore, yet still stretch à.
         if (as_typed || (self.auto_non_vn_restore && !word.is_vietnamese_prefix()))
             && let Some(word) = self.elongated_word()
@@ -956,11 +1195,36 @@ impl BambooEngine {
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
-        if self.macro_enabled
-            && let Some(macro_val) = self.macro_table.get(old_text)
-        {
-            let expanded = self.expand_macro(old_text, macro_val);
+        // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
+        let correction = (key == ' ')
+            .then(|| {
+                (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
+            })
+            .flatten()
+            .map(|text| (text, Expansion::Correction));
+        let slip = || {
+            (key == ' ')
+                .then(|| self.shell_fix(old_text))
+                .flatten()
+                .map(|text| (text, Expansion::Slip))
+        };
+        let expansion = self.expansion_of(old_text, key == ' ').or(correction);
+        if let Some((expanded, kind)) = expansion.or_else(slip) {
+            let written = kind != Expansion::Macro;
             self.preeditor.reset();
+            self.commits_macro = true;
+            self.commits_abbreviation = kind == Expansion::Abbreviation;
+            self.commits_correction = kind == Expansion::Correction;
+            if kind == Expansion::Abbreviation {
+                self.unjudged = old_text.to_string();
+                self.shorthand.expanded(old_text, &expanded);
+            }
+            // After a comma or a full stop Backspace takes that key, as it does after any word.
+            if written && key == ' ' {
+                self.dropped_word = old_text.to_string();
+                self.expanded_from = old_text.to_string();
+                self.expanded_correction = kind == Expansion::Correction;
+            }
             return (format!("{expanded}{key}"), true);
         }
         if let Some(kept) = &self.kept {
@@ -1023,12 +1287,164 @@ impl BambooEngine {
         encode(&self.output_charset, text)
     }
 
+    fn guess_style(&self) -> timsen::ToneStyle {
+        // The settings' "modern" style (hoà) is what bamboo-core calls Traditional.
+        match self.preeditor.config().tone_style() {
+            ToneStyle::Traditional => timsen::ToneStyle::New,
+            ToneStyle::Modern => timsen::ToneStyle::Old,
+        }
+    }
+
+    /// Text typed without marks with the marks Đoán dấu gives it, in the output charset, for Cứu
+    /// chữ to offer. `None` without Đoán dấu, in a private field, or when no word changes.
+    pub fn restore_text(&self, text: &str) -> Option<String> {
+        if self.private_field {
+            return None;
+        }
+        let restored = self.diacritics.as_ref()?.restore(text, self.guess_style());
+        (restored != text).then(|| self.encode_text(&restored))
+    }
+
+    /// For Cứu dấu on a selection: the selection with the marks Đoán dấu gives it, cut into pieces,
+    /// each word saying whether to ask about it. `None` without Đoán dấu, in a private field, or
+    /// with an output charset other than Unicode, which Cứu dấu does not read.
+    pub fn restore_selection(&self, text: &str) -> Option<Vec<diacritics::Piece>> {
+        if self.private_field || self.output_charset != "Unicode" {
+            return None;
+        }
+        Some(
+            self.diacritics
+                .as_ref()?
+                .restore_selection(text, self.guess_style()),
+        )
+    }
+
+    /// Whether a rule gave `word` its spelling, so that its keys are no second reading of it: a
+    /// teencode word, or tẹt for `textj`.
+    fn made_by_rule(&self, word: &str) -> bool {
+        let keys = self.raw_text();
+        if word == keys || !has_any_vietnamese_rune(word) {
+            return false;
+        }
+        self.teencode_word().is_some_and(|shown| shown == word)
+            || self.retoned_word().is_some_and(|shown| shown == word)
+            || self.auto_marked_word().is_some_and(|shown| shown == word)
+            || self.late_tone_word().is_some_and(|shown| shown == word)
+    }
+
+    /// The Vietnamese word the keys of a word shown as typed compose, for Đoán dấu to weigh
+    /// against them. Keys that compose no dictionary word, like the `pasword` of `password` or
+    /// the `kêp` of `keep`, give none: a spelling the table knows must not win over the English
+    /// word.
+    fn composed_from_keys(&self) -> Option<String> {
+        let keys = self.raw_text();
+        let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let typed = self.typed_alone(letters.chars());
+        let composed = typed.get_processed_str(OutputOptions::NONE);
+        // After a digit the engine reads only the last syllable; the whole word must be one.
+        let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == composed;
+        (whole
+            && crate::syllable::is_syllable(&composed)
+            && self.dictionary.contains(&composed.to_lowercase()))
+        .then_some(composed)
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
+        let typed = !std::mem::take(&mut self.commits_macro);
+        let written = std::mem::take(&mut self.commits_abbreviation);
+        let picked = std::mem::take(&mut self.commits_pick);
+        let correction = std::mem::take(&mut self.commits_correction);
+        let kept = self.taken_back.take();
+        // Backspace emptying the reopened word commits nothing; the word typed next replaces it.
+        let reopened = if s.is_empty() {
+            None
+        } else {
+            self.reopened_word.take()
+        };
+        if self.shell_fixing.is_some() {
+            self.note_shell_context(&s);
+        }
+        self.glued = false;
+        if !self.corrects
+            && self.in_shell
+            && !self.private_field
+            && let (Some(learning), Some(reopened)) = (&self.shell_learning, reopened.as_deref())
+        {
+            // A command typed over is no slip to learn, and only a Vietnamese word has marks.
+            let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
+            if typed
+                && !written
+                && diacritics::words_of(&s).len() == 1
+                && without_diacritics(word) != word
+                && self.may_be_corrected(reopened)
+            {
+                diacritics::typed_over(learning, &self.dictionary, reopened, word);
+            } else {
+                learning.uncount_typed_over(&reopened.to_lowercase());
+            }
+        }
+        if !s.is_empty() {
+            let words = diacritics::words_of(&s);
+            self.last_word = (words.len() == 1).then(|| words[0].to_string());
+            self.left_as_typed = kept;
+            self.last_commit_macro = !typed;
+            self.last_commit_abbreviation = written;
+        }
+        // Taken out while it asks this engine for the words near the keys.
+        if !self.private_field
+            && let Some(mut d) = self.diacritics.take()
+        {
+            d.set_style(self.guess_style());
+            // An abbreviation kept as typed is the user's spelling, as one just taken back is.
+            let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
+            if let Some(reopened) = reopened.filter(|_| self.corrects) {
+                if typed
+                    && !written
+                    && diacritics::words_of(&s).len() == 1
+                    && self.may_be_corrected(&reopened)
+                {
+                    d.typed_over(&reopened, word);
+                } else {
+                    d.not_typed_over(&reopened);
+                }
+            }
+            if picked {
+                d.committed_as_picked(&s);
+            } else if written || self.shorthand.keeps(word) {
+                d.committed_as_written(&s);
+            } else if self.keys_by_context
+                && typed
+                && !self.raw_text().is_empty()
+                && !self.made_by_rule(word)
+            {
+                // No keys are left once a full stop has ended a word a rule made.
+                // Đoán dấu reads the word up to its last letter, so a digit after it stays outside.
+                let letters = s.trim_end_matches(|c: char| !c.is_alphabetic());
+                let composed = self
+                    .composed_from_keys()
+                    .unwrap_or_else(|| letters.to_string());
+                d.committed_on_keys(&s, &self.raw_text(), &composed, &|keys| {
+                    self.words_near(keys)
+                });
+            } else {
+                let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
+                let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);
+                let keys = if correction || self.made_by_rule(word) {
+                    String::new()
+                } else {
+                    self.raw_text()
+                };
+                d.committed(&s, &keys, typed, &|keys| self.words_near(keys), marks);
+            }
+            self.diacritics = Some(d);
+        }
         self.commit_text = s;
+        self.committed_now = true;
         self.preedit_text.clear();
         self.preeditor.reset();
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
+        self.keys_by_context = false;
         self.kept = None;
     }
 
@@ -1133,6 +1549,14 @@ impl BambooEngine {
 
     fn backspace(&mut self) -> bool {
         if self.preedit_text.is_empty() {
+            self.reopened_word = None;
+            // The app deletes the end of the run, which then no longer matches the field.
+            if !self.private_field
+                && let Some(d) = &mut self.diacritics
+            {
+                d.erased_back();
+                d.reset();
+            }
             return false;
         }
         if self.rune_count() == 1 {
@@ -1152,7 +1576,7 @@ impl BambooEngine {
                 self.retype_keys(&keys, false);
             } else {
                 // A word taken back from the app has marks no key typed.
-                self.rebuild_from_text(&kept.shown);
+                self.rebuild_preedit(&kept.shown);
             }
             let preedit = self.get_preedit_string();
             self.update_preedit(&preedit);
@@ -1212,6 +1636,7 @@ impl BambooEngine {
 
     fn tab(&mut self, old_text: String) -> bool {
         if let Some(macro_text) = self.get_macro_text() {
+            self.commits_macro = true;
             self.commit_preedit_and_reset(macro_text);
             return true;
         }
@@ -1223,9 +1648,34 @@ impl BambooEngine {
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
         self.dropped_word.clear();
+        self.expanded_from.clear();
+        self.expanded_correction = false;
+        self.picked_from = None;
+        self.suggested.clear();
+        let unjudged = std::mem::take(&mut self.unjudged);
+        if !unjudged.is_empty() {
+            self.shorthand.accepted(&unjudged);
+        }
+        self.fix_undoable = false;
+        self.earlier_fix_undoable = false;
+        self.revertable = false;
+        self.committed_now = false;
         let used = self.handle_key_event(key_val, state);
         self.drop_kept_tail = false;
+        let fixing = self.committed_now && !self.private_field;
+        self.fix_undoable = fixing && self.diacritics.as_ref().is_some_and(Diacritics::can_undo);
+        self.earlier_fix_undoable =
+            fixing && (self.diacritics.as_ref()).is_some_and(Diacritics::can_undo_earlier);
+        self.revertable = fixing;
         used
+    }
+
+    /// Whether a key the engine forwards goes on from the last word, as Enter, Tab or a character
+    /// does. Backspace, Delete, an arrow or Ctrl+Z may be about to remove or change that word.
+    fn types_on(key_val: u32, state: u32) -> bool {
+        const FUNCTION_KEYS: u32 = 0xff00;
+        let ends_line = matches!(key_val, KEY_RETURN | KEY_KP_ENTER | KEY_TAB);
+        Self::is_valid_state(state) && (key_val < FUNCTION_KEYS || ends_line)
     }
 
     fn handle_key_event(&mut self, key_val: u32, state: u32) -> bool {
@@ -1240,8 +1690,17 @@ impl BambooEngine {
             if has_preedit {
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
-                let text = match self.get_macro_text() {
-                    Some(macro_text) if enter => macro_text,
+                let word = self.macro_word();
+                let text = match self.expansion_of(&word, false) {
+                    Some((macro_text, kind)) if enter => {
+                        self.commits_macro = true;
+                        self.commits_abbreviation = kind != Expansion::Macro;
+                        if kind == Expansion::Abbreviation {
+                            self.shorthand.expanded(&word, &macro_text);
+                            self.unjudged = word;
+                        }
+                        macro_text
+                    }
                     // Gõ Sen keeps the word as shown on other keys, so Preedit fixes it on Enter only.
                     _ if enter && self.kept.is_none() => self
                         .retoned_word()
@@ -1252,6 +1711,17 @@ impl BambooEngine {
                     _ => self.text_of_finished_word(),
                 };
                 self.commit_preedit_and_reset(text);
+            }
+            // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
+            self.reopened_word = None;
+            self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
+            if !self.private_field
+                && let Some(d) = &mut self.diacritics
+            {
+                if key_val == KEY_BACKSPACE && !has_preedit {
+                    d.erased_back();
+                }
+                d.ended_at_key(Self::types_on(key_val, state));
             }
             return false;
         }
@@ -1277,8 +1747,45 @@ impl BambooEngine {
             });
             new_text = self.get_preedit_string();
         }
+        // The text above was read while the keys still showed as typed.
+        let showed_keys = self.keys_by_context;
+        if self.shows_keys_by_context() {
+            new_text = self.raw_text();
+        } else if showed_keys {
+            new_text = self.get_preedit_string();
+        }
         self.update_preedit(&new_text);
         true
+    }
+
+    /// Asks Đoán dấu whether the words before make the keys typed so far sure enough to show as
+    /// typed; once they show, they stay until the composed word is as sure.
+    fn shows_keys_by_context(&mut self) -> bool {
+        let keys = self.raw_text();
+        let composed = self.shown_by_rules();
+        let english = self.english_words.contains(&keys.to_lowercase());
+        // Keys held as typed for an English word they no longer spell are judged afresh when they
+        // compose a word with marks, so `is` does not keep `ist` from becoming ít.
+        let recheck = self.keys_by_context
+            && self.keys_by_english
+            && !english
+            && has_any_vietnamese_rune(&composed);
+        let showing = self.keys_by_context && !recheck;
+        // Telex undoes a doubled tone or mark key, here one the keys shown never had, so the
+        // composed word would lose a letter the user sees typed: `kiss` would become kis.
+        let lower: Vec<char> = keys.to_lowercase().chars().collect();
+        let doubled = lower.windows(2).any(|pair| pair[0] == pair[1]);
+        let undone = showing && doubled && !has_any_vietnamese_rune(&composed);
+        self.keys_by_context = !self.private_field
+            && (undone
+                || (self.diacritics.as_ref())
+                    .is_some_and(|d| d.shows_keys(&composed, &keys, showing, english)))
+            && self.teencode_word().is_none()
+            && self.elongated_word().is_none_or(|word| word != composed);
+        if !showing {
+            self.keys_by_english = english;
+        }
+        self.keys_by_context
     }
 
     /// Whether the key just typed turned a dictionary word shown with its marks into keys shown
@@ -1298,10 +1805,10 @@ impl BambooEngine {
             && self.dictionary.contains(&old_text.to_lowercase())
             && self.teencode_word().is_none()
             && !self.retones_into_word(old_text)
-            && {
+            && (self.retyping_kept || {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
-            }
+            })
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -1339,6 +1846,230 @@ impl BambooEngine {
         })
     }
 
+    pub fn set_diacritics(
+        &mut self,
+        dictionary: Arc<std::sync::Mutex<timsen::Dictionary>>,
+        learning: Arc<Learning>,
+    ) {
+        let mut diacritics = Diacritics::new(dictionary, learning);
+        diacritics.set_suggesting(self.suggesting);
+        diacritics.set_spelling(Arc::clone(&self.dictionary));
+        self.diacritics = Some(diacritics);
+    }
+
+    /// The field's text changes charset from here, so the run, kept in the old one, ends.
+    pub fn set_output_charset(&mut self, charset: String) {
+        if charset != self.output_charset {
+            self.fix_undoable = false;
+            self.earlier_fix_undoable = false;
+            self.revertable = false;
+            if let Some(d) = &mut self.diacritics {
+                d.reset();
+            }
+        }
+        self.output_charset = charset;
+    }
+
+    /// Ends the run, learning it as the end of a sentence would, and guesses nothing from now.
+    pub fn remove_diacritics(&mut self) {
+        self.fix_undoable = false;
+        self.earlier_fix_undoable = false;
+        self.revertable = false;
+        if let Some(d) = &mut self.diacritics {
+            d.reset();
+        }
+        self.diacritics = None;
+    }
+
+    /// Whether Đoán dấu also fixes a word it knows to one that differs from it only in marks
+    /// (`nhưng` to `những` after a mark key left out), once the word after it shows which is meant.
+    /// It needs fixing on and a field whose earlier words can change. Off until asked for.
+    pub fn set_fix_marks(&mut self, on: bool) {
+        self.fix_marks = on;
+    }
+
+    /// The margin Đoán dấu fixes syllables nothing knows (`phmi` to `phím`) by in runs started
+    /// from now, or None for no fixing. A smaller margin fixes more typos and changes more right
+    /// words.
+    pub fn set_fixing(&mut self, margin: Option<f64>) {
+        if let Some(d) = &mut self.diacritics {
+            d.set_fixing(margin);
+        }
+    }
+
+    /// A key the front end keeps to itself typed on from the last word committed, as Enter or Tab
+    /// after a space does.
+    pub fn typed_on(&mut self) {
+        self.picked_from = None;
+        if !self.private_field
+            && let Some(d) = &mut self.diacritics
+        {
+            d.typed_on();
+        }
+    }
+
+    /// Backspace with a modifier, which the front end keeps to itself, erases back from the cursor.
+    pub fn erased_back(&mut self) {
+        self.picked_from = None;
+        if let Some(d) = &mut self.diacritics {
+            d.erased_back();
+        }
+    }
+
+    /// Cứu dấu changed `word` in the field, or a key went over it, so a guess shown there was not
+    /// left alone.
+    pub fn guess_changed(&mut self, word: &str) {
+        if let Some(d) = &mut self.diacritics {
+            d.guess_changed(word);
+        }
+    }
+
+    /// The front end dropped a change before the field showed it.
+    pub fn edit_dropped(&mut self) {
+        if let Some(d) = &mut self.diacritics {
+            d.edit_dropped();
+        }
+    }
+
+    /// Whether words without marks that nothing knows count here toward being learned as meant.
+    /// A command line's are commands and file names.
+    pub fn set_counting_plain_words(&mut self, on: bool) {
+        if let Some(d) = &mut self.diacritics {
+            d.set_counting_plain(on);
+        }
+    }
+
+    /// For Backspace right after the key that committed a word Đoán dấu fixed, as for one Space
+    /// shortened: reopens the word as typed and returns what the field shows from it to the
+    /// cursor (`phím ` or `phím.`), for the front end to check and delete. Committed again
+    /// unchanged, the word stays as typed. None on any later key, after a reset, before the
+    /// changes are applied, or in a private field.
+    pub fn undo_fix(&mut self) -> Option<String> {
+        if !std::mem::take(&mut self.fix_undoable) || self.private_field {
+            return None;
+        }
+        let (shown, typed) = self.diacritics.as_mut()?.undo_fix()?;
+        self.rebuild_preedit(&typed);
+        self.reopened_word = Some(typed);
+        Some(self.encode_text(&shown))
+    }
+
+    /// For Backspace right after the key that committed a word which made Đoán dấu fix the word
+    /// before it: what the field shows from the fixed word to the cursor (`tiếng việt `), for the
+    /// front end to check before `undo_earlier_fix`. None as for `undo_fix`.
+    pub fn earlier_fix_shown(&self) -> Option<String> {
+        if !self.earlier_fix_undoable || self.private_field {
+            return None;
+        }
+        let shown = self.diacritics.as_ref()?.earlier_fix_shown()?;
+        Some(self.encode_text(&shown))
+    }
+
+    /// Takes that fix back for good and returns what the field should show in place of
+    /// `earlier_fix_shown` (`tieegns việt `).
+    pub fn undo_earlier_fix(&mut self) -> Option<String> {
+        if !std::mem::take(&mut self.earlier_fix_undoable) || self.private_field {
+            return None;
+        }
+        let (_, typed) = self.diacritics.as_mut()?.undo_earlier_fix()?;
+        Some(self.encode_text(&typed))
+    }
+
+    /// Which changed words the revert key puts back as typed, or None for a key that does nothing.
+    pub fn set_revert_scope(&mut self, scope: Option<RevertScope>) {
+        self.revert_scope = scope;
+    }
+
+    /// For the revert key right after a word was committed: what the field shows from the first
+    /// word `revert` changes to the cursor, for the front end to check first. None on any later
+    /// key, when nothing would change, or in a private field.
+    pub fn revert_shown(&self) -> Option<String> {
+        if !self.revertable || self.private_field {
+            return None;
+        }
+        let shown = (self.diacritics.as_ref()?).revert_shown(self.revert_scope?)?;
+        Some(self.encode_text(&shown))
+    }
+
+    /// Puts the words Đoán dấu changed in the run back as typed, or, pressed again right after,
+    /// back as it changed them. Returns what the field should show in place of `revert_shown`.
+    pub fn revert(&mut self) -> Option<String> {
+        if !self.revertable || self.private_field {
+            return None;
+        }
+        let scope = self.revert_scope?;
+        let (_, new) = self.diacritics.as_mut()?.revert(scope)?;
+        self.fix_undoable = false;
+        self.earlier_fix_undoable = false;
+        Some(self.encode_text(&new))
+    }
+
+    /// A field that turns private ends the run and drops what waited to be learned. It stays off
+    /// after it turns back, since Backspace and the front end can bring its private words back.
+    pub fn set_private(&mut self, private: bool) {
+        self.fix_undoable &= !private;
+        self.earlier_fix_undoable &= !private;
+        self.revertable &= !private;
+        if private && !self.private_field {
+            if let Some(d) = &mut self.diacritics {
+                d.drop_run();
+            }
+            self.private_field = true;
+        }
+    }
+
+    /// The changes Đoán dấu made to committed words since the last call, oldest first.
+    #[cfg(test)]
+    pub fn pull_changes(&mut self) -> Vec<FieldChange> {
+        self.diacritics
+            .as_mut()
+            .map(Diacritics::pull_changes)
+            .unwrap_or_default()
+    }
+
+    /// The changes for the front end, in the field's charset: once the last commit is in the
+    /// field, it ends with the first text, from the first word changed on, and should end with the
+    /// second instead.
+    pub fn pull_field_change(&mut self) -> Option<(String, String)> {
+        let (old, new) = self.diacritics.as_mut()?.pull_field_change()?;
+        Some((self.encode_text(&old), self.encode_text(&new)))
+    }
+
+    /// `pull_field_change` for the C API: the old text's byte length, a tab, then both texts, as
+    /// either can hold a tab a macro committed.
+    pub fn pull_changes_text(&mut self) -> String {
+        self.pull_field_change()
+            .map_or_else(String::new, |(old, new)| {
+                format!("{}\t{old}{new}", old.len())
+            })
+    }
+
+    /// Whether Đoán dấu may change any word of the run, or only the word that just ended: a
+    /// field that does not report its text cannot have earlier words checked before they go.
+    pub fn set_whole_run(&mut self, on: bool) {
+        if let Some(d) = &mut self.diacritics {
+            d.set_reach(if on {
+                timsen::Reach::Run
+            } else {
+                timsen::Reach::LastWord
+            });
+        }
+    }
+
+    /// Ends the word just committed without ending the run, for a front end that resets the
+    /// engine after each word it types into the field itself.
+    pub fn end_word(&mut self) {
+        if !self.preedit_text.is_empty() {
+            return self.reset();
+        }
+        self.commit_text.clear();
+        self.committed_now = true;
+        self.preeditor.reset();
+        self.keep_marks_until_next_key = false;
+        self.keep_keys_until_next_key = false;
+        self.kept = None;
+    }
+
     pub fn pull_commit(&mut self) -> String {
         let text = std::mem::take(&mut self.commit_text);
         self.encode_text(&text)
@@ -1350,7 +2081,16 @@ impl BambooEngine {
     }
 
     pub fn reset(&mut self) {
+        self.reopened_word = None;
+        self.fix_undoable = false;
+        self.earlier_fix_undoable = false;
+        self.revertable = false;
+        self.picked_from = None;
+        self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
+        if let Some(d) = &mut self.diacritics {
+            d.reset();
+        }
     }
 
     /// The keys after a kept word typed as a word of their own, when that is a dictionary word.
@@ -1406,6 +2146,18 @@ impl BambooEngine {
                 >= 3
     }
 
+    /// Whether the keys after the kept word only repeat the key that ended it, a key pressed
+    /// twice rather than a word of its own: `ngườii` is not `người i`, but `thấyy` typed
+    /// `thaaysy` is `thấy y`.
+    fn repeats_last_key(&self, kept: &KeptWord) -> bool {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let Some(&last) = kept.keys.checked_sub(1).and_then(|i| keys.get(i)) else {
+            return false;
+        };
+        let tail = &keys[kept.keys..];
+        !tail.is_empty() && tail.iter().all(|&c| c == last)
+    }
+
     /// What Space turns a kept word into: two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
@@ -1419,7 +2171,9 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
-        if let Some(word) = self.tail_word(kept) {
+        if !self.repeats_last_key(kept)
+            && let Some(word) = self.tail_word(kept)
+        {
             return Some(format!("{} {word}", kept.shown));
         }
         let keys = self.preeditor.input_method().keys();
@@ -1448,14 +2202,74 @@ impl BambooEngine {
         self.get_preedit_string() == self.raw_text()
     }
 
+    /// The front end rebuilds the word being typed, or with nothing typed takes `text` back from
+    /// the field to type on. The field then no longer holds the run where its changes would go,
+    /// so the run ends without changing anything.
+    /// Takes back text of the last commit to type on, as Backspace right after it does: a
+    /// macro's text stays the macro's.
+    pub fn reopen_committed(&mut self, text: &str) {
+        let (from_macro, from_abbreviation) =
+            (self.last_commit_macro, self.last_commit_abbreviation);
+        let expanded = !text.is_empty() && self.expanded_from == text;
+        if expanded {
+            if self.expanded_correction
+                && let Some(d) = &self.diacritics
+            {
+                d.correction_taken_back(text);
+            } else if self.expanded_correction
+                && let Some(learning) = &self.shell_learning
+            {
+                learning.drop_correction(&text.to_lowercase());
+            } else {
+                self.shorthand.taken_back(text);
+            }
+            self.expanded_from.clear();
+            self.expanded_correction = false;
+            self.unjudged.clear();
+        }
+        let kept = expanded || self.left_as_typed.as_deref() == Some(text);
+        let taken_back = (!text.is_empty() && kept).then(|| text.to_string());
+        if let Some(d) = &mut self.diacritics {
+            d.taken_back(text);
+        }
+        self.rebuild_from_text(text);
+        // The word is being typed again, so it no longer comes before the next one.
+        self.shell_context.pop();
+        self.commits_macro = from_macro;
+        self.commits_abbreviation = from_abbreviation;
+        self.taken_back = taken_back;
+        // A word Space split or shortened is not the one the field showed, so it is no typo.
+        let shown_whole = self.last_word.as_deref() == Some(text);
+        self.reopened_word = (shown_whole && !expanded && !from_macro && !from_abbreviation)
+            .then(|| text.to_string());
+    }
+
     pub fn rebuild_from_text(&mut self, text: &str) {
+        self.fix_undoable = false;
+        self.earlier_fix_undoable = false;
+        self.revertable = false;
+        if self.preedit_text.is_empty()
+            && !self.private_field
+            && let Some(d) = &mut self.diacritics
+        {
+            d.reset();
+        }
+        self.rebuild_preedit(text);
+    }
+
+    fn rebuild_preedit(&mut self, text: &str) {
         self.kept = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {
+            // The keys typed again here commit nothing to the field, so Đoán dấu must not see them.
+            let diacritics = self.diacritics.take();
+            let committed_now = self.committed_now;
             self.rebuild_kept_word(text);
+            (self.diacritics, self.committed_now) = (diacritics, committed_now);
         }
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
+        self.keys_by_context = false;
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }
@@ -1480,9 +2294,11 @@ impl BambooEngine {
             self.kept = None;
             self.commit_text.clear();
             self.preedit_text = head;
+            self.retyping_kept = true;
             for &c in tail {
                 self.process_key_event(c as u32, 0);
             }
+            self.retyping_kept = false;
             if self.commit_text.is_empty() && self.get_preedit_string() == text {
                 return;
             }

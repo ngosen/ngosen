@@ -2,17 +2,19 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
+from unittest import mock
 
 # isort: off
-from support import FakeDBusHandler, app
-from fake_fcitx import lock_groups
-from core.catalog import DEPENDS, locked_by
+from support import FakeDBusHandler, app, shown
+from fake_fcitx import lock_groups, unlocker
+from core.catalog import DEPENDS, MODE_SHORTCUT_KEYS, SETTINGS_MAP, locked_by
 from core.settings_model import SettingsModel
-from qtpy.QtCore import Qt
+from qtpy.QtCore import QPoint, Qt
 from qtpy.QtTest import QTest
-from qtpy.QtWidgets import QCheckBox
+from qtpy.QtWidgets import QCheckBox, QFormLayout, QStyle
 from ui.main_window import NgoSenSettingsWindow
-from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+from ui.pages.dynamic_settings import NARROW_WIDTH, DynamicSettingsPage, SettingsCategory
+from ui.pages.emoji_page import EmojiPage
 from ui.pages.macro_editor import MacroEditorPage
 
 # isort: on
@@ -51,9 +53,29 @@ class LockedByTest(unittest.TestCase):
             self.assertIn(key, model.metadata)
             self.assertIn(controller, model.metadata)
 
-    def test_each_setting_is_one_step_from_its_controller(self):
-        for controller, _needed in DEPENDS.values():
-            self.assertNotIn(controller, DEPENDS)
+    def test_every_listed_setting_is_one_fcitx5_reports(self):
+        model = SettingsModel(FakeDBusHandler())
+        model.load()
+        for groups in SETTINGS_MAP.values():
+            for keys in groups.values():
+                for key in keys:
+                    self.assertIn(key, model.metadata)
+
+    def test_a_lock_follows_the_chain_to_what_can_be_changed(self):
+        def lock(**values):
+            return locked_by("KeepAfter", values.get)
+
+        self.assertEqual(lock(GuessDiacritics="False", LearnDiacritics="True"), "GuessDiacritics")
+        self.assertEqual(lock(GuessDiacritics="False", LearnDiacritics="False"), "GuessDiacritics")
+        self.assertEqual(lock(GuessDiacritics="True", LearnDiacritics="False"), "LearnDiacritics")
+        self.assertIsNone(lock(GuessDiacritics="True", LearnDiacritics="True"))
+
+    def test_no_chain_comes_back_to_where_it_started(self):
+        for key in DEPENDS:
+            seen = [key]
+            while seen[-1] in DEPENDS:
+                seen.append(DEPENDS[seen[-1]][0])
+                self.assertEqual(len(seen), len(set(seen)), seen)
 
 
 class QtWindowLocksTest(unittest.TestCase):
@@ -71,23 +93,37 @@ class QtWindowLocksTest(unittest.TestCase):
             p for p in window._pages if getattr(p, "control_for", lambda _k: None)(key) is not None
         )
 
-    def test_every_locked_setting_is_disabled_and_opens_what_unlocks_it(self):
+    @staticmethod
+    def reachable(page, key):
+        """A mode key stays in place, greyed; any other locked setting is hidden."""
+        control = page.control_for(key)
+        return control.isEnabled() if key in MODE_SHORTCUT_KEYS else control.isVisibleTo(page)
+
+    def test_every_locked_setting_is_out_of_the_way_and_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
             window = self.window(locked)
             for key in keys:
                 page = self.page_with(window, key)
-                self.assertFalse(page.control_for(key).isEnabled(), key)
+                self.assertFalse(self.reachable(page, key), key)
                 self.assertTrue(window.open_setting(key), key)
-                self.assertIs(window.focusWidget(), page.control_for(DEPENDS[key][0]), key)
+                self.assertIs(window.focusWidget(), page.control_for(unlocker(key)), key)
 
-    def test_every_setting_is_enabled_and_opens_itself_when_unlocked(self):
+    def test_every_setting_shows_and_opens_itself_when_unlocked(self):
         for _locked, unlocked, keys in LOCK_GROUPS:
             window = self.window(unlocked)
             for key in keys:
                 page = self.page_with(window, key)
-                self.assertTrue(page.control_for(key).isEnabled(), key)
+                self.assertTrue(self.reachable(page, key), key)
                 self.assertTrue(window.open_setting(key), key)
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
+
+    def test_a_switch_turned_off_elsewhere_sends_the_user_to_it(self):
+        window = self.window({"GuessDiacritics": "True"})
+        window.show_page("typing")
+        window.dbus_handler.values["GuessDiacritics"] = "False"
+        self.assertTrue(window.open_setting("GuessFixStrength"))
+        page = self.page_with(window, "GuessFixStrength")
+        self.assertIs(window.focusWidget(), page.control_for("GuessDiacritics"))
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
@@ -103,7 +139,7 @@ class QtWindowLocksTest(unittest.TestCase):
                 ]
                 self.assertTrue(found, key)
                 window.open_search_result(found[0])
-                self.assertIs(window.focusWidget(), page.control_for(DEPENDS[key][0]), key)
+                self.assertIs(window.focusWidget(), page.control_for(unlocker(key)), key)
 
     @staticmethod
     def shown_name(page, key):
@@ -115,6 +151,22 @@ class QtWindowLocksTest(unittest.TestCase):
         else:
             label = page.shortcut_labels.get(key) or page.form.labelForField(page._fields[key])
         return label.text().rstrip(":")
+
+    def test_a_hint_inside_a_hidden_card_opens_the_switch(self):
+        window = self.window({"EnableMacro": "False"})
+        window.search_field.setText("$TIME")
+        window.open_search_result(window.search_results.item(0))
+        page = self.page_with(window, "EnableMacro")
+        self.assertIs(window.focusWidget(), page.control_for("EnableMacro"))
+
+    def test_the_emoji_example_is_not_a_search_result(self):
+        window = self.window({"EmojiSuggestions": "False"})
+        page = self.page_with(window, "EmojiSuggestions")
+        window.search_field.setText("Tab")
+        box = window.search_results
+        targets = [box.item(r).data(Qt.UserRole) for r in range(box.count())]
+        inside = [t for t in targets if t and page._example.isAncestorOf(t[0])]
+        self.assertEqual(inside, [])
 
     def test_a_search_result_whose_setting_is_gone_opens_its_label(self):
         window = self.window(ALL_LOCKED)
@@ -138,11 +190,113 @@ class QtPageLocksTest(unittest.TestCase):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
         controller, dd = page.control_for("AutoNonVnRestore"), page.control_for("DdFreeStyle")
-        self.assertTrue(dd.isEnabled())
+        self.assertTrue(shown(dd))
         controller.setChecked(False)
-        self.assertFalse(dd.isEnabled())
+        self.assertFalse(shown(dd))
         controller.setChecked(True)
-        self.assertTrue(dd.isEnabled())
+        self.assertTrue(shown(dd))
+
+    def test_turning_a_switch_on_does_not_move_it(self):
+        page = DynamicSettingsPage(
+            FakeDBusHandler({"GuessDiacritics": "False"}), category=SettingsCategory.GUESSING
+        )
+        page.resize(1100, 1100)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        switch = page.control_for("GuessDiacritics")
+        where = switch.mapTo(page, QPoint(0, 0))
+        switch.setChecked(True)
+        app.processEvents()
+        self.assertEqual(switch.mapTo(page, QPoint(0, 0)), where)
+        label = page.form.labelForField(page._fields["GuessDiacritics"])
+        side = page.form.labelAlignment() & Qt.AlignHorizontal_Mask
+        self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, side)
+
+    def test_a_narrow_page_leaves_its_labels_alone(self):
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
+        page.resize(550, 900)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        self.assertEqual(page.form.rowWrapPolicy(), QFormLayout.WrapAllRows)
+        label = page.form.labelForField(page._fields["AutoNonVnRestore"])
+        self.assertEqual(label.minimumWidth(), 0)
+        self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, Qt.AlignLeft)
+
+    def test_rows_that_can_appear_count_toward_the_width(self):
+        # Side by side at any page width, so the test does not depend on how wide the font is.
+        narrow_width = mock.patch("ui.pages.dynamic_settings.NARROW_WIDTH", 0)
+        narrow_width.start()
+        self.addCleanup(narrow_width.stop)
+        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        page.resize(1100, 900)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        hidden = page.container.minimumSizeHint().width()
+        switch = page.control_for("EmojiSuggestions")
+        switch.setChecked(True)
+        shown_all = page.container.minimumSizeHint().width()
+        switch.setChecked(False)
+        self.assertLess(hidden + 4, shown_all)
+        # A viewport that fits the page only while the rows are hidden.
+        target = shown_all - 2
+        page.resize(1100, 400)
+        app.processEvents()
+        page.resize(page.width() + target - page.scroll.viewport().width(), 400)
+        app.processEvents()
+        # Only the vertical scroll bar narrows the viewport.
+        self.assertEqual(page.scroll.viewport().width(), target)
+        switch.setChecked(True)
+        app.processEvents()
+        self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
+
+    def test_a_rebuilt_page_keeps_its_layout(self):
+        page = self.emoji_page_between_widths()
+        policy = page.form.rowWrapPolicy()
+        page.load_config()
+        app.processEvents()
+        self.assertEqual(page.form.rowWrapPolicy(), policy)
+
+    def test_a_scroll_bar_turning_up_does_not_overflow_the_page(self):
+        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        self.addCleanup(page.close)
+        page.show()
+        page.search.setText("no emoji has this word")
+        page._apply_filter()
+        page.resize(2000, 2000)
+        app.processEvents()
+        # Just wide enough for labels beside their fields, and as tall as the closed page.
+        border = page.width() - page.scroll.viewport().width()
+        width = max(page._side_by_side_width + border + 1, NARROW_WIDTH)
+        page.resize(width, 2000)
+        app.processEvents()
+        page.resize(
+            width,
+            page.container.sizeHint().height() + page.height() - page.scroll.viewport().height(),
+        )
+        app.processEvents()
+        self.assertFalse(page.scroll.verticalScrollBar().isVisible())
+        bar = page.style().pixelMetric(QStyle.PM_ScrollBarExtent)
+        self.assertLess(page.scroll.viewport().width() - bar, page._side_by_side_width)
+        page.control_for("EmojiSuggestions").setChecked(True)
+        app.processEvents()
+        self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
+
+    def emoji_page_between_widths(self):
+        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        page.resize(1100, 400)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        switch = page.control_for("EmojiSuggestions")
+        switch.setChecked(True)
+        shown_all = page.container.minimumSizeHint().width()
+        switch.setChecked(False)
+        page.resize(page.width() + shown_all - 2 - page.scroll.viewport().width(), 400)
+        app.processEvents()
+        return page
 
     def test_a_locked_setting_keeps_its_value(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "DdFreeStyle": "True"})
@@ -154,11 +308,11 @@ class QtPageLocksTest(unittest.TestCase):
     def test_locks_follow_a_reload_and_the_defaults(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
-        self.assertFalse(page.control_for("DdFreeStyle").isEnabled())
+        self.assertFalse(shown(page.control_for("DdFreeStyle")))
         page.restore_defaults()
-        self.assertTrue(page.control_for("DdFreeStyle").isEnabled())
+        self.assertTrue(shown(page.control_for("DdFreeStyle")))
         page.load_data()
-        self.assertFalse(page.control_for("DdFreeStyle").isEnabled())
+        self.assertFalse(shown(page.control_for("DdFreeStyle")))
 
     def test_a_mode_key_and_its_label_lock_with_the_mode(self):
         fake = FakeDBusHandler({"ShowModeEmoji": "True"})
@@ -167,6 +321,15 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertFalse(page.control_for("ShortcutEmoji").isEnabled())
         self.assertFalse(page.shortcut_labels["ShortcutEmoji"].isEnabled())
         self.assertTrue(page.control_for("ShowModeEmoji").isEnabled())
+
+    def test_the_mode_keys_wait_for_a_reload_after_an_outside_change(self):
+        fake = FakeDBusHandler({"ShowModeEmoji": "False"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.SHORTCUTS)
+        self.addCleanup(page.close)
+        fake.values["ShowModeEmoji"] = "True"
+        page.refresh_status()
+        # The key buttons are not redrawn here, so the checkbox beside them is not either.
+        self.assertFalse(page.control_for("ShowModeEmoji").isChecked())
 
     def test_hiding_a_mode_ends_its_key_conflict(self):
         fake = FakeDBusHandler({"ShortcutPreedit": "w", "ShortcutEmoji": "w"})
@@ -185,7 +348,7 @@ class QtPageLocksTest(unittest.TestCase):
         controller = page.control_for("AutoNonVnRestore")
         controller.setFocus(Qt.OtherFocusReason)
         QTest.keyClick(controller, Qt.Key_Tab)
-        self.assertIs(page.focusWidget(), page.control_for("RetypeAfterSwitch"))
+        self.assertIs(page.focusWidget(), page.control_for("ModernStyle"))
 
     def test_the_macro_switch_locks_what_depends_on_it(self):
         page = MacroEditorPage(FakeDBusHandler({"EnableMacro": "True"}))
@@ -197,22 +360,22 @@ class QtPageLocksTest(unittest.TestCase):
             page.time_label,
             page.date_label,
         )
-        self.assertTrue(all(w.isEnabled() for w in locked))
+        self.assertTrue(all(shown(w) for w in locked))
         page.cb_enable.setChecked(False)
-        self.assertFalse(any(w.isEnabled() for w in locked))
-        self.assertTrue(page.cb_enable.isEnabled())
-        self.assertTrue(page.input_key.isEnabled())
+        self.assertFalse(any(shown(w) for w in locked))
+        self.assertTrue(shown(page.cb_enable))
+        self.assertTrue(shown(page.input_key))
         page.cb_enable.setChecked(True)
-        self.assertTrue(all(w.isEnabled() for w in locked))
+        self.assertTrue(all(shown(w) for w in locked))
 
     def test_the_macro_locks_follow_a_reload_and_the_defaults(self):
         fake = FakeDBusHandler({"EnableMacro": "False"})
         page = MacroEditorPage(fake)
-        self.assertFalse(page.input_time_format.isEnabled())
+        self.assertFalse(shown(page.input_time_format))
         page.restore_defaults()
-        self.assertTrue(page.input_time_format.isEnabled())
+        self.assertTrue(shown(page.input_time_format))
         page.load_data()
-        self.assertFalse(page.input_time_format.isEnabled())
+        self.assertFalse(shown(page.input_time_format))
 
     def test_the_formats_sit_right_under_the_macro_switches(self):
         page = MacroEditorPage(FakeDBusHandler())

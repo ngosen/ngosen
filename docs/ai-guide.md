@@ -94,7 +94,7 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
   marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Vẫn gõ dd ra đ khi tự khôi
   phục" keeps `đ` when Space would restore `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
-  gives back what was typed.
+  gives back the word as it showed before Space (`đượcd`, `côngty`).
 - **Cứu chữ:** typed `tieengs vieetj` with Vietnamese off? Switch Vietnamese on and it becomes `tiếng việt`.
   `Tab` or `Esc` gives back what was typed. It retypes at once when every word changes; when some word
   would stay as typed (`abc tieengs`), it only offers: "Cứu chữ: Enter để đổi, Tab hoặc Esc để giữ nguyên"
@@ -102,7 +102,12 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
   from password fields.
 - **Cứu dấu:** select a word and type a tone key to add, change or remove its mark: `nhanh` + `s` gives
   `nhánh`. The same key again gives back the letter. In Sen, clicking right after the word is enough. It
-  needs the Unicode charset. Both can be turned off in the group "Sửa chữ" (Fixing words) on the "Gõ chữ" page.
+  needs the Unicode charset. To add missing marks across a sentence in Sen, select two or more words on one line
+  and press `w` (Telex) or either `7` or `8` (VNI) in an app that provides surrounding text. If the suggestion box
+  appears next to the cursor, `←` and `→` change the current word directly in the app, `Enter` keeps it and
+  moves to the next word Ngó Sen is unsure of, and `Tab` or `Esc` puts back the key you typed. It can be turned
+  off in the group "Cứu dấu" on the "Đoán chữ" page. Cứu chữ has
+  no switch: it is on, unless it was turned off before the switch was removed.
 - **Tone placement:** "Bỏ dấu kiểu mới (oà, uý)" chooses `hoà` over `hòa`; "Gõ tự do" lets tone keys come at
   the end of the word; "Backspace xoá dấu thanh" makes Backspace remove a mark first.
 
@@ -124,7 +129,7 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
 
 Off until turned on for an app with `w` in the `` ` `` menu. With "Gợi ý emoji" set to "Ở cuối câu" (the
 default), the emoji of words like `cười`, `con mèo` or `haha` show while the sentence is typed, and after
-`. ! ?` or a short pause `Tab: 😂 …` shows next to the cursor (in Preedit, finish the word first); with "Sau mỗi từ" it shows after each such word.
+`. ! ?` or a short pause `Tab:` and the emoji (`Tab: 😂 …` for `cười`) show next to the cursor (in Preedit, finish the word first); with "Sau mỗi từ" it shows after each such word.
 Once `Tab:` shows, `Tab` numbers the emoji, a number picks one, `Esc` keeps the text; a number typed before `Tab` stays a number.
 Left alone for 4 seconds, the list hides. The "Emoji" page also sets where the emoji goes, Yahoo
 Messenger codes like `=))`, English keywords and the user's own words, which "Xuất…" and "Nhập…" share. Its
@@ -133,13 +138,15 @@ list "App đã bật emoji" has a "Tắt" button for each app.
 ## Converting old text
 
 Select text typed in an old charset (TCVN3, VNI…) and press the convert key set on the "Chuyển mã" (Convert)
-page. The text becomes Unicode in place; `Ctrl+Z` brings it back. The same page converts pasted text and can
+tab of the "Phím" (Keys) page. The text becomes Unicode in place; `Ctrl+Z` brings it back. The same tab converts
+pasted text and can
 change case or remove marks. It does not work in terminals.
 
 ## The settings window
 
 Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-ngosen-settings`. Pages: "Gõ chữ"
-(Typing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Emoji", "Phím" (Keys), "Chuyển mã" (Convert), "Giao
+(Typing), "Đoán chữ" (Word guessing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Emoji", "Phím" (Keys: shortcuts,
+keymap and "Chuyển mã" (Convert)), "Theo từng app" (Per app), "Giao
 diện" (Appearance: language, tray icon, tray menu entries), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra
 máy" (Check my machine), "Giới thiệu" (About).
 

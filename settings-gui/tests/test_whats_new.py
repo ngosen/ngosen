@@ -62,7 +62,7 @@ class PageTest(unittest.TestCase):
 
     def test_open_setting_focuses_its_control(self):
         self.window.open_setting("RetoneSelection")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Typing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing")
         focused = app.focusWidget()
         self.assertIsInstance(focused, QCheckBox)
         self.assertEqual(focused.text(), "Change the tone of a selected word")
@@ -75,7 +75,7 @@ class PageTest(unittest.TestCase):
             if b.property("target") == ("setting", "RetoneSelection")
         )
         button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Typing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing")
         self.assertIsInstance(app.focusWidget(), QCheckBox)
 
     def test_gtk_card_links_to_pictures_of_the_gtk_window(self):
@@ -115,6 +115,31 @@ class PageTest(unittest.TestCase):
         tabs = self.window.content_stack.currentWidget()
         self.assertEqual(tabs.tabText(tabs.currentIndex()), "Dictionary")
         self.assertIs(tabs.currentWidget(), page)
+
+    def test_show_page_reaches_convert_as_the_third_keys_tab(self):
+        page = self.window.show_page("convert")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Keys")
+        tabs = self.window.content_stack.currentWidget()
+        self.assertEqual(
+            [tabs.tabText(i) for i in range(tabs.count())], ["Shortcuts", "Keymap", "Convert"]
+        )
+        self.assertIs(tabs.currentWidget(), page)
+
+    def test_the_convert_tip_opens_its_hotkey(self):
+        page = self.window.show_page("whats-new")
+        button = next(
+            b
+            for b in page.findChildren(QPushButton)
+            if b.property("target") == ("setting", "ConvertKey")
+        )
+        self.assertEqual(button.text(), "Open setting")
+        button.click()
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Keys")
+        tabs = self.window.content_stack.currentWidget()
+        self.assertEqual(tabs.tabText(tabs.currentIndex()), "Convert")
+        control = tabs.currentWidget().control_for("ConvertKey")
+        focus = self.window.focusWidget()
+        self.assertTrue(focus is control or control.isAncestorOf(focus))
 
     def test_search_skips_the_page(self):
         self.window.search_field.setText("Cứu dấu")

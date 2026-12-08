@@ -509,9 +509,6 @@ fn set_expansions(
     if !Arc::ptr_eq(&engine.shorthand, &shorthand) {
         // Backspace can no longer take the last abbreviation back from the table being replaced.
         let ended = engine.accept_expansion();
-        if ended {
-            engine.dropped_word.clear();
-        }
         engine.shorthand = shorthand;
         return ended;
     }

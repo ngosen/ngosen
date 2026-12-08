@@ -188,6 +188,8 @@ fn another_abbreviations_table_ends_the_take_back() {
     assert_eq!(typed(&mut t, "ko "), "không ");
     t.set_shorthand(Some(&ChatShorthand::open(None)));
     assert_eq!(t.take_back_word(), None);
+    // What the key gave stays to read.
+    assert_eq!(t.take_dropped_word(), "ko");
 }
 
 #[test]

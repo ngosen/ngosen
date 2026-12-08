@@ -1,0 +1,569 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use super::*;
+
+const ENGLISH: &str = include_str!("../../../data/english-common.txt");
+const KEEP: &str = include_str!("../../../data/keep-words.txt");
+
+/// `⌫` stands for Backspace and `⏎` for Enter.
+fn key_of(c: char) -> Key {
+    match c {
+        '⌫' => Key::Backspace,
+        '⏎' => Key::Enter,
+        c => Key::Char(c),
+    }
+}
+
+/// Types `keys` and returns the text they committed.
+fn typed(t: &mut Typing, keys: &str) -> String {
+    let mut out = String::new();
+    for c in keys.chars() {
+        t.key(key_of(c));
+        out += &t.take_commit();
+    }
+    out
+}
+
+fn typing(settings: Settings) -> Typing {
+    Typing::new(&settings, &Lists::new(ENGLISH, KEEP))
+}
+
+fn telex() -> Typing {
+    typing(Settings::default())
+}
+
+#[test]
+fn telex_keys_compose_and_space_commits() {
+    let mut t = telex();
+    assert_eq!(typed(&mut t, "Vieejt"), "");
+    assert_eq!(t.preedit(), "Việt");
+    assert!(t.key(Key::Char(' ')));
+    assert_eq!(t.take_commit(), "Việt ");
+    assert_eq!(t.preedit(), "");
+}
+
+#[test]
+fn vni_keys_compose() {
+    let settings = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    assert_eq!(typed(&mut typing(settings), "Vie65t Nam "), "Việt Nam ");
+}
+
+fn named(input_method: &str) -> Typing {
+    typing(Settings {
+        input_method: input_method.to_string(),
+        ..Settings::default()
+    })
+}
+
+#[test]
+fn keys_that_compose_depend_on_the_input_method() {
+    let t = telex();
+    assert!(t.composes_with(Key::Char('s')));
+    assert!(!t.composes_with(Key::Char('1')));
+    assert!(!t.composes_with(Key::Char('\'')));
+    assert!(!t.composes_with(Key::Backspace));
+    assert!(!t.composes_with(Key::Enter));
+    let vni = named("VNI");
+    assert!(vni.composes_with(Key::Char('1')));
+    assert!(vni.composes_with(Key::Char('5')));
+    let viqr = named("VIQR");
+    assert!(viqr.composes_with(Key::Char('\'')));
+    assert!(!viqr.composes_with(Key::Char('1')));
+}
+
+#[test]
+fn input_methods_start_with_the_default() {
+    assert_eq!(INPUT_METHODS[0], Settings::default().input_method);
+    assert!(INPUT_METHODS.contains(&"VNI"));
+}
+
+#[test]
+fn tone_place_follows_the_setting() {
+    assert_eq!(typed(&mut telex(), "hoaf "), "hoà ");
+    let new_place = Settings {
+        old_tone_place: false,
+        ..Settings::default()
+    };
+    assert_eq!(typed(&mut typing(new_place), "hoaf "), "hòa ");
+}
+
+#[test]
+fn punctuation_commits_through_the_engine() {
+    assert_eq!(typed(&mut telex(), "chaof, banj."), "chào, bạn.");
+}
+
+#[test]
+fn english_list_keeps_english_words() {
+    assert_eq!(typed(&mut telex(), "juts "), "juts ");
+    let bare = Lists::new("", "");
+    assert_eq!(
+        typed(&mut Typing::new(&Settings::default(), &bare), "juts "),
+        "jút "
+    );
+}
+
+#[test]
+fn keep_list_lets_space_drop_an_extra_key() {
+    let mut t = telex();
+    typed(&mut t, "dduowcjd");
+    t.set_drop_kept_tail(true);
+    t.key(Key::Char(' '));
+    assert_eq!(t.take_commit(), "được ");
+    assert_eq!(t.take_dropped_word(), "đượcd");
+    assert_eq!(t.take_dropped_word(), "");
+
+    let bare = Lists::new("", "");
+    let mut t = Typing::new(&Settings::default(), &bare);
+    typed(&mut t, "dduowcjd");
+    t.set_drop_kept_tail(true);
+    t.key(Key::Char(' '));
+    assert_eq!(t.take_commit(), "dduowcjd ");
+}
+
+#[test]
+fn reset_forgets_the_dropped_word() {
+    let mut t = telex();
+    typed(&mut t, "dduowcjd");
+    t.set_drop_kept_tail(true);
+    t.key(Key::Char(' '));
+    t.reset();
+    assert_eq!(t.take_dropped_word(), "");
+}
+
+#[test]
+fn teencode_follows_the_setting() {
+    let on = Settings {
+        teencode: true,
+        ..Settings::default()
+    };
+    assert_eq!(typed(&mut typing(on), "zaayj "), "zậy ");
+    assert_eq!(typed(&mut telex(), "zaayj "), "zaayj ");
+}
+
+#[test]
+fn backspace_and_enter() {
+    let mut t = telex();
+    typed(&mut t, "vieejt");
+    assert!(t.key(Key::Backspace));
+    assert_eq!(t.preedit(), "việ");
+    // Enter finishes the word and is left to the caller to send.
+    assert!(!t.key(Key::Enter));
+    assert_eq!(t.take_commit(), "việ");
+    assert_eq!(t.preedit(), "");
+}
+
+#[test]
+fn digits_stay_in_the_word() {
+    let mut t = telex();
+    typed(&mut t, "a1");
+    assert_eq!(t.preedit(), "a1");
+}
+
+#[test]
+fn fullwidth_characters_are_no_function_keys() {
+    let mut t = telex();
+    typed(&mut t, "vieejt");
+    // U+FF08 has the value of the BackSpace key.
+    t.key(Key::Char('（'));
+    assert_ne!(t.preedit(), "việ");
+    assert_eq!(t.take_commit(), "việt");
+}
+
+#[test]
+fn commit_word_reset_rebuild_and_reopen() {
+    let mut t = telex();
+    typed(&mut t, "vieejt");
+    t.commit_word();
+    assert_eq!(t.take_commit(), "việt");
+    typed(&mut t, "nam");
+    t.reset();
+    assert_eq!(t.preedit(), "");
+    t.rebuild("Người");
+    t.key(Key::Char('z'));
+    assert_eq!(t.preedit(), "Ngươi");
+    t.reset();
+    let committed = typed(&mut t, "chaof ");
+    assert_eq!(committed, "chào ");
+    t.reopen_committed(committed.trim_end());
+    assert_eq!(t.preedit(), "chào");
+    t.key(Key::Char('s'));
+    assert_eq!(t.preedit(), "cháo");
+}
+
+#[test]
+fn private_field_keeps_extra_keys() {
+    let mut t = telex();
+    t.set_drop_kept_tail(true);
+    t.set_private();
+    typed(&mut t, "dduowcjd");
+    t.key(Key::Char(' '));
+    assert_eq!(t.take_commit(), "đượcd ");
+    typed(&mut t, "dduowcjd");
+    t.set_drop_kept_tail(true);
+    t.key(Key::Char(' '));
+    assert_eq!(t.take_commit(), "đượcd ");
+}
+
+#[test]
+fn private_field_stays_private() {
+    let mut t = telex();
+    t.set_private();
+    assert!(t.engine.private_field);
+    assert_eq!(typed(&mut t, "vieejt "), "việt ");
+    assert!(t.engine.private_field);
+}
+
+/// Key sequences the checks below type; `⌫` is Backspace and `⏎` Enter.
+const TELEX: &[&str] = &[
+    "Tieengs Vieejt raast hay, tooi ddi hocj luc 7h30. ",
+    "Hoaf thuyr DDuwowngf nguowif khoer. ",
+    "issue file juts commit push kiss tesst is ist ",
+    "dduowcjd khoongd bieetss ",
+    "vieejt⌫⌫et nam⌫⌫⌫ ⌫⌫ xin chaof⏎ban ",
+    "123 4.5, (abc) \"trichs\" ok! a1 b2c ",
+    "zaayj fair ddag wa ",
+    "abc（！）vieejt（ ",
+];
+
+const VNI: &[&str] = &[
+    "Tie61ng Vie65t ra61t hay, to6i d9i ho5c 7h30. ",
+    "Hoa2 thuy3 D9u7o7ng2 issue file ",
+];
+
+/// Each key through `Typing` and through the C interface with the Linux addon's default options
+/// must leave the same text. This checks the wrapper and its defaults, not the C++ shell.
+#[cfg(unix)]
+mod same_as_c {
+    use std::ffi::{CStr, CString, c_char};
+    use std::io::Write;
+
+    use super::*;
+    use crate::{
+        DeleteObject, EngineOption, EngineProcessKeyEvent, EnginePullCommit, EnginePullDroppedWord,
+        EnginePullPreedit, EngineSetDropKeptTail, EngineSetEnglishWords, EngineSetKeepGuard,
+        EngineSetOption, NewDictionary, NewEngine, NewMacroTable, NewWordList,
+    };
+
+    fn take_string(p: *mut c_char) -> String {
+        assert!(!p.is_null());
+        // SAFETY: the C interface allocates its strings with malloc.
+        unsafe {
+            let s = CStr::from_ptr(p).to_string_lossy().into_owned();
+            libc::free(p.cast());
+            s
+        }
+    }
+
+    /// Hands `text` over through a pipe, as C++ hands over an opened file. A thread writes, since
+    /// a list is larger than the pipe holds.
+    fn pipe_of(text: &'static str) -> usize {
+        let mut fds = [0; 2];
+        // SAFETY: `fds` has room for both ends of the pipe.
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        // SAFETY: the write end was just opened and is owned here.
+        let mut writer = unsafe { <std::fs::File as std::os::fd::FromRawFd>::from_raw_fd(fds[1]) };
+        std::thread::spawn(move || writer.write_all(text.as_bytes()).unwrap());
+        fds[0] as usize
+    }
+
+    /// The C engine as the Linux addon sets it up, with the defaults of `src/core/ngosen-options.h`.
+    struct CEngine {
+        handles: [usize; 5],
+    }
+
+    impl CEngine {
+        fn new(settings: &Settings) -> CEngine {
+            let dictionary = NewDictionary(pipe_of(LISTED_WORDS));
+            let english = NewWordList(pipe_of(ENGLISH));
+            let keep = NewWordList(pipe_of(KEEP));
+            // SAFETY: null is an empty table.
+            let table = unsafe { NewMacroTable(std::ptr::null()) };
+            let name = CString::new(settings.input_method.as_str()).unwrap();
+            // SAFETY: a valid C string.
+            let engine = unsafe { NewEngine(name.as_ptr(), dictionary, table) };
+            assert_ne!(engine, 0);
+            EngineSetEnglishWords(engine, english);
+            EngineSetKeepGuard(engine, keep);
+            let option = EngineOption {
+                auto_non_vn_restore: true,
+                dd_free_style: true,
+                macro_enabled: true,
+                auto_capitalize_macro: true,
+                spell_check_with_dicts: true,
+                output_charset: c"Unicode".as_ptr(),
+                modern_style: settings.old_tone_place,
+                free_marking: true,
+                w2u: 1,
+                bracket_transform: 0,
+                time_format: c"%H:%M".as_ptr(),
+                date_format: c"%d/%m/%Y".as_ptr(),
+                teencode: settings.teencode,
+            };
+            // SAFETY: the option and its strings outlive the call.
+            unsafe { EngineSetOption(engine, &option) };
+            CEngine {
+                handles: [engine, dictionary, english, keep, table],
+            }
+        }
+
+        fn engine(&self) -> usize {
+            self.handles[0]
+        }
+    }
+
+    impl Drop for CEngine {
+        fn drop(&mut self) {
+            self.handles.iter().for_each(|&handle| DeleteObject(handle));
+        }
+    }
+
+    /// What one key left: whether the engine took it, the preedit, commit and dropped word.
+    type Step = (bool, String, String, String);
+
+    fn rust_steps(settings: &Settings, lists: &Lists, keys: &str, drop: bool) -> Vec<Step> {
+        let mut t = Typing::new(settings, lists);
+        keys.chars()
+            .map(|c| {
+                t.set_drop_kept_tail(drop && c == ' ');
+                let took = t.key(key_of(c));
+                let commit = t.take_commit();
+                (took, t.preedit().to_string(), commit, t.take_dropped_word())
+            })
+            .collect()
+    }
+
+    fn c_steps(settings: &Settings, keys: &str, drop: bool) -> Vec<Step> {
+        let c = CEngine::new(settings);
+        let e = c.engine();
+        keys.chars()
+            .map(|ch| {
+                EngineSetDropKeptTail(e, (drop && ch == ' ') as u8);
+                let took = EngineProcessKeyEvent(e, key_of(ch).key_value(), 0) != 0;
+                let commit = take_string(EnginePullCommit(e));
+                let preedit = take_string(EnginePullPreedit(e));
+                (took, preedit, commit, take_string(EnginePullDroppedWord(e)))
+            })
+            .collect()
+    }
+
+    fn check(settings: Settings, sequences: &[&str]) {
+        let lists = Lists::new(ENGLISH, KEEP);
+        for keys in sequences {
+            for drop in [false, true] {
+                let rust = rust_steps(&settings, &lists, keys, drop);
+                let c = c_steps(&settings, keys, drop);
+                for (i, (r, c)) in rust.iter().zip(&c).enumerate() {
+                    let typed: String = keys.chars().take(i + 1).collect();
+                    assert_eq!(r, c, "{settings:?}, drop {drop}, after {typed:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn telex_matches_the_c_interface() {
+        check(Settings::default(), TELEX);
+    }
+
+    #[test]
+    fn new_tone_place_matches_the_c_interface() {
+        let settings = Settings {
+            old_tone_place: false,
+            ..Settings::default()
+        };
+        check(settings, TELEX);
+    }
+
+    #[test]
+    fn teencode_matches_the_c_interface() {
+        let settings = Settings {
+            teencode: true,
+            ..Settings::default()
+        };
+        check(settings, TELEX);
+    }
+
+    #[test]
+    fn vni_matches_the_c_interface() {
+        let settings = Settings {
+            input_method: "VNI".to_string(),
+            ..Settings::default()
+        };
+        check(settings, VNI);
+    }
+}
+
+/// `peek` must tell what each key then does, and leave the engine as if it had not been asked.
+mod peek {
+    use super::*;
+
+    #[derive(Clone, Copy)]
+    enum Op<'a> {
+        Keys(&'a str),
+        DropTail,
+        CommitWord,
+        Reset,
+        Rebuild(&'a str),
+        /// Takes back the dropped word, or else the last commit without its Space.
+        Reopen,
+    }
+    use Op::*;
+
+    /// Runs `ops` on an engine asked to peek before every key and on one never asked, checking at
+    /// each key that the peek told what the key did and that both engines show the same.
+    fn check(settings: &Settings, ops: &[Op]) {
+        let lists = Lists::new(ENGLISH, KEEP);
+        let mut asked = Typing::new(settings, &lists);
+        let mut left = Typing::new(settings, &lists);
+        let (mut last_commit, mut dropped) = (String::new(), String::new());
+        for (i, op) in ops.iter().enumerate() {
+            let mut both = |f: &dyn Fn(&mut Typing)| {
+                f(&mut asked);
+                f(&mut left);
+            };
+            match *op {
+                Keys(keys) => {
+                    for c in keys.chars() {
+                        let key = key_of(c);
+                        // Other keys asked about first must change nothing.
+                        asked.peek(Key::Char('a'));
+                        asked.peek(Key::Backspace);
+                        let peek = asked.peek(key);
+                        let took = asked.key(key);
+                        left.key(key);
+                        let commit = asked.take_commit();
+                        let at = format!("{settings:?}, op {i}, key {c:?}");
+                        assert_eq!(peek.took, took, "{at}");
+                        assert_eq!(peek.preedit, asked.preedit(), "{at}");
+                        assert_eq!(peek.commit, commit, "{at}");
+                        assert_eq!(left.take_commit(), commit, "{at}");
+                        assert_eq!(left.preedit(), asked.preedit(), "{at}");
+                        if !commit.is_empty() {
+                            last_commit = commit;
+                        }
+                        let d = asked.take_dropped_word();
+                        assert_eq!(left.take_dropped_word(), d, "{at}");
+                        dropped = d;
+                    }
+                }
+                DropTail => both(&|t| t.set_drop_kept_tail(true)),
+                CommitWord => {
+                    both(&|t| t.commit_word());
+                    let commit = asked.take_commit();
+                    assert_eq!(left.take_commit(), commit);
+                    last_commit = commit;
+                }
+                Reset => both(&|t| t.reset()),
+                Rebuild(word) => both(&|t| t.rebuild(word)),
+                Reopen => {
+                    let word = if dropped.is_empty() {
+                        last_commit.trim_end().to_string()
+                    } else {
+                        std::mem::take(&mut dropped)
+                    };
+                    both(&|t| t.reopen_committed(&word));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn telex_sequences() {
+        for keys in TELEX {
+            check(&Settings::default(), &[Keys(keys)]);
+        }
+    }
+
+    #[test]
+    fn vni_and_teencode_sequences() {
+        let vni = Settings {
+            input_method: "VNI".to_string(),
+            ..Settings::default()
+        };
+        for keys in VNI {
+            check(&vni, &[Keys(keys)]);
+        }
+        let teencode = Settings {
+            teencode: true,
+            ..Settings::default()
+        };
+        for keys in TELEX {
+            check(&teencode, &[Keys(keys)]);
+        }
+    }
+
+    #[test]
+    fn rebuilt_reopened_and_reset_words() {
+        let s = Settings::default();
+        check(
+            &s,
+            &[Keys("chaof "), Reopen, Keys("s "), Reopen, Keys("⌫⌫x ")],
+        );
+        check(
+            &s,
+            &[Keys("dduowcjd"), DropTail, Keys(" "), Reopen, Keys("⌫ ")],
+        );
+        check(&s, &[Keys("kiss "), Reopen, Keys("⌫⌫ss ")]);
+        check(&s, &[Rebuild("Người"), Keys("z ")]);
+        check(
+            &s,
+            &[Keys("toi "), Rebuild("ddi"), Keys("f "), Reopen, Keys("j ")],
+        );
+        check(
+            &s,
+            &[
+                Keys("vieejt"),
+                CommitWord,
+                Keys("nam"),
+                Reset,
+                Keys("hoaf "),
+            ],
+        );
+        check(&s, &[Keys("isue"), CommitWord, Reopen, Keys("s ")]);
+    }
+
+    #[test]
+    fn private_field() {
+        let mut t = telex();
+        t.set_private();
+        typed(&mut t, "dduowcjd");
+        t.set_drop_kept_tail(true);
+        assert_eq!(t.peek(Key::Char(' ')).commit, "đượcd ");
+    }
+
+    #[test]
+    fn an_unread_commit_shows_in_the_peek() {
+        let mut t = telex();
+        t.key(Key::Char('a'));
+        t.key(Key::Char(' '));
+        assert_eq!(t.peek(Key::Char('b')).commit, "a ");
+        t.key(Key::Char('b'));
+        assert_eq!(t.take_commit(), "a ");
+    }
+
+    #[test]
+    fn a_word_erased_leaves_nothing_to_type_again() {
+        let mut t = telex();
+        for _ in 0..50 {
+            typed(&mut t, "ab⌫⌫");
+        }
+        assert!(t.steps.len() < 4);
+        assert_eq!(t.peek(Key::Char('a')).preedit, "a");
+    }
+
+    #[test]
+    fn a_long_text_keeps_little_to_type_again() {
+        let mut t = telex();
+        for _ in 0..50 {
+            typed(&mut t, TELEX[0]);
+        }
+        typed(&mut t, "Vieej");
+        assert!(t.steps.len() < 10);
+        assert_eq!(t.peek(Key::Char('t')).preedit, "Việt");
+    }
+}

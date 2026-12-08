@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.15.1-1] — 08/12/2026
+Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Telex không còn chèn lại chữ `s` đã dùng để gõ dấu khi bấm Backspace rồi gõ tiếp (#1225, #1229, #1232).
+Tải ở [ngosen-1.15.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.1-1).
+
 ### Sửa
 
 - Máy big-endian (s390x): Ngó Sen nay thấy cú bấm chuột trong app X11, như trên máy thường. Trước đó cú bấm bị

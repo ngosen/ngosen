@@ -10,6 +10,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- Máy big-endian (s390x): Ngó Sen nay thấy cú bấm chuột trong app X11, như trên máy thường. Trước đó cú bấm bị
+  bỏ qua, nên bấm sang chỗ khác rồi gõ tiếp có thể sửa nhầm chữ đã gõ ở chỗ cũ. (#1225)
+
 ## [1.15.0-1] — 08/12/2026
 
 Đoán dấu nay bật sẵn: gõ không dấu cũng ra chữ có dấu, chữ gõ trượt phím được sửa, và Đoán dấu học từ chữ bạn gõ; ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ (#1213). Gợi ý chữ khi gõ, bật cho từng app bằng `g` trong menu `` ` ``; Đoán dấu biết thêm tên người, nơi chốn và, khi bật, ca dao, tục ngữ và thơ xưa. Gõ tắt khi chat bật sẵn (`ko` thành `không`). Bôi đen một câu gõ không dấu rồi bấm phím Cứu dấu để thêm dấu cả câu. Cửa sổ cài đặt có trang **Theo từng app** (#1163).

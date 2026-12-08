@@ -1518,19 +1518,23 @@ impl BambooEngine {
         }
     }
 
-    /// The second s of `iss` takes the tone off and shows as the s, so erasing that s leaves the
-    /// first s as a key that shows nothing; the next key would bring it back (`ish`).
-    fn drop_mark_key_left(&mut self, active: &str) {
-        let keys = self.raw_text();
-        let mut fewer = keys.clone();
-        fewer.pop();
-        let shows = |keys: &str| {
-            self.typed_alone(keys.chars())
-                .get_processed_str(OutputOptions::NONE)
+    /// The second s of `iss` takes the tone off and shows as the s, so that s stands for two keys:
+    /// erasing it must drop both, or the next key brings the first back (`ish`).
+    fn last_letter_has_two_keys(&self) -> bool {
+        let shown = self.get_preedit_string();
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let [.., first, last] = keys[..] else {
+            return false;
         };
-        if shows(&keys) != active && shows(&fewer) == active {
-            self.retype_keys(&fewer, false);
+        if first != last || !shown.ends_with(last) {
+            return false;
         }
+        let mut left = shown;
+        left.pop();
+        let fewer = &keys[..keys.len() - 2];
+        self.typed_alone(fewer.iter().copied())
+            .get_processed_str(OutputOptions::NONE)
+            == left
     }
 
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
@@ -1624,6 +1628,7 @@ impl BambooEngine {
         } else {
             let mut keys = self.raw_text();
             keys.pop();
+            let two_keys = self.last_letter_has_two_keys();
             let composed = (shown_as_typed && self.keys_compose_word()).then(|| {
                 self.typed_alone(keys.chars())
                     .get_processed_str(OutputOptions::NONE)
@@ -1634,8 +1639,9 @@ impl BambooEngine {
             let active = self.get_processed_string(OutputOptions::NONE);
             if composed.is_some_and(|c| c != active) && self.get_preedit_string() != keys {
                 self.retype_keys(&keys, false);
-            } else {
-                self.drop_mark_key_left(&active);
+            } else if two_keys {
+                keys.pop();
+                self.retype_keys(&keys, false);
             }
         }
         self.keep_marks_until_next_key = !shown_as_typed;

@@ -6937,6 +6937,7 @@ fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
         ("chaoss⌫h", "chaoh"),
         ("issue⌫⌫⌫h", "ih"),
         ("iss⌫s", "í"),
+        ("grass2iss⌫", "grass2i"),
     ] {
         let mut e = engine_with_english(&shipped_english());
         for c in keys.chars() {

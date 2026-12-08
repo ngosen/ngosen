@@ -694,3 +694,15 @@ fn a_word_is_taken_back_only_once_the_change_with_it_is_in() {
     assert_eq!(t.take_back_word().as_deref(), Some("đang "));
     assert_eq!(t.preedit(), "dágz");
 }
+
+#[test]
+fn backspace_keeps_a_doubled_letter_shown_as_typed() {
+    let dir = TempDir::new("kiss");
+    let store = open(&dir.learned());
+    let mut t = Typing::new(&Settings::default(), &Lists::new("", KEEP));
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "vieets kiss"), "viết ");
+    assert_eq!(t.preedit(), "kiss");
+    t.key(Key::Backspace);
+    assert_eq!(t.preedit(), "kis");
+}

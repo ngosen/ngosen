@@ -3219,6 +3219,18 @@ fn taking_a_later_fix_back_changes_that_word_alone() {
 }
 
 #[test]
+fn a_fix_shown_before_a_forget_can_still_be_taken_back() {
+    let learning = learning_on();
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(shared_dictionary(), Arc::clone(&learning));
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("goz", ' '), ("phim", '.')]);
+    assert_eq!(field, ["gõ", "phím"]);
+    learning.forgot();
+    assert_eq!(e.undo_earlier_fix(), Some("goz phím.".to_string()));
+}
+
+#[test]
 fn a_later_fix_is_taken_back_after_the_key_that_ended_its_run() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);

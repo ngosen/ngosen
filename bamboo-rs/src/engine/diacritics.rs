@@ -518,6 +518,8 @@ pub struct Diacritics {
     typed: Vec<String>,
     /// Changes not pulled yet, each with the count of words committed when its part ended.
     changes: Vec<(Change, usize)>,
+    /// The forget count when the changes not pulled were made.
+    changes_forgets: u64,
     /// Words committed since the field last moved its cursor; changes are placed from it.
     words: usize,
     /// The run ended and was learned, and is kept only so the fix of its last word can still be
@@ -782,6 +784,7 @@ impl Diacritics {
             starts_bare: false,
             typed: Vec::new(),
             changes: Vec::new(),
+            changes_forgets: run_forgets,
             words: 0,
             over: false,
             learned: 0,
@@ -1198,7 +1201,8 @@ impl Diacritics {
         if !run.apply(&change) {
             return None;
         }
-        self.changes.push((change, self.words - 1));
+        let end = self.words - 1;
+        self.queue(change, end);
         self.put_back_as_typed(at);
         self.pull_field_change()
     }
@@ -1308,7 +1312,7 @@ impl Diacritics {
             return None;
         }
         let end = self.words - (run.len() - change.first - change.old.len());
-        self.changes.push((change, end));
+        self.queue(change, end);
         self.later_fix = false;
         self.pull_field_change()
     }
@@ -1597,7 +1601,7 @@ impl Diacritics {
             && run.apply(&change)
         {
             let end = self.words - (run.len() - change.first - change.old.len());
-            self.changes.push((change, end));
+            self.queue(change, end);
         }
     }
 
@@ -1906,13 +1910,24 @@ impl Diacritics {
         self.pull().1
     }
 
+    fn queue(&mut self, change: Change, end: usize) {
+        self.drop_changes_before_forget();
+        self.changes.push((change, end));
+    }
+
+    /// A guess made before a forget may carry a word the user asked to forget.
+    fn drop_changes_before_forget(&mut self) {
+        let forgets = self.learning.forgets();
+        if self.changes_forgets != forgets {
+            self.changes.clear();
+            self.changes_forgets = forgets;
+        }
+    }
+
     fn pull(&mut self) -> (Vec<(Change, usize)>, Option<Replacement>) {
         let words = self.words;
-        let mut changes = std::mem::take(&mut self.changes);
-        // A change made before a forget may carry a word the user asked to forget.
-        if self.run_forgets != self.learning.forgets() {
-            changes.clear();
-        }
+        self.drop_changes_before_forget();
+        let changes = std::mem::take(&mut self.changes);
         let first = (changes.iter())
             .map(|(change, end)| end.saturating_sub(change.old.len()))
             .min();

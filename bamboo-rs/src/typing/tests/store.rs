@@ -599,3 +599,28 @@ fn a_field_that_changes_nothing_still_offers_words() {
     pick_into(&mut t, &mut text, "việt");
     assert_eq!(text, " tieng việt ");
 }
+
+#[test]
+fn a_key_after_any_space_leaves_the_word_and_only_then() {
+    let dir = TempDir::new("settles-space");
+    let store = open(&dir.learned());
+    let settles = || {
+        let mut t = guessing(&store);
+        t.set_guessing(Guessing {
+            space_settles: true,
+            ..Guessing::default()
+        });
+        t
+    };
+    let mut t = settles();
+    let mut text = field(&mut t, "ta ban  ");
+    type_key(&mut t, &mut text, Key::Enter);
+    assert_eq!(text, "ta ban  ");
+    // A word committed with nothing after it has had no Space yet.
+    let mut t = settles();
+    let mut text = field(&mut t, "ta ban");
+    t.commit_word();
+    text += &t.take_commit();
+    type_key(&mut t, &mut text, key_of('.'));
+    assert_eq!(text, "ta bản.");
+}

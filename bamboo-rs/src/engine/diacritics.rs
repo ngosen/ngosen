@@ -1498,7 +1498,7 @@ impl Diacritics {
                 // last; right after the word it is part of it.
                 let apart = (self.field.last()).is_none_or(|(_, after)| after.len() > piece.len());
                 let newer = !open && apart && piece.ends_with(char::is_alphanumeric);
-                let settled = self.space_settles && !open;
+                let settled = self.space_settles && self.space_after_last();
                 if self.reach == Reach::Run || !newer && !settled {
                     self.change(true);
                 }
@@ -1532,7 +1532,7 @@ impl Diacritics {
     pub fn ended_at_key(&mut self, typed_on: bool) {
         self.settle_revert();
         self.drop_forgotten_run();
-        let settled = self.space_settles && self.tail.as_deref().is_some_and(|t| !t.is_empty());
+        let settled = self.space_settles && self.space_after_last();
         if self.reach == Reach::Run || !settled {
             self.change(true);
         }
@@ -1764,6 +1764,11 @@ impl Diacritics {
                 && !self.picked.contains(&k)
         };
         self.is_plain_word(word) && self.typed.iter().enumerate().any(typed_marks)
+    }
+
+    /// Whether the field shows a space after the last word.
+    fn space_after_last(&self) -> bool {
+        (self.field.last()).is_some_and(|(_, after)| after.contains(' '))
     }
 
     /// Whether `word` has no marks and is a word as it is.

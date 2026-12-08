@@ -671,7 +671,7 @@ fn a_pick_after_an_abbreviation_ends_its_take_back() {
 }
 
 #[test]
-fn an_abbreviation_comes_back_only_once_the_change_with_it_is_in() {
+fn a_word_is_taken_back_only_once_the_change_with_it_is_in() {
     let dir = TempDir::new("take-back-after-change");
     let store = open(&dir.learned());
     let shorthand = ChatShorthand::open(None);
@@ -682,6 +682,15 @@ fn an_abbreviation_comes_back_only_once_the_change_with_it_is_in() {
     assert_eq!(t.take_back_word(), None);
     let change = ("ban không ".to_string(), "bán không ".to_string());
     assert_eq!(t.take_change(), Some(change));
-    assert_eq!(t.take_back_word().as_deref(), Some("không "));
-    assert_eq!(t.preedit(), "ko");
+    assert_eq!(t.take_back_word(), None, "the change took the word before");
+
+    let mut t = guessing(&store);
+    assert_eq!(typed(&mut t, "toi dasgz"), "toi ");
+    t.set_drop_kept_tail(true);
+    assert_eq!(typed(&mut t, " "), "dang ");
+    let change = ("dang ".to_string(), "đang ".to_string());
+    assert_eq!(t.take_change(), Some(change));
+    assert_eq!(t.take_back_shown(), Some("đang "));
+    assert_eq!(t.take_back_word().as_deref(), Some("đang "));
+    assert_eq!(t.preedit(), "dágz");
 }

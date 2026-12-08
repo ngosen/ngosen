@@ -283,7 +283,16 @@ impl Typing {
     /// What Đoán dấu changed since the last call, as `(old, new)`: once the commit is in, the
     /// field ends with `old` and should end with `new`. Apply it before sending the key on.
     pub fn take_change(&mut self) -> Option<(String, String)> {
-        self.engine.pull_field_change()
+        let change = self.engine.pull_field_change();
+        if let (Some((old, new)), Some((_, shown))) = (&change, self.dropped.as_mut()) {
+            if old == shown {
+                *shown = new.clone();
+            } else {
+                // Taking the last word back alone would leave the changed words before it.
+                self.dropped = None;
+            }
+        }
+        change
     }
 
     /// Turns the suggestion box on or off for this field. It needs a store.
@@ -351,8 +360,8 @@ impl Typing {
     /// gave `được `) or expanded a chat abbreviation (`ko` gave `không `): makes the keys as typed
     /// the word being typed again, and returns what that Space committed: if the field ends with
     /// it, replace it with `preedit`. An abbreviation taken back twice in a row stays as typed.
-    /// None on any later key, or while `take_change` still holds a change. The Linux addon tries
-    /// `take_back_pick` and `undo_fix` first.
+    /// None on any later key, while `take_change` still holds a change, or once it changed the
+    /// words before. The Linux addon tries `take_back_pick` and `undo_fix` first.
     pub fn take_back_word(&mut self) -> Option<String> {
         self.take_back_shown()?;
         let (dropped, shown) = self.dropped.take()?;

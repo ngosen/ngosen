@@ -48,6 +48,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-debian
       - run: /usr/bin/python3 misc/check-license-records.py
 
+  chat-shorthand:
+    name: Check chat shorthand
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Self-test
+        run: python3 misc/check-chat-shorthand.py --self-test
+      - name: No key is a word
+        run: python3 misc/check-chat-shorthand.py
+
   release-files:
     name: Check release file selection
     runs-on: ubuntu-latest
@@ -258,6 +268,32 @@ jobs:
           rustup toolchain install 1.88 --profile minimal
           cargo +1.88 test --offline --locked
 
+  # The Android keyboard and the Windows input method build this crate too.
+  rust-cross:
+    name: Rust core builds for ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - aarch64-linux-android
+          - armv7-linux-androideabi
+          - x86_64-linux-android
+          - x86_64-pc-windows-gnullvm
+          - i686-pc-windows-gnullvm
+    defaults:
+      run:
+        working-directory: bamboo-rs
+    steps:
+      - uses: actions/checkout@v7
+      - name: Add the target
+        run: rustup target add ${{ matrix.target }}
+      # The tests compile too: tests/ uses the crate the way those programs do.
+      - name: Check
+        env:
+          RUSTFLAGS: -D warnings
+        run: cargo check --lib --tests --offline --locked --target ${{ matrix.target }}
+
   # Cargo.lock pins bamboo-core; distros build with their own release, anywhere in the range in
   # Cargo.toml, so test both ends of it, typing tests included.
   rust-other-core:
@@ -371,8 +407,9 @@ jobs:
         working-directory: settings-gui/tests
         # Every test_gtk_* file runs here; the Qt jobs skip them, so a file left out ran nowhere.
         # unittest takes file names, and a glob that matches nothing stays literal and fails.
+        # GTK 4.24 keeps a window within the screen, and xvfb-run's default screen is 640 px wide.
         run: >-
-          xvfb-run -a python3 -m unittest -v test_gtk_*.py
+          xvfb-run -a -s "-screen 0 1280x1024x24" python3 -m unittest -v test_gtk_*.py
           test_launcher test_core_toolkit_free test_hotkey_recorder test_save_journey
           test_lists_reach_fcitx5 test_window_display
 

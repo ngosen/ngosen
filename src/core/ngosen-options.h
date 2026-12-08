@@ -42,6 +42,8 @@ namespace ngosen {
         bool                       enableMacro                    = true;
         bool                       enableMacroInOffMode           = false;
         bool                       capitalizeMacro                = true;
+        bool                       chatShorthand                  = true;
+        bool                       chatShorthandInTerminals       = false;
         LockWordKey                lockWordKey                    = LockWordKey::Ctrl;
         bool                       autoCapitalizeAfterPunctuation = false;
         bool                       capitalizeStartOfText          = false;
@@ -50,6 +52,14 @@ namespace ngosen {
         bool                       retypeAfterSwitch              = true;
         bool                       retoneSelection                = true;
         bool                       rawWordAfterSlash              = true;
+        bool                       guessDiacritics                = true;
+        int                        guessFixStrength               = 0; // FixStrength: cautious, medium, strong
+        bool                       guessInTerminals               = false;
+        bool                       guessSayings                   = false;
+        bool                       learnDiacritics                = true;
+        int                        keepAfter                      = 1; // KeepAfter: once, three, five times, never
+        int                        wordSuggestions                = 5; // words in the suggestion box
+        int                        phraseWords                    = 2; // most words of a phrase in the box; under 2 offers none
         bool                       emojiSuggestions               = true;
         bool                       yahooEmoticons                 = true;
         bool                       englishEmojiKeywords           = true;

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Convert page: the hotkey that converts selected text, its charsets, and a box to convert here."""
+"""The Convert tab: the hotkey that converts selected text, its charsets, and a box to convert here."""
 
 from core.catalog import CONVERT_CHARSETS, HINTS, SettingsCategory
 from gi.repository import Adw, Gdk, GLib, Gtk
@@ -74,6 +74,7 @@ class ConvertPage(SettingsPage):
         clear.connect("clicked", lambda _b: self._record(key, ""))
         row.add_suffix(self.hotkey)
         row.add_suffix(clear)
+        row.setting_key = key
         return row
 
     def _record(self, key, text):

@@ -8,7 +8,7 @@ from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app
-from qtpy.QtWidgets import QLabel, QPushButton
+from qtpy.QtCore import QCoreApplication, QEvent
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.emoji_page import EmojiPage
 
@@ -35,6 +35,17 @@ class EmojiPageTest(unittest.TestCase):
         self.page = self.window.show_page("emoji")
         app.processEvents()
         return self.page
+
+    def test_a_reload_after_a_failed_one_shows_the_new_example(self):
+        values = {"EmojiSuggestions": "False", "EnglishEmojiKeywords": "False"}
+        page = self.open(FakeDBusHandler(values))
+        with mock.patch.object(self.fake, "get_config", return_value=None):
+            page.load_config()
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.fake.values.update(EmojiSuggestions="True", EnglishEmojiKeywords="True")
+        page.load_config()
+        app.processEvents()
+        self.assertTrue(page._example.isVisibleTo(page))
 
     def find(self, query):
         self.page.search.setText(query)
@@ -157,23 +168,13 @@ class EmojiPageTest(unittest.TestCase):
         self.assertTrue(chip.isChecked())
         self.assertFalse(self.page.is_modified())
 
-    def test_turn_back_on_and_undo(self):
+    def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):
         self.open(FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]}))
-        buttons = [b for b in self.page.findChildren(QPushButton) if b.text() == "Turn off"]
-        self.assertEqual(len(buttons), 1)
-        buttons[0].click()
-        app.processEvents()
-        self.assertEqual(self.fake.sub_configs["emoji_apps"], [])
-        self.assertEqual(self.window.message_label.text(), "Emoji are off in firefox.")
-        self.assertIn("Not on in any app.", self.shown_texts())
-        self.window.undo()
-        app.processEvents()
-        self.assertEqual(self.fake.sub_configs["emoji_apps"], [{"App": "firefox"}])
-        self.assertIn("firefox", self.shown_texts())
-        self.assertFalse(self.page.is_modified())
-
-    def shown_texts(self):
-        return [label.text() for label in self.page._apps.findChildren(QLabel) if label.isVisible()]
+        self.assertEqual(self.page._apps.text.text(), "On in firefox")
+        per_app = self.window.show_page("per-app")
+        self.window.show_page("emoji")
+        self.page._apps.view.click()
+        self.assertIs(self.window.content_stack.currentWidget(), per_app)
 
     def test_export_then_import_on_another_machine(self):
         page = self.open()
@@ -240,12 +241,12 @@ class EmojiPageTest(unittest.TestCase):
 
     def test_the_hint_names_keys_saved_on_another_page(self):
         self.open()
-        self.assertIn("press ` then w", self.page._apps_hint.text())
+        self.assertIn("press ` then w", self.page._apps.hint.text())
         self.fake.values.update(ModeMenuKey={"0": "Control+e"}, ShortcutEmoji="x")
         self.window.show_page("typing")
         self.window.show_page("emoji")
         app.processEvents()
-        self.assertIn("press Ctrl+E then x", self.page._apps_hint.text())
+        self.assertIn("press Ctrl+E then x", self.page._apps.hint.text())
 
 
 if __name__ == "__main__":

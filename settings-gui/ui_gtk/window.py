@@ -25,7 +25,7 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 from i18n import _  # noqa: E402
 
 from core import backup, check_reminder, defaults, settings_snapshot  # noqa: E402
-from ui_gtk import brand, emoji, pages, search  # noqa: E402
+from ui_gtk import brand, emoji, pages, per_app, search  # noqa: E402
 from ui_gtk.appearance import AppearancePage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
 from ui_gtk.convert import ConvertPage  # noqa: E402
@@ -33,6 +33,7 @@ from ui_gtk.dictionary import DictionaryPage  # noqa: E402
 from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
+from ui_gtk.per_app import PerAppPage  # noqa: E402
 from ui_gtk.shortcuts import ShortcutsPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
 
@@ -42,6 +43,27 @@ try:
     from version import __version__
 except ImportError:
     __version__ = "dev version"
+
+
+def _focus_when_opened(row):
+    """Focuses a row, first opening the closed group holding it."""
+    group = row.get_ancestor(Adw.ExpanderRow)
+    revealer = row.get_ancestor(Gtk.Revealer)
+    if group is None or revealer is None or group.get_expanded():
+        focus_when_laid_out(row)
+        return
+    group.set_expanded(True)
+    if revealer.get_child_revealed():
+        focus_when_laid_out(row)
+        return
+
+    # Scrolling to the row while the group slides open would stop short of it.
+    def revealed(revealer, _param):
+        if revealer.get_child_revealed():
+            revealer.disconnect(handler)
+            focus_when_laid_out(row)
+
+    handler = revealer.connect("notify::child-revealed", revealed)
 
 
 class Window(Adw.ApplicationWindow):
@@ -90,24 +112,32 @@ class Window(Adw.ApplicationWindow):
         self.split.set_content(self.content)
         self.set_content(self.split)
 
+        # Three Vietnamese tab labels do not fit side by side just above 600sp, where the sidebar
+        # comes back and takes part of the width.
+        self.add_breakpoint(Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 660sp")))
+        # Added last, so it is the one used where both match.
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600sp"))
         narrow.add_setter(self.split, "collapsed", True)
         self.add_breakpoint(narrow)
+        self.connect("notify::current-breakpoint", lambda *_args: self._fit_tabs())
 
     def _data_pages(self):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
         self.typing = self.macros = self.dictionary = self.keymap = self.shortcuts = None
-        self.appearance = self.convert = self.emoji = None
+        self.appearance = self.convert = self.emoji = self.guessing = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
+        self.switchers = {}
         if self.model.load():
             self.typing = pages.TypingPage(
                 self.model,
                 self.save,
                 tip=random_tip(),
                 on_tip=self.show_tips,
-                show_message=self.show_check_message,
+            )
+            self.guessing = pages.GuessingPage(
+                self.model, self.save, show_message=self.show_check_message
             )
             self.appearance = AppearancePage(self.model, self.save)
             self.convert = ConvertPage(self.model, self.save, self.dbus)
@@ -115,7 +145,7 @@ class Window(Adw.ApplicationWindow):
             self.shortcuts = ShortcutsPage(self.model, self.save, bool(others))
             table = MacroTable(self.dbus)
             table.load()
-            self.macros = MacroPage(table, self.save_with_undo)
+            self.macros = MacroPage(table, self.save_with_undo, self.show_check_message)
             self.dictionary = DictionaryPage(Dictionary(self.dbus), self.save_with_undo)
             self.emoji = emoji.EmojiPage(
                 self.model,
@@ -127,8 +157,16 @@ class Window(Adw.ApplicationWindow):
             keys = Keymap(self.dbus)
             keys.load()
             self.keymap = KeymapPage(keys, self.save_with_undo)
+            self.per_app = PerAppPage(self.dbus, self.show_check_message, self._refresh_statuses)
         return [
             ("typing", _("Typing"), "input-keyboard-symbolic", _widget(self.typing), True),
+            (
+                "guessing",
+                _("Word guessing"),
+                "tools-check-spelling-symbolic",
+                _widget(self.guessing),
+                True,
+            ),
             (
                 "macros",
                 _("Macros & Dictionary"),
@@ -141,10 +179,12 @@ class Window(Adw.ApplicationWindow):
                 "keys",
                 _("Keys"),
                 "preferences-desktop-keyboard-symbolic",
-                self._tabs("keys", shortcuts=self.shortcuts, keymap=self.keymap),
+                self._tabs(
+                    "keys", shortcuts=self.shortcuts, keymap=self.keymap, convert=self.convert
+                ),
                 False,
             ),
-            ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
+            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
             (
                 "appearance",
                 _("Appearance"),
@@ -186,7 +226,16 @@ class Window(Adw.ApplicationWindow):
         self._show(Adw.Toast(title=_("Change undone.")))
 
     def _refresh_statuses(self):
-        for page in (self.typing, self.macros, self.dictionary, self.keymap, self.emoji):
+        for page in (
+            self.typing,
+            self.guessing,
+            self.appearance,
+            self.macros,
+            self.dictionary,
+            self.keymap,
+            self.emoji,
+            self.per_app,
+        ):
             if page:
                 page.refresh_status()
 
@@ -203,7 +252,8 @@ class Window(Adw.ApplicationWindow):
             self.tab_parents[name] = parent
             self.search_pages.append((name, page.page))
             self.page_titles[name] = page.page.get_title()
-        switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
+        switcher = Adw.ViewSwitcher(stack=stack, policy=self._tab_policy())
+        self.switchers[parent] = switcher
         switcher.set_halign(Gtk.Align.CENTER)
         switcher.set_margin_top(6)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -211,6 +261,15 @@ class Window(Adw.ApplicationWindow):
         stack.set_vexpand(True)
         box.append(stack)
         return box
+
+    def _tab_policy(self):
+        if self.get_current_breakpoint() is None:
+            return Adw.ViewSwitcherPolicy.WIDE
+        return Adw.ViewSwitcherPolicy.NARROW
+
+    def _fit_tabs(self):
+        for switcher in self.switchers.values():
+            switcher.set_policy(self._tab_policy())
 
     def _add_page(self, name, title, icon, widget, searchable=True):
         self.stack.add_named(widget, name)
@@ -427,7 +486,9 @@ class Window(Adw.ApplicationWindow):
         """Shows and focuses the row of a setting; False for a key no page shows."""
         for name, page in (
             ("typing", self.typing),
+            ("guessing", self.guessing),
             ("shortcuts", self.shortcuts),
+            ("convert", self.convert),
             ("appearance", self.appearance),
             ("macros", self.macros),
             ("emoji", self.emoji),
@@ -436,7 +497,8 @@ class Window(Adw.ApplicationWindow):
             if control is not None:
                 self.show_page(name)
                 # A locked row takes no focus, so the user lands on what unlocks it.
-                focus_when_laid_out(page.control_for(locked_by(key, page.value_of) or key))
+                row = page.control_for(locked_by(key, page.value_of) or key)
+                _focus_when_opened(row)
                 return True
         return False
 
@@ -470,7 +532,11 @@ class Window(Adw.ApplicationWindow):
         self._show(toast)
 
     def _undo_fix(self, undo):
-        if not undo():
+        result = undo()
+        # A text says what the undo could not put back.
+        if isinstance(result, str):
+            self._show(Adw.Toast(title=result))
+        elif not result:
             self._show(
                 Adw.Toast(title=_("Could not undo. Check that fcitx5 is running."), timeout=0)
             )

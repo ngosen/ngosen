@@ -17,6 +17,49 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.15",
+        "title": N_("Marks as you type"),
+        "how": N_(
+            "Đoán dấu, now on by default, adds marks as you type and fixes slipped keys, and it "
+            "learns from what you type. In most apps, Backspace right after the space gives back what "
+            "you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
+        ),
+        "example": "di hoc → đi học",
+        "target": ("setting", "GuessDiacritics"),
+    },
+    {
+        "version": "1.15",
+        "title": N_("Word suggestions"),
+        "how": N_(
+            "Press ` and then g in an app to see up to five words for the one you are typing, and the "
+            "word that often comes next after a space. ; takes the first, Tab the second. Turn on "
+            "Know sayings and old verse to get the rest of a line once four words of it are typed."
+        ),
+        "example": "",
+        "target": ("setting", "GuessSayings"),
+    },
+    {
+        "version": "1.15",
+        "title": N_("Chat abbreviations"),
+        "how": N_(
+            "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace "
+            "right after the space keeps what you typed, and one you take back twice stays as typed "
+            "from then on. See the list or turn this off on the Macros page."
+        ),
+        "example": "",
+        "target": ("page", "macros"),
+    },
+    {
+        "version": "1.15",
+        "title": N_("Marks for a whole sentence"),
+        "how": N_(
+            "Select a sentence typed without marks and press w (Telex) or 7 or 8 (VNI). Words Đoán "
+            "dấu is not sure of stay as typed and are offered in a box to choose from."
+        ),
+        "example": "toi go phim → tôi gõ phím",
+        "target": None,
+    },
+    {
         "version": "1.14",
         "title": N_("Emoji in the apps you choose"),
         "how": N_(
@@ -143,11 +186,11 @@ FEATURES = [
         "title": N_("Convert selected text"),
         "how": N_(
             "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to "
-            "change it to the charset you chose. Set the hotkey on the Convert page, which also "
-            "converts text pasted into it."
+            "change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, "
+            "which also converts text pasted into it."
         ),
         "example": "",
-        "target": ("page", "convert"),
+        "target": ("setting", "ConvertKey"),
     },
     {
         "version": "1.11",
@@ -260,7 +303,8 @@ FEATURES = [
             "fixed; Tab or Esc gives back what you typed."
         ),
         "example": "tieengs vieetj → tiếng việt",
-        "target": ("setting", "RetypeAfterSwitch"),
+        # No switch to open: it stays on unless turned off before the switch was hidden.
+        "target": None,
     },
     {
         "version": "1.6",

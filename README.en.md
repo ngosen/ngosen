@@ -40,14 +40,43 @@ Qt version on KDE Plasma:
   OnlyOffice does not support it yet, because the app reports neither surrounding text nor selected
   text to the input method. Tested with OnlyOffice 10.0.0 Document Editor on X11. Typing a tone key
   replaces the selected text as normal typing would. Ctrl+Z restores the text.
+  - In Sen, to add missing marks across a sentence, select two or more words on one line and press `w`
+    (Telex) or either `7` or `8` (VNI), as in `toi go phim` → `tôi gõ phím`. If the suggestion box appears next
+    to the cursor, use `←` or `→` to change the current word, press `Enter` to keep it and move on,
+    or click a suggestion.
 - Per-app mode menu: press `` ` `` to open a menu next to the cursor.
   Choose "Gõ Sen" (key 1), "Gạch chân" (preedit with an underline, q) or "Tắt" (off, e); Ngó Sen
-  remembers the choice for that app. "Gợi ý emoji" (w) turns emoji suggestions on or off for the app. Select the app's original mode again
+  remembers the choice for that app. "Gợi ý emoji" (w) turns emoji suggestions on or off for the app, "Gợi ý chữ" (g) word suggestions. Select the app's original mode again
   (usually Gõ Sen) to return to the global settings; choosing "Tắt" is still remembered for that app.
   The menu only opens while Vietnamese is enabled.
 - Emoji suggestions: off until turned on for an app with "Gợi ý emoji" (w). Then after a word such as
-  `cười`, `con mèo` or `haha`, `Tab: 😂 …` appears next to the cursor. Tab numbers the emoji, a number
+  `cười`, `con mèo` or `haha`, emoji for it appear next to the cursor (`Tab: 😂 …` after `cười`,
+  `Tab: 🐈 🐱` after `con mèo`). Tab numbers the emoji, a number
   picks one, Esc keeps the text. Left alone for 4 seconds, the list goes away.
+- Word suggestions: need Đoán dấu (adding marks to words typed without them), and are off until turned on
+  for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
+  up to five words it may become, going by the words before it. A sentence's first word typed without marks,
+  which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`), and the name it
+  starts when the next word is nearly sure (`viet` offers `Việt Nam`); a pick is learned. After a word with a
+  capital, a word that makes a name with it is offered with one too (`Việt`, then `Nam`). Right after a word
+  and a space (or a pick), when the words that usually follow are likely enough, the list shows them before
+  any letter is typed: `;` or Tab takes one, Esc hides the list, and typing on changes it to the word being
+  typed. It does not show after a full stop. While typing, `;` takes the highlighted first word, Tab the
+  second, and 1, 2 and 3 the third to fifth. Digits pick only once two letters are typed, so `x2` and `t5` stay
+  as typed. A key the input method types marks with, such as a digit in VNI, picks nothing. A click takes any
+  word. To type a digit right after a word while the list shows, tap the word lock key (Ctrl by default) first. After Backspace takes back a pick made with a digit, digits type until the word ends. On the
+  "Đoán chữ" (Word guessing) settings page, "Gợi ý cụm chữ" (Phrase suggestions, 2 words by default) adds up to four
+  phrases right after the first word (which stays a single word), where Tab takes the first (with no other word, a phrase takes the first row): the word being typed with a word that often follows
+  it (`cong` offers `công ty`, `cộng hoà`; `troi` offers `trời ơi`, `trời đất`). "3 chữ (thử nghiệm)" (3 words,
+  experimental) adds a third word when it is likely. Phrases do not show for a word that is one of your macros (Tab still expands it), show from the second letter
+  on, and a sentence's
+  first word left without marks does not count as context. The word comes
+  with a space: `.` `,` `!` `?` `)` typed right after take the place of that space, and Space right after adds no second one.
+  Backspace right after a pick brings back what was typed; Esc closes the list until the word ends. The
+  list does not show in terminals, password fields or address bars. On GNOME Wayland it does not show in apps
+  that type through GNOME Shell's IBus either: they report their text too late to pick a word safely. Firefox
+  on KDE Wayland does not report its text again after a pick, so there Backspace right after a pick only
+  deletes the space.
 - Separate English/Vietnamese toggle: new installations start in Vietnamese and use Ctrl+Shift, as in UniKey;
   existing installations keep their switch key and current language setting. By default, the switch changes
   all apps at once, and the choice survives logouts. In English mode, typing works as if no input method were
@@ -63,6 +92,25 @@ Qt version on KDE Plasma:
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
+- Đoán dấu (adding marks): typing `toi di hoc` gives `toi đi học`, and `tôi khong biet` gives
+  `tôi không biết`. The first word of a sentence keeps the marks you typed, as nothing before it tells
+  which it needs; a slip of the finger there is still fixed. Once a sentence has a word you typed with
+  marks, a plain word that is a word as it is stays so (`tôi thay pin` keeps `thay`): someone who types
+  marks left it plain on purpose. Names of people and places of two words or more, typed with each word
+  capitalized mid-sentence, take their marks from a list of 15,170 names (from Wikidata), rare ones included.
+  With "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) on, ca dao, tục ngữ and old verse
+  typed without marks take theirs from a list of about 43,000 lines once four words in a row match
+  (`ai ai cung tuong bau hien` gives `ai ai cũng tưởng bậu hiền`); it is off by default, as it takes about
+  8 MB more memory. With suggestions on, the box offers the rest of a line once four words of it in a
+  row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
+  (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
+  prose, such as `có thể thay đổi`, the box waits for one more word of the line.
+  On by default; turn it
+  off on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
+  levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed
+  (`van còn` back to `van con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả
+  trong terminal" (Guess in terminals too) is on: there it cannot correct earlier words, so it guesses
+  wrong more often. It learns from what you type; see [What word guessing learns](#what-word-guessing-learns).
 - Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
@@ -84,6 +132,60 @@ Qt version on KDE Plasma:
   and options to send results through Facebook or GitHub, or copy them.
 
 See [CHANGELOG.md](CHANGELOG.md) for details of each version.
+
+### What word guessing learns
+
+While Đoán dấu is on, it learns from what you type. Learning is on by default, and the first time it
+learns, a desktop notification says so once.
+
+- What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
+  put back as typed with Backspace three times after a wrong guess (the count is kept in memory only), and
+  words you pick from the suggestion box, with marks or without, unless Backspace right after takes the
+  pick back. Words it marked itself only once you leave them so through the next run. Not text from macros.
+- Words typed without marks on purpose: a word without marks that Ngó Sen does not know, such as the
+  name `gemini`, is learned the third time you type it and go on typing, so fixing typos leaves it alone;
+  each later time counts again, and from the fifth time the suggestion box can offer it. Only words of 2
+  to 10 letters from a to z, and not in a terminal or a field that may be a command line. Until a word is
+  learned, its count stays in memory and starts again when fcitx5 restarts.
+- Fading: words the guessing table lacks, such as the name `gemini`, fade, with marks or without. Once
+  their counts add up to more than 260, they are halved, more than once if needed, as are the runs of two
+  or three words holding one; a word whose count reaches zero is forgotten, so Đoán dấu may fix it again.
+  A word you keep typing is learned again, so it lasts longer than a slip left alone. Words in the table,
+  and runs of only such words, never fade.
+- What is kept: runs of one, two and three words with how often each came, and where a run of typing
+  started and ended. Put together, they can show short sentences you typed.
+- When: when a run of typing ends, that is, you leave the field, click, press Enter, or type 200
+  syllables. Text typed and then deleted with Backspace may still have been learned.
+- Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
+  not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
+  (below) are learned in a terminal with the slip fix switch on the "Gõ tắt" page instead. Nothing in Off
+  mode, or with Đoán dấu or learning off.
+- Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
+  when there is something new and when fcitx5 quits. Nothing is sent anywhere.
+- Used lately: so the suggestion box can offer the words you used lately first, Ngó Sen also notes when
+  each learned word was last learned, counted in words learned since rather than in time, in
+  `~/.local/share/ngosen/learned-diacritics.recent`. It keeps at most 10,000 words, dropping the ones
+  least lately used first and the ones faded from the file above, and is saved and removed together
+  with it.
+- Words you erase and retype: press Backspace right after a wrong word (a wrong fix, or a typo like
+  `cvais`), erase it and type the right word (`cái`) the same way twice in a row, and from then on `cvais`
+  and Space gives `cái`; Đoán dấu still places its marks as it did for the word you retyped. Only learned
+  when the old word is no Vietnamese or English word, no chat abbreviation and not in capitals, the new one
+  is in the spelling list, and without marks they differ in one or two letters (words that differ only in
+  marks are left to Đoán dấu). Backspace right after the change gives back what you typed and stops it.
+  Only where Đoán dấu runs, the output is Unicode and the text is for people: not in address bars or
+  password fields, as for chat abbreviations; in a terminal only with the slip fix switch on the "Gõ tắt"
+  page on, and only into words with marks. The words it changes are kept in
+  `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
+  words; with learning off it stops changing them but keeps the list. On the "Đoán chữ" page, "Xem chữ được thay"
+  (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.
+- View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
+  chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
+- Chat abbreviations: press Backspace right after an abbreviation expands, the next time it expands too,
+  and from then on it stays as typed. `~/.local/share/ngosen/kept-chat-shorthand` holds only which
+  abbreviations were taken back and how many times in a row, nothing else you type. It counts while
+  learning is on, with Đoán dấu on or off; "Quên hết" clears it too, and the "Gõ tắt" (Macro) page can
+  make each one expand again.
 
 ## Which mode to use
 
@@ -469,6 +571,9 @@ The core that turns `tieengs` into `tiếng` is the Rust
 [bamboo-core](https://github.com/BambooEngine/bamboo-core) by
 [@t1ld3x](https://github.com/t1ld3x). Both projects are MIT licensed.
 The core's English word list comes from [SCOWL](https://wordlist.aspell.net) by Kevin Atkinson.
+The table behind diacritic guessing holds word-sequence counts, no sentences, made by
+[Tim Sen](https://github.com/ngosen/timsen) from Vietnamese Wikipedia (CC BY-SA 4.0) and FineWeb-2
+(ODC-By 1.0); it is licensed CC BY-SA 4.0.
 All Ngó Sen packages, including Debian 12, use the Rust version.
 
 Issues and pull requests from before 10/10/2026 are in the archive repo

@@ -1,0 +1,149 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! The suggestion box: words the one being typed may grow into, and picking one.
+
+use bamboo_core::OutputOptions;
+
+use super::BambooEngine;
+use super::diacritics::{Diacritics, FirstWord};
+
+/// The most words the box can show; the front end shows as many of the first ones as is set.
+pub const SUGGESTIONS: usize = 6;
+
+/// The most phrases the box shows: all its rows but the first, which keeps the best single word.
+const PHRASES: usize = 4;
+
+/// The share of the table's weight a run's first word typed so far must hold as a whole word, not
+/// the start of a longer one, for its spelling with marks to come first.
+const WHOLE_FIRST: f64 = 0.2;
+
+impl BambooEngine {
+    /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu.
+    pub fn set_suggesting(&mut self, on: bool) {
+        self.suggesting = on;
+        self.suggested.clear();
+        if let Some(d) = &mut self.diacritics {
+            d.set_suggesting(on);
+        }
+    }
+
+    /// Lets the box offer phrases of up to `words` words beginning with the word being typed;
+    /// under 2 offers none.
+    pub fn set_phrase_words(&mut self, words: usize) {
+        self.phrase_words = words;
+        self.suggested.clear();
+    }
+
+    /// Up to `SUGGESTIONS` words the word being typed may grow into, best first; with nothing
+    /// typed yet after a word and a space, the words likely to come next. Empty in a private field, with the box off, in a legacy charset, whose text a
+    /// take-back cannot rebuild, or while the field shows other than the word composed. A run's
+    /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
+    pub fn suggestions(&mut self) -> Vec<String> {
+        self.suggested.clear();
+        let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        if self.private_field || self.output_charset != "Unicode" || self.preedit_text != typed {
+            return Vec::new();
+        }
+        let keys = self.raw_text().to_lowercase();
+        if let Some(d) = &self.diacritics {
+            let style = self.guess_style();
+            if typed.is_empty() {
+                self.suggested = d.next_words(SUGGESTIONS, style);
+                return self.suggested.clone();
+            }
+            self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
+            // Tab would pick a mark instead of expanding the user's own macro.
+            if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
+                add_marked(&mut self.suggested, d.first_word_marks(&typed, style));
+                // One letter begins too many words for a phrase to be worth its row.
+                if self.phrase_words >= 2 && typed.chars().count() >= 2 {
+                    let phrases = d.phrases(&typed, &keys, self.phrase_words, PHRASES, style);
+                    add_phrases(&mut self.suggested, phrases);
+                }
+            }
+        }
+        self.suggested.clone()
+    }
+
+    /// Commits word `i` of the last `suggestions` and a space in place of the word being typed:
+    /// never guessed, and learned with its run as a word typed with marks is. The front end pulls
+    /// the commit as after a key. False when there is no such word.
+    pub fn pick(&mut self, i: usize) -> bool {
+        let Some(word) = self.suggested.get(i).cloned() else {
+            return false;
+        };
+        let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        self.suggested.clear();
+        self.fix_undoable = false;
+        self.earlier_fix_undoable = false;
+        self.revertable = false;
+        self.preeditor.reset();
+        self.commits_macro = true;
+        self.commits_abbreviation = true;
+        self.commits_pick = true;
+        self.commit_preedit_and_reset(format!("{word} "));
+        self.picked_from = Some(typed);
+        // As after a key that ends a word: what the pick made Đoán dấu change before it can go back.
+        self.revertable = !self.private_field;
+        self.earlier_fix_undoable =
+            self.revertable && (self.diacritics.as_ref()).is_some_and(Diacritics::can_undo_earlier);
+        true
+    }
+
+    /// For a closing mark typed right after a pick, which takes the place of the space the pick
+    /// added: the key goes to the engine as if typed after the word. False, doing nothing, on any
+    /// later key or when Đoán dấu does not hold that space.
+    pub fn close_pick(&mut self, key_val: u32) -> bool {
+        if self.picked_from.is_none() || !self.preedit_text.is_empty() {
+            return false;
+        }
+        if !(self.diacritics.as_mut()).is_some_and(Diacritics::drop_space_after_last) {
+            return false;
+        }
+        self.process_key_event(key_val, 0);
+        true
+    }
+
+    /// For Backspace right after a pick: takes the picked word out of Đoán dấu's run and reopens
+    /// what was typed before it. Returns what the field shows from the picked word to the cursor,
+    /// for the front end to replace with the reopened word. None on any later key.
+    pub fn take_back_pick(&mut self) -> Option<String> {
+        let typed = self.picked_from.take()?;
+        let shown = self.diacritics.as_mut()?.take_back_pick()?;
+        self.rebuild_preedit(&typed);
+        Some(self.encode_text(&shown))
+    }
+}
+
+/// Puts phrases right after the first word offered, where Tab picks the first of them.
+fn add_phrases(words: &mut Vec<String>, phrases: Vec<String>) {
+    let mut at = words.len().min(1);
+    for phrase in phrases {
+        // A phrase already offered, as a name may be, moves to its rank among the phrases.
+        if let Some(i) = words.iter().position(|w| *w == phrase) {
+            words.remove(i);
+            at -= usize::from(i < at);
+        }
+        words.insert(at, phrase);
+        at += 1;
+    }
+    words.truncate(SUGGESTIONS);
+}
+
+/// Adds a first word's spellings with marks, best first, and the name the best one begins, to the
+/// longer words offered.
+fn add_marked(words: &mut Vec<String>, first: FirstWord) {
+    let Some((best, others)) = first.marks.split_first() else {
+        return;
+    };
+    // Letters that more often begin a longer word leave the rows ; and Tab pick to that word.
+    let at = (if first.whole >= WHOLE_FIRST { 0 } else { 2 }).min(words.len());
+    words.insert(at, best.clone());
+    if let Some(name) = first.name {
+        words.insert(at + 1, name);
+    }
+    words.extend(others.iter().cloned());
+    words.truncate(SUGGESTIONS);
+}

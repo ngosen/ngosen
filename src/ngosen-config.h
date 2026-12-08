@@ -130,6 +130,34 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiPlacement, N_("After the word"), N_("Instead of the word"));
 
+    // How sure Đoán dấu must be before it fixes a syllable typed wrong.
+    enum class FixStrength : std::uint8_t {
+        Cautious = 0,
+        Medium   = 1,
+        Strong   = 2,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(FixStrength, N_("Cautious"), N_("Medium"), N_("Strong"));
+
+    // How often a word must be put back before Đoán dấu keeps it as typed.
+    enum class KeepAfter : std::uint8_t {
+        Once       = 0,
+        ThreeTimes = 1,
+        FiveTimes  = 2,
+        Never      = 3,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Three times"), N_("Five times"), N_("Never"));
+
+    // The most words of a phrase the suggestion box offers beside single words.
+    enum class WordPhrases : std::uint8_t {
+        Off,
+        TwoWords,
+        ThreeWords,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(WordPhrases, N_("Off"), N_("2 words"), N_("3 words (experimental)"));
+
     enum class EmojiOfferAt : std::uint8_t {
         EachWord,
         SentenceEnd,
@@ -315,6 +343,10 @@ namespace fcitx {
         HiddenOption<bool> vietnameseOn{this, "VietnameseOn", _("Vietnamese On"), false};
         // Set once the settings were upgraded; fcitx5 leaves defaults out of the file, so nothing else tells.
         HiddenOption<int> settingsVersion{this, "SettingsVersion", _("Settings Version"), 0};
+        // Set once the notification that Đoán dấu learns was shown.
+        HiddenOption<bool> learningAnnounced{this, "LearningAnnounced", _("Learning Announced"), false};
+        // Set once the notification about the first chat abbreviation expanded was shown.
+        HiddenOption<bool> chatShorthandAnnounced{this, "ChatShorthandAnnounced", _("Chat Abbreviations Announced"), false};
         // The last feature release (X.Y) whose "What's new" notification was shown.
         HiddenOption<std::string> announcedVersion{this, "AnnouncedVersion", _("Announced Version"), ""}; KeyListOption modeMenuKey{
             this, "ModeMenuKey", _("Mode Menu Hotkey"), {Key("grave")}, KeyListConstrain({KeyConstrainFlag::AllowModifierLess, KeyConstrainFlag::AllowModifierOnly})};
@@ -334,6 +366,9 @@ namespace fcitx {
 
         Option<bool>                                                                   enableMacro{this, "EnableMacro", _("Enable Macro"), ngosen::defaultOptions.enableMacro};
         Option<bool> capitalizeMacro{this, "CapitalizeMacro", _("Capitalize Macro"), ngosen::defaultOptions.capitalizeMacro};
+        Option<bool> chatShorthand{this, "ChatShorthand", _("Expand chat abbreviations"), ngosen::defaultOptions.chatShorthand};
+
+        Option<bool> chatShorthandInTerminals{this, "ChatShorthandInTerminals", _("Also in terminals, with slip fixes"), ngosen::defaultOptions.chatShorthandInTerminals};
         OptionWithAnnotation<LockWordModifier, LockWordModifierI18NAnnotation> lockWordModifier{this, "LockWordModifier", _("Key to Keep the Word as Typed"),
                                                                                                 static_cast<LockWordModifier>(ngosen::defaultOptions.lockWordKey)};
         Option<bool> autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Auto capitalize after sentence-ending punctuation (. ! ? Enter)"),
@@ -341,9 +376,18 @@ namespace fcitx {
         Option<bool> capitalizeStartOfText{this, "CapitalizeStartOfText", _("Capitalize the first letter of the text or of a line"), ngosen::defaultOptions.capitalizeStartOfText};
         Option<bool> doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
         Option<bool> doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
-        Option<bool> retypeAfterSwitch{this, "RetypeAfterSwitch", _("Retype text typed before switching on"), ngosen::defaultOptions.retypeAfterSwitch};
-        Option<bool> retoneSelection{this, "RetoneSelection", _("Change the tone of a selected word"), ngosen::defaultOptions.retoneSelection};
-        Option<bool> rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};
+        HiddenOption<bool> retypeAfterSwitch{this, "RetypeAfterSwitch", _("Retype text typed before switching on"), ngosen::defaultOptions.retypeAfterSwitch};
+        Option<bool>       retoneSelection{this, "RetoneSelection", _("Change the tone of a selected word"), ngosen::defaultOptions.retoneSelection};
+        Option<bool>       rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};
+        Option<bool>       guessDiacritics{this, "GuessDiacritics", _("Add marks to words typed without them"), ngosen::defaultOptions.guessDiacritics};
+        OptionWithAnnotation<FixStrength, FixStrengthI18NAnnotation> guessFixStrength{this, "GuessFixStrength", _("How boldly to fix"),
+                                                                                      static_cast<FixStrength>(ngosen::defaultOptions.guessFixStrength)};
+        Option<bool>                                             guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
+        Option<bool>                                             guessSayings{this, "GuessSayings", _("Know sayings and old verse"), ngosen::defaultOptions.guessSayings};
+        Option<bool>                                             learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
+        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation> keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
+                                                                           static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
+        OptionWithAnnotation<WordPhrases, WordPhrasesI18NAnnotation> wordPhrases{this, "WordPhrases", _("Phrase suggestions"), WordPhrases::TwoWords};
         Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
         Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
         Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};
@@ -397,13 +441,15 @@ namespace fcitx {
         Option<std::string>                                                                     shortcutPreedit{this, "ShortcutPreedit", _("Shortcut for Preedit"), "q"};
         Option<bool>                                                                            showModeEmoji{this, "ShowModeEmoji", _("Show emoji suggestions"), true};
         Option<std::string>                                                                     shortcutEmoji{this, "ShortcutEmoji", _("Shortcut for emoji suggestions"), "w"};
+        Option<bool>                                                                            showModeSuggest{this, "ShowModeSuggest", _("Show word suggestions"), true};
+        Option<std::string>                                                                     shortcutSuggest{this, "ShortcutSuggest", _("Shortcut for word suggestions"), "g"};
         Option<bool>                                                                            showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), true};
         Option<std::string> shortcutTeencode{this, "ShortcutTeencode", _("Shortcut for teencode"), "t"}; Option<bool> showModeOff{this, "ShowModeOff", _("Show OFF"), true};
         Option<std::string> shortcutOff{this, "ShortcutOff", _("Shortcut for OFF"), "e"}; Option<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), true};
         Option<std::string>                                                                            shortcutVim{this, "ShortcutVim", _("Shortcut for Vim mode"), "v"};
         Option<bool>        enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
 
-        Option<std::string> modeOrder{this, "ModeOrder", _("Mode Order"), "Sen,Preedit,Emoji,Teencode,Off,Vim"};
+        Option<std::string> modeOrder{this, "ModeOrder", _("Mode Order"), "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim"};
 
         OptionWithAnnotation<std::string, TimeFormatAnnotation> timeFormat{
             this, "TimeFormat", _("Time Format ($TIME in macro)"), ngosen::defaultOptions.timeFormat, {}, {}, TimeFormatAnnotation()};

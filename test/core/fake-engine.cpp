@@ -36,6 +36,11 @@ namespace {
         return fd == -1 ? uintptr_t{0} : NewWordList(static_cast<uintptr_t>(fd));
     }
 
+    uintptr_t shorthand(const char* path) {
+        const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+        return fd == -1 ? uintptr_t{0} : NewShorthand(static_cast<uintptr_t>(fd));
+    }
+
 } // namespace
 
 namespace ngosen {
@@ -73,6 +78,8 @@ namespace ngosen::test {
     FakeResources::FakeResources() {
         static const bool initialized = (Init(), true);
         (void)initialized;
+        // Tests of plain typing should not depend on the guessing table; those that guess turn it on.
+        options_.guessDiacritics = false;
 
         char* empty[] = {nullptr};
         macroTable_   = NewMacroTable(empty);
@@ -81,10 +88,14 @@ namespace ngosen::test {
         if (fd != -1)
             dictionary_ = NewDictionary(static_cast<uintptr_t>(fd));
         // Read once: tests build many of these, and the list never changes.
-        static const uintptr_t englishWords = wordList(NGOSEN_TEST_ENGLISH_WORDS);
-        static const uintptr_t keepWords    = wordList(NGOSEN_TEST_KEEP_WORDS);
-        englishWords_                       = englishWords;
-        keepWords_                          = keepWords;
+        static const uintptr_t englishWords  = wordList(NGOSEN_TEST_ENGLISH_WORDS);
+        static const uintptr_t keepWords     = wordList(NGOSEN_TEST_KEEP_WORDS);
+        static const uintptr_t chatShorthand = shorthand(NGOSEN_TEST_CHAT_SHORTHAND);
+        englishWords_                        = englishWords;
+        keepWords_                           = keepWords;
+        chatShorthand_                       = chatShorthand;
+        // Each its own, so what one test teaches Đoán dấu never reaches another.
+        diacritics_ = DiacriticsOpen(NGOSEN_TEST_DIACRITICS, "", "");
     }
 
     void FakeResources::setMacros(const std::vector<std::pair<std::string, std::string>>& macros) {
@@ -98,9 +109,35 @@ namespace ngosen::test {
         macroTable_ = NewMacroTable(pairs.data());
     }
 
+    void FakeResources::learnDiacriticsInto(const std::string& path) {
+        DeleteObject(diacritics_);
+        diacritics_ = DiacriticsOpen(NGOSEN_TEST_DIACRITICS, "", path.c_str());
+        DiacriticsSetLearning(diacritics_, 1);
+    }
+
+    void FakeResources::useShippedDiacritics() {
+        // Opened once: it is large, and nothing is learned into it.
+        static const uintptr_t shipped = DiacriticsOpen(NGOSEN_TEST_SHIPPED_DIACRITICS, NGOSEN_TEST_SHIPPED_NAMES, "");
+        shipped_                       = shipped;
+    }
+
+    void FakeResources::keepShorthandIn(const std::string& path) {
+        DeleteObject(ownShorthand_);
+        ownShorthand_ = shorthand(NGOSEN_TEST_CHAT_SHORTHAND);
+        ShorthandKeepIn(ownShorthand_, path.c_str());
+        ShorthandSetLearning(ownShorthand_, 1);
+        chatShorthand_ = ownShorthand_;
+    }
+
+    bool FakeResources::learnedDiacritics() {
+        return DiacriticsSave(diacritics_, 1) != 0;
+    }
+
     FakeResources::~FakeResources() {
         DeleteObject(macroTable_);
         DeleteObject(dictionary_);
+        DeleteObject(diacritics_);
+        DeleteObject(ownShorthand_);
     }
 
     bool FakeKey::isModifier() const {

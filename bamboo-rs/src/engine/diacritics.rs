@@ -1,0 +1,1940 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! Đoán dấu for one field: the run of words since it started, guessed by the personal dictionary
+//! every field shares, and the changes the front end applies to what the field shows.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
+
+use timsen::{
+    Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, RAW_CONFIDENCE, Reach, Run, Table,
+    ToneStyle, shows_keys_at,
+};
+
+use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
+use super::offered;
+use super::recency::Recency;
+use crate::text::{has_any_vietnamese_rune, without_diacritics};
+
+/// How often a word without marks that nothing knows is typed and left alone before it is learned
+/// as meant.
+const MEANT_AFTER: u8 = 3;
+/// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
+/// Backspace right after a fix may just be deleting the word.
+const KEPT_AFTER: u8 = 3;
+/// How many times in a row a word is reopened and typed over as the same word before it is
+/// corrected so at its word end.
+const CORRECTED_AFTER: u8 = 2;
+/// The first line of the file corrections are kept in.
+const CORRECTIONS_HEADER: &str = "ngosen-corrections 1";
+/// What the counts of the learned words the table lacks may add up to before they are halved: a
+/// slip left alone fades, while a word typed on is learned again.
+pub const NEW_WORDS_CAP: u64 = 260;
+
+/// The dictionary every field shares, fading the words the table lacks past `NEW_WORDS_CAP`.
+pub fn fading(mut dictionary: timsen::Dictionary) -> timsen::Dictionary {
+    dictionary.set_fade(Some(NEW_WORDS_CAP));
+    dictionary
+}
+
+/// The confidence under which the revert key's `RevertScope::Unsure` counts a guess as unsure.
+/// Wrong guesses often score above 0.9, so a lower bar leaves them in place.
+const UNSURE: f64 = 0.99;
+
+/// Keys that spell an English word show as typed once the table finds them the likelier reading:
+/// test alone stays test, while cais rest still gives cái rét.
+const ENGLISH_SHARE: f64 = 0.5;
+
+/// How likely the first word after a space must be for the box to show before a letter: below
+/// it the box mostly offers words the user did not mean.
+const NEXT_SURE: f64 = 0.2;
+/// Runs of a listed saying that ordinary text mostly goes on from otherwise.
+const SAYING_PROSE: &str = include_str!("saying-prose.txt");
+
+/// Whether the box holds back a saying after `context`: its last words are common in prose.
+fn opens_prose(context: &[&str]) -> bool {
+    static RUNS: OnceLock<Vec<Vec<&str>>> = OnceLock::new();
+    let runs = RUNS.get_or_init(|| {
+        SAYING_PROSE
+            .lines()
+            .map(|l| l.split(' ').collect())
+            .collect()
+    });
+    runs.iter().any(|run| {
+        context.len() >= run.len()
+            && (context[context.len() - run.len()..].iter())
+                .zip(run)
+                .all(|(typed, listed)| timsen::stored_spelling(typed) == *listed)
+    })
+}
+
+/// How likely the word after a run's first word must be for the box to offer the name the two make.
+const PAIR_SURE: f64 = 0.4;
+
+/// How likely a phrase's second word must be after its first: low, since a phrase takes a row
+/// of its own and a wrong one is passed over, not committed.
+const PHRASE_NEXT: f64 = 0.08;
+
+/// How likely a phrase's third word must be after the two before it.
+const PHRASE_THIRD: f64 = 0.3;
+
+/// Runs whose guesses left alone can wait to be learned; past that the oldest is learned.
+pub(crate) const MAX_LEFT_RUNS: usize = 16;
+
+/// Which of the words Đoán dấu changed in the run the revert key puts back as typed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RevertScope {
+    /// All of them.
+    Run,
+    /// Those among the last words of the run, this many.
+    LastWords(usize),
+    /// Those it fixed, and those it guessed with a confidence under `UNSURE`.
+    Unsure,
+}
+
+/// Words Đoán dấu marked that the user left so, `None` for the others of their run, with the
+/// learning epoch and forget count of that run.
+struct LeftGuesses {
+    words: Vec<Option<String>>,
+    epoch: u64,
+    forgets: u64,
+}
+
+/// Words the revert key put back as typed, with what Đoán dấu showed from the first to the last.
+struct Reverted {
+    held: Vec<Held>,
+    first: usize,
+    guessed: Vec<String>,
+}
+
+/// Whether keys hold a mark key after a vowel, as those of a word the engine took back do.
+fn carries_mark_key(keys: &str) -> bool {
+    let vowel = keys.find(|c: char| "aeiouyAEIOUY".contains(c));
+    vowel.is_some_and(|i| keys[i..].contains(|c: char| "sfrxjwSFRXJW".contains(c)))
+}
+
+/// Whether a word could be meant as typed: plain letters, neither one alone nor a long string.
+fn could_be_meant(word: &str) -> bool {
+    (2..=10).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_alphabetic())
+}
+
+/// Whether a word reopened and typed over may be learned as a correction: letters only, neither
+/// one alone nor a long string.
+fn could_be_corrected(word: &str) -> bool {
+    (2..=12).contains(&word.chars().count()) && word.chars().all(char::is_alphabetic)
+}
+
+/// Word `typed` was reopened and committed again as `meant`: counted as a correction when the two
+/// are a slip or two apart and only `meant` is a word in `spelling`.
+pub(crate) fn typed_over(
+    learning: &Learning,
+    spelling: &super::Dictionary,
+    typed: &str,
+    meant: &str,
+) {
+    let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
+    let (from, to) = (without_diacritics(&typed), without_diacritics(&meant));
+    let slips = slips_apart(&from, &to);
+    let corrects = could_be_corrected(&typed)
+        && could_be_corrected(&meant)
+        && !spelling.contains(&typed)
+        && spelling.contains(&meant)
+        && slips > 0
+        && slips <= 2
+        && slips * 2 <= from.chars().count().max(to.chars().count());
+    if corrects {
+        learning.count_typed_over(&typed, &meant);
+    } else {
+        learning.uncount_typed_over(&typed);
+    }
+}
+
+/// The fewest letters to add, drop, change or swap with the next one to turn `a` into `b`.
+fn slips_apart(a: &str, b: &str) -> usize {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut d = vec![vec![0; b.len() + 1]; a.len() + 1];
+    for (i, row) in d.iter_mut().enumerate() {
+        row[0] = i;
+    }
+    for (j, cell) in d[0].iter_mut().enumerate() {
+        *cell = j;
+    }
+    for i in 1..=a.len() {
+        for j in 1..=b.len() {
+            let change = usize::from(a[i - 1] != b[j - 1]);
+            let mut best = (d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1)
+                .min(d[i - 1][j - 1] + change);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                best = best.min(d[i - 2][j - 2] + 1);
+            }
+            d[i][j] = best;
+        }
+    }
+    d[a.len()][b.len()]
+}
+
+/// What the box offers for a run's first word typed without marks.
+#[derive(Default)]
+pub struct FirstWord {
+    /// Its spellings with marks, best first.
+    pub marks: Vec<String>,
+    /// The share of `Completer::whole_words`.
+    pub whole: f64,
+    /// The listed name the best spelling begins (`Việt Nam`), with capitals.
+    pub name: Option<String>,
+}
+
+/// A change and where it sits in the field: `after` committed words lie between it and the
+/// cursor. The front end checks `change.old` there before it replaces anything, and applies the
+/// changes before it forwards the key that produced them.
+#[cfg(test)]
+#[derive(Debug)]
+pub struct FieldChange {
+    pub change: Change,
+    pub after: usize,
+}
+
+/// The text the field shows from the first word changed to the cursor, and the text to show
+/// there instead.
+pub type Replacement = (String, String);
+
+/// The words near the keys as a run fixing by `margin` weighs them against the word typed.
+fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
+    let beside = if margin == Some(BESIDE_BONUS_MARGIN) {
+        BESIDE_BONUS
+    } else {
+        0.0
+    };
+    (words.iter())
+        .map(|w| {
+            let swap = if w.slip.swapped { SWAP_BONUS } else { 0.0 };
+            let later = if w.slip.beside { beside } else { 0.0 };
+            Nearby {
+                word: &w.word,
+                cost: w.slip.cost,
+                keep_bonus: swap,
+                later_bonus: swap.max(later),
+            }
+        })
+        .collect()
+}
+
+/// Gives, for the keys of a word, the words that keys one slip away would have typed, each with
+/// the cheapest slip, its cost in timsen's units.
+pub type WordsNear<'a> = &'a dyn Fn(&str) -> Vec<WordNear>;
+
+/// Gives, for the keys of a word and the word they typed, the words near them that differ from it
+/// only in marks, each with the cheapest slip.
+pub type MarksNear<'a> = &'a dyn Fn(&str, &str) -> Vec<WordNear>;
+
+/// Whether the fields learn, shared by all of them. `epoch` moves on every change and every
+/// forget, so a run that was open across one learns nothing, even when learning is back on by its
+/// end. `forgets` moves on every forget only: a run open across one is dropped, since it still
+/// guesses with what was forgotten.
+pub struct Learning {
+    on: AtomicBool,
+    epoch: AtomicU64,
+    forgets: AtomicU64,
+    /// How often each word that could be meant was left alone. Kept in memory only, so a word
+    /// typed once or twice never reaches the file.
+    left_alone: Mutex<HashMap<String, u8>>,
+    /// How many times each fixed word was put back as typed. Kept in memory only.
+    put_back: Mutex<HashMap<String, u8>>,
+    /// How many of those it takes to learn the word as typed; 0 never learns it.
+    kept_after: AtomicU8,
+    /// For each word reopened and typed over, the word it became and how many times in a row.
+    /// Kept in memory only.
+    typed_over: Mutex<HashMap<String, (String, u8)>>,
+    /// The words typed over often enough, and the word each becomes.
+    corrections: Mutex<Corrections>,
+    /// When each learned word was last learned, for the suggestion box.
+    recency: Mutex<Recency>,
+}
+
+#[derive(Default)]
+struct Corrections {
+    words: HashMap<String, String>,
+    /// Whether `words` changed since [`Learning::corrections_to_save`] last gave them.
+    changed: bool,
+}
+
+impl Learning {
+    pub fn new(on: bool) -> Learning {
+        Learning {
+            on: AtomicBool::new(on),
+            epoch: AtomicU64::new(0),
+            forgets: AtomicU64::new(0),
+            left_alone: Mutex::default(),
+            put_back: Mutex::default(),
+            kept_after: AtomicU8::new(KEPT_AFTER),
+            typed_over: Mutex::default(),
+            corrections: Mutex::default(),
+            recency: Mutex::default(),
+        }
+    }
+
+    fn recency(&self) -> MutexGuard<'_, Recency> {
+        self.recency.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Takes in what [`Learning::recency_to_save`] gave in an earlier session.
+    pub fn load_recency(&self, text: &str) {
+        *self.recency() = Recency::read(text);
+    }
+
+    /// The text to keep the recency of learned words in, if it changed since the last call; empty
+    /// when there is none.
+    pub fn recency_to_save(&self, dictionary: &timsen::Personal) -> Option<String> {
+        self.recency().take_text(|word| dictionary.knows(word))
+    }
+
+    /// What [`Learning::recency_to_save`] gave could not be written.
+    pub fn recency_unsaved(&self) {
+        self.recency().unsaved();
+    }
+
+    /// Learns `run` into `dictionary`, noting its words as used now.
+    pub(crate) fn teach(&self, dictionary: &mut Dictionary, run: &[Option<&str>]) {
+        dictionary.learn(run);
+        self.recency().note(run.iter().flatten().copied());
+    }
+
+    /// How many times a word must be put back as typed before it is learned so; 0 for never.
+    pub fn set_kept_after(&self, times: u8) {
+        self.kept_after.store(times, Ordering::SeqCst);
+    }
+
+    fn left_alone(&self) -> MutexGuard<'_, HashMap<String, u8>> {
+        self.left_alone.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn put_back(&self) -> MutexGuard<'_, HashMap<String, u8>> {
+        self.put_back.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Counts a fixed word put back as typed; true once that happened often enough to keep it so.
+    fn kept(&self, word: &str) -> bool {
+        let after = self.kept_after.load(Ordering::SeqCst);
+        if after == 0 {
+            return false;
+        }
+        let word = word.to_lowercase();
+        let mut counts = self.put_back();
+        let count = counts.entry(word.clone()).or_default();
+        *count = count.saturating_add(1);
+        let kept = *count >= after;
+        if kept {
+            counts.remove(&word);
+        }
+        kept
+    }
+
+    fn typed_over(&self) -> MutexGuard<'_, HashMap<String, (String, u8)>> {
+        self.typed_over.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn corrections(&self) -> MutexGuard<'_, Corrections> {
+        self.corrections.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Takes in what [`Learning::corrections_to_save`] gave in an earlier session; anything else
+    /// reads as no corrections.
+    pub fn load_corrections(&self, text: &str) {
+        let mut lines = text.lines();
+        if lines.next() != Some(CORRECTIONS_HEADER) {
+            return;
+        }
+        let words = lines
+            .filter_map(|line| {
+                let (typed, meant) = line.split_once('\t')?;
+                let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
+                (could_be_corrected(&typed) && could_be_corrected(&meant) && typed != meant)
+                    .then_some((typed, meant))
+            })
+            .collect();
+        *self.corrections() = Corrections {
+            words,
+            changed: false,
+        };
+    }
+
+    /// The text to keep the corrections in, if they changed since the last call; empty when
+    /// there are none.
+    pub fn corrections_to_save(&self) -> Option<String> {
+        let mut corrections = self.corrections();
+        if !std::mem::take(&mut corrections.changed) {
+            return None;
+        }
+        if corrections.words.is_empty() {
+            return Some(String::new());
+        }
+        let mut words: Vec<_> = corrections.words.iter().collect();
+        words.sort_unstable();
+        let mut text = format!("{CORRECTIONS_HEADER}\n");
+        for (typed, meant) in words {
+            text.push_str(&format!("{typed}\t{meant}\n"));
+        }
+        Some(text)
+    }
+
+    /// Each word typed over often enough with the word it becomes, by the word typed.
+    pub fn corrections_list(&self) -> Vec<(String, String)> {
+        let mut list: Vec<_> = (self.corrections().words.iter())
+            .map(|(typed, meant)| (typed.clone(), meant.clone()))
+            .collect();
+        list.sort_unstable();
+        list
+    }
+
+    /// What [`Learning::corrections_to_save`] gave could not be written.
+    pub fn corrections_unsaved(&self) {
+        self.corrections().changed = true;
+    }
+
+    /// Counts `typed` reopened and typed over as `meant`, both lower case; corrected so once that
+    /// happened often enough in a row.
+    pub(crate) fn count_typed_over(&self, typed: &str, meant: &str) {
+        if !self.on.load(Ordering::SeqCst) {
+            return;
+        }
+        let mut counts = self.typed_over();
+        let entry = counts
+            .entry(typed.to_string())
+            .or_insert_with(|| (meant.to_string(), 0));
+        if entry.0 != meant {
+            *entry = (meant.to_string(), 0);
+        }
+        entry.1 += 1;
+        if entry.1 >= CORRECTED_AFTER {
+            counts.remove(typed);
+            let mut corrections = self.corrections();
+            let before = corrections
+                .words
+                .insert(typed.to_string(), meant.to_string());
+            corrections.changed |= before.as_deref() != Some(meant);
+        }
+    }
+
+    /// `typed` was reopened and committed some other way: the count starts again.
+    pub(crate) fn uncount_typed_over(&self, typed: &str) {
+        self.typed_over().remove(typed);
+    }
+
+    /// The word `typed`, in lower case, was corrected to.
+    pub(crate) fn correction(&self, typed: &str) -> Option<String> {
+        if !self.on.load(Ordering::SeqCst) {
+            return None;
+        }
+        self.corrections().words.get(typed).cloned()
+    }
+
+    pub(crate) fn drop_correction(&self, typed: &str) {
+        let mut corrections = self.corrections();
+        corrections.changed |= corrections.words.remove(typed).is_some();
+        drop(corrections);
+        self.typed_over().remove(typed);
+    }
+
+    /// Counts a word typed and left alone; true once that happened often enough to mean it.
+    fn means(&self, word: &str) -> bool {
+        let word = word.to_lowercase();
+        let mut counts = self.left_alone();
+        let count = counts.entry(word.clone()).or_default();
+        *count += 1;
+        let meant = *count >= MEANT_AFTER;
+        if meant {
+            counts.remove(&word);
+        }
+        meant
+    }
+
+    /// Takes back the last count of a word that was reopened: it counts when it ends again.
+    fn uncount(&self, word: &str) {
+        let word = word.to_lowercase();
+        let mut counts = self.left_alone();
+        if let Some(count) = counts.get_mut(&word) {
+            *count -= 1;
+            if *count == 0 {
+                counts.remove(&word);
+            }
+        }
+    }
+
+    /// Everything learned was just forgotten.
+    pub fn forgot(&self) {
+        self.left_alone().clear();
+        self.put_back().clear();
+        self.typed_over().clear();
+        let mut corrections = self.corrections();
+        corrections.changed |= !corrections.words.is_empty();
+        corrections.words.clear();
+        drop(corrections);
+        self.recency().clear();
+        self.forgets.fetch_add(1, Ordering::SeqCst);
+        self.epoch.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn forgets(&self) -> u64 {
+        self.forgets.load(Ordering::SeqCst)
+    }
+
+    pub fn set(&self, on: bool) {
+        if self.on.swap(on, Ordering::SeqCst) != on {
+            self.left_alone().clear();
+            self.put_back().clear();
+            self.typed_over().clear();
+            self.epoch.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    fn epoch(&self) -> u64 {
+        self.epoch.load(Ordering::SeqCst)
+    }
+
+    fn allows(&self, epoch: u64) -> bool {
+        self.on.load(Ordering::SeqCst) && self.epoch() == epoch
+    }
+}
+
+pub struct Diacritics {
+    dictionary: Arc<Mutex<Dictionary>>,
+    /// Spellings a word typed without marks may mean as it is.
+    spelling: Arc<super::Dictionary>,
+    learning: Arc<Learning>,
+    /// The learning epoch when the run started.
+    run_epoch: u64,
+    /// The forget count when the run started.
+    run_forgets: u64,
+    /// The fixing margin the run started with, which it keeps when the setting changes.
+    run_margin: Option<f64>,
+    run: Option<Run<'static>>,
+    /// The run began with nothing before it, so its first word is not given marks.
+    starts_bare: bool,
+    /// The run's words as committed: one typed with marks is known to be right and is learned.
+    typed: Vec<String>,
+    /// Changes not pulled yet, each with the count of words committed when its part ended.
+    changes: Vec<(Change, usize)>,
+    /// Words committed since the field last moved its cursor; changes are placed from it.
+    words: usize,
+    /// The run ended and was learned, and is kept only so the fix of its last word can still be
+    /// undone, until the next word.
+    over: bool,
+    /// How many of the run's words are learned already, all of them once it is over.
+    learned: usize,
+    /// How many of the run's words can be a guess left alone: the last only once typed on.
+    guess_end: usize,
+    /// Words of the run whose guess the user changed or erased.
+    changed_guesses: Vec<usize>,
+    /// A change of the run may never have reached the field, so none of its guesses is trusted.
+    unshown: bool,
+    /// Guesses left alone in runs that are over, learned when the user next ends a run by typing:
+    /// until then Cứu dấu or a Backspace may still put one right.
+    left_guesses: Vec<LeftGuesses>,
+    /// Words of the run committed again as typed after their fix was undone: learned as typed.
+    undone: Vec<usize>,
+    /// Words of the run put back as typed too few times to learn: not learned at all.
+    held: Vec<usize>,
+    /// Words of the run a macro put there: the user did not type them, so they are never learned.
+    from_macro: Vec<usize>,
+    /// Words of the run picked from the suggestion box: learned as words typed with marks are,
+    /// but the last only once typed on.
+    picked: Vec<usize>,
+    /// How many words the last pick committed, for Backspace to take them all back.
+    last_pick: usize,
+    /// Whether a run end split the last pick, so Backspace could not reopen all of it.
+    pick_split: bool,
+    /// Words of the run typed without marks that nothing knew, or only learning knew: one left
+    /// alone often enough, or already learned, is learned as meant.
+    plain: Vec<usize>,
+    /// Whether this field counts those words.
+    counts_plain: bool,
+    /// The last word of the run that just ended, when it was counted as left alone: Backspace may
+    /// still reopen it.
+    counted_last: Option<String>,
+    /// The word an undo took back, as typed, and whether a macro put it there: committed again
+    /// unchanged, it stays so.
+    reopened: Option<(String, bool)>,
+    /// What the last commit put after its last word, until anything else is committed or a key
+    /// ends the run: only then can that word's fix be undone.
+    tail: Option<String>,
+    /// The last word committed made the word before it fixed.
+    later_fix: bool,
+    /// What the revert key just put back, until a second press brings the guess back or anything
+    /// else settles it.
+    reverted: Option<Reverted>,
+    /// How far a fix must score above the rest before it is made; None makes none.
+    fix_margin: Option<f64>,
+    reach: Reach,
+    style: ToneStyle,
+    /// What the field shows of the words committed since the cursor moved, each with the text
+    /// committed after it, from word `field_start` on: a change is applied as the text from its
+    /// first word to the cursor.
+    field: Vec<(String, String)>,
+    field_start: usize,
+    /// Word completion for the suggestion box, while it is on in this field.
+    completer: Option<Arc<Completer>>,
+    /// The words the keys being typed may grow into, read to tell whether they show as typed.
+    growths: OnceLock<Arc<Completer>>,
+}
+
+/// A poisoned lock still holds a usable dictionary: a panic elsewhere must not stop typing.
+fn lock(dictionary: &Mutex<Dictionary>) -> MutexGuard<'_, Dictionary> {
+    dictionary.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The completer for `table`, built once for all fields: building it reads the whole table.
+fn shared_completer(table: &Arc<Table>) -> Arc<Completer> {
+    static SHARED: Mutex<Option<(Weak<Table>, Arc<Completer>)>> = Mutex::new(None);
+    let mut shared = SHARED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((built_for, completer)) = shared.as_ref()
+        && built_for.upgrade().is_some_and(|t| Arc::ptr_eq(&t, table))
+    {
+        return Arc::clone(completer);
+    }
+    let completer = Arc::new(offered::completer(table));
+    *shared = Some((Arc::downgrade(table), Arc::clone(&completer)));
+    completer
+}
+
+/// Text cut into stretches of words that only whitespace separates, as a sentence reads: each holds its
+/// words and the text after each word. Text before the first word comes as a stretch with no words
+/// and that text as its one gap.
+fn stretches(text: &str) -> Vec<(Vec<&str>, Vec<&str>)> {
+    let mut out = Vec::new();
+    let (mut words, mut gaps) = (Vec::new(), Vec::new());
+    let mut rest = text;
+    while !rest.is_empty() {
+        let (word, after) = rest.split_at(
+            rest.find(|c: char| !c.is_alphabetic())
+                .unwrap_or(rest.len()),
+        );
+        let (gap, next) = after.split_at(after.find(char::is_alphabetic).unwrap_or(after.len()));
+        if word.is_empty() {
+            out.push((Vec::new(), vec![gap]));
+        } else {
+            words.push(word);
+            gaps.push(gap);
+        }
+        if !words.is_empty() && (!gap.chars().all(char::is_whitespace) || next.is_empty()) {
+            out.push((std::mem::take(&mut words), std::mem::take(&mut gaps)));
+        }
+        rest = next;
+    }
+    out
+}
+
+/// Restores each stretch of words that only spaces separate as one run, as a sentence reads, and
+/// keeps everything between the words as it is.
+pub(crate) fn restore_runs(text: &str, restore: impl Fn(&[&str]) -> Vec<String>) -> String {
+    let mut out = String::new();
+    for (words, gaps) in stretches(text) {
+        let restored = if words.is_empty() {
+            Vec::new()
+        } else {
+            restore(&words)
+        };
+        let restored = if restored.len() == words.len() {
+            restored
+        } else {
+            words.iter().map(|w| (*w).to_string()).collect()
+        };
+        for (i, gap) in gaps.iter().enumerate() {
+            out.push_str(restored.get(i).map_or("", String::as_str));
+            out.push_str(gap);
+        }
+    }
+    out
+}
+
+/// A stretch of a selection as Cứu dấu writes it back.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Piece {
+    /// Text kept as it is, such as what lies between the words.
+    Kept(String),
+    /// A word: as it was selected, what to write at once, whether it may stay without asking, and
+    /// up to three spellings to offer, the word as typed among them (in the tone placement set).
+    Word {
+        typed: String,
+        shown: String,
+        sure: bool,
+        choices: Vec<String>,
+    },
+}
+
+impl Piece {
+    /// The text the piece writes at once.
+    pub fn text(&self) -> &str {
+        match self {
+            Piece::Kept(text) | Piece::Word { shown: text, .. } => text,
+        }
+    }
+}
+
+/// A selection cut as `restore_runs` cuts it, each stretch of words given its marks by `select`.
+/// A stretch `select` returns the wrong number of words for is kept as it is, and so is a word next
+/// to a combining mark: the cut leaves the mark out of the word, so a mark given to the word would
+/// be a second one.
+pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece>) -> Vec<Piece> {
+    let combining = |c: char| ('\u{300}'..='\u{36f}').contains(&c);
+    let mut out = Vec::new();
+    let mut before = "";
+    for (words, gaps) in stretches(text) {
+        let picked = if words.is_empty() {
+            Vec::new()
+        } else {
+            select(&words)
+        };
+        let fits = picked.len() == words.len();
+        for (i, gap) in gaps.iter().enumerate() {
+            if let Some(word) = words.get(i) {
+                let touches = before.ends_with(combining) || gap.starts_with(combining);
+                out.push(match picked.get(i) {
+                    Some(piece) if fits && !touches => piece.clone(),
+                    _ => Piece::Kept((*word).to_string()),
+                });
+            }
+            if !gap.is_empty() {
+                out.push(Piece::Kept((*gap).to_string()));
+            }
+            before = gap;
+        }
+    }
+    out
+}
+
+/// Whether `a` then `b` make a listed name, case aside, whichever tone style their marks are in.
+pub(super) fn makes_name(table: &timsen::Table, a: &str, b: &str) -> bool {
+    is_listed_name(table, &[a, b])
+}
+
+/// Whether `words`, case aside, are a listed name.
+fn is_listed_name(table: &timsen::Table, words: &[&str]) -> bool {
+    let low: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
+    let low: Vec<&str> = low.iter().map(String::as_str).collect();
+    let styles = [ToneStyle::New, ToneStyle::Old].map(|style| table.listed_name(&low, style));
+    // Each word may be marked in either style, so they are matched one by one.
+    let matches = |i: usize, word: &str| styles.iter().flatten().any(|name| name[i] == word);
+    low.iter().enumerate().all(|(i, w)| matches(i, w))
+}
+
+/// Whether a word of two letters or more is written in capitals.
+fn in_capitals(word: &str) -> bool {
+    word.chars().count() > 1 && !word.chars().any(char::is_lowercase)
+}
+
+/// `change` reaching back to the run's first word when `shown` gives it marks it was not typed with,
+/// which a name gave it before it stopped matching: the guess may want those marks too.
+fn with_first(shown: &[String], change: Option<Change>, typed: &str) -> Option<Change> {
+    let first = shown.first()?;
+    let stale = first != typed && without_diacritics(first) == without_diacritics(typed);
+    if !stale || change.as_ref().is_some_and(|c| c.first == 0) {
+        return change;
+    }
+    let (from, mut old, mut new) =
+        change.map_or((1, Vec::new(), Vec::new()), |c| (c.first, c.old, c.new));
+    old.splice(0..0, shown[..from].iter().cloned());
+    new.splice(0..0, shown[..from].iter().cloned());
+    Some(Change { first: 0, old, new })
+}
+
+/// `change` with the run's first word, `typed`, left as typed where a guess would give it marks:
+/// with no word before it, the guess has nothing to go on. A slip or the raw letters still change
+/// it, and marks a name gave it go once the name no longer matches.
+pub(super) fn unmarked_first(mut change: Change, typed: &str) -> Option<Change> {
+    if change.first == 0 {
+        let plain = without_diacritics(&change.new[0]);
+        if plain != change.new[0] && without_diacritics(&change.old[0]) == plain {
+            let as_typed = without_diacritics(typed) == plain;
+            change.new[0] = if as_typed { typed } else { &change.old[0] }.to_string();
+        }
+        let same = (change.old.iter().zip(&change.new))
+            .take_while(|(old, new)| old == new)
+            .count();
+        change.first = same;
+        change.old.drain(..same);
+        change.new.drain(..same);
+    }
+    (!change.old.is_empty()).then_some(change)
+}
+
+/// The words of committed text: letters only, as a run splits at digits and symbols.
+pub(crate) fn words_of(text: &str) -> Vec<&str> {
+    text.split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
+        .collect()
+}
+
+impl Diacritics {
+    pub fn new(dictionary: Arc<Mutex<Dictionary>>, learning: Arc<Learning>) -> Diacritics {
+        let (run_epoch, run_forgets) = (learning.epoch(), learning.forgets());
+        Diacritics {
+            dictionary,
+            spelling: Arc::default(),
+            learning,
+            run_epoch,
+            run_forgets,
+            run_margin: None,
+            run: None,
+            starts_bare: false,
+            typed: Vec::new(),
+            changes: Vec::new(),
+            words: 0,
+            over: false,
+            learned: 0,
+            guess_end: 0,
+            changed_guesses: Vec::new(),
+            unshown: false,
+            left_guesses: Vec::new(),
+            undone: Vec::new(),
+            held: Vec::new(),
+            from_macro: Vec::new(),
+            picked: Vec::new(),
+            last_pick: 0,
+            pick_split: false,
+            plain: Vec::new(),
+            counts_plain: false,
+            counted_last: None,
+            reopened: None,
+            tail: None,
+            later_fix: false,
+            completer: None,
+            growths: OnceLock::new(),
+            reverted: None,
+            fix_margin: Some(FIX_MARGIN),
+            reach: Reach::Run,
+            style: ToneStyle::New,
+            field: Vec::new(),
+            field_start: 0,
+        }
+    }
+
+    pub fn set_spelling(&mut self, spelling: Arc<super::Dictionary>) {
+        self.spelling = spelling;
+    }
+
+    /// The margin runs started from now on fix syllables the table does not know by, or None
+    /// for no fixing.
+    pub fn set_fixing(&mut self, margin: Option<f64>) {
+        self.fix_margin = margin;
+    }
+
+    /// Whether words without marks that nothing knows count here toward being learned as meant.
+    pub fn set_counting_plain(&mut self, on: bool) {
+        self.counts_plain = on;
+        if !on {
+            self.plain.clear();
+        }
+    }
+
+    /// How far back a change may reach.
+    pub fn set_reach(&mut self, reach: Reach) {
+        self.reach = reach;
+    }
+
+    /// The tone placement the changes follow, as the engine's own words do.
+    pub fn set_style(&mut self, style: ToneStyle) {
+        self.style = style;
+    }
+
+    /// Text typed without marks with the marks the dictionary gives it, learning nothing.
+    pub fn restore(&self, text: &str, style: ToneStyle) -> String {
+        let personal = lock(&self.dictionary).snapshot();
+        restore_runs(text, |words| personal.restore(words, style))
+    }
+
+    /// A selection with the marks the dictionary gives it and the words to ask about, learning
+    /// nothing; see `timsen::Table::restore_selection`.
+    pub fn restore_selection(&self, text: &str, style: ToneStyle) -> Vec<Piece> {
+        let personal = lock(&self.dictionary).snapshot();
+        selection_pieces(text, |words| {
+            (personal.restore_selection(words, style).into_iter())
+                .zip(words)
+                .map(|(s, typed)| Piece::Word {
+                    typed: (*typed).to_string(),
+                    shown: s.shown,
+                    sure: s.sure,
+                    choices: s.choices,
+                })
+                .collect()
+        })
+    }
+
+    fn margin(&self) -> Option<f64> {
+        self.fix_margin
+    }
+
+    /// Whether the last commit ended in a word Đoán dấu fixed or marked, so that it shows other
+    /// than typed: an undo would take that back. A fix the word made before it goes first, being
+    /// the likelier mistake.
+    pub fn can_undo(&self) -> bool {
+        self.tail.is_some()
+            && (self.run.as_ref()).is_some_and(|run| {
+                let last = run.len().checked_sub(1);
+                last.is_some_and(|k| {
+                    run.last_fix() == Some(k)
+                        || run.shown().get(k) != self.typed.get(k) && !self.can_undo_earlier()
+                })
+            })
+    }
+
+    /// Word `typed` was reopened and committed again as `meant`: a correction when the two are a
+    /// slip or two apart and only `meant` is a word. A word that is one was rewritten on purpose.
+    /// Words that differ only in marks are Đoán dấu's to tell apart by the words around them.
+    pub fn typed_over(&self, typed: &str, meant: &str) {
+        typed_over(&self.learning, &self.spelling, typed, meant);
+    }
+
+    /// Word `typed` was reopened and replaced by something other than one typed word.
+    pub fn not_typed_over(&self, typed: &str) {
+        self.learning.uncount_typed_over(&typed.to_lowercase());
+    }
+
+    /// The word `typed` became when it was typed over often enough.
+    pub fn correction(&self, typed: &str) -> Option<String> {
+        self.learning.correction(&typed.to_lowercase())
+    }
+
+    /// Backspace took a correction of `typed` back: it stays as typed.
+    pub fn correction_taken_back(&self, typed: &str) {
+        self.learning.drop_correction(&typed.to_lowercase());
+    }
+
+    /// Takes the last word committed out of the run when it was fixed, for the engine to reopen
+    /// as typed. Returns the text the field shows from that word on, which the commit ended, and
+    /// the word as typed. Committed again unchanged, it stays as typed and is learned so.
+    pub fn undo_fix(&mut self) -> Option<(String, String)> {
+        self.settle_revert();
+        // Until the front end applies the changes, the field does not show the fix.
+        if !self.can_undo() || !self.changes.is_empty() {
+            return None;
+        }
+        let (shown, typed, from_macro) = self.pop_last_word()?;
+        self.reopened = Some((typed.clone(), from_macro));
+        Some((shown, typed))
+    }
+
+    /// Takes the last word committed out of the run for the engine to reopen: the text the field
+    /// shows from it on, the word as committed, and whether a macro put it there.
+    fn pop_last_word(&mut self) -> Option<(String, String, bool)> {
+        // Only the key that ended the word may follow it, since the word reopens as letters alone
+        // and anything else after it (a digit) would be lost.
+        if self.tail.as_ref().is_some_and(|t| t.chars().count() > 1) {
+            return None;
+        }
+        let tail = self.tail.take()?;
+        let run = self.run.as_mut()?;
+        let shown = run.shown().last()?.clone() + &tail;
+        run.pop();
+        let typed = self.typed.pop()?;
+        let from_macro = self.from_macro.last() == Some(&self.typed.len());
+        if from_macro {
+            self.from_macro.pop();
+        }
+        self.picked.retain(|&k| k < self.typed.len());
+        self.plain.retain(|&k| k < self.typed.len());
+        self.words -= 1;
+        self.field.pop();
+        self.over = false;
+        self.learned = self.learned.min(run.len());
+        // Every word before the one taken back was typed on.
+        self.guess_end = run.len();
+        self.changed_guesses.retain(|&k| k < run.len());
+        self.later_fix = false;
+        Some((shown, typed, from_macro))
+    }
+
+    /// Turns word completion on or off for this field.
+    pub fn set_suggesting(&mut self, on: bool) {
+        self.completer = on.then(|| shared_completer(lock(&self.dictionary).table()));
+    }
+
+    /// Up to `n` words that a word begun as `typed`, with keys `keys`, may grow into after the
+    /// words the run shows, by the table and what was learned; a run that ended leaves a sentence
+    /// start. Words have their tones placed as `style` says.
+    pub fn suggestions(&self, typed: &str, keys: &str, n: usize, style: ToneStyle) -> Vec<String> {
+        let Some(completer) = &self.completer else {
+            return Vec::new();
+        };
+        let learned = lock(&self.dictionary).snapshot();
+        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let recency = self.learning.recency();
+        let lift = |word: &str| recency.lift(word);
+        completer.complete_boosted(&learned, &context, typed, keys, n, style, &lift)
+    }
+
+    /// Up to `n` runs of up to `words` words that begin with a word begun as `typed`, with keys
+    /// `keys`, after the words the run shows, best first; a run that makes a listed name gets
+    /// its capitals (`viet` → `Việt Nam`).
+    pub fn phrases(
+        &self,
+        typed: &str,
+        keys: &str,
+        words: usize,
+        n: usize,
+        style: ToneStyle,
+    ) -> Vec<String> {
+        let Some(completer) = &self.completer else {
+            return Vec::new();
+        };
+        let (learned, table) = {
+            let dictionary = lock(&self.dictionary);
+            (dictionary.snapshot(), Arc::clone(dictionary.table()))
+        };
+        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let mut context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        // A first word left plain on purpose leads the table to runs it saw typed without marks.
+        if self.starts_bare && context.first().is_some_and(|w| without_diacritics(w) == *w) {
+            context.remove(0);
+        }
+        let least = [PHRASE_NEXT, PHRASE_THIRD];
+        let runs = completer.phrases(&learned, &context, typed, keys, words, n, least, style);
+        (runs.into_iter())
+            .map(|run| {
+                let parts: Vec<&str> = run.split(' ').collect();
+                // The longest name the run begins with gets its capitals.
+                let name = (2..=parts.len())
+                    .rev()
+                    .find(|&k| !in_capitals(typed) && is_listed_name(&table, &parts[..k]));
+                let Some(k) = name else {
+                    return run;
+                };
+                let capitals: Vec<String> = (parts.iter().enumerate())
+                    .map(|(i, w)| {
+                        if i < k {
+                            super::capitalize_first(w)
+                        } else {
+                            w.to_string()
+                        }
+                    })
+                    .collect();
+                capitals.join(" ")
+            })
+            .collect()
+    }
+
+    /// Up to `n` words likely to follow the run's words, best first, for the box before a letter is
+    /// typed: only right after a word and a space, and only when the first is likely enough.
+    pub fn next_words(&self, n: usize, style: ToneStyle) -> Vec<String> {
+        let Some(completer) = &self.completer else {
+            return Vec::new();
+        };
+        if self.over || self.tail.as_deref() != Some(" ") {
+            return Vec::new();
+        }
+        let shown = self.run.as_ref().map_or(&[][..], Run::shown);
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let (learned, table) = {
+            let dictionary = lock(&self.dictionary);
+            (dictionary.snapshot(), Arc::clone(dictionary.table()))
+        };
+        let words = completer.next_words(&learned, &context, n, style);
+        let sure = words.first().is_some_and(|w| w.1 >= NEXT_SURE);
+        // After a word written with a capital, a word that makes a listed name with it gets one too.
+        // A word in capitals is a heading's, whose words keep the case the user gives them.
+        let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
+        let last = (context.last())
+            .filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
+        let names = |words: Vec<String>| {
+            let first = words.first().map_or("", String::as_str);
+            let makes = last.is_some_and(|last| makes_name(&table, last, first));
+            let text = words.join(" ");
+            if makes {
+                super::capitalize_first(&text)
+            } else {
+                text
+            }
+        };
+        let sayings: Vec<String> = if opens_prose(&context) {
+            Vec::new()
+        } else {
+            let rests = table.saying_rests(&context, style);
+            rests.into_iter().map(names).collect()
+        };
+        let words = (words.into_iter())
+            .filter(|_| sure)
+            .map(|w| names(vec![w.0]))
+            .filter(|w| !sayings.contains(w));
+        let mut offered: Vec<String> = sayings.iter().cloned().chain(words).collect();
+        offered.truncate(n);
+        offered
+    }
+
+    /// The spellings with marks of `typed`, a word without marks that starts a run, best first,
+    /// the share of `Completer::whole_words`, and the listed name the best one begins when the
+    /// next word is sure enough; none when the box offers no word of just those letters. Such a
+    /// word is left plain at its word end, so the box offers its marks instead.
+    pub fn first_word_marks(&self, typed: &str, style: ToneStyle) -> FirstWord {
+        // A word taken back out of a run leaves it empty, and the next word starts it anew.
+        let starts_run =
+            (self.run.as_ref()).is_none_or(|run| self.over || self.starts_bare && run.is_empty());
+        let Some(completer) = self.completer.as_ref().filter(|_| starts_run) else {
+            return FirstWord::default();
+        };
+        if without_diacritics(typed) != typed {
+            return FirstWord::default();
+        }
+        let dictionary = lock(&self.dictionary);
+        let learned = dictionary.snapshot();
+        let table = Arc::clone(dictionary.table());
+        let mut typing = dictionary.typing();
+        drop(dictionary);
+        let Some((words, whole)) = completer.whole_words(&learned, &[], typed, style) else {
+            return FirstWord::default();
+        };
+        if words.is_empty() {
+            return FirstWord {
+                whole,
+                ..FirstWord::default()
+            };
+        }
+        typing.push(typed);
+        let best = typing.choices(1, false, style).pop();
+        let marks: Vec<String> = (best.into_iter().flat_map(|c| c.spellings))
+            .filter(|s| without_diacritics(s) != *s)
+            .collect();
+        let name = marks.first().and_then(|first| {
+            let (next, score) = (completer.next_words(&learned, &[first], 1, style)).pop()?;
+            (score >= PAIR_SURE && makes_name(&table, first, &next)).then(|| {
+                let name = format!("{} {next}", first.to_lowercase());
+                if in_capitals(typed) {
+                    name.to_uppercase()
+                } else {
+                    let words: Vec<String> = name.split(' ').map(super::capitalize_first).collect();
+                    words.join(" ")
+                }
+            })
+        });
+        FirstWord { marks, whole, name }
+    }
+
+    /// Whether the keys of a word being typed show as typed rather than as `composed`, after the
+    /// words the run shows: `showing` says whether they do now, `english` whether the keys spell
+    /// an English word.
+    pub fn shows_keys(&self, composed: &str, keys: &str, showing: bool, english: bool) -> bool {
+        if composed == keys {
+            return showing;
+        }
+        let dictionary = lock(&self.dictionary);
+        let growths = self
+            .growths
+            .get_or_init(|| shared_completer(dictionary.table()));
+        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let share = growths.raw_share(dictionary.table(), &context, composed, keys);
+        // A crude word is one the table must be surer of than RAW_CONFIDENCE: `sex` for sẽ.
+        let crude = !shows_keys_at(Some(RAW_CONFIDENCE), keys, false);
+        if english && !showing && !crude && share.is_some_and(|s| s >= ENGLISH_SHARE) {
+            return true;
+        }
+        shows_keys_at(share, keys, showing)
+    }
+
+    /// Takes the words of the last pick back out of the run: the text the field shows from them
+    /// to the cursor. None when the last words are not those, or before the changes are applied.
+    pub fn take_back_pick(&mut self) -> Option<String> {
+        self.settle_revert();
+        if self.last_pick == 0 || self.pick_split {
+            return None;
+        }
+        let first = self.typed.len().checked_sub(self.last_pick)?;
+        let all_picked = (first..self.typed.len()).all(|k| self.picked.contains(&k));
+        // A word reopens only after the one key that ended it, so check all before taking any.
+        let between = self.field.len().checked_sub(self.last_pick)?..self.field.len() - 1;
+        let single_keys = (self.field[between].iter()).all(|(_, after)| after.chars().count() <= 1);
+        if !self.changes.is_empty() || !all_picked || !single_keys {
+            return None;
+        }
+        let mut shown = self.pop_last_word()?.0;
+        for _ in 1..self.last_pick {
+            // The word before ends with what the field shows between the two.
+            self.tail = self.field.last().map(|(_, after)| after.clone());
+            shown = self.pop_last_word()?.0 + &shown;
+        }
+        self.last_pick = 0;
+        Some(shown)
+    }
+
+    /// Whether the last commit ended in a word that made the word before it fixed: an undo would
+    /// take that fix back.
+    pub fn can_undo_earlier(&self) -> bool {
+        self.later_fix
+            && self.tail.is_some()
+            && self.reach == Reach::Run
+            && (self.run.as_ref()).is_some_and(|run| run.last_fix() == run.len().checked_sub(2))
+    }
+
+    /// The text the field shows from the word `undo_earlier_fix` would bring back to the cursor.
+    pub fn earlier_fix_shown(&self) -> Option<String> {
+        // Until the front end applies the changes, the field does not show the fix.
+        if !self.can_undo_earlier() || !self.changes.is_empty() {
+            return None;
+        }
+        let from = self.words.checked_sub(2)?.checked_sub(self.field_start)?;
+        Some(self.field_text(from))
+    }
+
+    /// Takes back the fix the last word committed made to the word before it, which stays as
+    /// typed from then on and is learned so. Returns the text the field shows from that word to
+    /// the cursor, and the text to show there instead.
+    pub fn undo_earlier_fix(&mut self) -> Option<Replacement> {
+        self.settle_revert();
+        self.earlier_fix_shown()?;
+        self.later_fix = false;
+        let run = self.run.as_mut()?;
+        let at = run.len() - 2;
+        run.undo_fix();
+        // Only this word, which is what `earlier_fix_shown` had checked: what the run now reads
+        // otherwise around it changes with the next word, as any guess does.
+        let change = Change {
+            first: at,
+            old: vec![run.shown()[at].clone()],
+            new: vec![self.typed[at].clone()],
+        };
+        if !run.apply(&change) {
+            return None;
+        }
+        self.changes.push((change, self.words - 1));
+        self.put_back_as_typed(at);
+        self.pull_field_change()
+    }
+
+    /// The words of the run the revert key puts back as typed: those Đoán dấu changed, within
+    /// `scope`. In a run typed without a single mark the guess marks nearly every word, so only
+    /// fixed letters go back there; with no fixed letters the marks go back, as the run may have
+    /// been meant without them (kho ca dao).
+    fn revert_targets(&self, scope: RevertScope) -> Vec<usize> {
+        let Some(run) = self.run.as_ref().filter(|_| self.reach == Reach::Run) else {
+            return Vec::new();
+        };
+        let shown = run.shown();
+        let words = 0..shown.len().min(self.typed.len());
+        let letters_fixed = |i: usize| {
+            !self.from_macro.contains(&i)
+                && without_diacritics(&self.typed[i]) != without_diacritics(&shown[i])
+        };
+        let marks_typed = self.typed.iter().any(|w| without_diacritics(w) != *w);
+        let marks_too = marks_typed || !words.clone().any(letters_fixed);
+        words
+            .filter(|&i| {
+                let in_scope = match scope {
+                    RevertScope::Run => true,
+                    RevertScope::LastWords(n) => i + n >= shown.len(),
+                    RevertScope::Unsure => {
+                        letters_fixed(i)
+                            || (run.confidence(i, self.over, self.style))
+                                .is_some_and(|c| c < UNSURE)
+                    }
+                };
+                self.typed[i] != shown[i]
+                    && !self.from_macro.contains(&i)
+                    && (marks_too || letters_fixed(i))
+                    && in_scope
+            })
+            .collect()
+    }
+
+    /// Where word `at` of the run is among the words the field shows.
+    fn field_index(&self, at: usize) -> Option<usize> {
+        let run = self.run.as_ref()?;
+        (self.words.checked_sub(run.len().checked_sub(at)?)?).checked_sub(self.field_start)
+    }
+
+    /// The text the field shows from the first word `revert` would change to the cursor, for the
+    /// front end to check first; None when it would change nothing.
+    pub fn revert_shown(&self, scope: RevertScope) -> Option<String> {
+        // Until the front end applies the changes, the field does not show them.
+        if !self.changes.is_empty() {
+            return None;
+        }
+        let first = match &self.reverted {
+            Some(reverted) => reverted.first,
+            None => *self.revert_targets(scope).first()?,
+        };
+        Some(self.field_text(self.field_index(first)?))
+    }
+
+    /// Puts the words `revert_shown` found back as typed, where they stay; right after that, puts
+    /// them back as Đoán dấu had them. Returns the text the field shows from the first of them to
+    /// the cursor, and the text to show there instead.
+    pub fn revert(&mut self, scope: RevertScope) -> Option<Replacement> {
+        self.revert_shown(scope)?;
+        let targets = self.reverted.is_none().then(|| self.revert_targets(scope));
+        let reverted = self.reverted.take();
+        let run = self.run.as_mut()?;
+        let change = match (reverted, targets) {
+            (Some(reverted), _) => {
+                let end = reverted.first + reverted.guessed.len();
+                let old = run.shown().get(reverted.first..end)?.to_vec();
+                for held in reverted.held {
+                    run.release(held);
+                }
+                Change {
+                    first: reverted.first,
+                    old,
+                    new: reverted.guessed,
+                }
+            }
+            (None, Some(targets)) => {
+                let (&first, &last) = (targets.first()?, targets.last()?);
+                let guessed = run.shown().get(first..=last)?.to_vec();
+                let mut new = guessed.clone();
+                let mut held = Vec::new();
+                for i in targets {
+                    if let Some(h) = run.keep(i, &self.typed[i]) {
+                        new[i - first] = self.typed[i].clone();
+                        held.push(h);
+                    }
+                }
+                self.reverted = Some(Reverted {
+                    held,
+                    first,
+                    guessed: guessed.clone(),
+                });
+                Change {
+                    first,
+                    old: guessed,
+                    new,
+                }
+            }
+            (None, None) => return None,
+        };
+        if !run.apply(&change) {
+            self.reverted = None;
+            return None;
+        }
+        let end = self.words - (run.len() - change.first - change.old.len());
+        self.changes.push((change, end));
+        self.later_fix = false;
+        self.pull_field_change()
+    }
+
+    /// The words the revert key put back stay so: each counts toward being learned as typed.
+    fn settle_revert(&mut self) {
+        if let Some(reverted) = self.reverted.take() {
+            for held in reverted.held {
+                self.put_back_as_typed(held.at());
+            }
+        }
+    }
+
+    /// Word `at` of the run was put back as typed after its fix: learned so once that happened
+    /// often enough, and not learned at all until then. A macro's word is never learned.
+    fn put_back_as_typed(&mut self, at: usize) {
+        if self.from_macro.contains(&at) {
+            return;
+        }
+        if self.learning.allows(self.run_epoch) && self.learning.kept(&self.typed[at]) {
+            self.learn_as_typed(at);
+        } else {
+            self.held.push(at);
+        }
+    }
+
+    /// Learns word `at` of the run as typed: with the rest of the run when that is still to come,
+    /// alone when the words around it are learned already.
+    fn learn_as_typed(&mut self, at: usize) {
+        if at >= self.learned {
+            self.undone.push(at);
+            return;
+        }
+        if self.from_macro.contains(&at) {
+            return;
+        }
+        let mut run = vec![None; self.typed.len()];
+        run[at] = Some(self.typed[at].as_str());
+        // Checked under the lock a forget takes, as in `learn`.
+        let mut dictionary = lock(&self.dictionary);
+        if self.learning.allows(self.run_epoch) {
+            self.learning.teach(&mut dictionary, &run);
+        }
+    }
+
+    /// What the engine committed at a word end, and its keys; `typed` is false for a macro's text.
+    /// Anything but letters and spaces ends the run where it stands, so a macro of two sentences
+    /// makes two runs. `near` is asked about a typed word nothing knows.
+    pub fn committed(
+        &mut self,
+        text: &str,
+        keys: &str,
+        typed: bool,
+        near: WordsNear,
+        marks: Option<MarksNear>,
+    ) {
+        self.take_in(text, keys, typed.then_some((near, marks)), false);
+    }
+
+    /// A chat abbreviation's text: its words are context for the others, never guessed and never
+    /// learned.
+    pub fn committed_as_written(&mut self, text: &str) {
+        self.take_in(text, "", None, true);
+    }
+
+    /// Words picked from the suggestion box and the space after them: never guessed, and learned
+    /// as typed with marks, since the user chose that spelling.
+    pub fn committed_as_picked(&mut self, text: &str) {
+        self.take_in(text, "", None, true);
+        self.last_pick = 0;
+        for _ in words_of(text) {
+            let Some(at) = self.typed.len().checked_sub(self.last_pick + 1) else {
+                break;
+            };
+            let Some(i) = self.from_macro.iter().rposition(|&k| k == at) else {
+                break;
+            };
+            self.from_macro.remove(i);
+            self.picked.push(at);
+            self.last_pick += 1;
+        }
+        self.picked.sort_unstable();
+        self.pick_split = self.last_pick < words_of(text).len();
+    }
+
+    /// A word typed and committed as its keys because the words before made them sure, with
+    /// what they compose: the word stays on its keys until the composed one wins as surely.
+    pub fn committed_on_keys(&mut self, text: &str, keys: &str, composed: &str, near: WordsNear) {
+        self.take_in_on_keys(text, keys, Some((near, None)), false, Some(composed));
+    }
+
+    fn take_in(
+        &mut self,
+        text: &str,
+        keys: &str,
+        near: Option<(WordsNear, Option<MarksNear>)>,
+        written: bool,
+    ) {
+        self.take_in_on_keys(text, keys, near, written, None);
+    }
+
+    /// [`Diacritics::take_in`] for a word whose keys showed as typed, when `on_keys` gives what
+    /// they compose.
+    fn take_in_on_keys(
+        &mut self,
+        text: &str,
+        keys: &str,
+        near: Option<(WordsNear, Option<MarksNear>)>,
+        written: bool,
+        on_keys: Option<&str>,
+    ) {
+        // The keys end with the one that ended the word, and read one word only.
+        let keys = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let keys = (words_of(text).len() == 1).then_some(keys);
+        self.settle_revert();
+        self.drop_forgotten_run();
+        if !text.is_empty() {
+            self.last_pick = 0;
+        }
+        self.later_fix = false;
+        let reopened = self.reopened.take();
+        let last = text.rfind(char::is_alphabetic);
+        let tail = last.map(|i| text[i..].chars().skip(1).collect());
+        let mut open = false;
+        for piece in text.split_inclusive(|c: char| !c.is_alphabetic()) {
+            let word = piece.trim_end_matches(|c: char| !c.is_alphabetic());
+            let after = piece[word.len()..].to_string();
+            if !word.is_empty() {
+                let taken_back = !open && reopened.as_ref().is_some_and(|(w, _)| w == word);
+                let on_keys = on_keys.filter(|_| keys.is_some() && !taken_back);
+                self.push(word, keys, written || taken_back, on_keys, near);
+                if near.is_none() || taken_back && reopened.as_ref().is_some_and(|(_, m)| *m) {
+                    self.from_macro.push(self.typed.len() - 1);
+                }
+                if taken_back {
+                    self.put_back_as_typed(self.typed.len() - 1);
+                }
+                self.field.push((word.to_string(), after));
+                open = true;
+            } else if let Some((_, last)) = self.field.last_mut() {
+                last.push_str(&after);
+            }
+            if piece.ends_with(|c: char| !c.is_alphabetic() && c != ' ') {
+                self.change(true);
+                self.end_run(true);
+                open = false;
+            }
+        }
+        if open {
+            self.change(false);
+        }
+        // Only now: the run this commit's words started has forgotten the tail of the one before.
+        self.tail = tail;
+    }
+
+    /// The field no longer shows the space the last commit ended with: a mark typed next took its
+    /// place. False, changing nothing, when that commit ended with anything else.
+    pub fn drop_space_after_last(&mut self) -> bool {
+        match self.field.last_mut() {
+            Some((_, after)) if after == " " => {
+                after.clear();
+                self.tail = None;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// A key the engine forwards (Enter, Tab, a symbol after a space): the run ends where it is,
+    /// and the key, such as Home, may move the cursor off the last word, so its fix stays.
+    /// `typed_on` is false for a key that may be about to remove that word.
+    pub fn ended_at_key(&mut self, typed_on: bool) {
+        self.settle_revert();
+        self.drop_forgotten_run();
+        self.change(true);
+        self.end_run(typed_on);
+        self.reopened = None;
+        self.tail = None;
+        self.later_fix = false;
+    }
+
+    /// A key the engine never sees typed on from the last word, as Enter after a space does: the
+    /// run ends there with that word left alone.
+    pub fn typed_on(&mut self) {
+        self.settle_revert();
+        self.end_run(true);
+    }
+
+    /// The front end took `word` back from the field to type on, so it was not left alone. One not
+    /// learned yet stays in the run unlearned, to be learned as what it is ended as.
+    pub fn taken_back(&mut self, word: &str) {
+        if self.counted_last.as_deref() == Some(word) {
+            self.erased_back();
+        }
+        let last = self.typed.len().checked_sub(1);
+        if let Some(k) = last.filter(|&k| k >= self.learned && self.typed[k] == word) {
+            self.held.push(k);
+        }
+        let shown_last = self.run.as_ref().and_then(|r| r.shown().get(last?));
+        if shown_last.is_some_and(|s| s == word) {
+            self.changed_guesses.extend(last);
+        } else if self.run.is_none() {
+            self.left_guesses.clear();
+        }
+    }
+
+    /// The user changed the words of `text` with Cứu dấu or typed over them, at a place it cannot
+    /// tell: none of their guesses is left alone.
+    pub fn guess_changed(&mut self, text: &str) {
+        for word in words_of(text) {
+            if let Some(run) = &self.run {
+                let shown = run.shown().iter().take(self.typed.len()).enumerate();
+                let changed: Vec<usize> =
+                    shown.filter(|(_, s)| *s == word).map(|(k, _)| k).collect();
+                self.changed_guesses.extend(changed);
+            }
+            for w in self
+                .left_guesses
+                .iter_mut()
+                .flat_map(|l| l.words.iter_mut())
+            {
+                if w.as_deref() == Some(word) {
+                    *w = None;
+                }
+            }
+        }
+    }
+
+    /// A change was dropped before the field showed it, so what the field shows is not known.
+    pub fn edit_dropped(&mut self) {
+        self.unshown = true;
+        self.left_guesses.clear();
+    }
+
+    /// Backspace came before any other word: it may be erasing the word that was just counted as
+    /// left alone, and an app that shows none of its text cannot tell.
+    pub fn erased_back(&mut self) {
+        if let Some(word) = self.counted_last.take() {
+            self.learning.uncount(&word);
+        }
+        // With the run gone, the word erased cannot be told apart, so nothing waits.
+        match self.typed.len().checked_sub(1) {
+            Some(last) if self.run.is_some() => self.changed_guesses.push(last),
+            _ => self.left_guesses.clear(),
+        }
+    }
+
+    /// A reset: the cursor moved or the field lost focus, so the field no longer holds the run
+    /// where its changes would go. The run ends without changing anything.
+    pub fn reset(&mut self) {
+        self.settle_revert();
+        self.end_run(false);
+        self.set_aside_guesses();
+        self.forget_run();
+        self.changes.clear();
+        self.words = 0;
+        self.field.clear();
+        self.field_start = 0;
+    }
+
+    fn change(&mut self, ended: bool) {
+        let Some(run) = self.run.as_mut().filter(|_| !self.over) else {
+            return;
+        };
+        let mut change = run.change(ended, self.reach, self.style);
+        // A listed name or saying is no guess, so it keeps its marks there too.
+        if self.starts_bare && run.listed(ended).first() != Some(&true) {
+            let typed = self.typed.first().map_or("", String::as_str);
+            if self.reach == Reach::Run {
+                change = with_first(run.shown(), change, typed);
+            }
+            change = change.and_then(|c| unmarked_first(c, typed));
+        }
+        if let Some(change) = change
+            && run.apply(&change)
+        {
+            let end = self.words - (run.len() - change.first - change.old.len());
+            self.changes.push((change, end));
+        }
+    }
+
+    fn push(
+        &mut self,
+        word: &str,
+        keys: Option<&str>,
+        as_typed: bool,
+        on_keys: Option<&str>,
+        near: Option<(WordsNear, Option<MarksNear>)>,
+    ) {
+        let (near, marks) = near.unzip();
+        if self.over {
+            self.set_aside_guesses();
+            self.forget_run();
+        }
+        if self.run.as_ref().is_some_and(Run::is_full) {
+            // The full run ends here: its last change before the words of the next run arrive.
+            self.change(true);
+            self.learn(true);
+            self.set_aside_guesses();
+            let typing = lock(&self.dictionary).typing();
+            let margin = self.margin();
+            self.run = self.run.take().map(|full| full.next(typing).fixing(margin));
+            self.run_margin = margin;
+            self.starts_bare = false;
+            self.run_epoch = self.learning.epoch();
+            self.run_forgets = self.learning.forgets();
+            self.typed.clear();
+            self.undone.clear();
+            self.held.clear();
+            self.from_macro.clear();
+            self.picked.clear();
+            self.plain.clear();
+            self.learned = 0;
+        }
+        if self.run.is_none() {
+            self.run_margin = self.margin();
+            self.run_epoch = self.learning.epoch();
+            self.run_forgets = self.learning.forgets();
+            self.starts_bare = true;
+        }
+        let meant_plain = !as_typed && on_keys.is_none() && self.leaves_plain(word);
+        let (dictionary, margin) = (&self.dictionary, self.margin());
+        let run = (self.run.take()).unwrap_or_else(|| {
+            Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
+                .keeping_shown(true)
+                .fixing(margin)
+        });
+        // A fix made after the next word changes the word before the last, and a field can start
+        // to show its text during the run.
+        let run = self.run.insert(run.fixing_again(self.reach == Reach::Run));
+        let letters = keys.filter(|k| k.chars().all(|c| c.is_ascii_alphabetic()));
+        // Keys that differ from the text and are plain letters are the word's second reading.
+        let raw = letters.filter(|k| *k != word && has_any_vietnamese_rune(word));
+        // A word neither reading of which is known was mistyped, or is new.
+        let slipped = run.may_fix(word) && raw.is_none_or(|keys| run.may_fix(keys));
+        let typed_plain = near.is_some() && !as_typed && could_be_meant(word);
+        // As for a word nothing knows, leaving one alone says something only while typos are fixed.
+        let learned_only = self.run_margin.is_some() && run.learned_only(word);
+        if typed_plain && self.counts_plain && (run.may_fix(word) || learned_only) {
+            self.plain.push(run.len());
+        }
+        // A word with marks, or keys with a mark key the engine took back, may have lost a mark
+        // key; one typed with none is Đoán dấu's to mark. Only a later word can change it, so the
+        // search is skipped where none may.
+        let marks_near = (marks.flatten())
+            .filter(|_| {
+                !as_typed
+                    && on_keys.is_none()
+                    && !slipped
+                    && self.reach == Reach::Run
+                    && self.fix_margin.is_some()
+            })
+            .zip(letters.filter(|k| !k.is_empty()))
+            .filter(|(_, keys)| without_diacritics(word) != word || carries_mark_key(keys))
+            .map(|(marks, keys)| marks(keys, word));
+        let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
+        match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
+            _ if as_typed || meant_plain => run.push_as_typed(word),
+            _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
+            _ if marks_near.is_some() => {
+                let words = marks_near.unwrap_or_default();
+                let nearby: Vec<Nearby> = (words.iter())
+                    .map(|w| Nearby {
+                        word: &w.word,
+                        cost: w.slip.cost,
+                        keep_bonus: 0.0,
+                        later_bonus: 0.0,
+                    })
+                    .collect();
+                run.push_marks(word, raw, &nearby);
+            }
+            (_, Some((keys, near))) if slipped => {
+                let words = near(keys);
+                run.push_nearby(word, &weighed(&words, self.run_margin));
+            }
+            (Some(keys), _) => run.push_either(word, keys),
+            _ => run.push(word),
+        }
+        self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
+        self.typed.push(word.to_string());
+        self.words += 1;
+        self.counted_last = None;
+    }
+
+    /// Whether `word`, typed without marks, is a word as it is and the run already has one typed
+    /// with marks: someone who types marks left this one plain on purpose (thay after tôi). The
+    /// marks of a macro, chat abbreviation or picked word were not typed.
+    fn leaves_plain(&self, word: &str) -> bool {
+        let typed_marks = |(k, w): (usize, &String)| {
+            without_diacritics(w) != *w
+                && !self.from_macro.contains(&k)
+                && !self.picked.contains(&k)
+        };
+        without_diacritics(word) == word
+            && self.typed.iter().enumerate().any(typed_marks)
+            && self.spelling.contains(&word.to_lowercase())
+    }
+
+    /// Learns the words of the run not learned yet that were typed with marks, committed again as
+    /// typed after an undo, or typed without marks often enough to be meant, and are still shown
+    /// so; a guessed word, or one whose raw reading replaced it, is not known to be right. Nothing
+    /// when learning is off, or was off at any time since the run started. The last word counts as
+    /// left alone only when the user `typed_on`: a run that just stopped may lose it to Backspace.
+    fn learn(&mut self, typed_on: bool) {
+        // Only typing on shows the user is done with the runs before; a reset may be a selection.
+        if typed_on && self.run.as_ref().is_some_and(|r| !r.is_empty()) {
+            self.learn_left_guesses();
+        }
+        let shown = self.run.as_ref().map_or(&[][..], Run::shown);
+        let left = shown.len().saturating_sub(usize::from(!typed_on));
+        // Backspace may take back every word of the last pick.
+        let left_picks = if typed_on {
+            left
+        } else {
+            left.min(shown.len().saturating_sub(self.last_pick))
+        };
+        // Words an undo left before the last were typed on, whatever ends the run now.
+        self.guess_end = self.guess_end.min(shown.len()).max(left);
+        let allowed = self.learning.allows(self.run_epoch);
+        let counted: Vec<usize> = (self.plain.iter().copied())
+            .filter(|&k| allowed && k >= self.learned && k < left && self.typed[k] == shown[k])
+            .collect();
+        // A word only learning knows was meant before, so it counts each time, as a marked one does.
+        let learned_only = |w: &str| self.run.as_ref().is_some_and(|r| r.learned_only(w));
+        // Only a sighting kept in memory is taken back by a Backspace.
+        let last = counted.last().filter(|&&k| k + 1 == shown.len());
+        self.counted_last = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
+        let meant: Vec<usize> = (counted.into_iter())
+            .filter(|&k| learned_only(&self.typed[k]) || self.learning.means(&self.typed[k]))
+            .collect();
+        let run: Vec<Option<&str>> = (self.typed.iter().zip(shown).enumerate())
+            .map(|(k, (w, s))| {
+                let known = without_diacritics(w) != *w
+                    || self.undone.contains(&k)
+                    || self.picked.contains(&k);
+                // Backspace may still take back a pick the run stopped on, and a dropped edit may
+                // have kept one from the field.
+                let pick_unsure = self.picked.contains(&k) && (k >= left_picks || self.unshown);
+                let right = (known || meant.contains(&k)) && !self.from_macro.contains(&k);
+                let right = right && !pick_unsure;
+                (k >= self.learned && right && w == s && !self.held.contains(&k))
+                    .then_some(w.as_str())
+            })
+            .collect();
+        if run.iter().any(Option::is_some) {
+            // Checked under the lock a forget takes, so none comes between the check and the learning.
+            let mut dictionary = lock(&self.dictionary);
+            if self.learning.allows(self.run_epoch) {
+                self.learning.teach(&mut dictionary, &run);
+            }
+        }
+        self.learned = shown.len();
+    }
+
+    /// Keeps the words of the run Đoán dấu only marked and the user left so, to be learned once
+    /// the user next ends a run by typing. A guess left alone is likely right; one undone,
+    /// reverted, taken back, erased or changed is not. The first word of a run started afresh
+    /// shows no added marks, so it is never among them.
+    fn set_aside_guesses(&mut self) {
+        let (end, unshown) = (
+            std::mem::take(&mut self.guess_end),
+            std::mem::take(&mut self.unshown),
+        );
+        let changed = std::mem::take(&mut self.changed_guesses);
+        let allowed = self.learning.allows(self.run_epoch);
+        let Some(run) = self.run.as_ref().filter(|_| allowed && !unshown) else {
+            return;
+        };
+        let words: Vec<Option<String>> = (run.shown().iter().enumerate())
+            .map(|(k, shown)| {
+                let typed = self.typed.get(k)?;
+                let guessed = without_diacritics(typed) == *typed
+                    && shown != typed
+                    && without_diacritics(shown) == *typed;
+                let left = k < end
+                    && !(changed.contains(&k)
+                        || self.undone.contains(&k)
+                        || self.from_macro.contains(&k));
+                (guessed && left).then(|| shown.clone())
+            })
+            .collect();
+        if words.iter().any(Option::is_some) {
+            self.left_guesses.push(LeftGuesses {
+                words,
+                epoch: self.run_epoch,
+                forgets: self.run_forgets,
+            });
+        }
+        if self.left_guesses.len() > MAX_LEFT_RUNS {
+            // Waited through many runs since; long enough to have been put right.
+            let oldest = self.left_guesses.remove(0);
+            self.learn_guesses(vec![oldest]);
+        }
+    }
+
+    /// Learns the guesses set aside.
+    fn learn_left_guesses(&mut self) {
+        let left = std::mem::take(&mut self.left_guesses);
+        self.learn_guesses(left);
+    }
+
+    /// Learns `left`, but the runs learning was off or forgot in since they started.
+    fn learn_guesses(&self, left: Vec<LeftGuesses>) {
+        let allowed =
+            |l: &LeftGuesses| self.learning.allows(l.epoch) && self.learning.forgets() == l.forgets;
+        if !left.iter().any(allowed) {
+            return;
+        }
+        let mut dictionary = lock(&self.dictionary);
+        for l in left.iter().filter(|l| allowed(l)) {
+            let words: Vec<Option<&str>> = l.words.iter().map(Option::as_deref).collect();
+            self.learning.teach(&mut dictionary, &words);
+        }
+    }
+
+    fn end_run(&mut self, typed_on: bool) {
+        if self.over {
+            return;
+        }
+        self.learn(typed_on);
+        self.over = self.run.is_some();
+    }
+
+    fn forget_run(&mut self) {
+        self.reverted = None;
+        self.run = None;
+        self.over = false;
+        self.typed.clear();
+        self.undone.clear();
+        self.held.clear();
+        self.from_macro.clear();
+        self.picked.clear();
+        self.plain.clear();
+        self.learned = 0;
+        self.guess_end = 0;
+        self.changed_guesses.clear();
+        self.unshown = false;
+        self.reopened = None;
+        self.tail = None;
+        self.later_fix = false;
+    }
+
+    fn drop_forgotten_run(&mut self) {
+        if self.run.is_some() && self.run_forgets != self.learning.forgets() {
+            self.drop_run();
+        }
+    }
+
+    /// A field that turned private: the run ends, and nothing it held is learned.
+    pub fn drop_run(&mut self) {
+        self.left_guesses.clear();
+        self.forget_run();
+        self.changes.clear();
+        self.words = 0;
+        self.field.clear();
+        self.field_start = 0;
+    }
+
+    /// The changes made since the last call, oldest first, for the front end to apply.
+    #[cfg(test)]
+    pub fn pull_changes(&mut self) -> Vec<FieldChange> {
+        (self.pull().0.into_iter())
+            .map(|(change, after)| FieldChange { change, after })
+            .collect()
+    }
+
+    /// `pull_changes` as one replacement: the text the field shows from the first word changed to
+    /// the end of the last commit, and the text to show there instead.
+    pub fn pull_field_change(&mut self) -> Option<Replacement> {
+        self.pull().1
+    }
+
+    fn pull(&mut self) -> (Vec<(Change, usize)>, Option<Replacement>) {
+        let words = self.words;
+        let changes = std::mem::take(&mut self.changes);
+        let first = (changes.iter())
+            .map(|(change, end)| end.saturating_sub(change.old.len()))
+            .min();
+        let from = first.and_then(|first| first.checked_sub(self.field_start));
+        let old = from.map(|from| self.field_text(from));
+        if from.is_none() && first.is_some()
+            || !changes.iter().all(|(change, end)| self.show(change, *end))
+        {
+            // Never expected: the field would no longer hold what the run shows.
+            self.reset();
+            return (Vec::new(), None);
+        }
+        let replacement = old.zip(from.map(|from| self.field_text(from)));
+        let keep = self.run.as_ref().map_or(0, Run::len);
+        let gone = self.field.len().saturating_sub(keep);
+        self.field.drain(..gone);
+        self.field_start += gone;
+        let changes = (changes.into_iter())
+            .map(|(change, end)| (change, words - end))
+            .collect();
+        (changes, replacement)
+    }
+
+    fn field_text(&self, from: usize) -> String {
+        (self.field.iter().skip(from))
+            .flat_map(|(word, after)| [word.as_str(), after.as_str()])
+            .collect()
+    }
+
+    /// Records in `field` a change ending at word `end`: false when the field does not hold its
+    /// old words there.
+    fn show(&mut self, change: &Change, end: usize) -> bool {
+        let Some(first) = (end.checked_sub(change.old.len()))
+            .and_then(|first| first.checked_sub(self.field_start))
+        else {
+            return false;
+        };
+        let Some(shown) = self.field.get_mut(first..first + change.old.len()) else {
+            return false;
+        };
+        if !shown.iter().map(|(w, _)| w).eq(&change.old) || change.new.len() != change.old.len() {
+            return false;
+        }
+        for ((word, _), new) in shown.iter_mut().zip(&change.new) {
+            *word = new.clone();
+        }
+        true
+    }
+
+    #[cfg(test)]
+    pub fn run_len(&self) -> usize {
+        self.run.as_ref().filter(|_| !self.over).map_or(0, Run::len)
+    }
+}

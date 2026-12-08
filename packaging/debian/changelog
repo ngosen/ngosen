@@ -1,3 +1,9 @@
+fcitx5-ngosen (1:1.15.0-1) unstable; urgency=medium
+
+  * Đoán dấu, on by default, adds marks to words typed without them and fixes slipped keys, learning from what you type; Backspace right after the space gives the word back. Word suggestions (g in the ` menu) offer the next word, names and lines of old verse. Chat abbreviations such as ko for không expand by default. Selecting a sentence typed without marks and pressing a mark key adds marks to all of it. The settings window has a Per app page.
+
+ -- Nguyen Phi <nguyenphidt@gmail.com>  Tue, 08 Dec 2026 12:00:00 +0700
+
 fcitx5-ngosen (1:1.14.8-1) unstable; urgency=medium
 
   * Sen in LibreOffice running its X11 interface (VCL gen) on GNOME Wayland no longer leaves old letters behind when a mark is added (chungs gave Chunúng): the Ngó Sen extension presses Backspace like a typed key; log in again after the update so GNOME loads the new extension (#1167). On GNOME Wayland with the Ngó Sen extension off, Firefox and Firefox-based browsers type in Preedit instead of Sen by default, since without the extension Firefox reports clicks too late; with the extension on the default is Sen again, and a mode picked for Firefox from the mode menu is always kept (#1178).

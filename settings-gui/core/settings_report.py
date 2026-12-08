@@ -7,7 +7,7 @@ import os
 
 from i18n import _
 
-from core import dictionary, macros
+from core import dictionary, macros, per_app, sub_tables
 from core.catalog import MODE_SHORTCUT_TO_VISIBILITY, SETTINGS_MAP, mode_order, shown_mode
 from core.settings_snapshot import local_dict_path
 
@@ -17,6 +17,8 @@ EDITOR_KEYS = {
         "EnableMacro",
         "CapitalizeMacro",
         "EnableMacroInOffMode",
+        "ChatShorthand",
+        "ChatShorthandInTerminals",
         "TimeFormat",
         "DateFormat",
     ],
@@ -25,8 +27,7 @@ EDITOR_KEYS = {
     "Keymap": ["EnableCustomKeymap"],
 }
 
-# The engine reads every other number as Sen.
-APP_MODES = {"0": "OFF", "5": "Preedit"}
+# As the engine reads them; it turns every other number off.
 
 
 def _entries(metadata):
@@ -86,42 +87,39 @@ def global_lines(config):
     return lines
 
 
-def _named(apps):
-    # ctx_ entries stand for one window of an unnamed app, not for an app.
-    return sorted(a for a in apps if a and not a.startswith("ctx_"))
-
-
-def _app_list(handler, path):
-    return _named(a.get("App", "") for a in handler.get_sub_config_list(path, "Apps"))
-
-
-def read_vim_apps(config_dir):
-    path = os.path.join(config_dir, "fcitx5", "conf", "ngosen-vim-apps.conf")
-    try:
-        # The engine reads the file as bytes, so one bad line does not hide the others.
-        with open(path, encoding="utf-8", errors="replace") as f:
-            return [line.rstrip("\n") for line in f if line.strip() and not line.startswith("#")]
-    except OSError:
-        return []
-
-
 def app_lines(handler, config_dir):
-    rules = handler.get_sub_config_list("app_rules", "Rules")
-    modes = {r.get("App", ""): APP_MODES.get(str(r.get("Mode")), "Sen") for r in rules}
-    switches = handler.get_sub_config_list("app_switches", "Switches")
-    languages = {}
-    for s in switches:
-        # The engine takes the first entry for an app.
-        on = str(s.get("Vietnamese")).lower() == "true"
-        languages.setdefault(s.get("App", ""), "Vietnamese" if on else "English")
+    rows, failed = {}, set()
+    # One table that cannot be read leaves the others in the report.
+    for table, root in per_app.TABLES.items():
+        try:
+            rows[table] = sub_tables.read(handler, table, root)
+        except sub_tables.ReadFailed:
+            rows[table] = []
+            failed.add(table)
+    found = per_app.build(rows, per_app.read_vim_apps(config_dir))
+
+    def names(table, show):
+        if table in failed:
+            return "(cannot be read)"
+        if table in found.absent:
+            return "(not in this version)"
+        # Each name as fcitx5 keeps it: the engine does not treat foo and foo.desktop alike.
+        values = {s: v for app in found.apps for s, v in app.values.get(table, {}).items()}
+        return ", ".join(show(name, values[name]) for name in sorted(values)) or "(none)"
+
     lists = [
-        ("Mode", [f"{a}: {modes[a]}" for a in _named(modes)]),
-        ("Language by the switch key", [f"{a}: {languages[a]}" for a in _named(languages)]),
-        ("Emoji suggestions on", _app_list(handler, "emoji_apps")),
-        ("Teencode on", _app_list(handler, "teencode_apps")),
-        ("Vim mode on", _named(read_vim_apps(config_dir))),
+        ("Mode", per_app.MODE, lambda a, v: f"{a}: {v.upper() if v == 'Off' else v}"),
+        (
+            "Language by the switch key",
+            per_app.LANGUAGE,
+            lambda a, v: f"{a}: {'Vietnamese' if v else 'English'}",
+        ),
+        ("Emoji suggestions on", per_app.EMOJI, lambda a, _v: a),
+        ("Teencode on", per_app.TEENCODE, lambda a, _v: a),
+        ("Word suggestions on", per_app.SUGGEST, lambda a, _v: a),
+        ("Vim mode on", per_app.VIM, lambda a, _v: a),
     ]
-    return ["[Per app]"] + [f"{name}: {', '.join(apps) or '(none)'}" for name, apps in lists]
+    return ["[Per app]"] + [f"{name}: {names(table, show)}" for name, table, show in lists]
 
 
 def count_lines(handler):

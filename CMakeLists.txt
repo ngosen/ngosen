@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 
-project(fcitx5-ngosen VERSION 1.14.8)
+project(fcitx5-ngosen VERSION 1.15.0)
 # The typing log names the version it came from.
 add_definitions(-DNGOSEN_VERSION=\"${PROJECT_VERSION}\")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -127,6 +127,9 @@ install(DIRECTORY gnome-shell/forward-keys@ngosen.github.io DESTINATION ${CMAKE_
 install(FILES 
         LICENSES/GPL-3.0-or-later.txt
         LICENSES/LGPL-2.1-or-later.txt
+        LICENSES/CC-BY-SA-4.0.txt
+        LICENSES/ODC-By-1.0.txt
+        bamboo-rs/src/engine/suggest-keep.txt.license
         DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}
 )
 

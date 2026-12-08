@@ -332,3 +332,242 @@ fn print_vietnamese_phrases() {
         }
     }
 }
+
+#[test]
+fn a_waiting_save_waits_for_the_one_running() {
+    let dir = std::env::temp_dir().join(format!("ngosen-save-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let table = include_bytes!("../engine/tiny.timsen").to_vec();
+    let table = Arc::new(timsen::Table::from_bytes(table).unwrap());
+    let store = DiacriticsStore {
+        dictionary: Arc::new(Mutex::new(timsen::Dictionary::open(
+            table,
+            dir.join("learned"),
+        ))),
+        path: dir.join("learned"),
+        saving: Mutex::default(),
+        learning: Arc::new(crate::engine::Learning::new(true)),
+        extras: Mutex::default(),
+    };
+    lock_dictionary(&store.dictionary).learn(&[Some("ngó"), Some("sen")]);
+    assert!(save_diacritics(&store, false));
+    lock_dictionary(&store.dictionary).learn(&[Some("gõ"), Some("phím")]);
+    save_diacritics(&store, true);
+    let dirty = lock_dictionary(&store.dictionary).is_dirty();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(!dirty, "everything learned is in the file");
+}
+
+#[test]
+fn the_names_list_beside_the_table_gives_listed_names_their_marks() {
+    let dir = std::env::temp_dir().join(format!("ngosen-names-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let table = dir.join("table");
+    std::fs::write(&table, include_bytes!("../engine/tiny.timsen")).unwrap();
+    let names = dir.join("names");
+    std::fs::write(
+        &names,
+        "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 1\ngỗ bán\n",
+    )
+    .unwrap();
+    let restore = |names: &str| {
+        let (table, _) = open_table(table.to_str().unwrap(), names).unwrap();
+        table.restore(&["toi", "Go", "Ban"], timsen::ToneStyle::New)[1..].to_vec()
+    };
+    let listed = restore(names.to_str().unwrap());
+    let missing = restore(dir.join("none").to_str().unwrap());
+    let unlisted = restore("");
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(listed, ["Gỗ", "Bán"]);
+    assert_ne!(unlisted, ["Gỗ", "Bán"]);
+    assert_eq!(
+        missing, unlisted,
+        "a missing list leaves the table as it is"
+    );
+}
+
+#[test]
+fn the_extras_file_changes_while_open_and_what_was_learned_stays() {
+    let dir = std::env::temp_dir().join(format!("ngosen-extras-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 0\n";
+    std::fs::write(dir.join("names"), names).unwrap();
+    let sayings = "timsen-extras 1\ncapitals 0 0\nsayings 4 1\ntôi gỗ bán phím\nnames 0\n";
+    std::fs::write(dir.join("sayings"), sayings).unwrap();
+    std::fs::write(dir.join("broken"), "timsen-extras 1\n").unwrap();
+    let path = |name: &str| CString::new(dir.join(name).to_str().unwrap()).unwrap();
+    let (table, learned) = (path("table"), path("learned"));
+    // SAFETY: valid C strings.
+    let handle =
+        unsafe { DiacriticsOpen(table.as_ptr(), path("names").as_ptr(), learned.as_ptr()) };
+    let store = handles::diacritics(handle).unwrap();
+    lock_dictionary(&store.dictionary).learn(&[Some("tôi"), Some("gỗ")]);
+    let saved = || {
+        let mut out = Vec::new();
+        lock_dictionary(&store.dictionary).save(&mut out).unwrap();
+        out
+    };
+    let restore = || {
+        let dictionary = lock_dictionary(&store.dictionary);
+        let words = ["toi", "go", "ban", "phim"];
+        dictionary
+            .table()
+            .restore(&words, timsen::ToneStyle::New)
+            .join(" ")
+    };
+    let (before, plain) = (saved(), restore());
+    // SAFETY: valid C strings.
+    let set = |name: &str| unsafe { DiacriticsSetExtras(handle, path(name).as_ptr()) };
+    assert_eq!(set("sayings"), 1);
+    let with_sayings = restore();
+    let kept = saved();
+    assert_eq!(set("broken"), 0, "a bad file is not loaded");
+    let after_broken = restore();
+    assert_eq!(set("names"), 1);
+    let back = restore();
+    std::fs::remove_dir_all(&dir).unwrap();
+    DeleteObject(handle);
+    assert_ne!(plain, "tôi gỗ bán phím");
+    assert_eq!(with_sayings, "tôi gỗ bán phím");
+    assert_eq!(kept, before, "what was learned moves to the new table");
+    assert_eq!(after_broken, with_sayings, "the loaded file stays");
+    assert_eq!(back, plain);
+}
+
+#[test]
+fn a_missing_extras_file_is_never_taken_as_loaded() {
+    let dir = std::env::temp_dir().join(format!("ngosen-missing-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let sayings = "timsen-extras 1\ncapitals 0 0\nsayings 4 1\ntôi gỗ bán phím\nnames 0\n";
+    std::fs::write(dir.join("sayings"), sayings).unwrap();
+    let path = |name: &str| CString::new(dir.join(name).to_str().unwrap()).unwrap();
+    let (table, learned) = (path("table"), path("learned"));
+    // SAFETY: valid C strings.
+    let handle = unsafe { DiacriticsOpen(table.as_ptr(), path("none").as_ptr(), learned.as_ptr()) };
+    let store = handles::diacritics(handle).unwrap();
+    let restore = || {
+        let dictionary = lock_dictionary(&store.dictionary);
+        let words = ["toi", "go", "ban", "phim"];
+        dictionary
+            .table()
+            .restore(&words, timsen::ToneStyle::New)
+            .join(" ")
+    };
+    // SAFETY: valid C strings.
+    let set = |name: &str| unsafe { DiacriticsSetExtras(handle, path(name).as_ptr()) };
+    let missing_at_open = set("none");
+    assert_eq!(set("sayings"), 1);
+    let missing_later = set("none");
+    let after_missing = restore();
+    std::fs::remove_dir_all(&dir).unwrap();
+    DeleteObject(handle);
+    assert_eq!(
+        missing_at_open, 0,
+        "a file missing when opened did not load"
+    );
+    assert_eq!(missing_later, 0);
+    assert_ne!(
+        after_missing, "tôi gỗ bán phím",
+        "a missing file takes the old one away"
+    );
+}
+
+#[test]
+fn a_suggestion_is_picked_and_taken_back_through_the_c_interface() {
+    let dir = std::env::temp_dir().join(format!("ngosen-suggest-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let (table, learned) = (
+        CString::new(dir.join("table").to_str().unwrap()).unwrap(),
+        CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
+    );
+    // SAFETY: valid C strings.
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), c"".as_ptr(), learned.as_ptr()) };
+    std::fs::remove_dir_all(&dir).unwrap();
+    let (dict, macros) = (new_dictionary(""), new_macro_table(&[]));
+    let engine = new_engine("Telex", dict, macros);
+    EngineSetDiacritics(engine, diacritics);
+    EngineSetSuggesting(engine, 1);
+    type_keys(engine, "toi ");
+    take_string(EnginePullCommit(engine));
+    // The front end applies Đoán dấu's changes after each key.
+    take_string(EnginePullChanges(engine));
+    type_keys(engine, "g");
+    let words = take_string_array(EngineSuggestions(engine));
+    let at = words.iter().position(|w| w == "gõ").expect("gõ is offered");
+    assert_eq!(EnginePick(engine, at as u32), 1);
+    assert_eq!(
+        take_string(EnginePullCommit(engine)).as_deref(),
+        Some("gõ ")
+    );
+    assert_eq!(
+        take_string(EngineTakeBackPick(engine)).as_deref(),
+        Some("gõ ")
+    );
+    assert_eq!(take_string(EnginePullPreedit(engine)).as_deref(), Some("g"));
+    assert_eq!(EnginePick(engine, 0), 0, "nothing left to pick");
+    for handle in [engine, dict, macros, diacritics] {
+        DeleteObject(handle);
+    }
+}
+
+#[test]
+fn a_selection_gets_its_marks_through_the_c_interface() {
+    let dir = std::env::temp_dir().join(format!("ngosen-selection-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let (table, learned) = (
+        CString::new(dir.join("table").to_str().unwrap()).unwrap(),
+        CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
+    );
+    // SAFETY: valid C strings.
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), c"".as_ptr(), learned.as_ptr()) };
+    std::fs::remove_dir_all(&dir).unwrap();
+    let (dict, macros) = (new_dictionary(""), new_macro_table(&[]));
+    let engine = new_engine("Telex", dict, macros);
+    let text = CString::new("toi go phim.").unwrap();
+    // SAFETY: a valid C string.
+    let none = unsafe { EngineRestoreSelection(engine, text.as_ptr()) };
+    assert!(none.is_null(), "no table, no marks");
+    EngineSetDiacritics(engine, diacritics);
+    // SAFETY: a valid C string.
+    let pieces = take_string_array(unsafe { EngineRestoreSelection(engine, text.as_ptr()) });
+    assert_eq!(pieces.len() % 6, 0, "{pieces:?}");
+    let typed: String = pieces.chunks(6).map(|p| p[1].as_str()).collect();
+    assert_eq!(typed, "toi go phim.");
+    let written: String = pieces.chunks(6).map(|p| p[2].as_str()).collect();
+    assert_eq!(written, "tôi gõ phím.");
+    let kinds: Vec<&str> = pieces.chunks(6).map(|p| p[0].as_str()).collect();
+    assert_eq!(kinds, ["s", "k", "s", "k", "s", "k"]);
+    assert_eq!(pieces[1..6], ["toi", "tôi", "tôi", "toi", ""]);
+    for handle in [engine, dict, macros, diacritics] {
+        DeleteObject(handle);
+    }
+}
+
+#[test]
+fn the_dictionary_every_field_shares_fades_new_words_past_the_cap() {
+    let dir = std::env::temp_dir().join(format!("ngosen-fade-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
+    let (table, learned) = (
+        CString::new(dir.join("table").to_str().unwrap()).unwrap(),
+        CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
+    );
+    // SAFETY: valid C strings.
+    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), c"".as_ptr(), learned.as_ptr()) };
+    std::fs::remove_dir_all(&dir).unwrap();
+    let store = handles::diacritics(diacritics).unwrap();
+    let weight = {
+        let mut d = lock_dictionary(&store.dictionary);
+        for i in 0..=crate::engine::NEW_WORDS_CAP {
+            let word = format!("zq{i}x");
+            d.learn(&[Some(word.as_str())]);
+        }
+        d.snapshot().new_weight()
+    };
+    DeleteObject(diacritics);
+    assert!(weight <= crate::engine::NEW_WORDS_CAP, "{weight}");
+}

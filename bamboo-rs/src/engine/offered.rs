@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! Which words the suggestion box offers: timsen's table counts typos as well as words.
+
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
+use timsen::{Completer, Table};
+
+use crate::syllable::is_syllable;
+
+const LISTED: &str = include_str!("../../../data/dictionaries/vietnamese.cm.dict");
+/// Right words the list lacks.
+const KEEP: &str = include_str!("suggest-keep.txt");
+/// Listed forms that are no words.
+const JUNK: &str = include_str!("suggest-junk.txt");
+
+/// Two spellings of one word, so one row is enough. Picked by hand: a rule that takes y for i would
+/// also join `ty` and `ti`.
+const SPELLINGS: [(&str, &str); 19] = [
+    ("ký", "kí"),
+    ("kỳ", "kì"),
+    ("kỵ", "kị"),
+    ("kỷ", "kỉ"),
+    ("kỹ", "kĩ"),
+    ("lý", "lí"),
+    ("mỳ", "mì"),
+    ("mỵ", "mị"),
+    ("mỹ", "mĩ"),
+    ("quy", "qui"),
+    ("quý", "quí"),
+    ("quỳ", "quì"),
+    ("quỵ", "quị"),
+    ("quỵt", "quịt"),
+    ("quýt", "quít"),
+    ("quỷ", "quỉ"),
+    ("quỹ", "quĩ"),
+    ("sỹ", "sĩ"),
+    ("tỷ", "tỉ"),
+];
+
+/// A finished word typed hides longer words this many times rarer: the least that hid no word
+/// meant on forum and chat text, and still hides `nhâng` after `nhân`.
+const RARE_FLOOR: f64 = 1000.0;
+
+static WORDS: LazyLock<HashSet<&str>> =
+    LazyLock::new(|| LISTED.lines().chain(KEEP.lines()).collect());
+static JUNK_WORDS: LazyLock<HashSet<&str>> = LazyLock::new(|| JUNK.lines().collect());
+
+/// `word` in the new tone placement and in the old one: either may be the listed spelling.
+fn is_listed(new: &str, old: &str) -> bool {
+    let has = |words: &HashSet<&str>| words.contains(new) || words.contains(old);
+    has(&WORDS) && !has(&JUNK_WORDS)
+}
+
+/// `is_syllable` also takes `quâ`, though ă and â never end a word.
+fn could_be_word(text: &str) -> bool {
+    !text.ends_with(|c| "ăắằẳẵặâấầẩẫậ".contains(c)) && is_syllable(text)
+}
+
+/// The box's completer. A word must be listed. Once learned, one without marks always shows, and
+/// one with marks if it could be a word, so `zậy` can come back but a slip such as `trờii` cannot.
+pub(super) fn completer(table: &Table) -> Completer {
+    Completer::with_rule(table, is_listed, |new, old| {
+        new.is_ascii() || is_listed(new, old) || could_be_word(new) || could_be_word(old)
+    })
+    .with_twins(table, &SPELLINGS)
+    .with_floor(RARE_FLOOR)
+}

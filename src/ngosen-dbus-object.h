@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <string>
+#include <tuple>
 
 namespace fcitx {
 
@@ -29,6 +30,15 @@ namespace fcitx {
         std::string convertText(const std::string& text, const std::string& from, const std::string& to, int32_t letterCase, bool stripDiacritics);
         // For a desktop shortcut; returns whether Vietnamese is on.
         bool toggleVietnamese();
+        // For the Word guessing page. Results come as values, so the window tells them from a D-Bus error.
+        std::tuple<std::string, std::string> diacriticsStatus();
+        std::tuple<std::string, std::string> saveLearned();
+        std::tuple<bool, std::string>        forgetLearned();
+        std::tuple<bool, std::string>        learnedCorrections();
+        std::tuple<std::string, std::string> dropCorrection(const std::string& typed);
+        // For the Macros page: the chat abbreviations as NgoSenEngine::chatShorthandList gives them.
+        std::string                   chatShorthandList();
+        std::tuple<bool, std::string> expandShorthandAgain(const std::string& key);
 
       private:
         NgoSenEngine* engine_;
@@ -36,6 +46,13 @@ namespace fcitx {
         FCITX_OBJECT_VTABLE_METHOD(gnomePortalAnswered, "GnomePortalAnswered", "", "b");
         FCITX_OBJECT_VTABLE_METHOD(convertText, "ConvertText", "sssib", "s");
         FCITX_OBJECT_VTABLE_METHOD(toggleVietnamese, "ToggleVietnamese", "", "b");
+        FCITX_OBJECT_VTABLE_METHOD(diacriticsStatus, "DiacriticsStatus", "", "ss");
+        FCITX_OBJECT_VTABLE_METHOD(saveLearned, "SaveLearned", "", "ss");
+        FCITX_OBJECT_VTABLE_METHOD(forgetLearned, "ForgetLearned", "", "bs");
+        FCITX_OBJECT_VTABLE_METHOD(learnedCorrections, "LearnedCorrections", "", "bs");
+        FCITX_OBJECT_VTABLE_METHOD(dropCorrection, "DropCorrection", "s", "ss");
+        FCITX_OBJECT_VTABLE_METHOD(chatShorthandList, "ChatShorthandList", "", "s");
+        FCITX_OBJECT_VTABLE_METHOD(expandShorthandAgain, "ExpandShorthandAgain", "s", "bs");
     };
 
 } // namespace fcitx

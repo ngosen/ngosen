@@ -50,6 +50,7 @@ LISTS = {
     ],
     "emoji_apps": [{"App": "zalo"}],
     "teencode_apps": [],
+    "suggest_apps": [{"App": "kate"}],
     "ngosen-macro": [
         {"Key": "ko", "Value": "mật khẩu ngân hàng"},
         {"Key": "KO", "Value": "không"},
@@ -71,7 +72,13 @@ class FakeHandler:
         return self.config
 
     def get_sub_config_list(self, path, root_key):
-        return LISTS.get(path, [])
+        roots = {"app_rules": "Rules", "app_switches": "Switches"}
+        roots.update(dict.fromkeys(("emoji_apps", "teencode_apps", "suggest_apps"), "Apps"))
+        # The real reader finds nothing under a wrong root key.
+        return LISTS.get(path, []) if root_key == roots.get(path, root_key) else []
+
+    def read_sub_config_list(self, path, root_key):
+        return self.get_sub_config_list(path, root_key)
 
 
 class SettingsReportTest(unittest.TestCase):
@@ -109,7 +116,38 @@ class SettingsReportTest(unittest.TestCase):
         self.assertIn("Language by the switch key: kitty: English, zalo: Vietnamese", text)
         self.assertIn("Emoji suggestions on: zalo", text)
         self.assertIn("Teencode on: (none)", text)
+        self.assertIn("Word suggestions on: kate", text)
         self.assertIn("Vim mode on: kitty", text)
+
+    def test_a_mode_number_the_engine_does_not_know_is_off(self):
+        handler = FakeHandler()
+        rules = [{"App": "kate", "Mode": "7"}, {"App": "zed", "Mode": "8"}]
+        handler.get_sub_config_list = lambda path, key: rules if path == "app_rules" else []
+        self.assertIn("Mode: kate: OFF, zed: Sen", self.report(handler))
+
+    def test_keeps_both_spellings_of_an_app(self):
+        handler = FakeHandler()
+        rules = [{"App": "kate", "Mode": "0"}, {"App": "kate.desktop", "Mode": "5"}]
+        handler.get_sub_config_list = lambda path, key: rules if path == "app_rules" else []
+        self.assertIn("Mode: kate: OFF, kate.desktop: Preedit", self.report(handler))
+
+    def test_says_which_table_cannot_be_read(self):
+        from core.ngosen_call import CallError
+
+        handler = FakeHandler()
+
+        def fail(path, key):
+            raise CallError("org.freedesktop.DBus.Error.NoReply")
+
+        def teencode_fails(path, key):
+            if path == "teencode_apps":
+                fail(path, key)
+            return LISTS.get(path, [])
+
+        handler.read_sub_config_list = teencode_fails
+        text = self.report(handler)
+        self.assertIn("Teencode on: (cannot be read)", text)
+        self.assertIn("Word suggestions on: kate", text)
 
     def test_counts_macros_without_their_text(self):
         text = self.report()
@@ -120,7 +158,7 @@ class SettingsReportTest(unittest.TestCase):
     def test_prints_mode_switching_and_macro_format_settings(self):
         text = self.report()
         self.assertIn("(TimeFormat): %H:%M:%S", text)
-        self.assertIn("(ModeOrder): Preedit,Sen,Emoji,Teencode,Off,Vim", text)
+        self.assertIn("(ModeOrder): Preedit,Sen,Emoji,Suggest,Teencode,Off,Vim", text)
         self.assertIn("(ShowModeEmoji): off", text)
 
     def test_shows_a_saved_global_off_as_sen_like_the_window(self):
@@ -131,7 +169,7 @@ class SettingsReportTest(unittest.TestCase):
         values = {**VALUES, "TimeFormat": "%k:%M", "ModeOrder": "Vim,Bogus,Sen"}
         text = self.report(FakeHandler({"values": values, "metadata": METADATA}))
         self.assertIn("(TimeFormat): %H:%M", text)
-        self.assertIn("(ModeOrder): Vim,Sen,Preedit,Emoji,Teencode,Off", text)
+        self.assertIn("(ModeOrder): Vim,Sen,Preedit,Emoji,Suggest,Teencode,Off", text)
 
     def test_keeps_the_good_lines_of_a_vim_list_that_is_not_utf8(self):
         with open(self.vim_conf, "wb") as f:

@@ -1,0 +1,4 @@
+suggest-junk.txt lists forms in data/dictionaries/vietnamese.cm.dict that are no words, picked by hand.
+
+SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+SPDX-License-Identifier: LGPL-2.1-or-later

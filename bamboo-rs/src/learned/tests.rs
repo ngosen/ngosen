@@ -1,0 +1,398 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use super::*;
+use crate::engine::Learning;
+use std::path::PathBuf;
+use std::sync::Arc;
+use timsen::{Dictionary, Table, ToneStyle};
+
+fn table() -> Arc<Table> {
+    Arc::new(Table::from_bytes(include_bytes!("../engine/tiny.timsen").to_vec()).unwrap())
+}
+
+/// A directory of its own, removed when the test ends.
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new(name: &str) -> TempDir {
+        let dir = std::env::temp_dir().join(format!("ngosen-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        TempDir(dir)
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::set_permissions(&self.0, std::os::unix::fs::PermissionsExt::from_mode(0o700));
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn store(dir: &Path) -> DiacriticsStore {
+    let path = dir.join("learned");
+    DiacriticsStore {
+        dictionary: Arc::new(Mutex::new(Dictionary::open(table(), &path))),
+        path,
+        learning: Arc::new(Learning::new(true)),
+        saving: Mutex::default(),
+        extras: Mutex::default(),
+    }
+}
+
+fn learn(store: &DiacriticsStore) {
+    lock(&store.dictionary).learn(&[Some("ngó"), Some("sen")]);
+}
+
+fn restore(store: &DiacriticsStore) -> Vec<String> {
+    let personal = lock(&store.dictionary).snapshot();
+    personal.restore(&["ngo", "sen"], ToneStyle::New)
+}
+
+fn lines(path: &Path) -> usize {
+    fs::read_to_string(path).unwrap().lines().count()
+}
+
+fn names(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = (fs::read_dir(dir).unwrap())
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+fn sync(job: &SyncJob) -> io::Result<()> {
+    job.sync()
+}
+
+#[test]
+fn forgetting_empties_the_file_and_the_guesses() {
+    let dir = TempDir::new("forget");
+    let s = store(&dir.0);
+    let table_alone = restore(&s);
+    learn(&s);
+    assert_ne!(restore(&s), table_alone, "learning changes the guess");
+    assert_eq!(s.save_now(sync), Ok(Saved::Written));
+    assert!(lines(&s.path) > 1);
+    assert_eq!(s.forget(sync), Ok(()));
+    assert_eq!(restore(&s), table_alone);
+    assert_eq!(lines(&s.path), 1, "only the header is left");
+    assert_eq!(s.save_now(sync), Ok(Saved::Unchanged));
+}
+
+#[test]
+fn forgetting_waits_for_a_save_running() {
+    let dir = TempDir::new("forget-saving");
+    let s = store(&dir.0);
+    learn(&s);
+    // A save in the background, held until the test lets it go.
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    let job = lock(&s.dictionary).begin_save().unwrap();
+    let dictionary = Arc::clone(&s.dictionary);
+    *lock(&s.saving) = Some(std::thread::spawn(move || {
+        wait.recv().unwrap();
+        let written = job.write();
+        let finished = lock(&dictionary).finish_save(job, written);
+        if let Ok(Some(job)) = finished {
+            let synced = job.sync();
+            let _ = lock(&dictionary).finish_sync(job, synced);
+        }
+    }));
+    std::thread::scope(|scope| {
+        let forgetting = scope.spawn(|| s.forget(sync));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert!(!forgetting.is_finished(), "forgetting waits for the save");
+        go.send(()).unwrap();
+        assert_eq!(forgetting.join().unwrap(), Ok(()));
+    });
+    assert_eq!(lines(&s.path), 1);
+    assert!(!lock(&s.dictionary).is_dirty());
+}
+
+#[test]
+fn forgetting_an_unreadable_file_lets_saves_work_again() {
+    let dir = TempDir::new("forget-broken");
+    fs::write(dir.0.join("learned"), "not a dictionary\n").unwrap();
+    fs::write(dir.0.join("learned.broken.1"), "set aside before\n").unwrap();
+    let s = store(&dir.0);
+    learn(&s);
+    assert!(s.save_now(sync).is_err(), "an unreadable file is a failure");
+    assert_eq!(s.forget(sync), Ok(()));
+    assert_eq!(names(&dir.0), ["learned"]);
+    learn(&s);
+    assert_eq!(s.save_now(sync), Ok(Saved::Written));
+    assert_eq!(restore(&store(&dir.0)), restore(&s), "the file reads back");
+}
+
+#[test]
+fn a_save_into_a_read_only_directory_fails_and_keeps_the_file() {
+    // SAFETY: geteuid has no preconditions.
+    if unsafe { libc::geteuid() } == 0 {
+        return; // root writes anyway
+    }
+    let dir = TempDir::new("save-read-only");
+    let s = store(&dir.0);
+    learn(&s);
+    assert_eq!(s.save_now(sync), Ok(Saved::Written));
+    let before = fs::read(&s.path).unwrap();
+    lock(&s.dictionary).learn(&[Some("gõ"), Some("phím")]);
+    fs::set_permissions(&dir.0, std::os::unix::fs::PermissionsExt::from_mode(0o500)).unwrap();
+    assert!(s.save_now(sync).is_err());
+    assert!(s.forget(sync).is_err());
+    assert_eq!(fs::read(&s.path).unwrap(), before);
+    fs::set_permissions(&dir.0, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    assert_eq!(
+        s.save_now(sync),
+        Ok(Saved::Written),
+        "the save is still owed"
+    );
+}
+
+#[test]
+fn a_failed_sync_is_reported_and_the_next_save_retries() {
+    let dir = TempDir::new("save-sync");
+    let s = store(&dir.0);
+    learn(&s);
+    let failed = s.save_now(|_| Err(io::Error::other("disk gone")));
+    assert!(failed.is_err_and(|e| e.contains("disk gone")));
+    assert_eq!(s.save_now(sync), Ok(Saved::Written));
+}
+
+#[test]
+fn removing_the_files_of_a_dictionary_not_open() {
+    let dir = TempDir::new("remove");
+    for name in [
+        "learned",
+        ".learned.tmp",
+        "learned.broken",
+        "learned.broken.2",
+        "learned.brokenx",
+        "learned.broken.x",
+        "other",
+    ] {
+        fs::write(dir.0.join(name), "").unwrap();
+    }
+    assert!(remove_files(&dir.0.join("learned")).is_ok());
+    assert_eq!(
+        names(&dir.0),
+        ["learned.broken.x", "learned.brokenx", "other"]
+    );
+    assert!(
+        remove_files(&dir.0.join("learned")).is_ok(),
+        "nothing left to remove"
+    );
+}
+
+#[test]
+fn forgetting_removes_what_was_used_lately() {
+    let dir = TempDir::new("recency-forget");
+    let store = store(&dir.0);
+    let recent = recency_path(&store.path);
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("ngó")]);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(recent.exists());
+    store.forget(|_| Ok(())).unwrap();
+    assert!(!recent.exists(), "file left after forgetting");
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("sen")]);
+    let kept = store
+        .learning
+        .recency_to_save(&lock(&store.dictionary).snapshot())
+        .unwrap();
+    assert!(!kept.contains("ngó"), "{kept}");
+}
+
+#[test]
+fn what_was_used_lately_is_read_back_from_its_file() {
+    let dir = TempDir::new("recency-read");
+    let first = store(&dir.0);
+    first
+        .learning
+        .teach(&mut lock(&first.dictionary), &[Some("ngó")]);
+    assert!(crate::ffi::save_diacritics(&first, true));
+    let again = store(&dir.0);
+    load_recency(&again.learning, &again.path);
+    again
+        .learning
+        .teach(&mut lock(&again.dictionary), &[Some("sen")]);
+    let kept = again
+        .learning
+        .recency_to_save(&lock(&again.dictionary).snapshot())
+        .unwrap();
+    assert!(kept.contains("ngó\t1") && kept.contains("sen\t2"), "{kept}");
+}
+
+#[test]
+fn removing_the_files_removes_what_was_used_lately() {
+    let dir = TempDir::new("recency-remove");
+    let path = dir.0.join("learned");
+    let recent = recency_path(&path);
+    crate::shorthand::write_private(&recent, "x").unwrap();
+    remove_files(&path).unwrap();
+    assert!(!recent.exists());
+}
+
+#[test]
+fn a_save_waits_while_another_is_still_writing() {
+    let dir = TempDir::new("recency-overlap");
+    let store = store(&dir.0);
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    *lock(&store.saving) = Some(std::thread::spawn(move || {
+        let _ = wait.recv();
+    }));
+    learn(&store);
+    // Forget joins the one save it holds, so a second must not take its place.
+    assert!(!crate::ffi::save_diacritics(&store, false));
+    go.send(()).unwrap();
+    assert!(crate::ffi::save_diacritics(&store, true));
+}
+
+#[test]
+fn a_word_faded_from_the_dictionary_is_not_kept_as_used() {
+    let dir = TempDir::new("recency-faded");
+    let mut store = store(&dir.0);
+    let fading = crate::engine::fading(Dictionary::open(table(), &store.path));
+    store.dictionary = Arc::new(Mutex::new(fading));
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("zqzq")]);
+    // Enough other new words to fade every count of one learned once.
+    for i in 0..300 {
+        let word = format!("zx{i}");
+        lock(&store.dictionary).learn(&[Some(word.as_str())]);
+    }
+    store
+        .learning
+        .teach(&mut lock(&store.dictionary), &[Some("sen")]);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    let kept = fs::read_to_string(recency_path(&store.path)).unwrap_or_default();
+    assert!(!kept.contains("zqzq"), "{kept}");
+}
+
+fn learn_correction(store: &DiacriticsStore) {
+    for _ in 0..2 {
+        store.learning.count_typed_over("cvais", "cái");
+    }
+}
+
+#[test]
+fn corrections_are_read_back_from_their_file() {
+    let dir = TempDir::new("corrections-read");
+    let first = store(&dir.0);
+    learn_correction(&first);
+    assert!(crate::ffi::save_diacritics(&first, true));
+    let again = store(&dir.0);
+    load_corrections(&again.learning, &again.path);
+    assert_eq!(again.learning.correction("cvais").as_deref(), Some("cái"));
+}
+
+#[test]
+fn a_correction_taken_back_is_saved_as_gone() {
+    let dir = TempDir::new("corrections-drop");
+    let first = store(&dir.0);
+    learn_correction(&first);
+    assert!(crate::ffi::save_diacritics(&first, true));
+    let saved = fs::read_to_string(corrections_path(&first.path)).unwrap();
+    assert!(saved.contains("cvais"), "{saved}");
+    first.learning.drop_correction("cvais");
+    assert!(crate::ffi::save_diacritics(&first, true));
+    let again = store(&dir.0);
+    load_corrections(&again.learning, &again.path);
+    assert_eq!(again.learning.correction("cvais"), None);
+}
+
+#[test]
+fn forgetting_removes_the_corrections() {
+    let dir = TempDir::new("corrections-forget");
+    let store = store(&dir.0);
+    learn_correction(&store);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(corrections_path(&store.path).exists());
+    store.forget(|_| Ok(())).unwrap();
+    assert!(!corrections_path(&store.path).exists());
+    assert_eq!(store.learning.correction("cvais"), None);
+}
+
+#[test]
+fn removing_the_files_removes_the_corrections() {
+    let dir = TempDir::new("corrections-remove");
+    let path = dir.0.join("learned");
+    crate::shorthand::write_private(&corrections_path(&path), "x").unwrap();
+    remove_files(&path).unwrap();
+    assert!(!corrections_path(&path).exists());
+}
+
+#[test]
+fn a_corrections_file_of_another_kind_reads_as_none() {
+    let dir = TempDir::new("corrections-other");
+    let store = store(&dir.0);
+    let path = corrections_path(&store.path);
+    crate::shorthand::write_private(&path, "cvais\tcái\n").unwrap();
+    load_corrections(&store.learning, &store.path);
+    assert_eq!(store.learning.correction("cvais"), None);
+}
+
+#[test]
+fn saving_from_the_settings_writes_the_corrections() {
+    let dir = TempDir::new("corrections-save-now");
+    let store = store(&dir.0);
+    learn_correction(&store);
+    store.save_now(sync).unwrap();
+    assert!(corrections_path(&store.path).exists());
+}
+
+#[test]
+fn a_forget_that_could_not_remove_the_corrections_leaves_them_to_the_next_save() {
+    // SAFETY: geteuid has no preconditions.
+    if unsafe { libc::geteuid() } == 0 {
+        return; // root writes anyway
+    }
+    let dir = TempDir::new("corrections-forget-fails");
+    let store = store(&dir.0);
+    learn_correction(&store);
+    assert!(crate::ffi::save_diacritics(&store, true));
+    let mode = |m| fs::set_permissions(&dir.0, std::os::unix::fs::PermissionsExt::from_mode(m));
+    mode(0o500).unwrap();
+    assert!(store.forget(|_| Ok(())).is_err());
+    mode(0o700).unwrap();
+    crate::ffi::save_diacritics(&store, true);
+    assert!(!corrections_path(&store.path).exists());
+}
+
+fn learn_two_corrections(store: &DiacriticsStore) {
+    learn_correction(store);
+    for _ in 0..2 {
+        store.learning.count_typed_over("baon", "bạn");
+    }
+}
+
+#[test]
+fn corrections_are_listed_by_the_word_typed() {
+    let dir = TempDir::new("corrections-list");
+    let store = store(&dir.0);
+    learn_two_corrections(&store);
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(
+        store.learning.corrections_list(),
+        [pair("baon", "bạn"), pair("cvais", "cái")]
+    );
+}
+
+#[test]
+fn a_correction_deleted_from_the_settings_is_gone_from_the_file_at_once() {
+    let dir = TempDir::new("corrections-delete");
+    let first = store(&dir.0);
+    learn_two_corrections(&first);
+    assert!(crate::ffi::save_diacritics(&first, true));
+    first.drop_correction("CVAIS").unwrap();
+    assert_eq!(first.learning.correction("cvais"), None);
+    let again = store(&dir.0);
+    load_corrections(&again.learning, &again.path);
+    assert_eq!(again.learning.correction("cvais"), None);
+    assert_eq!(again.learning.correction("baon").as_deref(), Some("bạn"));
+}

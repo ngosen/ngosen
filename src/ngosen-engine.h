@@ -130,6 +130,10 @@ namespace fcitx {
         void reloadConfig() override;
         // Shows the one-time "What's new" notification for a feature release.
         void announceRelease(const std::string& release);
+        // Tells, once, that Đoán dấu learns from what the user types.
+        void announceLearning();
+        // Tells, once, what the first chat abbreviation became and how to take it back.
+        void announceShorthand();
 
         /**
          * @brief Gets the current configuration.
@@ -218,6 +222,13 @@ namespace fcitx {
         uintptr_t keepWords() const override {
             return keepWords_.handle();
         }
+        uintptr_t chatShorthand() const override {
+            return chatShorthand_.handle();
+        }
+        uintptr_t diacritics() const override {
+            return options_.guessDiacritics ? diacritics_.handle() : 0;
+        }
+        uintptr_t         selectionDiacritics() override;
 
         ngosen::Recorder& recorder() override {
             return recorder_;
@@ -231,6 +242,24 @@ namespace fcitx {
         // For a desktop shortcut, which reaches the engine while no field may be focused. Returns whether
         // Vietnamese is on, or nothing when fcitx5 would not switch the field to Ngó Sen.
         std::optional<bool> toggleFromShortcut();
+
+        // For the settings window. Đoán dấu's table is "off" (never opened), "loaded" or "missing",
+        // with why the file of what it learned did not load, if it did not.
+        std::pair<std::string, std::string> diacriticsStatus() const;
+        // Saves what Đoán dấu learned: "saved", "unchanged" or "failed", with why it failed.
+        std::pair<std::string, std::string> saveLearned();
+        // Forgets what Đoán dấu learned, in memory and on disk; on failure, why.
+        std::pair<bool, std::string> forgetLearned();
+        // The corrections learned from words typed over, one per line: the word typed, a tab, the
+        // word it becomes. False when Đoán dấu is not open, so the file holds them all.
+        std::pair<bool, std::string> learnedCorrections() const;
+        // Stops correcting a word: "dropped", "closed" when Đoán dấu is not open, or "failed" with why.
+        std::pair<std::string, std::string> dropCorrection(const std::string& typed);
+        // The chat abbreviations, one per line: the key, its text, and "kept" when the user keeps it as
+        // typed, each after a tab. Empty when the list did not load.
+        std::string chatShorthandList() const;
+        // Expands an abbreviation again that the user kept as typed; on failure, why.
+        std::pair<bool, std::string> expandShorthandAgain(const std::string& key);
 
         // The name an app's rule and switch are kept under; ctx_<address> for a window without one.
         std::string getProgramName(InputContext* ic) const;
@@ -266,6 +295,7 @@ namespace fcitx {
         ngosenAppSwitches                           appSwitchesTables_;
         mutable ngosenAppNames                      emojiAppsTable_;    ///< emojiApps_ as the settings window reads it
         mutable ngosenAppNames                      teencodeAppsTable_; ///< teencodeApps_ as the settings window reads it
+        mutable ngosenAppNames                      suggestAppsTable_;  ///< suggestApps_ as the settings window reads it
         ngosenEmojiWords                            emojiWordsTable_;
 
         FactoryFor<TypingStateProperty>             factory_;
@@ -296,6 +326,9 @@ namespace fcitx {
         ngosen::CGoObject                           dictionary_;
         ngosen::CGoObject                           englishWords_;
         ngosen::CGoObject                           keepWords_;
+        ngosen::CGoObject                           chatShorthand_;
+        ngosen::CGoObject                           diacritics_;
+        std::unique_ptr<EventSourceTime>            saveDiacriticsTimer_;
         std::unordered_map<std::string, NgoSenMode> appRules_;
         std::unordered_map<std::string, bool>       ctxSwitches_;
         std::string                                 appRulesPath_;
@@ -303,6 +336,7 @@ namespace fcitx {
         std::string                                 webTerminalAppsPath_;
         std::string                                 emojiAppsPath_;
         std::string                                 teencodeAppsPath_;
+        std::string                                 suggestAppsPath_;
         std::weak_ptr<CandidateList>                modeMenuList_;
         uint64_t                                    modeMenuQuietSince_ = 0;
         // A modifier-only toggle key fires on release, unless another key came in between.
@@ -312,6 +346,8 @@ namespace fcitx {
         std::string                      currentConfigureApp_;
         std::unique_ptr<EventSourceTime> cycleModeNotificationTimer_;
         std::unique_ptr<EventSourceTime> announceTimer_;
+        std::unique_ptr<EventSourceTime> announceLearningTimer_;
+        bool                             awaitsShorthandUse_ = false;
         std::unique_ptr<EventSourceTime> menuClickTimer_;
         // Instance::eventDispatcher() needs fcitx5 newer than Ubuntu 24.04 and Debian 12 ship.
         EventDispatcher clickDispatcher_;
@@ -345,6 +381,8 @@ namespace fcitx {
         KeySym                                 emojiMenuKey_ = FcitxKey_None;
         std::unordered_set<std::string>        teencodeApps_; ///< Apps where the user turned teencode on
         KeySym                                 teencodeMenuKey_ = FcitxKey_None;
+        std::unordered_set<std::string>        suggestApps_; ///< Apps where the user turned word suggestions on
+        KeySym                                 suggestMenuKey_ = FcitxKey_None;
         // A Wayland click reaches the IM only as a surrounding text update.
         std::unique_ptr<HandlerTableEntry<EventHandler>> cursorJumpWatcher_;
         std::unique_ptr<HandlerTableEntry<EventHandler>> commitWatcher_;
@@ -439,7 +477,12 @@ namespace fcitx {
          */
         void loadAppRules();
 
-        void loadWordList(ngosen::CGoObject& list, const char* path);
+        void loadWordList(ngosen::CGoObject& list, const char* path, uintptr_t (*read)(uintptr_t fd));
+        void openDiacritics(bool evenIfOff = false);
+        bool selectionTableTried_ = false;
+        // The table Đoán dấu opened; its lists sit beside it.
+        std::string diacriticsTable_;
+        std::string extrasBesideTable(bool sayings) const;
 
         /**
          * @brief Saves application-specific mode rules.
@@ -463,6 +506,10 @@ namespace fcitx {
         void                       loadTeencodeApps();
         void                       saveTeencodeApps() const;
         void                       toggleTeencode(InputContext* ic);
+        bool                       suggestOnFor(const std::string& appName) const;
+        void                       loadSuggestApps();
+        void                       saveSuggestApps() const;
+        void                       toggleSuggest(InputContext* ic);
         std::optional<NgoSenMode>  findAppRule(const std::string& appName) const;
         // The mode Vietnamese typing uses: the configured one, unless that is Off.
         NgoSenMode vietnameseMode() const;
@@ -516,6 +563,7 @@ namespace fcitx {
             bool        vim      = false; // the Vim mode switch rather than a typing mode
             bool        emoji    = false; // the emoji suggestions switch
             bool        teencode = false; // the teencode switch
+            bool        suggest  = false; // the word suggestions switch
         };
         // Every mode in the configured order, then the ones the order leaves out.
         std::vector<ModeMenuItem> modeMenuItems();

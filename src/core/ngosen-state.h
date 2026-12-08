@@ -30,6 +30,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -67,6 +68,13 @@ namespace ngosen {
      */
     class TypingState final {
       public:
+        // A selected run that a key typed over, with the text right before it.
+        struct RunText {
+            std::string text;
+            std::string lead;
+            bool        leadWhole = false;
+        };
+
         /**
          * @brief Constructs a new state instance.
          * @param engine What all fields share through the engine.
@@ -86,6 +94,9 @@ namespace ngosen {
         void setOption(uintptr_t engine) const;
         // A new engine for this field's input method, which the caller owns.
         uintptr_t newBambooEngine() const;
+        // Gives this field's engine Đoán dấu while it is on, typing Vietnamese, in a field that shows its text.
+        void syncDiacritics();
+        void syncShorthand();
 
         /**
          * @brief Main key event handler.
@@ -119,6 +130,8 @@ namespace ngosen {
         bool teencodeOn() const {
             return teencodeOn_;
         }
+        // The user turned word suggestions on or off for the app (the g key in the mode menu).
+        void setSuggestOn(bool on);
 
         // The field gained focus and its app rule asks for targetMode. Returns true for a focus
         // bounce: focus left and came back so soon that the word being typed is kept.
@@ -170,7 +183,7 @@ namespace ngosen {
         /**
          * @brief Clears all internal buffers.
          */
-        void clearAllBuffers(bool keepOpenWord = false);
+        void clearAllBuffers(bool keepOpenWord = false, bool keepRun = false);
 
         /**
          * @brief Checks if history buffer is empty.
@@ -200,8 +213,9 @@ namespace ngosen {
         CGoObject                bambooEngine_;
         std::string              oldPreBuffer_;
         std::string              lastWord_;                    ///< The word and break we last committed, while only backspaces follow
-        std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it or dropped keys after it
-        uint64_t                 lastWordAtUs_ = 0;            ///< When lastWord_ was committed
+        std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
+        bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
+        uint64_t                 lastWordAtUs_        = 0;     ///< When lastWord_ was committed
         std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
         uint64_t                 lastWordAtFocusOutUs_    = 0; ///< lastWordAtUs_ at the same time
@@ -232,6 +246,10 @@ namespace ngosen {
         bool                     tracking_modifier_tap_ = false; ///< Selected modifier held, waiting for consecutive keyup
         bool                     lock_word_pending_     = false; ///< The lock key was tapped during a replacement
         bool                     hiddenInput_           = false; ///< the terminal hid input at the last key
+        uintptr_t                diacritics_            = 0;     ///< Đoán dấu handle the engine has, 0 for none
+        uintptr_t                shorthand_             = 0;     ///< chat abbreviations the engine has, 0 for none
+        uintptr_t                shellFixing_           = 0;     ///< table fixing slips on a command line, 0 for none
+        bool                     privateField_          = false; ///< the engine saw a field that hides its text
         bool                     hiddenInputSettled_    = true;  ///< what was open before the last change has been put down
         bool                     keySinceReport_        = false; ///< no changed report since the last key; reportAtKey_ is the text then
         bool                     clickBeforeKey_        = false; ///< the cursor was clicked since the last key
@@ -247,6 +265,10 @@ namespace ngosen {
         std::unique_ptr<ngosen::Timer> lock_swap_timer_;
         bool                           lockSwapDue_      = false; ///< a swap waits for the app to see the lock key go up
         bool                           tapTakesBackSwap_ = false; ///< the lock key went down again while a swap waited
+        std::unique_ptr<ngosen::Timer> revert_timer_;
+        bool                           revertDue_    = false; ///< a revert waits for the app to see Ctrl go up
+        uint64_t                       tapPressedUs_ = 0;
+        bool                           tapWasQuick_  = false; ///< a held Ctrl let go on its own is no request to put words back
 
         enum class VimState : std::uint8_t {
             Insert,
@@ -263,19 +285,44 @@ namespace ngosen {
         bool                 vimMayStay_   = false; ///< a quit command just ran, and Vim may have refused it
         bool                 vimSuspended_ = false; ///< Ctrl+Z stopped Vim; fg at the shell brings it back
 
+        // An unsure word of a selected run, which the candidate box asks about.
+        struct RunAsk {
+            size_t                   part = 0; // its place in Retype::parts
+            std::vector<std::string> choices;
+            size_t                   chosen = 0;
+        };
+
+        // A key or click for the box, kept until the app shows the change before it.
+        struct RunAskStep {
+            uint32_t              sym = 0;
+            std::optional<size_t> pick;
+            std::optional<size_t> word; // the asked word a click was on
+        };
+
         struct Retype {
-            std::string typed;
-            std::string marked;
-            bool        applied = false; // Tab or Esc then puts typed back
-            bool        atOnce  = false; // retyped on switching on; only Tab or Esc undoes it
-            bool        retone  = false; // a selected word retoned; a letter after it puts the key back
-            bool        inWord  = false; // the key went inside the word, so a letter after it keeps the tone
-            std::string key     = {};    // the tone key of a retone
-            std::string after   = {};    // spaces selected after the retoned word, which the key typed over
+            std::string              typed;
+            std::string              marked;
+            bool                     applied   = false; // Tab or Esc then puts typed back
+            bool                     atOnce    = false; // retyped on switching on; only Tab or Esc undoes it
+            bool                     retone    = false; // a selected word retoned; a letter after it puts the key back
+            bool                     inWord    = false; // the key went inside the word, so a letter after it keeps the tone
+            std::string              key       = {};    // the tone key of a retone
+            std::string              after     = {};    // spaces selected after the retoned word, which the key typed over
+            bool                     run       = false; // a selected run given its marks; a letter or digit after it types over the run
+            std::string              lead      = {};    // the text right before the run, which must still be there to write it again
+            bool                     leadWhole = false; // lead is all the text before the run
+            std::vector<std::string> parts     = {};    // the run as written, each word and the text between apart
+            std::vector<RunAsk>      asks      = {};    // the unsure words, in order
+            size_t                   asking    = 0;     // the one the box shows
+            bool                     moved     = false; // an arrow or Enter went, so a letter no longer types over the run
+            std::vector<RunAskStep>  queued    = {};    // keys for the box waiting for the app to show the last change
+            uint64_t                 waitUntil = 0;     // when to stop waiting for the app
         };
         std::string                    typedWhileOff_;
         std::optional<Retype>          retype_;
         std::unique_ptr<ngosen::Timer> retype_timer_;
+        std::unique_ptr<ngosen::Timer> runAskTimer_;
+        bool                           runAskArmed_ = false;
 
         // Emoji offered for the words just typed (#110): a hint first, a numbered list after Tab.
         struct EmojiOffer {
@@ -340,8 +387,43 @@ namespace ngosen {
         void                     insertEmoji(size_t index);
         void                     placeEmoji(const EmojiOffer& offer, size_t index);
         void                     dropHintBeforeKey();
+
+        // Words the one being typed may grow into, listed under the cursor; ; takes the first, Tab the second.
+        std::optional<std::vector<std::string>> offeredWords_;
+        bool                                    suggestOn_   = false; ///< true when the user turned word suggestions on for the app
+        bool                                    suggesting_  = false; ///< the engine was asked for words in this field
+        int                                     phraseWords_ = 0;     ///< the most words of a phrase the engine was told to offer
+        bool                                    wordsMuted_  = false; ///< Esc closed the list until the word ends
+        bool                                    digitsTyped_ = false; ///< a pick by digit was taken back, so digits type until the word ends
+        bool                                    joinsLetter_ = false; ///< the word being typed began right after a letter
+        std::string                             pickedWord_;          ///< what the last pick put in, for a Backspace right after it
+        std::string                             pickedFrom_;          ///< what was typed before that pick
+        uint64_t                                pickedAtKey_   = 0;   ///< keyCount_ at that pick
+        uint64_t                                pickedAtUs_    = 0;
+        bool                                    pickLostRun_   = false; ///< an app reset since the pick took it out of the engine
+        bool                                    pickedByDigit_ = false;
+        bool                                    pickedByKey_   = false; ///< the key just handled took a word from the list
+        bool                                    nextWordsKey_  = false; ///< that key, or a space, ended a word: the list may offer the next
+        bool                                    pickWaits() const;
+        bool                                    fieldShowsOpenWord() const;
+        uint32_t                                pickKey(size_t index);
+        std::unique_ptr<ngosen::Timer>          wordsRecheck_; ///< looks again once the word is in the app
+        bool                                    suggestsHere() const;
+        bool                                    reportsTextByNextKey() const;
+        void                                    syncSuggesting();
+        void                                    noteWordStart();
+        void                                    updateWordOffer();
+        void                                    offerWords();
+        void                                    hideWordOffer();
+        bool                                    handleWordOfferKey(ngosen::KeyPress& keyEvent);
+        void                                    pickWord(size_t index);
+        bool                                    handleKeyAfterPick(ngosen::KeyPress& keyEvent);
+        std::optional<std::string>              takeBackPick();
+        bool                                    takeBackPickInField(ngosen::KeyPress& keyEvent);
+        bool                                    takeBackPickInPreedit(ngosen::KeyPress& keyEvent);
         // What typed reads as with this field's input method, or typed when it changes nothing.
         std::string        addMarks(const std::string& typed);
+        std::string        guessMarks(const std::string& typed);
         bool               everyWordTakesMarks(const std::string& typed);
         void               applyRetype();
         bool               replaceRetyped(const std::string& from, const std::string& to);
@@ -352,6 +434,7 @@ namespace ngosen {
         void               dropRetype();
         void               hideOffer();
         bool               reportsTextInTime() const;
+        bool               terminalHidesInput() const;
         bool               typedBeforeCursor(const std::string& typed, bool mayDropStart = false) const;
         static bool        endsBeforeCursor(const Surrounding& s, const std::string& typed, bool mayDropStart);
         static std::string textBeforeCursor(const Surrounding& s);
@@ -373,6 +456,7 @@ namespace ngosen {
             bool        afterBackspace   = false;
             bool        reportedSinceKey = false; ///< a changed report arrived after the previous key
             bool        inPreedit        = false; ///< the key went to the preedit, not to the app
+            bool        marksRun         = false; ///< the key gives a run its marks when typed over several words
         };
         // A retone inside a word waits for the cursor to reach the word's end.
         struct RetoneMove {
@@ -406,12 +490,28 @@ namespace ngosen {
         void                           forgetSelection();
         void        offerRetone(const std::string& word, std::string typed, size_t tail, uint32_t sym, uint32_t states, const std::string& key, std::string after = {});
         void        dropRetoneKey();
+        void        dropSelectedGuesses(const Surrounding& before, bool deletesForward = false);
         void        settleForHiddenInput();
         void        checkRetoneReport();
         void        retonePreedit(const Surrounding& after);
         bool        putBackPreeditKey(ngosen::KeyPress& keyEvent, uint32_t sym);
         bool        handleKeyAfterRetone(ngosen::KeyPress& keyEvent);
         std::string retoned(const std::string& word, uint32_t sym, uint32_t states) const;
+        bool        marksRun(uint32_t sym) const;
+        bool        runShows(const std::string& text) const;
+        bool        runStillShown() const;
+        bool        runOrKeyShown() const;
+        bool        asksRun() const;
+        void        showRunAsk();
+        bool        handleRunAskKey(ngosen::KeyPress& keyEvent);
+        void        chooseRunSpelling(size_t index);
+        void        queueRunAskStep(const RunAskStep& step);
+        bool        runQueuedAsks();
+        void        applyRunAskStep(const RunAskStep& step);
+        void        closeRunAsk();
+        // Whether each key gives a run its marks, for the options the engine has now.
+        mutable std::unordered_map<uint32_t, bool> runKeys_;
+        void                                       offerRun(const RunText& found, const std::string& typed, const std::string& key);
 
         // A word that starts with '/', such as a chat command or a file path, goes to the app as typed.
         bool slashWord_       = false;
@@ -454,7 +554,7 @@ namespace ngosen {
         void recordKey(const ngosen::KeyPress& keyEvent);
 
         void handleKey(ngosen::KeyPress& keyEvent);
-        void resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord = false);
+        void resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord = false, bool keepRun = false);
         bool keepsWordOnAppReset() const;
         // Typed text as a log line may show it: hidden in a password or private field.
         std::string logged(const std::string& text) const;
@@ -1088,6 +1188,9 @@ namespace ngosen {
         bool         keepsOnlyCommits() const;
         bool         mayShowWebTerminal() const;
         bool         marksEachField() const;
+        bool         isCommandLine() const;
+        bool         mayBeCommandLine() const;
+        bool         inEditorTerminal() const;
         void         checkFirstLetters();
         void         resetLetterCheckOnFieldChange();
         std::string  xtermText_; ///< surrounding text last reported while keepsOnlyCommits() held
@@ -1181,6 +1284,27 @@ namespace ngosen {
         bool        decomposesAtWordEnd() const;
         std::string spelledAtWordEnd(const std::string& word) const;
         void        syncEngineCharset();
+        // A key's commit as Đoán dấu changed it, with the text before it in the field that changes too.
+        struct GuessedCommit {
+            std::string before; ///< what the field shows before the commit from the first word changed; empty if only the commit changes
+            std::string text;   ///< what replaces before and the commit
+        };
+        // The changes Đoán dấu made at this key, when the field still shows before and wordInField after it.
+        std::optional<GuessedCommit> takeGuess(const std::string& commit, const std::string& wordInField);
+        bool                         fieldShowsGuessed(const std::string& before, const std::string& wordInField) const;
+        bool                         followsLetterInField(const std::string& typed) const;
+        bool                         guessesHere() const;
+        void                         dropGuessRun();
+        // The word as typed when Backspace may take back the fix Đoán dấu made to the last word.
+        std::optional<std::string> takeBackFix();
+        bool                       undoFixInField(ngosen::KeyPress& keyEvent);
+        bool                       undoFixInPreedit(ngosen::KeyPress& keyEvent);
+        // The change that takes back the fix the last word made Đoán dấu make to the word before it.
+        std::optional<std::pair<std::string, std::string>> takeBackEarlierFix();
+        bool                                               undoEarlierFixInField(ngosen::KeyPress& keyEvent);
+        bool                                               undoEarlierFixInPreedit(ngosen::KeyPress& keyEvent);
+        // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.
+        std::string commitGuessInPreedit(const std::string& text, bool keyTaken);
         // The engine finished a word: send what differs from the text already typed.
         void commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit);
         // The field reports no text where the word stood, as after a click on another cell.
@@ -1251,6 +1375,9 @@ namespace ngosen {
         void swapLockedWord();
         void swapLockedWordSoon();
         void runDueLockSwap();
+        // A quick Ctrl tap after a word ends puts the words Đoán dấu changed in the sentence back as typed, or back as changed.
+        void revertChangedWordsSoon();
+        void revertChangedWords();
         bool lockedWordStillThere();
         bool isOwnBackspace(uint32_t sym) const;
 

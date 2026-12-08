@@ -3,8 +3,9 @@ name = "ngosen-bamboo"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-license = "LGPL-2.1-or-later"
-description = "C interface of the Ngó Sen typing core, built on bamboo-core"
+# The sources are LGPL; the built library also holds timsen and the Vietnamese word list.
+license = "LGPL-2.1-or-later AND GPL-3.0-or-later AND GPL-3.0-only"
+description = "The Ngó Sen typing core, built on bamboo-core"
 publish = false
 
 [lib]
@@ -15,6 +16,7 @@ crate-type = ["staticlib", "rlib"]
 # With 0.5.x a word retyped after backspaces comes out wrong.
 bamboo-core = ">=0.6.1, <0.7"
 libc = "0.2"
+timsen = { git = "https://github.com/ngosen/timsen", rev = "8cf3506c1b6db57c221c24d873108f6aed7b8455" }
 
 [profile.release]
 lto = true

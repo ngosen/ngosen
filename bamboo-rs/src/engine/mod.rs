@@ -2257,6 +2257,16 @@ impl BambooEngine {
             .then(|| text.to_string());
     }
 
+    /// The word the last reopen keeps as typed: the next Space does not expand it again.
+    pub(crate) fn held_as_typed(&self) -> Option<&str> {
+        self.taken_back.as_deref()
+    }
+
+    /// Keeps the reopened `word` as typed, as `reopen_committed` decided on another engine.
+    pub(crate) fn hold_as_typed(&mut self, word: &str) {
+        self.taken_back = Some(word.to_string());
+    }
+
     pub fn rebuild_from_text(&mut self, text: &str) {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;

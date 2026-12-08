@@ -1537,51 +1537,6 @@ impl BambooEngine {
             == left
     }
 
-    /// A tone key a later one replaced (the s and j of `tesjs`, shown té) would come back with
-    /// the next key, so the word keeps only the tone keys that still compose what it shows.
-    /// Keys that may start an English or kept word are kept for it.
-    fn drop_dead_keys(&mut self) {
-        let raw = self.raw_text();
-        let lower = raw.to_lowercase();
-        if self.english_words.starts_word(&lower) || self.keep_guard.starts_word(&lower) {
-            return;
-        }
-        let shown = self.get_preedit_string();
-        let letters = without_diacritics(&shown).to_lowercase();
-        let tone_keys = self.preeditor.input_method().tone_keys();
-        let composes = |keys: &[char]| {
-            self.typed_alone(keys.iter().copied())
-                .get_processed_str(OutputOptions::NONE)
-                == shown
-        };
-        let mut keys: Vec<char> = raw.chars().collect();
-        if !composes(&keys) {
-            return;
-        }
-        let before = keys.len();
-        let mut dropped = true;
-        while dropped {
-            dropped = false;
-            for i in (1..keys.len()).rev() {
-                let key = keys[i].to_ascii_lowercase();
-                // Digit and symbol tone keys (VNI, VIQR) stay, as an identifier shows them.
-                if !key.is_ascii_alphabetic() || !tone_keys.contains(&key) || letters.contains(key)
-                {
-                    continue;
-                }
-                let key = keys.remove(i);
-                if composes(&keys) {
-                    dropped = true;
-                } else {
-                    keys.insert(i, key);
-                }
-            }
-        }
-        if keys.len() < before {
-            self.retype_keys(&keys.iter().collect::<String>(), false);
-        }
-    }
-
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
     fn drop_last_key(&mut self, as_typed: bool) {
         let mut keys = self.raw_text();
@@ -1687,10 +1642,6 @@ impl BambooEngine {
             } else if two_keys {
                 keys.pop();
                 self.retype_keys(&keys, false);
-            }
-            // A word shown as typed keeps every key the user saw.
-            if !shown_as_typed {
-                self.drop_dead_keys();
             }
         }
         self.keep_marks_until_next_key = !shown_as_typed;

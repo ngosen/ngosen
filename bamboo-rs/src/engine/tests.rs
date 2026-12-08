@@ -6930,45 +6930,6 @@ fn shipped_english() -> Vec<&'static str> {
 }
 
 #[test]
-fn backspace_keeps_keys_the_next_key_may_need() {
-    // The r of `hoars` starts hoarse, `ASR` starts the kept ASRock and `BASF` shows as typed;
-    // the w of `aw` and `ow` lets the vowel stretch as ă and ơ.
-    let mut wrong = Vec::new();
-    for (keys, want) in [
-        ("hoarsi⌫e", "hoarse"),
-        ("away⌫a", "ăaa"),
-        ("nhowoy⌫oo", "nhơooo"),
-        ("ASRi⌫ock", "ASRock"),
-        ("BASFt⌫Shares", "BASFShares"),
-    ] {
-        let mut e = engine_with_english(&shipped_english());
-        let kept = include_str!("../../../data/keep-words.txt");
-        e.keep_guard = Arc::new(kept.lines().map(str::to_string).collect());
-        for c in keys.chars() {
-            if c == '⌫' {
-                e.process_key_event(KEY_BACKSPACE, 0);
-            } else {
-                type_keys(&mut e, &c.to_string());
-            }
-        }
-        if e.preedit_text != want {
-            wrong.push(format!("{keys}: {:?}", e.preedit_text));
-        }
-    }
-    // VNI's tone keys are digits, which an identifier keeps as typed.
-    let mut e = engine_with_default_settings("VNI");
-    e.english_words = Arc::new(shipped_english().iter().map(|w| w.to_string()).collect());
-    type_keys(&mut e, "A1534n");
-    e.process_key_event(KEY_BACKSPACE, 0);
-    type_keys(&mut e, "B");
-    e.process_key_event(KEY_SPACE, 0);
-    if e.commit_text != "A1534B " {
-        wrong.push(format!("VNI A1534n⌫B: {:?}", e.commit_text));
-    }
-    assert!(wrong.is_empty(), "{wrong:?}");
-}
-
-#[test]
 fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
     // With the shipped list, `ish` starts English words, so the s left showed again as typed.
     for (keys, want) in [
@@ -6978,8 +6939,6 @@ fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
         ("iss⌫s", "í"),
         ("grass2iss⌫", "grass2i"),
         ("isS⌫h", "ih"),
-        ("testjs⌫h", "tesh"),
-        ("tetjs⌫h", "tesh"),
     ] {
         let mut e = engine_with_english(&shipped_english());
         for c in keys.chars() {

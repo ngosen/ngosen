@@ -559,6 +559,8 @@ pub struct Diacritics {
     plain_meant: bool,
     /// The words likely to come next are offered however unsure the first is.
     next_always: bool,
+    /// Only the key right after a word may change it, not one typed after its space.
+    space_settles: bool,
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
     /// still reopen it. It is kept with the forget count then, as a forget clears what it counted.
     counted_last: Option<(String, u64)>,
@@ -807,6 +809,7 @@ impl Diacritics {
             counts_plain: false,
             plain_meant: false,
             next_always: false,
+            space_settles: false,
             counted_last: None,
             reopened: None,
             tail: None,
@@ -848,6 +851,11 @@ impl Diacritics {
     /// Whether the words likely to come next are offered however unsure the first is.
     pub fn set_next_always(&mut self, on: bool) {
         self.next_always = on;
+    }
+
+    /// Whether a key typed after a word's space leaves that word alone.
+    pub fn set_space_settles(&mut self, on: bool) {
+        self.space_settles = on;
     }
 
     /// How far back a change may reach.
@@ -1482,7 +1490,8 @@ impl Diacritics {
                 // last; right after the word it is part of it.
                 let apart = (self.field.last()).is_none_or(|(_, after)| after.len() > piece.len());
                 let newer = !open && apart && piece.ends_with(char::is_alphanumeric);
-                if self.reach == Reach::Run || !newer {
+                let settled = self.space_settles && !open;
+                if self.reach == Reach::Run || !newer && !settled {
                     self.change(true);
                 }
                 self.end_run(true);
@@ -1515,7 +1524,10 @@ impl Diacritics {
     pub fn ended_at_key(&mut self, typed_on: bool) {
         self.settle_revert();
         self.drop_forgotten_run();
-        self.change(true);
+        let settled = self.space_settles && self.tail.as_deref().is_some_and(|t| !t.is_empty());
+        if self.reach == Reach::Run || !settled {
+            self.change(true);
+        }
         self.end_run(typed_on);
         self.reopened = None;
         self.tail = None;

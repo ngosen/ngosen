@@ -554,3 +554,29 @@ fn next_words_come_however_unsure_the_first_is() {
         );
     }
 }
+
+#[test]
+fn a_key_after_the_space_leaves_the_word() {
+    let dir = TempDir::new("settles");
+    let store = open(&dir.learned());
+    let settles = Guessing {
+        space_settles: true,
+        ..Guessing::default()
+    };
+    for (last, linux, phone) in [
+        (Key::Char('.'), "ta bản .", "ta ban ."),
+        (Key::Enter, "ta bản ", "ta ban "),
+    ] {
+        for (g, want) in [(Guessing::default(), linux), (settles, phone)] {
+            let mut t = guessing(&store);
+            t.set_guessing(g);
+            let mut text = field(&mut t, "ta ban ");
+            type_key(&mut t, &mut text, last);
+            assert_eq!(text, want, "{g:?}");
+        }
+    }
+    // Right after the word, the key still may change it.
+    let mut t = guessing(&store);
+    t.set_guessing(settles);
+    assert_eq!(field(&mut t, "ta ban."), "ta bản.");
+}

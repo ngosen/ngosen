@@ -80,6 +80,9 @@ pub struct Guessing {
     /// After a word and a Space, `suggestions` offers the words likely to come next however
     /// unsure the first is.
     pub next_words_always: bool,
+    /// Only the key right after a word may change it: punctuation or Enter typed after its Space
+    /// leaves it as the Space did.
+    pub space_settles: bool,
 }
 
 /// A key the engine may take.

@@ -1537,17 +1537,23 @@ impl BambooEngine {
             == left
     }
 
-    /// A mark key a later one replaced (the s and j of `tesjs`, shown té) would come back with
-    /// the next key, so the word keeps only the keys that still compose what it shows.
+    /// A tone key a later one replaced (the s and j of `tesjs`, shown té) would come back with
+    /// the next key, so the word keeps only the tone keys that still compose what it shows.
+    /// Keys that may start an English word are kept for it.
     fn drop_dead_keys(&mut self) {
+        let raw = self.raw_text();
+        if self.english_words.starts_word(&raw.to_lowercase()) {
+            return;
+        }
         let shown = self.get_preedit_string();
         let letters = without_diacritics(&shown).to_lowercase();
+        let tone_keys = self.preeditor.input_method().tone_keys();
         let composes = |keys: &[char]| {
             self.typed_alone(keys.iter().copied())
                 .get_processed_str(OutputOptions::NONE)
                 == shown
         };
-        let mut keys: Vec<char> = self.raw_text().chars().collect();
+        let mut keys: Vec<char> = raw.chars().collect();
         if !composes(&keys) {
             return;
         }
@@ -1556,7 +1562,8 @@ impl BambooEngine {
         while dropped {
             dropped = false;
             for i in (1..keys.len()).rev() {
-                if letters.contains(keys[i].to_ascii_lowercase()) {
+                let key = keys[i].to_ascii_lowercase();
+                if !tone_keys.contains(&key) || letters.contains(key) {
                     continue;
                 }
                 let key = keys.remove(i);

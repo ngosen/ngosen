@@ -6930,6 +6930,30 @@ fn shipped_english() -> Vec<&'static str> {
 }
 
 #[test]
+fn backspace_keeps_keys_the_next_key_may_need() {
+    // The r of `hoars` starts hoarse; the w of `aw` and `ow` lets the vowel stretch as ă and ơ.
+    let mut wrong = Vec::new();
+    for (keys, want) in [
+        ("hoarsi⌫e", "hoarse"),
+        ("away⌫a", "ăaa"),
+        ("nhowoy⌫oo", "nhơooo"),
+    ] {
+        let mut e = engine_with_english(&shipped_english());
+        for c in keys.chars() {
+            if c == '⌫' {
+                e.process_key_event(KEY_BACKSPACE, 0);
+            } else {
+                type_keys(&mut e, &c.to_string());
+            }
+        }
+        if e.preedit_text != want {
+            wrong.push(format!("{keys}: {:?}", e.preedit_text));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
 fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
     // With the shipped list, `ish` starts English words, so the s left showed again as typed.
     for (keys, want) in [

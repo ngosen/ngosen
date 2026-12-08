@@ -1655,10 +1655,7 @@ impl BambooEngine {
         self.expanded_correction = false;
         self.picked_from = None;
         self.suggested.clear();
-        let unjudged = std::mem::take(&mut self.unjudged);
-        if !unjudged.is_empty() {
-            self.shorthand.accepted(&unjudged);
-        }
+        self.accept_expansion();
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
@@ -2255,6 +2252,15 @@ impl BambooEngine {
         let shown_whole = self.last_word.as_deref() == Some(text);
         self.reopened_word = (shown_whole && !expanded && !from_macro && !from_abbreviation)
             .then(|| text.to_string());
+    }
+
+    /// Counts the abbreviation last expanded as kept by the user, against the table that expanded
+    /// it.
+    pub(crate) fn accept_expansion(&mut self) {
+        let unjudged = std::mem::take(&mut self.unjudged);
+        if !unjudged.is_empty() {
+            self.shorthand.accepted(&unjudged);
+        }
     }
 
     /// The word the last reopen keeps as typed: the next Space does not expand it again.

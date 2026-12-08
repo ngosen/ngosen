@@ -72,3 +72,17 @@ fn a_private_field_expands_nothing() {
     t.set_shorthand(Some(&shorthand));
     assert_eq!(typed(&mut t, "dc ko "), "dc ko ");
 }
+
+#[test]
+fn turning_abbreviations_off_counts_the_last_as_kept() {
+    let shorthand = ChatShorthand::open(None);
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    t.set_shorthand(None);
+    typed(&mut t, "a ");
+    // Not two take-backs in a row: the expansion in between was kept.
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    assert_eq!(take_back_ko(&shorthand), "không ");
+}

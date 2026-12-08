@@ -383,7 +383,8 @@ impl Typing {
         set_expansions(&mut self.engine, None, None);
     }
 
-    /// Expands the user's `macros` here; None stops it.
+    /// Expands the user's `macros` here; None stops it. Set this and the abbreviations between
+    /// words: a peek types the word again with those set now.
     pub fn set_macros(&mut self, macros: Option<&Macros>) {
         self.macros = macros.cloned();
         self.apply_expansions();
@@ -458,6 +459,8 @@ fn set_expansions(
     engine.macro_table =
         macros.map_or_else(|| Arc::new(MacroTable::default()), |m| Arc::clone(&m.table));
     engine.auto_capitalize_macro = macros.is_none_or(|m| m.capitalize);
+    // The user moved on from the last abbreviation; the table being replaced counts that.
+    engine.accept_expansion();
     engine.shorthand = shorthand.map(|s| Arc::clone(&s.0)).unwrap_or_default();
 }
 

@@ -478,7 +478,7 @@ impl Learning {
         self.epoch.fetch_add(1, Ordering::SeqCst);
     }
 
-    pub(crate) fn forgets(&self) -> u64 {
+    fn forgets(&self) -> u64 {
         self.forgets.load(Ordering::SeqCst)
     }
 
@@ -960,7 +960,7 @@ impl Diacritics {
             return Vec::new();
         };
         let learned = lock(&self.dictionary).snapshot();
-        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let shown = self.shown_before();
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
         let recency = self.learning.recency();
         let lift = |word: &str| recency.lift(word);
@@ -985,7 +985,7 @@ impl Diacritics {
             let dictionary = lock(&self.dictionary);
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
         };
-        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let shown = self.shown_before();
         let mut context: Vec<&str> = shown.iter().map(String::as_str).collect();
         // A first word left plain on purpose leads the table to runs it saw typed without marks.
         if self.starts_bare && context.first().is_some_and(|w| without_diacritics(w) == *w) {
@@ -1123,7 +1123,7 @@ impl Diacritics {
         let growths = self
             .growths
             .get_or_init(|| shared_completer(dictionary.table()));
-        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let shown = self.shown_before();
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
         let share = growths.raw_share(dictionary.table(), &context, composed, keys);
         // A crude word is one the table must be surer of than RAW_CONFIDENCE: `sex` for sẽ.
@@ -1858,6 +1858,16 @@ impl Diacritics {
         self.reopened = None;
         self.tail = None;
         self.later_fix = false;
+    }
+
+    /// The words the run shows before the one being typed, if they still count.
+    fn shown_before(&self) -> &[String] {
+        // Words the user asked to forget must not steer the next one before the run is dropped.
+        let current = |_: &&Run| !self.over && self.run_forgets == self.learning.forgets();
+        self.run
+            .as_ref()
+            .filter(current)
+            .map_or(&[][..], Run::shown)
     }
 
     fn drop_forgotten_run(&mut self) {

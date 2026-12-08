@@ -272,7 +272,7 @@ fn setting_the_same_store_again_keeps_the_sentence() {
 }
 
 #[test]
-fn setting_a_store_again_after_forget_drops_the_sentence() {
+fn a_forgotten_sentence_no_longer_shapes_the_next_word() {
     let dir = TempDir::new("forgot");
     let store = open(&dir.learned());
     // Without the English list only the words before can keep `test` as typed.
@@ -283,9 +283,22 @@ fn setting_a_store_again_after_forget_drops_the_sentence() {
     };
     assert_eq!(field(&mut plain(), "test "), "tét ");
     assert_eq!(field(&mut plain(), "vieets test "), "viết test ");
+    for set_again in [false, true] {
+        let mut t = plain();
+        field(&mut t, "vieets ");
+        store.forget().unwrap();
+        if set_again {
+            t.set_store(Some(&store));
+        }
+        assert_eq!(field(&mut t, "test "), "tét ", "set again: {set_again}");
+    }
+    // A sentence begun after the forget is kept when the store is set again.
     let mut t = plain();
-    field(&mut t, "vieets ");
     store.forget().unwrap();
+    let mut text = field(&mut t, "toi ");
     t.set_store(Some(&store));
-    assert_eq!(field(&mut t, "test "), "tét ");
+    for c in "di hoc ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "toi đi học ");
 }

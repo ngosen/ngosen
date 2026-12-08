@@ -102,8 +102,8 @@ pub struct Typing {
     /// Nothing before it changes what the keys type: macros and abbreviations are off, and a
     /// peek leaves Đoán dấu out.
     steps: Vec<Step>,
-    /// The store set, and how many times it had forgotten then.
-    store: Option<(Store, u64)>,
+
+    store: Option<Store>,
 }
 
 /// One thing done to the engine, to do again on a scratch engine.
@@ -279,9 +279,7 @@ impl Typing {
     pub fn set_store(&mut self, store: Option<&Store>) {
         // Setting it again, as a settings refresh may, must keep the sentence being guessed.
         let same = match (store, &self.store) {
-            (Some(new), Some((old, forgets))) => {
-                Arc::ptr_eq(&new.0, &old.0) && new.0.learning.forgets() == *forgets
-            }
+            (Some(new), Some(old)) => Arc::ptr_eq(&new.0, &old.0),
             (None, None) => true,
             _ => false,
         };
@@ -297,7 +295,7 @@ impl Typing {
             }
             None => self.engine.remove_diacritics(),
         }
-        self.store = store.map(|s| (s.clone(), s.0.learning.forgets()));
+        self.store = store.cloned();
     }
 
     /// Lets the next key, if it is Space, split a kept word or drop the keys typed after it. Allow

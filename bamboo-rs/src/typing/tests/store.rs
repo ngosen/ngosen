@@ -302,3 +302,23 @@ fn a_forgotten_sentence_no_longer_shapes_the_next_word() {
     }
     assert_eq!(text, "toi đi học ");
 }
+
+#[test]
+fn a_guess_from_before_a_forget_is_not_given() {
+    for set_again in [false, true] {
+        let dir = TempDir::new("queued");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        teach_ban(&store);
+        let mut t = guessing(&store);
+        for c in "toi ban ".chars() {
+            t.key(key_of(c));
+        }
+        store.forget().unwrap();
+        if set_again {
+            t.set_store(Some(&store));
+        }
+        let change = t.take_change();
+        assert!(change.is_none(), "set again: {set_again}: {change:?}");
+    }
+}

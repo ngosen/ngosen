@@ -553,8 +553,8 @@ pub struct Diacritics {
     /// Whether this field counts those words.
     counts_plain: bool,
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
-    /// still reopen it.
-    counted_last: Option<String>,
+    /// still reopen it. It is kept with the forget count then, as a forget clears what it counted.
+    counted_last: Option<(String, u64)>,
     /// The word an undo took back, as typed, and whether a macro put it there: committed again
     /// unchanged, it stays so.
     reopened: Option<(String, bool)>,
@@ -1506,7 +1506,11 @@ impl Diacritics {
     /// The front end took `word` back from the field to type on, so it was not left alone. One not
     /// learned yet stays in the run unlearned, to be learned as what it is ended as.
     pub fn taken_back(&mut self, word: &str) {
-        if self.counted_last.as_deref() == Some(word) {
+        if self
+            .counted_last
+            .as_ref()
+            .is_some_and(|(last, _)| last == word)
+        {
             self.erased_back();
         }
         let last = self.typed.len().checked_sub(1);
@@ -1552,7 +1556,8 @@ impl Diacritics {
     /// Backspace came before any other word: it may be erasing the word that was just counted as
     /// left alone, and an app that shows none of its text cannot tell.
     pub fn erased_back(&mut self) {
-        if let Some(word) = self.counted_last.take() {
+        let current = self.learning.forgets();
+        if let Some((word, _)) = self.counted_last.take().filter(|(_, n)| *n == current) {
             self.learning.uncount(&word);
         }
         // With the run gone, the word erased cannot be told apart, so nothing waits.
@@ -1744,7 +1749,8 @@ impl Diacritics {
         let learned_only = |w: &str| self.run.as_ref().is_some_and(|r| r.learned_only(w));
         // Only a sighting kept in memory is taken back by a Backspace.
         let last = counted.last().filter(|&&k| k + 1 == shown.len());
-        self.counted_last = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
+        let reopenable = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
+        self.counted_last = reopenable.map(|w| (w, self.learning.forgets()));
         let meant: Vec<usize> = (counted.into_iter())
             .filter(|&k| learned_only(&self.typed[k]) || self.learning.means(&self.typed[k]))
             .collect();
@@ -1902,7 +1908,11 @@ impl Diacritics {
 
     fn pull(&mut self) -> (Vec<(Change, usize)>, Option<Replacement>) {
         let words = self.words;
-        let changes = std::mem::take(&mut self.changes);
+        let mut changes = std::mem::take(&mut self.changes);
+        // A change made before a forget may carry a word the user asked to forget.
+        if self.run_forgets != self.learning.forgets() {
+            changes.clear();
+        }
         let first = (changes.iter())
             .map(|(change, end)| end.saturating_sub(change.old.len()))
             .min();

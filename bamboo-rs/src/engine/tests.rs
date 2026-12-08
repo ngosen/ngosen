@@ -4233,6 +4233,20 @@ fn the_counts_of_plain_words_end_with_a_forget_and_with_learning_off() {
 }
 
 #[test]
+fn a_backspace_does_not_take_back_a_word_counted_after_a_forget() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut first = counting(&dictionary, &learning);
+    type_alone(&mut first, "khum", 1);
+    learning.forgot();
+    let mut second = counting(&dictionary, &learning);
+    type_alone(&mut second, "khum", 1);
+    // The first field erases the word it counted before the forget.
+    first.erased_back();
+    type_alone(&mut second, "khum", 2);
+    assert!(knows(&dictionary, "khum"), "three times after the forget");
+}
+
+#[test]
 fn the_engine_counts_plain_words_where_the_front_end_asks() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);

@@ -10,10 +10,13 @@ use std::sync::Arc;
 use bamboo_core::{Config, ToneStyle, W2uMode};
 
 use crate::engine::{
-    BambooEngine, Dictionary, KEY_BACKSPACE, KEY_RETURN, LISTED_WORDS, WordList,
-    input_method_by_name,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, KEY_BACKSPACE, KEY_RETURN, LISTED_WORDS,
+    WordList, input_method_by_name,
 };
 use crate::macro_table::MacroTable;
+
+/// The names `Settings::input_method` takes, in the order the Linux addon lists them.
+pub const INPUT_METHODS: [&str; 7] = INPUT_METHOD_NAMES;
 
 /// The word lists engines share, built once and cheap to clone.
 #[derive(Clone)]
@@ -113,6 +116,12 @@ impl Typing {
     /// field itself; either way, read `preedit` and `take_commit` afterwards.
     pub fn key(&mut self, key: Key) -> bool {
         self.engine.process_key_event(key.key_value(), 0)
+    }
+
+    /// Whether the input method composes words with `key`, as VNI does with digits and VIQR with
+    /// marks, so a caller that sends some keys to the field itself knows to pass this one on.
+    pub fn composes_with(&self, key: Key) -> bool {
+        matches!(key, Key::Char(_)) && self.engine.composes_with(key.key_value())
     }
 
     /// The word being typed, as the field shows it before the cursor.

@@ -4,7 +4,7 @@
 
 //! The typing API as a touch keyboard uses it, from outside the crate.
 
-use ngosen_bamboo::typing::{Key, Lists, Settings, Typing};
+use ngosen_bamboo::typing::{INPUT_METHODS, Key, Lists, Settings, Typing};
 
 fn type_text(typing: &mut Typing, text: &str) -> String {
     let mut committed = String::new();
@@ -34,6 +34,22 @@ fn settings_are_plain_values() {
     };
     let mut typing = Typing::new(&settings, &Lists::new("", ""));
     assert_eq!(type_text(&mut typing, "hoa2 "), "hòa ");
+}
+
+#[test]
+fn a_keyboard_lists_input_methods_and_their_keys() {
+    let lists = Lists::new("", "");
+    let typing = |name: &str| {
+        let settings = Settings {
+            input_method: name.to_string(),
+            ..Settings::default()
+        };
+        Typing::new(&settings, &lists)
+    };
+    let digit_composes = |name: &str| typing(name).composes_with(Key::Char('6'));
+    assert!(INPUT_METHODS.contains(&"Telex") && INPUT_METHODS.contains(&"VNI"));
+    assert!(!digit_composes("Telex"));
+    assert!(digit_composes("VNI"));
 }
 
 #[test]

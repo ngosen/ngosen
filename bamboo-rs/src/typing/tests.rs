@@ -53,6 +53,35 @@ fn vni_keys_compose() {
     assert_eq!(typed(&mut typing(settings), "Vie65t Nam "), "Việt Nam ");
 }
 
+fn named(input_method: &str) -> Typing {
+    typing(Settings {
+        input_method: input_method.to_string(),
+        ..Settings::default()
+    })
+}
+
+#[test]
+fn keys_that_compose_depend_on_the_input_method() {
+    let t = telex();
+    assert!(t.composes_with(Key::Char('s')));
+    assert!(!t.composes_with(Key::Char('1')));
+    assert!(!t.composes_with(Key::Char('\'')));
+    assert!(!t.composes_with(Key::Backspace));
+    assert!(!t.composes_with(Key::Enter));
+    let vni = named("VNI");
+    assert!(vni.composes_with(Key::Char('1')));
+    assert!(vni.composes_with(Key::Char('5')));
+    let viqr = named("VIQR");
+    assert!(viqr.composes_with(Key::Char('\'')));
+    assert!(!viqr.composes_with(Key::Char('1')));
+}
+
+#[test]
+fn input_methods_start_with_the_default() {
+    assert_eq!(INPUT_METHODS[0], Settings::default().input_method);
+    assert!(INPUT_METHODS.contains(&"VNI"));
+}
+
 #[test]
 fn tone_place_follows_the_setting() {
     assert_eq!(typed(&mut telex(), "hoaf "), "hoà ");

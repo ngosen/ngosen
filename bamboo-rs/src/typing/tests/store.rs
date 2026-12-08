@@ -624,3 +624,31 @@ fn a_key_after_any_space_leaves_the_word_and_only_then() {
     type_key(&mut t, &mut text, key_of('.'));
     assert_eq!(text, "ta bản.");
 }
+
+#[test]
+fn a_field_that_changes_nothing_types_as_one_without_a_store() {
+    let dir = TempDir::new("nothing-keys");
+    let store = open(&dir.learned());
+    let mut plain = telex();
+    let typed = field(&mut plain, "vieets test ");
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    });
+    assert_eq!(field(&mut t, "vieets test "), typed);
+}
+
+#[test]
+fn changing_nothing_holds_for_the_word_just_typed() {
+    let dir = TempDir::new("nothing-late");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "ta ban ");
+    t.set_guessing(Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    });
+    type_key(&mut t, &mut text, key_of('.'));
+    assert_eq!(text, "ta ban .");
+}

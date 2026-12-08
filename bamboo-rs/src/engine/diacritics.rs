@@ -1157,6 +1157,9 @@ impl Diacritics {
     /// words the run shows: `showing` says whether they do now, `english` whether the keys spell
     /// an English word.
     pub fn shows_keys(&self, composed: &str, keys: &str, showing: bool, english: bool) -> bool {
+        if self.changes_nothing {
+            return false;
+        }
         if composed == keys {
             return showing;
         }
@@ -1627,7 +1630,7 @@ impl Diacritics {
     }
 
     fn change(&mut self, ended: bool) {
-        let Some(run) = self.run.as_mut().filter(|_| !self.over) else {
+        let Some(run) = (self.run.as_mut()).filter(|_| !self.over && !self.changes_nothing) else {
             return;
         };
         let mut change = run.change(ended, self.reach, self.style);

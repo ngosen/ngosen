@@ -1683,6 +1683,11 @@ impl BambooEngine {
         self.earlier_fix_undoable = false;
         self.revertable = false;
         self.committed_now = false;
+        if self.preedit_text.is_empty()
+            && let Some(d) = &mut self.diacritics
+        {
+            d.word_starts();
+        }
         let used = self.handle_key_event(key_val, state);
         self.drop_kept_tail = false;
         let fixing = self.committed_now && !self.private_field;

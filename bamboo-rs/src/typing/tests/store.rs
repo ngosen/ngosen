@@ -304,6 +304,22 @@ fn a_forgotten_sentence_no_longer_shapes_the_next_word() {
 }
 
 #[test]
+fn a_word_open_across_a_forget_is_not_learned() {
+    let dir = TempDir::new("open-forget");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "toi bafn banhs mif");
+    store.forget().unwrap();
+    for c in ". ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(!kept.contains("mì"), "{kept:?}");
+}
+
+#[test]
 fn a_guess_from_before_a_forget_is_not_given() {
     for set_again in [false, true] {
         let dir = TempDir::new("queued");

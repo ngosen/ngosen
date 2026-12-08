@@ -509,6 +509,8 @@ pub struct Diacritics {
     run_epoch: u64,
     /// The forget count when the run started.
     run_forgets: u64,
+    /// The learning epoch and forget count when the first key of the word being typed came.
+    word_since: Option<(u64, u64)>,
     /// The fixing margin the run started with, which it keeps when the setting changes.
     run_margin: Option<f64>,
     run: Option<Run<'static>>,
@@ -788,6 +790,7 @@ impl Diacritics {
             learning,
             run_epoch,
             run_forgets,
+            word_since: None,
             run_margin: None,
             run: None,
             starts_bare: false,
@@ -1518,6 +1521,7 @@ impl Diacritics {
         }
         // Only now: the run this commit's words started has forgotten the tail of the one before.
         self.tail = tail;
+        self.word_since = None;
     }
 
     /// The field no longer shows the space the last commit ended with: a mark typed next took its
@@ -1680,8 +1684,7 @@ impl Diacritics {
             self.run = self.run.take().map(|full| full.next(typing).fixing(margin));
             self.run_margin = margin;
             self.starts_bare = false;
-            self.run_epoch = self.learning.epoch();
-            self.run_forgets = self.learning.forgets();
+            (self.run_epoch, self.run_forgets) = self.run_stamp();
             self.typed.clear();
             self.undone.clear();
             self.held.clear();
@@ -1692,8 +1695,7 @@ impl Diacritics {
         }
         if self.run.is_none() {
             self.run_margin = self.margin();
-            self.run_epoch = self.learning.epoch();
-            self.run_forgets = self.learning.forgets();
+            (self.run_epoch, self.run_forgets) = self.run_stamp();
             self.starts_bare = true;
         }
         let left_plain = self.leaves_plain(word) || self.plain_meant && self.is_plain_word(word);
@@ -1937,6 +1939,15 @@ impl Diacritics {
             .as_ref()
             .filter(current)
             .map_or(&[][..], Run::shown)
+    }
+
+    /// A word typed partly before a forget or a change to learning belongs with the text before.
+    pub fn word_starts(&mut self) {
+        self.word_since = Some((self.learning.epoch(), self.learning.forgets()));
+    }
+
+    fn run_stamp(&self) -> (u64, u64) {
+        (self.word_since).unwrap_or_else(|| (self.learning.epoch(), self.learning.forgets()))
     }
 
     fn drop_forgotten_run(&mut self) {

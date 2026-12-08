@@ -3219,6 +3219,18 @@ fn taking_a_later_fix_back_changes_that_word_alone() {
 }
 
 #[test]
+fn a_fix_shown_before_a_forget_can_still_be_taken_back() {
+    let learning = learning_on();
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(shared_dictionary(), Arc::clone(&learning));
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("goz", ' '), ("phim", '.')]);
+    assert_eq!(field, ["gõ", "phím"]);
+    learning.forgot();
+    assert_eq!(e.undo_earlier_fix(), Some("goz phím.".to_string()));
+}
+
+#[test]
 fn a_later_fix_is_taken_back_after_the_key_that_ended_its_run() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
@@ -4230,6 +4242,20 @@ fn the_counts_of_plain_words_end_with_a_forget_and_with_learning_off() {
     );
     type_alone(&mut d, "khum", 1);
     assert!(knows(&dictionary, "khum"));
+}
+
+#[test]
+fn a_backspace_does_not_take_back_a_word_counted_after_a_forget() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut first = counting(&dictionary, &learning);
+    type_alone(&mut first, "khum", 1);
+    learning.forgot();
+    let mut second = counting(&dictionary, &learning);
+    type_alone(&mut second, "khum", 1);
+    // The first field erases the word it counted before the forget.
+    first.erased_back();
+    type_alone(&mut second, "khum", 2);
+    assert!(knows(&dictionary, "khum"), "three times after the forget");
 }
 
 #[test]

@@ -15,6 +15,9 @@ use crate::engine::{
 };
 use crate::macro_table::MacroTable;
 
+mod store;
+pub use store::Store;
+
 /// The names `Settings::input_method` takes, in the order the Linux addon lists them.
 pub const INPUT_METHODS: [&str; 7] = INPUT_METHOD_NAMES;
 
@@ -96,8 +99,11 @@ pub struct Typing {
     settings: Settings,
     lists: Lists,
     /// What was done to the engine since the word shown began, for a scratch engine to do again.
-    /// Nothing before it changes what the keys type: macros, abbreviations and Đoán dấu are off.
+    /// Nothing before it changes what the keys type: macros and abbreviations are off, and a
+    /// peek leaves Đoán dấu out.
     steps: Vec<Step>,
+
+    store: Option<Store>,
 }
 
 /// One thing done to the engine, to do again on a scratch engine.
@@ -163,6 +169,7 @@ impl Typing {
             settings: settings.clone(),
             lists: lists.clone(),
             steps: Vec::new(),
+            store: None,
         }
     }
 
@@ -184,7 +191,9 @@ impl Typing {
     }
 
     /// What `key` would do, leaving this engine as it is: a scratch engine with the same settings
-    /// does again what was done since the word shown began, then types `key`.
+    /// does again what was done since the word shown began, then types `key`. Đoán dấu is left
+    /// out, so with a store set the preedit and commit can differ where the words before keep a
+    /// word's keys as typed (`test` after `viết`), and its changes come only from `take_change`.
     pub fn peek(&self, key: Key) -> Peek {
         let mut scratch = new_engine(&self.settings, &self.lists);
         if self.engine.private_field {
@@ -225,6 +234,12 @@ impl Typing {
         std::mem::take(&mut self.engine.dropped_word)
     }
 
+    /// What Đoán dấu changed since the last call, as `(old, new)`: once the commit is in, the
+    /// field ends with `old` and should end with `new`. Apply it before sending the key on.
+    pub fn take_change(&mut self) -> Option<(String, String)> {
+        self.engine.pull_field_change()
+    }
+
     /// Finishes the word being typed; `take_commit` then gives its text.
     pub fn commit_word(&mut self) {
         self.step(Step::CommitWord);
@@ -250,11 +265,37 @@ impl Typing {
         self.step(Step::Reopen(word.to_string()));
     }
 
-    /// A password or other private field: nothing typed here is remembered, and Space drops no
-    /// keys. It cannot be undone.
+    /// A password or other private field: nothing typed here is remembered or guessed, and Space
+    /// drops no keys. It cannot be undone.
     pub fn set_private(&mut self) {
         self.engine.set_private(true);
         self.engine.drop_kept_tail = false;
+    }
+
+    /// Lets Đoán dấu give marks to the words typed here, with `store`'s table and what it
+    /// learned; None stops it. Only the last word typed changes, when Space, punctuation or Enter
+    /// follows it, even after its Space; words before it never do, so a typo only the next word
+    /// would show stays. Read `take_change` after each key.
+    pub fn set_store(&mut self, store: Option<&Store>) {
+        // Setting it again, as a settings refresh may, must keep the sentence being guessed.
+        let same = match (store, &self.store) {
+            (Some(new), Some(old)) => Arc::ptr_eq(&new.0, &old.0),
+            (None, None) => true,
+            _ => false,
+        };
+        if same {
+            return;
+        }
+        match store {
+            Some(store) => {
+                let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
+                (self.engine).set_diacritics(Arc::clone(dictionary), Arc::clone(learning));
+                self.engine.set_whole_run(false);
+                self.engine.set_counting_plain_words(true);
+            }
+            None => self.engine.remove_diacritics(),
+        }
+        self.store = store.cloned();
     }
 
     /// Lets the next key, if it is Space, split a kept word or drop the keys typed after it. Allow

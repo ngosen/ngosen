@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use crate::learned::DiacriticsStore;
+
+/// Đoán dấu's word table and what it learned from the user, which every field shares. Cheap to
+/// clone; clones share one store.
+#[derive(Clone)]
+pub struct Store(pub(super) Arc<DiacriticsStore>);
+
+impl Store {
+    /// `table` holds the shipped `diacritics.timsen`, `extras` the `diacritics.names` or
+    /// `diacritics.sayings` beside it, or nothing. What is learned is kept in the file `path`,
+    /// with files of its own beside it, in a directory that exists. Learning starts off.
+    ///
+    /// Fails when `table` does not load or `path` is a directory. A personal file that does not
+    /// load leaves the store empty and never written over; `problem` says why.
+    pub fn open(table: Vec<u8>, extras: &[u8], path: impl Into<PathBuf>) -> Result<Store, String> {
+        let path = path.into();
+        // Recovering from a file that does not load moves it aside, which must not take a
+        // directory's files with it.
+        if path.is_dir() {
+            return Err(format!("{} is a directory", path.display()));
+        }
+        let mut table = timsen::Table::from_bytes(table).map_err(|e| e.to_string())?;
+        // A list that does not load leaves the table as it was, as on Linux.
+        if !extras.is_empty() {
+            let _ = table.load_extras(extras);
+        }
+        let store = DiacriticsStore::open(table, String::new(), path);
+        Ok(Store(Arc::new(store)))
+    }
+
+    /// Loads `extras` in place of the list loaded now; a sentence already begun keeps the old
+    /// one. False, leaving the list as it was, when `extras` does not load.
+    pub fn set_extras(&self, extras: &[u8]) -> bool {
+        let table = Arc::clone(lock(&self.0.dictionary).table());
+        table.set_extras(extras).is_ok()
+    }
+
+    /// Turns learning on or off in every field; a sentence begun while it changes learns nothing.
+    pub fn set_learning(&self, on: bool) {
+        self.0.learning.set(on);
+    }
+
+    /// Why the personal file did not load; None when it did.
+    pub fn problem(&self) -> Option<String> {
+        self.0.problem()
+    }
+
+    /// Saves what was learned on another thread, so typing never waits for the disk. Returns
+    /// whether there was anything to save.
+    pub fn save(&self) -> bool {
+        self.0.save(false)
+    }
+
+    /// Saves what was learned and returns once it is written, a save already running
+    /// included, as when the program is about to stop. An error means some of it was not saved;
+    /// a personal file that did not load is never saved over.
+    pub fn save_and_wait(&self) -> Result<(), String> {
+        self.0.save_all(timsen::SyncJob::sync).map(|_| ())
+    }
+
+    /// Forgets everything learned, in memory and on the disk. Sentences open in a field learn
+    /// nothing and stop guessing with it.
+    pub fn forget(&self) -> Result<(), String> {
+        self.0.forget(timsen::SyncJob::sync)
+    }
+}
+
+fn lock<T>(m: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}

@@ -2,18 +2,27 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-//! Saving and forgetting what Đoán dấu learned while the settings window waits, so it can tell the
-//! user whether it worked.
+//! Đoán dấu's personal dictionary: opening, saving and forgetting what it learned.
 
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use timsen::SyncJob;
 
-use crate::engine::Learning;
-use crate::handles::DiacriticsStore;
+use crate::engine::{Learning, fading};
+
+/// Đoán dấu's personal dictionary, which every field shares, and the save writing it, if any.
+pub struct DiacriticsStore {
+    pub dictionary: Arc<Mutex<timsen::Dictionary>>,
+    /// The file the dictionary is kept in.
+    pub path: PathBuf,
+    pub learning: Arc<Learning>,
+    /// The extras file loaded with the table.
+    pub extras: Mutex<String>,
+    pub saving: Mutex<Option<std::thread::JoinHandle<()>>>,
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Saved {
@@ -21,7 +30,7 @@ pub enum Saved {
     Unchanged,
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests;
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -29,6 +38,91 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl DiacriticsStore {
+    /// The shipped `table` with the personal dictionary kept in `path`, which learns nothing until
+    /// learning is turned on. A file that does not load leaves the dictionary empty and never
+    /// written over; `problem` says why. `extras` names the extras file loaded into the table.
+    pub fn open(table: timsen::Table, extras: String, path: PathBuf) -> DiacriticsStore {
+        let dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
+        let learning = Learning::new(false);
+        load_recency(&learning, &path);
+        load_corrections(&learning, &path);
+        DiacriticsStore {
+            dictionary: Arc::new(Mutex::new(dictionary)),
+            path,
+            learning: Arc::new(learning),
+            saving: Mutex::default(),
+            extras: Mutex::new(extras),
+        }
+    }
+
+    /// Why the dictionary file did not load; None when it did.
+    pub fn problem(&self) -> Option<String> {
+        lock(&self.dictionary).problem().map(|p| p.to_string())
+    }
+
+    /// Saves what was learned since the last save, writing on another thread so typing never
+    /// waits for the disk; with `wait`, as at exit, returns once everything learned is written, a
+    /// save already running included. Returns whether there was anything to save.
+    pub fn save(&self, wait: bool) -> bool {
+        let mut saving = match self.saving.try_lock() {
+            Ok(saving) => saving,
+            Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+            // A save or forget is writing for someone who waits; the next save catches up.
+            Err(std::sync::TryLockError::WouldBlock) if !wait => return false,
+            Err(std::sync::TryLockError::WouldBlock) => lock(&self.saving),
+        };
+        if wait && let Some(running) = saving.take() {
+            let _ = running.join();
+        }
+        // Forget waits only for the save it holds, so a second one must not take its place.
+        if saving.as_ref().is_some_and(|s| !s.is_finished()) {
+            return false;
+        }
+        let known = lock(&self.dictionary).snapshot();
+        let recency = self.learning.recency_to_save(&known);
+        let corrections = self.learning.corrections_to_save();
+        let job = lock(&self.dictionary).begin_save();
+        if job.is_none() && recency.is_none() && corrections.is_none() {
+            return false;
+        }
+        let dictionary = Arc::clone(&self.dictionary);
+        let (learning, recency_path, corrections_path) = (
+            Arc::clone(&self.learning),
+            recency_path(&self.path),
+            corrections_path(&self.path),
+        );
+        let save = std::thread::spawn(move || {
+            if let Some(text) = recency
+                && crate::shorthand::write_private(&recency_path, &text).is_err()
+            {
+                learning.recency_unsaved();
+            }
+            if let Some(text) = corrections
+                && crate::shorthand::write_private(&corrections_path, &text).is_err()
+            {
+                learning.corrections_unsaved();
+            }
+            let Some(job) = job else {
+                return;
+            };
+            let written = job.write();
+            // A failed save leaves the dictionary owing one, so the next save tries again.
+            let Ok(Some(sync)) = lock(&dictionary).finish_save(job, written) else {
+                return;
+            };
+            // The directory sync is slow on a busy disk, so it runs without holding the
+            // dictionary, which every typed word needs.
+            let synced = sync.sync();
+            let _ = lock(&dictionary).finish_sync(sync, synced);
+        });
+        if wait {
+            let _ = save.join();
+        } else {
+            *saving = Some(save);
+        }
+        true
+    }
+
     /// Writes what was learned and returns once it is on the disk, a save already running first.
     /// `sync` syncs the directory, as `SyncJob::sync` does.
     pub fn save_now(&self, sync: impl FnOnce(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
@@ -38,6 +132,27 @@ impl DiacriticsStore {
         }
         self.write_corrections()?;
         self.write(sync)
+    }
+
+    /// `save_now` that also writes when each word was last learned, as `save` does.
+    pub fn save_all(&self, sync: impl FnOnce(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
+        let mut saving = lock(&self.saving);
+        if let Some(running) = saving.take() {
+            let _ = running.join();
+        }
+        let known = lock(&self.dictionary).snapshot();
+        let recency = match self.learning.recency_to_save(&known) {
+            Some(text) => crate::shorthand::write_private(&recency_path(&self.path), &text)
+                .map_err(|e| {
+                    self.learning.recency_unsaved();
+                    format!("could not write what was used lately: {e}")
+                }),
+            None => Ok(()),
+        };
+        // A side file that fails must not keep the words themselves from being saved.
+        let corrections = self.write_corrections();
+        let saved = self.write(sync)?;
+        recency.and(corrections).map(|()| saved)
     }
 
     fn write_corrections(&self) -> Result<(), String> {
@@ -184,8 +299,17 @@ pub fn remove_set_aside(path: &Path) -> io::Result<()> {
         }
     }
     if removed {
-        File::open(dir)?.sync_all()?;
+        sync_directory(dir)?;
     }
+    Ok(())
+}
+
+/// Makes removals in `dir` survive a crash. Only Unix opens a directory to sync it.
+fn sync_directory(dir: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    File::open(dir)?.sync_all()?;
+    #[cfg(not(unix))]
+    let _ = dir;
     Ok(())
 }
 
@@ -205,8 +329,8 @@ pub fn remove_files(path: &Path) -> io::Result<()> {
     crate::shorthand::remove_file(&recency_path(path))?;
     crate::shorthand::remove_file(&corrections_path(path))?;
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
-    match File::open(dir.unwrap_or(Path::new("."))) {
+    match sync_directory(dir.unwrap_or(Path::new("."))) {
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
-        dir => dir?.sync_all(),
+        synced => synced,
     }
 }

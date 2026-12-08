@@ -1,0 +1,324 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use super::*;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+fn table() -> Vec<u8> {
+    static TABLE: OnceLock<Vec<u8>> = OnceLock::new();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+    TABLE.get_or_init(|| std::fs::read(path).unwrap()).clone()
+}
+
+/// A directory of its own, removed when the test ends.
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new(name: &str) -> TempDir {
+        let dir = std::env::temp_dir().join(format!("ngosen-store-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        TempDir(dir)
+    }
+
+    fn learned(&self) -> PathBuf {
+        self.0.join("learned")
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn open(path: &Path) -> Store {
+    Store::open(table(), &[], path).unwrap()
+}
+
+/// Types `key` into a field holding `text`, applying the commit and Đoán dấu's change.
+fn type_key(t: &mut Typing, text: &mut String, key: Key) {
+    t.key(key);
+    *text += &t.take_commit();
+    if let Some((old, new)) = t.take_change() {
+        assert!(text.ends_with(&old), "{text:?} does not end with {old:?}");
+        text.truncate(text.len() - old.len());
+        *text += &new;
+    }
+}
+
+/// Types `keys` into an empty field and returns its text.
+fn field(t: &mut Typing, keys: &str) -> String {
+    let mut text = String::new();
+    for c in keys.chars() {
+        type_key(t, &mut text, key_of(c));
+    }
+    text
+}
+
+fn guessing(store: &Store) -> Typing {
+    let mut t = telex();
+    t.set_store(Some(store));
+    t
+}
+
+/// The marks the personal dictionary alone gives `bàn` after `tôi`, learned or not.
+fn learned_ban(store: &Store) -> String {
+    let personal = (store.0.dictionary.lock().unwrap()).snapshot();
+    personal.restore(&["toi", "ban", "banh", "mi"], timsen::ToneStyle::New)[1].clone()
+}
+
+/// Types `bàn` after `tôi` often enough to outweigh the table.
+fn teach_ban(store: &Store) {
+    for _ in 0..3 {
+        // A sentence ends at the full stop, which is when its words are learned.
+        let text = field(&mut guessing(store), "toi bafn banhs mif. ");
+        assert_eq!(text, "toi bàn bánh mì. ");
+    }
+}
+
+#[test]
+fn guesses_marks_for_the_word_just_ended() {
+    let dir = TempDir::new("guess");
+    let store = open(&dir.learned());
+    // Nothing comes before the first word, so it keeps no marks, as on Linux.
+    assert_eq!(field(&mut guessing(&store), "toi di hoc "), "toi đi học ");
+    assert_eq!(field(&mut telex(), "toi di hoc "), "toi di hoc ");
+}
+
+#[test]
+fn never_changes_a_word_before_the_last() {
+    let dir = TempDir::new("reach");
+    let store = open(&dir.learned());
+    // Across the whole sentence, `này` would fix `phmi` to `phim`.
+    assert_eq!(field(&mut guessing(&store), "phmi nay "), "phmi này ");
+    // The last word can still change when the sentence ends after its Space.
+    assert_eq!(field(&mut guessing(&store), "ta ban ."), "ta bản .");
+    // A number is a word of its own, so the one before stays.
+    assert_eq!(field(&mut guessing(&store), "ta de 2026 "), "ta để 2026 ");
+}
+
+#[test]
+fn a_digit_right_after_a_committed_word_is_part_of_it() {
+    let dir = TempDir::new("glued");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "ta ban");
+    t.commit_word();
+    text += &t.take_commit();
+    for c in "2 ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "ta bản2 ");
+}
+
+#[test]
+fn a_long_sentence_keeps_its_earlier_words_when_it_rolls_over() {
+    let dir = TempDir::new("rollover");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    for c in "a ".repeat(198).chars() {
+        t.key(Key::Char(c));
+        t.take_commit();
+        if let Some((old, _)) = t.take_change() {
+            assert!(!old.trim_end().contains(' '), "changed {old:?}");
+        }
+    }
+    // The run fills up here, and its last word is no longer the last one typed.
+    assert_eq!(field(&mut t, "ta de hoc "), "ta để học ");
+}
+
+#[test]
+fn a_failed_side_file_still_saves_the_dictionary() {
+    let dir = TempDir::new("side");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    teach_ban(&store);
+    std::fs::create_dir(dir.0.join("learned.recent")).unwrap();
+    assert!(store.save_and_wait().is_err());
+    assert_eq!(learned_ban(&open(&dir.learned())), "bàn");
+}
+
+#[test]
+fn stops_without_a_store_or_in_a_private_field() {
+    let dir = TempDir::new("stop");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_store(None);
+    assert_eq!(field(&mut t, "toi di hoc "), "toi di hoc ");
+    let mut t = guessing(&store);
+    t.set_private();
+    assert_eq!(field(&mut t, "toi di hoc "), "toi di hoc ");
+    let before = learned_ban(&store);
+    store.set_learning(true);
+    for _ in 0..3 {
+        let mut t = telex();
+        t.set_private();
+        t.set_store(Some(&store));
+        assert_eq!(field(&mut t, "toi di hoc "), "toi di hoc ");
+        assert_eq!(field(&mut t, "toi bafn banhs mif. "), "toi bàn bánh mì. ");
+    }
+    assert_eq!(learned_ban(&store), before);
+}
+
+#[test]
+fn learns_only_when_asked_and_keeps_it_on_the_disk() {
+    let dir = TempDir::new("learn");
+    let store = open(&dir.learned());
+    let before = learned_ban(&store);
+    assert_ne!(before, "bàn");
+    teach_ban(&store);
+    assert_eq!(learned_ban(&store), before);
+    store.save_and_wait().unwrap();
+    assert!(!dir.learned().exists());
+    store.set_learning(true);
+    teach_ban(&store);
+    assert_eq!(learned_ban(&store), "bàn");
+    store.save_and_wait().unwrap();
+    assert_eq!(learned_ban(&open(&dir.learned())), "bàn");
+}
+
+#[test]
+fn forgets_in_memory_and_on_the_disk() {
+    let dir = TempDir::new("forget");
+    let store = open(&dir.learned());
+    let before = learned_ban(&store);
+    store.set_learning(true);
+    teach_ban(&store);
+    store.save_and_wait().unwrap();
+    assert_eq!(learned_ban(&open(&dir.learned())), "bàn");
+    store.forget().unwrap();
+    assert_eq!(learned_ban(&store), before);
+    assert_eq!(learned_ban(&open(&dir.learned())), before);
+}
+
+#[test]
+fn a_bad_table_does_not_open_and_a_bad_file_is_told() {
+    let dir = TempDir::new("bad");
+    assert!(Store::open(b"not a table".to_vec(), &[], dir.learned()).is_err());
+    // A directory would be moved aside whole by `forget`.
+    assert!(Store::open(table(), &[], &dir.0).is_err());
+    std::fs::write(dir.learned(), "not a dictionary").unwrap();
+    let store = open(&dir.learned());
+    assert!(store.problem().is_some());
+    // An unreadable file is set aside, never written over by a save.
+    store.set_learning(true);
+    teach_ban(&store);
+    assert!(store.save_and_wait().is_err());
+    assert_eq!(std::fs::read(dir.learned()).unwrap(), b"not a dictionary");
+}
+
+#[test]
+fn a_background_save_never_waits_for_another_save() {
+    let dir = TempDir::new("busy");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    teach_ban(&store);
+    // As while another clone waits for its save or forgets.
+    let busy = store.0.saving.lock().unwrap();
+    let (sent, got) = std::sync::mpsc::channel();
+    let typing_thread = store.clone();
+    std::thread::spawn(move || sent.send(typing_thread.save()).unwrap());
+    let saved = got.recv_timeout(std::time::Duration::from_secs(2));
+    drop(busy);
+    assert_eq!(saved, Ok(false));
+}
+
+#[test]
+fn a_save_that_fails_is_told() {
+    let dir = TempDir::new("unsaved");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    teach_ban(&store);
+    // Nothing can be written where a directory stands.
+    std::fs::create_dir(dir.learned()).unwrap();
+    assert!(store.save_and_wait().is_err());
+}
+
+#[test]
+fn peeking_changes_nothing_the_store_does() {
+    let dir = TempDir::new("peek");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let (mut asked, mut left) = (guessing(&store), guessing(&store));
+    let (mut asked_text, mut left_text) = (String::new(), String::new());
+    for c in "toi bafn banhs mif. toi di hoc ".chars() {
+        let key = key_of(c);
+        asked.peek(Key::Char(' '));
+        let peek = asked.peek(key);
+        type_key(&mut asked, &mut asked_text, key);
+        type_key(&mut left, &mut left_text, key);
+        // Đoán dấu changes words only as they end, so the word being typed shows as peeked.
+        assert_eq!(peek.preedit, asked.preedit(), "at {c:?}");
+    }
+    assert_eq!(asked_text, "toi bàn bánh mì. toi đi học ");
+    assert_eq!(asked_text, left_text);
+    assert_eq!(learned_ban(&store), "bàn");
+}
+
+#[test]
+fn setting_the_same_store_again_keeps_the_sentence() {
+    let dir = TempDir::new("again");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "toi ");
+    t.set_store(Some(&store.clone()));
+    for c in "di hoc ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "toi đi học ");
+}
+
+#[test]
+fn a_forgotten_sentence_no_longer_shapes_the_next_word() {
+    let dir = TempDir::new("forgot");
+    let store = open(&dir.learned());
+    // Without the English list only the words before can keep `test` as typed.
+    let plain = || {
+        let mut t = Typing::new(&Settings::default(), &Lists::new("", ""));
+        t.set_store(Some(&store));
+        t
+    };
+    assert_eq!(field(&mut plain(), "test "), "tét ");
+    assert_eq!(field(&mut plain(), "vieets test "), "viết test ");
+    for set_again in [false, true] {
+        let mut t = plain();
+        field(&mut t, "vieets ");
+        store.forget().unwrap();
+        if set_again {
+            t.set_store(Some(&store));
+        }
+        assert_eq!(field(&mut t, "test "), "tét ", "set again: {set_again}");
+    }
+    // A sentence begun after the forget is kept when the store is set again.
+    let mut t = plain();
+    store.forget().unwrap();
+    let mut text = field(&mut t, "toi ");
+    t.set_store(Some(&store));
+    for c in "di hoc ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "toi đi học ");
+}
+
+#[test]
+fn a_guess_from_before_a_forget_is_not_given() {
+    for set_again in [false, true] {
+        let dir = TempDir::new("queued");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        teach_ban(&store);
+        let mut t = guessing(&store);
+        for c in "toi ban ".chars() {
+            t.key(key_of(c));
+        }
+        store.forget().unwrap();
+        if set_again {
+            t.set_store(Some(&store));
+        }
+        let change = t.take_change();
+        assert!(change.is_none(), "set again: {set_again}: {change:?}");
+    }
+}

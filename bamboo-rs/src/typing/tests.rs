@@ -567,3 +567,5 @@ mod peek {
         assert_eq!(t.peek(Key::Char('t')).preedit, "Việt");
     }
 }
+
+mod store;

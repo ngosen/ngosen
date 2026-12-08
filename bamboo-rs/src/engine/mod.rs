@@ -1526,7 +1526,7 @@ impl BambooEngine {
         let [.., first, last] = keys[..] else {
             return false;
         };
-        if first != last || !shown.ends_with(last) {
+        if !first.eq_ignore_ascii_case(&last) || !shown.ends_with(last) {
             return false;
         }
         let mut left = shown;
@@ -1535,6 +1535,41 @@ impl BambooEngine {
         self.typed_alone(fewer.iter().copied())
             .get_processed_str(OutputOptions::NONE)
             == left
+    }
+
+    /// A mark key a later one replaced (the s and j of `tesjs`, shown té) would come back with
+    /// the next key, so the word keeps only the keys that still compose what it shows.
+    fn drop_dead_keys(&mut self) {
+        let shown = self.get_preedit_string();
+        let letters = without_diacritics(&shown).to_lowercase();
+        let composes = |keys: &[char]| {
+            self.typed_alone(keys.iter().copied())
+                .get_processed_str(OutputOptions::NONE)
+                == shown
+        };
+        let mut keys: Vec<char> = self.raw_text().chars().collect();
+        if !composes(&keys) {
+            return;
+        }
+        let before = keys.len();
+        let mut dropped = true;
+        while dropped {
+            dropped = false;
+            for i in (1..keys.len()).rev() {
+                if letters.contains(keys[i].to_ascii_lowercase()) {
+                    continue;
+                }
+                let key = keys.remove(i);
+                if composes(&keys) {
+                    dropped = true;
+                } else {
+                    keys.insert(i, key);
+                }
+            }
+        }
+        if keys.len() < before {
+            self.retype_keys(&keys.iter().collect::<String>(), false);
+        }
     }
 
     /// Types the word's keys again without the last one, as English keys if `as_typed`.
@@ -1643,6 +1678,7 @@ impl BambooEngine {
                 keys.pop();
                 self.retype_keys(&keys, false);
             }
+            self.drop_dead_keys();
         }
         self.keep_marks_until_next_key = !shown_as_typed;
         self.keep_keys_until_next_key = english;

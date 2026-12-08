@@ -1452,7 +1452,11 @@ impl Diacritics {
                 last.push_str(&after);
             }
             if piece.ends_with(|c: char| !c.is_alphabetic() && c != ' ') {
-                self.change(true);
+                // A digit begins a word of its own, so a word committed before is not the last.
+                let newer = !open && piece.ends_with(char::is_alphanumeric);
+                if self.reach == Reach::Run || !newer {
+                    self.change(true);
+                }
                 self.end_run(true);
                 open = false;
             }

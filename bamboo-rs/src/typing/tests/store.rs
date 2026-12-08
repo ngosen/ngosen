@@ -96,6 +96,8 @@ fn never_changes_a_word_before_the_last() {
     assert_eq!(field(&mut guessing(&store), "phmi nay "), "phmi này ");
     // The last word can still change when the sentence ends after its Space.
     assert_eq!(field(&mut guessing(&store), "ta ban ."), "ta bản .");
+    // A number is a word of its own, so the one before stays.
+    assert_eq!(field(&mut guessing(&store), "ta de 2026 "), "ta để 2026 ");
 }
 
 #[test]

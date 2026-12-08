@@ -126,6 +126,8 @@ pub struct Typing {
     guessing: Guessing,
     macros: Option<Macros>,
     shorthand: Option<ChatShorthand>,
+    /// The keys the last key dropped or expanded, and what it committed, until anything else.
+    dropped: Option<(String, String)>,
 }
 
 /// One thing done to the engine, to do again on a scratch engine.
@@ -199,6 +201,7 @@ impl Typing {
             guessing: Guessing::default(),
             macros: None,
             shorthand: None,
+            dropped: None,
         }
     }
 
@@ -209,6 +212,7 @@ impl Typing {
     }
 
     fn record(&mut self, step: Step) {
+        self.dropped = None;
         self.steps.push(step);
         // A word finished or erased leaves nothing the next keys depend on.
         if self.engine.preedit_text.is_empty() {
@@ -220,7 +224,11 @@ impl Typing {
     /// field itself; either way, read `preedit` and `take_commit` afterwards.
     pub fn key(&mut self, key: Key) -> bool {
         let drop = self.engine.drop_kept_tail;
-        self.step(Step::Key(key, drop))
+        let took = self.step(Step::Key(key, drop));
+        let dropped = &self.engine.dropped_word;
+        self.dropped =
+            (!dropped.is_empty()).then(|| (dropped.clone(), self.engine.commit_text.clone()));
+        took
     }
 
     /// What `key` would do, leaving this engine as it is: a scratch engine with the same settings
@@ -302,6 +310,7 @@ impl Typing {
         let picked = self.engine.pick(i);
         if picked {
             self.steps.clear();
+            self.dropped = None;
         }
         picked
     }
@@ -314,10 +323,7 @@ impl Typing {
         if self.composes_with(key) || !self.engine.close_pick(key.key_value()) {
             return false;
         }
-        self.steps.push(Step::Key(key, self.engine.drop_kept_tail));
-        if self.engine.preedit_text.is_empty() {
-            self.steps.clear();
-        }
+        self.record(Step::Key(key, self.engine.drop_kept_tail));
         true
     }
 
@@ -341,9 +347,26 @@ impl Typing {
         Some(shown)
     }
 
+    /// For Backspace right after the Space that dropped the keys typed after a word (`dduowcjd`
+    /// gave `được `) or expanded a chat abbreviation (`ko` gave `không `): makes the keys as typed
+    /// the word being typed again, and returns what that Space committed: if the field ends with
+    /// it, replace it with `preedit`. An abbreviation taken back twice in a row stays as typed.
+    /// None on any later key, or while `take_change` still holds a change. The Linux addon tries
+    /// `take_back_pick` and `undo_fix` first.
+    pub fn take_back_word(&mut self) -> Option<String> {
+        // The change was made for the field as the commit left it.
+        if self.engine.has_field_change() {
+            return None;
+        }
+        let (dropped, shown) = self.dropped.take()?;
+        self.reopen_committed(&dropped);
+        Some(shown)
+    }
+
     /// A word the engine put back in the preedit, for peek to rebuild.
     fn record_rebuilt(&mut self) {
         let word = self.engine.preedit_text.clone();
+        self.dropped = None;
         self.steps.push(Step::Rebuild(word));
     }
 
@@ -358,6 +381,7 @@ impl Typing {
         // Backspace can no longer bring it back once the cursor has left.
         self.engine.dropped_word.clear();
         self.engine.accept_expansion();
+        self.dropped = None;
         self.steps.clear();
     }
 
@@ -380,6 +404,7 @@ impl Typing {
     pub fn set_private(&mut self) {
         self.engine.set_private(true);
         self.engine.drop_kept_tail = false;
+        self.dropped = None;
         // A password is typed as it is.
         set_expansions(&mut self.engine, None, None);
     }

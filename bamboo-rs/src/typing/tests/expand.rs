@@ -118,3 +118,65 @@ fn setting_the_same_tables_again_keeps_the_take_back() {
     t.reopen_committed(&dropped);
     assert_eq!(typed(&mut t, " ko "), "ko ko ");
 }
+
+#[test]
+fn backspace_takes_back_the_keys_a_space_dropped() {
+    let mut t = telex();
+    typed(&mut t, "dduowcjd");
+    t.set_drop_kept_tail(true);
+    assert_eq!(typed(&mut t, " "), "được ");
+    assert_eq!(t.take_back_word().as_deref(), Some("được "));
+    assert_eq!(t.preedit(), "đượcd");
+    assert_eq!(t.take_back_word(), None);
+}
+
+#[test]
+fn backspace_takes_back_an_abbreviation_until_it_is_kept() {
+    let shorthand = ChatShorthand::open(None);
+    let take_back = || {
+        let mut t = telex();
+        t.set_shorthand(Some(&shorthand));
+        let expanded = typed(&mut t, "ko ");
+        let shown = t.take_back_word();
+        (expanded, shown, t.preedit().to_string(), typed(&mut t, " "))
+    };
+    for _ in 0..2 {
+        let back = (
+            "không ".into(),
+            Some("không ".into()),
+            "ko".into(),
+            "ko ".into(),
+        );
+        assert_eq!(take_back(), back);
+    }
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "ko ");
+}
+
+#[test]
+fn only_the_next_backspace_takes_a_word_back() {
+    let shorthand = ChatShorthand::open(None);
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    typed(&mut t, "ko a");
+    assert_eq!(t.take_back_word(), None);
+    typed(&mut t, " toi ");
+    assert_eq!(t.take_back_word(), None, "nothing was dropped");
+    typed(&mut t, "ko ");
+    t.reset();
+    assert_eq!(t.take_back_word(), None, "the cursor moved");
+    typed(&mut t, "ko ");
+    t.rebuild("nam");
+    assert_eq!(t.take_back_word(), None, "another word was rebuilt");
+    t.reset();
+    typed(&mut t, "ko ");
+    t.set_private();
+    assert_eq!(t.take_back_word(), None, "the field turned private");
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    // The caller taking the dropped word first does not stop it.
+    typed(&mut t, "ko ");
+    t.take_dropped_word();
+    assert_eq!(t.take_back_word().as_deref(), Some("không "));
+}

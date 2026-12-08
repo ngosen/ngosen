@@ -1650,7 +1650,8 @@ namespace ngosen {
             locked = lockedWord_;
         // A Firefox that just opened resets well after our commit; Backspace still checks the field first.
         constexpr uint64_t SpaceFixResetUs = 250000;
-        const bool         ownCommit       = !lastWord_.empty() && ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
+        const bool         ownWordEnd      = ngosen::monotonicUs() - lastWordAtUs_ < SpaceFixResetUs;
+        const bool         ownCommit       = ownWordEnd && !lastWord_.empty();
         std::string        committed       = ownCommit ? lastWord_ : std::string();
         std::string        dropped         = ownCommit ? droppedWord_ : std::string();
         const bool         ownPick         = !pickedWord_.empty() && ngosen::monotonicUs() - pickedAtUs_ < SpaceFixResetUs;
@@ -1659,7 +1660,11 @@ namespace ngosen {
         const bool         emojiMuted      = emojiMuted_;
         // Firefox resets after each key; the preview stays unless the field shows the cursor moved.
         holdEmojiPreview_ = emojiOffer_ && emojiOffer_->preview;
-        resetField(false, true, keep);
+        // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
+        // been committed by the app itself, and a pick has its own way back, so neither is kept.
+        const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
+        const bool                     keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
+        resetField(false, true, keep, keepRun);
         holdEmojiPreview_ = false;
         emojiMuted_       = emojiMuted;
         lockedWord_       = std::move(locked);
@@ -1722,7 +1727,7 @@ namespace ngosen {
         return word && *word.get() != 0 && !endsBeforeCursor(s, word.get(), false);
     }
 
-    void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord) {
+    void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
@@ -1778,14 +1783,14 @@ namespace ngosen {
                     NGOSEN_INFO("Commit: " + logged(pulled.get()));
                 }
             }
-            if (!keepOpenWord) {
+            if (!keepOpenWord && !keepRun) {
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
                 hasHistory_ = false;
             }
         }
         if (host_->field().frontend != "dbus")
-            clearAllBuffers(keepOpenWord);
+            clearAllBuffers(keepOpenWord, keepRun);
         if (!isFocusOut && !keepOpenWord && host_->field().frontend == "wayland" && marksEachField())
             resetLetterCheckOnFieldChange();
         shouldCapitalize_ = keepCapitalize;
@@ -1864,7 +1869,7 @@ namespace ngosen {
         return is_deleting_.load(std::memory_order_acquire) && ngosen::key::isBackspace(sym) && !ngosen::forwardsBackspaces(host_->field());
     }
 
-    void TypingState::clearAllBuffers(bool keepOpenWord) {
+    void TypingState::clearAllBuffers(bool keepOpenWord, bool keepRun) {
         NGOSEN_DEBUG("Clear all buffers");
         lockedWord_.reset();
         if (is_deleting_.load(std::memory_order_acquire)) {
@@ -1899,7 +1904,7 @@ namespace ngosen {
         isPrevSpace_          = false;
         isPrevHyphen_         = false;
         isPrevPunctuation_    = false;
-        if (bambooEngine_ && !keepOpenWord)
+        if (bambooEngine_ && !keepOpenWord && !keepRun)
             ResetEngine(bambooEngine_.handle());
     }
 

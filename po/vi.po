@@ -565,8 +565,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.14: pick what the tray shows, change a tone in Preedit, and a guide for AI assistants. See What's new for more."
-msgstr "Version 1.14: chọn thứ hiện trên khay, đổi dấu trong Gạch chân, và trang hướng dẫn cho AI. Xem thêm ở trang Có gì mới."
+msgid "Version 1.15: Đoán dấu adds marks to words typed without them, word suggestions, and chat abbreviations. See What's new for more."
+msgstr "Version 1.15: Đoán dấu thêm dấu cho chữ gõ không dấu, gợi ý chữ khi gõ, và gõ tắt khi chat. Xem thêm ở trang Có gì mới."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -2166,6 +2166,30 @@ msgstr "Emoji trong app bạn chọn"
 #: settings-gui/core/whats_new_content.py
 msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as usual. Left alone for 4 seconds, the list hides."
 msgstr "Gợi ý emoji mặc định tắt, muốn bật cho app nào thì bấm ` rồi w trong app đó. Bấm Tab để đánh số emoji, rồi bấm số để chọn; trước khi bấm Tab, phím số gõ như thường. Không thao tác trong 4 giây thì danh sách ẩn đi."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Marks as you type"
+msgstr "Thêm dấu khi gõ"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Đoán dấu, now on by default, adds marks as you type and fixes slipped keys, and it learns from what you type. In most apps, Backspace right after the space gives back what you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
+msgstr "Đoán dấu, nay bật sẵn, thêm dấu khi bạn gõ và sửa chữ gõ trượt phím, và học từ chữ bạn gõ. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ. Tắt hoặc chọn mức mạnh tay ở trang Đoán chữ."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
+msgstr "Bấm ` rồi g trong một app để thấy tối đa năm gợi ý cho chữ đang gõ, và chữ hay đi sau ngay khi gõ dấu cách. ; lấy chữ đầu, Tab lấy chữ thứ hai. Bật Biết ca dao, tục ngữ và thơ xưa thì gõ xong bốn chữ của một câu là khung đưa phần còn lại."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space keeps what you typed, and one you take back twice stays as typed from then on. See the list or turn this off on the Macros page."
+msgstr "Chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách thì giữ nguyên chữ đã gõ, và chữ nào bạn trả lại hai lần thì từ đó để nguyên. Xem danh sách hoặc tắt ở trang Gõ tắt."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Marks for a whole sentence"
+msgstr "Thêm dấu cho cả câu"
+
+#: settings-gui/core/whats_new_content.py
+msgid "Select a sentence typed without marks and press w (Telex) or 7 or 8 (VNI). Words Đoán dấu is not sure of stay as typed and are offered in a box to choose from."
+msgstr "Bôi đen một câu gõ không dấu rồi bấm w (Telex) hoặc 7 hay 8 (VNI). Chữ nào Đoán dấu chưa chắc thì giữ nguyên như đã gõ và được đưa vào khung để chọn."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Pick what the tray shows"

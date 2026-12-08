@@ -10,6 +10,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.15.0-1] — 08/12/2026
+
+Đoán dấu nay bật sẵn: gõ không dấu cũng ra chữ có dấu, chữ gõ trượt phím được sửa, và Đoán dấu học từ chữ bạn gõ; ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ (#1213). Gợi ý chữ khi gõ, bật cho từng app bằng `g` trong menu `` ` ``; Đoán dấu biết thêm tên người, nơi chốn và, khi bật, ca dao, tục ngữ và thơ xưa. Gõ tắt khi chat bật sẵn (`ko` thành `không`). Bôi đen một câu gõ không dấu rồi bấm phím Cứu dấu để thêm dấu cả câu. Cửa sổ cài đặt có trang **Theo từng app** (#1163).
+Tải ở [ngosen-1.15.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.0-1).
+
 ### Thêm
 
 - Terminal: công tắc **Cả trong terminal, kèm sửa phím gõ nhầm** (tên cũ: Bung chữ viết tắt cả
@@ -222,6 +227,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Firefox trên X11: Đoán dấu nay thêm dấu khi gõ cả câu không dấu (`toi di hoc` ra `toi đi học`), và Backspace
+  ngay sau dấu cách lại lấy lại được chữ đã gõ. Trước đó Firefox báo làm lại từ đầu sau mỗi dấu cách nên mọi chữ
+  đều bị coi là chữ đầu câu và để nguyên. (#1217)
 - Ca dao và câu thơ có bản chép sai chính tả trong nguồn (`bờ song`, `êch ngồi đáy giếng`, `hải đường là
   ngọn` cho câu Kiều `lả ngọn`) nay được Đoán dấu thêm dấu và ô gợi ý đưa phần còn lại: gõ `hai duong la ngon`
   ra `hải đường lả ngọn` rồi mời `đông lân`, trước đó ra `hai dương là ngôn`. Sửa 17 lỗi, số cụm bốn chữ bị

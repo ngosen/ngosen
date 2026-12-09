@@ -1682,8 +1682,8 @@ impl BambooEngine {
         true
     }
 
-    fn tab(&mut self, old_text: String) -> bool {
-        if let Some(macro_text) = self.get_macro_text() {
+    fn tab(&mut self, old_text: String, macro_text: Option<String>) -> bool {
+        if let Some(macro_text) = macro_text {
             self.commits_macro = true;
             self.commit_preedit_and_reset(macro_text);
             return true;
@@ -1783,10 +1783,14 @@ impl BambooEngine {
         }
         let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
+        // Looked up by the word as shown, before this key ends what Backspace kept.
+        let tab_macro = (key_val == KEY_TAB)
+            .then(|| self.get_macro_text())
+            .flatten();
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         if key_val == KEY_TAB {
-            return self.tab(old_text);
+            return self.tab(old_text, tab_macro);
         }
         let (mut new_text, is_word_break) = self.get_commit_text(key_val, state, &old_text);
         if is_word_break {

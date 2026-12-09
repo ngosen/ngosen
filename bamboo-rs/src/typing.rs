@@ -179,6 +179,19 @@ impl Typing {
         took
     }
 
+    /// `key` for a tap on a touch screen: `near` are the other letters the finger may have meant,
+    /// each with how likely it is against `key`, at most 1. Once the word ends, a slip to one of
+    /// them is fixed more readily the likelier it is; 0 rules it out. Letters not in `near` keep
+    /// the keyboard-row guess.
+    pub fn key_tapped(&mut self, key: Key, near: &[(char, f64)]) -> bool {
+        let near = (near.iter())
+            .filter(|&&(c, odds)| c.is_ascii_alphabetic() && odds >= 0.0)
+            .map(|&(c, odds)| (c.to_ascii_lowercase() as u8, odds.min(1.0)))
+            .collect();
+        self.engine.next_tap = Some(near);
+        self.key(key)
+    }
+
     /// What `key` would do, leaving this engine and the store as they are: a copy of the engine
     /// types it. What Đoán dấu would change in the words before comes only from `take_change`.
     /// Backspace right after a commit is tried as the engine takes it, without the take-backs

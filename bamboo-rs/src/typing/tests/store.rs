@@ -1255,6 +1255,182 @@ fn store_files(dir: &TempDir) -> Vec<(String, Vec<u8>)> {
     files
 }
 
+/// Types `keys` into a new field, `tap` giving the touch of each `key` taken: the letter it may
+/// have meant and how likely that was. Returns the field's text.
+fn type_tapping(store: &Store, keys: &str, tap: Option<(char, char, f64)>) -> String {
+    let mut t = guessing(store);
+    let mut text = String::new();
+    for c in keys.chars() {
+        match tap.filter(|&(key, _, _)| key == c) {
+            Some((_, meant, odds)) => t.key_tapped(key_of(c), &[(meant, odds)]),
+            None => t.key(key_of(c)),
+        };
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            assert!(text.ends_with(&old), "{text:?} does not end with {old:?}");
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    }
+    text
+}
+
+#[test]
+fn a_tap_near_the_key_meant_lets_its_slip_be_fixed() {
+    let dir = TempDir::new("tap-slip");
+    let store = open(&dir.learned());
+    let type_line = |odds| type_tapping(&store, "anh dfons em nhes. ", Some(('f', 'd', odds)));
+    assert_eq!(type_line(0.9), "anh đón em nhé. ");
+    let untouched = type_tapping(&store, "anh dfons em nhes. ", None);
+    assert_eq!(untouched, "anh dfons em nhé. ", "no touch, as today");
+    assert_eq!(type_line(0.01), "anh dfons em nhé. ", "a touch far from d");
+    // Keys taken back take their touches with them.
+    let erased = type_tapping(&store, "anh fx⌫⌫dfons em nhes. ", Some(('f', 'd', 0.9)));
+    assert_eq!(erased, "anh đón em nhé. ");
+    let erased = type_tapping(&store, "anh dfonsx⌫ em nhes. ", Some(('f', 'd', 0.9)));
+    assert_eq!(erased, "anh đón em nhé. ");
+}
+
+#[test]
+fn a_touch_follows_its_key_and_no_other() {
+    let dir = TempDir::new("tap-key");
+    let store = open(&dir.learned());
+    // Backspace takes `n` out of `thinf` and keeps the tone key after it.
+    let tapped = type_tapping(&store, "anh thinf⌫ch em ", Some(('n', 's', 1.0)));
+    assert_eq!(tapped, type_tapping(&store, "anh thinf⌫ch em ", None));
+    // A word rebuilt from the field has no touches, whatever was typed before.
+    let mut t = guessing(&store);
+    let mut text = String::new();
+    let mut take = |t: &mut Typing| {
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    };
+    for c in "anh xflms".chars() {
+        match c {
+            'f' => t.key_tapped(key_of(c), &[('d', 0.9)]),
+            _ => t.key(key_of(c)),
+        };
+        take(&mut t);
+    }
+    t.rebuild("dfons");
+    for c in " em nhes. ".chars() {
+        t.key(key_of(c));
+        take(&mut t);
+    }
+    assert_eq!(text, "anh dfons em nhé. ");
+}
+
+/// Types `before` tapping `key` as maybe `meant`, ends that word with `end`, then types `after`
+/// with no touches. Returns what `after` leaves in the field.
+fn type_after_tapped_word(
+    store: &Store,
+    before: &str,
+    (key, meant): (char, char),
+    end: impl Fn(&mut Typing),
+    after: &str,
+) -> String {
+    let mut t = suggesting(store);
+    for c in before.chars() {
+        match c == key {
+            true => t.key_tapped(key_of(c), &[(meant, 1.0)]),
+            false => t.key(key_of(c)),
+        };
+    }
+    end(&mut t);
+    t.take_commit();
+    t.take_change();
+    let mut text = String::new();
+    for c in after.chars() {
+        t.key(key_of(c));
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            assert!(text.ends_with(&old), "{text:?} does not end with {old:?}");
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    }
+    text
+}
+
+#[test]
+fn a_touch_ends_with_its_word() {
+    let dir = TempDir::new("tap-word");
+    let store = open(&dir.learned());
+    // A pick ends the word, and its Space, with no key.
+    let pick = |t: &mut Typing| assert!(!t.suggestions().is_empty() && t.pick(0));
+    let after_pick = type_after_tapped_word(&store, "m", ('m', 'n'), pick, "mguwowif em nhes. ");
+    assert_eq!(after_pick, "mguwowif em nhé. ");
+    // The same keys rebuilt are a word from the field, whose touches are not known.
+    let rebuild = |t: &mut Typing| t.rebuild("dfons");
+    let after_rebuild =
+        type_after_tapped_word(&store, "anh dfons", ('f', 'd'), rebuild, " em nhes. ");
+    assert_eq!(after_rebuild, "dfons em nhé. ");
+}
+
+#[test]
+fn the_likelier_touch_picks_the_word() {
+    let dir = TempDir::new("tap-likelier");
+    let store = open(&dir.learned());
+    let type_line = |near: &[(char, f64)]| {
+        let mut t = guessing(&store);
+        let mut text = String::new();
+        for c in "ddang fawpj em nhes. ".chars() {
+            match c {
+                'f' => t.key_tapped(key_of(c), near),
+                _ => t.key(key_of(c)),
+            };
+            text += &t.take_commit();
+            if let Some((old, new)) = t.take_change() {
+                text.truncate(text.len() - old.len());
+                text += &new;
+            }
+        }
+        text
+    };
+    assert_eq!(type_line(&[('c', 1.0), ('g', 0.01)]), "đang cặp em nhé. ");
+    assert_eq!(type_line(&[('c', 0.01), ('g', 1.0)]), "đang gặp em nhé. ");
+}
+
+#[test]
+fn a_touch_counts_when_another_slip_spells_the_word() {
+    let dir = TempDir::new("tap-other-slip");
+    let store = open(&dir.learned());
+    // `biwets` is `biết` with `e` for `w`, and `biets` with `w` left out.
+    let untouched = type_tapping(&store, "ai biwets ddaau ", None);
+    assert_eq!(untouched, "ai biwets đâu ");
+    let tapped = type_tapping(&store, "ai biwets ddaau ", Some(('w', 'e', 0.9)));
+    assert_eq!(tapped, "ai biết đâu ");
+    // `u` is also an extra key beside `i`, which earns no bonus at this margin.
+    let untouched = type_tapping(&store, "ai biuets ddaau ", None);
+    assert_eq!(untouched, "ai biuets đâu ");
+    let tapped = type_tapping(&store, "ai biuets ddaau ", Some(('u', 'e', 0.9)));
+    assert_eq!(tapped, "ai biết đâu ");
+}
+
+#[test]
+fn an_unlikely_touch_leaves_other_fixes_alone() {
+    let dir = TempDir::new("tap-unlikely");
+    let store = open(&dir.learned());
+    let untouched = type_tapping(&store, "anh jduowngf em nhes. ", None);
+    assert_eq!(untouched, "anh dường em nhé. ");
+    let tapped = type_tapping(&store, "anh jduowngf em nhes. ", Some(('j', 'd', 1e-9)));
+    assert_eq!(tapped, untouched);
+    let untouched = type_tapping(&store, "ddaay lqf mootj ", None);
+    assert_eq!(untouched, "đây là một ");
+    // The keyboard knows better than its rows that the finger was far from `a`.
+    let tapped = type_tapping(&store, "ddaay lqf mootj ", Some(('q', 'a', 1e-9)));
+    assert_eq!(tapped, "đây lqf một ");
+    let ruled_out = type_tapping(&store, "ddaay lqf mootj ", Some(('q', 'a', 0.0)));
+    assert_eq!(ruled_out, "đây lqf một ");
+    let untouched = type_tapping(&store, "tooi gox phimw ", None);
+    assert_eq!(untouched, "tôi gõ phimw ");
+    let tapped = type_tapping(&store, "tooi gox phimw ", Some(('w', 's', 1e-9)));
+    assert_eq!(tapped, untouched, "no bonus from an unlikely key");
+}
+
 #[test]
 fn trying_keys_writes_nothing_to_the_store() {
     // Words left alone, put back and typed over count in memory until they are learned, so a

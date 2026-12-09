@@ -404,7 +404,9 @@ namespace {
 
         Field noPanel           = makeField();
         noPanel.drawsCandidates = false;
-        r                       = type(word + std::vector<uint32_t>{Pause, InField, Tab}, Mode::Sen, noPanel);
+        r                       = type(keysOf("cu7o7i2") + std::vector<uint32_t>{Pause, InField}, Mode::Sen, noPanel, vni);
+        check(r.inField.front() == " ; 😂 Tab 🤣", "VNI, no panel: emoji that no key picks stay out of the field", r.inField.front());
+        r = type(word + std::vector<uint32_t>{Pause, InField, Tab}, Mode::Sen, noPanel);
         check(r.inField.front() == " ; 😂 Tab 🤣 1. 😄 2. 😆 3. 😁" && r.text == "cười 🤣", "no panel: the keys show and pick in the field", r.inField.front() + " / " + r.text);
 
         const auto atEnd = [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; };
@@ -434,6 +436,8 @@ namespace {
         check(r.text == "cười;", "in the preedit too", r.text);
         r = type(word + std::vector<uint32_t>{';', ' ', Backspace});
         check(r.text == "cười 😂", "a key between keeps the emoji", r.text);
+        r = type(word + std::vector<uint32_t>{';', FocusOut, Backspace});
+        check(r.text.find(';') == std::string::npos, "a focus change between keeps the emoji", r.text);
         r = type(word + std::vector<uint32_t>{';', Backspace, Hint});
         check(r.hints.front() == "(none)", "no list right after a take-back", r.hints.front());
         r = type(word + std::vector<uint32_t>{Tab, Tab, Backspace}, Mode::Sen, makeField(),

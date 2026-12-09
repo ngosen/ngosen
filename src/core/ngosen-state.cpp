@@ -1738,6 +1738,7 @@ namespace ngosen {
             held_enter_pending_ = false;
             held_enter_timer_.reset();
             emojiAfterHint_ = {};
+            emojiPick_.reset();
         }
         // A held Enter sends what waits before it, which the app may have committed already.
         if (!commitPreedit && !std::exchange(composedEndedByUs_, false))

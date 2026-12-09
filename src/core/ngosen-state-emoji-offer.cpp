@@ -389,9 +389,11 @@ namespace ngosen {
                 labels.push_back(name + emoji[i]);
             }
             if (emojiOffer_->inField) {
+                // Nothing in the field can be clicked, so an emoji without a key is left out.
                 std::string hint;
-                for (const auto& label : labels)
-                    hint += " " + label;
+                for (size_t i = 0; i < labels.size(); ++i)
+                    if (emojiPickKey(i) != 0)
+                        hint += " " + labels[i];
                 host_->showHint(emojiOffer_->afterSpace ? hint.substr(1) : hint);
                 hideEmojiWhenIdle();
                 return;

@@ -2278,6 +2278,9 @@ impl BambooEngine {
         let taken_back = (!text.is_empty() && kept).then(|| text.to_string());
         if let Some(d) = &mut self.diacritics {
             d.taken_back(text);
+            if dropped_tail {
+                d.taken_back_with_tail();
+            }
         }
         self.rebuild_from_text(text);
         // The word is being typed again, so it no longer comes before the next one.

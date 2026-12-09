@@ -425,6 +425,42 @@ fn a_pick_made_before_a_forget_and_taken_back_after_it_is_not_learned() {
 }
 
 #[test]
+fn a_word_begun_before_a_forget_and_reopened_from_a_dropped_tail_is_not_learned() {
+    for keep_shown in [false, true] {
+        let dir = TempDir::new("forget-dropped-tail");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = guessing(&store);
+        let mut text = field(&mut t, "toi dduowcjd");
+        store.forget().unwrap();
+        t.set_drop_kept_tail(true);
+        type_key(&mut t, &mut text, key_of(' '));
+        assert_eq!(text, "toi được ");
+        if keep_shown {
+            // The Linux addon and angosen take the dropped word and reopen it themselves.
+            let dropped = t.take_dropped_word();
+            assert_eq!(dropped, "đượcd");
+            t.reopen_committed(&dropped);
+            text.truncate(text.len() - "được ".len());
+        } else {
+            let shown = t.take_back_word().unwrap();
+            text.truncate(text.len() - shown.len());
+        }
+        type_key(&mut t, &mut text, Key::Backspace);
+        for c in ". ".chars() {
+            type_key(&mut t, &mut text, key_of(c));
+        }
+        assert_eq!(text, "toi được. ");
+        store.save_and_wait().unwrap();
+        let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+        assert!(
+            !kept.contains("được"),
+            "reopened itself: {keep_shown} {kept:?}"
+        );
+    }
+}
+
+#[test]
 fn a_guess_from_before_a_forget_is_not_given() {
     for set_again in [false, true] {
         let dir = TempDir::new("queued");

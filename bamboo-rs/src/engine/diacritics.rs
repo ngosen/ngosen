@@ -1601,6 +1601,14 @@ impl Diacritics {
         }
     }
 
+    /// The word the front end took back is the last one with the keys its Space dropped: it reopens
+    /// as that word began.
+    pub fn taken_back_with_tail(&mut self) {
+        if let Some(k) = self.typed.len().checked_sub(1) {
+            self.reopened_since = Some(self.began_of(k));
+        }
+    }
+
     /// The user changed the words of `text` with Cứu dấu or typed over them, at a place it cannot
     /// tell: none of their guesses is left alone.
     pub fn guess_changed(&mut self, text: &str) {

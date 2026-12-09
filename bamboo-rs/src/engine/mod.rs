@@ -737,8 +737,9 @@ impl BambooEngine {
     /// The text a macro is looked up by: a kept word, or keys shown as typed, as shown, since the
     /// keys no longer compose what the user sees.
     fn macro_word(&self) -> String {
-        if self.kept.is_some() || self.keys_by_context {
-            return self.get_preedit_string();
+        let shown = self.get_preedit_string();
+        if self.kept.is_some() || self.keys_by_context || shown == self.raw_text() {
+            return shown;
         }
         self.last_spaced_word()
     }

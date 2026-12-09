@@ -748,6 +748,12 @@ impl BambooEngine {
         full.rsplit(' ').next().unwrap_or_default().to_string()
     }
 
+    /// The word being typed as composed and as its keys, as the suggestion box reads them.
+    pub(crate) fn word_and_keys(&self) -> (String, String) {
+        let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        (typed, self.raw_text().to_lowercase())
+    }
+
     pub(crate) fn raw_text(&self) -> String {
         self.get_processed_string(OutputOptions::RAW | OutputOptions::FULL_TEXT)
     }

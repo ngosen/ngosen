@@ -238,6 +238,39 @@ impl Typing {
     /// Backspace right after a commit is tried as the engine takes it, without the take-backs
     /// `take_back_pick` and `undo_fix` make.
     pub fn peek(&self, key: Key) -> Peek {
+        let mut scratch = self.scratch();
+        let took = scratch.process_key_event(key.key_value(), 0);
+        Peek {
+            took,
+            preedit: scratch.preedit_text.clone(),
+            commit: scratch.pull_commit(),
+        }
+    }
+
+    /// For a touch keyboard weighing the keys near a touch: how likely each of `keys` is next, by
+    /// the words that grow from the word it would make, after the words before. Only the scores of
+    /// one call compare. A key that ends the word, or that the engine leaves to the field, scores
+    /// 0. With `learned` false, as in a field that asks for no personalized learning, and always in
+    /// a private field, only the table counts. All 0 without a store.
+    pub fn rank_keys(&self, keys: &[Key], learned: bool) -> Vec<f64> {
+        let Some(d) = &self.engine.diacritics else {
+            return vec![0.0; keys.len()];
+        };
+        let learned = learned && !self.engine.private_field;
+        let score = |key: &Key| {
+            let mut scratch = self.scratch();
+            if !scratch.process_key_event(key.key_value(), 0) || !scratch.pull_commit().is_empty() {
+                return 0.0;
+            }
+            let (typed, typed_keys) = scratch.word_and_keys();
+            d.prefix_weight(&typed, &typed_keys, learned)
+        };
+        keys.iter().map(score).collect()
+    }
+
+    /// An engine with the same settings that has done again what was done since the word shown
+    /// began.
+    fn scratch(&self) -> BambooEngine {
         let mut scratch = new_engine(&self.settings, &self.lists);
         if self.engine.private_field {
             scratch.set_private(true);
@@ -251,12 +284,7 @@ impl Typing {
         // A commit not taken yet stays until a key replaces or clears it.
         scratch.commit_text.clone_from(&self.engine.commit_text);
         scratch.drop_kept_tail = self.engine.drop_kept_tail;
-        let took = scratch.process_key_event(key.key_value(), 0);
-        Peek {
-            took,
-            preedit: scratch.preedit_text.clone(),
-            commit: scratch.pull_commit(),
-        }
+        scratch
     }
 
     /// Whether the input method composes words with `key`, as VNI does with digits and VIQR with

@@ -424,6 +424,60 @@ fn a_pick_made_before_a_forget_and_taken_back_after_it_is_not_learned() {
     assert!(!kept.contains("viết"), "{kept:?}");
 }
 
+fn keys(text: &str) -> Vec<Key> {
+    text.chars().map(key_of).collect()
+}
+
+#[test]
+fn rank_keys_weighs_the_words_each_key_would_begin() {
+    let dir = TempDir::new("rank");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    field(&mut t, "bafn ");
+    // After `bàn`, `phím` and its kind make `p` far likelier than `o` or `q`.
+    let [p, o, q] = t.rank_keys(&keys("poq"), true)[..] else {
+        panic!()
+    };
+    assert!(p > 5.0 * o && o > q && q > 0.0, "{p} {o} {q}");
+    // Within a word, a key no word grows from scores 0, as does one that ends the word.
+    let mut t = guessing(&store);
+    field(&mut t, "vie");
+    let [tee, que, space] = t.rank_keys(&keys("tq "), true)[..] else {
+        panic!()
+    };
+    assert!(
+        tee > 0.0 && que == 0.0 && space == 0.0,
+        "{tee} {que} {space}"
+    );
+    assert_eq!(t.preedit(), "vie", "trying keys types nothing");
+    assert_eq!(telex().rank_keys(&keys("ab"), true), [0.0, 0.0], "no store");
+}
+
+#[test]
+fn rank_keys_counts_learned_words_only_where_asked() {
+    let dir = TempDir::new("rank-learned");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    for _ in 0..5 {
+        field(&mut guessing(&store), "tooi xeeps. ");
+    }
+    let mut t = guessing(&store);
+    field(&mut t, "tooi ");
+    let (with, without) = (
+        t.rank_keys(&keys("x"), true)[0],
+        t.rank_keys(&keys("x"), false)[0],
+    );
+    assert!(with > 2.0 * without && without > 0.0, "{with} {without}");
+    t.set_private();
+    field(&mut t, "tooi ");
+    let private = t.rank_keys(&keys("x"), true)[0];
+    assert_eq!(
+        private,
+        t.rank_keys(&keys("x"), false)[0],
+        "a private field"
+    );
+}
+
 #[test]
 fn a_word_begun_before_a_forget_and_reopened_from_a_dropped_tail_is_not_learned() {
     for keep_shown in [false, true] {

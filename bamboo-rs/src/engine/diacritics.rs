@@ -1201,6 +1201,26 @@ impl Diacritics {
         shows_keys_at(share, keys, showing)
     }
 
+    /// How likely a word begun as `typed`, with keys `keys`, is after the words the run shows: the
+    /// weight of every word that grows from it, with what was learned when `learned` says so.
+    /// Only weights after the same words compare.
+    pub fn prefix_weight(&self, typed: &str, keys: &str, learned: bool) -> f64 {
+        let dictionary = lock(&self.dictionary);
+        let growths = self
+            .growths
+            .get_or_init(|| shared_completer(dictionary.table()));
+        let personal = learned.then(|| dictionary.snapshot());
+        let shown = self.shown_before();
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        growths.prefix_weight(
+            dictionary.table(),
+            personal.as_deref(),
+            &context,
+            typed,
+            keys,
+        )
+    }
+
     /// Takes the words of the last pick back out of the run: the text the field shows from them
     /// to the cursor. None when the last words are not those, or before the changes are applied.
     pub fn take_back_pick(&mut self) -> Option<String> {

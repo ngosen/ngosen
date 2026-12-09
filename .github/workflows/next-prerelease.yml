@@ -1,13 +1,14 @@
 name: Next Pre-release
 
-# Builds every push to next and republishes the packages under one fixed pre-release, so testers
-# have a stable link instead of CI artifacts that need a login and expire after three days.
+# Run by hand on next when there is something to test. It republishes the packages under one
+# fixed pre-release, so testers have a stable link instead of CI artifacts that need a login and
+# expire after three days.
 on:
-  push:
-    branches: [next]
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}
+  # Not the workflow name plus the ref: the called packaging workflow takes that group.
+  group: next-prerelease-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -15,7 +16,11 @@ permissions:
 
 jobs:
   build:
+    # Dispatched without a ref, this would publish main as the next test build.
+    if: github.ref == 'refs/heads/next'
     uses: ./.github/workflows/packaging-dev.yml
+    with:
+      test-build: true
 
   publish:
     name: Publish the next-build pre-release
@@ -42,9 +47,17 @@ jobs:
         run: |
           sed "s/@SHA@/$GITHUB_SHA/g" packaging/next-release-notes.md > notes.md
           gh release delete next-build --cleanup-tag --yes || true
+          # A run stopped between the two deletes leaves the tag, which create would not move.
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/next-build" 2>/dev/null || true
           gh release create next-build dist/* \
             --prerelease \
             --latest=false \
             --target "$GITHUB_SHA" \
             --title "Ngó Sen bản thử (next)" \
             --notes-file notes.md
+          # The README installs install.sh from this tag, so it must name the commit just built.
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/next-build" --jq .object.sha || true)
+          if [ "$tag" != "$GITHUB_SHA" ]; then
+              echo "::error::next-build tag is at '$tag', not $GITHUB_SHA"
+              exit 1
+          fi

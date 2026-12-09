@@ -454,6 +454,34 @@ fn rank_keys_weighs_the_words_each_key_would_begin() {
 }
 
 #[test]
+fn rank_keys_starts_from_the_word_shown() {
+    let dir = TempDir::new("rank-live");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "vieets test");
+    type_key(&mut t, &mut text, Key::Backspace);
+    type_key(&mut t, &mut text, Key::Backspace);
+    assert_eq!(t.preedit(), "te");
+    assert!(t.rank_keys(&keys("n"), true)[0] > 0.0, "ten");
+    // A commit not taken yet is no commit of the key tried.
+    let mut t = guessing(&store);
+    for c in "bafn ".chars() {
+        t.key(key_of(c));
+    }
+    assert!(t.rank_keys(&keys("p"), true)[0] > 0.0);
+}
+
+#[test]
+fn rank_keys_scores_only_keys_that_type_a_letter() {
+    let dir = TempDir::new("rank-letters");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    field(&mut t, "na");
+    let scores = t.rank_keys(&[key_of('m'), Key::Backspace, Key::Enter], true);
+    assert!(scores[0] > 0.0 && scores[1..] == [0.0, 0.0], "{scores:?}");
+}
+
+#[test]
 fn rank_keys_counts_learned_words_only_where_asked() {
     let dir = TempDir::new("rank-learned");
     let store = open(&dir.learned());

@@ -257,15 +257,24 @@ impl Typing {
             return vec![0.0; keys.len()];
         };
         let learned = learned && !self.engine.private_field;
-        let score = |key: &Key| {
-            let mut scratch = self.scratch();
-            if !scratch.process_key_event(key.key_value(), 0) || !scratch.pull_commit().is_empty() {
-                return 0.0;
-            }
-            let (typed, typed_keys) = scratch.word_and_keys();
-            d.prefix_weight(&typed, &typed_keys, learned)
-        };
-        keys.iter().map(score).collect()
+        let words: Vec<_> = keys.iter().map(|&key| self.word_after(key)).collect();
+        d.prefix_weights(&words, learned)
+    }
+
+    /// The word `key` would make, as composed and as its keys; None for a key that types no letter
+    /// of it.
+    fn word_after(&self, key: Key) -> Option<(String, String)> {
+        if !matches!(key, Key::Char(_)) {
+            return None;
+        }
+        let mut scratch = self.scratch();
+        // Đoán dấu, which the scratch engine leaves out, can keep a word's keys as typed (`te`).
+        if scratch.preedit_text != self.engine.preedit_text {
+            scratch.rebuild_from_text(&self.engine.preedit_text);
+        }
+        scratch.commit_text.clear();
+        let took = scratch.process_key_event(key.key_value(), 0);
+        (took && scratch.pull_commit().is_empty()).then(|| scratch.word_and_keys())
     }
 
     /// An engine with the same settings that has done again what was done since the word shown

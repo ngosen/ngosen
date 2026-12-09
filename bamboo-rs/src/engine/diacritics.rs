@@ -1201,10 +1201,10 @@ impl Diacritics {
         shows_keys_at(share, keys, showing)
     }
 
-    /// How likely a word begun as `typed`, with keys `keys`, is after the words the run shows: the
-    /// weight of every word that grows from it, with what was learned when `learned` says so.
-    /// Only weights after the same words compare.
-    pub fn prefix_weight(&self, typed: &str, keys: &str, learned: bool) -> f64 {
+    /// How likely each word begun as composed, with its keys, is after the words the run shows: the
+    /// weight of every word that grows from it, with what was learned when `learned` says so; 0
+    /// for None. All are weighed on one snapshot, so they compare.
+    pub fn prefix_weights(&self, words: &[Option<(String, String)>], learned: bool) -> Vec<f64> {
         let dictionary = lock(&self.dictionary);
         let growths = self
             .growths
@@ -1212,13 +1212,14 @@ impl Diacritics {
         let personal = learned.then(|| dictionary.snapshot());
         let shown = self.shown_before();
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
-        growths.prefix_weight(
-            dictionary.table(),
-            personal.as_deref(),
-            &context,
-            typed,
-            keys,
-        )
+        let weigh = |(typed, keys): &(String, String)| {
+            let personal = personal.as_deref();
+            growths.prefix_weight(dictionary.table(), personal, &context, typed, keys)
+        };
+        words
+            .iter()
+            .map(|w| w.as_ref().map_or(0.0, weigh))
+            .collect()
     }
 
     /// Takes the words of the last pick back out of the run: the text the field shows from them

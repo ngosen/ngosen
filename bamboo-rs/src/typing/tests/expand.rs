@@ -72,6 +72,39 @@ fn an_abbreviation_taken_back_twice_stays_as_typed() {
 }
 
 #[test]
+fn programs_sharing_the_file_count_together() {
+    // On Windows each app types through its own copy of the core, over the same file.
+    let path = std::env::temp_dir().join(format!("ngosen-kept-shared-{}", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let (one, other) = (
+        ChatShorthand::open(Some(&path)),
+        ChatShorthand::open(Some(&path)),
+    );
+    take_back_ko(&one);
+    take_back_ko(&other);
+    let ko = |shorthand: &ChatShorthand| {
+        let mut t = telex();
+        t.set_shorthand(Some(shorthand));
+        typed(&mut t, "ko ")
+    };
+    assert_eq!(
+        ko(&one),
+        "ko ",
+        "the next word reads what the other program kept"
+    );
+    let kept = |shorthand: &ChatShorthand| {
+        (shorthand.list().into_iter()).any(|(key, _, kept)| key == "ko" && kept)
+    };
+    assert!(kept(&other));
+    assert!(kept(&one), "the other program's count is read back");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "ko\t2\n");
+    // The settings window lets it expand again through one; the other sees it at the next word.
+    one.expand_again("ko").unwrap();
+    assert_eq!(ko(&other), "không ");
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
 fn a_private_field_expands_nothing() {
     let shorthand = ChatShorthand::open(None);
     let mut t = with_macros(true);

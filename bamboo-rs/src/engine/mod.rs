@@ -2337,10 +2337,6 @@ impl BambooEngine {
         {
             d.reset();
         }
-        // The word rebuilt replaces the one shown, start and all; a reopen gives it its own after.
-        if let Some(d) = &mut self.diacritics {
-            d.word_replaced();
-        }
         self.rebuild_preedit(text);
         self.word_may_start(opens);
     }

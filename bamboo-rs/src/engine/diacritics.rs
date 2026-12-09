@@ -528,11 +528,15 @@ impl Learning {
 pub struct TriedWord {
     pub typed: String,
     pub keys: String,
-    /// The key only added a tone. Most typists put the tone last, so that weighs the word it ends
-    /// (`kí`) and the words its keys spell (`kis`, toward `kiss`), not every word that grows from
-    /// it (kích, kín…).
+    /// The key only added a tone. That weighs mostly the word it ends (`kí`) and the words its
+    /// keys spell (`kis`, toward `kiss`), and only a share of the words that grow from it (kích,
+    /// kín…).
     pub tone_only: bool,
 }
+
+/// How much a tone typed mid-word counts the words that grow from it: many put the tone last, but
+/// those who type it after its vowel (`nguowfi`) must not see it score nothing.
+const TONE_MID_WORD_SHARE: f64 = 0.03;
 
 #[derive(Clone)]
 pub struct Diacritics {
@@ -1248,6 +1252,8 @@ impl Diacritics {
             if w.tone_only {
                 growths.word_weight(table, personal, &context, &w.typed)
                     + growths.prefix_weight(table, personal, &context, &w.keys, &w.keys)
+                    + TONE_MID_WORD_SHARE
+                        * growths.prefix_weight(table, personal, &context, &w.typed, &w.keys)
             } else {
                 growths.prefix_weight(table, personal, &context, &w.typed, &w.keys)
             }

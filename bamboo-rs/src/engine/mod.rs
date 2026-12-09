@@ -748,6 +748,23 @@ impl BambooEngine {
         full.rsplit(' ').next().unwrap_or_default().to_string()
     }
 
+    /// The syllable being typed as composed and as its keys: a number before it is no part of it.
+    pub(crate) fn word_and_keys(&self) -> (String, String) {
+        // VNI keeps such digits in the syllable; a digit before any letter types no mark.
+        let digits = |text: String| {
+            text.trim_start_matches(|c: char| c.is_ascii_digit())
+                .to_owned()
+        };
+        let typed = digits(self.get_processed_string(OutputOptions::NONE));
+        let keys = digits(self.get_processed_string(OutputOptions::RAW));
+        (typed, keys.to_lowercase())
+    }
+
+    /// What the keys compose, whatever the field shows.
+    pub(crate) fn composed_all(&self) -> String {
+        self.get_processed_string(OutputOptions::FULL_TEXT)
+    }
+
     pub(crate) fn raw_text(&self) -> String {
         self.get_processed_string(OutputOptions::RAW | OutputOptions::FULL_TEXT)
     }

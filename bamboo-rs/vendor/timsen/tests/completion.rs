@@ -107,6 +107,66 @@ fn the_raw_share_counts_words_on_each_side() {
 }
 
 #[test]
+fn a_common_start_weighs_more_than_a_rare_one_after_the_same_words() {
+    let t = table();
+    let c = Completer::new(&t);
+    let weight = |typed: &str, keys: &str| c.prefix_weight(&t, None, &["bàn"], typed, keys);
+    // A touch between p and o after bàn: phím follows it, ở never does.
+    assert!(weight("p", "p") > 10.0 * weight("o", "o"));
+    assert!(weight("o", "o") > 0.0);
+    // The composed start and the keys each bring their words, each counted once: every word that
+    // grows from gõ also starts with g.
+    assert!(weight("gõ", "gox") > 0.0);
+    assert_eq!(weight("gõ", "g"), weight("g", "g"));
+    // Where they share no word, the weight is the two sides added: êm grows from ê, xem from x.
+    let (composed, raw) = (weight("ê", "ê"), weight("x", "x"));
+    assert!(composed > 0.0 && raw > 0.0);
+    assert!((weight("ê", "x") - (composed + raw)).abs() < 1e-12 * (composed + raw));
+    assert_eq!(weight("xyzq", "xyzq"), 0.0);
+    assert_eq!(weight("", "g"), 0.0);
+    assert_eq!(weight("g", ""), 0.0);
+}
+
+#[test]
+fn a_rare_start_weighs_little_where_the_raw_share_is_whole() {
+    let t = table();
+    let c = Completer::new(&t);
+    let after = ["tôi"];
+    // Nothing was composed of x, so all of the share goes to the keys, yet xem never follows tôi.
+    assert_eq!(c.raw_share(&t, &after, "x", "x"), Some(1.0));
+    let rare = c.prefix_weight(&t, None, &after, "x", "x");
+    let common = c.prefix_weight(&t, None, &after, "g", "g");
+    assert!(rare > 0.0 && rare < common / 10.0, "{rare} {common}");
+}
+
+#[test]
+fn learned_words_add_to_the_weight_of_their_start() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    let weight = |p: Option<&Personal>, typed: &str| c.prefix_weight(&t, p, &["tôi"], typed, typed);
+    let before = weight(Some(&p), "x");
+    assert_eq!(before, weight(None, "x"));
+    learn(&mut p, &["tôi", "xem"], 5);
+    assert!(weight(Some(&p), "x") > 2.0 * before, "{before}");
+    assert_eq!(weight(None, "x"), before);
+    // A learned word the table lacks counts once the box would offer it.
+    assert_eq!(weight(None, "pho"), 0.0);
+    learn(&mut p, &["tôi", "phở"], MIN_LEARNED_COUNT - 1);
+    assert_eq!(weight(Some(&p), "pho"), 0.0);
+    learn(&mut p, &["tôi", "phở"], 1);
+    assert!(weight(Some(&p), "pho") > 0.0);
+    // Not where the rule would keep it out of the box.
+    let ruled = Completer::with_rule(&t, |_, _| true, |_, _| false);
+    assert_eq!(
+        ruled.prefix_weight(&t, Some(&p), &["tôi"], "pho", "pho"),
+        0.0
+    );
+    let kept = Completer::with_rule(&t, |_, _| true, |new, _| new == "phở");
+    assert!(kept.prefix_weight(&t, Some(&p), &["tôi"], "pho", "pho") > 0.0);
+}
+
+#[test]
 fn the_floor_hides_words_far_rarer_than_the_word_typed() {
     let t = Table::open(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -400,8 +460,12 @@ proptest! {
         let context: Vec<&str> = context.iter().map(String::as_str).collect();
         let got = c.complete(&t, &context, &typed, &keys, n, ToneStyle::New);
         prop_assert!(got.len() <= n);
+        let weight = c.prefix_weight(&t, None, &context, &typed, &keys);
         if let Some(share) = c.raw_share(&t, &context, &typed, &keys) {
             prop_assert!((0.0..=1.0).contains(&share), "{share}");
+            prop_assert!(weight > 0.0, "{weight}");
+        } else {
+            prop_assert_eq!(weight, 0.0);
         }
         for w in &got {
             let long = w.chars().count() > typed.chars().count() || w.len() > keys.len();

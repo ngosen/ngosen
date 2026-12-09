@@ -424,6 +424,106 @@ fn a_pick_made_before_a_forget_and_taken_back_after_it_is_not_learned() {
     assert!(!kept.contains("viết"), "{kept:?}");
 }
 
+fn keys(text: &str) -> Vec<Key> {
+    text.chars().map(key_of).collect()
+}
+
+#[test]
+fn rank_keys_weighs_the_words_each_key_would_begin() {
+    let dir = TempDir::new("rank");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    field(&mut t, "bafn ");
+    // After `bàn`, `phím` and its kind make `p` far likelier than `o` or `q`.
+    let [p, o, q] = t.rank_keys(&keys("poq"), true)[..] else {
+        panic!()
+    };
+    assert!(p > 5.0 * o && o > q && q > 0.0, "{p} {o} {q}");
+    // Within a word, a key no word grows from scores 0, as does one that ends the word.
+    let mut t = guessing(&store);
+    field(&mut t, "vie");
+    let [tee, que, space] = t.rank_keys(&keys("tq "), true)[..] else {
+        panic!()
+    };
+    assert!(
+        tee > 0.0 && que == 0.0 && space == 0.0,
+        "{tee} {que} {space}"
+    );
+    assert_eq!(t.preedit(), "vie", "trying keys types nothing");
+    assert_eq!(telex().rank_keys(&keys("ab"), true), [0.0, 0.0], "no store");
+}
+
+#[test]
+fn rank_keys_starts_from_the_word_shown() {
+    let dir = TempDir::new("rank-live");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "vieets test");
+    type_key(&mut t, &mut text, Key::Backspace);
+    type_key(&mut t, &mut text, Key::Backspace);
+    assert_eq!(t.preedit(), "te");
+    assert!(t.rank_keys(&keys("n"), true)[0] > 0.0, "ten");
+    // Shown as typed, `tes` still composes `té`, which `e` makes `tế`.
+    let mut t = guessing(&store);
+    field(&mut t, "vieets tes");
+    assert_eq!(t.preedit(), "tes");
+    assert!(t.rank_keys(&keys("e"), true)[0] > 0.0, "tết");
+    // A number before the word is no part of it, in VNI too, where digits also type marks.
+    let vni = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    for mut t in [guessing(&store), Typing::new(&vni, &Lists::new("", ""))] {
+        t.set_store(Some(&store));
+        field(&mut t, "30nga");
+        let [y, q] = t.rank_keys(&keys("yq"), true)[..] else {
+            panic!()
+        };
+        assert!(y > q, "{y} {q}");
+    }
+    // A commit not taken yet is no commit of the key tried.
+    let mut t = guessing(&store);
+    for c in "bafn ".chars() {
+        t.key(key_of(c));
+    }
+    assert!(t.rank_keys(&keys("p"), true)[0] > 0.0);
+}
+
+#[test]
+fn rank_keys_scores_only_keys_that_type_a_letter() {
+    let dir = TempDir::new("rank-letters");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    field(&mut t, "na");
+    let scores = t.rank_keys(&[key_of('m'), Key::Backspace, Key::Enter], true);
+    assert!(scores[0] > 0.0 && scores[1..] == [0.0, 0.0], "{scores:?}");
+}
+
+#[test]
+fn rank_keys_counts_learned_words_only_where_asked() {
+    let dir = TempDir::new("rank-learned");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    for _ in 0..5 {
+        field(&mut guessing(&store), "tooi xeeps. ");
+    }
+    let mut t = guessing(&store);
+    field(&mut t, "tooi ");
+    let (with, without) = (
+        t.rank_keys(&keys("x"), true)[0],
+        t.rank_keys(&keys("x"), false)[0],
+    );
+    assert!(with > 2.0 * without && without > 0.0, "{with} {without}");
+    t.set_private();
+    field(&mut t, "tooi ");
+    let private = t.rank_keys(&keys("x"), true)[0];
+    assert_eq!(
+        private,
+        t.rank_keys(&keys("x"), false)[0],
+        "a private field"
+    );
+}
+
 #[test]
 fn a_word_begun_before_a_forget_and_reopened_from_a_dropped_tail_is_not_learned() {
     for keep_shown in [false, true] {

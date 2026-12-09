@@ -515,21 +515,71 @@ impl Completer {
         typed: &str,
         keys: &str,
     ) -> Option<f64> {
-        if typed.is_empty() || keys.is_empty() || self.plain.len() != table.len() {
+        let (raw, all) = self.prefix_sums(Source::Table(table), context, typed, keys)?;
+        (all > 0.0).then(|| raw / all)
+    }
+
+    /// The weight after `context` of every word that grows from the keys as pressed or from what
+    /// the input method composed of them, counted as [`Completer::raw_share`] counts its whole, but
+    /// not divided: so a rare start weighs little even where all of its words grow from the keys.
+    /// With `personal`, built on `table`, learned counts weigh in as [`Completer::complete_learned`]
+    /// scores them, and learned words the table lacks count once the box would offer them, by the
+    /// rule of [`Completer::with_rule`] too; words of the table count as for
+    /// [`Completer::raw_share`], with a rule as without. 0 when no
+    /// word grows from either, or when `typed` or `keys` is empty. Only weights after one context
+    /// compare: they back off from trigrams to bigrams, so they need not sum to one.
+    pub fn prefix_weight(
+        &self,
+        table: &Table,
+        personal: Option<&Personal>,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+    ) -> f64 {
+        let source = personal.map_or(Source::Table(table), Source::Learned);
+        self.prefix_sums(source, context, typed, keys)
+            .map_or(0.0, |(_, all)| all)
+    }
+
+    /// The weight after `context` of the words that grow from `keys`, and of those with the words
+    /// that grow from `typed`; `None` when there is nothing to weigh.
+    fn prefix_sums(
+        &self,
+        source: Source,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+    ) -> Option<(f64, f64)> {
+        if typed.is_empty() || keys.is_empty() || self.plain.len() != source.table().len() {
             return None;
         }
         let typed_low = typed.to_lowercase();
         let keys = keys.to_lowercase();
         let tones = tones(&typed_low);
         let typed_len = typed_low.chars().count();
-        let (u, v) = context_ids(table, context);
-        let mut ids: Vec<u32> = self.starting_with(&tone::strip(&typed_low)).to_vec();
-        ids.extend_from_slice(self.starting_with(&keys));
+        let first = tone::strip(&typed_low);
+        let (u, v) = source.context_ids(context);
+        // Typed without marks, both are one prefix: read its words once.
+        let second = if keys == first { "" } else { keys.as_str() };
+        let mut ids: Vec<u32> = Vec::new();
+        for prefix in [first.as_str(), second] {
+            if prefix.is_empty() {
+                continue;
+            }
+            ids.extend_from_slice(self.starting_with(prefix));
+            ids.extend(source.new_starting(prefix));
+        }
         ids.sort_unstable();
         ids.dedup();
+        // Learned words the table lacks count only where the box would offer them; deduplicated
+        // first, so the rule is asked once for each.
+        let in_table = self.plain.len();
+        ids.retain(|&id| {
+            (id as usize) < in_table || !source.new_plain(id).is_empty() && self.allows(source, id)
+        });
         let (mut raw, mut all) = (0.0, 0.0);
         for id in ids {
-            let word = table.word(id);
+            let word = source.word(id);
             let from_keys = word.starts_with(&keys);
             let composed = word.chars().count() >= typed_len
                 && (tones.is_empty() || tones == self::tones(word))
@@ -538,14 +588,14 @@ impl Completer {
                     .zip(word.chars())
                     .all(|(t, w)| covers(t, w));
             if from_keys || composed {
-                let p = table.logp(u, v, id).exp();
+                let p = source.logp(u, v, id).exp();
                 all += p;
                 if from_keys {
                     raw += p;
                 }
             }
         }
-        (all > 0.0).then(|| raw / all)
+        Some((raw, all))
     }
 
     /// The words the box offers with the letters of `typed` and no more (`ha` → hà, hạ), tones

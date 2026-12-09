@@ -167,6 +167,77 @@ fn learned_words_add_to_the_weight_of_their_start() {
 }
 
 #[test]
+fn a_whole_word_weighs_only_itself() {
+    let t = table();
+    let c = Completer::new(&t);
+    let after = ["code"];
+    // rất grows from ra, so it weighs in the start but not in the word.
+    let word = c.word_weight(&t, None, &after, "ra");
+    let start = c.prefix_weight(&t, None, &after, "ra", "ra");
+    assert!(word > 0.0 && word < start, "{word} {start}");
+    // Where no longer word grows from it, the word and the start weigh the same.
+    assert_eq!(
+        c.word_weight(&t, None, &after, "xem"),
+        c.prefix_weight(&t, None, &after, "xem", "xem")
+    );
+    assert_eq!(c.word_weight(&t, None, &after, ""), 0.0);
+    assert_eq!(c.word_weight(&t, None, &after, "xyzq"), 0.0);
+    // A tone typed must be the word's: hoà has no grave on its own.
+    assert_eq!(c.word_weight(&t, None, &[], "hoá"), 0.0);
+}
+
+#[test]
+fn a_whole_word_ignores_case_and_tone_placement() {
+    let t = table();
+    let c = Completer::new(&t);
+    let weight = |typed: &str| c.word_weight(&t, None, &[], typed);
+    assert!(weight("hoà") > 0.0);
+    assert_eq!(weight("hoà"), weight("hòa"));
+    assert_eq!(weight("hoà"), weight("Hoà"));
+    assert_eq!(weight("hoà"), weight("HÒA"));
+}
+
+#[test]
+fn a_whole_word_backs_off_as_its_start_does() {
+    let t = table();
+    let c = Completer::new(&t);
+    let word = |context: &[&str]| c.word_weight(&t, None, context, "xem");
+    let start = |context: &[&str]| c.prefix_weight(&t, None, context, "xem", "xem");
+    // xem follows ra, never tôi; only xem grows from xem, so both weigh it alone.
+    assert!(word(&["code", "ra"]) > 10.0 * word(&["tôi"]));
+    for context in [&["code", "ra"][..], &["ra"], &["tôi"], &[]] {
+        assert_eq!(word(context), start(context), "{context:?}");
+    }
+}
+
+#[test]
+fn a_learned_whole_word_counts_with_the_personal_dictionary() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["tôi", "phở"], MIN_LEARNED_COUNT);
+    let after = ["tôi"];
+    assert_eq!(c.word_weight(&t, None, &after, "phở"), 0.0);
+    let learned = c.word_weight(&t, Some(&p), &after, "phở");
+    assert!(learned > 0.0);
+    assert_eq!(
+        learned,
+        c.prefix_weight(&t, Some(&p), &after, "phở", "phor")
+    );
+    // Not where the rule would keep it out of the box.
+    let ruled = Completer::with_rule(&t, |_, _| true, |_, _| false);
+    assert_eq!(ruled.word_weight(&t, Some(&p), &after, "phở"), 0.0);
+    // Several learned spellings of one start weigh exactly as their start does, as nothing longer
+    // grows from it: the sums add the same words in the same order.
+    learn(&mut p, &["tôi", "phò"], MIN_LEARNED_COUNT);
+    learn(&mut p, &["tôi", "phọ"], MIN_LEARNED_COUNT + 2);
+    assert_eq!(
+        c.word_weight(&t, Some(&p), &after, "pho"),
+        c.prefix_weight(&t, Some(&p), &after, "pho", "pho")
+    );
+}
+
+#[test]
 fn the_floor_hides_words_far_rarer_than_the_word_typed() {
     let t = Table::open(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -461,6 +532,10 @@ proptest! {
         let got = c.complete(&t, &context, &typed, &keys, n, ToneStyle::New);
         prop_assert!(got.len() <= n);
         let weight = c.prefix_weight(&t, None, &context, &typed, &keys);
+        let word = c.word_weight(&t, None, &context, &typed);
+        if !keys.is_empty() {
+            prop_assert!((0.0..=weight).contains(&word), "{word} {weight}");
+        }
         if let Some(share) = c.raw_share(&t, &context, &typed, &keys) {
             prop_assert!((0.0..=1.0).contains(&share), "{share}");
             prop_assert!(weight > 0.0, "{weight}");

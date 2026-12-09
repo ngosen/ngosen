@@ -13,7 +13,7 @@
 edition = "2024"
 rust-version = "1.88"
 name = "timsen"
-version = "0.1.1"
+version = "0.1.2"
 build = false
 exclude = ["examples/"]
 autolib = false
@@ -39,6 +39,10 @@ path = "src/lib.rs"
 [[test]]
 name = "broken_tables"
 path = "tests/broken_tables.rs"
+
+[[test]]
+name = "clone_props"
+path = "tests/clone_props.rs"
 
 [[test]]
 name = "completion"

@@ -1,11 +1,13 @@
 name: Test Packaging Build
 
 on:
+  # Packages are built only on the way to main, which installs from them: patch and next build
+  # a test release by hand (test-build label, Next Pre-release). Tags and next pre-releases call
+  # this workflow.
   push:
-    # Tags and next are built by the release and next pre-release workflows, which call this one;
-    # pull request branches run through pull_request only.
-    branches: [main, patch]
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_call:
     inputs:
       # Packages for testers: every target, with a version that a release later upgrades.
@@ -19,7 +21,7 @@ concurrency:
 
 jobs:
   # Runners are shared, so a change that cannot break packaging builds one package per family;
-  # releases, next and packaging changes build every target in .github/package-matrix.json.
+  # releases, test builds and packaging changes build every target in .github/package-matrix.json.
   scope:
     name: Package targets
     # A test-build pull request already builds every target through PR Test Build.
@@ -39,20 +41,13 @@ jobs:
       - id: scope
         env:
           EVENT: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          BEFORE: ${{ github.event.before }}
           TEST_BUILD: ${{ inputs.test-build }}
         run: |
           # HEAD of a pull request is the branch merged into its base as of the event; diffing against the
-          # first parent leaves out what other pull requests merged there. A push to patch is compared with
-          # the tip it replaced. A failed diff, or a commit that cannot be compared, leaves the full set.
+          # first parent leaves out what other pull requests merged there. A failed diff leaves the full set.
           base=
           if [ "$EVENT" = pull_request ] && [ "$TEST_BUILD" != true ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
               base=HEAD^1
-          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/patch ] && [ -n "$BEFORE" ] &&
-              [ "$BEFORE" != 0000000000000000000000000000000000000000 ] &&
-              git fetch -q --depth=1 origin "$BEFORE"; then
-              base=$BEFORE
           fi
           full=true
           if [ -n "$base" ] && changed=$(git diff --name-only "$base" HEAD) &&
@@ -82,7 +77,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Put the commit in a test build's version
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/next') || inputs.test-build
+        if: inputs.test-build
         run: packaging/stamp-next-version.sh
 
       - name: Prepare debian directory
@@ -116,7 +111,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Put the commit in a test build's version
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/next') || inputs.test-build
+        if: inputs.test-build
         run: packaging/stamp-next-version.sh
 
       - name: Build Fedora RPM
@@ -167,7 +162,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Put the commit in a test build's version
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/next') || inputs.test-build
+        if: inputs.test-build
         run: packaging/stamp-next-version.sh
 
       - name: Build openSUSE RPM
@@ -212,7 +207,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Put the commit in a test build's version
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/next') || inputs.test-build
+        if: inputs.test-build
         run: packaging/stamp-next-version.sh
 
       - name: Build Arch package

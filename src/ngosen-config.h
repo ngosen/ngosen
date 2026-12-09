@@ -165,6 +165,28 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiOfferAt, N_("After each word"), N_("At the end of a sentence"));
 
+    // In the order of ngosen::EmojiPickKeys.
+    enum class EmojiPickKeys : std::uint8_t {
+        SemicolonThenTab,
+        TabThenSemicolon,
+        Semicolon,
+        Tab,
+        TabOpensList,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiPickKeys, N_("; the first, Tab the second"), N_("Tab the first, ; the second"), N_("; the first"), N_("Tab the first"),
+                                     N_("Tab numbers them, then a digit"));
+
+    enum class EmojiShown : std::uint8_t {
+        One,
+        Two,
+        Three,
+        Four,
+        Five,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiShown, N_("1"), N_("2"), N_("3"), N_("4"), N_("5"));
+
     enum class UiLanguage : std::uint8_t {
         Vietnamese,
         English,
@@ -390,9 +412,13 @@ namespace fcitx {
         OptionWithAnnotation<WordPhrases, WordPhrasesI18NAnnotation> wordPhrases{this, "WordPhrases", _("Phrase suggestions"), WordPhrases::TwoWords};
         Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
         Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
+        // Off for new installs; the upgrade writes it on for those who had the keywords.
+        Option<bool> emojiBuiltinWords{this, "EmojiBuiltinWords", _("Built-in keywords"), false};
         Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};
         OptionWithAnnotation<EmojiPlacement, EmojiPlacementI18NAnnotation> emojiPlacement{this, "EmojiPlacement", _("Put a picked emoji"), EmojiPlacement::AfterWord};
         OptionWithAnnotation<EmojiOfferAt, EmojiOfferAtI18NAnnotation>     emojiOfferAt{this, "EmojiOfferAt", _("Offer emoji"), EmojiOfferAt::SentenceEnd};
+        OptionWithAnnotation<EmojiPickKeys, EmojiPickKeysI18NAnnotation>   emojiPickKeys{this, "EmojiPickKeys", _("Keys to pick an emoji"), EmojiPickKeys::SemicolonThenTab};
+        OptionWithAnnotation<EmojiShown, EmojiShownI18NAnnotation>         emojiShown{this, "EmojiShown", _("Most emoji shown"), EmojiShown::Five};
         Option<bool> autoNonVnRestore{this, "AutoNonVnRestore", _("Auto Restore Invalid Words"), ngosen::defaultOptions.autoNonVnRestore};
         Option<bool> modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
         Option<bool> freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};

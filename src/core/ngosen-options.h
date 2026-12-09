@@ -18,6 +18,15 @@ namespace ngosen {
         Alt,
     };
 
+    // The keys that pick an offered emoji; emoji past them take digits.
+    enum class EmojiPickKeys {
+        SemicolonThenTab, // ; the first, Tab the second
+        TabThenSemicolon,
+        Semicolon,
+        Tab,
+        TabOpensList, // Tab numbers the list, then a digit picks
+    };
+
     // The settings the typing logic reads, as plain values. The framework copies them from its own
     // configuration each time that changes. The initial values are the defaults every frontend starts from.
     // A change to the default emoji keywords: an emoji added to a keyword, or a default pair turned off.
@@ -65,6 +74,9 @@ namespace ngosen {
         bool                       englishEmojiKeywords           = true;
         bool                       emojiReplacesWord              = false;
         bool                       emojiAtSentenceEnd             = false;
+        bool                       emojiBuiltinWords              = true; // the keywords Ngó Sen ships, beside the user's own
+        int                        emojiShown                     = 5;
+        EmojiPickKeys              emojiPickKeys                  = EmojiPickKeys::SemicolonThenTab;
         std::vector<EmojiWordEdit> emojiWordEdits;
 
         // The conversion hotkey: charsets as named by GetCharsetNames, and ConvertText's letter case.

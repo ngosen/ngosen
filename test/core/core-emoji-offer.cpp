@@ -28,9 +28,11 @@ using ngosen::test::FakeResources;
 
 namespace {
 
-    int  failures = 0;
+    int failures = 0;
+    // The tests written for Tab numbering the list run with that setting; the others with the default.
+    ngosen::EmojiPickKeys pickKeys = ngosen::EmojiPickKeys::TabOpensList;
 
-    void check(bool ok, const std::string& what, const std::string& actual) {
+    void                  check(bool ok, const std::string& what, const std::string& actual) {
         if (!ok) {
             std::cerr << "FAIL: " << what << "\n  got: " << actual << '\n';
             ++failures;
@@ -104,6 +106,7 @@ namespace {
     Result type(const std::vector<uint32_t>& keys, Mode mode = Mode::Sen, Field field = makeField(), const std::function<void(FakeResources&)>& configure = {},
                 AppQuirks quirks = chatQuirks()) {
         FakeResources resources;
+        resources.mutableOptions().emojiPickKeys = pickKeys;
         if (configure)
             configure(resources);
         realMode = mode;
@@ -351,6 +354,97 @@ namespace {
         check(r.text == "con mèo 🐈 a", "typing goes on after the emoji", r.text);
     }
 
+    // Each emoji has its own key, as the words in the suggestion list do (#1252).
+    void testPickAtOnce() {
+        const auto word = keysOf("cuwowif");
+        auto       r    = type(word + std::vector<uint32_t>{Hint});
+        check(r.hints.front() == "; 😂 Tab 🤣 1. 😄 2. 😆 3. 😁", "each emoji shows its key", r.hints.front());
+        r = type(word + std::vector<uint32_t>{';'});
+        check(r.text == "cười 😂", "; picks the first", r.text);
+        r = type(word + std::vector<uint32_t>{Tab});
+        check(r.text == "cười 🤣", "Tab picks the second", r.text);
+        r = type(word + std::vector<uint32_t>{'1'});
+        check(r.text == "cười 😄", "1 picks the third", r.text);
+        r = type(word + std::vector<uint32_t>{';', ' ', 'a'});
+        check(r.text == "cười 😂 a", "typing goes on after the emoji", r.text);
+        r = type(word + std::vector<uint32_t>{' '});
+        check(r.text == "cười ", "Space is typed", r.text);
+        r = type(word + std::vector<uint32_t>{Enter});
+        check(r.text == "cười\n", "Enter is typed", r.text);
+        r = type(word + std::vector<uint32_t>{Esc, Hint, ';'});
+        check(r.hints.front() == "(none)" && r.text == "cười;", "after Esc, ; is typed", r.hints.front() + " / " + r.text);
+        r = type(word + std::vector<uint32_t>{Pick});
+        check(r.text == "cười 😂", "a click picks", r.text);
+
+        const auto lone = [](FakeResources& res) { res.mutableOptions().emojiWordEdits = {{.keyword = "ok", .emoji = "👍", .on = false}}; };
+        r               = type(keysOf("ok") + std::vector<uint32_t>{Hint, Tab}, Mode::Sen, makeField(), lone);
+        check(r.hints.front() == "; 👌" && r.text == "ok 👌", "with one emoji, Tab picks it too", r.hints.front() + " / " + r.text);
+        r = type(keysOf("ok") + std::vector<uint32_t>{';'}, Mode::Sen, makeField(), lone);
+        check(r.text == "ok 👌", "with one emoji, ; picks it", r.text);
+
+        const auto keysSet = [](ngosen::EmojiPickKeys keys) { return [keys](FakeResources& res) { res.mutableOptions().emojiPickKeys = keys; }; };
+        r                  = type(word + std::vector<uint32_t>{Hint, Tab}, Mode::Sen, makeField(), keysSet(ngosen::EmojiPickKeys::TabThenSemicolon));
+        check(r.hints.front() == "Tab 😂 ; 🤣 1. 😄 2. 😆 3. 😁" && r.text == "cười 😂", "Tab first: Tab picks the first", r.hints.front() + " / " + r.text);
+        r = type(word + std::vector<uint32_t>{Hint, Tab}, Mode::Sen, makeField(), keysSet(ngosen::EmojiPickKeys::Semicolon));
+        check(r.hints.front() == "; 😂 1. 🤣 2. 😄 3. 😆 4. 😁" && r.text == "cười⇥", "; only: Tab goes to the app", r.hints.front() + " / " + r.text);
+        r = type(word + std::vector<uint32_t>{Hint, ';'}, Mode::Sen, makeField(), keysSet(ngosen::EmojiPickKeys::Tab));
+        check(r.hints.front() == "Tab 😂 1. 🤣 2. 😄 3. 😆 4. 😁" && r.text == "cười;", "Tab only: ; is typed", r.hints.front() + " / " + r.text);
+
+        r = type(word + std::vector<uint32_t>{Hint}, Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiShown = 2; });
+        check(r.hints.front() == "; 😂 Tab 🤣", "the list keeps to the number set", r.hints.front());
+
+        r = type(word + std::vector<uint32_t>{';'}, Mode::Preedit);
+        check(r.text == "cười 😂", "; picks in the preedit", r.text);
+        r = type(keysOf("hahaha") + std::vector<uint32_t>{';'});
+        check(r.text == "😂", "a sound is replaced", r.text);
+
+        const auto vni = [](FakeResources& res) { res.mutableOptions().inputMethod = "VNI"; };
+        r              = type(keysOf("cu7o7i2") + std::vector<uint32_t>{Hint, '1'}, Mode::Sen, makeField(), vni);
+        check(r.hints.front() == "; 😂 Tab 🤣 😄 😆 😁" && r.text.find("😄") == std::string::npos, "VNI: digits keep their marks", r.hints.front() + " / " + r.text);
+
+        Field noPanel           = makeField();
+        noPanel.drawsCandidates = false;
+        r                       = type(keysOf("cu7o7i2") + std::vector<uint32_t>{Pause, InField}, Mode::Sen, noPanel, vni);
+        check(r.inField.front() == " ; 😂 Tab 🤣", "VNI, no panel: emoji that no key picks stay out of the field", r.inField.front());
+        r = type(word + std::vector<uint32_t>{Pause, InField, Tab}, Mode::Sen, noPanel);
+        check(r.inField.front() == " ; 😂 Tab 🤣 1. 😄 2. 😆 3. 😁" && r.text == "cười 🤣", "no panel: the keys show and pick in the field", r.inField.front() + " / " + r.text);
+
+        const auto atEnd = [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; };
+        r                = type(keysOf("cuwowif.") + std::vector<uint32_t>{';'}, Mode::Sen, makeField(), atEnd);
+        check(r.text == "cười. 😂", "sentence end: ; picks after the stop", r.text);
+        r = type(keysOf("con meof cuwowif quas") + std::vector<uint32_t>{Pause, Hint, '2'}, Mode::Sen, makeField(), atEnd);
+        check(r.hints.front() == "; 😂 Tab 🤣 1. 😄 2. 🐈 3. 🐱" && r.text == "con mèo cười quá 🐈", "sentence end: a digit picks an emoji of an earlier word",
+              r.hints.front() + " / " + r.text);
+        r = type(keysOf("con meof") + std::vector<uint32_t>{Hint, ';'}, Mode::Sen, makeField(), atEnd);
+        check(r.text == "con mèo;", "sentence end: the preview takes no key", r.text);
+    }
+
+    // Backspace right after a pick puts back what was there, with the ; or digit that picked it.
+    void testTakeBack() {
+        const auto word = keysOf("cuwowif");
+        auto       r    = type(word + std::vector<uint32_t>{';', Backspace});
+        check(r.text == "cười;", "; then Backspace leaves the ;", r.text);
+        r = type(word + std::vector<uint32_t>{Tab, Backspace});
+        check(r.text == "cười", "Tab then Backspace leaves the word", r.text);
+        r = type(word + std::vector<uint32_t>{'1', Backspace});
+        check(r.text == "cười1", "a digit then Backspace leaves the digit", r.text);
+        r = type(keysOf("hahaha") + std::vector<uint32_t>{';', Backspace});
+        check(r.text == "hahaha;", "a replaced sound comes back", r.text);
+        r = type(word + std::vector<uint32_t>{';', Backspace}, Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiReplacesWord = true; });
+        check(r.text == "cười;", "a replaced word comes back", r.text);
+        r = type(word + std::vector<uint32_t>{';', Backspace}, Mode::Preedit);
+        check(r.text == "cười;", "in the preedit too", r.text);
+        r = type(word + std::vector<uint32_t>{';', ' ', Backspace});
+        check(r.text == "cười 😂", "a key between keeps the emoji", r.text);
+        r = type(word + std::vector<uint32_t>{';', FocusOut, Backspace});
+        check(r.text.find(';') == std::string::npos, "a focus change between keeps the emoji", r.text);
+        r = type(word + std::vector<uint32_t>{';', Backspace, Hint});
+        check(r.hints.front() == "(none)", "no list right after a take-back", r.hints.front());
+        r = type(word + std::vector<uint32_t>{Tab, Tab, Backspace}, Mode::Sen, makeField(),
+                 [](FakeResources& res) { res.mutableOptions().emojiPickKeys = ngosen::EmojiPickKeys::TabOpensList; });
+        check(r.text == "cười", "Tab numbering the list: Backspace takes the pick back too", r.text);
+    }
+
     // The lock key commits an underlined word and clears the panel, so no emoji may be picked unseen.
     void testLockedWord() {
         const auto word = keysOf("cuwowif");
@@ -411,7 +505,8 @@ namespace {
     // In a slow app the tone key's replacement is still on its way, and a pick then would land inside the word.
     void testSlowApp() {
         FakeResources resources;
-        realMode = Mode::Sen;
+        resources.mutableOptions().emojiPickKeys = pickKeys;
+        realMode                                 = Mode::Sen;
         FakeLoop            loop;
         auto                owned = std::make_unique<FakeApp>(loop, makeField(), AppQuirks{.lagMs = 80});
         FakeApp*            app   = owned.get();
@@ -646,7 +741,8 @@ namespace {
     // The release of a key the list took stays away from the app as well.
     void testRelease() {
         FakeResources resources;
-        realMode = Mode::Sen;
+        resources.mutableOptions().emojiPickKeys = pickKeys;
+        realMode                                 = Mode::Sen;
         FakeLoop            loop;
         auto                owned = std::make_unique<FakeApp>(loop, makeField(), AppQuirks{});
         FakeApp*            app   = owned.get();
@@ -662,6 +758,8 @@ namespace {
         state.keyEvent(up);
         check(down.accepted() && up.accepted(), "Tab's press and release both stay away from the app", up.accepted() ? "press passed" : "release passed");
 
+        if (pickKeys != ngosen::EmojiPickKeys::TabOpensList)
+            return;
         // A number pressed before Tab is let go.
         for (const char c : std::string(" cuwowif")) {
             app->type(static_cast<uint32_t>(c));
@@ -691,6 +789,10 @@ int main() {
     testPreviewAfterReplacement();
     testDigitsPick();
     testIdleHides();
+    testRelease();
+    pickKeys = ngosen::EmojiPickKeys::SemicolonThenTab;
+    testPickAtOnce();
+    testTakeBack();
     testRelease();
     if (failures)
         std::cerr << failures << " failure(s)\n";

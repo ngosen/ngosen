@@ -1066,7 +1066,7 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertFalse(w.appearance.rows["TrayIconSize"].get_visible())
 
     def test_emoji_suggestions_saved_outside_the_window_show_their_rows(self):
-        fake = FakeDBusHandler({"EmojiSuggestions": "False"})
+        fake = FakeDBusHandler({"EmojiSuggestions": "False", "EmojiBuiltinWords": "True"})
         w = self.window(fake)
         self.assertFalse(w.emoji.control_for("YahooEmoticons").get_visible())
         fake.values["EmojiSuggestions"] = "True"

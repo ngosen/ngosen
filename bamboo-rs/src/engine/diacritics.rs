@@ -1989,6 +1989,11 @@ impl Diacritics {
         self.word_since = Some((self.learning.epoch(), self.learning.forgets()));
     }
 
+    /// The word being typed was replaced: it has no start until its next letter.
+    pub fn word_replaced(&mut self) {
+        self.word_since = None;
+    }
+
     /// Backspace showed the letters of the word being typed again: it keeps the start it has.
     pub fn word_shown_again(&mut self) {
         if self.word_since.is_none() {

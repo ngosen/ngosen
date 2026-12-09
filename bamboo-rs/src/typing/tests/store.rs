@@ -528,6 +528,23 @@ fn a_vni_word_reopened_and_erased_before_a_forget_is_not_learned() {
 }
 
 #[test]
+fn a_word_rebuilt_over_a_reopened_vni_word_is_learned() {
+    let dir = TempDir::new("forget-vni-rebuild");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = vni_reopened_after_a_forget(&store);
+    t.rebuild("mì9");
+    let mut text = String::new();
+    for key in [Key::Backspace, key_of('.'), key_of(' ')] {
+        type_key(&mut t, &mut text, key);
+    }
+    assert_eq!(text, "mì. ");
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(kept.contains("mì"), "{kept:?}");
+}
+
+#[test]
 fn a_word_typed_after_a_reopened_vni_word_is_reset_is_learned() {
     let dir = TempDir::new("forget-vni-reset");
     let store = open(&dir.learned());

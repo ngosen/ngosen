@@ -131,6 +131,33 @@ fn backspace_takes_back_the_keys_a_space_dropped() {
 }
 
 #[test]
+fn a_word_taken_back_from_a_dropped_tail_keeps_its_keys_on_the_next_space() {
+    // The front end allows dropping again before every key, as it cannot tell a taken-back word.
+    for (keys, first, kept) in [
+        ("gieefgs", "giếng ", "giềgs "),
+        ("dduowcjd", "được ", "đượcd "),
+    ] {
+        let mut t = telex();
+        typed(&mut t, keys);
+        t.set_drop_kept_tail(true);
+        assert_eq!(typed(&mut t, " "), first);
+        assert!(t.take_back_word().is_some());
+        t.set_drop_kept_tail(true);
+        assert_eq!(typed(&mut t, " "), kept, "{keys}");
+
+        // The Linux addon takes the dropped word and reopens it itself.
+        let mut t = telex();
+        typed(&mut t, keys);
+        t.set_drop_kept_tail(true);
+        typed(&mut t, " ");
+        let dropped = t.take_dropped_word();
+        t.reopen_committed(&dropped);
+        t.set_drop_kept_tail(true);
+        assert_eq!(typed(&mut t, " "), kept, "{keys} reopened");
+    }
+}
+
+#[test]
 fn backspace_takes_back_an_abbreviation_until_it_is_kept() {
     let shorthand = ChatShorthand::open(None);
     let take_back = || {

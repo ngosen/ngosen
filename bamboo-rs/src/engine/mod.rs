@@ -405,8 +405,8 @@ pub struct BambooEngine {
     keys_by_context: bool,
     /// They show for spelling a word on the English list rather than for the words before.
     keys_by_english: bool,
-    /// Đoán dấu for this field; none leaves typing as it was.
-    pub(crate) diacritics: Option<Diacritics>,
+    /// Đoán dấu for this field, shared with copies that try keys; none leaves typing as it was.
+    pub(crate) diacritics: Option<Arc<Diacritics>>,
     /// Set for the next key only, after a commit whose last word Đoán dấu fixed: Backspace then
     /// takes the fix back.
     fix_undoable: bool,
@@ -1416,8 +1416,9 @@ impl BambooEngine {
         }
         // Taken out while it asks this engine for the words near the keys.
         if !self.private_field
-            && let Some(mut d) = self.diacritics.take()
+            && let Some(mut shared) = self.diacritics.take()
         {
+            let d = Arc::make_mut(&mut shared);
             d.set_style(self.guess_style());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
@@ -1460,7 +1461,7 @@ impl BambooEngine {
                 };
                 d.committed(&s, &keys, typed, &|keys| self.words_near(keys), marks);
             }
-            self.diacritics = Some(d);
+            self.diacritics = Some(shared);
         }
         self.commit_text = s;
         self.committed_now = true;
@@ -1595,7 +1596,7 @@ impl BambooEngine {
             self.reopened_word = None;
             // The app deletes the end of the run, which then no longer matches the field.
             if !self.private_field
-                && let Some(d) = &mut self.diacritics
+                && let Some(d) = self.diacritics_mut()
             {
                 d.erased_back();
                 d.reset();
@@ -1715,9 +1716,9 @@ impl BambooEngine {
         }
         self.drop_kept_tail = false;
         let fixing = self.committed_now && !self.private_field;
-        self.fix_undoable = fixing && self.diacritics.as_ref().is_some_and(Diacritics::can_undo);
+        self.fix_undoable = fixing && self.diacritics.as_ref().is_some_and(|d| d.can_undo());
         self.earlier_fix_undoable =
-            fixing && (self.diacritics.as_ref()).is_some_and(Diacritics::can_undo_earlier);
+            fixing && (self.diacritics.as_ref()).is_some_and(|d| d.can_undo_earlier());
         self.revertable = fixing;
         used
     }
@@ -1768,7 +1769,7 @@ impl BambooEngine {
             self.reopened_word = None;
             self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
             if !self.private_field
-                && let Some(d) = &mut self.diacritics
+                && let Some(d) = self.diacritics_mut()
             {
                 if key_val == KEY_BACKSPACE && !has_preedit {
                     d.erased_back();
@@ -1910,7 +1911,12 @@ impl BambooEngine {
         let mut diacritics = Diacritics::new(dictionary, learning);
         diacritics.set_suggesting(self.suggesting);
         diacritics.set_spelling(Arc::clone(&self.dictionary));
-        self.diacritics = Some(diacritics);
+        self.diacritics = Some(Arc::new(diacritics));
+    }
+
+    /// A copy that tries a key shares Đoán dấu and gets its own only when it writes to it.
+    pub(crate) fn diacritics_mut(&mut self) -> Option<&mut Diacritics> {
+        self.diacritics.as_mut().map(Arc::make_mut)
     }
 
     /// The field's text changes charset from here, so the run, kept in the old one, ends.
@@ -1919,7 +1925,7 @@ impl BambooEngine {
             self.fix_undoable = false;
             self.earlier_fix_undoable = false;
             self.revertable = false;
-            if let Some(d) = &mut self.diacritics {
+            if let Some(d) = self.diacritics_mut() {
                 d.reset();
             }
         }
@@ -1931,7 +1937,7 @@ impl BambooEngine {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.reset();
         }
         self.diacritics = None;
@@ -1948,7 +1954,7 @@ impl BambooEngine {
     /// from now, or None for no fixing. A smaller margin fixes more typos and changes more right
     /// words.
     pub fn set_fixing(&mut self, margin: Option<f64>) {
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.set_fixing(margin);
         }
     }
@@ -1958,7 +1964,7 @@ impl BambooEngine {
     pub fn typed_on(&mut self) {
         self.picked_from = None;
         if !self.private_field
-            && let Some(d) = &mut self.diacritics
+            && let Some(d) = self.diacritics_mut()
         {
             d.typed_on();
         }
@@ -1967,7 +1973,7 @@ impl BambooEngine {
     /// Backspace with a modifier, which the front end keeps to itself, erases back from the cursor.
     pub fn erased_back(&mut self) {
         self.picked_from = None;
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.erased_back();
         }
     }
@@ -1975,21 +1981,21 @@ impl BambooEngine {
     /// Cứu dấu changed `word` in the field, or a key went over it, so a guess shown there was not
     /// left alone.
     pub fn guess_changed(&mut self, word: &str) {
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.guess_changed(word);
         }
     }
 
     /// The front end dropped a change before the field showed it.
     pub fn edit_dropped(&mut self) {
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.edit_dropped();
         }
     }
 
     /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
     pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.set_plain_meant(guessing.plain_words_meant);
             d.set_next_always(guessing.next_words_always);
             d.set_space_settles(guessing.space_settles);
@@ -2000,7 +2006,7 @@ impl BambooEngine {
     /// Whether words without marks that nothing knows count here toward being learned as meant.
     /// A command line's are commands and file names.
     pub fn set_counting_plain_words(&mut self, on: bool) {
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.set_counting_plain(on);
         }
     }
@@ -2014,7 +2020,7 @@ impl BambooEngine {
         if !std::mem::take(&mut self.fix_undoable) || self.private_field {
             return None;
         }
-        let (shown, typed) = self.diacritics.as_mut()?.undo_fix()?;
+        let (shown, typed) = self.diacritics_mut()?.undo_fix()?;
         self.rebuild_preedit(&typed);
         self.reopened_word = Some(typed);
         Some(self.encode_text(&shown))
@@ -2037,7 +2043,7 @@ impl BambooEngine {
         if !std::mem::take(&mut self.earlier_fix_undoable) || self.private_field {
             return None;
         }
-        let (_, typed) = self.diacritics.as_mut()?.undo_earlier_fix()?;
+        let (_, typed) = self.diacritics_mut()?.undo_earlier_fix()?;
         Some(self.encode_text(&typed))
     }
 
@@ -2064,7 +2070,7 @@ impl BambooEngine {
             return None;
         }
         let scope = self.revert_scope?;
-        let (_, new) = self.diacritics.as_mut()?.revert(scope)?;
+        let (_, new) = self.diacritics_mut()?.revert(scope)?;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         Some(self.encode_text(&new))
@@ -2077,7 +2083,7 @@ impl BambooEngine {
         self.earlier_fix_undoable &= !private;
         self.revertable &= !private;
         if private && !self.private_field {
-            if let Some(d) = &mut self.diacritics {
+            if let Some(d) = self.diacritics_mut() {
                 d.drop_run();
             }
             self.private_field = true;
@@ -2087,8 +2093,7 @@ impl BambooEngine {
     /// The changes Đoán dấu made to committed words since the last call, oldest first.
     #[cfg(test)]
     pub fn pull_changes(&mut self) -> Vec<FieldChange> {
-        self.diacritics
-            .as_mut()
+        self.diacritics_mut()
             .map(Diacritics::pull_changes)
             .unwrap_or_default()
     }
@@ -2102,7 +2107,7 @@ impl BambooEngine {
     }
 
     pub fn pull_field_change(&mut self) -> Option<(String, String)> {
-        let (old, new) = self.diacritics.as_mut()?.pull_field_change()?;
+        let (old, new) = self.diacritics_mut()?.pull_field_change()?;
         Some((self.encode_text(&old), self.encode_text(&new)))
     }
 
@@ -2118,7 +2123,7 @@ impl BambooEngine {
     /// Whether Đoán dấu may change any word of the run, or only the word that just ended: a
     /// field that does not report its text cannot have earlier words checked before they go.
     pub fn set_whole_run(&mut self, on: bool) {
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.set_reach(if on {
                 timsen::Reach::Run
             } else {
@@ -2159,7 +2164,7 @@ impl BambooEngine {
         self.picked_from = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.reset();
         }
     }
@@ -2302,14 +2307,14 @@ impl BambooEngine {
         let dropped_tail = !text.is_empty() && std::mem::take(&mut self.tail_dropped_from) == text;
         let kept = expanded || dropped_tail || self.left_as_typed.as_deref() == Some(text);
         let taken_back = (!text.is_empty() && kept).then(|| text.to_string());
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.taken_back(text);
             if dropped_tail {
                 d.taken_back_with_tail();
             }
         }
         self.rebuild_from_text(text);
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.reopen_settled();
         }
         // The word is being typed again, so it no longer comes before the next one.
@@ -2344,7 +2349,7 @@ impl BambooEngine {
         self.revertable = false;
         if self.preedit_text.is_empty()
             && !self.private_field
-            && let Some(d) = &mut self.diacritics
+            && let Some(d) = self.diacritics_mut()
         {
             d.reset();
         }
@@ -2365,7 +2370,7 @@ impl BambooEngine {
     fn word_may_start(&mut self, opens: bool) {
         if opens
             && !self.opens_word()
-            && let Some(d) = &mut self.diacritics
+            && let Some(d) = self.diacritics_mut()
         {
             d.word_starts();
         }
@@ -2375,7 +2380,7 @@ impl BambooEngine {
     fn word_shown_again(&mut self, opens: bool) {
         if opens
             && !self.opens_word()
-            && let Some(d) = &mut self.diacritics
+            && let Some(d) = self.diacritics_mut()
         {
             d.word_shown_again();
         }

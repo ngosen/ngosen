@@ -3397,8 +3397,7 @@ fn a_charset_change_ends_the_run_kept_in_the_old_one() {
 #[test]
 fn changes_as_text_hold_a_tab_a_macro_committed() {
     let mut e = engine_on(&shared_dictionary());
-    e.diacritics
-        .as_mut()
+    e.diacritics_mut()
         .unwrap()
         .committed("ta toi\tgo. ", "", true, &no_words_near, None);
     let text = e.pull_changes_text();
@@ -7017,4 +7016,26 @@ fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
         }
         assert_eq!(e.preedit_text, want, "{keys}");
     }
+}
+
+#[test]
+fn a_copy_shares_the_guessing_state_until_it_writes() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' ')]);
+    type_keys(&mut e, "phi");
+    let shared = |e: &BambooEngine, copy: &BambooEngine| {
+        Arc::ptr_eq(
+            e.diacritics.as_ref().unwrap(),
+            copy.diacritics.as_ref().unwrap(),
+        )
+    };
+    let mut copy = e.clone();
+    copy.process_key_event('m' as u32, 0);
+    assert!(
+        shared(&e, &copy),
+        "a letter inside the word only reads Đoán dấu"
+    );
+    copy.process_key_event(' ' as u32, 0);
+    assert!(!shared(&e, &copy), "a word end writes to the copy's own");
 }

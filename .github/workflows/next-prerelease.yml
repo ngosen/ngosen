@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -46,6 +46,8 @@ jobs:
         run: |
           sed "s/@SHA@/$GITHUB_SHA/g" packaging/next-release-notes.md > notes.md
           gh release delete next-build --cleanup-tag --yes || true
+          # A run stopped between the two deletes leaves the tag, which create would not move.
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/next-build" || true
           gh release create next-build dist/* \
             --prerelease \
             --latest=false \

@@ -10,15 +10,22 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234)
+
+## [1.15.1-1] — 08/12/2026
+Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), extension GNOME Shell sẵn sàng để bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Gõ Sen với Telex nay cho `ih` khi gõ `iss` (hiện `í` rồi `is`), bấm Backspace rồi gõ `h` (#1225, #1229, #1232).
+Tải ở [ngosen-1.15.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.1-1).
+
 ### Sửa
 
 - Máy big-endian (s390x): Ngó Sen nay thấy cú bấm chuột trong app X11, như trên máy thường. Trước đó cú bấm bị
   bỏ qua: bấm ra ngoài không đóng menu `` ` ``, và gõ tiếp sau khi bấm sang chỗ khác có thể xoá nhầm chữ. (#1225)
-- Extension GNOME Shell nay bấm Backspace giúp cả bản IBus (ibus-ngosen), không chỉ fcitx5: LibreOffice giao
-  diện X11 trên GNOME Wayland hết gõ `chungs` ra `Chunúng` với bản IBus. (#1229)
-- Với Telex, gõ `chaoss` ra `chaos` (`s` thứ hai bỏ dấu), bấm Backspace còn `chao`, rồi gõ `h` nay ra `chaoh`.
-  Gõ `iss`, bấm Backspace rồi gõ `h` thì ra `ih`. Trước đó chữ `s` dùng để gõ dấu hiện lại, thành `chaosh`
-  và `ish`. (#1232)
+- Extension GNOME Shell trong `fcitx5-ngosen` 1.15.1 nay cho phép bản IBus nhờ bấm Backspace. Lỗi gõ `chungs` ra
+  `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland chỉ hết với bản `ibus-ngosen` có cả engine đã sửa và
+  extension mới này. Bản `ibus-ngosen` 1.6.5 chưa dùng tính năng này. Cách gõ với fcitx5 vẫn như cũ. (#1229)
+- Trong Gõ Sen với Telex, gõ `iss` hiện `í` rồi `is` (`s` thứ hai bỏ dấu). Bấm Backspace còn `i`, rồi gõ `h` nay ra
+  `ih`. Trước đó chữ `s` đã xoá hiện lại, thành `ish`. Nếu Ngó Sen giữ chữ tiếng Anh `is` như đã gõ, ô hiện `iss`, bấm
+  Backspace còn `is` và gõ `h` ra `ish` là đúng. (#1232)
 
 ## [1.15.0-1] — 08/12/2026
 

@@ -380,6 +380,13 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    /// For each key of the word, the other keys its touch may have meant, each with how likely it
+    /// is against the key taken; None for a key typed without a touch.
+    pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
+    /// The touch of the key being typed, kept in `taps` once it is in the word.
+    pub(crate) next_tap: Option<Vec<(u8, f64)>>,
+    /// The keys `taps` follow, one each.
+    pub(crate) tap_keys: String,
     /// The word as shown before Space split it, dropped the keys after it, or expanded it as a
     /// chat abbreviation.
     pub(crate) dropped_word: String,
@@ -493,6 +500,9 @@ impl BambooEngine {
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
+            taps: Vec::new(),
+            next_tap: None,
+            tap_keys: String::new(),
             dropped_word: String::new(),
             tail_dropped_from: String::new(),
             auto_non_vn_restore: true,
@@ -764,6 +774,36 @@ impl BambooEngine {
         let typed = digits(self.get_processed_string(OutputOptions::NONE));
         let keys = digits(self.get_processed_string(OutputOptions::RAW));
         (typed, keys.to_lowercase())
+    }
+
+    /// Keeps the touch of the key just typed in line with the keys of the word. Touches are
+    /// dropped when the keys change other than at their end, as Backspace keeping a tone key does.
+    fn note_tap(&mut self) {
+        let tap = self.next_tap.take();
+        if tap.is_none() && self.taps.is_empty() {
+            return;
+        }
+        let keys = self.raw_text();
+        let len = keys.chars().count();
+        if self.taps.is_empty()
+            || keys
+                .strip_prefix(self.tap_keys.as_str())
+                .is_some_and(|k| k.chars().count() == 1)
+        {
+            self.taps.resize(len.saturating_sub(1), None);
+            self.taps.push(tap);
+        } else if self.tap_keys.starts_with(&keys) {
+            self.taps.truncate(len);
+        } else {
+            self.taps.clear();
+        }
+        self.tap_keys = keys;
+    }
+
+    /// The word is done or replaced; the key being typed keeps its touch for the next word.
+    fn forget_taps(&mut self) {
+        self.taps.clear();
+        self.tap_keys.clear();
     }
 
     pub(crate) fn raw_text(&self) -> String {
@@ -1466,6 +1506,7 @@ impl BambooEngine {
         }
         self.commit_text = s;
         self.committed_now = true;
+        self.forget_taps();
         self.preedit_text.clear();
         self.preeditor.reset();
         self.keep_marks_until_next_key = false;
@@ -1710,6 +1751,7 @@ impl BambooEngine {
         // Backspace only shows again the start of the word it erases into.
         let opens = self.opens_word();
         let used = self.handle_key_event(key_val, state);
+        self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
         } else {
@@ -2158,6 +2200,7 @@ impl BambooEngine {
     }
 
     pub fn reset(&mut self) {
+        self.next_tap = None;
         self.reopened_word = None;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
@@ -2388,6 +2431,7 @@ impl BambooEngine {
     }
 
     fn rebuild_preedit(&mut self, text: &str) {
+        self.forget_taps();
         self.kept = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {

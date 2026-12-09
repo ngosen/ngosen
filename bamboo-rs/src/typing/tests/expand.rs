@@ -158,6 +158,21 @@ fn a_word_taken_back_from_a_dropped_tail_keeps_its_keys_on_the_next_space() {
 }
 
 #[test]
+fn a_word_typed_again_after_a_take_back_is_emptied_drops_its_tail() {
+    let mut t = telex();
+    typed(&mut t, "gieefgs");
+    t.set_drop_kept_tail(true);
+    typed(&mut t, " ");
+    assert!(t.take_back_word().is_some());
+    t.rebuild("");
+    typed(&mut t, "gieefgs");
+    t.set_drop_kept_tail(true);
+    let asked = t.peek(Key::Char(' '));
+    assert_eq!(typed(&mut t, " "), "giếng ");
+    assert_eq!(asked.commit, "giếng ");
+}
+
+#[test]
 fn backspace_takes_back_an_abbreviation_until_it_is_kept() {
     let shorthand = ChatShorthand::open(None);
     let take_back = || {

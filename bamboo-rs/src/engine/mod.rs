@@ -2313,6 +2313,8 @@ impl BambooEngine {
 
     pub fn rebuild_from_text(&mut self, text: &str) {
         let opens = self.opens_word();
+        // A reopen holds its word again after this; any other word starts free.
+        self.taken_back = None;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;

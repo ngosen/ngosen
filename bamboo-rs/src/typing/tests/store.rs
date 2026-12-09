@@ -425,6 +425,122 @@ fn a_pick_made_before_a_forget_and_taken_back_after_it_is_not_learned() {
 }
 
 #[test]
+fn a_word_begun_before_a_forget_and_reopened_from_a_dropped_tail_is_not_learned() {
+    for keep_shown in [false, true] {
+        let dir = TempDir::new("forget-dropped-tail");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = guessing(&store);
+        let mut text = field(&mut t, "toi dduowcjd");
+        store.forget().unwrap();
+        t.set_drop_kept_tail(true);
+        type_key(&mut t, &mut text, key_of(' '));
+        assert_eq!(text, "toi được ");
+        if keep_shown {
+            // The Linux addon and angosen take the dropped word and reopen it themselves.
+            let dropped = t.take_dropped_word();
+            assert_eq!(dropped, "đượcd");
+            t.reopen_committed(&dropped);
+            text.truncate(text.len() - "được ".len());
+        } else {
+            let shown = t.take_back_word().unwrap();
+            text.truncate(text.len() - shown.len());
+        }
+        type_key(&mut t, &mut text, Key::Backspace);
+        for c in ". ".chars() {
+            type_key(&mut t, &mut text, key_of(c));
+        }
+        assert_eq!(text, "toi được. ");
+        store.save_and_wait().unwrap();
+        let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+        assert!(
+            !kept.contains("được"),
+            "reopened itself: {keep_shown} {kept:?}"
+        );
+    }
+}
+
+/// VNI types `dduowcjd` as `d9u7o7c5d2`: Space shortens it to `được`, and Backspace reopens it
+/// with a digit last, which begins no word.
+fn vni_reopened_after_a_forget(store: &Store) -> Typing {
+    let vni = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&vni, &Lists::new(ENGLISH, KEEP));
+    t.set_store(Some(store));
+    field(&mut t, "d9u7o7c5d2");
+    store.forget().unwrap();
+    t.set_drop_kept_tail(true);
+    assert_eq!(field(&mut t, " "), "được ");
+    assert!(t.take_back_word().is_some());
+    assert_eq!(t.preedit(), "đượcd2");
+    t
+}
+
+#[test]
+fn a_vni_word_reopened_with_a_digit_after_a_forget_is_not_learned() {
+    for erased in [false, true] {
+        let dir = TempDir::new("forget-vni-reopen");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = vni_reopened_after_a_forget(&store);
+        let mut text = String::new();
+        if erased {
+            // Backspace shows the letters of the same word again.
+            type_key(&mut t, &mut text, Key::Backspace);
+            type_key(&mut t, &mut text, Key::Backspace);
+            assert_eq!(t.preedit(), "được");
+        }
+        for c in ". ".chars() {
+            type_key(&mut t, &mut text, key_of(c));
+        }
+        store.save_and_wait().unwrap();
+        let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+        assert!(!kept.contains("được"), "erased: {erased} {text:?} {kept:?}");
+    }
+}
+
+#[test]
+fn a_vni_word_reopened_and_erased_before_a_forget_is_not_learned() {
+    let dir = TempDir::new("forget-vni-erase");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let vni = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&vni, &Lists::new(ENGLISH, KEEP));
+    t.set_store(Some(&store));
+    let mut text = field(&mut t, "mi29 ");
+    assert_eq!(text, "mì9 ");
+    t.reopen_committed("mì9");
+    text.truncate(text.len() - "mì9 ".len());
+    type_key(&mut t, &mut text, Key::Backspace);
+    store.forget().unwrap();
+    for c in ". ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "mì. ");
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(!kept.contains("mì"), "{kept:?}");
+}
+
+#[test]
+fn a_word_typed_after_a_reopened_vni_word_is_reset_is_learned() {
+    let dir = TempDir::new("forget-vni-reset");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = vni_reopened_after_a_forget(&store);
+    t.reset();
+    assert_eq!(field(&mut t, "Vie65t. "), "Việt. ");
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(kept.contains("việt"), "{kept:?}");
+}
+
+#[test]
 fn a_guess_from_before_a_forget_is_not_given() {
     for set_again in [false, true] {
         let dir = TempDir::new("queued");

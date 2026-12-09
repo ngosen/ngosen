@@ -1601,6 +1601,14 @@ impl Diacritics {
         }
     }
 
+    /// The word the front end took back is the last one with the keys its Space dropped: it reopens
+    /// as that word began.
+    pub fn taken_back_with_tail(&mut self) {
+        if let Some(k) = self.typed.len().checked_sub(1) {
+            self.reopened_since = Some(self.began_of(k));
+        }
+    }
+
     /// The user changed the words of `text` with Cứu dấu or typed over them, at a place it cannot
     /// tell: none of their guesses is left alone.
     pub fn guess_changed(&mut self, text: &str) {
@@ -1978,8 +1986,22 @@ impl Diacritics {
 
     /// A word typed partly before a forget or a change to learning is not learned.
     pub fn word_starts(&mut self) {
-        let now = (self.learning.epoch(), self.learning.forgets());
-        self.word_since = Some(self.reopened_since.take().unwrap_or(now));
+        self.word_since = Some((self.learning.epoch(), self.learning.forgets()));
+    }
+
+    /// Backspace showed the letters of the word being typed again: it keeps the start it has.
+    pub fn word_shown_again(&mut self) {
+        if self.word_since.is_none() {
+            self.word_starts();
+        }
+    }
+
+    /// The engine rebuilt the word taken back: it keeps the start it began with, even when it ends
+    /// in a digit and so began no word on its rebuild.
+    pub fn reopen_settled(&mut self) {
+        if let Some(since) = self.reopened_since.take() {
+            self.word_since = Some(since);
+        }
     }
 
     /// When word `k` of the run began; one begun before a forget never matches a later stamp.

@@ -13,9 +13,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Chọn emoji nay chỉ cần bấm một phím: `;` chèn emoji đầu, Tab emoji thứ hai, phím số các emoji sau; chỉ có một
   emoji thì `;` hay Tab đều chèn nó. Bấm Backspace ngay sau thì lấy lại chữ. Trang Emoji có thêm ô "Phím chọn
   emoji" (đảo `;` và Tab, chỉ dùng một phím, hoặc giữ cách cũ "Tab mở danh sách rồi bấm số", hợp với VNI) và ô
-  "Số emoji hiện ra" (1–5). Ai gõ VNI và muốn chọn emoji thứ ba trở đi bằng bàn phím thì chọn cách cũ. (#1252)
+  "Số emoji hiện ra" (1–5). Ai gõ VNI và muốn chọn emoji thứ ba trở đi bằng bàn phím thì chọn cách cũ. (#1252, #1253)
 - Trang Emoji có công tắc "Từ khoá có sẵn" và nút "Bật hết / Tắt hết" cho từng emoji, để chỉ giữ vài emoji mà
-  không phải tắt từng từ khoá. Cài mới thì công tắc tắt; máy đang dùng cập nhật lên vẫn giữ bật. (#1252)
+  không phải tắt từng từ khoá. Cài mới thì công tắc tắt; máy đang dùng cập nhật lên vẫn giữ bật. (#1252, #1253)
 
 - Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234, #1241)
 - Version thử `next-build` nay chỉ build khi có tính năng cần test, không còn build lại mỗi lần nhánh `next`

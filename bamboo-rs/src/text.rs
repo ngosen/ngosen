@@ -100,6 +100,28 @@ fn split_tones(word: &str) -> (String, String) {
     (letters, tones)
 }
 
+/// Whether `after` only adds to `before`: letters, or marks on letters that had none, with the
+/// tone kept wherever it moved (`hó` to `hoá`). False when a mark shown changes or goes (`phơ` to
+/// `phô`, `đẻ` to `đẹ`).
+pub fn only_adds_marks(before: &str, after: &str) -> bool {
+    let ((letters, tones), (later_letters, later_tones)) =
+        (split_tones(before), split_tones(after));
+    if !tones.is_empty() && tones != later_tones {
+        return false;
+    }
+    let mut later = later_letters.chars();
+    letters.chars().all(|c| {
+        later.next().is_some_and(|l| {
+            let base = without_diacritics(&c.to_string());
+            if base == c.to_string() {
+                without_diacritics(&l.to_string()) == base
+            } else {
+                l == c
+            }
+        })
+    })
+}
+
 /// The word in lower case without its tones, and how many tones it had.
 pub fn without_tones(word: &str) -> (String, usize) {
     let (letters, tones) = split_tones(word);

@@ -14,6 +14,7 @@ use crate::engine::{
     WordList, input_method_by_name,
 };
 use crate::macro_table::MacroTable;
+use crate::text::only_adds_marks;
 
 mod expand;
 mod store;
@@ -274,8 +275,13 @@ impl Typing {
             scratch.rebuild_from_text(&composed);
         }
         scratch.commit_text.clear();
+        let (before, _) = scratch.word_and_keys();
         let took = scratch.process_key_event(key.key_value(), 0);
-        (took && scratch.pull_commit().is_empty()).then(|| scratch.word_and_keys())
+        let word = scratch.word_and_keys();
+        // A key that reshapes a mark already shown is hardly meant by someone who typed it.
+        let types_on =
+            took && scratch.pull_commit().is_empty() && only_adds_marks(&before, &word.0);
+        types_on.then_some(word)
     }
 
     /// An engine with the same settings that has done again what was done since the word shown

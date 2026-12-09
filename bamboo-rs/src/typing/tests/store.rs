@@ -531,6 +531,22 @@ fn rank_keys_weighs_a_tone_mid_word_by_the_word_it_finishes() {
 }
 
 #[test]
+fn rank_keys_keeps_a_tone_typed_after_its_vowel() {
+    let dir = TempDir::new("rank-tone-vowel");
+    let store = open(&dir.learned());
+    // `nguowfi`, `dduowfng`: the tone comes before the last letters, so it finishes no word yet.
+    for (typed, tone, next) in [("mootj nguow", 'f', 'c'), ("ddi treen dduow", 'f', 'c')] {
+        let mut t = guessing(&store);
+        field(&mut t, typed);
+        let [tone_score, next_score] = t.rank_keys(&keys(&format!("{tone}{next}")), true)[..]
+        else {
+            panic!()
+        };
+        assert!(tone_score > next_score, "{typed} {tone_score} {next_score}");
+    }
+}
+
+#[test]
 fn rank_keys_scores_only_keys_that_type_a_letter() {
     let dir = TempDir::new("rank-letters");
     let store = open(&dir.learned());

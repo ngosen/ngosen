@@ -12,10 +12,10 @@ use bamboo_core::{Config, ToneStyle, W2uMode};
 use crate::dry::Dry;
 use crate::engine::{
     BambooEngine, Dictionary, INPUT_METHOD_NAMES, KEY_BACKSPACE, KEY_RETURN, LISTED_WORDS,
-    WordList, input_method_by_name,
+    TriedWord, WordList, input_method_by_name,
 };
 use crate::macro_table::MacroTable;
-use crate::text::only_adds_marks;
+use crate::text::{only_adds_marks, only_adds_tone};
 
 mod expand;
 mod store;
@@ -203,7 +203,7 @@ impl Typing {
 
     /// The word `key` would make, as composed and as its keys; None for a key that types no letter
     /// of it.
-    fn word_after(&self, key: Key) -> Option<(String, String)> {
+    fn word_after(&self, key: Key) -> Option<TriedWord> {
         if !matches!(key, Key::Char(_)) {
             return None;
         }
@@ -213,6 +213,7 @@ impl Typing {
         let (before, _) = scratch.word_and_keys();
         let took = scratch.process_key_event(key.key_value(), 0);
         let (typed, keys) = scratch.word_and_keys();
+        let tone_only = only_adds_tone(&before, &typed);
         // A key that reshapes a mark is hardly meant for that: only the words its keys spell count
         // then (`phơ` + `o` spells nothing; `mạo` + `r` is `major`).
         let typed = if only_adds_marks(&before, &typed) {
@@ -220,7 +221,11 @@ impl Typing {
         } else {
             keys.clone()
         };
-        (took && scratch.pull_commit().is_empty()).then_some((typed, keys))
+        (took && scratch.pull_commit().is_empty()).then_some(TriedWord {
+            typed,
+            keys,
+            tone_only,
+        })
     }
 
     /// Whether the input method composes words with `key`, as VNI does with digits and VIQR with

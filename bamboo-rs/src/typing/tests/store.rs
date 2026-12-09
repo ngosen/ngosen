@@ -500,6 +500,53 @@ fn rank_keys_scores_only_keys_that_type_a_letter() {
 }
 
 #[test]
+fn rank_keys_scores_zero_for_a_key_that_changes_a_mark_shown() {
+    let dir = TempDir::new("rank-reshape");
+    let store = open(&dir.learned());
+    let score = |typed: &str, key: char| {
+        let mut t = guessing(&store);
+        field(&mut t, typed);
+        t.rank_keys(&[key_of(key)], true)[0]
+    };
+    // Someone who typed `w` for ơ, ă or ư hardly means ô, â or u instead, nor another tone.
+    for (typed, key) in [
+        ("phow", 'o'),
+        ("nhawn", 'a'),
+        ("muow", 'o'),
+        ("dder", 'j'),
+        ("cas", 'j'),
+        ("vunf", 'z'),
+    ] {
+        assert_eq!(score(typed, key), 0.0, "{typed} {key}");
+    }
+    // Adding a mark or a letter is typing on, even where the tone moves (`hó` to `hoá`) or a
+    // letter undoes a mark (`xô` to `xoo`).
+    for (typed, key) in [
+        ("phow", 'i'),
+        ("ca", 'a'),
+        ("tw", 'r'),
+        ("go", 'o'),
+        ("hos", 'a'),
+        ("nhawn", 's'),
+        ("cais xoo", 'o'),
+    ] {
+        assert!(score(typed, key) > 0.0, "{typed} {key}");
+    }
+    // Where the keys themselves grow into a word, the field may show them instead: `mạo` + `r` is
+    // `major`.
+    assert!(score("majo", 'r') > 0.0, "majo r");
+    // A tone the field never showed is no mark shown: `is` and `arm` show as typed, on the way
+    // to `issue` and `arms`.
+    for typed in ["is", "arm"] {
+        let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));
+        t.set_store(Some(&store));
+        field(&mut t, typed);
+        assert_eq!(t.preedit(), typed);
+        assert!(t.rank_keys(&[key_of('s')], true)[0] > 0.0, "{typed} s");
+    }
+}
+
+#[test]
 fn rank_keys_counts_learned_words_only_where_asked() {
     let dir = TempDir::new("rank-learned");
     let store = open(&dir.learned());

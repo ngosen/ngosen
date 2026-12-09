@@ -532,12 +532,15 @@ fn rank_keys_scores_zero_for_a_key_that_changes_a_mark_shown() {
     ] {
         assert!(score(typed, key) > 0.0, "{typed} {key}");
     }
-    // A tone the field never showed is no mark shown: `is` stays `is` on the way to `issue`.
-    let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));
-    t.set_store(Some(&store));
-    field(&mut t, "is");
-    assert_eq!(t.preedit(), "is");
-    assert!(t.rank_keys(&[key_of('s')], true)[0] > 0.0, "is s");
+    // A tone the field never showed is no mark shown: `is` and `arm` show as typed, on the way
+    // to `issue` and `arms`.
+    for typed in ["is", "arm"] {
+        let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));
+        t.set_store(Some(&store));
+        field(&mut t, typed);
+        assert_eq!(t.preedit(), typed);
+        assert!(t.rank_keys(&[key_of('s')], true)[0] > 0.0, "{typed} s");
+    }
 }
 
 #[test]

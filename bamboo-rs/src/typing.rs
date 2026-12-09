@@ -278,10 +278,15 @@ impl Typing {
         let (before, _) = scratch.word_and_keys();
         let took = scratch.process_key_event(key.key_value(), 0);
         let word = scratch.word_and_keys();
-        // A key that reshapes a mark already shown is hardly meant by someone who typed it.
-        let types_on =
-            took && scratch.pull_commit().is_empty() && only_adds_marks(&before, &word.0);
-        types_on.then_some(word)
+        // A key that reshapes a mark the field shows is hardly meant by someone who typed it. Where
+        // the field shows the keys instead (`arm`, not `ảm`), no mark is shown to reshape.
+        let shown = self
+            .engine
+            .preedit_text
+            .to_lowercase()
+            .ends_with(&before.to_lowercase());
+        let reshapes = shown && !only_adds_marks(&before, &word.0);
+        (took && scratch.pull_commit().is_empty() && !reshapes).then_some(word)
     }
 
     /// An engine with the same settings that has done again what was done since the word shown

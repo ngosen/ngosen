@@ -1,10 +1,10 @@
 name: Next Pre-release
 
-# Builds every push to next and republishes the packages under one fixed pre-release, so testers
-# have a stable link instead of CI artifacts that need a login and expire after three days.
+# Run by hand on next when there is something to test. It republishes the packages under one
+# fixed pre-release, so testers have a stable link instead of CI artifacts that need a login and
+# expire after three days.
 on:
-  push:
-    branches: [next]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}
@@ -16,6 +16,8 @@ permissions:
 jobs:
   build:
     uses: ./.github/workflows/packaging-dev.yml
+    with:
+      test-build: true
 
   publish:
     name: Publish the next-build pre-release

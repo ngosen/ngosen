@@ -184,7 +184,8 @@ feature/*, fix/*  ← Personal branch for each PR
 2. Code review by maintainer. To have the people who reported a problem test the fix first, a maintainer
    adds the `test-build` label: CI publishes the packages as the `pr-<number>-build` pre-release and
    links it from the PR. It is deleted when the PR closes
-3. Merge, then test with the `next-build` pre-release
+3. Merge. To test on `next`, the maintainer runs the Next Pre-release workflow, which republishes the
+   `next-build` pre-release
 4. Bug-fix release: `patch` → `main`, then `patch` → `next`. Feature release: `next` → `main`, then reset
    `patch` to `main`
 

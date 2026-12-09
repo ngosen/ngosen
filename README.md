@@ -442,7 +442,7 @@ Muốn build từ bản clone trên máy, xem mục NixOS trong [TU-DUNG.md](TU-
   bằng tay.
 - Tự build từ source: xem [TU-DUNG.md](TU-DUNG.md).
 - Test tính năng chưa có trong release: cài [version thử](https://github.com/ngosen/ngosen/releases/tag/next-build),
-  build tự động khi nhánh `next` thay đổi:
+  build từ nhánh `next` khi có tính năng cần test:
 
   ```bash
   curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash

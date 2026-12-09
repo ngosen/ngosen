@@ -480,14 +480,25 @@ fn vni_reopened_after_a_forget(store: &Store) -> Typing {
 
 #[test]
 fn a_vni_word_reopened_with_a_digit_after_a_forget_is_not_learned() {
-    let dir = TempDir::new("forget-vni-reopen");
-    let store = open(&dir.learned());
-    store.set_learning(true);
-    let mut t = vni_reopened_after_a_forget(&store);
-    assert_eq!(field(&mut t, ". "), "đượcd2. ");
-    store.save_and_wait().unwrap();
-    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
-    assert!(!kept.contains("được"), "{kept:?}");
+    for erased in [false, true] {
+        let dir = TempDir::new("forget-vni-reopen");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = vni_reopened_after_a_forget(&store);
+        let mut text = String::new();
+        if erased {
+            // Backspace shows the letters of the same word again.
+            type_key(&mut t, &mut text, Key::Backspace);
+            type_key(&mut t, &mut text, Key::Backspace);
+            assert_eq!(t.preedit(), "được");
+        }
+        for c in ". ".chars() {
+            type_key(&mut t, &mut text, key_of(c));
+        }
+        store.save_and_wait().unwrap();
+        let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+        assert!(!kept.contains("được"), "erased: {erased} {text:?} {kept:?}");
+    }
 }
 
 #[test]

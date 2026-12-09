@@ -1688,7 +1688,9 @@ impl BambooEngine {
         self.earlier_fix_undoable = false;
         self.revertable = false;
         self.committed_now = false;
-        let opens = self.opens_word();
+        // Backspace only shows again the start of the word it erases into.
+        // Backspace only shows again the start of the word it erases into.
+        let opens = key_val != KEY_BACKSPACE && self.opens_word();
         let used = self.handle_key_event(key_val, state);
         self.word_may_start(opens);
         self.drop_kept_tail = false;

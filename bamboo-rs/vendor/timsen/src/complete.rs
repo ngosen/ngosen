@@ -554,6 +554,33 @@ impl Completer {
         context: &[&str],
         typed: &str,
     ) -> f64 {
+        self.whole_weight(table, personal, context, typed, Composed::is)
+    }
+
+    /// The weight after `context` of the word that is exactly `typed`, marks and tone included
+    /// (`ca`: ca only, not cá, cả or câ), counted as [`Completer::word_weight`] counts each word,
+    /// so a bare word's [`Completer::word_weight`] is the sum of this over every form it covers.
+    /// Case and tone placement aside (`hoà` is `hòa`); no tone is a tone of its own. 0 when there
+    /// is none, or when `typed` is empty. `self` must be built from `table`, and `personal` on it.
+    pub fn exact_word_weight(
+        &self,
+        table: &Table,
+        personal: Option<&Personal>,
+        context: &[&str],
+        typed: &str,
+    ) -> f64 {
+        self.whole_weight(table, personal, context, typed, Composed::is_exactly)
+    }
+
+    /// The weight after `context` of the words of the letters of `typed` that `fits` keeps.
+    fn whole_weight(
+        &self,
+        table: &Table,
+        personal: Option<&Personal>,
+        context: &[&str],
+        typed: &str,
+        fits: fn(&Composed, &str) -> bool,
+    ) -> f64 {
         let source = personal.map_or(Source::Table(table), Source::Learned);
         if typed.is_empty() || self.plain.len() != source.table().len() {
             return 0.0;
@@ -568,7 +595,7 @@ impl Completer {
         // Added in id order, as prefix_sums adds them, so the same words give the same sum.
         ids.sort_unstable();
         (ids.into_iter())
-            .filter(|&id| typed.is(source.word(id)))
+            .filter(|&id| fits(&typed, source.word(id)))
             .fold(0.0, |all, id| all + source.logp(u, v, id).exp())
     }
 
@@ -742,6 +769,17 @@ impl Composed {
     /// Whether `word` is this and no more, marks aside.
     fn is(&self, word: &str) -> bool {
         word.chars().count() == self.len && self.covers(word)
+    }
+
+    /// Whether `word` is this, letter shapes and tone included, wherever the tone sits.
+    fn is_exactly(&self, word: &str) -> bool {
+        let shape = |c: char| {
+            let (base, shape, _) = parts(c);
+            (base, shape)
+        };
+        word.chars().count() == self.len
+            && self.tones == tones(word)
+            && (self.low.chars().zip(word.chars())).all(|(t, w)| shape(t) == shape(w))
     }
 
     fn covers(&self, word: &str) -> bool {

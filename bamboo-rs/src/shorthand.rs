@@ -3,10 +3,17 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 //! The chat abbreviations every field shares, and which of them the user keeps as typed.
+//!
+//! The counts file has one line per abbreviation taken back, `key\tcount\n`: the key in lower
+//! case, the count 1 or 2, and 2 keeps it as typed. Several programs may share it, as every app
+//! does on Windows, so each locks it to read it and to change it: with `flock` on Unix, and on
+//! Windows by opening it with no sharing, trying again while another program has it open. It is
+//! written in place and never removed, since a packaged Windows app cannot create files that
+//! other programs see.
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{self, ErrorKind, Write};
+use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
@@ -29,6 +36,8 @@ struct Kept {
     learning: bool,
     /// How many times in a row each abbreviation was taken back.
     taken_back: BTreeMap<String, u8>,
+    /// A change the file could not take: until one can, memory knows better than the file.
+    unsaved: bool,
     /// Whether the front end waits to hear of an expansion.
     awaits_use: bool,
     /// The expansion it waits for, once there is one: what was typed and what it became.
@@ -55,8 +64,14 @@ impl Shorthand {
 
     /// Whether `word` is an abbreviation the user keeps as typed.
     pub fn keeps(&self, word: &str) -> bool {
-        let count = self.kept().taken_back.get(&word.to_lowercase()).copied();
-        self.table.get(word).is_some() && count.unwrap_or(0) >= KEEP_AFTER
+        if self.table.get(word).is_none() {
+            return false;
+        }
+        let mut kept = self.kept();
+        // Another program may have kept it, or let it expand again, since.
+        self.read_back(&mut kept);
+        let count = kept.taken_back.get(&word.to_lowercase()).copied();
+        count.unwrap_or(0) >= KEEP_AFTER
     }
 
     /// Whether taking an abbreviation back is counted. Those already kept stay so.
@@ -85,20 +100,75 @@ impl Shorthand {
         self.kept().first_use.take()
     }
 
-    /// Reads the counts in `path` and writes them there from now on.
+    /// Reads the counts in `path` and keeps them there from now on.
     pub fn keep_in(&self, path: &Path) {
-        let read = fs::read_to_string(path).unwrap_or_default();
         let mut kept = self.kept();
-        kept.taken_back = read
-            .lines()
+        kept.path = Some(path.to_path_buf());
+        self.read_back(&mut kept);
+    }
+
+    /// Reads the counts again, which another program may have changed.
+    pub fn reload(&self) {
+        self.read_back(&mut self.kept());
+    }
+
+    fn read_back(&self, kept: &mut Kept) {
+        let Some(path) = kept.path.as_ref().filter(|_| !kept.unsaved) else {
+            return;
+        };
+        // Without the file, the counts known so far are the best guess.
+        if let Ok(text) = open_locked(path, false, false).and_then(|mut file| read_all(&mut file)) {
+            kept.taken_back = self.counts_in(&text);
+        }
+    }
+
+    fn counts_in(&self, text: &str) -> BTreeMap<String, u8> {
+        (text.lines())
             .filter_map(|line| {
                 let (key, count) = line.split_once('\t')?;
                 let count = count.parse::<u8>().ok()?.min(KEEP_AFTER);
                 // The list may have lost the key since the file was written.
                 (count > 0 && self.table.get(key).is_some()).then(|| (key.to_lowercase(), count))
             })
+            .collect()
+    }
+
+    /// Changes the counts with `f`, in the file as it is now and in memory. When the file cannot
+    /// be changed, memory changes only with `hold`.
+    fn change(
+        &self,
+        kept: &mut Kept,
+        hold: bool,
+        f: impl FnOnce(&mut BTreeMap<String, u8>),
+    ) -> io::Result<()> {
+        let Some(path) = &kept.path else {
+            f(&mut kept.taken_back);
+            return Ok(());
+        };
+        // None when there is no file, as when it was removed while counting.
+        let file = match open_locked(path, true, false) {
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+            opened => opened.and_then(|mut file| Ok(Some((read_all(&mut file)?, file)))),
+        };
+        let mut counts = match &file {
+            Ok(Some((text, _))) if !kept.unsaved => self.counts_in(text),
+            _ => kept.taken_back.clone(),
+        };
+        f(&mut counts);
+        let new: String = (counts.iter())
+            .map(|(key, n)| format!("{key}\t{n}\n"))
             .collect();
-        kept.path = Some(path.to_path_buf());
+        let saved = file.and_then(|file| match file {
+            Some((text, _)) if text == new => Ok(()),
+            Some((_, file)) => write_over(file, &new),
+            None if new.is_empty() => Ok(()),
+            None => write_over(open_locked(path, true, true)?, &new),
+        });
+        if saved.is_ok() || hold {
+            kept.taken_back = counts;
+            kept.unsaved = saved.is_err();
+        }
+        saved
     }
 
     /// The user took the expansion of `word` back with Backspace.
@@ -118,23 +188,19 @@ impl Shorthand {
             return;
         }
         let key = word.to_lowercase();
-        let before = kept.taken_back.get(&key).copied().unwrap_or(0);
-        let after = next(before);
-        if after == before {
-            return;
-        }
-        if after == 0 {
-            kept.taken_back.remove(&key);
-        } else {
-            kept.taken_back.insert(key, after);
-        }
-        // A count that could not be written still holds until fcitx5 quits.
-        let _ = kept.save();
+        // A count that could not be written still holds until the program quits.
+        let _ = self.change(&mut kept, true, |counts| {
+            match next(counts.get(&key).copied().unwrap_or(0)) {
+                0 => counts.remove(&key),
+                after => counts.insert(key, after),
+            };
+        });
     }
 
     /// Every abbreviation with its text and whether the user keeps it as typed, by key.
     pub fn list(&self) -> Vec<(String, String, bool)> {
-        let kept = self.kept();
+        let mut kept = self.kept();
+        self.read_back(&mut kept);
         let mut list: Vec<_> = self
             .table
             .entries()
@@ -149,42 +215,106 @@ impl Shorthand {
 
     /// Expands `word` again, whatever the learning switch says: the user asked for this one.
     pub fn expand_again(&self, word: &str) -> io::Result<()> {
-        let mut kept = self.kept();
         let key = word.to_lowercase();
-        let Some(count) = kept.taken_back.remove(&key) else {
-            return Ok(());
-        };
-        let saved = kept.save();
-        // Or the file brings the key back as kept after a restart, with nothing left to retry.
-        if saved.is_err() {
-            kept.taken_back.insert(key, count);
-        }
-        saved
+        // Held, the key would come back as kept with the file, with nothing left to retry.
+        self.change(&mut self.kept(), false, |counts| {
+            counts.remove(&key);
+        })
     }
 
     /// Forgets every count, in memory and in the file.
     pub fn forget(&self) -> io::Result<()> {
-        let mut kept = self.kept();
-        kept.taken_back.clear();
-        match &kept.path {
-            Some(path) => remove_file(path),
-            None => Ok(()),
+        self.change(&mut self.kept(), true, BTreeMap::clear)?;
+        match self
+            .kept()
+            .path
+            .as_deref()
+            .map(|path| fs::remove_file(unfinished(path)))
+        {
+            Some(Err(e)) if e.kind() != ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
         }
     }
 }
 
-impl Kept {
-    /// Written on each change: a count changes only when the user takes an expansion back.
-    fn save(&self) -> io::Result<()> {
-        let Some(path) = &self.path else {
-            return Ok(());
-        };
-        let mut text = String::new();
-        for (key, count) in &self.taken_back {
-            text.push_str(&format!("{key}\t{count}\n"));
-        }
-        write_private(path, &text)
+/// Opens the counts file to read, and to `change`, locked against every other program that keeps
+/// counts in it until the file is dropped.
+fn open_locked(path: &Path, change: bool, create: bool) -> io::Result<fs::File> {
+    if create {
+        make_private_dir(path)?;
     }
+    let mut options = fs::OpenOptions::new();
+    options
+        .read(true)
+        .write(change)
+        .create(create)
+        .truncate(false);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    open_alone(&options, path)
+}
+
+#[cfg(unix)]
+fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+    use std::os::fd::AsRawFd;
+    let file = options.open(path)?;
+    loop {
+        // SAFETY: the descriptor stays open as long as `file`, which closing unlocks.
+        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == 0 {
+            return Ok(file);
+        }
+        let e = io::Error::last_os_error();
+        if e.kind() != ErrorKind::Interrupted {
+            return Err(e);
+        }
+    }
+}
+
+#[cfg(windows)]
+fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    let mut options = options.clone();
+    std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+    // Another program holds the file only to change a line; a key must not wait much longer.
+    for _ in 0..20 {
+        match options.open(path) {
+            Err(e) if e.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            opened => return opened,
+        }
+    }
+    options.open(path)
+}
+
+#[cfg(not(any(unix, windows)))]
+fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+    options.open(path)
+}
+
+fn write_over(mut file: fs::File, text: &str) -> io::Result<()> {
+    file.seek(SeekFrom::Start(0))?;
+    file.set_len(0)?;
+    file.write_all(text.as_bytes())
+}
+
+/// The text of `file`, where a line that is not text is no count.
+fn read_all(file: &mut fs::File) -> io::Result<String> {
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// Makes the directory `path` goes in, readable by the user only.
+fn make_private_dir(path: &Path) -> io::Result<()> {
+    let Some(dir) = path.parent() else {
+        return Ok(());
+    };
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(dir)
 }
 
 /// Writes `text` to `path`, readable by the user only, in place of what was there; empty `text`
@@ -193,13 +323,7 @@ pub fn write_private(path: &Path, text: &str) -> io::Result<()> {
     if text.is_empty() {
         return remove_file(path);
     }
-    if let Some(dir) = path.parent() {
-        let mut builder = fs::DirBuilder::new();
-        builder.recursive(true);
-        #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-        builder.create(dir)?;
-    }
+    make_private_dir(path)?;
     let unfinished = unfinished(path);
     let mut options = fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
@@ -315,7 +439,7 @@ mod tests {
     }
 
     #[test]
-    fn counts_come_back_from_the_file_and_forget_removes_it() {
+    fn counts_come_back_from_the_file_and_forget_empties_it() {
         let dir = TempDir::new("kept-counts");
         let path = dir.0.join("kept");
         let s = shorthand(true);
@@ -334,13 +458,98 @@ mod tests {
         let unfinished = dir.0.join("kept.tmp");
         fs::write(&unfinished, "ko\t2\n").unwrap();
         again.forget().unwrap();
-        assert!(!path.exists());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "");
         assert!(
             !unfinished.exists(),
-            "a save left half-way is forgotten too"
+            "a save an older version left half-way is forgotten too"
         );
         assert_eq!(again.get("ko"), Some("không"));
         again.forget().unwrap();
+    }
+
+    #[test]
+    fn a_file_removed_while_counting_gets_every_count_back() {
+        let dir = TempDir::new("kept-removed");
+        let path = dir.0.join("kept");
+        let s = shorthand(true);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        fs::remove_file(&path).unwrap();
+        s.taken_back("dc");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
+    }
+
+    #[test]
+    fn a_file_that_is_not_text_can_be_forgotten() {
+        let dir = TempDir::new("kept-bytes");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, b"ko\t2\n\xff\n").unwrap();
+        let s = shorthand(true);
+        s.keep_in(&path);
+        assert_eq!(s.get("ko"), None);
+        s.forget().unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn counts_a_file_cannot_take_hold_until_the_program_quits() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new("kept-unsaved");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, "dc\t1\n").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o400)).unwrap();
+        let s = shorthand(true);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        assert_eq!(s.get("ko"), None);
+        assert_eq!(
+            s.get("ko"),
+            None,
+            "reading the file back keeps what it lacks"
+        );
+        // Once the file takes changes again, it gets what it lacked, and is read back again.
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        s.taken_back("dc");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
+        fs::write(&path, "dc\t1\n").unwrap();
+        assert_eq!(s.get("ko"), Some("không"));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn nothing_to_forget_needs_no_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new("kept-no-file");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::set_permissions(&dir.0, fs::Permissions::from_mode(0o500)).unwrap();
+        let s = shorthand(true);
+        s.keep_in(&path);
+        let forgot = s.forget();
+        let expanded = s.expand_again("ko");
+        fs::set_permissions(&dir.0, fs::Permissions::from_mode(0o700)).unwrap();
+        forgot.unwrap();
+        expanded.unwrap();
+        assert!(!path.exists());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_file_that_cannot_be_written_is_still_read() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new("kept-read-only");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, "ko\t2\n").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o400)).unwrap();
+        let s = shorthand(true);
+        s.keep_in(&path);
+        assert_eq!(s.get("ko"), None);
     }
 
     #[test]
@@ -391,11 +600,13 @@ mod tests {
         s.taken_back("ko");
         s.taken_back("ko");
         s.taken_back("dc");
-        fs::create_dir(unfinished(&path)).unwrap();
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
         assert!(s.expand_again("ko").is_err());
         assert_eq!(s.get("ko"), None);
 
-        fs::remove_dir(unfinished(&path)).unwrap();
+        fs::remove_dir(&path).unwrap();
+        fs::write(&path, "dc\t1\nko\t2\n").unwrap();
         s.expand_again("ko").unwrap();
         assert_eq!(s.get("ko"), Some("không"));
         assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\n");
@@ -414,6 +625,59 @@ mod tests {
         s.accepted("dc");
         s.taken_back("dc");
         assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
+    }
+
+    #[test]
+    fn a_change_and_a_list_see_what_another_program_wrote() {
+        let dir = TempDir::new("kept-two");
+        let path = dir.0.join("kept");
+        let (one, other) = (shorthand(true), shorthand(true));
+        one.keep_in(&path);
+        other.keep_in(&path);
+        one.taken_back("dc");
+        other.taken_back("ko");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t1\n");
+        one.taken_back("ko");
+        let kept = |s: &Shorthand| (s.list().into_iter()).any(|(key, _, kept)| key == "ko" && kept);
+        assert!(kept(&other));
+    }
+
+    #[test]
+    fn a_count_waits_while_another_program_holds_the_file() {
+        let dir = TempDir::new("kept-lock");
+        let path = dir.0.join("kept");
+        let s = std::sync::Arc::new(shorthand(true));
+        s.keep_in(&path);
+        s.taken_back("dc");
+        let held = open_locked(&path, false, false).unwrap();
+        let counting = {
+            let s = std::sync::Arc::clone(&s);
+            std::thread::spawn(move || s.taken_back("ko"))
+        };
+        // Shorter than the Windows retries, long enough for an unlocked write to land.
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        // Through the held file: Windows lets nothing else open it.
+        let mut text = String::new();
+        (&held).read_to_string(&mut text).unwrap();
+        assert_eq!(text, "dc\t1\n");
+        drop(held);
+        counting.join().unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t1\n");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn the_file_is_changed_in_place() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = TempDir::new("kept-in-place");
+        let path = dir.0.join("kept");
+        let s = shorthand(true);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        let file = fs::metadata(&path).unwrap().ino();
+        s.taken_back("dc");
+        s.forget().unwrap();
+        assert_eq!(fs::metadata(&path).unwrap().ino(), file);
     }
 
     #[test]

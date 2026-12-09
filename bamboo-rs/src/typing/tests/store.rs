@@ -709,7 +709,7 @@ fn backspace_keeps_a_doubled_letter_shown_as_typed() {
 
 #[test]
 fn key_after_backspace_in_an_english_word_adds_to_what_shows() {
-    for (keys, want) in [("mess⌫c", "mesc"), ("kiss⌫c", "kisc")] {
+    for (keys, want) in [("mess⌫c", "mesc"), ("kiss⌫c", "kisc"), ("mess⌫c⌫c", "mesc")] {
         let dir = TempDir::new("mess");
         let store = open(&dir.learned());
         let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));

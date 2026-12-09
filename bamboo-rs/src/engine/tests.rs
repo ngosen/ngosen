@@ -840,6 +840,24 @@ fn backspace_deletes_digit_in_macro_mode() {
 }
 
 #[test]
+fn a_macro_for_keys_shown_as_typed_expands_at_tab_and_enter() {
+    // `rose` shows as typed while its keys compose `roé`; Space looks up what shows, so must these.
+    for key in [KEY_SPACE, KEY_TAB, KEY_RETURN] {
+        let mut e = new_test_engine(&["rose"], true);
+        e.macro_enabled = true;
+        e.macro_table = macro_table(&[("rose", "X")]);
+        type_keys(&mut e, "rose");
+        assert_eq!(e.get_preedit_string(), "rose");
+        e.process_key_event(key, 0);
+        assert!(
+            e.commit_text.starts_with('X'),
+            "{key:#x}: {:?}",
+            e.commit_text
+        );
+    }
+}
+
+#[test]
 fn tab_expands_digit_macro() {
     // Digits end the crate's syllable, so the macro key spans committed text.
     let mut e = new_test_engine(&[], false);

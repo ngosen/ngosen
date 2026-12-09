@@ -27,6 +27,17 @@ fn macros_expand_when_a_word_ends() {
     assert_eq!(typed(&mut t, "vn "), "vn ");
 }
 
+#[test]
+fn tab_expands_a_macro_for_the_marks_backspace_kept() {
+    // Backspace keeps the marks of `drăng` on `drăn`, which Tab must look the macro up by.
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("drăn", "X")], false)));
+    typed(&mut t, "drawng⌫");
+    assert_eq!(t.preedit(), "drăn");
+    assert!(t.engine.process_key_event(crate::engine::KEY_TAB, 0));
+    assert_eq!(t.take_commit(), "X");
+}
+
 /// Types `ko` and Space, then takes the abbreviation back as Backspace right after it would.
 fn take_back_ko(shorthand: &ChatShorthand) -> String {
     let mut t = telex();

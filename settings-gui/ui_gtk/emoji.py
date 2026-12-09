@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Emoji page: its settings, the apps that offer no emoji, and the words of every emoji."""
 
-from core.catalog import EMOJI_GROUP, EMOJI_TAB_NUMBERS, SettingsCategory
+from core.catalog import EMOJI_GROUP, EMOJI_TAB_NUMBERS, SettingsCategory, emoji_pick_example
 from core.emoji_table import GROUPS
 from core.emoji_words import export_words, read_shared, toggle_hint
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk
@@ -151,12 +151,6 @@ def _offer():
     return offer
 
 
-def _keyed_offer():
-    """The list as it shows with the default keys: ; the first, Tab the second, digits on."""
-    first, second, *rest = EXAMPLE_CANDIDATES
-    return "  ".join((f"; {first}", f"Tab {second}", *(f"{i}. {e}" for i, e in enumerate(rest, 1))))
-
-
 def _steps(spec):
     """Captioned fields showing what the user types, in order."""
     # Side by side, or one under another on a narrow window.
@@ -243,6 +237,9 @@ class EmojiPage(SettingsPage):
         numbered = self.value("EmojiPickKeys") == EMOJI_TAB_NUMBERS
         for (at_end, listed), steps in self.steps.items():
             steps.set_visible(at_end == sentence and listed == numbered)
+        offer, _key = emoji_pick_example(self.value("EmojiPickKeys"), EXAMPLE_CANDIDATES[:3])
+        for label in self.keyed:
+            label.set_label(offer)
         english = self.value("EnglishEmojiKeywords").lower() == "true"
         builtin = self.value("EmojiBuiltinWords").lower() != "false"
         if (english, builtin) != (self.words.english, self.words.builtin):
@@ -258,7 +255,8 @@ class EmojiPage(SettingsPage):
             for _i in range(2)
         ]
         typed = " ".join(EXAMPLE_TEXT)
-        keys = Gtk.Label(label=_keyed_offer())
+        self.keyed = [Gtk.Label() for _i in range(2)]
+        press = _("2. Press the key of {}").format(EXAMPLE_CANDIDATES[1])
         self.steps = {
             (False, True): _steps(
                 (
@@ -273,8 +271,8 @@ class EmojiPage(SettingsPage):
             ),
             (False, False): _steps(
                 (
-                    (_("1. Type a word"), typed, keys),
-                    (_("2. Press Tab"), self.picked[1], None),
+                    (_("1. Type a word"), typed, self.keyed[0]),
+                    (press, self.picked[1], None),
                 )
             ),
         }
@@ -299,9 +297,9 @@ class EmojiPage(SettingsPage):
         )
         self.steps[(True, False)] = _steps(
             (
-                (_("1. End a sentence"), sentence, Gtk.Label(label=_keyed_offer())),
+                (_("1. End a sentence"), sentence, self.keyed[1]),
                 (
-                    _("2. Press Tab"),
+                    press,
                     Gtk.Label(
                         label=f"{sentence} {EXAMPLE_CANDIDATES[1]}",
                         xalign=0,

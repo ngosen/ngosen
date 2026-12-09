@@ -379,6 +379,20 @@ TRAY_LETTERS = {
 
 # The EmojiPickKeys value where Tab numbers the list and a digit picks.
 EMOJI_TAB_NUMBERS = "Tab numbers them, then a digit"
+_EMOJI_KEYS = {
+    "; the first, Tab the second": (";", "Tab"),
+    "Tab the first, ; the second": ("Tab", ";"),
+    "; the first": (";",),
+    "Tab the first": ("Tab",),
+}
+
+
+def emoji_pick_example(value, emoji):
+    """The offer as it shows with the keys chosen, and the key that then picks the second emoji."""
+    keys = _EMOJI_KEYS.get(value, _EMOJI_KEYS["; the first, Tab the second"])
+    labels = [*keys, *(f"{i}." for i in range(1, len(emoji) - len(keys) + 1))]
+    return "  ".join(f"{k} {e}" for k, e in zip(labels, emoji)), labels[1].rstrip(".")
+
 
 TRAY_IMAGE_KEYS = {"TrayImageVietnamese": "vi", "TrayImageEnglish": "en"}
 # Screen readers hear these, as both rows have the same two buttons.

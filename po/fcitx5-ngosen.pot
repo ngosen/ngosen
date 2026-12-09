@@ -2898,3 +2898,7 @@ msgstr ""
 #: settings-gui/ui/pages/emoji_page.py
 msgid "Turn off every word of {}"
 msgstr ""
+
+#: settings-gui/ui_gtk/emoji.py
+msgid "2. Press the key of {}"
+msgstr ""

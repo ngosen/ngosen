@@ -8,7 +8,7 @@ from bisect import bisect_left, bisect_right
 from itertools import accumulate
 
 from core.catalog import EMOJI_TAB_NUMBERS as TAB_NUMBERS
-from core.catalog import SettingsCategory
+from core.catalog import SettingsCategory, emoji_pick_example
 from core.emoji_table import GROUPS
 from core.emoji_words import EmojiWords, export_words, read_shared, toggle_hint
 from i18n import N_, _
@@ -556,6 +556,11 @@ class EmojiPage(DynamicSettingsPage):
             numbered = self.model.value_of("EmojiPickKeys") == TAB_NUMBERS
             for (at_end, listed), steps in self._steps.items():
                 steps.setVisible(at_end == sentence and listed == numbered)
+            offer, key = emoji_pick_example(self.model.value_of("EmojiPickKeys"), EXAMPLE_EMOJI)
+            for label in self._offer_pills:
+                label.setText(offer)
+            for pill in self._pick_keys:
+                pill.findChild(KeyCap).setText(key)
         english = str(self.model.value_of("EnglishEmojiKeywords")).lower() == "true"
         builtin = str(self.model.value_of("EmojiBuiltinWords")).lower() != "false"
         if (english, builtin) != (self.words.english, self.words.builtin):
@@ -569,9 +574,13 @@ class EmojiPage(DynamicSettingsPage):
         layout = QVBoxLayout(example)
         layout.setContentsMargins(0, 0, 0, 0)
         self._steps = {}
+        self._offer_pills = []
+        self._pick_keys = []
         for at_end, typed in ((False, "cười"), (True, "cười.")):
+            self._offer_pills.append(_pill(""))
+            self._pick_keys.append(_key_pill("Tab"))
             self._steps[(at_end, False)] = _steps(
-                [_pill(typed), _pill("; 😂  Tab 🤣 …"), _key_pill("Tab"), _pill(typed + " 🤣")]
+                [_pill(typed), self._offer_pills[-1], self._pick_keys[-1], _pill(typed + " 🤣")]
             )
             self._steps[(at_end, True)] = _steps(
                 [_pill(typed), _pill("Tab: 😂 …"), _keys_pill("Tab"), _pill(typed + " 🤣")]
@@ -818,6 +827,9 @@ def _step_frame(frame):
     frame.setBackgroundRole(QPalette.Base)
     frame.setAutoFillBackground(True)
     return frame
+
+
+EXAMPLE_EMOJI = ("😂", "🤣", "😄")
 
 
 def _pill(text):

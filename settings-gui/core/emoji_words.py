@@ -134,8 +134,10 @@ class EmojiWords:
     def set_all(self, emoji, on):
         """Turns every word of the emoji off, or on: those it comes with and the user's own."""
         row = _BY_EMOJI.get(emoji, (emoji, 0, "", (), (), ()))
-        usual = (*row[3], *self._english(emoji))
-        for word, was_on in self.chips(emoji):
+        chips = self.chips(emoji)
+        # Most emoji have only the words of their name; then all of those are what the user asked for.
+        usual = (*row[3], *self._english(emoji)) if row[3] else [w for w, _on in chips]
+        for word, was_on in chips:
             own = (emoji, word) in self.edits and word not in (*row[3], *row[4], *row[5])
             self._set(emoji, word, on and (was_on or own or word in usual))
 
@@ -145,6 +147,10 @@ class EmojiWords:
     def _set(self, emoji, word, on):
         row = _BY_EMOJI.get(emoji)
         known = row is not None and word in (*row[3], *row[4], *row[5])
+        # An entry already saying so stays: with the built-in words off, a word turned off would
+        # otherwise come back on with them.
+        if self.edits.get((emoji, word)) == on:
+            return
         # A word of the user's own keeps its entry, so it stays on the page when turned off.
         if known and on == (word in self._defaults(emoji)):
             self.edits.pop((emoji, word), None)

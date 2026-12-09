@@ -9,6 +9,7 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app
 from qtpy.QtCore import QCoreApplication, QEvent
+from ui.components import KeyCap
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.emoji_page import EmojiPage
 
@@ -110,6 +111,16 @@ class EmojiPageTest(unittest.TestCase):
         )
         self.assertTrue(page._steps[(False, True)].isVisibleTo(page))
         self.assertFalse(page._steps[(False, False)].isVisibleTo(page))
+
+    def test_the_example_teaches_the_keys_chosen(self):
+        for value, offer, key in (
+            ("; the first, Tab the second", "; 😂  Tab 🤣  1. 😄", "Tab"),
+            ("Tab the first, ; the second", "Tab 😂  ; 🤣  1. 😄", ";"),
+            ("; the first", "; 😂  1. 🤣  2. 😄", "1"),
+        ):
+            page = self.open(FakeDBusHandler({"EmojiPickKeys": value}))
+            self.assertEqual(page._offer_pills[0].text(), offer, value)
+            self.assertEqual(page._pick_keys[0].findChild(KeyCap).text(), key, value)
 
     def test_the_page_opens_by_name_after_macros(self):
         self.assertIsInstance(self.open(), EmojiPage)

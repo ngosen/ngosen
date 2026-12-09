@@ -185,6 +185,21 @@ class FilterTest(unittest.TestCase):
         chips = dict(table.chips("😂"))
         self.assertTrue(chips["cười"] and chips["haha"] and chips["vui ghê"] and chips["nước mắt"])
 
+    def test_a_word_turned_off_stays_off_after_the_built_in_words_come_back(self):
+        table = words()
+        table.toggle("😂", "cười")
+        table.builtin = False
+        table.toggle("😂", "nước mắt")
+        table.set_all("😂", False)
+        table.builtin = True
+        self.assertFalse(table.is_on("😂", "cười"))
+
+    def test_turn_all_on_works_for_an_emoji_with_only_the_words_of_its_name(self):
+        table = words()
+        table.builtin = False
+        table.set_all("🧑", True)
+        self.assertTrue(all(on for _w, on in table.chips("🧑")))
+
     def test_turn_all_off_then_on_with_builtin_on_saves_nothing(self):
         table = words()
         table.set_all("😂", False)

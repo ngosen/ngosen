@@ -3359,3 +3359,7 @@ msgstr "Bật các từ của {}"
 #: settings-gui/ui/pages/emoji_page.py
 msgid "Turn off every word of {}"
 msgstr "Tắt mọi từ của {}"
+
+#: settings-gui/ui_gtk/emoji.py
+msgid "2. Press the key of {}"
+msgstr "2. Bấm phím của {}"

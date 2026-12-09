@@ -503,6 +503,34 @@ fn rank_keys_tries_keys_on_the_field_as_it_is() {
 }
 
 #[test]
+fn rank_keys_weighs_a_tone_mid_word_by_the_word_it_finishes() {
+    let dir = TempDir::new("rank-tone");
+    let store = open(&dir.learned());
+    let score = |typed: &str, keys_tried: &str| {
+        let mut t = guessing(&store);
+        field(&mut t, typed);
+        t.rank_keys(&keys(keys_tried), true)
+    };
+    // Most typists put the tone last, so a tone mid-word counts for the word it ends (`kí`), not for
+    // every word that grows from it (kích, kín…). Taps from the Android keyboard's bench.
+    for (typed, meant, tone) in [
+        ("chij owi ngoaif kia cos caauf voongf ki", 'a', 's'),
+        ("ngoaif trowif lan", 'h', 'j'),
+        ("hoom qua em ddeer dda", 'a', 's'),
+    ] {
+        let [meant_score, tone_score] = score(typed, &format!("{meant}{tone}"))[..] else {
+            panic!()
+        };
+        assert!(
+            meant_score > tone_score,
+            "{typed} {meant} {meant_score} {tone} {tone_score}"
+        );
+    }
+    // The word a tone ends still counts: `có` after `tôi`.
+    assert!(score("tooi co", "s")[0] > 0.0);
+}
+
+#[test]
 fn rank_keys_scores_only_keys_that_type_a_letter() {
     let dir = TempDir::new("rank-letters");
     let store = open(&dir.learned());

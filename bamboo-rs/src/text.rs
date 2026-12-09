@@ -100,6 +100,13 @@ fn split_tones(word: &str) -> (String, String) {
     (letters, tones)
 }
 
+/// Whether `after` is `before` with a tone added and nothing else (`ki` to `kí`, `hoa` to `hoá`).
+pub fn only_adds_tone(before: &str, after: &str) -> bool {
+    let ((letters, tones), (later_letters, later_tones)) =
+        (split_tones(before), split_tones(after));
+    tones.is_empty() && !later_tones.is_empty() && letters == later_letters
+}
+
 /// Whether `after` only adds to `before`: a letter, even one that undoes a mark (`xô` to `xoo`),
 /// or marks on letters that had none, with the tone kept wherever it moved (`hó` to `hoá`). False
 /// when a mark changes or goes and nothing is added (`phơ` to `phô`, `đẻ` to `đẹ`).
@@ -229,6 +236,22 @@ mod tests {
     // The vowels as text, scanned one by one: the reference the lookups must match.
     const VOWEL_TEXT: &str =
         "aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ";
+
+    #[test]
+    fn only_adds_tone_wants_the_same_letters_and_a_first_tone() {
+        for (before, after) in [("ki", "kí"), ("hoa", "hoá"), ("hoa", "hóa"), ("cô", "Cố")] {
+            assert!(only_adds_tone(before, after), "{before} {after}");
+        }
+        for (before, after) in [
+            ("kí", "kì"),
+            ("ki", "kia"),
+            ("co", "cô"),
+            ("ki", "ki"),
+            ("", ""),
+        ] {
+            assert!(!only_adds_tone(before, after), "{before} {after}");
+        }
+    }
 
     #[test]
     fn vowel_lookups_match_a_scan_of_the_text() {

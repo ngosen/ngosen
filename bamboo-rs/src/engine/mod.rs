@@ -40,7 +40,7 @@ mod teencode;
 pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
-pub use diacritics::{Diacritics, Learning, Piece, RevertScope, fading};
+pub use diacritics::{Diacritics, Learning, Piece, RevertScope, TriedWord, fading};
 /// The Vietnamese spelling list the Linux addon installs as `vietnamese.cm.dict`.
 pub(crate) use offered::LISTED as LISTED_WORDS;
 

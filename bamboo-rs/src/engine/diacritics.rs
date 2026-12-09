@@ -524,6 +524,16 @@ impl Learning {
     }
 }
 
+/// The word a key tried would make, as composed and as its keys.
+pub struct TriedWord {
+    pub typed: String,
+    pub keys: String,
+    /// The key only added a tone. Most typists put the tone last, so that weighs the word it ends
+    /// (`kí`) and the words its keys spell (`kis`, toward `kiss`), not every word that grows from
+    /// it (kích, kín…).
+    pub tone_only: bool,
+}
+
 #[derive(Clone)]
 pub struct Diacritics {
     dictionary: Arc<Mutex<Dictionary>>,
@@ -1223,10 +1233,9 @@ impl Diacritics {
         shows_keys_at(share, keys, showing)
     }
 
-    /// How likely each word begun as composed, with its keys, is after the words the run shows: the
-    /// weight of every word that grows from it, with what was learned when `learned` says so; 0
-    /// for None. All are weighed on one snapshot, so they compare.
-    pub fn prefix_weights(&self, words: &[Option<(String, String)>], learned: bool) -> Vec<f64> {
+    /// How likely each word a key would make is after the words the run shows, with what was
+    /// learned when `learned` says so; 0 for None. All are weighed on one snapshot, so they compare.
+    pub fn prefix_weights(&self, words: &[Option<TriedWord>], learned: bool) -> Vec<f64> {
         let dictionary = lock(&self.dictionary);
         let growths = self
             .growths
@@ -1234,9 +1243,14 @@ impl Diacritics {
         let personal = learned.then(|| dictionary.snapshot());
         let shown = self.shown_before();
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
-        let weigh = |(typed, keys): &(String, String)| {
-            let personal = personal.as_deref();
-            growths.prefix_weight(dictionary.table(), personal, &context, typed, keys)
+        let weigh = |w: &TriedWord| {
+            let (table, personal) = (dictionary.table(), personal.as_deref());
+            if w.tone_only {
+                growths.word_weight(table, personal, &context, &w.typed)
+                    + growths.prefix_weight(table, personal, &context, &w.keys, &w.keys)
+            } else {
+                growths.prefix_weight(table, personal, &context, &w.typed, &w.keys)
+            }
         };
         words
             .iter()

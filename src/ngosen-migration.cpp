@@ -169,7 +169,7 @@ namespace ngosen {
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 2;
+        constexpr int Version = 3;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -184,6 +184,9 @@ namespace ngosen {
             // Retyping was a hidden option, so a saved False is fcitx5's default, not the user's choice.
             settings.setValueByPath("RetypeAfterSwitch", "True");
         }
+        // New installs start without the built-in emoji keywords; users who had them keep them.
+        if (saved && from < 3 && settings.valueByPath("EmojiBuiltinWords") == nullptr)
+            settings.setValueByPath("EmojiBuiltinWords", "True");
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

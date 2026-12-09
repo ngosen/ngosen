@@ -179,6 +179,21 @@ namespace {
         check("a user from before SettingsVersion in OFF stays in English", value(oldOff, "VietnameseOn") == "False");
     }
 
+    void testEmojiKeywordsKeptOnUpgrade() {
+        auto saved = parse("SettingsVersion=2\n");
+        check("settings from version 2 are upgraded", ngosen::upgradeSettings(saved, true));
+        check("an upgraded user keeps the built-in emoji keywords", value(saved, "EmojiBuiltinWords") == "True");
+
+        auto chosen = parse("SettingsVersion=2\nEmojiBuiltinWords=False\n");
+        ngosen::upgradeSettings(chosen, true);
+        check("built-in keywords turned off stay off", value(chosen, "EmojiBuiltinWords") == "False");
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a fresh install starts without the built-in keywords", value(fresh, "EmojiBuiltinWords") == "<missing>");
+        check("an account added in the configtool starts without them", value(ngosen::newAccountSettings("1.15.2"), "EmojiBuiltinWords") == "<missing>");
+    }
+
     void testReleaseAnnouncedOnce() {
         auto upgraded = parse("SettingsVersion=1\n");
         check("an upgrade to a feature release is announced", ngosen::releaseToAnnounce(upgraded, true, "1.7.0") == "1.7");
@@ -273,6 +288,7 @@ int main() {
     testCopySwitchKeys();
     testUpgradeTurnsRetypeOn();
     testNewInstallTypesVietnamese();
+    testEmojiKeywordsKeptOnUpgrade();
     testReleaseAnnouncedOnce();
     testCopyFiles();
     testProcessesNamed();

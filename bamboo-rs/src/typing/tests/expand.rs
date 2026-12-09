@@ -173,6 +173,17 @@ fn a_word_typed_again_after_a_take_back_is_emptied_drops_its_tail() {
 }
 
 #[test]
+fn an_abbreviation_taken_back_stays_held_when_the_same_word_is_rebuilt() {
+    let shorthand = ChatShorthand::open(None);
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    assert!(t.take_back_word().is_some());
+    t.rebuild("ko");
+    assert_eq!(typed(&mut t, " "), "ko ");
+}
+
+#[test]
 fn backspace_takes_back_an_abbreviation_until_it_is_kept() {
     let shorthand = ChatShorthand::open(None);
     let take_back = || {

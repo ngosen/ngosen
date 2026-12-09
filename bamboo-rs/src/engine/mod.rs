@@ -1624,7 +1624,14 @@ impl BambooEngine {
         // Removing the last letter shown would take a tone key with it (`Per` shows as typed but
         // composes Pẻ), while the app deletes only the last key.
         if english {
-            self.drop_last_key(false);
+            // The last key undid a mark (`mess` composes mes), so the keys left must not put it
+            // back on the next key: c after `mess` ⌫ gives mesc, not méc.
+            let mut keys = self.raw_text();
+            let composed = self
+                .typed_alone(keys.chars())
+                .get_processed_str(OutputOptions::NONE);
+            keys.pop();
+            self.drop_last_key(composed == keys);
         } else {
             let mut keys = self.raw_text();
             keys.pop();

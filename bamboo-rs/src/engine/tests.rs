@@ -3354,6 +3354,18 @@ fn backspace_after_a_marks_fix_three_times_keeps_the_word() {
 }
 
 #[test]
+fn a_viqr_word_begun_before_a_forget_is_not_learned() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut e = engine_sharing(&dictionary, &learning);
+    e.output_charset = "VIQR".to_string();
+    let mut field = String::new();
+    type_keys(&mut e, "zef");
+    learning.forgot();
+    type_text(&mut e, &mut field, &[("n", '.')]);
+    assert_eq!(new_weight(&dictionary), 0, "{field:?}");
+}
+
+#[test]
 fn a_charset_change_ends_the_run_kept_in_the_old_one() {
     let mut e = engine_on(&shared_dictionary());
     e.output_charset = "VIQR".to_string();
@@ -4574,6 +4586,30 @@ fn words_put_back_by_the_revert_key_are_learned_after_the_times_set() {
         revert_round(&dictionary, &learning, 0)[1..],
         ["ban", "phim"]
     );
+}
+
+#[test]
+fn a_word_begun_before_a_forget_and_put_back_does_not_count_toward_keeping_it() {
+    for forgot in [false, true] {
+        let (dictionary, learning) = (shared_dictionary(), learning_on());
+        learning.set_kept_after(1);
+        let mut e = engine_sharing(&dictionary, &learning);
+        e.set_revert_scope(Some(RevertScope::Run));
+        let mut field = Vec::new();
+        type_keys(&mut e, "phmi");
+        if forgot {
+            learning.forgot();
+        }
+        type_into(&mut e, &mut field, &[("", '.')]);
+        assert!(revert_with_key(&mut e, &mut field));
+        assert_eq!(field, ["phmi"]);
+        e.reset();
+        assert_eq!(
+            new_weight(&dictionary),
+            u64::from(!forgot),
+            "forgot: {forgot}"
+        );
+    }
 }
 
 #[test]
@@ -6138,6 +6174,19 @@ fn a_word_reopened_before_its_run_ends_is_learned_once() {
     reopen(&mut e, "zè");
     type_into(&mut e, &mut field, &[("", '.')]);
     assert_eq!(new_weight(&dictionary), 1);
+}
+
+#[test]
+fn a_word_begun_before_a_forget_and_reopened_is_not_learned() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut e = engine_sharing(&dictionary, &learning);
+    let mut field = Vec::new();
+    type_keys(&mut e, "zef");
+    learning.forgot();
+    type_into(&mut e, &mut field, &[("", ' ')]);
+    reopen(&mut e, "zè");
+    type_into(&mut e, &mut field, &[("", '.')]);
+    assert_eq!(new_weight(&dictionary), 0);
 }
 
 #[test]

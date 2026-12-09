@@ -532,6 +532,9 @@ fn rank_keys_scores_zero_for_a_key_that_changes_a_mark_shown() {
     ] {
         assert!(score(typed, key) > 0.0, "{typed} {key}");
     }
+    // Where the keys themselves grow into a word, the field may show them instead: `mạo` + `r` is
+    // `major`.
+    assert!(score("majo", 'r') > 0.0, "majo r");
     // A tone the field never showed is no mark shown: `is` and `arm` show as typed, on the way
     // to `issue` and `arms`.
     for typed in ["is", "arm"] {

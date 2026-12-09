@@ -10,6 +10,7 @@ use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
+use crate::dry::is_dry;
 use crate::macro_table::MacroTable;
 
 /// Taken back this many times in a row, an abbreviation stays as typed from then on.
@@ -70,6 +71,9 @@ impl Shorthand {
 
     /// `word` was expanded to `text` in a field.
     pub fn expanded(&self, word: &str, text: &str) {
+        if is_dry() {
+            return;
+        }
         let mut kept = self.kept();
         if std::mem::take(&mut kept.awaits_use) {
             kept.first_use = Some((word.to_string(), text.to_string()));
@@ -110,7 +114,7 @@ impl Shorthand {
 
     fn count(&self, word: &str, next: impl Fn(u8) -> u8) {
         let mut kept = self.kept();
-        if !kept.learning || self.table.get(word).is_none() {
+        if !kept.learning || is_dry() || self.table.get(word).is_none() {
             return;
         }
         let key = word.to_lowercase();
@@ -283,6 +287,23 @@ mod tests {
         s.taken_back("ko");
         s.accepted("ko");
         assert_eq!(s.get("ko"), None);
+    }
+
+    #[test]
+    fn a_try_counts_nothing_and_takes_no_first_use() {
+        let s = shorthand(true);
+        s.taken_back("ko");
+        s.await_use();
+        {
+            let _dry = crate::dry::Dry::enter();
+            s.taken_back("ko");
+            s.accepted("dc");
+            s.expanded("dc", "được");
+        }
+        assert_eq!(s.get("ko"), Some("không"));
+        assert_eq!(s.take_first_use(), None);
+        s.taken_back("ko");
+        assert_eq!(s.get("ko"), None, "the count before the try still holds");
     }
 
     #[test]

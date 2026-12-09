@@ -490,6 +490,19 @@ fn rank_keys_starts_from_the_word_shown() {
 }
 
 #[test]
+fn rank_keys_tries_keys_on_the_field_as_it_is() {
+    let dir = TempDir::new("rank-copy");
+    let store = open(&dir.learned());
+    // Backspace keeps the keys typed: `tess` then Backspace is `tes`, on its way to `test`.
+    let mut t = guessing(&store);
+    field(&mut t, "vieets tess⌫");
+    let [tee, e] = t.rank_keys(&keys("te"), true)[..] else {
+        panic!()
+    };
+    assert!(tee > e, "{tee} {e}");
+}
+
+#[test]
 fn rank_keys_scores_only_keys_that_type_a_letter() {
     let dir = TempDir::new("rank-letters");
     let store = open(&dir.learned());
@@ -1089,4 +1102,61 @@ fn backspace_keeps_a_doubled_letter_shown_as_typed() {
     assert_eq!(t.preedit(), "kiss");
     t.key(Key::Backspace);
     assert_eq!(t.preedit(), "kis");
+}
+
+/// Every file of the store in `dir`, by name.
+fn store_files(dir: &TempDir) -> Vec<(String, Vec<u8>)> {
+    let mut files: Vec<_> = std::fs::read_dir(&dir.0)
+        .unwrap()
+        .map(|entry| {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            (name, std::fs::read(&path).unwrap_or_default())
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+#[test]
+fn trying_keys_writes_nothing_to_the_store() {
+    // Words left alone, put back and typed over count in memory until they are learned, so a
+    // copy that counted them would bring the learning on early: compare after every round.
+    let (dir_tried, dir_typed) = (TempDir::new("tried"), TempDir::new("typed"));
+    let (tried, typed) = (open(&dir_tried.learned()), open(&dir_typed.learned()));
+    for store in [&tried, &typed] {
+        store.set_learning(true);
+        store.set_kept_after(2);
+    }
+    let tries = ['a', 's', 'f', 'o', ' ', '.', '⌫'].map(key_of);
+    for round in 0..6 {
+        let (mut t, mut u) = (guessing(&tried), guessing(&typed));
+        let (mut t_text, mut u_text) = (String::new(), String::new());
+        for c in "toi bafn banhs mif. xoong xoong. toi di hoc. vaf ddi. ".chars() {
+            for &k in &tries {
+                t.peek(k);
+            }
+            t.rank_keys(&tries, true);
+            type_key(&mut t, &mut t_text, key_of(c));
+            type_key(&mut u, &mut u_text, key_of(c));
+        }
+        // A fix undone and the word ended again as typed counts toward keeping it so.
+        for (one, text) in [(&mut t, &mut t_text), (&mut u, &mut u_text)] {
+            for c in "toi di ".chars() {
+                type_key(one, text, key_of(c));
+            }
+            if one.undo_fix().is_some() {
+                one.peek(Key::Char(' '));
+                type_key(one, text, Key::Char(' '));
+            }
+        }
+        assert_eq!(t_text, u_text, "round {round}");
+        tried.save_and_wait().unwrap();
+        typed.save_and_wait().unwrap();
+        assert_eq!(
+            store_files(&dir_tried),
+            store_files(&dir_typed),
+            "round {round}"
+        );
+    }
 }

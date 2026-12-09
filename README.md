@@ -445,7 +445,7 @@ Muốn build từ bản clone trên máy, xem mục NixOS trong [TU-DUNG.md](TU-
   build từ nhánh `next` khi có tính năng cần test:
 
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash
+  curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next-build/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash
   ```
 
 <a id="thiet-lap"></a>

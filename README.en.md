@@ -408,7 +408,7 @@ Install the [test version](https://github.com/ngosen/ngosen/releases/tag/next-bu
 branch when there is a feature to test:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash
+curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next-build/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash
 ```
 
 ### NixOS

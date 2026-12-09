@@ -1989,6 +1989,13 @@ impl Diacritics {
         self.word_since = Some((self.learning.epoch(), self.learning.forgets()));
     }
 
+    /// Backspace showed the letters of the word being typed again: it keeps the start it has.
+    pub fn word_shown_again(&mut self) {
+        if self.word_since.is_none() {
+            self.word_starts();
+        }
+    }
+
     /// The engine rebuilt the word taken back: it keeps the start it began with, even when it ends
     /// in a digit and so began no word on its rebuild.
     pub fn reopen_settled(&mut self) {

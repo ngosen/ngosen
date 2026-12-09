@@ -502,6 +502,32 @@ fn a_vni_word_reopened_with_a_digit_after_a_forget_is_not_learned() {
 }
 
 #[test]
+fn a_vni_word_reopened_and_erased_before_a_forget_is_not_learned() {
+    let dir = TempDir::new("forget-vni-erase");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let vni = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&vni, &Lists::new(ENGLISH, KEEP));
+    t.set_store(Some(&store));
+    let mut text = field(&mut t, "mi29 ");
+    assert_eq!(text, "mì9 ");
+    t.reopen_committed("mì9");
+    text.truncate(text.len() - "mì9 ".len());
+    type_key(&mut t, &mut text, Key::Backspace);
+    store.forget().unwrap();
+    for c in ". ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "mì. ");
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(!kept.contains("mì"), "{kept:?}");
+}
+
+#[test]
 fn a_word_typed_after_a_reopened_vni_word_is_reset_is_learned() {
     let dir = TempDir::new("forget-vni-reset");
     let store = open(&dir.learned());

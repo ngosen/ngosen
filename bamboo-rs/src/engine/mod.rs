@@ -1689,10 +1689,13 @@ impl BambooEngine {
         self.revertable = false;
         self.committed_now = false;
         // Backspace only shows again the start of the word it erases into.
-        // Backspace only shows again the start of the word it erases into.
-        let opens = key_val != KEY_BACKSPACE && self.opens_word();
+        let opens = self.opens_word();
         let used = self.handle_key_event(key_val, state);
-        self.word_may_start(opens);
+        if key_val == KEY_BACKSPACE {
+            self.word_shown_again(opens);
+        } else {
+            self.word_may_start(opens);
+        }
         self.drop_kept_tail = false;
         let fixing = self.committed_now && !self.private_field;
         self.fix_undoable = fixing && self.diacritics.as_ref().is_some_and(Diacritics::can_undo);
@@ -2354,6 +2357,16 @@ impl BambooEngine {
             && let Some(d) = &mut self.diacritics
         {
             d.word_starts();
+        }
+    }
+
+    /// Backspace shows again the start of the word it erases into, which began before.
+    fn word_shown_again(&mut self, opens: bool) {
+        if opens
+            && !self.opens_word()
+            && let Some(d) = &mut self.diacritics
+        {
+            d.word_shown_again();
         }
     }
 

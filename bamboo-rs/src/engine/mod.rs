@@ -1526,7 +1526,7 @@ impl BambooEngine {
         let [.., first, last] = keys[..] else {
             return false;
         };
-        if first != last || !shown.ends_with(last) {
+        if !first.eq_ignore_ascii_case(&last) || !shown.ends_with(last) {
             return false;
         }
         let mut left = shown;

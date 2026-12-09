@@ -14,6 +14,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Version thử `next-build` nay chỉ build khi có tính năng cần test, không còn build lại mỗi lần nhánh `next`
   thay đổi. (#1238)
 - Với Telex, gõ `isS`, bấm Backspace rồi gõ `h` nay ra `ih`, như khi gõ `iss`. Trước đó ra `ish`. (#1235)
+- Gõ `gieefgs` rồi Space ra `giếng`, bấm Backspace lấy lại `giềgs` rồi Space lần nữa nay giữ `giềgs`. Trước đó
+  Space lần hai lại cắt đuôi thành `giề`. (#1240)
 
 ## [1.15.1-1] — 08/12/2026
 Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), extension GNOME Shell sẵn sàng để bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Gõ Sen với Telex nay cho `ih` khi gõ `iss` (hiện `í` rồi `is`), bấm Backspace rồi gõ `h` (#1225, #1229, #1232).

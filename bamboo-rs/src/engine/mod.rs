@@ -378,6 +378,8 @@ pub struct BambooEngine {
     /// The word as shown before Space split it, dropped the keys after it, or expanded it as a
     /// chat abbreviation.
     pub(crate) dropped_word: String,
+    /// The kept word the last Space dropped keys after, until the next key.
+    tail_dropped_from: String,
     pub(crate) auto_non_vn_restore: bool,
     pub(crate) dd_free_style: bool,
     pub(crate) macro_enabled: bool,
@@ -487,6 +489,7 @@ impl BambooEngine {
             kept: None,
             drop_kept_tail: false,
             dropped_word: String::new(),
+            tail_dropped_from: String::new(),
             auto_non_vn_restore: true,
             dd_free_style: true,
             macro_enabled: false,
@@ -1238,6 +1241,7 @@ impl BambooEngine {
             {
                 shown = fixed;
                 self.dropped_word = old_text.to_string();
+                self.tail_dropped_from = old_text.to_string();
             }
             self.preeditor.process_key(key, Mode::English);
             return (format!("{shown}{key}"), true);
@@ -1674,6 +1678,7 @@ impl BambooEngine {
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
         self.dropped_word.clear();
+        self.tail_dropped_from.clear();
         self.expanded_from.clear();
         self.expanded_correction = false;
         self.picked_from = None;
@@ -2203,6 +2208,7 @@ impl BambooEngine {
     /// (VNI): in Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
         if !self.drop_kept_tail
+            || self.taken_back.as_deref() == Some(shown)
             || self.keep_guard.contains(&shown.to_lowercase())
             || self.has_stretched_tail(kept, shown)
         {
@@ -2267,7 +2273,8 @@ impl BambooEngine {
             self.expanded_correction = false;
             self.unjudged.clear();
         }
-        let kept = expanded || self.left_as_typed.as_deref() == Some(text);
+        let dropped_tail = !text.is_empty() && std::mem::take(&mut self.tail_dropped_from) == text;
+        let kept = expanded || dropped_tail || self.left_as_typed.as_deref() == Some(text);
         let taken_back = (!text.is_empty() && kept).then(|| text.to_string());
         if let Some(d) = &mut self.diacritics {
             d.taken_back(text);
@@ -2306,6 +2313,10 @@ impl BambooEngine {
 
     pub fn rebuild_from_text(&mut self, text: &str) {
         let opens = self.opens_word();
+        // The held word stays held; any other word, or none, starts free.
+        if self.taken_back.as_deref() != Some(text) {
+            self.taken_back = None;
+        }
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;

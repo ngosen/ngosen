@@ -750,8 +750,13 @@ impl BambooEngine {
 
     /// The syllable being typed as composed and as its keys: a number before it is no part of it.
     pub(crate) fn word_and_keys(&self) -> (String, String) {
-        let typed = self.get_processed_string(OutputOptions::NONE);
-        let keys = self.get_processed_string(OutputOptions::RAW);
+        // VNI keeps such digits in the syllable; a digit before any letter types no mark.
+        let digits = |text: String| {
+            text.trim_start_matches(|c: char| c.is_ascii_digit())
+                .to_owned()
+        };
+        let typed = digits(self.get_processed_string(OutputOptions::NONE));
+        let keys = digits(self.get_processed_string(OutputOptions::RAW));
         (typed, keys.to_lowercase())
     }
 

@@ -468,13 +468,19 @@ fn rank_keys_starts_from_the_word_shown() {
     field(&mut t, "vieets tes");
     assert_eq!(t.preedit(), "tes");
     assert!(t.rank_keys(&keys("e"), true)[0] > 0.0, "tết");
-    // A number before the word is no part of it.
-    let mut t = guessing(&store);
-    field(&mut t, "30nga");
-    let [y, q] = t.rank_keys(&keys("yq"), true)[..] else {
-        panic!()
+    // A number before the word is no part of it, in VNI too, where digits also type marks.
+    let vni = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
     };
-    assert!(y > q, "{y} {q}");
+    for mut t in [guessing(&store), Typing::new(&vni, &Lists::new("", ""))] {
+        t.set_store(Some(&store));
+        field(&mut t, "30nga");
+        let [y, q] = t.rank_keys(&keys("yq"), true)[..] else {
+            panic!()
+        };
+        assert!(y > q, "{y} {q}");
+    }
     // A commit not taken yet is no commit of the key tried.
     let mut t = guessing(&store);
     for c in "bafn ".chars() {

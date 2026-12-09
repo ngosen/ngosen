@@ -10,7 +10,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
-- Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234)
+- Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234, #1241)
 - Version thử `next-build` nay chỉ build khi có tính năng cần test, không còn build lại mỗi lần nhánh `next`
   thay đổi. (#1238)
 - Với Telex, gõ `isS`, bấm Backspace rồi gõ `h` nay ra `ih`, như khi gõ `iss`. Trước đó ra `ish`. (#1235)

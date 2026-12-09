@@ -17,6 +17,7 @@ use timsen::{
 use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
 use super::offered;
 use super::recency::Recency;
+use crate::dry::is_dry;
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
@@ -97,6 +98,7 @@ pub enum RevertScope {
 
 /// Words Đoán dấu marked that the user left so, `None` for the others of their run, with the
 /// learning epoch and forget count of that run.
+#[derive(Clone)]
 struct LeftGuesses {
     words: Vec<Option<String>>,
     epoch: u64,
@@ -104,6 +106,7 @@ struct LeftGuesses {
 }
 
 /// Words the revert key put back as typed, with what Đoán dấu showed from the first to the last.
+#[derive(Clone)]
 struct Reverted {
     held: Vec<Held>,
     first: usize,
@@ -302,6 +305,9 @@ impl Learning {
 
     /// Learns `run` into `dictionary`, noting its words as used now.
     pub(crate) fn teach(&self, dictionary: &mut Dictionary, run: &[Option<&str>]) {
+        if is_dry() {
+            return;
+        }
         dictionary.learn(run);
         self.recency().note(run.iter().flatten().copied());
     }
@@ -327,6 +333,10 @@ impl Learning {
         }
         let word = word.to_lowercase();
         let mut counts = self.put_back();
+        if is_dry() {
+            let count = counts.get(&word).copied().unwrap_or(0);
+            return count.saturating_add(1) >= after;
+        }
         let count = counts.entry(word.clone()).or_default();
         *count = count.saturating_add(1);
         let kept = *count >= after;
@@ -401,7 +411,7 @@ impl Learning {
     /// Counts `typed` reopened and typed over as `meant`, both lower case; corrected so once that
     /// happened often enough in a row.
     pub(crate) fn count_typed_over(&self, typed: &str, meant: &str) {
-        if !self.on.load(Ordering::SeqCst) {
+        if !self.on.load(Ordering::SeqCst) || is_dry() {
             return;
         }
         let mut counts = self.typed_over();
@@ -424,7 +434,9 @@ impl Learning {
 
     /// `typed` was reopened and committed some other way: the count starts again.
     pub(crate) fn uncount_typed_over(&self, typed: &str) {
-        self.typed_over().remove(typed);
+        if !is_dry() {
+            self.typed_over().remove(typed);
+        }
     }
 
     /// The word `typed`, in lower case, was corrected to.
@@ -436,6 +448,9 @@ impl Learning {
     }
 
     pub(crate) fn drop_correction(&self, typed: &str) {
+        if is_dry() {
+            return;
+        }
         let mut corrections = self.corrections();
         corrections.changed |= corrections.words.remove(typed).is_some();
         drop(corrections);
@@ -446,6 +461,9 @@ impl Learning {
     fn means(&self, word: &str) -> bool {
         let word = word.to_lowercase();
         let mut counts = self.left_alone();
+        if is_dry() {
+            return counts.get(&word).copied().unwrap_or(0) + 1 >= MEANT_AFTER;
+        }
         let count = counts.entry(word.clone()).or_default();
         *count += 1;
         let meant = *count >= MEANT_AFTER;
@@ -457,6 +475,9 @@ impl Learning {
 
     /// Takes back the last count of a word that was reopened: it counts when it ends again.
     fn uncount(&self, word: &str) {
+        if is_dry() {
+            return;
+        }
         let word = word.to_lowercase();
         let mut counts = self.left_alone();
         if let Some(count) = counts.get_mut(&word) {
@@ -503,6 +524,7 @@ impl Learning {
     }
 }
 
+#[derive(Clone)]
 pub struct Diacritics {
     dictionary: Arc<Mutex<Dictionary>>,
     /// Spellings a word typed without marks may mean as it is.
@@ -2145,5 +2167,45 @@ impl Diacritics {
     #[cfg(test)]
     pub fn run_len(&self) -> usize {
         self.run.as_ref().filter(|_| !self.over).map_or(0, Run::len)
+    }
+}
+
+#[cfg(test)]
+mod dry_tests {
+    use super::*;
+    use crate::dry::Dry;
+    use std::collections::BTreeMap;
+
+    /// The counts and corrections a try could change, in a fixed order.
+    fn counts(l: &Learning) -> String {
+        let sorted = |m: &HashMap<String, u8>| m.clone().into_iter().collect::<BTreeMap<_, _>>();
+        let over: BTreeMap<_, _> = l.typed_over().clone().into_iter().collect();
+        let fixes: BTreeMap<_, _> = l.corrections().words.clone().into_iter().collect();
+        let (alone, back) = (sorted(&l.left_alone()), sorted(&l.put_back()));
+        format!("{alone:?} {back:?} {over:?} {fixes:?}")
+    }
+
+    #[test]
+    fn a_try_counts_nothing_but_answers_as_counting_would() {
+        let l = Learning::new(true);
+        l.set_kept_after(2);
+        l.means("xoong");
+        l.means("xoong");
+        l.kept("di");
+        l.count_typed_over("tset", "test");
+        l.count_typed_over("teh", "the");
+        l.count_typed_over("teh", "the");
+        let before = counts(&l);
+        {
+            let _dry = Dry::enter();
+            assert!(l.means("xoong"), "the third time is meant");
+            assert!(l.kept("di"), "the second put back keeps it");
+            l.uncount("xoong");
+            l.count_typed_over("tset", "test");
+            l.uncount_typed_over("tset");
+            l.drop_correction("teh");
+        }
+        assert_eq!(counts(&l), before);
+        assert!(l.means("xoong"));
     }
 }

@@ -333,6 +333,7 @@ const MARKED_RIMES: [(&str, &str); 25] = [
     ("uop", "ươp"),
 ];
 
+#[derive(Clone)]
 struct KeptWord {
     shown: String,
     // How many keys typed it; the keys after these show as typed.
@@ -360,6 +361,9 @@ impl WordFacts<'_> {
     }
 }
 
+/// Cloned to try keys: the clone shares the learned store and the abbreviation counts, which
+/// only [`crate::dry::Dry`] keeps it from writing.
+#[derive(Clone)]
 pub struct BambooEngine {
     pub(crate) preeditor: Engine,
     pub(crate) macro_table: Arc<MacroTable>,
@@ -759,11 +763,6 @@ impl BambooEngine {
         let typed = digits(self.get_processed_string(OutputOptions::NONE));
         let keys = digits(self.get_processed_string(OutputOptions::RAW));
         (typed, keys.to_lowercase())
-    }
-
-    /// What the keys compose, whatever the field shows.
-    pub(crate) fn composed_all(&self) -> String {
-        self.get_processed_string(OutputOptions::FULL_TEXT)
     }
 
     pub(crate) fn raw_text(&self) -> String {
@@ -2332,16 +2331,6 @@ impl BambooEngine {
             self.shorthand.accepted(&unjudged);
         }
         !unjudged.is_empty()
-    }
-
-    /// The word the last reopen keeps as typed: the next Space does not expand it again.
-    pub(crate) fn held_as_typed(&self) -> Option<&str> {
-        self.taken_back.as_deref()
-    }
-
-    /// Keeps the reopened `word` as typed, as `reopen_committed` decided on another engine.
-    pub(crate) fn hold_as_typed(&mut self, word: &str) {
-        self.taken_back = Some(word.to_string());
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {

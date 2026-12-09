@@ -518,6 +518,8 @@ pub struct Diacritics {
     typed: Vec<String>,
     /// Changes not pulled yet, each with the count of words committed when its part ended.
     changes: Vec<(Change, usize)>,
+    /// The forget count when the changes not pulled were made.
+    changes_forgets: u64,
     /// Words committed since the field last moved its cursor; changes are placed from it.
     words: usize,
     /// The run ended and was learned, and is kept only so the fix of its last word can still be
@@ -552,9 +554,18 @@ pub struct Diacritics {
     plain: Vec<usize>,
     /// Whether this field counts those words.
     counts_plain: bool,
+    /// A word typed without marks that is a word as it is was meant so: it keeps no added marks
+    /// and is learned as typed.
+    plain_meant: bool,
+    /// The words likely to come next are offered however unsure the first is.
+    next_always: bool,
+    /// Only the key right after a word may change it, not one typed after its space.
+    space_settles: bool,
+    /// No word changes: Đoán dấu only learns and offers words.
+    changes_nothing: bool,
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
-    /// still reopen it.
-    counted_last: Option<String>,
+    /// still reopen it. It is kept with the forget count then, as a forget clears what it counted.
+    counted_last: Option<(String, u64)>,
     /// The word an undo took back, as typed, and whether a macro put it there: committed again
     /// unchanged, it stays so.
     reopened: Option<(String, bool)>,
@@ -782,6 +793,7 @@ impl Diacritics {
             starts_bare: false,
             typed: Vec::new(),
             changes: Vec::new(),
+            changes_forgets: run_forgets,
             words: 0,
             over: false,
             learned: 0,
@@ -797,6 +809,10 @@ impl Diacritics {
             pick_split: false,
             plain: Vec::new(),
             counts_plain: false,
+            plain_meant: false,
+            next_always: false,
+            space_settles: false,
+            changes_nothing: false,
             counted_last: None,
             reopened: None,
             tail: None,
@@ -828,6 +844,26 @@ impl Diacritics {
         if !on {
             self.plain.clear();
         }
+    }
+
+    /// Whether a word typed without marks that is a word as it is was meant so.
+    pub fn set_plain_meant(&mut self, on: bool) {
+        self.plain_meant = on;
+    }
+
+    /// Whether the words likely to come next are offered however unsure the first is.
+    pub fn set_next_always(&mut self, on: bool) {
+        self.next_always = on;
+    }
+
+    /// Whether a key typed after a word's space leaves that word alone.
+    pub fn set_space_settles(&mut self, on: bool) {
+        self.space_settles = on;
+    }
+
+    /// Whether every word stays as typed, for a field that only wants words offered.
+    pub fn set_changes_nothing(&mut self, on: bool) {
+        self.changes_nothing = on;
     }
 
     /// How far back a change may reach.
@@ -906,6 +942,10 @@ impl Diacritics {
     /// Takes the last word committed out of the run when it was fixed, for the engine to reopen
     /// as typed. Returns the text the field shows from that word on, which the commit ended, and
     /// the word as typed. Committed again unchanged, it stays as typed and is learned so.
+    pub fn has_changes(&self) -> bool {
+        !self.changes.is_empty()
+    }
+
     pub fn undo_fix(&mut self) -> Option<(String, String)> {
         self.settle_revert();
         // Until the front end applies the changes, the field does not show the fix.
@@ -947,6 +987,11 @@ impl Diacritics {
         Some((shown, typed, from_macro))
     }
 
+    /// How many times what was learned has been forgotten, to tell a word offered before.
+    pub fn forgets(&self) -> u64 {
+        self.learning.forgets()
+    }
+
     /// Turns word completion on or off for this field.
     pub fn set_suggesting(&mut self, on: bool) {
         self.completer = on.then(|| shared_completer(lock(&self.dictionary).table()));
@@ -960,7 +1005,7 @@ impl Diacritics {
             return Vec::new();
         };
         let learned = lock(&self.dictionary).snapshot();
-        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let shown = self.shown_before();
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
         let recency = self.learning.recency();
         let lift = |word: &str| recency.lift(word);
@@ -985,7 +1030,7 @@ impl Diacritics {
             let dictionary = lock(&self.dictionary);
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
         };
-        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let shown = self.shown_before();
         let mut context: Vec<&str> = shown.iter().map(String::as_str).collect();
         // A first word left plain on purpose leads the table to runs it saw typed without marks.
         if self.starts_bare && context.first().is_some_and(|w| without_diacritics(w) == *w) {
@@ -1033,7 +1078,7 @@ impl Diacritics {
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
         };
         let words = completer.next_words(&learned, &context, n, style);
-        let sure = words.first().is_some_and(|w| w.1 >= NEXT_SURE);
+        let sure = self.next_always || words.first().is_some_and(|w| w.1 >= NEXT_SURE);
         // After a word written with a capital, a word that makes a listed name with it gets one too.
         // A word in capitals is a heading's, whose words keep the case the user gives them.
         let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
@@ -1116,6 +1161,9 @@ impl Diacritics {
     /// words the run shows: `showing` says whether they do now, `english` whether the keys spell
     /// an English word.
     pub fn shows_keys(&self, composed: &str, keys: &str, showing: bool, english: bool) -> bool {
+        if self.changes_nothing {
+            return false;
+        }
         if composed == keys {
             return showing;
         }
@@ -1123,7 +1171,7 @@ impl Diacritics {
         let growths = self
             .growths
             .get_or_init(|| shared_completer(dictionary.table()));
-        let shown = (self.run.as_ref().filter(|_| !self.over)).map_or(&[][..], Run::shown);
+        let shown = self.shown_before();
         let context: Vec<&str> = shown.iter().map(String::as_str).collect();
         let share = growths.raw_share(dictionary.table(), &context, composed, keys);
         // A crude word is one the table must be surer of than RAW_CONFIDENCE: `sex` for sẽ.
@@ -1198,7 +1246,8 @@ impl Diacritics {
         if !run.apply(&change) {
             return None;
         }
-        self.changes.push((change, self.words - 1));
+        let end = self.words - 1;
+        self.queue(change, end);
         self.put_back_as_typed(at);
         self.pull_field_change()
     }
@@ -1308,7 +1357,7 @@ impl Diacritics {
             return None;
         }
         let end = self.words - (run.len() - change.first - change.old.len());
-        self.changes.push((change, end));
+        self.queue(change, end);
         self.later_fix = false;
         self.pull_field_change()
     }
@@ -1452,7 +1501,14 @@ impl Diacritics {
                 last.push_str(&after);
             }
             if piece.ends_with(|c: char| !c.is_alphabetic() && c != ' ') {
-                self.change(true);
+                // A digit after a space begins a word of its own, so the word before is not the
+                // last; right after the word it is part of it.
+                let apart = (self.field.last()).is_none_or(|(_, after)| after.len() > piece.len());
+                let newer = !open && apart && piece.ends_with(char::is_alphanumeric);
+                let settled = self.space_settles && self.space_after_last();
+                if self.reach == Reach::Run || !newer && !settled {
+                    self.change(true);
+                }
                 self.end_run(true);
                 open = false;
             }
@@ -1483,7 +1539,10 @@ impl Diacritics {
     pub fn ended_at_key(&mut self, typed_on: bool) {
         self.settle_revert();
         self.drop_forgotten_run();
-        self.change(true);
+        let settled = self.space_settles && self.space_after_last();
+        if self.reach == Reach::Run || !settled {
+            self.change(true);
+        }
         self.end_run(typed_on);
         self.reopened = None;
         self.tail = None;
@@ -1500,7 +1559,11 @@ impl Diacritics {
     /// The front end took `word` back from the field to type on, so it was not left alone. One not
     /// learned yet stays in the run unlearned, to be learned as what it is ended as.
     pub fn taken_back(&mut self, word: &str) {
-        if self.counted_last.as_deref() == Some(word) {
+        if self
+            .counted_last
+            .as_ref()
+            .is_some_and(|(last, _)| last == word)
+        {
             self.erased_back();
         }
         let last = self.typed.len().checked_sub(1);
@@ -1546,7 +1609,8 @@ impl Diacritics {
     /// Backspace came before any other word: it may be erasing the word that was just counted as
     /// left alone, and an app that shows none of its text cannot tell.
     pub fn erased_back(&mut self) {
-        if let Some(word) = self.counted_last.take() {
+        let current = self.learning.forgets();
+        if let Some((word, _)) = self.counted_last.take().filter(|(_, n)| *n == current) {
             self.learning.uncount(&word);
         }
         // With the run gone, the word erased cannot be told apart, so nothing waits.
@@ -1570,7 +1634,7 @@ impl Diacritics {
     }
 
     fn change(&mut self, ended: bool) {
-        let Some(run) = self.run.as_mut().filter(|_| !self.over) else {
+        let Some(run) = (self.run.as_mut()).filter(|_| !self.over && !self.changes_nothing) else {
             return;
         };
         let mut change = run.change(ended, self.reach, self.style);
@@ -1586,7 +1650,7 @@ impl Diacritics {
             && run.apply(&change)
         {
             let end = self.words - (run.len() - change.first - change.old.len());
-            self.changes.push((change, end));
+            self.queue(change, end);
         }
     }
 
@@ -1605,7 +1669,10 @@ impl Diacritics {
         }
         if self.run.as_ref().is_some_and(Run::is_full) {
             // The full run ends here: its last change before the words of the next run arrive.
-            self.change(true);
+            // Its last word is no longer the last one typed, so only a whole-run field takes it.
+            if self.reach == Reach::Run {
+                self.change(true);
+            }
             self.learn(true);
             self.set_aside_guesses();
             let typing = lock(&self.dictionary).typing();
@@ -1629,7 +1696,8 @@ impl Diacritics {
             self.run_forgets = self.learning.forgets();
             self.starts_bare = true;
         }
-        let meant_plain = !as_typed && on_keys.is_none() && self.leaves_plain(word);
+        let left_plain = self.leaves_plain(word) || self.plain_meant && self.is_plain_word(word);
+        let meant_plain = !as_typed && on_keys.is_none() && left_plain;
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take()).unwrap_or_else(|| {
             Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
@@ -1666,7 +1734,7 @@ impl Diacritics {
             .map(|(marks, keys)| marks(keys, word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
-            _ if as_typed || meant_plain => run.push_as_typed(word),
+            _ if as_typed || meant_plain || self.changes_nothing => run.push_as_typed(word),
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
             _ if marks_near.is_some() => {
                 let words = marks_near.unwrap_or_default();
@@ -1702,9 +1770,17 @@ impl Diacritics {
                 && !self.from_macro.contains(&k)
                 && !self.picked.contains(&k)
         };
-        without_diacritics(word) == word
-            && self.typed.iter().enumerate().any(typed_marks)
-            && self.spelling.contains(&word.to_lowercase())
+        self.is_plain_word(word) && self.typed.iter().enumerate().any(typed_marks)
+    }
+
+    /// Whether the field shows a space after the last word.
+    fn space_after_last(&self) -> bool {
+        (self.field.last()).is_some_and(|(_, after)| after.contains(' '))
+    }
+
+    /// Whether `word` has no marks and is a word as it is.
+    fn is_plain_word(&self, word: &str) -> bool {
+        without_diacritics(word) == word && self.spelling.contains(&word.to_lowercase())
     }
 
     /// Learns the words of the run not learned yet that were typed with marks, committed again as
@@ -1735,13 +1811,15 @@ impl Diacritics {
         let learned_only = |w: &str| self.run.as_ref().is_some_and(|r| r.learned_only(w));
         // Only a sighting kept in memory is taken back by a Backspace.
         let last = counted.last().filter(|&&k| k + 1 == shown.len());
-        self.counted_last = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
+        let reopenable = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
+        self.counted_last = reopenable.map(|w| (w, self.learning.forgets()));
         let meant: Vec<usize> = (counted.into_iter())
             .filter(|&k| learned_only(&self.typed[k]) || self.learning.means(&self.typed[k]))
             .collect();
         let run: Vec<Option<&str>> = (self.typed.iter().zip(shown).enumerate())
             .map(|(k, (w, s))| {
                 let known = without_diacritics(w) != *w
+                    || self.plain_meant && self.is_plain_word(w)
                     || self.undone.contains(&k)
                     || self.picked.contains(&k);
                 // Backspace may still take back a pick the run stopped on, and a dropped edit may
@@ -1851,6 +1929,16 @@ impl Diacritics {
         self.later_fix = false;
     }
 
+    /// The words the run shows before the one being typed, if they still count.
+    fn shown_before(&self) -> &[String] {
+        // Words the user asked to forget must not steer the next one before the run is dropped.
+        let current = |_: &&Run| !self.over && self.run_forgets == self.learning.forgets();
+        self.run
+            .as_ref()
+            .filter(current)
+            .map_or(&[][..], Run::shown)
+    }
+
     fn drop_forgotten_run(&mut self) {
         if self.run.is_some() && self.run_forgets != self.learning.forgets() {
             self.drop_run();
@@ -1881,8 +1969,23 @@ impl Diacritics {
         self.pull().1
     }
 
+    fn queue(&mut self, change: Change, end: usize) {
+        self.drop_changes_before_forget();
+        self.changes.push((change, end));
+    }
+
+    /// A guess made before a forget may carry a word the user asked to forget.
+    fn drop_changes_before_forget(&mut self) {
+        let forgets = self.learning.forgets();
+        if self.changes_forgets != forgets {
+            self.changes.clear();
+            self.changes_forgets = forgets;
+        }
+    }
+
     fn pull(&mut self) -> (Vec<(Change, usize)>, Option<Replacement>) {
         let words = self.words;
+        self.drop_changes_before_forget();
         let changes = std::mem::take(&mut self.changes);
         let first = (changes.iter())
             .map(|(change, end)| end.saturating_sub(change.old.len()))

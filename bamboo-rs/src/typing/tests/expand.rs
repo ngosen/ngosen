@@ -1,0 +1,219 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use super::*;
+
+fn with_macros(capitalize: bool) -> Typing {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new(
+        [("vn", "Việt Nam"), ("hn", "$DATE")],
+        capitalize,
+    )));
+    t
+}
+
+#[test]
+fn macros_expand_when_a_word_ends() {
+    assert_eq!(typed(&mut telex(), "vn "), "vn ");
+    let mut t = with_macros(true);
+    assert_eq!(typed(&mut t, "vn "), "việt nam ");
+    assert_eq!(typed(&mut t, "Vn "), "Việt Nam ");
+    assert_eq!(typed(&mut t, "VN."), "VIỆT NAM.");
+    assert_eq!(typed(&mut with_macros(false), "VN "), "Việt Nam ");
+    let date = typed(&mut t, "hn ");
+    assert!(!date.contains('$') && date.contains('/'), "{date:?}");
+    t.set_macros(None);
+    assert_eq!(typed(&mut t, "vn "), "vn ");
+}
+
+/// Types `ko` and Space, then takes the abbreviation back as Backspace right after it would.
+fn take_back_ko(shorthand: &ChatShorthand) -> String {
+    let mut t = telex();
+    t.set_shorthand(Some(shorthand));
+    let expanded = typed(&mut t, "ko ");
+    let dropped = t.take_dropped_word();
+    t.reopen_committed(&dropped);
+    t.key(Key::Char(' '));
+    assert_eq!(t.take_commit(), "ko ");
+    expanded
+}
+
+#[test]
+fn an_abbreviation_taken_back_twice_stays_as_typed() {
+    let path = std::env::temp_dir().join(format!("ngosen-kept-shorthand-{}", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let shorthand = ChatShorthand::open(Some(&path));
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    let ko = |shorthand: &ChatShorthand| {
+        let mut t = telex();
+        t.set_shorthand(Some(shorthand));
+        typed(&mut t, "ko ")
+    };
+    assert_eq!(ko(&shorthand), "ko ");
+    // The file keeps it for the next start.
+    let reopened = ChatShorthand::open(Some(&path));
+    assert_eq!(ko(&reopened), "ko ");
+    reopened.forget().unwrap();
+    assert_eq!(ko(&reopened), "không ");
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn a_private_field_expands_nothing() {
+    let shorthand = ChatShorthand::open(None);
+    let mut t = with_macros(true);
+    t.set_shorthand(Some(&shorthand));
+    t.set_private();
+    assert_eq!(typed(&mut t, "vn ko "), "vn ko ");
+    // Set after it turned private, they still do nothing.
+    t.set_macros(Some(&Macros::new([("dc", "được")], true)));
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "dc ko "), "dc ko ");
+}
+
+#[test]
+fn turning_abbreviations_off_counts_the_last_as_kept() {
+    let shorthand = ChatShorthand::open(None);
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    t.set_shorthand(None);
+    typed(&mut t, "a ");
+    // Not two take-backs in a row: the expansion in between was kept.
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    assert_eq!(take_back_ko(&shorthand), "không ");
+}
+
+#[test]
+fn an_abbreviation_left_by_closing_the_field_counts_as_kept() {
+    let shorthand = ChatShorthand::open(None);
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    t.reset();
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    {
+        let mut t = telex();
+        t.set_shorthand(Some(&shorthand));
+        assert_eq!(typed(&mut t, "ko "), "không ");
+    }
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    assert_eq!(take_back_ko(&shorthand), "không ");
+}
+
+#[test]
+fn setting_the_same_tables_again_keeps_the_take_back() {
+    let shorthand = ChatShorthand::open(None);
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    t.set_shorthand(Some(&shorthand));
+    t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], true)));
+    let dropped = t.take_dropped_word();
+    t.reopen_committed(&dropped);
+    assert_eq!(typed(&mut t, " ko "), "ko ko ");
+}
+
+#[test]
+fn backspace_takes_back_the_keys_a_space_dropped() {
+    let mut t = telex();
+    typed(&mut t, "dduowcjd");
+    t.set_drop_kept_tail(true);
+    assert_eq!(typed(&mut t, " "), "được ");
+    assert_eq!(t.take_back_word().as_deref(), Some("được "));
+    assert_eq!(t.preedit(), "đượcd");
+    assert_eq!(t.take_back_word(), None);
+}
+
+#[test]
+fn backspace_takes_back_an_abbreviation_until_it_is_kept() {
+    let shorthand = ChatShorthand::open(None);
+    let take_back = || {
+        let mut t = telex();
+        t.set_shorthand(Some(&shorthand));
+        let expanded = typed(&mut t, "ko ");
+        let shown = t.take_back_word();
+        (expanded, shown, t.preedit().to_string(), typed(&mut t, " "))
+    };
+    for _ in 0..2 {
+        let back = (
+            "không ".into(),
+            Some("không ".into()),
+            "ko".into(),
+            "ko ".into(),
+        );
+        assert_eq!(take_back(), back);
+    }
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "ko ");
+}
+
+#[test]
+fn only_the_next_backspace_takes_a_word_back() {
+    let shorthand = ChatShorthand::open(None);
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    typed(&mut t, "ko a");
+    assert_eq!(t.take_back_word(), None);
+    typed(&mut t, " toi ");
+    assert_eq!(t.take_back_word(), None, "nothing was dropped");
+    typed(&mut t, "ko ");
+    t.reset();
+    assert_eq!(t.take_back_word(), None, "the cursor moved");
+    typed(&mut t, "ko ");
+    t.rebuild("nam");
+    assert_eq!(t.take_back_word(), None, "another word was rebuilt");
+    t.reset();
+    typed(&mut t, "ko ");
+    t.set_private();
+    assert_eq!(t.take_back_word(), None, "the field turned private");
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    // The caller taking the dropped word first does not stop it.
+    typed(&mut t, "ko ");
+    t.take_dropped_word();
+    assert_eq!(t.take_back_word().as_deref(), Some("không "));
+}
+
+#[test]
+fn another_abbreviations_table_ends_the_take_back() {
+    let mut t = telex();
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    assert_eq!(t.take_back_word(), None);
+    // What the key gave stays to read.
+    assert_eq!(t.take_dropped_word(), "ko");
+}
+
+#[test]
+fn settings_set_again_leave_dropped_keys_to_take_back() {
+    let mut t = telex();
+    typed(&mut t, "dduowcjd");
+    t.set_drop_kept_tail(true);
+    assert_eq!(typed(&mut t, " "), "được ");
+    t.set_shorthand(None);
+    t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], true)));
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    assert_eq!(t.take_back_word().as_deref(), Some("được "));
+}
+
+#[test]
+fn the_word_to_take_back_can_be_checked_first() {
+    let shorthand = ChatShorthand::open(None);
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    assert_eq!(t.take_back_shown(), Some("không "));
+    // The field no longer ends with it: the caller resets instead, and counts nothing.
+    t.reset();
+    assert_eq!(t.take_back_shown(), None);
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    assert_eq!(take_back_ko(&shorthand), "không ");
+}

@@ -333,6 +333,8 @@ if(NODE_EXECUTABLE AND NODE_VERSION VERSION_GREATER_EQUAL 22.7)
     set_tests_properties(gnome_shell_pending_keys PROPERTIES LABELS "unit" TIMEOUT 60)
     add_test(NAME gnome_shell_click_watch COMMAND ${NODE_EXECUTABLE} --test ${CMAKE_CURRENT_SOURCE_DIR}/gnome-shell/click-watch.test.mjs)
     set_tests_properties(gnome_shell_click_watch PROPERTIES LABELS "unit" TIMEOUT 60)
+    add_test(NAME gnome_shell_press_callers COMMAND ${NODE_EXECUTABLE} --test ${CMAKE_CURRENT_SOURCE_DIR}/gnome-shell/press-callers.test.mjs)
+    set_tests_properties(gnome_shell_press_callers PROPERTIES LABELS "unit" TIMEOUT 60)
 endif()
 
 # Tests of the typing logic alone; NGOSEN_CORE_ONLY builds just these.

@@ -193,7 +193,7 @@ fn forgetting_removes_what_was_used_lately() {
     store
         .learning
         .teach(&mut lock(&store.dictionary), &[Some("ngó")]);
-    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(store.save(true));
     assert!(recent.exists());
     store.forget(|_| Ok(())).unwrap();
     assert!(!recent.exists(), "file left after forgetting");
@@ -214,7 +214,7 @@ fn what_was_used_lately_is_read_back_from_its_file() {
     first
         .learning
         .teach(&mut lock(&first.dictionary), &[Some("ngó")]);
-    assert!(crate::ffi::save_diacritics(&first, true));
+    assert!(first.save(true));
     let again = store(&dir.0);
     load_recency(&again.learning, &again.path);
     again
@@ -247,9 +247,9 @@ fn a_save_waits_while_another_is_still_writing() {
     }));
     learn(&store);
     // Forget joins the one save it holds, so a second must not take its place.
-    assert!(!crate::ffi::save_diacritics(&store, false));
+    assert!(!store.save(false));
     go.send(()).unwrap();
-    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(store.save(true));
 }
 
 #[test]
@@ -269,7 +269,7 @@ fn a_word_faded_from_the_dictionary_is_not_kept_as_used() {
     store
         .learning
         .teach(&mut lock(&store.dictionary), &[Some("sen")]);
-    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(store.save(true));
     let kept = fs::read_to_string(recency_path(&store.path)).unwrap_or_default();
     assert!(!kept.contains("zqzq"), "{kept}");
 }
@@ -285,7 +285,7 @@ fn corrections_are_read_back_from_their_file() {
     let dir = TempDir::new("corrections-read");
     let first = store(&dir.0);
     learn_correction(&first);
-    assert!(crate::ffi::save_diacritics(&first, true));
+    assert!(first.save(true));
     let again = store(&dir.0);
     load_corrections(&again.learning, &again.path);
     assert_eq!(again.learning.correction("cvais").as_deref(), Some("cái"));
@@ -296,11 +296,11 @@ fn a_correction_taken_back_is_saved_as_gone() {
     let dir = TempDir::new("corrections-drop");
     let first = store(&dir.0);
     learn_correction(&first);
-    assert!(crate::ffi::save_diacritics(&first, true));
+    assert!(first.save(true));
     let saved = fs::read_to_string(corrections_path(&first.path)).unwrap();
     assert!(saved.contains("cvais"), "{saved}");
     first.learning.drop_correction("cvais");
-    assert!(crate::ffi::save_diacritics(&first, true));
+    assert!(first.save(true));
     let again = store(&dir.0);
     load_corrections(&again.learning, &again.path);
     assert_eq!(again.learning.correction("cvais"), None);
@@ -311,7 +311,7 @@ fn forgetting_removes_the_corrections() {
     let dir = TempDir::new("corrections-forget");
     let store = store(&dir.0);
     learn_correction(&store);
-    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(store.save(true));
     assert!(corrections_path(&store.path).exists());
     store.forget(|_| Ok(())).unwrap();
     assert!(!corrections_path(&store.path).exists());
@@ -355,12 +355,12 @@ fn a_forget_that_could_not_remove_the_corrections_leaves_them_to_the_next_save()
     let dir = TempDir::new("corrections-forget-fails");
     let store = store(&dir.0);
     learn_correction(&store);
-    assert!(crate::ffi::save_diacritics(&store, true));
+    assert!(store.save(true));
     let mode = |m| fs::set_permissions(&dir.0, std::os::unix::fs::PermissionsExt::from_mode(m));
     mode(0o500).unwrap();
     assert!(store.forget(|_| Ok(())).is_err());
     mode(0o700).unwrap();
-    crate::ffi::save_diacritics(&store, true);
+    store.save(true);
     assert!(!corrections_path(&store.path).exists());
 }
 
@@ -388,7 +388,7 @@ fn a_correction_deleted_from_the_settings_is_gone_from_the_file_at_once() {
     let dir = TempDir::new("corrections-delete");
     let first = store(&dir.0);
     learn_two_corrections(&first);
-    assert!(crate::ffi::save_diacritics(&first, true));
+    assert!(first.save(true));
     first.drop_correction("CVAIS").unwrap();
     assert_eq!(first.learning.correction("cvais"), None);
     let again = store(&dir.0);

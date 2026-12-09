@@ -86,7 +86,7 @@ fn input_methods_start_with_the_default() {
 fn tone_place_follows_the_setting() {
     assert_eq!(typed(&mut telex(), "hoaf "), "hoà ");
     let new_place = Settings {
-        old_tone_place: false,
+        modern_tone_place: false,
         ..Settings::default()
     };
     assert_eq!(typed(&mut typing(new_place), "hoaf "), "hòa ");
@@ -296,7 +296,7 @@ mod same_as_c {
                 auto_capitalize_macro: true,
                 spell_check_with_dicts: true,
                 output_charset: c"Unicode".as_ptr(),
-                modern_style: settings.old_tone_place,
+                modern_style: settings.modern_tone_place,
                 free_marking: true,
                 w2u: 1,
                 bracket_transform: 0,
@@ -373,7 +373,7 @@ mod same_as_c {
     #[test]
     fn new_tone_place_matches_the_c_interface() {
         let settings = Settings {
-            old_tone_place: false,
+            modern_tone_place: false,
             ..Settings::default()
         };
         check(settings, TELEX);
@@ -411,15 +411,24 @@ mod peek {
         Rebuild(&'a str),
         /// Takes back the dropped word, or else the last commit without its Space.
         Reopen,
+        /// Backspace right after a Space that dropped keys or expanded an abbreviation.
+        TakeBack,
     }
     use Op::*;
 
     /// Runs `ops` on an engine asked to peek before every key and on one never asked, checking at
     /// each key that the peek told what the key did and that both engines show the same.
     fn check(settings: &Settings, ops: &[Op]) {
+        check_with(settings, &|_| {}, ops);
+    }
+
+    /// [`check`] with engines first given what `setup` sets.
+    fn check_with(settings: &Settings, setup: &dyn Fn(&mut Typing), ops: &[Op]) {
         let lists = Lists::new(ENGLISH, KEEP);
         let mut asked = Typing::new(settings, &lists);
         let mut left = Typing::new(settings, &lists);
+        setup(&mut asked);
+        setup(&mut left);
         let (mut last_commit, mut dropped) = (String::new(), String::new());
         for (i, op) in ops.iter().enumerate() {
             let mut both = |f: &dyn Fn(&mut Typing)| {
@@ -468,6 +477,12 @@ mod peek {
                     };
                     both(&|t| t.reopen_committed(&word));
                 }
+                TakeBack => {
+                    let shown = asked.take_back_word();
+                    assert_eq!(left.take_back_word(), shown, "op {i}");
+                    assert!(shown.is_some(), "op {i}");
+                    dropped.clear();
+                }
             }
         }
     }
@@ -495,6 +510,28 @@ mod peek {
         for keys in TELEX {
             check(&teencode, &[Keys(keys)]);
         }
+    }
+
+    #[test]
+    fn macros_and_abbreviations_peek_as_typed() {
+        let setup = |t: &mut Typing| {
+            t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], true)));
+            // One each, so that a take-back counts once.
+            t.set_shorthand(Some(&ChatShorthand::open(None)));
+        };
+        let s = Settings::default();
+        check_with(&s, &setup, &[Keys("vn ko. Vn, ko ")]);
+        check_with(
+            &s,
+            &setup,
+            &[Keys("ko "), Reopen, Keys(" ko "), Reopen, Keys(" ko ")],
+        );
+        check_with(&s, &setup, &[Keys("ko "), Reopen, Keys("⌫x ")]);
+        check_with(
+            &s,
+            &setup,
+            &[Keys("ko "), TakeBack, Keys(" ko "), TakeBack, Keys(" ko ")],
+        );
     }
 
     #[test]
@@ -566,4 +603,40 @@ mod peek {
         assert!(t.steps.len() < 10);
         assert_eq!(t.peek(Key::Char('t')).preedit, "Việt");
     }
+
+    #[test]
+    fn a_word_rebuilt_after_an_english_one_peeks_as_typed() {
+        let mut t = telex();
+        typed(&mut t, "cafe");
+        t.key(Key::Backspace);
+        t.rebuild("chàod");
+        let asked = t.peek(Key::Char(' '));
+        t.key(Key::Char(' '));
+        // The keys typed before the rebuild still shape it.
+        assert_eq!(asked.commit, t.take_commit());
+    }
+}
+
+mod expand;
+mod store;
+
+#[test]
+fn a_word_reads_as_keys_and_as_composed() {
+    let mut t = telex();
+    typed(&mut t, "tieengs");
+    assert_eq!(t.raw_text(), "tieengs");
+    assert_eq!(t.composed_text(), "tiếng");
+    let mut t = telex();
+    typed(&mut t, "rose");
+    assert_eq!((t.preedit(), t.raw_text().as_str()), ("rose", "rose"));
+    assert_eq!(t.composed_text(), "roé");
+    let mut t = telex();
+    typed(&mut t, "html");
+    assert_eq!(t.raw_text(), "html");
+    assert_eq!(t.composed_text(), "", "no Vietnamese word starts so");
+    t.reset();
+    assert_eq!(
+        (t.raw_text(), t.composed_text()),
+        (String::new(), String::new())
+    );
 }

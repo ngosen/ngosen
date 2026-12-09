@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::engine::{BambooEngine, Dictionary, WordList};
+use crate::learned::DiacriticsStore;
 use crate::macro_table::MacroTable;
 use crate::shorthand::Shorthand;
 
@@ -20,17 +21,6 @@ pub enum Object {
     WordList(Arc<WordList>),
     Diacritics(Arc<DiacriticsStore>),
     Shorthand(Arc<Shorthand>),
-}
-
-/// Đoán dấu's personal dictionary, which every field shares, and the save writing it, if any.
-pub struct DiacriticsStore {
-    pub dictionary: Arc<Mutex<timsen::Dictionary>>,
-    /// The file the dictionary is kept in.
-    pub path: std::path::PathBuf,
-    pub learning: Arc<crate::engine::Learning>,
-    /// The extras file loaded with the table.
-    pub extras: Mutex<String>,
-    pub saving: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
 struct Registry {

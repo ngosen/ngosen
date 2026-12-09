@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.15.0
+Version:        1.15.1
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Tue Dec 08 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.15.1-1
+- On big-endian machines (s390x), Ngó Sen now sees mouse clicks in X11 apps, so clicking outside closes the backtick menu and typing after clicking elsewhere no longer deletes the wrong letters (#1225). The GNOME Shell extension shipped with fcitx5-ngosen 1.15.1 now lets the IBus edition request a Backspace keypress. Typing chungs as Chunúng in LibreOffice’s X11 interface on GNOME Wayland is fixed only by an ibus-ngosen version that has both the engine change and this extension. ibus-ngosen 1.6.5 does not use this feature yet. Typing with fcitx5 is unchanged (#1229). In Sen mode with Telex, typing iss shows í, then is when the second s removes the tone. Backspace leaves i and typing h now gives ih. The erased s used to come back, giving ish. When Ngó Sen keeps the English word is as typed, the field shows iss, Backspace leaves is, and typing h correctly gives ish (#1232).
+
 * Tue Dec 08 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.15.0-1
 - Đoán dấu, on by default, adds marks to words typed without them and fixes slipped keys, learning from what you type; Backspace right after the space gives the word back. Word suggestions (g in the ` menu) offer the next word, names and lines of old verse. Chat abbreviations such as ko for không expand by default. Selecting a sentence typed without marks and pressing a mark key adds marks to all of it. The settings window has a Per app page.
 

@@ -3219,6 +3219,18 @@ fn taking_a_later_fix_back_changes_that_word_alone() {
 }
 
 #[test]
+fn a_fix_shown_before_a_forget_can_still_be_taken_back() {
+    let learning = learning_on();
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(shared_dictionary(), Arc::clone(&learning));
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("goz", ' '), ("phim", '.')]);
+    assert_eq!(field, ["gõ", "phím"]);
+    learning.forgot();
+    assert_eq!(e.undo_earlier_fix(), Some("goz phím.".to_string()));
+}
+
+#[test]
 fn a_later_fix_is_taken_back_after_the_key_that_ended_its_run() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
@@ -4230,6 +4242,20 @@ fn the_counts_of_plain_words_end_with_a_forget_and_with_learning_off() {
     );
     type_alone(&mut d, "khum", 1);
     assert!(knows(&dictionary, "khum"));
+}
+
+#[test]
+fn a_backspace_does_not_take_back_a_word_counted_after_a_forget() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut first = counting(&dictionary, &learning);
+    type_alone(&mut first, "khum", 1);
+    learning.forgot();
+    let mut second = counting(&dictionary, &learning);
+    type_alone(&mut second, "khum", 1);
+    // The first field erases the word it counted before the forget.
+    first.erased_back();
+    type_alone(&mut second, "khum", 2);
+    assert!(knows(&dictionary, "khum"), "three times after the forget");
 }
 
 #[test]
@@ -6895,4 +6921,32 @@ fn phrases_keep_tab_for_macros_their_order_and_the_capitals_of_long_names() {
     // A name of three words gets all its capitals.
     let words = offered(3, &[("thanh", ' '), ("pho", ' ')], "ho");
     assert!(words.contains(&"Hồ Chí Minh".to_string()), "{words:?}");
+}
+
+fn shipped_english() -> Vec<&'static str> {
+    include_str!("../../../data/english-common.txt")
+        .lines()
+        .collect()
+}
+
+#[test]
+fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
+    // With the shipped list, `ish` starts English words, so the s left showed again as typed.
+    for (keys, want) in [
+        ("iss⌫h", "ih"),
+        ("chaoss⌫h", "chaoh"),
+        ("issue⌫⌫⌫h", "ih"),
+        ("iss⌫s", "í"),
+        ("grass2iss⌫", "grass2i"),
+    ] {
+        let mut e = engine_with_english(&shipped_english());
+        for c in keys.chars() {
+            if c == '⌫' {
+                e.process_key_event(KEY_BACKSPACE, 0);
+            } else {
+                type_keys(&mut e, &c.to_string());
+            }
+        }
+        assert_eq!(e.preedit_text, want, "{keys}");
+    }
 }

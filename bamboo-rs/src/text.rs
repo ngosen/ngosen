@@ -100,10 +100,13 @@ fn split_tones(word: &str) -> (String, String) {
     (letters, tones)
 }
 
-/// Whether `after` only adds to `before`: letters, or marks on letters that had none, with the
-/// tone kept wherever it moved (`hó` to `hoá`). False when a mark shown changes or goes (`phơ` to
-/// `phô`, `đẻ` to `đẹ`).
+/// Whether `after` only adds to `before`: a letter, even one that undoes a mark (`xô` to `xoo`),
+/// or marks on letters that had none, with the tone kept wherever it moved (`hó` to `hoá`). False
+/// when a mark changes or goes and nothing is added (`phơ` to `phô`, `đẻ` to `đẹ`).
 pub fn only_adds_marks(before: &str, after: &str) -> bool {
+    if after.chars().count() > before.chars().count() {
+        return true;
+    }
     let ((letters, tones), (later_letters, later_tones)) =
         (split_tones(before), split_tones(after));
     if !tones.is_empty() && tones != later_tones {

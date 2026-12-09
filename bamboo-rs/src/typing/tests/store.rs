@@ -519,7 +519,8 @@ fn rank_keys_scores_zero_for_a_key_that_changes_a_mark_shown() {
     ] {
         assert_eq!(score(typed, key), 0.0, "{typed} {key}");
     }
-    // Adding a mark or a letter is typing on, even where the tone moves (`hó` to `hoá`).
+    // Adding a mark or a letter is typing on, even where the tone moves (`hó` to `hoá`) or a
+    // letter undoes a mark (`xô` to `xoo`).
     for (typed, key) in [
         ("phow", 'i'),
         ("ca", 'a'),
@@ -527,9 +528,16 @@ fn rank_keys_scores_zero_for_a_key_that_changes_a_mark_shown() {
         ("go", 'o'),
         ("hos", 'a'),
         ("nhawn", 's'),
+        ("cais xoo", 'o'),
     ] {
         assert!(score(typed, key) > 0.0, "{typed} {key}");
     }
+    // A tone the field never showed is no mark shown: `is` stays `is` on the way to `issue`.
+    let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));
+    t.set_store(Some(&store));
+    field(&mut t, "is");
+    assert_eq!(t.preedit(), "is");
+    assert!(t.rank_keys(&[key_of('s')], true)[0] > 0.0, "is s");
 }
 
 #[test]

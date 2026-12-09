@@ -163,6 +163,35 @@ class FilterTest(unittest.TestCase):
         table.toggle("📱", "điện thoại")
         self.assertIn("📱", [e for e, *_ in table.rows(only_on=True)])
 
+    def test_builtin_off_leaves_every_word_off_and_a_click_turns_one_on(self):
+        fake = FakeDBusHandler()
+        table = words(fake)
+        table.builtin = False
+        self.assertFalse(table.any_on("😂"))
+        table.toggle("😂", "cười")
+        self.assertTrue(dict(table.chips("😂"))["cười"])
+        table.save()
+        self.assertEqual(saved(fake), [{"Keyword": "cười", "Emoji": "😂", "On": "True"}])
+        table.toggle("😂", "cười")
+        self.assertFalse(table.changed("😂"))
+
+    def test_turn_all_on_brings_the_usual_words_and_keeps_others(self):
+        table = words()
+        table.builtin = False
+        table.add("😂", "vui ghê")
+        table.toggle("😂", "vui ghê")
+        table.toggle("😂", "nước mắt")
+        table.set_all("😂", True)
+        chips = dict(table.chips("😂"))
+        self.assertTrue(chips["cười"] and chips["haha"] and chips["vui ghê"] and chips["nước mắt"])
+
+    def test_turn_all_off_then_on_with_builtin_on_saves_nothing(self):
+        table = words()
+        table.set_all("😂", False)
+        self.assertFalse(table.any_on("😂"))
+        table.set_all("😂", True)
+        self.assertFalse(table.changed("😂"))
+
     def test_counts(self):
         table = words()
         self.assertGreater(len(table.rows()), 1800)

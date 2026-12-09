@@ -19,15 +19,21 @@ from core.emoji_table import EMOJI, GROUPS
 SETTINGS = (
     "EmojiSuggestions",
     "EmojiOfferAt",
+    "EmojiPickKeys",
+    "EmojiShown",
     "EmojiPlacement",
+    "EmojiBuiltinWords",
     "YahooEmoticons",
     "EnglishEmojiKeywords",
 )
 
 
 class EmojiPageTest(unittest.TestCase):
-    def open(self, fake=None):
+    # Most tests open the page as a user who had the built-in keywords before they could be turned off.
+    def open(self, fake=None, builtin=True):
         self.fake = fake or FakeDBusHandler()
+        if builtin:
+            self.fake.values["EmojiBuiltinWords"] = "True"
         self.window = NgoSenSettingsWindow(dbus_handler=self.fake)
         self.addCleanup(self.window.close)
         self.window.resize(1000, 800)
@@ -72,6 +78,39 @@ class EmojiPageTest(unittest.TestCase):
         self.window.save_pending()
         return self.fake.sub_configs.get("emoji_words")
 
+    def test_a_new_install_starts_with_every_word_off(self):
+        self.open(builtin=False)
+        row = self.row("😂")
+        self.assertFalse(self.chip(row, "cười").isChecked())
+        self.assertEqual(row.all_button.text(), "Turn all on")
+        self.chip(row, "cười").click()
+        self.assertEqual(self.saved_words(), [{"Keyword": "cười", "Emoji": "😂", "On": "True"}])
+
+    def test_turn_all_sets_every_word_of_the_emoji(self):
+        self.open(builtin=False)
+        row = self.row("😂")
+        row.all_button.click()
+        self.assertTrue(self.chip(row, "cười").isChecked())
+        self.assertTrue(self.chip(row, "haha").isChecked())
+        self.assertEqual(row.all_button.text(), "Turn all off")
+        row.all_button.click()
+        self.assertFalse(any(c.isChecked() for c in row.chips))
+        self.assertFalse(self.saved_words())
+
+    def test_the_example_shows_the_keys_picked(self):
+        page = self.open(FakeDBusHandler({"EmojiOfferAt": "After each word"}))
+        self.assertTrue(page._steps[(False, False)].isVisibleTo(page))
+        page = self.open(
+            FakeDBusHandler(
+                {
+                    "EmojiOfferAt": "After each word",
+                    "EmojiPickKeys": "Tab numbers them, then a digit",
+                }
+            )
+        )
+        self.assertTrue(page._steps[(False, True)].isVisibleTo(page))
+        self.assertFalse(page._steps[(False, False)].isVisibleTo(page))
+
     def test_the_page_opens_by_name_after_macros(self):
         self.assertIsInstance(self.open(), EmojiPage)
         titles = [self.window.sidebar.item(r).text() for r in range(self.window.sidebar.count())]
@@ -80,8 +119,8 @@ class EmojiPageTest(unittest.TestCase):
     def test_the_example_shows_the_steps_of_the_offer_timing(self):
         for value, sentence in (("At the end of a sentence", True), ("After each word", False)):
             page = self.open(FakeDBusHandler({"EmojiOfferAt": value}))
-            self.assertEqual(page._sentence_steps.isVisible(), sentence, value)
-            self.assertEqual(page._word_steps.isVisible(), not sentence, value)
+            self.assertEqual(page._steps[(True, False)].isVisible(), sentence, value)
+            self.assertEqual(page._steps[(False, False)].isVisible(), not sentence, value)
 
     def test_clicking_a_word_saves_it_off(self):
         self.open()

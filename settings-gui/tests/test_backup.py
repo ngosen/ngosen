@@ -140,6 +140,13 @@ class RoundTripTest(unittest.TestCase):
             self.assertTrue(backup.apply(target, backup.load(path)))
         self.assertEqual(target.sub_configs["suggest_apps"], apps)
 
+    def test_an_older_backup_keeps_the_built_in_emoji_words(self):
+        target = fake_fcitx.FakeDBusHandler()
+        self.assertTrue(backup.apply(target, {"config": {"DdFreeStyle": "False"}}))
+        self.assertEqual(target.values["EmojiBuiltinWords"], "True")
+        self.assertTrue(backup.apply(target, {"config": {"EmojiBuiltinWords": "False"}}))
+        self.assertEqual(target.values["EmojiBuiltinWords"], "False")
+
     def test_a_backup_does_not_bring_back_a_notice_already_shown(self):
         for mark in ("LearningAnnounced", "ChatShorthandAnnounced"):
             target = fake_fcitx.FakeDBusHandler({mark: "True"})

@@ -95,6 +95,8 @@ class EmojiWords:
         self.dbus = dbus
         # Follows EnglishEmojiKeywords: off hides the English words, as the engine skips them.
         self.english = True
+        # Follows EmojiBuiltinWords: off, only the words the user turned on offer emoji.
+        self.builtin = True
         self.load()
 
     def load(self):
@@ -122,10 +124,25 @@ class EmojiWords:
         return self.edits.get((emoji, word), word in self._defaults(emoji))
 
     def _defaults(self, emoji):
-        return (*_BY_EMOJI[emoji][3], *self._english(emoji)) if emoji in _BY_EMOJI else ()
+        if not self.builtin or emoji not in _BY_EMOJI:
+            return ()
+        return (*_BY_EMOJI[emoji][3], *self._english(emoji))
 
     def toggle(self, emoji, word):
-        on = not self.is_on(emoji, word)
+        self._set(emoji, word, not self.is_on(emoji, word))
+
+    def set_all(self, emoji, on):
+        """Turns every word of the emoji off, or on: those it comes with and the user's own."""
+        row = _BY_EMOJI.get(emoji, (emoji, 0, "", (), (), ()))
+        usual = (*row[3], *self._english(emoji))
+        for word, was_on in self.chips(emoji):
+            own = (emoji, word) in self.edits and word not in (*row[3], *row[4], *row[5])
+            self._set(emoji, word, on and (was_on or own or word in usual))
+
+    def any_on(self, emoji):
+        return any(on for _w, on in self.chips(emoji))
+
+    def _set(self, emoji, word, on):
         row = _BY_EMOJI.get(emoji)
         known = row is not None and word in (*row[3], *row[4], *row[5])
         # A word of the user's own keeps its entry, so it stays on the page when turned off.

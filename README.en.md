@@ -50,9 +50,10 @@ Qt version on KDE Plasma:
   (usually Gõ Sen) to return to the global settings; choosing "Tắt" is still remembered for that app.
   The menu only opens while Vietnamese is enabled.
 - Emoji suggestions: off until turned on for an app with "Gợi ý emoji" (w). Then after a word such as
-  `cười`, `con mèo` or `haha`, emoji for it appear next to the cursor (`Tab: 😂 …` after `cười`,
-  `Tab: 🐈 🐱` after `con mèo`). Tab numbers the emoji, a number
-  picks one, Esc keeps the text. Left alone for 4 seconds, the list goes away.
+  `cười`, `con mèo` or `haha`, emoji for it appear next to the cursor (`; 😂 Tab 🤣 1. 😄 …` after
+  `cười`). The key shown picks that emoji, Backspace right after takes it back, Esc keeps the text. Left
+  alone for 4 seconds, the list goes away. A new install starts with the built-in keywords off: turn words
+  on, or "Bật hết" for one emoji, on the Emoji page.
 - Word suggestions: need Đoán dấu (adding marks to words typed without them), and are off until turned on
   for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
   up to five words it may become, going by the words before it. A sentence's first word typed without marks,

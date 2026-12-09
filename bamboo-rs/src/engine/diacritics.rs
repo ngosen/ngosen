@@ -1986,8 +1986,15 @@ impl Diacritics {
 
     /// A word typed partly before a forget or a change to learning is not learned.
     pub fn word_starts(&mut self) {
-        let now = (self.learning.epoch(), self.learning.forgets());
-        self.word_since = Some(self.reopened_since.take().unwrap_or(now));
+        self.word_since = Some((self.learning.epoch(), self.learning.forgets()));
+    }
+
+    /// The engine rebuilt the word taken back: it keeps the start it began with, even when it ends
+    /// in a digit and so began no word on its rebuild.
+    pub fn reopen_settled(&mut self) {
+        if let Some(since) = self.reopened_since.take() {
+            self.word_since = Some(since);
+        }
     }
 
     /// When word `k` of the run began; one begun before a forget never matches a later stamp.

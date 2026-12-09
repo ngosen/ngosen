@@ -460,6 +460,49 @@ fn a_word_begun_before_a_forget_and_reopened_from_a_dropped_tail_is_not_learned(
     }
 }
 
+/// VNI types `dduowcjd` as `d9u7o7c5d2`: Space shortens it to `được`, and Backspace reopens it
+/// with a digit last, which begins no word.
+fn vni_reopened_after_a_forget(store: &Store) -> Typing {
+    let vni = Settings {
+        input_method: "VNI".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&vni, &Lists::new(ENGLISH, KEEP));
+    t.set_store(Some(store));
+    field(&mut t, "d9u7o7c5d2");
+    store.forget().unwrap();
+    t.set_drop_kept_tail(true);
+    assert_eq!(field(&mut t, " "), "được ");
+    assert!(t.take_back_word().is_some());
+    assert_eq!(t.preedit(), "đượcd2");
+    t
+}
+
+#[test]
+fn a_vni_word_reopened_with_a_digit_after_a_forget_is_not_learned() {
+    let dir = TempDir::new("forget-vni-reopen");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = vni_reopened_after_a_forget(&store);
+    assert_eq!(field(&mut t, ". "), "đượcd2. ");
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(!kept.contains("được"), "{kept:?}");
+}
+
+#[test]
+fn a_word_typed_after_a_reopened_vni_word_is_reset_is_learned() {
+    let dir = TempDir::new("forget-vni-reset");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = vni_reopened_after_a_forget(&store);
+    t.reset();
+    assert_eq!(field(&mut t, "Vie65t. "), "Việt. ");
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(kept.contains("việt"), "{kept:?}");
+}
+
 #[test]
 fn a_guess_from_before_a_forget_is_not_given() {
     for set_again in [false, true] {

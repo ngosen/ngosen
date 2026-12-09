@@ -2283,6 +2283,9 @@ impl BambooEngine {
             }
         }
         self.rebuild_from_text(text);
+        if let Some(d) = &mut self.diacritics {
+            d.reopen_settled();
+        }
         // The word is being typed again, so it no longer comes before the next one.
         self.shell_context.pop();
         self.commits_macro = from_macro;

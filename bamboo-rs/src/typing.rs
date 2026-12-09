@@ -268,9 +268,10 @@ impl Typing {
             return None;
         }
         let mut scratch = self.scratch();
-        // Đoán dấu, which the scratch engine leaves out, can keep a word's keys as typed (`te`).
-        if scratch.preedit_text != self.engine.preedit_text {
-            scratch.rebuild_from_text(&self.engine.preedit_text);
+        // Đoán dấu, which the scratch engine leaves out, can have changed what the keys compose.
+        let composed = self.engine.composed_all();
+        if scratch.composed_all() != composed {
+            scratch.rebuild_from_text(&composed);
         }
         scratch.commit_text.clear();
         let took = scratch.process_key_event(key.key_value(), 0);

@@ -463,6 +463,18 @@ fn rank_keys_starts_from_the_word_shown() {
     type_key(&mut t, &mut text, Key::Backspace);
     assert_eq!(t.preedit(), "te");
     assert!(t.rank_keys(&keys("n"), true)[0] > 0.0, "ten");
+    // Shown as typed, `tes` still composes `té`, which `e` makes `tế`.
+    let mut t = guessing(&store);
+    field(&mut t, "vieets tes");
+    assert_eq!(t.preedit(), "tes");
+    assert!(t.rank_keys(&keys("e"), true)[0] > 0.0, "tết");
+    // A number before the word is no part of it.
+    let mut t = guessing(&store);
+    field(&mut t, "30nga");
+    let [y, q] = t.rank_keys(&keys("yq"), true)[..] else {
+        panic!()
+    };
+    assert!(y > q, "{y} {q}");
     // A commit not taken yet is no commit of the key tried.
     let mut t = guessing(&store);
     for c in "bafn ".chars() {

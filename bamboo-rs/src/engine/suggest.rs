@@ -24,7 +24,7 @@ impl BambooEngine {
     pub fn set_suggesting(&mut self, on: bool) {
         self.suggesting = on;
         self.suggested.clear();
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.set_suggesting(on);
         }
     }
@@ -95,7 +95,7 @@ impl BambooEngine {
         // As after a key that ends a word: what the pick made Đoán dấu change before it can go back.
         self.revertable = !self.private_field;
         self.earlier_fix_undoable =
-            self.revertable && (self.diacritics.as_ref()).is_some_and(Diacritics::can_undo_earlier);
+            self.revertable && (self.diacritics.as_ref()).is_some_and(|d| d.can_undo_earlier());
         true
     }
 
@@ -106,7 +106,10 @@ impl BambooEngine {
         if self.picked_from.is_none() || !self.preedit_text.is_empty() {
             return false;
         }
-        if !(self.diacritics.as_mut()).is_some_and(Diacritics::drop_space_after_last) {
+        if !self
+            .diacritics_mut()
+            .is_some_and(Diacritics::drop_space_after_last)
+        {
             return false;
         }
         self.process_key_event(key_val, 0);
@@ -118,7 +121,7 @@ impl BambooEngine {
     /// for the front end to replace with the reopened word. None on any later key.
     pub fn take_back_pick(&mut self) -> Option<String> {
         let typed = self.picked_from.take()?;
-        let shown = self.diacritics.as_mut()?.take_back_pick()?;
+        let shown = self.diacritics_mut()?.take_back_pick()?;
         self.rebuild_preedit(&typed);
         Some(self.encode_text(&shown))
     }

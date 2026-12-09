@@ -2332,7 +2332,12 @@ impl BambooEngine {
 
     /// Whether a letter would begin a word: Đoán dấu splits words at digits as well.
     fn opens_word(&self) -> bool {
-        !self.preedit_text.ends_with(char::is_alphabetic)
+        // Another charset can end a word with a symbol, as VIQR does with a mark (`hoa``).
+        if self.output_charset == "Unicode" {
+            !self.preedit_text.ends_with(char::is_alphabetic)
+        } else {
+            !self.get_preedit_string().ends_with(char::is_alphabetic)
+        }
     }
 
     fn word_may_start(&mut self, opens: bool) {

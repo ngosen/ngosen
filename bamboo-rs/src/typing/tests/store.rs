@@ -407,6 +407,24 @@ fn a_pick_taken_back_after_a_forget_is_still_not_learned() {
 }
 
 #[test]
+fn a_pick_made_before_a_forget_and_taken_back_after_it_is_not_learned() {
+    let dir = TempDir::new("forget-old-pick");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "vie");
+    pick_into(&mut t, &mut text, "việt");
+    store.forget().unwrap();
+    assert!(t.take_back_pick().is_some());
+    for c in "ts. ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(!kept.contains("viết"), "{kept:?}");
+}
+
+#[test]
 fn a_guess_from_before_a_forget_is_not_given() {
     for set_again in [false, true] {
         let dir = TempDir::new("queued");

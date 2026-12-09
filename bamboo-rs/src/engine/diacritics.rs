@@ -549,6 +549,10 @@ pub struct Diacritics {
     from_macro: Vec<usize>,
     /// Words of the run begun before a forget or a change to learning: never learned.
     begun_before: Vec<usize>,
+    /// When each word of the run began, as `word_since` was then.
+    began: Vec<(u64, u64)>,
+    /// When the word the front end took back began, for the word it reopens as.
+    reopened_since: Option<(u64, u64)>,
     /// Words of the run picked from the suggestion box: learned as words typed with marks are,
     /// but the last only once typed on.
     picked: Vec<usize>,
@@ -813,6 +817,8 @@ impl Diacritics {
             held: Vec::new(),
             from_macro: Vec::new(),
             begun_before: Vec::new(),
+            began: Vec::new(),
+            reopened_since: None,
             picked: Vec::new(),
             last_pick: 0,
             pick_split: false,
@@ -978,27 +984,24 @@ impl Diacritics {
         let run = self.run.as_mut()?;
         let shown = run.shown().last()?.clone() + &tail;
         run.pop();
+        let run_len = run.len();
         let typed = self.typed.pop()?;
         let from_macro = self.from_macro.last() == Some(&self.typed.len());
         if from_macro {
             self.from_macro.pop();
         }
-        let begun_before = self.begun_before.last() == Some(&self.typed.len());
-        if begun_before {
-            self.begun_before.pop();
-        }
+        let since = self.pop_began();
         // The word reopens as it began, so one begun before a forget stays out of learning.
-        let now = (self.learning.epoch(), self.learning.forgets());
-        self.word_since = Some(if begun_before { BEFORE_ANY } else { now });
+        self.word_since = Some(since);
         self.picked.retain(|&k| k < self.typed.len());
         self.plain.retain(|&k| k < self.typed.len());
         self.words -= 1;
         self.field.pop();
         self.over = false;
-        self.learned = self.learned.min(run.len());
+        self.learned = self.learned.min(run_len);
         // Every word before the one taken back was typed on.
-        self.guess_end = run.len();
-        self.changed_guesses.retain(|&k| k < run.len());
+        self.guess_end = run_len;
+        self.changed_guesses.retain(|&k| k < run_len);
         self.later_fix = false;
         Some((shown, typed, from_macro))
     }
@@ -1390,7 +1393,7 @@ impl Diacritics {
     /// Word `at` of the run was put back as typed after its fix: learned so once that happened
     /// often enough, and not learned at all until then. A macro's word is never learned.
     fn put_back_as_typed(&mut self, at: usize) {
-        if self.from_macro.contains(&at) {
+        if self.from_macro.contains(&at) || self.begun_before.contains(&at) {
             return;
         }
         if self.learning.allows(self.run_epoch) && self.learning.kept(&self.typed[at]) {
@@ -1587,6 +1590,9 @@ impl Diacritics {
         if let Some(k) = last.filter(|&k| k >= self.learned && self.typed[k] == word) {
             self.held.push(k);
         }
+        if let Some(k) = last.filter(|&k| self.typed[k] == word) {
+            self.reopened_since = Some(self.began_of(k));
+        }
         let shown_last = self.run.as_ref().and_then(|r| r.shown().get(last?));
         if shown_last.is_some_and(|s| s == word) {
             self.changed_guesses.extend(last);
@@ -1704,6 +1710,7 @@ impl Diacritics {
             self.held.clear();
             self.from_macro.clear();
             self.begun_before.clear();
+            self.began.clear();
             self.picked.clear();
             self.plain.clear();
             self.learned = 0;
@@ -1778,6 +1785,8 @@ impl Diacritics {
         if self.word_since.is_some_and(|since| since != now) {
             self.begun_before.push(self.typed.len());
         }
+        self.began.push(self.word_since.unwrap_or(now));
+        self.reopened_since = None;
         self.typed.push(word.to_string());
         self.words += 1;
         self.counted_last = None;
@@ -1945,6 +1954,7 @@ impl Diacritics {
         self.held.clear();
         self.from_macro.clear();
         self.begun_before.clear();
+        self.began.clear();
         self.picked.clear();
         self.plain.clear();
         self.learned = 0;
@@ -1968,7 +1978,28 @@ impl Diacritics {
 
     /// A word typed partly before a forget or a change to learning is not learned.
     pub fn word_starts(&mut self) {
-        self.word_since = Some((self.learning.epoch(), self.learning.forgets()));
+        let now = (self.learning.epoch(), self.learning.forgets());
+        self.word_since = Some(self.reopened_since.take().unwrap_or(now));
+    }
+
+    /// When word `k` of the run began; one begun before a forget never matches a later stamp.
+    fn began_of(&self, k: usize) -> (u64, u64) {
+        if self.begun_before.contains(&k) {
+            BEFORE_ANY
+        } else {
+            self.began.get(k).copied().unwrap_or(BEFORE_ANY)
+        }
+    }
+
+    /// Drops the last word's start, as its word leaves the run.
+    fn pop_began(&mut self) -> (u64, u64) {
+        let k = self.typed.len();
+        let since = self.began_of(k);
+        if self.begun_before.last() == Some(&k) {
+            self.begun_before.pop();
+        }
+        self.began.truncate(k);
+        since
     }
 
     fn drop_forgotten_run(&mut self) {

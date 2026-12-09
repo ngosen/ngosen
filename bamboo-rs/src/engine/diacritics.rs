@@ -524,6 +524,16 @@ impl Learning {
     }
 }
 
+/// What a key tried would do to the word.
+pub enum Tried {
+    Grows(TriedWord),
+    /// Space ends `word`, which the field gets as this unless Đoán dấu, when `guessed`, marks it.
+    Ends {
+        word: String,
+        guessed: bool,
+    },
+}
+
 /// The word a key tried would make, as composed and as its keys.
 pub struct TriedWord {
     pub typed: String,
@@ -1237,9 +1247,11 @@ impl Diacritics {
         shows_keys_at(share, keys, showing)
     }
 
-    /// How likely each word a key would make is after the words the run shows, with what was
-    /// learned when `learned` says so; 0 for None. All are weighed on one snapshot, so they compare.
-    pub fn prefix_weights(&self, words: &[Option<TriedWord>], learned: bool) -> Vec<f64> {
+    /// How likely each key tried is after the words the run shows, by the words it grows into or
+    /// the word it ends, with what was learned when `learned` says so; 0 for None. All are weighed
+    /// on one snapshot, so they compare. All are 0 when Space ends a bare word Đoán dấu may mark,
+    /// since only its guess tells which word the field ends up with.
+    pub fn key_weights(&self, tried: &[Option<Tried>], learned: bool) -> Vec<f64> {
         let dictionary = lock(&self.dictionary);
         let growths = self
             .growths
@@ -1258,10 +1270,27 @@ impl Diacritics {
                 growths.prefix_weight(table, personal, &context, &w.typed, &w.keys)
             }
         };
-        words
-            .iter()
-            .map(|w| w.as_ref().map_or(0.0, weigh))
-            .collect()
+        let mut unsure = false;
+        let weights = (tried.iter())
+            .map(|t| match t {
+                None => 0.0,
+                Some(Tried::Grows(w)) => weigh(w),
+                Some(Tried::Ends { word, guessed }) => {
+                    let (table, personal) = (dictionary.table(), personal.as_deref());
+                    let exact = growths.exact_word_weight(table, personal, &context, word);
+                    unsure |= *guessed
+                        && !self.changes_nothing
+                        && without_diacritics(word) == *word
+                        && !self.keeps_plain(word)
+                        && growths.word_weight(table, personal, &context, word) > exact;
+                    exact
+                }
+            })
+            .collect();
+        if unsure {
+            return vec![0.0; tried.len()];
+        }
+        weights
     }
 
     /// Takes the words of the last pick back out of the run: the text the field shows from them
@@ -1792,8 +1821,7 @@ impl Diacritics {
             self.run_forgets = self.learning.forgets();
             self.starts_bare = true;
         }
-        let left_plain = self.leaves_plain(word) || self.plain_meant && self.is_plain_word(word);
-        let meant_plain = !as_typed && on_keys.is_none() && left_plain;
+        let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take()).unwrap_or_else(|| {
             Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
@@ -1866,6 +1894,10 @@ impl Diacritics {
     /// Whether `word`, typed without marks, is a word as it is and the run already has one typed
     /// with marks: someone who types marks left this one plain on purpose (thay after tôi). The
     /// marks of a macro, chat abbreviation or picked word were not typed.
+    fn keeps_plain(&self, word: &str) -> bool {
+        self.leaves_plain(word) || self.plain_meant && self.is_plain_word(word)
+    }
+
     fn leaves_plain(&self, word: &str) -> bool {
         let typed_marks = |(k, w): (usize, &String)| {
             without_diacritics(w) != *w

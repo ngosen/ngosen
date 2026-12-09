@@ -439,14 +439,14 @@ fn rank_keys_weighs_the_words_each_key_would_begin() {
         panic!()
     };
     assert!(p > 5.0 * o && o > q && q > 0.0, "{p} {o} {q}");
-    // Within a word, a key no word grows from scores 0, as does one that ends the word.
+    // Within a word, a key no word grows from scores 0. Space weighs the rare word `vie` it ends.
     let mut t = guessing(&store);
     field(&mut t, "vie");
     let [tee, que, space] = t.rank_keys(&keys("tq "), true)[..] else {
         panic!()
     };
     assert!(
-        tee > 0.0 && que == 0.0 && space == 0.0,
+        tee > 100.0 * space && que == 0.0 && space > 0.0,
         "{tee} {que} {space}"
     );
     assert_eq!(t.preedit(), "vie", "trying keys types nothing");
@@ -544,6 +544,99 @@ fn rank_keys_keeps_a_tone_typed_after_its_vowel() {
         };
         assert!(tone_score > next_score, "{typed} {tone_score} {next_score}");
     }
+}
+
+#[test]
+fn rank_keys_scores_space_by_the_word_it_ends() {
+    let dir = TempDir::new("rank-space");
+    let store = open(&dir.learned());
+    let score = |guessing_set: Guessing, typed: &str, keys_tried: &str| {
+        let mut t = guessing(&store);
+        t.set_guessing(guessing_set);
+        field(&mut t, typed);
+        t.rank_keys(&keys(keys_tried), true)
+    };
+    let changing = Guessing::default;
+    // A thumb slips between Space and the letters above it: `là` is done, `muô` is not.
+    let [space, n] = score(changing(), "anh aays laf", " n")[..] else {
+        panic!()
+    };
+    assert!(space > 10.0 * n, "{space} {n}");
+    let [space, n] = score(changing(), "tooi muoo", " n")[..] else {
+        panic!()
+    };
+    assert!(space == 0.0 && n > 0.0, "{space} {n}");
+    // Space counts the word as committed: `co` after `tôi` stays co, so `n` for con wins.
+    let kept = Guessing {
+        changes_nothing: true,
+        ..changing()
+    };
+    let [space, n] = score(kept, "tooi co", " n")[..] else {
+        panic!()
+    };
+    assert!(n > 10.0 * space, "co stays co: {space} {n}");
+    let [space, x] = score(kept, "tooi da", " x")[..] else {
+        panic!()
+    };
+    assert!(x > 1000.0 * space, "đã, not da: {space} {x}");
+    // After `tôi` typed with marks, Đoán dấu keeps `co` too; after `toi` it may mark it, so the
+    // call has no answer.
+    let [space, n] = score(changing(), "tooi co", " n")[..] else {
+        panic!()
+    };
+    assert!(n > 10.0 * space && space > 0.0, "co kept: {space} {n}");
+    assert_eq!(score(changing(), "toi co", " n"), [0.0, 0.0]);
+    let plain = Guessing {
+        plain_words_meant: true,
+        ..changing()
+    };
+    assert!(score(plain, "toi ban", " ")[0] > 0.0, "ban meant plain");
+    // `tienf` shows tièn but Space commits tiền, as after `tieenf`.
+    let late = score(changing(), "tienf", " ")[0];
+    let marked = score(changing(), "tieenf", " ")[0];
+    assert!(late > 0.0 && late == marked, "{late} {marked}");
+    // Numbers typed before the word are not part of it.
+    let [space, n] = score(kept, "30ban", " n")[..] else {
+        panic!()
+    };
+    assert!(space > n && n > 0.0, "{space} {n}");
+    assert_eq!(score(changing(), "", " n")[0], 0.0, "no word to end");
+}
+
+#[test]
+fn rank_keys_has_no_answer_when_space_would_commit_two_words() {
+    let dir = TempDir::new("rank-space-two");
+    let store = open(&dir.learned());
+    let kept = Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    };
+    // `ban` is a word and grows into banh, so only the expansion makes these 0.
+    let mut t = guessing(&store);
+    t.set_macros(Some(&Macros::new([("ban", "bạn-bè")], true)));
+    field(&mut t, "ban");
+    assert_eq!(t.rank_keys(&keys(" h"), true), [0.0, 0.0]);
+    assert!(t.rank_keys(&keys("h"), true)[0] > 0.0, "Space not tried");
+    // Space commits công ty here; `ty` alone would score.
+    let mut t = guessing(&store);
+    t.set_guessing(kept);
+    field(&mut t, "coongty");
+    t.set_drop_kept_tail(true);
+    assert_eq!(t.rank_keys(&keys(" "), true), [0.0]);
+}
+
+#[test]
+fn rank_keys_scores_space_by_the_word_a_macro_commits() {
+    let dir = TempDir::new("rank-space-macro");
+    let store = open(&dir.learned());
+    let score = |typed: &str| {
+        let mut t = guessing(&store);
+        t.set_macros(Some(&Macros::new([("kg", "không!")], true)));
+        field(&mut t, typed);
+        t.rank_keys(&keys(" "), true)[0]
+    };
+    let (short, whole) = (score("kg"), score("khoong"));
+    assert!(short > 0.0 && short == whole, "{short} {whole}");
 }
 
 #[test]

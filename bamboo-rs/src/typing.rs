@@ -11,7 +11,7 @@ use bamboo_core::{Config, ToneStyle, W2uMode};
 
 use crate::dry::Dry;
 use crate::engine::{
-    BambooEngine, Dictionary, INPUT_METHOD_NAMES, KEY_BACKSPACE, KEY_RETURN, LISTED_WORDS,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, KEY_BACKSPACE, KEY_RETURN, LISTED_WORDS, Tried,
     TriedWord, WordList, input_method_by_name,
 };
 use crate::macro_table::MacroTable;
@@ -125,6 +125,13 @@ pub struct Typing {
     dropped: Option<(String, String)>,
 }
 
+enum SpaceCommits {
+    Nothing,
+    Word(String),
+    /// More than one word, as a macro may give, which no word score stands for.
+    Other,
+}
+
 /// What a key would do, as `Typing::key`, `preedit` and `take_commit` would then tell.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -188,17 +195,51 @@ impl Typing {
     }
 
     /// For a touch keyboard weighing the keys near a touch: how likely each of `keys` is next, by
-    /// the words that grow from the word it would make, after the words before. Only the scores of
-    /// one call compare. A key that ends the word, or that the engine leaves to the field, scores
-    /// 0. With `learned` false, as in a field that asks for no personalized learning, and always in
-    /// a private field, only the table counts. All 0 without a store.
+    /// the words that grow from the word it would make, after the words before; Space by the word
+    /// it ends, as the field would get it. Only the scores of one call compare. Another key that
+    /// ends the word, or that the engine leaves to the field, scores 0. With `learned` false, as in
+    /// a field that asks for no personalized learning, and always in a private field, only the
+    /// table counts. All 0 without a store, and when Space is tried but would put a macro or an
+    /// abbreviation in place of the word: no key is likelier then.
     pub fn rank_keys(&self, keys: &[Key], learned: bool) -> Vec<f64> {
         let Some(d) = &self.engine.diacritics else {
             return vec![0.0; keys.len()];
         };
+        let space = keys.contains(&Key::Char(' ')).then(|| self.space_commits());
+        if matches!(space, Some(SpaceCommits::Other)) {
+            return vec![0.0; keys.len()];
+        }
         let learned = learned && !self.engine.private_field;
-        let words: Vec<_> = keys.iter().map(|&key| self.word_after(key)).collect();
-        d.prefix_weights(&words, learned)
+        let tried: Vec<_> = (keys.iter())
+            .map(|&key| match (key, &space) {
+                (Key::Char(' '), Some(SpaceCommits::Word(word))) => Some(Tried::Ends {
+                    word: word.clone(),
+                    guessed: !self.engine.private_field,
+                }),
+                (Key::Char(' '), _) => None,
+                _ => self.word_after(key).map(Tried::Grows),
+            })
+            .collect();
+        d.key_weights(&tried, learned)
+    }
+
+    /// What Space commits in place of the word shown: `tienf` shows tièn and commits tiền.
+    fn space_commits(&self) -> SpaceCommits {
+        if self.engine.preedit_text.is_empty() {
+            return SpaceCommits::Nothing;
+        }
+        let _dry = Dry::enter();
+        let mut scratch = self.engine.clone();
+        scratch.commit_text.clear();
+        // Đoán dấu's guess at a word end takes milliseconds.
+        scratch.diacritics = None;
+        scratch.process_key_event(Key::Char(' ').key_value(), 0);
+        let commit = scratch.pull_commit();
+        match crate::engine::words_of(&commit)[..] {
+            [] => SpaceCommits::Nothing,
+            [word] => SpaceCommits::Word(word.into()),
+            _ => SpaceCommits::Other,
+        }
     }
 
     /// The word `key` would make, as composed and as its keys; None for a key that types no letter

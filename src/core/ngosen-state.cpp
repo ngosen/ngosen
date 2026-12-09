@@ -1133,8 +1133,8 @@ namespace ngosen {
             // Taken on every key, so only the key right after the selection can use it.
             selectedBeforeKey_ = host_->takeSelection();
         }
-        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || handleWordOfferKey(keyEvent) || handleKeyAfterPick(keyEvent) ||
-            skipsKey(keyEvent))
+        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || takeBackEmoji(keyEvent) || handleWordOfferKey(keyEvent) ||
+            handleKeyAfterPick(keyEvent) || skipsKey(keyEvent))
             return;
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {

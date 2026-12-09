@@ -29,11 +29,26 @@ namespace ngosen {
         constexpr uint64_t PauseUs = 700000;
         // A list nobody uses goes away instead of covering the text.
         constexpr uint64_t IdleHideUs = 4000000;
-        // Emoji per keyword when a sentence has more than one, and in all, as digits pick them.
+        // Emoji per keyword when a sentence has more than one.
         constexpr size_t PerKeyword = 3;
-        constexpr size_t MaxOffered = 9;
+        constexpr size_t MostShown  = 5;
 
-        bool             isShortcut(const ngosen::KeyPress& key) {
+        size_t           shownCount(const ngosen::Options& options) {
+            return static_cast<size_t>(std::clamp(options.emojiShown, 1, static_cast<int>(MostShown)));
+        }
+
+        std::vector<uint32_t> pickKeys(ngosen::EmojiPickKeys keys) {
+            switch (keys) {
+                case ngosen::EmojiPickKeys::SemicolonThenTab: return {ngosen::key::semicolon, ngosen::key::Tab};
+                case ngosen::EmojiPickKeys::TabThenSemicolon: return {ngosen::key::Tab, ngosen::key::semicolon};
+                case ngosen::EmojiPickKeys::Semicolon: return {ngosen::key::semicolon};
+                case ngosen::EmojiPickKeys::Tab: return {ngosen::key::Tab};
+                case ngosen::EmojiPickKeys::TabOpensList: break;
+            }
+            return {};
+        }
+
+        bool isShortcut(const ngosen::KeyPress& key) {
             return (key.states() & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U;
         }
 
@@ -229,6 +244,8 @@ namespace ngosen {
             dropEmojiOffer();
             return;
         }
+        if (found->emoji.size() > shownCount(engine_->options()))
+            found->emoji.resize(shownCount(engine_->options()));
         // As typed, with every space between its words, for the length to delete.
         std::string keyword = text.substr(startOfLastWords(text, found->words));
         emojiOffer_         = EmojiOffer{.suggestion = std::move(*found), .covered = covered, .keyword = std::move(keyword), .inField = hintsInField(host_->field())};
@@ -254,6 +271,9 @@ namespace ngosen {
                 timer.rearm(ngosen::monotonicUs() + RecheckUs);
                 return true;
             }
+            // A word list showing keeps its keys; ; and Tab would pick an emoji instead.
+            if (offeredWords_ && picksAtOnce())
+                return false;
             if (offersEmojiHere() && offersForSentence() && !emojiMuted_ && offerForSentence(true, false) == SentenceOffer::None)
                 hideEmojiOffer();
             return false;
@@ -315,14 +335,15 @@ namespace ngosen {
         const size_t keywords = earlier.size() + (offer.suggestion.emoji.empty() ? 0 : 1);
         if (keywords == 0)
             return SentenceOffer::None;
-        const size_t perKeyword = keywords > 1 ? PerKeyword : MaxOffered;
+        const size_t shown      = shownCount(engine_->options());
+        const size_t perKeyword = keywords > 1 ? std::min(PerKeyword, shown) : shown;
         if (offer.suggestion.emoji.size() > perKeyword)
             offer.suggestion.emoji.resize(perKeyword);
         std::vector<std::string> seen = offer.suggestion.emoji;
         for (auto& list : earlier) {
             size_t taken = 0;
             for (auto& e : list) {
-                if (taken == perKeyword || seen.size() == MaxOffered)
+                if (taken == perKeyword || seen.size() == shown)
                     break;
                 if (std::find(seen.begin(), seen.end(), e) != seen.end())
                     continue;
@@ -342,10 +363,52 @@ namespace ngosen {
         return emoji;
     }
 
+    bool TypingState::picksAtOnce() const {
+        return engine_->options().emojiPickKeys != ngosen::EmojiPickKeys::TabOpensList;
+    }
+
+    // The keys set for the first emoji, then digits as for words; none the input method types marks with.
+    uint32_t TypingState::emojiPickKey(size_t index) {
+        const auto     keys = pickKeys(engine_->options().emojiPickKeys);
+        const uint32_t key  = index < keys.size() ? keys[index] : ngosen::key::Digit1 + static_cast<uint32_t>(index - keys.size());
+        // A digit right after one letter is often meant as typed, as in "x2".
+        if (index >= keys.size() && (key > ngosen::key::Digit9 || utf8::length(openWord()) == 1))
+            return 0;
+        return EngineComposesWith(bambooEngine_.handle(), key) != 0 ? 0 : key;
+    }
+
     void TypingState::showEmojiOffer() {
         // The panel holds one list, and the word list gives it up.
         offeredWords_.reset();
         const auto emoji = offeredEmoji();
+        if (picksAtOnce() && !emojiOffer_->preview) {
+            std::vector<std::string> labels;
+            for (size_t i = 0; i < emoji.size(); ++i) {
+                const uint32_t    key  = emojiPickKey(i);
+                const std::string name = key == ngosen::key::Tab ? "Tab " : key == 0 ? "" : host_->keyText(key) + (key == ngosen::key::semicolon ? " " : ". ");
+                labels.push_back(name + emoji[i]);
+            }
+            if (emojiOffer_->inField) {
+                std::string hint;
+                for (const auto& label : labels)
+                    hint += " " + label;
+                host_->showHint(emojiOffer_->afterSpace ? hint.substr(1) : hint);
+                hideEmojiWhenIdle();
+                return;
+            }
+            host_->showCandidates(
+                labels, static_cast<int>(labels.size()),
+                [this](size_t index) {
+                    if (emojiOffer_ && !replacementPending() && index < offeredEmoji().size())
+                        insertEmoji(index);
+                },
+                ngosen::CandidateLayout::Row);
+            // A row starts with no highlight; the first key takes the first emoji.
+            host_->highlightCandidate(0);
+            host_->refreshPanel();
+            hideEmojiWhenIdle();
+            return;
+        }
         if (emojiOffer_->inField) {
             const auto& all  = emoji;
             std::string hint = emojiOffer_->picking ? "" : " Tab:";
@@ -469,6 +532,8 @@ namespace ngosen {
         // Keys go on to the app, and the preview follows what they type.
         if (emojiOffer_->preview)
             return false;
+        if (picksAtOnce())
+            return pickEmojiAtOnce(keyEvent);
         const size_t count = offeredEmoji().size();
         // Digits pick only after Tab, so a number typed after a word stays a number.
         if (!emojiOffer_->picking) {
@@ -483,12 +548,12 @@ namespace ngosen {
         }
         if (plain && sym >= ngosen::key::Digit1 && sym < ngosen::key::Digit1 + count) {
             takeEmojiKey(keyEvent);
-            insertEmoji(sym - ngosen::key::Digit1);
+            insertEmoji(sym - ngosen::key::Digit1, sym);
             return true;
         }
         if (plain && (sym == ngosen::key::Tab || sym == ngosen::key::space || ngosen::key::isEnter(sym))) {
             takeEmojiKey(keyEvent);
-            insertEmoji(emojiOffer_->chosen);
+            insertEmoji(emojiOffer_->chosen, sym);
             return true;
         }
         if (plain && (sym == ngosen::key::Left || sym == ngosen::key::Up || sym == ngosen::key::Right || sym == ngosen::key::Down)) {
@@ -502,6 +567,25 @@ namespace ngosen {
             takeEmojiKey(keyEvent);
             dropEmojiOffer();
             return true;
+        }
+        // Any other key closes the list and is typed as usual.
+        dropHintBeforeKey();
+        return false;
+    }
+
+    bool TypingState::pickEmojiAtOnce(ngosen::KeyPress& keyEvent) {
+        const uint32_t sym = keyEvent.sym();
+        if (!keyEvent.hasModifier()) {
+            const size_t count = offeredEmoji().size();
+            const size_t slots = std::max(count, pickKeys(engine_->options().emojiPickKeys).size());
+            for (size_t i = 0; i < slots; ++i) {
+                if (emojiPickKey(i) != sym)
+                    continue;
+                takeEmojiKey(keyEvent);
+                // With one emoji offered, either key picks it.
+                insertEmoji(std::min(i, count - 1), sym);
+                return true;
+            }
         }
         // Any other key closes the list and is typed as usual.
         dropHintBeforeKey();
@@ -522,9 +606,12 @@ namespace ngosen {
         holdKeysUntilEditShown();
     }
 
-    void TypingState::insertEmoji(size_t index) {
+    void TypingState::insertEmoji(size_t index, uint32_t key) {
         EmojiOffer offer = std::move(*emojiOffer_);
         dropEmojiOffer();
+        // A take-back types the key again, unless it types nothing seen, as Tab and Enter.
+        const std::string text = key != 0 ? host_->keyText(key) : "";
+        emojiPick_             = EmojiPick{.key = !text.empty() && static_cast<unsigned char>(text[0]) >= 0x20 ? text : "", .atKey = keyCount_};
         if (!offer.inField) {
             placeEmoji(offer, index);
             return;
@@ -547,7 +634,9 @@ namespace ngosen {
             lastWord_.clear();
             emojiTail_.clear();
             oldPreBuffer_.clear();
-            commit(offer.afterSpace ? emoji : " " + emoji);
+            const std::string added = offer.afterSpace ? emoji : " " + emoji;
+            commit(added);
+            notePlacedEmoji({}, added);
             return;
         }
         const std::string& emoji    = offer.suggestion.emoji[index];
@@ -562,18 +651,61 @@ namespace ngosen {
         if (preedit) {
             host_->clearPreedit();
             host_->refreshPreedit();
-            if (replaces)
+            if (replaces) {
                 commit(emoji);
-            else if (!replacesKeyword(offer, word, emoji))
+                notePlacedEmoji(word, emoji);
+            } else if (replacesKeyword(offer, word, emoji)) {
+                notePlacedEmoji(offer.keyword, emoji);
+            } else {
                 commit(word + " " + emoji);
+                notePlacedEmoji(word, word + " " + emoji);
+            }
             return;
         }
         // The word is already in the app.
         oldPreBuffer_.clear();
-        if (replaces)
-            replaceRetyped(offer.covered, emoji);
-        else if (!replacesKeyword(offer, {}, emoji))
+        if (replaces) {
+            if (replaceRetyped(offer.covered, emoji))
+                notePlacedEmoji(offer.covered, emoji);
+        } else if (replacesKeyword(offer, {}, emoji)) {
+            notePlacedEmoji(offer.keyword, emoji);
+        } else {
             commit(" " + emoji);
+            notePlacedEmoji({}, " " + emoji);
+        }
+    }
+
+    void TypingState::notePlacedEmoji(const std::string& before, const std::string& after) {
+        if (!emojiPick_)
+            return;
+        emojiPick_->before = before;
+        emojiPick_->after  = after;
+    }
+
+    // Backspace right after a pick puts back what the emoji took, and the key that picked it.
+    bool TypingState::takeBackEmoji(ngosen::KeyPress& keyEvent) {
+        if (keyEvent.isRelease() || keyEvent.isModifier() || !emojiPick_)
+            return false;
+        const EmojiPick pick = std::move(*std::exchange(emojiPick_, std::nullopt));
+        if (!ngosen::key::isBackspace(keyEvent.sym()) || keyEvent.hasModifier() || keyCount_ != pick.atKey + 1 || pick.after.empty())
+            return false;
+        const Surrounding s       = host_->surrounding();
+        const bool        clicked = g_mouse_clicked.load(std::memory_order_acquire);
+        if (clicked || !canReplaceInApp() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, pick.after, false))
+            return false;
+        std::string deletedPart;
+        std::string addedPart;
+        utf8::compareAndSplitStrings(pick.after, pick.before + pick.key, deletedPart, addedPart);
+        NGOSEN_INFO("Emoji: taken back");
+        takeEmojiKey(keyEvent);
+        emojiTail_.clear();
+        if (mode() == ngosen::Mode::Preedit) {
+            deleteBeforeCursor(utf8::length(deletedPart));
+            commit(addedPart);
+        } else {
+            performReplacement(pick.after, deletedPart, addedPart);
+        }
+        return true;
     }
 
     // With the emoji set to stand in for the word, takes out what the app holds of the keyword.

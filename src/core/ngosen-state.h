@@ -324,7 +324,7 @@ namespace ngosen {
         std::unique_ptr<ngosen::Timer> runAskTimer_;
         bool                           runAskArmed_ = false;
 
-        // Emoji offered for the words just typed (#110): a hint first, a numbered list after Tab.
+        // Emoji offered for the words just typed (#110): one key picks each, or Tab numbers them first.
         struct EmojiOffer {
             ngosen::EmojiSuggestion  suggestion;
             std::string              covered; // the typed text a sound or an emoticon stands for
@@ -336,7 +336,15 @@ namespace ngosen {
             bool                     afterSpace = false;
             size_t                   chosen     = 0; // the emoji Enter picks, moved with the arrow keys
         };
-        std::optional<EmojiOffer>      emojiOffer_;
+        std::optional<EmojiOffer> emojiOffer_;
+        // The last pick, which Backspace right after takes back.
+        struct EmojiPick {
+            std::string before; // what the app held where the emoji went
+            std::string after;  // what it holds now, ending at the cursor
+            std::string key;    // the text of the key that picked it, typed on take-back
+            uint64_t    atKey = 0;
+        };
+        std::optional<EmojiPick>       emojiPick_;
         std::string                    emojiTail_;                ///< text typed before the open word since the cursor last moved
         std::string                    emojiTailAtReset_;         ///< emojiTail_ at an app reset, until the app reports its text
         bool                           emojiTookPress_ = false;   ///< the offer took the key being handled
@@ -378,13 +386,18 @@ namespace ngosen {
         void                     previewSentence();
         std::vector<std::string> offeredEmoji() const;
         void                     showEmojiOffer();
+        uint32_t                 emojiPickKey(size_t index);
+        bool                     picksAtOnce() const;
+        bool                     pickEmojiAtOnce(ngosen::KeyPress& keyEvent);
+        bool                     takeBackEmoji(ngosen::KeyPress& keyEvent);
+        void                     notePlacedEmoji(const std::string& before, const std::string& after);
         void                     hideEmojiWhenIdle();
         void                     dropEmojiOffer();
         void                     hideEmojiOffer(); // keeps the pause timer, which may be the caller
         void                     dropPickableEmoji();
         bool                     handleEmojiOfferKey(ngosen::KeyPress& keyEvent);
         void                     takeEmojiKey(ngosen::KeyPress& keyEvent);
-        void                     insertEmoji(size_t index);
+        void                     insertEmoji(size_t index, uint32_t key = 0);
         void                     placeEmoji(const EmojiOffer& offer, size_t index);
         void                     dropHintBeforeKey();
 

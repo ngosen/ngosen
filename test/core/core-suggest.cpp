@@ -333,8 +333,16 @@ namespace {
     }
 
     void testEmojiPicker() {
-        const auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
+        const auto tabList = [](FakeResources& res) {
+            res.mutableOptions().emojiAtSentenceEnd = true;
+            res.mutableOptions().emojiPickKeys      = ngosen::EmojiPickKeys::TabOpensList;
+        };
+        auto r = type(keys("con meof g", {Pause, Tab, Shown}), Mode::Sen, makeField(), tabList);
         check(r.shown[0].rfind("1. ", 0) == 0, "the emoji list Tab opened stays", r.shown[0]);
+        // ; and Tab pick from both lists, so a pause must not swap one for the other.
+        r = type(keys("con meof g", {Pause, Shown, Tab}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().emojiAtSentenceEnd = true; });
+        check(r.shown[0].find("🐈") == std::string::npos && r.text.rfind("con mèo g", 0) == 0 && r.text.find("🐈") == std::string::npos,
+              "a pause keeps the word list, and Tab picks a word", r.shown[0] + " / " + r.text);
     }
 
     void testKeysThatGoToTheApp() {

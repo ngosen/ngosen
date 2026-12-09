@@ -1,4 +1,4 @@
-Build tự động từ nhánh `next`, commit @SHA@. Đây là version để test trước khi phát hành, có thể còn lỗi. Những gì mới so với version chính thức nằm ở mục "Chưa phát hành" trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/next/CHANGELOG.md).
+Build từ nhánh `next`, commit @SHA@. Đây là version để test trước khi phát hành, có thể còn lỗi. Những gì mới so với version chính thức nằm ở mục "Chưa phát hành" trong [CHANGELOG](https://github.com/ngosen/ngosen/blob/@SHA@/CHANGELOG.md).
 
 Cài hoặc cập nhật version thử:
 

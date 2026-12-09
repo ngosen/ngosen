@@ -83,7 +83,7 @@ class GtkEmojiPageTest(unittest.TestCase):
         self.assertIsNotNone(self.window.toast)
 
     def test_a_word_that_could_not_be_saved_turns_back(self):
-        dbus = Restarting(sub_configs=ON_APPS)
+        dbus = Restarting({"EmojiBuiltinWords": "True"}, sub_configs=ON_APPS)
         page = self.open(dbus).emoji
         row = self.row("😂", page)
         dbus.down = True

@@ -387,7 +387,11 @@ impl BambooEngine {
             return true;
         }
         let meant_keys = meant_keys.to_ascii_lowercase();
-        if keys.chars().count() < TWO_SLIPS_KEYS || meant_keys.is_empty() {
+        // A slip adds or drops at most one key.
+        if keys.chars().count() < TWO_SLIPS_KEYS
+            || meant_keys.is_empty()
+            || keys.len().abs_diff(meant_keys.len()) > 2
+        {
             return false;
         }
         let easy = |keys: &str| {

@@ -645,7 +645,9 @@ namespace {
 
     std::string learnedFile() {
         const auto path = std::filesystem::temp_directory_path() / ("ngosen-learned-" + std::to_string(::getpid()));
-        std::filesystem::remove(path);
+        // Each run starts with nothing learned, side files included.
+        for (const char* suffix : {"", ".recent", ".corrections", ".kept"})
+            std::filesystem::remove(path.string() + suffix);
         return path.string();
     }
 

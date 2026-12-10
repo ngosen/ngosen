@@ -150,6 +150,7 @@ impl BambooEngine {
             // Begun before a forget, the word still counts nothing.
             self.reopened_since = r.since;
             self.reopened_word = Some(r.word);
+            self.reopened_by_erase = false;
         }
         Some(self.encode_text(&shown))
     }

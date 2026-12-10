@@ -21,12 +21,26 @@ fn an_abbreviation_inside_an_address_or_a_name_stays_as_typed() {
         t.set_shorthand(Some(&shorthand));
         typed(&mut t, input)
     };
-    for input in ["ae@x ", "ko_x ", "ko/x ", "ko#x ", "ko=x ", "ko-x "] {
+    for input in [
+        "ae@x ",
+        "ko_x ",
+        "ko/x ",
+        "ko#x ",
+        "ko=x ",
+        "ko-x ",
+        "x@ko.com ",
+        "x@y.ko.vn ",
+        "foo_ko ",
+        "https://ko.vn ",
+    ] {
         assert_eq!(typed_with(input), input);
     }
     for input in ["ko ", "ko, ", "ko. ", "ko! ", "ko? ", "ko) ", "ko\" "] {
         assert_eq!(typed_with(input), format!("không{}", &input[2..]));
     }
+    // An opening mark after a space starts no address.
+    assert_eq!(typed_with("x (ko) "), "x (không) ");
+    assert_eq!(typed_with("x@y ko "), "x@y không ");
     // The user's own macros expand at any mark.
     let mut t = telex();
     t.set_shorthand(Some(&shorthand));

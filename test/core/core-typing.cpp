@@ -1488,6 +1488,12 @@ namespace {
                 text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
                 check(text == "không" + typed.substr(2), "chat shorthand: expands before " + typed + name, text);
             }
+            for (const std::string typed : {"x@ko.com ", "x@y.ko.vn ", "foo_ko ", "https://ko.vn "}) {
+                text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == typed, "chat shorthand: stays after the mark in " + typed + name, text);
+            }
+            text = typeGuessingInApp(reports, mode, "x (ko) ", {.shorthand = true, .shippedTable = true});
+            check(text == "x (không) ", "chat shorthand: expands after an opening mark" + name, text);
             text = typeGuessingInApp(reports, mode, "ae@x ", {.shorthand = true, .macros = {{"ae", "abc"}}});
             check(text == "abc@x ", "chat shorthand: the user's own macro still expands at any mark" + name, text);
             for (const auto& [where, field] : keptAsTyped) {

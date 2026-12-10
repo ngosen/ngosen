@@ -645,7 +645,9 @@ namespace {
 
     std::string learnedFile() {
         const auto path = std::filesystem::temp_directory_path() / ("ngosen-learned-" + std::to_string(::getpid()));
-        std::filesystem::remove(path);
+        // Each run starts with nothing learned, side files included.
+        for (const char* suffix : {"", ".recent", ".corrections", ".kept"})
+            std::filesystem::remove(path.string() + suffix);
         return path.string();
     }
 
@@ -1460,6 +1462,12 @@ namespace {
              }) {
             const std::string text = typeGuessingInApp(reports, ngosen::Mode::Sen, typed, {.shippedTable = true});
             check(text == wanted, "documented example: " + typed, text);
+        }
+        for (const ngosen::Mode mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            bool              learned = false;
+            const std::string text =
+                typeGuessingInApp(reports, mode, "chweir\b\b\b\b\b\bchuwir chweir\b\b\b\b\b\bchuwir chweir ", {.guess = false, .fix = true, .learned = &learned});
+            check(text == "chửi chửi chửi ", "documented example: a slip erased before Space and retyped twice", text);
         }
     }
 

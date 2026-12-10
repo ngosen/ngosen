@@ -4,7 +4,7 @@
 
 //! The typing API as a touch keyboard uses it, from outside the crate.
 
-use ngosen_bamboo::typing::{INPUT_METHODS, Key, Lists, Settings, Store, Typing};
+use ngosen_bamboo::typing::{Guessing, INPUT_METHODS, Key, Lists, Settings, Store, Typing};
 
 fn type_text(typing: &mut Typing, text: &str) -> String {
     let mut committed = String::new();
@@ -88,6 +88,10 @@ fn a_keyboard_guesses_marks_with_a_store() {
     ));
     let store = Store::open(table.unwrap(), &[], dir.join("learned")).unwrap();
     let mut typing = Typing::new(&Settings::default(), &Lists::new("", ""));
+    typing.set_guessing(Guessing {
+        adds_marks: true,
+        ..Guessing::default()
+    });
     typing.set_store(Some(&store));
     let mut field = type_text(&mut typing, "toi di hoc");
     assert!(typing.key(Key::Char(' ')));

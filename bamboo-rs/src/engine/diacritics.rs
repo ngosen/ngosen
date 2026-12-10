@@ -5,7 +5,7 @@
 //! Đoán dấu for one field: the run of words since it started, guessed by the personal dictionary
 //! every field shares, and the changes the front end applies to what the field shows.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
@@ -31,6 +31,7 @@ const KEPT_AFTER: u8 = 3;
 const CORRECTED_AFTER: u8 = 2;
 /// The first line of the file corrections are kept in.
 const CORRECTIONS_HEADER: &str = "ngosen-corrections 1";
+const KEPT_HEADER: &str = "ngosen-kept 1";
 /// What the counts of the learned words the table lacks may add up to before they are halved: a
 /// slip left alone fades, while a word typed on is learned again.
 pub const NEW_WORDS_CAP: u64 = 260;
@@ -259,8 +260,17 @@ pub struct Learning {
     typed_over: Mutex<HashMap<String, (String, u8)>>,
     /// The words typed over often enough, and the word each becomes.
     corrections: Mutex<Corrections>,
+    /// The words put back as typed often enough, in lower case: Đoán dấu leaves them as typed.
+    kept: Mutex<Kept>,
     /// When each learned word was last learned, for the suggestion box.
     recency: Mutex<Recency>,
+}
+
+#[derive(Default)]
+struct Kept {
+    words: BTreeSet<String>,
+    /// Whether `words` changed since [`Learning::kept_to_save`] last gave them.
+    changed: bool,
 }
 
 #[derive(Default)]
@@ -281,6 +291,7 @@ impl Learning {
             kept_after: AtomicU8::new(KEPT_AFTER),
             typed_over: Mutex::default(),
             corrections: Mutex::default(),
+            kept: Mutex::default(),
             recency: Mutex::default(),
         }
     }
@@ -328,7 +339,7 @@ impl Learning {
     }
 
     /// Counts a fixed word put back as typed; true once that happened often enough to keep it so.
-    fn kept(&self, word: &str) -> bool {
+    pub(crate) fn kept(&self, word: &str) -> bool {
         let after = self.kept_after.load(Ordering::SeqCst);
         if after == 0 {
             return false;
@@ -344,8 +355,59 @@ impl Learning {
         let kept = *count >= after;
         if kept {
             counts.remove(&word);
+            drop(counts);
+            let mut words = self.kept_words();
+            words.changed |= words.words.insert(word);
         }
         kept
+    }
+
+    fn kept_words(&self) -> MutexGuard<'_, Kept> {
+        self.kept.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether `word` was put back as typed often enough to stay so.
+    pub(crate) fn keeps_as_typed(&self, word: &str) -> bool {
+        self.on.load(Ordering::SeqCst) && self.kept_words().words.contains(&word.to_lowercase())
+    }
+
+    /// Takes in what [`Learning::kept_to_save`] gave in an earlier session; anything else reads
+    /// as no words.
+    pub fn load_kept(&self, text: &str) {
+        let mut lines = text.lines();
+        if lines.next() != Some(KEPT_HEADER) {
+            return;
+        }
+        let words = (lines.map(str::to_lowercase))
+            .filter(|w| !w.is_empty())
+            .collect();
+        *self.kept_words() = Kept {
+            words,
+            changed: false,
+        };
+    }
+
+    /// The text to keep the words kept as typed in, if they changed since the last call; empty
+    /// when there are none.
+    pub fn kept_to_save(&self) -> Option<String> {
+        let mut kept = self.kept_words();
+        if !std::mem::take(&mut kept.changed) {
+            return None;
+        }
+        if kept.words.is_empty() {
+            return Some(String::new());
+        }
+        let lines = (kept.words.iter()).map(|w| format!("{w}\n"));
+        Some(
+            std::iter::once(format!("{KEPT_HEADER}\n"))
+                .chain(lines)
+                .collect(),
+        )
+    }
+
+    /// What [`Learning::kept_to_save`] gave could not be written.
+    pub fn kept_unsaved(&self) {
+        self.kept_words().changed = true;
     }
 
     fn typed_over(&self) -> MutexGuard<'_, HashMap<String, (String, u8)>> {
@@ -499,6 +561,10 @@ impl Learning {
         corrections.changed |= !corrections.words.is_empty();
         corrections.words.clear();
         drop(corrections);
+        let mut kept = self.kept_words();
+        kept.changed |= !kept.words.is_empty();
+        kept.words.clear();
+        drop(kept);
         self.recency().clear();
         self.forgets.fetch_add(1, Ordering::SeqCst);
         self.epoch.fetch_add(1, Ordering::SeqCst);
@@ -1284,6 +1350,7 @@ impl Diacritics {
                         && !self.changes_nothing
                         && without_diacritics(word) == *word
                         && !self.keeps_plain(word)
+                        && !(learned && self.learning.keeps_as_typed(word))
                         && growths.word_weight(table, personal, &context, word) > exact;
                     exact
                 }
@@ -1490,7 +1557,13 @@ impl Diacritics {
         if self.from_macro.contains(&at) || self.begun_before.contains(&at) {
             return;
         }
-        if self.learning.allows(self.run_epoch) && self.learning.kept(&self.typed[at]) {
+        let kept = {
+            // Checked under the lock a forget takes, so a forget never comes between the check
+            // and the word going on the list.
+            let _dictionary = lock(&self.dictionary);
+            self.learning.allows(self.run_epoch) && self.learning.kept(&self.typed[at])
+        };
+        if kept {
             self.learn_as_typed(at);
         } else {
             self.held.push(at);
@@ -1824,6 +1897,7 @@ impl Diacritics {
             self.starts_bare = true;
         }
         let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
+        let kept = self.learning.keeps_as_typed(word);
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take()).unwrap_or_else(|| {
             Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
@@ -1860,7 +1934,7 @@ impl Diacritics {
             .map(|(marks, keys)| marks(keys, word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
-            _ if as_typed || meant_plain || self.changes_nothing => run.push_as_typed(word),
+            _ if as_typed || meant_plain || kept || self.changes_nothing => run.push_as_typed(word),
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
             _ if marks_near.is_some() => {
                 let words = marks_near.unwrap_or_default();

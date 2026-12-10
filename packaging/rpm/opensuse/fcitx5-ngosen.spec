@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.15.1
+Version:        1.15.2
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Thu Dec 10 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.15.2-1
+- Pick an emoji with one key and press Backspace right after it to get the typed word back. The Emoji page lets you change the selection keys, list size and built-in keyword settings (#1252, #1253). With learning on, tone prediction keeps words as typed after you restore them the chosen number of times, two by default, even after restart. Picking a correction from the suggestion list after Backspace also counts (#1256, #1258, #1268). Backspace can now restore words with trailing digits (#1257). Built-in chat abbreviations leave ae@gmail.com and ko/x intact (#1267). Per-app rules carry across IBus and other input paths and survive failed saves (#1259, #1261). Settings keep custom abbreviations, keymaps and emoji keywords when fcitx5 is unavailable and reload them when it responds again (#1262, #1266). The typing log records why input falls back to plain keys (#1263).
+
 * Tue Dec 08 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.15.1-1
 - On big-endian machines (s390x), Ngó Sen now sees mouse clicks in X11 apps, so clicking outside closes the backtick menu and typing after clicking elsewhere no longer deletes the wrong letters (#1225). The GNOME Shell extension shipped with fcitx5-ngosen 1.15.1 now lets the IBus edition request a Backspace keypress. Typing chungs as Chunúng in LibreOffice’s X11 interface on GNOME Wayland is fixed only by an ibus-ngosen version that has both the engine change and this extension. ibus-ngosen 1.6.5 does not use this feature yet. Typing with fcitx5 is unchanged (#1229). In Sen mode with Telex, typing iss shows í, then is when the second s removes the tone. Backspace leaves i and typing h now gives ih. The erased s used to come back, giving ish. When Ngó Sen keeps the English word is as typed, the field shows iss, Backspace leaves is, and typing h correctly gives ish (#1232).
 

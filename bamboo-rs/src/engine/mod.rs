@@ -1737,7 +1737,17 @@ impl BambooEngine {
         // Removing the last letter shown would take a tone key with it (`Per` shows as typed but
         // composes Pẻ), while the app deletes only the last key.
         if english {
-            self.drop_last_key(false);
+            // The last key undid a mark (`mess` composes mes), or an earlier Backspace already
+            // kept the keys as typed, so the next key must not put the mark back: c after
+            // `mess` ⌫ gives mesc, not méc.
+            let mut keys = self.raw_text();
+            let composed = self
+                .typed_alone(keys.chars())
+                .get_processed_str(OutputOptions::NONE);
+            let kept_as_typed =
+                composed != keys && self.get_processed_string(OutputOptions::NONE) == keys;
+            keys.pop();
+            self.drop_last_key(composed == keys || kept_as_typed);
         } else {
             let mut keys = self.raw_text();
             keys.pop();

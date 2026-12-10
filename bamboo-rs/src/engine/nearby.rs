@@ -33,8 +33,8 @@ pub(crate) const SWAP_BONUS: f64 = 8.0;
 /// often makes another word.
 pub(crate) const BESIDE_BONUS: f64 = 8.0;
 
-/// The one fixing margin the extra key beside its neighbour earns its bonus at: the highest fixes
-/// only what is sure on its own, and at the lowest the bonus fixes too many words meant as typed.
+/// The highest fixing margin the extra key beside its neighbour earns its bonus at: the cautious
+/// margin fixes only what is sure on its own, and a bolder one must fix at least what this one does.
 pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
 
 /// How far a word with one key swapped for a key its touch may have meant beats keeping the word

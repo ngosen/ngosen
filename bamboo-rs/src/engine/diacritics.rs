@@ -212,7 +212,7 @@ pub type Replacement = (String, String);
 
 /// The words near the keys as a run fixing by `margin` weighs them against the word typed.
 fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
-    let beside = if margin == Some(BESIDE_BONUS_MARGIN) {
+    let beside = if margin.is_some_and(|m| m <= BESIDE_BONUS_MARGIN) {
         BESIDE_BONUS
     } else {
         0.0

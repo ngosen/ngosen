@@ -6301,6 +6301,40 @@ namespace {
         check(next.text == "tiếng việt ", "libreoffice: a dropped deletion in one document keeps Vietnamese in the next", next.text);
     }
 
+    // A user's typing log comes without the fcitx5 log, so it says itself why keys went out raw (#1227).
+    void testTypingLogNamesWhyKeysGoRaw() {
+        const ngosen::test::AppQuirks dropsAll{.dropsForwardedKeys = true, .ignoresSurroundingDel = true};
+        {
+            FakeResources resources;
+            const auto    words = keysOf("too too ");
+            ngosen::test::typeInAppTraced(resources, surroundingOnlyField(), dropsAll, words, std::vector<int>(words.size(), 100));
+            const std::string log = resources.recorder().dump();
+            check(has(log, "\tuntrusted\tthe app dropped a deletion; from now type keys as they are in this app until fcitx5 restarts") && has(log, " untrusted=app"),
+                  "typing log: a mark on the app says why and how long it lasts", log);
+            resources.recorder().clear();
+            const auto next = keysOf("vieetj ");
+            ngosen::test::typeInAppTraced(resources, surroundingOnlyField(), {.dropsForwardedKeys = true}, next, std::vector<int>(next.size(), 100));
+            const std::string later = resources.recorder().dump();
+            check(has(later, " untrusted=app"), "typing log: a field the marked app opens later shows the mark", later);
+        }
+        {
+            FakeResources resources;
+            const auto    words = keysOf("tieengs vieetj ");
+            ngosen::test::typeInAppTraced(resources, makeField("dbus", true, "soffice"), {.ignoresSurroundingDel = true}, words, std::vector<int>(words.size(), 150));
+            const std::string log = resources.recorder().dump();
+            check(has(log, "until focus leaves this field") && has(log, " untrusted=field"), "typing log: a LibreOffice mark lasts for its field", log);
+        }
+        {
+            FakeResources resources;
+            Field         preeditHost   = surroundingOnlyField();
+            preeditHost.preeditFallback = true;
+            const auto words            = keysOf("too toos too ");
+            ngosen::test::typeInAppTraced(resources, preeditHost, dropsAll, words, std::vector<int>(words.size(), 100));
+            const std::string log = resources.recorder().dump();
+            check(has(log, "\traw\tkeep the word as typed: "), "typing log: a word kept as typed says why", log);
+        }
+    }
+
     // LibreOffice holds letters typed while more keys wait in a buffer its copy and deletions skip.
     // A one-character commit joins that buffer, a longer one goes in at once.
     void testLibreOfficeBufferedLetters() {
@@ -7744,6 +7778,7 @@ int main() {
     testFieldDroppingSurroundingAfterDelete();
     testSnapFirefoxReportingLate();
     testLibreOfficeDropMarksOneDocument();
+    testTypingLogNamesWhyKeysGoRaw();
     testLibreOfficeBufferedLetters();
     testFirefoxResetAfterSpaceFix();
     testLateCopiesRecoverOnWlroots();

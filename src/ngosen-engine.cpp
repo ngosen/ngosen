@@ -1902,6 +1902,8 @@ namespace fcitx {
         saveConfig();
         const NgoSenMode mode = modeFor(app);
         NGOSEN_INFO(std::string("Toggle key: ") + (turnOn ? "Vietnamese" : "English") + " in " + app);
+        // Keys typed raw after a switch to English look in the typing log like a field Ngó Sen gave up on.
+        recorder_.add("toggle", std::string(turnOn ? "Vietnamese" : "English") + " in " + app);
         setMode(mode, ic);
 #if NGOSEN_USE_MODERN_FCITX_API
         instance_->showCustomInputMethodInformation(ic, turnOn ? "vi" : "en");
@@ -1961,6 +1963,7 @@ namespace fcitx {
 
     void NgoSenEngine::toggleWithoutField() {
         config_.vietnameseOn.setValue(!*config_.vietnameseOn);
+        recorder_.add("toggle", std::string(*config_.vietnameseOn ? "Vietnamese" : "English") + " with no field focused");
         saveConfig();
         setMode(globalMode(), nullptr);
         // The tray redraws only for a field, which setMode lacks here; once the most recent one is

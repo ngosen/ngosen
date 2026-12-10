@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use timsen::{Dictionary, Fix, Nearby, Personal, Table, ToneStyle, Typing};
+use timsen::{Completer, Dictionary, Fix, Nearby, Personal, Table, ToneStyle, Typing};
 
 fn fixture(name: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -53,6 +53,55 @@ fn restores_through_a_long_trigram_group_like_the_python_model() {
     assert_eq!(t.restore(&["anh", "thay", "ba"], ToneStyle::New)[2], "bà");
 }
 
+fn shared(name: &str) -> Table {
+    Table::from_shared(Arc::new(std::fs::read(fixture(name)).unwrap())).unwrap()
+}
+
+#[test]
+fn a_table_on_shared_bytes_restores_like_the_python_model() {
+    for name in ["tiny", "long"] {
+        let t = shared(&format!("{name}.timsen"));
+        let runs = std::fs::read_to_string(fixture(&format!("{name}.runs"))).unwrap();
+        let expected = std::fs::read_to_string(fixture(&format!("{name}.expected"))).unwrap();
+        assert_eq!(runs.lines().count(), expected.lines().count());
+        for (run, want) in runs.lines().zip(expected.lines()) {
+            let words: Vec<&str> = run.split(' ').collect();
+            assert_eq!(
+                t.restore(&words, ToneStyle::New).join(" "),
+                want,
+                "{name}: {run}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_table_on_shared_bytes_offers_what_one_of_its_own_offers() {
+    let (own, shared) = (table(), shared("tiny.timsen"));
+    let (own_c, shared_c) = (Completer::new(&own), Completer::new(&shared));
+    for run in std::fs::read_to_string(fixture("tiny.runs"))
+        .unwrap()
+        .lines()
+    {
+        let words: Vec<&str> = run.split(' ').collect();
+        let (mut a, mut b) = (Typing::new(&own), Typing::new(&shared));
+        for (i, w) in words.iter().enumerate() {
+            a.push(w);
+            b.push(w);
+            assert_eq!(
+                a.choices(3, false, ToneStyle::New),
+                b.choices(3, false, ToneStyle::New)
+            );
+            let typed = &w[..1];
+            assert_eq!(
+                own_c.complete(&own, &words[..i], typed, typed, 5, ToneStyle::New),
+                shared_c.complete(&shared, &words[..i], typed, typed, 5, ToneStyle::New),
+                "{run}"
+            );
+        }
+    }
+}
+
 #[test]
 fn keeps_capitalization_and_unknown_words() {
     let got = table().restore(&["Toi", "go", "PHIM", "Commit"], ToneStyle::New);
@@ -77,7 +126,8 @@ fn rejects_files_that_are_not_tables() {
     assert!(Table::from_bytes(b"not a table".to_vec()).is_err());
     let mut bytes = std::fs::read(fixture("tiny.timsen")).unwrap();
     bytes.truncate(bytes.len() - 100);
-    assert!(Table::from_bytes(bytes).is_err());
+    assert!(Table::from_bytes(bytes.clone()).is_err());
+    assert!(Table::from_shared(Arc::new(bytes)).is_err());
 }
 
 /// A table file of its own, removed when dropped.
@@ -371,4 +421,20 @@ fn a_word_listed_twice_keeps_its_best_score_and_its_highest_bonus() {
         assert_eq!(fix.word, "phím");
         assert!(close(fix.margin, 7.0), "{nearby:?}: {}", fix.margin);
     }
+}
+
+#[test]
+fn a_table_can_cross_threads_and_unwinding() {
+    fn check<T: Send + Sync + std::panic::UnwindSafe + std::panic::RefUnwindSafe>() {}
+    check::<timsen::Table>();
+}
+
+#[test]
+fn a_table_on_shared_bytes_reads_them_where_they_are() {
+    let bytes = Arc::new(std::fs::read(fixture("tiny.timsen")).unwrap());
+    let owner = Arc::downgrade(&bytes);
+    let t = Table::from_shared(bytes).unwrap();
+    assert!(owner.upgrade().is_some(), "the table copied the bytes");
+    drop(t);
+    assert!(owner.upgrade().is_none());
 }

@@ -215,8 +215,11 @@ class EmojiWords:
         self.on_apps = self._read_apps()
 
     def _read_apps(self):
-        apps = [item.get("App", "") for item in self.dbus.get_sub_config_list(*ON_APPS) or []]
-        return [app for app in apps if app]
+        try:
+            return sub_tables.apps_in(sub_tables.read(self.dbus, *ON_APPS) or [])
+        except sub_tables.ReadFailed:
+            # A failed read is not "on in no app".
+            return getattr(self, "on_apps", [])
 
     def _write_apps(self, apps):
         if not self.dbus.set_sub_config_list(*ON_APPS, [{"App": app} for app in apps]):

@@ -2562,6 +2562,10 @@ msgid "A word you erase right after typing it and type over the same way twice, 
 msgstr ""
 
 #: settings-gui/core/learned.py
+msgid "A word Đoán dấu changed that you put back as many times as set stays as typed from then on. Which ones is kept in {}."
+msgstr ""
+
+#: settings-gui/core/learned.py
 msgid "The typing log is separate: it is written only when you choose Save typing log."
 msgstr ""
 

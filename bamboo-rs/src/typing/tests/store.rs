@@ -1473,3 +1473,70 @@ fn trying_keys_writes_nothing_to_the_store() {
         );
     }
 }
+
+/// Types `toi chat ` and puts Đoán dấu's change back; false when there was none to put back.
+fn put_back_chat(t: &mut Typing, text: &mut String) -> bool {
+    for c in "toi chat ".chars() {
+        type_key(t, text, key_of(c));
+    }
+    let Some(shown) = t.undo_fix() else {
+        return false;
+    };
+    text.truncate(text.len() - shown.len());
+    type_key(t, text, key_of(' '));
+    true
+}
+
+#[test]
+fn a_word_put_back_often_enough_is_never_changed_again() {
+    let dir = TempDir::new("put-back");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    store.set_kept_after(2);
+    let mut t = guessing(&store);
+    let mut text = String::new();
+    assert!(put_back_chat(&mut t, &mut text));
+    assert!(put_back_chat(&mut t, &mut text), "once is not enough");
+    for c in "toi chat ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert!(text.ends_with(" chat "), "{text:?}");
+    assert_eq!(field(&mut guessing(&store), "toi chat "), "toi chat ");
+    store.save_and_wait().unwrap();
+    drop(store);
+    let reopened = open(&dir.learned());
+    reopened.set_learning(true);
+    assert_eq!(field(&mut guessing(&reopened), "toi chat "), "toi chat ");
+    // Like the rest of what was learned, it is used only while learning is on.
+    reopened.set_learning(false);
+    assert_eq!(field(&mut guessing(&reopened), "toi chat "), "toi chất ");
+    reopened.set_learning(true);
+    reopened.forget().unwrap();
+    assert_eq!(field(&mut guessing(&reopened), "toi chat "), "toi chất ");
+    drop(reopened);
+    let forgotten = open(&dir.learned());
+    forgotten.set_learning(true);
+    assert_eq!(field(&mut guessing(&forgotten), "toi chat "), "toi chất ");
+}
+
+#[test]
+fn rank_keys_weighs_space_after_a_word_kept_as_typed() {
+    let dir = TempDir::new("rank-kept");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    store.set_kept_after(1);
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "toi co ");
+    assert_ne!(text, "toi co ", "nothing to put back");
+    let shown = t.undo_fix().unwrap();
+    text.truncate(text.len() - shown.len());
+    for c in " toi co".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    let [space, n] = t.rank_keys(&keys(" n"), true)[..] else {
+        panic!()
+    };
+    assert!(space > 0.0 && n > 0.0, "{space} {n}");
+    // The table alone does not know the word stays as typed.
+    assert_eq!(t.rank_keys(&keys(" n"), false), [0.0, 0.0]);
+}

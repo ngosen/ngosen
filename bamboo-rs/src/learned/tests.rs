@@ -396,3 +396,81 @@ fn a_correction_deleted_from_the_settings_is_gone_from_the_file_at_once() {
     assert_eq!(again.learning.correction("cvais"), None);
     assert_eq!(again.learning.correction("baon").as_deref(), Some("bạn"));
 }
+
+fn keep_chat(store: &DiacriticsStore) {
+    store.learning.set_kept_after(1);
+    assert!(store.learning.kept("chat"));
+}
+
+#[test]
+fn words_kept_as_typed_are_read_back_from_their_file() {
+    for now in [false, true] {
+        let dir = TempDir::new(&format!("kept-read-{now}"));
+        let first = store(&dir.0);
+        keep_chat(&first);
+        if now {
+            first.save_now(sync).unwrap();
+        } else {
+            assert!(first.save(true));
+        }
+        let again = store(&dir.0);
+        load_kept(&again.learning, &again.path);
+        assert!(again.learning.keeps_as_typed("chat"), "save_now: {now}");
+    }
+}
+
+#[test]
+fn forgetting_removes_the_words_kept_as_typed() {
+    let dir = TempDir::new("kept-forget");
+    let store = store(&dir.0);
+    keep_chat(&store);
+    assert!(store.save(true));
+    assert!(kept_path(&store.path).exists());
+    store.forget(|_| Ok(())).unwrap();
+    assert!(!kept_path(&store.path).exists());
+    assert!(!store.learning.keeps_as_typed("chat"));
+}
+
+#[test]
+fn removing_the_files_removes_the_words_kept_as_typed() {
+    let dir = TempDir::new("kept-remove");
+    let path = dir.0.join("learned");
+    crate::shorthand::write_private(&kept_path(&path), "x").unwrap();
+    remove_files(&path).unwrap();
+    assert!(!kept_path(&path).exists());
+}
+
+#[test]
+fn the_dictionary_is_saved_now_when_the_words_kept_as_typed_cannot_be() {
+    let dir = TempDir::new("kept-blocked");
+    let store = store(&dir.0);
+    keep_chat(&store);
+    learn(&store);
+    fs::create_dir(kept_path(&store.path)).unwrap();
+    assert!(store.save_now(sync).is_err());
+    assert!(store.path.exists(), "the dictionary is written");
+}
+
+#[test]
+fn saving_the_words_kept_as_typed_alone_is_a_save() {
+    let dir = TempDir::new("kept-alone");
+    let store = store(&dir.0);
+    keep_chat(&store);
+    assert_eq!(store.save_now(sync), Ok(Saved::Written));
+}
+
+#[test]
+fn a_forget_that_fails_on_another_file_still_forgets_the_words_kept_as_typed() {
+    let dir = TempDir::new("kept-forget-blocked");
+    let first = store(&dir.0);
+    keep_chat(&first);
+    assert!(first.save(true));
+    let blocker = recency_path(&first.path);
+    fs::create_dir_all(blocker.join("inside")).unwrap();
+    assert!(first.forget(|_| Ok(())).is_err());
+    fs::remove_dir_all(&blocker).unwrap();
+    first.save_all(sync).unwrap();
+    let again = store(&dir.0);
+    load_kept(&again.learning, &again.path);
+    assert!(!again.learning.keeps_as_typed("chat"));
+}

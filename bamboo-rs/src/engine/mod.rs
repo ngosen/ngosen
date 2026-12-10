@@ -2006,7 +2006,15 @@ impl BambooEngine {
         let mut diacritics = Diacritics::new(dictionary, learning);
         diacritics.set_suggesting(self.suggesting);
         diacritics.set_spelling(Arc::clone(&self.dictionary));
+        diacritics.set_english(Arc::clone(&self.english_words));
         self.diacritics = Some(Arc::new(diacritics));
+    }
+
+    pub fn set_english_words(&mut self, words: Arc<WordList>) {
+        if let Some(d) = self.diacritics_mut() {
+            d.set_english(Arc::clone(&words));
+        }
+        self.english_words = words;
     }
 
     /// A copy that tries a key shares Đoán dấu and gets its own only when it writes to it.

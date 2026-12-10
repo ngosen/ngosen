@@ -2382,6 +2382,32 @@ fn engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEn
 }
 
 #[test]
+fn a_slip_that_marks_an_english_word_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let english: Arc<WordList> = Arc::new(["apps".to_string()].into_iter().collect());
+    let mut e = keeping_slips(engine_on(&dictionary));
+    e.set_english_words(Arc::clone(&english));
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("maays", ' '), ("aspps", '.')].repeat(3),
+    );
+    assert_eq!(field[1], "ápps");
+    assert_eq!(times_learned(&dictionary, "ápps"), 0);
+
+    let mut e = engine_on(&dictionary);
+    e.set_english_words(english);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("may", ' '), ("apps", ' '), ("nay", ' ')],
+    );
+    assert_eq!(field[2], "apps");
+}
+
+#[test]
 fn word_ends_restore_the_run_through_timsen() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();

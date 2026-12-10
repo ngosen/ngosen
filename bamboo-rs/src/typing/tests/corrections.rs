@@ -120,3 +120,17 @@ fn a_field_left_off_neither_learns_nor_corrects() {
     t.set_correcting(true);
     assert_eq!(typed(&mut t, "ohim "), "ohim ");
 }
+
+#[test]
+fn the_count_toward_a_correction_outlives_the_program() {
+    let dir = TempDir::new("corrected-restart");
+    {
+        let store = learning(&dir);
+        type_over(&mut correcting(&store), "ohim", "phims");
+        store.save_and_wait().unwrap();
+    }
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "phím ");
+}

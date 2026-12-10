@@ -52,11 +52,18 @@ namespace ngosen {
     }
 
     bool TypingState::appMarkedUntrusted() const {
+        return untrustedScope() != nullptr;
+    }
+
+    // How far the mark reaches: "field" ends when focus leaves the field, "app" lasts until fcitx5 restarts.
+    const char* TypingState::untrustedScope() const {
         const Field field     = host_->field();
         const bool  appMarked = engine_->surroundingUntrusted(field.frontend, field.program);
         if (!marksFieldOnly())
-            return appMarked;
-        return sinceFocus_.untrusted || (appMarked && keepsDropForSharedName());
+            return appMarked ? "app" : nullptr;
+        if (appMarked && keepsDropForSharedName())
+            return "app";
+        return sinceFocus_.untrusted ? "field" : nullptr;
     }
 
     bool TypingState::surroundingUntrusted() const {
@@ -79,8 +86,11 @@ namespace ngosen {
             sinceFocus_.untrusted = true;
         if (!marksFieldOnly() || (dropped && keepsDropForSharedName()))
             engine_->markSurroundingUntrusted(field.frontend, field.program);
-        const char* next = !deletesOnlyThroughSurrounding() ? "delete with backspaces" : field.preeditFallback ? "type words in the preedit" : "type keys as they are";
+        const char*       next  = !deletesOnlyThroughSurrounding() ? "delete with backspaces" : field.preeditFallback ? "type words in the preedit" : "type keys as they are";
+        const std::string until = std::string(untrustedScope()) == "app" ? " in this app until fcitx5 restarts" : " until another field takes focus";
         NGOSEN_INFO("Surrounding text untrusted" + loggedField(field) + ": " + why + "; from now " + next);
+        // A user's typing log has no fcitx5 log beside it, and keys typed raw show no reason of their own.
+        engine_->recorder().add("untrusted", why + "; from now " + next + until);
     }
 
     // A field with another way to delete can afford to wait: a word that finds the copy stale uses it.

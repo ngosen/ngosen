@@ -125,6 +125,9 @@ def apply(dbus, backup):
     ok = True
     if "config" in backup:
         config = {k: v for k, v in backup["config"].items() if k not in SHOWN_MARKS}
+        # A backup made before the switch was saved by someone who had the built-in emoji words.
+        if config:
+            config.setdefault("EmojiBuiltinWords", "True")
         ok = dbus.set_config(config) and ok
     if "rules" in backup and "switches" not in backup and _edition(backup) != "ibus":
         # A backup from before switches existed: today's switches would override its rules.

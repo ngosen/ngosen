@@ -46,6 +46,7 @@ impl DiacriticsStore {
         let learning = Learning::new(false);
         load_recency(&learning, &path);
         load_corrections(&learning, &path);
+        load_kept(&learning, &path);
         DiacriticsStore {
             dictionary: Arc::new(Mutex::new(dictionary)),
             path,
@@ -81,15 +82,17 @@ impl DiacriticsStore {
         let known = lock(&self.dictionary).snapshot();
         let recency = self.learning.recency_to_save(&known);
         let corrections = self.learning.corrections_to_save();
+        let kept = self.learning.kept_to_save();
         let job = lock(&self.dictionary).begin_save();
-        if job.is_none() && recency.is_none() && corrections.is_none() {
+        if job.is_none() && recency.is_none() && corrections.is_none() && kept.is_none() {
             return false;
         }
         let dictionary = Arc::clone(&self.dictionary);
-        let (learning, recency_path, corrections_path) = (
+        let (learning, recency_path, corrections_path, kept_path) = (
             Arc::clone(&self.learning),
             recency_path(&self.path),
             corrections_path(&self.path),
+            kept_path(&self.path),
         );
         let save = std::thread::spawn(move || {
             if let Some(text) = recency
@@ -101,6 +104,11 @@ impl DiacriticsStore {
                 && crate::shorthand::write_private(&corrections_path, &text).is_err()
             {
                 learning.corrections_unsaved();
+            }
+            if let Some(text) = kept
+                && crate::shorthand::write_private(&kept_path, &text).is_err()
+            {
+                learning.kept_unsaved();
             }
             let Some(job) = job else {
                 return;
@@ -130,8 +138,12 @@ impl DiacriticsStore {
         if let Some(running) = saving.take() {
             let _ = running.join();
         }
-        self.write_corrections()?;
-        self.write(sync)
+        // A side file that fails must not keep the words themselves from being saved.
+        let corrections = self.write_corrections();
+        let kept = self.write_kept();
+        let saved = self.write(sync)?;
+        let side = corrections?.max(kept?);
+        Ok(if side { Saved::Written } else { saved })
     }
 
     /// `save_now` that also writes when each word was last learned, as `save` does.
@@ -151,18 +163,33 @@ impl DiacriticsStore {
         };
         // A side file that fails must not keep the words themselves from being saved.
         let corrections = self.write_corrections();
+        let kept = self.write_kept();
         let saved = self.write(sync)?;
-        recency.and(corrections).map(|()| saved)
+        recency.and(corrections).and(kept).map(|_| saved)
     }
 
-    fn write_corrections(&self) -> Result<(), String> {
+    /// Whether there were corrections to write.
+    fn write_corrections(&self) -> Result<bool, String> {
         let Some(text) = self.learning.corrections_to_save() else {
-            return Ok(());
+            return Ok(false);
         };
         crate::shorthand::write_private(&corrections_path(&self.path), &text).map_err(|e| {
             self.learning.corrections_unsaved();
             format!("could not write the corrections: {e}")
-        })
+        })?;
+        Ok(true)
+    }
+
+    /// Whether there were words kept as typed to write.
+    fn write_kept(&self) -> Result<bool, String> {
+        let Some(text) = self.learning.kept_to_save() else {
+            return Ok(false);
+        };
+        crate::shorthand::write_private(&kept_path(&self.path), &text).map_err(|e| {
+            self.learning.kept_unsaved();
+            format!("could not write the words kept as typed: {e}")
+        })?;
+        Ok(true)
     }
 
     /// Forgets everything learned, in memory and in the file, and removes the unreadable files
@@ -181,8 +208,16 @@ impl DiacriticsStore {
             };
             dictionary.clear();
             self.learning.forgot();
+            // Taken with the lock held, so a word kept after it is still saved later.
+            let _ = self.learning.kept_to_save();
             set_aside
         };
+        // First, as its flag was taken with the lock: a failure below must not leave it behind.
+        // Its own failure is told last, so the rest is still forgotten.
+        let kept = crate::shorthand::remove_file(&kept_path(&self.path)).map_err(|e| {
+            self.learning.kept_unsaved();
+            format!("could not remove the words kept as typed: {e}")
+        });
         // Forgotten already, so nothing is left for a save to write.
         let _ = self
             .learning
@@ -198,7 +233,8 @@ impl DiacriticsStore {
         set_aside.map_err(|e| format!("could not move the unreadable file away: {e}"))?;
         self.write(sync)?;
         remove_set_aside(&self.path)
-            .map_err(|e| format!("could not remove an unreadable copy: {e}"))
+            .map_err(|e| format!("could not remove an unreadable copy: {e}"))?;
+        kept
     }
 
     /// Stops correcting `typed` and writes the corrections left at once, so a restart does not
@@ -210,7 +246,7 @@ impl DiacriticsStore {
             let _ = running.join();
         }
         self.learning.drop_correction(&typed.to_lowercase());
-        self.write_corrections()
+        self.write_corrections().map(|_| ())
     }
 
     fn write(&self, sync: impl FnOnce(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
@@ -257,6 +293,20 @@ pub fn corrections_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(".corrections");
     PathBuf::from(name)
+}
+
+/// The file that keeps the words put back as typed often enough, for the dictionary at `path`.
+pub fn kept_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".kept");
+    PathBuf::from(name)
+}
+
+/// Takes in the words kept as typed beside the dictionary at `path`, if they are there.
+pub fn load_kept(learning: &Learning, path: &Path) {
+    if let Ok(text) = fs::read_to_string(kept_path(path)) {
+        learning.load_kept(&text);
+    }
 }
 
 /// Takes in the corrections kept beside the dictionary at `path`, if they are there.
@@ -328,6 +378,7 @@ pub fn remove_files(path: &Path) -> io::Result<()> {
     remove_set_aside(path)?;
     crate::shorthand::remove_file(&recency_path(path))?;
     crate::shorthand::remove_file(&corrections_path(path))?;
+    crate::shorthand::remove_file(&kept_path(path))?;
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
     match sync_directory(dir.unwrap_or(Path::new("."))) {
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),

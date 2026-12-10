@@ -23,6 +23,7 @@
 #include "ngosen-gnome-apps.h"
 #include "ngosen-app-quirks.h"
 #include "ngosen-migration.h"
+#include "ngosen-files.h"
 #include "ngosen-ui-text.h"
 #ifdef NGOSEN_HAS_DBUS
 #include "ngosen-dbus-object.h"
@@ -376,7 +377,7 @@ namespace fcitx {
         // A ctx_ rule names a context address, which a later window may reuse.
         contextDestroyedWatcher_ = instance_->watchEvent(EventType::InputContextDestroyed, EventWatcherPhase::Default, [this](Event& event) {
             auto* ic = static_cast<InputContextEvent&>(event).inputContext();
-            if (namesNoWindow(ic->program())) {
+            if (namesNoWindow(stripImClientPrefix(ic->program()))) {
                 const std::string appName = contextRuleName(ic);
                 clearAppRule(appName);
                 clearAppSwitch(appName);
@@ -925,9 +926,13 @@ namespace fcitx {
     void NgoSenEngine::setConfig(const RawConfig& config) {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
+        ngosen::moveRemovedKeepAfter(migrated);
         // A settings window that read the marks before a notice went out writes the old ones back.
         const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
+        // A restored backup carries the version it was made at; the upgrades must not run again.
+        const int version = *config_.settingsVersion;
         config_.load(migrated, true);
+        config_.settingsVersion.setValue(version);
         if (toldLearning)
             config_.learningAnnounced.setValue(true);
         if (toldShorthand)
@@ -975,8 +980,11 @@ namespace fcitx {
         o.emojiSuggestions               = config_.emojiSuggestions.value();
         o.yahooEmoticons                 = config_.yahooEmoticons.value();
         o.englishEmojiKeywords           = config_.englishEmojiKeywords.value();
+        o.emojiBuiltinWords              = config_.emojiBuiltinWords.value();
         o.emojiReplacesWord              = config_.emojiPlacement.value() == EmojiPlacement::InsteadOfWord;
         o.emojiAtSentenceEnd             = config_.emojiOfferAt.value() == EmojiOfferAt::SentenceEnd;
+        o.emojiPickKeys                  = static_cast<ngosen::EmojiPickKeys>(config_.emojiPickKeys.value());
+        o.emojiShown                     = static_cast<int>(config_.emojiShown.value()) + 1;
         o.emojiWordEdits.clear();
         for (const auto& word : *emojiWordsTable_.words)
             o.emojiWordEdits.push_back({*word.keyword, *word.emoji, *word.on});
@@ -1024,8 +1032,7 @@ namespace fcitx {
         // Kept open while Đoán dấu is off, so it learns nothing then either.
         if (diacritics_) {
             DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
-            static constexpr uint8_t keptAfter[] = {1, 3, 5, 0};
-            DiacriticsSetKeptAfter(diacritics_.handle(), keptAfter[std::clamp(options_.keepAfter, 0, 3)]);
+            DiacriticsSetKeptAfter(diacritics_.handle(), timesToKeep(options_.keepAfter));
             const std::string extras = extrasBesideTable(options_.guessSayings);
             if (!DiacriticsSetExtras(diacritics_.handle(), extras.c_str())) {
                 NGOSEN_WARN("Đoán dấu could not load " + extras);
@@ -1662,21 +1669,18 @@ namespace fcitx {
     }
 
     void NgoSenEngine::saveAppRules() const {
-        // Method is const but locks mutable appRulesMutex_ to safely read appRules_ state
-        std::ofstream file(appRulesPath_, std::ios::trunc);
-        if (!file.is_open())
-            return;
-
+        std::ostringstream file;
         file << "# Ngó Sen Per-App Configuration\n";
         file << "# 0 = Off, 2 = Sen (1, 3, 4, 6 and 8 are read as Sen too), 5 = Preedit\n";
-        std::lock_guard<std::mutex> lock(appRulesMutex_);
-        for (const auto& pair : appRules_) {
-            bool currentIsCtx = isStartsWith(pair.first, "ctx_");
-            if (!currentIsCtx) {
-                file << pair.first << "=" << modeToInt(pair.second) << "\n";
+        {
+            std::lock_guard<std::mutex> lock(appRulesMutex_);
+            for (const auto& pair : appRules_) {
+                if (!isStartsWith(pair.first, "ctx_"))
+                    file << pair.first << "=" << modeToInt(pair.second) << "\n";
             }
         }
-        file.close();
+        if (!ngosen::replaceFile(appRulesPath_, file.str()))
+            NGOSEN_WARN("Could not save " + appRulesPath_);
     }
 
     NgoSenMode NgoSenEngine::modeFor(const std::string& appName) const {
@@ -1715,14 +1719,37 @@ namespace fcitx {
         return mode == NgoSenMode::Sen && preedit ? NgoSenMode::Preedit : mode;
     }
 
+    namespace {
+        // An entry may still carry IBus's "gtk3-im:" spelling of the app. Each name is tried as written
+        // first, so a "foo.desktop" entry still overrides "foo"; between two prefixed ones the choice is fixed.
+        template <typename Saved, typename NameOf>
+        std::optional<std::string> savedSpelling(const Saved& saved, const std::string& appName, NameOf nameOf) {
+            const std::string bareName = stripDesktopSuffix(appName);
+            for (const std::string* name : {&appName, &bareName}) {
+                if (name == &bareName && bareName == appName)
+                    break;
+                std::optional<std::string> prefixed;
+                for (const auto& item : saved) {
+                    const std::string& savedName = nameOf(item);
+                    if (savedName == *name)
+                        return savedName;
+                    if (stripImClientPrefix(savedName) == *name && (!prefixed || savedName < *prefixed))
+                        prefixed = savedName;
+                }
+                if (prefixed)
+                    return prefixed;
+            }
+            return std::nullopt;
+        }
+
+        bool spellsApp(const std::string& savedName, const std::string& appName) {
+            return savedName == appName || stripImClientPrefix(savedName) == appName;
+        }
+    } // namespace
+
     std::optional<std::string> NgoSenEngine::appRuleName(const std::string& appName) const {
         std::lock_guard<std::mutex> lock(appRulesMutex_);
-        // Exact match wins so a "foo.desktop" rule can still override "foo".
-        for (const auto& name : {appName, stripDesktopSuffix(appName)}) {
-            if (appRules_.count(name) > 0)
-                return name;
-        }
-        return std::nullopt;
+        return savedSpelling(appRules_, appName, [](const auto& rule) -> const std::string& { return rule.first; });
     }
 
     std::optional<NgoSenMode> NgoSenEngine::findAppRule(const std::string& appName) const {
@@ -1735,8 +1762,12 @@ namespace fcitx {
     }
 
     namespace {
+        const std::string& itself(const std::string& name) {
+            return name;
+        }
+
         bool listsApp(const std::unordered_set<std::string>& apps, const std::string& appName) {
-            return apps.count(appName) > 0 || apps.count(stripDesktopSuffix(appName)) > 0;
+            return savedSpelling(apps, appName, itself).has_value();
         }
 
         // Windows without a name are never saved, so they keep their entry while they are open.
@@ -1753,19 +1784,25 @@ namespace fcitx {
 
         // Fields without an app name of their own are left out; they are new in every session.
         void writeAppList(const std::string& path, const char* header, const std::unordered_set<std::string>& apps) {
-            std::ofstream file(path, std::ios::trunc);
-            if (!file.is_open())
-                return;
+            std::ostringstream file;
             file << header << "\n";
             for (const auto& app : apps) {
                 if (!isStartsWith(app, "ctx_"))
                     file << app << "\n";
             }
+            if (!ngosen::replaceFile(path, file.str()))
+                NGOSEN_WARN("Could not save " + path);
         }
 
         // Returns true when the app is in the list afterwards.
         bool flipApp(std::unordered_set<std::string>& apps, const std::string& appName) {
-            const size_t erased = apps.erase(appName) + apps.erase(stripDesktopSuffix(appName));
+            const std::string bareName = stripDesktopSuffix(appName);
+            size_t            erased   = 0;
+            for (auto it = apps.begin(); it != apps.end();) {
+                const bool spelled = spellsApp(*it, appName) || spellsApp(*it, bareName);
+                erased += spelled ? 1 : 0;
+                it = spelled ? apps.erase(it) : std::next(it);
+            }
             if (erased == 0)
                 apps.insert(appName);
             return erased == 0;
@@ -1896,6 +1933,9 @@ namespace fcitx {
         saveConfig();
         const NgoSenMode mode = modeFor(app);
         NGOSEN_INFO(std::string("Toggle key: ") + (turnOn ? "Vietnamese" : "English") + " in " + app);
+        // Keys typed raw after a switch to English look in the typing log like a field Ngó Sen gave up on.
+        // An app with no name is known by its context's address, which has no place in a shared log.
+        recorder_.add("toggle", std::string(turnOn ? "Vietnamese" : "English") + " in " + (isStartsWith(app, "ctx_") ? "an app with no name" : app));
         setMode(mode, ic);
 #if NGOSEN_USE_MODERN_FCITX_API
         instance_->showCustomInputMethodInformation(ic, turnOn ? "vi" : "en");
@@ -1955,6 +1995,7 @@ namespace fcitx {
 
     void NgoSenEngine::toggleWithoutField() {
         config_.vietnameseOn.setValue(!*config_.vietnameseOn);
+        recorder_.add("toggle", std::string(*config_.vietnameseOn ? "Vietnamese" : "English") + " with no field focused");
         saveConfig();
         setMode(globalMode(), nullptr);
         // The tray redraws only for a field, which setMode lacks here; once the most recent one is
@@ -1999,14 +2040,7 @@ namespace fcitx {
     std::optional<std::string> NgoSenEngine::appSwitchName(const std::string& appName) const {
         if (isStartsWith(appName, "ctx_"))
             return ctxSwitches_.count(appName) > 0 ? std::optional<std::string>(appName) : std::nullopt;
-        // Exact match wins so a "foo.desktop" switch can differ from "foo".
-        for (const auto& name : {appName, stripDesktopSuffix(appName)}) {
-            for (const auto& entry : *appSwitchesTables_.switches) {
-                if (*entry.app == name)
-                    return name;
-            }
-        }
-        return std::nullopt;
+        return savedSpelling(*appSwitchesTables_.switches, appName, [](const auto& entry) -> const std::string& { return *entry.app; });
     }
 
     std::optional<bool> NgoSenEngine::findAppSwitch(const std::string& appName) const {
@@ -2053,7 +2087,8 @@ namespace fcitx {
         // Both spellings, or the one left over would still apply to appName.
         const std::string bareName = stripDesktopSuffix(appName);
         auto              switches = *appSwitchesTables_.switches;
-        switches.erase(std::remove_if(switches.begin(), switches.end(), [&](const auto& entry) { return *entry.app == appName || *entry.app == bareName; }), switches.end());
+        switches.erase(std::remove_if(switches.begin(), switches.end(), [&](const auto& entry) { return spellsApp(*entry.app, appName) || spellsApp(*entry.app, bareName); }),
+                       switches.end());
         appSwitchesTables_.switches.setValue(std::move(switches));
         safeSaveAsIni(appSwitchesTables_, AppSwitchFile);
     }
@@ -2377,6 +2412,15 @@ namespace fcitx {
         return dir / "ngosen";
     }
 
+    // A mark made before the part of the log that is kept still explains keys that go out raw. A comment
+    // line, since every reader of the log starts a new field at each field line.
+    std::string NgoSenEngine::untrustedAppsLine() const {
+        std::string names;
+        for (const auto& name : surroundingUntrustedApps())
+            names += " " + name;
+        return names.empty() ? std::string() : "# surrounding text untrusted until fcitx5 restarts:" + names + "\n";
+    }
+
     std::filesystem::path NgoSenEngine::writeTypingLog() {
         const auto      dir = typingLogDir();
         std::error_code error;
@@ -2391,7 +2435,7 @@ namespace fcitx {
         std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &local);
         const auto        path = dir / (std::string("typing-") + stamp + ".log");
         const std::string text = std::string("# Ngó Sen ") + NGOSEN_VERSION + " typing log. It holds what you typed just before saving; read it before sharing.\n" +
-            "# desktop=" + getEnv("XDG_CURRENT_DESKTOP") + " session=" + getEnv("XDG_SESSION_TYPE") + "\n" + recorder_.dump();
+            "# desktop=" + getEnv("XDG_CURRENT_DESKTOP") + " session=" + getEnv("XDG_SESSION_TYPE") + "\n" + untrustedAppsLine() + recorder_.dump();
 
         UnixFD fd = UnixFD::own(open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600));
         if (!fd.isValid())
@@ -2493,7 +2537,8 @@ namespace fcitx {
         if (ic == nullptr) {
             return "unknown-app";
         }
-        const std::string& programName = ngosen::relayedAppName(ic->program(), ic->frontend(), &shellFocusedApp_);
+        // The same app reaches fcitx5 by D-Bus without IBus's prefix; one name keeps its rules together.
+        const std::string programName = stripImClientPrefix(ngosen::relayedAppName(ic->program(), ic->frontend(), &shellFocusedApp_));
         return namesNoWindow(programName) ? contextRuleName(ic) : programName;
     }
 
@@ -2570,10 +2615,11 @@ namespace fcitx {
     void NgoSenEngine::clearAppRule(const std::string& appName) {
         {
             std::lock_guard<std::mutex> lock(appRulesMutex_);
-            appRules_.erase(appName);
+            for (auto it = appRules_.begin(); it != appRules_.end();)
+                it = spellsApp(it->first, appName) ? appRules_.erase(it) : std::next(it);
         }
         auto rules = *appRulesTables_.rules;
-        rules.erase(std::remove_if(rules.begin(), rules.end(), [&appName](const auto& rule) { return *rule.app == appName; }), rules.end());
+        rules.erase(std::remove_if(rules.begin(), rules.end(), [&appName](const auto& rule) { return spellsApp(*rule.app, appName); }), rules.end());
         appRulesTables_.rules.setValue(std::move(rules));
         if (!isStartsWith(appName, "ctx_")) {
             saveAppRules();

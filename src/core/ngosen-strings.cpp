@@ -51,6 +51,13 @@ std::string stripDesktopSuffix(const std::string& program) {
     return program;
 }
 
+std::string stripImClientPrefix(const std::string& program) {
+    const size_t colon = program.find(':');
+    if (colon != std::string::npos && isEndsWith(program.substr(0, colon), "-im"))
+        return program.substr(colon + 1);
+    return program;
+}
+
 bool isWordChar(char32_t c) {
     if (c < 0x80)
         return std::isalnum(static_cast<int>(c)) != 0;

@@ -94,9 +94,10 @@ Hoàn tác.
 - **Gõ thừa phím vẫn giữ dấu:** `dduowjcd` + Space ra `được`, `coongty` + Space ra `công ty`, `nhuwg` + Space
   ra `nhưng`; bấm Backspace ngay sau đó thì trả lại chữ như lúc chưa bấm Space (`đượcd`, `côngty`).
 - **Gợi ý emoji khi gõ:** tắt sẵn; bật cho từng app bằng **Gợi ý emoji (w)** trong menu `` ` ``. Khi bật, gõ xong
-  `cười`, `con mèo` hay `haha` là hiện emoji hợp với chữ đó cạnh con trỏ (`cười` ra `Tab: 😂 …`, `con mèo` ra
-  `Tab: 🐈 🐱`); Tab để đánh số rồi chọn bằng số, Esc giữ
-  nguyên chữ. Để yên 4 giây thì danh sách tự ẩn.
+  `cười`, `con mèo` hay `haha` là hiện emoji hợp với chữ đó cạnh con trỏ (`cười` ra `; 😂 Tab 🤣 1. 😄 …`);
+  bấm phím của emoji nào là chèn emoji đó, Backspace ngay sau thì lấy lại, Esc giữ nguyên chữ. Để yên 4 giây
+  thì danh sách tự ẩn. Cài mới thì từ khoá có sẵn đang tắt: bật từng từ, hoặc **Bật hết** cho một emoji, ở trang
+  Emoji.
 - **Gợi ý chữ khi gõ:** cần bật Đoán dấu; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
   Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng
   trước. Chữ đầu câu gõ không dấu thì Đoán dấu để nguyên, nên khung mời luôn bản có dấu của nó (`viet` ra
@@ -187,7 +188,7 @@ Khi Đoán dấu bật, nó học từ chữ bạn gõ. Việc học bật sẵn
 báo của desktop.
 
 - **Học gì:** chữ có dấu mà Ngó Sen đã đưa vào ô, gồm chữ bạn tự gõ có dấu và chữ bạn bấm Backspace trả lại
-  như đã gõ đủ ba lần sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
+  như đã gõ đủ số lần đã chọn (mặc định hai lần) sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
   có dấu hay không, trừ khi bấm Backspace ngay sau khi chọn. Chữ máy tự thêm dấu chỉ được học khi bạn để nguyên tới hết đợt
   gõ kế tiếp. Không học chữ bung ra từ gõ tắt.
 - **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng `gemini`, được học sau ba
@@ -442,10 +443,10 @@ Muốn build từ bản clone trên máy, xem mục NixOS trong [TU-DUNG.md](TU-
   bằng tay.
 - Tự build từ source: xem [TU-DUNG.md](TU-DUNG.md).
 - Test tính năng chưa có trong release: cài [version thử](https://github.com/ngosen/ngosen/releases/tag/next-build),
-  build tự động khi nhánh `next` thay đổi:
+  build từ nhánh `next` khi có tính năng cần test:
 
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash
+  curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next-build/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash
   ```
 
 <a id="thiet-lap"></a>

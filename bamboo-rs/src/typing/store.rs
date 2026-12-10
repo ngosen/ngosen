@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+use std::panic::RefUnwindSafe;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -20,13 +21,33 @@ impl Store {
     /// Fails when `table` does not load or `path` is a directory. A personal file that does not
     /// load leaves the store empty and never written over; `problem` says why.
     pub fn open(table: Vec<u8>, extras: &[u8], path: impl Into<PathBuf>) -> Result<Store, String> {
-        let path = path.into();
+        Store::open_with(|| timsen::Table::from_bytes(table), extras, path.into())
+    }
+
+    /// Like [`Store::open`], with `table` shared between processes, such as a view of the file
+    /// each one maps, instead of a copy of its own. The store keeps `table` and reads it on every
+    /// lookup, so for as long as the store lives the bytes must not change and `as_ref` must
+    /// return the same slice on every call; a lookup may panic otherwise.
+    pub fn open_shared(
+        table: Arc<dyn AsRef<[u8]> + Send + Sync + RefUnwindSafe>,
+        extras: &[u8],
+        path: impl Into<PathBuf>,
+    ) -> Result<Store, String> {
+        Store::open_with(|| timsen::Table::from_shared(table), extras, path.into())
+    }
+
+    /// `table` is read only once `path` is known to be usable.
+    fn open_with(
+        table: impl FnOnce() -> Result<timsen::Table, timsen::Error>,
+        extras: &[u8],
+        path: PathBuf,
+    ) -> Result<Store, String> {
         // Recovering from a file that does not load moves it aside, which must not take a
         // directory's files with it.
         if path.is_dir() {
             return Err(format!("{} is a directory", path.display()));
         }
-        let mut table = timsen::Table::from_bytes(table).map_err(|e| e.to_string())?;
+        let mut table = table().map_err(|e| e.to_string())?;
         // A list that does not load leaves the table as it was, as on Linux.
         if !extras.is_empty() {
             let _ = table.load_extras(extras);

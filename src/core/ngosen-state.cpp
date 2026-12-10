@@ -1133,8 +1133,8 @@ namespace ngosen {
             // Taken on every key, so only the key right after the selection can use it.
             selectedBeforeKey_ = host_->takeSelection();
         }
-        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || handleWordOfferKey(keyEvent) || handleKeyAfterPick(keyEvent) ||
-            skipsKey(keyEvent))
+        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || takeBackEmoji(keyEvent) || handleWordOfferKey(keyEvent) ||
+            handleKeyAfterPick(keyEvent) || skipsKey(keyEvent))
             return;
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
@@ -1738,6 +1738,7 @@ namespace ngosen {
             held_enter_pending_ = false;
             held_enter_timer_.reset();
             emojiAfterHint_ = {};
+            emojiPick_.reset();
         }
         // A held Enter sends what waits before it, which the app may have committed already.
         if (!commitPreedit && !std::exchange(composedEndedByUs_, false))

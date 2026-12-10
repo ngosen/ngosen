@@ -14,6 +14,29 @@ fn with_macros(capitalize: bool) -> Typing {
 }
 
 #[test]
+fn an_abbreviation_inside_an_address_or_a_name_stays_as_typed() {
+    let shorthand = ChatShorthand::open(None);
+    let typed_with = |input: &str| {
+        let mut t = telex();
+        t.set_shorthand(Some(&shorthand));
+        typed(&mut t, input)
+    };
+    for input in ["ae@x ", "ko_x ", "ko/x ", "ko#x ", "ko=x ", "ko-x "] {
+        assert_eq!(typed_with(input), input);
+    }
+    for input in [
+        "ko ", "ko, ", "ko. ", "ko! ", "ko? ", "ko) ", "ko\" ", "ko* ", "ko(co) ", "ko~ ", "ko| ",
+    ] {
+        assert_eq!(typed_with(input), format!("không{}", &input[2..]));
+    }
+    // The user's own macros expand at any mark.
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    t.set_macros(Some(&Macros::new([("ae", "abc")], true)));
+    assert_eq!(typed(&mut t, "ae@x "), "abc@x ");
+}
+
+#[test]
 fn macros_expand_when_a_word_ends() {
     assert_eq!(typed(&mut telex(), "vn "), "vn ");
     let mut t = with_macros(true);
@@ -25,6 +48,17 @@ fn macros_expand_when_a_word_ends() {
     assert!(!date.contains('$') && date.contains('/'), "{date:?}");
     t.set_macros(None);
     assert_eq!(typed(&mut t, "vn "), "vn ");
+}
+
+#[test]
+fn tab_expands_a_macro_for_the_marks_backspace_kept() {
+    // Backspace keeps the marks of `drăng` on `drăn`, which Tab must look the macro up by.
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("drăn", "X")], false)));
+    typed(&mut t, "drawng⌫");
+    assert_eq!(t.preedit(), "drăn");
+    assert!(t.engine.process_key_event(crate::engine::KEY_TAB, 0));
+    assert_eq!(t.take_commit(), "X");
 }
 
 /// Types `ko` and Space, then takes the abbreviation back as Backspace right after it would.
@@ -57,6 +91,39 @@ fn an_abbreviation_taken_back_twice_stays_as_typed() {
     assert_eq!(ko(&reopened), "ko ");
     reopened.forget().unwrap();
     assert_eq!(ko(&reopened), "không ");
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn programs_sharing_the_file_count_together() {
+    // On Windows each app types through its own copy of the core, over the same file.
+    let path = std::env::temp_dir().join(format!("ngosen-kept-shared-{}", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let (one, other) = (
+        ChatShorthand::open(Some(&path)),
+        ChatShorthand::open(Some(&path)),
+    );
+    take_back_ko(&one);
+    take_back_ko(&other);
+    let ko = |shorthand: &ChatShorthand| {
+        let mut t = telex();
+        t.set_shorthand(Some(shorthand));
+        typed(&mut t, "ko ")
+    };
+    assert_eq!(
+        ko(&one),
+        "ko ",
+        "the next word reads what the other program kept"
+    );
+    let kept = |shorthand: &ChatShorthand| {
+        (shorthand.list().into_iter()).any(|(key, _, kept)| key == "ko" && kept)
+    };
+    assert!(kept(&other));
+    assert!(kept(&one), "the other program's count is read back");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "ko\t2\n");
+    // The settings window lets it expand again through one; the other sees it at the next word.
+    one.expand_again("ko").unwrap();
+    assert_eq!(ko(&other), "không ");
     let _ = std::fs::remove_file(&path);
 }
 
@@ -128,6 +195,59 @@ fn backspace_takes_back_the_keys_a_space_dropped() {
     assert_eq!(t.take_back_word().as_deref(), Some("được "));
     assert_eq!(t.preedit(), "đượcd");
     assert_eq!(t.take_back_word(), None);
+}
+
+#[test]
+fn a_word_taken_back_from_a_dropped_tail_keeps_its_keys_on_the_next_space() {
+    // The front end allows dropping again before every key, as it cannot tell a taken-back word.
+    for (keys, first, kept) in [
+        ("gieefgs", "giếng ", "giềgs "),
+        ("dduowcjd", "được ", "đượcd "),
+    ] {
+        let mut t = telex();
+        typed(&mut t, keys);
+        t.set_drop_kept_tail(true);
+        assert_eq!(typed(&mut t, " "), first);
+        assert!(t.take_back_word().is_some());
+        t.set_drop_kept_tail(true);
+        assert_eq!(typed(&mut t, " "), kept, "{keys}");
+
+        // The Linux addon takes the dropped word and reopens it itself.
+        let mut t = telex();
+        typed(&mut t, keys);
+        t.set_drop_kept_tail(true);
+        typed(&mut t, " ");
+        let dropped = t.take_dropped_word();
+        t.reopen_committed(&dropped);
+        t.set_drop_kept_tail(true);
+        assert_eq!(typed(&mut t, " "), kept, "{keys} reopened");
+    }
+}
+
+#[test]
+fn a_word_typed_again_after_a_take_back_is_emptied_drops_its_tail() {
+    let mut t = telex();
+    typed(&mut t, "gieefgs");
+    t.set_drop_kept_tail(true);
+    typed(&mut t, " ");
+    assert!(t.take_back_word().is_some());
+    t.rebuild("");
+    typed(&mut t, "gieefgs");
+    t.set_drop_kept_tail(true);
+    let asked = t.peek(Key::Char(' '));
+    assert_eq!(typed(&mut t, " "), "giếng ");
+    assert_eq!(asked.commit, "giếng ");
+}
+
+#[test]
+fn an_abbreviation_taken_back_stays_held_when_the_same_word_is_rebuilt() {
+    let shorthand = ChatShorthand::open(None);
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut t, "ko "), "không ");
+    assert!(t.take_back_word().is_some());
+    t.rebuild("ko");
+    assert_eq!(typed(&mut t, " "), "ko ");
 }
 
 #[test]

@@ -15,6 +15,7 @@
 #ifndef _FCITX5_NGOSEN_CONFIG_H_
 #define _FCITX5_NGOSEN_CONFIG_H_
 
+#include <algorithm>
 #include <cstdint>
 #include <fcitx-config/configuration.h>
 #include <fcitx-config/enum.h>
@@ -142,12 +143,17 @@ namespace fcitx {
     // How often a word must be put back before Đoán dấu keeps it as typed.
     enum class KeepAfter : std::uint8_t {
         Once       = 0,
-        ThreeTimes = 1,
-        FiveTimes  = 2,
-        Never      = 3,
+        TwoTimes   = 1,
+        ThreeTimes = 2,
     };
 
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Three times"), N_("Five times"), N_("Never"));
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Two times"), N_("Three times"));
+
+    // How many times a word is put back before it is kept as typed, for a KeepAfter choice.
+    inline std::uint8_t timesToKeep(int keepAfter) {
+        static constexpr std::uint8_t times[] = {1, 2, 3};
+        return times[std::clamp(keepAfter, 0, 2)];
+    }
 
     // The most words of a phrase the suggestion box offers beside single words.
     enum class WordPhrases : std::uint8_t {
@@ -164,6 +170,28 @@ namespace fcitx {
     };
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiOfferAt, N_("After each word"), N_("At the end of a sentence"));
+
+    // In the order of ngosen::EmojiPickKeys.
+    enum class EmojiPickKeys : std::uint8_t {
+        SemicolonThenTab,
+        TabThenSemicolon,
+        Semicolon,
+        Tab,
+        TabOpensList,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiPickKeys, N_("; the first, Tab the second"), N_("Tab the first, ; the second"), N_("; the first"), N_("Tab the first"),
+                                     N_("Tab numbers them, then a digit"));
+
+    enum class EmojiShown : std::uint8_t {
+        One,
+        Two,
+        Three,
+        Four,
+        Five,
+    };
+
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiShown, N_("1"), N_("2"), N_("3"), N_("4"), N_("5"));
 
     enum class UiLanguage : std::uint8_t {
         Vietnamese,
@@ -390,9 +418,13 @@ namespace fcitx {
         OptionWithAnnotation<WordPhrases, WordPhrasesI18NAnnotation> wordPhrases{this, "WordPhrases", _("Phrase suggestions"), WordPhrases::TwoWords};
         Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
         Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
+        // Off for new installs; the upgrade writes it on for those who had the keywords.
+        Option<bool> emojiBuiltinWords{this, "EmojiBuiltinWords", _("Built-in keywords"), false};
         Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};
         OptionWithAnnotation<EmojiPlacement, EmojiPlacementI18NAnnotation> emojiPlacement{this, "EmojiPlacement", _("Put a picked emoji"), EmojiPlacement::AfterWord};
         OptionWithAnnotation<EmojiOfferAt, EmojiOfferAtI18NAnnotation>     emojiOfferAt{this, "EmojiOfferAt", _("Offer emoji"), EmojiOfferAt::SentenceEnd};
+        OptionWithAnnotation<EmojiPickKeys, EmojiPickKeysI18NAnnotation>   emojiPickKeys{this, "EmojiPickKeys", _("Keys to pick an emoji"), EmojiPickKeys::SemicolonThenTab};
+        OptionWithAnnotation<EmojiShown, EmojiShownI18NAnnotation>         emojiShown{this, "EmojiShown", _("Most emoji shown"), EmojiShown::Five};
         Option<bool> autoNonVnRestore{this, "AutoNonVnRestore", _("Auto Restore Invalid Words"), ngosen::defaultOptions.autoNonVnRestore};
         Option<bool> modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
         Option<bool> freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};

@@ -10,11 +10,79 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.15.2-1] — 10/12/2026
+Chọn emoji bằng một phím (#1252, #1253), khi bật học, Đoán dấu nhớ qua lần khởi động lại những chữ bạn sửa hoặc trả về (#1256, #1258, #1268), gõ `ae@gmail.com` không còn bung chữ tắt (#1267), cửa sổ cài đặt giữ dữ liệu khi fcitx5 chưa trả lời (#1262, #1266), và ở kiểu icon màu, icon tray tiếng Anh nay là chữ E vẽ bằng mầm ngó sen (#1274), còn icon tiếng Việt có chót mầm ửng hồng đào (#1275).
+Tải ở [ngosen-1.15.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.2-1).
+
+### Thêm
+
+- Chọn emoji nay chỉ cần bấm một phím: `;` chèn emoji đầu, Tab emoji thứ hai, phím số các emoji sau; chỉ có một
+  emoji thì `;` hay Tab đều chèn nó. Bấm Backspace ngay sau thì lấy lại chữ. Trang Emoji có thêm ô "Phím chọn
+  emoji" (đảo `;` và Tab, chỉ dùng một phím, hoặc giữ cách cũ "Tab mở danh sách rồi bấm số", hợp với VNI) và ô
+  "Số emoji hiện ra" (1–5). Ai gõ VNI và muốn chọn emoji thứ ba trở đi bằng bàn phím thì chọn cách cũ. (#1252, #1253)
+- Trang Emoji có công tắc "Từ khoá có sẵn" và nút "Bật hết / Tắt hết" cho từng emoji, để chỉ giữ vài emoji mà
+  không phải tắt từng từ khoá. Cài mới thì công tắc tắt; máy đang dùng cập nhật lên vẫn giữ bật. (#1252, #1253)
+- Khi bật học, trả lại chữ Đoán dấu đã đổi đủ số lần đã chọn thì ngay lần gõ sau, chữ đó được giữ nguyên như gõ ở
+  mọi ô, kể cả sau khi khởi động lại. Ví dụ, trả `chất` về `chat` đủ lần bằng Backspace hoặc Ctrl thì `chat` không
+  còn bị đổi thành `chất`. Bấm Quên hết để xoá danh sách này. (#1256)
+- Ô "Giữ chữ như đã gõ khi trả về" ở trang Đoán dấu nay có các mức Một lần, Hai lần và Ba lần, mặc định Hai lần.
+  Mức này quy định phải trả lại chữ Đoán dấu đã đổi bao nhiêu lần bằng Backspace hoặc Ctrl để chữ đó được giữ
+  nguyên như gõ. Khi cập nhật, Một lần giữ nguyên, còn Năm lần và Không bao giờ chuyển sang Ba lần. Máy đã lưu
+  Ba lần chuyển sang Hai lần vì fcitx5 cũ lưu cả mức mặc định Ba lần, nên không biết ai đã tự chọn mức đó. (#1258)
+- Khi bật học, Đoán dấu nay tính cả lần bạn bấm Backspace vào chữ sai rồi chọn chữ đúng trong Khung gợi ý.
+  Chỉ chọn để sửa chữ đã gõ mới được tính. Đoán dấu vẫn học sau hai lần sửa liền và nay nhớ lần đầu cả khi
+  bạn khởi động lại máy hay Ngó Sen. (#1268)
+- Nhật ký gõ nay ghi lý do khi Ngó Sen chuyển sang gõ không dấu: app làm sai một lần xoá nên Ngó Sen gõ phím như
+  đã bấm (và giữ như vậy trong ô đó hay trong cả app tới khi khởi động lại fcitx5), một chữ được giữ nguyên như
+  gõ, hoặc tiếng Việt vừa bị tắt bằng phím tắt hay menu. Nhờ vậy nhật ký người dùng gửi lên cho biết vì sao bị
+  mất dấu, kể cả khi lúc đó không bật nhật ký fcitx5. (#1263)
+
+### Thay đổi
+
+- Icon tray màu xanh và kem lúc tắt tiếng Việt nay là chữ E vẽ bằng các mầm ngó sen thay cho hình lát ngó sen.
+  Nét đứng và nét ngang dưới của chữ E mọc chung gốc ở góc dưới bên trái, cùng kiểu với chữ V của icon tiếng Việt. (#1274)
+- Ở kiểu icon màu, icon tray khi gõ tiếng Việt nay có chót hai mầm ngó sen ửng hồng đào, giống icon cửa sổ cài
+  đặt. Hình dáng không đổi. (#1275)
+
 ### Sửa
 
+- Gõ `ae@gmail.com`, `ko_x` hay `ko/x` nay ra đúng như đã gõ. Chữ tắt có sẵn khi chat chỉ bung khi bấm Space,
+  Enter hoặc gõ một trong các dấu `, . ! ? ; : ( ) ] } " ' * ~ |`. Gõ dấu khác ngay sau chữ tắt thì chữ giữ nguyên.
+  Các mục Gõ tắt tự thêm vẫn bung sau mọi dấu. (#1267)
+- Cửa sổ cài đặt không còn xoá mất gõ tắt, keymap tuỳ chỉnh hay từ khoá emoji đã đổi khi lúc mở trang không đọc
+  được bảng từ fcitx5 (ví dụ fcitx5 đang khởi động lại). Trước đó trang tưởng bảng trống, thêm một dòng rồi lưu là
+  mất hết các dòng cũ; nay trang báo không đọc được và không lưu đè lên bảng. Trang Gõ chữ, Đoán chữ và Emoji cũng
+  không báo "Chưa bật ở app nào" chỉ vì đọc danh sách app không được, và trang Theo từng app hiện ngôn ngữ phím
+  chuyển đã nhớ cho từng app khi fcitx5 còn chạy Ngó Sen cũ hơn 1.13. (#1262)
+- Sau khi báo không đọc được gõ tắt, keymap hay từ khoá emoji, cửa sổ cài đặt nay tự đọc lại khi fcitx5 trả lời lại (lúc
+  bấm vào cửa sổ hoặc sau một lần lưu), không cần mở lại cửa sổ. Trong lúc chưa đọc được, nút Xuất từ khoá emoji
+  không ghi đè tệp đã chọn bằng tệp rỗng. (#1266)
+- Bấm Backspace ngay sau khi Đoán dấu đổi chữ nay lấy lại chữ đã gõ cả khi có số dính ngay sau chữ. Ví dụ,
+  `chặt1 ` về `chat1`. Khi bật học, những lần trả lại này cũng được tính để giữ nguyên chữ như gõ khi đủ số lần đã
+  chọn. (#1257)
+- Gõ tắt nay vẫn giữ `ko` như đã gõ nếu bạn đã trả `không` về `ko` bằng Backspace hai lần liên tiếp ở app khác,
+  kể cả khi có lần lưu file thất bại. Ngó Sen cũng chỉ đọc lại file ghi nhớ các chữ này khi file thay đổi. (#1264)
+- App đi qua IBus (như Firefox flatpak) nay mang cùng một tên với khi đi đường khác, nên chế độ gõ, ngôn ngữ nhớ theo
+  app, Vim mode, emoji, teencode và gợi ý chữ bật ở đường này cũng có ở đường kia. Luật đã lưu dưới tên cũ
+  (`gtk3-im:org.mozilla.firefox`) vẫn giữ hiệu lực, và trang Theo từng app gộp hai tên thành một app. (#1261)
+- Luật theo từng app (chế độ gõ, Vim mode, emoji, teencode, gợi ý chữ) nay không còn bị mất hết khi máy hết chỗ
+  trống hoặc fcitx5 bị tắt ngang đúng lúc đang lưu: tệp cũ được giữ nguyên tới khi tệp mới ghi xong. (#1259)
+- Gõ `gieefgs` rồi Space ra `giếng`, bấm Backspace lấy lại `giềgs` rồi Space lần nữa nay giữ `giềgs`. Trước đó
+  Space lần hai lại cắt đuôi thành `giề`. (#1240)
 - Trong Gõ Sen với Telex, gõ `mess` (chữ tiếng Anh, hiện như gõ), bấm Backspace còn `mes`, rồi gõ `c` nay ra
   `mesc`. Trước đó dấu sắc mà chữ `s` thứ hai đã bỏ quay lại, thành `méc`. Gõ `Sose`, Backspace rồi `t` vẫn ra
-  `Sót` như trước, vì ở đó không phím nào bỏ dấu.
+  `Sót` như trước, vì ở đó không phím nào bỏ dấu. (#1245)
+- Với Telex, gõ `isS`, bấm Backspace rồi gõ `h` nay ra `ih`, như khi gõ `iss`. Trước đó ra `ish`. (#1235)
+- Với Telex, nếu đặt gõ tắt `rose` thành `X`, gõ `rose` rồi bấm Enter (hoặc Tab ở chế độ Preedit) nay cũng
+  ra `X`. Trước đó bấm Space ra `X`, còn Enter hoặc Tab ra `rose`. Lỗi chỉ gặp ở chữ viết tắt mà Telex sẽ thêm
+  dấu khi gõ. (#1246)
+- Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234, #1241)
+- Bấm Quên hết lúc khung gợi ý chữ đang hiện, rồi bấm `;` hay phím số, nay phím đó ra trong ô. Trước đó phím bị
+  nuốt mất: không chọn được chữ nào mà cũng không gõ ra. (#1260)
+- App có terminal trong trang (xterm.js) mà Ngó Sen đã nhận ra khi app đi qua IBus nay cũng được nhận ra khi app đi
+  đường khác, nên mấy chữ đầu không còn gõ sai trong lúc Ngó Sen nhận ra lại. (#1265)
+- Version thử `next-build` nay chỉ build khi có tính năng cần test, không còn build lại mỗi lần nhánh `next`
+  thay đổi. (#1238)
 
 ## [1.15.1-1] — 08/12/2026
 Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), extension GNOME Shell sẵn sàng để bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Gõ Sen với Telex nay cho `ih` khi gõ `iss` (hiện `í` rồi `is`), bấm Backspace rồi gõ `h` (#1225, #1229, #1232).

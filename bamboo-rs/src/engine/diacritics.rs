@@ -5,7 +5,7 @@
 //! Đoán dấu for one field: the run of words since it started, guessed by the personal dictionary
 //! every field shares, and the changes the front end applies to what the field shows.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
@@ -14,9 +14,10 @@ use timsen::{
     ToneStyle, shows_keys_at,
 };
 
-use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, WordNear};
+use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, TOUCH_BONUS, WordNear};
 use super::offered;
 use super::recency::Recency;
+use crate::dry::is_dry;
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
@@ -24,12 +25,13 @@ use crate::text::{has_any_vietnamese_rune, without_diacritics};
 const MEANT_AFTER: u8 = 3;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
-const KEPT_AFTER: u8 = 3;
+const KEPT_AFTER: u8 = 2;
 /// How many times in a row a word is reopened and typed over as the same word before it is
 /// corrected so at its word end.
 const CORRECTED_AFTER: u8 = 2;
 /// The first line of the file corrections are kept in.
 const CORRECTIONS_HEADER: &str = "ngosen-corrections 1";
+const KEPT_HEADER: &str = "ngosen-kept 1";
 /// What the counts of the learned words the table lacks may add up to before they are halved: a
 /// slip left alone fades, while a word typed on is learned again.
 pub const NEW_WORDS_CAP: u64 = 260;
@@ -97,6 +99,7 @@ pub enum RevertScope {
 
 /// Words Đoán dấu marked that the user left so, `None` for the others of their run, with the
 /// learning epoch and forget count of that run.
+#[derive(Clone)]
 struct LeftGuesses {
     words: Vec<Option<String>>,
     epoch: u64,
@@ -104,11 +107,15 @@ struct LeftGuesses {
 }
 
 /// Words the revert key put back as typed, with what Đoán dấu showed from the first to the last.
+#[derive(Clone)]
 struct Reverted {
     held: Vec<Held>,
     first: usize,
     guessed: Vec<String>,
 }
+
+/// A word start no learning epoch or forget count matches.
+const BEFORE_ANY: (u64, u64) = (u64::MAX, u64::MAX);
 
 /// Whether keys hold a mark key after a vowel, as those of a word the engine took back do.
 fn carries_mark_key(keys: &str) -> bool {
@@ -213,11 +220,13 @@ fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
         .map(|w| {
             let swap = if w.slip.swapped { SWAP_BONUS } else { 0.0 };
             let later = if w.slip.beside { beside } else { 0.0 };
+            let touch = if w.slip.touched { TOUCH_BONUS } else { 0.0 };
+            let bonus = swap.max(touch);
             Nearby {
                 word: &w.word,
                 cost: w.slip.cost,
-                keep_bonus: swap,
-                later_bonus: swap.max(later),
+                keep_bonus: bonus,
+                later_bonus: bonus.max(later),
             }
         })
         .collect()
@@ -247,18 +256,35 @@ pub struct Learning {
     /// How many of those it takes to learn the word as typed; 0 never learns it.
     kept_after: AtomicU8,
     /// For each word reopened and typed over, the word it became and how many times in a row.
-    /// Kept in memory only.
+    /// Saved with the corrections, as the two times may be days apart.
     typed_over: Mutex<HashMap<String, (String, u8)>>,
     /// The words typed over often enough, and the word each becomes.
     corrections: Mutex<Corrections>,
+    /// The words put back as typed often enough, in lower case: Đoán dấu leaves them as typed.
+    kept: Mutex<Kept>,
     /// When each learned word was last learned, for the suggestion box.
     recency: Mutex<Recency>,
 }
 
 #[derive(Default)]
+struct Kept {
+    words: BTreeSet<String>,
+    /// Whether `words` changed since [`Learning::kept_to_save`] last gave them.
+    changed: bool,
+}
+
+/// A word's count toward a correction, and the correction itself.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TypedOver {
+    count: Option<(String, u8)>,
+    correction: Option<String>,
+}
+
+#[derive(Default)]
 struct Corrections {
     words: HashMap<String, String>,
-    /// Whether `words` changed since [`Learning::corrections_to_save`] last gave them.
+    /// Whether `words` or the counts typed over changed since [`Learning::corrections_to_save`]
+    /// last gave them.
     changed: bool,
 }
 
@@ -273,6 +299,7 @@ impl Learning {
             kept_after: AtomicU8::new(KEPT_AFTER),
             typed_over: Mutex::default(),
             corrections: Mutex::default(),
+            kept: Mutex::default(),
             recency: Mutex::default(),
         }
     }
@@ -299,6 +326,9 @@ impl Learning {
 
     /// Learns `run` into `dictionary`, noting its words as used now.
     pub(crate) fn teach(&self, dictionary: &mut Dictionary, run: &[Option<&str>]) {
+        if is_dry() {
+            return;
+        }
         dictionary.learn(run);
         self.recency().note(run.iter().flatten().copied());
     }
@@ -317,20 +347,75 @@ impl Learning {
     }
 
     /// Counts a fixed word put back as typed; true once that happened often enough to keep it so.
-    fn kept(&self, word: &str) -> bool {
+    pub(crate) fn kept(&self, word: &str) -> bool {
         let after = self.kept_after.load(Ordering::SeqCst);
         if after == 0 {
             return false;
         }
         let word = word.to_lowercase();
         let mut counts = self.put_back();
+        if is_dry() {
+            let count = counts.get(&word).copied().unwrap_or(0);
+            return count.saturating_add(1) >= after;
+        }
         let count = counts.entry(word.clone()).or_default();
         *count = count.saturating_add(1);
         let kept = *count >= after;
         if kept {
             counts.remove(&word);
+            drop(counts);
+            let mut words = self.kept_words();
+            words.changed |= words.words.insert(word);
         }
         kept
+    }
+
+    fn kept_words(&self) -> MutexGuard<'_, Kept> {
+        self.kept.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether `word` was put back as typed often enough to stay so.
+    pub(crate) fn keeps_as_typed(&self, word: &str) -> bool {
+        self.on.load(Ordering::SeqCst) && self.kept_words().words.contains(&word.to_lowercase())
+    }
+
+    /// Takes in what [`Learning::kept_to_save`] gave in an earlier session; anything else reads
+    /// as no words.
+    pub fn load_kept(&self, text: &str) {
+        let mut lines = text.lines();
+        if lines.next() != Some(KEPT_HEADER) {
+            return;
+        }
+        let words = (lines.map(str::to_lowercase))
+            .filter(|w| !w.is_empty())
+            .collect();
+        *self.kept_words() = Kept {
+            words,
+            changed: false,
+        };
+    }
+
+    /// The text to keep the words kept as typed in, if they changed since the last call; empty
+    /// when there are none.
+    pub fn kept_to_save(&self) -> Option<String> {
+        let mut kept = self.kept_words();
+        if !std::mem::take(&mut kept.changed) {
+            return None;
+        }
+        if kept.words.is_empty() {
+            return Some(String::new());
+        }
+        let lines = (kept.words.iter()).map(|w| format!("{w}\n"));
+        Some(
+            std::iter::once(format!("{KEPT_HEADER}\n"))
+                .chain(lines)
+                .collect(),
+        )
+    }
+
+    /// What [`Learning::kept_to_save`] gave could not be written.
+    pub fn kept_unsaved(&self) {
+        self.kept_words().changed = true;
     }
 
     fn typed_over(&self) -> MutexGuard<'_, HashMap<String, (String, u8)>> {
@@ -348,14 +433,32 @@ impl Learning {
         if lines.next() != Some(CORRECTIONS_HEADER) {
             return;
         }
-        let words = lines
-            .filter_map(|line| {
-                let (typed, meant) = line.split_once('\t')?;
-                let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
-                (could_be_corrected(&typed) && could_be_corrected(&meant) && typed != meant)
-                    .then_some((typed, meant))
-            })
-            .collect();
+        let (mut words, mut counts) = (HashMap::new(), HashMap::new());
+        for line in lines {
+            // A third column holds a count toward a correction; older versions skip such lines.
+            let mut fields = line.split('\t');
+            let (Some(typed), Some(meant)) = (fields.next(), fields.next()) else {
+                continue;
+            };
+            let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
+            if !could_be_corrected(&typed) || !could_be_corrected(&meant) || typed == meant {
+                continue;
+            }
+            match (fields.next(), fields.next()) {
+                (None, _) => {
+                    words.insert(typed, meant);
+                }
+                (Some(count), None) => {
+                    if let Ok(count @ 1..CORRECTED_AFTER) = count.parse::<u8>() {
+                        counts.insert(typed, (meant, count));
+                    }
+                }
+                _ => {}
+            }
+        }
+        counts.retain(|typed, _| !words.contains_key(typed));
+        let mut typed_over = self.typed_over();
+        *typed_over = counts;
         *self.corrections() = Corrections {
             words,
             changed: false,
@@ -365,11 +468,12 @@ impl Learning {
     /// The text to keep the corrections in, if they changed since the last call; empty when
     /// there are none.
     pub fn corrections_to_save(&self) -> Option<String> {
+        let counts = self.typed_over();
         let mut corrections = self.corrections();
         if !std::mem::take(&mut corrections.changed) {
             return None;
         }
-        if corrections.words.is_empty() {
+        if corrections.words.is_empty() && counts.is_empty() {
             return Some(String::new());
         }
         let mut words: Vec<_> = corrections.words.iter().collect();
@@ -377,6 +481,11 @@ impl Learning {
         let mut text = format!("{CORRECTIONS_HEADER}\n");
         for (typed, meant) in words {
             text.push_str(&format!("{typed}\t{meant}\n"));
+        }
+        let mut counts: Vec<_> = counts.iter().collect();
+        counts.sort_unstable();
+        for (typed, (meant, count)) in counts {
+            text.push_str(&format!("{typed}\t{meant}\t{count}\n"));
         }
         Some(text)
     }
@@ -398,7 +507,7 @@ impl Learning {
     /// Counts `typed` reopened and typed over as `meant`, both lower case; corrected so once that
     /// happened often enough in a row.
     pub(crate) fn count_typed_over(&self, typed: &str, meant: &str) {
-        if !self.on.load(Ordering::SeqCst) {
+        if !self.on.load(Ordering::SeqCst) || is_dry() {
             return;
         }
         let mut counts = self.typed_over();
@@ -409,19 +518,60 @@ impl Learning {
             *entry = (meant.to_string(), 0);
         }
         entry.1 += 1;
+        let mut corrections = self.corrections();
+        corrections.changed = true;
         if entry.1 >= CORRECTED_AFTER {
             counts.remove(typed);
-            let mut corrections = self.corrections();
-            let before = corrections
+            corrections
                 .words
                 .insert(typed.to_string(), meant.to_string());
-            corrections.changed |= before.as_deref() != Some(meant);
         }
     }
 
     /// `typed` was reopened and committed some other way: the count starts again.
     pub(crate) fn uncount_typed_over(&self, typed: &str) {
-        self.typed_over().remove(typed);
+        if is_dry() || !self.on.load(Ordering::SeqCst) {
+            return;
+        }
+        let mut counts = self.typed_over();
+        if counts.remove(typed).is_some() {
+            self.corrections().changed = true;
+        }
+    }
+
+    /// Where `typed`, in lower case, stands toward a correction, to put back with
+    /// [`Learning::restore_typed_over`] when what counted it is undone.
+    pub(crate) fn typed_over_state(&self, typed: &str) -> TypedOver {
+        let counts = self.typed_over();
+        let corrections = self.corrections();
+        TypedOver {
+            count: counts.get(typed).cloned(),
+            correction: corrections.words.get(typed).cloned(),
+        }
+    }
+
+    /// Puts `typed` back to `before` if it still stands at `after`: a forget, or the word learned
+    /// in another field since, is left as it is.
+    pub(crate) fn restore_typed_over(&self, typed: &str, after: &TypedOver, state: TypedOver) {
+        if is_dry() {
+            return;
+        }
+        let mut counts = self.typed_over();
+        let mut corrections = self.corrections();
+        if counts.get(typed) != after.count.as_ref()
+            || corrections.words.get(typed) != after.correction.as_ref()
+        {
+            return;
+        }
+        match state.count {
+            Some(count) => counts.insert(typed.to_string(), count),
+            None => counts.remove(typed),
+        };
+        match state.correction {
+            Some(meant) => corrections.words.insert(typed.to_string(), meant),
+            None => corrections.words.remove(typed),
+        };
+        corrections.changed = true;
     }
 
     /// The word `typed`, in lower case, was corrected to.
@@ -433,16 +583,22 @@ impl Learning {
     }
 
     pub(crate) fn drop_correction(&self, typed: &str) {
+        if is_dry() {
+            return;
+        }
+        let mut counts = self.typed_over();
         let mut corrections = self.corrections();
-        corrections.changed |= corrections.words.remove(typed).is_some();
-        drop(corrections);
-        self.typed_over().remove(typed);
+        let counted = counts.remove(typed).is_some();
+        corrections.changed |= corrections.words.remove(typed).is_some() || counted;
     }
 
     /// Counts a word typed and left alone; true once that happened often enough to mean it.
     fn means(&self, word: &str) -> bool {
         let word = word.to_lowercase();
         let mut counts = self.left_alone();
+        if is_dry() {
+            return counts.get(&word).copied().unwrap_or(0) + 1 >= MEANT_AFTER;
+        }
         let count = counts.entry(word.clone()).or_default();
         *count += 1;
         let meant = *count >= MEANT_AFTER;
@@ -454,6 +610,9 @@ impl Learning {
 
     /// Takes back the last count of a word that was reopened: it counts when it ends again.
     fn uncount(&self, word: &str) {
+        if is_dry() {
+            return;
+        }
         let word = word.to_lowercase();
         let mut counts = self.left_alone();
         if let Some(count) = counts.get_mut(&word) {
@@ -468,11 +627,16 @@ impl Learning {
     pub fn forgot(&self) {
         self.left_alone().clear();
         self.put_back().clear();
-        self.typed_over().clear();
+        let mut counts = self.typed_over();
         let mut corrections = self.corrections();
-        corrections.changed |= !corrections.words.is_empty();
+        corrections.changed |= !corrections.words.is_empty() || !counts.is_empty();
         corrections.words.clear();
-        drop(corrections);
+        counts.clear();
+        drop((counts, corrections));
+        let mut kept = self.kept_words();
+        kept.changed |= !kept.words.is_empty();
+        kept.words.clear();
+        drop(kept);
         self.recency().clear();
         self.forgets.fetch_add(1, Ordering::SeqCst);
         self.epoch.fetch_add(1, Ordering::SeqCst);
@@ -483,10 +647,17 @@ impl Learning {
     }
 
     pub fn set(&self, on: bool) {
+        // Turned on, it keeps the counts read from the file, which learning starts off for.
+        if !on {
+            let mut counts = self.typed_over();
+            if !counts.is_empty() {
+                counts.clear();
+                self.corrections().changed = true;
+            }
+        }
         if self.on.swap(on, Ordering::SeqCst) != on {
             self.left_alone().clear();
             self.put_back().clear();
-            self.typed_over().clear();
             self.epoch.fetch_add(1, Ordering::SeqCst);
         }
     }
@@ -500,6 +671,31 @@ impl Learning {
     }
 }
 
+/// What a key tried would do to the word.
+pub enum Tried {
+    Grows(TriedWord),
+    /// Space ends `word`, which the field gets as this unless Đoán dấu, when `guessed`, marks it.
+    Ends {
+        word: String,
+        guessed: bool,
+    },
+}
+
+/// The word a key tried would make, as composed and as its keys.
+pub struct TriedWord {
+    pub typed: String,
+    pub keys: String,
+    /// The key only added a tone. That weighs mostly the word it ends (`kí`) and the words its
+    /// keys spell (`kis`, toward `kiss`), and only a share of the words that grow from it (kích,
+    /// kín…).
+    pub tone_only: bool,
+}
+
+/// How much a tone typed mid-word counts the words that grow from it: many put the tone last, but
+/// those who type it after its vowel (`nguowfi`) must not see it score nothing.
+const TONE_MID_WORD_SHARE: f64 = 0.03;
+
+#[derive(Clone)]
 pub struct Diacritics {
     dictionary: Arc<Mutex<Dictionary>>,
     /// Spellings a word typed without marks may mean as it is.
@@ -509,6 +705,8 @@ pub struct Diacritics {
     run_epoch: u64,
     /// The forget count when the run started.
     run_forgets: u64,
+    /// The learning epoch and forget count when the word being typed began.
+    word_since: Option<(u64, u64)>,
     /// The fixing margin the run started with, which it keeps when the setting changes.
     run_margin: Option<f64>,
     run: Option<Run<'static>>,
@@ -518,6 +716,8 @@ pub struct Diacritics {
     typed: Vec<String>,
     /// Changes not pulled yet, each with the count of words committed when its part ended.
     changes: Vec<(Change, usize)>,
+    /// The changes the front end last pulled, which it may still fail to show.
+    pulled: Vec<(Change, usize)>,
     /// The forget count when the changes not pulled were made.
     changes_forgets: u64,
     /// Words committed since the field last moved its cursor; changes are placed from it.
@@ -542,6 +742,12 @@ pub struct Diacritics {
     held: Vec<usize>,
     /// Words of the run a macro put there: the user did not type them, so they are never learned.
     from_macro: Vec<usize>,
+    /// Words of the run begun before a forget or a change to learning: never learned.
+    begun_before: Vec<usize>,
+    /// When each word of the run began, as `word_since` was then.
+    began: Vec<(u64, u64)>,
+    /// When the word the front end took back began, for the word it reopens as.
+    reopened_since: Option<(u64, u64)>,
     /// Words of the run picked from the suggestion box: learned as words typed with marks are,
     /// but the last only once typed on.
     picked: Vec<usize>,
@@ -788,11 +994,13 @@ impl Diacritics {
             learning,
             run_epoch,
             run_forgets,
+            word_since: None,
             run_margin: None,
             run: None,
             starts_bare: false,
             typed: Vec::new(),
             changes: Vec::new(),
+            pulled: Vec::new(),
             changes_forgets: run_forgets,
             words: 0,
             over: false,
@@ -804,6 +1012,9 @@ impl Diacritics {
             undone: Vec::new(),
             held: Vec::new(),
             from_macro: Vec::new(),
+            begun_before: Vec::new(),
+            began: Vec::new(),
+            reopened_since: None,
             picked: Vec::new(),
             last_pick: 0,
             pick_split: false,
@@ -924,6 +1135,26 @@ impl Diacritics {
         typed_over(&self.learning, &self.spelling, typed, meant);
     }
 
+    /// What a word reopened now must carry for [`Diacritics::learns_since`].
+    pub fn learning_epoch(&self) -> u64 {
+        self.learning.epoch()
+    }
+
+    /// Whether learning is on and was neither turned off nor forgotten since `epoch`.
+    pub fn learns_since(&self, epoch: u64) -> bool {
+        self.learning.allows(epoch)
+    }
+
+    /// Where `typed` stands toward a correction, before something that may be taken back counts it.
+    pub fn typed_over_state(&self, typed: &str) -> TypedOver {
+        self.learning.typed_over_state(&typed.to_lowercase())
+    }
+
+    pub fn restore_typed_over(&self, typed: &str, after: &TypedOver, before: TypedOver) {
+        self.learning
+            .restore_typed_over(&typed.to_lowercase(), after, before);
+    }
+
     /// Word `typed` was reopened and replaced by something other than one typed word.
     pub fn not_typed_over(&self, typed: &str) {
         self.learning.uncount_typed_over(&typed.to_lowercase());
@@ -946,43 +1177,65 @@ impl Diacritics {
         !self.changes.is_empty()
     }
 
-    pub fn undo_fix(&mut self) -> Option<(String, String)> {
+    /// Takes the fix of the last word back: the text the field shows from it on, the word as
+    /// typed, and the digits typed onto it (`1` in `chat1 `), which reopen with it.
+    pub fn undo_fix(&mut self) -> Option<(String, String, String)> {
         self.settle_revert();
         // Until the front end applies the changes, the field does not show the fix.
         if !self.can_undo() || !self.changes.is_empty() {
             return None;
         }
-        let (shown, typed, from_macro) = self.pop_last_word()?;
+        let tail = self.tail.clone().unwrap_or_default();
+        // A macro's own digits and punctuation are no key typed after it.
+        let macro_word = self
+            .from_macro
+            .last()
+            .is_some_and(|&at| at + 1 == self.typed.len());
+        let (shown, typed, from_macro) = self.pop_last_word(!macro_word)?;
         self.reopened = Some((typed.clone(), from_macro));
-        Some((shown, typed))
+        let digits = tail
+            .chars()
+            .take(tail.chars().count().saturating_sub(1))
+            .collect();
+        Some((shown, typed, digits))
     }
 
     /// Takes the last word committed out of the run for the engine to reopen: the text the field
     /// shows from it on, the word as committed, and whether a macro put it there.
-    fn pop_last_word(&mut self) -> Option<(String, String, bool)> {
-        // Only the key that ended the word may follow it, since the word reopens as letters alone
-        // and anything else after it (a digit) would be lost.
-        if self.tail.as_ref().is_some_and(|t| t.chars().count() > 1) {
+    /// With `digits`, digits typed onto the word may come before the key that ended it.
+    fn pop_last_word(&mut self, digits: bool) -> Option<(String, String, bool)> {
+        // Only the key that ended the word may follow it, since the word reopens as letters
+        // alone and anything else after it would be lost; digits reopen with it when the caller
+        // keeps them.
+        let kept_before_end = |t: &String| {
+            let mut before = t.chars().rev().skip(1).peekable();
+            before.peek().is_none() || digits && before.all(|c| c.is_ascii_digit())
+        };
+        if self.tail.as_ref().is_some_and(|t| !kept_before_end(t)) {
             return None;
         }
         let tail = self.tail.take()?;
         let run = self.run.as_mut()?;
         let shown = run.shown().last()?.clone() + &tail;
         run.pop();
+        let run_len = run.len();
         let typed = self.typed.pop()?;
         let from_macro = self.from_macro.last() == Some(&self.typed.len());
         if from_macro {
             self.from_macro.pop();
         }
+        let since = self.pop_began();
+        // The word reopens as it began, so one begun before a forget stays out of learning.
+        self.word_since = Some(since);
         self.picked.retain(|&k| k < self.typed.len());
         self.plain.retain(|&k| k < self.typed.len());
         self.words -= 1;
         self.field.pop();
         self.over = false;
-        self.learned = self.learned.min(run.len());
+        self.learned = self.learned.min(run_len);
         // Every word before the one taken back was typed on.
-        self.guess_end = run.len();
-        self.changed_guesses.retain(|&k| k < run.len());
+        self.guess_end = run_len;
+        self.changed_guesses.retain(|&k| k < run_len);
         self.later_fix = false;
         Some((shown, typed, from_macro))
     }
@@ -1182,6 +1435,53 @@ impl Diacritics {
         shows_keys_at(share, keys, showing)
     }
 
+    /// How likely each key tried is after the words the run shows, by the words it grows into or
+    /// the word it ends, with what was learned when `learned` says so; 0 for None. All are weighed
+    /// on one snapshot, so they compare. All are 0 when Space ends a bare word Đoán dấu may mark,
+    /// since only its guess tells which word the field ends up with.
+    pub fn key_weights(&self, tried: &[Option<Tried>], learned: bool) -> Vec<f64> {
+        let dictionary = lock(&self.dictionary);
+        let growths = self
+            .growths
+            .get_or_init(|| shared_completer(dictionary.table()));
+        let personal = learned.then(|| dictionary.snapshot());
+        let shown = self.shown_before();
+        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let weigh = |w: &TriedWord| {
+            let (table, personal) = (dictionary.table(), personal.as_deref());
+            if w.tone_only {
+                growths.word_weight(table, personal, &context, &w.typed)
+                    + growths.prefix_weight(table, personal, &context, &w.keys, &w.keys)
+                    + TONE_MID_WORD_SHARE
+                        * growths.prefix_weight(table, personal, &context, &w.typed, &w.keys)
+            } else {
+                growths.prefix_weight(table, personal, &context, &w.typed, &w.keys)
+            }
+        };
+        let mut unsure = false;
+        let weights = (tried.iter())
+            .map(|t| match t {
+                None => 0.0,
+                Some(Tried::Grows(w)) => weigh(w),
+                Some(Tried::Ends { word, guessed }) => {
+                    let (table, personal) = (dictionary.table(), personal.as_deref());
+                    let exact = growths.exact_word_weight(table, personal, &context, word);
+                    unsure |= *guessed
+                        && !self.changes_nothing
+                        && without_diacritics(word) == *word
+                        && !self.keeps_plain(word)
+                        && !(learned && self.learning.keeps_as_typed(word))
+                        && growths.word_weight(table, personal, &context, word) > exact;
+                    exact
+                }
+            })
+            .collect();
+        if unsure {
+            return vec![0.0; tried.len()];
+        }
+        weights
+    }
+
     /// Takes the words of the last pick back out of the run: the text the field shows from them
     /// to the cursor. None when the last words are not those, or before the changes are applied.
     pub fn take_back_pick(&mut self) -> Option<String> {
@@ -1197,11 +1497,11 @@ impl Diacritics {
         if !self.changes.is_empty() || !all_picked || !single_keys {
             return None;
         }
-        let mut shown = self.pop_last_word()?.0;
+        let mut shown = self.pop_last_word(false)?.0;
         for _ in 1..self.last_pick {
             // The word before ends with what the field shows between the two.
             self.tail = self.field.last().map(|(_, after)| after.clone());
-            shown = self.pop_last_word()?.0 + &shown;
+            shown = self.pop_last_word(false)?.0 + &shown;
         }
         self.last_pick = 0;
         Some(shown)
@@ -1374,10 +1674,16 @@ impl Diacritics {
     /// Word `at` of the run was put back as typed after its fix: learned so once that happened
     /// often enough, and not learned at all until then. A macro's word is never learned.
     fn put_back_as_typed(&mut self, at: usize) {
-        if self.from_macro.contains(&at) {
+        if self.from_macro.contains(&at) || self.begun_before.contains(&at) {
             return;
         }
-        if self.learning.allows(self.run_epoch) && self.learning.kept(&self.typed[at]) {
+        let kept = {
+            // Checked under the lock a forget takes, so a forget never comes between the check
+            // and the word going on the list.
+            let _dictionary = lock(&self.dictionary);
+            self.learning.allows(self.run_epoch) && self.learning.kept(&self.typed[at])
+        };
+        if kept {
             self.learn_as_typed(at);
         } else {
             self.held.push(at);
@@ -1518,6 +1824,7 @@ impl Diacritics {
         }
         // Only now: the run this commit's words started has forgotten the tail of the one before.
         self.tail = tail;
+        self.word_since = None;
     }
 
     /// The field no longer shows the space the last commit ended with: a mark typed next took its
@@ -1530,6 +1837,18 @@ impl Diacritics {
                 true
             }
             _ => false,
+        }
+    }
+
+    /// A character the engine forwards right after the word it committed, such as `…`: the field
+    /// puts it after that word, so the run ends there as at `.`, and the fix can still be undone.
+    pub fn ended_at_char(&mut self, key: char) {
+        self.ended_at_key(true);
+        // The changes keep to what the engine committed; the field adds the key after them.
+        if let Some((_, after)) = self.field.last()
+            && after.chars().all(|c| c.is_ascii_digit())
+        {
+            self.tail = Some(format!("{after}{key}"));
         }
     }
 
@@ -1570,11 +1889,22 @@ impl Diacritics {
         if let Some(k) = last.filter(|&k| k >= self.learned && self.typed[k] == word) {
             self.held.push(k);
         }
+        if let Some(k) = last.filter(|&k| self.typed[k] == word) {
+            self.reopened_since = Some(self.began_of(k));
+        }
         let shown_last = self.run.as_ref().and_then(|r| r.shown().get(last?));
         if shown_last.is_some_and(|s| s == word) {
             self.changed_guesses.extend(last);
         } else if self.run.is_none() {
             self.left_guesses.clear();
+        }
+    }
+
+    /// The word the front end took back is the last one with the keys its Space dropped: it reopens
+    /// as that word began.
+    pub fn taken_back_with_tail(&mut self) {
+        if let Some(k) = self.typed.len().checked_sub(1) {
+            self.reopened_since = Some(self.began_of(k));
         }
     }
 
@@ -1686,6 +2016,8 @@ impl Diacritics {
             self.undone.clear();
             self.held.clear();
             self.from_macro.clear();
+            self.begun_before.clear();
+            self.began.clear();
             self.picked.clear();
             self.plain.clear();
             self.learned = 0;
@@ -1696,8 +2028,8 @@ impl Diacritics {
             self.run_forgets = self.learning.forgets();
             self.starts_bare = true;
         }
-        let left_plain = self.leaves_plain(word) || self.plain_meant && self.is_plain_word(word);
-        let meant_plain = !as_typed && on_keys.is_none() && left_plain;
+        let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
+        let kept = self.learning.keeps_as_typed(word);
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take()).unwrap_or_else(|| {
             Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
@@ -1734,7 +2066,7 @@ impl Diacritics {
             .map(|(marks, keys)| marks(keys, word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
-            _ if as_typed || meant_plain || self.changes_nothing => run.push_as_typed(word),
+            _ if as_typed || meant_plain || kept || self.changes_nothing => run.push_as_typed(word),
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
             _ if marks_near.is_some() => {
                 let words = marks_near.unwrap_or_default();
@@ -1756,6 +2088,12 @@ impl Diacritics {
             _ => run.push(word),
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
+        let now = (self.learning.epoch(), self.learning.forgets());
+        if self.word_since.is_some_and(|since| since != now) {
+            self.begun_before.push(self.typed.len());
+        }
+        self.began.push(self.word_since.unwrap_or(now));
+        self.reopened_since = None;
         self.typed.push(word.to_string());
         self.words += 1;
         self.counted_last = None;
@@ -1764,6 +2102,10 @@ impl Diacritics {
     /// Whether `word`, typed without marks, is a word as it is and the run already has one typed
     /// with marks: someone who types marks left this one plain on purpose (thay after tôi). The
     /// marks of a macro, chat abbreviation or picked word were not typed.
+    fn keeps_plain(&self, word: &str) -> bool {
+        self.leaves_plain(word) || self.plain_meant && self.is_plain_word(word)
+    }
+
     fn leaves_plain(&self, word: &str) -> bool {
         let typed_marks = |(k, w): (usize, &String)| {
             without_diacritics(w) != *w
@@ -1806,6 +2148,7 @@ impl Diacritics {
         let allowed = self.learning.allows(self.run_epoch);
         let counted: Vec<usize> = (self.plain.iter().copied())
             .filter(|&k| allowed && k >= self.learned && k < left && self.typed[k] == shown[k])
+            .filter(|k| !self.begun_before.contains(k))
             .collect();
         // A word only learning knows was meant before, so it counts each time, as a marked one does.
         let learned_only = |w: &str| self.run.as_ref().is_some_and(|r| r.learned_only(w));
@@ -1825,7 +2168,9 @@ impl Diacritics {
                 // Backspace may still take back a pick the run stopped on, and a dropped edit may
                 // have kept one from the field.
                 let pick_unsure = self.picked.contains(&k) && (k >= left_picks || self.unshown);
-                let right = (known || meant.contains(&k)) && !self.from_macro.contains(&k);
+                let right = (known || meant.contains(&k))
+                    && !self.from_macro.contains(&k)
+                    && !self.begun_before.contains(&k);
                 let right = right && !pick_unsure;
                 (k >= self.learned && right && w == s && !self.held.contains(&k))
                     .then_some(w.as_str())
@@ -1864,7 +2209,8 @@ impl Diacritics {
                 let left = k < end
                     && !(changed.contains(&k)
                         || self.undone.contains(&k)
-                        || self.from_macro.contains(&k));
+                        || self.from_macro.contains(&k)
+                        || self.begun_before.contains(&k));
                 (guessed && left).then(|| shown.clone())
             })
             .collect();
@@ -1911,6 +2257,7 @@ impl Diacritics {
     }
 
     fn forget_run(&mut self) {
+        self.pulled.clear();
         self.reverted = None;
         self.run = None;
         self.over = false;
@@ -1918,6 +2265,8 @@ impl Diacritics {
         self.undone.clear();
         self.held.clear();
         self.from_macro.clear();
+        self.begun_before.clear();
+        self.began.clear();
         self.picked.clear();
         self.plain.clear();
         self.learned = 0;
@@ -1937,6 +2286,46 @@ impl Diacritics {
             .as_ref()
             .filter(current)
             .map_or(&[][..], Run::shown)
+    }
+
+    /// A word typed partly before a forget or a change to learning is not learned.
+    pub fn word_starts(&mut self) {
+        self.word_since = Some((self.learning.epoch(), self.learning.forgets()));
+    }
+
+    /// Backspace showed the letters of the word being typed again: it keeps the start it has.
+    pub fn word_shown_again(&mut self) {
+        if self.word_since.is_none() {
+            self.word_starts();
+        }
+    }
+
+    /// The engine rebuilt the word taken back: it keeps the start it began with, even when it ends
+    /// in a digit and so began no word on its rebuild.
+    pub fn reopen_settled(&mut self) {
+        if let Some(since) = self.reopened_since.take() {
+            self.word_since = Some(since);
+        }
+    }
+
+    /// When word `k` of the run began; one begun before a forget never matches a later stamp.
+    fn began_of(&self, k: usize) -> (u64, u64) {
+        if self.begun_before.contains(&k) {
+            BEFORE_ANY
+        } else {
+            self.began.get(k).copied().unwrap_or(BEFORE_ANY)
+        }
+    }
+
+    /// Drops the last word's start, as its word leaves the run.
+    fn pop_began(&mut self) -> (u64, u64) {
+        let k = self.typed.len();
+        let since = self.began_of(k);
+        if self.begun_before.last() == Some(&k) {
+            self.begun_before.pop();
+        }
+        self.began.truncate(k);
+        since
     }
 
     fn drop_forgotten_run(&mut self) {
@@ -2000,6 +2389,7 @@ impl Diacritics {
             return (Vec::new(), None);
         }
         let replacement = old.zip(from.map(|from| self.field_text(from)));
+        self.pulled.clone_from(&changes);
         let keep = self.run.as_ref().map_or(0, Run::len);
         let gone = self.field.len().saturating_sub(keep);
         self.field.drain(..gone);
@@ -2008,6 +2398,24 @@ impl Diacritics {
             .map(|(change, end)| (change, words - end))
             .collect();
         (changes, replacement)
+    }
+
+    /// The front end could not show the changes it last pulled: the field and the run show the
+    /// words they replaced again, so the next change starts from what the field holds.
+    pub fn unshow_pulled(&mut self) {
+        for (change, end) in std::mem::take(&mut self.pulled).into_iter().rev() {
+            let back = Change {
+                first: change.first,
+                old: change.new,
+                new: change.old,
+            };
+            let run_back = self.run.as_mut().is_some_and(|run| run.apply(&back));
+            if !run_back || !self.show(&back, end) {
+                // Never expected; with no record of the field, no change can be placed.
+                self.drop_run();
+                return;
+            }
+        }
     }
 
     fn field_text(&self, from: usize) -> String {
@@ -2039,5 +2447,45 @@ impl Diacritics {
     #[cfg(test)]
     pub fn run_len(&self) -> usize {
         self.run.as_ref().filter(|_| !self.over).map_or(0, Run::len)
+    }
+}
+
+#[cfg(test)]
+mod dry_tests {
+    use super::*;
+    use crate::dry::Dry;
+    use std::collections::BTreeMap;
+
+    /// The counts and corrections a try could change, in a fixed order.
+    fn counts(l: &Learning) -> String {
+        let sorted = |m: &HashMap<String, u8>| m.clone().into_iter().collect::<BTreeMap<_, _>>();
+        let over: BTreeMap<_, _> = l.typed_over().clone().into_iter().collect();
+        let fixes: BTreeMap<_, _> = l.corrections().words.clone().into_iter().collect();
+        let (alone, back) = (sorted(&l.left_alone()), sorted(&l.put_back()));
+        format!("{alone:?} {back:?} {over:?} {fixes:?}")
+    }
+
+    #[test]
+    fn a_try_counts_nothing_but_answers_as_counting_would() {
+        let l = Learning::new(true);
+        l.set_kept_after(2);
+        l.means("xoong");
+        l.means("xoong");
+        l.kept("di");
+        l.count_typed_over("tset", "test");
+        l.count_typed_over("teh", "the");
+        l.count_typed_over("teh", "the");
+        let before = counts(&l);
+        {
+            let _dry = Dry::enter();
+            assert!(l.means("xoong"), "the third time is meant");
+            assert!(l.kept("di"), "the second put back keeps it");
+            l.uncount("xoong");
+            l.count_typed_over("tset", "test");
+            l.uncount_typed_over("tset");
+            l.drop_correction("teh");
+        }
+        assert_eq!(counts(&l), before);
+        assert!(l.means("xoong"));
     }
 }

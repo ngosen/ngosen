@@ -6,8 +6,8 @@
 
 use bamboo_core::OutputOptions;
 
-use super::BambooEngine;
 use super::diacritics::{Diacritics, FirstWord};
+use super::{BambooEngine, PickReplaced};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
@@ -24,7 +24,7 @@ impl BambooEngine {
     pub fn set_suggesting(&mut self, on: bool) {
         self.suggesting = on;
         self.suggested.clear();
-        if let Some(d) = &mut self.diacritics {
+        if let Some(d) = self.diacritics_mut() {
             d.set_suggesting(on);
         }
     }
@@ -90,12 +90,28 @@ impl BambooEngine {
         self.commits_macro = true;
         self.commits_abbreviation = true;
         self.commits_pick = true;
+        let reopened = self.reopened_word.clone();
+        let before = reopened.as_ref().and_then(|w| {
+            let d = self.diacritics.as_ref()?;
+            Some((w.clone(), self.reopened_since, d.typed_over_state(w)))
+        });
         self.commit_preedit_and_reset(format!("{word} "));
         self.picked_from = Some(typed);
+        self.pick_replaced = before.and_then(|(word, since, before)| {
+            let d = self.diacritics.as_ref()?;
+            let (after, picked_at) = (d.typed_over_state(&word), d.learning_epoch());
+            Some(PickReplaced {
+                word,
+                since,
+                picked_at,
+                before,
+                after,
+            })
+        });
         // As after a key that ends a word: what the pick made Đoán dấu change before it can go back.
         self.revertable = !self.private_field;
         self.earlier_fix_undoable =
-            self.revertable && (self.diacritics.as_ref()).is_some_and(Diacritics::can_undo_earlier);
+            self.revertable && (self.diacritics.as_ref()).is_some_and(|d| d.can_undo_earlier());
         true
     }
 
@@ -106,7 +122,10 @@ impl BambooEngine {
         if self.picked_from.is_none() || !self.preedit_text.is_empty() {
             return false;
         }
-        if !(self.diacritics.as_mut()).is_some_and(Diacritics::drop_space_after_last) {
+        if !self
+            .diacritics_mut()
+            .is_some_and(Diacritics::drop_space_after_last)
+        {
             return false;
         }
         self.process_key_event(key_val, 0);
@@ -118,8 +137,20 @@ impl BambooEngine {
     /// for the front end to replace with the reopened word. None on any later key.
     pub fn take_back_pick(&mut self) -> Option<String> {
         let typed = self.picked_from.take()?;
-        let shown = self.diacritics.as_mut()?.take_back_pick()?;
+        let replaced = self.pick_replaced.take();
+        let shown = self.diacritics_mut()?.take_back_pick()?;
         self.rebuild_preedit(&typed);
+        // The word typed instead of the pick replaces the reopened word as the pick would have.
+        if let Some(r) = replaced {
+            if let Some(d) = self.diacritics.as_ref()
+                && d.learns_since(r.picked_at)
+            {
+                d.restore_typed_over(&r.word, &r.after, r.before);
+            }
+            // Begun before a forget, the word still counts nothing.
+            self.reopened_since = r.since;
+            self.reopened_word = Some(r.word);
+        }
         Some(self.encode_text(&shown))
     }
 }

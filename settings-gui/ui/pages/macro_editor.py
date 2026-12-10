@@ -29,7 +29,7 @@ from qtpy.QtWidgets import (
 from core import chat_shorthand, macros, page_status
 from ui.components import NoWheelComboBox
 from ui.pages.base_editor import BaseEditorPage
-from ui.pages.dynamic_settings import CardWidget, HintLabel, with_hint_below
+from ui.pages.dynamic_settings import CardWidget, HintLabel, read_failed_line, with_hint_below
 from ui.typography import mute, page_title
 
 
@@ -141,6 +141,9 @@ class MacroEditorPage(BaseEditorPage):
         main_layout.addWidget(dynamic_card)
         main_layout.addWidget(self._chat_card())
         main_layout.addWidget(editor_card)
+
+        self.read_failed_line = read_failed_line(macros.read_failed_text(), False)
+        content_layout.addWidget(self.read_failed_line)
 
         # 1. Input Row (Top)
         input_layout = QHBoxLayout()
@@ -352,15 +355,24 @@ class MacroEditorPage(BaseEditorPage):
         # The card holds only the formats and their hint.
         self.dynamic_card.setVisible(locked_by("TimeFormat", self.value_of) is None)
 
+    def read_again(self):
+        # A reload would drop a change waiting to be saved.
+        if not self.macros.read_failed or self.is_modified():
+            return False
+        self.load_data()
+        return True
+
     def load_data(self):
         self.blockSignals(True)
         try:
             self.macros.load()
+            self.read_failed_line.setVisible(self.macros.read_failed)
             self._show_options()
             self.table.setRowCount(0)
             for item in self.macros.entries:
                 self.upsert_row(item["Key"], item["Value"], sort=False)
             self.on_search_changed()
+            self._update_add_button_icon()
         finally:
             self.blockSignals(False)
         self.refresh_status()
@@ -521,7 +533,10 @@ class MacroEditorPage(BaseEditorPage):
             self.input_key.setToolTip("")
 
         # Disable button if key is invalid, empty, or value is empty
-        self.btn_add.setEnabled(not is_invalid and bool(key) and bool(val))
+        # A row added to a table that was not read could never be saved.
+        self.btn_add.setEnabled(
+            not is_invalid and bool(key) and bool(val) and not self.macros.read_failed
+        )
 
         found = self._find_row_by_key(key) is not None
         if found:

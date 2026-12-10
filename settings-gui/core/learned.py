@@ -34,8 +34,8 @@ def how_it_learns(file=None):
     return [
         _(
             "It learns words with marks that Ngó Sen put into a field: words you typed with"
-            " marks, and words you put back as typed with Backspace three times after a"
-            " wrong guess. Not words it guessed itself, and not text from macros."
+            " marks, and words you put back as typed with Backspace as many times as set"
+            " after a wrong guess. Not words it guessed itself, and not text from macros."
         ),
         _(
             "A word without marks that Ngó Sen does not know, such as the name gemini, is learned"
@@ -84,6 +84,10 @@ def how_it_learns(file=None):
             "A word you erase right after typing it and type over the same way twice, such as"
             " cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
         ).format(shown_path((file or path()) + ".corrections")),
+        _(
+            "A word Đoán dấu changed that you put back as many times as set stays as typed from"
+            " then on. Which ones is kept in {}."
+        ).format(shown_path((file or path()) + ".kept")),
         _("The typing log is separate: it is written only when you choose Save typing log."),
     ]
 
@@ -114,13 +118,14 @@ def shown(found):
 
 def remove_files(file):
     """Removes the file, its temporary copy and copies set aside as unreadable, as the engine does.
-    The chat abbreviations kept as typed, the words used lately and the corrections, kept beside
-    it, go too."""
+    The chat abbreviations kept as typed, the words used lately, the corrections and the words
+    kept as typed, kept beside it, go too."""
     folder, name = os.path.split(file)
     folder = folder or "."
     kept = os.path.join(folder, KEPT_SHORTHAND)
     recent = file + ".recent"
     corrections = file + ".corrections"
+    put_back = file + ".kept"
     for each in (
         file,
         os.path.join(folder, f".{name}.tmp"),
@@ -130,6 +135,8 @@ def remove_files(file):
         recent + ".tmp",
         corrections,
         corrections + ".tmp",
+        put_back,
+        put_back + ".tmp",
     ):
         try:
             os.remove(each)

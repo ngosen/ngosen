@@ -34,6 +34,7 @@ const CONTEXT: usize = 2;
 const WINDOW: usize = 4;
 
 /// A syllable the input method read two ways, and the reading kept once it left the window.
+#[derive(Clone)]
 struct Reading {
     interpreted: String,
     raw: String,
@@ -64,6 +65,7 @@ fn fix_case(typed: &str, plain: &str) -> Option<String> {
 }
 
 /// How a syllable went into the typing, so it can go in again after an earlier one changes.
+#[derive(Clone)]
 enum Pushed {
     /// Guessed from this text: as typed, or as fixed.
     Guessed(String),
@@ -73,6 +75,7 @@ enum Pushed {
 }
 
 /// A syllable [`Run::keep`] holds as typed, with how it went in before.
+#[derive(Clone)]
 pub struct Held {
     at: usize,
     typed: String,
@@ -91,6 +94,7 @@ impl Held {
 /// A syllable left as typed that the next word may still fix, with the words near its keys (each
 /// with its cost and its bonus for that decision), and whether those differ from it only in marks
 /// ([`Run::push_marks`]).
+#[derive(Clone)]
 struct Waiting {
     at: usize,
     nearby: Vec<(String, f64, f64)>,
@@ -98,7 +102,9 @@ struct Waiting {
 }
 
 /// A run on its way into a field. Each syllable is shown as typed until a [`Change`] says otherwise;
-/// later syllables can change earlier ones, several at once.
+/// later syllables can change earlier ones, several at once. A clone guesses on its own, as the run
+/// would from there; the table and the personal dictionary it reads are shared, not copied.
+#[derive(Clone)]
 pub struct Run<'t> {
     typing: Typing<'t>,
     /// Syllables from the run before, at the start of `typing`, that only serve as context.

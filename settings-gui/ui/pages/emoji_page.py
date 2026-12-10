@@ -7,9 +7,16 @@ import os
 from bisect import bisect_left, bisect_right
 from itertools import accumulate
 
-from core.catalog import SettingsCategory
+from core.catalog import EMOJI_TAB_NUMBERS as TAB_NUMBERS
+from core.catalog import SettingsCategory, emoji_pick_example
 from core.emoji_table import GROUPS
-from core.emoji_words import EmojiWords, export_words, read_shared, toggle_hint
+from core.emoji_words import (
+    EmojiWords,
+    export_words,
+    read_failed_text,
+    read_shared,
+    toggle_hint,
+)
 from i18n import N_, _
 from qtpy.QtCore import QEvent, QPoint, QRect, QRectF, QSignalBlocker, QSize, Qt, QTimer
 from qtpy.QtGui import QColor, QFontMetrics, QPainter, QPalette, QPen
@@ -31,7 +38,12 @@ from qtpy.QtWidgets import (
 
 from ui import brand
 from ui.components import KeyCap, Lines, Row
-from ui.pages.dynamic_settings import AppsOnLine, DynamicSettingsPage, HintLabel
+from ui.pages.dynamic_settings import (
+    AppsOnLine,
+    DynamicSettingsPage,
+    HintLabel,
+    read_failed_line,
+)
 from ui.typography import mute
 
 # Shorter than the Unicode names, in the order of GROUPS.
@@ -245,6 +257,10 @@ class EmojiRow(Row):
         self._label_new()
         layout.addWidget(self.word_box, 1)
 
+        self.all_button = QPushButton()
+        self.all_button.setFlat(True)
+        self.all_button.clicked.connect(self._set_all)
+        layout.addWidget(self.all_button, 0, Qt.AlignTop)
         self.reset_button = QPushButton(_("As before"))
         self.reset_button.setFlat(True)
         self.reset_button.setToolTip(_("Put back the words {} came with").format(self.emoji))
@@ -268,6 +284,13 @@ class EmojiRow(Row):
         self._show_reset()
 
     def _show_reset(self):
+        on = self.page.words.any_on(self.emoji)
+        self.all_button.setText(_("Turn all off") if on else _("Turn all on"))
+        self.all_button.setToolTip(
+            (_("Turn off every word of {}") if on else _("Turn on the words of {}")).format(
+                self.emoji
+            )
+        )
         self.reset_button.setVisible(self.page.words.changed(self.emoji))
         self.page.view.fit(self)
 
@@ -340,6 +363,12 @@ class EmojiRow(Row):
             return
         self.entry.clear()
         self.show_words()
+        self.page.words_changed(self.emoji)
+
+    def _set_all(self):
+        self.page.words.set_all(self.emoji, not self.page.words.any_on(self.emoji))
+        self.show_words()
+        self.all_button.setFocus()
         self.page.words_changed(self.emoji)
 
     def _reset(self):
@@ -535,11 +564,19 @@ class EmojiPage(DynamicSettingsPage):
             on = str(self.model.value_of("EmojiSuggestions")).lower() == "true"
             self._show_row(self._example, on)
             sentence = self.model.value_of("EmojiOfferAt") == "At the end of a sentence"
-            self._word_steps.setVisible(not sentence)
-            self._sentence_steps.setVisible(sentence)
+            numbered = self.model.value_of("EmojiPickKeys") == TAB_NUMBERS
+            for (at_end, listed), steps in self._steps.items():
+                steps.setVisible(at_end == sentence and listed == numbered)
+            offer, key = emoji_pick_example(self.model.value_of("EmojiPickKeys"), EXAMPLE_EMOJI)
+            for label in self._offer_pills:
+                label.setText(offer)
+            for pill in self._pick_keys:
+                pill.findChild(KeyCap).setText(key)
         english = str(self.model.value_of("EnglishEmojiKeywords")).lower() == "true"
-        if english != self.words.english:
+        builtin = str(self.model.value_of("EmojiBuiltinWords")).lower() != "false"
+        if (english, builtin) != (self.words.english, self.words.builtin):
             self.words.english = english
+            self.words.builtin = builtin
             if self.view is not None:
                 self._apply_filter()
 
@@ -547,14 +584,20 @@ class EmojiPage(DynamicSettingsPage):
         example = QWidget()
         layout = QVBoxLayout(example)
         layout.setContentsMargins(0, 0, 0, 0)
-        self._word_steps = _steps(
-            [_pill("cười"), _pill("Tab: 😂 …"), _keys_pill("Tab"), _pill("cười 🤣")]
-        )
-        self._sentence_steps = _steps(
-            [_pill("cười."), _pill("Tab: 😂 …"), _keys_pill("Tab"), _pill("cười. 🤣")]
-        )
-        layout.addWidget(self._word_steps)
-        layout.addWidget(self._sentence_steps)
+        self._steps = {}
+        self._offer_pills = []
+        self._pick_keys = []
+        for at_end, typed in ((False, "cười"), (True, "cười.")):
+            self._offer_pills.append(_pill(""))
+            self._pick_keys.append(_key_pill("Tab"))
+            self._steps[(at_end, False)] = _steps(
+                [_pill(typed), self._offer_pills[-1], self._pick_keys[-1], _pill(typed + " 🤣")]
+            )
+            self._steps[(at_end, True)] = _steps(
+                [_pill(typed), _pill("Tab: 😂 …"), _keys_pill("Tab"), _pill(typed + " 🤣")]
+            )
+        for steps in self._steps.values():
+            layout.addWidget(steps)
         # Typed text and key names, not settings to find.
         for label in example.findChildren(QLabel):
             label.searchable = False
@@ -579,11 +622,14 @@ class EmojiPage(DynamicSettingsPage):
         hint = HintLabel(
             _(
                 "Click a word to turn it off or on. Dashed words are off; type a new word in the box"
-                " next to them to add it. A word on for several emoji offers all of them."
+                " next to them to add it. A word on for several emoji offers all of them. Turn all"
+                " on or off sets every word of an emoji at once."
             )
         )
         mute(hint)
         layout.addWidget(hint)
+        self.read_failed_line = read_failed_line(read_failed_text(), self.words.read_failed)
+        layout.addWidget(self.read_failed_line)
 
         filters = QWidget()
         filters_layout = QVBoxLayout(filters)
@@ -655,6 +701,10 @@ class EmojiPage(DynamicSettingsPage):
             self.import_from(path)
 
     def export_to(self, path):
+        # What was not read would be written as no words over the chosen file.
+        if self.words.read_failed:
+            self._show_message(read_failed_text(), error=True)
+            return
         try:
             count = export_words(self.words, path)
         except OSError as e:
@@ -776,6 +826,20 @@ class EmojiPage(DynamicSettingsPage):
         self._remember_saved()
         return True
 
+    def read_again(self):
+        # Rebuilding the page would close an open editor and the search results pointing into it.
+        if not self.words.read_failed or self.words.is_modified():
+            return False
+        if self._example is None:
+            self.load_data()
+            return False
+        self.words.load()
+        if not self.words.read_failed:
+            self._remember_saved()
+            self.read_failed_line.hide()
+            self._redraw_words()
+        return False
+
     def load_data(self):
         self.words.load()
         self._remember_saved()
@@ -794,6 +858,9 @@ def _step_frame(frame):
     frame.setBackgroundRole(QPalette.Base)
     frame.setAutoFillBackground(True)
     return frame
+
+
+EXAMPLE_EMOJI = ("😂", "🤣", "😄")
 
 
 def _pill(text):
@@ -816,6 +883,14 @@ def _steps(steps):
         layout.addWidget(step)
     layout.addStretch()
     return row
+
+
+def _key_pill(key):
+    pill = _step_frame(QFrame())
+    layout = QHBoxLayout(pill)
+    layout.setContentsMargins(6, 2, 6, 2)
+    layout.addWidget(KeyCap(key))
+    return pill
 
 
 def _keys_pill(key=None):
@@ -853,9 +928,15 @@ def _row_sizes():
 
     reset = QPushButton(_("As before"))
     reset.setFlat(True)
+    every = QPushButton()
+    every.setFlat(True)
+    widest = 0
+    for text in (_("Turn all on"), _("Turn all off")):
+        every.setText(text)
+        widest = max(widest, every.sizeHint().width())
     return {
         "chip": probe.sizeHint().height(),
         "word": word,
         "reset": reset.sizeHint().width() + ROW_SPACING,
-        "fixed": 2 * ROW_MARGIN + FACE_WIDTH + ROW_SPACING,
+        "fixed": 2 * ROW_MARGIN + FACE_WIDTH + ROW_SPACING + widest + ROW_SPACING,
     }

@@ -50,9 +50,10 @@ Qt version on KDE Plasma:
   (usually Gõ Sen) to return to the global settings; choosing "Tắt" is still remembered for that app.
   The menu only opens while Vietnamese is enabled.
 - Emoji suggestions: off until turned on for an app with "Gợi ý emoji" (w). Then after a word such as
-  `cười`, `con mèo` or `haha`, emoji for it appear next to the cursor (`Tab: 😂 …` after `cười`,
-  `Tab: 🐈 🐱` after `con mèo`). Tab numbers the emoji, a number
-  picks one, Esc keeps the text. Left alone for 4 seconds, the list goes away.
+  `cười`, `con mèo` or `haha`, emoji for it appear next to the cursor (`; 😂 Tab 🤣 1. 😄 …` after
+  `cười`). The key shown picks that emoji, Backspace right after takes it back, Esc keeps the text. Left
+  alone for 4 seconds, the list goes away. A new install starts with the built-in keywords off: turn words
+  on, or "Bật hết" for one emoji, on the Emoji page.
 - Word suggestions: need Đoán dấu (adding marks to words typed without them), and are off until turned on
   for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
   up to five words it may become, going by the words before it. A sentence's first word typed without marks,
@@ -139,9 +140,10 @@ While Đoán dấu is on, it learns from what you type. Learning is on by defaul
 learns, a desktop notification says so once.
 
 - What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
-  put back as typed with Backspace three times after a wrong guess (the count is kept in memory only), and
-  words you pick from the suggestion box, with marks or without, unless Backspace right after takes the
-  pick back. Words it marked itself only once you leave them so through the next run. Not text from macros.
+  put back as typed with Backspace as many times as set (twice by default) after a wrong guess (the count
+  is kept in memory only), and words you pick from the suggestion box, with marks or without, unless
+  Backspace right after takes the pick back. Words it marked itself only once you leave them so through
+  the next run. Not text from macros.
 - Words typed without marks on purpose: a word without marks that Ngó Sen does not know, such as the
   name `gemini`, is learned the third time you type it and go on typing, so fixing typos leaves it alone;
   each later time counts again, and from the fifth time the suggestion box can offer it. Only words of 2
@@ -404,11 +406,11 @@ does not work in Qt apps such as Kate and Dolphin.
 
 ### Test features not yet released
 
-Install the [test version](https://github.com/ngosen/ngosen/releases/tag/next-build), built automatically
-when the `next` branch changes:
+Install the [test version](https://github.com/ngosen/ngosen/releases/tag/next-build), built from the `next`
+branch when there is a feature to test:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash
+curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/next-build/install.sh | NGOSEN_RELEASE_URL=https://github.com/ngosen/ngosen/releases/download/next-build bash
 ```
 
 ### NixOS

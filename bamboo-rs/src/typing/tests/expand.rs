@@ -14,6 +14,27 @@ fn with_macros(capitalize: bool) -> Typing {
 }
 
 #[test]
+fn an_abbreviation_inside_an_address_or_a_name_stays_as_typed() {
+    let shorthand = ChatShorthand::open(None);
+    let typed_with = |input: &str| {
+        let mut t = telex();
+        t.set_shorthand(Some(&shorthand));
+        typed(&mut t, input)
+    };
+    for input in ["ae@x ", "ko_x ", "ko/x ", "ko#x ", "ko=x ", "ko-x "] {
+        assert_eq!(typed_with(input), input);
+    }
+    for input in ["ko ", "ko, ", "ko. ", "ko! ", "ko? ", "ko) ", "ko\" "] {
+        assert_eq!(typed_with(input), format!("không{}", &input[2..]));
+    }
+    // The user's own macros expand at any mark.
+    let mut t = telex();
+    t.set_shorthand(Some(&shorthand));
+    t.set_macros(Some(&Macros::new([("ae", "abc")], true)));
+    assert_eq!(typed(&mut t, "ae@x "), "abc@x ");
+}
+
+#[test]
 fn macros_expand_when_a_word_ends() {
     assert_eq!(typed(&mut telex(), "vn "), "vn ");
     let mut t = with_macros(true);

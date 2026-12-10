@@ -169,7 +169,7 @@ class MacroPage:
         return group
 
     def _list(self):
-        group = Adw.PreferencesGroup()
+        group = self.list_group = Adw.PreferencesGroup()
         self.search = Gtk.SearchEntry(placeholder_text=_("Search macros..."))
         self.search.connect("search-changed", lambda _s: self.list.invalidate_filter())
         group.set_header_suffix(self.search)
@@ -227,8 +227,8 @@ class MacroPage:
 
     def _change(self, change, label):
         """Applies and saves a change, or puts the page back as it was if fcitx5 refuses it."""
-        # Not reloaded on failure: an fcitx5 that is restarting reads as an empty table, and the
-        # next save would write that over the user's macros.
+        # Not reloaded on failure: an fcitx5 that is restarting cannot be read, and the page would
+        # show no macros.
         options, entries = dict(self.table.options), [dict(e) for e in self.table.entries]
         change()
         ok = self.on_save(self.table.save, label)
@@ -250,6 +250,9 @@ class MacroPage:
             row.set_selected(macros.FORMATS[key].index(self.table.options[key]))
         self._syncing = False
         self._apply_locks()
+        self.list_group.set_description(
+            macros.read_failed_text() if self.table.read_failed else None
+        )
         self.list.remove_all()
         for entry in self.table.entries:
             self.list.append(self._row(entry))

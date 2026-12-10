@@ -290,6 +290,32 @@ class ShareTest(unittest.TestCase):
                 read_shared(self.path)
 
 
+class ReadFailedTest(unittest.TestCase):
+    OLD = [{"Keyword": "sếp", "Emoji": "👔", "On": "True"}]
+
+    def test_words_that_could_not_be_read_are_not_saved_over(self):
+        fake = FakeDBusHandler(
+            sub_configs={"emoji_words": self.OLD}, failing_tables={"emoji_words"}
+        )
+        table = words(fake)
+        table.toggle("😂", "cười")
+        self.assertFalse(table.save())
+        self.assertEqual(saved(fake), self.OLD)
+        fake.failing_tables.clear()
+        table.load()
+        table.toggle("😂", "cười")
+        self.assertTrue(table.save())
+        self.assertEqual(len(saved(fake)), 2)
+
+    def test_words_an_older_ngosen_lacks_load_empty_and_save(self):
+        fake = FakeDBusHandler(absent_tables={"emoji_words"})
+        table = words(fake)
+        self.assertEqual(table.edits, {})
+        table.toggle("😂", "cười")
+        self.assertTrue(table.save())
+        self.assertFalse(table.is_modified())
+
+
 class DefaultsTest(unittest.TestCase):
     def test_defaults_clear_words_and_apps(self):
         fake = FakeDBusHandler(

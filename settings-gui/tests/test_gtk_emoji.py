@@ -19,6 +19,7 @@ CAN_RUN = ui_gtk.available() and window_display.can_show()
 if CAN_RUN:
     from core.catalog import SETTINGS_MAP, SettingsCategory
     from core.emoji_table import EMOJI, GROUPS
+    from core.emoji_words import read_failed_text
     from gi.repository import Adw, GLib
     from test_gtk_window import Restarting, isolate
     from ui_gtk import window
@@ -90,6 +91,12 @@ class GtkEmojiPageTest(unittest.TestCase):
         self.chip(row, "cười").emit("clicked")
         self.assertTrue(self.chip(row, "cười").get_active())
         self.assertFalse(page.words.changed("😂"))
+
+    def test_words_that_could_not_be_read_say_so(self):
+        dbus = FakeDBusHandler(sub_configs=ON_APPS, failing_tables={"emoji_words"})
+        page = self.open(dbus).emoji
+        self.assertTrue(page.words_group.get_description().startswith(read_failed_text()))
+        self.assertFalse(self.page.words_group.get_description().startswith(read_failed_text()))
 
     def test_adding_a_word_saves_it_and_shows_it_on(self):
         row = self.row("😂")

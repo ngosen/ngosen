@@ -93,7 +93,7 @@ class KeymapPage:
         return group
 
     def _list(self):
-        group = Adw.PreferencesGroup()
+        group = self.list_group = Adw.PreferencesGroup()
         self.search = Gtk.SearchEntry(placeholder_text=_("Search keys..."))
         self.search.connect("search-changed", lambda _s: self.list.invalidate_filter())
         group.set_header_suffix(self.search)
@@ -171,6 +171,9 @@ class KeymapPage:
         self._syncing = True
         self.switch.set_active(self.table.enabled)
         self._syncing = False
+        self.list_group.set_description(
+            keymap.read_failed_text() if self.table.read_failed else None
+        )
         self.list.remove_all()
         for entry in self.table.entries:
             self.list.append(self._row(entry))

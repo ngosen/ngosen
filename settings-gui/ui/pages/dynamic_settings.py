@@ -171,6 +171,15 @@ class HintLabel(QLabel):
             self.setFixedHeight(height)
 
 
+def read_failed_line(text, failed):
+    """A line telling why a change to a table does not save, shown until a reload reads it."""
+    line = HintLabel(text)
+    line.setObjectName("ReadFailedLine")
+    line.searchable = False
+    line.setVisible(failed)
+    return line
+
+
 def with_hint_below(widget, text):
     """Returns a widget holding the control and its hint, and the hint."""
     wrapper = QWidget()

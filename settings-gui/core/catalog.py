@@ -228,8 +228,8 @@ HINTS = {
     ),
     "FixTypos": N_(
         "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim,"
-        " mọi mguoifw becomes mọi người. A word you typed without marks, such as mac, is given none."
-        " Backspace right after a fixed word puts it back as typed."
+        " mọi mguoifw becomes mọi người. With Đoán dấu off, a word you typed without marks, such as"
+        " mac, is given none. Backspace right after a fixed word puts it back as typed."
     ),
     "GuessFixStrength": N_(
         "Stronger fixes more typos, and now and then changes a word that was right. A new level"

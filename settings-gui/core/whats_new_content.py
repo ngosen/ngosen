@@ -26,7 +26,7 @@ FEATURES = [
             "switch of its own there. In most apps, Backspace right after the space gives back what "
             "you typed."
         ),
-        "example": "di hoc → đi học",
+        "example": "toi di hoc → toi đi học",
         "target": ("setting", "GuessDiacritics"),
     },
     {

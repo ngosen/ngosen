@@ -2598,7 +2598,7 @@ msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim, mọi mguoifw becomes mọi người. A word you typed without marks, such as mac, is given none. Backspace right after a fixed word puts it back as typed."
+msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim, mọi mguoifw becomes mọi người. With Đoán dấu off, a word you typed without marks, such as mac, is given none. Backspace right after a fixed word puts it back as typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py

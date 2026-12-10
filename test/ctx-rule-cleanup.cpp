@@ -66,13 +66,13 @@ namespace {
     int cycleAndClose(const char* testName, const std::string& program) {
         configureTestPaths(testName);
         // A rule saved under this name before it became per-session must not apply.
-        if (!program.empty()) {
+        if (program == "gnome-shell") {
             std::ofstream file(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen-app-rules.conf", std::ios::trunc);
             file << program << "=2\n";
         }
         TestInstance        testInstance;
         fcitx::NgoSenEngine engine(&testInstance.instance);
-        if (!program.empty() && hasRule(engine, program)) {
+        if (program == "gnome-shell" && hasRule(engine, program)) {
             std::cerr << "[" << program << "] Expected the saved " << program << " rule to be dropped on load\n";
             return 1;
         }
@@ -291,5 +291,5 @@ namespace {
 
 int main() {
     return cycleAndClose("fcitx5-ngosen-ctx-rule-cleanup", "") + cycleAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gnome-shell") +
-        shellAppRules("fcitx5-ngosen-ctx-rule-cleanup-shell") + vimModeClosed("fcitx5-ngosen-ctx-rule-cleanup-vim");
+        cycleAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gtk3-im:") + shellAppRules("fcitx5-ngosen-ctx-rule-cleanup-shell") + vimModeClosed("fcitx5-ngosen-ctx-rule-cleanup-vim");
 }

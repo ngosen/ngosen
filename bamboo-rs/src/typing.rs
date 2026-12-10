@@ -140,7 +140,8 @@ pub struct Peek {
     pub took: bool,
     pub preedit: String,
     pub commit: String,
-    /// What `take_change` would then give.
+    /// What `take_change` would then give. A key that fills a long sentence learns from it first,
+    /// which a peek does not, so apply what `take_change` gives after `key`.
     pub change: Option<(String, String)>,
 }
 
@@ -207,7 +208,10 @@ impl Typing {
             took,
             preedit: scratch.preedit_text.clone(),
             commit: scratch.pull_commit(),
-            change: scratch.pull_field_change(),
+            // Pulling copies the sentence, which a key that changes nothing need not pay for.
+            change: (scratch.has_field_change())
+                .then(|| scratch.pull_field_change())
+                .flatten(),
         }
     }
 
@@ -440,8 +444,9 @@ impl Typing {
     }
 
     /// Ends the word the last key committed, keeping the sentence Đoán dấu guesses, which `reset`
-    /// ends. Call it after `take_commit`; the key that ended the word must have gone through `key`,
-    /// even one the field typed itself. A word still being typed is forgotten, as by `reset`.
+    /// ends. Every key must go through `key` first, even one the field then takes itself, such as
+    /// Enter, and its commit and `take_change` must be in the field. When the cursor, selection or
+    /// text changes any other way, call `reset`, as this does with a word still being typed.
     pub fn end_word(&mut self) {
         if self.engine.preedit_text.is_empty() {
             self.engine.end_word();

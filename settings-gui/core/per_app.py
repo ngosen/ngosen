@@ -21,7 +21,7 @@ SUFFIX = ".desktop"
 
 
 def program_name(app):
-    """The name without IBus's "<toolkit>-im:" prefix, which older versions saved for IBus clients."""
+    """The name without IBus's "<toolkit>-im:" prefix, which rules saved for IBus clients may carry."""
     prefix, colon, program = app.partition(":")
     return program if colon and prefix.endswith("-im") else app
 

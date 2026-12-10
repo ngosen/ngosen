@@ -325,7 +325,7 @@ namespace ngosen {
             (field.frontend == "ibus" && program == "gnome-shell");
     }
 
-    // Rule names keep IBus's spelling of a client, so either spelling may come here.
+    // A rule saved for an IBus client may carry its "gtk3-im:" spelling.
     bool typesInPreeditWithoutClickReports(const std::string& appName) {
         return isFirefoxFamily(programName(appName, true));
     }

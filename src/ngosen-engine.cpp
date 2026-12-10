@@ -376,7 +376,7 @@ namespace fcitx {
         // A ctx_ rule names a context address, which a later window may reuse.
         contextDestroyedWatcher_ = instance_->watchEvent(EventType::InputContextDestroyed, EventWatcherPhase::Default, [this](Event& event) {
             auto* ic = static_cast<InputContextEvent&>(event).inputContext();
-            if (namesNoWindow(ic->program())) {
+            if (namesNoWindow(stripImClientPrefix(ic->program()))) {
                 const std::string appName = contextRuleName(ic);
                 clearAppRule(appName);
                 clearAppSwitch(appName);
@@ -1719,15 +1719,24 @@ namespace fcitx {
     }
 
     namespace {
-        // A name saved with IBus's "gtk3-im:" prefix, before rules dropped it, still belongs to the app.
+        // An entry may still carry IBus's "gtk3-im:" spelling of the app. Each name is tried as written
+        // first, so a "foo.desktop" entry still overrides "foo"; between two prefixed ones the choice is fixed.
         template <typename Saved, typename NameOf>
-        std::optional<std::string> prefixedSpelling(const Saved& saved, const std::string& appName, NameOf nameOf) {
-            for (const auto& name : {appName, stripDesktopSuffix(appName)}) {
+        std::optional<std::string> savedSpelling(const Saved& saved, const std::string& appName, NameOf nameOf) {
+            const std::string bareName = stripDesktopSuffix(appName);
+            for (const std::string* name : {&appName, &bareName}) {
+                if (name == &bareName && bareName == appName)
+                    break;
+                std::optional<std::string> prefixed;
                 for (const auto& item : saved) {
-                    const std::string savedName = nameOf(item);
-                    if (savedName != name && stripImClientPrefix(savedName) == name)
+                    const std::string& savedName = nameOf(item);
+                    if (savedName == *name)
                         return savedName;
+                    if (stripImClientPrefix(savedName) == *name && (!prefixed || savedName < *prefixed))
+                        prefixed = savedName;
                 }
+                if (prefixed)
+                    return prefixed;
             }
             return std::nullopt;
         }
@@ -1739,12 +1748,7 @@ namespace fcitx {
 
     std::optional<std::string> NgoSenEngine::appRuleName(const std::string& appName) const {
         std::lock_guard<std::mutex> lock(appRulesMutex_);
-        // Exact match wins so a "foo.desktop" rule can still override "foo".
-        for (const auto& name : {appName, stripDesktopSuffix(appName)}) {
-            if (appRules_.count(name) > 0)
-                return name;
-        }
-        return prefixedSpelling(appRules_, appName, [](const auto& rule) { return rule.first; });
+        return savedSpelling(appRules_, appName, [](const auto& rule) -> const std::string& { return rule.first; });
     }
 
     std::optional<NgoSenMode> NgoSenEngine::findAppRule(const std::string& appName) const {
@@ -1757,12 +1761,12 @@ namespace fcitx {
     }
 
     namespace {
-        std::string itself(const std::string& name) {
+        const std::string& itself(const std::string& name) {
             return name;
         }
 
         bool listsApp(const std::unordered_set<std::string>& apps, const std::string& appName) {
-            return apps.count(appName) > 0 || apps.count(stripDesktopSuffix(appName)) > 0 || prefixedSpelling(apps, appName, itself).has_value();
+            return savedSpelling(apps, appName, itself).has_value();
         }
 
         // Windows without a name are never saved, so they keep their entry while they are open.
@@ -1791,9 +1795,13 @@ namespace fcitx {
 
         // Returns true when the app is in the list afterwards.
         bool flipApp(std::unordered_set<std::string>& apps, const std::string& appName) {
-            size_t erased = apps.erase(appName) + apps.erase(stripDesktopSuffix(appName));
-            while (const auto prefixed = prefixedSpelling(apps, appName, itself))
-                erased += apps.erase(*prefixed);
+            const std::string bareName = stripDesktopSuffix(appName);
+            size_t            erased   = 0;
+            for (auto it = apps.begin(); it != apps.end();) {
+                const bool spelled = spellsApp(*it, appName) || spellsApp(*it, bareName);
+                erased += spelled ? 1 : 0;
+                it = spelled ? apps.erase(it) : std::next(it);
+            }
             if (erased == 0)
                 apps.insert(appName);
             return erased == 0;
@@ -2027,14 +2035,7 @@ namespace fcitx {
     std::optional<std::string> NgoSenEngine::appSwitchName(const std::string& appName) const {
         if (isStartsWith(appName, "ctx_"))
             return ctxSwitches_.count(appName) > 0 ? std::optional<std::string>(appName) : std::nullopt;
-        // Exact match wins so a "foo.desktop" switch can differ from "foo".
-        for (const auto& name : {appName, stripDesktopSuffix(appName)}) {
-            for (const auto& entry : *appSwitchesTables_.switches) {
-                if (*entry.app == name)
-                    return name;
-            }
-        }
-        return prefixedSpelling(*appSwitchesTables_.switches, appName, [](const auto& entry) { return *entry.app; });
+        return savedSpelling(*appSwitchesTables_.switches, appName, [](const auto& entry) -> const std::string& { return *entry.app; });
     }
 
     std::optional<bool> NgoSenEngine::findAppSwitch(const std::string& appName) const {

@@ -32,7 +32,7 @@ int main() {
     configureTestPaths(testName);
     // Saved by an earlier version, under the name IBus gives the client; read when the engine starts.
     const auto rulesFile = std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen-app-rules.conf";
-    std::ofstream(rulesFile, std::ios::trunc) << "gtk3-im:org.mozilla.firefox=0\n";
+    std::ofstream(rulesFile, std::ios::trunc) << "gtk3-im:org.mozilla.firefox=0\ngtk3-im:editor.desktop=0\neditor=5\n";
 
     TestInstance        testInstance;
     fcitx::NgoSenEngine engine(&testInstance.instance);
@@ -50,6 +50,8 @@ int main() {
     check("a D-Bus client keeps its name", dbusName == "org.mozilla.firefox", dbusName);
     const bool off = engine.modeFor("org.mozilla.firefox") == fcitx::NgoSenMode::Off;
     check("a rule saved under the IBus name still applies", off, off ? "Off" : "not Off");
+    const bool desktopOff = engine.modeFor("editor.desktop") == fcitx::NgoSenMode::Off;
+    check("a .desktop rule saved under the IBus name beats the bare name", desktopOff, desktopOff ? "Off" : "not Off");
 
     if (failures == 0)
         std::cout << "PASS\n";

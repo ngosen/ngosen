@@ -225,7 +225,9 @@ một lần bằng thông báo của desktop.
   xoá rồi gõ chữ đúng (`cái`) hai lần liền theo cùng một cách thì từ lần sau gõ `cvais` rồi dấu cách ra
   luôn `cái` với dấu như lần bạn gõ lại. Chỉ học khi chữ cũ không phải chữ tiếng Việt, chữ tiếng Anh, chữ
   viết tắt khi chat hay chữ viết hoa cả, chữ mới có trong danh sách chính tả, và bỏ dấu đi thì hai chữ
-  khác nhau một hai chữ cái (chỉ khác dấu thì để Đoán dấu lo). Backspace ngay sau lần thay thì trả lại chữ
+  khác nhau một hai chữ cái (chỉ khác dấu thì để Đoán dấu lo). Xoá hết một chữ gõ trượt trước khi bấm dấu cách
+  (`chweir`) rồi gõ chữ đúng (`chửi`) cũng được học như thế, khi chữ cũ cách chữ đúng một lần trượt phím, hay
+  hai lần với chữ từ bốn phím trở lên. Backspace ngay sau lần thay thì trả lại chữ
   đã gõ và thôi thay. Chỉ ở ô có Đoán dấu hoặc Sửa chữ gõ sai đang chạy, xuất Unicode, và là chữ viết cho
   người đọc: không ở ô địa chỉ, ô mật khẩu, cũng như chữ viết tắt khi chat; trong terminal chỉ khi bật
   công tắc sửa phím gõ nhầm ở trang **Gõ tắt**, và chỉ thay bằng chữ có dấu. Danh sách chữ thay

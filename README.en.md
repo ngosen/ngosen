@@ -182,7 +182,9 @@ and the first time it learns, a desktop notification says so once.
   and Space gives `cái` with the marks from the word you retyped. Only learned when the old word is no
   Vietnamese or English word, no chat abbreviation and not in capitals, the new one
   is in the spelling list, and without marks they differ in one or two letters (words that differ only in
-  marks are left to Đoán dấu). Backspace right after the change gives back what you typed and stops it.
+  marks are left to Đoán dấu). A slip erased whole before Space (`chweir`) and typed over with the right
+  word (`chửi`) is learned the same way, when the keys are one slip from the right word, or two for a word
+  of four keys or more. Backspace right after the change gives back what you typed and stops it.
   Only where Đoán dấu or Fix mistyped words runs, the output is Unicode and the text is for people: not in
   address bars or password fields, as for chat abbreviations; in a terminal only with the slip fix switch
   on the "Gõ tắt" page on, and only into words with marks. The words it changes are kept in

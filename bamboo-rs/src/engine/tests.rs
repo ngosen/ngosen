@@ -6780,6 +6780,63 @@ fn type_over(e: &mut BambooEngine, keys: &str, over: &str) -> String {
     word
 }
 
+/// Types `keys`, erases them with Backspace before any space, types `over` and Space.
+fn erase_and_retype(e: &mut BambooEngine, keys: &str, erased: usize, over: &str) -> String {
+    type_keys(e, keys);
+    for _ in 0..erased {
+        e.process_key_event(KEY_BACKSPACE, 0);
+    }
+    type_keys(e, over);
+    e.process_key_event(KEY_SPACE, 0);
+    e.pull_commit()
+}
+
+#[test]
+fn a_slip_erased_and_retyped_twice_is_corrected_so() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    assert_eq!(erase_and_retype(&mut e, "chweir", 6, "chuwir"), "chửi ");
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ", "once is not enough");
+    erase_and_retype(&mut e, "chweir", 6, "chuwir");
+    assert_eq!(commit_of(&mut e, "chweir"), "chửi ");
+}
+
+#[test]
+fn a_slip_two_keys_off_erased_and_retyped_twice_is_corrected_so() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    for _ in 0..2 {
+        erase_and_retype(&mut e, "xhweir", 6, "chwir");
+    }
+    assert_eq!(commit_of(&mut e, "xhweir"), "chửi ");
+}
+
+#[test]
+fn a_slip_erased_only_in_part_is_not_learned() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 3, "uwir");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
+}
+
+#[test]
+fn an_english_word_erased_and_retyped_is_not_learned() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    e.english_words = Arc::new(["chweir".to_string()].into_iter().collect());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 6, "chuwir");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
+}
+
+#[test]
+fn a_slip_erased_for_another_word_is_not_learned() {
+    let mut e = engine_correcting(&["chửi", "mắng"], learning_on());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 6, "mawngs");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
+}
+
 #[test]
 fn a_word_typed_over_twice_the_same_way_is_corrected_so() {
     let mut e = engine_correcting(&["cái"], learning_on());

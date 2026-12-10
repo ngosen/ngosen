@@ -1461,6 +1461,12 @@ namespace {
             const std::string text = typeGuessingInApp(reports, ngosen::Mode::Sen, typed, {.shippedTable = true});
             check(text == wanted, "documented example: " + typed, text);
         }
+        for (const ngosen::Mode mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            bool              learned = false;
+            const std::string text =
+                typeGuessingInApp(reports, mode, "chweir\b\b\b\b\b\bchuwir chweir\b\b\b\b\b\bchuwir chweir ", {.guess = false, .fix = true, .learned = &learned});
+            check(text == "chửi chửi chửi ", "documented example: a slip erased before Space and retyped twice", text);
+        }
     }
 
     // Chat abbreviations expand in text written for people, and nowhere a command, an address or a

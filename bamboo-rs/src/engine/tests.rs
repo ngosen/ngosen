@@ -5941,6 +5941,26 @@ fn an_english_word_typed_right_is_not_fixed() {
 }
 
 #[test]
+fn a_word_kept_for_its_mark_digits_does_not_teach_that_it_is_meant() {
+    let (dictionary, learning) = (real_dictionary(), learning_on());
+    // Each line in a field of its own, as the app counts plain words outside command lines.
+    let type_line = |keys: &str| {
+        let mut e = engine_with_default_settings("VNI");
+        e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+        e.set_adding_marks(false);
+        e.set_counting_plain_words(true);
+        let mut field = Vec::new();
+        let words: Vec<(&str, char)> = keys.split(' ').map(|w| (w, ' ')).collect();
+        type_into(&mut e, &mut field, &words);
+        field
+    };
+    for _ in 0..3 {
+        type_line("toi go phmi1");
+    }
+    assert_eq!(type_line("toi go phmi"), ["toi", "go", "phim"]);
+}
+
+#[test]
 fn a_word_typed_with_digit_keys_is_not_fixed_apart_from_them() {
     // The digits stay in the field after the word, so a fix of its letters would leave them there.
     for adding in [false, true] {

@@ -2127,7 +2127,7 @@ impl Diacritics {
         let raw = letters.filter(|k| *k != word && has_any_vietnamese_rune(word));
         // A word neither reading of which is known was mistyped, or is new.
         let slipped = run.may_fix(word) && raw.is_none_or(|keys| run.may_fix(keys));
-        let typed_plain = near.is_some() && !as_typed && could_be_meant(word);
+        let typed_plain = near.is_some() && !as_typed && !mark_key_apart && could_be_meant(word);
         // As for a word nothing knows, leaving one alone says something only while typos are fixed.
         let learned_only = self.run_margin.is_some() && run.learned_only(word);
         if typed_plain && self.counts_plain && (run.may_fix(word) || learned_only) {

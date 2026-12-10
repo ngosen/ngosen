@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.15.2-1] — 10/12/2026
-Chọn emoji bằng một phím (#1252, #1253), Đoán dấu nhớ qua lần khởi động lại những chữ bạn sửa hoặc trả về (#1256, #1258, #1268), gõ `ae@gmail.com` không còn bung chữ tắt (#1267) và cửa sổ cài đặt giữ dữ liệu khi fcitx5 chưa trả lời (#1262, #1266).
+Chọn emoji bằng một phím (#1252, #1253), khi bật học, Đoán dấu nhớ qua lần khởi động lại những chữ bạn sửa hoặc trả về (#1256, #1258, #1268), gõ `ae@gmail.com` không còn bung chữ tắt (#1267) và cửa sổ cài đặt giữ dữ liệu khi fcitx5 chưa trả lời (#1262, #1266).
 Tải ở [ngosen-1.15.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.2-1).
 
 ### Thêm

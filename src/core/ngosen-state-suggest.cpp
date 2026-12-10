@@ -206,25 +206,25 @@ namespace ngosen {
         size_t index = 0;
         while (index < offeredWords_->size() && pickKey(index) != sym)
             ++index;
-        if (index == offeredWords_->size())
+        if (index == offeredWords_->size() || !pickWord(index))
             return false;
         keyEvent.accept();
         // The emoji list's key handling takes the release too.
         emojiTookPress_ = true;
         emojiTakenSyms_.push_back(sym);
-        pickWord(index);
         pickedByDigit_ = sym >= ngosen::key::Digit1 && sym <= ngosen::key::Digit9;
         pickedByKey_   = true;
         return true;
     }
 
-    void TypingState::pickWord(size_t index) {
+    // False when nothing was picked: a list shown before a forget is refused.
+    bool TypingState::pickWord(size_t index) {
         hideWordOffer();
         const uintptr_t engine = bambooEngine_.handle();
         // In the preedit the typed word lives in the engine, which the pick clears.
         const std::string typed = openWord();
         if (EnginePick(engine, static_cast<uint32_t>(index)) == 0)
-            return;
+            return false;
         const UniqueCPtr<char> pulled(EnginePullCommit(engine));
         const std::string      picked = pulled ? pulled.get() : "";
         NGOSEN_INFO("Suggestion: " + logged(typed) + " -> " + logged(picked));
@@ -258,6 +258,7 @@ namespace ngosen {
         pickedAtUs_    = ngosen::monotonicUs();
         pickLostRun_   = false;
         pickedByDigit_ = false;
+        return true;
     }
 
     // The pick ended with a space: a space right after it adds nothing, and a closing mark takes its place.

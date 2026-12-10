@@ -12,7 +12,10 @@
 #include "ngosen-keysym.h"
 #include "ngosen-state.h"
 
+#include "bamboo-core.h"
+
 #include <algorithm>
+#include <cstdlib>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -50,6 +53,7 @@ namespace {
     constexpr uint32_t Pause   = 4; // the user stops typing for a second
     constexpr uint32_t Reset   = 5; // the app resets the input context, as Firefox does after a commit
     constexpr uint32_t TurnOff = 6; // the app turns out to be one where suggestions are off
+    constexpr uint32_t Forget  = 7; // the settings window forgets what Đoán dấu learned
     constexpr uint32_t Ctrl    = ngosen::key::Control_L;
 
     Field              makeField() {
@@ -109,6 +113,9 @@ namespace {
                 loop.pump(1000);
             } else if (key == TurnOff) {
                 state.setSuggestOn(false);
+            } else if (key == Forget) {
+                // The test tables have no file to clear, which it reports; it forgets all the same.
+                std::free(DiacriticsForget(resources.diacritics()));
             } else if (key == Reset) {
                 if (state.isEmptyHistory())
                     state.appReset();
@@ -372,6 +379,17 @@ namespace {
         }
     }
 
+    // A list shown before a forget can no longer be picked from, so its keys are typed.
+    void testKeyAfterForget() {
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            auto              r    = type(keys("toi g", {Forget, Semi, ' '}), mode);
+            check(r.text == "toi g; ", "; after a forget is typed" + name, r.text);
+            r = type(keys("toi ng", {Forget, '2', ' '}), mode, makeField(), fullTable);
+            check(r.text == "toi ng2 ", "a digit after a forget is typed" + name, r.text);
+        }
+    }
+
     void testWhereNoList() {
         onInApp  = false;
         auto off = type(keys("toi g", {Shown}));
@@ -448,6 +466,7 @@ int main() {
     testAfterPick();
     testKeysThatGoToTheApp();
     testLockedWord();
+    testKeyAfterForget();
     testEmojiPicker();
     testWhereNoList();
     testOverIbus();

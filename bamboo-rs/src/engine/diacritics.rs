@@ -357,7 +357,10 @@ impl Learning {
         if !self.on.load(Ordering::SeqCst) {
             return;
         }
-        for word in words {
+        // Without a field's English list, every marked non-syllable is left out, as English
+        // slips such as `ápps` are; the word is still kept as typed.
+        let slip = |w: &str| crate::text::without_diacritics(w) != w && misspells_syllable(w);
+        for word in words.iter().filter(|w| !slip(w)) {
             self.teach(dictionary, &[Some(word)]);
         }
     }

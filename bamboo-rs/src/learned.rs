@@ -204,10 +204,13 @@ impl DiacriticsStore {
             // Forgotten already, so nothing is left for a save to write.
             let _ = self.learning.recency_to_save(&dictionary.snapshot());
         }
-        *lock(&self.forget_owed_after) = None;
+        // Read before the lock too, for when the lock cannot be had.
+        *lock(&self.forget_owed_after) = read_forgets(&self.path).ok().map(|f| f.count);
         self.forget_owed.store(true, Ordering::SeqCst);
         let _held = lock_files(&self.path).map_err(|e| format!("could not lock the files: {e}"))?;
-        *lock(&self.forget_owed_after) = read_forgets(&self.path).ok().map(|f| f.count);
+        if let Ok(forgets) = read_forgets(&self.path) {
+            *lock(&self.forget_owed_after) = Some(forgets.count);
+        }
         let count = self.announce_forget()?;
         let mut errors = Vec::new();
         {

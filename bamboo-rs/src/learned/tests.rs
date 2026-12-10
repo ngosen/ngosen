@@ -838,3 +838,33 @@ fn recency_unread_after_a_forget_elsewhere_is_not_written_over() {
     let _ = b.save_all(sync);
     assert!(recent.exists());
 }
+
+#[test]
+fn a_forget_that_could_not_lock_is_covered_by_a_newer_one() {
+    let dir = TempDir::new("forget-unlocked");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    let table_alone = restore(&a);
+    let held = dir.0.join("learned.lock");
+    fs::create_dir_all(held.join("inside")).unwrap();
+    assert!(a.forget(sync).is_err());
+    learn(&a);
+    fs::remove_dir_all(&held).unwrap();
+    assert_eq!(b.forget(sync), Ok(()));
+    lock(&b.dictionary).learn(&[Some("gỏ"), Some("phìm")]);
+    b.save_now(sync).unwrap();
+    let _ = a.save_now(sync);
+    let again = store(&dir.0);
+    assert_eq!(restore(&again), table_alone);
+    assert_eq!(restore_go_phim(&again), ["gỏ", "phìm"]);
+}
+
+#[test]
+fn a_word_kept_by_joining_is_not_learned_when_it_is_no_syllable() {
+    let dir = TempDir::new("kept-joined-slip");
+    let s = store(&dir.0);
+    s.learning
+        .learn_kept(&mut lock(&s.dictionary), &["ápps".into(), "chạt".into()]);
+    let known = lock(&s.dictionary).snapshot();
+    assert!(known.knows("chạt"), "a syllable is learned");
+    assert!(!known.knows("ápps"));
+}

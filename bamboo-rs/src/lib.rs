@@ -9,6 +9,7 @@
 #![cfg_attr(not(unix), allow(dead_code, unused_imports))]
 
 mod convert;
+mod dry;
 mod engine;
 #[cfg(unix)]
 mod ffi;

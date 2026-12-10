@@ -173,7 +173,9 @@ namespace ngosen {
                 if (edit.on && (names(edit, nullptr) || std::any_of(found.begin(), found.end(), [&](const Entry* entry) { return names(edit, entry); })))
                     add(edit.emoji);
             }
-            for (const Entry* entry : found) {
+            // With the built-in words off, a keyword still matches as it does, so a word the user
+            // turned on keeps its kind and spellings; only the emoji it came with stay out.
+            for (const Entry* entry : options.emojiBuiltinWords ? found : std::vector<const Entry*>{}) {
                 for (const auto& emoji : split(entry->emoji)) {
                     const bool off = std::any_of(edits.begin(), edits.end(), [&](const EmojiWordEdit& edit) { return !edit.on && edit.emoji == emoji && names(edit, entry); });
                     if (!off)

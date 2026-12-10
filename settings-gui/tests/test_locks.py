@@ -229,7 +229,9 @@ class QtPageLocksTest(unittest.TestCase):
         narrow_width = mock.patch("ui.pages.dynamic_settings.NARROW_WIDTH", 0)
         narrow_width.start()
         self.addCleanup(narrow_width.stop)
-        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        # The example of Tab numbering the list is the widest row that hides with the switch.
+        values = {"EmojiSuggestions": "False", "EmojiPickKeys": "Tab numbers them, then a digit"}
+        page = EmojiPage(FakeDBusHandler(values))
         page.resize(1100, 900)
         page.show()
         self.addCleanup(page.close)

@@ -53,6 +53,15 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(found.app("foo").shown(TEENCODE), [("foo.desktop", True)])
         self.assertEqual(found.app("foo").shown(MODE), [(None, "Sen")])
 
+    def test_a_name_saved_with_the_ibus_prefix_is_the_same_app(self):
+        both = self.read(
+            suggest_apps=[{"App": "gtk3-im:org.mozilla.firefox"}, {"App": "org.mozilla.firefox"}]
+        )
+        self.assertEqual([a.name for a in both.apps], ["org.mozilla.firefox"])
+        alone = self.read(app_rules=[rule("gtk3-im:org.mozilla.firefox", 5)])
+        self.assertEqual([a.name for a in alone.apps], ["org.mozilla.firefox"])
+        self.assertEqual(alone.app("org.mozilla.firefox").shown(MODE), [(None, "Preedit")])
+
     def test_an_app_known_only_by_its_desktop_name_goes_by_it(self):
         found = self.read(teencode_apps=[{"App": "foo.desktop"}])
         self.assertEqual([a.name for a in found.apps], ["foo.desktop"])

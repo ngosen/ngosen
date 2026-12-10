@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Apps where a key in the mode menu turned something on, as fcitx5 keeps them."""
 
+from core import sub_tables
 from core.hotkeys import pretty_format_hotkey_parts
 
 
@@ -16,9 +17,14 @@ class AppList:
     def __init__(self, dbus, table):
         self.dbus = dbus
         self.table = table
-        self.apps = self.read()
+        self.apps = []
+        self.read()
 
     def read(self):
         """fcitx5's list, which the keyboard may have changed since the page loaded."""
-        items = self.dbus.get_sub_config_list(self.table, "Apps") or []
-        return [app for app in (item.get("App", "") for item in items) if app]
+        try:
+            self.apps = sub_tables.apps_in(sub_tables.read(self.dbus, self.table, "Apps") or [])
+        except sub_tables.ReadFailed:
+            # A failed read is not "on in no app", so the last list read stays.
+            pass
+        return self.apps

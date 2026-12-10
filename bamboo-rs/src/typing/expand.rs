@@ -64,4 +64,20 @@ impl ChatShorthand {
     pub fn forget(&self) -> io::Result<()> {
         self.0.forget()
     }
+
+    /// Every abbreviation with its text and whether the user keeps it as typed, by key, as the
+    /// file holds them now.
+    pub fn list(&self) -> Vec<(String, String, bool)> {
+        self.0.list()
+    }
+
+    /// Expands `word` again from now on, in every program that shares the file.
+    pub fn expand_again(&self, word: &str) -> io::Result<()> {
+        self.0.expand_again(word)
+    }
+
+    /// Reads the file again, which another program may have changed.
+    pub fn reload(&self) {
+        self.0.reload()
+    }
 }

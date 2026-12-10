@@ -75,6 +75,14 @@ namespace ngosen {
         void markSurroundingUntrusted(const std::string& frontend, const std::string& program) {
             apps_[{frontend, program}].surroundingUntrusted = true;
         }
+        // As "frontend/program", for the typing log.
+        std::vector<std::string> surroundingUntrustedApps() const {
+            std::vector<std::string> names;
+            for (const auto& [app, history] : apps_)
+                if (history.surroundingUntrusted)
+                    names.push_back(app.first + "/" + app.second);
+            return names;
+        }
         // Apps that sent a copy that fits, so a field they open again is worth the longer copy wait.
         bool copyFitted(const std::string& frontend, const std::string& program) const {
             const auto app = apps_.find({frontend, program});
@@ -93,18 +101,24 @@ namespace ngosen {
         }
         // Apps not named in the quirks that turned out to hold an xterm.js terminal. Kept across sessions,
         // so their first words come out right after a restart too.
+        // Kept without IBus's "gtk3-im:" prefix, so an app learned over one frontend is known over the others.
         bool showedWebTerminal(const std::string& program) const {
-            return webTerminalApps_.count(program) > 0;
+            return webTerminalApps_.count(stripImClientPrefix(program)) > 0;
         }
         void noteWebTerminal(const std::string& program) {
-            if (!program.empty() && webTerminalApps_.insert(program).second)
+            const std::string app = stripImClientPrefix(program);
+            if (!app.empty() && webTerminalApps_.insert(app).second)
                 webTerminalAppsChanged();
         }
         // GNOME Shell's "window:N" names are never saved, so they stay until the session ends.
         void loadWebTerminalApps(const std::unordered_set<std::string>& saved) {
             for (auto it = webTerminalApps_.begin(); it != webTerminalApps_.end();)
                 it = isStartsWith(*it, "window:") ? std::next(it) : webTerminalApps_.erase(it);
-            webTerminalApps_.insert(saved.begin(), saved.end());
+            for (const auto& app : saved) {
+                const std::string program = stripImClientPrefix(app);
+                if (!program.empty())
+                    webTerminalApps_.insert(program);
+            }
         }
 
       protected:

@@ -177,7 +177,7 @@ namespace {
         type(engine, context, "ko ");
         check(context.commits().back() == "ko ", "the key stays as typed after a restart");
         check(engine.forgetLearned().first, "forgetting the kept keys works");
-        check(!std::filesystem::exists(kept), "forgetting removes their file");
+        check(lines(kept) == 0, "forgetting empties their file");
         type(engine, context, "ko ");
         check(context.commits().back() == "không ", "a forgotten key expands again");
 
@@ -188,7 +188,7 @@ namespace {
         check(engine.chatShorthandList().find(keptLine) != std::string::npos, "the list marks a key kept as typed");
         check(engine.expandShorthandAgain("ko").first, "expanding a kept key again works");
         check(engine.chatShorthandList().find(keptLine) == std::string::npos, "the list no longer marks it");
-        check(!std::filesystem::exists(kept), "its count leaves the file");
+        check(lines(kept) == 0, "its count leaves the file");
         type(engine, context, "ko ");
         check(context.commits().back() == "không ", "the key expands again");
 

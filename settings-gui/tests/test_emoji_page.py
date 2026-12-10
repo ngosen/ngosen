@@ -9,6 +9,8 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app
 from qtpy.QtCore import QCoreApplication, QEvent
+from qtpy.QtWidgets import QLabel
+from ui.components import KeyCap
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.emoji_page import EmojiPage
 
@@ -19,15 +21,21 @@ from core.emoji_table import EMOJI, GROUPS
 SETTINGS = (
     "EmojiSuggestions",
     "EmojiOfferAt",
+    "EmojiPickKeys",
+    "EmojiShown",
     "EmojiPlacement",
+    "EmojiBuiltinWords",
     "YahooEmoticons",
     "EnglishEmojiKeywords",
 )
 
 
 class EmojiPageTest(unittest.TestCase):
-    def open(self, fake=None):
+    # Most tests open the page as a user who had the built-in keywords before they could be turned off.
+    def open(self, fake=None, builtin=True):
         self.fake = fake or FakeDBusHandler()
+        if builtin:
+            self.fake.values["EmojiBuiltinWords"] = "True"
         self.window = NgoSenSettingsWindow(dbus_handler=self.fake)
         self.addCleanup(self.window.close)
         self.window.resize(1000, 800)
@@ -46,6 +54,34 @@ class EmojiPageTest(unittest.TestCase):
         page.load_config()
         app.processEvents()
         self.assertTrue(page._example.isVisibleTo(page))
+
+    def test_words_that_could_not_be_read_say_so(self):
+        page = self.open(FakeDBusHandler(failing_tables={"emoji_words"}))
+        line = page.findChild(QLabel, "ReadFailedLine")
+        self.assertTrue(line.isVisibleTo(page))
+        page = self.open()
+        self.assertFalse(page.findChild(QLabel, "ReadFailedLine").isVisibleTo(page))
+
+    def test_words_are_read_again_once_fcitx5_answers(self):
+        words = {"emoji_words": [{"Emoji": "😂", "Keyword": "haha", "On": "True"}]}
+        page = self.open(FakeDBusHandler(sub_configs=words, failing_tables={"emoji_words"}))
+        self.fake.failing_tables.clear()
+        self.window._refresh_statuses()
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        app.processEvents()
+        self.assertEqual(page.words.edits, {("😂", "haha"): True})
+        self.assertFalse(page.findChild(QLabel, "ReadFailedLine").isVisibleTo(page))
+
+    def test_words_that_could_not_be_read_are_not_exported(self):
+        page = self.open(FakeDBusHandler(failing_tables={"emoji_words"}))
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, "shared.json")
+        with open(path, "w") as f:
+            f.write("kept")
+        page.export_to(path)
+        with open(path) as f:
+            self.assertEqual(f.read(), "kept")
 
     def find(self, query):
         self.page.search.setText(query)
@@ -72,6 +108,49 @@ class EmojiPageTest(unittest.TestCase):
         self.window.save_pending()
         return self.fake.sub_configs.get("emoji_words")
 
+    def test_a_new_install_starts_with_every_word_off(self):
+        self.open(builtin=False)
+        row = self.row("😂")
+        self.assertFalse(self.chip(row, "cười").isChecked())
+        self.assertEqual(row.all_button.text(), "Turn all on")
+        self.chip(row, "cười").click()
+        self.assertEqual(self.saved_words(), [{"Keyword": "cười", "Emoji": "😂", "On": "True"}])
+
+    def test_turn_all_sets_every_word_of_the_emoji(self):
+        self.open(builtin=False)
+        row = self.row("😂")
+        row.all_button.click()
+        self.assertTrue(self.chip(row, "cười").isChecked())
+        self.assertTrue(self.chip(row, "haha").isChecked())
+        self.assertEqual(row.all_button.text(), "Turn all off")
+        row.all_button.click()
+        self.assertFalse(any(c.isChecked() for c in row.chips))
+        self.assertFalse(self.saved_words())
+
+    def test_the_example_shows_the_keys_picked(self):
+        page = self.open(FakeDBusHandler({"EmojiOfferAt": "After each word"}))
+        self.assertTrue(page._steps[(False, False)].isVisibleTo(page))
+        page = self.open(
+            FakeDBusHandler(
+                {
+                    "EmojiOfferAt": "After each word",
+                    "EmojiPickKeys": "Tab numbers them, then a digit",
+                }
+            )
+        )
+        self.assertTrue(page._steps[(False, True)].isVisibleTo(page))
+        self.assertFalse(page._steps[(False, False)].isVisibleTo(page))
+
+    def test_the_example_teaches_the_keys_chosen(self):
+        for value, offer, key in (
+            ("; the first, Tab the second", "; 😂  Tab 🤣  1. 😄", "Tab"),
+            ("Tab the first, ; the second", "Tab 😂  ; 🤣  1. 😄", ";"),
+            ("; the first", "; 😂  1. 🤣  2. 😄", "1"),
+        ):
+            page = self.open(FakeDBusHandler({"EmojiPickKeys": value}))
+            self.assertEqual(page._offer_pills[0].text(), offer, value)
+            self.assertEqual(page._pick_keys[0].findChild(KeyCap).text(), key, value)
+
     def test_the_page_opens_by_name_after_macros(self):
         self.assertIsInstance(self.open(), EmojiPage)
         titles = [self.window.sidebar.item(r).text() for r in range(self.window.sidebar.count())]
@@ -80,8 +159,8 @@ class EmojiPageTest(unittest.TestCase):
     def test_the_example_shows_the_steps_of_the_offer_timing(self):
         for value, sentence in (("At the end of a sentence", True), ("After each word", False)):
             page = self.open(FakeDBusHandler({"EmojiOfferAt": value}))
-            self.assertEqual(page._sentence_steps.isVisible(), sentence, value)
-            self.assertEqual(page._word_steps.isVisible(), not sentence, value)
+            self.assertEqual(page._steps[(True, False)].isVisible(), sentence, value)
+            self.assertEqual(page._steps[(False, False)].isVisible(), not sentence, value)
 
     def test_clicking_a_word_saves_it_off(self):
         self.open()

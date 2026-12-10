@@ -445,6 +445,11 @@ impl<'t> Personal<'t> {
             .flat_map(|(_, ids)| ids.iter().copied())
     }
 
+    /// Learned words the table lacks whose unmarked form is `plain`.
+    pub(crate) fn new_spelled(&self, plain: &str) -> &[u32] {
+        self.extra.get(plain).map_or(&[], Vec::as_slice)
+    }
+
     /// The unmarked form of a learned word the table lacks.
     pub(crate) fn new_plain(&self, id: u32) -> Option<&str> {
         let i = (id as usize).checked_sub(self.table.len())?;

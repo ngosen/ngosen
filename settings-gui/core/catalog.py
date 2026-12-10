@@ -95,7 +95,10 @@ SETTINGS_MAP = {
         EMOJI_GROUP: [
             "EmojiSuggestions",
             "EmojiOfferAt",
+            "EmojiPickKeys",
+            "EmojiShown",
             "EmojiPlacement",
+            "EmojiBuiltinWords",
             "YahooEmoticons",
             "EnglishEmojiKeywords",
         ],
@@ -185,10 +188,21 @@ HINTS = {
         "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. In Gõ Sen, select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
     ),
     "EmojiSuggestions": N_(
-        "cười shows Tab: 😂 … next to the cursor. Tab numbers them: 1–5 picks one, Tab, Space or Enter the first, Esc keeps the word. haha and :) are replaced. Only where the hint is known to show."
+        "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace"
+        " right after to take it back. Esc keeps the word. haha and :) are replaced. Only where the"
+        " hint is known to show."
+    ),
+    "EmojiPickKeys": N_(
+        "Each emoji shows its key; the ones after those take 1, 2, 3. With one emoji, ; and Tab"
+        " both pick it. Tab numbers them: Tab, then a digit, as with VNI, whose digits add marks."
+    ),
+    "EmojiShown": N_("A keyword has at most 5 emoji."),
+    "EmojiBuiltinWords": N_(
+        "Off: only the words you turn on below offer emoji. Click a word to turn it on, or Turn all"
+        " on for every word of that emoji."
     ),
     "YahooEmoticons": N_(
-        "=)) and :x offer 🤣 and 😍, like on Yahoo Messenger; Tab swaps the code for the emoji."
+        "=)) and :x offer 🤣 and 😍, like on Yahoo Messenger; picking one swaps the code for the emoji."
     ),
     "EnglishEmojiKeywords": N_(
         "cat and thumbs up also offer 🐈 and 👍, from the Unicode list of English words. Words that"
@@ -196,7 +210,7 @@ HINTS = {
     ),
     "EmojiOfferAt": N_(
         "At the end of a sentence: the emoji of the sentence show while you type. After . ! ? or a"
-        " short pause, press Tab, then 1–9 to pick one; it goes at the cursor. Esc hides them until"
+        " short pause, press the key of the one you want; it goes at the cursor. Esc hides them until"
         " the next sentence."
         " After each word: the list shows as soon as a keyword is typed."
     ),
@@ -344,10 +358,13 @@ DEPENDS = {
     "CapitalizeMacro": ("EnableMacro", "True"),
     "EnableMacroInOffMode": ("EnableMacro", "True"),
     "TimeFormat": ("EnableMacro", "True"),
-    "YahooEmoticons": ("EmojiSuggestions", "True"),
+    "YahooEmoticons": ("EmojiBuiltinWords", "True"),
+    "EmojiBuiltinWords": ("EmojiSuggestions", "True"),
+    "EmojiPickKeys": ("EmojiSuggestions", "True"),
+    "EmojiShown": ("EmojiSuggestions", "True"),
     "EmojiPlacement": ("EmojiSuggestions", "True"),
     "EmojiOfferAt": ("EmojiSuggestions", "True"),
-    "EnglishEmojiKeywords": ("EmojiSuggestions", "True"),
+    "EnglishEmojiKeywords": ("EmojiBuiltinWords", "True"),
     "DateFormat": ("EnableMacro", "True"),
     **{shortcut: (shown, "True") for shortcut, shown in MODE_SHORTCUT_TO_VISIBILITY.items()},
 }
@@ -359,6 +376,23 @@ TRAY_LETTERS = {
     "V / E": ("fcitx-ngosen", "fcitx-ngosen-off"),
     "vi / en": ("fcitx-ngosen-text-vi", "fcitx-ngosen-text-en"),
 }
+
+# The EmojiPickKeys value where Tab numbers the list and a digit picks.
+EMOJI_TAB_NUMBERS = "Tab numbers them, then a digit"
+_EMOJI_KEYS = {
+    "; the first, Tab the second": (";", "Tab"),
+    "Tab the first, ; the second": ("Tab", ";"),
+    "; the first": (";",),
+    "Tab the first": ("Tab",),
+}
+
+
+def emoji_pick_example(value, emoji):
+    """The offer as it shows with the keys chosen, and the key that then picks the second emoji."""
+    keys = _EMOJI_KEYS.get(value, _EMOJI_KEYS["; the first, Tab the second"])
+    labels = [*keys, *(f"{i}." for i in range(1, len(emoji) - len(keys) + 1))]
+    return "  ".join(f"{k} {e}" for k, e in zip(labels, emoji)), labels[1].rstrip(".")
+
 
 TRAY_IMAGE_KEYS = {"TrayImageVietnamese": "vi", "TrayImageEnglish": "en"}
 # Screen readers hear these, as both rows have the same two buttons.

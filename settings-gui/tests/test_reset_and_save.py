@@ -291,6 +291,40 @@ class MacroTest(unittest.TestCase):
         self.assertEqual(page.macros.entries, [{"Key": "kg", "Value": "khô gà"}])
         self.assertEqual(page.table.rowCount(), 1)
 
+    def test_a_table_that_could_not_be_read_says_so_and_keeps_the_switches_saving(self):
+        old = [{"Key": "kg", "Value": "khô gà"}]
+        fake = FakeDBusHandler({}, {"ngosen-macro": old}, failing_tables={"ngosen-macro"})
+        page = MacroEditorPage(fake)
+        self.assertFalse(page.read_failed_line.isHidden())
+        page.cb_capitalize.setChecked(False)
+        self.assertTrue(page.save_data())
+        self.assertEqual(fake.values["CapitalizeMacro"], "False")
+        page.upsert_row("vn", "Việt Nam")
+        self.assertFalse(page.save_data())
+        self.assertEqual(fake.sub_configs["ngosen-macro"], old)
+        fake.failing_tables.clear()
+        page.load_data()
+        self.assertTrue(page.read_failed_line.isHidden())
+
+    def test_a_table_is_read_again_once_fcitx5_answers(self):
+        old = [{"Key": "kg", "Value": "khô gà"}]
+        fake = FakeDBusHandler({}, {"ngosen-macro": old}, failing_tables={"ngosen-macro"})
+        window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(window.close)
+        page = window.show_page("macros")
+        page.input_key.setText("kg")
+        page.input_val.setText("khô bò")
+        self.assertFalse(page.btn_add.isEnabled())
+        fake.failing_tables.clear()
+        window._refresh_statuses()
+        self.assertTrue(page.read_failed_line.isHidden())
+        self.assertEqual(page.table.rowCount(), 1)
+        self.assertTrue(page.btn_add.isEnabled())
+        self.assertEqual(page.btn_add.text(), "Update")
+        page.upsert_row("vn", "Việt Nam")
+        self.assertTrue(page.save_data())
+        self.assertEqual({r["Key"] for r in fake.sub_configs["ngosen-macro"]}, {"kg", "vn"})
+
 
 class KeymapTest(unittest.TestCase):
     def test_a_freshly_opened_table_is_not_modified(self):
@@ -309,6 +343,36 @@ class KeymapTest(unittest.TestCase):
         page.load_data()
         self.assertEqual(page.keymap.entries, [{"Key": "s", "Value": "DauSac"}])
         self.assertEqual(page.table.rowCount(), 1)
+
+    def test_a_table_that_could_not_be_read_says_so(self):
+        old = [{"Key": "s", "Value": "DauSac"}]
+        fake = FakeDBusHandler({}, {"custom_keymap": old}, failing_tables={"custom_keymap"})
+        page = KeymapEditorPage(fake)
+        self.assertFalse(page.read_failed_line.isHidden())
+        page.upsert_row("f", "DauHuyen")
+        self.assertFalse(page.save_data())
+        self.assertEqual(fake.sub_configs["custom_keymap"], old)
+        self.assertTrue(KeymapEditorPage(FakeDBusHandler()).read_failed_line.isHidden())
+
+    def test_a_table_is_read_again_once_fcitx5_answers(self):
+        old = [{"Key": "s", "Value": "DauSac"}]
+        fake = FakeDBusHandler({}, {"custom_keymap": old}, failing_tables={"custom_keymap"})
+        window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(window.close)
+        page = window.show_page("keymap")
+        page.input_key.setText("s")
+        self.assertFalse(page.btn_add.isEnabled())
+        self.assertFalse(page.btn_load_preset.isEnabled())
+        fake.failing_tables.clear()
+        window._refresh_statuses()
+        self.assertTrue(page.read_failed_line.isHidden())
+        self.assertEqual(page.table.rowCount(), 1)
+        self.assertTrue(page.btn_add.isEnabled())
+        self.assertEqual(page.btn_add.text(), "Update")
+        self.assertTrue(page.btn_load_preset.isEnabled())
+        page.upsert_row("f", "DauHuyen")
+        self.assertTrue(page.save_data())
+        self.assertEqual({r["Key"] for r in fake.sub_configs["custom_keymap"]}, {"s", "f"})
 
 
 class HotkeyTest(unittest.TestCase):

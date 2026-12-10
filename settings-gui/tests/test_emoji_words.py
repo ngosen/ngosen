@@ -163,6 +163,50 @@ class FilterTest(unittest.TestCase):
         table.toggle("📱", "điện thoại")
         self.assertIn("📱", [e for e, *_ in table.rows(only_on=True)])
 
+    def test_builtin_off_leaves_every_word_off_and_a_click_turns_one_on(self):
+        fake = FakeDBusHandler()
+        table = words(fake)
+        table.builtin = False
+        self.assertFalse(table.any_on("😂"))
+        table.toggle("😂", "cười")
+        self.assertTrue(dict(table.chips("😂"))["cười"])
+        table.save()
+        self.assertEqual(saved(fake), [{"Keyword": "cười", "Emoji": "😂", "On": "True"}])
+        table.toggle("😂", "cười")
+        self.assertFalse(table.changed("😂"))
+
+    def test_turn_all_on_brings_the_usual_words_and_keeps_others(self):
+        table = words()
+        table.builtin = False
+        table.add("😂", "vui ghê")
+        table.toggle("😂", "vui ghê")
+        table.toggle("😂", "nước mắt")
+        table.set_all("😂", True)
+        chips = dict(table.chips("😂"))
+        self.assertTrue(chips["cười"] and chips["haha"] and chips["vui ghê"] and chips["nước mắt"])
+
+    def test_a_word_turned_off_stays_off_after_the_built_in_words_come_back(self):
+        table = words()
+        table.toggle("😂", "cười")
+        table.builtin = False
+        table.toggle("😂", "nước mắt")
+        table.set_all("😂", False)
+        table.builtin = True
+        self.assertFalse(table.is_on("😂", "cười"))
+
+    def test_turn_all_on_works_for_an_emoji_with_only_the_words_of_its_name(self):
+        table = words()
+        table.builtin = False
+        table.set_all("🧑", True)
+        self.assertTrue(all(on for _w, on in table.chips("🧑")))
+
+    def test_turn_all_off_then_on_with_builtin_on_saves_nothing(self):
+        table = words()
+        table.set_all("😂", False)
+        self.assertFalse(table.any_on("😂"))
+        table.set_all("😂", True)
+        self.assertFalse(table.changed("😂"))
+
     def test_counts(self):
         table = words()
         self.assertGreater(len(table.rows()), 1800)
@@ -244,6 +288,32 @@ class ShareTest(unittest.TestCase):
             self.write(data)
             with self.assertRaises(ValueError, msg=data):
                 read_shared(self.path)
+
+
+class ReadFailedTest(unittest.TestCase):
+    OLD = [{"Keyword": "sếp", "Emoji": "👔", "On": "True"}]
+
+    def test_words_that_could_not_be_read_are_not_saved_over(self):
+        fake = FakeDBusHandler(
+            sub_configs={"emoji_words": self.OLD}, failing_tables={"emoji_words"}
+        )
+        table = words(fake)
+        table.toggle("😂", "cười")
+        self.assertFalse(table.save())
+        self.assertEqual(saved(fake), self.OLD)
+        fake.failing_tables.clear()
+        table.load()
+        table.toggle("😂", "cười")
+        self.assertTrue(table.save())
+        self.assertEqual(len(saved(fake)), 2)
+
+    def test_words_an_older_ngosen_lacks_load_empty_and_save(self):
+        fake = FakeDBusHandler(absent_tables={"emoji_words"})
+        table = words(fake)
+        self.assertEqual(table.edits, {})
+        table.toggle("😂", "cười")
+        self.assertTrue(table.save())
+        self.assertFalse(table.is_modified())
 
 
 class DefaultsTest(unittest.TestCase):

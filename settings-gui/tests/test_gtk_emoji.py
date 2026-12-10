@@ -19,6 +19,7 @@ CAN_RUN = ui_gtk.available() and window_display.can_show()
 if CAN_RUN:
     from core.catalog import SETTINGS_MAP, SettingsCategory
     from core.emoji_table import EMOJI, GROUPS
+    from core.emoji_words import read_failed_text
     from gi.repository import Adw, GLib
     from test_gtk_window import Restarting, isolate
     from ui_gtk import window
@@ -49,8 +50,9 @@ class GtkEmojiPageTest(unittest.TestCase):
         self.window = self.open(self.dbus)
         self.page = self.window.emoji
 
+    # Most tests act as a user who had the built-in keywords before they could be turned off.
     def fake(self, values=None):
-        return FakeDBusHandler(values, sub_configs=ON_APPS)
+        return FakeDBusHandler({"EmojiBuiltinWords": "True", **(values or {})}, sub_configs=ON_APPS)
 
     def open(self, dbus):
         w = window.Window(None, dbus)
@@ -82,13 +84,42 @@ class GtkEmojiPageTest(unittest.TestCase):
         self.assertIsNotNone(self.window.toast)
 
     def test_a_word_that_could_not_be_saved_turns_back(self):
-        dbus = Restarting(sub_configs=ON_APPS)
+        dbus = Restarting({"EmojiBuiltinWords": "True"}, sub_configs=ON_APPS)
         page = self.open(dbus).emoji
         row = self.row("😂", page)
         dbus.down = True
         self.chip(row, "cười").emit("clicked")
         self.assertTrue(self.chip(row, "cười").get_active())
         self.assertFalse(page.words.changed("😂"))
+
+    def test_words_that_could_not_be_read_say_so(self):
+        dbus = FakeDBusHandler(sub_configs=ON_APPS, failing_tables={"emoji_words"})
+        page = self.open(dbus).emoji
+        self.assertTrue(page.words_group.get_description().startswith(read_failed_text()))
+        self.assertFalse(self.page.words_group.get_description().startswith(read_failed_text()))
+
+    def test_words_are_read_again_once_fcitx5_answers(self):
+        words = [{"Emoji": "😂", "Keyword": "hihi", "On": "True"}]
+        dbus = FakeDBusHandler(
+            sub_configs={**ON_APPS, "emoji_words": words}, failing_tables={"emoji_words"}
+        )
+        page = self.open(dbus).emoji
+        dbus.failing_tables.clear()
+        page.refresh_status()
+        self.assertFalse(page.words_group.get_description().startswith(read_failed_text()))
+        self.assertTrue(self.chip(self.row("😂", page), "hihi").get_active())
+
+    def test_words_that_could_not_be_read_are_not_exported(self):
+        dbus = FakeDBusHandler(sub_configs=ON_APPS, failing_tables={"emoji_words"})
+        page = self.open(dbus).emoji
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, "shared.json")
+        with open(path, "w") as f:
+            f.write("kept")
+        page.export_to(path)
+        with open(path) as f:
+            self.assertEqual(f.read(), "kept")
 
     def test_adding_a_word_saves_it_and_shows_it_on(self):
         row = self.row("😂")
@@ -171,19 +202,41 @@ class GtkEmojiPageTest(unittest.TestCase):
 
     def test_the_example_follows_the_settings(self):
         self.assertTrue(self.page.example.get_visible())
-        self.assertEqual(self.page.picked.get_text(), "Hôm nay cười 🤣")
+        texts = lambda: [p.get_text() for p in self.page.picked]  # noqa: E731
+        self.assertEqual(texts(), ["Hôm nay cười 🤣"] * 2)
         placement = self.page.rows["EmojiPlacement"]
         placement.set_selected(placement.values.index("Instead of the word"))
-        self.assertEqual(self.page.picked.get_text(), "Hôm nay 🤣")
+        self.assertEqual(texts(), ["Hôm nay 🤣"] * 2)
         self.page.rows["EmojiSuggestions"].set_active(False)
         self.assertFalse(self.page.example.get_visible())
 
     def test_the_example_shows_the_steps_of_the_offer_timing(self):
         timing = self.page.rows["EmojiOfferAt"]
-        for value, sentence in (("At the end of a sentence", True), ("After each word", False)):
-            timing.set_selected(timing.values.index(value))
-            self.assertEqual(self.page.sentence_steps.get_visible(), sentence, value)
-            self.assertEqual(self.page.word_steps.get_visible(), not sentence, value)
+        keys = self.page.rows["EmojiPickKeys"]
+        for numbered in (False, True):
+            keys.set_selected(numbered * (len(keys.values) - 1))
+            for value, sentence in (("At the end of a sentence", True), ("After each word", False)):
+                timing.set_selected(timing.values.index(value))
+                shown = [k for k, steps in self.page.steps.items() if steps.get_visible()]
+                self.assertEqual(shown, [(sentence, numbered)], value)
+
+    def test_a_new_install_starts_with_every_word_off(self):
+        page = self.open(FakeDBusHandler(sub_configs=ON_APPS)).emoji
+        self.page = page
+        row = self.row("😂")
+        self.assertFalse(next(c for c in row.chips if c.word == "cười").get_active())
+        self.assertEqual(row.every.get_label(), "Turn all on")
+        self.assertFalse(page.control_for("YahooEmoticons").get_visible())
+
+    def test_turn_all_sets_every_word_of_the_emoji(self):
+        row = self.row("😂")
+        row.every.emit("clicked")
+        self.assertFalse(any(c.get_active() for c in row.chips if c.is_visible()))
+        self.assertEqual(row.every.get_label(), "Turn all on")
+        self.assertIn({"Keyword": "cười", "Emoji": "😂", "On": "False"}, self.words())
+        row.every.emit("clicked")
+        self.assertTrue(next(c for c in row.chips if c.word == "cười").get_active())
+        self.assertEqual(self.words(), [])
 
     def test_import_saves_the_shared_words(self):
         with tempfile.TemporaryDirectory() as tmp:

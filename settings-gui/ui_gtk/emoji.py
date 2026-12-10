@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Emoji page: its settings, the apps that offer no emoji, and the words of every emoji."""
 
-from core.catalog import EMOJI_GROUP, SettingsCategory
+from core.catalog import EMOJI_GROUP, EMOJI_TAB_NUMBERS, SettingsCategory, emoji_pick_example
 from core.emoji_table import GROUPS
-from core.emoji_words import export_words, read_shared, toggle_hint
+from core.emoji_words import export_words, read_failed_text, read_shared, toggle_hint
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk
 from i18n import N_, _
 
@@ -231,27 +231,51 @@ class EmojiPage(SettingsPage):
         self.example.set_visible(self.value("EmojiSuggestions").lower() == "true")
         replaced = self.value("EmojiPlacement") == "Instead of the word"
         kept = EXAMPLE_TEXT[:1] if replaced else EXAMPLE_TEXT
-        self.picked.set_text(" ".join((*kept, EXAMPLE_CANDIDATES[1])))
+        for picked in self.picked:
+            picked.set_text(" ".join((*kept, EXAMPLE_CANDIDATES[1])))
         sentence = self.value("EmojiOfferAt") == "At the end of a sentence"
-        self.word_steps.set_visible(not sentence)
-        self.sentence_steps.set_visible(sentence)
+        numbered = self.value("EmojiPickKeys") == EMOJI_TAB_NUMBERS
+        for (at_end, listed), steps in self.steps.items():
+            steps.set_visible(at_end == sentence and listed == numbered)
+        offer, _key = emoji_pick_example(self.value("EmojiPickKeys"), EXAMPLE_CANDIDATES[:3])
+        for label in self.keyed:
+            label.set_label(offer)
         english = self.value("EnglishEmojiKeywords").lower() == "true"
-        if english != self.words.english:
+        builtin = self.value("EmojiBuiltinWords").lower() != "false"
+        if (english, builtin) != (self.words.english, self.words.builtin):
             self.words.english = english
+            self.words.builtin = builtin
             if hasattr(self, "store"):
                 self.refilter()
 
     def _example(self):
         """What typing does, as the steps of the timing the user picked."""
-        self.picked = Gtk.Label(xalign=0, wrap=True, max_width_chars=16, css_classes=["typed"])
+        self.picked = [
+            Gtk.Label(xalign=0, wrap=True, max_width_chars=16, css_classes=["typed"])
+            for _i in range(2)
+        ]
         typed = " ".join(EXAMPLE_TEXT)
-        self.word_steps = _steps(
-            (
-                (_("1. Type a word"), typed, Gtk.Label(label=f"Tab: {EXAMPLE_CANDIDATES[0]} …")),
-                (_("2. Press Tab"), typed, _offer()),
-                (_("3. Press 2"), self.picked, None),
-            )
-        )
+        self.keyed = [Gtk.Label() for _i in range(2)]
+        press = _("2. Press the key of {}").format(EXAMPLE_CANDIDATES[1])
+        self.steps = {
+            (False, True): _steps(
+                (
+                    (
+                        _("1. Type a word"),
+                        typed,
+                        Gtk.Label(label=f"Tab: {EXAMPLE_CANDIDATES[0]} …"),
+                    ),
+                    (_("2. Press Tab"), typed, _offer()),
+                    (_("3. Press 2"), self.picked[0], None),
+                )
+            ),
+            (False, False): _steps(
+                (
+                    (_("1. Type a word"), typed, self.keyed[0]),
+                    (press, self.picked[1], None),
+                )
+            ),
+        }
         sentence = typed + "."
         picked = Gtk.Label(
             label=f"{sentence} {EXAMPLE_CANDIDATES[1]}",
@@ -260,7 +284,7 @@ class EmojiPage(SettingsPage):
             max_width_chars=16,
             css_classes=["typed"],
         )
-        self.sentence_steps = _steps(
+        self.steps[(True, True)] = _steps(
             (
                 (
                     _("1. End a sentence"),
@@ -271,9 +295,25 @@ class EmojiPage(SettingsPage):
                 (_("3. Press 2"), picked, None),
             )
         )
+        self.steps[(True, False)] = _steps(
+            (
+                (_("1. End a sentence"), sentence, self.keyed[1]),
+                (
+                    press,
+                    Gtk.Label(
+                        label=f"{sentence} {EXAMPLE_CANDIDATES[1]}",
+                        xalign=0,
+                        wrap=True,
+                        max_width_chars=16,
+                        css_classes=["typed"],
+                    ),
+                    None,
+                ),
+            )
+        )
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.append(self.word_steps)
-        box.append(self.sentence_steps)
+        for steps in self.steps.values():
+            box.append(steps)
         self.example = Adw.PreferencesRow(activatable=False, focusable=False, child=box)
         self.example.searchable = False
         return self.example
@@ -292,20 +332,19 @@ class EmojiPage(SettingsPage):
         """Shows the apps turned on from the keyboard while the window was open."""
         super().refresh_status()
         if not self.words.is_modified():
+            unread = self.words.read_failed
             self.words.load()
+            self._describe_words()
+            if unread and not self.words.read_failed:
+                self.refilter()
         else:
             # Keyword changes not saved yet stay; the apps are saved as soon as they change.
             self.words.reload_apps()
         self._show_apps()
 
     def _words_group(self):
-        group = Adw.PreferencesGroup(
-            title=_("Emoji and their words"),
-            description=_(
-                "Click a word to turn it off or on. Dashed words are off; type a new word in the"
-                " box next to them to add it. A word on for several emoji offers all of them."
-            ),
-        )
+        group = self.words_group = Adw.PreferencesGroup(title=_("Emoji and their words"))
+        self._describe_words()
         self.search = Gtk.SearchEntry(
             placeholder_text=_("Find an emoji or a word, e.g. tiền"), hexpand=True
         )
@@ -334,6 +373,16 @@ class EmojiPage(SettingsPage):
         group.set_header_suffix(self._share_buttons())
         return group
 
+    def _describe_words(self):
+        text = _(
+            "Click a word to turn it off or on. Dashed words are off; type a new word in the box"
+            " next to them to add it. A word on for several emoji offers all of them. Turn all on"
+            " or off sets every word of an emoji at once."
+        )
+        if self.words.read_failed:
+            text = read_failed_text() + "\n\n" + text
+        self.words_group.set_description(text)
+
     def _share_buttons(self):
         box = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
         self.export_button = Gtk.Button(
@@ -358,6 +407,10 @@ class EmojiPage(SettingsPage):
         dialog.open(self.page.get_root(), None, _on_file, dialog.open_finish, self.import_from)
 
     def export_to(self, path):
+        # What was not read would be written as no words over the chosen file.
+        if self.words.read_failed:
+            self.show_message(read_failed_text(), None)
+            return
         try:
             count = export_words(self.words, path)
         except OSError as e:
@@ -433,6 +486,10 @@ class EmojiPage(SettingsPage):
     def reset(self, emoji):
         self._change(emoji, lambda: self.words.reset(emoji), emoji)
 
+    def set_all(self, emoji):
+        on = not self.words.any_on(emoji)
+        self._change(emoji, lambda: self.words.set_all(emoji, on), emoji)
+
     def _change(self, emoji, change, label):
         """Applies and saves a change, or puts the words back as they were if fcitx5 refuses it."""
         before = dict(self.words.edits)
@@ -491,8 +548,11 @@ class _EmojiRow(Gtk.Box):
             label=_("As before"), valign=Gtk.Align.START, css_classes=["flat", "emoji-reset"]
         )
         self.reset.connect("clicked", lambda _b: self.page.reset(self.emoji))
+        self.every = Gtk.Button(valign=Gtk.Align.START, css_classes=["flat", "emoji-reset"])
+        self.every.connect("clicked", lambda _b: self.page.set_all(self.emoji))
         self.append(self.glyph)
         self.append(self.words)
+        self.append(self.every)
         self.append(self.reset)
 
     def bind(self, position):
@@ -524,6 +584,11 @@ class _EmojiRow(Gtk.Box):
         for index, chip in enumerate(self.chips):
             _wrap_show(chip, index < len(words))
         self.reset.set_visible(self.page.words.changed(emoji))
+        on = self.page.words.any_on(emoji)
+        self.every.set_label(_("Turn all off") if on else _("Turn all on"))
+        self.every.set_tooltip_text(
+            (_("Turn off every word of {}") if on else _("Turn on the words of {}")).format(emoji)
+        )
 
     def _new_chip(self):
         """Chips are kept for the next emoji, so scrolling does not make new buttons."""

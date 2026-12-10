@@ -13,8 +13,9 @@
 edition = "2024"
 rust-version = "1.88"
 name = "timsen"
-version = "0.1.0"
+version = "0.1.2"
 build = false
+exclude = ["examples/"]
 autolib = false
 autobins = false
 autoexamples = false
@@ -22,6 +23,12 @@ autotests = false
 autobenches = false
 description = "Vietnamese diacritic restoration from a syllable n-gram table"
 readme = false
+keywords = [
+    "vietnamese",
+    "diacritics",
+    "input-method",
+]
+categories = ["text-processing"]
 license = "GPL-3.0-or-later"
 repository = "https://github.com/ngosen/timsen"
 
@@ -29,77 +36,13 @@ repository = "https://github.com/ngosen/timsen"
 name = "timsen"
 path = "src/lib.rs"
 
-[[example]]
-name = "abuse"
-path = "examples/abuse.rs"
-
-[[example]]
-name = "completion_eval"
-path = "examples/completion_eval.rs"
-
-[[example]]
-name = "effort_eval"
-path = "examples/effort_eval.rs"
-
-[[example]]
-name = "fade_count"
-path = "examples/fade_count.rs"
-
-[[example]]
-name = "fix_check"
-path = "examples/fix_check.rs"
-
-[[example]]
-name = "latency"
-path = "examples/latency.rs"
-
-[[example]]
-name = "mixed_eval"
-path = "examples/mixed_eval.rs"
-
-[[example]]
-name = "nearby_check"
-path = "examples/nearby_check.rs"
-
-[[example]]
-name = "open_cost"
-path = "examples/open_cost.rs"
-
-[[example]]
-name = "personal_eval"
-path = "examples/personal_eval.rs"
-
-[[example]]
-name = "raw_end_eval"
-path = "examples/raw_end_eval.rs"
-
-[[example]]
-name = "raw_prefix_eval"
-path = "examples/raw_prefix_eval.rs"
-
-[[example]]
-name = "readings_eval"
-path = "examples/readings_eval.rs"
-
-[[example]]
-name = "restore"
-path = "examples/restore.rs"
-
-[[example]]
-name = "rule_eval"
-path = "examples/rule_eval.rs"
-
-[[example]]
-name = "selection"
-path = "examples/selection.rs"
-
-[[example]]
-name = "typing_eval"
-path = "examples/typing_eval.rs"
-
 [[test]]
 name = "broken_tables"
 path = "tests/broken_tables.rs"
+
+[[test]]
+name = "clone_props"
+path = "tests/clone_props.rs"
 
 [[test]]
 name = "completion"

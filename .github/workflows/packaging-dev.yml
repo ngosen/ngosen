@@ -246,6 +246,7 @@ jobs:
     # Needs every published package, so it runs only when they are all built.
     needs: [scope, build-deb, build-rpm-fedora, build-rpm-opensuse, build-arch]
     if: needs.scope.outputs.full == 'true'
+    continue-on-error: ${{ matrix.lagging == true }}
     strategy:
       fail-fast: false
       matrix:
@@ -253,9 +254,12 @@ jobs:
           - name: debian-13, X11, no recommends
             image: debian:13
             args: --no-recommends x11
+          # Kali installs the Debian testing package and takes new libraries from testing days later,
+          # so a failure here can be Kali catching up rather than a broken package.
           - name: kali-rolling, X11
             image: kalilinux/kali-rolling
             args: x11
+            lagging: true
           # Debian derivatives with codenames of their own: one names its base in /etc/debian_version,
           # the other in DEBIAN_CODENAME.
           - name: devuan-6, X11

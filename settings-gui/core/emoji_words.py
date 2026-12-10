@@ -12,6 +12,7 @@ import unicodedata
 
 from i18n import _
 
+from core import sub_tables
 from core.emoji_table import EMOJI, GROUPS
 from core.hotkeys import pretty_format_hotkey_parts
 
@@ -75,6 +76,13 @@ def _fits(word):
     return 0 < len(word) <= LONGEST_WORD and "\0" not in word
 
 
+def read_failed_text():
+    return _(
+        "Could not read your changes to the emoji words, so new ones cannot be saved. Check that"
+        " fcitx5 is running."
+    )
+
+
 def toggle_hint(menu_keys, emoji_key):
     """How to turn emoji on for one app, with the keys the user set (ModeMenuKey, ShortcutEmoji)."""
     keys = list(menu_keys.values()) if isinstance(menu_keys, dict) else list(menu_keys or [])
@@ -95,11 +103,19 @@ class EmojiWords:
         self.dbus = dbus
         # Follows EnglishEmojiKeywords: off hides the English words, as the engine skips them.
         self.english = True
+        # Follows EmojiBuiltinWords: off, only the words the user turned on offer emoji.
+        self.builtin = True
         self.load()
 
     def load(self):
         self.edits = {}
-        for item in self.dbus.get_sub_config_list(*WORDS) or []:
+        try:
+            rows = sub_tables.read(self.dbus, *WORDS) or []
+            self.read_failed = False
+        except sub_tables.ReadFailed:
+            # Writing back words that were not read would undo the user's changes.
+            rows, self.read_failed = [], True
+        for item in rows:
             # Kept as written: the engine compares keywords literally, so cleaning could merge two.
             key = (item.get("Emoji", ""), item.get("Keyword", "").strip())
             if all(key):
@@ -122,12 +138,33 @@ class EmojiWords:
         return self.edits.get((emoji, word), word in self._defaults(emoji))
 
     def _defaults(self, emoji):
-        return (*_BY_EMOJI[emoji][3], *self._english(emoji)) if emoji in _BY_EMOJI else ()
+        if not self.builtin or emoji not in _BY_EMOJI:
+            return ()
+        return (*_BY_EMOJI[emoji][3], *self._english(emoji))
 
     def toggle(self, emoji, word):
-        on = not self.is_on(emoji, word)
+        self._set(emoji, word, not self.is_on(emoji, word))
+
+    def set_all(self, emoji, on):
+        """Turns every word of the emoji off, or on: those it comes with and the user's own."""
+        row = _BY_EMOJI.get(emoji, (emoji, 0, "", (), (), ()))
+        chips = self.chips(emoji)
+        # Most emoji have only the words of their name; then all of those are what the user asked for.
+        usual = (*row[3], *self._english(emoji)) if row[3] else [w for w, _on in chips]
+        for word, was_on in chips:
+            own = (emoji, word) in self.edits and word not in (*row[3], *row[4], *row[5])
+            self._set(emoji, word, on and (was_on or own or word in usual))
+
+    def any_on(self, emoji):
+        return any(on for _w, on in self.chips(emoji))
+
+    def _set(self, emoji, word, on):
         row = _BY_EMOJI.get(emoji)
         known = row is not None and word in (*row[3], *row[4], *row[5])
+        # An entry already saying so stays: with the built-in words off, a word turned off would
+        # otherwise come back on with them.
+        if self.edits.get((emoji, word)) == on:
+            return
         # A word of the user's own keeps its entry, so it stays on the page when turned off.
         if known and on == (word in self._defaults(emoji)):
             self.edits.pop((emoji, word), None)
@@ -178,8 +215,11 @@ class EmojiWords:
         self.on_apps = self._read_apps()
 
     def _read_apps(self):
-        apps = [item.get("App", "") for item in self.dbus.get_sub_config_list(*ON_APPS) or []]
-        return [app for app in apps if app]
+        try:
+            return sub_tables.apps_in(sub_tables.read(self.dbus, *ON_APPS) or [])
+        except sub_tables.ReadFailed:
+            # A failed read is not "on in no app".
+            return getattr(self, "on_apps", [])
 
     def _write_apps(self, apps):
         if not self.dbus.set_sub_config_list(*ON_APPS, [{"App": app} for app in apps]):
@@ -201,6 +241,9 @@ class EmojiWords:
         self.on_apps = []
 
     def save(self):
+        """Writes the words; words that could not be read are left as fcitx5 holds them."""
+        if self.read_failed:
+            return not self.is_modified()
         items = [
             {"Keyword": word, "Emoji": emoji, "On": "True" if on else "False"}
             for (emoji, word), on in self.edits.items()

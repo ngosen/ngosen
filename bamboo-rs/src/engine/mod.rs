@@ -265,6 +265,19 @@ fn key_char(key_val: u32) -> char {
     char::from_u32(key_val).unwrap_or(char::REPLACEMENT_CHARACTER)
 }
 
+/// The character a forwarded key puts in the field, when its value surely is one. X keysyms
+/// equal Latin-1 and U+2000 up to the dead keys, and none lie past U+FFFF; other X keysyms
+/// below are no characters, and 0x0100_0000 marks a character in X and in `Key::Char`.
+fn typed_char(key_val: u32) -> Option<char> {
+    match key_val {
+        0x21..=0x7e | 0xa0..=0xff | 0x2000..=0xfdff | 0x1_0000..=0x10_ffff => {
+            char::from_u32(key_val)
+        }
+        0x0100_0000..=0x0110_ffff => char::from_u32(key_val & 0x00ff_ffff),
+        _ => None,
+    }
+}
+
 /// Unknown names give an input method without rules, so every key is typed as is.
 pub fn input_method_by_name(name: &str) -> InputMethod {
     if !INPUT_METHOD_NAMES.contains(&name) {
@@ -1811,13 +1824,20 @@ impl BambooEngine {
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
             self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
+            let after_word = (has_preedit && Self::is_valid_state(state))
+                .then(|| typed_char(key_val))
+                .flatten();
             if !self.private_field
                 && let Some(d) = self.diacritics_mut()
             {
                 if key_val == KEY_BACKSPACE && !has_preedit {
                     d.erased_back();
                 }
-                d.ended_at_key(Self::types_on(key_val, state));
+                if let Some(key) = after_word {
+                    d.ended_at_char(key);
+                } else {
+                    d.ended_at_key(Self::types_on(key_val, state));
+                }
             }
             return false;
         }
@@ -2063,8 +2083,8 @@ impl BambooEngine {
         if !std::mem::take(&mut self.fix_undoable) || self.private_field {
             return None;
         }
-        let (shown, typed) = self.diacritics_mut()?.undo_fix()?;
-        self.rebuild_preedit(&typed);
+        let (shown, typed, digits) = self.diacritics_mut()?.undo_fix()?;
+        self.rebuild_preedit(&format!("{typed}{digits}"));
         self.reopened_word = Some(typed);
         Some(self.encode_text(&shown))
     }

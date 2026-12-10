@@ -134,3 +134,62 @@ fn the_count_toward_a_correction_outlives_the_program() {
     type_over(&mut t, "ohim", "phims");
     assert_eq!(typed(&mut t, "ohim "), "phím ");
 }
+
+/// A store in `dir` that already counts `ohim` typed over as `phím` once.
+fn counted_once(dir: &TempDir) {
+    let store = learning(dir);
+    type_over(&mut correcting(&store), "ohim", "phims");
+    store.save_and_wait().unwrap();
+}
+
+#[test]
+fn a_pick_taken_back_does_not_count() {
+    let dir = TempDir::new("corrected-pick-taken-back");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    for _ in 0..2 {
+        pick_over(&mut t, "ohim", "ph", "phim");
+        assert!(t.take_back_pick().is_some());
+        typed(&mut t, "ims ");
+    }
+    assert_eq!(typed(&mut t, "ohim "), "phím ");
+}
+
+#[test]
+fn turning_learning_off_drops_the_counts_read() {
+    let dir = TempDir::new("corrected-off-drops");
+    counted_once(&dir);
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    store.save_and_wait().unwrap();
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}
+
+#[test]
+fn a_word_typed_over_while_learning_is_off_leaves_the_counts_read() {
+    let dir = TempDir::new("corrected-off-keeps");
+    counted_once(&dir);
+    let store = open(&dir.learned());
+    type_over(&mut correcting(&store), "ohim", "xyz");
+    store.set_learning(true);
+    let mut t = correcting(&store);
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "phím ");
+}
+
+#[test]
+fn a_word_reopened_before_a_forget_does_not_count() {
+    let dir = TempDir::new("corrected-forget-while-open");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    type_over(&mut t, "ohim", "phims");
+    erase_after(&mut t, "ohim");
+    typed(&mut t, "ph");
+    store.forget().unwrap();
+    pick(&mut t, "phim");
+    type_over(&mut t, "ohim", "phim");
+    assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}

@@ -273,6 +273,13 @@ struct Kept {
     changed: bool,
 }
 
+/// A word's count toward a correction, and the correction itself.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TypedOver {
+    count: Option<(String, u8)>,
+    correction: Option<String>,
+}
+
 #[derive(Default)]
 struct Corrections {
     words: HashMap<String, String>,
@@ -523,13 +530,41 @@ impl Learning {
 
     /// `typed` was reopened and committed some other way: the count starts again.
     pub(crate) fn uncount_typed_over(&self, typed: &str) {
-        if is_dry() {
+        if is_dry() || !self.on.load(Ordering::SeqCst) {
             return;
         }
         let mut counts = self.typed_over();
         if counts.remove(typed).is_some() {
             self.corrections().changed = true;
         }
+    }
+
+    /// Where `typed`, in lower case, stands toward a correction, to put back with
+    /// [`Learning::restore_typed_over`] when what counted it is undone.
+    pub(crate) fn typed_over_state(&self, typed: &str) -> TypedOver {
+        let counts = self.typed_over();
+        let corrections = self.corrections();
+        TypedOver {
+            count: counts.get(typed).cloned(),
+            correction: corrections.words.get(typed).cloned(),
+        }
+    }
+
+    pub(crate) fn restore_typed_over(&self, typed: &str, state: TypedOver) {
+        if is_dry() {
+            return;
+        }
+        let mut counts = self.typed_over();
+        let mut corrections = self.corrections();
+        match state.count {
+            Some(count) => counts.insert(typed.to_string(), count),
+            None => counts.remove(typed),
+        };
+        match state.correction {
+            Some(meant) => corrections.words.insert(typed.to_string(), meant),
+            None => corrections.words.remove(typed),
+        };
+        corrections.changed = true;
     }
 
     /// The word `typed`, in lower case, was corrected to.
@@ -605,16 +640,17 @@ impl Learning {
     }
 
     pub fn set(&self, on: bool) {
-        if self.on.swap(on, Ordering::SeqCst) != on {
-            self.left_alone().clear();
-            self.put_back().clear();
-            // Turned on, it keeps the counts read from the file, which learning starts off for.
+        // Turned on, it keeps the counts read from the file, which learning starts off for.
+        if !on {
             let mut counts = self.typed_over();
-            if !on && !counts.is_empty() {
+            if !counts.is_empty() {
                 counts.clear();
                 self.corrections().changed = true;
             }
-            drop(counts);
+        }
+        if self.on.swap(on, Ordering::SeqCst) != on {
+            self.left_alone().clear();
+            self.put_back().clear();
             self.epoch.fetch_add(1, Ordering::SeqCst);
         }
     }
@@ -1087,6 +1123,26 @@ impl Diacritics {
     /// Words that differ only in marks are Đoán dấu's to tell apart by the words around them.
     pub fn typed_over(&self, typed: &str, meant: &str) {
         typed_over(&self.learning, &self.spelling, typed, meant);
+    }
+
+    /// What a word reopened now must carry for [`Diacritics::learns_since`].
+    pub fn learning_epoch(&self) -> u64 {
+        self.learning.epoch()
+    }
+
+    /// Whether learning is on and was neither turned off nor forgotten since `epoch`.
+    pub fn learns_since(&self, epoch: u64) -> bool {
+        self.learning.allows(epoch)
+    }
+
+    /// Where `typed` stands toward a correction, before something that may be taken back counts it.
+    pub fn typed_over_state(&self, typed: &str) -> TypedOver {
+        self.learning.typed_over_state(&typed.to_lowercase())
+    }
+
+    pub fn restore_typed_over(&self, typed: &str, state: TypedOver) {
+        self.learning
+            .restore_typed_over(&typed.to_lowercase(), state);
     }
 
     /// Word `typed` was reopened and replaced by something other than one typed word.

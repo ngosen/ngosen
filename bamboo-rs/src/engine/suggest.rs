@@ -90,8 +90,13 @@ impl BambooEngine {
         self.commits_macro = true;
         self.commits_abbreviation = true;
         self.commits_pick = true;
+        let replaced = (self.reopened_word.clone()).and_then(|reopened| {
+            let state = self.diacritics.as_ref()?.typed_over_state(&reopened);
+            Some((reopened, state))
+        });
         self.commit_preedit_and_reset(format!("{word} "));
         self.picked_from = Some(typed);
+        self.pick_replaced = replaced;
         // As after a key that ends a word: what the pick made Đoán dấu change before it can go back.
         self.revertable = !self.private_field;
         self.earlier_fix_undoable =
@@ -121,8 +126,16 @@ impl BambooEngine {
     /// for the front end to replace with the reopened word. None on any later key.
     pub fn take_back_pick(&mut self) -> Option<String> {
         let typed = self.picked_from.take()?;
+        let replaced = self.pick_replaced.take();
         let shown = self.diacritics_mut()?.take_back_pick()?;
         self.rebuild_preedit(&typed);
+        // The word typed instead of the pick replaces the reopened word as the pick would have.
+        if let Some((reopened, state)) = replaced {
+            if let Some(d) = self.diacritics.as_ref() {
+                d.restore_typed_over(&reopened, state);
+            }
+            self.reopen_word(reopened);
+        }
         Some(self.encode_text(&shown))
     }
 }

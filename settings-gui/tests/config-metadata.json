@@ -356,6 +356,13 @@
     {}
    ],
    [
+    "FixTypos",
+    "Boolean",
+    "Fix mistyped words",
+    "True",
+    {}
+   ],
+   [
     "GuessFixStrength",
     "Enum",
     "How boldly to fix",

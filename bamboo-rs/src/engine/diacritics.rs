@@ -769,6 +769,8 @@ pub struct Diacritics {
     space_settles: bool,
     /// No word changes: Đoán dấu only learns and offers words.
     changes_nothing: bool,
+    /// Marks are added to words typed without them; off, only mistyped syllables change.
+    adds_marks: bool,
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
     /// still reopen it. It is kept with the forget count then, as a forget clears what it counted.
     counted_last: Option<(String, u64)>,
@@ -978,6 +980,41 @@ pub(super) fn unmarked_first(mut change: Change, typed: &str) -> Option<Change> 
     (!change.old.is_empty()).then_some(change)
 }
 
+/// Whether `shown`, a word without marks, holds Telex keys that make marks: the field shows the
+/// keys of a syllable they could not form.
+fn shows_mark_keys(shown: &str) -> bool {
+    let lower = shown.to_lowercase();
+    let twice = |c: char| lower.matches(c).count() > 1;
+    carries_mark_key(&lower) || lower.contains('w') || "aeod".chars().any(twice)
+}
+
+/// `change` without the marks typing did not give: a word whose letters stay keeps what the field
+/// shows, and a fix of one typed with no mark keys comes without marks (`phmi` to `phim`).
+fn with_typed_marks(change: Change) -> Option<Change> {
+    let Change { first, old, new } = change;
+    let new: Vec<String> = (old.iter().zip(new))
+        .map(|(old, new)| {
+            let plain = without_diacritics(&new);
+            if without_diacritics(old).to_lowercase() == plain.to_lowercase() {
+                old.clone()
+            } else if without_diacritics(old) == *old && !shows_mark_keys(old) {
+                plain
+            } else {
+                new
+            }
+        })
+        .collect();
+    let same = |(old, new): &(&String, &String)| old == new;
+    let head = old.iter().zip(&new).take_while(same).count();
+    let tail = old.iter().zip(&new).rev().take_while(same).count();
+    let end = old.len().checked_sub(tail).filter(|&end| end > head)?;
+    Some(Change {
+        first: first + head,
+        old: old[head..end].to_vec(),
+        new: new[head..end].to_vec(),
+    })
+}
+
 /// The words of committed text: letters only, as a run splits at digits and symbols.
 pub(crate) fn words_of(text: &str) -> Vec<&str> {
     text.split(|c: char| !c.is_alphabetic())
@@ -1024,6 +1061,7 @@ impl Diacritics {
             next_always: false,
             space_settles: false,
             changes_nothing: false,
+            adds_marks: true,
             counted_last: None,
             reopened: None,
             tail: None,
@@ -1075,6 +1113,11 @@ impl Diacritics {
     /// Whether every word stays as typed, for a field that only wants words offered.
     pub fn set_changes_nothing(&mut self, on: bool) {
         self.changes_nothing = on;
+    }
+
+    /// Whether marks are added to words typed without them; see [`Diacritics::change`].
+    pub fn set_adding_marks(&mut self, on: bool) {
+        self.adds_marks = on;
     }
 
     /// How far back a change may reach.
@@ -1976,6 +2019,9 @@ impl Diacritics {
             }
             change = change.and_then(|c| unmarked_first(c, typed));
         }
+        if !self.adds_marks {
+            change = change.and_then(with_typed_marks);
+        }
         if let Some(change) = change
             && run.apply(&change)
         {
@@ -2060,6 +2106,7 @@ impl Diacritics {
                     && !slipped
                     && self.reach == Reach::Run
                     && self.fix_margin.is_some()
+                    && self.adds_marks
             })
             .zip(letters.filter(|k| !k.is_empty()))
             .filter(|(_, keys)| without_diacritics(word) != word || carries_mark_key(keys))

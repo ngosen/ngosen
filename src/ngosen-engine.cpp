@@ -571,7 +571,7 @@ namespace fcitx {
 
     std::pair<std::string, std::string> NgoSenEngine::diacriticsStatus() const {
         if (!diacritics_)
-            return {options_.guessDiacritics ? "missing" : "off", ""};
+            return {options_.usesDiacritics() ? "missing" : "off", ""};
         const ngosen::UniqueCPtr<char> problem(DiacriticsProblem(diacritics_.handle()));
         return {"loaded", problem ? problem.get() : ""};
     }
@@ -745,7 +745,7 @@ namespace fcitx {
 
     // Opened once and kept when turned off: the table is read whole, and a field may still hold it.
     void NgoSenEngine::openDiacritics(bool evenIfOff) {
-        if (diacritics_ || (!options_.guessDiacritics && !evenIfOff))
+        if (diacritics_ || (!options_.usesDiacritics() && !evenIfOff))
             return;
         const auto      dir = userDataDir();
         std::error_code error;
@@ -972,6 +972,7 @@ namespace fcitx {
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();
         o.guessDiacritics                = config_.guessDiacritics.value();
         o.guessFixStrength               = static_cast<int>(config_.guessFixStrength.value());
+        o.fixTypos                       = config_.fixTypos.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.guessSayings                   = config_.guessSayings.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
@@ -1020,7 +1021,7 @@ namespace fcitx {
             openDiacritics(true);
             // Opened for a selection while Đoán dấu is off: it learns nothing until it is on.
             if (diacritics_)
-                DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
+                DiacriticsSetLearning(diacritics_.handle(), options_.usesDiacritics() && options_.learnDiacritics ? 1 : 0);
         }
         return diacritics_.handle();
     }
@@ -1031,7 +1032,7 @@ namespace fcitx {
         openDiacritics();
         // Kept open while Đoán dấu is off, so it learns nothing then either.
         if (diacritics_) {
-            DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
+            DiacriticsSetLearning(diacritics_.handle(), options_.usesDiacritics() && options_.learnDiacritics ? 1 : 0);
             DiacriticsSetKeptAfter(diacritics_.handle(), timesToKeep(options_.keepAfter));
             const std::string extras = extrasBesideTable(options_.guessSayings);
             if (!DiacriticsSetExtras(diacritics_.handle(), extras.c_str())) {

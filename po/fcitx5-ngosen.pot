@@ -191,6 +191,10 @@ msgid "Add marks to words typed without them"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Fix mistyped words"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "How boldly to fix"
 msgstr ""
 
@@ -1136,6 +1140,10 @@ msgid "Change undone."
 msgstr ""
 
 #: settings-gui/core/catalog.py
+msgid "Fixing typos"
+msgstr ""
+
+#: settings-gui/core/catalog.py
 msgid "Adding marks"
 msgstr ""
 
@@ -1559,7 +1567,7 @@ msgid ""
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết, bàn phmi becomes bàn phím. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
+msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1814,7 +1822,7 @@ msgid "Marks as you type"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Đoán dấu, now on by default, adds marks as you type and fixes slipped keys, and it learns from what you type. In most apps, Backspace right after the space gives back what you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
+msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Word guessing page. Fixing slipped keys, such as phmi to phim, is on by default and has a switch of its own there. In most apps, Backspace right after the space gives back what you typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2574,11 +2582,15 @@ msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget al
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "A terminal does not let Ngó Sen read back what you typed, so guesses there are wrong more often and Backspace cannot bring back what you typed."
+msgid "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back what you typed, so changes there are wrong more often and Backspace cannot bring back what you typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Fixes a word whose keys slipped, keeping the marks you typed: phmi becomes phim, mguoifw becomes người. A word typed right is never given marks it did not have. Backspace right after a fixed word puts it back as typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py

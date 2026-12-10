@@ -317,6 +317,7 @@ namespace {
         const auto        typeOff = [&](bool guess, const std::vector<uint32_t>& after) {
             FakeResources resources;
             resources.mutableOptions().guessDiacritics = guess;
+            resources.mutableOptions().fixTypos        = guess;
             return retypeInApp(resources, field, mode, "toi go phim", after);
         };
         std::string text = typeOff(true, {});
@@ -334,6 +335,7 @@ namespace {
         for (const bool inTerminals : {false, true}) {
             FakeResources resources;
             resources.mutableOptions().guessDiacritics  = true;
+            resources.mutableOptions().fixTypos         = true;
             resources.mutableOptions().guessInTerminals = inTerminals;
 
             text = retypeInApp(resources, konsole, mode, "toi go phim", {ngosen::key::Return});
@@ -440,6 +442,7 @@ namespace {
                 FakeLoop      loop;
                 FakeResources resources;
                 resources.mutableOptions().guessDiacritics = true;
+                resources.mutableOptions().fixTypos        = true;
                 Field field                                = makeField("wayland", true);
                 field.program                              = "kitty";
                 auto                owned                  = std::make_unique<FakeHost>(loop, field);

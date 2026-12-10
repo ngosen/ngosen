@@ -80,12 +80,8 @@ SETTINGS_MAP = {
         ],
     },
     SettingsCategory.GUESSING: {
-        N_("Adding marks"): [
-            "GuessDiacritics",
-            "GuessFixStrength",
-            "GuessInTerminals",
-            "GuessSayings",
-        ],
+        N_("Adding marks"): ["GuessDiacritics", "GuessSayings"],
+        N_("Fixing typos"): ["FixTypos", "GuessFixStrength", "GuessInTerminals"],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
         SUGGESTIONS_GROUP: ["WordPhrases"],
         # Not in DEPENDS: it works with guessing off.
@@ -218,8 +214,8 @@ HINTS = {
         "After the word: cười 😂. Instead of the word: 😂. haha and :) are always replaced."
     ),
     "GuessDiacritics": N_(
-        "Adds marks to words typed without them and fixes mistypes: toi di hoc becomes toi đi học,"
-        " tôi khong biet becomes tôi không biết, bàn phmi becomes bàn phím. Once a sentence has a word you"
+        "Adds marks to words typed without them: toi di hoc becomes toi đi học,"
+        " tôi khong biet becomes tôi không biết. Once a sentence has a word you"
         " typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay."
         " The first word of a sentence keeps the marks you typed: nothing before it tells which"
         " it needs. Made for everyday typing; do not expect much from whole sentences typed without marks"
@@ -229,13 +225,19 @@ HINTS = {
         " again for its words. In a sentence typed without marks only the words it fixed go back,"
         " or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
     ),
+    "FixTypos": N_(
+        "Fixes a word whose keys slipped, keeping the marks you typed: phmi becomes phim, mguoifw"
+        " becomes người. A word typed right is never given marks it did not have. Backspace right"
+        " after a fixed word puts it back as typed."
+    ),
     "GuessFixStrength": N_(
         "Stronger fixes more typos, and now and then changes a word that was right. A new level"
         " applies from the next thing you type."
     ),
     "GuessInTerminals": N_(
-        "A terminal does not let Ngó Sen read back what you typed, so guesses there are wrong more"
-        " often and Backspace cannot bring back what you typed."
+        "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back"
+        " what you typed, so changes there are wrong more often and Backspace cannot bring back"
+        " what you typed."
     ),
     "GuessSayings": N_(
         "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000"
@@ -344,7 +346,7 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
-    "GuessFixStrength": ("GuessDiacritics", "True"),
+    "GuessFixStrength": ("FixTypos", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
@@ -369,6 +371,12 @@ DEPENDS = {
     **{shortcut: (shown, "True") for shortcut, shown in MODE_SHORTCUT_TO_VISIBILITY.items()},
 }
 
+# A second setting that also makes one in DEPENDS count: fixing typos reads Đoán dấu's table and
+# learns as it does.
+ALSO_DEPENDS = {
+    "GuessInTerminals": ("FixTypos", "True"),
+    "LearnDiacritics": ("FixTypos", "True"),
+}
 
 # A second value that also makes a setting count, next to the one in DEPENDS.
 # fcitx5 stores TrayIconKind by the name it shows; these name the letters each one draws.
@@ -424,6 +432,9 @@ def locked_by(key, value_of):
     """
     controller, needed = DEPENDS.get(key, (None, None))
     if controller is None:
+        return None
+    also, also_needed = ALSO_DEPENDS.get(key, (None, None))
+    if also is not None and not locked_by(also, value_of) and _holds(also, also_needed, value_of):
         return None
     # A controller locked itself cannot be changed, so what locks it comes first.
     return locked_by(controller, value_of) or (

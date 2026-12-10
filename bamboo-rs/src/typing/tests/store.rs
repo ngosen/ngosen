@@ -1370,6 +1370,19 @@ fn a_tap_near_the_key_meant_lets_its_slip_be_fixed() {
 }
 
 #[test]
+fn a_tap_lets_keys_that_spell_an_english_word_be_fixed() {
+    let dir = TempDir::new("tap-english");
+    let store = open(&dir.learned());
+    assert_eq!(
+        type_tapping(&store, "ddi hock ", None),
+        "đi hock ",
+        "no touch"
+    );
+    let tapped = type_tapping(&store, "ddi hock ", Some(('k', 'j', 1.0)));
+    assert_eq!(tapped, "đi học ");
+}
+
+#[test]
 fn a_touch_follows_its_key_and_no_other() {
     let dir = TempDir::new("tap-key");
     let store = open(&dir.learned());

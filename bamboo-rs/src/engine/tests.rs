@@ -5978,11 +5978,68 @@ fn fixing_only_leaves_words_typed_right_as_without_the_table() {
 
 #[test]
 fn fixing_only_keeps_marks_whatever_key_typed_them() {
-    for (method, typed, fixed) in [
-        ("Telex", &[("lfam", ' ')][..], &["làm"][..]),
-        ("VNI", &[("moi5", ' '), ("mguoi72", ' ')], &["mọi", "người"]),
-    ] {
-        assert_eq!(typed_fixing_only(method, true, typed), fixed, "{method}");
+    assert_eq!(typed_fixing_only("Telex", true, &[("lfam", ' ')]), ["làm"]);
+}
+
+/// Types `words` in `method` with the shipped table and English list, adding marks or not.
+fn typed_with_table(method: &str, adding: bool, words: &[(&str, char)]) -> Vec<String> {
+    let mut e = engine_with_default_settings(method);
+    e.english_words = shipped_english_words();
+    e.set_diacritics(real_dictionary(), learning_on());
+    e.set_adding_marks(adding);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, words);
+    field
+}
+
+#[test]
+fn an_english_word_typed_right_is_not_fixed() {
+    for adding in [false, true] {
+        for keys in ["scar", "ensures"] {
+            let field = typed_with_table("Telex", adding, &[("ok", ' '), (keys, ' ')]);
+            assert_eq!(field, ["ok", keys], "adding marks: {adding}");
+        }
+    }
+}
+
+#[test]
+fn a_word_kept_for_its_mark_digits_does_not_teach_that_it_is_meant() {
+    let (dictionary, learning) = (real_dictionary(), learning_on());
+    // Each line in a field of its own, as the app counts plain words outside command lines.
+    let type_line = |keys: &str| {
+        let mut e = engine_with_default_settings("VNI");
+        e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+        e.set_adding_marks(false);
+        e.set_counting_plain_words(true);
+        let mut field = Vec::new();
+        let words: Vec<(&str, char)> = keys.split(' ').map(|w| (w, ' ')).collect();
+        type_into(&mut e, &mut field, &words);
+        field
+    };
+    for _ in 0..3 {
+        type_line("toi go phmi1");
+    }
+    assert_eq!(type_line("toi go phmi"), ["toi", "go", "phim"]);
+}
+
+#[test]
+fn a_word_typed_with_digit_keys_is_not_fixed_apart_from_them() {
+    // The digits stay in the field after the word, so a fix of its letters would leave them there.
+    for adding in [false, true] {
+        for keys in ["mguoi72", "mguoi7"] {
+            let field = typed_with_table("VNI", adding, &[("moi5", ' '), (keys, ' ')]);
+            assert_eq!(field, ["mọi", "mguoi"], "adding marks: {adding}");
+        }
+        // A Telex digit is no mark key: the letters before it are fixed.
+        let field = typed_with_table(
+            "Telex",
+            adding,
+            &[("toi", ' '), ("go", ' '), ("phmi2", ' ')],
+        );
+        assert_eq!(
+            field.last().map(|w| without_diacritics(w)),
+            Some("phim".into())
+        );
     }
 }
 

@@ -9,6 +9,7 @@ import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {ClickWatch, RESTING_INTERVAL_MS} from './click-watch.js';
+import {KeptPreedit} from './kept-preedit.js';
 import {PendingKeys} from './pending-keys.js';
 import {PRESS_CALLER_NAMES, PressCallers} from './press-callers.js';
 
@@ -37,17 +38,65 @@ function shellDropsForwardedKeys() {
     return /^50\.[0-3](\D|$)/.test(Config.PACKAGE_VERSION);
 }
 
+// mutter 48 commits the preedit at a window switch only after the window is gone (mutter#4293).
+function shellLosesPreeditAtSwitch() {
+    return parseInt(Config.PACKAGE_VERSION) >= 48;
+}
+
 export default class ForwardKeys extends Extension {
     enable() {
         if (shellDropsForwardedKeys())
             this._enableKeyForwarding();
         this._enableAppNames();
+        if (shellLosesPreeditAtSwitch())
+            this._enableKeptPreedit();
     }
 
     disable() {
+        if (this._kept)
+            this._disableKeptPreedit();
         this._disableAppNames();
         if (this._im)
             this._disableKeyForwarding();
+    }
+
+    // A word still underlined when the user switches windows is lost (ibus/ibus#2466).
+    _enableKeptPreedit() {
+        const im = Main.inputMethod;
+        const proto = Object.getPrototypeOf(im);
+        this._kept = new KeptPreedit();
+        // vfunc_reset calls this before it forgets the preedit; a vfunc cannot be replaced on one object.
+        im._emitRequestSurrounding = () => {
+            if (im._currentFocus) {
+                this._kept.seen(im.hasPreedit() ? im._preeditStr : null,
+                    im._preeditCommitMode === IBus.PreeditFocusMode.COMMIT,
+                    global.display.focus_window, GLib.get_monotonic_time());
+            }
+            proto._emitRequestSurrounding.call(im);
+        };
+        im.commit = text => {
+            this._kept.committed();
+            proto.commit.call(im, text);
+        };
+        this._keptFocusSignal = global.display.connect('notify::focus-window',
+            () => this._kept.focusMoved(global.display.focus_window, GLib.get_monotonic_time()));
+        // vfunc_focus_in calls this once the new focus is set.
+        im.update = () => {
+            proto.update.call(im);
+            const text = im._currentFocus ? this._kept.take(global.display.focus_window) : null;
+            if (text)
+                im.commit(text);
+        };
+    }
+
+    _disableKeptPreedit() {
+        const im = Main.inputMethod;
+        global.display.disconnect(this._keptFocusSignal);
+        this._keptFocusSignal = 0;
+        delete im._emitRequestSurrounding;
+        delete im.commit;
+        delete im.update;
+        this._kept = null;
     }
 
     _enableKeyForwarding() {

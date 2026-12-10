@@ -13,7 +13,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Nhật ký gõ nay ghi lý do khi Ngó Sen chuyển sang gõ không dấu: app làm sai một lần xoá nên Ngó Sen gõ phím như
   đã bấm (và giữ như vậy trong ô đó hay trong cả app tới khi khởi động lại fcitx5), một chữ được giữ nguyên như
   gõ, hoặc tiếng Việt vừa bị tắt bằng phím tắt hay menu. Nhờ vậy nhật ký người dùng gửi lên cho biết vì sao bị
-  mất dấu, kể cả khi lúc đó không bật nhật ký fcitx5. (#PR)
+  mất dấu, kể cả khi lúc đó không bật nhật ký fcitx5. (#1263)
 - Ô "Giữ chữ như đã gõ khi trả về" ở trang Đoán dấu nay có các mức Một lần, Hai lần và Ba lần, mặc định Hai lần.
   Mức này quy định phải trả lại chữ Đoán dấu đã đổi bao nhiêu lần bằng Backspace hoặc Ctrl để chữ đó được giữ
   nguyên như gõ. Khi cập nhật, Một lần giữ nguyên, còn Năm lần và Không bao giờ chuyển sang Ba lần. Máy đã lưu

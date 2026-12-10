@@ -330,6 +330,13 @@ impl Typing {
         change
     }
 
+    /// Lets this field learn a word typed over the same way twice in a row, or replaced by the same
+    /// suggestion, and correct it from then on. It needs a store that learns; a private field
+    /// never does.
+    pub fn set_correcting(&mut self, on: bool) {
+        self.engine.corrects = on;
+    }
+
     /// Turns the suggestion box on or off for this field. It needs a store.
     pub fn set_suggesting(&mut self, on: bool) {
         self.engine.set_suggesting(on);

@@ -454,6 +454,8 @@ pub struct BambooEngine {
     expanded_correction: bool,
     /// A word Backspace reopened, until the next word is committed in its place.
     reopened_word: Option<String>,
+    /// Đoán dấu's learning epoch when `reopened_word` was set: a forget since then counts nothing.
+    reopened_since: u64,
     /// The single word the last commit held, which Backspace may reopen to type over.
     last_word: Option<String>,
     /// Whether words typed over are learned and corrected here: only where Backspace gives a
@@ -495,6 +497,9 @@ pub struct BambooEngine {
     suggested_for: (String, u64),
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
     picked_from: Option<String>,
+    /// The word the last pick ended, with its learning epoch and where it stood toward a
+    /// correction before and after the pick, put back with the pick.
+    pick_replaced: Option<PickReplaced>,
 }
 
 /// Whether `end`, the key after a word or None for Enter or Tab, ends a chat word. A mark that
@@ -502,6 +507,17 @@ pub struct BambooEngine {
 /// typed; the user's own macros expand at any mark.
 fn ends_chat_word(end: Option<char>) -> bool {
     end.is_none_or(|key| " ,.!?;:()]}\"'*~|".contains(key))
+}
+
+/// A reopened word a pick replaced: what Backspace right after the pick puts back.
+#[derive(Clone)]
+struct PickReplaced {
+    word: String,
+    since: u64,
+    /// The learning epoch right after the pick: a forget or toggle since leaves the word alone.
+    picked_at: u64,
+    before: diacritics::TypedOver,
+    after: diacritics::TypedOver,
 }
 
 impl BambooEngine {
@@ -553,6 +569,7 @@ impl BambooEngine {
             expanded_from: String::new(),
             expanded_correction: false,
             reopened_word: None,
+            reopened_since: 0,
             last_word: None,
             corrects: false,
             in_shell: false,
@@ -572,6 +589,7 @@ impl BambooEngine {
             suggested: Vec::new(),
             suggested_for: (String::new(), 0),
             picked_from: None,
+            pick_replaced: None,
         }
     }
 
@@ -1488,9 +1506,11 @@ impl BambooEngine {
             d.set_style(self.guess_style());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
-            if let Some(reopened) = reopened.filter(|_| self.corrects) {
-                if typed
-                    && !written
+            if let Some(reopened) =
+                reopened.filter(|_| self.corrects && d.learns_since(self.reopened_since))
+            {
+                // A word picked from the box in place of the one reopened replaces it as typing does.
+                if (picked || typed && !written)
                     && diacritics::words_of(&s).len() == 1
                     && self.may_be_corrected(&reopened)
                 {
@@ -2097,7 +2117,7 @@ impl BambooEngine {
         }
         let (shown, typed, digits) = self.diacritics_mut()?.undo_fix()?;
         self.rebuild_preedit(&format!("{typed}{digits}"));
-        self.reopened_word = Some(typed);
+        self.reopen_word(typed);
         Some(self.encode_text(&shown))
     }
 
@@ -2400,8 +2420,16 @@ impl BambooEngine {
         self.taken_back = taken_back;
         // A word Space split or shortened is not the one the field showed, so it is no typo.
         let shown_whole = self.last_word.as_deref() == Some(text);
-        self.reopened_word = (shown_whole && !expanded && !from_macro && !from_abbreviation)
-            .then(|| text.to_string());
+        self.reopened_word = None;
+        if shown_whole && !expanded && !from_macro && !from_abbreviation {
+            self.reopen_word(text.to_string());
+        }
+    }
+
+    /// Typing next replaces `word`, which then counts toward correcting it.
+    fn reopen_word(&mut self, word: String) {
+        self.reopened_since = (self.diacritics.as_ref()).map_or(0, |d| d.learning_epoch());
+        self.reopened_word = Some(word);
     }
 
     /// Counts the abbreviation last expanded as kept by the user, against the table that expanded

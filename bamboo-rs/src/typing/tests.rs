@@ -615,6 +615,7 @@ mod peek {
     }
 }
 
+mod corrections;
 mod expand;
 mod store;
 

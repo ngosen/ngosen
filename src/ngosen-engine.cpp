@@ -1027,8 +1027,7 @@ namespace fcitx {
         // Kept open while Đoán dấu is off, so it learns nothing then either.
         if (diacritics_) {
             DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
-            static constexpr uint8_t keptAfter[] = {1, 3, 5, 0};
-            DiacriticsSetKeptAfter(diacritics_.handle(), keptAfter[std::clamp(options_.keepAfter, 0, 3)]);
+            DiacriticsSetKeptAfter(diacritics_.handle(), timesToKeep(options_.keepAfter));
             const std::string extras = extrasBesideTable(options_.guessSayings);
             if (!DiacriticsSetExtras(diacritics_.handle(), extras.c_str())) {
                 NGOSEN_WARN("Đoán dấu could not load " + extras);

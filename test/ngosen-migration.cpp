@@ -18,6 +18,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <utility>
 
 #include <unistd.h>
 
@@ -194,6 +195,28 @@ namespace {
         check("an account added in the configtool starts without them", value(ngosen::newAccountSettings("1.15.2"), "EmojiBuiltinWords") == "<missing>");
     }
 
+    void testKeepAfterFitsTheNewChoices() {
+        const std::pair<const char*, const char*> cases[] = {{"Three times", "Two times"}, {"Five times", "Three times"}, {"Never", "Three times"}, {"Once", "Once"}};
+        for (const auto& [before, after] : cases) {
+            auto saved = parse(std::string("SettingsVersion=3\nKeepAfter=") + before + "\n");
+            check(std::string("settings from version 3 are upgraded: ") + before, ngosen::upgradeSettings(saved, true));
+            check(std::string("KeepAfter ") + before + " becomes " + after, value(saved, "KeepAfter") == after);
+        }
+
+        auto absent = parse("SettingsVersion=3\n");
+        ngosen::upgradeSettings(absent, true);
+        check("a KeepAfter never saved stays unsaved", value(absent, "KeepAfter") == "<missing>");
+
+        auto current = parse("SettingsVersion=4\nKeepAfter=Three times\n");
+        ngosen::upgradeSettings(current, true);
+        check("Three times chosen after the upgrade stays", value(current, "KeepAfter") == "Three times");
+
+        // Settings the user never saved come from a system-wide file written for the current choices.
+        auto fresh = parse("KeepAfter=Three times\n");
+        ngosen::upgradeSettings(fresh, false);
+        check("a fresh install keeps the KeepAfter it reads", value(fresh, "KeepAfter") == "Three times");
+    }
+
     void testReleaseAnnouncedOnce() {
         auto upgraded = parse("SettingsVersion=1\n");
         check("an upgrade to a feature release is announced", ngosen::releaseToAnnounce(upgraded, true, "1.7.0") == "1.7");
@@ -289,6 +312,7 @@ int main() {
     testUpgradeTurnsRetypeOn();
     testNewInstallTypesVietnamese();
     testEmojiKeywordsKeptOnUpgrade();
+    testKeepAfterFitsTheNewChoices();
     testReleaseAnnouncedOnce();
     testCopyFiles();
     testProcessesNamed();

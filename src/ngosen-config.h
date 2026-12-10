@@ -15,6 +15,7 @@
 #ifndef _FCITX5_NGOSEN_CONFIG_H_
 #define _FCITX5_NGOSEN_CONFIG_H_
 
+#include <algorithm>
 #include <cstdint>
 #include <fcitx-config/configuration.h>
 #include <fcitx-config/enum.h>
@@ -142,12 +143,17 @@ namespace fcitx {
     // How often a word must be put back before Đoán dấu keeps it as typed.
     enum class KeepAfter : std::uint8_t {
         Once       = 0,
-        ThreeTimes = 1,
-        FiveTimes  = 2,
-        Never      = 3,
+        TwoTimes   = 1,
+        ThreeTimes = 2,
     };
 
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Three times"), N_("Five times"), N_("Never"));
+    FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Two times"), N_("Three times"));
+
+    // How many times a word is put back before it is kept as typed, for a KeepAfter choice.
+    inline std::uint8_t timesToKeep(int keepAfter) {
+        static constexpr std::uint8_t times[] = {1, 2, 3};
+        return times[std::clamp(keepAfter, 0, 2)];
+    }
 
     // The most words of a phrase the suggestion box offers beside single words.
     enum class WordPhrases : std::uint8_t {

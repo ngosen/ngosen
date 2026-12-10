@@ -1670,7 +1670,6 @@ namespace fcitx {
         file << "# Ngó Sen Per-App Configuration\n";
         file << "# 0 = Off, 2 = Sen (1, 3, 4, 6 and 8 are read as Sen too), 5 = Preedit\n";
         {
-            // Method is const but locks mutable appRulesMutex_ to safely read appRules_ state
             std::lock_guard<std::mutex> lock(appRulesMutex_);
             for (const auto& pair : appRules_) {
                 if (!isStartsWith(pair.first, "ctx_"))

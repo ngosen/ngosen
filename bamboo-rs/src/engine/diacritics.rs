@@ -25,7 +25,7 @@ use crate::text::{has_any_vietnamese_rune, without_diacritics};
 const MEANT_AFTER: u8 = 3;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
-const KEPT_AFTER: u8 = 3;
+const KEPT_AFTER: u8 = 2;
 /// How many times in a row a word is reopened and typed over as the same word before it is
 /// corrected so at its word end.
 const CORRECTED_AFTER: u8 = 2;

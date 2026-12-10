@@ -55,7 +55,7 @@ namespace {
         c.setValueByPath("GuessSayings", "True");
         c.setValueByPath("ChatShorthandInTerminals", "True");
         c.setValueByPath("LearnDiacritics", "False");
-        c.setValueByPath("KeepAfter", "Never");
+        c.setValueByPath("KeepAfter", "Three times");
         c.setValueByPath("WordPhrases", "3 words (experimental)");
         c.setValueByPath("MessengerSelectOvertype", "False");
         c.setValueByPath("CopyWaitRecovery", "False");
@@ -119,6 +119,24 @@ namespace {
         check(step + ": LockWordModifier", o.lockWordKey == want);
     }
 
+    // The settings window offers the choices the description lists.
+    void checkKeepAfterChoices(const fcitx::NgoSenEngine& engine) {
+        fcitx::RawConfig description;
+        engine.config().dumpDescription(description);
+        const auto keepAfter = description.get("ngosenConfig/KeepAfter");
+        check("KeepAfter is described", keepAfter != nullptr);
+        if (!keepAfter)
+            return;
+        const auto field = [&](const std::string& path) {
+            const auto* v = keepAfter->valueByPath(path);
+            return v ? *v : std::string("<missing>");
+        };
+        check("KeepAfter offers Once, Two times and Three times",
+              field("Enum/0") == "Once" && field("Enum/1") == "Two times" && field("Enum/2") == "Three times" && field("Enum/3") == "<missing>");
+        check("KeepAfter defaults to Two times", field("DefaultValue") == "Two times");
+        check("each KeepAfter choice keeps a word after its own count", fcitx::timesToKeep(0) == 1 && fcitx::timesToKeep(1) == 2 && fcitx::timesToKeep(2) == 3);
+    }
+
     // A fresh engine must start from the core's defaults, which other frontends use as they are.
     void checkCoreDefaults(const ngosen::Options& o) {
         const ngosen::Options d;
@@ -175,13 +193,26 @@ int main() {
     fcitx::NgoSenEngine engine(&testInstance.instance);
     checkMatches("defaults", engine);
     checkCoreDefaults(engine.options());
+    checkKeepAfterChoices(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());
+    check("KeepAfter is set away from its default", engine.options().keepAfter != ngosen::defaultOptions.keepAfter);
     check("the changed values took effect",
           engine.config().inputMethod.value() == "VNI" && engine.config().waitSurroundingTimeoutMs.value() == 222 &&
               engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().phraseWords == 3);
     checkMatches("settings window", engine);
+
+    fcitx::RawConfig once;
+    once.setValueByPath("KeepAfter", "Once");
+    engine.setConfig(once);
+    // A backup or a settings window from before the update writes values it knew then.
+    fcitx::RawConfig older;
+    older.setValueByPath("KeepAfter", "Never");
+    older.setValueByPath("SettingsVersion", "3");
+    engine.setConfig(older);
+    check("a removed choice written live becomes Three times", engine.config().keepAfter.value() == fcitx::KeepAfter::ThreeTimes);
+    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 4);
 
     TestInputContext context(&testInstance.instance);
     auto&            ui    = testInstance.instance.userInterfaceManager();

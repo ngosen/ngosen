@@ -140,9 +140,10 @@ While Đoán dấu is on, it learns from what you type. Learning is on by defaul
 learns, a desktop notification says so once.
 
 - What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
-  put back as typed with Backspace three times after a wrong guess (the count is kept in memory only), and
-  words you pick from the suggestion box, with marks or without, unless Backspace right after takes the
-  pick back. Words it marked itself only once you leave them so through the next run. Not text from macros.
+  put back as typed with Backspace as many times as set (twice by default) after a wrong guess (the count
+  is kept in memory only), and words you pick from the suggestion box, with marks or without, unless
+  Backspace right after takes the pick back. Words it marked itself only once you leave them so through
+  the next run. Not text from macros.
 - Words typed without marks on purpose: a word without marks that Ngó Sen does not know, such as the
   name `gemini`, is learned the third time you type it and go on typing, so fixing typos leaves it alone;
   each later time counts again, and from the fifth time the suggestion box can offer it. Only words of 2

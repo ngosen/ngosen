@@ -110,6 +110,7 @@ add_ngosen_headless_test(default_app_mode default-app-mode.cpp "integration;appr
 add_test(NAME default_app_mode_override COMMAND default_app_mode override)
 set_tests_properties(default_app_mode_override PROPERTIES LABELS "integration;apprule" TIMEOUT 20 ENVIRONMENT "DISPLAY=")
 add_ngosen_headless_test(ctx_rule_cleanup ctx-rule-cleanup.cpp "integration;apprule")
+add_ngosen_headless_test(one_name_per_app one-name-per-app.cpp "integration;apprule")
 add_ngosen_headless_test(mode_menu_keys mode-menu-keys.cpp "integration;apprule")
 # Checks on the real clock that a menu left alone stays open.
 set_tests_properties(mode_menu_keys PROPERTIES TIMEOUT 60)

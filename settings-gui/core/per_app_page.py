@@ -162,7 +162,7 @@ def apps_on_text(apps):
     for app in apps:
         spellings.setdefault(per_app.bare_name(app), set()).add(app)
     names = [
-        bare if bare in found or len(found) != 1 else next(iter(found))
+        bare if bare in found or len(found) != 1 else per_app.program_name(next(iter(found)))
         for bare, found in spellings.items()
     ]
     if not names:

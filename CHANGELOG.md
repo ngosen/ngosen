@@ -20,6 +20,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Emoji có công tắc "Từ khoá có sẵn" và nút "Bật hết / Tắt hết" cho từng emoji, để chỉ giữ vài emoji mà
   không phải tắt từng từ khoá. Cài mới thì công tắc tắt; máy đang dùng cập nhật lên vẫn giữ bật. (#1252, #1253)
 
+- App đi qua IBus (như Firefox flatpak) nay mang cùng một tên với khi đi đường khác, nên chế độ gõ, ngôn ngữ nhớ theo
+  app, Vim mode, emoji, teencode và gợi ý chữ bật ở đường này cũng có ở đường kia. Luật đã lưu dưới tên cũ
+  (`gtk3-im:org.mozilla.firefox`) vẫn giữ hiệu lực, và trang Theo từng app gộp hai tên thành một app. (#PR)
 - Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234, #1241)
 - Version thử `next-build` nay chỉ build khi có tính năng cần test, không còn build lại mỗi lần nhánh `next`
   thay đổi. (#1238)

@@ -89,6 +89,11 @@ class CoreTest(PerAppTestCase):
         self.assertEqual(per_app_page.apps_on_text(apps), "On in discord, firefox, kate")
         self.assertEqual(per_app_page.apps_on_text(["zalo.desktop"]), "On in zalo.desktop")
 
+    def test_a_line_counts_an_app_once_with_and_without_the_ibus_prefix(self):
+        apps = ["gtk3-im:org.mozilla.firefox", "org.mozilla.firefox"]
+        self.assertEqual(per_app_page.apps_on_text(apps), "On in org.mozilla.firefox")
+        self.assertEqual(per_app_page.apps_on_text(["gtk3-im:kate"]), "On in kate")
+
     def test_the_empty_text_names_the_mode_menu_key(self):
         self.assertIn("Keys page", per_app_page.empty_text({}))
         self.assertIn("Ctrl+`", per_app_page.empty_text({"ModeMenuKey": {"0": "Control+grave"}}))

@@ -20,8 +20,15 @@ VIM = "vim"
 SUFFIX = ".desktop"
 
 
+def program_name(app):
+    """The name without IBus's "<toolkit>-im:" prefix, which older versions saved for IBus clients."""
+    prefix, colon, program = app.partition(":")
+    return program if colon and prefix.endswith("-im") else app
+
+
 def bare_name(app):
     """The name without ".desktop", which the engine also tries for a window reporting it."""
+    app = program_name(app)
     return app[: -len(SUFFIX)] if app.endswith(SUFFIX) and len(app) > len(SUFFIX) else app
 
 
@@ -122,7 +129,7 @@ def build(rows, vim_apps):
 
 def _title(bare, values):
     spellings = {s for found in values.values() for s in found}
-    return bare if bare in spellings or len(spellings) != 1 else next(iter(spellings))
+    return bare if bare in spellings or len(spellings) != 1 else program_name(next(iter(spellings)))
 
 
 def remove(dbus, table, app):

@@ -25,9 +25,7 @@ namespace ngosen {
         std::string programName(const std::string& name, bool viaIbus) {
             std::string program = stripDesktopSuffix(name);
             if (viaIbus) {
-                const size_t colon = program.find(':');
-                if (colon != std::string::npos && isEndsWith(program.substr(0, colon), "-im"))
-                    program.erase(0, colon + 1);
+                program                 = stripImClientPrefix(program);
                 const size_t underscore = program.find('_');
                 if (underscore != std::string::npos && program.compare(0, underscore, program, underscore + 1) == 0)
                     program.erase(underscore);

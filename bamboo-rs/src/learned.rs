@@ -40,6 +40,8 @@ pub struct Files {
     forgets_seen: Mutex<String>,
     /// A forget here has not emptied the files yet.
     forget_owed: AtomicBool,
+    /// The `.forgets` count read when a forget here could not tell it: a later one covers it.
+    forget_owed_after: Mutex<Option<String>>,
     saves_recency: AtomicBool,
 }
 
@@ -104,6 +106,7 @@ impl DiacriticsStore {
                 learning: Arc::new(learning),
                 forgets_seen: Mutex::default(),
                 forget_owed: AtomicBool::new(false),
+                forget_owed_after: Mutex::default(),
                 saves_recency: AtomicBool::new(true),
             }),
             saving: Mutex::default(),
@@ -201,8 +204,10 @@ impl DiacriticsStore {
             // Forgotten already, so nothing is left for a save to write.
             let _ = self.learning.recency_to_save(&dictionary.snapshot());
         }
+        *lock(&self.forget_owed_after) = None;
         self.forget_owed.store(true, Ordering::SeqCst);
         let _held = lock_files(&self.path).map_err(|e| format!("could not lock the files: {e}"))?;
+        *lock(&self.forget_owed_after) = read_forgets(&self.path).ok().map(|f| f.count);
         let count = self.announce_forget()?;
         let mut errors = Vec::new();
         {
@@ -393,7 +398,10 @@ impl Files {
         };
         let mut forgets = read()?;
         if self.forget_owed.load(Ordering::SeqCst) {
-            if forgets.count != *lock(&self.forgets_seen) {
+            if lock(&self.forget_owed_after)
+                .as_ref()
+                .is_some_and(|c| *c != forgets.count)
+            {
                 // A forget elsewhere since then covers the one asked for here.
                 self.forget_owed.store(false, Ordering::SeqCst);
             } else {
@@ -426,6 +434,8 @@ impl Files {
         for part in Part::ALL {
             self.learning.part_emptied(part);
         }
+        // Forgotten elsewhere, so not for this process to write, even if the file cannot be read.
+        let _ = self.learning.recency_to_save(&dictionary.snapshot());
         if read {
             if let Err(e) = dictionary.reload_file() {
                 errors.push(format!("the file could not be read: {e}"));

@@ -801,3 +801,40 @@ fn a_clean_save_in_a_read_only_directory_is_unchanged() {
     fs::set_permissions(&dir.0, std::os::unix::fs::PermissionsExt::from_mode(0o500)).unwrap();
     assert_eq!(store(&dir.0).save_now(sync), Ok(Saved::Unchanged));
 }
+
+#[test]
+fn an_untold_forget_is_not_covered_by_an_older_one() {
+    let dir = TempDir::new("forget-older");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    let table_alone = restore(&a);
+    assert_eq!(b.forget(sync), Ok(()));
+    learn(&b);
+    b.save_now(sync).unwrap();
+    let blocker = dir.0.join("learned.forgets.tmp");
+    fs::create_dir_all(blocker.join("inside")).unwrap();
+    assert!(a.forget(sync).is_err());
+    fs::remove_dir_all(&blocker).unwrap();
+    let _ = a.save_now(sync);
+    assert_eq!(restore(&store(&dir.0)), table_alone);
+}
+
+#[test]
+fn recency_unread_after_a_forget_elsewhere_is_not_written_over() {
+    // SAFETY: geteuid has no preconditions.
+    if unsafe { libc::geteuid() } == 0 {
+        return; // root reads anyway
+    }
+    let dir = TempDir::new("recency-unread");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    b.learning.teach(&mut lock(&b.dictionary), &[Some("ngó")]);
+    assert_eq!(a.forget(sync), Ok(()));
+    a.learning.teach(&mut lock(&a.dictionary), &[Some("sen")]);
+    a.save_all(sync).unwrap();
+    let recent = recency_path(&a.path);
+    let mode = |m| fs::set_permissions(&recent, std::os::unix::fs::PermissionsExt::from_mode(m));
+    mode(0o000).unwrap();
+    let _ = b.reload();
+    mode(0o600).unwrap();
+    let _ = b.save_all(sync);
+    assert!(recent.exists());
+}

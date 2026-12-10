@@ -281,7 +281,12 @@ fn overlay(
     local: &HashMap<String, String>,
 ) {
     for key in changed(base, local) {
-        set(out, key, local.get(key).cloned());
+        match local.get(key) {
+            Some(value) => out.insert(key.clone(), value.clone()),
+            // Only what this process had goes, not what another process saved since.
+            None if out.get(key) == base.get(key) => out.remove(key),
+            None => None,
+        };
     }
 }
 
@@ -374,6 +379,16 @@ mod tests {
         let local = lists(&[("chat", 2)]);
         let none = LearnedLists::default();
         assert_eq!(LearnedLists::merged(&none, &none, &local, 2), local);
+    }
+
+    #[test]
+    fn taking_back_a_correction_leaves_another_apps_alone() {
+        let mut file = LearnedLists::default();
+        file.corrections.insert("ohim".into(), "phím".into());
+        let mut base = LearnedLists::default();
+        base.corrections.insert("ohim".into(), "phim".into());
+        let merged = LearnedLists::merged(&file, &base, &LearnedLists::default(), 2);
+        assert_eq!(merged, file);
     }
 
     #[test]

@@ -65,6 +65,8 @@ pub const KEY_SPACE: u32 = 0x020;
 pub const KEY_TAB: u32 = 0xff09;
 pub const KEY_RETURN: u32 = 0xff0d;
 pub const KEY_KP_ENTER: u32 = 0xff8d;
+const KEY_CONTROL_L: u32 = 0xffe3;
+const KEY_CONTROL_R: u32 = 0xffe4;
 
 /// The input methods the addon offers, in the order it lists them.
 pub const INPUT_METHOD_NAMES: [&str; 7] = [
@@ -461,8 +463,8 @@ pub struct BambooEngine {
     /// Whether Backspace went into the word being typed, or text rebuilt it: either way its keys
     /// are no longer all typed ones.
     erase_seen: bool,
-    /// Whether the word reopened is one erased before Space, whose keys alone tell a slip.
-    reopened_by_erase: bool,
+    /// The slip last erased whole before Space: reopened as it, a word is typed over by keys alone.
+    erased_word: Option<String>,
     /// The single word the last commit held, which Backspace may reopen to type over.
     last_word: Option<String>,
     /// Whether words typed over are learned and corrected here: only where Backspace gives a
@@ -580,7 +582,7 @@ impl BambooEngine {
             reopened_since: 0,
             erasing: None,
             erase_seen: false,
-            reopened_by_erase: false,
+            erased_word: None,
             last_word: None,
             corrects: false,
             in_shell: false,
@@ -1481,7 +1483,7 @@ impl BambooEngine {
         } else {
             self.reopened_word.take()
         };
-        let by_erase = std::mem::take(&mut self.reopened_by_erase) && reopened.is_some();
+        let by_erase = reopened.is_some() && reopened == self.erased_word;
         if self.shell_fixing.is_some() {
             self.note_shell_context(&s);
         }
@@ -1490,13 +1492,13 @@ impl BambooEngine {
         if !self.corrects
             && self.in_shell
             && !self.private_field
+            && !by_erase
             && let (Some(learning), Some(reopened)) = (&self.shell_learning, reopened.as_deref())
         {
             // A command typed over is no slip to learn, and only a Vietnamese word has marks.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if typed
                 && !written
-                && !by_erase
                 && diacritics::words_of(&s).len() == 1
                 && without_diacritics(word) != word
                 && self.may_be_corrected(reopened)
@@ -1717,7 +1719,7 @@ impl BambooEngine {
         if !std::mem::replace(&mut self.erase_seen, true) {
             // Only keys shown as typed are sure to be the keys of the word erased.
             let shown = self.get_preedit_string();
-            let replaces = self.reopened_word.is_none() || self.reopened_by_erase;
+            let replaces = self.reopened_word.is_none() || self.reopened_word == self.erased_word;
             self.erasing = (replaces && shown == self.raw_text()).then_some(shown);
         }
         if self.rune_count() == 1 {
@@ -1725,8 +1727,8 @@ impl BambooEngine {
             self.commit_preedit_and_reset(String::new());
             // A slip erased whole is typed over as a word reopened is.
             if let Some(word) = erased {
-                self.reopen_word(word);
-                self.reopened_by_erase = true;
+                self.reopen_word(word.clone());
+                self.erased_word = Some(word);
             }
             return true;
         }
@@ -1901,7 +1903,7 @@ impl BambooEngine {
                     _ => self.text_of_finished_word(),
                 };
                 // Ctrl+Backspace takes the word away, so it typed over nothing.
-                if key_val == KEY_BACKSPACE {
+                if matches!(key_val, KEY_BACKSPACE | KEY_CONTROL_L | KEY_CONTROL_R) {
                     self.reopened_word = None;
                 }
                 self.commit_preedit_and_reset(text);
@@ -2337,7 +2339,7 @@ impl BambooEngine {
     pub fn reset(&mut self) {
         self.next_tap = None;
         self.reopened_word = None;
-        self.reopened_by_erase = false;
+        self.erased_word = None;
         self.erasing = None;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
@@ -2515,7 +2517,7 @@ impl BambooEngine {
     fn reopen_word(&mut self, word: String) {
         self.reopened_since = (self.diacritics.as_ref()).map_or(0, |d| d.learning_epoch());
         self.reopened_word = Some(word);
-        self.reopened_by_erase = false;
+        self.erased_word = None;
     }
 
     /// Counts the abbreviation last expanded as kept by the user, against the table that expanded
@@ -2547,7 +2549,7 @@ impl BambooEngine {
         self.erasing = None;
         self.erase_seen = true;
         // Text from the field was not typed over the word erased.
-        if std::mem::take(&mut self.reopened_by_erase) {
+        if self.reopened_word.is_some() && self.reopened_word == self.erased_word {
             self.reopened_word = None;
         }
         self.word_may_start(opens);

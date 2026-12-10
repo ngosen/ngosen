@@ -6883,6 +6883,43 @@ fn the_last_slip_erased_is_the_one_typed_over() {
 }
 
 #[test]
+fn a_slip_erased_keeps_needing_near_keys_after_another_word_is_erased() {
+    let mut e = engine_correcting(&["tôi"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "qoi");
+        for _ in 0..3 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        for _ in 0..3 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "tooi");
+        e.process_key_event(KEY_SPACE, 0);
+        e.pull_commit();
+    }
+    assert_eq!(commit_of(&mut e, "qoi"), "qoi ");
+}
+
+#[test]
+fn a_word_typed_over_a_slip_and_erased_after_a_ctrl_press_is_not_learned() {
+    const KEY_CONTROL_L: u32 = 0xffe3;
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        e.process_key_event(KEY_CONTROL_L, 0);
+        e.process_key_event(KEY_BACKSPACE, CONTROL_MASK);
+        e.pull_commit();
+        e.reset();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
 fn a_slip_erased_only_in_part_is_not_learned() {
     let mut e = engine_correcting(&["chửi"], learning_on());
     for _ in 0..3 {

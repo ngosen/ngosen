@@ -10,9 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
-- Sửa chữ gõ sai và Đoán dấu nay giữ nguyên chữ tiếng Anh gõ đúng. Trước đó `scar` thành `cả`, `bite` thành
-  `biet` và `going` thành `giong`. Với VNI, Ngó Sen tạm giữ nguyên chữ chưa biết khi bạn gõ kèm số để thêm dấu.
-  Trước đó `mguoi72` thành `người72`, còn `mguoi7` bị thêm dấu huyền. (#1281)
+- Sửa chữ gõ sai không còn coi chữ tiếng Anh gõ đúng là gõ trượt phím. Trước đó `scar` thành `cả`, `bite` thành
+  `biet` và `going` thành `giong`; chữ tiếng Việt gõ trượt mà trùng một chữ tiếng Anh (`bite` cho `biết`) nay cũng
+  để nguyên, trừ khi bàn phím cảm ứng cho biết bạn định bấm phím khác. Với VNI, Ngó Sen tạm giữ nguyên chữ chưa
+  biết khi bạn gõ kèm số để thêm dấu. Trước đó `mguoi72` thành `người72`, còn `mguoi7` bị thêm dấu huyền. (#1281)
 - Đoán dấu nay tắt sẵn vì có thể đổi cả chữ cố ý gõ không dấu (`mac` thành `mạc` hay `mắc`).
   Công tắc mới Sửa chữ gõ sai bật sẵn, sửa `xem phmi` thành `xem phim`. Khi cập nhật,
   Ngó Sen tắt Đoán dấu cả khi bạn đã bật trước đó. (#1278)

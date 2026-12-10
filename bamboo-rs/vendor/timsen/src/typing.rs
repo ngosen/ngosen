@@ -16,6 +16,7 @@ pub use fix::{FIX_MARGIN, Fix, MARKS_MARGIN, Nearby};
 pub use selection::{SURE_CONFIDENCE, Selected};
 
 /// Where words and counts come from.
+#[derive(Clone)]
 enum Source<'t> {
     Table(Shared<'t, Table>),
     Personal(Shared<'t, Personal<'t>>),
@@ -80,7 +81,9 @@ impl<'t> Source<'t> {
 }
 
 /// A run being typed. Each syllable adds one step to the Viterbi lattice, so asking for the best
-/// spelling after every syllable costs one step, not a new search over the whole run.
+/// spelling after every syllable costs one step, not a new search over the whole run. A clone shares
+/// the table and the personal dictionary, and goes on independently.
+#[derive(Clone)]
 pub struct Typing<'t> {
     src: Source<'t>,
     /// The table's extras when this typing began.

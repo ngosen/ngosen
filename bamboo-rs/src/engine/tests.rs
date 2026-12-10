@@ -840,6 +840,24 @@ fn backspace_deletes_digit_in_macro_mode() {
 }
 
 #[test]
+fn a_macro_for_keys_shown_as_typed_expands_at_tab_and_enter() {
+    // `rose` shows as typed while its keys compose `roé`; Space looks up what shows, so must these.
+    for key in [KEY_SPACE, KEY_TAB, KEY_RETURN] {
+        let mut e = new_test_engine(&["rose"], true);
+        e.macro_enabled = true;
+        e.macro_table = macro_table(&[("rose", "X")]);
+        type_keys(&mut e, "rose");
+        assert_eq!(e.get_preedit_string(), "rose");
+        e.process_key_event(key, 0);
+        assert!(
+            e.commit_text.starts_with('X'),
+            "{key:#x}: {:?}",
+            e.commit_text
+        );
+    }
+}
+
+#[test]
 fn tab_expands_digit_macro() {
     // Digits end the crate's syllable, so the macro key spans committed text.
     let mut e = new_test_engine(&[], false);
@@ -2579,18 +2597,16 @@ fn backspace_right_after_a_fix_reopens_the_word_as_typed() {
     );
     type_into(&mut e, &mut field, &[("rat", '.')]);
     assert_eq!(field[2], "phmi");
-    for round in 2..=3 {
-        let mut again = Vec::new();
-        type_into(
-            &mut e,
-            &mut again,
-            &[("toi", ' '), ("go", ' '), ("phmi", ' ')],
-        );
-        assert_eq!(again[2], "phím", "not learned after {} times", round - 1);
-        assert!(undo_with_backspace(&mut e, &mut again));
-        commit_reopened(&mut e, &mut again);
-        type_into(&mut e, &mut again, &[("rat", '.')]);
-    }
+    let mut again = Vec::new();
+    type_into(
+        &mut e,
+        &mut again,
+        &[("toi", ' '), ("go", ' '), ("phmi", ' ')],
+    );
+    assert_eq!(again[2], "phím", "not learned after once");
+    assert!(undo_with_backspace(&mut e, &mut again));
+    commit_reopened(&mut e, &mut again);
+    type_into(&mut e, &mut again, &[("rat", '.')]);
     let mut again = Vec::new();
     type_into(
         &mut e,
@@ -3084,9 +3100,9 @@ fn later_fix_round(
 }
 
 #[test]
-fn a_later_fix_put_back_three_times_is_kept() {
+fn a_later_fix_put_back_twice_is_kept() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
-    for round in 1..=3 {
+    for round in 1..=2 {
         let shown = later_fix_round(&dictionary, &learning, true);
         assert_eq!(shown, ["ta", "gõ", "phím"], "round {round}");
     }
@@ -3095,10 +3111,10 @@ fn a_later_fix_put_back_three_times_is_kept() {
 }
 
 #[test]
-fn a_last_word_fixed_before_punctuation_put_back_three_times_is_kept() {
+fn a_last_word_fixed_before_punctuation_put_back_twice_is_kept() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let typed = [("toi", ' '), ("go", ' '), ("phmi", '.')];
-    for round in 1..=3 {
+    for round in 1..=2 {
         let mut e = engine_sharing(&dictionary, &learning);
         let mut field = Vec::new();
         type_into(&mut e, &mut field, &typed);
@@ -3114,10 +3130,10 @@ fn a_last_word_fixed_before_punctuation_put_back_three_times_is_kept() {
 }
 
 #[test]
-fn a_later_fix_before_punctuation_put_back_three_times_is_kept() {
+fn a_later_fix_before_punctuation_put_back_twice_is_kept() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let typed = [("goz", ' '), ("phim", '.')];
-    for round in 1..=3 {
+    for round in 1..=2 {
         let mut e = engine_sharing(&dictionary, &learning);
         let mut field = Vec::new();
         type_into(&mut e, &mut field, &typed);
@@ -3136,6 +3152,7 @@ fn go_near(_: &str) -> Vec<WordNear> {
         cost: 1.0,
         swapped: false,
         beside: false,
+        touched: false,
     };
     vec![WordNear {
         word: "gõ".to_string(),
@@ -3176,7 +3193,7 @@ fn a_macro_word_put_back_does_not_count_toward_keeping_a_word() {
 #[test]
 fn take_backs_count_with_a_fix_left_alone_between_them() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
-    for back in [true, false, true, true] {
+    for back in [true, false, true] {
         let shown = later_fix_round(&dictionary, &learning, back);
         assert_eq!(shown, ["ta", "gõ", "phím"]);
     }
@@ -3187,7 +3204,6 @@ fn take_backs_count_with_a_fix_left_alone_between_them() {
 #[test]
 fn forgetting_starts_the_count_again() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
-    later_fix_round(&dictionary, &learning, true);
     later_fix_round(&dictionary, &learning, true);
     learning.forgot();
     later_fix_round(&dictionary, &learning, true);
@@ -3334,9 +3350,9 @@ fn a_mistyped_word_is_still_fixed_from_keys_near_it_with_marks_on() {
 }
 
 #[test]
-fn backspace_after_a_marks_fix_three_times_keeps_the_word() {
+fn backspace_after_a_marks_fix_twice_keeps_the_word() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
-    for round in 1..=3 {
+    for round in 1..=2 {
         let mut e = engine_sharing(&dictionary, &learning);
         e.set_fix_marks(true);
         let mut field = Vec::new();
@@ -3354,6 +3370,18 @@ fn backspace_after_a_marks_fix_three_times_keeps_the_word() {
 }
 
 #[test]
+fn a_viqr_word_begun_before_a_forget_is_not_learned() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut e = engine_sharing(&dictionary, &learning);
+    e.output_charset = "VIQR".to_string();
+    let mut field = String::new();
+    type_keys(&mut e, "zef");
+    learning.forgot();
+    type_text(&mut e, &mut field, &[("n", '.')]);
+    assert_eq!(new_weight(&dictionary), 0, "{field:?}");
+}
+
+#[test]
 fn a_charset_change_ends_the_run_kept_in_the_old_one() {
     let mut e = engine_on(&shared_dictionary());
     e.output_charset = "VIQR".to_string();
@@ -3367,8 +3395,7 @@ fn a_charset_change_ends_the_run_kept_in_the_old_one() {
 #[test]
 fn changes_as_text_hold_a_tab_a_macro_committed() {
     let mut e = engine_on(&shared_dictionary());
-    e.diacritics
-        .as_mut()
+    e.diacritics_mut()
         .unwrap()
         .committed("ta toi\tgo. ", "", true, &no_words_near, None);
     let text = e.pull_changes_text();
@@ -4569,6 +4596,41 @@ fn words_put_back_by_the_revert_key_are_learned_after_the_times_set() {
     assert_eq!(revert_round(&dictionary, &learning, 1)[1], "bàn");
     let pressed_back = revert_round(&dictionary, &learning, 2);
     assert_eq!(pressed_back[1], "bàn", "not counted");
+    assert_eq!(revert_round(&dictionary, &learning, 1)[1], "bàn");
+    assert_eq!(
+        revert_round(&dictionary, &learning, 0)[1..],
+        ["ban", "phim"]
+    );
+}
+
+#[test]
+fn a_word_begun_before_a_forget_and_put_back_does_not_count_toward_keeping_it() {
+    for forgot in [false, true] {
+        let (dictionary, learning) = (shared_dictionary(), learning_on());
+        learning.set_kept_after(1);
+        let mut e = engine_sharing(&dictionary, &learning);
+        e.set_revert_scope(Some(RevertScope::Run));
+        let mut field = Vec::new();
+        type_keys(&mut e, "phmi");
+        if forgot {
+            learning.forgot();
+        }
+        type_into(&mut e, &mut field, &[("", '.')]);
+        assert!(revert_with_key(&mut e, &mut field));
+        assert_eq!(field, ["phmi"]);
+        e.reset();
+        assert_eq!(
+            new_weight(&dictionary),
+            u64::from(!forgot),
+            "forgot: {forgot}"
+        );
+    }
+}
+
+#[test]
+fn words_put_back_are_learned_the_second_time_unless_set_otherwise() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    assert_eq!(revert_round(&dictionary, &learning, 1)[1], "bàn");
     assert_eq!(revert_round(&dictionary, &learning, 1)[1], "bàn");
     assert_eq!(
         revert_round(&dictionary, &learning, 0)[1..],
@@ -6141,6 +6203,19 @@ fn a_word_reopened_before_its_run_ends_is_learned_once() {
 }
 
 #[test]
+fn a_word_begun_before_a_forget_and_reopened_is_not_learned() {
+    let (dictionary, learning) = (shared_dictionary(), learning_on());
+    let mut e = engine_sharing(&dictionary, &learning);
+    let mut field = Vec::new();
+    type_keys(&mut e, "zef");
+    learning.forgot();
+    type_into(&mut e, &mut field, &[("", ' ')]);
+    reopen(&mut e, "zè");
+    type_into(&mut e, &mut field, &[("", '.')]);
+    assert_eq!(new_weight(&dictionary), 0);
+}
+
+#[test]
 fn a_word_reopened_to_be_changed_is_not_learned() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
@@ -6938,6 +7013,7 @@ fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
         ("issue⌫⌫⌫h", "ih"),
         ("iss⌫s", "í"),
         ("grass2iss⌫", "grass2i"),
+        ("isS⌫h", "ih"),
     ] {
         let mut e = engine_with_english(&shipped_english());
         for c in keys.chars() {
@@ -6949,4 +7025,26 @@ fn backspace_after_a_key_that_took_a_mark_off_drops_both_keys() {
         }
         assert_eq!(e.preedit_text, want, "{keys}");
     }
+}
+
+#[test]
+fn a_copy_shares_the_guessing_state_until_it_writes() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("toi", ' '), ("go", ' ')]);
+    type_keys(&mut e, "phi");
+    let shared = |e: &BambooEngine, copy: &BambooEngine| {
+        Arc::ptr_eq(
+            e.diacritics.as_ref().unwrap(),
+            copy.diacritics.as_ref().unwrap(),
+        )
+    };
+    let mut copy = e.clone();
+    copy.process_key_event('m' as u32, 0);
+    assert!(
+        shared(&e, &copy),
+        "a letter inside the word only reads Đoán dấu"
+    );
+    copy.process_key_event(' ' as u32, 0);
+    assert!(!shared(&e, &copy), "a word end writes to the copy's own");
 }

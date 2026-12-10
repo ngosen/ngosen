@@ -107,6 +107,265 @@ fn the_raw_share_counts_words_on_each_side() {
 }
 
 #[test]
+fn a_common_start_weighs_more_than_a_rare_one_after_the_same_words() {
+    let t = table();
+    let c = Completer::new(&t);
+    let weight = |typed: &str, keys: &str| c.prefix_weight(&t, None, &["bàn"], typed, keys);
+    // A touch between p and o after bàn: phím follows it, ở never does.
+    assert!(weight("p", "p") > 10.0 * weight("o", "o"));
+    assert!(weight("o", "o") > 0.0);
+    // The composed start and the keys each bring their words, each counted once: every word that
+    // grows from gõ also starts with g.
+    assert!(weight("gõ", "gox") > 0.0);
+    assert_eq!(weight("gõ", "g"), weight("g", "g"));
+    // Where they share no word, the weight is the two sides added: êm grows from ê, xem from x.
+    let (composed, raw) = (weight("ê", "ê"), weight("x", "x"));
+    assert!(composed > 0.0 && raw > 0.0);
+    assert!((weight("ê", "x") - (composed + raw)).abs() < 1e-12 * (composed + raw));
+    assert_eq!(weight("xyzq", "xyzq"), 0.0);
+    assert_eq!(weight("", "g"), 0.0);
+    assert_eq!(weight("g", ""), 0.0);
+}
+
+#[test]
+fn a_rare_start_weighs_little_where_the_raw_share_is_whole() {
+    let t = table();
+    let c = Completer::new(&t);
+    let after = ["tôi"];
+    // Nothing was composed of x, so all of the share goes to the keys, yet xem never follows tôi.
+    assert_eq!(c.raw_share(&t, &after, "x", "x"), Some(1.0));
+    let rare = c.prefix_weight(&t, None, &after, "x", "x");
+    let common = c.prefix_weight(&t, None, &after, "g", "g");
+    assert!(rare > 0.0 && rare < common / 10.0, "{rare} {common}");
+}
+
+#[test]
+fn learned_words_add_to_the_weight_of_their_start() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    let weight = |p: Option<&Personal>, typed: &str| c.prefix_weight(&t, p, &["tôi"], typed, typed);
+    let before = weight(Some(&p), "x");
+    assert_eq!(before, weight(None, "x"));
+    learn(&mut p, &["tôi", "xem"], 5);
+    assert!(weight(Some(&p), "x") > 2.0 * before, "{before}");
+    assert_eq!(weight(None, "x"), before);
+    // A learned word the table lacks counts once the box would offer it.
+    assert_eq!(weight(None, "pho"), 0.0);
+    learn(&mut p, &["tôi", "phở"], MIN_LEARNED_COUNT - 1);
+    assert_eq!(weight(Some(&p), "pho"), 0.0);
+    learn(&mut p, &["tôi", "phở"], 1);
+    assert!(weight(Some(&p), "pho") > 0.0);
+    // Not where the rule would keep it out of the box.
+    let ruled = Completer::with_rule(&t, |_, _| true, |_, _| false);
+    assert_eq!(
+        ruled.prefix_weight(&t, Some(&p), &["tôi"], "pho", "pho"),
+        0.0
+    );
+    let kept = Completer::with_rule(&t, |_, _| true, |new, _| new == "phở");
+    assert!(kept.prefix_weight(&t, Some(&p), &["tôi"], "pho", "pho") > 0.0);
+}
+
+#[test]
+fn a_whole_word_weighs_only_itself() {
+    let t = table();
+    let c = Completer::new(&t);
+    let after = ["code"];
+    // rất grows from ra, so it weighs in the start but not in the word.
+    let word = c.word_weight(&t, None, &after, "ra");
+    let start = c.prefix_weight(&t, None, &after, "ra", "ra");
+    assert!(word > 0.0 && word < start, "{word} {start}");
+    // Where no longer word grows from it, the word and the start weigh the same.
+    assert_eq!(
+        c.word_weight(&t, None, &after, "xem"),
+        c.prefix_weight(&t, None, &after, "xem", "xem")
+    );
+    assert_eq!(c.word_weight(&t, None, &after, ""), 0.0);
+    assert_eq!(c.word_weight(&t, None, &after, "xyzq"), 0.0);
+    // A tone typed must be the word's: hoà has no grave on its own.
+    assert_eq!(c.word_weight(&t, None, &[], "hoá"), 0.0);
+}
+
+#[test]
+fn a_whole_word_ignores_case_and_tone_placement() {
+    let t = table();
+    let c = Completer::new(&t);
+    let weight = |typed: &str| c.word_weight(&t, None, &[], typed);
+    assert!(weight("hoà") > 0.0);
+    assert_eq!(weight("hoà"), weight("hòa"));
+    assert_eq!(weight("hoà"), weight("Hoà"));
+    assert_eq!(weight("hoà"), weight("HÒA"));
+}
+
+#[test]
+fn a_whole_word_backs_off_as_its_start_does() {
+    let t = table();
+    let c = Completer::new(&t);
+    let word = |context: &[&str]| c.word_weight(&t, None, context, "xem");
+    let start = |context: &[&str]| c.prefix_weight(&t, None, context, "xem", "xem");
+    // xem follows ra, never tôi; only xem grows from xem, so both weigh it alone.
+    assert!(word(&["code", "ra"]) > 10.0 * word(&["tôi"]));
+    for context in [&["code", "ra"][..], &["ra"], &["tôi"], &[]] {
+        assert_eq!(word(context), start(context), "{context:?}");
+    }
+}
+
+#[test]
+fn a_learned_whole_word_counts_with_the_personal_dictionary() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["tôi", "phở"], MIN_LEARNED_COUNT);
+    let after = ["tôi"];
+    assert_eq!(c.word_weight(&t, None, &after, "phở"), 0.0);
+    let learned = c.word_weight(&t, Some(&p), &after, "phở");
+    assert!(learned > 0.0);
+    assert_eq!(
+        learned,
+        c.prefix_weight(&t, Some(&p), &after, "phở", "phor")
+    );
+    // Not where the rule would keep it out of the box.
+    let ruled = Completer::with_rule(&t, |_, _| true, |_, _| false);
+    assert_eq!(ruled.word_weight(&t, Some(&p), &after, "phở"), 0.0);
+    // Several learned spellings of one start weigh exactly as their start does, as nothing longer
+    // grows from it: the sums add the same words in the same order.
+    learn(&mut p, &["tôi", "phò"], MIN_LEARNED_COUNT);
+    learn(&mut p, &["tôi", "phọ"], MIN_LEARNED_COUNT + 2);
+    assert_eq!(
+        c.word_weight(&t, Some(&p), &after, "pho"),
+        c.prefix_weight(&t, Some(&p), &after, "pho", "pho")
+    );
+}
+
+/// Every lowercase form a bare word covers, one per letter shape and tone sequence: each letter as
+/// typed or with a hat, breve, horn or stroke, and each vowel with no tone or one of five.
+fn forms(bare: &str) -> Vec<String> {
+    const GROUPS: [&str; 6] = [
+        "aàáảãạăằắẳẵặâầấẩẫậ",
+        "eèéẻẽẹêềếểễệ",
+        "iìíỉĩị",
+        "oòóỏõọôồốổỗộơờớởỡợ",
+        "uùúủũụưừứửữự",
+        "yỳýỷỹỵ",
+    ];
+    type Form = (String, Vec<usize>, Vec<usize>);
+    let mut words: Vec<Form> = vec![(String::new(), Vec::new(), Vec::new())];
+    for c in bare.chars() {
+        // Each choice: the letter, its shape, its tone.
+        let choices: Vec<(char, usize, usize)> = match GROUPS.iter().find(|g| g.starts_with(c)) {
+            Some(g) => (g.chars().enumerate())
+                .map(|(i, l)| (l, i / 6, i % 6))
+                .collect(),
+            None if c == 'd' => vec![('d', 0, 0), ('đ', 1, 0)],
+            None => vec![(c, 0, 0)],
+        };
+        words = (words.iter())
+            .flat_map(|(w, shapes, tones)| {
+                choices.iter().map(move |&(l, shape, tone)| {
+                    let mut tones = tones.clone();
+                    if tone > 0 {
+                        tones.push(tone);
+                    }
+                    (
+                        format!("{w}{l}"),
+                        [shapes.clone(), vec![shape]].concat(),
+                        tones,
+                    )
+                })
+            })
+            .collect();
+    }
+    // Forms with the same shapes and tones in the same order are one word, wherever the tones sit.
+    let mut seen = std::collections::HashSet::new();
+    (words.into_iter())
+        .filter(|(_, shapes, tones)| seen.insert((shapes.clone(), tones.clone())))
+        .map(|(w, _, _)| w)
+        .collect()
+}
+
+#[test]
+fn an_exact_word_weighs_only_its_own_marks() {
+    let t = table();
+    let c = Completer::new(&t);
+    let exact = |context: &[&str], typed: &str| c.exact_word_weight(&t, None, context, typed);
+    let whole = |context: &[&str], typed: &str| c.word_weight(&t, None, context, typed);
+    // dinh covers đình, but is not it.
+    assert!(whole(&["gia"], "dinh") > 0.0);
+    assert_eq!(exact(&["gia"], "dinh"), 0.0);
+    assert!(exact(&["gia"], "đình") > 0.0);
+    assert_eq!(exact(&["gia"], "đình"), whole(&["gia"], "đình"));
+    // go covers gõ and gỗ; gõ is a word on its own and go is not.
+    let after = ["bạn", "thích"];
+    assert!(exact(&after, "go") < whole(&after, "go"));
+    assert!(exact(&after, "gõ") > exact(&after, "go"));
+    assert!(exact(&after, "gõ") < whole(&after, "go"));
+    // A tone must be the word's: gò is not gõ.
+    assert_eq!(exact(&after, "gò"), 0.0);
+    assert_eq!(exact(&after, ""), 0.0);
+    assert_eq!(exact(&after, "xyzq"), 0.0);
+}
+
+#[test]
+fn an_exact_word_ignores_case_and_tone_placement() {
+    let t = table();
+    let c = Completer::new(&t);
+    let weight = |typed: &str| c.exact_word_weight(&t, None, &[], typed);
+    assert!(weight("hoà") > 0.0);
+    assert_eq!(weight("hoà"), weight("hòa"));
+    assert_eq!(weight("hoà"), weight("Hoà"));
+    assert_eq!(weight("hoà"), weight("HÒA"));
+    assert_eq!(weight("hoa"), 0.0);
+}
+
+#[test]
+fn a_learned_exact_word_counts_with_the_personal_dictionary() {
+    let t = table();
+    let c = Completer::new(&t);
+    let mut p = Personal::new(&t);
+    learn(&mut p, &["tôi", "phở"], MIN_LEARNED_COUNT);
+    let after = ["tôi"];
+    assert_eq!(c.exact_word_weight(&t, None, &after, "phở"), 0.0);
+    let learned = c.exact_word_weight(&t, Some(&p), &after, "phở");
+    assert!(learned > 0.0);
+    assert_eq!(learned, c.word_weight(&t, Some(&p), &after, "phở"));
+    assert_eq!(c.exact_word_weight(&t, Some(&p), &after, "pho"), 0.0);
+    learn(&mut p, &["tôi", "hòá"], MIN_LEARNED_COUNT);
+    assert!(c.exact_word_weight(&t, Some(&p), &after, "hòá") > 0.0);
+}
+
+proptest! {
+    /// A bare word's weight is the sum of the exact weights of every form it covers, so the two
+    /// compare after one context.
+    #[test]
+    fn exact_words_add_up_to_the_bare_word(
+        bare in prop::sample::select(vec![
+            "go", "toi", "phim", "co", "ban", "nha", "hoa", "dinh", "khoe", "quy", "ta", "a",
+            "ca", "da", "lim", "cua", "pho",
+        ]),
+        context in prop::collection::vec(prop::sample::select(vec![
+            "tôi", "bạn", "thích", "gia", "bàn", "có", "ta", "người", "qwerty",
+        ]), 0..3),
+        learned in any::<bool>(),
+    ) {
+        let t = table();
+        let c = Completer::new(&t);
+        let mut p = Personal::new(&t);
+        if learned {
+            learn(&mut p, &["tôi", "phở"], MIN_LEARNED_COUNT);
+            learn(&mut p, &["bạn", "phò"], MIN_LEARNED_COUNT);
+            // A learned word may carry two tones, which no table word does.
+            learn(&mut p, &["tôi", "hòá"], MIN_LEARNED_COUNT);
+        }
+        let context: Vec<&str> = context.into_iter().collect();
+        let whole = c.word_weight(&t, Some(&p), &context, bare);
+        let parts: f64 = (forms(bare).iter())
+            .map(|f| c.exact_word_weight(&t, Some(&p), &context, f))
+            .sum();
+        prop_assert!((whole - parts).abs() <= 1e-12 * whole.max(1e-300), "{bare}: {whole} {parts}");
+    }
+}
+
+#[test]
 fn the_floor_hides_words_far_rarer_than_the_word_typed() {
     let t = Table::open(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -400,8 +659,16 @@ proptest! {
         let context: Vec<&str> = context.iter().map(String::as_str).collect();
         let got = c.complete(&t, &context, &typed, &keys, n, ToneStyle::New);
         prop_assert!(got.len() <= n);
+        let weight = c.prefix_weight(&t, None, &context, &typed, &keys);
+        let word = c.word_weight(&t, None, &context, &typed);
+        if !keys.is_empty() {
+            prop_assert!((0.0..=weight).contains(&word), "{word} {weight}");
+        }
         if let Some(share) = c.raw_share(&t, &context, &typed, &keys) {
             prop_assert!((0.0..=1.0).contains(&share), "{share}");
+            prop_assert!(weight > 0.0, "{weight}");
+        } else {
+            prop_assert_eq!(weight, 0.0);
         }
         for w in &got {
             let long = w.chars().count() > typed.chars().count() || w.len() > keys.len();

@@ -3,6 +3,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The custom keymap: which key does which Vietnamese edit, and whether it is on."""
 
+from i18n import _
+
+from core import sub_tables
+
 BAMBOO_ACTIONS = [
     ("XoaDauThanh", "Xoá dấu thanh"),
     ("DauSac", "Dấu sắc"),
@@ -196,6 +200,8 @@ class Keymap:
         self.dbus = dbus
         self.enabled = False
         self.entries = []
+        # Writing back a table that was not read would replace the user's keys.
+        self.read_failed = False
         self.saved_state = self.state()
 
     def load(self):
@@ -203,9 +209,14 @@ class Keymap:
         if config_data:
             values = config_data.get("values", {})
             self.enabled = str(values.get("EnableCustomKeymap", "False")).lower() == "true"
+        try:
+            rows = sub_tables.read(self.dbus, "custom_keymap", "CustomKeymap") or []
+            self.read_failed = False
+        except sub_tables.ReadFailed:
+            rows, self.read_failed = [], True
         self.entries = [
             {"Key": item.get("Key", ""), "Value": known_action(item.get("Value", ""))}
-            for item in self.dbus.get_sub_config_list("custom_keymap", "CustomKeymap")
+            for item in rows
         ]
         self.saved_state = self.state()
 
@@ -230,7 +241,12 @@ class Keymap:
             self.saved_state["EnableCustomKeymap"] = self.enabled
 
     def save(self):
-        """Writes the switch and the table. False when fcitx5 cannot be reached or refuses."""
+        """Writes the switch and the table. False when fcitx5 cannot be reached or refuses.
+
+        A table that could not be read is left as fcitx5 holds it; a change to it is not saved.
+        """
+        if self.read_failed and self.entries != self.saved_state["data"]:
+            return False
         config_data = self.dbus.get_config()
         values = previous = None
         if config_data:
@@ -244,7 +260,9 @@ class Keymap:
         elif not self.dbus.iface:
             return False
 
-        if not self.dbus.set_sub_config_list("custom_keymap", "CustomKeymap", self.entries):
+        if not self.read_failed and not self.dbus.set_sub_config_list(
+            "custom_keymap", "CustomKeymap", self.entries
+        ):
             # The switch alone must not stay saved, or fcitx5 and the window disagree.
             if previous is not None:
                 values["EnableCustomKeymap"] = previous
@@ -252,3 +270,9 @@ class Keymap:
             return False
         self.saved_state = self.state()
         return True
+
+
+def read_failed_text():
+    return _(
+        "Could not read the keymap, so changes to it cannot be saved. Check that fcitx5 is running."
+    )

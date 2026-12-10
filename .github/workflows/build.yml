@@ -314,12 +314,26 @@ jobs:
       - uses: actions/checkout@v7
       - name: Use crates.io instead of the vendored crates
         run: rm -r .cargo/config.toml vendor
+      # While Cargo.toml takes bamboo-core from a git fork, no crates.io release builds the core:
+      # both ends test the fork until it goes.
       - name: Update bamboo-core
         run: |
-          ${{ matrix.update }}
+          if grep -q '^bamboo-core = { git' Cargo.toml; then
+            echo "bamboo-core comes from git in Cargo.toml: testing that"
+          else
+            ${{ matrix.update }}
+          fi
           cargo tree -i bamboo-core --depth 0
       - name: Test
         run: cargo test
+      # The Windows input method and the Android keyboard take the core as a dependency, where
+      # the core's own lock file and [patch] sections do not apply.
+      - name: Build as a dependency
+        run: |
+          downstream="$RUNNER_TEMP/downstream"
+          cargo new --lib --quiet "$downstream"
+          cargo add --quiet --manifest-path "$downstream/Cargo.toml" --path "$PWD" ngosen-bamboo
+          cargo check --manifest-path "$downstream/Cargo.toml"
       - name: Typing tests
         working-directory: .
         run: |

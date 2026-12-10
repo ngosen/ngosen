@@ -818,15 +818,20 @@ namespace ngosen {
         return fails;
     }
 
-    // A deletion would start from that cursor, and nothing the input method sends can move it.
-    bool TypingState::keepsWordRawWhileCursorPast() {
-        if (!cursorStaysPast())
-            return false;
-        NGOSEN_INFO("Keep the word as typed" + loggedField(host_->field()) + ": the app's cursor is past its last commit");
+    void TypingState::keepWordRaw(const std::string& why) {
+        NGOSEN_INFO("Keep the word as typed" + loggedField(host_->field()) + ": " + why);
+        engine_->recorder().add("raw", "keep the word as typed: " + why);
         rawWord_    = true;
         hasHistory_ = false;
         ResetEngine(bambooEngine_.handle());
         oldPreBuffer_.clear();
+    }
+
+    // A deletion would start from that cursor, and nothing the input method sends can move it.
+    bool TypingState::keepsWordRawWhileCursorPast() {
+        if (!cursorStaysPast())
+            return false;
+        keepWordRaw("the app's cursor is past its last commit");
         return true;
     }
 
@@ -890,11 +895,7 @@ namespace ngosen {
         if (keepsWordRawWhileCursorPast())
             return true;
         if (copyShowsWordAfterCursor(deletedPart)) {
-            NGOSEN_INFO("Keep the word as typed" + loggedField(host_->field()) + ": the field shows it after the cursor");
-            rawWord_    = true;
-            hasHistory_ = false;
-            ResetEngine(bambooEngine_.handle());
-            oldPreBuffer_.clear();
+            keepWordRaw("the field shows it after the cursor");
             return true;
         }
         const Field field = host_->field();
@@ -917,11 +918,7 @@ namespace ngosen {
         }
         if (fails.empty())
             return false;
-        NGOSEN_INFO("Keep the word as typed" + loggedField(field) + ": " + joined(fails));
-        rawWord_    = true;
-        hasHistory_ = false;
-        ResetEngine(bambooEngine_.handle());
-        oldPreBuffer_.clear();
+        keepWordRaw(joined(fails));
         return true;
     }
 

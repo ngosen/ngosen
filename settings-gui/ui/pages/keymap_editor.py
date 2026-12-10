@@ -28,7 +28,7 @@ from core import keymap, page_status
 from ui.components import NoWheelComboBox
 from ui.confirm import confirm
 from ui.pages.base_editor import BaseEditorPage
-from ui.pages.dynamic_settings import CardWidget
+from ui.pages.dynamic_settings import CardWidget, read_failed_line
 from ui.typography import page_title
 
 
@@ -77,9 +77,9 @@ class KeymapEditorPage(BaseEditorPage):
         self.combo_preset.addItems(keymap.PRESETS.keys())
         bottom_row.addWidget(self.combo_preset)
 
-        btn_load_preset = QPushButton(QIcon.fromTheme("document-import"), _("Apply Preset"))
-        btn_load_preset.clicked.connect(self.on_load_preset)
-        bottom_row.addWidget(btn_load_preset)
+        self.btn_load_preset = QPushButton(QIcon.fromTheme("document-import"), _("Apply Preset"))
+        self.btn_load_preset.clicked.connect(self.on_load_preset)
+        bottom_row.addWidget(self.btn_load_preset)
         bottom_row.addStretch()
         config_layout.addLayout(bottom_row)
 
@@ -91,6 +91,9 @@ class KeymapEditorPage(BaseEditorPage):
         editor_layout = QVBoxLayout()
         editor_card.content_layout.addLayout(editor_layout)
         main_layout.addWidget(editor_card)
+
+        self.read_failed_line = read_failed_line(keymap.read_failed_text(), False)
+        editor_layout.addWidget(self.read_failed_line)
 
         # Input Area
         input_layout = QHBoxLayout()
@@ -141,14 +144,24 @@ class KeymapEditorPage(BaseEditorPage):
         editor_layout.addLayout(toolbar_layout)
         self.update_button_states()
 
+    def read_again(self):
+        # A reload would drop a change waiting to be saved.
+        if not self.keymap.read_failed or self.is_modified():
+            return False
+        self.load_data()
+        return True
+
     def load_data(self):
         self.blockSignals(True)
         try:
             self.keymap.load()
+            self.read_failed_line.setVisible(self.keymap.read_failed)
+            self.btn_load_preset.setEnabled(not self.keymap.read_failed)
             self.cb_enable.setChecked(self.keymap.enabled)
             self.table.setRowCount(0)
             for item in self.keymap.entries:
                 self._add_row(item["Key"], item["Value"])
+            self._update_add_button_icon()
         finally:
             self.blockSignals(False)
             self.on_search_changed()
@@ -255,7 +268,8 @@ class KeymapEditorPage(BaseEditorPage):
         key = self.input_key.text().strip()
 
         # Disable button if key is empty
-        self.btn_add.setEnabled(bool(key))
+        # A row added to a table that was not read could never be saved.
+        self.btn_add.setEnabled(bool(key) and not self.keymap.read_failed)
 
         found = self._find_row_by_key(key) is not None
         if found:

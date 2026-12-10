@@ -515,37 +515,124 @@ impl Completer {
         typed: &str,
         keys: &str,
     ) -> Option<f64> {
-        if typed.is_empty() || keys.is_empty() || self.plain.len() != table.len() {
+        let (raw, all) = self.prefix_sums(Source::Table(table), context, typed, keys)?;
+        (all > 0.0).then(|| raw / all)
+    }
+
+    /// The weight after `context` of every word that grows from the keys as pressed or from what
+    /// the input method composed of them, counted as [`Completer::raw_share`] counts its whole, but
+    /// not divided: so a rare start weighs little even where all of its words grow from the keys.
+    /// With `personal`, built on `table`, learned counts weigh in as [`Completer::complete_learned`]
+    /// scores them, and learned words the table lacks count once the box would offer them, by the
+    /// rule of [`Completer::with_rule`] too; words of the table count as for
+    /// [`Completer::raw_share`], with a rule as without. 0 when no
+    /// word grows from either, or when `typed` or `keys` is empty. Only weights after one context
+    /// compare: they back off from trigrams to bigrams, so they need not sum to one.
+    pub fn prefix_weight(
+        &self,
+        table: &Table,
+        personal: Option<&Personal>,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+    ) -> f64 {
+        let source = personal.map_or(Source::Table(table), Source::Learned);
+        self.prefix_sums(source, context, typed, keys)
+            .map_or(0.0, |(_, all)| all)
+    }
+
+    /// The weight after `context` of the words that are `typed` and no more (`kí`, not kích or
+    /// kín), counted as [`Completer::prefix_weight`] counts each word, so the two compare after one
+    /// context: a word counts when it has as many letters as `typed` and grows from it, case and
+    /// tone placement aside (`hoà` is `hòa`); `typed` without a tone counts every tone (`ki`: kì,
+    /// kí, kị). 0 when there is none, or when `typed` is empty. `self` must be built from `table`,
+    /// and `personal` on it.
+    pub fn word_weight(
+        &self,
+        table: &Table,
+        personal: Option<&Personal>,
+        context: &[&str],
+        typed: &str,
+    ) -> f64 {
+        self.whole_weight(table, personal, context, typed, Composed::is)
+    }
+
+    /// The weight after `context` of the word that is exactly `typed`, marks and tone included
+    /// (`ca`: ca only, not cá, cả or câ), counted as [`Completer::word_weight`] counts each word,
+    /// so a bare word's [`Completer::word_weight`] is the sum of this over every form it covers.
+    /// Case and tone placement aside (`hoà` is `hòa`); no tone is a tone of its own. 0 when there
+    /// is none, or when `typed` is empty. `self` must be built from `table`, and `personal` on it.
+    pub fn exact_word_weight(
+        &self,
+        table: &Table,
+        personal: Option<&Personal>,
+        context: &[&str],
+        typed: &str,
+    ) -> f64 {
+        self.whole_weight(table, personal, context, typed, Composed::is_exactly)
+    }
+
+    /// The weight after `context` of the words of the letters of `typed` that `fits` keeps.
+    fn whole_weight(
+        &self,
+        table: &Table,
+        personal: Option<&Personal>,
+        context: &[&str],
+        typed: &str,
+        fits: fn(&Composed, &str) -> bool,
+    ) -> f64 {
+        let source = personal.map_or(Source::Table(table), Source::Learned);
+        if typed.is_empty() || self.plain.len() != source.table().len() {
+            return 0.0;
+        }
+        let typed = Composed::new(typed);
+        let (u, v) = source.context_ids(context);
+        // Only words of exactly these letters can count, so read those and not every longer one.
+        let plain = typed.plain.as_str();
+        let learned = (source.new_spelled(plain).iter().copied())
+            .filter(|&id| !source.new_plain(id).is_empty() && self.allows(source, id));
+        let mut ids: Vec<u32> = self.spelled(plain).iter().copied().chain(learned).collect();
+        // Added in id order, as prefix_sums adds them, so the same words give the same sum.
+        ids.sort_unstable();
+        (ids.into_iter())
+            .filter(|&id| fits(&typed, source.word(id)))
+            .fold(0.0, |all, id| all + source.logp(u, v, id).exp())
+    }
+
+    /// The weight after `context` of the words that grow from `keys`, and of those with the words
+    /// that grow from `typed`; `None` when there is nothing to weigh.
+    fn prefix_sums(
+        &self,
+        source: Source,
+        context: &[&str],
+        typed: &str,
+        keys: &str,
+    ) -> Option<(f64, f64)> {
+        if typed.is_empty() || keys.is_empty() || self.plain.len() != source.table().len() {
             return None;
         }
-        let typed_low = typed.to_lowercase();
+        let typed = Composed::new(typed);
         let keys = keys.to_lowercase();
-        let tones = tones(&typed_low);
-        let typed_len = typed_low.chars().count();
-        let (u, v) = context_ids(table, context);
-        let mut ids: Vec<u32> = self.starting_with(&tone::strip(&typed_low)).to_vec();
-        ids.extend_from_slice(self.starting_with(&keys));
-        ids.sort_unstable();
-        ids.dedup();
+        let (u, v) = source.context_ids(context);
+        // Typed without marks, both are one prefix: read its words once.
+        let second = if keys == typed.plain {
+            ""
+        } else {
+            keys.as_str()
+        };
         let (mut raw, mut all) = (0.0, 0.0);
-        for id in ids {
-            let word = table.word(id);
+        for id in self.candidates(source, [typed.plain.as_str(), second]) {
+            let word = source.word(id);
             let from_keys = word.starts_with(&keys);
-            let composed = word.chars().count() >= typed_len
-                && (tones.is_empty() || tones == self::tones(word))
-                && typed_low
-                    .chars()
-                    .zip(word.chars())
-                    .all(|(t, w)| covers(t, w));
-            if from_keys || composed {
-                let p = table.logp(u, v, id).exp();
+            if from_keys || typed.grows_into(word) {
+                let p = source.logp(u, v, id).exp();
                 all += p;
                 if from_keys {
                     raw += p;
                 }
             }
         }
-        (all > 0.0).then(|| raw / all)
+        Some((raw, all))
     }
 
     /// The words the box offers with the letters of `typed` and no more (`ha` → hà, hạ), tones
@@ -578,6 +665,25 @@ impl Completer {
             }
         }
         (all > 0.0).then(|| (words, whole / all))
+    }
+
+    /// The words whose unmarked form starts with either prefix (an empty one adds none), each once:
+    /// the table's that the completer offers, and learned words the table lacks where the box would
+    /// offer them.
+    fn candidates(&self, source: Source, prefixes: [&str; 2]) -> Vec<u32> {
+        let mut ids: Vec<u32> = Vec::new();
+        for prefix in prefixes.into_iter().filter(|p| !p.is_empty()) {
+            ids.extend_from_slice(self.starting_with(prefix));
+            ids.extend(source.new_starting(prefix));
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        // Deduplicated first, so the rule is asked once for each.
+        let in_table = self.plain.len();
+        ids.retain(|&id| {
+            (id as usize) < in_table || !source.new_plain(id).is_empty() && self.allows(source, id)
+        });
+        ids
     }
 
     /// Whether the keys pressed so far for a word should show after this key instead of what the
@@ -617,12 +723,68 @@ impl Completer {
                 && in_both_styles(source.word(id), &rule.keeps)
     }
 
+    /// Offered ids whose unmarked form is `plain`.
+    fn spelled(&self, plain: &str) -> &[u32] {
+        let form = |id: &u32| &*self.plain[*id as usize];
+        let lo = self.by_plain.partition_point(|id| form(id) < plain);
+        let len = self.by_plain[lo..].partition_point(|id| form(id) == plain);
+        &self.by_plain[lo..lo + len]
+    }
+
     /// Offered ids whose unmarked form starts with `prefix`.
     fn starting_with(&self, prefix: &str) -> &[u32] {
         let plain = |id: &u32| &*self.plain[*id as usize];
         let lo = self.by_plain.partition_point(|id| plain(id) < prefix);
         let len = self.by_plain[lo..].partition_point(|id| plain(id).starts_with(prefix));
         &self.by_plain[lo..lo + len]
+    }
+}
+
+/// What the input method composed of a word so far, in lower case, to match words against.
+struct Composed {
+    low: String,
+    /// Its letters without marks.
+    plain: String,
+    tones: Vec<usize>,
+    len: usize,
+}
+
+impl Composed {
+    fn new(typed: &str) -> Composed {
+        let low = typed.to_lowercase();
+        Composed {
+            plain: tone::strip(&low),
+            tones: tones(&low),
+            len: low.chars().count(),
+            low,
+        }
+    }
+
+    /// Whether `word` can be reached by adding marks and letters: every letter typed covers the
+    /// word's, and a tone typed is the word's tone wherever it sits. The word may be just this.
+    fn grows_into(&self, word: &str) -> bool {
+        word.chars().count() >= self.len && self.covers(word)
+    }
+
+    /// Whether `word` is this and no more, marks aside.
+    fn is(&self, word: &str) -> bool {
+        word.chars().count() == self.len && self.covers(word)
+    }
+
+    /// Whether `word` is this, letter shapes and tone included, wherever the tone sits.
+    fn is_exactly(&self, word: &str) -> bool {
+        let shape = |c: char| {
+            let (base, shape, _) = parts(c);
+            (base, shape)
+        };
+        word.chars().count() == self.len
+            && self.tones == tones(word)
+            && (self.low.chars().zip(word.chars())).all(|(t, w)| shape(t) == shape(w))
+    }
+
+    fn covers(&self, word: &str) -> bool {
+        (self.tones.is_empty() || self.tones == tones(word))
+            && (self.low.chars().zip(word.chars())).all(|(t, w)| covers(t, w))
     }
 }
 
@@ -696,6 +858,14 @@ impl<'a> Source<'a> {
         match self {
             Source::Table(_) => &[],
             Source::Learned(p) => p.after(v),
+        }
+    }
+
+    /// Learned words the table lacks whose unmarked form is `plain`.
+    fn new_spelled(self, plain: &str) -> &'a [u32] {
+        match self {
+            Source::Table(_) => &[],
+            Source::Learned(p) => p.new_spelled(plain),
         }
     }
 

@@ -37,6 +37,15 @@ pub(crate) const BESIDE_BONUS: f64 = 8.0;
 /// only what is sure on its own, and at the lowest the bonus fixes too many words meant as typed.
 pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
 
+/// How far a word with one key swapped for a key its touch may have meant beats keeping the word
+/// typed, in timsen's units: keys a phone takes from touches are far more often slips than words
+/// meant as typed. How likely that key was is in the slip's cost.
+pub(crate) const TOUCH_BONUS: f64 = 8.0;
+
+/// The odds below which a touch is no evidence for a key: the bonus no longer covers the cost
+/// they add, which timsen counts twice.
+const MIN_TOUCH_ODDS: f64 = 0.02;
+
 /// How far the word a slip gives must beat keeping the keys typed on a command line, in timsen's
 /// units: the cautious fixing margin.
 const SHELL_FIX_MARGIN: f64 = 4.0;
@@ -48,6 +57,8 @@ pub struct Slip {
     pub cost: f64,
     pub swapped: bool,
     pub beside: bool,
+    /// A key swapped for one its touch may have meant.
+    pub touched: bool,
 }
 
 impl Slip {
@@ -57,6 +68,7 @@ impl Slip {
             cost: EASY,
             swapped: true,
             beside: false,
+            touched: false,
         }
     }
 
@@ -65,10 +77,30 @@ impl Slip {
             cost: EASY,
             swapped: false,
             beside: false,
+            touched: false,
         }
     }
 
+    /// A key swapped for one its touch may have meant, `odds` as likely as the key taken. The less
+    /// likely, the dearer: a touch far from a key gives no word near a strong rival.
+    fn touched(odds: f64) -> Slip {
+        Slip {
+            cost: EASY - odds.ln(),
+            touched: odds >= MIN_TOUCH_ODDS,
+            ..Slip::easy()
+        }
+    }
+
+    /// The slip to keep for a word two slips lead to. A touch costs less than its bonus, so it
+    /// beats a slip with none; a key beside its neighbour has one only at a bold margin.
     fn cheaper(self, other: Slip) -> Slip {
+        let plain = |s: &Slip| !(s.swapped || s.touched);
+        if self.touched && plain(&other) {
+            return self;
+        }
+        if other.touched && plain(&self) {
+            return other;
+        }
         match self.cost.total_cmp(&other.cost) {
             std::cmp::Ordering::Less => self,
             std::cmp::Ordering::Greater => other,
@@ -76,6 +108,7 @@ impl Slip {
                 cost: self.cost,
                 swapped: self.swapped || other.swapped,
                 beside: self.beside || other.beside,
+                touched: self.touched || other.touched,
             },
         }
     }
@@ -118,6 +151,7 @@ fn extra_key(prev: Option<u8>, here: u8, next: Option<u8>) -> Slip {
         cost: if repeat || beside { EASY } else { STRAY },
         swapped: false,
         beside: beside && !repeat && !MARK_KEYS.contains(&here),
+        touched: false,
     }
 }
 
@@ -171,6 +205,24 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
     (out.into_iter())
         .filter_map(|(keys, slip)| Some((String::from_utf8(keys).ok()?, slip)))
         .collect()
+}
+
+/// The key strings with one key of `keys` swapped for another its touch in `taps` may have meant.
+fn touched_slips(keys: &str, taps: &[Option<Vec<(u8, f64)>>]) -> Vec<(String, Slip)> {
+    let typed = keys.as_bytes();
+    if typed.len() != taps.len() || typed.len() > LONGEST {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (i, near) in taps.iter().enumerate() {
+        for &(key, odds) in near.iter().flatten().filter(|(k, _)| *k != typed[i]) {
+            let keys = [&typed[..i], &[key], &typed[i + 1..]].concat();
+            if let Ok(keys) = String::from_utf8(keys) {
+                out.push((keys, Slip::touched(odds)));
+            }
+        }
+    }
+    out
 }
 
 /// The key strings with two neighbouring keys put back in order, a key two places off put back,
@@ -327,7 +379,14 @@ impl BambooEngine {
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest
     /// slip that types it.
     pub(crate) fn words_near(&self, keys: &str) -> Vec<WordNear> {
-        self.words_of(one_slip_away(&keys.to_ascii_lowercase(), self.fix_marks))
+        let keys = keys.to_ascii_lowercase();
+        let mut slips = one_slip_away(&keys, self.fix_marks);
+        // Where a touch says how likely a key was, the keyboard rows only guessed.
+        let touched = touched_slips(&keys, &self.taps);
+        slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
+        // A key the touch rules out is no slip at all.
+        slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
+        self.words_of(slips)
     }
 
     /// The words that keys one slip away from `keys` would have typed and that differ from
@@ -431,6 +490,7 @@ mod tests {
                 cost: EASY,
                 swapped: true,
                 beside: false,
+                touched: false,
             },
         );
         assert!(plain.cheaper(swap).swapped);
@@ -439,6 +499,7 @@ mod tests {
             cost: STRAY,
             swapped: true,
             beside: false,
+            touched: false,
         };
         assert!(!plain.cheaper(stray).swapped);
     }
@@ -459,6 +520,7 @@ mod tests {
                 cost: EASY,
                 swapped: true,
                 beside: false,
+                touched: false,
             },
         );
         for slips in [
@@ -503,6 +565,7 @@ mod tests {
             cost: EASY,
             swapped: true,
             beside: false,
+            touched: false,
         };
         assert_eq!(slip("retne", "trene"), Some(swapped));
         assert_eq!(slip("tenre", "trene"), Some(swapped));

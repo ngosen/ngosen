@@ -239,6 +239,10 @@ msgid "Once"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Two times"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "Three times"
 msgstr ""
 
@@ -248,14 +252,6 @@ msgstr ""
 
 #: src/ngosen-config.h
 msgid "3 words (experimental)"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Five times"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Never"
 msgstr ""
 
 #: src/ngosen-config.h
@@ -1577,7 +1573,7 @@ msgid "/cost and /usr/share stay as typed, at the start of a line or after a spa
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "=)) and :x offer 🤣 and 😍, like on Yahoo Messenger; Tab swaps the code for the emoji."
+msgid "=)) and :x offer 🤣 and 😍, like on Yahoo Messenger; picking one swaps the code for the emoji."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -1589,11 +1585,11 @@ msgid "After the word: cười 😂. Instead of the word: 😂. haha and :) are 
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "At the end of a sentence: the emoji of the sentence show while you type. After . ! ? or a short pause, press Tab, then 1–9 to pick one; it goes at the cursor. Esc hides them until the next sentence. After each word: the list shows as soon as a keyword is typed."
+msgid "At the end of a sentence: the emoji of the sentence show while you type. After . ! ? or a short pause, press the key of the one you want; it goes at the cursor. Esc hides them until the next sentence. After each word: the list shows as soon as a keyword is typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "cười shows Tab: 😂 … next to the cursor. Tab numbers them: 1–5 picks one, Tab, Space or Enter the first, Esc keeps the word. haha and :) are replaced. Only where the hint is known to show."
+msgid "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace right after to take it back. Esc keeps the word. haha and :) are replaced. Only where the hint is known to show."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -2301,7 +2297,7 @@ msgid "Emoji are off in {}."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Click a word to turn it off or on. Dashed words are off; type a new word in the box next to them to add it. A word on for several emoji offers all of them."
+msgid "Click a word to turn it off or on. Dashed words are off; type a new word in the box next to them to add it. A word on for several emoji offers all of them. Turn all on or off sets every word of an emoji at once."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
@@ -2534,7 +2530,7 @@ msgid "Ngó Sen did not answer, so this may not show all it learned. Try again."
 msgstr ""
 
 #: settings-gui/core/learned.py
-msgid "It learns words with marks that Ngó Sen put into a field: words you typed with marks, and words you put back as typed with Backspace three times after a wrong guess. Not words it guessed itself, and not text from macros."
+msgid "It learns words with marks that Ngó Sen put into a field: words you typed with marks, and words you put back as typed with Backspace as many times as set after a wrong guess. Not words it guessed itself, and not text from macros."
 msgstr ""
 
 #: settings-gui/core/learned.py
@@ -2559,6 +2555,10 @@ msgstr ""
 
 #: settings-gui/core/learned.py
 msgid "A word you erase right after typing it and type over the same way twice, such as cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "A word Đoán dấu changed that you put back as many times as set stays as typed from then on. Which ones is kept in {}."
 msgstr ""
 
 #: settings-gui/core/learned.py
@@ -2739,6 +2739,18 @@ msgstr ""
 msgid "Could not read what each app has of its own. Check that fcitx5 is running."
 msgstr ""
 
+#: settings-gui/core/macros.py
+msgid "Could not read the macros, so changes to them cannot be saved. Check that fcitx5 is running."
+msgstr ""
+
+#: settings-gui/core/keymap.py
+msgid "Could not read the keymap, so changes to it cannot be saved. Check that fcitx5 is running."
+msgstr ""
+
+#: settings-gui/core/emoji_words.py
+msgid "Could not read your changes to the emoji words, so new ones cannot be saved. Check that fcitx5 is running."
+msgstr ""
+
 #: settings-gui/ui/pages/per_app.py
 msgid "Forget the last remembered language?"
 msgstr ""
@@ -2837,4 +2849,68 @@ msgstr ""
 
 #: settings-gui/ui_gtk/pages.py
 msgid "Words it changes"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Built-in keywords"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Keys to pick an emoji"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Most emoji shown"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "; the first, Tab the second"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Tab the first, ; the second"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "; the first"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Tab the first"
+msgstr ""
+
+#: src/ngosen-config.h
+msgid "Tab numbers them, then a digit"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Each emoji shows its key; the ones after those take 1, 2, 3. With one emoji, ; and Tab both pick it. Tab numbers them: Tab, then a digit, as with VNI, whose digits add marks."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "A keyword has at most 5 emoji."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Off: only the words you turn on below offer emoji. Click a word to turn it on, or Turn all on for every word of that emoji."
+msgstr ""
+
+#: settings-gui/ui/pages/emoji_page.py
+msgid "Turn all on"
+msgstr ""
+
+#: settings-gui/ui/pages/emoji_page.py
+msgid "Turn all off"
+msgstr ""
+
+#: settings-gui/ui/pages/emoji_page.py
+msgid "Turn on the words of {}"
+msgstr ""
+
+#: settings-gui/ui/pages/emoji_page.py
+msgid "Turn off every word of {}"
+msgstr ""
+
+#: settings-gui/ui_gtk/emoji.py
+msgid "2. Press the key of {}"
 msgstr ""

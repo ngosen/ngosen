@@ -115,8 +115,11 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - `oà`, `uý` instead of `òa`, `úy`: "Bỏ dấu kiểu mới (oà, uý)" in the settings window.
 - `--` becomes `—`: "Hai gạch nối thành gạch dài" in the settings window.
 - No emoji since updating to 1.14.1: suggestions are now off until turned on for an app with `` ` `` then `w`.
-  A number typed before `Tab` types as usual; wait for `Tab: 😂 …`, press `Tab`, then the number. (The IBus edition still
-  suggests emoji by default and picks with a number, after `Tab` with VNI.)
+  Each emoji shows the key that picks it (`; 😂 Tab 🤣 1. 😄`); a number picks only where one is shown. With VNI, or to
+  number them after `Tab` as before, change "Phím chọn emoji" on the "Emoji" page. (The IBus edition still suggests
+  emoji by default and picks with a number, after `Tab` with VNI.)
+- No emoji on a new install: "Từ khoá có sẵn" starts off. Turn words on on the "Emoji" page, one at a time or with
+  "Bật hết" for an emoji, or turn "Từ khoá có sẵn" on.
 - `afaaa` gives `àaaa`: a drawn-out word keeps its marks and the repeated letters have none, as in UniKey.
 - `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, on by default. Backspace right after the
   space gives back what was typed, and one taken back twice in a row stays as typed from then on. "Bung chữ

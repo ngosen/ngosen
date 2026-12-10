@@ -9,11 +9,13 @@ use std::sync::Arc;
 
 use bamboo_core::{Config, ToneStyle, W2uMode};
 
+use crate::dry::Dry;
 use crate::engine::{
-    BambooEngine, Dictionary, INPUT_METHOD_NAMES, KEY_BACKSPACE, KEY_RETURN, LISTED_WORDS,
-    WordList, input_method_by_name,
+    BambooEngine, Dictionary, INPUT_METHOD_NAMES, KEY_BACKSPACE, KEY_RETURN, LISTED_WORDS, Tried,
+    TriedWord, WordList, input_method_by_name,
 };
 use crate::macro_table::MacroTable;
+use crate::text::{only_adds_marks, only_adds_tone};
 
 mod expand;
 mod store;
@@ -115,30 +117,20 @@ impl Key {
 /// its engine private.
 pub struct Typing {
     engine: BambooEngine,
-    settings: Settings,
-    lists: Lists,
-    /// What was done to the engine since the word shown began, for a scratch engine to do again.
-    /// Nothing before it changes what the keys type, but for the macros, the abbreviations and
-    /// a word kept as typed, which a scratch engine is given; a peek leaves Đoán dấu out.
-    steps: Vec<Step>,
-
     store: Option<Store>,
     guessing: Guessing,
     macros: Option<Macros>,
     shorthand: Option<ChatShorthand>,
     /// The keys the last key dropped or expanded, and what it committed, until anything else.
     dropped: Option<(String, String)>,
+    counting_plain: bool,
 }
 
-/// One thing done to the engine, to do again on a scratch engine.
-#[derive(Clone, Debug)]
-enum Step {
-    /// A key, and whether Space could drop a kept tail then.
-    Key(Key, bool),
-    CommitWord,
-    Rebuild(String),
-    /// A word taken back from the field, and whether it was then kept as typed.
-    Reopen(String, bool),
+enum SpaceCommits {
+    Nothing,
+    Word(String),
+    /// More than one word, as a macro may give, which no word score stands for.
+    Other,
 }
 
 /// What a key would do, as `Typing::key`, `preedit` and `take_commit` would then tell.
@@ -148,6 +140,9 @@ pub struct Peek {
     pub took: bool,
     pub preedit: String,
     pub commit: String,
+    /// What `take_change` would then give. A key that fills a long sentence learns from it first,
+    /// which a peek does not, so apply what `take_change` gives after `key`.
+    pub change: Option<(String, String)>,
 }
 
 fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
@@ -166,97 +161,133 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine
 }
 
-fn apply(engine: &mut BambooEngine, step: &Step) -> bool {
-    match step {
-        Step::Key(key, drop) => {
-            engine.drop_kept_tail = *drop;
-            engine.process_key_event(key.key_value(), 0)
-        }
-        Step::CommitWord => {
-            engine.commit_preedit();
-            false
-        }
-        Step::Rebuild(word) => {
-            engine.rebuild_from_text(word);
-            false
-        }
-        Step::Reopen(word, held) => {
-            engine.reopen_committed(word);
-            if *held {
-                engine.hold_as_typed(word);
-            }
-            false
-        }
-    }
-}
-
 impl Typing {
     pub fn new(settings: &Settings, lists: &Lists) -> Typing {
         Typing {
             engine: new_engine(settings, lists),
-            settings: settings.clone(),
-            lists: lists.clone(),
-            steps: Vec::new(),
             store: None,
             guessing: Guessing::default(),
             macros: None,
             shorthand: None,
             dropped: None,
-        }
-    }
-
-    fn step(&mut self, step: Step) -> bool {
-        let took = apply(&mut self.engine, &step);
-        self.record(step);
-        took
-    }
-
-    fn record(&mut self, step: Step) {
-        self.dropped = None;
-        self.steps.push(step);
-        // A word finished or erased leaves nothing the next keys depend on.
-        if self.engine.preedit_text.is_empty() {
-            self.steps.clear();
+            counting_plain: true,
         }
     }
 
     /// Types `key`. False means the engine left the key to the caller, which then sends it to the
     /// field itself; either way, read `preedit` and `take_commit` afterwards.
     pub fn key(&mut self, key: Key) -> bool {
-        let drop = self.engine.drop_kept_tail;
-        let took = self.step(Step::Key(key, drop));
+        let took = self.engine.process_key_event(key.key_value(), 0);
         let dropped = &self.engine.dropped_word;
         self.dropped =
             (!dropped.is_empty()).then(|| (dropped.clone(), self.engine.commit_text.clone()));
         took
     }
 
-    /// What `key` would do, leaving this engine as it is: a scratch engine with the same settings
-    /// does again what was done since the word shown began, then types `key`. Đoán dấu is left
-    /// out, so with a store set the preedit and commit can differ where the words before keep a
-    /// word's keys as typed (`test` after `viết`), and its changes come only from `take_change`.
-    /// Backspace right after a commit is tried as the engine takes it, without the take-backs
-    /// `take_back_pick` and `undo_fix` make.
+    /// `key` for a tap on a touch screen: `near` are the other letters the finger may have meant,
+    /// each with how likely it is against `key`, at most 1. Once the word ends, a slip to one of
+    /// them is fixed more readily the likelier it is; 0 rules it out. Letters not in `near` keep
+    /// the keyboard-row guess.
+    pub fn key_tapped(&mut self, key: Key, near: &[(char, f64)]) -> bool {
+        let near = (near.iter())
+            .filter(|&&(c, odds)| c.is_ascii_alphabetic() && odds >= 0.0)
+            .map(|&(c, odds)| (c.to_ascii_lowercase() as u8, odds.min(1.0)))
+            .collect();
+        self.engine.next_tap = Some(near);
+        self.key(key)
+    }
+
+    /// What `key` would do, leaving this engine and the store as they are: a copy of the engine
+    /// types it, with what Đoán dấu would change. Backspace right after a commit is tried as the
+    /// engine takes it, without the take-backs `take_back_pick` and `undo_fix` make.
     pub fn peek(&self, key: Key) -> Peek {
-        let mut scratch = new_engine(&self.settings, &self.lists);
-        if self.engine.private_field {
-            scratch.set_private(true);
-        } else {
-            // Trying keys counts nothing: only a reopen of an expansion it made would.
-            set_expansions(&mut scratch, self.macros.as_ref(), self.shorthand.as_ref());
-        }
-        for step in &self.steps {
-            apply(&mut scratch, step);
-        }
-        // A commit not taken yet stays until a key replaces or clears it.
-        scratch.commit_text.clone_from(&self.engine.commit_text);
-        scratch.drop_kept_tail = self.engine.drop_kept_tail;
+        let _dry = Dry::enter();
+        let mut scratch = self.engine.clone();
         let took = scratch.process_key_event(key.key_value(), 0);
         Peek {
             took,
             preedit: scratch.preedit_text.clone(),
             commit: scratch.pull_commit(),
+            // Pulling copies the sentence, which a key that changes nothing need not pay for.
+            change: (scratch.has_field_change())
+                .then(|| scratch.pull_field_change())
+                .flatten(),
         }
+    }
+
+    /// For a touch keyboard weighing the keys near a touch: how likely each of `keys` is next, by
+    /// the words that grow from the word it would make, after the words before; Space by the word
+    /// it ends, as the field would get it. Only the scores of one call compare. Another key that
+    /// ends the word, or that the engine leaves to the field, scores 0. With `learned` false, as in
+    /// a field that asks for no personalized learning, and always in a private field, only the
+    /// table counts. All 0 without a store, and when Space is tried but would put a macro or an
+    /// abbreviation in place of the word: no key is likelier then.
+    pub fn rank_keys(&self, keys: &[Key], learned: bool) -> Vec<f64> {
+        let Some(d) = &self.engine.diacritics else {
+            return vec![0.0; keys.len()];
+        };
+        let space = keys.contains(&Key::Char(' ')).then(|| self.space_commits());
+        if matches!(space, Some(SpaceCommits::Other)) {
+            return vec![0.0; keys.len()];
+        }
+        let learned = learned && !self.engine.private_field;
+        let tried: Vec<_> = (keys.iter())
+            .map(|&key| match (key, &space) {
+                (Key::Char(' '), Some(SpaceCommits::Word(word))) => Some(Tried::Ends {
+                    word: word.clone(),
+                    guessed: !self.engine.private_field,
+                }),
+                (Key::Char(' '), _) => None,
+                _ => self.word_after(key).map(Tried::Grows),
+            })
+            .collect();
+        d.key_weights(&tried, learned)
+    }
+
+    /// What Space commits in place of the word shown: `tienf` shows tièn and commits tiền.
+    fn space_commits(&self) -> SpaceCommits {
+        if self.engine.preedit_text.is_empty() {
+            return SpaceCommits::Nothing;
+        }
+        let _dry = Dry::enter();
+        let mut scratch = self.engine.clone();
+        scratch.commit_text.clear();
+        // Đoán dấu's guess at a word end takes milliseconds.
+        scratch.diacritics = None;
+        scratch.process_key_event(Key::Char(' ').key_value(), 0);
+        let commit = scratch.pull_commit();
+        match crate::engine::words_of(&commit)[..] {
+            [] => SpaceCommits::Nothing,
+            [word] => SpaceCommits::Word(word.into()),
+            _ => SpaceCommits::Other,
+        }
+    }
+
+    /// The word `key` would make, as composed and as its keys; None for a key that types no letter
+    /// of it.
+    fn word_after(&self, key: Key) -> Option<TriedWord> {
+        if !matches!(key, Key::Char(_)) {
+            return None;
+        }
+        let _dry = Dry::enter();
+        let mut scratch = self.engine.clone();
+        scratch.commit_text.clear();
+        let (before, _) = scratch.word_and_keys();
+        let took = scratch.process_key_event(key.key_value(), 0);
+        let (typed, keys) = scratch.word_and_keys();
+        let tone_only = only_adds_tone(&before, &typed);
+        // A key that reshapes a mark is hardly meant for that: only the words its keys spell count
+        // then (`phơ` + `o` spells nothing; `mạo` + `r` is `major`).
+        let typed = if only_adds_marks(&before, &typed) {
+            typed
+        } else {
+            keys.clone()
+        };
+        (took && scratch.pull_commit().is_empty()).then_some(TriedWord {
+            typed,
+            keys,
+            tone_only,
+        })
     }
 
     /// Whether the input method composes words with `key`, as VNI does with digits and VIQR with
@@ -307,6 +338,22 @@ impl Typing {
         change
     }
 
+    /// The last change from `take_change` could not be applied: the next change starts from the
+    /// words it would have replaced, no guess of the sentence is learned, and Backspace takes
+    /// nothing back by `undo_fix`, `take_back_pick` or `take_back_word`.
+    pub fn edit_dropped(&mut self) {
+        self.engine.edit_dropped();
+        self.engine.change_not_shown();
+        self.dropped = None;
+    }
+
+    /// Lets this field learn a word typed over the same way twice in a row, or replaced by the same
+    /// suggestion, and correct it from then on. It needs a store that learns; a private field
+    /// never does.
+    pub fn set_correcting(&mut self, on: bool) {
+        self.engine.corrects = on;
+    }
+
     /// Turns the suggestion box on or off for this field. It needs a store.
     pub fn set_suggesting(&mut self, on: bool) {
         self.engine.set_suggesting(on);
@@ -330,7 +377,6 @@ impl Typing {
     pub fn pick(&mut self, i: usize) -> bool {
         let picked = self.engine.pick(i);
         if picked {
-            self.steps.clear();
             self.dropped = None;
         }
         picked
@@ -344,7 +390,7 @@ impl Typing {
         if self.composes_with(key) || !self.engine.close_pick(key.key_value()) {
             return false;
         }
-        self.record(Step::Key(key, self.engine.drop_kept_tail));
+        self.dropped = None;
         true
     }
 
@@ -354,7 +400,7 @@ impl Typing {
     /// with it. None on any later key, or while `take_change` still holds a change.
     pub fn take_back_pick(&mut self) -> Option<String> {
         let shown = self.engine.take_back_pick()?;
-        self.record_rebuilt();
+        self.dropped = None;
         Some(shown)
     }
 
@@ -364,7 +410,7 @@ impl Typing {
     /// on any later key, or while `take_change` still holds a change.
     pub fn undo_fix(&mut self) -> Option<String> {
         let shown = self.engine.undo_fix()?;
-        self.record_rebuilt();
+        self.dropped = None;
         Some(shown)
     }
 
@@ -391,16 +437,23 @@ impl Typing {
         self.dropped.as_ref().map(|(_, shown)| shown.as_str())
     }
 
-    /// A word the engine put back in the preedit, for peek to rebuild.
-    fn record_rebuilt(&mut self) {
-        let word = self.engine.preedit_text.clone();
-        self.dropped = None;
-        self.steps.push(Step::Rebuild(word));
-    }
-
     /// Finishes the word being typed; `take_commit` then gives its text.
     pub fn commit_word(&mut self) {
-        self.step(Step::CommitWord);
+        self.engine.commit_preedit();
+        self.dropped = None;
+    }
+
+    /// Ends the word the last key committed, keeping the sentence Đoán dấu guesses, which `reset`
+    /// ends. Every key goes through `key` first, even one the field then takes itself, such as
+    /// Enter, and its commit and `take_change` must be in the field; Backspace tries the take-backs
+    /// such as `undo_fix` before `key`. When the cursor, selection or text changes any other way,
+    /// call `reset`, as this does with a word still being typed.
+    pub fn end_word(&mut self) {
+        if self.engine.preedit_text.is_empty() {
+            self.engine.end_word();
+        } else {
+            self.reset();
+        }
     }
 
     /// Forgets the word being typed, as when the cursor moves away.
@@ -410,21 +463,22 @@ impl Typing {
         self.engine.dropped_word.clear();
         self.engine.accept_expansion();
         self.dropped = None;
-        self.steps.clear();
     }
 
     /// Makes `word`, found before the cursor, the word being typed. The preedit may then differ
-    /// from `word`, as `cafe` from `café`, so compare before replacing the field's text.
+    /// from `word`, as `cafe` from `café`, so compare before replacing the field's text. In place
+    /// of a word being typed, as after Backspace inside it, the sentence Đoán dấu guesses goes on;
+    /// with none, `word` was taken back from the field and the sentence ends.
     pub fn rebuild(&mut self, word: &str) {
-        self.step(Step::Rebuild(word.to_string()));
+        self.engine.rebuild_from_text(word);
+        self.dropped = None;
     }
 
     /// Takes back the word the last commit ended with, without the Space or punctuation after it,
     /// to type on, as Backspace into a finished word does. The preedit may differ as in `rebuild`.
     pub fn reopen_committed(&mut self, word: &str) {
         self.engine.reopen_committed(word);
-        let held = self.engine.held_as_typed() == Some(word);
-        self.record(Step::Reopen(word.to_string(), held));
+        self.dropped = None;
     }
 
     /// A password or other private field: nothing typed here is remembered or guessed, and Space
@@ -483,12 +537,20 @@ impl Typing {
                 let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
                 (self.engine).set_diacritics(Arc::clone(dictionary), Arc::clone(learning));
                 self.engine.set_whole_run(false);
-                self.engine.set_counting_plain_words(true);
+                self.engine.set_counting_plain_words(self.counting_plain);
                 self.apply_guessing();
             }
             None => self.engine.remove_diacritics(),
         }
         self.store = store.cloned();
+    }
+
+    /// Whether words typed without marks that nothing knows count toward being learned as typed,
+    /// now and with any store set later; on by default. Turn it off where they are commands and
+    /// file names, as in a terminal.
+    pub fn set_counting_plain_words(&mut self, on: bool) {
+        self.counting_plain = on;
+        self.engine.set_counting_plain_words(on);
     }
 
     /// How Đoán dấu guesses here, now and with any store set later.

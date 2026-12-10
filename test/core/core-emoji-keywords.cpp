@@ -169,6 +169,20 @@ int main() {
     options.englishEmojiKeywords = true;
     options.emojiWordEdits.clear();
 
+    // With the built-in words off only the user's own are offered, matched as the built-in ones are.
+    options.emojiBuiltinWords = false;
+    offersNothing({"cười"});
+    offersNothing({"hahaha"});
+    options.emojiWordEdits = {{"cười", "🤣", true}, {"haha", "😂", true}, {"mèo con", "🐈", true}};
+    offers({"cười"}, "🤣");
+    check(suggestEmoji({"cười"}, options)->emoji.size() == 1, "a word turned on brings only the emoji it was turned on for");
+    offers({"cuoi"}, "🤣"); // typed without marks
+    check(suggestEmoji({"hahaha"}, options)->kind == EmojiKind::Sound, "a sound turned on is still replaced");
+    offers({"mèo", "con"}, "🐈", 2);
+    offersNothing({"khóc"});
+    options.emojiBuiltinWords = true;
+    options.emojiWordEdits.clear();
+
     if (failures)
         std::cerr << failures << " failure(s)\n";
     return failures ? 1 : 0;

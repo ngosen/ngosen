@@ -85,7 +85,8 @@ class PerAppList:
     def load(self, values=None):
         """Reads again; False when fcitx5 could not be read. values are the saved settings."""
         if values is not None:
-            self.each_app = values.get("ToggleScope") == "Each app"
+            # Without ToggleScope the engine remembers the language per app.
+            self.each_app = values.get("ToggleScope", "Each app") == "Each app"
         try:
             self.found = per_app.read(self.dbus, self.config_dir)
         except sub_tables.ReadFailed:
@@ -162,7 +163,7 @@ def apps_on_text(apps):
     for app in apps:
         spellings.setdefault(per_app.bare_name(app), set()).add(app)
     names = [
-        bare if bare in found or len(found) != 1 else next(iter(found))
+        bare if bare in found or len(found) != 1 else per_app.program_name(next(iter(found)))
         for bare, found in spellings.items()
     ]
     if not names:

@@ -490,7 +490,13 @@ namespace {
             text = typeGuessingInApp(makeField("wayland", false), mode, "toi go phmi \b ");
             check(text == "toi gõ phím ", "Đoán dấu: Backspace after a fix in a field that shows nothing only deletes" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi2 \b ");
-            check(text.find('2') != std::string::npos, "Đoán dấu: Backspace after a fixed word with a digit keeps the digit" + name, text);
+            check(text == "toi gõ phmi2 ", "Đoán dấu: Backspace after a fixed word with a digit brings back what was typed" + name, text);
+            if (mode == preedit) {
+                text = typeGuessingInApp(reports, mode, "toi go abc\t\b ", {.macros = {{"abc", "phim12"}}});
+                check(text == "toi gõ phím1 ", "Đoán dấu: Backspace after a macro ending in digits deletes a digit", text);
+                text = typeGuessingInApp(reports, mode, "toi go abc\t\b ", {.macros = {{"abc", "phim12."}}});
+                check(text == "toi gõ phím12 ", "Đoán dấu: Backspace after a macro ending in punctuation keeps its marks", text);
+            }
             text = typeGuessingInApp(reports, mode, "mguoifw ");
             check(text == "người ", "Đoán dấu: a word one slip from the keys of another is fixed" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw \b ");
@@ -1473,6 +1479,17 @@ namespace {
             check(text == "ko ", "chat shorthand: off in an app found to be a terminal" + name, text);
             text = typeGuessingInApp(reports, mode, "ko ", {.shorthand = true, .macros = {{"ko", "kansas"}}});
             check(text == "kansas ", "chat shorthand: the user's own macro wins" + name, text);
+            // An abbreviation is a chat word: inside an address or a name it stays as typed.
+            for (const std::string typed : {"ae@x ", "ko_x ", "ko/x ", "ko#x ", "ko=x ", "ko-x "}) {
+                text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == typed, "chat shorthand: stays inside " + typed + name, text);
+            }
+            for (const std::string typed : {"ko, ", "ko! ", "ko? ", "ko) ", "ko\" ", "ko* ", "ko(co) ", "ko| "}) {
+                text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == "không" + typed.substr(2), "chat shorthand: expands before " + typed + name, text);
+            }
+            text = typeGuessingInApp(reports, mode, "ae@x ", {.shorthand = true, .macros = {{"ae", "abc"}}});
+            check(text == "abc@x ", "chat shorthand: the user's own macro still expands at any mark" + name, text);
             for (const auto& [where, field] : keptAsTyped) {
                 text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shippedTable = true});
                 check(text == "ko ", "chat shorthand: off in " + where + name, text);
@@ -5171,6 +5188,17 @@ namespace {
     }
 
     // An app missing from the quirks is learned once its terminal shows itself, and the next session checks its fields from the first word.
+    // The same app comes over IBus as "gtk3-im:<program>" and over D-Bus as "<program>".
+    void testWebTerminalNames() {
+        FakeResources overIbus;
+        overIbus.noteWebTerminal("gtk3-im:some-new-ide");
+        check(overIbus.showedWebTerminal("some-new-ide"), "an app learned over IBus is known over D-Bus", "");
+        FakeResources saved;
+        saved.loadWebTerminalApps({"gtk3-im:saved-ide", "gtk3-im:"});
+        check(saved.showedWebTerminal("saved-ide") && saved.showedWebTerminal("gtk4-im:saved-ide"), "an app saved under its IBus name is known by its program", "");
+        check(!saved.showedWebTerminal(""), "a saved IBus name without a program marks no field", "");
+    }
+
     void testXtermLearnedApp() {
         const std::string sentence = "ddaay laf tieengs vieetj ";
         const std::string expected = "đây là tiếng việt ";
@@ -6293,6 +6321,35 @@ namespace {
         ngosen::test::typeInAppTraced(resources, field, {.ignoresSurroundingDel = true}, words, std::vector<int>(words.size(), 150));
         const auto next = ngosen::test::typeInAppTraced(resources, field, {}, words, std::vector<int>(words.size(), 150));
         check(next.text == "tiếng việt ", "libreoffice: a dropped deletion in one document keeps Vietnamese in the next", next.text);
+    }
+
+    // A user's typing log comes without the fcitx5 log, so it says itself why keys went out raw (#1227).
+    void testTypingLogNamesWhyKeysGoRaw() {
+        const ngosen::test::AppQuirks dropsAll{.dropsForwardedKeys = true, .ignoresSurroundingDel = true};
+        {
+            FakeResources resources;
+            const auto    words = keysOf("too too ");
+            ngosen::test::typeInAppTraced(resources, surroundingOnlyField(), dropsAll, words, std::vector<int>(words.size(), 100));
+            const std::string log = resources.recorder().dump();
+            check(has(log, "\tuntrusted\tthe app dropped a deletion; from now type keys as they are in this app until fcitx5 restarts"),
+                  "typing log: a mark on the app says why and how long it lasts", log);
+        }
+        {
+            FakeResources resources;
+            const auto    words = keysOf("tieengs vieetj ");
+            ngosen::test::typeInAppTraced(resources, makeField("dbus", true, "soffice"), {.ignoresSurroundingDel = true}, words, std::vector<int>(words.size(), 150));
+            const std::string log = resources.recorder().dump();
+            check(has(log, "\tuntrusted\t") && has(log, "until another field takes focus"), "typing log: a LibreOffice mark lasts for its field", log);
+        }
+        {
+            FakeResources resources;
+            Field         preeditHost   = surroundingOnlyField();
+            preeditHost.preeditFallback = true;
+            const auto words            = keysOf("too toos too ");
+            ngosen::test::typeInAppTraced(resources, preeditHost, dropsAll, words, std::vector<int>(words.size(), 100));
+            const std::string log = resources.recorder().dump();
+            check(has(log, "\traw\tkeep the word as typed: "), "typing log: a word kept as typed says why", log);
+        }
     }
 
     // LibreOffice holds letters typed while more keys wait in a buffer its copy and deletions skip.
@@ -7738,6 +7795,7 @@ int main() {
     testFieldDroppingSurroundingAfterDelete();
     testSnapFirefoxReportingLate();
     testLibreOfficeDropMarksOneDocument();
+    testTypingLogNamesWhyKeysGoRaw();
     testLibreOfficeBufferedLetters();
     testFirefoxResetAfterSpaceFix();
     testLateCopiesRecoverOnWlroots();
@@ -7856,6 +7914,7 @@ int main() {
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
     testXtermLearnedApp();
+    testWebTerminalNames();
     testDeleteIsNoXtermLetter();
     testXtermFirstWords();
     testXtermRememberedAfterFocus();

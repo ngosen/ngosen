@@ -45,7 +45,10 @@ class KeymapPage:
         return group
 
     def refresh_status(self):
-        """Shows why this page is not in use now, without rebuilding it."""
+        """Shows why this page is not in use now, and reads a table that could not be read before."""
+        if self.table.read_failed and not self.table.is_modified():
+            self.table.load()
+            self.refresh()
         model = page_status.read(self.table.dbus)
         if model and not self.table.is_modified():
             self.table.follow(model.value_of)
@@ -93,7 +96,7 @@ class KeymapPage:
         return group
 
     def _list(self):
-        group = Adw.PreferencesGroup()
+        group = self.list_group = Adw.PreferencesGroup()
         self.search = Gtk.SearchEntry(placeholder_text=_("Search keys..."))
         self.search.connect("search-changed", lambda _s: self.list.invalidate_filter())
         group.set_header_suffix(self.search)
@@ -171,6 +174,9 @@ class KeymapPage:
         self._syncing = True
         self.switch.set_active(self.table.enabled)
         self._syncing = False
+        self.list_group.set_description(
+            keymap.read_failed_text() if self.table.read_failed else None
+        )
         self.list.remove_all()
         for entry in self.table.entries:
             self.list.append(self._row(entry))

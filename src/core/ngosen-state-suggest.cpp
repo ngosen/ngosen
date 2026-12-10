@@ -217,7 +217,7 @@ namespace ngosen {
         return true;
     }
 
-    // False when nothing was picked: a list shown before a forget is refused.
+    // False when the engine refuses the list: shown for another word, before a forget, or in a private field.
     bool TypingState::pickWord(size_t index) {
         hideWordOffer();
         const uintptr_t engine = bambooEngine_.handle();

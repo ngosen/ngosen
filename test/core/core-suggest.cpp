@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -114,8 +115,9 @@ namespace {
             } else if (key == TurnOff) {
                 state.setSuggestOn(false);
             } else if (key == Forget) {
-                // The test tables have no file to clear, which it reports; it forgets all the same.
-                std::free(DiacriticsForget(resources.diacritics()));
+                char* error = DiacriticsForget(resources.diacritics());
+                check(error == nullptr, "forgetting works in the test", error != nullptr ? error : "");
+                std::free(error);
             } else if (key == Reset) {
                 if (state.isEmptyHistory())
                     state.appReset();
@@ -381,13 +383,21 @@ namespace {
 
     // A list shown before a forget can no longer be picked from, so its keys are typed.
     void testKeyAfterForget() {
+        // Forgetting clears files beside the learned one, so they live in a folder of the test's own.
+        char                        pattern[] = "/tmp/ngosen-core-suggest-XXXXXX";
+        const std::filesystem::path dir       = mkdtemp(pattern);
+        const auto                  learnHere = [&dir](FakeResources& res) { res.learnDiacriticsInto((dir / "learned").string()); };
+        AppQuirks                   tabs;
+        tabs.showsTab = true;
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
             const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
-            auto              r    = type(keys("toi g", {Forget, Semi, ' '}), mode);
+            auto              r    = type(keys("toi g", {Shown, Forget, Semi, ' '}), mode, makeField(), learnHere);
+            check(r.shown[0].find("Tab ") != std::string::npos, "the list offers ; and Tab" + name, r.shown[0]);
             check(r.text == "toi g; ", "; after a forget is typed" + name, r.text);
-            r = type(keys("toi ng", {Forget, '2', ' '}), mode, makeField(), fullTable);
-            check(r.text == "toi ng2 ", "a digit after a forget is typed" + name, r.text);
+            r = type(keys("toi g", {Forget, Tab}), mode, makeField(), learnHere, tabs);
+            check(r.text == "toi g⇥", "Tab after a forget goes to the app" + name, r.text);
         }
+        std::filesystem::remove_all(dir);
     }
 
     void testWhereNoList() {

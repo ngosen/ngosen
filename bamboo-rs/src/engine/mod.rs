@@ -2088,13 +2088,16 @@ impl BambooEngine {
         }
     }
 
-    /// The field may not show what the last commit and its change left, so nothing is taken back
-    /// from it.
-    pub(crate) fn drop_take_backs(&mut self) {
+    /// The field kept the words the change last pulled would have replaced, so the next change
+    /// starts from them and nothing is taken back from text it never showed.
+    pub(crate) fn change_not_shown(&mut self) {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
         self.picked_from = None;
+        if let Some(d) = self.diacritics_mut() {
+            d.unshow_pulled();
+        }
     }
 
     /// How Đoán dấu guesses; see [`crate::typing::Guessing`].

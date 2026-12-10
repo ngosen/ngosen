@@ -338,12 +338,12 @@ impl Typing {
         change
     }
 
-    /// A change from `take_change` could not be applied, so the field's text is not known: no
-    /// guess of the sentence is learned, and Backspace takes nothing back by `undo_fix`,
-    /// `take_back_pick` or `take_back_word`.
+    /// The last change from `take_change` could not be applied: the next change starts from the
+    /// words it would have replaced, no guess of the sentence is learned, and Backspace takes
+    /// nothing back by `undo_fix`, `take_back_pick` or `take_back_word`.
     pub fn edit_dropped(&mut self) {
         self.engine.edit_dropped();
-        self.engine.drop_take_backs();
+        self.engine.change_not_shown();
         self.dropped = None;
     }
 

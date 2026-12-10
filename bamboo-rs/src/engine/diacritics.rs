@@ -716,6 +716,8 @@ pub struct Diacritics {
     typed: Vec<String>,
     /// Changes not pulled yet, each with the count of words committed when its part ended.
     changes: Vec<(Change, usize)>,
+    /// The changes the front end last pulled, which it may still fail to show.
+    pulled: Vec<(Change, usize)>,
     /// The forget count when the changes not pulled were made.
     changes_forgets: u64,
     /// Words committed since the field last moved its cursor; changes are placed from it.
@@ -998,6 +1000,7 @@ impl Diacritics {
             starts_bare: false,
             typed: Vec::new(),
             changes: Vec::new(),
+            pulled: Vec::new(),
             changes_forgets: run_forgets,
             words: 0,
             over: false,
@@ -2254,6 +2257,7 @@ impl Diacritics {
     }
 
     fn forget_run(&mut self) {
+        self.pulled.clear();
         self.reverted = None;
         self.run = None;
         self.over = false;
@@ -2385,6 +2389,7 @@ impl Diacritics {
             return (Vec::new(), None);
         }
         let replacement = old.zip(from.map(|from| self.field_text(from)));
+        self.pulled.clone_from(&changes);
         let keep = self.run.as_ref().map_or(0, Run::len);
         let gone = self.field.len().saturating_sub(keep);
         self.field.drain(..gone);
@@ -2393,6 +2398,24 @@ impl Diacritics {
             .map(|(change, end)| (change, words - end))
             .collect();
         (changes, replacement)
+    }
+
+    /// The front end could not show the changes it last pulled: the field and the run show the
+    /// words they replaced again, so the next change starts from what the field holds.
+    pub fn unshow_pulled(&mut self) {
+        for (change, end) in std::mem::take(&mut self.pulled).into_iter().rev() {
+            let back = Change {
+                first: change.first,
+                old: change.new,
+                new: change.old,
+            };
+            let run_back = self.run.as_mut().is_some_and(|run| run.apply(&back));
+            if !run_back || !self.show(&back, end) {
+                // Never expected; with no record of the field, no change can be placed.
+                self.drop_run();
+                return;
+            }
+        }
     }
 
     fn field_text(&self, from: usize) -> String {

@@ -176,6 +176,44 @@ fn a_dropped_edit_takes_no_word_back() {
     }
 }
 
+#[test]
+fn a_dropped_edit_leaves_the_next_change_on_the_words_shown() {
+    let dir = TempDir::new("runs-dropped-next");
+    let store = open(&dir.learned());
+    for dropped in [false, true] {
+        let mut t = guessing(&store);
+        let mut text = typed(&mut t, "ta dong ");
+        assert_eq!(t.take_change(), Some(("dong ".into(), "đồng ".into())));
+        if dropped {
+            t.edit_dropped();
+        } else {
+            text = "ta đồng ".into();
+        }
+        let peek = t.peek(Key::Enter);
+        t.key(Key::Enter);
+        text += &t.take_commit();
+        let change = t.take_change();
+        assert_eq!(peek.change, change, "dropped: {dropped}");
+        // The key after a word's Space may still change it.
+        let (old, new) = change.expect("Enter changes the word");
+        assert!(text.ends_with(&old), "{text:?} does not end with {old:?}");
+        assert_eq!(new, "đông ");
+    }
+}
+
+#[test]
+fn a_dropped_edit_after_no_change_keeps_the_one_before() {
+    let dir = TempDir::new("runs-dropped-after-none");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    assert_eq!(field(&mut t, "ta dong "), "ta đồng ");
+    assert_eq!(t.take_change(), None);
+    t.edit_dropped();
+    t.key(Key::Enter);
+    let (old, _) = t.take_change().expect("Enter changes the word");
+    assert_eq!(old, "đồng ");
+}
+
 /// Erases `ohim` right after its Space and types `phims` and Space over it, peeking at that Space.
 fn type_over_peeking(t: &mut Typing) {
     assert_eq!(field(t, "ohim "), "ohim ");

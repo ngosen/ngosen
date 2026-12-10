@@ -75,7 +75,8 @@ impl Default for Settings {
     }
 }
 
-/// How Đoán dấu guesses where a store is set. The default is the Linux addon's.
+/// How Đoán dấu guesses where a store is set. The default is the Linux addon's: mistyped
+/// syllables are fixed, by the addon's cautious margin, and no marks are added.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Guessing {
     /// A word typed without marks that is a word as it is ("nha", "chua") keeps no added marks
@@ -90,6 +91,13 @@ pub struct Guessing {
     /// No word changes, so `take_change` gives nothing: Đoán dấu only learns from the words
     /// typed, for `suggestions` to offer.
     pub changes_nothing: bool,
+    /// Marks are added to words typed without them (`toi di hoc` to `toi đi học`), as the Linux
+    /// addon's "Add marks to words typed without them" does. Off, only mistyped syllables change
+    /// and a fix keeps the marks its keys typed (`xem phmi` to `xem phim`, `tooi gox phmis` to
+    /// `tôi gõ phím`); `take_change` gives only such fixes. Fixing still needs a store, and the
+    /// store still learns the words typed with marks when its learning is on. With
+    /// `changes_nothing`, nothing changes either way.
+    pub adds_marks: bool,
 }
 
 /// A key the engine may take.
@@ -518,10 +526,11 @@ impl Typing {
         }
     }
 
-    /// Lets Đoán dấu give marks to the words typed here, with `store`'s table and what it
-    /// learned; None stops it. Only the last word typed changes, when Space, punctuation or Enter
-    /// follows it, even after its Space; words before it never do, so a typo only the next word
-    /// would show stays. Read `take_change` after each key.
+    /// Lets Đoán dấu fix mistyped words here and, with `Guessing::adds_marks`, give marks to the
+    /// words typed without them, with `store`'s table and what it learned; None stops both. Only
+    /// the last word typed changes, when Space, punctuation or Enter follows it, even after its
+    /// Space; words before it never do, so a typo only the next word would show stays. Read
+    /// `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {
         // Setting it again, as a settings refresh may, must keep the sentence being guessed.
         let same = match (store, &self.store) {

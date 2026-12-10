@@ -12,6 +12,8 @@ import unittest
 # isort: off
 from fake_fcitx import FakeDBusHandler
 from core import backup, settings_snapshot, sub_tables
+from core.app_list import AppList
+from core.emoji_words import EmojiWords
 
 # isort: on
 
@@ -48,6 +50,19 @@ class ReadTest(unittest.TestCase):
         fake = FakeDBusHandler(failing_tables={"teencode_apps"})
         with self.assertRaises(sub_tables.ReadFailed):
             sub_tables.read(fake, "teencode_apps", "Apps")
+
+
+class AppListTest(unittest.TestCase):
+    def test_a_failed_read_keeps_the_apps_read_before(self):
+        fake = FakeDBusHandler(
+            sub_configs={"teencode_apps": [{"App": "discord"}], "emoji_apps": [{"App": "zalo"}]}
+        )
+        apps = AppList(fake, "teencode_apps")
+        words = EmojiWords(fake)
+        fake.failing_tables.update({"teencode_apps", "emoji_apps"})
+        self.assertEqual(apps.read(), ["discord"])
+        words.reload_apps()
+        self.assertEqual(words.on_apps, ["zalo"])
 
 
 class SnapshotTest(unittest.TestCase):

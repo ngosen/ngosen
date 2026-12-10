@@ -5,7 +5,7 @@
 
 from core.catalog import EMOJI_GROUP, EMOJI_TAB_NUMBERS, SettingsCategory, emoji_pick_example
 from core.emoji_table import GROUPS
-from core.emoji_words import export_words, read_shared, toggle_hint
+from core.emoji_words import export_words, read_failed_text, read_shared, toggle_hint
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk
 from i18n import N_, _
 
@@ -333,20 +333,15 @@ class EmojiPage(SettingsPage):
         super().refresh_status()
         if not self.words.is_modified():
             self.words.load()
+            self._describe_words()
         else:
             # Keyword changes not saved yet stay; the apps are saved as soon as they change.
             self.words.reload_apps()
         self._show_apps()
 
     def _words_group(self):
-        group = Adw.PreferencesGroup(
-            title=_("Emoji and their words"),
-            description=_(
-                "Click a word to turn it off or on. Dashed words are off; type a new word in the"
-                " box next to them to add it. A word on for several emoji offers all of them. Turn"
-                " all on or off sets every word of an emoji at once."
-            ),
-        )
+        group = self.words_group = Adw.PreferencesGroup(title=_("Emoji and their words"))
+        self._describe_words()
         self.search = Gtk.SearchEntry(
             placeholder_text=_("Find an emoji or a word, e.g. tiền"), hexpand=True
         )
@@ -374,6 +369,16 @@ class EmojiPage(SettingsPage):
         group.add(bar)
         group.set_header_suffix(self._share_buttons())
         return group
+
+    def _describe_words(self):
+        text = _(
+            "Click a word to turn it off or on. Dashed words are off; type a new word in the box"
+            " next to them to add it. A word on for several emoji offers all of them. Turn all on"
+            " or off sets every word of an emoji at once."
+        )
+        if self.words.read_failed:
+            text = read_failed_text() + "\n\n" + text
+        self.words_group.set_description(text)
 
     def _share_buttons(self):
         box = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)

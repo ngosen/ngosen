@@ -29,6 +29,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Bấm Quên hết lúc khung gợi ý chữ đang hiện, rồi bấm `;` hay phím số, nay phím đó ra trong ô. Trước đó phím bị
   nuốt mất: không chọn được chữ nào mà cũng không gõ ra. (#1260)
+- Luật theo từng app (chế độ gõ, Vim mode, emoji, teencode, gợi ý chữ) nay không còn bị mất hết khi máy hết chỗ
+  trống hoặc fcitx5 bị tắt ngang đúng lúc đang lưu: tệp cũ được giữ nguyên tới khi tệp mới ghi xong. (#1259)
 - App đi qua IBus (như Firefox flatpak) nay mang cùng một tên với khi đi đường khác, nên chế độ gõ, ngôn ngữ nhớ theo
   app, Vim mode, emoji, teencode và gợi ý chữ bật ở đường này cũng có ở đường kia. Luật đã lưu dưới tên cũ
   (`gtk3-im:org.mozilla.firefox`) vẫn giữ hiệu lực, và trang Theo từng app gộp hai tên thành một app. (#1261)
@@ -41,6 +43,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Với Telex, nếu đặt gõ tắt `rose` thành `X`, gõ `rose` rồi bấm Enter (hoặc Tab ở chế độ Preedit) nay cũng
   ra `X`. Trước đó bấm Space ra `X`, còn Enter hoặc Tab ra `rose`. Lỗi chỉ gặp ở chữ viết tắt mà Telex sẽ thêm
   dấu khi gõ. (#1246)
+- Cửa sổ cài đặt không còn xoá mất gõ tắt, keymap tuỳ chỉnh hay từ khoá emoji đã đổi khi lúc mở trang không đọc
+  được bảng từ fcitx5 (ví dụ fcitx5 đang khởi động lại). Trước đó trang tưởng bảng trống, thêm một dòng rồi lưu là
+  mất hết các dòng cũ; nay trang báo không đọc được và không lưu đè lên bảng. Trang Gõ chữ, Đoán chữ và Emoji cũng
+  không báo "Chưa bật ở app nào" chỉ vì đọc danh sách app không được, và trang Theo từng app hiện ngôn ngữ phím
+  chuyển đã nhớ cho từng app khi fcitx5 còn chạy Ngó Sen cũ hơn 1.13. (#1262)
 
 ## [1.15.1-1] — 08/12/2026
 Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), extension GNOME Shell sẵn sàng để bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Gõ Sen với Telex nay cho `ih` khi gõ `iss` (hiện `í` rồi `is`), bấm Backspace rồi gõ `h` (#1225, #1229, #1232).

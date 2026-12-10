@@ -29,7 +29,7 @@ from qtpy.QtWidgets import (
 from core import chat_shorthand, macros, page_status
 from ui.components import NoWheelComboBox
 from ui.pages.base_editor import BaseEditorPage
-from ui.pages.dynamic_settings import CardWidget, HintLabel, with_hint_below
+from ui.pages.dynamic_settings import CardWidget, HintLabel, read_failed_line, with_hint_below
 from ui.typography import mute, page_title
 
 
@@ -141,6 +141,9 @@ class MacroEditorPage(BaseEditorPage):
         main_layout.addWidget(dynamic_card)
         main_layout.addWidget(self._chat_card())
         main_layout.addWidget(editor_card)
+
+        self.read_failed_line = read_failed_line(macros.read_failed_text(), False)
+        content_layout.addWidget(self.read_failed_line)
 
         # 1. Input Row (Top)
         input_layout = QHBoxLayout()
@@ -356,6 +359,7 @@ class MacroEditorPage(BaseEditorPage):
         self.blockSignals(True)
         try:
             self.macros.load()
+            self.read_failed_line.setVisible(self.macros.read_failed)
             self._show_options()
             self.table.setRowCount(0)
             for item in self.macros.entries:

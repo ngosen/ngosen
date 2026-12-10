@@ -270,6 +270,12 @@ target_link_libraries(ngosen_migration_test PRIVATE ngosen_migration)
 add_test(NAME ngosen_migration COMMAND ngosen_migration_test)
 set_tests_properties(ngosen_migration PROPERTIES LABELS "unit;config" TIMEOUT 20)
 
+# A failed save keeps the per-app rules the user already had.
+add_executable(files_test files.cpp)
+target_link_libraries(files_test PRIVATE ngosen_migration)
+add_test(NAME files COMMAND files_test)
+set_tests_properties(files PROPERTIES LABELS "unit;config" TIMEOUT 20)
+
 # On Plasma Wayland, WPS launchers start WPS with fcitx5's Qt module.
 add_executable(wps_launcher_test wps-launcher.cpp)
 target_link_libraries(wps_launcher_test PRIVATE ngosen_migration)

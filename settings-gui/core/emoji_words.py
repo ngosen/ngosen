@@ -12,6 +12,7 @@ import unicodedata
 
 from i18n import _
 
+from core import sub_tables
 from core.emoji_table import EMOJI, GROUPS
 from core.hotkeys import pretty_format_hotkey_parts
 
@@ -75,6 +76,13 @@ def _fits(word):
     return 0 < len(word) <= LONGEST_WORD and "\0" not in word
 
 
+def read_failed_text():
+    return _(
+        "Could not read your changes to the emoji words, so new ones cannot be saved. Check that"
+        " fcitx5 is running."
+    )
+
+
 def toggle_hint(menu_keys, emoji_key):
     """How to turn emoji on for one app, with the keys the user set (ModeMenuKey, ShortcutEmoji)."""
     keys = list(menu_keys.values()) if isinstance(menu_keys, dict) else list(menu_keys or [])
@@ -101,7 +109,13 @@ class EmojiWords:
 
     def load(self):
         self.edits = {}
-        for item in self.dbus.get_sub_config_list(*WORDS) or []:
+        try:
+            rows = sub_tables.read(self.dbus, *WORDS) or []
+            self.read_failed = False
+        except sub_tables.ReadFailed:
+            # Writing back words that were not read would undo the user's changes.
+            rows, self.read_failed = [], True
+        for item in rows:
             # Kept as written: the engine compares keywords literally, so cleaning could merge two.
             key = (item.get("Emoji", ""), item.get("Keyword", "").strip())
             if all(key):
@@ -201,8 +215,11 @@ class EmojiWords:
         self.on_apps = self._read_apps()
 
     def _read_apps(self):
-        apps = [item.get("App", "") for item in self.dbus.get_sub_config_list(*ON_APPS) or []]
-        return [app for app in apps if app]
+        try:
+            return sub_tables.apps_in(sub_tables.read(self.dbus, *ON_APPS) or [])
+        except sub_tables.ReadFailed:
+            # A failed read is not "on in no app".
+            return getattr(self, "on_apps", [])
 
     def _write_apps(self, apps):
         if not self.dbus.set_sub_config_list(*ON_APPS, [{"App": app} for app in apps]):
@@ -224,6 +241,9 @@ class EmojiWords:
         self.on_apps = []
 
     def save(self):
+        """Writes the words; words that could not be read are left as fcitx5 holds them."""
+        if self.read_failed:
+            return not self.is_modified()
         items = [
             {"Keyword": word, "Emoji": emoji, "On": "True" if on else "False"}
             for (emoji, word), on in self.edits.items()

@@ -72,6 +72,11 @@ class CoreTest(PerAppTestCase):
         self.assertIn("kitty", self.apps())
         self.assertNotIn("kitty", self.apps({"ToggleScope": "All apps"}))
 
+    def test_an_older_ngosen_without_the_switch_setting_remembers_per_app(self):
+        listing = per_app_page.PerAppList(FakeDBusHandler(sub_configs=tables()))
+        self.assertTrue(listing.load({"ModeMenuKey": {}}))
+        self.assertIn("kitty", [a.name for a, _items in listing.apps()])
+
     def test_the_button_names_the_app_for_screen_readers(self):
         zalo = self.apps()["zalo"]
         self.assertEqual(

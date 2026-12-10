@@ -1479,6 +1479,17 @@ namespace {
             check(text == "ko ", "chat shorthand: off in an app found to be a terminal" + name, text);
             text = typeGuessingInApp(reports, mode, "ko ", {.shorthand = true, .macros = {{"ko", "kansas"}}});
             check(text == "kansas ", "chat shorthand: the user's own macro wins" + name, text);
+            // An abbreviation is a chat word: inside an address or a name it stays as typed.
+            for (const std::string typed : {"ae@x ", "ko_x ", "ko/x ", "ko#x ", "ko=x ", "ko-x "}) {
+                text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == typed, "chat shorthand: stays inside " + typed + name, text);
+            }
+            for (const std::string typed : {"ko, ", "ko! ", "ko? ", "ko) ", "ko\" ", "ko* ", "ko(co) ", "ko| "}) {
+                text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == "không" + typed.substr(2), "chat shorthand: expands before " + typed + name, text);
+            }
+            text = typeGuessingInApp(reports, mode, "ae@x ", {.shorthand = true, .macros = {{"ae", "abc"}}});
+            check(text == "abc@x ", "chat shorthand: the user's own macro still expands at any mark" + name, text);
             for (const auto& [where, field] : keptAsTyped) {
                 text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shippedTable = true});
                 check(text == "ko ", "chat shorthand: off in " + where + name, text);

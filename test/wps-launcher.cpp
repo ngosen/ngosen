@@ -91,7 +91,10 @@ namespace {
         check("the user's own launcher stays", read(user / "wps-office-wpp.desktop") == "[Desktop Entry]\nExec=my-wpp\n");
         check("other apps are left", !std::filesystem::exists(user / "libreoffice-calc.desktop"));
         check("a second pass writes nothing", ngosen::addWpsLaunchers({local, system}, user).empty());
-        check("no temporary file is left", !std::filesystem::exists(user / "wps-office-et.desktop.ngosen-tmp"));
+        bool leftover = false;
+        for (const auto& entry : std::filesystem::directory_iterator(user))
+            leftover = leftover || entry.path().filename().string().find(".ngosen-") != std::string::npos;
+        check("no temporary file is left", !leftover);
     }
 
     void testFlatpak() {

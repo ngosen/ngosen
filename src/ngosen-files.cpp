@@ -6,8 +6,9 @@
 #include "ngosen-files.h"
 
 #include <atomic>
-#include <cerrno>
 #include <system_error>
+
+#include <fcitx-utils/fs.h>
 
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -36,9 +37,7 @@ namespace ngosen {
         bool writeAll(int fd, const std::string& text) {
             size_t done = 0;
             while (done < text.size()) {
-                const ssize_t written = ::write(fd, text.data() + done, text.size() - done);
-                if (written < 0 && errno == EINTR)
-                    continue;
+                const ssize_t written = fcitx::fs::safeWrite(fd, text.data() + done, text.size() - done);
                 if (written <= 0)
                     return false;
                 done += static_cast<size_t>(written);

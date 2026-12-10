@@ -10,6 +10,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Khi bật học, Ngó Sen nay học cả chữ gõ trượt bạn xoá hết trước khi bấm dấu cách rồi gõ lại: xoá `chweir`, gõ
+  `chửi` hai lần thì từ đó gõ `chweir` ra luôn `chửi`. Chỉ học khi chữ mới cách phím đã gõ một hai lần trượt, và
+  không học trong terminal. Ctrl+Backspace ngay sau chữ gõ lại thì không tính. (#1287)
 - Sửa chữ gõ sai không còn coi chữ tiếng Anh gõ đúng là gõ trượt phím. Trước đó `scar` thành `cả`, `bite` thành
   `biet` và `going` thành `giong`; chữ tiếng Việt gõ trượt mà trùng một chữ tiếng Anh (`bite` cho `biết`) nay cũng
   để nguyên, trừ khi bàn phím cảm ứng cho biết bạn định bấm phím khác. Với VNI, Ngó Sen tạm giữ nguyên chữ chưa

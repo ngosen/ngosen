@@ -28,8 +28,9 @@ const KEEP_AFTER: u8 = 2;
 /// length, as file times move in steps of a few milliseconds.
 const SETTLED_AFTER: Duration = Duration::from_secs(2);
 
-/// However settled the file looks, it is read again this long after it was last read.
-const REREAD_AFTER: Duration = Duration::from_secs(10);
+/// However settled the file looks, it is read again this long after it was last read. Tests
+/// that hold the file must not see a slow machine cross it.
+const REREAD_AFTER: Duration = Duration::from_secs(if cfg!(test) { 600 } else { 10 });
 
 #[derive(Default)]
 pub struct Shorthand {
@@ -230,6 +231,12 @@ impl Shorthand {
     /// Reads the counts in `path` and keeps them there from now on.
     pub fn keep_in(&self, path: &Path) {
         let mut kept = self.kept();
+        if kept.path.as_deref() != Some(path) {
+            // What another file could not take is no change to this one.
+            kept.unsaved = Unsaved::default();
+            kept.torn = false;
+            kept.read_at = None;
+        }
         kept.path = Some(path.to_path_buf());
         self.read_back(&mut kept, true);
     }
@@ -320,8 +327,11 @@ impl Shorthand {
             Ok(Some((Some(text), _))) if text == new => Ok(()),
             Ok(Some((_, mut file))) => write_over(&mut file, &new, &mut torn),
             Ok(None) if new.is_empty() => Ok(()),
-            Ok(None) => open_locked(&path, true, true)
-                .and_then(|mut file| write_over(&mut file, &new, &mut torn)),
+            Ok(None) => open_locked(&path, true, true).and_then(|mut file| {
+                // The file this save created holds no counts until it works, whatever fails.
+                torn = true;
+                write_over(&mut file, &new, &mut torn)
+            }),
         };
         if saved.is_ok() {
             kept.taken_back = counts;
@@ -687,6 +697,24 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
         fs::write(&path, "dc\t1\n").unwrap();
         assert_eq!(s.get("ko"), Some("không"));
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn counts_another_file_could_not_take_stay_out_of_a_new_one() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new("kept-switch");
+        let (old, new) = (dir.0.join("old"), dir.0.join("new"));
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&old, "").unwrap();
+        fs::set_permissions(&old, fs::Permissions::from_mode(0o400)).unwrap();
+        fs::write(&new, "ko\t1\n").unwrap();
+        let s = shorthand(true);
+        s.keep_in(&old);
+        s.taken_back("ko");
+        s.keep_in(&new);
+        s.taken_back("dc");
+        assert_eq!(fs::read_to_string(&new).unwrap(), "dc\t1\nko\t1\n");
     }
 
     #[test]

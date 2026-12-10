@@ -45,7 +45,10 @@ class KeymapPage:
         return group
 
     def refresh_status(self):
-        """Shows why this page is not in use now, without rebuilding it."""
+        """Shows why this page is not in use now, and reads a table that could not be read before."""
+        if self.table.read_failed and not self.table.is_modified():
+            self.table.load()
+            self.refresh()
         model = page_status.read(self.table.dbus)
         if model and not self.table.is_modified():
             self.table.follow(model.value_of)

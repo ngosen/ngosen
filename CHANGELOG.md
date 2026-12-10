@@ -50,6 +50,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   mất hết các dòng cũ; nay trang báo không đọc được và không lưu đè lên bảng. Trang Gõ chữ, Đoán chữ và Emoji cũng
   không báo "Chưa bật ở app nào" chỉ vì đọc danh sách app không được, và trang Theo từng app hiện ngôn ngữ phím
   chuyển đã nhớ cho từng app khi fcitx5 còn chạy Ngó Sen cũ hơn 1.13. (#1262)
+- Sau khi báo không đọc được gõ tắt, keymap hay từ khoá emoji, cửa sổ cài đặt nay tự đọc lại khi fcitx5 trả lời lại (lúc
+  bấm vào cửa sổ hoặc sau một lần lưu), không cần mở lại cửa sổ. Trong lúc chưa đọc được, nút Xuất từ khoá emoji
+  không ghi đè tệp đã chọn bằng tệp rỗng. (#1266)
 
 ## [1.15.1-1] — 08/12/2026
 Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), extension GNOME Shell sẵn sàng để bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Gõ Sen với Telex nay cho `ih` khi gõ `iss` (hiện `í` rồi `is`), bấm Backspace rồi gõ `h` (#1225, #1229, #1232).

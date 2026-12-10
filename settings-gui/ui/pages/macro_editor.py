@@ -355,6 +355,13 @@ class MacroEditorPage(BaseEditorPage):
         # The card holds only the formats and their hint.
         self.dynamic_card.setVisible(locked_by("TimeFormat", self.value_of) is None)
 
+    def read_again(self):
+        # A reload would drop a change waiting to be saved.
+        if not self.macros.read_failed or self.is_modified():
+            return False
+        self.load_data()
+        return True
+
     def load_data(self):
         self.blockSignals(True)
         try:
@@ -365,6 +372,7 @@ class MacroEditorPage(BaseEditorPage):
             for item in self.macros.entries:
                 self.upsert_row(item["Key"], item["Value"], sort=False)
             self.on_search_changed()
+            self._update_add_button_icon()
         finally:
             self.blockSignals(False)
         self.refresh_status()
@@ -525,7 +533,10 @@ class MacroEditorPage(BaseEditorPage):
             self.input_key.setToolTip("")
 
         # Disable button if key is invalid, empty, or value is empty
-        self.btn_add.setEnabled(not is_invalid and bool(key) and bool(val))
+        # A row added to a table that was not read could never be saved.
+        self.btn_add.setEnabled(
+            not is_invalid and bool(key) and bool(val) and not self.macros.read_failed
+        )
 
         found = self._find_row_by_key(key) is not None
         if found:

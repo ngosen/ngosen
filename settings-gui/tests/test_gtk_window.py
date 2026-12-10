@@ -351,6 +351,19 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(dbus.sub_configs["ngosen-macro"], old)
         self.assertFalse(self.page.list_group.get_description())
 
+    def test_a_table_is_read_again_once_fcitx5_answers(self):
+        old = [{"Key": "kg", "Value": "khô"}]
+        dbus = FakeDBusHandler(sub_configs={"ngosen-macro": old}, failing_tables={"ngosen-macro"})
+        page = window.Window(None, dbus).macros
+        dbus.failing_tables.clear()
+        page.refresh_status()
+        self.assertFalse(page.list_group.get_description())
+        self.assertEqual(page.list.get_row_at_index(0).entry["Key"], "kg")
+        page.key_row.set_text("hn")
+        page.value_row.set_text("Hà Nội")
+        page.add_button.emit("clicked")
+        self.assertEqual(len(dbus.sub_configs["ngosen-macro"]), 2)
+
     def test_a_switch_that_could_not_be_saved_turns_back(self):
         dbus = Restarting()
         page = window.Window(None, dbus).macros
@@ -537,6 +550,18 @@ class GtkKeymapPageTest(unittest.TestCase):
         page.add_button.emit("clicked")
         self.assertEqual(dbus.sub_configs["custom_keymap"], old)
         self.assertFalse(self.page.list_group.get_description())
+
+    def test_a_table_is_read_again_once_fcitx5_answers(self):
+        old = [{"Key": "s", "Value": "DauSac"}]
+        dbus = FakeDBusHandler(sub_configs={"custom_keymap": old}, failing_tables={"custom_keymap"})
+        page = window.Window(None, dbus).keymap
+        dbus.failing_tables.clear()
+        page.refresh_status()
+        self.assertFalse(page.list_group.get_description())
+        self.assertEqual(page.list.get_row_at_index(0).entry["Key"], "s")
+        page.key_row.set_text("f")
+        page.add_button.emit("clicked")
+        self.assertEqual(len(dbus.sub_configs["custom_keymap"]), 2)
 
     def test_changing_the_action_in_a_row_saves(self):
         row = self.page.list.get_row_at_index(0)

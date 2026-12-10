@@ -628,7 +628,8 @@ class EmojiPage(DynamicSettingsPage):
         )
         mute(hint)
         layout.addWidget(hint)
-        layout.addWidget(read_failed_line(read_failed_text(), self.words.read_failed))
+        self.read_failed_line = read_failed_line(read_failed_text(), self.words.read_failed)
+        layout.addWidget(self.read_failed_line)
 
         filters = QWidget()
         filters_layout = QVBoxLayout(filters)
@@ -700,6 +701,10 @@ class EmojiPage(DynamicSettingsPage):
             self.import_from(path)
 
     def export_to(self, path):
+        # What was not read would be written as no words over the chosen file.
+        if self.words.read_failed:
+            self._show_message(read_failed_text(), error=True)
+            return
         try:
             count = export_words(self.words, path)
         except OSError as e:
@@ -820,6 +825,20 @@ class EmojiPage(DynamicSettingsPage):
             return False
         self._remember_saved()
         return True
+
+    def read_again(self):
+        # Rebuilding the page would close an open editor and the search results pointing into it.
+        if not self.words.read_failed or self.words.is_modified():
+            return False
+        if self._example is None:
+            self.load_data()
+            return False
+        self.words.load()
+        if not self.words.read_failed:
+            self._remember_saved()
+            self.read_failed_line.hide()
+            self._redraw_words()
+        return False
 
     def load_data(self):
         self.words.load()

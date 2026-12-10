@@ -213,10 +213,11 @@ impl DiacriticsStore {
             set_aside
         };
         // First, as its flag was taken with the lock: a failure below must not leave it behind.
-        crate::shorthand::remove_file(&kept_path(&self.path)).map_err(|e| {
+        // Its own failure is told last, so the rest is still forgotten.
+        let kept = crate::shorthand::remove_file(&kept_path(&self.path)).map_err(|e| {
             self.learning.kept_unsaved();
             format!("could not remove the words kept as typed: {e}")
-        })?;
+        });
         // Forgotten already, so nothing is left for a save to write.
         let _ = self
             .learning
@@ -232,7 +233,8 @@ impl DiacriticsStore {
         set_aside.map_err(|e| format!("could not move the unreadable file away: {e}"))?;
         self.write(sync)?;
         remove_set_aside(&self.path)
-            .map_err(|e| format!("could not remove an unreadable copy: {e}"))
+            .map_err(|e| format!("could not remove an unreadable copy: {e}"))?;
+        kept
     }
 
     /// Stops correcting `typed` and writes the corrections left at once, so a restart does not

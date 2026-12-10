@@ -10,6 +10,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Khi bật học, trả lại chữ Đoán dấu đã đổi đủ số lần đã chọn thì ngay lần gõ sau, chữ đó được giữ nguyên như gõ ở
+  mọi ô, kể cả sau khi khởi động lại. Ví dụ, trả `chất` về `chat` đủ lần bằng Backspace hoặc Ctrl thì `chat` không
+  còn bị đổi thành `chất`. Bấm Quên hết để xoá danh sách này. (#1256)
 - Chọn emoji nay chỉ cần bấm một phím: `;` chèn emoji đầu, Tab emoji thứ hai, phím số các emoji sau; chỉ có một
   emoji thì `;` hay Tab đều chèn nó. Bấm Backspace ngay sau thì lấy lại chữ. Trang Emoji có thêm ô "Phím chọn
   emoji" (đảo `;` và Tab, chỉ dùng một phím, hoặc giữ cách cũ "Tab mở danh sách rồi bấm số", hợp với VNI) và ô

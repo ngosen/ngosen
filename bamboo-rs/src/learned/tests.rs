@@ -474,3 +474,16 @@ fn a_forget_that_fails_on_another_file_still_forgets_the_words_kept_as_typed() {
     load_kept(&again.learning, &again.path);
     assert!(!again.learning.keeps_as_typed("chat"));
 }
+
+#[test]
+fn a_forget_that_fails_on_the_words_kept_as_typed_still_empties_the_dictionary() {
+    let dir = TempDir::new("kept-tmp-blocked");
+    let s = store(&dir.0);
+    learn(&s);
+    assert_eq!(s.save_now(sync), Ok(Saved::Written));
+    let mut blocker = kept_path(&s.path).into_os_string();
+    blocker.push(".tmp");
+    fs::create_dir_all(Path::new(&blocker).join("inside")).unwrap();
+    assert!(s.forget(sync).is_err());
+    assert_eq!(lines(&s.path), 1, "only the header is left");
+}

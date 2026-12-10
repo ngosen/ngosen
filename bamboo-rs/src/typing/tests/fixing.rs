@@ -90,7 +90,7 @@ fn a_new_level_applies_from_the_next_sentence() {
 }
 
 #[test]
-fn added_marks_switch_from_the_next_word() {
+fn added_marks_switch_at_once_in_a_sentence() {
     let dir = TempDir::new("fixing-marks-switch");
     let store = open(&dir.learned());
     let mut t = with(&store, Guessing::default());
@@ -98,6 +98,14 @@ fn added_marks_switch_from_the_next_word() {
     t.set_guessing(marking());
     type_on(&mut t, &mut text, "di hoc ");
     assert_eq!(text, "toi đi học ");
+    // The last word may still change after its Space, and does so with the new setting.
+    for (guessing, want) in [(Guessing::default(), "ta ban "), (marking(), "ta bản ")] {
+        let mut t = with(&store, Guessing::default());
+        let mut text = field(&mut t, "ta ban ");
+        t.set_guessing(guessing);
+        type_on(&mut t, &mut text, "⏎");
+        assert_eq!(text, want);
+    }
 }
 
 fn type_on(t: &mut Typing, text: &mut String, keys: &str) {

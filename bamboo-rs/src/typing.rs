@@ -556,11 +556,11 @@ impl Typing {
         }
     }
 
-    /// Lets Đoán dấu fix mistyped words here and, with `Guessing::adds_marks`, give marks to the
-    /// words typed without them, with `store`'s table and what it learned; None stops both. Only
-    /// the last word typed changes, when Space, punctuation or Enter follows it, even after its
-    /// Space; words before it never do, so a typo only the next word would show stays. Read
-    /// `take_change` after each key.
+    /// Lets Đoán dấu fix mistyped words here as `Guessing::fixing` allows and, with
+    /// `Guessing::adds_marks`, give marks to the words typed without them, with `store`'s table
+    /// and what it learned; None stops both. Only the last word typed changes, when Space,
+    /// punctuation or Enter follows it, even after its Space; words before it never do, so a typo
+    /// only the next word would show stays. Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {
         // Setting it again, as a settings refresh may, must keep the sentence being guessed.
         let same = match (store, &self.store) {
@@ -592,10 +592,10 @@ impl Typing {
         self.engine.set_counting_plain_words(on);
     }
 
-    /// How Đoán dấu guesses here, now and with any store set later. It ends no sentence: the
-    /// words typed after it follow the new settings, but the sentence being guessed keeps the
-    /// `fixing` level it began with, which changes from the next one (after `.`, Enter or a
-    /// `reset`), as on Linux.
+    /// How Đoán dấu guesses here, now and with any store set later. It ends no sentence: the new
+    /// settings apply at once, to the last word too while it may still change, but the sentence
+    /// being guessed keeps the `fixing` level it began with until it ends (`.`, Enter, `reset`)
+    /// or outgrows the words guessed together, as on Linux.
     pub fn set_guessing(&mut self, guessing: Guessing) {
         self.guessing = guessing;
         self.apply_guessing();

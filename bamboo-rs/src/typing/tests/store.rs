@@ -1565,6 +1565,7 @@ fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
         ("anh chat…", "anh chặt…", "chặt…", "chat", "…"),
         ("anh chat1…", "anh chặt1…", "chặt1…", "chat1", "…"),
         ("anh chat！", "anh chặt！", "chặt！", "chat", "！"),
+        ("anh chat😀", "anh chặt😀", "chặt😀", "chat", "😀"),
     ] {
         let mut t = guessing(&store);
         let mut text = String::new();

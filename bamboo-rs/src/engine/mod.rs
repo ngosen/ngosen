@@ -266,11 +266,13 @@ fn key_char(key_val: u32) -> char {
 }
 
 /// The character a forwarded key puts in the field, when its value surely is one. X keysyms
-/// equal Latin-1 and U+2000 up to the dead keys; other X keysyms below are no characters, and
-/// 0x0100_0000 marks a character in X and in `Key::Char`.
+/// equal Latin-1 and U+2000 up to the dead keys, and none lie past U+FFFF; other X keysyms
+/// below are no characters, and 0x0100_0000 marks a character in X and in `Key::Char`.
 fn typed_char(key_val: u32) -> Option<char> {
     match key_val {
-        0x21..=0x7e | 0xa0..=0xff | 0x2000..=0xfdff => char::from_u32(key_val),
+        0x21..=0x7e | 0xa0..=0xff | 0x2000..=0xfdff | 0x1_0000..=0x10_ffff => {
+            char::from_u32(key_val)
+        }
         0x0100_0000..=0x0110_ffff => char::from_u32(key_val & 0x00ff_ffff),
         _ => None,
     }

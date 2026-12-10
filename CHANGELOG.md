@@ -10,6 +10,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Đoán dấu không còn học chữ gõ trượt mà bỏ dấu đi là một chữ tiếng Anh, như ápps. Trước đây học một lần là
+  từ đó gõ apps nào cũng bị thêm dấu thành ápps. Chữ đã học nhầm từ trước vẫn còn cho tới khi bạn quên nó. (#1280)
 - Icon tray màu xanh và kem lúc tắt tiếng Việt nay là chữ E vẽ bằng các mầm ngó sen thay cho hình lát ngó sen.
   Nét đứng và nét ngang dưới của chữ E mọc chung gốc ở góc dưới bên trái, cùng kiểu với chữ V của icon tiếng Việt. (#1274)
 - Ở kiểu icon màu, icon tray khi gõ tiếng Việt nay có chót hai mầm ngó sen ửng hồng đào, giống icon cửa sổ cài

@@ -36,6 +36,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - App đi qua IBus (như Firefox flatpak) nay mang cùng một tên với khi đi đường khác, nên chế độ gõ, ngôn ngữ nhớ theo
   app, Vim mode, emoji, teencode và gợi ý chữ bật ở đường này cũng có ở đường kia. Luật đã lưu dưới tên cũ
   (`gtk3-im:org.mozilla.firefox`) vẫn giữ hiệu lực, và trang Theo từng app gộp hai tên thành một app. (#1261)
+- App có terminal trong trang (xterm.js) mà Ngó Sen đã nhận ra khi app đi qua IBus nay cũng được nhận ra khi app đi
+  đường khác, nên mấy chữ đầu không còn gõ sai trong lúc Ngó Sen nhận ra lại. (#1265)
 - Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234, #1241)
 - Version thử `next-build` nay chỉ build khi có tính năng cần test, không còn build lại mỗi lần nhánh `next`
   thay đổi. (#1238)

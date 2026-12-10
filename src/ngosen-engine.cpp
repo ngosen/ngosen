@@ -925,9 +925,13 @@ namespace fcitx {
     void NgoSenEngine::setConfig(const RawConfig& config) {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
+        ngosen::moveRemovedKeepAfter(migrated);
         // A settings window that read the marks before a notice went out writes the old ones back.
         const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
+        // A restored backup carries the version it was made at; the upgrades must not run again.
+        const int version = *config_.settingsVersion;
         config_.load(migrated, true);
+        config_.settingsVersion.setValue(version);
         if (toldLearning)
             config_.learningAnnounced.setValue(true);
         if (toldShorthand)

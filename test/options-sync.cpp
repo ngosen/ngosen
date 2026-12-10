@@ -203,6 +203,17 @@ int main() {
               engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().phraseWords == 3);
     checkMatches("settings window", engine);
 
+    fcitx::RawConfig once;
+    once.setValueByPath("KeepAfter", "Once");
+    engine.setConfig(once);
+    // A backup or a settings window from before the update writes values it knew then.
+    fcitx::RawConfig older;
+    older.setValueByPath("KeepAfter", "Never");
+    older.setValueByPath("SettingsVersion", "3");
+    engine.setConfig(older);
+    check("a removed choice written live becomes Three times", engine.config().keepAfter.value() == fcitx::KeepAfter::ThreeTimes);
+    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 4);
+
     TestInputContext context(&testInstance.instance);
     auto&            ui    = testInstance.instance.userInterfaceManager();
     auto*            macro = ui.lookupAction("ngosen-macro");

@@ -170,13 +170,17 @@ namespace ngosen {
 
     // Removed choices take the highest left wherever they were written. Old fcitx5 saved the default
     // Three times too, so only the user's own file moves it to the new default.
+    bool moveRemovedKeepAfter(fcitx::RawConfig& settings) {
+        const auto* stored = settings.valueByPath("KeepAfter");
+        if (stored == nullptr || (*stored != "Five times" && *stored != "Never"))
+            return false;
+        settings.setValueByPath("KeepAfter", "Three times");
+        return true;
+    }
+
     static void upgradeKeepAfter(fcitx::RawConfig& settings, bool saved) {
         const auto* stored = settings.valueByPath("KeepAfter");
-        if (stored == nullptr)
-            return;
-        if (*stored == "Five times" || *stored == "Never")
-            settings.setValueByPath("KeepAfter", "Three times");
-        else if (saved && *stored == "Three times")
+        if (!moveRemovedKeepAfter(settings) && saved && stored != nullptr && *stored == "Three times")
             settings.setValueByPath("KeepAfter", "Two times");
     }
 

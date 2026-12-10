@@ -136,12 +136,14 @@ fn could_be_corrected(word: &str) -> bool {
 }
 
 /// Word `typed` was reopened and committed again as `meant`: counted as a correction when the two
-/// are a slip or two apart and only `meant` is a word in `spelling`.
+/// are a slip or two apart, or `near` says the keys of `typed` slipped from `meant`, and only
+/// `meant` is a word in `spelling`.
 pub(crate) fn typed_over(
     learning: &Learning,
     spelling: &super::Dictionary,
     typed: &str,
     meant: &str,
+    near: bool,
 ) {
     let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
     let (from, to) = (without_diacritics(&typed), without_diacritics(&meant));
@@ -150,9 +152,10 @@ pub(crate) fn typed_over(
         && could_be_corrected(&meant)
         && !spelling.contains(&typed)
         && spelling.contains(&meant)
-        && slips > 0
-        && slips <= 2
-        && slips * 2 <= from.chars().count().max(to.chars().count());
+        && (near
+            || slips > 0
+                && slips <= 2
+                && slips * 2 <= from.chars().count().max(to.chars().count()));
     if corrects {
         learning.count_typed_over(&typed, &meant);
     } else {
@@ -212,7 +215,7 @@ pub type Replacement = (String, String);
 
 /// The words near the keys as a run fixing by `margin` weighs them against the word typed.
 fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
-    let beside = if margin == Some(BESIDE_BONUS_MARGIN) {
+    let beside = if margin.is_some_and(|m| m <= BESIDE_BONUS_MARGIN) {
         BESIDE_BONUS
     } else {
         0.0
@@ -1231,8 +1234,8 @@ impl Diacritics {
     /// Word `typed` was reopened and committed again as `meant`: a correction when the two are a
     /// slip or two apart and only `meant` is a word. A word that is one was rewritten on purpose.
     /// Words that differ only in marks are Đoán dấu's to tell apart by the words around them.
-    pub fn typed_over(&self, typed: &str, meant: &str) {
-        typed_over(&self.learning, &self.spelling, typed, meant);
+    pub fn typed_over(&self, typed: &str, meant: &str, near: bool) {
+        typed_over(&self.learning, &self.spelling, typed, meant, near);
     }
 
     /// What a word reopened now must carry for [`Diacritics::learns_since`].
@@ -1569,6 +1572,7 @@ impl Diacritics {
                     let exact = growths.exact_word_weight(table, personal, &context, word);
                     unsure |= *guessed
                         && !self.changes_nothing
+                        && self.adds_marks
                         && without_diacritics(word) == *word
                         && !self.keeps_plain(word)
                         && !(learned && self.learning.keeps_as_typed(word))

@@ -21,6 +21,9 @@ const ROWS: [(&str, f32); 3] = [("qwertyuiop", 0.0), ("asdfghjkl", 0.25), ("zxcv
 /// order or one key two places off, a key hit twice or once for twice, an extra key beside the
 /// one meant.
 const EASY: f64 = 1.0;
+/// The fewest keys a word erased and typed over must have for two slips to count as a typo.
+const TWO_SLIPS_KEYS: usize = 4;
+
 /// An extra key that is neither a repeat nor beside the key before or after it.
 const STRAY: f64 = 4.0;
 
@@ -33,8 +36,8 @@ pub(crate) const SWAP_BONUS: f64 = 8.0;
 /// often makes another word.
 pub(crate) const BESIDE_BONUS: f64 = 8.0;
 
-/// The one fixing margin the extra key beside its neighbour earns its bonus at: the highest fixes
-/// only what is sure on its own, and at the lowest the bonus fixes too many words meant as typed.
+/// The highest fixing margin the extra key beside its neighbour earns its bonus at: the cautious
+/// margin fixes only what is sure on its own, and a bolder one must fix at least what this one does.
 pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
 
 /// How far a word with one key swapped for a key its touch may have meant beats keeping the word
@@ -374,6 +377,32 @@ impl BambooEngine {
             }
             _ => self.shell_context.clear(),
         }
+    }
+
+    /// Whether `typed`, taken as keys, is one slip from keys that type `meant`, or two easy slips
+    /// from `meant_keys` when there are enough keys for two not to make another word.
+    pub(crate) fn slips_to(&self, typed: &str, meant: &str, meant_keys: &str) -> bool {
+        let (keys, meant) = (typed.to_ascii_lowercase(), meant.to_lowercase());
+        if self.words_near(&keys).iter().any(|w| w.word == meant) {
+            return true;
+        }
+        let meant_keys = meant_keys.to_ascii_lowercase();
+        // A slip adds or drops at most one key.
+        if keys.chars().count() < TWO_SLIPS_KEYS
+            || meant_keys.is_empty()
+            || keys.len().abs_diff(meant_keys.len()) > 2
+        {
+            return false;
+        }
+        let easy = |keys: &str| {
+            (one_slip_away(keys, self.fix_marks).into_iter())
+                .filter(|(_, slip)| slip.cost <= EASY)
+                .map(|(keys, _)| keys)
+                .collect::<Vec<_>>()
+        };
+        easy(&keys)
+            .iter()
+            .any(|once| easy(once).contains(&meant_keys))
     }
 
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest

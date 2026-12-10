@@ -6075,9 +6075,25 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_once_the_next_word_ends() {
 }
 
 #[test]
-fn an_extra_key_beside_another_is_fixed_at_the_middle_margin_once_the_next_word_ends() {
+fn the_strongest_margin_fixes_an_extra_key_at_least_as_the_middle_one() {
     let dictionary = real_dictionary();
-    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cvais")] {
+    for margin in [3.0, 2.0] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(margin));
+        let mut field = Vec::new();
+        type_into(
+            &mut e,
+            &mut field,
+            &[("bij", ' '), ("chweir", ' '), ("rooif", ' ')],
+        );
+        assert_eq!(field, ["bị", "chửi", "rồi"], "at {margin}");
+    }
+}
+
+#[test]
+fn an_extra_key_beside_another_is_fixed_below_the_cautious_margin_once_the_next_word_ends() {
+    let dictionary = real_dictionary();
+    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cái")] {
         let mut e = engine_on(&dictionary);
         e.set_fixing(Some(margin));
         let mut field = Vec::new();
@@ -6778,6 +6794,173 @@ fn type_over(e: &mut BambooEngine, keys: &str, over: &str) -> String {
     e.process_key_event(KEY_SPACE, 0);
     e.pull_commit();
     word
+}
+
+/// Types `keys`, erases them with Backspace before any space, types `over` and Space.
+fn erase_and_retype(e: &mut BambooEngine, keys: &str, erased: usize, over: &str) -> String {
+    type_keys(e, keys);
+    for _ in 0..erased {
+        e.process_key_event(KEY_BACKSPACE, 0);
+    }
+    type_keys(e, over);
+    e.process_key_event(KEY_SPACE, 0);
+    e.pull_commit()
+}
+
+#[test]
+fn a_slip_erased_and_retyped_twice_is_corrected_so() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    assert_eq!(erase_and_retype(&mut e, "chweir", 6, "chuwir"), "chửi ");
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ", "once is not enough");
+    erase_and_retype(&mut e, "chweir", 6, "chuwir");
+    assert_eq!(commit_of(&mut e, "chweir"), "chửi ");
+}
+
+#[test]
+fn a_slip_two_keys_off_erased_and_retyped_twice_is_corrected_so() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    for _ in 0..2 {
+        erase_and_retype(&mut e, "xhweir", 6, "chwir");
+    }
+    assert_eq!(commit_of(&mut e, "xhweir"), "chửi ");
+}
+
+#[test]
+fn a_slip_erased_then_rebuilt_from_the_field_is_not_learned() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        e.rebuild_from_text("cái");
+        e.process_key_event(KEY_SPACE, 0);
+        e.pull_commit();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn a_word_typed_over_a_slip_and_erased_with_ctrl_backspace_is_not_learned() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        e.process_key_event(KEY_BACKSPACE, CONTROL_MASK);
+        e.pull_commit();
+        e.reset();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn a_word_typed_over_after_space_and_erased_with_ctrl_backspace_is_not_learned() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        e.process_key_event(KEY_SPACE, 0);
+        let word = e.pull_commit().trim_end().to_string();
+        e.process_key_event(KEY_BACKSPACE, 0);
+        e.reopen_committed(&word);
+        for _ in word.chars() {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        e.process_key_event(KEY_BACKSPACE, CONTROL_MASK);
+        e.pull_commit();
+        e.reset();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn a_slip_erased_needs_keys_near_the_word_typed_over_it() {
+    let mut e = engine_correcting(&["tôi"], learning_on());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "qoi", 3, "tooi");
+    }
+    assert_eq!(commit_of(&mut e, "qoi"), "qoi ");
+}
+
+#[test]
+fn the_last_slip_erased_is_the_one_typed_over() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    for _ in 0..2 {
+        type_keys(&mut e, "zzzzz");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        erase_and_retype(&mut e, "chweir", 6, "chuwir");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chửi ");
+}
+
+#[test]
+fn a_slip_erased_keeps_needing_near_keys_after_another_word_is_erased() {
+    let mut e = engine_correcting(&["tôi"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "qoi");
+        for _ in 0..3 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        for _ in 0..3 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "tooi");
+        e.process_key_event(KEY_SPACE, 0);
+        e.pull_commit();
+    }
+    assert_eq!(commit_of(&mut e, "qoi"), "qoi ");
+}
+
+#[test]
+fn a_word_typed_over_a_slip_and_erased_after_a_ctrl_press_is_not_learned() {
+    const KEY_CONTROL_L: u32 = 0xffe3;
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        e.process_key_event(KEY_CONTROL_L, 0);
+        e.process_key_event(KEY_BACKSPACE, CONTROL_MASK);
+        e.pull_commit();
+        e.reset();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn a_slip_erased_only_in_part_is_not_learned() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 3, "uwir");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
+}
+
+#[test]
+fn an_english_word_erased_and_retyped_is_not_learned() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    e.english_words = Arc::new(["chweir".to_string()].into_iter().collect());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 6, "chuwir");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
+}
+
+#[test]
+fn a_slip_erased_for_another_word_is_not_learned() {
+    let mut e = engine_correcting(&["chửi", "mắng"], learning_on());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 6, "mawngs");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
 }
 
 #[test]

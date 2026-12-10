@@ -1562,6 +1562,7 @@ impl Diacritics {
                     let exact = growths.exact_word_weight(table, personal, &context, word);
                     unsure |= *guessed
                         && !self.changes_nothing
+                        && self.adds_marks
                         && without_diacritics(word) == *word
                         && !self.keeps_plain(word)
                         && !(learned && self.learning.keeps_as_typed(word))

@@ -86,3 +86,22 @@ fn without_added_marks_words_typed_with_marks_are_still_learned() {
     }
     assert_eq!(learned_ban(&store), "bàn");
 }
+
+#[test]
+fn rank_keys_without_added_marks_scores_space_as_a_kept_word() {
+    let dir = TempDir::new("marks-off-rank");
+    let store = open(&dir.learned());
+    let score = |guessing: Guessing| {
+        let mut t = with(&store, guessing);
+        field(&mut t, "toi co");
+        t.rank_keys(&[Key::Char(' '), Key::Char('n')], true)
+    };
+    // `co` gets no marks, so Space is as sure as where no word changes.
+    let kept = Guessing {
+        changes_nothing: true,
+        ..fixing_only()
+    };
+    let off = score(fixing_only());
+    assert_eq!(off, score(kept));
+    assert!(off[0] > 0.0, "{off:?}");
+}

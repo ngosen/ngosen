@@ -5916,12 +5916,7 @@ fn fixing_only_leaves_words_typed_right_as_without_the_table() {
 
 #[test]
 fn fixing_only_keeps_marks_whatever_key_typed_them() {
-    for (method, typed, fixed) in [
-        ("Telex", &[("lfam", ' ')][..], &["làm"][..]),
-        ("VNI", &[("moi5", ' '), ("mguoi72", ' ')], &["mọi", "người"]),
-    ] {
-        assert_eq!(typed_fixing_only(method, true, typed), fixed, "{method}");
-    }
+    assert_eq!(typed_fixing_only("Telex", true, &[("lfam", ' ')]), ["làm"]);
 }
 
 /// Types `words` in `method` with the shipped table and English list, adding marks or not.
@@ -5942,6 +5937,27 @@ fn an_english_word_typed_right_is_not_fixed() {
             let field = typed_with_table("Telex", adding, &[("ok", ' '), (keys, ' ')]);
             assert_eq!(field, ["ok", keys], "adding marks: {adding}");
         }
+    }
+}
+
+#[test]
+fn a_word_typed_with_digit_keys_is_not_fixed_apart_from_them() {
+    // The digits stay in the field after the word, so a fix of its letters would leave them there.
+    for adding in [false, true] {
+        for keys in ["mguoi72", "mguoi7"] {
+            let field = typed_with_table("VNI", adding, &[("moi5", ' '), (keys, ' ')]);
+            assert_eq!(field, ["mọi", "mguoi"], "adding marks: {adding}");
+        }
+        // A Telex digit is no mark key: the letters before it are fixed.
+        let field = typed_with_table(
+            "Telex",
+            adding,
+            &[("toi", ' '), ("go", ' '), ("phmi2", ' ')],
+        );
+        assert_eq!(
+            field.last().map(|w| without_diacritics(w)),
+            Some("phim".into())
+        );
     }
 }
 

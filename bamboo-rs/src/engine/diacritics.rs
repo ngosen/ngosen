@@ -1138,6 +1138,13 @@ impl Diacritics {
         self.adds_marks = on;
     }
 
+    /// Whether `keys` hold a key of the input method that is no letter, as a VNI digit: the field
+    /// shows it apart from the word's letters.
+    fn has_mark_key_apart(&self, keys: &str) -> bool {
+        keys.chars()
+            .any(|c| !c.is_alphabetic() && self.rule_keys.contains(&c))
+    }
+
     /// The input method's keys with rules and its tone keys, which tell which keys made a mark.
     pub fn set_mark_keys(&mut self, rule_keys: &[char], tone_keys: &[char]) {
         if self.rule_keys != rule_keys || self.tone_keys != tone_keys {
@@ -2105,6 +2112,7 @@ impl Diacritics {
         }
         let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
         let kept = self.learning.keeps_as_typed(word);
+        let mark_key_apart = keys.is_some_and(|k| self.has_mark_key_apart(k));
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take()).unwrap_or_else(|| {
             Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
@@ -2160,6 +2168,8 @@ impl Diacritics {
                 let words = near(keys);
                 run.push_nearby(word, &weighed(&words, self.run_margin));
             }
+            // A fix would change only the letters and leave mark keys such as VNI digits after them.
+            _ if slipped && mark_key_apart => run.push_as_typed(word),
             (Some(keys), _) => run.push_either(word, keys),
             _ => run.push(word),
         }

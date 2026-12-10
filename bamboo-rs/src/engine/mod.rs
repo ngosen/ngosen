@@ -470,11 +470,6 @@ pub struct BambooEngine {
     pub(crate) shell_context: Vec<String>,
     /// The word being typed follows a character passed on to the app: it ends a longer token.
     pub(crate) glued: bool,
-    /// Something other than a space has been typed since the last space.
-    in_token: bool,
-    /// The word being typed is part of an address or a name (`x@ko.com`, `foo_ko`), which a mark
-    /// joined to the word before it, until the next space.
-    in_address: bool,
     /// The one the last commit expanded, until the next key shows the user left it in place.
     unjudged: String,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
@@ -569,8 +564,6 @@ impl BambooEngine {
             shell_fixing: None,
             shell_context: Vec::new(),
             glued: false,
-            in_token: false,
-            in_address: false,
             shell_learning: None,
             unjudged: String::new(),
             taken_back: None,
@@ -692,7 +685,6 @@ impl BambooEngine {
         if self.taken_back.as_deref() == Some(word)
             || self.in_shell && end != Some(' ')
             || !ends_chat_word(end)
-            || self.in_address
         {
             return None;
         }
@@ -1789,7 +1781,6 @@ impl BambooEngine {
         // Backspace only shows again the start of the word it erases into.
         let opens = self.opens_word();
         let used = self.handle_key_event(key_val, state);
-        self.note_token(key_val, state);
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -1803,22 +1794,6 @@ impl BambooEngine {
             fixing && (self.diacritics.as_ref()).is_some_and(|d| d.can_undo_earlier());
         self.revertable = fixing;
         used
-    }
-
-    fn note_token(&mut self, key_val: u32, state: u32) {
-        match typed_char(key_val).filter(|_| Self::is_valid_state(state)) {
-            Some(c) => {
-                // An opening mark after a space starts no address: `(ko)`.
-                if self.in_token && !c.is_alphanumeric() && !ends_chat_word(Some(c)) {
-                    self.in_address = true;
-                }
-                self.in_token = true;
-            }
-            None => {
-                self.in_token = false;
-                self.in_address = false;
-            }
-        }
     }
 
     /// Whether a key the engine forwards goes on from the last word, as Enter, Tab or a character
@@ -2263,8 +2238,6 @@ impl BambooEngine {
 
     pub fn reset(&mut self) {
         self.next_tap = None;
-        self.in_token = false;
-        self.in_address = false;
         self.reopened_word = None;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;

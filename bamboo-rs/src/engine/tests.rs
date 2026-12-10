@@ -5924,6 +5924,27 @@ fn fixing_only_keeps_marks_whatever_key_typed_them() {
     }
 }
 
+/// Types `words` in `method` with the shipped table and English list, adding marks or not.
+fn typed_with_table(method: &str, adding: bool, words: &[(&str, char)]) -> Vec<String> {
+    let mut e = engine_with_default_settings(method);
+    e.english_words = shipped_english_words();
+    e.set_diacritics(real_dictionary(), learning_on());
+    e.set_adding_marks(adding);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, words);
+    field
+}
+
+#[test]
+fn an_english_word_typed_right_is_not_fixed() {
+    for adding in [false, true] {
+        for keys in ["scar", "ensures"] {
+            let field = typed_with_table("Telex", adding, &[("ok", ' '), (keys, ' ')]);
+            assert_eq!(field, ["ok", keys], "adding marks: {adding}");
+        }
+    }
+}
+
 #[test]
 fn a_key_typed_two_places_off_is_fixed_at_its_space() {
     let dictionary = real_dictionary();

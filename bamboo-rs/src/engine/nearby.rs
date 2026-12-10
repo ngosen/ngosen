@@ -377,9 +377,12 @@ impl BambooEngine {
     }
 
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest
-    /// slip that types it.
+    /// slip that types it. None for keys that spell an English word, which were typed right.
     pub(crate) fn words_near(&self, keys: &str) -> Vec<WordNear> {
         let keys = keys.to_ascii_lowercase();
+        if self.english_words.contains(&keys) {
+            return Vec::new();
+        }
         let mut slips = one_slip_away(&keys, self.fix_marks);
         // Where a touch says how likely a key was, the keyboard rows only guessed.
         let touched = touched_slips(&keys, &self.taps);

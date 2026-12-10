@@ -150,8 +150,8 @@ Hoàn tác.
   Cứu chữ cũng cần bật Đoán dấu để gợi ý dấu cho chữ gõ không dấu.
 - **Sửa chữ gõ sai** bật sẵn. Công tắc nằm trong nhóm **Sửa lỗi gõ** ở trang **Đoán chữ**, ngay trên mục
   **Sửa mạnh tay đến đâu**. Nếu bạn đã tắt Đoán dấu trước khi cập nhật, công tắc mới cũng tắt.
-  Khi chỉ bật Sửa chữ gõ sai, Ngó Sen sửa chữ gõ trượt phím và giữ đúng dấu bạn gõ. Ví dụ, `phmi` ra
-  `phim`, `phmis` ra `phím`, `mguoifw` ra `người` và `retne` ra `trên`. Chữ đầu câu gõ trượt phím cũng được sửa.
+  Khi chỉ bật Sửa chữ gõ sai, Ngó Sen sửa chữ gõ trượt phím và giữ đúng dấu bạn gõ. Ví dụ, `xem phmi` ra
+  `xem phim`, `tôi gõ phmis` ra `tôi gõ phím`, `mọi mguoifw` ra `mọi người` và `retne` ra `trên`. Chữ đầu câu gõ trượt phím cũng được sửa.
   Bật thêm Đoán dấu thì chữ được sửa cũng được thêm dấu như trước (`bàn phmi` ra `bàn phím`).
   Không muốn chữ bị đổi (`phmi` ra `phim`) thì bấm Backspace ngay
   sau dấu cách để lấy lại chữ đã gõ. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ kế tiếp;

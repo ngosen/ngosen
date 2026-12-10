@@ -126,10 +126,10 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) on the
   "Đoán chữ" (Word guessing) page. "Gợi ý chữ" (Word suggestions), "Biết ca dao, tục ngữ
   và thơ xưa" (Know sayings and old verse) and the marks Cứu chữ offers for words typed without them need it on.
-- `phmi` becomes `phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
+- `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
   "Sửa lỗi gõ" (Fixing typos) on the same page, above "Sửa mạnh tay đến đâu" (How boldly to fix). If the user
   had turned Đoán dấu off before upgrading, the new switch starts off too. With only the new switch on, fixes
-  keep the marks the user typed (`phmis` becomes `phím`, `mguoifw` becomes `người`, `retne` becomes `trên`). With
+  keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back
   what was typed in apps that report the text.
 - "Đoán cả trong terminal" (Guess in terminals too) works with either switch on. So does "Học từ chữ bạn gõ"

@@ -113,8 +113,8 @@ Qt version on KDE Plasma:
 - "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
   Word guessing page, above the three levels of "Sửa mạnh tay đến đâu" (How boldly to fix). If you had turned
   Đoán dấu off before upgrading, the new switch starts off too. With only Fix mistyped words on, a fix keeps
-  the marks you typed. `phmi` becomes `phim`, `phmis` becomes `phím`, `mguoifw` becomes `người` and
-  `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
+  the marks you typed. `xem phmi` becomes `xem phim`, `tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes
+  `mọi người` and `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
   fixed words can also get marks (`bàn phmi` becomes `bàn phím`). Backspace right after the space puts
   a word Ngó Sen marked or fixed back as typed (`phim` back to `phmi`). To use either switch in
   terminals and old X11 apps using XIM, turn on "Đoán cả trong terminal" (Guess in terminals too).

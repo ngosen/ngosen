@@ -20,9 +20,11 @@ FEATURES = [
         "version": "1.15",
         "title": N_("Marks as you type"),
         "how": N_(
-            "Đoán dấu, now on by default, adds marks as you type and fixes slipped keys, and it "
-            "learns from what you type. In most apps, Backspace right after the space gives back what "
-            "you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
+            "Đoán dấu adds marks to words typed without them and learns from what you type. It is off "
+            "by default, as it also changes words meant without marks; turn it on on the Word "
+            "guessing page. Fixing slipped keys, such as phmi to phim, is on by default and has a "
+            "switch of its own there. In most apps, Backspace right after the space gives back what "
+            "you typed."
         ),
         "example": "di hoc → đi học",
         "target": ("setting", "GuessDiacritics"),

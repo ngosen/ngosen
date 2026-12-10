@@ -1757,9 +1757,11 @@ class GtkWhatsNewPageTest(unittest.TestCase):
             w.set_focus(None)
             button.emit("clicked")
             if kind == "setting":
+                # A setting locked by default sends the user to the one that unlocks it.
                 controls = [
-                    p.control_for(name)
+                    p.control_for(key)
                     for p in (w.typing, w.guessing, w.shortcuts, w.appearance, w.convert)
+                    for key in {name, unlocker(name)}
                 ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
             else:

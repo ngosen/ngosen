@@ -12,7 +12,11 @@
 #include "ngosen-keysym.h"
 #include "ngosen-state.h"
 
+#include "bamboo-core.h"
+
 #include <algorithm>
+#include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -50,6 +54,7 @@ namespace {
     constexpr uint32_t Pause   = 4; // the user stops typing for a second
     constexpr uint32_t Reset   = 5; // the app resets the input context, as Firefox does after a commit
     constexpr uint32_t TurnOff = 6; // the app turns out to be one where suggestions are off
+    constexpr uint32_t Forget  = 7; // the settings window forgets what Đoán dấu learned
     constexpr uint32_t Ctrl    = ngosen::key::Control_L;
 
     Field              makeField() {
@@ -109,6 +114,10 @@ namespace {
                 loop.pump(1000);
             } else if (key == TurnOff) {
                 state.setSuggestOn(false);
+            } else if (key == Forget) {
+                char* error = DiacriticsForget(resources.diacritics());
+                check(error == nullptr, "forgetting works in the test", error != nullptr ? error : "");
+                std::free(error);
             } else if (key == Reset) {
                 if (state.isEmptyHistory())
                     state.appReset();
@@ -372,6 +381,25 @@ namespace {
         }
     }
 
+    // A list shown before a forget can no longer be picked from, so its keys are typed.
+    void testKeyAfterForget() {
+        // Forgetting clears files beside the learned one, so they live in a folder of the test's own.
+        char                        pattern[] = "/tmp/ngosen-core-suggest-XXXXXX";
+        const std::filesystem::path dir       = mkdtemp(pattern);
+        const auto                  learnHere = [&dir](FakeResources& res) { res.learnDiacriticsInto((dir / "learned").string()); };
+        AppQuirks                   tabs;
+        tabs.showsTab = true;
+        for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
+            const std::string name = mode == Mode::Sen ? " (in the field)" : " (in the preedit)";
+            auto              r    = type(keys("toi g", {Shown, Forget, Semi, ' '}), mode, makeField(), learnHere);
+            check(r.shown[0].find("Tab ") != std::string::npos, "the list offers ; and Tab" + name, r.shown[0]);
+            check(r.text == "toi g; ", "; after a forget is typed" + name, r.text);
+            r = type(keys("toi g", {Forget, Tab}), mode, makeField(), learnHere, tabs);
+            check(r.text == "toi g⇥", "Tab after a forget goes to the app" + name, r.text);
+        }
+        std::filesystem::remove_all(dir);
+    }
+
     void testWhereNoList() {
         onInApp  = false;
         auto off = type(keys("toi g", {Shown}));
@@ -448,6 +476,7 @@ int main() {
     testAfterPick();
     testKeysThatGoToTheApp();
     testLockedWord();
+    testKeyAfterForget();
     testEmojiPicker();
     testWhereNoList();
     testOverIbus();

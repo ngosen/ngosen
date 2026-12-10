@@ -188,7 +188,7 @@ Khi Đoán dấu bật, nó học từ chữ bạn gõ. Việc học bật sẵn
 báo của desktop.
 
 - **Học gì:** chữ có dấu mà Ngó Sen đã đưa vào ô, gồm chữ bạn tự gõ có dấu và chữ bạn bấm Backspace trả lại
-  như đã gõ đủ ba lần sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
+  như đã gõ đủ số lần đã chọn (mặc định hai lần) sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
   có dấu hay không, trừ khi bấm Backspace ngay sau khi chọn. Chữ máy tự thêm dấu chỉ được học khi bạn để nguyên tới hết đợt
   gõ kế tiếp. Không học chữ bung ra từ gõ tắt.
 - **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng `gemini`, được học sau ba

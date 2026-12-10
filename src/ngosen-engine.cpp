@@ -926,9 +926,13 @@ namespace fcitx {
     void NgoSenEngine::setConfig(const RawConfig& config) {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
+        ngosen::moveRemovedKeepAfter(migrated);
         // A settings window that read the marks before a notice went out writes the old ones back.
         const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
+        // A restored backup carries the version it was made at; the upgrades must not run again.
+        const int version = *config_.settingsVersion;
         config_.load(migrated, true);
+        config_.settingsVersion.setValue(version);
         if (toldLearning)
             config_.learningAnnounced.setValue(true);
         if (toldShorthand)
@@ -1028,8 +1032,7 @@ namespace fcitx {
         // Kept open while Đoán dấu is off, so it learns nothing then either.
         if (diacritics_) {
             DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
-            static constexpr uint8_t keptAfter[] = {1, 3, 5, 0};
-            DiacriticsSetKeptAfter(diacritics_.handle(), keptAfter[std::clamp(options_.keepAfter, 0, 3)]);
+            DiacriticsSetKeptAfter(diacritics_.handle(), timesToKeep(options_.keepAfter));
             const std::string extras = extrasBesideTable(options_.guessSayings);
             if (!DiacriticsSetExtras(diacritics_.handle(), extras.c_str())) {
                 NGOSEN_WARN("Đoán dấu could not load " + extras);

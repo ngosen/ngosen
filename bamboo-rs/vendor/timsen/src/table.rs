@@ -6,6 +6,7 @@
 use std::fmt;
 use std::io::BufRead;
 use std::ops::{Deref, Range};
+use std::panic::RefUnwindSafe;
 use std::path::Path;
 use std::sync::{Arc, PoisonError, RwLock};
 
@@ -91,7 +92,7 @@ struct Trigrams {
 /// same slice either way.
 enum Bytes {
     Owned(Vec<u8>),
-    Shared(Arc<dyn AsRef<[u8]> + Send + Sync>),
+    Shared(Arc<dyn AsRef<[u8]> + Send + Sync + RefUnwindSafe>),
 }
 
 impl Deref for Bytes {
@@ -340,7 +341,9 @@ impl Table {
     /// Reads a table from bytes it shares with others, such as a file mapped into memory once for
     /// every process, instead of keeping a copy of its own. Checked like [`Table::from_bytes`]; the
     /// bytes must not change while the table lives, and `as_ref` must return the same slice each time.
-    pub fn from_shared(bytes: Arc<dyn AsRef<[u8]> + Send + Sync>) -> Result<Table, Error> {
+    pub fn from_shared(
+        bytes: Arc<dyn AsRef<[u8]> + Send + Sync + RefUnwindSafe>,
+    ) -> Result<Table, Error> {
         Table::read(Bytes::Shared(bytes))
     }
 

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+use std::panic::RefUnwindSafe;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -24,10 +25,11 @@ impl Store {
     }
 
     /// Like [`Store::open`], with `table` shared between processes, such as a view of the file
-    /// each one maps, instead of a copy of its own. The bytes must not change while the store
-    /// lives.
+    /// each one maps, instead of a copy of its own. The store keeps `table` and reads it on every
+    /// lookup, so for as long as the store lives the bytes must not change and `as_ref` must
+    /// return the same slice on every call; a lookup may panic otherwise.
     pub fn open_shared(
-        table: Arc<dyn AsRef<[u8]> + Send + Sync>,
+        table: Arc<dyn AsRef<[u8]> + Send + Sync + RefUnwindSafe>,
         extras: &[u8],
         path: impl Into<PathBuf>,
     ) -> Result<Store, String> {

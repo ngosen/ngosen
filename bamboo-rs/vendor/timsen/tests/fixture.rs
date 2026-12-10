@@ -422,3 +422,19 @@ fn a_word_listed_twice_keeps_its_best_score_and_its_highest_bonus() {
         assert!(close(fix.margin, 7.0), "{nearby:?}: {}", fix.margin);
     }
 }
+
+#[test]
+fn a_table_can_cross_threads_and_unwinding() {
+    fn check<T: Send + Sync + std::panic::UnwindSafe + std::panic::RefUnwindSafe>() {}
+    check::<timsen::Table>();
+}
+
+#[test]
+fn a_table_on_shared_bytes_reads_them_where_they_are() {
+    let bytes = Arc::new(std::fs::read(fixture("tiny.timsen")).unwrap());
+    let owner = Arc::downgrade(&bytes);
+    let t = Table::from_shared(bytes).unwrap();
+    assert!(owner.upgrade().is_some(), "the table copied the bytes");
+    drop(t);
+    assert!(owner.upgrade().is_none());
+}

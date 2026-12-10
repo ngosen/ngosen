@@ -780,6 +780,13 @@ pub extern "C" fn EngineSetFixing(engine: usize, margin: u8) {
     handles::with_engine(engine, |e| e.set_fixing(margin));
 }
 
+/// Whether Đoán dấu adds marks to words typed without them; 0 leaves it only fixing mistyped
+/// syllables.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetAddingMarks(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.set_adding_marks(on != 0));
+}
+
 /// Whether Đoán dấu also fixes a word it knows to one that differs from it only in marks, once
 /// the word after it ends. Off until asked for.
 #[unsafe(no_mangle)]

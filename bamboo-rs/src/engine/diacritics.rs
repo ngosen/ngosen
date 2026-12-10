@@ -716,6 +716,11 @@ pub struct Diacritics {
     starts_bare: bool,
     /// The run's words as committed: one typed with marks is known to be right and is learned.
     typed: Vec<String>,
+    /// Where in `typed` the words whose keys made a mark are.
+    typed_marks: Vec<usize>,
+    /// The input method's keys with rules and its tone keys, which tell those words.
+    rule_keys: Vec<char>,
+    tone_keys: Vec<char>,
     /// Changes not pulled yet, each with the count of words committed when its part ended.
     changes: Vec<(Change, usize)>,
     /// The changes the front end last pulled, which it may still fail to show.
@@ -771,6 +776,8 @@ pub struct Diacritics {
     space_settles: bool,
     /// No word changes: Đoán dấu only learns and offers words.
     changes_nothing: bool,
+    /// Marks are added to words typed without them; off, only mistyped syllables change.
+    adds_marks: bool,
     /// The last word of the run that just ended, when it was counted as left alone: Backspace may
     /// still reopen it. It is kept with the forget count then, as a forget clears what it counted.
     counted_last: Option<(String, u64)>,
@@ -980,6 +987,51 @@ pub(super) fn unmarked_first(mut change: Change, typed: &str) -> Option<Change> 
     (!change.old.is_empty()).then_some(change)
 }
 
+/// Whether `keys` hold one that makes a mark in an input method whose keys with rules are
+/// `rule_keys` and tone keys `tone_keys`. A tone letter counts after a vowel, or anywhere when no
+/// syllable begins with it (`lfam`); another rule key counts when it is no letter of a syllable
+/// (`w`, a VNI digit) or repeats one typed before it (`dd`, `aa`).
+fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]) -> bool {
+    const SPELLED: &str = "abcdeghiklmnopqrstuvxy";
+    let keys: Vec<char> = keys.to_lowercase().chars().collect();
+    (keys.iter().enumerate()).any(|(i, &c)| {
+        let before = &keys[..i];
+        rule_keys.contains(&c)
+            && if tone_keys.contains(&c) {
+                !SPELLED.contains(c) || before.iter().any(|b| "aeiouy".contains(*b))
+            } else {
+                !SPELLED.contains(c) || before.contains(&c)
+            }
+    })
+}
+
+/// `change` without the marks typing did not give: a word whose letters stay keeps what the field
+/// shows, and a fix of a word typed with no mark key comes without marks (`phmi` to `phim`).
+fn with_typed_marks(change: Change, marked: impl Fn(usize) -> bool) -> Option<Change> {
+    let Change { first, old, new } = change;
+    let new: Vec<String> = (old.iter().zip(new).enumerate())
+        .map(|(k, (old, new))| {
+            let plain = without_diacritics(&new);
+            if without_diacritics(old).to_lowercase() == plain.to_lowercase() {
+                old.clone()
+            } else if marked(first + k) {
+                new
+            } else {
+                plain
+            }
+        })
+        .collect();
+    let same = |(old, new): &(&String, &String)| old == new;
+    let head = old.iter().zip(&new).take_while(same).count();
+    let tail = old.iter().zip(&new).rev().take_while(same).count();
+    let end = old.len().checked_sub(tail).filter(|&end| end > head)?;
+    Some(Change {
+        first: first + head,
+        old: old[head..end].to_vec(),
+        new: new[head..end].to_vec(),
+    })
+}
+
 /// The words of committed text: letters only, as a run splits at digits and symbols.
 pub(crate) fn words_of(text: &str) -> Vec<&str> {
     text.split(|c: char| !c.is_alphabetic())
@@ -1002,6 +1054,9 @@ impl Diacritics {
             run: None,
             starts_bare: false,
             typed: Vec::new(),
+            typed_marks: Vec::new(),
+            rule_keys: Vec::new(),
+            tone_keys: Vec::new(),
             changes: Vec::new(),
             pulled: Vec::new(),
             changes_forgets: run_forgets,
@@ -1027,6 +1082,7 @@ impl Diacritics {
             next_always: false,
             space_settles: false,
             changes_nothing: false,
+            adds_marks: true,
             counted_last: None,
             reopened: None,
             tail: None,
@@ -1099,6 +1155,19 @@ impl Diacritics {
     /// Whether every word stays as typed, for a field that only wants words offered.
     pub fn set_changes_nothing(&mut self, on: bool) {
         self.changes_nothing = on;
+    }
+
+    /// Whether marks are added to words typed without them; see [`Diacritics::change`].
+    pub fn set_adding_marks(&mut self, on: bool) {
+        self.adds_marks = on;
+    }
+
+    /// The input method's keys with rules and its tone keys, which tell which keys made a mark.
+    pub fn set_mark_keys(&mut self, rule_keys: &[char], tone_keys: &[char]) {
+        if self.rule_keys != rule_keys || self.tone_keys != tone_keys {
+            self.rule_keys = rule_keys.to_vec();
+            self.tone_keys = tone_keys.to_vec();
+        }
     }
 
     /// How far back a change may reach.
@@ -1253,6 +1322,7 @@ impl Diacritics {
         self.word_since = Some(since);
         self.picked.retain(|&k| k < self.typed.len());
         self.plain.retain(|&k| k < self.typed.len());
+        self.typed_marks.retain(|&k| k < self.typed.len());
         self.words -= 1;
         self.field.pop();
         self.over = false;
@@ -1438,7 +1508,7 @@ impl Diacritics {
     /// words the run shows: `showing` says whether they do now, `english` whether the keys spell
     /// an English word.
     pub fn shows_keys(&self, composed: &str, keys: &str, showing: bool, english: bool) -> bool {
-        if self.changes_nothing {
+        if self.changes_nothing || !self.adds_marks {
             return false;
         }
         if composed == keys {
@@ -2000,6 +2070,10 @@ impl Diacritics {
             }
             change = change.and_then(|c| unmarked_first(c, typed));
         }
+        if !self.adds_marks {
+            let marked = |k| self.typed_marks.contains(&k);
+            change = change.and_then(|c| with_typed_marks(c, marked));
+        }
         if let Some(change) = change
             && run.apply(&change)
         {
@@ -2037,6 +2111,7 @@ impl Diacritics {
             self.run_epoch = self.learning.epoch();
             self.run_forgets = self.learning.forgets();
             self.typed.clear();
+            self.typed_marks.clear();
             self.undone.clear();
             self.held.clear();
             self.from_macro.clear();
@@ -2084,6 +2159,7 @@ impl Diacritics {
                     && !slipped
                     && self.reach == Reach::Run
                     && self.fix_margin.is_some()
+                    && self.adds_marks
             })
             .zip(letters.filter(|k| !k.is_empty()))
             .filter(|(_, keys)| without_diacritics(word) != word || carries_mark_key(keys))
@@ -2118,6 +2194,11 @@ impl Diacritics {
         }
         self.began.push(self.word_since.unwrap_or(now));
         self.reopened_since = None;
+        let marked = without_diacritics(word) != word
+            || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys));
+        if marked {
+            self.typed_marks.push(self.typed.len());
+        }
         self.typed.push(word.to_string());
         self.words += 1;
         self.counted_last = None;
@@ -2286,6 +2367,7 @@ impl Diacritics {
         self.run = None;
         self.over = false;
         self.typed.clear();
+        self.typed_marks.clear();
         self.undone.clear();
         self.held.clear();
         self.from_macro.clear();

@@ -69,7 +69,8 @@ def how_it_learns(file=None):
         _(
             "Never in password or private fields, nor in a terminal when Ngó Sen can tell it"
             " hides what you type, which it judges from signs and can miss. Nothing in Off"
-            " mode, or with Đoán dấu or learning off; turning learning off stops it at once."
+            " mode, with both Đoán dấu and Fix mistyped words off, or with learning off;"
+            " turning learning off stops it at once."
         ),
         _(
             "Kept in {} as plain text only you can read, saved every 5 minutes when there is"

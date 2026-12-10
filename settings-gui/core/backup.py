@@ -128,6 +128,10 @@ def apply(dbus, backup):
         # A backup made before the switch was saved by someone who had the built-in emoji words.
         if config:
             config.setdefault("EmojiBuiltinWords", "True")
+        # One made before fixing had a switch of its own upgrades as saved settings do.
+        if "GuessDiacritics" in config and "FixTypos" not in config:
+            config["FixTypos"] = config["GuessDiacritics"]
+            config["GuessDiacritics"] = "False"
         ok = dbus.set_config(config) and ok
     if "rules" in backup and "switches" not in backup and _edition(backup) != "ibus":
         # A backup from before switches existed: today's switches would override its rules.

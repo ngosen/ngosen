@@ -32,7 +32,7 @@ class GtkLearnedTest(unittest.TestCase):
         self.file = learned.path()
         write(self.file, SAVED)
         self.addCleanup(learned.remove_files, self.file)
-        self.dbus = FakeDBusHandler(values={"GuessDiacritics": "False"})
+        self.dbus = FakeDBusHandler(values={"GuessDiacritics": "False", "FixTypos": "False"})
         self.window = window.Window(None, self.dbus)
         self.addCleanup(self.window.destroy)
         self.window.present()

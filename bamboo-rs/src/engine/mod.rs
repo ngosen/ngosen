@@ -489,6 +489,7 @@ pub struct BambooEngine {
     pub(crate) fix_marks: bool,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
+    adds_marks: bool,
     /// The most words a phrase in the box may have; under 2 offers none.
     phrase_words: usize,
     /// The words the suggestion box last showed, for a pick to take.
@@ -585,6 +586,7 @@ impl BambooEngine {
             private_field: false,
             fix_marks: false,
             suggesting: false,
+            adds_marks: true,
             phrase_words: 0,
             suggested: Vec::new(),
             suggested_for: (String::new(), 0),
@@ -1504,6 +1506,8 @@ impl BambooEngine {
         {
             let d = Arc::make_mut(&mut shared);
             d.set_style(self.guess_style());
+            let method = self.preeditor.input_method();
+            d.set_mark_keys(method.keys(), method.tone_keys());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if let Some(reopened) =
@@ -2005,6 +2009,7 @@ impl BambooEngine {
     ) {
         let mut diacritics = Diacritics::new(dictionary, learning);
         diacritics.set_suggesting(self.suggesting);
+        diacritics.set_adding_marks(self.adds_marks);
         diacritics.set_spelling(Arc::clone(&self.dictionary));
         diacritics.set_english(Arc::clone(&self.english_words));
         self.diacritics = Some(Arc::new(diacritics));
@@ -2051,6 +2056,15 @@ impl BambooEngine {
     /// It needs fixing on and a field whose earlier words can change. Off until asked for.
     pub fn set_fix_marks(&mut self, on: bool) {
         self.fix_marks = on;
+    }
+
+    /// Whether Đoán dấu adds marks to words typed without them. Off, it only fixes mistyped
+    /// syllables, and a fix keeps the marks its keys typed: `phmi` becomes `phim`.
+    pub fn set_adding_marks(&mut self, on: bool) {
+        self.adds_marks = on;
+        if let Some(d) = self.diacritics_mut() {
+            d.set_adding_marks(on);
+        }
     }
 
     /// The margin Đoán dấu fixes syllables nothing knows (`phmi` to `phím`) by in runs started

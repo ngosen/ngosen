@@ -121,6 +121,20 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - No emoji on a new install: "Từ khoá có sẵn" starts off. Turn words on on the "Emoji" page, one at a time or with
   "Bật hết" for an emoji, or turn "Từ khoá có sẵn" on.
 - `afaaa` gives `àaaa`: a drawn-out word keeps its marks and the repeated letters have none, as in UniKey.
+- In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay
+  plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
+  it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) on the
+  "Đoán chữ" (Word guessing) page. "Gợi ý chữ" (Word suggestions), "Biết ca dao, tục ngữ
+  và thơ xưa" (Know sayings and old verse) and the marks Cứu chữ offers for words typed without them need it on.
+- `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
+  "Sửa lỗi gõ" (Fixing typos) on the same page, above "Sửa mạnh tay đến đâu" (How boldly to fix). If the user
+  had turned Đoán dấu off before upgrading, the new switch starts off too. With only the new switch on, fixes
+  keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
+  both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back
+  what was typed in apps that report the text.
+- "Đoán cả trong terminal" (Guess in terminals too) works with either switch on. So does "Học từ chữ bạn gõ"
+  (Learn from what you type), including learning corrections from words the user erases and retypes. To stop
+  learning, turn off the learning switch or turn off both Đoán dấu and Fix mistyped words.
 - `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, on by default. Backspace right after the
   space gives back what was typed, and one taken back twice in a row stays as typed from then on. "Bung chữ
   viết tắt khi chat" on the "Gõ tắt" page of the settings window turns it off; that page lists them. In

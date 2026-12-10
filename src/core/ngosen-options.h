@@ -61,7 +61,8 @@ namespace ngosen {
         bool                       retypeAfterSwitch              = true;
         bool                       retoneSelection                = true;
         bool                       rawWordAfterSlash              = true;
-        bool                       guessDiacritics                = true;
+        bool                       guessDiacritics                = false;
+        bool                       fixTypos                       = true;
         int                        guessFixStrength               = 0; // FixStrength: cautious, medium, strong
         bool                       guessInTerminals               = false;
         bool                       guessSayings                   = false;
@@ -94,6 +95,14 @@ namespace ngosen {
         int  waitSurroundingTimeoutMs   = 50;
         int  waitSurroundingShortMs     = 40;
         int  waitSurroundingProbeEvery  = 4;
+
+        // Fixing reads Đoán dấu's table too, so either one loads it.
+        bool learnsWords() const {
+            return usesDiacritics() && learnDiacritics;
+        }
+        bool usesDiacritics() const {
+            return guessDiacritics || fixTypos;
+        }
     };
 
     inline const Options defaultOptions{};

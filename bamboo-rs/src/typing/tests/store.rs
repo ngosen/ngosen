@@ -4,7 +4,7 @@
 
 use super::*;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 fn table() -> Vec<u8> {
     static TABLE: OnceLock<Vec<u8>> = OnceLock::new();
@@ -208,6 +208,84 @@ fn a_bad_table_does_not_open_and_a_bad_file_is_told() {
     teach_ban(&store);
     assert!(store.save_and_wait().is_err());
     assert_eq!(std::fs::read(dir.learned()).unwrap(), b"not a dictionary");
+}
+
+#[test]
+fn a_bad_shared_table_is_refused_like_a_bad_own_one() {
+    let dir = TempDir::new("bad-shared");
+    let mut cut = table();
+    cut.truncate(cut.len() / 2);
+    for bad in [b"not a table".to_vec(), cut] {
+        let own = Store::open(bad.clone(), &[], dir.learned()).err();
+        let shared = Store::open_shared(Arc::new(bad), &[], dir.learned()).err();
+        assert!(own.is_some());
+        assert_eq!(own, shared);
+    }
+    assert!(Store::open_shared(Arc::new(table()), &[], &dir.0).is_err());
+}
+
+/// Types `keys` one at a time into fields on both stores, which must show and offer the same.
+fn type_alike(own: &Store, shared: &Store, keys: &str) -> String {
+    let (mut a, mut b) = (suggesting(own), suggesting(shared));
+    let (mut text_a, mut text_b) = (String::new(), String::new());
+    for c in keys.chars() {
+        type_key(&mut a, &mut text_a, key_of(c));
+        type_key(&mut b, &mut text_b, key_of(c));
+        assert_eq!((&text_a, a.preedit()), (&text_b, b.preedit()), "{keys}");
+        assert_eq!(a.suggestions(), b.suggestions(), "{keys}");
+    }
+    text_a
+}
+
+#[test]
+fn a_store_on_shared_bytes_guesses_and_offers_like_one_of_its_own() {
+    let dir = TempDir::new("shared");
+    let names = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../data/diacritics.names"
+    ))
+    .unwrap();
+    let own = Store::open(table(), &names, dir.0.join("own")).unwrap();
+    let shared = Store::open_shared(Arc::new(table()), &names, dir.0.join("shared")).unwrap();
+    assert_eq!(type_alike(&own, &shared, "toi di hoc "), "toi đi học ");
+    assert_eq!(type_alike(&own, &shared, "phmi nay "), "phmi này ");
+    for keys in [
+        "toi hoc tieng vie",
+        "ta de 2026 ",
+        "chung toi rat vui duoc gap ban. ",
+        "anh nguyen van an o ha noi ",
+    ] {
+        type_alike(&own, &shared, keys);
+    }
+    let mut t = suggesting(&shared);
+    field(&mut t, "toi hoc tieng vie");
+    assert!(t.suggestions().contains(&"việt".to_string()));
+}
+
+#[test]
+fn a_shared_store_reads_the_table_it_was_given() {
+    let dir = TempDir::new("given");
+    let tiny = include_bytes!("../../engine/tiny.timsen").to_vec();
+    let own = Store::open(tiny.clone(), &[], dir.0.join("own")).unwrap();
+    let shared = Store::open_shared(Arc::new(tiny), &[], dir.0.join("shared")).unwrap();
+    // The shipped table gives `bản` here, and other words after `có`.
+    assert_eq!(type_alike(&own, &shared, "ta ban ."), "ta bạn .");
+    type_alike(&own, &shared, "nha ta co ");
+}
+
+#[test]
+fn a_shared_store_keeps_the_owner_until_it_is_dropped() {
+    let dir = TempDir::new("owner");
+    let owner = Arc::new(table());
+    let weak = Arc::downgrade(&owner);
+    let store = Store::open_shared(owner, &[], dir.learned()).unwrap();
+    assert_eq!(field(&mut guessing(&store), "toi di hoc "), "toi đi học ");
+    assert!(weak.upgrade().is_some(), "the store let go of its table");
+    drop(store);
+    assert!(
+        weak.upgrade().is_none(),
+        "the dropped store still holds its table"
+    );
 }
 
 #[test]

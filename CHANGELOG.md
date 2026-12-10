@@ -10,6 +10,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Gõ tắt nay vẫn giữ `ko` như đã gõ nếu bạn đã trả `không` về `ko` bằng Backspace hai lần liên tiếp ở app khác,
+  kể cả khi có lần lưu file thất bại. Ngó Sen cũng chỉ đọc lại file ghi nhớ các chữ này khi file thay đổi. (#1264)
 - Ô "Giữ chữ như đã gõ khi trả về" ở trang Đoán dấu nay có các mức Một lần, Hai lần và Ba lần, mặc định Hai lần.
   Mức này quy định phải trả lại chữ Đoán dấu đã đổi bao nhiêu lần bằng Backspace hoặc Ctrl để chữ đó được giữ
   nguyên như gõ. Khi cập nhật, Một lần giữ nguyên, còn Năm lần và Không bao giờ chuyển sang Ba lần. Máy đã lưu

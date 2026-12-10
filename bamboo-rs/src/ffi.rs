@@ -503,7 +503,7 @@ pub unsafe extern "C" fn ShorthandRemoveFile(path: *const c_char) -> *mut c_char
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetEnglishWords(engine: usize, list: usize) {
     let words = handles::word_list(list).unwrap_or_default();
-    handles::with_engine(engine, |e| e.english_words = words);
+    handles::with_engine(engine, |e| e.set_english_words(words));
 }
 
 /// Keys that start a word in `list` are never cut back to the Vietnamese word they broke;

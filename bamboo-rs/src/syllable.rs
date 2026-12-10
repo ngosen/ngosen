@@ -20,6 +20,17 @@ pub(crate) fn is_syllable(text: &str) -> bool {
         && stop_final_has_tone(text)
 }
 
+/// True for a word with vowels that is no syllable, wherever its tone stands (`ápps`, `bôp`, not
+/// `hoà`); consonants alone, as chat shorthand `đc`, are not taken for one.
+pub(crate) fn misspells_syllable(text: &str) -> bool {
+    if !has_vowel(text) {
+        return false;
+    }
+    let mut engine = Engine::with_config(InputMethod::default(), default_config());
+    engine.rebuild_from_text(text);
+    !engine.is_vietnamese_word() || !stop_final_has_tone(text)
+}
+
 /// The engine also accepts a lone onset such as `ngh`, a syllable still being typed.
 fn has_vowel(text: &str) -> bool {
     crate::text::without_diacritics(text)
@@ -36,4 +47,29 @@ fn stop_final_has_tone(text: &str) -> bool {
     lower
         .chars()
         .any(|c| "áắấéếíóốớúứýạặậẹệịọộợụựỵ".contains(c))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::misspells_syllable;
+
+    #[test]
+    fn misspelled_syllables_need_a_vowel() {
+        for word in ["ápps", "đuong", "uỏng", "đẻee", "bôp"] {
+            assert!(misspells_syllable(word), "{word}");
+        }
+        for word in [
+            "hòa",
+            "hoà",
+            "Hà",
+            "cười",
+            "ĐƯỜNG",
+            "khóc",
+            "đạp",
+            "đc",
+            "hđld",
+        ] {
+            assert!(!misspells_syllable(word), "{word}");
+        }
+    }
 }

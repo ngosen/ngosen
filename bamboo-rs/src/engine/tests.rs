@@ -2382,6 +2382,68 @@ fn engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEn
 }
 
 #[test]
+fn a_slip_that_marks_an_english_word_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let english: Arc<WordList> = Arc::new(["apps".to_string()].into_iter().collect());
+    let mut e = keeping_slips(engine_on(&dictionary));
+    e.set_english_words(Arc::clone(&english));
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("maays", ' '), ("aspps", '.')].repeat(3),
+    );
+    assert_eq!(field[1], "ápps");
+    assert_eq!(times_learned(&dictionary, "ápps"), 0);
+
+    let mut e = engine_on(&dictionary);
+    e.set_english_words(english);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("may", ' '), ("apps", ' '), ("nay", ' ')],
+    );
+    assert_eq!(field[2], "apps");
+}
+
+#[test]
+fn a_learned_english_slip_left_as_guessed_is_not_learned_again() {
+    let dictionary = shared_dictionary();
+    let learning = learning_on();
+    for _ in 0..3 {
+        learning.teach(
+            &mut dictionary.lock().unwrap(),
+            &[Some("mấy"), Some("ápps")],
+        );
+    }
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(Arc::clone(&dictionary), learning);
+    e.set_english_words(Arc::new(["apps".to_string()].into_iter().collect()));
+    let mut field = Vec::new();
+    let typed = [("toi", ' '), ("may", ' '), ("apps", ' '), ("nay", '.')];
+    type_into(&mut e, &mut field, &typed.repeat(3));
+    assert_eq!(field[2], "ápps");
+    assert_eq!(times_learned(&dictionary, "ápps"), 3);
+}
+
+#[test]
+fn a_dictionary_word_english_without_marks_is_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = keeping_slips(new_test_engine(&["hmông"], false));
+    e.set_diacritics(Arc::clone(&dictionary), learning_on());
+    e.set_english_words(Arc::new(["hmong".to_string()].into_iter().collect()));
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("nguwowfi", ' '), ("hmoong", '.')].repeat(2),
+    );
+    assert_eq!(field[1], "hmông");
+    assert_eq!(times_learned(&dictionary, "hmông"), 2);
+}
+
+#[test]
 fn word_ends_restore_the_run_through_timsen() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();

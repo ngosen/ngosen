@@ -18,6 +18,7 @@ use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, TOUCH_BONUS, 
 use super::offered;
 use super::recency::Recency;
 use crate::dry::is_dry;
+use crate::syllable::misspells_syllable;
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
@@ -700,6 +701,7 @@ pub struct Diacritics {
     dictionary: Arc<Mutex<Dictionary>>,
     /// Spellings a word typed without marks may mean as it is.
     spelling: Arc<super::Dictionary>,
+    english: Arc<super::WordList>,
     learning: Arc<Learning>,
     /// The learning epoch when the run started.
     run_epoch: u64,
@@ -1043,6 +1045,7 @@ impl Diacritics {
         Diacritics {
             dictionary,
             spelling: Arc::default(),
+            english: Arc::default(),
             learning,
             run_epoch,
             run_forgets,
@@ -1097,6 +1100,27 @@ impl Diacritics {
 
     pub fn set_spelling(&mut self, spelling: Arc<super::Dictionary>) {
         self.spelling = spelling;
+    }
+
+    pub fn set_english(&mut self, english: Arc<super::WordList>) {
+        self.english = english;
+    }
+
+    /// Learns `run`, less the marked words that are no syllable and English without their marks:
+    /// a slip such as `ápps`, which would otherwise mark `apps` each time it is typed again.
+    fn teach(&self, dictionary: &mut Dictionary, run: &[Option<&str>]) {
+        let english_slip = |w: &str| {
+            let plain = without_diacritics(w);
+            plain != w
+                && self.english.contains(&plain.to_lowercase())
+                && !self.spelling.contains(&w.to_lowercase())
+                && misspells_syllable(w)
+        };
+        let run: Vec<Option<&str>> = run.iter().map(|w| w.filter(|w| !english_slip(w))).collect();
+        // Nothing left to learn must not mark the saved dictionary as changed.
+        if run.iter().any(Option::is_some) {
+            self.learning.teach(dictionary, &run);
+        }
     }
 
     /// The margin runs started from now on fix syllables the table does not know by, or None
@@ -1775,7 +1799,7 @@ impl Diacritics {
         // Checked under the lock a forget takes, as in `learn`.
         let mut dictionary = lock(&self.dictionary);
         if self.learning.allows(self.run_epoch) {
-            self.learning.teach(&mut dictionary, &run);
+            self.teach(&mut dictionary, &run);
         }
     }
 
@@ -2261,7 +2285,7 @@ impl Diacritics {
             // Checked under the lock a forget takes, so none comes between the check and the learning.
             let mut dictionary = lock(&self.dictionary);
             if self.learning.allows(self.run_epoch) {
-                self.learning.teach(&mut dictionary, &run);
+                self.teach(&mut dictionary, &run);
             }
         }
         self.learned = shown.len();
@@ -2325,7 +2349,7 @@ impl Diacritics {
         let mut dictionary = lock(&self.dictionary);
         for l in left.iter().filter(|l| allowed(l)) {
             let words: Vec<Option<&str>> = l.words.iter().map(Option::as_deref).collect();
-            self.learning.teach(&mut dictionary, &words);
+            self.teach(&mut dictionary, &words);
         }
     }
 

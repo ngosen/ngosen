@@ -74,7 +74,7 @@ fn fixing_off_still_adds_marks_when_asked() {
 }
 
 #[test]
-fn a_new_level_applies_from_the_next_sentence() {
+fn a_new_level_applies_after_a_full_stop() {
     let dir = TempDir::new("fixing-switch");
     let store = open(&dir.learned());
     for (from, to, first, second) in [

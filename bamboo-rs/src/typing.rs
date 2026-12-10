@@ -592,10 +592,10 @@ impl Typing {
         self.engine.set_counting_plain_words(on);
     }
 
-    /// How Đoán dấu guesses here, now and with any store set later. It ends no sentence: the new
-    /// settings apply at once, to the last word too while it may still change, but the sentence
-    /// being guessed keeps the `fixing` level it began with until it ends (`.`, Enter, `reset`)
-    /// or outgrows the words guessed together, as on Linux.
+    /// How Đoán dấu guesses here, now and with any store set later. It ends no sentence: the next
+    /// keys use the new settings, though a word committed before may keep what was decided for it
+    /// then, and the sentence being guessed keeps the `fixing` level it began with until it ends
+    /// (`.`, Enter, `reset`) or outgrows the words guessed together, as on Linux.
     pub fn set_guessing(&mut self, guessing: Guessing) {
         self.guessing = guessing;
         self.apply_guessing();

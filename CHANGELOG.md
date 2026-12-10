@@ -20,6 +20,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Emoji có công tắc "Từ khoá có sẵn" và nút "Bật hết / Tắt hết" cho từng emoji, để chỉ giữ vài emoji mà
   không phải tắt từng từ khoá. Cài mới thì công tắc tắt; máy đang dùng cập nhật lên vẫn giữ bật. (#1252, #1253)
 
+- Luật theo từng app (chế độ gõ, Vim mode, emoji, teencode, gợi ý chữ) nay không còn bị mất hết khi máy hết chỗ
+  trống hoặc fcitx5 bị tắt ngang đúng lúc đang lưu: tệp cũ được giữ nguyên tới khi tệp mới ghi xong. (#PR)
 - Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234, #1241)
 - Version thử `next-build` nay chỉ build khi có tính năng cần test, không còn build lại mỗi lần nhánh `next`
   thay đổi. (#1238)

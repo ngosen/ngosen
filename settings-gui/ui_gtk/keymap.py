@@ -171,7 +171,6 @@ class KeymapPage:
         self._syncing = True
         self.switch.set_active(self.table.enabled)
         self._syncing = False
-        # Tells why a change to the list does not save.
         self.list_group.set_description(
             keymap.read_failed_text() if self.table.read_failed else None
         )

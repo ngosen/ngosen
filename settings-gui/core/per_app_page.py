@@ -85,7 +85,7 @@ class PerAppList:
     def load(self, values=None):
         """Reads again; False when fcitx5 could not be read. values are the saved settings."""
         if values is not None:
-            # A Ngó Sen older than the switch setting always remembers the language per app.
+            # Without ToggleScope the engine remembers the language per app.
             self.each_app = values.get("ToggleScope", "Each app") == "Each app"
         try:
             self.found = per_app.read(self.dbus, self.config_dir)

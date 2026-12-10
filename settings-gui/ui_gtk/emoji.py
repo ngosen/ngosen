@@ -376,7 +376,6 @@ class EmojiPage(SettingsPage):
             " next to them to add it. A word on for several emoji offers all of them. Turn all on"
             " or off sets every word of an emoji at once."
         )
-        # Tells why a change to the words does not save.
         if self.words.read_failed:
             text = read_failed_text() + "\n\n" + text
         self.words_group.set_description(text)

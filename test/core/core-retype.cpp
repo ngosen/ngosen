@@ -314,10 +314,10 @@ namespace {
     void testRetypeGuessedMarks(Mode mode) {
         const Field       field   = makeField("wayland", true);
         const std::string what    = mode == Mode::Sen ? "sen: " : "preedit: ";
-        const auto        typeOff = [&](bool guess, const std::vector<uint32_t>& after) {
+        const auto        typeOff = [&](bool guess, const std::vector<uint32_t>& after, bool fix = false) {
             FakeResources resources;
             resources.mutableOptions().guessDiacritics = guess;
-            resources.mutableOptions().fixTypos        = guess;
+            resources.mutableOptions().fixTypos        = guess || fix;
             return retypeInApp(resources, field, mode, "toi go phim", after);
         };
         std::string text = typeOff(true, {});
@@ -330,6 +330,8 @@ namespace {
         check(text == "toi go phim", what + "Đoán dấu: Esc after Enter puts the typed words back", text);
         text = typeOff(false, {ngosen::key::Return});
         check(text.rfind("toi go phim", 0) == 0, what + "Đoán dấu off: nothing offered", text);
+        text = typeOff(false, {ngosen::key::Return}, true);
+        check(text.rfind("toi go phim", 0) == 0, what + "fixing alone: no marks offered", text);
         Field konsole   = makeField("wayland", true);
         konsole.program = "org.kde.konsole";
         for (const bool inTerminals : {false, true}) {

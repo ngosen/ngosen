@@ -215,6 +215,11 @@ namespace {
         auto fresh = parse("KeepAfter=Three times\n");
         ngosen::upgradeSettings(fresh, false);
         check("a fresh install keeps the KeepAfter it reads", value(fresh, "KeepAfter") == "Three times");
+        for (const char* removed : {"Five times", "Never"}) {
+            auto system = parse(std::string("KeepAfter=") + removed + "\n");
+            ngosen::upgradeSettings(system, false);
+            check(std::string("a system-wide ") + removed + " becomes Three times", value(system, "KeepAfter") == "Three times");
+        }
     }
 
     void testReleaseAnnouncedOnce() {

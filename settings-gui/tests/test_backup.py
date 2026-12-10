@@ -147,6 +147,16 @@ class RoundTripTest(unittest.TestCase):
         self.assertTrue(backup.apply(target, {"config": {"EmojiBuiltinWords": "False"}}))
         self.assertEqual(target.values["EmojiBuiltinWords"], "False")
 
+    def test_an_older_backup_moves_put_back_choices_since_removed(self):
+        target = fake_fcitx.FakeDBusHandler()
+        for stored, restored in (
+            ("Five times", "Three times"),
+            ("Never", "Three times"),
+            ("Three times", "Three times"),
+        ):
+            self.assertTrue(backup.apply(target, {"config": {"KeepAfter": stored}}))
+            self.assertEqual(target.values["KeepAfter"], restored, stored)
+
     def test_a_backup_does_not_bring_back_a_notice_already_shown(self):
         for mark in ("LearningAnnounced", "ChatShorthandAnnounced"):
             target = fake_fcitx.FakeDBusHandler({mark: "True"})

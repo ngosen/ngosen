@@ -128,6 +128,9 @@ def apply(dbus, backup):
         # A backup made before the switch was saved by someone who had the built-in emoji words.
         if config:
             config.setdefault("EmojiBuiltinWords", "True")
+        # Choices since removed: the closest one left.
+        if config.get("KeepAfter") in ("Five times", "Never"):
+            config["KeepAfter"] = "Three times"
         ok = dbus.set_config(config) and ok
     if "rules" in backup and "switches" not in backup and _edition(backup) != "ibus":
         # A backup from before switches existed: today's switches would override its rules.

@@ -168,18 +168,16 @@ namespace ngosen {
         return changed;
     }
 
-    // Old fcitx5 saved the default Three times too, so it moves to the new default; removed choices take the highest left.
-    static void upgradeKeepAfter(fcitx::RawConfig& settings) {
+    // Removed choices take the highest left wherever they were written. Old fcitx5 saved the default
+    // Three times too, so only the user's own file moves it to the new default.
+    static void upgradeKeepAfter(fcitx::RawConfig& settings, bool saved) {
         const auto* stored = settings.valueByPath("KeepAfter");
         if (stored == nullptr)
             return;
-        static const std::pair<const char*, const char*> renamed[] = {{"Three times", "Two times"}, {"Five times", "Three times"}, {"Never", "Three times"}};
-        for (const auto& [from, to] : renamed) {
-            if (*stored == from) {
-                settings.setValueByPath("KeepAfter", to);
-                return;
-            }
-        }
+        if (*stored == "Five times" || *stored == "Never")
+            settings.setValueByPath("KeepAfter", "Three times");
+        else if (saved && *stored == "Three times")
+            settings.setValueByPath("KeepAfter", "Two times");
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
@@ -201,8 +199,8 @@ namespace ngosen {
         // New installs start without the built-in emoji keywords; users who had them keep them.
         if (saved && from < 3 && settings.valueByPath("EmojiBuiltinWords") == nullptr)
             settings.setValueByPath("EmojiBuiltinWords", "True");
-        if (saved && from < 4)
-            upgradeKeepAfter(settings);
+        if (from < 4)
+            upgradeKeepAfter(settings, saved);
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

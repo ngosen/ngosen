@@ -220,3 +220,17 @@ fn a_pick_taken_back_leaves_what_another_field_learned() {
     assert!(a.take_back_pick().is_some());
     assert_eq!(typed(&mut b, "ohim "), "phím ");
 }
+
+#[test]
+fn a_pick_taken_back_after_a_forget_brings_no_count_back() {
+    let dir = TempDir::new("corrected-cleared-taken-back-after-forget");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    type_over(&mut t, "ohim", "phim");
+    pick_over(&mut t, "ohim", "ph", "phần");
+    store.forget().unwrap();
+    assert!(t.take_back_pick().is_some());
+    typed(&mut t, "im ");
+    type_over(&mut t, "ohim", "phim");
+    assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}

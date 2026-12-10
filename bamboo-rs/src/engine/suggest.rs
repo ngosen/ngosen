@@ -98,10 +98,12 @@ impl BambooEngine {
         self.commit_preedit_and_reset(format!("{word} "));
         self.picked_from = Some(typed);
         self.pick_replaced = before.and_then(|(word, since, before)| {
-            let after = self.diacritics.as_ref()?.typed_over_state(&word);
+            let d = self.diacritics.as_ref()?;
+            let (after, picked_at) = (d.typed_over_state(&word), d.learning_epoch());
             Some(PickReplaced {
                 word,
                 since,
+                picked_at,
                 before,
                 after,
             })
@@ -140,7 +142,9 @@ impl BambooEngine {
         self.rebuild_preedit(&typed);
         // The word typed instead of the pick replaces the reopened word as the pick would have.
         if let Some(r) = replaced {
-            if let Some(d) = self.diacritics.as_ref() {
+            if let Some(d) = self.diacritics.as_ref()
+                && d.learns_since(r.picked_at)
+            {
                 d.restore_typed_over(&r.word, &r.after, r.before);
             }
             // Begun before a forget, the word still counts nothing.

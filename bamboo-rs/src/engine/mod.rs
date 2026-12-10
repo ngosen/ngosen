@@ -514,6 +514,8 @@ fn ends_chat_word(end: Option<char>) -> bool {
 struct PickReplaced {
     word: String,
     since: u64,
+    /// The learning epoch right after the pick: a forget or toggle since leaves the word alone.
+    picked_at: u64,
     before: diacritics::TypedOver,
     after: diacritics::TypedOver,
 }

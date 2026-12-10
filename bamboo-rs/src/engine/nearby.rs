@@ -8,12 +8,12 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use bamboo_core::Engine;
+use bamboo_core::{Engine, Mode, OutputOptions};
 use timsen::Nearby;
 
 use super::BambooEngine;
 use crate::spelling::VietnameseSpelling;
-use crate::text::without_diacritics;
+use crate::text::{has_any_vietnamese_vowel, without_diacritics};
 
 /// Each row of letter keys with how far it is shifted to the right of the top row, in key widths.
 const ROWS: [(&str, f32); 3] = [("qwertyuiop", 0.0), ("asdfghjkl", 0.25), ("zxcvbnm", 0.75)];
@@ -440,17 +440,25 @@ impl BambooEngine {
         self.words_of(slips)
     }
 
-    /// Whether `keys` start no Vietnamese syllable and spell no English or kept word, so are
-    /// seldom meant as typed.
+    /// Whether `keys` start no Vietnamese syllable and neither they nor the word they show are an
+    /// English or kept word, so are seldom meant as typed.
     fn starts_no_word(&self, keys: &str) -> bool {
-        if self.english_words.contains(keys) || self.keep_guard.contains(keys) {
+        let listed = |w: &str| self.english_words.contains(w) || self.keep_guard.contains(w);
+        if listed(keys) || (self.typing_alone().word_typed(keys)).is_some_and(|w| listed(&w)) {
             return false;
         }
-        let onset = keys
-            .split(|c| "aeiouyw".contains(c))
-            .next()
-            .unwrap_or_default();
-        !onset.is_empty() && !self.typed_alone(onset.chars()).is_vietnamese_prefix()
+        // Which keys type a vowel depends on the input method and its settings (a leading w).
+        let mut engine = self.typed_alone(std::iter::empty());
+        for key in keys.chars() {
+            engine.process_key(key, Mode::Vietnamese);
+            if has_any_vietnamese_vowel(&engine.get_processed_str(OutputOptions::LOWER_CASE)) {
+                return false;
+            }
+            if !engine.is_vietnamese_prefix() {
+                return true;
+            }
+        }
+        false
     }
 
     /// The words that keys one slip away from `keys` would have typed and that differ from

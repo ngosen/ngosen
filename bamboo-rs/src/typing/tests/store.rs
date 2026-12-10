@@ -1564,6 +1564,23 @@ fn a_touch_fixes_keys_no_syllable_starts_with_more_readily() {
 }
 
 #[test]
+fn a_leading_w_that_types_no_vowel_counts_as_no_onset() {
+    let dir = TempDir::new("tap-no-onset-w");
+    let store = open(&dir.learned());
+    let tapped = type_tapping(&store, "cho toi hai wuyen sach. ", Some(('w', 'q', 0.3)));
+    assert!(tapped.contains(" quyển "), "{tapped}");
+}
+
+#[test]
+fn keys_shown_as_a_kept_word_get_no_onset_bonus() {
+    let dir = TempDir::new("tap-no-onset-kept");
+    let store = open(&dir.learned());
+    // `ddtu` shows đtu, a kept word, though the keys themselves are in no list.
+    let tapped = type_tapping(&store, "nhows ddtu ", Some(('t', 'a', 0.3)));
+    assert!(tapped.contains(" đtu "), "{tapped}");
+}
+
+#[test]
 fn trying_keys_writes_nothing_to_the_store() {
     // Words left alone, put back and typed over count in memory until they are learned, so a
     // copy that counted them would bring the learning on early: compare after every round.

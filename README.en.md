@@ -93,11 +93,14 @@ Qt version on KDE Plasma:
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
-- Đoán dấu (adding marks): typing `toi di hoc` gives `toi đi học`, and `tôi khong biet` gives
-  `tôi không biết`. The first word of a sentence keeps the marks you typed, as nothing before it tells
-  which it needs; a slip of the finger there is still fixed. Once a sentence has a word you typed with
-  marks, a plain word that is a word as it is stays so (`tôi thay pin` keeps `thay`): someone who types
-  marks left it plain on purpose. Names of people and places of two words or more, typed with each word
+- Đoán dấu (adding marks) is off by default because it can also change words you meant to leave plain
+  (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" on the "Đoán chữ"
+  (Word guessing) settings page. Upgrading turns Đoán dấu off in saved settings, even if it was on.
+  When it is on, typing `toi di hoc` gives `toi đi học`, and `tôi khong biet` gives `tôi không biết`.
+  The first word of a sentence keeps the marks you typed, as nothing before it tells which it needs.
+  Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so
+  (`tôi thay pin` keeps `thay`): someone who types marks left it plain on purpose.
+  Names of people and places of two words or more, typed with each word
   capitalized mid-sentence, take their marks from a list of 15,170 names (from Wikidata), rare ones included.
   With "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) on, ca dao, tục ngữ and old verse
   typed without marks take theirs from a list of about 43,000 lines once four words in a row match
@@ -106,12 +109,17 @@ Qt version on KDE Plasma:
   row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
   (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
   prose, such as `có thể thay đổi`, the box waits for one more word of the line.
-  On by default; turn it
-  off on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
-  levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed
-  (`van còn` back to `van con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả
-  trong terminal" (Guess in terminals too) is on: there it cannot correct earlier words, so it guesses
-  wrong more often. It learns from what you type; see [What word guessing learns](#what-word-guessing-learns).
+  Cứu chữ also needs Đoán dấu to offer marks for words typed without them.
+- "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
+  Word guessing page, above the three levels of "Sửa mạnh tay đến đâu" (How boldly to fix). If you had turned
+  Đoán dấu off before upgrading, the new switch starts off too. With only Fix mistyped words on, a fix keeps
+  the marks you typed. `phmi` becomes `phim`, `phmis` becomes `phím`, `mguoifw` becomes `người` and
+  `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
+  fixed words can also get marks (`bàn phmi` becomes `bàn phím`). Backspace right after the space puts
+  a word Ngó Sen marked or fixed back as typed (`phim` back to `phmi`). To use either switch in
+  terminals and old X11 apps using XIM, turn on "Đoán cả trong terminal" (Guess in terminals too).
+  There Ngó Sen cannot correct earlier words, so it guesses wrong more often. Both features learn
+  from what you type. See [What word guessing learns](#what-word-guessing-learns).
 - Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
@@ -136,8 +144,8 @@ See [CHANGELOG.md](CHANGELOG.md) for details of each version.
 
 ### What word guessing learns
 
-While Đoán dấu is on, it learns from what you type. Learning is on by default, and the first time it
-learns, a desktop notification says so once.
+While Đoán dấu or Fix mistyped words is on, Ngó Sen learns from what you type. Learning is on by default,
+and the first time it learns, a desktop notification says so once.
 
 - What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
   put back as typed with Backspace as many times as set (twice by default) after a wrong guess (the count
@@ -151,7 +159,7 @@ learns, a desktop notification says so once.
   learned, its count stays in memory and starts again when fcitx5 restarts.
 - Fading: words the guessing table lacks, such as the name `gemini`, fade, with marks or without. Once
   their counts add up to more than 260, they are halved, more than once if needed, as are the runs of two
-  or three words holding one; a word whose count reaches zero is forgotten, so Đoán dấu may fix it again.
+  or three words holding one; a word whose count reaches zero is forgotten, so Ngó Sen may fix it again.
   A word you keep typing is learned again, so it lasts longer than a slip left alone. Words in the table,
   and runs of only such words, never fade.
 - What is kept: runs of one, two and three words with how often each came, and where a run of typing
@@ -161,7 +169,7 @@ learns, a desktop notification says so once.
 - Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
   not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
   (below) are learned in a terminal with the slip fix switch on the "Gõ tắt" page instead. Nothing in Off
-  mode, or with Đoán dấu or learning off.
+  mode, with both Đoán dấu and Fix mistyped words off, or with learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
   when there is something new and when fcitx5 quits. Nothing is sent anywhere.
 - Used lately: so the suggestion box can offer the words you used lately first, Ngó Sen also notes when
@@ -171,13 +179,13 @@ learns, a desktop notification says so once.
   with it.
 - Words you erase and retype: press Backspace right after a wrong word (a wrong fix, or a typo like
   `cvais`), erase it and type the right word (`cái`) the same way twice in a row, and from then on `cvais`
-  and Space gives `cái`; Đoán dấu still places its marks as it did for the word you retyped. Only learned
-  when the old word is no Vietnamese or English word, no chat abbreviation and not in capitals, the new one
+  and Space gives `cái` with the marks from the word you retyped. Only learned when the old word is no
+  Vietnamese or English word, no chat abbreviation and not in capitals, the new one
   is in the spelling list, and without marks they differ in one or two letters (words that differ only in
   marks are left to Đoán dấu). Backspace right after the change gives back what you typed and stops it.
-  Only where Đoán dấu runs, the output is Unicode and the text is for people: not in address bars or
-  password fields, as for chat abbreviations; in a terminal only with the slip fix switch on the "Gõ tắt"
-  page on, and only into words with marks. The words it changes are kept in
+  Only where Đoán dấu or Fix mistyped words runs, the output is Unicode and the text is for people: not in
+  address bars or password fields, as for chat abbreviations; in a terminal only with the slip fix switch
+  on the "Gõ tắt" page on, and only into words with marks. The words it changes are kept in
   `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
   words; with learning off it stops changing them but keeps the list. On the "Đoán chữ" page, "Xem chữ được thay"
   (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.

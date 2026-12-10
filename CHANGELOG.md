@@ -10,6 +10,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Khi bật học, Đoán dấu nay tính cả lần bạn bấm Backspace vào chữ sai rồi chọn chữ đúng trong Khung gợi ý.
+  Chỉ chọn để sửa chữ đã gõ mới được tính. Đoán dấu vẫn học sau hai lần sửa liền và nay nhớ lần đầu cả khi
+  bạn khởi động lại máy hay Ngó Sen. (#1268)
 - Nhật ký gõ nay ghi lý do khi Ngó Sen chuyển sang gõ không dấu: app làm sai một lần xoá nên Ngó Sen gõ phím như
   đã bấm (và giữ như vậy trong ô đó hay trong cả app tới khi khởi động lại fcitx5), một chữ được giữ nguyên như
   gõ, hoặc tiếng Việt vừa bị tắt bằng phím tắt hay menu. Nhờ vậy nhật ký người dùng gửi lên cho biết vì sao bị

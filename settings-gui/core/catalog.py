@@ -227,9 +227,9 @@ HINTS = {
         " or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
     ),
     "FixTypos": N_(
-        "Fixes a word whose keys slipped, keeping the marks you typed: phmi becomes phim, mguoifw"
-        " becomes người. A word typed right is never given marks it did not have. Backspace right"
-        " after a fixed word puts it back as typed."
+        "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim,"
+        " mọi mguoifw becomes mọi người. A word you typed without marks, such as mac, is given none."
+        " Backspace right after a fixed word puts it back as typed."
     ),
     "GuessFixStrength": N_(
         "Stronger fixes more typos, and now and then changes a word that was right. A new level"

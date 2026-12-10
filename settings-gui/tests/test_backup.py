@@ -147,6 +147,16 @@ class RoundTripTest(unittest.TestCase):
         self.assertTrue(backup.apply(target, {"config": {"EmojiBuiltinWords": "False"}}))
         self.assertEqual(target.values["EmojiBuiltinWords"], "False")
 
+    def test_an_older_backup_turns_guessing_off_as_upgrading_does(self):
+        for guessing in ("True", "False"):
+            target = fake_fcitx.FakeDBusHandler({"FixTypos": "True", "GuessDiacritics": "True"})
+            self.assertTrue(backup.apply(target, {"config": {"GuessDiacritics": guessing}}))
+            self.assertEqual(target.values["GuessDiacritics"], "False")
+            self.assertEqual(target.values["FixTypos"], guessing)
+        newer = {"GuessDiacritics": "True", "FixTypos": "False"}
+        self.assertTrue(backup.apply(target, {"config": newer}))
+        self.assertEqual(target.values, {**target.values, **newer})
+
     def test_a_backup_does_not_bring_back_a_notice_already_shown(self):
         for mark in ("LearningAnnounced", "ChatShorthandAnnounced"):
             target = fake_fcitx.FakeDBusHandler({mark: "True"})

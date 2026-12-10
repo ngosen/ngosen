@@ -573,6 +573,14 @@ msgid "Show"
 msgstr "Xem"
 
 #: src/ngosen-engine.cpp
+msgid "Ngó Sen fixes slipped keys as you type"
+msgstr "Ngó Sen sửa chữ gõ trượt phím khi bạn gõ"
+
+#: src/ngosen-engine.cpp
+msgid "Words with a slipped key are fixed and keep the marks you typed. In most apps, Backspace right after the space gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Word guessing page."
+msgstr "Chữ gõ trượt phím được sửa, giữ đúng dấu bạn gõ. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ. Để sửa đúng hơn, Ngó Sen lưu những chữ có dấu bạn gõ, ngay trên máy này. Xem những gì đã học, quên hết hoặc tắt ở trang Đoán chữ."
+
+#: src/ngosen-engine.cpp
 msgid "Đoán dấu adds marks as you type"
 msgstr "Đoán dấu thêm dấu khi bạn gõ"
 
@@ -3021,8 +3029,8 @@ msgid "Words are kept in lower case with marks placed the new way, so View can l
 msgstr "Chữ được lưu ở dạng chữ thường và đặt dấu kiểu mới, nên khi Xem có thể khác chữ bạn gõ."
 
 #: settings-gui/core/learned.py
-msgid "Never in password or private fields, nor in a terminal when Ngó Sen can tell it hides what you type, which it judges from signs and can miss. Nothing in Off mode, or with Đoán dấu or learning off; turning learning off stops it at once."
-msgstr "Không học trong ô mật khẩu hay ô báo là riêng tư, và trong terminal khi Ngó Sen nhận ra terminal đang giấu chữ (đoán theo dấu hiệu nên có thể sót). Không học ở chế độ Off, hay khi tắt Đoán dấu hoặc tắt học; tắt học có hiệu lực ngay."
+msgid "Never in password or private fields, nor in a terminal when Ngó Sen can tell it hides what you type, which it judges from signs and can miss. Nothing in Off mode, with both Đoán dấu and Fix mistyped words off, or with learning off; turning learning off stops it at once."
+msgstr "Không học trong ô mật khẩu hay ô báo là riêng tư, và trong terminal khi Ngó Sen nhận ra terminal đang giấu chữ (đoán theo dấu hiệu nên có thể sót). Không học ở chế độ Off, khi tắt cả Đoán dấu lẫn Sửa chữ gõ sai, hoặc khi tắt học; tắt học có hiệu lực ngay."
 
 #: settings-gui/core/learned.py
 msgid "Kept in {} as plain text only you can read, saved every 5 minutes when there is something new and when fcitx5 quits. Nothing is sent anywhere."

@@ -24,7 +24,9 @@ fn an_abbreviation_inside_an_address_or_a_name_stays_as_typed() {
     for input in ["ae@x ", "ko_x ", "ko/x ", "ko#x ", "ko=x ", "ko-x "] {
         assert_eq!(typed_with(input), input);
     }
-    for input in ["ko ", "ko, ", "ko. ", "ko! ", "ko? ", "ko) ", "ko\" "] {
+    for input in [
+        "ko ", "ko, ", "ko. ", "ko! ", "ko? ", "ko) ", "ko\" ", "ko* ", "ko(co) ",
+    ] {
         assert_eq!(typed_with(input), format!("không{}", &input[2..]));
     }
     // The user's own macros expand at any mark.

@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 - Gõ `ae@gmail.com`, `ko_x` hay `ko/x` nay ra đúng như đã gõ. Chữ tắt có sẵn khi chat chỉ bung khi bấm Space,
-  Enter hoặc gõ một trong các dấu `, . ! ? ; : ) ] } " '`. Gõ dấu khác ngay sau chữ tắt thì chữ giữ nguyên.
+  Enter hoặc gõ một trong các dấu `, . ! ? ; : ( ) ] } " ' *`. Gõ dấu khác ngay sau chữ tắt thì chữ giữ nguyên.
   Các mục Gõ tắt tự thêm vẫn bung sau mọi dấu. (#1267)
 - Gõ tắt nay vẫn giữ `ko` như đã gõ nếu bạn đã trả `không` về `ko` bằng Backspace hai lần liên tiếp ở app khác,
   kể cả khi có lần lưu file thất bại. Ngó Sen cũng chỉ đọc lại file ghi nhớ các chữ này khi file thay đổi. (#1264)

@@ -264,8 +264,9 @@ fn a_word_kept_by_two_apps_is_learned_as_typed() {
     put_back(&b, "toi chat ");
     a.save_and_wait().unwrap();
     b.save_and_wait().unwrap();
+    let c = kept_after(&dir, 2);
     let mut saved = Vec::new();
-    b.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+    c.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
     let saved = String::from_utf8(saved).unwrap();
     assert!(saved.lines().any(|l| l.ends_with("\tchat")), "{saved}");
 }

@@ -57,6 +57,10 @@ fn names(dir: &Path) -> Vec<String> {
     names
 }
 
+fn forgets(path: &Path) -> String {
+    fs::read_to_string(side_path(path, ".forgets")).unwrap_or_default()
+}
+
 fn sync(job: &SyncJob) -> io::Result<()> {
     job.sync()
 }
@@ -512,26 +516,88 @@ fn a_forget_that_could_not_write_the_dictionary_is_finished_by_the_next_save() {
     let blocker = dir.0.join(".learned.tmp");
     fs::create_dir_all(blocker.join("inside")).unwrap();
     assert!(s.forget(sync).is_err());
-    assert_eq!(
-        read_forgets(&s.path).unwrap(),
-        "",
-        "not told before it is done"
-    );
+    assert!(!s.path.exists());
+    assert_eq!(forgets(&s.path), "1 pending\n", "a file is left");
     assert!(s.save_now(sync).is_err());
     assert_eq!(restore(&s), table_alone, "the old file is not read back");
     fs::remove_dir_all(&blocker).unwrap();
     assert_eq!(s.save_now(sync), Ok(Saved::Written));
     assert_eq!(lines(&s.path), 1);
-    assert_eq!(read_forgets(&s.path).unwrap(), "1\n");
+    assert_eq!(forgets(&s.path), "1\n");
 }
 
 #[test]
-fn removing_files_that_fails_part_way_tells_no_one() {
+fn removing_files_that_fails_part_way_lets_no_one_write_back() {
     let dir = TempDir::new("remove-part-way");
-    let path = dir.0.join("learned");
-    fs::create_dir_all(recency_path(&path).join("inside")).unwrap();
-    assert!(remove_files(&path).is_err());
-    assert_eq!(read_forgets(&path).unwrap(), "");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    let table_alone = restore(&a);
+    learn(&a);
+    a.save_now(sync).unwrap();
+    learn(&b);
+    let blocker = recency_path(&a.path);
+    fs::create_dir_all(blocker.join("inside")).unwrap();
+    assert!(remove_files(&a.path).is_err());
+    assert!(
+        b.save_now(sync).is_err(),
+        "nothing is written while the forget is not done"
+    );
+    fs::remove_dir_all(&blocker).unwrap();
+    assert_eq!(b.reload(), Ok(()));
+    assert_eq!(restore(&store(&dir.0)), table_alone);
+    assert_eq!(forgets(&a.path), "1\n");
+}
+
+#[test]
+fn a_forget_finished_late_is_not_undone_by_another_app() {
+    let dir = TempDir::new("forget-late");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    let table_alone = restore(&a);
+    learn(&a);
+    a.save_now(sync).unwrap();
+    learn(&b);
+    let blocker = recency_path(&a.path);
+    fs::create_dir_all(blocker.join("inside")).unwrap();
+    assert!(a.forget(sync).is_err());
+    let _ = b.save_now(sync);
+    fs::remove_dir_all(&blocker).unwrap();
+    a.save_now(sync).unwrap();
+    assert_eq!(restore(&store(&dir.0)), table_alone);
+}
+
+#[test]
+fn forgetting_the_files_before_their_directory_exists_reaches_an_open_store() {
+    let dir = TempDir::new("forget-no-dir");
+    let sub = dir.0.join("sub");
+    let a = store(&sub);
+    let table_alone = restore(&a);
+    learn(&a);
+    assert!(remove_files(&a.path).is_ok());
+    let _ = a.save_now(sync);
+    assert_eq!(restore(&store(&sub)), table_alone);
+}
+
+#[test]
+fn the_first_reload_after_a_forget_elsewhere_tells_what_it_could_not_read() {
+    let dir = TempDir::new("forget-reload-unread");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    assert_eq!(a.forget(sync), Ok(()));
+    learn_correction(&a);
+    a.save_now(sync).unwrap();
+    let corrections = corrections_path(&a.path);
+    fs::remove_file(&corrections).unwrap();
+    fs::create_dir_all(corrections.join("inside")).unwrap();
+    assert!(b.reload().is_err());
+}
+
+#[test]
+fn a_correction_is_dropped_while_the_kept_words_cannot_be_read() {
+    let dir = TempDir::new("drop-kept-unread");
+    let s = store(&dir.0);
+    learn_correction(&s);
+    assert!(s.save(true));
+    fs::create_dir_all(kept_path(&s.path).join("inside")).unwrap();
+    assert_eq!(s.drop_correction("cvais"), Ok(()));
+    assert!(!corrections_path(&s.path).exists());
 }
 
 #[test]
@@ -606,4 +672,24 @@ fn a_save_stops_when_it_cannot_tell_whether_the_files_were_forgotten() {
     fs::create_dir_all(side_path(&s.path, ".forgets")).unwrap();
     assert!(s.save_now(sync).is_err());
     assert!(!s.path.exists());
+}
+
+#[test]
+fn opening_while_a_forget_is_not_done_reads_none_of_it() {
+    let dir = TempDir::new("open-pending");
+    let s = store(&dir.0);
+    learn_correction(&s);
+    s.save_now(sync).unwrap();
+    let blocker = recency_path(&s.path);
+    fs::create_dir_all(blocker.join("inside")).unwrap();
+    assert!(remove_files(&s.path).is_err());
+    let tiny = || Table::from_bytes(include_bytes!("../engine/tiny.timsen").to_vec()).unwrap();
+    let open = || DiacriticsStore::open(tiny(), String::new(), s.path.clone());
+    assert!(open().learning.corrections_list().is_empty());
+    fs::remove_dir_all(&blocker).unwrap();
+    assert!(open().learning.corrections_list().is_empty());
+    assert!(
+        !corrections_path(&s.path).exists(),
+        "opening finishes the forget"
+    );
 }

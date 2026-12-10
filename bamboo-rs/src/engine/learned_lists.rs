@@ -133,7 +133,7 @@ impl LearnedLists {
         }
         let corrections = &self.corrections;
         self.typed_over
-            .retain(|typed, _| !corrections.contains_key(typed));
+            .retain(|typed, (meant, _)| corrections.get(typed) != Some(meant));
     }
 
     /// The text to keep `part` in; empty when there is nothing, so the file goes.
@@ -169,29 +169,49 @@ impl LearnedLists {
         lines.iter().map(|line| format!("{line}\n")).collect()
     }
 
-    /// `file` with the changes from `base` to `local`: counts that went up add to the file's,
+    /// `file` with the changes from `base` to `local`: counts move by as much as they moved here,
     /// anything else changed takes `local`'s value, and what was left alone keeps the file's.
-    /// Only counts the merge added can reach a correction or keep a word.
+    /// A word is kept by a merge only when other processes added to its count.
     pub fn merged(file: &Self, base: &Self, local: &Self, kept_after: u8) -> LearnedLists {
         let mut out = file.clone();
         overlay(&mut out.corrections, &base.corrections, &local.corrections);
         for typed in changed(&base.typed_over, &local.typed_over) {
+            let theirs = |meant: &str| {
+                (out.typed_over.get(typed))
+                    .filter(|(m, _)| m == meant)
+                    .map(|(_, t)| *t)
+            };
             let Some((meant, n)) = local.typed_over.get(typed) else {
-                out.typed_over.remove(typed);
+                // Only this process's count goes; another process's toward another word stays.
+                if let Some((meant, b)) = base.typed_over.get(typed)
+                    && let Some(t) = theirs(meant)
+                {
+                    let left = t.saturating_sub(*b);
+                    set(
+                        &mut out.typed_over,
+                        typed,
+                        (left > 0).then(|| (meant.clone(), left)),
+                    );
+                }
                 continue;
             };
             // A count toward another word than before starts from nothing.
             let had = (base.typed_over.get(typed))
                 .filter(|(m, _)| m == meant)
                 .map_or(0, |(_, b)| *b);
-            let theirs = (out.typed_over.get(typed))
-                .filter(|(m, _)| m == meant)
-                .map_or(0, |(_, t)| *t);
-            let count = match had < *n {
-                true => theirs.saturating_add(n - had),
-                false => *n,
-            };
-            if had < *n && count >= CORRECTED_AFTER {
+            if *n < had {
+                if let Some(t) = theirs(meant) {
+                    let left = t.saturating_sub(had - n);
+                    set(
+                        &mut out.typed_over,
+                        typed,
+                        (left > 0).then(|| (meant.clone(), left)),
+                    );
+                }
+                continue;
+            }
+            let count = theirs(meant).unwrap_or(0).saturating_add(n - had);
+            if count >= CORRECTED_AFTER {
                 out.typed_over.remove(typed);
                 out.corrections.insert(typed.clone(), meant.clone());
             } else {
@@ -211,17 +231,19 @@ impl LearnedLists {
             }
         }
         for word in changed(&base.put_back, &local.put_back) {
-            let Some(&n) = local.put_back.get(word) else {
-                out.put_back.remove(word);
+            let had = base.put_back.get(word).copied().unwrap_or(0);
+            let n = local.put_back.get(word).copied().unwrap_or(0);
+            let Some(&theirs) = out.put_back.get(word).or((n > had).then_some(&0)) else {
                 continue;
             };
-            let had = base.put_back.get(word).copied().unwrap_or(0);
-            if had >= n {
-                out.put_back.insert(word.clone(), n);
+            if n < had {
+                let left = theirs.saturating_sub(had - n);
+                set(&mut out.put_back, word, (left > 0).then_some(left));
                 continue;
             }
-            let count = (out.put_back.get(word).copied().unwrap_or(0)).saturating_add(n - had);
-            if kept_after > 0 && count >= kept_after {
+            let count = theirs.saturating_add(n - had);
+            // A count reached here alone was kept, or not, as it was put back.
+            if kept_after > 0 && count >= kept_after && theirs > had {
                 out.put_back.remove(word);
                 out.kept.insert(word.clone());
             } else {
@@ -317,6 +339,41 @@ mod tests {
             2,
         );
         assert_eq!(merged, local);
+    }
+
+    #[test]
+    fn a_count_toward_another_word_than_the_correction_is_read_back() {
+        let mut l = typed_over("ohim", "phím", 1);
+        l.corrections.insert("ohim".into(), "phim".into());
+        let mut back = LearnedLists::default();
+        back.read(Part::Corrections, &l.text(Part::Corrections));
+        assert_eq!(back, l);
+    }
+
+    #[test]
+    fn taking_back_a_count_leaves_another_apps_count_alone() {
+        let file = typed_over("ohim", "phím", 1);
+        let base = typed_over("ohim", "phim", 1);
+        let merged = LearnedLists::merged(&file, &base, &LearnedLists::default(), 2);
+        assert_eq!(merged, file);
+    }
+
+    #[test]
+    fn taking_back_counts_keeps_the_ones_from_other_apps() {
+        let merged = LearnedLists::merged(
+            &lists(&[("chat", 2)]),
+            &lists(&[("chat", 1)]),
+            &LearnedLists::default(),
+            3,
+        );
+        assert_eq!(merged, lists(&[("chat", 1)]));
+    }
+
+    #[test]
+    fn counts_from_this_app_alone_are_not_kept_by_a_save() {
+        let local = lists(&[("chat", 2)]);
+        let none = LearnedLists::default();
+        assert_eq!(LearnedLists::merged(&none, &none, &local, 2), local);
     }
 
     #[test]

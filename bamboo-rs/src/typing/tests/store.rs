@@ -1665,3 +1665,15 @@ fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
     assert_eq!(text, "anh chặt\u{0aa9}");
     assert_eq!(t.undo_fix(), None);
 }
+
+#[test]
+fn key_after_backspace_in_an_english_word_adds_to_what_shows() {
+    for (keys, want) in [("mess⌫c", "mesc"), ("kiss⌫c", "kisc"), ("mess⌫c⌫c", "mesc")] {
+        let dir = TempDir::new("mess");
+        let store = open(&dir.learned());
+        let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));
+        t.set_store(Some(&store));
+        assert_eq!(field(&mut t, keys), "", "{keys:?}");
+        assert_eq!(t.preedit(), want, "{keys:?}");
+    }
+}

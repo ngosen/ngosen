@@ -1055,10 +1055,16 @@ impl Diacritics {
     fn teach(&self, dictionary: &mut Dictionary, run: &[Option<&str>]) {
         let english_slip = |w: &str| {
             let plain = without_diacritics(w);
-            plain != w && self.english.contains(&plain.to_lowercase()) && misspells_syllable(w)
+            plain != w
+                && self.english.contains(&plain.to_lowercase())
+                && !self.spelling.contains(&w.to_lowercase())
+                && misspells_syllable(w)
         };
         let run: Vec<Option<&str>> = run.iter().map(|w| w.filter(|w| !english_slip(w))).collect();
-        self.learning.teach(dictionary, &run);
+        // Nothing left to learn must not mark the saved dictionary as changed.
+        if run.iter().any(Option::is_some) {
+            self.learning.teach(dictionary, &run);
+        }
     }
 
     /// The margin runs started from now on fix syllables the table does not know by, or None

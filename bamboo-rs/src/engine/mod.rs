@@ -2023,7 +2023,15 @@ impl BambooEngine {
         diacritics.set_suggesting(self.suggesting);
         diacritics.set_adding_marks(self.adds_marks);
         diacritics.set_spelling(Arc::clone(&self.dictionary));
+        diacritics.set_english(Arc::clone(&self.english_words));
         self.diacritics = Some(Arc::new(diacritics));
+    }
+
+    pub fn set_english_words(&mut self, words: Arc<WordList>) {
+        if let Some(d) = self.diacritics_mut() {
+            d.set_english(Arc::clone(&words));
+        }
+        self.english_words = words;
     }
 
     /// A copy that tries a key shares Đoán dấu and gets its own only when it writes to it.
@@ -2128,6 +2136,7 @@ impl BambooEngine {
 
     /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
     pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
+        self.set_adding_marks(guessing.adds_marks);
         if let Some(d) = self.diacritics_mut() {
             d.set_plain_meant(guessing.plain_words_meant);
             d.set_next_always(guessing.next_words_always);

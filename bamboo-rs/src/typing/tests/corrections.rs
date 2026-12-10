@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-use super::store::{TempDir, open};
+use super::store::{TempDir, marking, open};
 use super::*;
 
 /// A store that learns, kept in `dir`.
@@ -15,6 +15,7 @@ pub(super) fn learning(dir: &TempDir) -> Store {
 /// A field that learns corrections from `store` and offers suggestions.
 pub(super) fn correcting(store: &Store) -> Typing {
     let mut t = telex();
+    t.set_guessing(marking());
     t.set_store(Some(store));
     t.set_suggesting(true);
     t.set_correcting(true);

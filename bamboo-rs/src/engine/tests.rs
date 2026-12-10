@@ -2382,6 +2382,68 @@ fn engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEn
 }
 
 #[test]
+fn a_slip_that_marks_an_english_word_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let english: Arc<WordList> = Arc::new(["apps".to_string()].into_iter().collect());
+    let mut e = keeping_slips(engine_on(&dictionary));
+    e.set_english_words(Arc::clone(&english));
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("maays", ' '), ("aspps", '.')].repeat(3),
+    );
+    assert_eq!(field[1], "ápps");
+    assert_eq!(times_learned(&dictionary, "ápps"), 0);
+
+    let mut e = engine_on(&dictionary);
+    e.set_english_words(english);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("may", ' '), ("apps", ' '), ("nay", ' ')],
+    );
+    assert_eq!(field[2], "apps");
+}
+
+#[test]
+fn a_learned_english_slip_left_as_guessed_is_not_learned_again() {
+    let dictionary = shared_dictionary();
+    let learning = learning_on();
+    for _ in 0..3 {
+        learning.teach(
+            &mut dictionary.lock().unwrap(),
+            &[Some("mấy"), Some("ápps")],
+        );
+    }
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(Arc::clone(&dictionary), learning);
+    e.set_english_words(Arc::new(["apps".to_string()].into_iter().collect()));
+    let mut field = Vec::new();
+    let typed = [("toi", ' '), ("may", ' '), ("apps", ' '), ("nay", '.')];
+    type_into(&mut e, &mut field, &typed.repeat(3));
+    assert_eq!(field[2], "ápps");
+    assert_eq!(times_learned(&dictionary, "ápps"), 3);
+}
+
+#[test]
+fn a_dictionary_word_english_without_marks_is_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = keeping_slips(new_test_engine(&["hmông"], false));
+    e.set_diacritics(Arc::clone(&dictionary), learning_on());
+    e.set_english_words(Arc::new(["hmong".to_string()].into_iter().collect()));
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("nguwowfi", ' '), ("hmoong", '.')].repeat(2),
+    );
+    assert_eq!(field[1], "hmông");
+    assert_eq!(times_learned(&dictionary, "hmông"), 2);
+}
+
+#[test]
 fn word_ends_restore_the_run_through_timsen() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
@@ -5916,11 +5978,68 @@ fn fixing_only_leaves_words_typed_right_as_without_the_table() {
 
 #[test]
 fn fixing_only_keeps_marks_whatever_key_typed_them() {
-    for (method, typed, fixed) in [
-        ("Telex", &[("lfam", ' ')][..], &["làm"][..]),
-        ("VNI", &[("moi5", ' '), ("mguoi72", ' ')], &["mọi", "người"]),
-    ] {
-        assert_eq!(typed_fixing_only(method, true, typed), fixed, "{method}");
+    assert_eq!(typed_fixing_only("Telex", true, &[("lfam", ' ')]), ["làm"]);
+}
+
+/// Types `words` in `method` with the shipped table and English list, adding marks or not.
+fn typed_with_table(method: &str, adding: bool, words: &[(&str, char)]) -> Vec<String> {
+    let mut e = engine_with_default_settings(method);
+    e.english_words = shipped_english_words();
+    e.set_diacritics(real_dictionary(), learning_on());
+    e.set_adding_marks(adding);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, words);
+    field
+}
+
+#[test]
+fn an_english_word_typed_right_is_not_fixed() {
+    for adding in [false, true] {
+        for keys in ["scar", "ensures"] {
+            let field = typed_with_table("Telex", adding, &[("ok", ' '), (keys, ' ')]);
+            assert_eq!(field, ["ok", keys], "adding marks: {adding}");
+        }
+    }
+}
+
+#[test]
+fn a_word_kept_for_its_mark_digits_does_not_teach_that_it_is_meant() {
+    let (dictionary, learning) = (real_dictionary(), learning_on());
+    // Each line in a field of its own, as the app counts plain words outside command lines.
+    let type_line = |keys: &str| {
+        let mut e = engine_with_default_settings("VNI");
+        e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+        e.set_adding_marks(false);
+        e.set_counting_plain_words(true);
+        let mut field = Vec::new();
+        let words: Vec<(&str, char)> = keys.split(' ').map(|w| (w, ' ')).collect();
+        type_into(&mut e, &mut field, &words);
+        field
+    };
+    for _ in 0..3 {
+        type_line("toi go phmi1");
+    }
+    assert_eq!(type_line("toi go phmi"), ["toi", "go", "phim"]);
+}
+
+#[test]
+fn a_word_typed_with_digit_keys_is_not_fixed_apart_from_them() {
+    // The digits stay in the field after the word, so a fix of its letters would leave them there.
+    for adding in [false, true] {
+        for keys in ["mguoi72", "mguoi7"] {
+            let field = typed_with_table("VNI", adding, &[("moi5", ' '), (keys, ' ')]);
+            assert_eq!(field, ["mọi", "mguoi"], "adding marks: {adding}");
+        }
+        // A Telex digit is no mark key: the letters before it are fixed.
+        let field = typed_with_table(
+            "Telex",
+            adding,
+            &[("toi", ' '), ("go", ' '), ("phmi2", ' ')],
+        );
+        assert_eq!(
+            field.last().map(|w| without_diacritics(w)),
+            Some("phim".into())
+        );
     }
 }
 
@@ -5956,9 +6075,25 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_once_the_next_word_ends() {
 }
 
 #[test]
-fn an_extra_key_beside_another_is_fixed_at_the_middle_margin_once_the_next_word_ends() {
+fn the_strongest_margin_fixes_an_extra_key_at_least_as_the_middle_one() {
     let dictionary = real_dictionary();
-    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cvais")] {
+    for margin in [3.0, 2.0] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(margin));
+        let mut field = Vec::new();
+        type_into(
+            &mut e,
+            &mut field,
+            &[("bij", ' '), ("chweir", ' '), ("rooif", ' ')],
+        );
+        assert_eq!(field, ["bị", "chửi", "rồi"], "at {margin}");
+    }
+}
+
+#[test]
+fn an_extra_key_beside_another_is_fixed_below_the_cautious_margin_once_the_next_word_ends() {
+    let dictionary = real_dictionary();
+    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cái")] {
         let mut e = engine_on(&dictionary);
         e.set_fixing(Some(margin));
         let mut field = Vec::new();

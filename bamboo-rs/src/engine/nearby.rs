@@ -33,8 +33,8 @@ pub(crate) const SWAP_BONUS: f64 = 8.0;
 /// often makes another word.
 pub(crate) const BESIDE_BONUS: f64 = 8.0;
 
-/// The one fixing margin the extra key beside its neighbour earns its bonus at: the highest fixes
-/// only what is sure on its own, and at the lowest the bonus fixes too many words meant as typed.
+/// The highest fixing margin the extra key beside its neighbour earns its bonus at: the cautious
+/// margin fixes only what is sure on its own, and a bolder one must fix at least what this one does.
 pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
 
 /// How far a word with one key swapped for a key its touch may have meant beats keeping the word
@@ -377,10 +377,15 @@ impl BambooEngine {
     }
 
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest
-    /// slip that types it.
+    /// slip that types it. Keys that spell an English word were typed right unless a touch says
+    /// another key was meant.
     pub(crate) fn words_near(&self, keys: &str) -> Vec<WordNear> {
         let keys = keys.to_ascii_lowercase();
-        let mut slips = one_slip_away(&keys, self.fix_marks);
+        let mut slips = if self.english_words.contains(&keys) {
+            Vec::new()
+        } else {
+            one_slip_away(&keys, self.fix_marks)
+        };
         // Where a touch says how likely a key was, the keyboard rows only guessed.
         let touched = touched_slips(&keys, &self.taps);
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));

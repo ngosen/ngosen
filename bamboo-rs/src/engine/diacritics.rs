@@ -19,6 +19,7 @@ use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, TOUCH_BONUS, 
 use super::offered;
 use super::recency::Recency;
 use crate::dry::is_dry;
+use crate::syllable::misspells_syllable;
 use crate::text::{has_any_vietnamese_rune, without_diacritics};
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
@@ -200,7 +201,7 @@ pub type Replacement = (String, String);
 
 /// The words near the keys as a run fixing by `margin` weighs them against the word typed.
 fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
-    let beside = if margin == Some(BESIDE_BONUS_MARGIN) {
+    let beside = if margin.is_some_and(|m| m <= BESIDE_BONUS_MARGIN) {
         BESIDE_BONUS
     } else {
         0.0
@@ -610,6 +611,7 @@ pub struct Diacritics {
     dictionary: Arc<Mutex<Dictionary>>,
     /// Spellings a word typed without marks may mean as it is.
     spelling: Arc<super::Dictionary>,
+    english: Arc<super::WordList>,
     learning: Arc<Learning>,
     /// The learning epoch when the run started.
     run_epoch: u64,
@@ -953,6 +955,7 @@ impl Diacritics {
         Diacritics {
             dictionary,
             spelling: Arc::default(),
+            english: Arc::default(),
             learning,
             run_epoch,
             run_forgets,
@@ -1009,6 +1012,27 @@ impl Diacritics {
         self.spelling = spelling;
     }
 
+    pub fn set_english(&mut self, english: Arc<super::WordList>) {
+        self.english = english;
+    }
+
+    /// Learns `run`, less the marked words that are no syllable and English without their marks:
+    /// a slip such as `ápps`, which would otherwise mark `apps` each time it is typed again.
+    fn teach(&self, dictionary: &mut Dictionary, run: &[Option<&str>]) {
+        let english_slip = |w: &str| {
+            let plain = without_diacritics(w);
+            plain != w
+                && self.english.contains(&plain.to_lowercase())
+                && !self.spelling.contains(&w.to_lowercase())
+                && misspells_syllable(w)
+        };
+        let run: Vec<Option<&str>> = run.iter().map(|w| w.filter(|w| !english_slip(w))).collect();
+        // Nothing left to learn must not mark the saved dictionary as changed.
+        if run.iter().any(Option::is_some) {
+            self.learning.teach(dictionary, &run);
+        }
+    }
+
     /// The margin runs started from now on fix syllables the table does not know by, or None
     /// for no fixing.
     pub fn set_fixing(&mut self, margin: Option<f64>) {
@@ -1046,6 +1070,13 @@ impl Diacritics {
     /// Whether marks are added to words typed without them; see [`Diacritics::change`].
     pub fn set_adding_marks(&mut self, on: bool) {
         self.adds_marks = on;
+    }
+
+    /// Whether `keys` hold a key of the input method that is no letter, as a VNI digit: the field
+    /// shows it apart from the word's letters.
+    fn has_mark_key_apart(&self, keys: &str) -> bool {
+        keys.chars()
+            .any(|c| !c.is_alphabetic() && self.rule_keys.contains(&c))
     }
 
     /// The input method's keys with rules and its tone keys, which tell which keys made a mark.
@@ -1448,6 +1479,7 @@ impl Diacritics {
                     let exact = growths.exact_word_weight(table, personal, &context, word);
                     unsure |= *guessed
                         && !self.changes_nothing
+                        && self.adds_marks
                         && without_diacritics(word) == *word
                         && !self.keeps_plain(word)
                         && !(learned && self.learning.keeps_as_typed(word))
@@ -1685,7 +1717,7 @@ impl Diacritics {
         // Checked under the lock a forget takes, as in `learn`.
         let mut dictionary = lock(&self.dictionary);
         if self.learning.allows(self.run_epoch) {
-            self.learning.teach(&mut dictionary, &run);
+            self.teach(&mut dictionary, &run);
         }
     }
 
@@ -2015,6 +2047,7 @@ impl Diacritics {
         }
         let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
         let kept = self.learning.keeps_as_typed(word);
+        let mark_key_apart = keys.is_some_and(|k| self.has_mark_key_apart(k));
         let (dictionary, margin) = (&self.dictionary, self.margin());
         let run = (self.run.take()).unwrap_or_else(|| {
             Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
@@ -2029,7 +2062,7 @@ impl Diacritics {
         let raw = letters.filter(|k| *k != word && has_any_vietnamese_rune(word));
         // A word neither reading of which is known was mistyped, or is new.
         let slipped = run.may_fix(word) && raw.is_none_or(|keys| run.may_fix(keys));
-        let typed_plain = near.is_some() && !as_typed && could_be_meant(word);
+        let typed_plain = near.is_some() && !as_typed && !mark_key_apart && could_be_meant(word);
         // As for a word nothing knows, leaving one alone says something only while typos are fixed.
         let learned_only = self.run_margin.is_some() && run.learned_only(word);
         if typed_plain && self.counts_plain && (run.may_fix(word) || learned_only) {
@@ -2070,6 +2103,8 @@ impl Diacritics {
                 let words = near(keys);
                 run.push_nearby(word, &weighed(&words, self.run_margin));
             }
+            // A fix would change only the letters and leave mark keys such as VNI digits after them.
+            _ if slipped && mark_key_apart => run.push_as_typed(word),
             (Some(keys), _) => run.push_either(word, keys),
             _ => run.push(word),
         }
@@ -2171,7 +2206,7 @@ impl Diacritics {
             // Checked under the lock a forget takes, so none comes between the check and the learning.
             let mut dictionary = lock(&self.dictionary);
             if self.learning.allows(self.run_epoch) {
-                self.learning.teach(&mut dictionary, &run);
+                self.teach(&mut dictionary, &run);
             }
         }
         self.learned = shown.len();
@@ -2235,7 +2270,7 @@ impl Diacritics {
         let mut dictionary = lock(&self.dictionary);
         for l in left.iter().filter(|l| allowed(l)) {
             let words: Vec<Option<&str>> = l.words.iter().map(Option::as_deref).collect();
-            self.learning.teach(&mut dictionary, &words);
+            self.teach(&mut dictionary, &words);
         }
     }
 

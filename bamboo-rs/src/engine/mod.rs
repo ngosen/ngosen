@@ -9,6 +9,7 @@
 //! the typed keys for English words, macros and the output charset.
 
 use std::cell::OnceCell;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use bamboo_core::advanced::encode;
@@ -470,8 +471,9 @@ pub struct BambooEngine {
     pub(crate) shell_context: Vec<String>,
     /// The word being typed follows a character passed on to the app: it ends a longer token.
     pub(crate) glued: bool,
-    /// The one the last commit expanded, until the next key shows the user left it in place.
-    unjudged: String,
+    /// Tells this engine's expansions from those of other fields sharing its abbreviations; a
+    /// clone, which only tries keys, shares it.
+    id: u64,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
     taken_back: Option<String>,
     /// The one the last commit left as typed: taken back again, it stays so.
@@ -553,7 +555,10 @@ impl BambooEngine {
             shell_context: Vec::new(),
             glued: false,
             shell_learning: None,
-            unjudged: String::new(),
+            id: {
+                static NEXT: AtomicU64 = AtomicU64::new(1);
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            },
             taken_back: None,
             left_as_typed: None,
             last_commit_macro: false,
@@ -1293,8 +1298,7 @@ impl BambooEngine {
             self.commits_abbreviation = kind == Expansion::Abbreviation;
             self.commits_correction = kind == Expansion::Correction;
             if kind == Expansion::Abbreviation {
-                self.unjudged = old_text.to_string();
-                self.shorthand.expanded(old_text, &expanded);
+                self.shorthand.expanded(self.id, old_text, &expanded);
             }
             // After a comma or a full stop Backspace takes that key, as it does after any word.
             if written && key == ' ' {
@@ -1756,7 +1760,10 @@ impl BambooEngine {
         self.expanded_correction = false;
         self.picked_from = None;
         self.suggested.clear();
-        self.accept_expansion();
+        // Backspace takes an expansion back right after it only, so a key in any field sharing
+        // the table, as Linux keeps one per field without a reset when focus moves, leaves the
+        // last expansion of every one in place.
+        self.shorthand.settle(None);
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
@@ -1805,8 +1812,7 @@ impl BambooEngine {
                         self.commits_macro = true;
                         self.commits_abbreviation = kind != Expansion::Macro;
                         if kind == Expansion::Abbreviation {
-                            self.shorthand.expanded(&word, &macro_text);
-                            self.unjudged = word;
+                            self.shorthand.expanded(self.id, &word, &macro_text);
                         }
                         macro_text
                     }
@@ -2366,7 +2372,6 @@ impl BambooEngine {
             }
             self.expanded_from.clear();
             self.expanded_correction = false;
-            self.unjudged.clear();
         }
         let dropped_tail = !text.is_empty() && std::mem::take(&mut self.tail_dropped_from) == text;
         let kept = expanded || dropped_tail || self.left_as_typed.as_deref() == Some(text);
@@ -2392,14 +2397,10 @@ impl BambooEngine {
             .then(|| text.to_string());
     }
 
-    /// Counts the abbreviation last expanded as kept by the user, against the table that expanded
-    /// it. Returns whether there was one.
+    /// Counts the abbreviation this engine last expanded as kept by the user, against the table
+    /// that expanded it, as when its field closes. Returns whether there was one.
     pub(crate) fn accept_expansion(&mut self) -> bool {
-        let unjudged = std::mem::take(&mut self.unjudged);
-        if !unjudged.is_empty() {
-            self.shorthand.accepted(&unjudged);
-        }
-        !unjudged.is_empty()
+        self.shorthand.settle(Some(self.id))
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {

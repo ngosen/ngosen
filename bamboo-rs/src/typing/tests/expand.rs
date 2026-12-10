@@ -150,6 +150,22 @@ fn an_abbreviation_left_by_closing_the_field_counts_as_kept() {
 }
 
 #[test]
+fn an_abbreviation_left_in_a_field_still_open_counts_as_kept_once_another_types() {
+    // Linux keeps a field's typing state while focus is elsewhere, without a reset.
+    let shorthand = ChatShorthand::open(None);
+    let mut left = telex();
+    left.set_shorthand(Some(&shorthand));
+    assert_eq!(typed(&mut left, "ko "), "không ");
+    let dropped = left.take_dropped_word();
+    left.reopen_committed(&dropped);
+    assert_eq!(typed(&mut left, " ko "), "ko không ");
+    // Another field types next: the expansion left standing was kept.
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    assert_eq!(take_back_ko(&shorthand), "không ");
+    drop(left);
+}
+
+#[test]
 fn setting_the_same_tables_again_keeps_the_take_back() {
     let shorthand = ChatShorthand::open(None);
     assert_eq!(take_back_ko(&shorthand), "không ");

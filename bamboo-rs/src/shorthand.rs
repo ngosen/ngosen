@@ -55,6 +55,8 @@ struct Kept {
     awaits_use: bool,
     /// The expansion it waits for, once there is one: what was typed and what it became.
     first_use: Option<(String, String)>,
+    /// The last abbreviation expanded and the engine that expanded it, until a key judges it.
+    left: Option<(u64, String)>,
 }
 
 #[derive(Clone, Copy)]
@@ -211,12 +213,13 @@ impl Shorthand {
         self.kept().awaits_use = true;
     }
 
-    /// `word` was expanded to `text` in a field.
-    pub fn expanded(&self, word: &str, text: &str) {
+    /// `word` was expanded to `text` in a field, by the engine `by`.
+    pub fn expanded(&self, by: u64, word: &str, text: &str) {
         if is_dry() {
             return;
         }
         let mut kept = self.kept();
+        kept.left = Some((by, word.to_string()));
         if std::mem::take(&mut kept.awaits_use) {
             kept.first_use = Some((word.to_string(), text.to_string()));
         }
@@ -340,7 +343,30 @@ impl Shorthand {
 
     /// The user took the expansion of `word` back with Backspace.
     pub fn taken_back(&self, word: &str) {
+        if !is_dry() {
+            let mut kept = self.kept();
+            if kept.left.as_ref().is_some_and(|(_, left)| left == word) {
+                kept.left = None;
+            }
+        }
         self.count(word, Step::TakenBack);
+    }
+
+    /// Counts the last expansion as kept: on a key in any field, since Backspace takes an
+    /// expansion back only right after it, or with `by` when that engine's field closes or moves
+    /// on. Returns whether there was one.
+    pub fn settle(&self, by: Option<u64>) -> bool {
+        if is_dry() {
+            return false;
+        }
+        let word = {
+            let mut kept = self.kept();
+            match &kept.left {
+                Some((owner, _)) if by.is_none_or(|by| by == *owner) => kept.left.take(),
+                _ => None,
+            }
+        };
+        word.map(|(_, word)| self.accepted(&word)).is_some()
     }
 
     /// The user typed on after the expansion of `word`.
@@ -584,7 +610,7 @@ mod tests {
             let _dry = crate::dry::Dry::enter();
             s.taken_back("ko");
             s.accepted("dc");
-            s.expanded("dc", "được");
+            s.expanded(1, "dc", "được");
         }
         assert_eq!(s.get("ko"), Some("không"));
         assert_eq!(s.take_first_use(), None);
@@ -877,17 +903,17 @@ mod tests {
     #[test]
     fn the_first_expansion_is_held_only_when_asked_for() {
         let s = shorthand(true);
-        s.expanded("ko", "không");
+        s.expanded(1, "ko", "không");
         assert_eq!(s.take_first_use(), None);
 
         s.await_use();
         assert_eq!(s.take_first_use(), None);
-        s.expanded("Ko", "Không");
-        s.expanded("dc", "được");
+        s.expanded(1, "Ko", "Không");
+        s.expanded(1, "dc", "được");
         let first = Some(("Ko".to_string(), "Không".to_string()));
         assert_eq!(s.take_first_use(), first);
         assert_eq!(s.take_first_use(), None);
-        s.expanded("dc", "được");
+        s.expanded(1, "dc", "được");
         assert_eq!(s.take_first_use(), None);
     }
 

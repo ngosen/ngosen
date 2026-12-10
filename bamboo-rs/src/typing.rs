@@ -332,6 +332,12 @@ impl Typing {
         change
     }
 
+    /// A change from `take_change` could not be applied, so the field's text is not known: no
+    /// guess of the sentence is learned.
+    pub fn edit_dropped(&mut self) {
+        self.engine.edit_dropped();
+    }
+
     /// Lets this field learn a word typed over the same way twice in a row, or replaced by the same
     /// suggestion, and correct it from then on. It needs a store that learns; a private field
     /// never does.

@@ -4,8 +4,22 @@
 
 //! A front end that starts each word afresh, as the Windows one does, still guesses a sentence.
 
-use super::store::{TempDir, guessing, open, type_key};
+use super::store::{TempDir, field, guessing, open, type_key};
 use super::*;
+
+/// How many times `word` was learned.
+fn times_learned(store: &Store, word: &str) -> u64 {
+    let mut out = Vec::new();
+    store.0.dictionary.lock().unwrap().save(&mut out).unwrap();
+    let saved = String::from_utf8(out).unwrap();
+    let line = saved.lines().find_map(|l| {
+        let mut parts = l.split('\t');
+        (parts.next() == Some("1"))
+            .then(|| (parts.next(), parts.next()))
+            .filter(|(_, w)| *w == Some(word))
+    });
+    line.and_then(|(count, _)| count?.parse().ok()).unwrap_or(0)
+}
 
 /// Types `keys` into `text`, ending each word after its Space with `end_word`, or with `reset`.
 fn type_word_by_word(t: &mut Typing, text: &mut String, keys: &str, end_word: bool) {
@@ -77,5 +91,24 @@ fn a_peek_tells_what_guessing_would_change() {
             }
         }
         assert_eq!(text, "toi đi học ", "end_word: {end_word}");
+    }
+}
+
+#[test]
+fn a_dropped_edit_teaches_no_guess() {
+    for dropped in [false, true] {
+        let dir = TempDir::new("runs-dropped");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = guessing(&store);
+        assert_eq!(field(&mut t, "toi go phim."), "toi gõ phím.");
+        if dropped {
+            t.edit_dropped();
+        }
+        t.reset();
+        // Guesses left alone are learned once the next sentence ends by typing.
+        field(&mut t, "toi ban.");
+        let learned = times_learned(&store, "gõ");
+        assert_eq!(learned, u64::from(!dropped), "dropped: {dropped}");
     }
 }

@@ -5177,6 +5177,17 @@ namespace {
     }
 
     // An app missing from the quirks is learned once its terminal shows itself, and the next session checks its fields from the first word.
+    // The same app comes over IBus as "gtk3-im:<program>" and over D-Bus as "<program>".
+    void testWebTerminalNames() {
+        FakeResources overIbus;
+        overIbus.noteWebTerminal("gtk3-im:some-new-ide");
+        check(overIbus.showedWebTerminal("some-new-ide"), "an app learned over IBus is known over D-Bus", "");
+        FakeResources saved;
+        saved.loadWebTerminalApps({"gtk3-im:saved-ide", "gtk3-im:"});
+        check(saved.showedWebTerminal("saved-ide") && saved.showedWebTerminal("gtk4-im:saved-ide"), "an app saved under its IBus name is known by its program", "");
+        check(!saved.showedWebTerminal(""), "a saved IBus name without a program marks no field", "");
+    }
+
     void testXtermLearnedApp() {
         const std::string sentence = "ddaay laf tieengs vieetj ";
         const std::string expected = "đây là tiếng việt ";
@@ -5203,14 +5214,6 @@ namespace {
         reloading.loadWebTerminalApps({"saved-app"});
         check(reloading.showedWebTerminal("window:13") && reloading.showedWebTerminal("saved-app") && !reloading.showedWebTerminal("old-app"),
               "loading saved apps keeps this session's window:N names", "");
-
-        // The same app comes over IBus as "gtk3-im:<program>" and over D-Bus as "<program>".
-        FakeResources overIbus;
-        overIbus.noteWebTerminal("gtk3-im:some-new-ide");
-        check(overIbus.showedWebTerminal("some-new-ide"), "an app learned over IBus is known over D-Bus", "");
-        FakeResources savedOverIbus;
-        savedOverIbus.loadWebTerminalApps({"gtk3-im:saved-ide"});
-        check(savedOverIbus.showedWebTerminal("saved-ide") && savedOverIbus.showedWebTerminal("gtk4-im:saved-ide"), "an app saved under its IBus name is known by its program", "");
 
         // GNOME Shell repeats its last report, which takes a few words to show the field keeps only commits.
         FakeResources unnamed;
@@ -7870,6 +7873,7 @@ int main() {
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
     testXtermLearnedApp();
+    testWebTerminalNames();
     testDeleteIsNoXtermLetter();
     testXtermFirstWords();
     testXtermRememberedAfterFocus();

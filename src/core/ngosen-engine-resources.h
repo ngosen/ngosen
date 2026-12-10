@@ -106,8 +106,11 @@ namespace ngosen {
         void loadWebTerminalApps(const std::unordered_set<std::string>& saved) {
             for (auto it = webTerminalApps_.begin(); it != webTerminalApps_.end();)
                 it = isStartsWith(*it, "window:") ? std::next(it) : webTerminalApps_.erase(it);
-            for (const auto& app : saved)
-                webTerminalApps_.insert(stripImClientPrefix(app));
+            for (const auto& app : saved) {
+                const std::string program = stripImClientPrefix(app);
+                if (!program.empty())
+                    webTerminalApps_.insert(program);
+            }
         }
 
       protected:

@@ -123,6 +123,7 @@ pub struct Typing {
     shorthand: Option<ChatShorthand>,
     /// The keys the last key dropped or expanded, and what it committed, until anything else.
     dropped: Option<(String, String)>,
+    counting_plain: bool,
 }
 
 enum SpaceCommits {
@@ -139,6 +140,9 @@ pub struct Peek {
     pub took: bool,
     pub preedit: String,
     pub commit: String,
+    /// What `take_change` would then give. A key that fills a long sentence learns from it first,
+    /// which a peek does not, so apply what `take_change` gives after `key`.
+    pub change: Option<(String, String)>,
 }
 
 fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
@@ -166,6 +170,7 @@ impl Typing {
             macros: None,
             shorthand: None,
             dropped: None,
+            counting_plain: true,
         }
     }
 
@@ -193,9 +198,8 @@ impl Typing {
     }
 
     /// What `key` would do, leaving this engine and the store as they are: a copy of the engine
-    /// types it. What Đoán dấu would change in the words before comes only from `take_change`.
-    /// Backspace right after a commit is tried as the engine takes it, without the take-backs
-    /// `take_back_pick` and `undo_fix` make.
+    /// types it, with what Đoán dấu would change. Backspace right after a commit is tried as the
+    /// engine takes it, without the take-backs `take_back_pick` and `undo_fix` make.
     pub fn peek(&self, key: Key) -> Peek {
         let _dry = Dry::enter();
         let mut scratch = self.engine.clone();
@@ -204,6 +208,10 @@ impl Typing {
             took,
             preedit: scratch.preedit_text.clone(),
             commit: scratch.pull_commit(),
+            // Pulling copies the sentence, which a key that changes nothing need not pay for.
+            change: (scratch.has_field_change())
+                .then(|| scratch.pull_field_change())
+                .flatten(),
         }
     }
 
@@ -330,6 +338,15 @@ impl Typing {
         change
     }
 
+    /// The last change from `take_change` could not be applied: the next change starts from the
+    /// words it would have replaced, no guess of the sentence is learned, and Backspace takes
+    /// nothing back by `undo_fix`, `take_back_pick` or `take_back_word`.
+    pub fn edit_dropped(&mut self) {
+        self.engine.edit_dropped();
+        self.engine.change_not_shown();
+        self.dropped = None;
+    }
+
     /// Lets this field learn a word typed over the same way twice in a row, or replaced by the same
     /// suggestion, and correct it from then on. It needs a store that learns; a private field
     /// never does.
@@ -426,6 +443,19 @@ impl Typing {
         self.dropped = None;
     }
 
+    /// Ends the word the last key committed, keeping the sentence Đoán dấu guesses, which `reset`
+    /// ends. Every key goes through `key` first, even one the field then takes itself, such as
+    /// Enter, and its commit and `take_change` must be in the field; Backspace tries the take-backs
+    /// such as `undo_fix` before `key`. When the cursor, selection or text changes any other way,
+    /// call `reset`, as this does with a word still being typed.
+    pub fn end_word(&mut self) {
+        if self.engine.preedit_text.is_empty() {
+            self.engine.end_word();
+        } else {
+            self.reset();
+        }
+    }
+
     /// Forgets the word being typed, as when the cursor moves away.
     pub fn reset(&mut self) {
         self.engine.reset();
@@ -436,7 +466,9 @@ impl Typing {
     }
 
     /// Makes `word`, found before the cursor, the word being typed. The preedit may then differ
-    /// from `word`, as `cafe` from `café`, so compare before replacing the field's text.
+    /// from `word`, as `cafe` from `café`, so compare before replacing the field's text. In place
+    /// of a word being typed, as after Backspace inside it, the sentence Đoán dấu guesses goes on;
+    /// with none, `word` was taken back from the field and the sentence ends.
     pub fn rebuild(&mut self, word: &str) {
         self.engine.rebuild_from_text(word);
         self.dropped = None;
@@ -505,12 +537,20 @@ impl Typing {
                 let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
                 (self.engine).set_diacritics(Arc::clone(dictionary), Arc::clone(learning));
                 self.engine.set_whole_run(false);
-                self.engine.set_counting_plain_words(true);
+                self.engine.set_counting_plain_words(self.counting_plain);
                 self.apply_guessing();
             }
             None => self.engine.remove_diacritics(),
         }
         self.store = store.cloned();
+    }
+
+    /// Whether words typed without marks that nothing knows count toward being learned as typed,
+    /// now and with any store set later; on by default. Turn it off where they are commands and
+    /// file names, as in a terminal.
+    pub fn set_counting_plain_words(&mut self, on: bool) {
+        self.counting_plain = on;
+        self.engine.set_counting_plain_words(on);
     }
 
     /// How Đoán dấu guesses here, now and with any store set later.

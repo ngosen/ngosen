@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.15.2-1] — 10/12/2026
-Chọn emoji bằng một phím (#1252, #1253), khi bật học, Đoán dấu nhớ qua lần khởi động lại những chữ bạn sửa hoặc trả về (#1256, #1258, #1268), gõ `ae@gmail.com` không còn bung chữ tắt (#1267) và cửa sổ cài đặt giữ dữ liệu khi fcitx5 chưa trả lời (#1262, #1266).
+Chọn emoji bằng một phím (#1252, #1253), khi bật học, Đoán dấu nhớ qua lần khởi động lại những chữ bạn sửa hoặc trả về (#1256, #1258, #1268), gõ `ae@gmail.com` không còn bung chữ tắt (#1267) cửa sổ cài đặt giữ dữ liệu khi fcitx5 chưa trả lời (#1262, #1266), và icon tray tiếng Anh nay là chữ E vẽ bằng mầm ngó sen (#1274, #1275).
 Tải ở [ngosen-1.15.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.2-1).
 
 ### Thêm
@@ -36,6 +36,13 @@ Tải ở [ngosen-1.15.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
   đã bấm (và giữ như vậy trong ô đó hay trong cả app tới khi khởi động lại fcitx5), một chữ được giữ nguyên như
   gõ, hoặc tiếng Việt vừa bị tắt bằng phím tắt hay menu. Nhờ vậy nhật ký người dùng gửi lên cho biết vì sao bị
   mất dấu, kể cả khi lúc đó không bật nhật ký fcitx5. (#1263)
+
+### Thay đổi
+
+- Icon tray màu xanh và kem lúc tắt tiếng Việt nay là chữ E vẽ bằng các mầm ngó sen thay cho hình lát ngó sen.
+  Nét đứng và nét ngang dưới của chữ E mọc chung gốc ở góc dưới bên trái, cùng kiểu với chữ V của icon tiếng Việt. (#1274)
+- Ở kiểu icon màu, icon tray khi gõ tiếng Việt nay có chót hai mầm ngó sen ửng hồng đào, giống icon cửa sổ cài
+  đặt. Hình dáng không đổi. (#1275)
 
 ### Sửa
 

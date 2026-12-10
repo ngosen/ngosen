@@ -65,10 +65,24 @@ class LockedByTest(unittest.TestCase):
         def lock(**values):
             return locked_by("KeepAfter", values.get)
 
-        self.assertEqual(lock(GuessDiacritics="False", LearnDiacritics="True"), "GuessDiacritics")
-        self.assertEqual(lock(GuessDiacritics="False", LearnDiacritics="False"), "GuessDiacritics")
-        self.assertEqual(lock(GuessDiacritics="True", LearnDiacritics="False"), "LearnDiacritics")
-        self.assertIsNone(lock(GuessDiacritics="True", LearnDiacritics="True"))
+        off = {"FixTypos": "False"}
+        self.assertEqual(
+            lock(**off, GuessDiacritics="False", LearnDiacritics="True"), "GuessDiacritics"
+        )
+        self.assertEqual(
+            lock(**off, GuessDiacritics="False", LearnDiacritics="False"), "GuessDiacritics"
+        )
+        self.assertEqual(
+            lock(**off, GuessDiacritics="True", LearnDiacritics="False"), "LearnDiacritics"
+        )
+        self.assertIsNone(lock(**off, GuessDiacritics="True", LearnDiacritics="True"))
+
+    def test_fixing_alone_unlocks_what_it_shares_with_guessing(self):
+        values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "True"}
+        for key in ("LearnDiacritics", "GuessInTerminals", "KeepAfter"):
+            self.assertIsNone(locked_by(key, values.get), key)
+        self.assertEqual(locked_by("GuessSayings", values.get), "GuessDiacritics")
+        self.assertEqual(locked_by("WordPhrases", values.get), "GuessDiacritics")
 
     def test_no_chain_comes_back_to_where_it_started(self):
         for key in DEPENDS:
@@ -118,12 +132,12 @@ class QtWindowLocksTest(unittest.TestCase):
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
 
     def test_a_switch_turned_off_elsewhere_sends_the_user_to_it(self):
-        window = self.window({"GuessDiacritics": "True"})
+        window = self.window({"FixTypos": "True"})
         window.show_page("typing")
-        window.dbus_handler.values["GuessDiacritics"] = "False"
+        window.dbus_handler.values["FixTypos"] = "False"
         self.assertTrue(window.open_setting("GuessFixStrength"))
         page = self.page_with(window, "GuessFixStrength")
-        self.assertIs(window.focusWidget(), page.control_for("GuessDiacritics"))
+        self.assertIs(window.focusWidget(), page.control_for("FixTypos"))
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:

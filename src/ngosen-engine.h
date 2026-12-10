@@ -226,7 +226,7 @@ namespace fcitx {
             return chatShorthand_.handle();
         }
         uintptr_t diacritics() const override {
-            return options_.guessDiacritics ? diacritics_.handle() : 0;
+            return options_.usesDiacritics() ? diacritics_.handle() : 0;
         }
         uintptr_t         selectionDiacritics() override;
 

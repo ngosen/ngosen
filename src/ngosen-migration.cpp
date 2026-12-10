@@ -184,8 +184,17 @@ namespace ngosen {
             settings.setValueByPath("KeepAfter", "Two times");
     }
 
+    // Đoán dấu changed words people meant as typed too often to stay on by default. Fixing, which
+    // came with it, stays as it was: off only for those who had turned Đoán dấu off.
+    static void turnGuessingOff(fcitx::RawConfig& settings) {
+        const auto* stored = settings.valueByPath("GuessDiacritics");
+        if (stored != nullptr && *stored == "False")
+            settings.setValueByPath("FixTypos", "False");
+        settings.setValueByPath("GuessDiacritics", "False");
+    }
+
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 4;
+        constexpr int Version = 5;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -205,6 +214,8 @@ namespace ngosen {
             settings.setValueByPath("EmojiBuiltinWords", "True");
         if (from < 4)
             upgradeKeepAfter(settings, saved);
+        if (saved && from < 5)
+            turnGuessingOff(settings);
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

@@ -571,7 +571,7 @@ namespace fcitx {
 
     std::pair<std::string, std::string> NgoSenEngine::diacriticsStatus() const {
         if (!diacritics_)
-            return {options_.guessDiacritics ? "missing" : "off", ""};
+            return {options_.usesDiacritics() ? "missing" : "off", ""};
         const ngosen::UniqueCPtr<char> problem(DiacriticsProblem(diacritics_.handle()));
         return {"loaded", problem ? problem.get() : ""};
     }
@@ -745,7 +745,7 @@ namespace fcitx {
 
     // Opened once and kept when turned off: the table is read whole, and a field may still hold it.
     void NgoSenEngine::openDiacritics(bool evenIfOff) {
-        if (diacritics_ || (!options_.guessDiacritics && !evenIfOff))
+        if (diacritics_ || (!options_.usesDiacritics() && !evenIfOff))
             return;
         const auto      dir = userDataDir();
         std::error_code error;
@@ -807,14 +807,14 @@ namespace fcitx {
 
     void NgoSenEngine::announceLearning() {
 #ifdef NGOSEN_HAS_NOTIFICATIONS
-        const bool learning = diacritics_ && options_.guessDiacritics && options_.learnDiacritics;
+        const bool learning = diacritics_ && options_.learnsWords();
         if (!learning || *config_.learningAnnounced || (announceLearningTimer_ && announceLearningTimer_->isEnabled()))
             return;
         // Waits like announceRelease, for the desktop to come up.
         constexpr uint64_t delayUs = 5000000;
         announceLearningTimer_     = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + delayUs, 0, [this](EventSourceTime*, uint64_t) {
             // Learning may have been turned off while this waited.
-            if (*config_.learningAnnounced || !options_.guessDiacritics || !options_.learnDiacritics)
+            if (*config_.learningAnnounced || !options_.learnsWords())
                 return false;
             auto* addon = notifications();
             if (addon == nullptr) {
@@ -822,11 +822,15 @@ namespace fcitx {
                 return false;
             }
             constexpr int32_t neverExpire = 0;
+            const bool        guessing    = options_.guessDiacritics;
             addon->call<INotifications::sendNotification>(
-                "fcitx", 0, "fcitx-ngosen", _("Đoán dấu adds marks as you type"),
-                _("Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives "
-                  "back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, "
-                  "forget it or turn it off on the Word guessing page."),
+                "fcitx", 0, "fcitx-ngosen", guessing ? _("Đoán dấu adds marks as you type") : _("Ngó Sen fixes slipped keys as you type"),
+                guessing ? _("Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space "
+                             "gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what "
+                             "it learned, forget it or turn it off on the Word guessing page.") :
+                           _("Words with a slipped key are fixed and keep the marks you typed. In most apps, Backspace right after the space "
+                             "gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what "
+                             "it learned, forget it or turn it off on the Word guessing page."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "guessing"}); }, [](uint32_t) {});
             // Marked only once sent, so a session without notifications tries again next time.
             config_.learningAnnounced.setValue(true);
@@ -972,6 +976,7 @@ namespace fcitx {
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();
         o.guessDiacritics                = config_.guessDiacritics.value();
         o.guessFixStrength               = static_cast<int>(config_.guessFixStrength.value());
+        o.fixTypos                       = config_.fixTypos.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.guessSayings                   = config_.guessSayings.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
@@ -1020,7 +1025,7 @@ namespace fcitx {
             openDiacritics(true);
             // Opened for a selection while Đoán dấu is off: it learns nothing until it is on.
             if (diacritics_)
-                DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
+                DiacriticsSetLearning(diacritics_.handle(), options_.learnsWords() ? 1 : 0);
         }
         return diacritics_.handle();
     }
@@ -1031,7 +1036,7 @@ namespace fcitx {
         openDiacritics();
         // Kept open while Đoán dấu is off, so it learns nothing then either.
         if (diacritics_) {
-            DiacriticsSetLearning(diacritics_.handle(), options_.guessDiacritics && options_.learnDiacritics ? 1 : 0);
+            DiacriticsSetLearning(diacritics_.handle(), options_.learnsWords() ? 1 : 0);
             DiacriticsSetKeptAfter(diacritics_.handle(), timesToKeep(options_.keepAfter));
             const std::string extras = extrasBesideTable(options_.guessSayings);
             if (!DiacriticsSetExtras(diacritics_.handle(), extras.c_str())) {

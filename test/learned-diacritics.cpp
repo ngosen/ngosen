@@ -32,6 +32,8 @@ namespace {
         c.setValueByPath("VietnameseOn", "True");
         c.setValueByPath("InputMethod", "Telex");
         c.setValueByPath("GuessDiacritics", guess ? "True" : "False");
+        // Fixing reads the same table, so the table is off only with both off.
+        c.setValueByPath("FixTypos", guess ? "True" : "False");
         c.setValueByPath("LearnDiacritics", learn ? "True" : "False");
         return c;
     }
@@ -123,7 +125,7 @@ namespace {
 
     // A saved choice is read as the engine starts, before any table is opened.
     void saveGuessingOff(const char* testName) {
-        std::ofstream(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen.conf") << "GuessDiacritics=False\n";
+        std::ofstream(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen.conf") << "GuessDiacritics=False\nFixTypos=False\n";
     }
 
     void forgetsTheFilesWhenNeverOpened(const std::filesystem::path& learned) {

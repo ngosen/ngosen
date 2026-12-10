@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+use super::store::{TempDir, open};
+use super::*;
+
+/// A store that learns, kept in `dir`.
+fn learning(dir: &TempDir) -> Store {
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    store
+}
+
+/// A field that learns corrections from `store` and offers suggestions.
+fn correcting(store: &Store) -> Typing {
+    let mut t = telex();
+    t.set_store(Some(store));
+    t.set_suggesting(true);
+    t.set_correcting(true);
+    t
+}
+
+/// Types `keys` and Space, then, as the front end does on Backspace right after, reopens the word
+/// committed and erases it.
+fn erase_after(t: &mut Typing, keys: &str) {
+    let word = typed(t, &format!("{keys} "));
+    let word = word.trim_end();
+    t.reopen_committed(word);
+    for _ in word.chars() {
+        t.key(Key::Backspace);
+    }
+}
+
+/// Types `keys` and Space, then erases that word and types `over` and Space instead.
+fn type_over(t: &mut Typing, keys: &str, over: &str) {
+    erase_after(t, keys);
+    typed(t, &format!("{over} "));
+}
+
+#[test]
+fn a_typo_typed_over_twice_is_corrected_from_then_on() {
+    let dir = TempDir::new("corrected-typed-over");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "ohim ", "once is not enough");
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "phím ");
+    // Backspace right after gives the word back and forgets the correction.
+    assert_eq!(t.take_back_word().as_deref(), Some("phím "));
+    typed(&mut t, " ");
+    assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}
+
+#[test]
+fn nothing_is_learned_with_learning_off_or_in_a_private_field() {
+    let dir = TempDir::new("corrected-off");
+    let store = learning(&dir);
+    store.set_learning(false);
+    let mut t = correcting(&store);
+    type_over(&mut t, "ohim", "phims");
+    type_over(&mut t, "ohim", "phims");
+    store.set_learning(true);
+    assert_eq!(typed(&mut t, "ohim "), "ohim ", "learning off");
+
+    let mut private = correcting(&store);
+    private.set_private();
+    type_over(&mut private, "ohim", "phims");
+    type_over(&mut private, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "ohim ", "private field");
+}
+
+#[test]
+fn a_field_left_off_neither_learns_nor_corrects() {
+    let dir = TempDir::new("corrected-not-asked");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    t.set_correcting(false);
+    type_over(&mut t, "ohim", "phims");
+    type_over(&mut t, "ohim", "phims");
+    t.set_correcting(true);
+    assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}

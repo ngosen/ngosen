@@ -13,17 +13,17 @@ fn table() -> Vec<u8> {
 }
 
 /// A directory of its own, removed when the test ends.
-struct TempDir(PathBuf);
+pub(super) struct TempDir(PathBuf);
 
 impl TempDir {
-    fn new(name: &str) -> TempDir {
+    pub(super) fn new(name: &str) -> TempDir {
         let dir = std::env::temp_dir().join(format!("ngosen-store-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         TempDir(dir)
     }
 
-    fn learned(&self) -> PathBuf {
+    pub(super) fn learned(&self) -> PathBuf {
         self.0.join("learned")
     }
 }
@@ -34,7 +34,7 @@ impl Drop for TempDir {
     }
 }
 
-fn open(path: &Path) -> Store {
+pub(super) fn open(path: &Path) -> Store {
     Store::open(table(), &[], path).unwrap()
 }
 

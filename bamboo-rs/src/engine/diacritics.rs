@@ -125,12 +125,14 @@ fn could_be_meant(word: &str) -> bool {
 }
 
 /// Word `typed` was reopened and committed again as `meant`: counted as a correction when the two
-/// are a slip or two apart and only `meant` is a word in `spelling`.
+/// are a slip or two apart, or `near` says the keys of `typed` slipped from `meant`, and only
+/// `meant` is a word in `spelling`.
 pub(crate) fn typed_over(
     learning: &Learning,
     spelling: &super::Dictionary,
     typed: &str,
     meant: &str,
+    near: bool,
 ) {
     let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
     let (from, to) = (without_diacritics(&typed), without_diacritics(&meant));
@@ -139,9 +141,10 @@ pub(crate) fn typed_over(
         && could_be_corrected(&meant)
         && !spelling.contains(&typed)
         && spelling.contains(&meant)
-        && slips > 0
-        && slips <= 2
-        && slips * 2 <= from.chars().count().max(to.chars().count());
+        && (near
+            || slips > 0
+                && slips <= 2
+                && slips * 2 <= from.chars().count().max(to.chars().count()));
     if corrects {
         learning.count_typed_over(&typed, &meant);
     } else {
@@ -1144,8 +1147,8 @@ impl Diacritics {
     /// Word `typed` was reopened and committed again as `meant`: a correction when the two are a
     /// slip or two apart and only `meant` is a word. A word that is one was rewritten on purpose.
     /// Words that differ only in marks are Đoán dấu's to tell apart by the words around them.
-    pub fn typed_over(&self, typed: &str, meant: &str) {
-        typed_over(&self.learning, &self.spelling, typed, meant);
+    pub fn typed_over(&self, typed: &str, meant: &str, near: bool) {
+        typed_over(&self.learning, &self.spelling, typed, meant, near);
     }
 
     /// What a word reopened now must carry for [`Diacritics::learns_since`].

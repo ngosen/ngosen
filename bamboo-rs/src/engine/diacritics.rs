@@ -1101,12 +1101,14 @@ impl Diacritics {
         // alone and anything else after it would be lost; digits reopen with it when the caller
         // keeps them.
         let kept_before_end = |t: &String| {
-            let mut before = t.chars().rev().skip(1);
-            if digits {
-                before.all(|c| c.is_ascii_digit())
-            } else {
-                before.next().is_none()
-            }
+            let mut chars = t.chars().rev();
+            let end = chars.next();
+            let before: String = chars.collect();
+            // A digit last ended nothing: Tab after a macro like `phim12` adds no key of its own.
+            before.is_empty()
+                || digits
+                    && before.chars().all(|c| c.is_ascii_digit())
+                    && !end.is_some_and(|c| c.is_ascii_digit())
         };
         if self.tail.as_ref().is_some_and(|t| !kept_before_end(t)) {
             return None;
@@ -1742,8 +1744,10 @@ impl Diacritics {
     pub fn ended_at_char(&mut self, key: char) {
         self.ended_at_key(true);
         // The changes keep to what the engine committed; the field adds the key after them.
-        if (self.field.last()).is_some_and(|(_, after)| after.is_empty()) {
-            self.tail = Some(key.to_string());
+        if let Some((_, after)) = self.field.last()
+            && after.chars().all(|c| c.is_ascii_digit())
+        {
+            self.tail = Some(format!("{after}{key}"));
         }
     }
 

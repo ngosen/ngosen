@@ -265,6 +265,17 @@ fn key_char(key_val: u32) -> char {
     char::from_u32(key_val).unwrap_or(char::REPLACEMENT_CHARACTER)
 }
 
+/// The character a forwarded key puts in the field, when its value surely is one. X keysyms
+/// equal Latin-1 and U+2000 up to the dead keys; other X keysyms below are no characters, and
+/// 0x0100_0000 marks a character in X and in `Key::Char`.
+fn typed_char(key_val: u32) -> Option<char> {
+    match key_val {
+        0x21..=0x7e | 0xa0..=0xff | 0x2000..=0xfdff => char::from_u32(key_val),
+        0x0100_0000..=0x0110_ffff => char::from_u32(key_val & 0x00ff_ffff),
+        _ => None,
+    }
+}
+
 /// Unknown names give an input method without rules, so every key is typed as is.
 pub fn input_method_by_name(name: &str) -> InputMethod {
     if !INPUT_METHOD_NAMES.contains(&name) {
@@ -1811,15 +1822,17 @@ impl BambooEngine {
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
             self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
-            let after_word = has_preedit && self.glued;
+            let after_word = (has_preedit && Self::is_valid_state(state))
+                .then(|| typed_char(key_val))
+                .flatten();
             if !self.private_field
                 && let Some(d) = self.diacritics_mut()
             {
                 if key_val == KEY_BACKSPACE && !has_preedit {
                     d.erased_back();
                 }
-                if after_word {
-                    d.ended_at_char(key_char(key_val));
+                if let Some(key) = after_word {
+                    d.ended_at_char(key);
                 } else {
                     d.ended_at_key(Self::types_on(key_val, state));
                 }

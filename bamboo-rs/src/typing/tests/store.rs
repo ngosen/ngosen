@@ -1563,6 +1563,8 @@ fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
     for (keys, changed, shown, preedit, again) in [
         ("anh chat1 ", "anh chặt1 ", "chặt1 ", "chat1", " "),
         ("anh chat…", "anh chặt…", "chặt…", "chat", "…"),
+        ("anh chat1…", "anh chặt1…", "chặt1…", "chat1", "…"),
+        ("anh chat！", "anh chặt！", "chặt！", "chat", "！"),
     ] {
         let mut t = guessing(&store);
         let mut text = String::new();
@@ -1577,4 +1579,10 @@ fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
             "{keys:?}: {text:?}"
         );
     }
+    // X keysyms in this range are no characters; 0x0aa9 is the em dash key.
+    let mut t = guessing(&store);
+    let mut text = String::new();
+    type_into_field(&mut t, &mut text, "anh chat\u{0aa9}");
+    assert_eq!(text, "anh chặt\u{0aa9}");
+    assert_eq!(t.undo_fix(), None);
 }

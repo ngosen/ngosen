@@ -402,14 +402,25 @@ impl Learning {
     }
 
     /// The files now hold `on_disk`, and `merged` is what this process had at `snapshot` joined
-    /// with them: memory takes `merged` with the changes made since `snapshot`.
-    pub fn adopt(&self, on_disk: LearnedLists, merged: &LearnedLists, snapshot: &LearnedLists) {
+    /// with them: memory takes `merged` with the changes made since `snapshot`. Returns the words
+    /// only that join keeps as typed, which still need learning.
+    pub fn adopt(
+        &self,
+        on_disk: LearnedLists,
+        merged: &LearnedLists,
+        snapshot: &LearnedLists,
+    ) -> Vec<String> {
         let mut lists = self.lists();
         let now = LearnedLists::merged(merged, snapshot, &lists.now, self.kept_after());
+        let kept_by_joining = (now.kept.iter())
+            .filter(|w| !merged.kept.contains(*w) && !lists.now.kept.contains(*w))
+            .cloned()
+            .collect();
         *lists = Lists {
             now,
             saved: on_disk,
         };
+        kept_by_joining
     }
 
     /// The file of `part` now holds nothing.

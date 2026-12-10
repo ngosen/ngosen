@@ -157,13 +157,6 @@ impl DiacriticsStore {
         owed
     }
 
-    fn owes_save(&self) -> bool {
-        self.forget_owed.load(Ordering::SeqCst)
-            || lock(&self.dictionary).is_dirty()
-            || self.learning.lists_unsaved()
-            || (self.saves_recency.load(Ordering::SeqCst) && self.learning.recency_changed())
-    }
-
     /// Writes what was learned and returns once it is on the disk, a save already running first.
     /// `sync` syncs the directory, as `SyncJob::sync` does.
     pub fn save_now(&self, sync: impl Fn(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
@@ -222,7 +215,9 @@ impl DiacriticsStore {
             }
         }
         if let Err(e) = finish_forget(&self.path, &count) {
+            // Learned while waiting for the lock: kept for the save that finishes the forget.
             errors.push(format!("could not remove the files: {e}"));
+            return told(errors);
         }
         if let Err(e) = self.files.write_dictionary(&sync) {
             errors.push(e);
@@ -235,8 +230,16 @@ impl DiacriticsStore {
     pub fn drop_correction(&self, typed: &str) -> Result<(), String> {
         // A save running holds the corrections as they were, the dropped one included.
         let _saving = self.join_save();
-        self.learning.drop_correction(&typed.to_lowercase());
-        self.sync(Pass::Lists, &SyncJob::sync).map(|_| ())
+        let typed = typed.to_lowercase();
+        let corrects = || (self.learning.corrections_list().iter()).any(|(t, _)| *t == typed);
+        self.learning.drop_correction(&typed);
+        let mut saved = self.sync(Pass::Lists, &SyncJob::sync);
+        // Taken in again from the files when the save caught up with a forget elsewhere.
+        if corrects() {
+            self.learning.drop_correction(&typed);
+            saved = self.sync(Pass::Lists, &SyncJob::sync);
+        }
+        saved.map(|_| ())
     }
 }
 
@@ -252,10 +255,22 @@ enum Pass {
 }
 
 impl Files {
+    fn owes_save(&self) -> bool {
+        self.forget_owed.load(Ordering::SeqCst)
+            || lock(&self.dictionary).is_dirty()
+            || self.learning.lists_unsaved()
+            || (self.saves_recency.load(Ordering::SeqCst) && self.learning.recency_changed())
+    }
+
     /// Joins what was learned with what the files hold, under the lock other processes take, and
     /// takes the result in; unless `Pass::Read`, writes it too.
     fn sync(&self, how: Pass, sync: &dyn Fn(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
-        let _held = lock_files(&self.path).map_err(|e| format!("could not lock the files: {e}"))?;
+        let _held = match lock_files(&self.path) {
+            Ok(held) => held,
+            // Nothing to write, as in a directory this user may only read.
+            Err(_) if how != Pass::Read && !self.owes_save() => return Ok(Saved::Unchanged),
+            Err(e) => return Err(format!("could not lock the files: {e}")),
+        };
         if self.catch_up()? {
             return Ok(Saved::Unchanged);
         }
@@ -345,11 +360,12 @@ impl Files {
                 }
             }
         }
-        self.learning.adopt(after, &merged, &snapshot);
-        let kept_here: Vec<String> = (merged.kept.iter())
-            .filter(|w| !file.kept.contains(*w) && !snapshot.kept.contains(*w))
-            .cloned()
-            .collect();
+        let mut kept_here = self.learning.adopt(after, &merged, &snapshot);
+        kept_here.extend(
+            (merged.kept.iter())
+                .filter(|w| !file.kept.contains(*w) && !snapshot.kept.contains(*w))
+                .cloned(),
+        );
         if !kept_here.is_empty() {
             self.learning
                 .learn_kept(&mut lock(&self.dictionary), &kept_here);
@@ -371,11 +387,20 @@ impl Files {
     /// was learned when another process forgot it, unsaved learning included, which must not be
     /// written back. Returns whether it dropped. Called with the lock held.
     fn catch_up(&self) -> Result<bool, String> {
+        let read = || {
+            read_forgets(&self.path)
+                .map_err(|e| format!("could not read whether it was forgotten: {e}"))
+        };
+        let mut forgets = read()?;
         if self.forget_owed.load(Ordering::SeqCst) {
-            self.announce_forget()?;
+            if forgets.count != *lock(&self.forgets_seen) {
+                // A forget elsewhere since then covers the one asked for here.
+                self.forget_owed.store(false, Ordering::SeqCst);
+            } else {
+                self.announce_forget()?;
+                forgets = read()?;
+            }
         }
-        let forgets = read_forgets(&self.path)
-            .map_err(|e| format!("could not read whether it was forgotten: {e}"))?;
         let finished = match forgets.pending {
             true => finish_forget(&self.path, &forgets.count)
                 .map_err(|e| format!("could not finish forgetting: {e}")),

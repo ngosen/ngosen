@@ -492,7 +492,10 @@ fn a_forget_that_fails_on_the_words_kept_as_typed_still_empties_the_dictionary()
     blocker.push(".tmp");
     fs::create_dir_all(Path::new(&blocker).join("inside")).unwrap();
     assert!(s.forget(sync).is_err());
-    assert_eq!(lines(&s.path), 1, "only the header is left");
+    assert!(
+        !s.path.exists(),
+        "nothing is saved until the forget is done"
+    );
 }
 
 #[test]
@@ -503,6 +506,19 @@ fn a_word_kept_while_saving_stays_kept() {
     assert!(learning.kept("chat"));
     let file = LearnedLists::default();
     learning.adopt(file.clone(), &file, &snapshot);
+    assert!(learning.keeps_as_typed("chat"));
+}
+
+#[test]
+fn a_word_kept_by_counts_joined_while_saving_is_learned() {
+    let learning = Learning::new(true);
+    learning.set_kept_after(3);
+    assert!(!learning.kept("chat"));
+    let snapshot = learning.lists_now();
+    let mut file = LearnedLists::default();
+    file.put_back.insert("chat".into(), 2);
+    assert!(!learning.kept("chat"));
+    assert_eq!(learning.adopt(file.clone(), &file, &snapshot), ["chat"]);
     assert!(learning.keeps_as_typed("chat"));
 }
 
@@ -519,6 +535,10 @@ fn a_forget_that_could_not_write_the_dictionary_is_finished_by_the_next_save() {
     assert!(!s.path.exists());
     assert_eq!(forgets(&s.path), "1 pending\n", "a file is left");
     assert!(s.save_now(sync).is_err());
+    assert!(
+        !s.path.exists(),
+        "nothing is written while the forget is not done"
+    );
     assert_eq!(restore(&s), table_alone, "the old file is not read back");
     fs::remove_dir_all(&blocker).unwrap();
     assert_eq!(s.save_now(sync), Ok(Saved::Written));
@@ -692,4 +712,92 @@ fn opening_while_a_forget_is_not_done_reads_none_of_it() {
         !corrections_path(&s.path).exists(),
         "opening finishes the forget"
     );
+}
+
+fn restore_go_phim(store: &DiacriticsStore) -> Vec<String> {
+    let personal = lock(&store.dictionary).snapshot();
+    personal.restore(&["go", "phim"], ToneStyle::New)
+}
+
+#[test]
+fn a_forget_left_untold_gives_way_to_a_newer_one() {
+    let dir = TempDir::new("forget-untold");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    let table_alone = restore(&a);
+    let blocker = dir.0.join("learned.forgets.tmp");
+    fs::create_dir_all(blocker.join("inside")).unwrap();
+    assert!(a.forget(sync).is_err());
+    learn(&a);
+    fs::remove_dir_all(&blocker).unwrap();
+    assert_eq!(b.forget(sync), Ok(()));
+    let _ = a.save_now(sync);
+    assert_eq!(restore(&store(&dir.0)), table_alone);
+}
+
+#[test]
+fn what_is_learned_while_a_forget_waits_for_the_files_is_kept() {
+    let dir = TempDir::new("forget-waits");
+    let a = store(&dir.0);
+    let table_alone = (restore(&a), restore_go_phim(&a));
+    learn(&a);
+    a.save_now(sync).unwrap();
+    let blocker = recency_path(&a.path);
+    fs::create_dir_all(blocker.join("inside")).unwrap();
+    let held = lock_files(&a.path).unwrap();
+    std::thread::scope(|scope| {
+        let forgetting = scope.spawn(|| a.forget(sync));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        lock(&a.dictionary).learn(&[Some("gỏ"), Some("phìm")]);
+        assert_ne!(
+            restore_go_phim(&a),
+            table_alone.1,
+            "learning changes the guess"
+        );
+        drop(held);
+        assert!(forgetting.join().unwrap().is_err());
+    });
+    fs::remove_dir_all(&blocker).unwrap();
+    a.save_now(sync).unwrap();
+    let again = store(&dir.0);
+    assert_eq!(restore(&again), table_alone.0);
+    assert_eq!(restore_go_phim(&again), ["gỏ", "phìm"]);
+}
+
+#[test]
+fn removing_a_file_whose_unfinished_save_is_stuck_keeps_it() {
+    let dir = TempDir::new("remove-stuck");
+    let path = dir.0.join("learned.corrections");
+    fs::write(&path, "x").unwrap();
+    fs::create_dir_all(dir.0.join("learned.corrections.tmp/inside")).unwrap();
+    assert!(crate::shorthand::remove_file(&path).is_err());
+    assert!(path.exists());
+}
+
+#[test]
+fn a_correction_dropped_after_a_forget_elsewhere_stays_dropped() {
+    let dir = TempDir::new("drop-after-forget");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    learn_correction(&a);
+    a.save_now(sync).unwrap();
+    assert_eq!(b.forget(sync), Ok(()));
+    learn_correction(&b);
+    b.save_now(sync).unwrap();
+    assert_eq!(a.drop_correction("cvais"), Ok(()));
+    assert!(a.learning.corrections_list().is_empty());
+    assert!(!corrections_path(&a.path).exists());
+}
+
+#[test]
+fn a_clean_save_in_a_read_only_directory_is_unchanged() {
+    // SAFETY: geteuid has no preconditions.
+    if unsafe { libc::geteuid() } == 0 {
+        return; // root writes anyway
+    }
+    let dir = TempDir::new("clean-read-only");
+    let s = store(&dir.0);
+    learn(&s);
+    s.save_now(sync).unwrap();
+    fs::remove_file(dir.0.join("learned.lock")).unwrap();
+    fs::set_permissions(&dir.0, std::os::unix::fs::PermissionsExt::from_mode(0o500)).unwrap();
+    assert_eq!(store(&dir.0).save_now(sync), Ok(Saved::Unchanged));
 }

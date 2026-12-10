@@ -537,7 +537,8 @@ fn unfinished(path: &Path) -> PathBuf {
 /// Removes the file the counts are kept in and a save of it left half-way; what is not there is
 /// already forgotten.
 pub fn remove_file(path: &Path) -> io::Result<()> {
-    for each in [path, &unfinished(path)] {
+    // The unfinished one first: a failure then leaves the file and what was saved in step.
+    for each in [&unfinished(path), path] {
         match fs::remove_file(each) {
             Err(e) if e.kind() != ErrorKind::NotFound => return Err(e),
             _ => {}

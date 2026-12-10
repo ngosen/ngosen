@@ -16,7 +16,7 @@ use std::fs;
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use crate::dry::is_dry;
 use crate::macro_table::MacroTable;
@@ -27,6 +27,9 @@ const KEEP_AFTER: u8 = 2;
 /// A file changed less than this long before it was read may change again with the same time and
 /// length, as file times move in steps of a few milliseconds.
 const SETTLED_AFTER: Duration = Duration::from_secs(2);
+
+/// However settled the file looks, it is read again this long after it was last read.
+const REREAD_AFTER: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 pub struct Shorthand {
@@ -43,8 +46,11 @@ struct Kept {
     taken_back: BTreeMap<String, u8>,
     /// Changes the file could not take, made again on whatever it holds until it takes them.
     unsaved: Unsaved,
-    /// The time and length of the file when it was last read, once it had settled.
-    read_at: Option<(SystemTime, u64)>,
+    /// A save failed half-way and the file could not be put back: until a save works, it holds
+    /// neither the counts before nor after, and memory knows better.
+    torn: bool,
+    /// The stamp of the file when it was last read, once it had settled, and when that was.
+    read_at: Option<(Stamp, Instant)>,
     /// Whether the front end waits to hear of an expansion.
     awaits_use: bool,
     /// The expansion it waits for, once there is one: what was typed and what it became.
@@ -132,13 +138,37 @@ fn set_count(counts: &mut BTreeMap<String, u8>, key: &str, n: u8) {
     };
 }
 
-/// The time and length of a file, if it changed long enough before `now` that any later change
-/// shows in them.
-fn settled(meta: io::Result<fs::Metadata>, now: SystemTime) -> Option<(SystemTime, u64)> {
-    let meta = meta.ok()?;
+/// What tells one state of the file from another, and when it last changed.
+#[cfg(unix)]
+type Stamp = (u64, u64, i64, i64, u64);
+
+/// The file, its change time and its length. Unlike the modification time, no program can set
+/// the change time, so a copy that keeps the time of the file it replaces still shows.
+#[cfg(unix)]
+fn stamp(meta: &fs::Metadata) -> Option<(Stamp, SystemTime)> {
+    use std::os::unix::fs::MetadataExt;
+    let (secs, nanos) = (meta.ctime(), meta.ctime_nsec());
+    let changed = Duration::new(u64::try_from(secs).ok()?, u32::try_from(nanos).ok()?);
+    let stamp = (meta.dev(), meta.ino(), secs, nanos, meta.len());
+    Some((stamp, SystemTime::UNIX_EPOCH.checked_add(changed)?))
+}
+
+#[cfg(not(unix))]
+type Stamp = (SystemTime, u64);
+
+/// The modification time and length: the change time needs more than std gives elsewhere, so
+/// `REREAD_AFTER` bounds how long a copy that keeps the time can go unseen.
+#[cfg(not(unix))]
+fn stamp(meta: &fs::Metadata) -> Option<(Stamp, SystemTime)> {
     let changed = meta.modified().ok()?;
+    Some(((changed, meta.len()), changed))
+}
+
+/// The stamp of a file, if it changed long enough before `now` that any later change shows in it.
+fn settled(meta: io::Result<fs::Metadata>, now: SystemTime) -> Option<Stamp> {
+    let (stamp, changed) = stamp(&meta.ok()?)?;
     let age = now.duration_since(changed).ok()?;
-    (age >= SETTLED_AFTER).then_some((changed, meta.len()))
+    (age >= SETTLED_AFTER).then_some(stamp)
 }
 
 impl Shorthand {
@@ -215,9 +245,13 @@ impl Shorthand {
         let Some(path) = kept.path.clone() else {
             return;
         };
+        if kept.torn {
+            return;
+        }
         if !again
-            && kept.read_at.is_some()
-            && settled(fs::metadata(&path), SystemTime::now()) == kept.read_at
+            && let Some((stamp, at)) = &kept.read_at
+            && at.elapsed() < REREAD_AFTER
+            && settled(fs::metadata(&path), SystemTime::now()).as_ref() == Some(stamp)
         {
             return;
         }
@@ -229,7 +263,8 @@ impl Shorthand {
         if let Ok(text) = read_all(&mut file) {
             kept.taken_back = self.with_unsaved(kept, &text);
             // Taken while the lock still holds the file as it was read.
-            kept.read_at = settled(file.metadata(), SystemTime::now());
+            let stamp = settled(file.metadata(), SystemTime::now());
+            kept.read_at = stamp.map(|stamp| (stamp, Instant::now()));
         }
     }
 
@@ -265,22 +300,37 @@ impl Shorthand {
             opened => opened.and_then(|mut file| Ok(Some((read_all(&mut file)?, file)))),
         };
         let mut counts = match &file {
-            Ok(Some((text, _))) => self.with_unsaved(kept, text),
+            Ok(Some((text, _))) if !kept.torn => self.with_unsaved(kept, text),
             _ => kept.taken_back.clone(),
         };
         change.apply_to(&mut counts);
         let new: String = (counts.iter())
             .map(|(key, n)| format!("{key}\t{n}\n"))
             .collect();
-        let saved = file.and_then(|file| match file {
-            Some((text, _)) if text == new => Ok(()),
-            Some((_, file)) => write_over(file, &new),
-            None if new.is_empty() => Ok(()),
-            None => write_over(open_locked(&path, true, true)?, &new),
-        });
+        let saved = match file {
+            Err(e) => Err(e),
+            Ok(Some((text, _))) if text == new => Ok(()),
+            Ok(Some((text, mut file))) => write_over(&mut file, &new).inspect_err(|_| {
+                // Half a save would count again what it holds of the changes.
+                if !kept.torn && write_over(&mut file, &text).is_err() {
+                    kept.torn = true;
+                }
+            }),
+            Ok(None) if new.is_empty() => Ok(()),
+            Ok(None) => open_locked(&path, true, true).and_then(|mut file| {
+                write_over(&mut file, &new).inspect_err(|_| {
+                    drop(file);
+                    // Without the file, memory is read as the counts again.
+                    if fs::remove_file(&path).is_err() {
+                        kept.torn = true;
+                    }
+                })
+            }),
+        };
         if saved.is_ok() {
             kept.taken_back = counts;
             kept.unsaved = Unsaved::default();
+            kept.torn = false;
         } else if hold {
             kept.taken_back = counts;
             kept.unsaved.add(&change);
@@ -404,7 +454,7 @@ fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
     options.open(path)
 }
 
-fn write_over(mut file: fs::File, text: &str) -> io::Result<()> {
+fn write_over(file: &mut fs::File, text: &str) -> io::Result<()> {
     file.seek(SeekFrom::Start(0))?;
     file.set_len(0)?;
     file.write_all(text.as_bytes())
@@ -654,26 +704,105 @@ mod tests {
     }
 
     #[test]
-    fn a_file_left_as_it_was_is_not_read_again() {
+    #[cfg(unix)]
+    fn a_settled_file_is_not_opened_again_until_it_is_replaced() {
         let dir = TempDir::new("kept-stamp");
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
         fs::write(&path, "ko\t2\n").unwrap();
-        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
-        let set_old = || {
-            let file = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        let old = SystemTime::now() - Duration::from_secs(3600);
+        let set_old = |path: &Path| {
+            let file = fs::OpenOptions::new().write(true).open(path).unwrap();
             file.set_modified(old).unwrap();
         };
-        set_old();
+        set_old(&path);
+        std::thread::sleep(SETTLED_AFTER + Duration::from_millis(100));
+        let s = std::sync::Arc::new(shorthand(true));
+        s.keep_in(&path);
+
+        // Reading would wait for the lock held here.
+        let held = open_locked(&path, false, false).unwrap();
+        let (sent, got) = std::sync::mpsc::channel();
+        let looked = {
+            let s = std::sync::Arc::clone(&s);
+            std::thread::spawn(move || sent.send(s.get("ko").is_none()).unwrap())
+        };
+        let kept = got.recv_timeout(Duration::from_secs(1));
+        drop(held);
+        looked.join().unwrap();
+        assert_eq!(kept, Ok(true), "an unchanged file is not opened again");
+
+        // A copy that keeps the time and length of the file it replaces is still read.
+        let copy = dir.0.join("copy");
+        fs::write(&copy, "dc\t2\n").unwrap();
+        set_old(&copy);
+        fs::rename(&copy, &path).unwrap();
+        assert_eq!(s.get("ko"), Some("không"));
+        assert_eq!(s.get("dc"), None);
+    }
+
+    #[test]
+    fn a_file_changed_within_the_last_seconds_has_not_settled() {
+        let dir = TempDir::new("kept-settled");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, "ko\t1\n").unwrap();
+        let now = SystemTime::now();
+        assert_eq!(settled(fs::metadata(&path), now), None);
+        assert!(settled(fs::metadata(&path), now + SETTLED_AFTER).is_some());
+    }
+
+    /// Runs the test named `name` alone in a process of its own, with `child` set, so that it can
+    /// change limits that every test in this process would feel.
+    #[cfg(unix)]
+    fn in_own_process(name: &str) -> bool {
+        const CHILD: &str = "NGOSEN_SHORTHAND_TEST_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            return true;
+        }
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--test-threads=1", "--quiet"])
+            .env(CHILD, "1")
+            .status()
+            .unwrap();
+        assert!(status.success(), "{name} failed in its own process");
+        false
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_save_cut_short_leaves_the_file_as_it_was() {
+        if !in_own_process("shorthand::tests::a_save_cut_short_leaves_the_file_as_it_was") {
+            return;
+        }
+        let dir = TempDir::new("kept-short");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, "ko\t1\n").unwrap();
         let s = shorthand(true);
         s.keep_in(&path);
-        assert_eq!(s.get("ko"), None);
-        // Same length and time: only a file read again would see the change.
-        fs::write(&path, "dc\t2\n").unwrap();
-        set_old();
-        assert_eq!(s.get("ko"), None, "an unchanged file is not read again");
-        s.reload();
-        assert_eq!(s.get("ko"), Some("không"), "reload reads it all the same");
+        // A file may grow to 5 bytes only, as on a full disk: `dc\t1\nko\t1\n` stops half-way.
+        let mut was = libc::rlimit {
+            rlim_cur: 0,
+            rlim_max: 0,
+        };
+        // SAFETY: plain calls on this process, which runs this test alone.
+        unsafe {
+            libc::signal(libc::SIGXFSZ, libc::SIG_IGN);
+            assert_eq!(libc::getrlimit(libc::RLIMIT_FSIZE, &mut was), 0);
+            let small = libc::rlimit {
+                rlim_cur: 5,
+                rlim_max: was.rlim_max,
+            };
+            assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &small), 0);
+        }
+        s.taken_back("dc");
+        // SAFETY: as above.
+        unsafe { assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &was), 0) };
+        assert_eq!(fs::read_to_string(&path).unwrap(), "ko\t1\n");
+        assert_eq!(s.get("dc"), Some("được"), "taken back once only");
+        s.taken_back("ko");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
     }
 
     #[test]

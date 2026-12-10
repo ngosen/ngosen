@@ -23,6 +23,7 @@
 #include "ngosen-gnome-apps.h"
 #include "ngosen-app-quirks.h"
 #include "ngosen-migration.h"
+#include "ngosen-files.h"
 #include "ngosen-ui-text.h"
 #ifdef NGOSEN_HAS_DBUS
 #include "ngosen-dbus-object.h"
@@ -1668,21 +1669,18 @@ namespace fcitx {
     }
 
     void NgoSenEngine::saveAppRules() const {
-        // Method is const but locks mutable appRulesMutex_ to safely read appRules_ state
-        std::ofstream file(appRulesPath_, std::ios::trunc);
-        if (!file.is_open())
-            return;
-
+        std::ostringstream file;
         file << "# Ngó Sen Per-App Configuration\n";
         file << "# 0 = Off, 2 = Sen (1, 3, 4, 6 and 8 are read as Sen too), 5 = Preedit\n";
-        std::lock_guard<std::mutex> lock(appRulesMutex_);
-        for (const auto& pair : appRules_) {
-            bool currentIsCtx = isStartsWith(pair.first, "ctx_");
-            if (!currentIsCtx) {
-                file << pair.first << "=" << modeToInt(pair.second) << "\n";
+        {
+            std::lock_guard<std::mutex> lock(appRulesMutex_);
+            for (const auto& pair : appRules_) {
+                if (!isStartsWith(pair.first, "ctx_"))
+                    file << pair.first << "=" << modeToInt(pair.second) << "\n";
             }
         }
-        file.close();
+        if (!ngosen::replaceFile(appRulesPath_, file.str()))
+            NGOSEN_WARN("Could not save " + appRulesPath_);
     }
 
     NgoSenMode NgoSenEngine::modeFor(const std::string& appName) const {
@@ -1759,14 +1757,14 @@ namespace fcitx {
 
         // Fields without an app name of their own are left out; they are new in every session.
         void writeAppList(const std::string& path, const char* header, const std::unordered_set<std::string>& apps) {
-            std::ofstream file(path, std::ios::trunc);
-            if (!file.is_open())
-                return;
+            std::ostringstream file;
             file << header << "\n";
             for (const auto& app : apps) {
                 if (!isStartsWith(app, "ctx_"))
                     file << app << "\n";
             }
+            if (!ngosen::replaceFile(path, file.str()))
+                NGOSEN_WARN("Could not save " + path);
         }
 
         // Returns true when the app is in the list afterwards.

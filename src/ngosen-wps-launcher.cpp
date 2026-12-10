@@ -5,6 +5,8 @@
  */
 #include "ngosen-wps-launcher.h"
 
+#include "ngosen-files.h"
+
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -36,22 +38,6 @@ namespace ngosen {
             std::ostringstream text;
             text << in.rdbuf();
             return text.str();
-        }
-
-        // Written beside the target and renamed, so a launcher is never seen half written.
-        bool writeFile(const std::filesystem::path& path, const std::string& text) {
-            std::error_code ec;
-            std::filesystem::create_directories(path.parent_path(), ec);
-            const auto temporary = path.string() + ".ngosen-tmp";
-            {
-                std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-                if (!(out << text))
-                    return false;
-            }
-            std::filesystem::rename(temporary, path, ec);
-            if (ec)
-                std::filesystem::remove(temporary, ec);
-            return !ec;
         }
     } // namespace
 
@@ -97,7 +83,7 @@ namespace ngosen {
                     continue;
                 const auto entry    = readFile(file.path());
                 const auto launcher = entry ? wpsLauncherWithInputMethod(*entry) : std::nullopt;
-                if (launcher && writeFile(userDir / name, *launcher))
+                if (launcher && replaceFile(userDir / name, *launcher))
                     written.push_back(name);
             }
         }

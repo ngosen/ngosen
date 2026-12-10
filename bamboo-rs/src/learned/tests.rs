@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 use super::*;
-use crate::engine::Learning;
+use crate::engine::{LearnedLists, Learning};
 use std::path::PathBuf;
 use std::sync::Arc;
 use timsen::{Dictionary, Table, ToneStyle};
@@ -33,13 +33,7 @@ impl Drop for TempDir {
 
 fn store(dir: &Path) -> DiacriticsStore {
     let path = dir.join("learned");
-    DiacriticsStore {
-        dictionary: Arc::new(Mutex::new(Dictionary::open(table(), &path))),
-        path,
-        learning: Arc::new(Learning::new(true)),
-        saving: Mutex::default(),
-        extras: Mutex::default(),
-    }
+    DiacriticsStore::new(Dictionary::open(table(), &path), Learning::new(true), path)
 }
 
 fn learn(store: &DiacriticsStore) {
@@ -120,7 +114,10 @@ fn forgetting_an_unreadable_file_lets_saves_work_again() {
     learn(&s);
     assert!(s.save_now(sync).is_err(), "an unreadable file is a failure");
     assert_eq!(s.forget(sync), Ok(()));
-    assert_eq!(names(&dir.0), ["learned"]);
+    assert_eq!(
+        names(&dir.0),
+        ["learned", "learned.forgets", "learned.lock"]
+    );
     learn(&s);
     assert_eq!(s.save_now(sync), Ok(Saved::Written));
     assert_eq!(restore(&store(&dir.0)), restore(&s), "the file reads back");
@@ -177,7 +174,13 @@ fn removing_the_files_of_a_dictionary_not_open() {
     assert!(remove_files(&dir.0.join("learned")).is_ok());
     assert_eq!(
         names(&dir.0),
-        ["learned.broken.x", "learned.brokenx", "other"]
+        [
+            "learned.broken.x",
+            "learned.brokenx",
+            "learned.forgets",
+            "learned.lock",
+            "other"
+        ]
     );
     assert!(
         remove_files(&dir.0.join("learned")).is_ok(),
@@ -255,9 +258,9 @@ fn a_save_waits_while_another_is_still_writing() {
 #[test]
 fn a_word_faded_from_the_dictionary_is_not_kept_as_used() {
     let dir = TempDir::new("recency-faded");
-    let mut store = store(&dir.0);
-    let fading = crate::engine::fading(Dictionary::open(table(), &store.path));
-    store.dictionary = Arc::new(Mutex::new(fading));
+    let path = dir.0.join("learned");
+    let fading = crate::engine::fading(Dictionary::open(table(), &path));
+    let store = DiacriticsStore::new(fading, Learning::new(true), path);
     store
         .learning
         .teach(&mut lock(&store.dictionary), &[Some("zqzq")]);
@@ -486,4 +489,15 @@ fn a_forget_that_fails_on_the_words_kept_as_typed_still_empties_the_dictionary()
     fs::create_dir_all(Path::new(&blocker).join("inside")).unwrap();
     assert!(s.forget(sync).is_err());
     assert_eq!(lines(&s.path), 1, "only the header is left");
+}
+
+#[test]
+fn a_word_kept_while_saving_stays_kept() {
+    let learning = Learning::new(true);
+    learning.set_kept_after(1);
+    let snapshot = learning.lists_now();
+    assert!(learning.kept("chat"));
+    let file = LearnedLists::default();
+    learning.adopt(file.clone(), &file, &snapshot);
+    assert!(learning.keeps_as_typed("chat"));
 }

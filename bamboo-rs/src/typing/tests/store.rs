@@ -65,13 +65,13 @@ pub(super) fn guessing(store: &Store) -> Typing {
 }
 
 /// The marks the personal dictionary alone gives `bàn` after `tôi`, learned or not.
-fn learned_ban(store: &Store) -> String {
+pub(super) fn learned_ban(store: &Store) -> String {
     let personal = (store.0.dictionary.lock().unwrap()).snapshot();
     personal.restore(&["toi", "ban", "banh", "mi"], timsen::ToneStyle::New)[1].clone()
 }
 
 /// Types `bàn` after `tôi` often enough to outweigh the table.
-fn teach_ban(store: &Store) {
+pub(super) fn teach_ban(store: &Store) {
     for _ in 0..3 {
         // A sentence ends at the full stop, which is when its words are learned.
         let text = field(&mut guessing(store), "toi bafn banhs mif. ");
@@ -1553,7 +1553,7 @@ fn trying_keys_writes_nothing_to_the_store() {
 }
 
 /// Types `toi chat ` and puts Đoán dấu's change back; false when there was none to put back.
-fn put_back_chat(t: &mut Typing, text: &mut String) -> bool {
+pub(super) fn put_back_chat(t: &mut Typing, text: &mut String) -> bool {
     for c in "toi chat ".chars() {
         type_key(t, text, key_of(c));
     }

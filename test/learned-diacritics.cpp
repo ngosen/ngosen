@@ -138,8 +138,13 @@ namespace {
         check(engine.diacriticsStatus().first == "off", "never opened");
         check(engine.saveLearned().first == "unchanged", "nothing to save without Đoán dấu");
         check(engine.forgetLearned().first, "forgetting without Đoán dấu works");
-        for (const auto& entry : std::filesystem::directory_iterator(dir))
+        for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+            // Left so that apps with the files open see the forget.
+            const auto extension = entry.path().extension();
+            if (extension == ".lock" || extension == ".forgets")
+                continue;
             check(entry.path().filename().string().find("learned-diacritics") == std::string::npos, "removed " + entry.path().filename().string());
+        }
     }
 
     void keepsAndForgetsChatShorthand(const std::filesystem::path& kept) {

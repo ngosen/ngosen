@@ -73,8 +73,9 @@ impl Store {
         self.0.problem()
     }
 
-    /// Saves what was learned on another thread, so typing never waits for the disk. Returns
-    /// whether there was anything to save.
+    /// Saves what was learned on another thread, so typing never waits for the disk, joining it
+    /// with what other processes saved to the same files and taking theirs in. Returns whether
+    /// there was anything to save; with nothing, it still drops what another process forgot.
     pub fn save(&self) -> bool {
         self.0.save(false)
     }
@@ -93,9 +94,30 @@ impl Store {
     }
 
     /// Forgets everything learned, in memory and on the disk. Sentences open in a field learn
-    /// nothing and stop guessing with it.
+    /// nothing and stop guessing with it; stores in other processes drop what they learned when
+    /// they next save or reload.
     pub fn forget(&self) -> Result<(), String> {
         self.0.forget(timsen::SyncJob::sync)
+    }
+
+    /// Takes in what other processes saved to the same files, or, when one forgot, drops
+    /// everything learned here, what was not saved yet included. Reads the files, so it may wait
+    /// for the disk and for another process's save.
+    pub fn reload(&self) -> Result<(), String> {
+        self.0.reload()
+    }
+
+    /// Whether saves write when each word was last learned, which only the suggestion box uses;
+    /// on by default. Several processes would each write their own over the others'.
+    pub fn set_saving_recency(&self, on: bool) {
+        self.0.set_saving_recency(on);
+    }
+
+    /// Forgets what was learned into the file `path` without opening it, as a settings window
+    /// does; stores open on it in other processes drop what they learned when they next save or
+    /// reload.
+    pub fn forget_files(path: impl AsRef<std::path::Path>) -> Result<(), String> {
+        crate::learned::remove_files(path.as_ref()).map_err(|e| e.to_string())
     }
 }
 

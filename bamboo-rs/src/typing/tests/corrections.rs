@@ -6,14 +6,14 @@ use super::store::{TempDir, open};
 use super::*;
 
 /// A store that learns, kept in `dir`.
-fn learning(dir: &TempDir) -> Store {
+pub(super) fn learning(dir: &TempDir) -> Store {
     let store = open(&dir.learned());
     store.set_learning(true);
     store
 }
 
 /// A field that learns corrections from `store` and offers suggestions.
-fn correcting(store: &Store) -> Typing {
+pub(super) fn correcting(store: &Store) -> Typing {
     let mut t = telex();
     t.set_store(Some(store));
     t.set_suggesting(true);
@@ -41,7 +41,7 @@ fn pick(t: &mut Typing, word: &str) {
 }
 
 /// Types `keys` and Space, then erases that word and types `over` and Space instead.
-fn type_over(t: &mut Typing, keys: &str, over: &str) {
+pub(super) fn type_over(t: &mut Typing, keys: &str, over: &str) {
     erase_after(t, keys);
     typed(t, &format!("{over} "));
 }

@@ -1811,13 +1811,18 @@ impl BambooEngine {
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
             self.reopened_word = None;
             self.glued = Self::is_valid_state(state) && key_val < 0xff00 && key_val != KEY_SPACE;
+            let after_word = has_preedit && self.glued;
             if !self.private_field
                 && let Some(d) = self.diacritics_mut()
             {
                 if key_val == KEY_BACKSPACE && !has_preedit {
                     d.erased_back();
                 }
-                d.ended_at_key(Self::types_on(key_val, state));
+                if after_word {
+                    d.ended_at_char(key_char(key_val));
+                } else {
+                    d.ended_at_key(Self::types_on(key_val, state));
+                }
             }
             return false;
         }
@@ -2063,8 +2068,8 @@ impl BambooEngine {
         if !std::mem::take(&mut self.fix_undoable) || self.private_field {
             return None;
         }
-        let (shown, typed) = self.diacritics_mut()?.undo_fix()?;
-        self.rebuild_preedit(&typed);
+        let (shown, typed, digits) = self.diacritics_mut()?.undo_fix()?;
+        self.rebuild_preedit(&format!("{typed}{digits}"));
         self.reopened_word = Some(typed);
         Some(self.encode_text(&shown))
     }

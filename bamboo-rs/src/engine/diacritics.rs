@@ -350,6 +350,17 @@ impl Learning {
         kept
     }
 
+    /// Learns `words` as typed, kept so only by joining counts from other processes, as the last
+    /// put-back here would have.
+    pub fn learn_kept(&self, dictionary: &mut Dictionary, words: &[String]) {
+        if !self.on.load(Ordering::SeqCst) {
+            return;
+        }
+        for word in words {
+            self.teach(dictionary, &[Some(word)]);
+        }
+    }
+
     /// Whether `word` was put back as typed often enough to stay so.
     pub(crate) fn keeps_as_typed(&self, word: &str) -> bool {
         self.on.load(Ordering::SeqCst) && self.lists().now.kept.contains(&word.to_lowercase())

@@ -171,30 +171,37 @@ impl LearnedLists {
 
     /// `file` with the changes from `base` to `local`: counts that went up add to the file's,
     /// anything else changed takes `local`'s value, and what was left alone keeps the file's.
+    /// Only counts the merge added can reach a correction or keep a word.
     pub fn merged(file: &Self, base: &Self, local: &Self, kept_after: u8) -> LearnedLists {
         let mut out = file.clone();
         overlay(&mut out.corrections, &base.corrections, &local.corrections);
         for typed in changed(&base.typed_over, &local.typed_over) {
-            let value = match (base.typed_over.get(typed), local.typed_over.get(typed)) {
-                (before, Some((meant, n))) if before.is_none_or(|(m, b)| m == meant && b < n) => {
-                    let had = before.map_or(0, |(_, b)| *b);
-                    let theirs = (out.typed_over.get(typed))
-                        .filter(|(m, _)| m == meant)
-                        .map_or(0, |(_, t)| *t);
-                    Some((meant.clone(), theirs.saturating_add(n - had)))
-                }
-                (_, now) => now.cloned(),
+            let Some((meant, n)) = local.typed_over.get(typed) else {
+                out.typed_over.remove(typed);
+                continue;
             };
-            set(&mut out.typed_over, typed, value);
+            // A count toward another word than before starts from nothing.
+            let had = (base.typed_over.get(typed))
+                .filter(|(m, _)| m == meant)
+                .map_or(0, |(_, b)| *b);
+            let theirs = (out.typed_over.get(typed))
+                .filter(|(m, _)| m == meant)
+                .map_or(0, |(_, t)| *t);
+            let count = match had < *n {
+                true => theirs.saturating_add(n - had),
+                false => *n,
+            };
+            if had < *n && count >= CORRECTED_AFTER {
+                out.typed_over.remove(typed);
+                out.corrections.insert(typed.clone(), meant.clone());
+            } else {
+                out.typed_over.insert(typed.clone(), (meant.clone(), count));
+            }
         }
-        let reached: Vec<_> = (out.typed_over.iter())
-            .filter(|(_, (_, n))| *n >= CORRECTED_AFTER)
-            .map(|(typed, (meant, _))| (typed.clone(), meant.clone()))
-            .collect();
-        out.corrections.extend(reached);
         let corrections = &out.corrections;
+        // A count toward another word than the correction may still replace it.
         out.typed_over
-            .retain(|typed, _| !corrections.contains_key(typed));
+            .retain(|typed, (meant, _)| corrections.get(typed) != Some(meant));
 
         for word in base.kept.symmetric_difference(&local.kept) {
             if local.kept.contains(word) {
@@ -204,19 +211,22 @@ impl LearnedLists {
             }
         }
         for word in changed(&base.put_back, &local.put_back) {
-            let value = match (base.put_back.get(word), local.put_back.get(word)) {
-                (before, Some(&n)) if before.is_none_or(|&b| b < n) => {
-                    let theirs = out.put_back.get(word).copied().unwrap_or(0);
-                    Some(theirs.saturating_add(n - before.copied().unwrap_or(0)))
-                }
-                (_, now) => now.copied(),
+            let Some(&n) = local.put_back.get(word) else {
+                out.put_back.remove(word);
+                continue;
             };
-            set(&mut out.put_back, word, value);
-        }
-        if kept_after > 0 {
-            let reached = (out.put_back.iter()).filter(|(_, n)| **n >= kept_after);
-            let reached: Vec<_> = reached.map(|(word, _)| word.clone()).collect();
-            out.kept.extend(reached);
+            let had = base.put_back.get(word).copied().unwrap_or(0);
+            if had >= n {
+                out.put_back.insert(word.clone(), n);
+                continue;
+            }
+            let count = (out.put_back.get(word).copied().unwrap_or(0)).saturating_add(n - had);
+            if kept_after > 0 && count >= kept_after {
+                out.put_back.remove(word);
+                out.kept.insert(word.clone());
+            } else {
+                out.put_back.insert(word.clone(), count);
+            }
         }
         let kept = &out.kept;
         out.put_back.retain(|word, _| !kept.contains(word));
@@ -277,6 +287,43 @@ mod tests {
             back.read(part, &l.text(part));
         }
         assert_eq!(back, l);
+    }
+
+    fn typed_over(typed: &str, meant: &str, n: u8) -> LearnedLists {
+        let mut l = LearnedLists::default();
+        l.typed_over.insert(typed.into(), (meant.into(), n));
+        l
+    }
+
+    #[test]
+    fn counts_toward_the_same_new_word_add_up() {
+        let file = typed_over("ohim", "phím", 1);
+        let base = typed_over("ohim", "phim", 1);
+        let merged = LearnedLists::merged(&file, &base, &file, 2);
+        assert_eq!(
+            merged.corrections.get("ohim").map(String::as_str),
+            Some("phím")
+        );
+    }
+
+    #[test]
+    fn a_count_toward_another_word_than_the_correction_stays() {
+        let mut local = typed_over("ohim", "phím", 1);
+        local.corrections.insert("ohim".into(), "phim".into());
+        let merged = LearnedLists::merged(
+            &LearnedLists::default(),
+            &LearnedLists::default(),
+            &local,
+            2,
+        );
+        assert_eq!(merged, local);
+    }
+
+    #[test]
+    fn a_count_no_merge_changed_is_not_kept_by_a_lower_setting() {
+        let counts = lists(&[("chat", 2)]);
+        let merged = LearnedLists::merged(&counts, &counts, &counts, 2);
+        assert_eq!(merged, counts);
     }
 
     #[test]

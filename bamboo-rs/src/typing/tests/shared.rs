@@ -255,3 +255,17 @@ fn forgetting_the_files_reaches_an_open_store() {
     put_back(&a, "toi chat ");
     assert_eq!(field(&mut guessing(&a), "toi chat "), "toi chất ");
 }
+
+#[test]
+fn a_word_kept_by_two_apps_is_learned_as_typed() {
+    let dir = TempDir::new("shared-kept-learned");
+    let (a, b) = (kept_after(&dir, 2), kept_after(&dir, 2));
+    put_back(&a, "toi chat ");
+    put_back(&b, "toi chat ");
+    a.save_and_wait().unwrap();
+    b.save_and_wait().unwrap();
+    let mut saved = Vec::new();
+    b.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+    let saved = String::from_utf8(saved).unwrap();
+    assert!(saved.lines().any(|l| l.ends_with("\tchat")), "{saved}");
+}

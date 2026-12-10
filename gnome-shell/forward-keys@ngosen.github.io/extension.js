@@ -68,7 +68,9 @@ export default class ForwardKeys extends Extension {
         // vfunc_reset calls this before it forgets the preedit; a vfunc cannot be replaced on one object.
         im._emitRequestSurrounding = () => {
             if (im._currentFocus) {
-                this._kept.seen(im.hasPreedit() ? im._preeditStr : null,
+                // The Shell's own entries, such as the overview search, are in no window.
+                const inWindow = im._currentFocus.constructor.$gtype.name === 'MetaWaylandTextInputFocus';
+                this._kept.seen(inWindow && im.hasPreedit() ? im._preeditStr : null,
                     im._preeditCommitMode === IBus.PreeditFocusMode.COMMIT,
                     global.display.focus_window, GLib.get_monotonic_time());
             }

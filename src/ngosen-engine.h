@@ -237,6 +237,7 @@ namespace fcitx {
         static std::filesystem::path typingLogDir();
         // Writes the recorder to a new file in typingLogDir(); an empty path if that failed.
         std::filesystem::path writeTypingLog();
+        std::string           untrustedAppsLine() const;
         // Whether GNOME's portal has told which app is focused, for apps GNOME Shell relays.
         bool gnomePortalAnswered() const;
         // For a desktop shortcut, which reaches the engine while no field may be focused. Returns whether

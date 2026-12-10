@@ -75,6 +75,14 @@ namespace ngosen {
         void markSurroundingUntrusted(const std::string& frontend, const std::string& program) {
             apps_[{frontend, program}].surroundingUntrusted = true;
         }
+        // As "frontend/program", for the typing log.
+        std::vector<std::string> surroundingUntrustedApps() const {
+            std::vector<std::string> names;
+            for (const auto& [app, history] : apps_)
+                if (history.surroundingUntrusted)
+                    names.push_back(app.first + "/" + app.second);
+            return names;
+        }
         // Apps that sent a copy that fits, so a field they open again is worth the longer copy wait.
         bool copyFitted(const std::string& frontend, const std::string& program) const {
             const auto app = apps_.find({frontend, program});

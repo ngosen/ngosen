@@ -87,7 +87,7 @@ namespace ngosen {
         if (!marksFieldOnly() || (dropped && keepsDropForSharedName()))
             engine_->markSurroundingUntrusted(field.frontend, field.program);
         const char*       next  = !deletesOnlyThroughSurrounding() ? "delete with backspaces" : field.preeditFallback ? "type words in the preedit" : "type keys as they are";
-        const std::string until = std::string(untrustedScope()) == "app" ? " in this app until fcitx5 restarts" : " until focus leaves this field";
+        const std::string until = std::string(untrustedScope()) == "app" ? " in this app until fcitx5 restarts" : " until another field takes focus";
         NGOSEN_INFO("Surrounding text untrusted" + loggedField(field) + ": " + why + "; from now " + next);
         // A user's typing log has no fcitx5 log beside it, and keys typed raw show no reason of their own.
         engine_->recorder().add("untrusted", why + "; from now " + next + until);

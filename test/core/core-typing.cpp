@@ -6309,20 +6309,15 @@ namespace {
             const auto    words = keysOf("too too ");
             ngosen::test::typeInAppTraced(resources, surroundingOnlyField(), dropsAll, words, std::vector<int>(words.size(), 100));
             const std::string log = resources.recorder().dump();
-            check(has(log, "\tuntrusted\tthe app dropped a deletion; from now type keys as they are in this app until fcitx5 restarts") && has(log, " untrusted=app"),
+            check(has(log, "\tuntrusted\tthe app dropped a deletion; from now type keys as they are in this app until fcitx5 restarts"),
                   "typing log: a mark on the app says why and how long it lasts", log);
-            resources.recorder().clear();
-            const auto next = keysOf("vieetj ");
-            ngosen::test::typeInAppTraced(resources, surroundingOnlyField(), {.dropsForwardedKeys = true}, next, std::vector<int>(next.size(), 100));
-            const std::string later = resources.recorder().dump();
-            check(has(later, " untrusted=app"), "typing log: a field the marked app opens later shows the mark", later);
         }
         {
             FakeResources resources;
             const auto    words = keysOf("tieengs vieetj ");
             ngosen::test::typeInAppTraced(resources, makeField("dbus", true, "soffice"), {.ignoresSurroundingDel = true}, words, std::vector<int>(words.size(), 150));
             const std::string log = resources.recorder().dump();
-            check(has(log, "until focus leaves this field") && has(log, " untrusted=field"), "typing log: a LibreOffice mark lasts for its field", log);
+            check(has(log, "\tuntrusted\t") && has(log, "until another field takes focus"), "typing log: a LibreOffice mark lasts for its field", log);
         }
         {
             FakeResources resources;

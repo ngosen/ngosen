@@ -47,6 +47,12 @@ int main() {
     const std::string text = readFile(path);
     check("the log starts with its header", text.rfind("# Ngó Sen ", 0) == 0);
     check("the log holds the recorded events", text.find("commit\t\"việt\"") != std::string::npos);
+    check("an unmarked session adds no mark line", text.find("untrusted") == std::string::npos);
+
+    // Its event may be long gone from the kept part of the log by the time the user saves it.
+    engine.markSurroundingUntrusted("wayland", "kitty");
+    const std::string marked = readFile(engine.writeTypingLog());
+    check("the header names an app marked untrusted", marked.find("\n# surrounding text untrusted until fcitx5 restarts: wayland/kitty\n") != std::string::npos);
     using std::filesystem::perms;
     check("only the user can open the log directory", std::filesystem::status(path.parent_path()).permissions() == perms::owner_all);
     check("only the user can read the log", std::filesystem::status(path).permissions() == (perms::owner_read | perms::owner_write));

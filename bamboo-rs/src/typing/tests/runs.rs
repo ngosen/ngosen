@@ -112,3 +112,26 @@ fn a_dropped_edit_teaches_no_guess() {
         assert_eq!(learned, u64::from(!dropped), "dropped: {dropped}");
     }
 }
+
+#[test]
+fn plain_words_count_only_where_asked() {
+    // Off set before the store and after it.
+    for (counting, before_store) in [(true, false), (false, true), (false, false)] {
+        let dir = TempDir::new("runs-plain");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        for _ in 0..3 {
+            let mut t = telex();
+            if before_store {
+                t.set_counting_plain_words(counting);
+            }
+            t.set_store(Some(&store));
+            if !before_store {
+                t.set_counting_plain_words(counting);
+            }
+            assert_eq!(field(&mut t, "vscode."), "vscode.");
+        }
+        let learned = times_learned(&store, "vscode") > 0;
+        assert_eq!(learned, counting, "before the store: {before_store}");
+    }
+}

@@ -123,6 +123,7 @@ pub struct Typing {
     shorthand: Option<ChatShorthand>,
     /// The keys the last key dropped or expanded, and what it committed, until anything else.
     dropped: Option<(String, String)>,
+    counting_plain: bool,
 }
 
 enum SpaceCommits {
@@ -168,6 +169,7 @@ impl Typing {
             macros: None,
             shorthand: None,
             dropped: None,
+            counting_plain: true,
         }
     }
 
@@ -526,12 +528,20 @@ impl Typing {
                 let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
                 (self.engine).set_diacritics(Arc::clone(dictionary), Arc::clone(learning));
                 self.engine.set_whole_run(false);
-                self.engine.set_counting_plain_words(true);
+                self.engine.set_counting_plain_words(self.counting_plain);
                 self.apply_guessing();
             }
             None => self.engine.remove_diacritics(),
         }
         self.store = store.cloned();
+    }
+
+    /// Whether words typed without marks that nothing knows count toward being learned as typed,
+    /// now and with any store set later; on by default. Turn it off where they are commands and
+    /// file names, as in a terminal.
+    pub fn set_counting_plain_words(&mut self, on: bool) {
+        self.counting_plain = on;
+        self.engine.set_counting_plain_words(on);
     }
 
     /// How Đoán dấu guesses here, now and with any store set later.

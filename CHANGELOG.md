@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Nhật ký gõ nay ghi lý do khi Ngó Sen chuyển sang gõ không dấu: app làm sai một lần xoá nên Ngó Sen gõ phím như
+  đã bấm (và giữ như vậy trong ô đó hay trong cả app tới khi khởi động lại fcitx5), một chữ được giữ nguyên như
+  gõ, hoặc tiếng Việt vừa bị tắt bằng phím tắt hay menu. Nhờ vậy nhật ký người dùng gửi lên cho biết vì sao bị
+  mất dấu, kể cả khi lúc đó không bật nhật ký fcitx5. (#1263)
 - Gõ `ae@gmail.com`, `ko_x` hay `ko/x` nay ra đúng như đã gõ. Chữ tắt có sẵn khi chat chỉ bung khi bấm Space,
   Enter hoặc gõ một trong các dấu `, . ! ? ; : ( ) ] } " ' * ~ |`. Gõ dấu khác ngay sau chữ tắt thì chữ giữ nguyên.
   Các mục Gõ tắt tự thêm vẫn bung sau mọi dấu. (#1267)

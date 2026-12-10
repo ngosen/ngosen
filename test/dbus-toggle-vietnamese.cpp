@@ -93,6 +93,8 @@ int main() {
 
     bool on = object.toggleVietnamese();
     check(!on && realMode.load() == ngosen::Mode::Off, "the shortcut switches the focused app to English", onOff(on) + ", " + modeName(realMode.load()));
+    // Keys typed after this go out raw, and the typing log has to tell that from a field Ngó Sen gave up on.
+    check(engine.recorder().dump().find("\ttoggle\tEnglish in gedit") != std::string::npos, "the typing log notes the switch", engine.recorder().dump());
     keys.focus(*kate);
     check(realMode.load() == ngosen::Mode::Off, "another app follows the shortcut", modeName(realMode.load()));
 
@@ -110,6 +112,7 @@ int main() {
     keys.leave(*kate);
     on = object.toggleVietnamese();
     check(!on, "with no field the shortcut switches to English", onOff(on));
+    check(engine.recorder().dump().find("\ttoggle\tEnglish with no field focused") != std::string::npos, "the typing log notes a switch with no field", engine.recorder().dump());
     keys.focus(*gedit);
     check(realMode.load() == ngosen::Mode::Off, "an app focused later is in English", modeName(realMode.load()));
     keys.leave(*gedit);

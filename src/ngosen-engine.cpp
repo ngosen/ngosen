@@ -1933,6 +1933,9 @@ namespace fcitx {
         saveConfig();
         const NgoSenMode mode = modeFor(app);
         NGOSEN_INFO(std::string("Toggle key: ") + (turnOn ? "Vietnamese" : "English") + " in " + app);
+        // Keys typed raw after a switch to English look in the typing log like a field Ngó Sen gave up on.
+        // An app with no name is known by its context's address, which has no place in a shared log.
+        recorder_.add("toggle", std::string(turnOn ? "Vietnamese" : "English") + " in " + (isStartsWith(app, "ctx_") ? "an app with no name" : app));
         setMode(mode, ic);
 #if NGOSEN_USE_MODERN_FCITX_API
         instance_->showCustomInputMethodInformation(ic, turnOn ? "vi" : "en");
@@ -1992,6 +1995,7 @@ namespace fcitx {
 
     void NgoSenEngine::toggleWithoutField() {
         config_.vietnameseOn.setValue(!*config_.vietnameseOn);
+        recorder_.add("toggle", std::string(*config_.vietnameseOn ? "Vietnamese" : "English") + " with no field focused");
         saveConfig();
         setMode(globalMode(), nullptr);
         // The tray redraws only for a field, which setMode lacks here; once the most recent one is
@@ -2408,6 +2412,15 @@ namespace fcitx {
         return dir / "ngosen";
     }
 
+    // A mark made before the part of the log that is kept still explains keys that go out raw. A comment
+    // line, since every reader of the log starts a new field at each field line.
+    std::string NgoSenEngine::untrustedAppsLine() const {
+        std::string names;
+        for (const auto& name : surroundingUntrustedApps())
+            names += " " + name;
+        return names.empty() ? std::string() : "# surrounding text untrusted until fcitx5 restarts:" + names + "\n";
+    }
+
     std::filesystem::path NgoSenEngine::writeTypingLog() {
         const auto      dir = typingLogDir();
         std::error_code error;
@@ -2422,7 +2435,7 @@ namespace fcitx {
         std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &local);
         const auto        path = dir / (std::string("typing-") + stamp + ".log");
         const std::string text = std::string("# Ngó Sen ") + NGOSEN_VERSION + " typing log. It holds what you typed just before saving; read it before sharing.\n" +
-            "# desktop=" + getEnv("XDG_CURRENT_DESKTOP") + " session=" + getEnv("XDG_SESSION_TYPE") + "\n" + recorder_.dump();
+            "# desktop=" + getEnv("XDG_CURRENT_DESKTOP") + " session=" + getEnv("XDG_SESSION_TYPE") + "\n" + untrustedAppsLine() + recorder_.dump();
 
         UnixFD fd = UnixFD::own(open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600));
         if (!fd.isValid())

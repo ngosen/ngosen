@@ -1006,6 +1006,7 @@ namespace ngosen {
         std::vector<std::string> wordStartFails() const;
         // The first letters are already in the field and its copy does not show them: leave the word raw.
         bool keepsWordRaw(const std::string& deletedPart);
+        void keepWordRaw(const std::string& why);
         bool keepsWordRawWhileCursorPast();
         bool copyShowsWordAfterCursor(const std::string& deletedPart) const;
         bool wordMissesPassedLetter(std::string& shownWord) const;
@@ -1032,6 +1033,7 @@ namespace ngosen {
         bool                            marksFieldOnly() const;
         bool                            keepsDropForSharedName() const;
         bool                            appMarkedUntrusted() const;
+        const char*                     untrustedScope() const;
         std::optional<SurroundingCheck> surrCheck_;
         std::unique_ptr<ngosen::Timer>  surr_check_timer_;
         uint64_t                        keyCount_               = 0;            ///< key presses other than modifiers

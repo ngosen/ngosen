@@ -46,8 +46,8 @@ struct Kept {
     taken_back: BTreeMap<String, u8>,
     /// Changes the file could not take, made again on whatever it holds until it takes them.
     unsaved: Unsaved,
-    /// A save failed half-way and the file could not be put back: until a save works, it holds
-    /// neither the counts before nor after, and memory knows better.
+    /// A save failed half-way: until a save works, the file holds neither the counts before nor
+    /// after, and memory knows better.
     torn: bool,
     /// The stamp of the file when it was last read, once it had settled, and when that was.
     read_at: Option<(Stamp, Instant)>,
@@ -300,42 +300,45 @@ impl Shorthand {
         // None when there is no file, as when it was removed while counting.
         let file = match open_locked(&path, true, false) {
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
-            opened => opened.and_then(|mut file| Ok(Some((read_all(&mut file)?, file)))),
+            Err(e) => Err(e),
+            Ok(mut file) => match read_all(&mut file) {
+                Ok(text) => Ok(Some((Some(text), file))),
+                // A torn file is written over from memory, unread.
+                Err(_) if kept.torn => Ok(Some((None, file))),
+                Err(e) => Err(e),
+            },
         };
-        let mut counts = match &file {
-            Ok(Some((text, _))) if !kept.torn => self.with_unsaved(kept, text),
+        let before = match &file {
+            Ok(Some((Some(text), _))) if !kept.torn => self.with_unsaved(kept, text),
             _ => kept.taken_back.clone(),
         };
+        let mut counts = before.clone();
         change.apply_to(&mut counts);
         let new: String = (counts.iter())
             .map(|(key, n)| format!("{key}\t{n}\n"))
             .collect();
+        let mut torn = false;
         let saved = match file {
             Err(e) => Err(e),
-            Ok(Some((text, _))) if text == new => Ok(()),
-            Ok(Some((text, mut file))) => write_over(&mut file, &new).inspect_err(|_| {
-                // Half a save would count again what it holds of the changes.
-                if !kept.torn && write_over(&mut file, &text).is_err() {
-                    kept.torn = true;
-                }
-            }),
+            Ok(Some((Some(text), _))) if text == new => Ok(()),
+            Ok(Some((_, mut file))) => write_over(&mut file, &new, &mut torn),
             Ok(None) if new.is_empty() => Ok(()),
-            Ok(None) => open_locked(&path, true, true).and_then(|mut file| {
-                write_over(&mut file, &new).inspect_err(|_| {
-                    drop(file);
-                    // Without the file, memory is read as the counts again.
-                    if fs::remove_file(&path).is_err() {
-                        kept.torn = true;
-                    }
-                })
-            }),
+            Ok(None) => open_locked(&path, true, true)
+                .and_then(|mut file| write_over(&mut file, &new, &mut torn)),
         };
         if saved.is_ok() {
             kept.taken_back = counts;
             kept.unsaved = Unsaved::default();
             kept.torn = false;
-        } else if hold {
-            kept.taken_back = counts;
+            return saved;
+        }
+        // Part of a save holds part of the changes, which made again would count twice. Rather
+        // than put the file back, which can fail the same way, memory is the counts until a save
+        // works: another program's counts in the meantime can then be lost, as before.
+        kept.torn |= torn;
+        kept.taken_back = before;
+        if hold {
+            change.apply_to(&mut kept.taken_back);
             kept.unsaved.add(&change);
         }
         saved
@@ -480,10 +483,14 @@ fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
     options.open(path)
 }
 
-fn write_over(file: &mut fs::File, text: &str) -> io::Result<()> {
+/// Writes `text` over the file; `torn` tells whether a failure left part of it there.
+fn write_over(file: &mut fs::File, text: &str, torn: &mut bool) -> io::Result<()> {
     file.seek(SeekFrom::Start(0))?;
     file.set_len(0)?;
-    file.write_all(text.as_bytes())
+    *torn = true;
+    file.write_all(text.as_bytes())?;
+    *torn = false;
+    Ok(())
 }
 
 /// The text of `file`, where a line that is not text is no count.
@@ -773,32 +780,67 @@ mod tests {
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
         fs::write(&path, "ko\t1\n").unwrap();
-        let now = SystemTime::now();
-        assert_eq!(settled(fs::metadata(&path), now), None);
-        assert!(settled(fs::metadata(&path), now + SETTLED_AFTER).is_some());
+        // Timed from the change itself, so that a slow machine makes no difference.
+        let (_, changed) = stamp(&fs::metadata(&path).unwrap()).unwrap();
+        let almost = SETTLED_AFTER - Duration::from_millis(1);
+        assert_eq!(settled(fs::metadata(&path), changed + almost), None);
+        assert!(settled(fs::metadata(&path), changed + SETTLED_AFTER).is_some());
     }
 
-    /// Runs the test named `name` alone in a process of its own, with `child` set, so that it can
-    /// change limits that every test in this process would feel.
+    const CHILD: &str = "NGOSEN_SHORTHAND_TEST_CHILD";
+
+    /// Runs the test named `name` alone in a process of its own, so that it can change limits
+    /// that every test in this process would feel. True in that process.
     #[cfg(unix)]
     fn in_own_process(name: &str) -> bool {
-        const CHILD: &str = "NGOSEN_SHORTHAND_TEST_CHILD";
-        if std::env::var_os(CHILD).is_some() {
+        if std::env::var(CHILD).as_deref() == Ok(name) {
             return true;
         }
-        let status = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", name, "--test-threads=1", "--quiet"])
-            .env(CHILD, "1")
-            .status()
+        let ran = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--test-threads=1"])
+            .env(CHILD, name)
+            .output()
             .unwrap();
-        assert!(status.success(), "{name} failed in its own process");
+        let out = String::from_utf8_lossy(&ran.stdout);
+        assert!(
+            ran.status.success(),
+            "{name} failed in its own process:\n{out}"
+        );
+        // A name that matches no test runs none, and passes.
+        assert!(out.contains("1 passed"), "{name} did not run:\n{out}");
         false
+    }
+
+    /// Runs `f` with files allowed to grow to `bytes` only, as on a full disk.
+    #[cfg(unix)]
+    fn with_files_up_to(bytes: libc::rlim_t, f: impl FnOnce()) {
+        assert!(
+            std::env::var_os(CHILD).is_some(),
+            "only in a process of its own"
+        );
+        let mut was = libc::rlimit {
+            rlim_cur: 0,
+            rlim_max: 0,
+        };
+        // SAFETY: plain calls on this process, which runs one test alone.
+        unsafe {
+            libc::signal(libc::SIGXFSZ, libc::SIG_IGN);
+            assert_eq!(libc::getrlimit(libc::RLIMIT_FSIZE, &mut was), 0);
+            let small = libc::rlimit {
+                rlim_cur: bytes,
+                rlim_max: was.rlim_max,
+            };
+            assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &small), 0);
+        }
+        f();
+        // SAFETY: as above.
+        unsafe { assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &was), 0) };
     }
 
     #[test]
     #[cfg(unix)]
-    fn a_save_cut_short_leaves_the_file_as_it_was() {
-        if !in_own_process("shorthand::tests::a_save_cut_short_leaves_the_file_as_it_was") {
+    fn a_save_cut_short_counts_once() {
+        if !in_own_process("shorthand::tests::a_save_cut_short_counts_once") {
             return;
         }
         let dir = TempDir::new("kept-short");
@@ -807,28 +849,31 @@ mod tests {
         fs::write(&path, "ko\t1\n").unwrap();
         let s = shorthand(true);
         s.keep_in(&path);
-        // A file may grow to 5 bytes only, as on a full disk: `dc\t1\nko\t1\n` stops half-way.
-        let mut was = libc::rlimit {
-            rlim_cur: 0,
-            rlim_max: 0,
-        };
-        // SAFETY: plain calls on this process, which runs this test alone.
-        unsafe {
-            libc::signal(libc::SIGXFSZ, libc::SIG_IGN);
-            assert_eq!(libc::getrlimit(libc::RLIMIT_FSIZE, &mut was), 0);
-            let small = libc::rlimit {
-                rlim_cur: 5,
-                rlim_max: was.rlim_max,
-            };
-            assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &small), 0);
-        }
-        s.taken_back("dc");
-        // SAFETY: as above.
-        unsafe { assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &was), 0) };
-        assert_eq!(fs::read_to_string(&path).unwrap(), "ko\t1\n");
+        // `dc\t1\nko\t1\n` stops after `dc\t1\n`.
+        with_files_up_to(5, || s.taken_back("dc"));
         assert_eq!(s.get("dc"), Some("được"), "taken back once only");
         s.taken_back("ko");
         assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_save_cut_short_keeps_the_counts_it_read() {
+        if !in_own_process("shorthand::tests::a_save_cut_short_keeps_the_counts_it_read") {
+            return;
+        }
+        let dir = TempDir::new("kept-short-read");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, "ko\t2\n").unwrap();
+        let s = shorthand(true);
+        s.keep_in(&path);
+        // Another program keeps `dc`; this one reads it while saving, and the save stops short.
+        fs::write(&path, "dc\t2\nko\t2\n").unwrap();
+        with_files_up_to(3, || assert!(s.expand_again("ko").is_err()));
+        assert_eq!(s.get("dc"), None, "the count read stays");
+        s.expand_again("ko").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\n");
     }
 
     #[test]

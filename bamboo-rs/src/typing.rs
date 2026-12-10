@@ -139,6 +139,8 @@ pub struct Peek {
     pub took: bool,
     pub preedit: String,
     pub commit: String,
+    /// What `take_change` would then give.
+    pub change: Option<(String, String)>,
 }
 
 fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
@@ -193,9 +195,8 @@ impl Typing {
     }
 
     /// What `key` would do, leaving this engine and the store as they are: a copy of the engine
-    /// types it. What Đoán dấu would change in the words before comes only from `take_change`.
-    /// Backspace right after a commit is tried as the engine takes it, without the take-backs
-    /// `take_back_pick` and `undo_fix` make.
+    /// types it, with what Đoán dấu would change. Backspace right after a commit is tried as the
+    /// engine takes it, without the take-backs `take_back_pick` and `undo_fix` make.
     pub fn peek(&self, key: Key) -> Peek {
         let _dry = Dry::enter();
         let mut scratch = self.engine.clone();
@@ -204,6 +205,7 @@ impl Typing {
             took,
             preedit: scratch.preedit_text.clone(),
             commit: scratch.pull_commit(),
+            change: scratch.pull_field_change(),
         }
     }
 

@@ -50,3 +50,32 @@ fn rebuilding_the_word_being_typed_keeps_the_sentence() {
         assert_eq!(text, expected, "reset: {reset}");
     }
 }
+
+#[test]
+fn a_peek_tells_what_guessing_would_change() {
+    let dir = TempDir::new("runs-peek");
+    let store = open(&dir.learned());
+    for end_word in [true, false] {
+        let mut t = guessing(&store);
+        let mut text = String::new();
+        for c in "toi di hoc ".chars() {
+            let peek = t.peek(key_of(c));
+            assert_eq!(t.take_change(), None, "the peek changed nothing");
+            if text == "toi " && t.preedit() == "di" {
+                assert_eq!(peek.change, Some(("di ".into(), "đi ".into())));
+            }
+            t.key(key_of(c));
+            text += &t.take_commit();
+            let change = t.take_change();
+            assert_eq!(peek.change, change, "at {c:?}, end_word: {end_word}");
+            if let Some((old, new)) = change {
+                text.truncate(text.len() - old.len());
+                text += &new;
+            }
+            if c == ' ' && end_word {
+                t.end_word();
+            }
+        }
+        assert_eq!(text, "toi đi học ", "end_word: {end_word}");
+    }
+}

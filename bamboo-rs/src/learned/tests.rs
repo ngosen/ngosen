@@ -859,6 +859,28 @@ fn a_forget_that_could_not_lock_is_covered_by_a_newer_one() {
 }
 
 #[test]
+fn a_forget_owed_is_not_covered_when_the_mark_went_back() {
+    let dir = TempDir::new("forget-mark-back");
+    let s = store(&dir.0);
+    let table_alone = restore(&s);
+    fs::write(side_path(&s.path, ".forgets"), "2\n").unwrap();
+    let _ = s.save_now(sync);
+    learn(&s);
+    s.save_now(sync).unwrap();
+    assert_ne!(restore(&store(&dir.0)), table_alone, "the file holds it");
+    let held = dir.0.join("learned.lock");
+    fs::remove_file(&held).unwrap();
+    fs::create_dir_all(held.join("inside")).unwrap();
+    assert!(s.forget(sync).is_err());
+    fs::remove_dir_all(&held).unwrap();
+    fs::remove_file(side_path(&s.path, ".forgets")).unwrap();
+    let _ = s.save_now(sync);
+    let again = store(&dir.0);
+    assert_eq!(restore(&again), table_alone);
+    assert_eq!(forgets(&s.path), "1\n");
+}
+
+#[test]
 fn a_word_kept_by_joining_is_not_learned_when_it_is_no_syllable() {
     let dir = TempDir::new("kept-joined-slip");
     let s = store(&dir.0);

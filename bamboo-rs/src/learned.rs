@@ -401,9 +401,11 @@ impl Files {
         };
         let mut forgets = read()?;
         if self.forget_owed.load(Ordering::SeqCst) {
+            let count = |c: &str| c.parse::<u64>().ok();
+            // Only a higher count is a later forget; a lost or restored mark is not.
             if lock(&self.forget_owed_after)
                 .as_ref()
-                .is_some_and(|c| *c != forgets.count)
+                .is_some_and(|c| count(&forgets.count) > count(c))
             {
                 // A forget elsewhere since then covers the one asked for here.
                 self.forget_owed.store(false, Ordering::SeqCst);

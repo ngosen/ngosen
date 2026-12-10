@@ -335,9 +335,12 @@ impl Typing {
     }
 
     /// A change from `take_change` could not be applied, so the field's text is not known: no
-    /// guess of the sentence is learned.
+    /// guess of the sentence is learned, and Backspace takes nothing back by `undo_fix`,
+    /// `take_back_pick` or `take_back_word`.
     pub fn edit_dropped(&mut self) {
         self.engine.edit_dropped();
+        self.engine.drop_take_backs();
+        self.dropped = None;
     }
 
     /// Lets this field learn a word typed over the same way twice in a row, or replaced by the same

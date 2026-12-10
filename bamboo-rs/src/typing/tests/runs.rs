@@ -135,3 +135,43 @@ fn plain_words_count_only_where_asked() {
         assert_eq!(learned, counting, "before the store: {before_store}");
     }
 }
+
+/// Types `toi di `, whose `đi ` the field then may not show.
+fn type_toi_di(t: &mut Typing, dropped: bool) {
+    assert_eq!(typed(t, "toi di "), "toi di ");
+    assert_eq!(t.take_change(), Some(("di ".into(), "đi ".into())));
+    if dropped {
+        t.edit_dropped();
+    }
+}
+
+#[test]
+fn a_dropped_edit_cannot_be_undone() {
+    let dir = TempDir::new("runs-dropped-undo");
+    let store = open(&dir.learned());
+    for dropped in [false, true] {
+        let mut t = guessing(&store);
+        type_toi_di(&mut t, dropped);
+        t.end_word();
+        let expected = (!dropped).then(|| "đi ".to_string());
+        assert_eq!(t.undo_fix(), expected, "dropped: {dropped}");
+    }
+}
+
+#[test]
+fn a_dropped_edit_takes_no_word_back() {
+    let dir = TempDir::new("runs-dropped-take-back");
+    let store = open(&dir.learned());
+    for dropped in [false, true] {
+        let mut t = guessing(&store);
+        assert_eq!(typed(&mut t, "toi dasgz"), "toi ");
+        t.set_drop_kept_tail(true);
+        assert_eq!(typed(&mut t, " "), "dang ");
+        assert_eq!(t.take_change(), Some(("dang ".into(), "đang ".into())));
+        if dropped {
+            t.edit_dropped();
+        }
+        let expected = (!dropped).then(|| "đang ".to_string());
+        assert_eq!(t.take_back_word(), expected, "dropped: {dropped}");
+    }
+}

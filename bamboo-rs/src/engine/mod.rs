@@ -2088,6 +2088,15 @@ impl BambooEngine {
         }
     }
 
+    /// The field may not show what the last commit and its change left, so nothing is taken back
+    /// from it.
+    pub(crate) fn drop_take_backs(&mut self) {
+        self.fix_undoable = false;
+        self.earlier_fix_undoable = false;
+        self.revertable = false;
+        self.picked_from = None;
+    }
+
     /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
     pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
         if let Some(d) = self.diacritics_mut() {

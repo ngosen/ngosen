@@ -10,6 +10,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Ô "Giữ chữ như đã gõ khi trả về" ở trang Đoán dấu nay có các mức Một lần, Hai lần và Ba lần, mặc định Hai lần.
+  Mức này quy định phải trả lại chữ Đoán dấu đã đổi bao nhiêu lần bằng Backspace hoặc Ctrl để chữ đó được giữ
+  nguyên như gõ. Khi cập nhật, Một lần giữ nguyên, còn Năm lần và Không bao giờ chuyển sang Ba lần. Máy đã lưu
+  Ba lần chuyển sang Hai lần vì fcitx5 cũ lưu cả mức mặc định Ba lần, nên không biết ai đã tự chọn mức đó. (#1258)
+- Bấm Backspace ngay sau khi Đoán dấu đổi chữ nay lấy lại chữ đã gõ cả khi có số dính ngay sau chữ. Ví dụ,
+  `chặt1 ` về `chat1`. Khi bật học, những lần trả lại này cũng được tính để giữ nguyên chữ như gõ khi đủ số lần đã
+  chọn. (#1257)
 - Khi bật học, trả lại chữ Đoán dấu đã đổi đủ số lần đã chọn thì ngay lần gõ sau, chữ đó được giữ nguyên như gõ ở
   mọi ô, kể cả sau khi khởi động lại. Ví dụ, trả `chất` về `chat` đủ lần bằng Backspace hoặc Ctrl thì `chat` không
   còn bị đổi thành `chất`. Bấm Quên hết để xoá danh sách này. (#1256)
@@ -20,6 +27,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Emoji có công tắc "Từ khoá có sẵn" và nút "Bật hết / Tắt hết" cho từng emoji, để chỉ giữ vài emoji mà
   không phải tắt từng từ khoá. Cài mới thì công tắc tắt; máy đang dùng cập nhật lên vẫn giữ bật. (#1252, #1253)
 
+- Bấm Quên hết lúc khung gợi ý chữ đang hiện, rồi bấm `;` hay phím số, nay phím đó ra trong ô. Trước đó phím bị
+  nuốt mất: không chọn được chữ nào mà cũng không gõ ra. (#1260)
 - App đi qua IBus (như Firefox flatpak) nay mang cùng một tên với khi đi đường khác, nên chế độ gõ, ngôn ngữ nhớ theo
   app, Vim mode, emoji, teencode và gợi ý chữ bật ở đường này cũng có ở đường kia. Luật đã lưu dưới tên cũ
   (`gtk3-im:org.mozilla.firefox`) vẫn giữ hiệu lực, và trang Theo từng app gộp hai tên thành một app. (#1261)

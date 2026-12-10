@@ -398,19 +398,17 @@
     "KeepAfter",
     "Enum",
     "Keep a word as typed once put back",
-    "Three times",
+    "Two times",
     {
      "EnumI18n": {
       "0": "Once",
-      "1": "Three times",
-      "2": "Five times",
-      "3": "Never"
+      "1": "Two times",
+      "2": "Three times"
      },
      "Enum": {
       "0": "Once",
-      "1": "Three times",
-      "2": "Five times",
-      "3": "Never"
+      "1": "Two times",
+      "2": "Three times"
      }
     }
    ],

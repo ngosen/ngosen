@@ -5204,6 +5204,14 @@ namespace {
         check(reloading.showedWebTerminal("window:13") && reloading.showedWebTerminal("saved-app") && !reloading.showedWebTerminal("old-app"),
               "loading saved apps keeps this session's window:N names", "");
 
+        // The same app comes over IBus as "gtk3-im:<program>" and over D-Bus as "<program>".
+        FakeResources overIbus;
+        overIbus.noteWebTerminal("gtk3-im:some-new-ide");
+        check(overIbus.showedWebTerminal("some-new-ide"), "an app learned over IBus is known over D-Bus", "");
+        FakeResources savedOverIbus;
+        savedOverIbus.loadWebTerminalApps({"gtk3-im:saved-ide"});
+        check(savedOverIbus.showedWebTerminal("saved-ide") && savedOverIbus.showedWebTerminal("gtk4-im:saved-ide"), "an app saved under its IBus name is known by its program", "");
+
         // GNOME Shell repeats its last report, which takes a few words to show the field keeps only commits.
         FakeResources unnamed;
         Field         noName   = makeField("ibus", true, "");

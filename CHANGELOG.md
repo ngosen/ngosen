@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Đoán dấu nay tắt sẵn vì có thể đổi cả chữ cố ý gõ không dấu (`mac` thành `mạc` hay `mắc`).
+  Công tắc mới Sửa chữ gõ sai bật sẵn, sửa `xem phmi` thành `xem phim`. Khi cập nhật,
+  Ngó Sen tắt Đoán dấu cả khi bạn đã bật trước đó. (#1278)
+
 ## [1.15.2-1] — 10/12/2026
 Chọn emoji bằng một phím (#1252, #1253), khi bật học, Đoán dấu nhớ qua lần khởi động lại những chữ bạn sửa hoặc trả về (#1256, #1258, #1268), gõ `ae@gmail.com` không còn bung chữ tắt (#1267), cửa sổ cài đặt giữ dữ liệu khi fcitx5 chưa trả lời (#1262, #1266), và ở kiểu icon màu, icon tray tiếng Anh nay là chữ E vẽ bằng mầm ngó sen (#1274), còn icon tiếng Việt có chót mầm ửng hồng đào (#1275).
 Tải ở [ngosen-1.15.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.2-1).

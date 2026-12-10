@@ -20,20 +20,23 @@ FEATURES = [
         "version": "1.15",
         "title": N_("Marks as you type"),
         "how": N_(
-            "Đoán dấu, now on by default, adds marks as you type and fixes slipped keys, and it "
-            "learns from what you type. In most apps, Backspace right after the space gives back what "
-            "you typed. Turn it off or choose how boldly it fixes on the Word guessing page."
+            "Đoán dấu adds marks to words typed without them and learns from what you type. It is off "
+            "by default, as it also changes words meant without marks; turn it on on the Word "
+            "guessing page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a "
+            "switch of its own there. In most apps, Backspace right after the space gives back what "
+            "you typed."
         ),
-        "example": "di hoc → đi học",
+        "example": "toi di hoc → toi đi học",
         "target": ("setting", "GuessDiacritics"),
     },
     {
         "version": "1.15",
         "title": N_("Word suggestions"),
         "how": N_(
-            "Press ` and then g in an app to see up to five words for the one you are typing, and the "
-            "word that often comes next after a space. ; takes the first, Tab the second. Turn on "
-            "Know sayings and old verse to get the rest of a line once four words of it are typed."
+            "With Đoán dấu on, press ` and then g in an app to see up to five words for the one you are "
+            "typing, and the word that often comes next after a space. ; takes the first, Tab the "
+            "second. Turn on Know sayings and old verse to get the rest of a line once four words of it "
+            "are typed."
         ),
         "example": "",
         "target": ("setting", "GuessSayings"),

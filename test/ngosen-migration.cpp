@@ -222,6 +222,28 @@ namespace {
         }
     }
 
+    void testGuessingTurnedOffOnUpgrade() {
+        // A newer fcitx5 leaves a default out of the file, so a missing key had Đoán dấu on.
+        for (const char* before : {"SettingsVersion=4\n", "SettingsVersion=4\nGuessDiacritics=True\n"}) {
+            auto saved = parse(before);
+            check("settings from version 4 are upgraded", ngosen::upgradeSettings(saved, true));
+            check("Đoán dấu is turned off on upgrade", value(saved, "GuessDiacritics") == "False");
+            check("fixing stays on for a user who had Đoán dấu on", value(saved, "FixTypos") == "<missing>");
+        }
+
+        auto off = parse("SettingsVersion=4\nGuessDiacritics=False\n");
+        ngosen::upgradeSettings(off, true);
+        check("a user who turned Đoán dấu off gets no fixing either", value(off, "FixTypos") == "False");
+
+        auto current = parse("SettingsVersion=5\nGuessDiacritics=True\n");
+        ngosen::upgradeSettings(current, true);
+        check("Đoán dấu turned on after the upgrade stays on", value(current, "GuessDiacritics") == "True");
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a fresh install keeps the built-in default", value(fresh, "GuessDiacritics") == "<missing>");
+    }
+
     void testReleaseAnnouncedOnce() {
         auto upgraded = parse("SettingsVersion=1\n");
         check("an upgrade to a feature release is announced", ngosen::releaseToAnnounce(upgraded, true, "1.7.0") == "1.7");
@@ -318,6 +340,7 @@ int main() {
     testNewInstallTypesVietnamese();
     testEmojiKeywordsKeptOnUpgrade();
     testKeepAfterFitsTheNewChoices();
+    testGuessingTurnedOffOnUpgrade();
     testReleaseAnnouncedOnce();
     testCopyFiles();
     testProcessesNamed();

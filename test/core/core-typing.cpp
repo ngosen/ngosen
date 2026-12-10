@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -289,6 +290,7 @@ namespace {
     std::string typeGuessing(const Field& field, const std::string& typed, bool on = true, bool inTerminals = false) {
         FakeResources resources;
         resources.mutableOptions().guessDiacritics  = on;
+        resources.mutableOptions().fixTypos         = on;
         resources.mutableOptions().guessInTerminals = inTerminals;
         const std::vector<uint32_t> keys(typed.begin(), typed.end());
         return ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 50));
@@ -300,9 +302,10 @@ namespace {
         std::string                                      suggests; // or adds this after the cursor, as autofill does
         bool                                             suggestsSelected = true;
         ngosen::test::AppQuirks                          quirks;
-        bool                                             doubleSpace          = false;
-        int                                              fixStrength          = 0;
-        bool                                             guess                = true;
+        bool                                             doubleSpace = false;
+        int                                              fixStrength = 0;
+        bool                                             guess       = true;
+        std::optional<bool>                              fix; // fixing typos; follows guess when unset
         bool                                             inTerminals          = false;
         bool                                             shorthand            = false;
         bool                                             shorthandInTerminals = false;
@@ -328,6 +331,7 @@ namespace {
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().guessDiacritics          = run.guess;
+        resources.mutableOptions().fixTypos                 = run.fix.value_or(run.guess);
         resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
         resources.mutableOptions().guessFixStrength         = run.fixStrength;
         resources.mutableOptions().guessInTerminals         = run.inTerminals;
@@ -429,6 +433,7 @@ namespace {
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().fixTypos        = true;
         auto                owned                  = std::make_unique<FakeHost>(loop, makeField("wayland", false));
         FakeHost*           host                   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
@@ -499,6 +504,14 @@ namespace {
             }
             text = typeGuessingInApp(reports, mode, "mguoifw ");
             check(text == "người ", "Đoán dấu: a word one slip from the keys of another is fixed" + name, text);
+            text = typeGuessingInApp(reports, mode, "anh go mac hoai ", {.guess = false, .fix = true, .shippedTable = true});
+            check(text == "anh go mac hoai ", "Fixing typos alone adds no marks" + name, text);
+            text = typeGuessingInApp(reports, mode, "toi go phmi ", {.guess = false, .fix = true});
+            check(text == "toi go phim ", "Fixing typos alone fixes a slip without adding marks" + name, text);
+            text = typeGuessingInApp(reports, mode, "mguoifw ", {.guess = false, .fix = true});
+            check(text == "người ", "Fixing typos alone keeps the marks the keys typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "toi go phmi \b ", {.guess = false, .fix = true});
+            check(text == "toi go phmi ", "Fixing typos alone: Backspace right after a fix brings back what was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw \b ");
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.
@@ -578,6 +591,7 @@ namespace {
             FakeLoop      loop;
             FakeResources resources;
             resources.mutableOptions().guessDiacritics = true;
+            resources.mutableOptions().fixTypos        = true;
             auto                owned                  = std::make_unique<FakeHost>(loop, hidden);
             FakeHost*           host                   = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
@@ -592,6 +606,7 @@ namespace {
             FakeLoop      loop;
             FakeResources resources;
             resources.mutableOptions().guessDiacritics = true;
+            resources.mutableOptions().fixTypos        = true;
             const std::string learned                  = learnedFile();
             resources.learnDiacriticsInto(learned);
             auto                owned = std::make_unique<FakeHost>(loop, hidden);
@@ -616,6 +631,7 @@ namespace {
             FakeLoop      loop;
             FakeResources resources;
             resources.mutableOptions().guessDiacritics = true;
+            resources.mutableOptions().fixTypos        = true;
             const std::string learned                  = learnedFile();
             resources.learnDiacriticsInto(learned);
             ngosen::TypingState state(&resources, std::make_unique<FakeHost>(loop, shown));
@@ -638,6 +654,7 @@ namespace {
     void testGuessKeepsEnglishWords() {
         FakeResources resources;
         resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().fixTypos        = true;
         resources.useShippedDiacritics();
         const Field field = makeField("wayland", true);
         for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{{"password ", "password "},
@@ -666,6 +683,7 @@ namespace {
         for (const bool strong : {false, true}) {
             FakeResources resources;
             resources.mutableOptions().guessDiacritics  = true;
+            resources.mutableOptions().fixTypos         = true;
             resources.mutableOptions().guessFixStrength = strong ? 2 : 0;
             resources.useShippedDiacritics();
             const Field field = makeField("wayland", true);
@@ -679,6 +697,7 @@ namespace {
         // Marks a shorthand or macro wrote were not typed, so the words after it are still guessed.
         FakeResources resources;
         resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().fixTypos        = true;
         resources.mutableOptions().chatShorthand   = true;
         resources.setMacros({{"abc", "tôi"}});
         resources.useShippedDiacritics();
@@ -697,6 +716,7 @@ namespace {
         FakeResources resources;
         resources.setMacros({{"s", "gõ phím."}});
         resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().fixTypos        = true;
         const std::string learned                  = learnedFile();
         resources.learnDiacriticsInto(learned);
         realMode = ngosen::Mode::Sen;
@@ -4357,6 +4377,7 @@ namespace {
                 FakeLoop      loop;
                 FakeResources resources;
                 resources.mutableOptions().guessDiacritics = true;
+                resources.mutableOptions().fixTypos        = true;
                 resources.useShippedDiacritics();
                 auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField(frontend, true, "firefox"), ngosen::test::AppQuirks{});
                 auto*               app   = owned.get();

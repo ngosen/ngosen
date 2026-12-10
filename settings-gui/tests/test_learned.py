@@ -195,7 +195,7 @@ class LearnedTest(unittest.TestCase):
 
 class GuessingPageTest(unittest.TestCase):
     def setUp(self):
-        self.dbus = FakeDBusHandler(values={"GuessDiacritics": "False"})
+        self.dbus = FakeDBusHandler(values={"GuessDiacritics": "False", "FixTypos": "False"})
         self.file = learned.path()
         write(self.file, SAVED)
         self.addCleanup(learned.remove_files, self.file)

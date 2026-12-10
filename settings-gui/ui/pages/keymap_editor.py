@@ -77,9 +77,9 @@ class KeymapEditorPage(BaseEditorPage):
         self.combo_preset.addItems(keymap.PRESETS.keys())
         bottom_row.addWidget(self.combo_preset)
 
-        btn_load_preset = QPushButton(QIcon.fromTheme("document-import"), _("Apply Preset"))
-        btn_load_preset.clicked.connect(self.on_load_preset)
-        bottom_row.addWidget(btn_load_preset)
+        self.btn_load_preset = QPushButton(QIcon.fromTheme("document-import"), _("Apply Preset"))
+        self.btn_load_preset.clicked.connect(self.on_load_preset)
+        bottom_row.addWidget(self.btn_load_preset)
         bottom_row.addStretch()
         config_layout.addLayout(bottom_row)
 
@@ -145,19 +145,23 @@ class KeymapEditorPage(BaseEditorPage):
         self.update_button_states()
 
     def read_again(self):
-        """Reads a table that could not be read before, once nothing waits to be saved."""
-        if self.keymap.read_failed and not self.is_modified():
-            self.load_data()
+        # A reload would drop a change waiting to be saved.
+        if not self.keymap.read_failed or self.is_modified():
+            return False
+        self.load_data()
+        return True
 
     def load_data(self):
         self.blockSignals(True)
         try:
             self.keymap.load()
             self.read_failed_line.setVisible(self.keymap.read_failed)
+            self.btn_load_preset.setEnabled(not self.keymap.read_failed)
             self.cb_enable.setChecked(self.keymap.enabled)
             self.table.setRowCount(0)
             for item in self.keymap.entries:
                 self._add_row(item["Key"], item["Value"])
+            self._update_add_button_icon()
         finally:
             self.blockSignals(False)
             self.on_search_changed()
@@ -264,7 +268,8 @@ class KeymapEditorPage(BaseEditorPage):
         key = self.input_key.text().strip()
 
         # Disable button if key is empty
-        self.btn_add.setEnabled(bool(key))
+        # A row added to a table that was not read could never be saved.
+        self.btn_add.setEnabled(bool(key) and not self.keymap.read_failed)
 
         found = self._find_row_by_key(key) is not None
         if found:

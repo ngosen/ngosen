@@ -335,7 +335,7 @@ class EmojiPage(SettingsPage):
             unread = self.words.read_failed
             self.words.load()
             self._describe_words()
-            if unread:
+            if unread and not self.words.read_failed:
                 self.refilter()
         else:
             # Keyword changes not saved yet stay; the apps are saved as soon as they change.

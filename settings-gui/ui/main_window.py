@@ -559,13 +559,13 @@ class NgoSenSettingsWindow(QMainWindow):
         self._undo_to = before
         text = _("Saved “{}”.").format(label) if label else _("Saved.")
         self._show_message(text, undo=before is not None)
-        self.update_reset_button_state()
         self._refresh_statuses()
+        self.update_reset_button_state()
 
     def _refresh_statuses(self):
         for page in self._pages:
-            if hasattr(page, "read_again"):
-                page.read_again()
+            if hasattr(page, "read_again") and page.read_again():
+                continue
             if hasattr(page, "refresh_status"):
                 page.refresh_status()
 
@@ -575,6 +575,7 @@ class NgoSenSettingsWindow(QMainWindow):
         if event.type() == QEvent.ActivationChange and self.isActiveWindow():
             self._refresh_statuses()
             self.read_per_app()
+            self.update_reset_button_state()
 
     def show_check_message(self, text, undo):
         """A message from the check page, with Undo when its fix can be taken back."""

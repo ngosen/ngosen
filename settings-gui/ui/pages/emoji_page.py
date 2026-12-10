@@ -628,7 +628,8 @@ class EmojiPage(DynamicSettingsPage):
         )
         mute(hint)
         layout.addWidget(hint)
-        layout.addWidget(read_failed_line(read_failed_text(), self.words.read_failed))
+        self.read_failed_line = read_failed_line(read_failed_text(), self.words.read_failed)
+        layout.addWidget(self.read_failed_line)
 
         filters = QWidget()
         filters_layout = QVBoxLayout(filters)
@@ -826,9 +827,18 @@ class EmojiPage(DynamicSettingsPage):
         return True
 
     def read_again(self):
-        """Reads a table that could not be read before, once nothing waits to be saved."""
-        if self.words.read_failed and not self.is_modified():
+        # Rebuilding the page would close an open editor and the search results pointing into it.
+        if not self.words.read_failed or self.words.is_modified():
+            return False
+        if self._example is None:
             self.load_data()
+            return False
+        self.words.load()
+        if not self.words.read_failed:
+            self._remember_saved()
+            self.read_failed_line.hide()
+            self._redraw_words()
+        return False
 
     def load_data(self):
         self.words.load()

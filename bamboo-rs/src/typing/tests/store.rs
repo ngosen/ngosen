@@ -263,6 +263,32 @@ fn a_store_on_shared_bytes_guesses_and_offers_like_one_of_its_own() {
 }
 
 #[test]
+fn a_shared_store_reads_the_table_it_was_given() {
+    let dir = TempDir::new("given");
+    let tiny = include_bytes!("../../engine/tiny.timsen").to_vec();
+    let own = Store::open(tiny.clone(), &[], dir.0.join("own")).unwrap();
+    let shared = Store::open_shared(Arc::new(tiny), &[], dir.0.join("shared")).unwrap();
+    // The shipped table gives `bản` here, and other words after `có`.
+    assert_eq!(type_alike(&own, &shared, "ta ban ."), "ta bạn .");
+    type_alike(&own, &shared, "nha ta co ");
+}
+
+#[test]
+fn a_shared_store_keeps_the_owner_until_it_is_dropped() {
+    let dir = TempDir::new("owner");
+    let owner = Arc::new(table());
+    let weak = Arc::downgrade(&owner);
+    let store = Store::open_shared(owner, &[], dir.learned()).unwrap();
+    assert_eq!(field(&mut guessing(&store), "toi di hoc "), "toi đi học ");
+    assert!(weak.upgrade().is_some(), "the store let go of its table");
+    drop(store);
+    assert!(
+        weak.upgrade().is_none(),
+        "the dropped store still holds its table"
+    );
+}
+
+#[test]
 fn a_background_save_never_waits_for_another_save() {
     let dir = TempDir::new("busy");
     let store = open(&dir.learned());

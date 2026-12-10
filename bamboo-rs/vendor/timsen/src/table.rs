@@ -5,7 +5,7 @@
 
 use std::fmt;
 use std::io::BufRead;
-use std::ops::Range;
+use std::ops::{Deref, Range};
 use std::path::Path;
 use std::sync::{Arc, PoisonError, RwLock};
 
@@ -87,8 +87,25 @@ struct Trigrams {
     code: usize,
 }
 
+/// A table's bytes, owned or shared with other processes. Only the owner differs; lookups read the
+/// same slice either way.
+enum Bytes {
+    Owned(Vec<u8>),
+    Shared(Arc<dyn AsRef<[u8]> + Send + Sync>),
+}
+
+impl Deref for Bytes {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        match self {
+            Bytes::Owned(b) => b,
+            Bytes::Shared(b) => (**b).as_ref(),
+        }
+    }
+}
+
 pub struct Table {
-    bytes: Vec<u8>,
+    bytes: Bytes,
     total: f64,
     words: Strings,
     uni: usize,
@@ -317,6 +334,17 @@ impl Table {
 
     /// Reads a table already in memory.
     pub fn from_bytes(bytes: Vec<u8>) -> Result<Table, Error> {
+        Table::read(Bytes::Owned(bytes))
+    }
+
+    /// Reads a table from bytes it shares with others, such as a file mapped into memory once for
+    /// every process, instead of keeping a copy of its own. Checked like [`Table::from_bytes`]; the
+    /// bytes must not change while the table lives, and `as_ref` must return the same slice each time.
+    pub fn from_shared(bytes: Arc<dyn AsRef<[u8]> + Send + Sync>) -> Result<Table, Error> {
+        Table::read(Bytes::Shared(bytes))
+    }
+
+    fn read(bytes: Bytes) -> Result<Table, Error> {
         if bytes.len() < HEADER_LEN || &bytes[..8] != MAGIC {
             return Err(Error::Format("missing magic number"));
         }

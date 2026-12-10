@@ -1,5 +1,7 @@
 //! A damaged table file must give an `Error` when opened, or else restore without panicking.
 
+use std::sync::Arc;
+
 use proptest::prelude::*;
 use timsen::{Completer, Table, ToneStyle, Typing};
 
@@ -69,6 +71,16 @@ fn candidates(b: &[u8]) -> (usize, usize, usize) {
     (pos, pad(pos + 4 * (n_plain + 1)), n_plain)
 }
 
+/// Reads `b` as a table of its own and as shared bytes, which must fail alike.
+fn read(b: Vec<u8>) -> Result<[Table; 2], String> {
+    let shared = Table::from_shared(Arc::new(b.clone()));
+    match (Table::from_bytes(b), shared) {
+        (Ok(own), Ok(shared)) => Ok([own, shared]),
+        (Err(own), Err(shared)) if own.to_string() == shared.to_string() => Err(own.to_string()),
+        (own, shared) => panic!("read differently: {:?} {:?}", own.err(), shared.err()),
+    }
+}
+
 /// Restores and types a few runs, touching every lookup.
 fn exercise(t: &Table) {
     let _ = t.restore(&["toi", "go", "phim", "rat", "nhanh"], ToneStyle::New);
@@ -96,8 +108,8 @@ fn a_table_with_any_two_bytes_set_never_panics() {
         let mut b = fixture.clone();
         b[i] = 0xff;
         b[i + 1] = 0xff;
-        if let Ok(t) = Table::from_bytes(b) {
-            exercise(&t);
+        if let Ok(tables) = read(b) {
+            tables.iter().for_each(exercise);
         }
     }
 }
@@ -127,14 +139,14 @@ fn levels_that_are_not_numbers_are_errors() {
         for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
             let mut b = fixture();
             b[at + 8 * i..at + 8 * i + 8].copy_from_slice(&v.to_le_bytes());
-            assert!(Table::from_bytes(b).is_err(), "level {i} = {v}");
+            assert!(read(b).is_err(), "level {i} = {v}");
         }
     }
     // A count is above 0, and a leftover is the log of a share, so it is never above 0.
     for (i, v) in [(3, 0.0), (3, -1.0), (256 + 3, 0.5), (512, 0.5)] {
         let mut b = fixture();
         b[at + 8 * i..at + 8 * i + 8].copy_from_slice(&f64::to_le_bytes(v));
-        assert!(Table::from_bytes(b).is_err(), "level {i} = {v}");
+        assert!(read(b).is_err(), "level {i} = {v}");
     }
 }
 
@@ -182,7 +194,7 @@ fn trigram_groups_that_do_not_add_up_are_errors() {
     let short = (0..n_bi + 1).find(|&j| b[length + j] < 254).unwrap();
     put("a short group marked long", length + short, &[255]);
     for (name, bytes) in cases {
-        assert!(Table::from_bytes(bytes).is_err(), "{name}");
+        assert!(read(bytes).is_err(), "{name}");
     }
 }
 
@@ -192,7 +204,7 @@ fn huge_section_counts_are_errors() {
         for n in [u64::MAX, u64::MAX / 4, 1 << 62, 1 << 61, (1 << 62) + 1] {
             let mut b = fixture();
             b[field..field + 8].copy_from_slice(&n.to_le_bytes());
-            assert!(Table::from_bytes(b).is_err(), "field {field} = {n}");
+            assert!(read(b).is_err(), "field {field} = {n}");
         }
     }
 }
@@ -205,7 +217,7 @@ fn n_gram_groups_out_of_order_are_errors() {
     for (i, v) in [(5, u32::MAX), (0, 1), (n_words, 0)] {
         let mut b = fixture();
         put_u32(&mut b, start + 4 * i, v);
-        assert!(Table::from_bytes(b).is_err(), "start {i} = {v}");
+        assert!(read(b).is_err(), "start {i} = {v}");
     }
 }
 
@@ -215,10 +227,10 @@ fn a_form_without_spellings_is_an_error() {
     let (start, _, _) = candidates(&b);
     let third = u32_at(&b, start + 8);
     put_u32(&mut b, start + 4, 0);
-    assert!(Table::from_bytes(b.clone()).is_err());
+    assert!(read(b.clone()).is_err());
     // A range that runs backwards is as bad.
     put_u32(&mut b, start + 4, third as u32 + 1);
-    assert!(Table::from_bytes(b).is_err());
+    assert!(read(b).is_err());
 }
 
 #[test]
@@ -231,7 +243,7 @@ fn a_repeated_spelling_is_an_error() {
     let first = u32_at(&b, start + 4 * form);
     let id = u32_at(&b, ids + 4 * first) as u32;
     put_u32(&mut b, ids + 4 * (first + 1), id);
-    assert!(Table::from_bytes(b).is_err());
+    assert!(read(b).is_err());
 }
 
 proptest! {
@@ -242,8 +254,8 @@ proptest! {
             let i = at.index(b.len());
             b[i] = byte;
         }
-        if let Ok(t) = Table::from_bytes(b) {
-            exercise(&t);
+        if let Ok(tables) = read(b) {
+            tables.iter().for_each(exercise);
         }
     }
 
@@ -255,9 +267,11 @@ proptest! {
         for (at, byte) in flips {
             b[base + at.index(len)] = byte;
         }
-        if let Ok(t) = Table::from_bytes(b) {
-            let _ = t.restore(&["ta", "co", "ba", "anh", "thay", "bin"], ToneStyle::New);
-            exercise(&t);
+        if let Ok(tables) = read(b) {
+            for t in &tables {
+                let _ = t.restore(&["ta", "co", "ba", "anh", "thay", "bin"], ToneStyle::New);
+                exercise(t);
+            }
         }
     }
 }

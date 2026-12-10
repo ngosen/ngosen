@@ -12,8 +12,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
-- Icon Ngó Sen trên khay khi gõ tiếng Việt nay có chót hai mầm ngó sen màu hồng đào nhạt, cùng màu với icon cửa sổ
-  cài đặt. Hình dáng không đổi. (#1273)
+- Ở kiểu icon màu, icon khay khi gõ tiếng Việt nay có chót hai mầm ngó sen ửng hồng đào, giống icon cửa sổ cài
+  đặt. Hình dáng không đổi. (#1273)
 
 ## [1.15.1-1] — 08/12/2026
 Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), extension GNOME Shell sẵn sàng để bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Gõ Sen với Telex nay cho `ih` khi gõ `iss` (hiện `í` rồi `is`), bấm Backspace rồi gõ `h` (#1225, #1229, #1232).

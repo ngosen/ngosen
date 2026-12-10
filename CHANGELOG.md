@@ -10,6 +10,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Icon tray màu xanh và kem lúc tắt tiếng Việt nay là chữ E vẽ bằng các mầm ngó sen thay cho hình lát ngó sen.
+  Nét đứng và nét ngang dưới của chữ E mọc chung gốc ở góc dưới bên trái, cùng kiểu với chữ V của icon tiếng Việt. (#PR)
 - Khi bật học, Đoán dấu nay tính cả lần bạn bấm Backspace vào chữ sai rồi chọn chữ đúng trong Khung gợi ý.
   Chỉ chọn để sửa chữ đã gõ mới được tính. Đoán dấu vẫn học sau hai lần sửa liền và nay nhớ lần đầu cả khi
   bạn khởi động lại máy hay Ngó Sen. (#1268)

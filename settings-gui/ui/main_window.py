@@ -564,6 +564,8 @@ class NgoSenSettingsWindow(QMainWindow):
 
     def _refresh_statuses(self):
         for page in self._pages:
+            if hasattr(page, "read_again"):
+                page.read_again()
             if hasattr(page, "refresh_status"):
                 page.refresh_status()
 

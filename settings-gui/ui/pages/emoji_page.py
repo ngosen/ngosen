@@ -700,6 +700,10 @@ class EmojiPage(DynamicSettingsPage):
             self.import_from(path)
 
     def export_to(self, path):
+        # What was not read would be written as no words over the chosen file.
+        if self.words.read_failed:
+            self._show_message(read_failed_text(), error=True)
+            return
         try:
             count = export_words(self.words, path)
         except OSError as e:
@@ -820,6 +824,11 @@ class EmojiPage(DynamicSettingsPage):
             return False
         self._remember_saved()
         return True
+
+    def read_again(self):
+        """Reads a table that could not be read before, once nothing waits to be saved."""
+        if self.words.read_failed and not self.is_modified():
+            self.load_data()
 
     def load_data(self):
         self.words.load()

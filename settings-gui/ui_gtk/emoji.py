@@ -332,8 +332,11 @@ class EmojiPage(SettingsPage):
         """Shows the apps turned on from the keyboard while the window was open."""
         super().refresh_status()
         if not self.words.is_modified():
+            unread = self.words.read_failed
             self.words.load()
             self._describe_words()
+            if unread:
+                self.refilter()
         else:
             # Keyword changes not saved yet stay; the apps are saved as soon as they change.
             self.words.reload_apps()
@@ -404,6 +407,10 @@ class EmojiPage(SettingsPage):
         dialog.open(self.page.get_root(), None, _on_file, dialog.open_finish, self.import_from)
 
     def export_to(self, path):
+        # What was not read would be written as no words over the chosen file.
+        if self.words.read_failed:
+            self.show_message(read_failed_text(), None)
+            return
         try:
             count = export_words(self.words, path)
         except OSError as e:

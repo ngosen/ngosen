@@ -355,6 +355,11 @@ class MacroEditorPage(BaseEditorPage):
         # The card holds only the formats and their hint.
         self.dynamic_card.setVisible(locked_by("TimeFormat", self.value_of) is None)
 
+    def read_again(self):
+        """Reads a table that could not be read before, once nothing waits to be saved."""
+        if self.macros.read_failed and not self.is_modified():
+            self.load_data()
+
     def load_data(self):
         self.blockSignals(True)
         try:

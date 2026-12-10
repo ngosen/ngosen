@@ -306,6 +306,18 @@ class MacroTest(unittest.TestCase):
         page.load_data()
         self.assertTrue(page.read_failed_line.isHidden())
 
+    def test_a_table_is_read_again_once_fcitx5_answers(self):
+        old = [{"Key": "kg", "Value": "khô gà"}]
+        fake = FakeDBusHandler({}, {"ngosen-macro": old}, failing_tables={"ngosen-macro"})
+        page = MacroEditorPage(fake)
+        fake.failing_tables.clear()
+        page.read_again()
+        self.assertTrue(page.read_failed_line.isHidden())
+        self.assertEqual(page.table.rowCount(), 1)
+        page.upsert_row("vn", "Việt Nam")
+        self.assertTrue(page.save_data())
+        self.assertEqual(len(fake.sub_configs["ngosen-macro"]), 2)
+
 
 class KeymapTest(unittest.TestCase):
     def test_a_freshly_opened_table_is_not_modified(self):
@@ -334,6 +346,18 @@ class KeymapTest(unittest.TestCase):
         self.assertFalse(page.save_data())
         self.assertEqual(fake.sub_configs["custom_keymap"], old)
         self.assertTrue(KeymapEditorPage(FakeDBusHandler()).read_failed_line.isHidden())
+
+    def test_a_table_is_read_again_once_fcitx5_answers(self):
+        old = [{"Key": "s", "Value": "DauSac"}]
+        fake = FakeDBusHandler({}, {"custom_keymap": old}, failing_tables={"custom_keymap"})
+        page = KeymapEditorPage(fake)
+        fake.failing_tables.clear()
+        page.read_again()
+        self.assertTrue(page.read_failed_line.isHidden())
+        self.assertEqual(page.table.rowCount(), 1)
+        page.upsert_row("f", "DauHuyen")
+        self.assertTrue(page.save_data())
+        self.assertEqual(len(fake.sub_configs["custom_keymap"]), 2)
 
 
 class HotkeyTest(unittest.TestCase):

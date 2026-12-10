@@ -144,6 +144,11 @@ class KeymapEditorPage(BaseEditorPage):
         editor_layout.addLayout(toolbar_layout)
         self.update_button_states()
 
+    def read_again(self):
+        """Reads a table that could not be read before, once nothing waits to be saved."""
+        if self.keymap.read_failed and not self.is_modified():
+            self.load_data()
+
     def load_data(self):
         self.blockSignals(True)
         try:

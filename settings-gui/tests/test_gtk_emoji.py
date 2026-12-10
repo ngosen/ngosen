@@ -98,6 +98,29 @@ class GtkEmojiPageTest(unittest.TestCase):
         self.assertTrue(page.words_group.get_description().startswith(read_failed_text()))
         self.assertFalse(self.page.words_group.get_description().startswith(read_failed_text()))
 
+    def test_words_are_read_again_once_fcitx5_answers(self):
+        words = [{"Emoji": "😂", "Keyword": "hihi", "On": "True"}]
+        dbus = FakeDBusHandler(
+            sub_configs={**ON_APPS, "emoji_words": words}, failing_tables={"emoji_words"}
+        )
+        page = self.open(dbus).emoji
+        dbus.failing_tables.clear()
+        page.refresh_status()
+        self.assertFalse(page.words_group.get_description().startswith(read_failed_text()))
+        self.assertTrue(self.chip(self.row("😂", page), "hihi").get_active())
+
+    def test_words_that_could_not_be_read_are_not_exported(self):
+        dbus = FakeDBusHandler(sub_configs=ON_APPS, failing_tables={"emoji_words"})
+        page = self.open(dbus).emoji
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, "shared.json")
+        with open(path, "w") as f:
+            f.write("kept")
+        page.export_to(path)
+        with open(path) as f:
+            self.assertEqual(f.read(), "kept")
+
     def test_adding_a_word_saves_it_and_shows_it_on(self):
         row = self.row("😂")
         row.new.emit("clicked")

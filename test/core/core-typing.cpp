@@ -494,6 +494,8 @@ namespace {
             if (mode == preedit) {
                 text = typeGuessingInApp(reports, mode, "toi go abc\t\b ", {.macros = {{"abc", "phim12"}}});
                 check(text == "toi gõ phím1 ", "Đoán dấu: Backspace after a macro ending in digits deletes a digit", text);
+                text = typeGuessingInApp(reports, mode, "toi go abc\t\b ", {.macros = {{"abc", "phim12."}}});
+                check(text == "toi gõ phím12 ", "Đoán dấu: Backspace after a macro ending in punctuation keeps its marks", text);
             }
             text = typeGuessingInApp(reports, mode, "mguoifw ");
             check(text == "người ", "Đoán dấu: a word one slip from the keys of another is fixed" + name, text);

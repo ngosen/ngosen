@@ -1084,7 +1084,12 @@ impl Diacritics {
             return None;
         }
         let tail = self.tail.clone().unwrap_or_default();
-        let (shown, typed, from_macro) = self.pop_last_word(true)?;
+        // A macro's own digits and punctuation are no key typed after it.
+        let macro_word = self
+            .from_macro
+            .last()
+            .is_some_and(|&at| at + 1 == self.typed.len());
+        let (shown, typed, from_macro) = self.pop_last_word(!macro_word)?;
         self.reopened = Some((typed.clone(), from_macro));
         let digits = tail
             .chars()
@@ -1101,14 +1106,8 @@ impl Diacritics {
         // alone and anything else after it would be lost; digits reopen with it when the caller
         // keeps them.
         let kept_before_end = |t: &String| {
-            let mut chars = t.chars().rev();
-            let end = chars.next();
-            let before: String = chars.collect();
-            // A digit last ended nothing: Tab after a macro like `phim12` adds no key of its own.
-            before.is_empty()
-                || digits
-                    && before.chars().all(|c| c.is_ascii_digit())
-                    && !end.is_some_and(|c| c.is_ascii_digit())
+            let mut before = t.chars().rev().skip(1).peekable();
+            before.peek().is_none() || digits && before.all(|c| c.is_ascii_digit())
         };
         if self.tail.as_ref().is_some_and(|t| !kept_before_end(t)) {
             return None;

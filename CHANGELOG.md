@@ -10,6 +10,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Gõ tắt khi chat nay giữ nguyên `ae@gmail.com`, `ko_x` và `ko/x`. Chữ tắt có sẵn như `ko` chỉ bung khi bấm Space,
+  Enter, Tab hoặc gõ một trong các dấu `, . ! ? ; : ) ] } " '`. Các mục Gõ tắt tự thêm vẫn bung sau mọi dấu
+  như trước. (#1267)
 - Ô "Giữ chữ như đã gõ khi trả về" ở trang Đoán dấu nay có các mức Một lần, Hai lần và Ba lần, mặc định Hai lần.
   Mức này quy định phải trả lại chữ Đoán dấu đã đổi bao nhiêu lần bằng Backspace hoặc Ctrl để chữ đó được giữ
   nguyên như gõ. Khi cập nhật, Một lần giữ nguyên, còn Năm lần và Không bao giờ chuyển sang Ba lần. Máy đã lưu

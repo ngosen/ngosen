@@ -25,7 +25,7 @@ use crate::text::{has_any_vietnamese_rune, without_diacritics};
 const MEANT_AFTER: u8 = 3;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
-const KEPT_AFTER: u8 = 3;
+const KEPT_AFTER: u8 = 2;
 /// How many times in a row a word is reopened and typed over as the same word before it is
 /// corrected so at its word end.
 const CORRECTED_AFTER: u8 = 2;
@@ -1075,23 +1075,41 @@ impl Diacritics {
         !self.changes.is_empty()
     }
 
-    pub fn undo_fix(&mut self) -> Option<(String, String)> {
+    /// Takes the fix of the last word back: the text the field shows from it on, the word as
+    /// typed, and the digits typed onto it (`1` in `chat1 `), which reopen with it.
+    pub fn undo_fix(&mut self) -> Option<(String, String, String)> {
         self.settle_revert();
         // Until the front end applies the changes, the field does not show the fix.
         if !self.can_undo() || !self.changes.is_empty() {
             return None;
         }
-        let (shown, typed, from_macro) = self.pop_last_word()?;
+        let tail = self.tail.clone().unwrap_or_default();
+        // A macro's own digits and punctuation are no key typed after it.
+        let macro_word = self
+            .from_macro
+            .last()
+            .is_some_and(|&at| at + 1 == self.typed.len());
+        let (shown, typed, from_macro) = self.pop_last_word(!macro_word)?;
         self.reopened = Some((typed.clone(), from_macro));
-        Some((shown, typed))
+        let digits = tail
+            .chars()
+            .take(tail.chars().count().saturating_sub(1))
+            .collect();
+        Some((shown, typed, digits))
     }
 
     /// Takes the last word committed out of the run for the engine to reopen: the text the field
     /// shows from it on, the word as committed, and whether a macro put it there.
-    fn pop_last_word(&mut self) -> Option<(String, String, bool)> {
-        // Only the key that ended the word may follow it, since the word reopens as letters alone
-        // and anything else after it (a digit) would be lost.
-        if self.tail.as_ref().is_some_and(|t| t.chars().count() > 1) {
+    /// With `digits`, digits typed onto the word may come before the key that ended it.
+    fn pop_last_word(&mut self, digits: bool) -> Option<(String, String, bool)> {
+        // Only the key that ended the word may follow it, since the word reopens as letters
+        // alone and anything else after it would be lost; digits reopen with it when the caller
+        // keeps them.
+        let kept_before_end = |t: &String| {
+            let mut before = t.chars().rev().skip(1).peekable();
+            before.peek().is_none() || digits && before.all(|c| c.is_ascii_digit())
+        };
+        if self.tail.as_ref().is_some_and(|t| !kept_before_end(t)) {
             return None;
         }
         let tail = self.tail.take()?;
@@ -1377,11 +1395,11 @@ impl Diacritics {
         if !self.changes.is_empty() || !all_picked || !single_keys {
             return None;
         }
-        let mut shown = self.pop_last_word()?.0;
+        let mut shown = self.pop_last_word(false)?.0;
         for _ in 1..self.last_pick {
             // The word before ends with what the field shows between the two.
             self.tail = self.field.last().map(|(_, after)| after.clone());
-            shown = self.pop_last_word()?.0 + &shown;
+            shown = self.pop_last_word(false)?.0 + &shown;
         }
         self.last_pick = 0;
         Some(shown)
@@ -1717,6 +1735,18 @@ impl Diacritics {
                 true
             }
             _ => false,
+        }
+    }
+
+    /// A character the engine forwards right after the word it committed, such as `…`: the field
+    /// puts it after that word, so the run ends there as at `.`, and the fix can still be undone.
+    pub fn ended_at_char(&mut self, key: char) {
+        self.ended_at_key(true);
+        // The changes keep to what the engine committed; the field adds the key after them.
+        if let Some((_, after)) = self.field.last()
+            && after.chars().all(|c| c.is_ascii_digit())
+        {
+            self.tail = Some(format!("{after}{key}"));
         }
     }
 

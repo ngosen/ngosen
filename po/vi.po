@@ -296,6 +296,10 @@ msgid "Once"
 msgstr "Một lần"
 
 #: src/ngosen-config.h
+msgid "Two times"
+msgstr "Hai lần"
+
+#: src/ngosen-config.h
 msgid "Three times"
 msgstr "Ba lần"
 
@@ -306,14 +310,6 @@ msgstr "2 chữ"
 #: src/ngosen-config.h
 msgid "3 words (experimental)"
 msgstr "3 chữ (thử nghiệm)"
-
-#: src/ngosen-config.h
-msgid "Five times"
-msgstr "Năm lần"
-
-#: src/ngosen-config.h
-msgid "Never"
-msgstr "Không bao giờ"
 
 #: src/ngosen-config.h
 msgid "Learn from what you type"
@@ -3001,8 +2997,8 @@ msgid "Ngó Sen did not answer, so this may not show all it learned. Try again."
 msgstr "Ngó Sen không trả lời, nên có thể chưa hiện đủ chữ đã học. Thử lại nhé."
 
 #: settings-gui/core/learned.py
-msgid "It learns words with marks that Ngó Sen put into a field: words you typed with marks, and words you put back as typed with Backspace three times after a wrong guess. Not words it guessed itself, and not text from macros."
-msgstr "Học những chữ có dấu mà Ngó Sen đã đưa vào ô: chữ bạn tự gõ có dấu, và chữ bạn bấm Backspace trả lại như đã gõ đủ ba lần sau khi đoán sai. Không học chữ máy tự đoán, không học chữ bung ra từ gõ tắt."
+msgid "It learns words with marks that Ngó Sen put into a field: words you typed with marks, and words you put back as typed with Backspace as many times as set after a wrong guess. Not words it guessed itself, and not text from macros."
+msgstr "Học những chữ có dấu mà Ngó Sen đã đưa vào ô: chữ bạn tự gõ có dấu, và chữ bạn bấm Backspace trả lại như đã gõ đủ số lần đã chọn sau khi đoán sai. Không học chữ máy tự đoán, không học chữ bung ra từ gõ tắt."
 
 #: settings-gui/core/learned.py
 msgid "It keeps runs of one, two and three words with how often each came, and where a run of typing started and ended. Put together, they can show short sentences you typed."

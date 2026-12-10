@@ -1540,3 +1540,50 @@ fn rank_keys_weighs_space_after_a_word_kept_as_typed() {
     // The table alone does not know the word stays as typed.
     assert_eq!(t.rank_keys(&keys(" n"), false), [0.0, 0.0]);
 }
+
+/// Types `keys` into `text`, adding the keys the engine leaves to the field as the field would.
+fn type_into_field(t: &mut Typing, text: &mut String, keys: &str) {
+    for c in keys.chars() {
+        let took = t.key(key_of(c));
+        *text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            text.truncate(text.len() - old.len());
+            *text += &new;
+        }
+        if !took {
+            text.push(c);
+        }
+    }
+}
+
+#[test]
+fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
+    let dir = TempDir::new("undo-ends");
+    let store = open(&dir.learned());
+    for (keys, changed, shown, preedit, again) in [
+        ("anh chat1 ", "anh chặt1 ", "chặt1 ", "chat1", " "),
+        ("anh chat…", "anh chặt…", "chặt…", "chat", "…"),
+        ("anh chat1…", "anh chặt1…", "chặt1…", "chat1", "…"),
+        ("anh chat！", "anh chặt！", "chặt！", "chat", "！"),
+        ("anh chat😀", "anh chặt😀", "chặt😀", "chat", "😀"),
+    ] {
+        let mut t = guessing(&store);
+        let mut text = String::new();
+        type_into_field(&mut t, &mut text, keys);
+        assert_eq!(text, changed);
+        assert_eq!(t.undo_fix().as_deref(), Some(shown), "{keys:?}");
+        text.truncate(text.len() - shown.len());
+        assert_eq!(t.preedit(), preedit, "{keys:?}");
+        type_into_field(&mut t, &mut text, again);
+        assert!(
+            text.ends_with(&format!("chat{}", &keys[8..])),
+            "{keys:?}: {text:?}"
+        );
+    }
+    // X keysyms in this range are no characters; 0x0aa9 is the em dash key.
+    let mut t = guessing(&store);
+    let mut text = String::new();
+    type_into_field(&mut t, &mut text, "anh chat\u{0aa9}");
+    assert_eq!(text, "anh chặt\u{0aa9}");
+    assert_eq!(t.undo_fix(), None);
+}

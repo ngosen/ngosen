@@ -239,6 +239,10 @@ msgid "Once"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Two times"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "Three times"
 msgstr ""
 
@@ -248,14 +252,6 @@ msgstr ""
 
 #: src/ngosen-config.h
 msgid "3 words (experimental)"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Five times"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Never"
 msgstr ""
 
 #: src/ngosen-config.h
@@ -2534,7 +2530,7 @@ msgid "Ngó Sen did not answer, so this may not show all it learned. Try again."
 msgstr ""
 
 #: settings-gui/core/learned.py
-msgid "It learns words with marks that Ngó Sen put into a field: words you typed with marks, and words you put back as typed with Backspace three times after a wrong guess. Not words it guessed itself, and not text from macros."
+msgid "It learns words with marks that Ngó Sen put into a field: words you typed with marks, and words you put back as typed with Backspace as many times as set after a wrong guess. Not words it guessed itself, and not text from macros."
 msgstr ""
 
 #: settings-gui/core/learned.py

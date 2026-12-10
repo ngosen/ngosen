@@ -67,6 +67,22 @@ class MacroTableTest(unittest.TestCase):
             self.assertFalse(table.save())
         self.assertTrue(table.is_modified())
 
+    def test_a_table_that_could_not_be_read_is_not_saved_over(self):
+        old = [{"Key": "kg", "Value": "khô gà"}]
+        fake = FakeDBusHandler({}, {"ngosen-macro": old}, failing_tables={"ngosen-macro"})
+        table = macros.MacroTable(fake)
+        table.load()
+        table.entries.append({"Key": "vn", "Value": "Việt Nam"})
+        self.assertFalse(table.save())
+        self.assertEqual(fake.sub_configs["ngosen-macro"], old)
+        fake.failing_tables.clear()
+        table.load()
+        table.entries.append({"Key": "vn", "Value": "Việt Nam"})
+        self.assertTrue(table.save())
+        self.assertEqual(
+            fake.sub_configs["ngosen-macro"], [*old, {"Key": "vn", "Value": "Việt Nam"}]
+        )
+
     def test_reset_goes_back_to_the_defaults(self):
         fake = FakeDBusHandler(
             {"EnableMacroInOffMode": "True"},

@@ -43,6 +43,7 @@ if CAN_RUN:
         dictionary,
         keymap,
         login_waits,
+        macros,
         page_status,
         session_setup,
         system_check,
@@ -337,6 +338,19 @@ class GtkMacroPageTest(unittest.TestCase):
         page.add_button.emit("clicked")
         self.assertEqual([e["Key"] for e in dbus.sub_configs["ngosen-macro"]], ["kg", "tks"])
 
+    def test_a_table_that_could_not_be_read_says_so_and_is_kept(self):
+        old = [{"Key": "kg", "Value": "khô"}]
+        dbus = FakeDBusHandler(sub_configs={"ngosen-macro": old}, failing_tables={"ngosen-macro"})
+        page = window.Window(None, dbus).macros
+        self.assertEqual(page.list_group.get_description(), macros.read_failed_text())
+        page.switches["EnableMacro"].set_active(False)
+        self.assertEqual(dbus.values["EnableMacro"], "False")
+        page.key_row.set_text("hn")
+        page.value_row.set_text("Hà Nội")
+        page.add_button.emit("clicked")
+        self.assertEqual(dbus.sub_configs["ngosen-macro"], old)
+        self.assertFalse(self.page.list_group.get_description())
+
     def test_a_switch_that_could_not_be_saved_turns_back(self):
         dbus = Restarting()
         page = window.Window(None, dbus).macros
@@ -513,6 +527,16 @@ class GtkKeymapPageTest(unittest.TestCase):
         self.page.action.set_selected(0)
         self.page.add_button.emit("clicked")
         self.assertEqual(self.saved(), [("s", "XoaDauThanh"), ("f", "DauHuyen")])
+
+    def test_a_table_that_could_not_be_read_says_so_and_is_kept(self):
+        old = [{"Key": "s", "Value": "DauSac"}]
+        dbus = FakeDBusHandler(sub_configs={"custom_keymap": old}, failing_tables={"custom_keymap"})
+        page = window.Window(None, dbus).keymap
+        self.assertEqual(page.list_group.get_description(), keymap.read_failed_text())
+        page.key_row.set_text("f")
+        page.add_button.emit("clicked")
+        self.assertEqual(dbus.sub_configs["custom_keymap"], old)
+        self.assertFalse(self.page.list_group.get_description())
 
     def test_changing_the_action_in_a_row_saves(self):
         row = self.page.list.get_row_at_index(0)

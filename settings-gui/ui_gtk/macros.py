@@ -169,7 +169,7 @@ class MacroPage:
         return group
 
     def _list(self):
-        group = Adw.PreferencesGroup()
+        group = self.list_group = Adw.PreferencesGroup()
         self.search = Gtk.SearchEntry(placeholder_text=_("Search macros..."))
         self.search.connect("search-changed", lambda _s: self.list.invalidate_filter())
         group.set_header_suffix(self.search)
@@ -250,6 +250,10 @@ class MacroPage:
             row.set_selected(macros.FORMATS[key].index(self.table.options[key]))
         self._syncing = False
         self._apply_locks()
+        # Tells why a change to the list does not save.
+        self.list_group.set_description(
+            macros.read_failed_text() if self.table.read_failed else None
+        )
         self.list.remove_all()
         for entry in self.table.entries:
             self.list.append(self._row(entry))

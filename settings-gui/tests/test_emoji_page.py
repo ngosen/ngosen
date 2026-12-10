@@ -9,6 +9,7 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app
 from qtpy.QtCore import QCoreApplication, QEvent
+from qtpy.QtWidgets import QLabel
 from ui.components import KeyCap
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.emoji_page import EmojiPage
@@ -53,6 +54,13 @@ class EmojiPageTest(unittest.TestCase):
         page.load_config()
         app.processEvents()
         self.assertTrue(page._example.isVisibleTo(page))
+
+    def test_words_that_could_not_be_read_say_so(self):
+        page = self.open(FakeDBusHandler(failing_tables={"emoji_words"}))
+        line = page.findChild(QLabel, "ReadFailedLine")
+        self.assertTrue(line.isVisibleTo(page))
+        page = self.open()
+        self.assertFalse(page.findChild(QLabel, "ReadFailedLine").isVisibleTo(page))
 
     def find(self, query):
         self.page.search.setText(query)

@@ -10,7 +10,13 @@ from itertools import accumulate
 from core.catalog import EMOJI_TAB_NUMBERS as TAB_NUMBERS
 from core.catalog import SettingsCategory, emoji_pick_example
 from core.emoji_table import GROUPS
-from core.emoji_words import EmojiWords, export_words, read_shared, toggle_hint
+from core.emoji_words import (
+    EmojiWords,
+    export_words,
+    read_failed_text,
+    read_shared,
+    toggle_hint,
+)
 from i18n import N_, _
 from qtpy.QtCore import QEvent, QPoint, QRect, QRectF, QSignalBlocker, QSize, Qt, QTimer
 from qtpy.QtGui import QColor, QFontMetrics, QPainter, QPalette, QPen
@@ -32,7 +38,12 @@ from qtpy.QtWidgets import (
 
 from ui import brand
 from ui.components import KeyCap, Lines, Row
-from ui.pages.dynamic_settings import AppsOnLine, DynamicSettingsPage, HintLabel
+from ui.pages.dynamic_settings import (
+    AppsOnLine,
+    DynamicSettingsPage,
+    HintLabel,
+    read_failed_line,
+)
 from ui.typography import mute
 
 # Shorter than the Unicode names, in the order of GROUPS.
@@ -617,6 +628,7 @@ class EmojiPage(DynamicSettingsPage):
         )
         mute(hint)
         layout.addWidget(hint)
+        layout.addWidget(read_failed_line(read_failed_text(), self.words.read_failed))
 
         filters = QWidget()
         filters_layout = QVBoxLayout(filters)

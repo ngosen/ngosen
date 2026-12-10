@@ -2743,6 +2743,18 @@ msgstr ""
 msgid "Could not read what each app has of its own. Check that fcitx5 is running."
 msgstr ""
 
+#: settings-gui/core/macros.py
+msgid "Could not read the macros, so changes to them cannot be saved. Check that fcitx5 is running."
+msgstr ""
+
+#: settings-gui/core/keymap.py
+msgid "Could not read the keymap, so changes to it cannot be saved. Check that fcitx5 is running."
+msgstr ""
+
+#: settings-gui/core/emoji_words.py
+msgid "Could not read your changes to the emoji words, so new ones cannot be saved. Check that fcitx5 is running."
+msgstr ""
+
 #: settings-gui/ui/pages/per_app.py
 msgid "Forget the last remembered language?"
 msgstr ""

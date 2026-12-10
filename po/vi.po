@@ -3204,6 +3204,18 @@ msgstr "App không có chế độ riêng vẫn dùng ngôn ngữ phím chuyển
 msgid "Could not read what each app has of its own. Check that fcitx5 is running."
 msgstr "Không đọc được những gì từng app có riêng. Hãy xem fcitx5 có đang chạy không."
 
+#: settings-gui/core/macros.py
+msgid "Could not read the macros, so changes to them cannot be saved. Check that fcitx5 is running."
+msgstr "Không đọc được bảng gõ tắt nên chưa lưu được thay đổi trong bảng. Hãy xem fcitx5 có đang chạy không."
+
+#: settings-gui/core/keymap.py
+msgid "Could not read the keymap, so changes to it cannot be saved. Check that fcitx5 is running."
+msgstr "Không đọc được bảng keymap nên chưa lưu được thay đổi trong bảng. Hãy xem fcitx5 có đang chạy không."
+
+#: settings-gui/core/emoji_words.py
+msgid "Could not read your changes to the emoji words, so new ones cannot be saved. Check that fcitx5 is running."
+msgstr "Không đọc được những từ khoá emoji bạn đã đổi nên chưa lưu được thay đổi mới. Hãy xem fcitx5 có đang chạy không."
+
 #: settings-gui/ui/pages/per_app.py
 msgid "Forget the last remembered language?"
 msgstr "Quên ngôn ngữ cuối cùng đã nhớ?"

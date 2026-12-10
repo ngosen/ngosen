@@ -28,7 +28,7 @@ from core import keymap, page_status
 from ui.components import NoWheelComboBox
 from ui.confirm import confirm
 from ui.pages.base_editor import BaseEditorPage
-from ui.pages.dynamic_settings import CardWidget
+from ui.pages.dynamic_settings import CardWidget, read_failed_line
 from ui.typography import page_title
 
 
@@ -92,6 +92,9 @@ class KeymapEditorPage(BaseEditorPage):
         editor_card.content_layout.addLayout(editor_layout)
         main_layout.addWidget(editor_card)
 
+        self.read_failed_line = read_failed_line(keymap.read_failed_text(), False)
+        editor_layout.addWidget(self.read_failed_line)
+
         # Input Area
         input_layout = QHBoxLayout()
         self.input_key = QLineEdit()
@@ -145,6 +148,7 @@ class KeymapEditorPage(BaseEditorPage):
         self.blockSignals(True)
         try:
             self.keymap.load()
+            self.read_failed_line.setVisible(self.keymap.read_failed)
             self.cb_enable.setChecked(self.keymap.enabled)
             self.table.setRowCount(0)
             for item in self.keymap.entries:

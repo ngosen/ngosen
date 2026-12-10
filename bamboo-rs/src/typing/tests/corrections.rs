@@ -32,10 +32,25 @@ fn erase_after(t: &mut Typing, keys: &str) {
     }
 }
 
+/// Picks `word` from the box in place of what is being typed.
+fn pick(t: &mut Typing, word: &str) {
+    let offered = t.suggestions();
+    let i = offered.iter().position(|w| w == word);
+    assert!(t.pick(i.unwrap_or(usize::MAX)), "{word} not in {offered:?}");
+    t.take_commit();
+}
+
 /// Types `keys` and Space, then erases that word and types `over` and Space instead.
 fn type_over(t: &mut Typing, keys: &str, over: &str) {
     erase_after(t, keys);
     typed(t, &format!("{over} "));
+}
+
+/// Types `keys` and Space, then erases that word, types `start` and picks `word` from the box.
+fn pick_over(t: &mut Typing, keys: &str, start: &str, word: &str) {
+    erase_after(t, keys);
+    typed(t, start);
+    pick(t, word);
 }
 
 #[test]
@@ -51,6 +66,29 @@ fn a_typo_typed_over_twice_is_corrected_from_then_on() {
     assert_eq!(t.take_back_word().as_deref(), Some("phím "));
     typed(&mut t, " ");
     assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}
+
+#[test]
+fn a_typo_replaced_by_a_suggestion_twice_is_corrected_from_then_on() {
+    let dir = TempDir::new("corrected-picked");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    pick_over(&mut t, "ohim", "ph", "phim");
+    assert_eq!(typed(&mut t, "ohim "), "ohim ", "once is not enough");
+    pick_over(&mut t, "ohim", "ph", "phim");
+    assert_eq!(typed(&mut t, "ohim "), "phim ");
+}
+
+#[test]
+fn a_word_completed_from_the_box_is_no_typo() {
+    let dir = TempDir::new("completed-picked");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    for _ in 0..2 {
+        typed(&mut t, "ph");
+        pick(&mut t, "phim");
+    }
+    assert_eq!(typed(&mut t, "ph "), "ph ");
 }
 
 #[test]

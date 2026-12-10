@@ -1489,8 +1489,8 @@ impl BambooEngine {
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if let Some(reopened) = reopened.filter(|_| self.corrects) {
-                if typed
-                    && !written
+                // A word picked from the box in place of the one reopened replaces it as typing does.
+                if (picked || typed && !written)
                     && diacritics::words_of(&s).len() == 1
                     && self.may_be_corrected(&reopened)
                 {

@@ -700,14 +700,11 @@ mod tests {
     }
 
     #[test]
-    #[cfg(unix)]
     fn counts_another_file_could_not_take_stay_out_of_a_new_one() {
-        use std::os::unix::fs::PermissionsExt;
         let dir = TempDir::new("kept-switch");
         let (old, new) = (dir.0.join("old"), dir.0.join("new"));
-        fs::create_dir_all(&dir.0).unwrap();
-        fs::write(&old, "").unwrap();
-        fs::set_permissions(&old, fs::Permissions::from_mode(0o400)).unwrap();
+        // A directory where the file should be fails every save, even as root.
+        fs::create_dir_all(&old).unwrap();
         fs::write(&new, "ko\t1\n").unwrap();
         let s = shorthand(true);
         s.keep_in(&old);
@@ -718,19 +715,16 @@ mod tests {
     }
 
     #[test]
-    #[cfg(unix)]
     fn a_count_that_could_not_be_written_leaves_newer_counts_alone() {
-        use std::os::unix::fs::PermissionsExt;
         let dir = TempDir::new("kept-replay");
         let path = dir.0.join("kept");
-        fs::create_dir_all(&dir.0).unwrap();
-        fs::write(&path, "").unwrap();
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o400)).unwrap();
+        // A directory where the file should be fails every save, even as root.
+        fs::create_dir_all(&path).unwrap();
         let s = shorthand(true);
         s.keep_in(&path);
         s.taken_back("ko");
         // Another program keeps `dc` once the file takes changes again.
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        fs::remove_dir(&path).unwrap();
         fs::write(&path, "dc\t2\n").unwrap();
         assert_eq!(s.get("dc"), None, "the newer count is read back");
         s.taken_back("ko");

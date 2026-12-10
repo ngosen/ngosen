@@ -497,9 +497,9 @@ pub struct BambooEngine {
     suggested_for: (String, u64),
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
     picked_from: Option<String>,
-    /// The word the last pick ended and where it stood toward a correction before, put back with
-    /// the pick.
-    pick_replaced: Option<(String, diacritics::TypedOver)>,
+    /// The word the last pick ended, with its learning epoch and where it stood toward a
+    /// correction before and after the pick, put back with the pick.
+    pick_replaced: Option<PickReplaced>,
 }
 
 /// Whether `end`, the key after a word or None for Enter or Tab, ends a chat word. A mark that
@@ -507,6 +507,15 @@ pub struct BambooEngine {
 /// typed; the user's own macros expand at any mark.
 fn ends_chat_word(end: Option<char>) -> bool {
     end.is_none_or(|key| " ,.!?;:()]}\"'*~|".contains(key))
+}
+
+/// A reopened word a pick replaced: what Backspace right after the pick puts back.
+#[derive(Clone)]
+struct PickReplaced {
+    word: String,
+    since: u64,
+    before: diacritics::TypedOver,
+    after: diacritics::TypedOver,
 }
 
 impl BambooEngine {

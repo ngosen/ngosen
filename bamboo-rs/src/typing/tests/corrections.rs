@@ -193,3 +193,30 @@ fn a_word_reopened_before_a_forget_does_not_count() {
     type_over(&mut t, "ohim", "phim");
     assert_eq!(typed(&mut t, "ohim "), "ohim ");
 }
+
+#[test]
+fn a_pick_taken_back_after_a_forget_brings_nothing_back() {
+    let dir = TempDir::new("corrected-taken-back-after-forget");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    pick_over(&mut t, "ohim", "ph", "phim");
+    pick_over(&mut t, "ohim", "ph", "phim");
+    store.forget().unwrap();
+    assert!(t.take_back_pick().is_some());
+    typed(&mut t, "im ");
+    type_over(&mut t, "ohim", "phim");
+    assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}
+
+#[test]
+fn a_pick_taken_back_leaves_what_another_field_learned() {
+    let dir = TempDir::new("corrected-taken-back-other-field");
+    let store = learning(&dir);
+    let mut a = correcting(&store);
+    let mut b = correcting(&store);
+    pick_over(&mut a, "ohim", "ph", "phim");
+    type_over(&mut b, "ohim", "phims");
+    type_over(&mut b, "ohim", "phims");
+    assert!(a.take_back_pick().is_some());
+    assert_eq!(typed(&mut b, "ohim "), "phím ");
+}

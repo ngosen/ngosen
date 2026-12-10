@@ -550,12 +550,19 @@ impl Learning {
         }
     }
 
-    pub(crate) fn restore_typed_over(&self, typed: &str, state: TypedOver) {
+    /// Puts `typed` back to `before` if it still stands at `after`: a forget, or the word learned
+    /// in another field since, is left as it is.
+    pub(crate) fn restore_typed_over(&self, typed: &str, after: &TypedOver, state: TypedOver) {
         if is_dry() {
             return;
         }
         let mut counts = self.typed_over();
         let mut corrections = self.corrections();
+        if counts.get(typed) != after.count.as_ref()
+            || corrections.words.get(typed) != after.correction.as_ref()
+        {
+            return;
+        }
         match state.count {
             Some(count) => counts.insert(typed.to_string(), count),
             None => counts.remove(typed),
@@ -1140,9 +1147,9 @@ impl Diacritics {
         self.learning.typed_over_state(&typed.to_lowercase())
     }
 
-    pub fn restore_typed_over(&self, typed: &str, state: TypedOver) {
+    pub fn restore_typed_over(&self, typed: &str, after: &TypedOver, before: TypedOver) {
         self.learning
-            .restore_typed_over(&typed.to_lowercase(), state);
+            .restore_typed_over(&typed.to_lowercase(), after, before);
     }
 
     /// Word `typed` was reopened and replaced by something other than one typed word.

@@ -6075,9 +6075,25 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_once_the_next_word_ends() {
 }
 
 #[test]
-fn an_extra_key_beside_another_is_fixed_at_the_middle_margin_once_the_next_word_ends() {
+fn the_strongest_margin_fixes_an_extra_key_at_least_as_the_middle_one() {
     let dictionary = real_dictionary();
-    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cvais")] {
+    for margin in [3.0, 2.0] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(margin));
+        let mut field = Vec::new();
+        type_into(
+            &mut e,
+            &mut field,
+            &[("bij", ' '), ("chweir", ' '), ("rooif", ' ')],
+        );
+        assert_eq!(field, ["bị", "chửi", "rồi"], "at {margin}");
+    }
+}
+
+#[test]
+fn an_extra_key_beside_another_is_fixed_below_the_cautious_margin_once_the_next_word_ends() {
+    let dictionary = real_dictionary();
+    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cái")] {
         let mut e = engine_on(&dictionary);
         e.set_fixing(Some(margin));
         let mut field = Vec::new();

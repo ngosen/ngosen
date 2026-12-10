@@ -65,6 +65,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Sau khi báo không đọc được gõ tắt, keymap hay từ khoá emoji, cửa sổ cài đặt nay tự đọc lại khi fcitx5 trả lời lại (lúc
   bấm vào cửa sổ hoặc sau một lần lưu), không cần mở lại cửa sổ. Trong lúc chưa đọc được, nút Xuất từ khoá emoji
   không ghi đè tệp đã chọn bằng tệp rỗng. (#1266)
+- Trong Gõ Sen với Telex, gõ `mess` (chữ tiếng Anh, hiện như gõ), bấm Backspace còn `mes`, rồi gõ `c` nay ra
+  `mesc`. Trước đó dấu sắc mà chữ `s` thứ hai đã bỏ quay lại, thành `méc`. Gõ `Sose`, Backspace rồi `t` vẫn ra
+  `Sót` như trước, vì ở đó không phím nào bỏ dấu. (#1245)
 
 ## [1.15.1-1] — 08/12/2026
 Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), extension GNOME Shell sẵn sàng để bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Gõ Sen với Telex nay cho `ih` khi gõ `iss` (hiện `í` rồi `is`), bấm Backspace rồi gõ `h` (#1225, #1229, #1232).

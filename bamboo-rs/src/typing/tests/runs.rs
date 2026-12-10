@@ -177,6 +177,34 @@ fn a_dropped_edit_takes_no_word_back() {
 }
 
 #[test]
+fn a_dropped_edit_takes_no_pick_back() {
+    let dir = TempDir::new("runs-dropped-pick");
+    let tiny = include_bytes!("../../engine/tiny.timsen").to_vec();
+    let store = Store::open(tiny, &[], dir.learned()).unwrap();
+    for dropped in [false, true] {
+        let mut t = guessing(&store);
+        t.set_suggesting(true);
+        t.engine.spell_check_with_dicts = false;
+        // The pick then changes the word before it.
+        t.engine.set_whole_run(true);
+        assert_eq!(field(&mut t, "ta. goz ph"), "ta. goz ");
+        let offered = t.suggestions();
+        let i = offered.iter().position(|w| w == "phím");
+        assert!(t.pick(i.unwrap_or(usize::MAX)), "{offered:?}");
+        assert_eq!(t.take_commit(), "phím ");
+        assert_eq!(
+            t.take_change(),
+            Some(("goz phím ".into(), "gõ phím ".into()))
+        );
+        if dropped {
+            t.edit_dropped();
+        }
+        let expected = (!dropped).then(|| "phím ".to_string());
+        assert_eq!(t.take_back_pick(), expected, "dropped: {dropped}");
+    }
+}
+
+#[test]
 fn a_dropped_edit_leaves_the_next_change_on_the_words_shown() {
     let dir = TempDir::new("runs-dropped-next");
     let store = open(&dir.learned());

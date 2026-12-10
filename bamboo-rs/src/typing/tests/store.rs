@@ -39,7 +39,7 @@ pub(super) fn open(path: &Path) -> Store {
 }
 
 /// Types `key` into a field holding `text`, applying the commit and Đoán dấu's change.
-fn type_key(t: &mut Typing, text: &mut String, key: Key) {
+pub(super) fn type_key(t: &mut Typing, text: &mut String, key: Key) {
     t.key(key);
     *text += &t.take_commit();
     if let Some((old, new)) = t.take_change() {
@@ -50,7 +50,7 @@ fn type_key(t: &mut Typing, text: &mut String, key: Key) {
 }
 
 /// Types `keys` into an empty field and returns its text.
-fn field(t: &mut Typing, keys: &str) -> String {
+pub(super) fn field(t: &mut Typing, keys: &str) -> String {
     let mut text = String::new();
     for c in keys.chars() {
         type_key(t, &mut text, key_of(c));
@@ -58,7 +58,7 @@ fn field(t: &mut Typing, keys: &str) -> String {
     text
 }
 
-fn guessing(store: &Store) -> Typing {
+pub(super) fn guessing(store: &Store) -> Typing {
     let mut t = telex();
     t.set_store(Some(store));
     t

@@ -426,6 +426,17 @@ impl Typing {
         self.dropped = None;
     }
 
+    /// Ends the word the last key committed, keeping the sentence Đoán dấu guesses, which `reset`
+    /// ends. Call it after `take_commit`; the key that ended the word must have gone through `key`,
+    /// even one the field typed itself. A word still being typed is forgotten, as by `reset`.
+    pub fn end_word(&mut self) {
+        if self.engine.preedit_text.is_empty() {
+            self.engine.end_word();
+        } else {
+            self.reset();
+        }
+    }
+
     /// Forgets the word being typed, as when the cursor moves away.
     pub fn reset(&mut self) {
         self.engine.reset();
@@ -436,7 +447,9 @@ impl Typing {
     }
 
     /// Makes `word`, found before the cursor, the word being typed. The preedit may then differ
-    /// from `word`, as `cafe` from `café`, so compare before replacing the field's text.
+    /// from `word`, as `cafe` from `café`, so compare before replacing the field's text. In place
+    /// of a word being typed, as after Backspace inside it, the sentence Đoán dấu guesses goes on;
+    /// with none, `word` was taken back from the field and the sentence ends.
     pub fn rebuild(&mut self, word: &str) {
         self.engine.rebuild_from_text(word);
         self.dropped = None;

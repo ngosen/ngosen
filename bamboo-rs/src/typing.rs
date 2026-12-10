@@ -93,9 +93,10 @@ pub struct Guessing {
     pub changes_nothing: bool,
     /// Marks are added to words typed without them (`toi di hoc` to `toi đi học`), as the Linux
     /// addon's "Add marks to words typed without them" does. Off, `take_change` gives no change
-    /// that only adds or moves marks: mistyped syllables are still fixed, keeping the marks their
-    /// keys typed (`xem phmi` to `xem phim`, `tooi gox phmis` to `tôi gõ phím`), and a word may
-    /// still go back to its keys (`tét` to `test`). Fixing needs a store, which still learns the
+    /// that only adds or moves marks: mistyped syllables are still fixed, with no marks when their
+    /// keys typed none (`xem phmi` to `xem phim`) and the fixed word's marks when they did
+    /// (`tooi gox phmis` to `tôi gõ phím`), and a word may still go back to its keys (`tét` to
+    /// `test`). Fixing needs a store, which still learns the
     /// words typed with marks when its learning is on. With `changes_nothing`, nothing changes
     /// either way. `set_suggesting` and `set_correcting` stay separate switches, though the Linux
     /// addon offers no suggestions with this off.

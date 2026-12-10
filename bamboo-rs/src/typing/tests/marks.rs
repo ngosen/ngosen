@@ -62,6 +62,22 @@ fn with_added_marks_words_get_them() {
 }
 
 #[test]
+fn adding_marks_can_be_turned_on_and_off_in_a_field() {
+    let dir = TempDir::new("marks-switch");
+    let store = open(&dir.learned());
+    let mut t = with(&store, fixing_only());
+    for (guessing, want) in [
+        (marking(), "toi đi học "),
+        (fixing_only(), "toi di hoc "),
+        (marking(), "toi đi học "),
+    ] {
+        t.set_guessing(guessing);
+        t.reset();
+        assert_eq!(field(&mut t, "toi di hoc "), want);
+    }
+}
+
+#[test]
 fn by_default_slips_are_fixed_and_no_marks_added_as_on_linux() {
     let dir = TempDir::new("marks-default");
     let store = open(&dir.learned());

@@ -110,6 +110,7 @@ add_ngosen_headless_test(default_app_mode default-app-mode.cpp "integration;appr
 add_test(NAME default_app_mode_override COMMAND default_app_mode override)
 set_tests_properties(default_app_mode_override PROPERTIES LABELS "integration;apprule" TIMEOUT 20 ENVIRONMENT "DISPLAY=")
 add_ngosen_headless_test(ctx_rule_cleanup ctx-rule-cleanup.cpp "integration;apprule")
+add_ngosen_headless_test(one_name_per_app one-name-per-app.cpp "integration;apprule")
 add_ngosen_headless_test(mode_menu_keys mode-menu-keys.cpp "integration;apprule")
 # Checks on the real clock that a menu left alone stays open.
 set_tests_properties(mode_menu_keys PROPERTIES TIMEOUT 60)
@@ -268,6 +269,12 @@ add_executable(ngosen_migration_test ngosen-migration.cpp)
 target_link_libraries(ngosen_migration_test PRIVATE ngosen_migration)
 add_test(NAME ngosen_migration COMMAND ngosen_migration_test)
 set_tests_properties(ngosen_migration PROPERTIES LABELS "unit;config" TIMEOUT 20)
+
+# A failed save keeps the per-app rules the user already had.
+add_executable(files_test files.cpp)
+target_link_libraries(files_test PRIVATE ngosen_migration)
+add_test(NAME files COMMAND files_test)
+set_tests_properties(files PROPERTIES LABELS "unit;config" TIMEOUT 20)
 
 # On Plasma Wayland, WPS launchers start WPS with fcitx5's Qt module.
 add_executable(wps_launcher_test wps-launcher.cpp)

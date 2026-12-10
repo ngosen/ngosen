@@ -497,6 +497,13 @@ pub struct BambooEngine {
     picked_from: Option<String>,
 }
 
+/// Whether `end`, the key after a word or None for Enter or Tab, ends a chat word. A mark that
+/// goes on into an address or a name (`ae@x`, `ko_x`, `ko/x`) leaves a chat abbreviation as
+/// typed; the user's own macros expand at any mark.
+fn ends_chat_word(end: Option<char>) -> bool {
+    end.is_none_or(|key| " ,.!?;:()]}\"'*~|".contains(key))
+}
+
 impl BambooEngine {
     pub fn new(
         input_method: InputMethod,
@@ -661,21 +668,26 @@ impl BambooEngine {
     }
 
     /// What `word` expands to, and what made it. The user's own entry comes first.
-    fn expansion_of(&self, word: &str, at_space: bool) -> Option<(String, Expansion)> {
+    /// What `word` expands to when `end` ends it: the key typed after it, or None for Enter or
+    /// Tab.
+    fn expansion_of(&self, word: &str, end: Option<char>) -> Option<(String, Expansion)> {
         if self.macro_enabled
             && let Some(text) = self.macro_table.get(word)
         {
             return Some((self.expand_macro(word, text), Expansion::Macro));
         }
         // On a command line, punctuation, Tab and Enter belong to the command.
-        if self.taken_back.as_deref() == Some(word) || self.in_shell && !at_space {
+        if self.taken_back.as_deref() == Some(word)
+            || self.in_shell && end != Some(' ')
+            || !ends_chat_word(end)
+        {
             return None;
         }
         Some((self.abbreviation_text(word)?, Expansion::Abbreviation))
     }
 
     fn macro_for(&self, word: &str) -> Option<String> {
-        self.expansion_of(word, false).map(|(text, _)| text)
+        self.expansion_of(word, None).map(|(text, _)| text)
     }
 
     fn get_macro_text(&self) -> Option<String> {
@@ -1285,7 +1297,7 @@ impl BambooEngine {
                 .flatten()
                 .map(|text| (text, Expansion::Slip))
         };
-        let expansion = self.expansion_of(old_text, key == ' ').or(correction);
+        let expansion = self.expansion_of(old_text, Some(key)).or(correction);
         if let Some((expanded, kind)) = expansion.or_else(slip) {
             let written = kind != Expansion::Macro;
             self.preeditor.reset();
@@ -1800,7 +1812,7 @@ impl BambooEngine {
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
                 let word = self.macro_word();
-                let text = match self.expansion_of(&word, false) {
+                let text = match self.expansion_of(&word, None) {
                     Some((macro_text, kind)) if enter => {
                         self.commits_macro = true;
                         self.commits_abbreviation = kind != Expansion::Macro;

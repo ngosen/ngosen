@@ -67,6 +67,22 @@ class KeymapTest(unittest.TestCase):
             self.assertFalse(table.save())
         self.assertEqual(fake.values["EnableCustomKeymap"], "False")
 
+    def test_a_table_that_could_not_be_read_is_not_saved_over(self):
+        old = [{"Key": "s", "Value": "DauSac"}]
+        fake = FakeDBusHandler({}, {"custom_keymap": old}, failing_tables={"custom_keymap"})
+        table = keymap.Keymap(fake)
+        table.load()
+        table.entries.append({"Key": "f", "Value": "DauHuyen"})
+        self.assertFalse(table.save())
+        self.assertEqual(fake.sub_configs["custom_keymap"], old)
+        fake.failing_tables.clear()
+        table.load()
+        table.entries.append({"Key": "f", "Value": "DauHuyen"})
+        self.assertTrue(table.save())
+        self.assertEqual(
+            fake.sub_configs["custom_keymap"], [*old, {"Key": "f", "Value": "DauHuyen"}]
+        )
+
     def test_every_preset_uses_listed_actions(self):
         for name, entries in keymap.PRESETS.items():
             for key, code in entries:

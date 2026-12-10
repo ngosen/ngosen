@@ -1479,6 +1479,17 @@ namespace {
             check(text == "ko ", "chat shorthand: off in an app found to be a terminal" + name, text);
             text = typeGuessingInApp(reports, mode, "ko ", {.shorthand = true, .macros = {{"ko", "kansas"}}});
             check(text == "kansas ", "chat shorthand: the user's own macro wins" + name, text);
+            // An abbreviation is a chat word: inside an address or a name it stays as typed.
+            for (const std::string typed : {"ae@x ", "ko_x ", "ko/x ", "ko#x ", "ko=x ", "ko-x "}) {
+                text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == typed, "chat shorthand: stays inside " + typed + name, text);
+            }
+            for (const std::string typed : {"ko, ", "ko! ", "ko? ", "ko) ", "ko\" ", "ko* ", "ko(co) ", "ko| "}) {
+                text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == "không" + typed.substr(2), "chat shorthand: expands before " + typed + name, text);
+            }
+            text = typeGuessingInApp(reports, mode, "ae@x ", {.shorthand = true, .macros = {{"ae", "abc"}}});
+            check(text == "abc@x ", "chat shorthand: the user's own macro still expands at any mark" + name, text);
             for (const auto& [where, field] : keptAsTyped) {
                 text = typeGuessingInApp(field, mode, "ko ", {.shorthand = true, .shippedTable = true});
                 check(text == "ko ", "chat shorthand: off in " + where + name, text);
@@ -5177,6 +5188,17 @@ namespace {
     }
 
     // An app missing from the quirks is learned once its terminal shows itself, and the next session checks its fields from the first word.
+    // The same app comes over IBus as "gtk3-im:<program>" and over D-Bus as "<program>".
+    void testWebTerminalNames() {
+        FakeResources overIbus;
+        overIbus.noteWebTerminal("gtk3-im:some-new-ide");
+        check(overIbus.showedWebTerminal("some-new-ide"), "an app learned over IBus is known over D-Bus", "");
+        FakeResources saved;
+        saved.loadWebTerminalApps({"gtk3-im:saved-ide", "gtk3-im:"});
+        check(saved.showedWebTerminal("saved-ide") && saved.showedWebTerminal("gtk4-im:saved-ide"), "an app saved under its IBus name is known by its program", "");
+        check(!saved.showedWebTerminal(""), "a saved IBus name without a program marks no field", "");
+    }
+
     void testXtermLearnedApp() {
         const std::string sentence = "ddaay laf tieengs vieetj ";
         const std::string expected = "đây là tiếng việt ";
@@ -7892,6 +7914,7 @@ int main() {
     testRelayedAppMarkEndsWithField();
     testXtermKeepsOnlyCommits();
     testXtermLearnedApp();
+    testWebTerminalNames();
     testDeleteIsNoXtermLetter();
     testXtermFirstWords();
     testXtermRememberedAfterFocus();

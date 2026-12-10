@@ -30,6 +30,9 @@ bool isInHomeDirectory(const std::string& path);
  */
 std::string stripDesktopSuffix(const std::string& program);
 
+// IBus names a client "<toolkit>-im:<program>" (gtk3-im:firefox); this gives the program.
+std::string stripImClientPrefix(const std::string& program);
+
 // The word with its tone mark (sắc, huyền, hỏi, ngã, nặng) taken off; circumflex, breve, horn and đ stay.
 std::string withoutToneMark(const std::string& word);
 

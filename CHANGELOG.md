@@ -14,6 +14,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   đã bấm (và giữ như vậy trong ô đó hay trong cả app tới khi khởi động lại fcitx5), một chữ được giữ nguyên như
   gõ, hoặc tiếng Việt vừa bị tắt bằng phím tắt hay menu. Nhờ vậy nhật ký người dùng gửi lên cho biết vì sao bị
   mất dấu, kể cả khi lúc đó không bật nhật ký fcitx5. (#1263)
+- Gõ `ae@gmail.com`, `ko_x` hay `ko/x` nay ra đúng như đã gõ. Chữ tắt có sẵn khi chat chỉ bung khi bấm Space,
+  Enter hoặc gõ một trong các dấu `, . ! ? ; : ( ) ] } " ' * ~ |`. Gõ dấu khác ngay sau chữ tắt thì chữ giữ nguyên.
+  Các mục Gõ tắt tự thêm vẫn bung sau mọi dấu. (#1267)
+- Gõ tắt nay vẫn giữ `ko` như đã gõ nếu bạn đã trả `không` về `ko` bằng Backspace hai lần liên tiếp ở app khác,
+  kể cả khi có lần lưu file thất bại. Ngó Sen cũng chỉ đọc lại file ghi nhớ các chữ này khi file thay đổi. (#1264)
 - Ô "Giữ chữ như đã gõ khi trả về" ở trang Đoán dấu nay có các mức Một lần, Hai lần và Ba lần, mặc định Hai lần.
   Mức này quy định phải trả lại chữ Đoán dấu đã đổi bao nhiêu lần bằng Backspace hoặc Ctrl để chữ đó được giữ
   nguyên như gõ. Khi cập nhật, Một lần giữ nguyên, còn Năm lần và Không bao giờ chuyển sang Ba lần. Máy đã lưu
@@ -31,6 +36,15 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Emoji có công tắc "Từ khoá có sẵn" và nút "Bật hết / Tắt hết" cho từng emoji, để chỉ giữ vài emoji mà
   không phải tắt từng từ khoá. Cài mới thì công tắc tắt; máy đang dùng cập nhật lên vẫn giữ bật. (#1252, #1253)
 
+- Bấm Quên hết lúc khung gợi ý chữ đang hiện, rồi bấm `;` hay phím số, nay phím đó ra trong ô. Trước đó phím bị
+  nuốt mất: không chọn được chữ nào mà cũng không gõ ra. (#1260)
+- Luật theo từng app (chế độ gõ, Vim mode, emoji, teencode, gợi ý chữ) nay không còn bị mất hết khi máy hết chỗ
+  trống hoặc fcitx5 bị tắt ngang đúng lúc đang lưu: tệp cũ được giữ nguyên tới khi tệp mới ghi xong. (#1259)
+- App đi qua IBus (như Firefox flatpak) nay mang cùng một tên với khi đi đường khác, nên chế độ gõ, ngôn ngữ nhớ theo
+  app, Vim mode, emoji, teencode và gợi ý chữ bật ở đường này cũng có ở đường kia. Luật đã lưu dưới tên cũ
+  (`gtk3-im:org.mozilla.firefox`) vẫn giữ hiệu lực, và trang Theo từng app gộp hai tên thành một app. (#1261)
+- App có terminal trong trang (xterm.js) mà Ngó Sen đã nhận ra khi app đi qua IBus nay cũng được nhận ra khi app đi
+  đường khác, nên mấy chữ đầu không còn gõ sai trong lúc Ngó Sen nhận ra lại. (#1265)
 - Đoán dấu nay không học lại chữ đang gõ dở lúc bấm Quên hết. (#1234, #1241)
 - Version thử `next-build` nay chỉ build khi có tính năng cần test, không còn build lại mỗi lần nhánh `next`
   thay đổi. (#1238)
@@ -40,6 +54,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Với Telex, nếu đặt gõ tắt `rose` thành `X`, gõ `rose` rồi bấm Enter (hoặc Tab ở chế độ Preedit) nay cũng
   ra `X`. Trước đó bấm Space ra `X`, còn Enter hoặc Tab ra `rose`. Lỗi chỉ gặp ở chữ viết tắt mà Telex sẽ thêm
   dấu khi gõ. (#1246)
+- Cửa sổ cài đặt không còn xoá mất gõ tắt, keymap tuỳ chỉnh hay từ khoá emoji đã đổi khi lúc mở trang không đọc
+  được bảng từ fcitx5 (ví dụ fcitx5 đang khởi động lại). Trước đó trang tưởng bảng trống, thêm một dòng rồi lưu là
+  mất hết các dòng cũ; nay trang báo không đọc được và không lưu đè lên bảng. Trang Gõ chữ, Đoán chữ và Emoji cũng
+  không báo "Chưa bật ở app nào" chỉ vì đọc danh sách app không được, và trang Theo từng app hiện ngôn ngữ phím
+  chuyển đã nhớ cho từng app khi fcitx5 còn chạy Ngó Sen cũ hơn 1.13. (#1262)
+- Sau khi báo không đọc được gõ tắt, keymap hay từ khoá emoji, cửa sổ cài đặt nay tự đọc lại khi fcitx5 trả lời lại (lúc
+  bấm vào cửa sổ hoặc sau một lần lưu), không cần mở lại cửa sổ. Trong lúc chưa đọc được, nút Xuất từ khoá emoji
+  không ghi đè tệp đã chọn bằng tệp rỗng. (#1266)
 
 ## [1.15.1-1] — 08/12/2026
 Ngó Sen nhận cú bấm chuột trong app X11 trên máy big-endian (s390x), extension GNOME Shell sẵn sàng để bản IBus hết gõ `chungs` ra `Chunúng` trong LibreOffice giao diện X11 trên GNOME Wayland, và Gõ Sen với Telex nay cho `ih` khi gõ `iss` (hiện `í` rồi `is`), bấm Backspace rồi gõ `h` (#1225, #1229, #1232).

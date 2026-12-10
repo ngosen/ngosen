@@ -10,7 +10,13 @@ from itertools import accumulate
 from core.catalog import EMOJI_TAB_NUMBERS as TAB_NUMBERS
 from core.catalog import SettingsCategory, emoji_pick_example
 from core.emoji_table import GROUPS
-from core.emoji_words import EmojiWords, export_words, read_shared, toggle_hint
+from core.emoji_words import (
+    EmojiWords,
+    export_words,
+    read_failed_text,
+    read_shared,
+    toggle_hint,
+)
 from i18n import N_, _
 from qtpy.QtCore import QEvent, QPoint, QRect, QRectF, QSignalBlocker, QSize, Qt, QTimer
 from qtpy.QtGui import QColor, QFontMetrics, QPainter, QPalette, QPen
@@ -32,7 +38,12 @@ from qtpy.QtWidgets import (
 
 from ui import brand
 from ui.components import KeyCap, Lines, Row
-from ui.pages.dynamic_settings import AppsOnLine, DynamicSettingsPage, HintLabel
+from ui.pages.dynamic_settings import (
+    AppsOnLine,
+    DynamicSettingsPage,
+    HintLabel,
+    read_failed_line,
+)
 from ui.typography import mute
 
 # Shorter than the Unicode names, in the order of GROUPS.
@@ -617,6 +628,8 @@ class EmojiPage(DynamicSettingsPage):
         )
         mute(hint)
         layout.addWidget(hint)
+        self.read_failed_line = read_failed_line(read_failed_text(), self.words.read_failed)
+        layout.addWidget(self.read_failed_line)
 
         filters = QWidget()
         filters_layout = QVBoxLayout(filters)
@@ -688,6 +701,10 @@ class EmojiPage(DynamicSettingsPage):
             self.import_from(path)
 
     def export_to(self, path):
+        # What was not read would be written as no words over the chosen file.
+        if self.words.read_failed:
+            self._show_message(read_failed_text(), error=True)
+            return
         try:
             count = export_words(self.words, path)
         except OSError as e:
@@ -808,6 +825,20 @@ class EmojiPage(DynamicSettingsPage):
             return False
         self._remember_saved()
         return True
+
+    def read_again(self):
+        # Rebuilding the page would close an open editor and the search results pointing into it.
+        if not self.words.read_failed or self.words.is_modified():
+            return False
+        if self._example is None:
+            self.load_data()
+            return False
+        self.words.load()
+        if not self.words.read_failed:
+            self._remember_saved()
+            self.read_failed_line.hide()
+            self._redraw_words()
+        return False
 
     def load_data(self):
         self.words.load()

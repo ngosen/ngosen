@@ -1484,7 +1484,7 @@ namespace {
                 text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
                 check(text == typed, "chat shorthand: stays inside " + typed + name, text);
             }
-            for (const std::string typed : {"ko, ", "ko! ", "ko? ", "ko) ", "ko\" ", "ko* ", "ko(co) "}) {
+            for (const std::string typed : {"ko, ", "ko! ", "ko? ", "ko) ", "ko\" ", "ko* ", "ko(co) ", "ko| "}) {
                 text = typeGuessingInApp(reports, mode, typed, {.shorthand = true, .shippedTable = true});
                 check(text == "không" + typed.substr(2), "chat shorthand: expands before " + typed + name, text);
             }

@@ -501,12 +501,7 @@ pub struct BambooEngine {
 /// goes on into an address or a name (`ae@x`, `ko_x`, `ko/x`) leaves a chat abbreviation as
 /// typed; the user's own macros expand at any mark.
 fn ends_chat_word(end: Option<char>) -> bool {
-    end.is_none_or(|key| {
-        matches!(
-            key,
-            ' ' | ',' | '.' | '!' | '?' | ';' | ':' | '(' | ')' | ']' | '}' | '"' | '\'' | '*'
-        )
-    })
+    end.is_none_or(|key| " ,.!?;:()]}\"'*~|".contains(key))
 }
 
 impl BambooEngine {

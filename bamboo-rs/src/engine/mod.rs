@@ -1506,6 +1506,8 @@ impl BambooEngine {
         {
             let d = Arc::make_mut(&mut shared);
             d.set_style(self.guess_style());
+            let method = self.preeditor.input_method();
+            d.set_mark_keys(method.keys(), method.tone_keys());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if let Some(reopened) =

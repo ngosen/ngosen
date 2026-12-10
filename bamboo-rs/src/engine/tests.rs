@@ -5892,6 +5892,38 @@ fn fixing_without_adding_marks_keeps_the_marks_typed() {
     assert_eq!(e.get_preedit_string(), "phmi");
 }
 
+/// Types `words` with the default settings and English list, fixing only or with no table.
+fn typed_fixing_only(method: &str, fixing: bool, words: &[(&str, char)]) -> Vec<String> {
+    let mut e = engine_with_default_settings(method);
+    e.english_words = shipped_english_words();
+    if fixing {
+        e.set_diacritics(real_dictionary(), learning_on());
+        e.set_adding_marks(false);
+    }
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, words);
+    field
+}
+
+#[test]
+fn fixing_only_leaves_words_typed_right_as_without_the_table() {
+    let typed = [("air", ' '), ("ddaauf", ' '), ("tieen", ' ')];
+    assert_eq!(
+        typed_fixing_only("Telex", true, &typed),
+        typed_fixing_only("Telex", false, &typed)
+    );
+}
+
+#[test]
+fn fixing_only_keeps_marks_whatever_key_typed_them() {
+    for (method, typed, fixed) in [
+        ("Telex", &[("lfam", ' ')][..], &["làm"][..]),
+        ("VNI", &[("moi5", ' '), ("mguoi72", ' ')], &["mọi", "người"]),
+    ] {
+        assert_eq!(typed_fixing_only(method, true, typed), fixed, "{method}");
+    }
+}
+
 #[test]
 fn a_key_typed_two_places_off_is_fixed_at_its_space() {
     let dictionary = real_dictionary();

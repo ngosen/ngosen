@@ -1523,6 +1523,31 @@ fn an_unlikely_touch_leaves_other_fixes_alone() {
 }
 
 #[test]
+fn a_touch_fixes_keys_no_syllable_starts_with_more_readily() {
+    let dir = TempDir::new("tap-no-onset");
+    let store = open(&dir.learned());
+    let tapped = type_tapping(&store, "cho toi rheem mot cai. ", Some(('r', 't', 0.3)));
+    assert!(tapped.contains(" thêm "), "{tapped}");
+    let untouched = type_tapping(&store, "cho toi rheem mot cai. ", None);
+    assert!(untouched.contains(" rheem "), "{untouched}");
+    // English words and names start with such keys too, and no touch makes them a word.
+    for (word, (key, meant)) in [
+        ("three", ('t', 'r')),
+        ("Rhode", ('R', 't')),
+        ("fresh", ('f', 't')),
+        ("Christmas", ('C', 'x')),
+        ("wrong", ('w', 'e')),
+    ] {
+        let line = format!("anh {word} nhes. ");
+        let tapped = type_tapping(&store, &line, Some((key, meant, 0.3)));
+        assert!(tapped.starts_with(&format!("anh {word} ")), "{tapped}");
+    }
+    // Here a touch near d would make đen; the word list says fend was meant.
+    let fend = type_tapping(&store, "cho toi fend mot cai. ", Some(('f', 'd', 0.3)));
+    assert!(fend.contains(" fend "), "{fend}");
+}
+
+#[test]
 fn trying_keys_writes_nothing_to_the_store() {
     // Words left alone, put back and typed over count in memory until they are learned, so a
     // copy that counted them would bring the learning on early: compare after every round.

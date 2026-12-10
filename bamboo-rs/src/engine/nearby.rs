@@ -12,6 +12,7 @@ use bamboo_core::Engine;
 use timsen::Nearby;
 
 use super::BambooEngine;
+use crate::spelling::VietnameseSpelling;
 use crate::text::without_diacritics;
 
 /// Each row of letter keys with how far it is shifted to the right of the top row, in key widths.
@@ -42,6 +43,10 @@ pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
 /// meant as typed. How likely that key was is in the slip's cost.
 pub(crate) const TOUCH_BONUS: f64 = 8.0;
 
+/// How much further a touched slip beats keeping keys that start no Vietnamese syllable and spell
+/// no listed word (`rheem`): those are seldom meant when a touch says the finger was near a word.
+pub(crate) const NO_ONSET_BONUS: f64 = 4.0;
+
 /// The odds below which a touch is no evidence for a key: the bonus no longer covers the cost
 /// they add, which timsen counts twice.
 const MIN_TOUCH_ODDS: f64 = 0.02;
@@ -59,6 +64,8 @@ pub struct Slip {
     pub beside: bool,
     /// A key swapped for one its touch may have meant.
     pub touched: bool,
+    /// A touched slip of keys that start no Vietnamese syllable and spell no listed word.
+    pub no_onset: bool,
 }
 
 impl Slip {
@@ -69,6 +76,7 @@ impl Slip {
             swapped: true,
             beside: false,
             touched: false,
+            no_onset: false,
         }
     }
 
@@ -78,15 +86,18 @@ impl Slip {
             swapped: false,
             beside: false,
             touched: false,
+            no_onset: false,
         }
     }
 
     /// A key swapped for one its touch may have meant, `odds` as likely as the key taken. The less
     /// likely, the dearer: a touch far from a key gives no word near a strong rival.
-    fn touched(odds: f64) -> Slip {
+    fn touched(odds: f64, no_onset: bool) -> Slip {
+        let touched = odds >= MIN_TOUCH_ODDS;
         Slip {
             cost: EASY - odds.ln(),
-            touched: odds >= MIN_TOUCH_ODDS,
+            touched,
+            no_onset: no_onset && touched,
             ..Slip::easy()
         }
     }
@@ -109,6 +120,7 @@ impl Slip {
                 swapped: self.swapped || other.swapped,
                 beside: self.beside || other.beside,
                 touched: self.touched || other.touched,
+                no_onset: self.no_onset || other.no_onset,
             },
         }
     }
@@ -152,6 +164,7 @@ fn extra_key(prev: Option<u8>, here: u8, next: Option<u8>) -> Slip {
         swapped: false,
         beside: beside && !repeat && !MARK_KEYS.contains(&here),
         touched: false,
+        no_onset: false,
     }
 }
 
@@ -208,7 +221,11 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
 }
 
 /// The key strings with one key of `keys` swapped for another its touch in `taps` may have meant.
-fn touched_slips(keys: &str, taps: &[Option<Vec<(u8, f64)>>]) -> Vec<(String, Slip)> {
+fn touched_slips(
+    keys: &str,
+    taps: &[Option<Vec<(u8, f64)>>],
+    no_onset: bool,
+) -> Vec<(String, Slip)> {
     let typed = keys.as_bytes();
     if typed.len() != taps.len() || typed.len() > LONGEST {
         return Vec::new();
@@ -218,7 +235,7 @@ fn touched_slips(keys: &str, taps: &[Option<Vec<(u8, f64)>>]) -> Vec<(String, Sl
         for &(key, odds) in near.iter().flatten().filter(|(k, _)| *k != typed[i]) {
             let keys = [&typed[..i], &[key], &typed[i + 1..]].concat();
             if let Ok(keys) = String::from_utf8(keys) {
-                out.push((keys, Slip::touched(odds)));
+                out.push((keys, Slip::touched(odds, no_onset)));
             }
         }
     }
@@ -387,11 +404,24 @@ impl BambooEngine {
             one_slip_away(&keys, self.fix_marks)
         };
         // Where a touch says how likely a key was, the keyboard rows only guessed.
-        let touched = touched_slips(&keys, &self.taps);
+        let touched = touched_slips(&keys, &self.taps, self.starts_no_word(&keys));
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
         self.words_of(slips)
+    }
+
+    /// Whether `keys` start no Vietnamese syllable and spell no English or kept word, so are
+    /// seldom meant as typed.
+    fn starts_no_word(&self, keys: &str) -> bool {
+        if self.english_words.contains(keys) || self.keep_guard.contains(keys) {
+            return false;
+        }
+        let onset = keys
+            .split(|c| "aeiouyw".contains(c))
+            .next()
+            .unwrap_or_default();
+        !onset.is_empty() && !self.typed_alone(onset.chars()).is_vietnamese_prefix()
     }
 
     /// The words that keys one slip away from `keys` would have typed and that differ from
@@ -496,6 +526,7 @@ mod tests {
                 swapped: true,
                 beside: false,
                 touched: false,
+                no_onset: false,
             },
         );
         assert!(plain.cheaper(swap).swapped);
@@ -505,6 +536,7 @@ mod tests {
             swapped: true,
             beside: false,
             touched: false,
+            no_onset: false,
         };
         assert!(!plain.cheaper(stray).swapped);
     }
@@ -526,6 +558,7 @@ mod tests {
                 swapped: true,
                 beside: false,
                 touched: false,
+                no_onset: false,
             },
         );
         for slips in [
@@ -571,6 +604,7 @@ mod tests {
             swapped: true,
             beside: false,
             touched: false,
+            no_onset: false,
         };
         assert_eq!(slip("retne", "trene"), Some(swapped));
         assert_eq!(slip("tenre", "trene"), Some(swapped));

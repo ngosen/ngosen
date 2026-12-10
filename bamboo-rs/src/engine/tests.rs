@@ -3215,6 +3215,7 @@ fn go_near(_: &str) -> Vec<WordNear> {
         swapped: false,
         beside: false,
         touched: false,
+        no_onset: false,
     };
     vec![WordNear {
         word: "gõ".to_string(),

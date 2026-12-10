@@ -175,3 +175,58 @@ fn a_dropped_edit_takes_no_word_back() {
         assert_eq!(t.take_back_word(), expected, "dropped: {dropped}");
     }
 }
+
+/// Erases `ohim` right after its Space and types `phims` and Space over it, peeking at that Space.
+fn type_over_peeking(t: &mut Typing) {
+    assert_eq!(field(t, "ohim "), "ohim ");
+    t.reopen_committed("ohim");
+    for _ in 0.."ohim".len() {
+        t.key(Key::Backspace);
+    }
+    field(t, "phims");
+    t.peek(Key::Char(' '));
+    assert_eq!(field(t, " "), "phím ");
+}
+
+#[test]
+fn a_peek_counts_no_typed_over_word() {
+    let dir = TempDir::new("runs-peek-typed-over");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let correcting = || {
+        let mut t = guessing(&store);
+        t.set_correcting(true);
+        t
+    };
+    type_over_peeking(&mut correcting());
+    assert_eq!(
+        field(&mut correcting(), "ohim "),
+        "ohim ",
+        "typed over once"
+    );
+    type_over_peeking(&mut correcting());
+    assert_eq!(
+        field(&mut correcting(), "ohim "),
+        "phím ",
+        "typed over twice"
+    );
+}
+
+#[test]
+fn a_peek_teaches_nothing() {
+    for real in [false, true] {
+        let dir = TempDir::new("runs-peek-teach");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = guessing(&store);
+        assert_eq!(field(&mut t, "toi bafn"), "toi ");
+        // A full stop ends the sentence, which learns `bàn` as typed with marks.
+        if real {
+            t.key(Key::Char('.'));
+        } else {
+            t.peek(Key::Char('.'));
+        }
+        t.reset();
+        assert_eq!(times_learned(&store, "bàn") > 0, real, "real: {real}");
+    }
+}

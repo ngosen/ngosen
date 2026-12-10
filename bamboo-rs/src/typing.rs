@@ -444,9 +444,10 @@ impl Typing {
     }
 
     /// Ends the word the last key committed, keeping the sentence Đoán dấu guesses, which `reset`
-    /// ends. Every key must go through `key` first, even one the field then takes itself, such as
-    /// Enter, and its commit and `take_change` must be in the field. When the cursor, selection or
-    /// text changes any other way, call `reset`, as this does with a word still being typed.
+    /// ends. Every key goes through `key` first, even one the field then takes itself, such as
+    /// Enter, and its commit and `take_change` must be in the field; Backspace tries the take-backs
+    /// such as `undo_fix` before `key`. When the cursor, selection or text changes any other way,
+    /// call `reset`, as this does with a word still being typed.
     pub fn end_word(&mut self) {
         if self.engine.preedit_text.is_empty() {
             self.engine.end_word();

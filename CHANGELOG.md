@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Ô "Giữ chữ như đã gõ khi trả về" ở trang Đoán dấu nay có các mức Một lần, Hai lần và Ba lần, mặc định Hai lần.
+  Mức này quy định phải trả lại chữ Đoán dấu đã đổi bao nhiêu lần bằng Backspace hoặc Ctrl để chữ đó được giữ
+  nguyên như gõ. Khi cập nhật, Một lần giữ nguyên, còn Năm lần và Không bao giờ chuyển sang Ba lần. Máy đã lưu
+  Ba lần chuyển sang Hai lần vì fcitx5 cũ lưu cả mức mặc định Ba lần, nên không biết ai đã tự chọn mức đó. (#1258)
 - Khi bật học, trả lại chữ Đoán dấu đã đổi đủ số lần đã chọn thì ngay lần gõ sau, chữ đó được giữ nguyên như gõ ở
   mọi ô, kể cả sau khi khởi động lại. Ví dụ, trả `chất` về `chat` đủ lần bằng Backspace hoặc Ctrl thì `chat` không
   còn bị đổi thành `chất`. Bấm Quên hết để xoá danh sách này. (#1256)

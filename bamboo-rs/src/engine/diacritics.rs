@@ -637,7 +637,8 @@ pub struct Diacritics {
     typed: Vec<String>,
     /// Where in `typed` the words whose keys made a mark are.
     typed_marks: Vec<usize>,
-    /// How many words of the run have had their own end, after which no change gives them marks.
+    /// How many words of the run came before the last commit's: their own end is past, so no
+    /// change gives them marks.
     own_ends: usize,
     /// The input method's keys with rules and its tone keys, which tell those words.
     rule_keys: Vec<char>,
@@ -1283,6 +1284,7 @@ impl Diacritics {
         self.picked.retain(|&k| k < self.typed.len());
         self.plain.retain(|&k| k < self.typed.len());
         self.typed_marks.retain(|&k| k < self.typed.len());
+        self.own_ends = self.own_ends.min(self.typed.len());
         self.words -= 1;
         self.field.pop();
         self.over = false;
@@ -1839,6 +1841,10 @@ impl Diacritics {
             self.last_pick = 0;
         }
         self.later_fix = false;
+        // The words of one commit, as a macro's, end together, through the key that ends them.
+        if text.contains(char::is_alphabetic) {
+            self.own_ends = self.run.as_ref().map_or(0, Run::len);
+        }
         let reopened = self.reopened.take();
         let last = text.rfind(char::is_alphabetic);
         let tail = last.map(|i| text[i..].chars().skip(1).collect());
@@ -2036,13 +2042,21 @@ impl Diacritics {
             change = change.and_then(|c| with_typed_marks(c, marked));
         }
         // Only a word's own end may give it marks: later words leave a word typed plain as it is.
-        // The words of one commit, as a macro's, end together. A listed name or saying is no
-        // guess, so its first words still take their marks once the rest is typed.
-        let own_ends = self.own_ends.min(run.len().saturating_sub(1));
-        self.own_ends = run.len();
+        // A listed name or saying is no guess, so its first words still take their marks once
+        // the rest is typed.
         let listed = run.listed(ended);
         let exempt = |k| marked(k) || listed.get(k) == Some(&true);
-        change = change.and_then(|c| without_marks_added_before(c, own_ends, exempt));
+        let before_last = run.len().checked_sub(2);
+        let new_at = |c: &Option<Change>, k: usize| {
+            c.as_ref()
+                .and_then(|c| c.new.get(k.checked_sub(c.first)?).cloned())
+        };
+        let meant = before_last.and_then(|k| new_at(&change, k));
+        change = change.and_then(|c| without_marks_added_before(c, self.own_ends, exempt));
+        // The field never shows a fix kept back, so Backspace has none to take back.
+        if meant.is_some() && before_last.and_then(|k| new_at(&change, k)) != meant {
+            self.later_fix = false;
+        }
         if let Some(change) = change
             && run.apply(&change)
         {

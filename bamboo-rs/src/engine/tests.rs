@@ -3105,6 +3105,46 @@ fn a_later_word_gives_no_marks_to_a_word_left_plain() {
     assert_eq!(field, ["go", "ggo", "phím"]);
 }
 
+#[test]
+fn a_later_fix_kept_back_offers_no_earlier_undo() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("go", ' '), ("ggo", ' '), ("phim", ' ')],
+    );
+    assert_eq!(field, ["go", "ggo", "phím"]);
+    assert_eq!(e.earlier_fix_shown(), None);
+}
+
+#[test]
+fn a_word_ending_a_full_run_keeps_its_own_end_when_the_next_word_rolls_it_over() {
+    let mut e = engine_on(&real_dictionary());
+    let mut field = Vec::new();
+    let words: Vec<(&str, char)> = std::iter::repeat_n(("x", ' '), 198)
+        .chain([("ta", ' '), ("cho", ' ')])
+        .collect();
+    type_into(&mut e, &mut field, &words);
+    assert_eq!(field[199], "cho", "not when it ends");
+    type_into(&mut e, &mut field, &[("x", ' ')]);
+    assert_eq!(field[199], "cho");
+}
+
+#[test]
+fn the_words_of_a_macro_ended_by_enter_end_together() {
+    let mut e = engine_on(&real_dictionary());
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("zz", "ban oi")]);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("ta", ' ')]);
+    type_keys(&mut e, "zz");
+    e.process_key_event(KEY_RETURN, 0);
+    commit_into(&mut e, &mut field);
+    apply_changes(e.pull_changes(), &mut field);
+    assert_eq!(field, ["ta", "bạn", "ơi"]);
+}
+
 /// Backspace after the fix a later word made: what the field shows from the fixed word on becomes
 /// what was typed there.
 fn undo_earlier_with_backspace(e: &mut BambooEngine, field: &mut Vec<String>) -> bool {

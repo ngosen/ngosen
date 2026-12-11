@@ -3025,8 +3025,8 @@ msgid "Ngó Sen did not answer, so this may not show all it learned. Try again."
 msgstr "Ngó Sen không trả lời, nên có thể chưa hiện đủ chữ đã học. Thử lại nhé."
 
 #: settings-gui/core/learned.py
-msgid "It learns words with marks that Ngó Sen put into a field: words you typed with marks, and words you put back as typed with Backspace as many times as set after a wrong guess. Not words it guessed itself, and not text from macros."
-msgstr "Học những chữ có dấu mà Ngó Sen đã đưa vào ô: chữ bạn tự gõ có dấu, và chữ bạn bấm Backspace trả lại như đã gõ đủ số lần đã chọn sau khi đoán sai. Không học chữ máy tự đoán, không học chữ bung ra từ gõ tắt."
+msgid "It learns words Ngó Sen put into a field: words you typed with marks, words you picked from Word suggestions, words you put back as typed with Backspace as many times as set, and words typed without marks that Đoán dấu only added marks to and you left as they were. A guess is left as it was once you type on after it without putting it back, erasing or changing it; it is usually learned when you end a later run of typing with a key such as Enter or a full stop. Not words a guess changed in other ways, such as a fixed typo, and not text from macros."
+msgstr "Học những chữ Ngó Sen đã đưa vào ô: chữ bạn tự gõ có dấu, chữ bạn chọn từ Gợi ý chữ, chữ bạn bấm Backspace trả lại như đã gõ đủ số lần đã chọn, và chữ gõ không dấu mà Đoán dấu chỉ thêm dấu rồi bạn để nguyên. Chữ được thêm dấu như vậy tính là để nguyên nếu bạn gõ tiếp mà không trả lại, xoá hay đổi nó; thường thì chữ đó được học khi bạn kết thúc một đoạn gõ sau đó bằng phím như Enter hay dấu chấm. Không học chữ bị đổi kiểu khác khi đoán, như chữ gõ sai được sửa, không học chữ bung ra từ gõ tắt."
 
 #: settings-gui/core/learned.py
 msgid "It keeps runs of one, two and three words with how often each came, and where a run of typing started and ended. Put together, they can show short sentences you typed."

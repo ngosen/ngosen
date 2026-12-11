@@ -33,9 +33,13 @@ def how_it_learns(file=None):
     """The lines that say what is learned, what is not, and where it is kept."""
     return [
         _(
-            "It learns words with marks that Ngó Sen put into a field: words you typed with"
-            " marks, and words you put back as typed with Backspace as many times as set"
-            " after a wrong guess. Not words it guessed itself, and not text from macros."
+            "It learns words Ngó Sen put into a field: words you typed with marks, words you"
+            " picked from Word suggestions, words you put back as typed with Backspace as many"
+            " times as set, and words typed without marks that Đoán dấu only added marks to and"
+            " you left as they were. A guess is left as it was once you type on after it"
+            " without putting it back, erasing or changing it; it is usually learned when you"
+            " end a later run of typing with a key such as Enter or a full stop. Not words a"
+            " guess changed in other ways, such as a fixed typo, and not text from macros."
         ),
         _(
             "A word without marks that Ngó Sen does not know, such as the name gemini, is learned"

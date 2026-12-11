@@ -379,3 +379,74 @@ fn forgetting_a_chat_file_that_is_not_there_makes_nothing() {
     assert!(ChatShorthand::forget_file(&dir.join("kept")).is_ok());
     assert!(!dir.exists());
 }
+
+/// A directory of its own, with a directory where the counts file goes: every save fails there,
+/// even as root, until the test removes it.
+fn failing_chat_file(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!("ngosen-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let path = dir.join("kept");
+    std::fs::create_dir_all(&path).unwrap();
+    (dir, path)
+}
+
+#[test]
+fn a_chat_forget_elsewhere_drops_counts_not_yet_written() {
+    let (dir, path) = failing_chat_file("chat-forget-unsaved");
+    let open = ChatShorthand::open(Some(&path));
+    take_back_ko(&open);
+    take_back_ko(&open);
+    std::fs::remove_dir(&path).unwrap();
+    ChatShorthand::forget_file(&path).unwrap();
+    // The next count must not write back what was forgotten.
+    open.0.taken_back("dc");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t1\n");
+    assert_eq!(ko(&open), "không ");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_chat_forget_elsewhere_shows_at_the_next_word() {
+    let (dir, path) = failing_chat_file("chat-forget-next-word");
+    let open = ChatShorthand::open(Some(&path));
+    take_back_ko(&open);
+    take_back_ko(&open);
+    assert_eq!(ko(&open), "ko ");
+    std::fs::remove_dir(&path).unwrap();
+    ChatShorthand::forget_file(&path).unwrap();
+    assert_eq!(ko(&open), "không ");
+    assert!(!path.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_chat_instance_without_its_file_forgets_with_it() {
+    let (dir, path) = failing_chat_file("chat-forget-no-file");
+    std::fs::remove_dir(&path).unwrap();
+    let open = ChatShorthand::open(Some(&path));
+    open.set_creating_file(false);
+    take_back_ko(&open);
+    take_back_ko(&open);
+    assert_eq!(ko(&open), "ko ");
+    assert!(!path.exists());
+    ChatShorthand::forget_file(&path).unwrap();
+    assert_eq!(ko(&open), "không ");
+    assert!(!path.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_chat_forget_in_one_program_reaches_another() {
+    let (dir, path) = failing_chat_file("chat-forget-other");
+    let (one, other) = (
+        ChatShorthand::open(Some(&path)),
+        ChatShorthand::open(Some(&path)),
+    );
+    take_back_ko(&one);
+    take_back_ko(&one);
+    std::fs::remove_dir(&path).unwrap();
+    other.forget().unwrap();
+    one.0.taken_back("dc");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t1\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}

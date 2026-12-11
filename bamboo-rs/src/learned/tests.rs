@@ -1042,3 +1042,87 @@ fn a_store_is_read_again_when_another_replaced_a_settled_file() {
     assert_eq!(a.reload_if_changed(), Ok(true));
     assert_eq!(a.learning.correction("baon").as_deref(), Some("bạn"));
 }
+
+fn learn_word(store: &DiacriticsStore, word: &str) {
+    lock(&store.dictionary).learn(&[Some(word)]);
+}
+
+fn new_words(store: &DiacriticsStore) -> Vec<String> {
+    store.new_words().into_iter().map(|(w, _)| w).collect()
+}
+
+#[test]
+fn a_forgotten_word_leaves_the_file_and_other_processes() {
+    let dir = TempDir::new("forget-word");
+    let s = store(&dir.0);
+    let other = store(&dir.0);
+    learn_word(&s, "zorvek");
+    learn_word(&s, "quazzle");
+    assert_eq!(s.save_now(sync), Ok(Saved::Written));
+    other.reload().unwrap();
+    assert_eq!(new_words(&other), ["quazzle", "zorvek"]);
+    assert_eq!(s.forget_word("Zorvek"), Ok(true));
+    assert!(!fs::read_to_string(&s.path).unwrap().contains("zorvek"));
+    assert_eq!(new_words(&s), ["quazzle"]);
+    other.reload().unwrap();
+    assert_eq!(new_words(&other), ["quazzle"]);
+    assert_eq!(s.forget_word("zorvek"), Ok(false));
+}
+
+#[test]
+fn a_forgotten_word_learned_since_the_last_save_stays_forgotten() {
+    let dir = TempDir::new("forget-unsaved-word");
+    let s = store(&dir.0);
+    learn_word(&s, "zorvek");
+    assert_eq!(s.forget_word("zorvek"), Ok(true));
+    s.reload().unwrap();
+    assert!(new_words(&s).is_empty());
+    assert!(!fs::read_to_string(&s.path).unwrap().contains("zorvek"));
+}
+
+#[test]
+fn taking_in_the_same_file_twice_counts_it_once() {
+    let dir = TempDir::new("take-in");
+    let s = store(&dir.0);
+    let text = "timsen-personal 1\n1\t5\tzorvek\n";
+    s.take_in(text).unwrap();
+    s.take_in(text).unwrap();
+    assert_eq!(s.new_words(), [("zorvek".to_string(), 5)]);
+    assert!(
+        fs::read_to_string(&s.path)
+            .unwrap()
+            .contains("1\t5\tzorvek\n")
+    );
+    assert!(s.take_in("not a dictionary\n").is_err());
+    assert_eq!(s.new_words(), [("zorvek".to_string(), 5)]);
+}
+
+#[test]
+fn the_users_own_words_are_offered_and_outlast_forgetting() {
+    let dir = TempDir::new("mine");
+    let s = store(&dir.0);
+    fs::write(mine_path(&s.path), "ngosen-my-words 1\nZorvek quazzle\n\n").unwrap();
+    s.load_mine().unwrap();
+    let counted = |s: &DiacriticsStore| s.new_words().into_iter().map(|(_, c)| c).min();
+    assert_eq!(new_words(&s), ["quazzle", "zorvek"]);
+    assert_eq!(counted(&s), Some(timsen::MIN_LEARNED_COUNT));
+    s.load_mine().unwrap();
+    assert_eq!(
+        counted(&s),
+        Some(timsen::MIN_LEARNED_COUNT),
+        "loading again adds nothing"
+    );
+    assert_eq!(s.forget(sync), Ok(()));
+    assert_eq!(new_words(&s), ["quazzle", "zorvek"]);
+    assert!(fs::read_to_string(&s.path).unwrap().contains("zorvek"));
+    assert!(mine_path(&s.path).exists());
+}
+
+#[test]
+fn a_file_of_own_words_without_its_header_adds_nothing() {
+    let dir = TempDir::new("mine-no-header");
+    let s = store(&dir.0);
+    fs::write(mine_path(&s.path), "zorvek\n").unwrap();
+    s.load_mine().unwrap();
+    assert!(new_words(&s).is_empty());
+}

@@ -36,6 +36,10 @@ namespace fcitx {
         std::tuple<bool, std::string>        forgetLearned();
         std::tuple<bool, std::string>        learnedCorrections();
         std::tuple<std::string, std::string> dropCorrection(const std::string& typed);
+        std::tuple<bool, std::string>        learnedNewWords();
+        std::tuple<std::string, std::string> forgetLearnedWord(const std::string& word);
+        std::tuple<std::string, std::string> importLearned(const std::string& text);
+        std::tuple<std::string, std::string> reloadMyWords();
         // For the Macros page: the chat abbreviations as NgoSenEngine::chatShorthandList gives them.
         std::string                   chatShorthandList();
         std::tuple<bool, std::string> expandShorthandAgain(const std::string& key);
@@ -51,6 +55,10 @@ namespace fcitx {
         FCITX_OBJECT_VTABLE_METHOD(forgetLearned, "ForgetLearned", "", "bs");
         FCITX_OBJECT_VTABLE_METHOD(learnedCorrections, "LearnedCorrections", "", "bs");
         FCITX_OBJECT_VTABLE_METHOD(dropCorrection, "DropCorrection", "s", "ss");
+        FCITX_OBJECT_VTABLE_METHOD(learnedNewWords, "LearnedNewWords", "", "bs");
+        FCITX_OBJECT_VTABLE_METHOD(forgetLearnedWord, "ForgetLearnedWord", "s", "ss");
+        FCITX_OBJECT_VTABLE_METHOD(importLearned, "ImportLearned", "s", "ss");
+        FCITX_OBJECT_VTABLE_METHOD(reloadMyWords, "ReloadMyWords", "", "ss");
         FCITX_OBJECT_VTABLE_METHOD(chatShorthandList, "ChatShorthandList", "", "s");
         FCITX_OBJECT_VTABLE_METHOD(expandShorthandAgain, "ExpandShorthandAgain", "s", "bs");
     };

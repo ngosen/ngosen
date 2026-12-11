@@ -10,6 +10,12 @@ export class KeptPreedit {
     constructor() {
         this._last = null;
         this._kept = null;
+        // Whether mutter commits the word at the switch itself (mutter!4618), once an app has shown it.
+        this.mutterDelivers = null;
+    }
+
+    learn(delivered) {
+        this.mutterDelivers = delivered;
     }
 
     // The preedit as GNOME Shell last asked the app for its text, which it also does when it resets.
@@ -25,7 +31,7 @@ export class KeptPreedit {
     focusMoved(window, now) {
         const last = this._last;
         this._last = null;
-        if (last && last.window !== window && now - last.time < SWITCH_LIMIT_US)
+        if (last && !this.mutterDelivers && last.window !== window && now - last.time < SWITCH_LIMIT_US)
             this._kept = {text: last.text, window: last.window};
     }
 
@@ -37,4 +43,11 @@ export class KeptPreedit {
         this._kept = null;
         return text;
     }
+}
+
+// cursor counts characters, as GNOME Shell gets it from mutter.
+export function endsBeforeCursor(word, text, cursor) {
+    if (!text)
+        return false;
+    return [...text].slice(0, cursor).join('').endsWith(word);
 }

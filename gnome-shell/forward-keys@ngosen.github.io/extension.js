@@ -9,7 +9,7 @@ import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {ClickWatch, RESTING_INTERVAL_MS} from './click-watch.js';
-import {KeptPreedit} from './kept-preedit.js';
+import {KeptPreedit, endsBeforeCursor} from './kept-preedit.js';
 import {PendingKeys} from './pending-keys.js';
 import {PRESS_CALLER_NAMES, PressCallers} from './press-callers.js';
 
@@ -37,6 +37,9 @@ const MAX_BACKSPACES = 256;
 function shellDropsForwardedKeys() {
     return /^50\.[0-3](\D|$)/.test(Config.PACKAGE_VERSION);
 }
+
+// An app without surrounding text reports nothing; the word then goes in as before.
+const TEXT_REPORT_WAIT_MS = 150;
 
 // mutter 48 commits the preedit at a window switch only after the window is gone (mutter#4293).
 function shellLosesPreeditAtSwitch() {
@@ -87,12 +90,52 @@ export default class ForwardKeys extends Extension {
             proto.update.call(im);
             const text = im._currentFocus ? this._kept.take(global.display.focus_window) : null;
             if (text)
+                this._commitUnlessHeld(im, text);
+        };
+    }
+
+    // A mutter with mutter!4618 commits the word at the switch itself. An app that reports its text once the
+    // focus is back shows which mutter this is; until one has, the word goes in only if it is not there.
+    _commitUnlessHeld(im, text) {
+        this._stopWaitingForText();
+        if (this._kept.mutterDelivers === false) {
+            im.commit(text);
+            return;
+        }
+        const decide = held => {
+            this._stopWaitingForText();
+            if (!held)
                 im.commit(text);
         };
+        this._textSignal = im.connect('surrounding-text-set', () => {
+            // Qt reports no text here and its text only once it changes, so it cannot tell.
+            if (im._surroundingText === null)
+                return;
+            const held = endsBeforeCursor(text, im._surroundingText, im._surroundingTextCursor);
+            this._kept.learn(held);
+            decide(held);
+        });
+        this._textTimeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TEXT_REPORT_WAIT_MS, () => {
+            this._textTimeout = 0;
+            decide(false);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _stopWaitingForText() {
+        if (this._textSignal) {
+            Main.inputMethod.disconnect(this._textSignal);
+            this._textSignal = 0;
+        }
+        if (this._textTimeout) {
+            GLib.source_remove(this._textTimeout);
+            this._textTimeout = 0;
+        }
     }
 
     _disableKeptPreedit() {
         const im = Main.inputMethod;
+        this._stopWaitingForText();
         global.display.disconnect(this._keptFocusSignal);
         this._keptFocusSignal = 0;
         delete im._emitRequestSurrounding;

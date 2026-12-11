@@ -426,11 +426,25 @@ fn open_locked(path: &Path, change: bool, create: bool) -> io::Result<fs::File> 
         .truncate(false);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    open_alone(&options, path)
+    open_alone(&options, path, KEY_TRIES)
+}
+
+/// Another program holds the file only to change a line; a key must not wait much longer.
+const KEY_TRIES: u32 = 20;
+
+/// Opens the file at `path`, creating it, as a lock against every other program that opens it
+/// so, until the file is dropped. Waits longer than a count does, as a save may hold it a while.
+pub(crate) fn lock_file(path: &Path) -> io::Result<fs::File> {
+    make_private_dir(path)?;
+    let mut options = fs::OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    open_alone(&options, path, 400)
 }
 
 #[cfg(unix)]
-fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+fn open_alone(options: &fs::OpenOptions, path: &Path, _tries: u32) -> io::Result<fs::File> {
     use std::os::fd::AsRawFd;
     let file = options.open(path)?;
     loop {
@@ -446,12 +460,11 @@ fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
 }
 
 #[cfg(windows)]
-fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+fn open_alone(options: &fs::OpenOptions, path: &Path, tries: u32) -> io::Result<fs::File> {
     const ERROR_SHARING_VIOLATION: i32 = 32;
     let mut options = options.clone();
     std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
-    // Another program holds the file only to change a line; a key must not wait much longer.
-    for _ in 0..20 {
+    for _ in 0..tries {
         match options.open(path) {
             Err(e) if e.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => {
                 std::thread::sleep(std::time::Duration::from_millis(5));
@@ -463,7 +476,7 @@ fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
 }
 
 #[cfg(not(any(unix, windows)))]
-fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+fn open_alone(options: &fs::OpenOptions, path: &Path, _tries: u32) -> io::Result<fs::File> {
     options.open(path)
 }
 
@@ -524,7 +537,8 @@ fn unfinished(path: &Path) -> PathBuf {
 /// Removes the file the counts are kept in and a save of it left half-way; what is not there is
 /// already forgotten.
 pub fn remove_file(path: &Path) -> io::Result<()> {
-    for each in [path, &unfinished(path)] {
+    // The unfinished one first: a failure then leaves the file and what was saved in step.
+    for each in [&unfinished(path), path] {
         match fs::remove_file(each) {
             Err(e) if e.kind() != ErrorKind::NotFound => return Err(e),
             _ => {}

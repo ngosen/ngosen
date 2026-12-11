@@ -7034,7 +7034,10 @@ fn a_command_line_learns_a_word_typed_over_only_with_marks() {
 #[test]
 fn a_command_line_corrects_no_command_no_word_after_a_digit_and_learns_nothing_private() {
     let learning = learning_on();
-    learning.load_corrections("ngosen-corrections 1\nvk\tvợ\ncvais\tcái\n");
+    learning.load(
+        crate::engine::Part::Corrections,
+        "ngosen-corrections 1\nvk\tvợ\ncvais\tcái\n",
+    );
     let mut e = shell_learning(&["cái", "vợ"], Arc::clone(&learning));
     assert_eq!(commit_of(&mut e, "cvais"), "cái ");
     assert_eq!(commit_of(&mut e, "vk"), "vk ", "a command");

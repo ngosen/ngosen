@@ -617,8 +617,10 @@ mod peek {
 
 mod corrections;
 mod expand;
+mod fixing;
 mod marks;
 mod runs;
+mod shared;
 mod store;
 
 #[test]

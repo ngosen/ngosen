@@ -29,6 +29,7 @@ use packed::Packed;
 
 mod diacritics;
 mod elongated;
+mod learned_lists;
 mod nearby;
 mod offered;
 mod packed;
@@ -42,6 +43,7 @@ pub use diacritics::FieldChange;
 pub use diacritics::NEW_WORDS_CAP;
 pub(crate) use diacritics::words_of;
 pub use diacritics::{Diacritics, Learning, Piece, RevertScope, Tried, TriedWord, fading};
+pub use learned_lists::{LearnedLists, Part};
 /// The Vietnamese spelling list the Linux addon installs as `vietnamese.cm.dict`.
 pub(crate) use offered::LISTED as LISTED_WORDS;
 
@@ -2181,6 +2183,7 @@ impl BambooEngine {
             d.set_next_always(guessing.next_words_always);
             d.set_space_settles(guessing.space_settles);
             d.set_changes_nothing(guessing.changes_nothing);
+            d.set_fixing(guessing.fixing.margin());
         }
     }
 

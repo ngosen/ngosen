@@ -67,6 +67,10 @@ impl Recency {
         self.last.clear();
     }
 
+    pub fn is_changed(&self) -> bool {
+        self.changed
+    }
+
     /// What [`Recency::take_text`] gave could not be written: it is still to save.
     pub fn unsaved(&mut self) {
         self.changed = true;

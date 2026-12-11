@@ -3,25 +3,54 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 //! Đoán dấu's personal dictionary: opening, saving and forgetting what it learned.
+//!
+//! Several processes may keep their learning in the same files, as every app does on Windows.
+//! Each save takes the lock file beside them, reads what the others saved, joins in only what
+//! this process learned since it last read them, and takes the result in. A forget writes its
+//! number into the `.forgets` file marked pending before it removes any file, and unmarks it once
+//! all are gone; whoever takes the lock and sees the mark finishes the forget before anything
+//! else, and a process that sees the number change drops all it learned.
 
 use std::fs::{self, File};
 use std::io::{self, ErrorKind};
+use std::ops::Deref;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use timsen::SyncJob;
 
-use crate::engine::{Learning, fading};
+use crate::engine::{LearnedLists, Learning, Part, fading};
 
 /// Đoán dấu's personal dictionary, which every field shares, and the save writing it, if any.
 pub struct DiacriticsStore {
+    files: Arc<Files>,
+    /// The extras file loaded with the table.
+    pub extras: Mutex<String>,
+    pub saving: Mutex<Option<std::thread::JoinHandle<()>>>,
+}
+
+/// What was learned and the files it is kept in.
+pub struct Files {
     pub dictionary: Arc<Mutex<timsen::Dictionary>>,
     /// The file the dictionary is kept in.
     pub path: PathBuf,
     pub learning: Arc<Learning>,
-    /// The extras file loaded with the table.
-    pub extras: Mutex<String>,
-    pub saving: Mutex<Option<std::thread::JoinHandle<()>>>,
+    /// The `.forgets` file as last read.
+    forgets_seen: Mutex<String>,
+    /// A forget here has not emptied the files yet.
+    forget_owed: AtomicBool,
+    /// The `.forgets` count read when a forget here could not tell it: a later one covers it.
+    forget_owed_after: Mutex<Option<String>>,
+    saves_recency: AtomicBool,
+}
+
+impl Deref for DiacriticsStore {
+    type Target = Files;
+
+    fn deref(&self) -> &Files {
+        &self.files
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -42,17 +71,46 @@ impl DiacriticsStore {
     /// learning is turned on. A file that does not load leaves the dictionary empty and never
     /// written over; `problem` says why. `extras` names the extras file loaded into the table.
     pub fn open(table: timsen::Table, extras: String, path: PathBuf) -> DiacriticsStore {
-        let dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
+        // Read under the lock, so a forget in another process is seen whole or not at all.
+        let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
+        let held = dir.is_none_or(Path::is_dir).then(|| lock_files(&path));
+        let mut forgets = read_forgets(&path).unwrap_or_default();
+        if forgets.pending
+            && matches!(held, Some(Ok(_)))
+            && finish_forget(&path, &forgets.count).is_ok()
+        {
+            forgets.pending = false;
+        }
+        let mut dictionary = fading(timsen::Dictionary::open(Arc::new(table), &path));
         let learning = Learning::new(false);
-        load_recency(&learning, &path);
-        load_corrections(&learning, &path);
-        load_kept(&learning, &path);
+        if forgets.pending {
+            // The files may still hold what was forgotten.
+            dictionary.clear();
+        } else {
+            load_recency(&learning, &path);
+            learning.take_in(read_lists(&path).0);
+        }
+        drop(held);
+        let store = DiacriticsStore::new(dictionary, learning, path);
+        *lock(&store.forgets_seen) = forgets.count;
+        *lock(&store.extras) = extras;
+        store
+    }
+
+    /// A store of `dictionary` and `learning` as they are, kept in `path`.
+    pub fn new(dictionary: timsen::Dictionary, learning: Learning, path: PathBuf) -> Self {
         DiacriticsStore {
-            dictionary: Arc::new(Mutex::new(dictionary)),
-            path,
-            learning: Arc::new(learning),
+            files: Arc::new(Files {
+                dictionary: Arc::new(Mutex::new(dictionary)),
+                path,
+                learning: Arc::new(learning),
+                forgets_seen: Mutex::default(),
+                forget_owed: AtomicBool::new(false),
+                forget_owed_after: Mutex::default(),
+                saves_recency: AtomicBool::new(true),
+            }),
             saving: Mutex::default(),
-            extras: Mutex::new(extras),
+            extras: Mutex::default(),
         }
     }
 
@@ -61,9 +119,15 @@ impl DiacriticsStore {
         lock(&self.dictionary).problem().map(|p| p.to_string())
     }
 
+    /// Whether saves write when each word was last learned.
+    pub fn set_saving_recency(&self, on: bool) {
+        self.saves_recency.store(on, Ordering::SeqCst);
+    }
+
     /// Saves what was learned since the last save, writing on another thread so typing never
     /// waits for the disk; with `wait`, as at exit, returns once everything learned is written, a
-    /// save already running included. Returns whether there was anything to save.
+    /// save already running included. Returns whether there was anything to save. With nothing to
+    /// save, it still drops what was learned when another process forgot it.
     pub fn save(&self, wait: bool) -> bool {
         let mut saving = match self.saving.try_lock() {
             Ok(saving) => saving,
@@ -79,177 +143,329 @@ impl DiacriticsStore {
         if saving.as_ref().is_some_and(|s| !s.is_finished()) {
             return false;
         }
-        let known = lock(&self.dictionary).snapshot();
-        let recency = self.learning.recency_to_save(&known);
-        let corrections = self.learning.corrections_to_save();
-        let kept = self.learning.kept_to_save();
-        let job = lock(&self.dictionary).begin_save();
-        if job.is_none() && recency.is_none() && corrections.is_none() && kept.is_none() {
-            return false;
-        }
-        let dictionary = Arc::clone(&self.dictionary);
-        let (learning, recency_path, corrections_path, kept_path) = (
-            Arc::clone(&self.learning),
-            recency_path(&self.path),
-            corrections_path(&self.path),
-            kept_path(&self.path),
-        );
+        let owed = self.owes_save();
+        let files = Arc::clone(&self.files);
         let save = std::thread::spawn(move || {
-            if let Some(text) = recency
-                && crate::shorthand::write_private(&recency_path, &text).is_err()
-            {
-                learning.recency_unsaved();
+            if owed {
+                let _ = files.sync(Pass::Write { recency: true }, &SyncJob::sync);
+            } else {
+                files.check_forgotten();
             }
-            if let Some(text) = corrections
-                && crate::shorthand::write_private(&corrections_path, &text).is_err()
-            {
-                learning.corrections_unsaved();
-            }
-            if let Some(text) = kept
-                && crate::shorthand::write_private(&kept_path, &text).is_err()
-            {
-                learning.kept_unsaved();
-            }
-            let Some(job) = job else {
-                return;
-            };
-            let written = job.write();
-            // A failed save leaves the dictionary owing one, so the next save tries again.
-            let Ok(Some(sync)) = lock(&dictionary).finish_save(job, written) else {
-                return;
-            };
-            // The directory sync is slow on a busy disk, so it runs without holding the
-            // dictionary, which every typed word needs.
-            let synced = sync.sync();
-            let _ = lock(&dictionary).finish_sync(sync, synced);
         });
         if wait {
             let _ = save.join();
         } else {
             *saving = Some(save);
         }
-        true
+        owed
     }
 
     /// Writes what was learned and returns once it is on the disk, a save already running first.
     /// `sync` syncs the directory, as `SyncJob::sync` does.
-    pub fn save_now(&self, sync: impl FnOnce(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
-        let mut saving = lock(&self.saving);
-        if let Some(running) = saving.take() {
-            let _ = running.join();
-        }
-        // A side file that fails must not keep the words themselves from being saved.
-        let corrections = self.write_corrections();
-        let kept = self.write_kept();
-        let saved = self.write(sync)?;
-        let side = corrections?.max(kept?);
-        Ok(if side { Saved::Written } else { saved })
+    pub fn save_now(&self, sync: impl Fn(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
+        let _saving = self.join_save();
+        self.sync(Pass::Write { recency: false }, &sync)
     }
 
     /// `save_now` that also writes when each word was last learned, as `save` does.
-    pub fn save_all(&self, sync: impl FnOnce(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
+    pub fn save_all(&self, sync: impl Fn(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
+        let _saving = self.join_save();
+        self.sync(Pass::Write { recency: true }, &sync)
+    }
+
+    /// Takes in what other processes saved, or drops everything learned when one forgot it.
+    pub fn reload(&self) -> Result<(), String> {
+        let _saving = self.join_save();
+        self.sync(Pass::Read, &|_| Ok(())).map(|_| ())
+    }
+
+    /// Holds off other saves, once the one running is done.
+    fn join_save(&self) -> MutexGuard<'_, Option<std::thread::JoinHandle<()>>> {
         let mut saving = lock(&self.saving);
         if let Some(running) = saving.take() {
             let _ = running.join();
         }
-        let known = lock(&self.dictionary).snapshot();
-        let recency = match self.learning.recency_to_save(&known) {
-            Some(text) => crate::shorthand::write_private(&recency_path(&self.path), &text)
-                .map_err(|e| {
-                    self.learning.recency_unsaved();
-                    format!("could not write what was used lately: {e}")
-                }),
-            None => Ok(()),
-        };
-        // A side file that fails must not keep the words themselves from being saved.
-        let corrections = self.write_corrections();
-        let kept = self.write_kept();
-        let saved = self.write(sync)?;
-        recency.and(corrections).and(kept).map(|_| saved)
+        saving
     }
 
-    /// Whether there were corrections to write.
-    fn write_corrections(&self) -> Result<bool, String> {
-        let Some(text) = self.learning.corrections_to_save() else {
-            return Ok(false);
-        };
-        crate::shorthand::write_private(&corrections_path(&self.path), &text).map_err(|e| {
-            self.learning.corrections_unsaved();
-            format!("could not write the corrections: {e}")
-        })?;
-        Ok(true)
-    }
-
-    /// Whether there were words kept as typed to write.
-    fn write_kept(&self) -> Result<bool, String> {
-        let Some(text) = self.learning.kept_to_save() else {
-            return Ok(false);
-        };
-        crate::shorthand::write_private(&kept_path(&self.path), &text).map_err(|e| {
-            self.learning.kept_unsaved();
-            format!("could not write the words kept as typed: {e}")
-        })?;
-        Ok(true)
-    }
-
-    /// Forgets everything learned, in memory and in the file, and removes the unreadable files
-    /// set aside beside it. Runs open in a field learn nothing and stop guessing with it.
-    pub fn forget(&self, sync: impl FnOnce(&SyncJob) -> io::Result<()>) -> Result<(), String> {
-        let mut saving = lock(&self.saving);
-        if let Some(running) = saving.take() {
-            let _ = running.join();
-        }
-        let set_aside = {
+    /// Forgets everything learned, in memory and in the files, and removes the unreadable files
+    /// set aside beside them. Runs open in a field learn nothing and stop guessing with it, and
+    /// other processes drop what they learned when they next read the files. When the files
+    /// cannot all be removed, whichever process next takes the lock finishes the job first.
+    pub fn forget(&self, sync: impl Fn(&SyncJob) -> io::Result<()>) -> Result<(), String> {
+        let _saving = self.join_save();
+        {
             let mut dictionary = lock(&self.dictionary);
-            // An unreadable file stops every save, so it is moved away to save the empty one.
-            let set_aside = match dictionary.problem() {
-                Some(_) => dictionary.start_empty().map(|_| ()),
-                None => Ok(()),
-            };
             dictionary.clear();
             self.learning.forgot();
-            // Taken with the lock held, so a word kept after it is still saved later.
-            let _ = self.learning.kept_to_save();
-            set_aside
-        };
-        // First, as its flag was taken with the lock: a failure below must not leave it behind.
-        // Its own failure is told last, so the rest is still forgotten.
-        let kept = crate::shorthand::remove_file(&kept_path(&self.path)).map_err(|e| {
-            self.learning.kept_unsaved();
-            format!("could not remove the words kept as typed: {e}")
-        });
-        // Forgotten already, so nothing is left for a save to write.
-        let _ = self
-            .learning
-            .recency_to_save(&lock(&self.dictionary).snapshot());
-        crate::shorthand::remove_file(&recency_path(&self.path))
-            .map_err(|e| format!("could not remove what was used lately: {e}"))?;
-        let _ = self.learning.corrections_to_save();
-        crate::shorthand::remove_file(&corrections_path(&self.path)).map_err(|e| {
-            // The next save removes them instead.
-            self.learning.corrections_unsaved();
-            format!("could not remove the corrections: {e}")
-        })?;
-        set_aside.map_err(|e| format!("could not move the unreadable file away: {e}"))?;
-        self.write(sync)?;
-        remove_set_aside(&self.path)
-            .map_err(|e| format!("could not remove an unreadable copy: {e}"))?;
-        kept
+            for part in Part::ALL {
+                self.learning.part_emptied(part);
+            }
+            // Forgotten already, so nothing is left for a save to write.
+            let _ = self.learning.recency_to_save(&dictionary.snapshot());
+        }
+        // Read before the lock too, for when the lock cannot be had.
+        *lock(&self.forget_owed_after) = read_forgets(&self.path).ok().map(|f| f.count);
+        self.forget_owed.store(true, Ordering::SeqCst);
+        let _held = lock_files(&self.path).map_err(|e| format!("could not lock the files: {e}"))?;
+        if let Ok(forgets) = read_forgets(&self.path) {
+            *lock(&self.forget_owed_after) = Some(forgets.count);
+        }
+        let count = self.announce_forget()?;
+        let mut errors = Vec::new();
+        {
+            let mut dictionary = lock(&self.dictionary);
+            // An unreadable file stops every save, so it is moved away to save the empty one.
+            if dictionary.problem().is_some()
+                && let Err(e) = dictionary.start_empty()
+            {
+                errors.push(format!("could not move the unreadable file away: {e}"));
+            }
+        }
+        if let Err(e) = finish_forget(&self.path, &count) {
+            // Learned while waiting for the lock: kept for the save that finishes the forget.
+            errors.push(format!("could not remove the files: {e}"));
+            return told(errors);
+        }
+        if let Err(e) = self.files.write_dictionary(&sync) {
+            errors.push(e);
+        }
+        told(errors)
     }
 
     /// Stops correcting `typed` and writes the corrections left at once, so a restart does not
     /// bring it back.
     pub fn drop_correction(&self, typed: &str) -> Result<(), String> {
         // A save running holds the corrections as they were, the dropped one included.
-        let mut saving = lock(&self.saving);
-        if let Some(running) = saving.take() {
-            let _ = running.join();
+        let _saving = self.join_save();
+        let typed = typed.to_lowercase();
+        let corrects = || (self.learning.corrections_list().iter()).any(|(t, _)| *t == typed);
+        self.learning.drop_correction(&typed);
+        let mut saved = self.sync(Pass::Lists, &SyncJob::sync);
+        // Taken in again from the files when the save caught up with a forget elsewhere.
+        if corrects() {
+            self.learning.drop_correction(&typed);
+            saved = self.sync(Pass::Lists, &SyncJob::sync);
         }
-        self.learning.drop_correction(&typed.to_lowercase());
-        self.write_corrections().map(|_| ())
+        saved.map(|_| ())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Pass {
+    /// Takes in what the files hold without writing them.
+    Read,
+    /// Writes the corrections only.
+    Lists,
+    Write {
+        recency: bool,
+    },
+}
+
+impl Files {
+    fn owes_save(&self) -> bool {
+        self.forget_owed.load(Ordering::SeqCst)
+            || lock(&self.dictionary).is_dirty()
+            || self.learning.lists_unsaved()
+            || (self.saves_recency.load(Ordering::SeqCst) && self.learning.recency_changed())
     }
 
-    fn write(&self, sync: impl FnOnce(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
+    /// Joins what was learned with what the files hold, under the lock other processes take, and
+    /// takes the result in; unless `Pass::Read`, writes it too.
+    fn sync(&self, how: Pass, sync: &dyn Fn(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
+        let _held = match lock_files(&self.path) {
+            Ok(held) => held,
+            // Nothing to write, as in a directory this user may only read.
+            Err(_) if how != Pass::Read && !self.owes_save() => return Ok(Saved::Unchanged),
+            Err(e) => return Err(format!("could not lock the files: {e}")),
+        };
+        if self.catch_up()? {
+            return Ok(Saved::Unchanged);
+        }
+        let mut errors = Vec::new();
+        let mut written = self.sync_lists(how, &mut errors);
+        if how != Pass::Lists {
+            let reloaded = lock(&self.dictionary)
+                .reload_file()
+                .map_err(|e| e.to_string());
+            if how == Pass::Read {
+                if let Err(e) = reloaded {
+                    errors.push(format!("the file could not be read: {e}"));
+                }
+            } else {
+                // An unreadable file is told by the write.
+                match self.write_dictionary(sync) {
+                    Ok(saved) => written |= saved == Saved::Written,
+                    Err(e) => errors.push(e),
+                }
+            }
+        }
+        if let Pass::Write { recency: true } = how
+            && self.saves_recency.load(Ordering::SeqCst)
+        {
+            // Under the dictionary's lock, so a word learned meanwhile is not taken as unknown.
+            let text = {
+                let dictionary = lock(&self.dictionary);
+                self.learning.recency_to_save(&dictionary.snapshot())
+            };
+            if let Some(text) = text {
+                match crate::shorthand::write_private(&recency_path(&self.path), &text) {
+                    Ok(()) => written = true,
+                    Err(e) => {
+                        self.learning.recency_unsaved();
+                        errors.push(format!("could not write what was used lately: {e}"));
+                    }
+                }
+            }
+        }
+        told(errors).map(|_| {
+            if written {
+                Saved::Written
+            } else {
+                Saved::Unchanged
+            }
+        })
+    }
+
+    /// Joins the lists with their files; returns whether any file was written.
+    fn sync_lists(&self, how: Pass, errors: &mut Vec<String>) -> bool {
+        let writes: &[Part] = match how {
+            Pass::Read => &[],
+            Pass::Lists => &[Part::Corrections],
+            Pass::Write { .. } => &Part::ALL,
+        };
+        let snapshot = self.learning.lists_now();
+        let saved = self.learning.lists_saved();
+        let (on_disk, unread) = read_lists(&self.path);
+        // A file that cannot be read is left alone, and this process's part of it stays owed.
+        let mut file = on_disk;
+        let mut failed: Vec<Part> = Vec::new();
+        for (part, e) in &unread {
+            file.take_part(&saved, *part);
+            failed.push(*part);
+            if how != Pass::Lists || writes.contains(part) {
+                errors.push(format!("could not read {}: {e}", part_name(*part)));
+            }
+        }
+        let merged = LearnedLists::merged(&file, &saved, &snapshot, self.learning.kept_after());
+        let mut after = file.clone();
+        let mut written = false;
+        for &part in writes {
+            // Counts that keep a word leave their file only once the word is in its own.
+            let held = part == Part::PutBack && failed.contains(&Part::Kept);
+            if held || failed.contains(&part) || merged.same(&file, part) {
+                continue;
+            }
+            match crate::shorthand::write_private(&part_path(&self.path, part), &merged.text(part))
+            {
+                Ok(()) => {
+                    after.take_part(&merged, part);
+                    written = true;
+                }
+                Err(e) => {
+                    failed.push(part);
+                    errors.push(format!("could not write {}: {e}", part_name(part)));
+                }
+            }
+        }
+        let mut kept_here = self.learning.adopt(after, &merged, &snapshot);
+        kept_here.extend(
+            (merged.kept.iter())
+                .filter(|w| !file.kept.contains(*w) && !snapshot.kept.contains(*w))
+                .cloned(),
+        );
+        if !kept_here.is_empty() {
+            self.learning
+                .learn_kept(&mut lock(&self.dictionary), &kept_here);
+        }
+        written
+    }
+
+    /// Tells other processes of a forget here, which is not done until the files are removed.
+    /// Called with the lock held; returns the forget's count.
+    fn announce_forget(&self) -> Result<String, String> {
+        let count =
+            begin_forget(&self.path).map_err(|e| format!("could not tell other programs: {e}"))?;
+        *lock(&self.forgets_seen) = count.clone();
+        self.forget_owed.store(false, Ordering::SeqCst);
+        Ok(count)
+    }
+
+    /// Catches up with the forgets: tells one made here, finishes one not done, and drops what
+    /// was learned when another process forgot it, unsaved learning included, which must not be
+    /// written back. Returns whether it dropped. Called with the lock held.
+    fn catch_up(&self) -> Result<bool, String> {
+        let read = || {
+            read_forgets(&self.path)
+                .map_err(|e| format!("could not read whether it was forgotten: {e}"))
+        };
+        let mut forgets = read()?;
+        if self.forget_owed.load(Ordering::SeqCst) {
+            let count = |c: &str| c.parse::<u64>().ok();
+            // Only a higher count is a later forget; a lost or restored mark is not.
+            if lock(&self.forget_owed_after)
+                .as_ref()
+                .is_some_and(|c| count(&forgets.count) > count(c))
+            {
+                // A forget elsewhere since then covers the one asked for here.
+                self.forget_owed.store(false, Ordering::SeqCst);
+            } else {
+                self.announce_forget()?;
+                forgets = read()?;
+            }
+        }
+        let finished = match forgets.pending {
+            true => finish_forget(&self.path, &forgets.count)
+                .map_err(|e| format!("could not finish forgetting: {e}")),
+            false => Ok(()),
+        };
+        let elsewhere = {
+            let mut seen = lock(&self.forgets_seen);
+            std::mem::replace(&mut *seen, forgets.count) != *seen
+        };
+        if elsewhere {
+            self.drop_learning(finished.is_ok())?;
+        }
+        finished.map(|_| elsewhere)
+    }
+
+    /// Drops what was learned and, once the forget is done, takes in what the files hold now.
+    fn drop_learning(&self, read: bool) -> Result<(), String> {
+        let mut errors = Vec::new();
+        let mut dictionary = lock(&self.dictionary);
+        // Under the dictionary's lock, as a forget here is, so no run learns across it.
+        dictionary.clear();
+        self.learning.forgot();
+        for part in Part::ALL {
+            self.learning.part_emptied(part);
+        }
+        // Forgotten elsewhere, so not for this process to write, even if the file cannot be read.
+        let _ = self.learning.recency_to_save(&dictionary.snapshot());
+        if read {
+            if let Err(e) = dictionary.reload_file() {
+                errors.push(format!("the file could not be read: {e}"));
+            }
+            let (lists, unread) = read_lists(&self.path);
+            self.learning.take_in(lists);
+            for (part, e) in unread {
+                errors.push(format!("could not read {}: {e}", part_name(part)));
+            }
+            load_recency(&self.learning, &self.path);
+        }
+        told(errors)
+    }
+
+    /// `catch_up` when nothing else needs the lock: reading the mark costs little.
+    fn check_forgotten(&self) {
+        let behind = self.forget_owed.load(Ordering::SeqCst)
+            || read_forgets(&self.path)
+                .is_ok_and(|f| f.pending || f.count != *lock(&self.forgets_seen));
+        if behind && let Ok(_held) = lock_files(&self.path) {
+            let _ = self.catch_up();
+        }
+    }
+
+    fn write_dictionary(&self, sync: &dyn Fn(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
         let job = {
             let mut dictionary = lock(&self.dictionary);
             if let Some(problem) = dictionary.problem() {
@@ -271,6 +487,87 @@ impl DiacriticsStore {
             .map_err(|e| format!("could not sync the directory: {e}"))?;
         Ok(Saved::Written)
     }
+}
+
+fn told(errors: Vec<String>) -> Result<(), String> {
+    match errors.is_empty() {
+        true => Ok(()),
+        false => Err(errors.join("; ")),
+    }
+}
+
+/// Opens the lock file beside the dictionary at `path`, held against every other process until
+/// it is dropped.
+fn lock_files(path: &Path) -> io::Result<File> {
+    crate::shorthand::lock_file(&side_path(path, ".lock"))
+}
+
+/// What the `.forgets` file says: how many forgets there were, and whether the last is not done.
+#[derive(Default)]
+struct Forgets {
+    count: String,
+    pending: bool,
+}
+
+fn read_forgets(path: &Path) -> io::Result<Forgets> {
+    let text = match fs::read_to_string(side_path(path, ".forgets")) {
+        Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+        read => read?,
+    };
+    let mut words = text.split_whitespace();
+    let count = words.next().unwrap_or_default().to_string();
+    let pending = words.next() == Some("pending");
+    Ok(Forgets { count, pending })
+}
+
+/// Counts one more forget, not done until `finish_forget`, and returns its count.
+fn begin_forget(path: &Path) -> io::Result<String> {
+    let count: u64 = read_forgets(path)?.count.parse().unwrap_or(0);
+    let count = count.wrapping_add(1).to_string();
+    crate::shorthand::write_private(&side_path(path, ".forgets"), &format!("{count} pending\n"))?;
+    Ok(count)
+}
+
+/// Removes the files of the forget numbered `count`, then marks it done.
+fn finish_forget(path: &Path, count: &str) -> io::Result<()> {
+    remove_learned(path)?;
+    crate::shorthand::write_private(&side_path(path, ".forgets"), &format!("{count}\n"))
+}
+
+/// The lists the files beside the dictionary at `path` hold, and the parts that could not be read.
+fn read_lists(path: &Path) -> (LearnedLists, Vec<(Part, io::Error)>) {
+    let mut lists = LearnedLists::default();
+    let mut unread = Vec::new();
+    for part in Part::ALL {
+        match fs::read_to_string(part_path(path, part)) {
+            Ok(text) => lists.read(part, &text),
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
+            Err(e) => unread.push((part, e)),
+        }
+    }
+    (lists, unread)
+}
+
+fn part_path(path: &Path, part: Part) -> PathBuf {
+    match part {
+        Part::Corrections => corrections_path(path),
+        Part::Kept => kept_path(path),
+        Part::PutBack => side_path(path, ".put-back"),
+    }
+}
+
+fn part_name(part: Part) -> &'static str {
+    match part {
+        Part::Corrections => "the corrections",
+        Part::Kept => "the words kept as typed",
+        Part::PutBack => "the counts of words put back",
+    }
+}
+
+fn side_path(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
 }
 
 /// The file that keeps when each word learned into the dictionary at `path` was last learned.
@@ -303,16 +600,18 @@ pub fn kept_path(path: &Path) -> PathBuf {
 }
 
 /// Takes in the words kept as typed beside the dictionary at `path`, if they are there.
+#[cfg(test)]
 pub fn load_kept(learning: &Learning, path: &Path) {
     if let Ok(text) = fs::read_to_string(kept_path(path)) {
-        learning.load_kept(&text);
+        learning.load(Part::Kept, &text);
     }
 }
 
 /// Takes in the corrections kept beside the dictionary at `path`, if they are there.
+#[cfg(test)]
 pub fn load_corrections(learning: &Learning, path: &Path) {
     if let Ok(text) = fs::read_to_string(corrections_path(path)) {
-        learning.load_corrections(&text);
+        learning.load(Part::Corrections, &text);
     }
 }
 
@@ -363,9 +662,16 @@ fn sync_directory(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Forgets a file no Đoán dấu has open: the file, the save left half-way beside it, and the copies
-/// set aside.
+/// Forgets a file without opening it: the file, the save left half-way beside it, and the copies
+/// set aside. Processes that have it open drop what they learned when they next read it.
 pub fn remove_files(path: &Path) -> io::Result<()> {
+    let _held = lock_files(path)?;
+    let count = begin_forget(path)?;
+    finish_forget(path, &count)
+}
+
+/// Removes every file that keeps what was learned into the dictionary at `path`.
+fn remove_learned(path: &Path) -> io::Result<()> {
     let mut temporary = std::ffi::OsString::from(".");
     temporary.push(path.file_name().unwrap_or_default());
     temporary.push(".tmp");
@@ -377,8 +683,9 @@ pub fn remove_files(path: &Path) -> io::Result<()> {
     }
     remove_set_aside(path)?;
     crate::shorthand::remove_file(&recency_path(path))?;
-    crate::shorthand::remove_file(&corrections_path(path))?;
-    crate::shorthand::remove_file(&kept_path(path))?;
+    for part in Part::ALL {
+        crate::shorthand::remove_file(&part_path(path, part))?;
+    }
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
     match sync_directory(dir.unwrap_or(Path::new("."))) {
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),

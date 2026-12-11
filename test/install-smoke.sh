@@ -192,6 +192,29 @@ has_no_qt() {
         /usr/share/fcitx5-ngosen/settings-gui
 }
 
+has_no_gtk_window() {
+    as_user python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import main; sys.exit(main.has_gtk())' \
+        /usr/share/fcitx5-ngosen/settings-gui
+}
+
+says_where_settings_are() {
+    local out
+    out=$(as_user fcitx5-ngosen-settings 2>&1) && return 1
+    [[ $out == *"/.config/fcitx5/conf/ngosen.conf"* ]]
+}
+
+# Runs on a machine that never had Qt or GTK for the window; an install with them would hide a
+# dependency that still pulls them in. --no-setup leaves no profile or fcitx5 for the main install.
+check_without_settings_window() {
+    check "an install with --no-settings-window succeeds" installer --yes --no-setup --no-settings-window
+    check "fcitx5-ngosen is installed" is_installed fcitx5-ngosen
+    check "no Qt is installed for the window" has_no_qt
+    check "no GTK is installed for the window" has_no_gtk_window
+    check "the settings command says where the settings are" says_where_settings_are
+    check "uninstall succeeds" installer --yes --uninstall
+    check "fcitx5-ngosen is removed" is_removed fcitx5-ngosen
+}
+
 check_packages() {
     check "fcitx5-ngosen is installed" is_installed fcitx5-ngosen
     # The x11 session is Xfce, which opens the GTK window like GNOME.
@@ -1448,6 +1471,11 @@ check_new_fedora_release() {
 main() {
     prepare_system
     [ -z "$desktop_config" ] || prepare_compositor_session
+
+    if [ "$session" = sway ] || [ "$session" = hyprland ]; then
+        echo "== install without the settings window"
+        check_without_settings_window
+    fi
 
     echo "== install"
     # A failed install leaves the session files half done, so only the packages say anything.

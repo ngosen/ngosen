@@ -395,6 +395,29 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 You can run the one-line installer above to perform these steps.
 If you already used it and only added a repo for updates, no further setup is needed.
 
+### Without the settings window
+
+The settings window needs Qt or GTK. To leave both out, add `--no-settings-window` to the one-line
+installer:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash -s -- --no-settings-window
+```
+
+It still installs fcitx5's modules that let GTK and Qt apps type, so Qt and GTK libraries remain; what is
+left out is the settings window and fcitx5's configuration tool. Installed from a repository or the AUR
+without recommended or optional packages, the setup steps above lack `fcitx5-configtool` (and `im-config`
+on Debian and Ubuntu X11); run the one-line installer with `--no-settings-window` once to do them.
+
+Settings are in `~/.config/fcitx5/conf/ngosen.conf`, macros in `ngosen-macro-table.conf` next to it.
+`ngosen-check --settings` prints each setting with its name in the file and the value in use. After
+editing, run the command below so Ngó Sen reads the files again; otherwise the next English/Vietnamese
+switch writes over your edit:
+
+```bash
+dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen
+```
+
 ### Install manually or build from source
 
 To set up your desktop yourself, install with

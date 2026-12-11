@@ -60,6 +60,7 @@ Hoàn tác.
   - [Cài trên NixOS](#nixos)
   - [Cài bằng tay, tự build, bản thử](#cai-bang-tay)
 - [🛠️ Thiết lập sau khi cài đặt](#thiet-lap)
+  - [Không cài cửa sổ cài đặt](#khong-cua-so-cai-dat)
 - [🔍 Khắc phục sự cố thường gặp](#khac-phuc-su-co)
 - [🗑️ Gỡ cài đặt](#go-cai-dat)
 - [🏛️ Nguồn gốc & ghi công](#nguon-goc)
@@ -494,6 +495,30 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 - **Sway, Hyprland, niri:** chạy lệnh cài một dòng từ terminal trong phiên desktop để được thiết lập sẵn.
 - **Kiểm tra lại:** sau khi đăng nhập lại, mở cửa sổ cài đặt Ngó Sen (`fcitx5-ngosen-settings`). Lần mở đầu
   tiên nó vào trang **Kiểm tra máy**, nơi liệt kê bước nào còn thiếu và có nút sửa cho nhiều bước.
+  Máy không có cửa sổ cài đặt thì chạy `ngosen-check`.
+
+<a id="khong-cua-so-cai-dat"></a>
+
+### Không cài cửa sổ cài đặt (Sway, i3...)
+
+Cửa sổ cài đặt cần Qt hoặc GTK. Không muốn cài chúng thì thêm `--no-settings-window` vào lệnh cài một dòng:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash -s -- --no-settings-window
+```
+
+Lệnh vẫn cài các gói giúp app GTK, Qt gõ qua fcitx5, nên máy vẫn có thư viện Qt, GTK; thứ được bỏ là cửa sổ
+cài đặt và công cụ cấu hình của fcitx5. Cài từ repo hay AUR mà bỏ các gói gợi ý hay tuỳ chọn thì các bước
+thiết lập ở trên thiếu `fcitx5-configtool` (và `im-config` trên Debian, Ubuntu X11); chạy lệnh cài một dòng
+với `--no-settings-window` một lần để nó làm các bước đó.
+
+Cài đặt nằm trong `~/.config/fcitx5/conf/ngosen.conf`, gõ tắt trong `ngosen-macro-table.conf` cạnh đó.
+`ngosen-check --settings` in từng mục kèm tên trong file và giá trị đang dùng. Sửa file xong thì chạy lệnh
+dưới để Ngó Sen đọc lại; không thì lần bật tắt tiếng Việt sau sẽ ghi đè chỗ vừa sửa:
+
+```bash
+dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen
+```
 
 <a id="khac-phuc-su-co"></a>
 <a id="lỗi-thường-gặp"></a>

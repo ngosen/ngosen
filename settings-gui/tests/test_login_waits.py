@@ -10,7 +10,7 @@ from unittest import mock
 
 # isort: off
 import fake_fcitx  # noqa: F401  (puts the settings window on sys.path)
-from core import check_reminder, login_waits, system_check
+from core import check_reminder, login_waits, session_setup, system_check
 from core.system_check import FAIL, WARN
 
 # isort: on
@@ -61,6 +61,34 @@ class StepsTest(unittest.TestCase):
         self.assertEqual(self.notices(facts("b/1"), facts("b/2"), facts("b/2")), [WARN, FAIL, FAIL])
         found = login_waits.steps(facts("b/2"), self.path)
         self.assertEqual([f.title for f in found if f.level == FAIL], [LEFT])
+
+    def gnome(self, login, manager):
+        env = {"XDG_SESSION_TYPE": "wayland", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}
+        env.update(GTK_IM_MODULE="fcitx", QT_IM_MODULE="ibus", XMODIFIERS="@im=ibus")
+        saved = dict(line.split("=", 1) for line in session_setup.GNOME_ENV.splitlines())
+        changes = dict(has_im_config=False, im_config_chosen=False, starts_at_login=True)
+        return facts(login, env=env, saved_env=saved, manager_env=manager, **changes)
+
+    def notice(self, run):
+        return [f for f in login_waits.steps(run, self.path) if f.waiting][0]
+
+    def test_on_gnome_values_left_in_the_user_manager_can_be_set_again(self):
+        stale = {"GTK_IM_MODULE": "fcitx", "QT_IM_MODULE": "ibus", "XMODIFIERS": "@im=ibus"}
+        self.notice(self.gnome("b/1", stale))
+        left = self.notice(self.gnome("b/2", stale))
+        self.assertEqual((left.level, left.action), (FAIL, system_check.APPLY_ENVIRONMENT))
+        self.assertIn("systemctl --user set-environment", left.command)
+
+    def test_on_gnome_once_the_user_manager_holds_them_only_a_login_is_left(self):
+        held = dict(line.split("=", 1) for line in session_setup.GNOME_ENV.splitlines())
+        self.notice(self.gnome("b/1", held))
+        left = self.notice(self.gnome("b/2", held))
+        self.assertEqual((left.level, left.title, left.action), (WARN, NOTICE, ""))
+
+    def test_on_gnome_an_unknown_user_manager_keeps_the_failure(self):
+        self.notice(self.gnome("b/1", None))
+        left = self.notice(self.gnome("b/2", None))
+        self.assertEqual((left.level, left.title, left.action), (FAIL, LEFT, ""))
 
     def test_a_restart_counts_as_a_new_login(self):
         self.assertEqual(self.notices(facts("a/1"), facts("b/1")), [WARN, FAIL])

@@ -218,6 +218,14 @@ class EnvironmentFixTest(SessionSetupCase):
         self.assertTrue(undo())
         self.ran.assert_any_call(["systemctl", "--user", "unset-environment", *names])
 
+    def test_setting_again_gives_the_user_manager_only_the_saved_fcitx_values(self):
+        self.write(self.env_file, session_setup.GNOME_ENV)
+        mine = os.path.join(self.config, "environment.d", "99-mine.conf")
+        self.write(mine, "QT_IM_MODULE=ibus\n")
+        self.assertEqual(session_setup.apply_environment(self.env), (True, None))
+        values = ["GTK_IM_MODULE=fcitx", "XMODIFIERS=@im=fcitx", "SDL_IM_MODULE=fcitx"]
+        self.ran.assert_called_once_with(["systemctl", "--user", "set-environment", *values])
+
     def test_kde_gets_only_xmodifiers(self):
         self.env["XDG_CURRENT_DESKTOP"] = "KDE"
         self.assertTrue(session_setup.set_environment(self.env)[0])

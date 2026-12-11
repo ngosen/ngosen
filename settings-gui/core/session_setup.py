@@ -252,6 +252,38 @@ def set_environment(env):
     return True, undo
 
 
+def saved_fcitx_values(env):
+    """The GNOME assignments environment.d saves with the values setup writes."""
+    saved = saved_environment(env)
+    pairs = (line.split("=", 1) for line in GNOME_ENV.splitlines())
+    return [f"{name}={value}" for name, value in pairs if saved.get(name) == value]
+
+
+APPLY_ENVIRONMENT_COMMAND = "systemctl --user set-environment " + " ".join(GNOME_ENV.splitlines())
+
+
+def apply_environment(env):
+    """Returns (done, None). The values GNOME set at an earlier login outlast environment.d in the
+    running user manager, and a quick re-login keeps that manager."""
+    values = saved_fcitx_values(env)
+    if not values:
+        return False, None
+    return _succeeds(["systemctl", "--user", "set-environment", *values]), None
+
+
+def user_manager_environment():
+    """The running systemd user manager's variables, or None when it cannot be asked."""
+    try:
+        out = subprocess.run(
+            ["systemctl", "--user", "show-environment"], capture_output=True, text=True, timeout=5
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    return dict(line.split("=", 1) for line in out.stdout.splitlines() if "=" in line)
+
+
 def use_im_config(env):
     """Returns (done, undo). im-config sets the variables and starts fcitx5 at login."""
     path = os.path.join(_home(env), ".xinputrc")

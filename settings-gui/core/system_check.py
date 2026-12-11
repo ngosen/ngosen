@@ -66,6 +66,8 @@ class Facts:
     starts_at_login: bool = True
     # What environment.d will give the next login, which the running session has not read.
     saved_env: dict = field(default_factory=dict)
+    # The running systemd user manager's variables on GNOME; None when not asked or it failed.
+    manager_env: dict | None = None
     has_im_config: bool = False
     # ~/.xinputrc picks fcitx5, so im-config sets the variables at the next login.
     im_config_chosen: bool = False
@@ -120,6 +122,7 @@ ENABLE_AUTOSTART, SET_ENVIRONMENT, USE_IM_CONFIG, SET_KWIN_INPUT_METHOD = (
     "set-kwin-input-method",
 )
 REMOVE_KEYBOARDS, ENABLE_KWIN_KEYBOARD = "remove-keyboards", "enable-kwin-keyboard"
+APPLY_ENVIRONMENT = "apply-environment"
 
 KWIN_KEYBOARD_CALL = [
     "gdbus",
@@ -223,13 +226,8 @@ def _with_one_login_notice(found, facts):
     waiting = tuple(f.title for f in found if f.after_login)
     if not waiting:
         return found
-    if _left_by_a_login(facts, waiting):
-        notice = Finding(
-            FAIL,
-            _("Logged back in, but the settings still do not apply"),
-            _("Something else overrides them after login: send the result to Ngó Sen."),
-            waiting=waiting,
-        )
+    if _left_by_a_login(facts, waiting) and not _manager_holds_saved(facts):
+        notice = _left_notice(facts, waiting)
     else:
         notice = Finding(
             WARN,
@@ -241,6 +239,35 @@ def _with_one_login_notice(found, facts):
             waiting=waiting,
         )
     return [f for f in found if not f.after_login] + [notice]
+
+
+def _manager_holds_saved(facts):
+    """GNOME's user manager already has what environment.d saves, so the next login gets it."""
+    if "GNOME" not in facts.desktops or facts.manager_env is None:
+        return False
+    wanted = dict(line.split("=", 1) for line in session_setup.GNOME_ENV.splitlines())
+    saved = {n: v for n, v in wanted.items() if facts.saved_env.get(n) == v}
+    return bool(saved) and all(facts.manager_env.get(n) == v for n, v in saved.items())
+
+
+def _left_notice(facts, waiting):
+    title = _("Logged back in, but the settings still do not apply")
+    if "GNOME" in facts.desktops and facts.manager_env is not None:
+        # GNOME put IBus into the user manager at an earlier login, and a quick re-login keeps it.
+        fix = _(
+            "This session still holds the values from before the setup. Set them again, then "
+            "log out and back in."
+        )
+        return Finding(
+            FAIL,
+            title,
+            fix,
+            APPLY_ENVIRONMENT,
+            session_setup.APPLY_ENVIRONMENT_COMMAND,
+            waiting=waiting,
+        )
+    fix = _("Something else overrides them after login: send the result to Ngó Sen.")
+    return Finding(FAIL, title, fix, waiting=waiting)
 
 
 def _left_by_a_login(facts, waiting):
@@ -581,6 +608,7 @@ def fix_label(action):
         INSTALL_INPUT_PANEL: _("Install"),
         ENABLE_AUTOSTART: _("Start at login"),
         SET_ENVIRONMENT: _("Set for this account"),
+        APPLY_ENVIRONMENT: _("Set again"),
         USE_IM_CONFIG: _("Choose fcitx5"),
         SET_KWIN_INPUT_METHOD: _("Choose Fcitx 5"),
         REMOVE_KEYBOARDS: _("Remove"),
@@ -597,6 +625,7 @@ def fixed_message(action):
         INSTALL_INPUT_PANEL: _("Installed Input Method Panel."),
         ENABLE_AUTOSTART: _("fcitx5 will start at login."),
         SET_ENVIRONMENT: _("Saved the settings. Log out and back in to use them."),
+        APPLY_ENVIRONMENT: _("Set the saved settings again. Log out and back in to use them."),
         USE_IM_CONFIG: _("Chose fcitx5. Log out and back in to use it."),
         SET_KWIN_INPUT_METHOD: _("Chose Fcitx 5. Log out and back in to use it."),
         REMOVE_KEYBOARDS: _("Removed the extra keyboard. New windows open on Ngó Sen."),
@@ -697,6 +726,8 @@ def run_fix(action, dbus_handler):
         return session_setup.enable_autostart(os.environ)
     if action == SET_ENVIRONMENT:
         return session_setup.set_environment(os.environ)
+    if action == APPLY_ENVIRONMENT:
+        return session_setup.apply_environment(os.environ)
     if action == USE_IM_CONFIG:
         return session_setup.use_im_config(os.environ)
     if action == SET_KWIN_INPUT_METHOD:
@@ -756,6 +787,7 @@ FIX_ORDER = (
     REMOVE_KEYBOARDS,
     ENABLE_AUTOSTART,
     SET_ENVIRONMENT,
+    APPLY_ENVIRONMENT,
     USE_IM_CONFIG,
     SET_KWIN_INPUT_METHOD,
     ENABLE_KWIN_KEYBOARD,
@@ -918,6 +950,7 @@ def collect(dbus_handler, ngosen_version="", env=None):
     names = dbus_handler.input_method_names()
     facts.fcitx_running = names is not None
     if "GNOME" in facts.desktops:
+        facts.manager_env = session_setup.user_manager_environment()
         facts.gnome_shell_version = _gnome_shell_version()
         facts.forward_keys_state = _extension_state(FORWARD_KEYS)
         facts.app_names_running = _shell_names_apps()

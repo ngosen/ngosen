@@ -83,8 +83,10 @@ export default class ForwardKeys extends Extension {
             this._kept.committed();
             proto.commit.call(im, text);
         };
-        this._keptFocusSignal = global.display.connect('notify::focus-window',
-            () => this._kept.focusMoved(global.display.focus_window, GLib.get_monotonic_time()));
+        this._keptFocusSignal = global.display.connect('notify::focus-window', () => {
+            this._leftWhileWaiting();
+            this._kept.focusMoved(global.display.focus_window, GLib.get_monotonic_time());
+        });
         // vfunc_focus_in calls this once the new focus is set.
         im.update = () => {
             proto.update.call(im);
@@ -102,6 +104,7 @@ export default class ForwardKeys extends Extension {
             im.commit(text);
             return;
         }
+        this._waiting = {text, window: global.display.focus_window};
         const decide = held => {
             this._stopWaitingForText();
             if (!held)
@@ -122,7 +125,17 @@ export default class ForwardKeys extends Extension {
         });
     }
 
+    // A commit now would reach the window the user went to.
+    _leftWhileWaiting() {
+        const waiting = this._waiting;
+        if (!waiting || global.display.focus_window === waiting.window)
+            return;
+        this._stopWaitingForText();
+        this._kept.putBack(waiting.text, waiting.window);
+    }
+
     _stopWaitingForText() {
+        this._waiting = null;
         if (this._textSignal) {
             Main.inputMethod.disconnect(this._textSignal);
             this._textSignal = 0;

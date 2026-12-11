@@ -35,6 +35,10 @@ export class KeptPreedit {
             this._kept = {text: last.text, window: last.window};
     }
 
+    putBack(text, window) {
+        this._kept = {text, window};
+    }
+
     // Another window leaves the word waiting: the user may come back to the one it was typed in.
     take(window) {
         if (!this._kept || this._kept.window !== window)

@@ -96,3 +96,11 @@ test('once an app shows mutter lost the word, words are still kept', () => {
     switchedAway(kept);
     assert.equal(kept.take(KATE), 'hoàng');
 });
+
+// The user left again before the app reported its text: the word waits for that window once more.
+test('a word put back goes in when its window is back', () => {
+    const kept = new KeptPreedit();
+    kept.putBack('hoàng', KATE);
+    assert.equal(kept.take(EDITOR), null);
+    assert.equal(kept.take(KATE), 'hoàng');
+});

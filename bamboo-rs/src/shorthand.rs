@@ -895,14 +895,11 @@ mod tests {
     }
 
     #[test]
-    #[cfg(unix)]
     fn keys_a_file_cannot_take_hold_until_the_program_quits() {
-        use std::os::unix::fs::PermissionsExt;
         let dir = TempDir::new("kept-unsaved");
         let path = dir.0.join("kept");
-        fs::create_dir_all(&dir.0).unwrap();
-        fs::write(&path, "").unwrap();
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o400)).unwrap();
+        // A directory in its place fails the save even for root.
+        fs::create_dir_all(&path).unwrap();
         let s = shorthand();
         s.keep_in(&path);
         assert!(s.keep_as_typed("ko").is_err(), "the window hears of it");
@@ -913,7 +910,8 @@ mod tests {
             "reading the file back keeps what it lacks"
         );
         // Once the file takes changes again, it gets what it lacked, and is read back again.
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        fs::remove_dir(&path).unwrap();
+        fs::write(&path, "").unwrap();
         s.keep_as_typed("dc").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
         fs::write(&path, "dc\t2\n").unwrap();

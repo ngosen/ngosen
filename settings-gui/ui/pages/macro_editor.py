@@ -385,7 +385,10 @@ class MacroEditorPage(BaseEditorPage):
             ]
         else:
             # A failed write can still change what Ngó Sen holds in memory.
-            self.chat_entries = self.chat.entries()[0] or self.chat_entries
+            entries = self.chat.entries()[0]
+            if entries is not None:
+                self.chat_entries = entries
+                self._fill_builtin(entries)
         self._mark_builtin(key)
         if not undoing:
             undo = (lambda: self._set_expands(key, not expands, undoing=True)) if done else None

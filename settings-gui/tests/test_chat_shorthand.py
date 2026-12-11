@@ -342,6 +342,30 @@ class QtPageTest(unittest.TestCase):
         self.assertEqual(page.table.item(row, EXPAND).checkState(), Qt.Unchecked)
         self.assertEqual(page.count_line.text(), "0 yours · 3 built-in, 1 turned off")
 
+    def test_a_refused_change_shows_the_whole_list_read_again(self):
+        fake = engine_with_macros(refuses="Permission denied")
+        page = self.page(fake)
+        # Another window kept "dc" meanwhile; the retry after the refusal reads that.
+        fake.kept.add("dc")
+        page.table.item(self.row_of(page, "ko"), EXPAND).setCheckState(Qt.Unchecked)
+        self.assertEqual(
+            page.table.item(self.row_of(page, "dc"), EXPAND).checkState(), Qt.Unchecked
+        )
+        filters = {page.filter_box.itemData(i): i for i in range(page.filter_box.count())}
+        page.filter_box.setCurrentIndex(filters["off"])
+        self.assertEqual(self.shown_keys(page), ["dc"])
+
+    def test_a_refused_change_that_finds_no_built_ins_empties_the_list(self):
+        fake = engine_with_macros(refuses="Permission denied")
+        page = self.page(fake)
+        listing = fake.call_ngosen
+        fake.call_ngosen = lambda method, *args: (
+            "" if method == "ChatShorthandList" else listing(method, *args)
+        )
+        page.table.item(self.row_of(page, "ko"), EXPAND).setCheckState(Qt.Unchecked)
+        self.assertEqual(page.table.rowCount(), 0)
+        self.assertEqual(page.count_line.text(), "0 yours · 0 built-in")
+
     def test_a_filter_drops_the_rows_it_hides_from_the_selection(self):
         fake = engine_with_macros(macros=[("kg", "khô gà")])
         page = self.page(fake)

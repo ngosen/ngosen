@@ -696,7 +696,7 @@ class NgoSenSettingsWindow(QMainWindow):
             lambda: backup.apply(self.dbus_handler, data),
             _("Restored from {}.").format(os.path.basename(path)),
             _("Could not restore. Check that fcitx5 is running."),
-            lambda: backup.learned_note(self.dbus_handler, data),
+            lambda: backup.restore_notes(self.dbus_handler, data),
         )
 
     def closeEvent(self, event):

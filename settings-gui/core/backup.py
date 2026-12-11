@@ -9,7 +9,7 @@ from datetime import datetime
 
 from i18n import _
 
-from core import learned, sub_tables
+from core import chat_shorthand, learned, sub_tables
 from core.emoji_words import SHARE_KIND
 from core.settings_snapshot import SHOWN_MARKS, local_dict_path
 
@@ -25,6 +25,7 @@ COMPONENTS = (
     "suggest_apps",
     "dictionary",
     "learned",
+    "kept_shorthand",
 )
 SUB_CONFIGS = {
     "macros": ("ngosen-macro", "Macro"),
@@ -57,6 +58,10 @@ def export(dbus, path, with_learned=False):
     if os.path.exists(local_dict_path()):
         with open(local_dict_path(), encoding="utf-8") as f:
             backup["dictionary"] = f.read()
+    entries, _why = chat_shorthand.ChatShorthand(dbus).entries()
+    # Left out when Ngó Sen cannot be asked, so restoring the file leaves them as they are.
+    if entries is not None:
+        backup["kept_shorthand"] = [entry.key for entry in entries if entry.kept]
     if with_learned:
         data, failed = learned.Learned(dbus).bundle()
         if failed:
@@ -93,6 +98,9 @@ def load(path):
         raise ValueError("the dictionary in the file is damaged")
     if "learned" in backup:
         backup["learned"] = learned.checked(backup["learned"])
+    kept = backup.get("kept_shorthand", [])
+    if not isinstance(kept, list) or not all(isinstance(key, str) for key in kept):
+        raise ValueError("the chat abbreviations in the file are damaged")
     if "config" in backup:
         backup["config"] = _as_text(backup["config"], "settings")
     for name in SUB_CONFIGS:
@@ -166,11 +174,14 @@ def take_in_learned(dbus, backup):
     return learned.Learned(dbus).take_in(backup["learned"])
 
 
-def learned_note(dbus, backup):
-    """A line on what became of the learned words in a backup, said apart since Undo leaves
-    them; empty when it holds none."""
+def restore_notes(dbus, backup):
+    """Lines on what became of the learned words and the chat abbreviations kept as typed in a
+    backup, said apart since Undo leaves them; empty when it holds neither."""
+    lines = []
     taken = take_in_learned(dbus, backup)
-    if taken is None:
-        return ""
-    done, line = taken
-    return _("Learned words added; Undo leaves them.") if done else line
+    if taken is not None:
+        done, line = taken
+        lines.append(_("Learned words added; Undo leaves them.") if done else line)
+    if "kept_shorthand" in backup:
+        lines.append(chat_shorthand.ChatShorthand(dbus).keep_only(backup["kept_shorthand"])[1])
+    return " ".join(lines)

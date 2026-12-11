@@ -410,7 +410,7 @@ class Window(Adw.ApplicationWindow):
             lambda: backup.apply(self.dbus, data),
             _("Restored from {}.").format(os.path.basename(path)),
             _("Could not restore. Check that fcitx5 is running."),
-            lambda: backup.learned_note(self.dbus, data),
+            lambda: backup.restore_notes(self.dbus, data),
         )
 
     def _sidebar(self):

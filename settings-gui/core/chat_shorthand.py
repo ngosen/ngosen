@@ -100,6 +100,20 @@ class ChatShorthand:
             return True, _("Saved “{}”: expands.").format(key)
         return True, _("Saved “{}”: kept as typed.").format(key)
 
+    def keep_only(self, keys):
+        """Keeps the built-in abbreviations in keys as typed and expands the rest, as a backup
+        had them. (whether all of it was done, a line saying so or why not)."""
+        entries, why = self.entries()
+        if entries is None:
+            return False, why
+        keys = {key.lower() for key in keys}
+        for entry in entries:
+            if entry.kept != (entry.key.lower() in keys):
+                done, line = self.set_expands(entry.key, entry.kept)
+                if not done:
+                    return False, line
+        return True, _("Abbreviations kept as typed restored; Undo leaves them.")
+
 
 def _why(error, other):
     if error.name in NOT_RUNNING or error.name in NOT_LOADED:

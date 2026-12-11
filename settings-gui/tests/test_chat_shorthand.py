@@ -464,6 +464,7 @@ class QtPageTest(unittest.TestCase):
             "Could not change “{}”: {}",
             "Saved “{}”: expands.",
             "Saved “{}”: kept as typed.",
+            "Abbreviations kept as typed restored; Undo leaves them.",
             "Could not read the abbreviations: {}",
             "Chat abbreviations",
             NOT_RUNNING_LINE,

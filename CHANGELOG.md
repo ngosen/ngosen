@@ -10,12 +10,24 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Bung chữ viết tắt khi chat có thêm 13 chữ: bth, bthg (bình thường), klq (không liên quan), lsao (làm sao), mqh
+  (mối quan hệ), ntin (nhắn tin), nvay (như vậy), qhe (quan hệ), qtrong (quan trọng), sdung (sử dụng), vde
+  (vấn đề), đky (đăng ký) và mxh (mạng xã hội). (#1316)
+
 ### Thay đổi
 
 - Chữ viết tắt khi chat (`ko` → `không`) không còn tự thôi bung khi bạn trả lại bằng Backspace hai lần: Backspace
   ngay sau dấu cách vẫn lấy lại chữ đã gõ, nhưng lần sau chữ đó vẫn bung. Muốn một chữ giữ nguyên như gõ thì chọn
   trong trang Gõ tắt. Chữ đã bị giữ nguyên từ trước vẫn giữ, và **Quên hết** ở trang Đoán chữ không còn xoá danh
   sách này. (#1313)
+
+### Sửa
+
+- Trên GNOME Wayland, gõ trong trình soạn thảo Froala trên Chrome xong rồi sang app khác, chế độ Sen không còn
+  gạch chân mọi chữ ở app đó đến khi khởi động lại Ngó Sen. Trước đây trong Konsole, Ptyxis Backspace ngay sau
+  dấu cách không mở lại chữ, và Writer mất một dấu cách. (#1318)
 
 ## [1.15.3-1] — 11/12/2026
 Trên GNOME, lệnh cài và trang Kiểm tra máy không còn để app Qt và X11 kẹt IBus (#1291, #1294), gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt (#1296), Đoán dấu tắt sẵn, và khi bật thì ở đa số app không thêm dấu cho chữ không dấu bạn đã gõ qua (#1278, #1300), extension GNOME Shell của Ngó Sen giữ chữ đang gạch chân khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), ở chế độ preedit, Backspace ngay sau dấu cách mở lại chữ trong Firefox trên GNOME Wayland (#1293), Sửa chữ gõ sai để nguyên chữ tiếng Anh gõ đúng (#1281), và trang Đoán chữ cho tìm và quên từng chữ đã học (#1299).

@@ -245,27 +245,21 @@ def _manager_holds_saved(facts):
     """GNOME's user manager already has what environment.d saves, so the next login gets it."""
     if "GNOME" not in facts.desktops or facts.manager_env is None:
         return False
-    wanted = dict(line.split("=", 1) for line in session_setup.GNOME_ENV.splitlines())
-    saved = {n: v for n, v in wanted.items() if facts.saved_env.get(n) == v}
+    saved = dict(v.split("=", 1) for v in session_setup.fcitx_values(facts.saved_env))
     return bool(saved) and all(facts.manager_env.get(n) == v for n, v in saved.items())
 
 
 def _left_notice(facts, waiting):
     title = _("Logged back in, but the settings still do not apply")
-    if "GNOME" in facts.desktops and facts.manager_env is not None:
+    values = session_setup.fcitx_values(facts.saved_env)
+    if "GNOME" in facts.desktops and values:
         # GNOME put IBus into the user manager at an earlier login, and a quick re-login keeps it.
         fix = _(
             "This session still holds the values from before the setup. Set them again, then "
             "log out and back in."
         )
-        return Finding(
-            FAIL,
-            title,
-            fix,
-            APPLY_ENVIRONMENT,
-            session_setup.APPLY_ENVIRONMENT_COMMAND,
-            waiting=waiting,
-        )
+        command = session_setup.apply_environment_command(values)
+        return Finding(FAIL, title, fix, APPLY_ENVIRONMENT, command, waiting=waiting)
     fix = _("Something else overrides them after login: send the result to Ngó Sen.")
     return Finding(FAIL, title, fix, waiting=waiting)
 

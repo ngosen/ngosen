@@ -85,10 +85,21 @@ class StepsTest(unittest.TestCase):
         left = self.notice(self.gnome("b/2", held))
         self.assertEqual((left.level, left.title, left.action), (WARN, NOTICE, ""))
 
-    def test_on_gnome_an_unknown_user_manager_keeps_the_failure(self):
+    def test_on_gnome_an_unknown_user_manager_keeps_the_failure_and_its_button(self):
         self.notice(self.gnome("b/1", None))
         left = self.notice(self.gnome("b/2", None))
-        self.assertEqual((left.level, left.title, left.action), (FAIL, LEFT, ""))
+        self.assertEqual((left.level, left.title), (FAIL, LEFT))
+        self.assertEqual(left.action, system_check.APPLY_ENVIRONMENT)
+
+    def test_the_copied_command_leaves_a_value_the_user_chose(self):
+        stale = {"QT_IM_MODULE": "ibus", "XMODIFIERS": "@im=ibus"}
+        run = self.gnome("b/1", stale)
+        run.saved_env = dict(run.saved_env, QT_IM_MODULE="ibus")
+        self.notice(run)
+        run.login = "b/2"
+        left = self.notice(run)
+        self.assertIn("XMODIFIERS=@im=fcitx", left.command)
+        self.assertNotIn("QT_IM_MODULE", left.command)
 
     def test_a_restart_counts_as_a_new_login(self):
         self.assertEqual(self.notices(facts("a/1"), facts("b/1")), [WARN, FAIL])

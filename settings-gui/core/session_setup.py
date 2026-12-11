@@ -252,20 +252,20 @@ def set_environment(env):
     return True, undo
 
 
-def saved_fcitx_values(env):
-    """The GNOME assignments environment.d saves with the values setup writes."""
-    saved = saved_environment(env)
+def fcitx_values(saved):
+    """The GNOME assignments in saved environment.d values that hold what setup writes."""
     pairs = (line.split("=", 1) for line in GNOME_ENV.splitlines())
     return [f"{name}={value}" for name, value in pairs if saved.get(name) == value]
 
 
-APPLY_ENVIRONMENT_COMMAND = "systemctl --user set-environment " + " ".join(GNOME_ENV.splitlines())
+def apply_environment_command(values):
+    return "systemctl --user set-environment " + " ".join(values)
 
 
 def apply_environment(env):
     """Returns (done, None). The values GNOME set at an earlier login outlast environment.d in the
     running user manager, and a quick re-login keeps that manager."""
-    values = saved_fcitx_values(env)
+    values = fcitx_values(saved_environment(env))
     if not values:
         return False, None
     return _succeeds(["systemctl", "--user", "set-environment", *values]), None

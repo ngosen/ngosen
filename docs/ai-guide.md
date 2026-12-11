@@ -95,6 +95,10 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
   phục" keeps `đ` when Space would restore `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
   gives back the word as it showed before Space (`đượcd`, `côngty`).
+- **Sửa chữ gõ sai** (Fix mistyped words) on the "Đoán chữ" (Word guessing) page leaves correctly typed
+  English words in its list, such as `scar`, `bite` and `going` alone. Under "Sửa mạnh tay đến đâu" (How boldly to fix),
+  "Mạnh" (Strong) can fix a slip with an extra neighboring key, such as `chweir` for `chửi`. With VNI,
+  an unknown word typed with mark digits, such as `mguoi72`, is kept as typed.
 - **Cứu chữ:** typed `tieengs vieetj` with Vietnamese off? Switch Vietnamese on and it becomes `tiếng việt`.
   `Tab` or `Esc` gives back what was typed. It retypes at once when every word changes; when some word
   would stay as typed (`abc tieengs`), it only offers: "Cứu chữ: Enter để đổi, Tab hoặc Esc để giữ nguyên"
@@ -151,6 +155,11 @@ Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-n
 keymap and "Chuyển mã" (Convert)), "Theo từng app" (Per app), "Giao
 diện" (Appearance: language, tray icon, tray menu entries), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra
 máy" (Check my machine), "Giới thiệu" (About).
+
+If neither Qt nor GTK is installed, opening "Cài đặt" (Settings) from the tray shows a notification "Không mở
+được cửa sổ cài đặt" (Settings window cannot open). The notice gives the settings file path and, when
+available, the command to install Qt. Without a notification service, run `fcitx5-ngosen-settings` in a
+terminal to see the same text.
 
 Change settings there, not in files. The settings live in `~/.config/fcitx5/conf/ngosen.conf`, and the
 per-app choices of the `` ` `` menu in `ngosen-app-rules.conf` and `ngosen-*-apps.conf` next to it. Reading

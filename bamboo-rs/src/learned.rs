@@ -60,10 +60,6 @@ impl Seen {
     /// The files at `path` as they are now; None while one changed too lately for a change after
     /// it to show.
     fn now(path: &Path) -> Option<Seen> {
-        let forgets = match fs::read_to_string(side_path(path, ".forgets")) {
-            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
-            read => read.ok()?,
-        };
         let now = std::time::SystemTime::now();
         let paths =
             std::iter::once(path.to_path_buf()).chain(Part::ALL.map(|p| part_path(path, p)));
@@ -73,6 +69,11 @@ impl Seen {
                 meta => crate::shorthand::settled(meta, now).map(Some),
             })
             .collect::<Option<_>>()?;
+        // Read last: a forget that removed files before their stamps were taken has marked it.
+        let forgets = match fs::read_to_string(side_path(path, ".forgets")) {
+            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+            read => read.ok()?,
+        };
         Some(Seen { forgets, files })
     }
 }

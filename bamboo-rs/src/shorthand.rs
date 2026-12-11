@@ -514,6 +514,10 @@ fn make_private_dir(path: &Path) -> io::Result<()> {
     let Some(dir) = path.parent() else {
         return Ok(());
     };
+    // Not even asked for when it exists: a packaged Windows app's new directory is its own.
+    if dir.is_dir() {
+        return Ok(());
+    }
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]

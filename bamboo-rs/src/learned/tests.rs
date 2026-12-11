@@ -1029,13 +1029,16 @@ fn a_recency_file_of_a_newer_version_that_is_not_text_is_left_alone() {
 fn a_store_is_read_again_when_another_replaced_a_settled_file() {
     let dir = TempDir::new("changed-settled");
     let (a, b) = (store(&dir.0), store(&dir.0));
-    learn(&b);
+    learn_correction(&b);
     b.save_now(sync).unwrap();
     settle();
     a.reload().unwrap();
     assert_eq!(a.reload_if_changed(), Ok(false));
-    learn_correction(&b);
+    for _ in 0..2 {
+        b.learning.count_typed_over("baon", "bạn");
+    }
     b.save_now(sync).unwrap();
+    settle();
     assert_eq!(a.reload_if_changed(), Ok(true));
-    assert_eq!(a.learning.correction("cvais").as_deref(), Some("cái"));
+    assert_eq!(a.learning.correction("baon").as_deref(), Some("bạn"));
 }

@@ -270,3 +270,122 @@ fn a_word_kept_by_two_apps_is_learned_as_typed() {
     let saved = String::from_utf8(saved).unwrap();
     assert!(saved.lines().any(|l| l.ends_with("\tchat")), "{saved}");
 }
+
+/// A store in `dir` that applies what was learned and learns nothing; two put-backs keep a word.
+fn frozen(dir: &TempDir) -> Store {
+    let store = kept_after(dir, 2);
+    store.set_learning_mode(LearningMode::Frozen);
+    store
+}
+
+#[test]
+fn an_app_frozen_and_learning_by_turns_leaves_counts_another_saved() {
+    let dir = TempDir::new("shared-frozen-counts");
+    let b = kept_after(&dir, 2);
+    put_back(&b, "toi chat ");
+    type_over(&mut correcting(&b), "ohim", "phims");
+    b.save_and_wait().unwrap();
+    let a = frozen(&dir);
+    for _ in 0..2 {
+        a.set_learning_mode(LearningMode::Learn);
+        teach_ban(&a);
+        a.set_learning_mode(LearningMode::Frozen);
+        a.reload().unwrap();
+        a.save_and_wait().unwrap();
+    }
+    let c = kept_after(&dir, 2);
+    put_back(&c, "toi chat ");
+    assert_eq!(
+        field(&mut guessing(&c), "toi chat "),
+        "toi chat ",
+        "put back"
+    );
+    let mut t = correcting(&c);
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "phím ", "typed over");
+    assert_eq!(learned_ban(&c), "bàn", "what the frozen app learned");
+}
+
+#[test]
+fn a_frozen_app_applies_what_another_app_learned() {
+    let dir = TempDir::new("shared-frozen-applies");
+    let a = frozen(&dir);
+    let b = kept_after(&dir, 1);
+    put_back(&b, "toi chat ");
+    let mut t = correcting(&b);
+    for _ in 0..2 {
+        type_over(&mut t, "ohim", "phims");
+    }
+    teach_ban(&b);
+    b.save_and_wait().unwrap();
+    a.reload().unwrap();
+    assert_eq!(field(&mut guessing(&a), "toi chat "), "toi chat ", "kept");
+    assert_eq!(typed(&mut correcting(&a), "ohim "), "phím ", "corrected");
+    assert_eq!(learned_ban(&a), "bàn", "learned word");
+}
+
+#[test]
+fn a_frozen_app_saves_nothing_of_its_own() {
+    let dir = TempDir::new("shared-frozen-saves-nothing");
+    let a = frozen(&dir);
+    a.set_kept_after(1);
+    teach_ban(&a);
+    put_back(&a, "toi di ");
+    let mut t = correcting(&a);
+    for _ in 0..2 {
+        type_over(&mut t, "cvais", "cais");
+    }
+    assert!(!a.0.save(true), "nothing to save");
+    a.save_and_wait().unwrap();
+    let c = kept_after(&dir, 1);
+    assert_ne!(learned_ban(&c), "bàn");
+    assert_eq!(field(&mut guessing(&c), "toi di "), "toi đi ");
+    assert_eq!(typed(&mut correcting(&c), "cvais "), "cvais ");
+}
+
+#[test]
+fn a_correction_taken_back_while_frozen_stays() {
+    let dir = TempDir::new("shared-frozen-taken-back");
+    let a = learning(&dir);
+    let mut t = correcting(&a);
+    for _ in 0..2 {
+        type_over(&mut t, "ohim", "phims");
+    }
+    a.save_and_wait().unwrap();
+    a.set_learning_mode(LearningMode::Frozen);
+    let mut t = correcting(&a);
+    assert_eq!(typed(&mut t, "ohim "), "phím ");
+    assert_eq!(t.take_back_word().as_deref(), Some("phím "));
+    typed(&mut t, " ");
+    assert!(!a.0.save(true), "nothing to save");
+    assert_eq!(typed(&mut correcting(&a), "ohim "), "phím ");
+}
+
+#[test]
+fn a_word_kept_by_joining_while_frozen_is_learned_as_typed() {
+    let dir = TempDir::new("shared-frozen-kept-learned");
+    let (a, b) = (kept_after(&dir, 2), kept_after(&dir, 2));
+    put_back(&a, "toi chat ");
+    put_back(&b, "toi chat ");
+    b.save_and_wait().unwrap();
+    a.set_learning_mode(LearningMode::Frozen);
+    a.reload().unwrap();
+    a.save_and_wait().unwrap();
+    let c = kept_after(&dir, 2);
+    let mut saved = Vec::new();
+    c.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+    let saved = String::from_utf8(saved).unwrap();
+    assert!(saved.lines().any(|l| l.ends_with("\tchat")), "{saved}");
+}
+
+#[test]
+fn a_sentence_open_across_frozen_learns_nothing() {
+    let dir = TempDir::new("shared-frozen-open-run");
+    let a = learning(&dir);
+    let mut t = guessing(&a);
+    field(&mut t, "toi bafn ");
+    a.set_learning_mode(LearningMode::Frozen);
+    a.set_learning_mode(LearningMode::Learn);
+    field(&mut t, "banhs mif. ");
+    assert!(a.0.dictionary.lock().unwrap().is_empty());
+}

@@ -10,6 +10,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt, chỉ gợi ý; cài bình thường vẫn có cửa sổ như cũ. Dùng
+  Sway, i3 và muốn chỉnh bằng file thì thêm `--no-settings-window` vào lệnh cài (bớt khoảng 100 MB trên Debian 13);
+  README có mục "Không cài cửa sổ cài đặt". Trên Arch, các gói của cửa sổ cài đặt và `fcitx5-configtool` thành
+  tuỳ chọn: cài từ AUR mà không qua lệnh cài thì tự cài thêm nếu cần. (#1296)
+- Máy không có Qt lẫn GTK, mở Cài đặt từ khay không còn im lặng: Ngó Sen báo file cài đặt nằm ở đâu và lệnh cài
+  Qt để có cửa sổ cài đặt. (#1295)
 - Trang Đoán chữ nay có mục **Chữ mới đã học** để tìm và quên từng chữ học nhầm (quên luôn mọi cụm có chữ đó),
   mục **Chữ của tôi** để tự thêm chữ hoặc cụm chữ không bao giờ phai, và nút lưu ra tệp / thêm từ tệp cho chữ
   đã học. **Xuất sao lưu** có thêm ô **Kèm chữ Đoán dấu đã học**, bỏ trống sẵn vì chữ đã học có thể cho thấy câu

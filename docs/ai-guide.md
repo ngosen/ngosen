@@ -154,7 +154,9 @@ máy" (Check my machine), "Giới thiệu" (About).
 
 Change settings there, not in files. The settings live in `~/.config/fcitx5/conf/ngosen.conf`, and the
 per-app choices of the `` ` `` menu in `ngosen-app-rules.conf` and `ngosen-*-apps.conf` next to it. Reading
-them can answer a question; the settings window writes them and tells Ngó Sen to reload.
+them can answer a question; the settings window writes them and tells Ngó Sen to reload. A machine
+installed with `--no-settings-window` has no window: edit the file there, then run
+`dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`, or the next English/Vietnamese switch writes over the edit.
 "Sao lưu…" and "Khôi phục…" (Back Up, Restore) keep settings, macros and dictionary; they are at the bottom of
 the settings pages of the Qt window and in the window menu of the GTK one. Sao lưu asks whether to include
 what Đoán dấu learned, unticked by default; Khôi phục merges such words in, and Undo does not take them out.

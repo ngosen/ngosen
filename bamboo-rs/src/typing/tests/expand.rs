@@ -359,8 +359,15 @@ fn forgetting_the_chat_file_empties_it_in_place() {
     std::fs::write(&path, "ko\t2\n").unwrap();
     let open = ChatShorthand::open(Some(&path));
     assert_eq!(ko(&open), "ko ");
+    #[cfg(unix)]
+    let inode = || std::os::unix::fs::MetadataExt::ino(&std::fs::metadata(&path).unwrap());
+    #[cfg(unix)]
+    let before = inode();
     ChatShorthand::forget_file(&path).unwrap();
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "");
+    // A packaged Windows app may change a file others see, but not make a new one.
+    #[cfg(unix)]
+    assert_eq!(inode(), before, "the same file");
     assert_eq!(ko(&open), "không ");
     let _ = std::fs::remove_file(&path);
 }

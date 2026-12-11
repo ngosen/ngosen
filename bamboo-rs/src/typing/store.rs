@@ -122,7 +122,8 @@ impl Store {
     }
 
     /// Like [`Store::reload`], but only when the files changed since this store last read or
-    /// wrote them; returns whether it read them.
+    /// wrote them; returns whether it read them. It never waits for a save in another process,
+    /// which shows at a later call once written.
     pub fn reload_if_changed(&self) -> Result<bool, String> {
         self.0.reload_if_changed()
     }

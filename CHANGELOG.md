@@ -19,7 +19,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Gõ tắt gộp chữ viết tắt khi chat có sẵn vào chung bảng với gõ tắt của bạn: cột **Bung** bật hoặc tắt từng
   chữ, cột **Nguồn** ghi "Của bạn" hay "Có sẵn", và bộ lọc **Hiện** chọn xem tất cả, chỉ chữ của bạn, chữ có sẵn
   hoặc chữ đang tắt. Gõ tắt của bạn trùng chữ có sẵn thì chữ có sẵn hiện mờ, vì gõ tắt của bạn được dùng. Nút "Xem
-  danh sách" cũ được bỏ. (#PR2)
+  danh sách" cũ được bỏ. (#1315)
 
 ## [1.15.3-1] — 11/12/2026
 Trên GNOME, lệnh cài và trang Kiểm tra máy không còn để app Qt và X11 kẹt IBus (#1291, #1294), gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt (#1296), Đoán dấu tắt sẵn, và khi bật thì ở đa số app không thêm dấu cho chữ không dấu bạn đã gõ qua (#1278, #1300), extension GNOME Shell của Ngó Sen giữ chữ đang gạch chân khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), ở chế độ preedit, Backspace ngay sau dấu cách mở lại chữ trong Firefox trên GNOME Wayland (#1293), Sửa chữ gõ sai để nguyên chữ tiếng Anh gõ đúng (#1281), và trang Đoán chữ cho tìm và quên từng chữ đã học (#1299).

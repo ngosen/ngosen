@@ -500,6 +500,8 @@ uninstalled_extensions=$home/.stub-uninstalled-extensions
 installed_extensions=$home/.stub-installed-extensions
 reloads=$home/.stub-reloads
 last_reload() { [ "$(tail -n 1 "$reloads" 2>/dev/null)" = "$1" ]; }
+user_env=$home/.stub-user-env
+last_user_env() { [ "$(tail -n 1 "$user_env" 2>/dev/null)" = "$1" ]; }
 
 # Stand-ins for GNOME 50.1's tools: the lists of enabled and installed extensions are files, and
 # the Input Method Panel counts as installed by the user unless the installed list exists.
@@ -547,7 +549,8 @@ case "$1" in
     *) exit 1 ;;
 esac
 STUB
-    # Records each reload of the user manager and whether the fcitx5 environment existed then.
+    # Records each reload of the user manager and whether the fcitx5 environment existed then,
+    # and each variable set or unset in the running manager.
     cat >"$dir/systemctl" <<'STUB'
 #!/bin/bash
 if [ "$*" = "--user daemon-reload" ]; then
@@ -558,6 +561,12 @@ if [ "$*" = "--user daemon-reload" ]; then
     fi
     exit 0
 fi
+call="$*"
+case "$call" in
+    "--user set-environment "* | "--user unset-environment "*)
+        echo "${call#--user }" >>"$HOME/.stub-user-env"
+        exit 0 ;;
+esac
 [ -x /usr/bin/systemctl ] && exec /usr/bin/systemctl "$@"
 exit 1
 STUB
@@ -587,13 +596,17 @@ gnome_shell_is() { printf '#!/bin/sh\necho "GNOME Shell %s"\n' "$1" >"$work/stub
 
 check_extensions_turned_back() {
     use_gnome_stubs
-    as_user rm -f "$changes" "$enabled_extensions" "$uninstalled_extensions" "$im_env" "$reloads"
+    as_user rm -f "$changes" "$enabled_extensions" "$uninstalled_extensions" "$im_env" "$reloads" "$user_env"
     check "install on GNOME 50.1 succeeds" installer --yes
     check "install has the user manager reread the environment" last_reload with-fcitx5
+    check "install replaces IBus in the running user manager" last_user_env \
+        "set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx"
     check "install turns forward-keys on" extension_on forward-keys@ngosen.github.io
     check "install turns the Input Method Panel on" extension_on kimpanel@kde.org
     check "uninstall on GNOME 50.1 succeeds" installer --yes --uninstall
     check "uninstall has the user manager reread the environment" last_reload without-fcitx5
+    check "uninstall takes the variables out of the running user manager" last_user_env \
+        "unset-environment GTK_IM_MODULE QT_IM_MODULE XMODIFIERS SDL_IM_MODULE"
     check "uninstall turns forward-keys off" extension_off forward-keys@ngosen.github.io
     check "uninstall turns the Input Method Panel off" extension_off kimpanel@kde.org
     check "an extension the install did not add stays installed" test ! -e "$uninstalled_extensions"

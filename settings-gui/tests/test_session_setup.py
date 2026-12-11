@@ -199,10 +199,24 @@ class EnvironmentFixTest(SessionSetupCase):
         done, undo = session_setup.set_environment(self.env)
         self.assertTrue(done)
         self.assertEqual(self.read(self.env_file), session_setup.GNOME_ENV)
-        self.ran.assert_called_with(["systemctl", "--user", "daemon-reload"])
+        self.ran.assert_any_call(["systemctl", "--user", "daemon-reload"])
         self.assertEqual(session_setup.saved_environment(self.env)["QT_IM_MODULE"], "fcitx")
         self.assertTrue(undo())
         self.assertFalse(os.path.exists(self.env_file))
+
+    def test_the_running_user_manager_gets_the_values_and_undo_takes_them_back(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
+        _done, undo = session_setup.set_environment(self.env)
+        names = ["GTK_IM_MODULE", "QT_IM_MODULE", "XMODIFIERS", "SDL_IM_MODULE"]
+        values = [
+            "GTK_IM_MODULE=fcitx",
+            "QT_IM_MODULE=fcitx",
+            "XMODIFIERS=@im=fcitx",
+            "SDL_IM_MODULE=fcitx",
+        ]
+        self.ran.assert_any_call(["systemctl", "--user", "set-environment", *values])
+        self.assertTrue(undo())
+        self.ran.assert_any_call(["systemctl", "--user", "unset-environment", *names])
 
     def test_kde_gets_only_xmodifiers(self):
         self.env["XDG_CURRENT_DESKTOP"] = "KDE"

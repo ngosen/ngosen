@@ -940,12 +940,31 @@ reload_user_environment() {
     systemctl --user daemon-reload >/dev/null 2>&1 || :
 }
 
+# GNOME put IBus into the running user manager at login, and values set there win over
+# environment.d until the manager stops, which a quick re-login does not do.
+push_im_environment() {
+    local -a values
+    command -v systemctl >/dev/null 2>&1 || return 0
+    mapfile -t values < <(im_environment_entry)
+    systemctl --user set-environment "${values[@]}" >/dev/null 2>&1 || :
+}
+
+forget_im_environment() {
+    local -a names
+    command -v systemctl >/dev/null 2>&1 || return 0
+    mapfile -t names < <(im_environment_entry | cut -d= -f1)
+    systemctl --user unset-environment "${names[@]}" >/dev/null 2>&1 || :
+}
+
 # GNOME offers fcitx5 no Wayland input-method protocol, so apps have to load fcitx5's own modules.
 set_im_environment() {
     local dir file
     dir="$(config_home)/environment.d"
     file="$dir/90-ngosen.conf"
-    [ -e "$file" ] && return 0
+    if [ -e "$file" ]; then
+        [ "$(cat "$file")" = "$(im_environment_entry)" ] && push_im_environment
+        return 0
+    fi
     if grep -qs '^GTK_IM_MODULE=' "$dir"/*.conf; then
         say "Giữ nguyên biến bộ gõ đã đặt trong $dir."
         return 0
@@ -953,6 +972,7 @@ set_im_environment() {
     mkdir -p "$dir"
     im_environment_entry >"$file"
     reload_user_environment
+    push_im_environment
     # Debian's im-config otherwise picks IBus for X11 sessions and overrides the variables above.
     if command -v im-config >/dev/null 2>&1 && ! xinputrc_runs_fcitx5 && im_config_set fcitx5; then
         note_change im-config
@@ -1638,6 +1658,7 @@ undo_gnome_session() {
     if [ -e "$im_env" ] && [ "$(cat "$im_env")" = "$(im_environment_entry)" ]; then
         rm -f "$im_env"
         reload_user_environment
+        forget_im_environment
         undone+=("app dùng lại IBus")
     elif [ -e "$im_env" ]; then
         say "Giữ nguyên $im_env vì đã được sửa sau khi cài."

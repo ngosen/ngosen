@@ -60,7 +60,7 @@ Hoàn tác.
   - [Cài trên NixOS](#nixos)
   - [Cài bằng tay, tự build, bản thử](#cai-bang-tay)
 - [🛠️ Thiết lập sau khi cài đặt](#thiet-lap)
-  - [Không cài cửa sổ cài đặt](#khong-cua-so-cai-dat)
+  - [Không cài cửa sổ cài đặt (headless)](#khong-cua-so-cai-dat)
 - [🔍 Khắc phục sự cố thường gặp](#khac-phuc-su-co)
 - [🗑️ Gỡ cài đặt](#go-cai-dat)
 - [🏛️ Nguồn gốc & ghi công](#nguon-goc)
@@ -283,7 +283,7 @@ Lệnh tải gói đúng distro từ [release mới nhất](https://github.com/n
 SHA-256, hỏi lại trước khi cài và tự thiết lập theo desktop đang dùng. Chạy lại lệnh này để cập nhật version
 mới; cấu hình cũ giữ nguyên. Thiết lập chỉ áp dụng cho tài khoản chạy lệnh.
 
-Không cần cửa sổ cài đặt (Sway, i3, máy chỉnh bằng file)? Với bản fcitx5, thêm `--no-settings-window` để không
+Không cần cửa sổ cài đặt (headless, Sway, i3, máy chỉnh bằng file)? Với bản fcitx5, thêm `--no-settings-window` để không
 cài Qt, GTK cho nó; xem [Không cài cửa sổ cài đặt](#khong-cua-so-cai-dat).
 
 Cài mới bật sẵn tiếng Việt. Nhấn rồi thả `Ctrl + Shift` để chuyển giữa tiếng Anh và tiếng Việt; biểu
@@ -511,7 +511,7 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 
 <a id="khong-cua-so-cai-dat"></a>
 
-### Không cài cửa sổ cài đặt (Sway, i3...)
+### Không cài cửa sổ cài đặt (headless, Sway, i3...)
 
 Cửa sổ cài đặt cần Qt hoặc GTK. Không muốn cài chúng thì thêm `--no-settings-window` vào lệnh cài một dòng:
 

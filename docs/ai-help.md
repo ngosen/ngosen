@@ -152,7 +152,9 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, on by default. Backspace right after the
   space gives back what was typed, that time only. To keep one as typed, turn off "Bung" (Expand) for it in
   the table on the "Gõ tắt" (Macros) page of the settings window; the table lists the built-in abbreviations
-  with the user's own macros, and the "Đang tắt" (Turned off) filter shows the ones turned off. "Bung chữ
+  with the user's own macros, and the "Đang tắt" (Turned off) filter shows the ones turned off. While macros are on and the
+  user's own macro has the same key, its "Bung" switch is greyed out because the macro wins; remove or rename
+  that macro first. "Bung chữ
   viết tắt khi chat" on the same page turns the feature off. In
   VS Code and editors built on it they expand in the editor; the built-in terminal is recognised from the
   second word in "Gõ Sen" mode, not in "Gạch chân".

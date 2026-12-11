@@ -167,7 +167,9 @@ Hoàn tác.
   `công việc`, không cần tự khai gõ tắt. Bật sẵn, và lần đầu bung Ngó Sen báo một lần bằng thông báo của
   desktop. Bung nhầm thì bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó; lần sau chữ ấy vẫn
   bung. Muốn chữ nào luôn để nguyên như gõ thì tắt **Bung** ở chữ đó trong bảng của trang **Gõ tắt**: bảng có
-  cả chữ viết tắt có sẵn lẫn gõ tắt của bạn, và bộ lọc **Đang tắt** cho xem những chữ bạn đã tắt. Công tắc
+  cả chữ viết tắt có sẵn lẫn gõ tắt của bạn, và bộ lọc **Đang tắt** cho xem những chữ bạn đã tắt. Khi gõ tắt đang bật, chữ trùng
+  với một gõ tắt của bạn thì ô **Bung** bị mờ, vì gõ tắt của bạn được dùng; muốn đổi thì xoá hoặc đổi tên gõ
+  tắt ấy trước. Công tắc
   **Bung chữ viết tắt khi chat** ở cùng trang tắt hẳn tính năng. Không bung
   trong terminal, ô mật khẩu, ô địa chỉ (Firefox không báo đâu là ô địa chỉ, nên ở đó thường vẫn bung), và
   ở kiểu gõ gạch chân trong app không báo chữ cho bộ gõ, vì ở đó Backspace không lấy lại được. Trong

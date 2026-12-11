@@ -10,16 +10,28 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.15.3-1] — 11/12/2026
+Trên GNOME, lệnh cài và trang Kiểm tra máy không còn để app Qt và X11 kẹt IBus (#1291, #1294), gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt (#1296), Đoán dấu tắt sẵn, và khi bật thì ở đa số app không thêm dấu cho chữ không dấu bạn đã gõ qua (#1278, #1300), extension GNOME Shell của Ngó Sen giữ chữ đang gạch chân khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), ở chế độ preedit, Backspace ngay sau dấu cách mở lại chữ trong Firefox trên GNOME Wayland (#1293), Sửa chữ gõ sai để nguyên chữ tiếng Anh gõ đúng (#1281), và trang Đoán chữ cho tìm và quên từng chữ đã học (#1299).
+Tải ở [ngosen-1.15.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.3-1).
+
+### Thêm
+
 - Gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt, chỉ gợi ý; cài bình thường vẫn có cửa sổ như cũ. Dùng
   Sway, i3 và muốn chỉnh bằng file thì thêm `--no-settings-window` vào lệnh cài (bớt khoảng 100 MB trên Debian 13);
   README có mục "Không cài cửa sổ cài đặt". Trên Arch, các gói của cửa sổ cài đặt và `fcitx5-configtool` thành
   tuỳ chọn: cài từ AUR mà không qua lệnh cài thì tự cài thêm nếu cần. (#1296)
-- Máy không có Qt lẫn GTK, mở Cài đặt từ khay không còn im lặng: Ngó Sen báo file cài đặt nằm ở đâu và lệnh cài
-  Qt để có cửa sổ cài đặt. (#1295)
 - Trang Đoán chữ nay có mục **Chữ mới đã học** để tìm và quên từng chữ học nhầm (quên luôn mọi cụm có chữ đó),
   mục **Chữ của tôi** để tự thêm chữ hoặc cụm chữ không bao giờ phai, và nút lưu ra tệp / thêm từ tệp cho chữ
   đã học. **Xuất sao lưu** có thêm ô **Kèm chữ Đoán dấu đã học**, bỏ trống sẵn vì chữ đã học có thể cho thấy câu
   bạn từng gõ; tệp sao lưu nay chỉ bạn đọc được. (#1299)
+- Khi bật học, Ngó Sen nay học cả chữ gõ trượt bạn xoá hết trước khi bấm dấu cách rồi gõ lại: xoá `chweir`, gõ
+  `chửi` hai lần thì từ đó gõ `chweir` ra luôn `chửi`. Chỉ học khi chữ mới cách phím đã gõ một hai lần trượt, và
+  không học trong terminal. Ctrl+Backspace ngay sau chữ gõ lại thì không tính. (#1287)
+
+### Sửa
+
+- Máy không có Qt lẫn GTK, mở Cài đặt từ khay không còn im lặng: Ngó Sen báo file cài đặt nằm ở đâu và lệnh cài
+  Qt để có cửa sổ cài đặt. (#1295)
 - Ở chế độ preedit, Backspace ngay sau dấu cách nay mở lại chữ vừa gõ trong Firefox trên GNOME Wayland. Trước đây
   Firefox báo văn bản cũ, chưa có chữ vừa gõ, nên Ngó Sen không dám mở lại chữ. (#1293)
 - Trên GNOME, cài Ngó Sen xong rồi đăng nhập lại ngay, app Qt và app X11 có thể vẫn nhận IBus
@@ -34,21 +46,18 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   lần nữa: chữ chỉ vào một lần (#1302).
 - Ở mức Mạnh, Sửa chữ gõ sai nay sửa cả chữ thừa một phím nằm cạnh phím đúng (`chweir` thành `chửi`), như mức
   Vừa vẫn làm. Trước đây mức Mạnh lại để nguyên những chữ này. (#1283)
-- Khi bật học, Ngó Sen nay học cả chữ gõ trượt bạn xoá hết trước khi bấm dấu cách rồi gõ lại: xoá `chweir`, gõ
-  `chửi` hai lần thì từ đó gõ `chweir` ra luôn `chửi`. Chỉ học khi chữ mới cách phím đã gõ một hai lần trượt, và
-  không học trong terminal. Ctrl+Backspace ngay sau chữ gõ lại thì không tính. (#1287)
 - Sửa chữ gõ sai không còn coi chữ tiếng Anh gõ đúng là gõ trượt phím. Trước đó `scar` thành `cả`, `bite` thành
   `biet` và `going` thành `giong`; chữ tiếng Việt gõ trượt mà trùng một chữ tiếng Anh (`bite` cho `biết`) nay cũng
   để nguyên, trừ khi bàn phím cảm ứng cho biết bạn định bấm phím khác. Với VNI, Ngó Sen tạm giữ nguyên chữ chưa
   biết khi bạn gõ kèm số để thêm dấu. Trước đó `mguoi72` thành `người72`, còn `mguoi7` bị thêm dấu huyền. (#1281)
-- Đoán dấu nay tắt sẵn vì có thể đổi cả chữ cố ý gõ không dấu (`mac` thành `mạc` hay `mắc`).
-  Công tắc mới Sửa chữ gõ sai bật sẵn, sửa `xem phmi` thành `xem phim`. Khi cập nhật,
-  Ngó Sen tắt Đoán dấu cả khi bạn đã bật trước đó. (#1278)
 - Ngó Sen không còn học chữ gõ trượt mà bỏ dấu đi là một chữ tiếng Anh, như ápps. Trước đây học một lần là
   từ đó gõ apps nào cũng bị thêm dấu thành ápps. Chữ đã học nhầm từ trước vẫn còn cho tới khi bạn quên nó. (#1280)
 
 ### Thay đổi
 
+- Đoán dấu nay tắt sẵn vì có thể đổi cả chữ cố ý gõ không dấu (`mac` thành `mạc` hay `mắc`).
+  Công tắc mới Sửa chữ gõ sai bật sẵn, sửa `xem phmi` thành `xem phim`. Khi cập nhật,
+  Ngó Sen tắt Đoán dấu cả khi bạn đã bật trước đó. (#1278)
 - Khi bật Đoán dấu, ở các app báo lại nội dung ô gõ (đa số app), chữ không dấu chỉ được thêm dấu lúc bấm Space
   hoặc phím ngay sau đó. Gõ tiếp thì chữ giữ nguyên. Chữ có dấu vẫn có thể được sửa theo các chữ sau, tên gõ đủ
   như Hàn Quốc vẫn được thêm dấu. Vài chữ như `qua` nay giữ nguyên dù cần thành `quá`. Test 2.979 câu không dấu

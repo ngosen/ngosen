@@ -66,6 +66,26 @@ namespace fcitx {
         return {result, error};
     }
 
+    std::tuple<bool, std::string> NgoSenDBusObject::learnedNewWords() {
+        auto [open, list] = engine_->learnedNewWords();
+        return {open, list};
+    }
+
+    std::tuple<std::string, std::string> NgoSenDBusObject::forgetLearnedWord(const std::string& word) {
+        auto [result, error] = engine_->forgetLearnedWord(word);
+        return {result, error};
+    }
+
+    std::tuple<std::string, std::string> NgoSenDBusObject::importLearned(const std::string& text) {
+        auto [result, error] = engine_->importLearned(text);
+        return {result, error};
+    }
+
+    std::tuple<std::string, std::string> NgoSenDBusObject::reloadMyWords() {
+        auto [result, error] = engine_->reloadMyWords();
+        return {result, error};
+    }
+
     std::string NgoSenDBusObject::chatShorthandList() {
         return engine_->chatShorthandList();
     }

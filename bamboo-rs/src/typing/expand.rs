@@ -46,7 +46,8 @@ impl Macros {
 pub struct ChatShorthand(pub(super) Arc<Shorthand>);
 
 impl ChatShorthand {
-    /// Keeps the counts in the file at `path`, starting from what it holds, or in memory only.
+    /// Keeps the counts in the file at `path`, starting from what it holds, or in memory only,
+    /// where only this one's `forget` reaches them.
     pub fn open(path: Option<&Path>) -> ChatShorthand {
         let pairs = CHAT_SHORTHAND.lines().filter_map(|line| {
             let (key, text) = line.split_once('\t')?;
@@ -60,9 +61,39 @@ impl ChatShorthand {
         ChatShorthand(Arc::new(shorthand))
     }
 
-    /// Forgets which abbreviations stay as typed, in memory and in the file.
+    /// Forgets which abbreviations stay as typed, in memory and in the file; other programs
+    /// sharing the file drop the counts they could not write. Forgetting all that was learned, as
+    /// the Linux addon does, is this with [`super::Store::forget`].
     pub fn forget(&self) -> io::Result<()> {
         self.0.forget()
+    }
+
+    /// Whether abbreviations taken back are counted; on from `open`. The Linux addon counts while
+    /// its learning switch is on, whether Đoán dấu is on or not. Off still keeps as typed those
+    /// kept, and drops no count: each goes into the file as a change, so it needs no frozen mode.
+    pub fn set_learning(&self, on: bool) {
+        self.0.set_learning(on);
+    }
+
+    /// Whether a count makes the directory of the file when it is missing; on by default.
+    pub fn set_creating_dir(&self, on: bool) {
+        self.0.set_creating_dir(on);
+    }
+
+    /// Whether a count makes the file when it is missing; on by default. Off, as for a packaged
+    /// Windows app, whose new file only it would see, counts wait in memory until another program
+    /// makes the file, then go into it. Its `forget` fails while `<file>.forgets` is missing, as
+    /// it may not make that either.
+    pub fn set_creating_file(&self, on: bool) {
+        self.0.set_creating_file(on);
+    }
+
+    /// Forgets the counts kept in the file at `path` without opening it, emptying the file in
+    /// place, and tells the programs that have it open, those waiting for the file included. Only
+    /// `<path>.forgets` may be made, never the file or the directory; fails when that cannot be
+    /// written, as with no directory.
+    pub fn forget_file(path: &Path) -> io::Result<()> {
+        crate::shorthand::forget_file(path)
     }
 
     /// Every abbreviation with its text and whether the user keeps it as typed, by key, as the

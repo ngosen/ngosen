@@ -29,6 +29,25 @@ impl Disk {
         self.dirty = true;
     }
 
+    /// The counts changed other than by learning: the file must follow.
+    pub(super) fn changed(&mut self) {
+        self.dirty = true;
+    }
+
+    /// A word was forgotten: runs replayed on a reloaded file must not learn it again.
+    pub(super) fn forgot(&mut self, word: &str) {
+        for (run, _) in &mut self.pending {
+            for w in run.iter_mut() {
+                if w.as_deref()
+                    .is_some_and(|w| crate::tone::stored_spelling(w) == word)
+                {
+                    *w = None;
+                }
+            }
+        }
+        self.dirty = true;
+    }
+
     /// The counts were replaced: what was learned is gone, and the file must follow.
     pub(super) fn replaced(&mut self) {
         self.pending.clear();
@@ -229,7 +248,7 @@ impl Dictionary {
                 for (run, fade) in &disk.pending {
                     let run: Vec<Option<&str>> = run.iter().map(Option::as_deref).collect();
                     // Faded as `learn` faded it then, so the counts come out as they were.
-                    p.learn_fading(&run, *fade);
+                    p.learn_fading(&run, *fade, &self.pinned);
                 }
                 self.current = Arc::new(p);
                 disk.broken = None;

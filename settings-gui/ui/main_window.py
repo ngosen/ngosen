@@ -15,6 +15,7 @@ from qtpy.QtCore import QEvent, Qt, QTimer
 from qtpy.QtGui import QIcon, QKeySequence
 from qtpy.QtWidgets import (
     QApplication,
+    QCheckBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -23,6 +24,7 @@ from qtpy.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QShortcut,
@@ -492,19 +494,23 @@ class NgoSenSettingsWindow(QMainWindow):
                 _("Could not restore every default. Check that fcitx5 is running."),
             )
 
-    def _replace_all(self, write, done, failed):
-        """Runs a write that changes every page, with Undo back to what fcitx5 held just before."""
+    def _replace_all(self, write, done, failed, note=None):
+        """Runs a write that changes every page, with Undo back to what fcitx5 held just before.
+        note() gives a line to add once the write is done."""
         # Without it there is no way back from the write.
         before = settings_snapshot.take(self.dbus_handler)
         if before is None:
             self._show_message(failed, error=True)
             return
         ok = write()
+        # Learned words go in only once the settings did, as Undo cannot take them out.
+        extra = note() if note and ok else ""
         # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
         self.reload_pages()
         self._undo_to = before
         # Undo is the only way back from replacing whole lists, so it stays until closed.
-        self._show_message(done if ok else failed, undo=True, error=not ok, keep=True)
+        line = " ".join(filter(None, [done if ok else failed, extra]))
+        self._show_message(line, undo=True, error=not ok, keep=True)
 
     def _modified_pages(self):
         return [p for p in self._pages if hasattr(p, "is_modified") and p.is_modified()]
@@ -625,7 +631,30 @@ class NgoSenSettingsWindow(QMainWindow):
         self.read_per_app()
         self._refresh_statuses()
 
+    def ask_with_learned(self):
+        """Whether the backup takes what Đoán dấu learned, None when cancelled. Unticked at first:
+        a backup is often handed to others, and learned words can show what was typed."""
+        box = QMessageBox(self)
+        box.setWindowTitle(_("Export Backup"))
+        box.setText(_("Back up all settings to a file."))
+        box.setInformativeText(
+            _(
+                "What Đoán dấu learned can show sentences you typed. Leave it out of a file you"
+                " give to others."
+            )
+        )
+        tick = QCheckBox(_("Include what Đoán dấu learned"))
+        box.setCheckBox(tick)
+        box.setStandardButtons(QMessageBox.Ok | QMessageBox.Cancel)
+        box.setDefaultButton(QMessageBox.Ok)
+        if box.exec() != QMessageBox.Ok:
+            return None
+        return tick.isChecked()
+
     def on_export_backup(self):
+        with_learned = self.ask_with_learned()
+        if with_learned is None:
+            return
         name = f"ngosen-backup-{datetime.now():%Y%m%d-%H%M%S}.json"
         path, _filter = QFileDialog.getSaveFileName(
             self,
@@ -634,12 +663,12 @@ class NgoSenSettingsWindow(QMainWindow):
             _("JSON Backup (*.json);;All Files (*)"),
         )
         if path:
-            self.export_backup(path)
+            self.export_backup(path, with_learned)
 
-    def export_backup(self, path):
+    def export_backup(self, path, with_learned=False):
         self.save_pending()
         try:
-            backup.export(self.dbus_handler, path)
+            backup.export(self.dbus_handler, path, with_learned)
         except (OSError, ValueError) as e:
             self._show_message(_("Failed to export backup:\n") + str(e), error=True)
             return
@@ -667,6 +696,7 @@ class NgoSenSettingsWindow(QMainWindow):
             lambda: backup.apply(self.dbus_handler, data),
             _("Restored from {}.").format(os.path.basename(path)),
             _("Could not restore. Check that fcitx5 is running."),
+            lambda: backup.learned_note(self.dbus_handler, data),
         )
 
     def closeEvent(self, event):

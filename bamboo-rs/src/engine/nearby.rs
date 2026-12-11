@@ -8,11 +8,12 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use bamboo_core::Engine;
+use bamboo_core::{Engine, Mode, OutputOptions};
 use timsen::Nearby;
 
 use super::BambooEngine;
-use crate::text::without_diacritics;
+use crate::spelling::VietnameseSpelling;
+use crate::text::{has_any_vietnamese_vowel, without_diacritics};
 
 /// Each row of letter keys with how far it is shifted to the right of the top row, in key widths.
 const ROWS: [(&str, f32); 3] = [("qwertyuiop", 0.0), ("asdfghjkl", 0.25), ("zxcvbnm", 0.75)];
@@ -21,26 +22,33 @@ const ROWS: [(&str, f32); 3] = [("qwertyuiop", 0.0), ("asdfghjkl", 0.25), ("zxcv
 /// order or one key two places off, a key hit twice or once for twice, an extra key beside the
 /// one meant.
 const EASY: f64 = 1.0;
+/// The fewest keys a word erased and typed over must have for two slips to count as a typo.
+const TWO_SLIPS_KEYS: usize = 4;
+
 /// An extra key that is neither a repeat nor beside the key before or after it.
 const STRAY: f64 = 4.0;
 
 /// How far a word that keys typed in the wrong order would have made beats keeping the word
 /// typed, in timsen's units: a swap seldom makes another word.
-pub(crate) const SWAP_BONUS: f64 = 8.0;
+const SWAP_BONUS: f64 = 8.0;
 
 /// How far a word that the keys without an extra key beside its neighbour would have made beats
 /// keeping the word typed, once the next word ends: the next word has to agree, since such a key
 /// often makes another word.
 pub(crate) const BESIDE_BONUS: f64 = 8.0;
 
-/// The one fixing margin the extra key beside its neighbour earns its bonus at: the highest fixes
-/// only what is sure on its own, and at the lowest the bonus fixes too many words meant as typed.
+/// The highest fixing margin the extra key beside its neighbour earns its bonus at: the cautious
+/// margin fixes only what is sure on its own, and a bolder one must fix at least what this one does.
 pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
 
 /// How far a word with one key swapped for a key its touch may have meant beats keeping the word
 /// typed, in timsen's units: keys a phone takes from touches are far more often slips than words
 /// meant as typed. How likely that key was is in the slip's cost.
-pub(crate) const TOUCH_BONUS: f64 = 8.0;
+const TOUCH_BONUS: f64 = 8.0;
+
+/// How much further a touched slip beats keeping keys that start no Vietnamese syllable and spell
+/// no listed word (`rheem`): those are seldom meant when a touch says the finger was near a word.
+const NO_ONSET_BONUS: f64 = 4.0;
 
 /// The odds below which a touch is no evidence for a key: the bonus no longer covers the cost
 /// they add, which timsen counts twice.
@@ -59,6 +67,10 @@ pub struct Slip {
     pub beside: bool,
     /// A key swapped for one its touch may have meant.
     pub touched: bool,
+    /// A touched slip of keys that start no Vietnamese syllable and spell no listed word.
+    pub no_onset: bool,
+    /// The bonus a dearer touch to the same word still earns once its extra cost is paid.
+    pub carried: f64,
 }
 
 impl Slip {
@@ -69,6 +81,8 @@ impl Slip {
             swapped: true,
             beside: false,
             touched: false,
+            no_onset: false,
+            carried: 0.0,
         }
     }
 
@@ -78,6 +92,8 @@ impl Slip {
             swapped: false,
             beside: false,
             touched: false,
+            no_onset: false,
+            carried: 0.0,
         }
     }
 
@@ -91,6 +107,17 @@ impl Slip {
         }
     }
 
+    /// How far the slip itself makes its word beat keeping the keys typed, in timsen's units.
+    pub(crate) fn bonus(&self) -> f64 {
+        let swap = if self.swapped { SWAP_BONUS } else { 0.0 };
+        let touch = match (self.touched, self.no_onset) {
+            (true, true) => TOUCH_BONUS + NO_ONSET_BONUS,
+            (true, false) => TOUCH_BONUS,
+            (false, _) => 0.0,
+        };
+        swap.max(touch).max(self.carried)
+    }
+
     /// The slip to keep for a word two slips lead to. A touch costs less than its bonus, so it
     /// beats a slip with none; a key beside its neighbour has one only at a bold margin.
     fn cheaper(self, other: Slip) -> Slip {
@@ -101,14 +128,25 @@ impl Slip {
         if other.touched && plain(&self) {
             return other;
         }
+        // Rivals are weighed by cost alone, keeping the keys by cost and bonus, which timsen
+        // counts twice: a touch dearer than a swap to the same word keeps the swap's cost.
+        let with_touch = |cheap: Slip, dear: Slip| match cheap.swapped && dear.touched {
+            true => Slip {
+                carried: (dear.bonus() - 2.0 * (dear.cost - cheap.cost)).max(cheap.carried),
+                ..cheap
+            },
+            false => cheap,
+        };
         match self.cost.total_cmp(&other.cost) {
-            std::cmp::Ordering::Less => self,
-            std::cmp::Ordering::Greater => other,
+            std::cmp::Ordering::Less => with_touch(self, other),
+            std::cmp::Ordering::Greater => with_touch(other, self),
             std::cmp::Ordering::Equal => Slip {
                 cost: self.cost,
                 swapped: self.swapped || other.swapped,
                 beside: self.beside || other.beside,
                 touched: self.touched || other.touched,
+                no_onset: self.no_onset || other.no_onset,
+                carried: self.carried.max(other.carried),
             },
         }
     }
@@ -152,6 +190,8 @@ fn extra_key(prev: Option<u8>, here: u8, next: Option<u8>) -> Slip {
         swapped: false,
         beside: beside && !repeat && !MARK_KEYS.contains(&here),
         touched: false,
+        no_onset: false,
+        carried: 0.0,
     }
 }
 
@@ -376,17 +416,75 @@ impl BambooEngine {
         }
     }
 
+    /// Whether `typed`, taken as keys, is one slip from keys that type `meant`, or two easy slips
+    /// from `meant_keys` when there are enough keys for two not to make another word.
+    pub(crate) fn slips_to(&self, typed: &str, meant: &str, meant_keys: &str) -> bool {
+        let (keys, meant) = (typed.to_ascii_lowercase(), meant.to_lowercase());
+        if self.words_near(&keys).iter().any(|w| w.word == meant) {
+            return true;
+        }
+        let meant_keys = meant_keys.to_ascii_lowercase();
+        // A slip adds or drops at most one key.
+        if keys.chars().count() < TWO_SLIPS_KEYS
+            || meant_keys.is_empty()
+            || keys.len().abs_diff(meant_keys.len()) > 2
+        {
+            return false;
+        }
+        let easy = |keys: &str| {
+            (one_slip_away(keys, self.fix_marks).into_iter())
+                .filter(|(_, slip)| slip.cost <= EASY)
+                .map(|(keys, _)| keys)
+                .collect::<Vec<_>>()
+        };
+        easy(&keys)
+            .iter()
+            .any(|once| easy(once).contains(&meant_keys))
+    }
+
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest
-    /// slip that types it.
+    /// slip that types it. Keys that spell an English word were typed right unless a touch says
+    /// another key was meant.
     pub(crate) fn words_near(&self, keys: &str) -> Vec<WordNear> {
         let keys = keys.to_ascii_lowercase();
-        let mut slips = one_slip_away(&keys, self.fix_marks);
+        let mut slips = if self.english_words.contains(&keys) {
+            Vec::new()
+        } else {
+            one_slip_away(&keys, self.fix_marks)
+        };
         // Where a touch says how likely a key was, the keyboard rows only guessed.
-        let touched = touched_slips(&keys, &self.taps);
+        let mut touched = touched_slips(&keys, &self.taps);
+        // Only keys with touches pay for reading how they start.
+        if !touched.is_empty() && self.starts_no_word(&keys) {
+            for (_, slip) in &mut touched {
+                slip.no_onset = slip.touched;
+            }
+        }
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
         self.words_of(slips)
+    }
+
+    /// Whether `keys` start no Vietnamese syllable and neither they nor the word they show are an
+    /// English or kept word, so are seldom meant as typed.
+    fn starts_no_word(&self, keys: &str) -> bool {
+        let listed = |w: &str| self.english_words.contains(w) || self.keep_guard.contains(w);
+        if listed(keys) || (self.typing_alone().word_typed(keys)).is_some_and(|w| listed(&w)) {
+            return false;
+        }
+        // Which keys type a vowel depends on the input method and its settings (a leading w).
+        let mut engine = self.typed_alone(std::iter::empty());
+        for key in keys.chars() {
+            engine.process_key(key, Mode::Vietnamese);
+            if has_any_vietnamese_vowel(&engine.get_processed_str(OutputOptions::LOWER_CASE)) {
+                return false;
+            }
+            if !engine.is_vietnamese_prefix() {
+                return true;
+            }
+        }
+        false
     }
 
     /// The words that keys one slip away from `keys` would have typed and that differ from
@@ -491,6 +589,8 @@ mod tests {
                 swapped: true,
                 beside: false,
                 touched: false,
+                no_onset: false,
+                carried: 0.0,
             },
         );
         assert!(plain.cheaper(swap).swapped);
@@ -500,6 +600,8 @@ mod tests {
             swapped: true,
             beside: false,
             touched: false,
+            no_onset: false,
+            carried: 0.0,
         };
         assert!(!plain.cheaper(stray).swapped);
     }
@@ -521,6 +623,8 @@ mod tests {
                 swapped: true,
                 beside: false,
                 touched: false,
+                no_onset: false,
+                carried: 0.0,
             },
         );
         for slips in [
@@ -566,6 +670,8 @@ mod tests {
             swapped: true,
             beside: false,
             touched: false,
+            no_onset: false,
+            carried: 0.0,
         };
         assert_eq!(slip("retne", "trene"), Some(swapped));
         assert_eq!(slip("tenre", "trene"), Some(swapped));

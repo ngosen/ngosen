@@ -13,7 +13,7 @@ import ui_gtk
 from core.ngosen_call import TOO_OLD
 from learned_sample import SAVED, write
 
-from core import corrections, learned
+from core import corrections, learned, my_words
 
 CAN_RUN = ui_gtk.available() and window_display.can_show()
 
@@ -32,7 +32,7 @@ class GtkLearnedTest(unittest.TestCase):
         self.file = learned.path()
         write(self.file, SAVED)
         self.addCleanup(learned.remove_files, self.file)
-        self.dbus = FakeDBusHandler(values={"GuessDiacritics": "False"})
+        self.dbus = FakeDBusHandler(values={"GuessDiacritics": "False", "FixTypos": "False"})
         self.window = window.Window(None, self.dbus)
         self.addCleanup(self.window.destroy)
         self.window.present()
@@ -129,3 +129,62 @@ class GtkLearnedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
+class GtkLearnedWordsTest(unittest.TestCase):
+    def setUp(self):
+        Adw.init()
+        isolate(self)
+        self.dbus = FakeDBusHandler()
+        self.dbus.ngosen_answers = {
+            "LearnedNewWords": (True, "côg\t2\ngemini\t5"),
+            "ForgetLearnedWord": ("forgotten", ""),
+            "ReloadMyWords": ("loaded", ""),
+            "SaveLearned": ("unchanged", ""),
+            "ImportLearned": ("imported", ""),
+        }
+        self.window = window.Window(None, self.dbus)
+        self.addCleanup(self.window.destroy)
+        self.window.present()
+        _settle()
+        self.page = self.window.guessing
+        self.messages = []
+        self.page.show_message = lambda text, undo: self.messages.append(text)
+        self.words = self.page.learned_words
+        self.addCleanup(lambda: os.path.exists(my_words.path()) and os.remove(my_words.path()))
+
+    def test_new_words_are_listed_found_and_forgotten(self):
+        self.page.refresh_status()
+        self.assertEqual(self.words.list.get_subtitle(), "New words learned: 2.")
+        self.assertEqual([r.get_title() for r in self.words.word_rows], ["côg", "gemini"])
+        self.words.search.set_text("GEM")
+        self.assertEqual([r.get_title() for r in self.words.word_rows], ["gemini"])
+        self.words.forget("côg")
+        self.assertIn("ForgetLearnedWord", self.dbus.ngosen_calls)
+        self.assertIn("learned again", self.messages[-1])
+
+    def test_own_words_are_added_and_removed(self):
+        self.words.phrase.set_text(" công ty  Ngó Sen ")
+        self.words.add()
+        self.assertEqual(my_words.read(my_words.path()), ["công ty Ngó Sen"])
+        self.assertEqual([r.get_title() for r in self.words.phrase_rows], ["công ty Ngó Sen"])
+        self.assertEqual(self.words.phrase.get_text(), "")
+        self.words.remove("công ty Ngó Sen")
+        self.assertEqual(self.words.phrase_rows, [])
+
+    def test_a_saved_file_adds_back(self):
+        write(learned.path(), SAVED)
+        self.addCleanup(learned.remove_files, learned.path())
+        path = os.path.join(os.path.dirname(learned.path()), "out.json")
+        self.addCleanup(os.remove, path)
+        self.words.export_to(path)
+        self.words.import_from(path)
+        self.assertEqual(self.messages[-1], "Added what the file holds.")
+
+    def test_the_backup_asks_about_learned_words_unticked(self):
+        dialog = self.window.choose_backup_file()
+        _settle()
+        tick = dialog.get_extra_child()
+        self.assertFalse(tick.get_active())
+        dialog.close()

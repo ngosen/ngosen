@@ -10,6 +10,10 @@
 //! Windows by opening it with no sharing, trying again while another program has it open. It is
 //! written in place and never removed, since a packaged Windows app cannot create files that
 //! other programs see.
+//!
+//! A forget also adds a line to `<file>.forgets`, which only grows. A program that holds counts the
+//! file lacks, as when its last save failed, drops them when that file's length changes rather than
+//! write them back.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -26,7 +30,7 @@ const KEEP_AFTER: u8 = 2;
 
 /// A file changed less than this long before it was read may change again with the same time and
 /// length, as file times move in steps of a few milliseconds.
-const SETTLED_AFTER: Duration = Duration::from_secs(2);
+pub(crate) const SETTLED_AFTER: Duration = Duration::from_secs(2);
 
 /// However settled the file looks, it is read again this long after it was last read. Tests
 /// that hold the file must not see a slow machine cross it.
@@ -52,10 +56,41 @@ struct Kept {
     torn: bool,
     /// The stamp of the file when it was last read, once it had settled, and when that was.
     read_at: Option<(Stamp, Instant)>,
+    /// A count fails rather than make the directory of the file.
+    leaves_dir: bool,
+    /// With no file, counts wait in memory for one another program makes.
+    leaves_file: bool,
+    /// The length of the forgets file as last read, None until it is.
+    forgets_seen: Option<u64>,
     /// Whether the front end waits to hear of an expansion.
     awaits_use: bool,
     /// The expansion it waits for, once there is one: what was typed and what it became.
     first_use: Option<(String, String)>,
+}
+
+impl Kept {
+    /// Drops the counts memory holds beyond the file once another program forgot them. Called
+    /// with the file locked, when there is one; returns whether it dropped.
+    fn catch_up(&mut self, path: &Path) -> io::Result<bool> {
+        let mark = read_forgets(path)?;
+        let forgotten = match self.forgets_seen {
+            Some(seen) => seen != mark,
+            // Counts made while the file could not be read may be from before a forget, if any.
+            None => mark > 0 && (self.torn || !self.unsaved.keys.is_empty()),
+        };
+        if forgotten {
+            self.taken_back.clear();
+            self.unsaved = Unsaved::default();
+            self.torn = false;
+        }
+        self.forgets_seen = Some(mark);
+        Ok(forgotten)
+    }
+
+    /// Whether memory holds counts the file at hand lacks, which a forget elsewhere would drop.
+    fn holds_more(&self, has_file: bool) -> bool {
+        self.torn || !self.unsaved.keys.is_empty() || (!has_file && !self.taken_back.is_empty())
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -132,6 +167,13 @@ impl Unsaved {
     }
 }
 
+/// The counts as the file holds them.
+fn lines(counts: &BTreeMap<String, u8>) -> String {
+    (counts.iter())
+        .map(|(key, n)| format!("{key}\t{n}\n"))
+        .collect()
+}
+
 fn set_count(counts: &mut BTreeMap<String, u8>, key: &str, n: u8) {
     match n {
         0 => counts.remove(key),
@@ -141,7 +183,7 @@ fn set_count(counts: &mut BTreeMap<String, u8>, key: &str, n: u8) {
 
 /// What tells one state of the file from another, and when it last changed.
 #[cfg(unix)]
-type Stamp = (u64, u64, i64, i64, u64);
+pub(crate) type Stamp = (u64, u64, i64, i64, u64);
 
 /// The file, its change time and its length. Unlike the modification time, no program can set
 /// the change time, so a copy that keeps the time of the file it replaces still shows.
@@ -155,7 +197,7 @@ fn stamp(meta: &fs::Metadata) -> Option<(Stamp, SystemTime)> {
 }
 
 #[cfg(not(unix))]
-type Stamp = (SystemTime, u64);
+pub(crate) type Stamp = (SystemTime, u64);
 
 /// The modification time and length: the change time needs more than std gives elsewhere, so
 /// `REREAD_AFTER` bounds how long a copy that keeps the time can go unseen.
@@ -166,7 +208,7 @@ fn stamp(meta: &fs::Metadata) -> Option<(Stamp, SystemTime)> {
 }
 
 /// The stamp of a file, if it changed long enough before `now` that any later change shows in it.
-fn settled(meta: io::Result<fs::Metadata>, now: SystemTime) -> Option<Stamp> {
+pub(crate) fn settled(meta: io::Result<fs::Metadata>, now: SystemTime) -> Option<Stamp> {
     let (stamp, changed) = stamp(&meta.ok()?)?;
     let age = now.duration_since(changed).ok()?;
     (age >= SETTLED_AFTER).then_some(stamp)
@@ -207,6 +249,16 @@ impl Shorthand {
         self.kept().learning = on;
     }
 
+    /// Whether a count makes the directory of the file when it is missing.
+    pub fn set_creating_dir(&self, on: bool) {
+        self.kept().leaves_dir = !on;
+    }
+
+    /// Whether a count makes the file when it is missing.
+    pub fn set_creating_file(&self, on: bool) {
+        self.kept().leaves_file = !on;
+    }
+
     /// Holds the next expansion for `take_first_use`.
     pub fn await_use(&self) {
         self.kept().awaits_use = true;
@@ -236,6 +288,7 @@ impl Shorthand {
             kept.unsaved = Unsaved::default();
             kept.torn = false;
             kept.read_at = None;
+            kept.forgets_seen = None;
         }
         kept.path = Some(path.to_path_buf());
         self.read_back(&mut kept, true);
@@ -252,10 +305,9 @@ impl Shorthand {
         let Some(path) = kept.path.clone() else {
             return;
         };
-        if kept.torn {
-            return;
-        }
+        // Memory holding more than the file must see a forget that left the file as it was.
         if !again
+            && !kept.holds_more(true)
             && let Some((stamp, at)) = &kept.read_at
             && at.elapsed() < REREAD_AFTER
             && settled(fs::metadata(&path), SystemTime::now()).as_ref() == Some(stamp)
@@ -263,8 +315,14 @@ impl Shorthand {
             return;
         }
         kept.read_at = None;
+        let file = open_locked(&path, false, false);
+        // A forgets file that cannot be read leaves the counts known so far.
+        let _ = kept.catch_up(&path);
+        if kept.torn {
+            return;
+        }
         // Without the file, the counts known so far are the best guess.
-        let Ok(mut file) = open_locked(&path, false, false) else {
+        let Ok(mut file) = file else {
             return;
         };
         if let Ok(text) = read_all(&mut file) {
@@ -304,40 +362,111 @@ impl Shorthand {
         // None when there is no file, as when it was removed while counting.
         let file = match open_locked(&path, true, false) {
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(e),
-            Ok(mut file) => match read_all(&mut file) {
+            opened => opened.map(Some),
+        };
+        let has_file = matches!(file, Ok(Some(_)));
+        if let Err(e) = kept.catch_up(&path)
+            && kept.holds_more(has_file)
+        {
+            // What memory holds may have been forgotten, so it waits until that can be told.
+            match change {
+                // A clear held for the file would also wipe counts written after it.
+                Change::Forget => {
+                    kept.taken_back.clear();
+                    kept.unsaved = Unsaved::default();
+                    kept.torn = false;
+                }
+                Change::Count(..) if hold => {
+                    change.apply_to(&mut kept.taken_back);
+                    kept.unsaved.add(&change);
+                }
+                Change::Count(..) => {}
+            }
+            return Err(e);
+        }
+        let told = match change {
+            Change::Forget => self.tell_own_forget(kept, &path, has_file),
+            Change::Count(..) => Ok(()),
+        };
+        let file = match (file, &change) {
+            // A file made since it was found missing may hold counts from before the forget.
+            (Ok(None), Change::Forget) => match open_locked(&path, true, false) {
+                Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+                opened => opened.map(Some),
+            },
+            (file, _) => file,
+        };
+        let file = file.and_then(|file| match file {
+            None => Ok(None),
+            Some(mut file) => match read_all(&mut file) {
                 Ok(text) => Ok(Some((Some(text), file))),
                 // A torn file is written over from memory, unread.
                 Err(_) if kept.torn => Ok(Some((None, file))),
                 Err(e) => Err(e),
             },
-        };
-        let before = match &file {
+        });
+        let mut before = match &file {
             Ok(Some((Some(text), _))) if !kept.torn => self.with_unsaved(kept, text),
             _ => kept.taken_back.clone(),
         };
         let mut counts = before.clone();
         change.apply_to(&mut counts);
-        let new: String = (counts.iter())
-            .map(|(key, n)| format!("{key}\t{n}\n"))
-            .collect();
+        if matches!(file, Ok(None)) && kept.leaves_file {
+            kept.taken_back = counts;
+            match &change {
+                // With no file, nothing is left for one made later to lose.
+                Change::Forget => {
+                    kept.unsaved = Unsaved::default();
+                    kept.torn = false;
+                }
+                // Made into the file once another program makes it.
+                Change::Count(..) if hold => kept.unsaved.add(&change),
+                // Not held, so the key's own steps go too, or they would make it again.
+                Change::Count(key, _) => {
+                    kept.unsaved.keys.remove(key);
+                }
+            }
+            return told;
+        }
         let mut torn = false;
         let saved = match file {
             Err(e) => Err(e),
-            Ok(Some((Some(text), _))) if text == new => Ok(()),
-            Ok(Some((_, mut file))) => write_over(&mut file, &new, &mut torn),
-            Ok(None) if new.is_empty() => Ok(()),
-            Ok(None) => open_locked(&path, true, true).and_then(|mut file| {
+            Ok(Some((Some(text), _))) if text == lines(&counts) => Ok(()),
+            Ok(Some((_, mut file))) => write_over(&mut file, &lines(&counts), &mut torn),
+            Ok(None) if counts.is_empty() => Ok(()),
+            Ok(None) => match kept.leaves_dir {
+                true => Ok(()),
+                false => make_private_dir(&path),
+            }
+            .and_then(|()| open_locked(&path, true, true))
+            .and_then(|mut file| {
+                // Since the file was found missing, another program may have forgotten the counts,
+                // or made the file and written it first.
+                match kept.catch_up(&path) {
+                    Ok(true) => before.clear(),
+                    Err(e) if kept.holds_more(false) => {
+                        // The file this save created holds no counts, as memory knows.
+                        torn = true;
+                        return Err(e);
+                    }
+                    _ => {}
+                }
+                let text = read_all(&mut file)?;
+                if !text.is_empty() {
+                    before = self.with_unsaved(kept, &text);
+                }
+                counts = before.clone();
+                change.apply_to(&mut counts);
                 // The file this save created holds no counts until it works, whatever fails.
-                torn = true;
-                write_over(&mut file, &new, &mut torn)
+                torn = text.is_empty();
+                write_over(&mut file, &lines(&counts), &mut torn)
             }),
         };
         if saved.is_ok() {
             kept.taken_back = counts;
             kept.unsaved = Unsaved::default();
             kept.torn = false;
-            return saved;
+            return told;
         }
         // Part of a save holds part of the changes, which made again would count twice. Rather
         // than put the file back, which can fail the same way, memory is the counts until a save
@@ -349,6 +478,20 @@ impl Shorthand {
             kept.unsaved.add(&change);
         }
         saved
+    }
+
+    /// Counts a forget made here beside the file at `path`, so that other programs drop what they
+    /// hold.
+    fn tell_own_forget(&self, kept: &mut Kept, path: &Path, has_file: bool) -> io::Result<()> {
+        match tell_forget(path, !kept.leaves_file) {
+            Ok(mark) => {
+                kept.forgets_seen = Some(mark);
+                Ok(())
+            }
+            // With neither file there and none to be made, no program saved counts to forget.
+            Err(_) if !has_file && !kept.leaves_file && !forgets_path(path).exists() => Ok(()),
+            Err(e) => Err(e),
+        }
     }
 
     /// The user took the expansion of `word` back with Backspace.
@@ -415,9 +558,6 @@ impl Shorthand {
 /// Opens the counts file to read, and to `change`, locked against every other program that keeps
 /// counts in it until the file is dropped.
 fn open_locked(path: &Path, change: bool, create: bool) -> io::Result<fs::File> {
-    if create {
-        make_private_dir(path)?;
-    }
     let mut options = fs::OpenOptions::new();
     options
         .read(true)
@@ -426,11 +566,28 @@ fn open_locked(path: &Path, change: bool, create: bool) -> io::Result<fs::File> 
         .truncate(false);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    open_alone(&options, path)
+    open_alone(&options, path, KEY_TRIES)
+}
+
+/// Another program holds the file only to change a line; a key must not wait much longer.
+const KEY_TRIES: u32 = 20;
+
+/// Opens the file at `path`, creating it, and its directory with `make_dir`, as a lock against
+/// every other program that opens it so, until the file is dropped. Waits longer than a count
+/// does, as a save may hold it a while.
+pub(crate) fn lock_file(path: &Path, make_dir: bool) -> io::Result<fs::File> {
+    if make_dir {
+        make_private_dir(path)?;
+    }
+    let mut options = fs::OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    open_alone(&options, path, 400)
 }
 
 #[cfg(unix)]
-fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+fn open_alone(options: &fs::OpenOptions, path: &Path, _tries: u32) -> io::Result<fs::File> {
     use std::os::fd::AsRawFd;
     let file = options.open(path)?;
     loop {
@@ -446,12 +603,11 @@ fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
 }
 
 #[cfg(windows)]
-fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+fn open_alone(options: &fs::OpenOptions, path: &Path, tries: u32) -> io::Result<fs::File> {
     const ERROR_SHARING_VIOLATION: i32 = 32;
     let mut options = options.clone();
     std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
-    // Another program holds the file only to change a line; a key must not wait much longer.
-    for _ in 0..20 {
+    for _ in 0..tries {
         match options.open(path) {
             Err(e) if e.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => {
                 std::thread::sleep(std::time::Duration::from_millis(5));
@@ -463,7 +619,7 @@ fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
 }
 
 #[cfg(not(any(unix, windows)))]
-fn open_alone(options: &fs::OpenOptions, path: &Path) -> io::Result<fs::File> {
+fn open_alone(options: &fs::OpenOptions, path: &Path, _tries: u32) -> io::Result<fs::File> {
     options.open(path)
 }
 
@@ -489,6 +645,10 @@ fn make_private_dir(path: &Path) -> io::Result<()> {
     let Some(dir) = path.parent() else {
         return Ok(());
     };
+    // Not even asked for when it exists: a packaged Windows app's new directory is its own.
+    if dir.is_dir() {
+        return Ok(());
+    }
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -521,10 +681,66 @@ fn unfinished(path: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
+/// Empties the counts file at `path` in place, as `Shorthand::forget` does, without making it or
+/// its directory, and counts the forget beside it, making the forgets file if need be. Fails when
+/// that cannot be counted, as programs waiting for the file would keep their counts.
+pub fn forget_file(path: &Path) -> io::Result<()> {
+    let locked = |path| match open_locked(path, true, false) {
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        opened => opened.map(Some),
+    };
+    // Counted under the file's lock, so that a program reading or saving sees both or neither.
+    let file = locked(path)?;
+    let told = tell_forget(path, true);
+    // A file made since it was found missing may hold counts from before the forget.
+    let file = match file {
+        None => locked(path)?,
+        file => file,
+    };
+    if let Some(mut file) = file {
+        write_over(&mut file, "", &mut false)?;
+    }
+    told?;
+    match fs::remove_file(unfinished(path)) {
+        Err(e) if e.kind() != ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// The file that counts the forgets of the counts file at `path`.
+fn forgets_path(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".forgets");
+    PathBuf::from(name)
+}
+
+/// The length of the forgets file of the counts file at `path`, 0 when there is none.
+fn read_forgets(path: &Path) -> io::Result<u64> {
+    match fs::metadata(forgets_path(path)) {
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(0),
+        Ok(meta) if !meta.is_file() => Err(io::Error::new(ErrorKind::InvalidData, "not a file")),
+        meta => meta.map(|meta| meta.len()),
+    }
+}
+
+/// Adds a forget to the counts file at `path`, making the forgets file only with `create`, and
+/// never its directory. A single byte is written whole or not at all, so the length only grows.
+/// Returns the new length.
+fn tell_forget(path: &Path, create: bool) -> io::Result<u64> {
+    let mut options = fs::OpenOptions::new();
+    options.append(true).create(create);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let mut file = options.open(forgets_path(path))?;
+    file.write_all(b"\n")?;
+    Ok(file.metadata()?.len())
+}
+
 /// Removes the file the counts are kept in and a save of it left half-way; what is not there is
 /// already forgotten.
 pub fn remove_file(path: &Path) -> io::Result<()> {
-    for each in [path, &unfinished(path)] {
+    // The unfinished one first: a failure then leaves the file and what was saved in step.
+    for each in [&unfinished(path), path] {
         match fs::remove_file(each) {
             Err(e) if e.kind() != ErrorKind::NotFound => return Err(e),
             _ => {}
@@ -572,6 +788,35 @@ mod tests {
         assert_eq!(s.get("ko"), None);
         assert_eq!(s.get("Ko"), None);
         assert_eq!(s.get("dc"), Some("được"));
+    }
+
+    #[test]
+    fn a_count_leaves_a_missing_directory_alone_when_told_to() {
+        let dir = TempDir::new("kept-no-dir");
+        let s = shorthand(true);
+        s.set_creating_dir(false);
+        s.keep_in(&dir.0.join("kept"));
+        s.taken_back("ko");
+        s.taken_back("ko");
+        assert!(!dir.0.exists());
+        assert_eq!(s.get("ko"), None, "held in memory");
+    }
+
+    #[test]
+    fn counts_wait_in_memory_for_a_file_another_program_makes() {
+        let dir = TempDir::new("kept-not-made");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        assert_eq!(s.get("ko"), None, "held in memory");
+        assert!(!path.exists());
+        fs::write(&path, "dc\t1\n").unwrap();
+        s.taken_back("dc");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
     }
 
     #[test]
@@ -870,6 +1115,188 @@ mod tests {
         assert_eq!(s.get("dc"), None, "the count read stays");
         s.expand_again("ko").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\n");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_forget_elsewhere_drops_a_save_cut_short() {
+        if !in_own_process("shorthand::tests::a_forget_elsewhere_drops_a_save_cut_short") {
+            return;
+        }
+        let dir = TempDir::new("kept-short-forgot");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, "dc\t1\n").unwrap();
+        let s = shorthand(true);
+        s.keep_in(&path);
+        // Each save of `ko` stops after `dc\t1\n`.
+        with_files_up_to(5, || {
+            s.taken_back("ko");
+            s.taken_back("ko");
+        });
+        assert_eq!(s.get("ko"), None);
+        forget_file(&path).unwrap();
+        // Another program keeps `dc` after the forget.
+        fs::write(&path, "dc\t2\n").unwrap();
+        s.taken_back("ko");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t1\n");
+        assert_eq!(s.get("ko"), Some("không"));
+    }
+
+    #[test]
+    fn a_forget_without_a_file_leaves_counts_made_later() {
+        let dir = TempDir::new("kept-forgot-before-file");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        // Made by the program that may make files.
+        fs::write(forgets_path(&path), "").unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        s.forget().unwrap();
+        // Another program makes the file after the forget.
+        fs::write(&path, "dc\t2\n").unwrap();
+        assert_eq!(s.get("dc"), None);
+        s.taken_back("ko");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t1\n");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_forget_retried_after_its_count_failed_still_shows() {
+        if !in_own_process("shorthand::tests::a_forget_retried_after_its_count_failed_still_shows")
+        {
+            return;
+        }
+        let dir = TempDir::new("kept-forgets-short");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        forget_file(&path).unwrap();
+        // A directory where the file should be fails every save, even as root.
+        fs::create_dir(&path).unwrap();
+        let s = shorthand(true);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        fs::remove_dir(&path).unwrap();
+        with_files_up_to(0, || assert!(forget_file(&path).is_err()));
+        forget_file(&path).unwrap();
+        s.taken_back("dc");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\n");
+    }
+
+    #[test]
+    fn counts_made_while_the_forgets_file_was_unreadable_are_dropped() {
+        let dir = TempDir::new("kept-forgets-unknown");
+        let path = dir.0.join("kept");
+        // A directory where the forgets file goes cannot be read, even as root.
+        fs::create_dir_all(forgets_path(&path)).unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        fs::remove_dir(forgets_path(&path)).unwrap();
+        forget_file(&path).unwrap();
+        assert_eq!(s.get("ko"), Some("không"));
+    }
+
+    #[test]
+    fn counts_made_while_the_forgets_file_was_unreadable_stay_with_no_forget() {
+        let dir = TempDir::new("kept-forgets-none-yet");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(forgets_path(&path)).unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        fs::remove_dir(forgets_path(&path)).unwrap();
+        assert_eq!(s.get("ko"), None);
+    }
+
+    #[test]
+    fn a_forget_that_may_not_make_the_forgets_file_fails_beside_counts() {
+        let dir = TempDir::new("kept-forgets-not-made");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, "ko\t2\n").unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        assert!(
+            s.forget().is_err(),
+            "a program holding counts could not be told"
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), "");
+    }
+
+    #[test]
+    fn a_failed_forget_without_a_file_leaves_counts_made_later() {
+        let dir = TempDir::new("kept-forget-failed");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(forgets_path(&path)).unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        assert!(s.forget().is_err());
+        fs::remove_dir(forgets_path(&path)).unwrap();
+        // Another program makes the file after the forget.
+        fs::write(&path, "dc\t2\n").unwrap();
+        assert_eq!(s.get("dc"), None);
+    }
+
+    #[test]
+    fn expanding_again_without_a_file_leaves_counts_made_later() {
+        let dir = TempDir::new("kept-expand-no-file");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        s.expand_again("ko").unwrap();
+        assert_eq!(s.get("ko"), Some("không"));
+        // Another program keeps it after that.
+        fs::write(&path, "ko\t2\n").unwrap();
+        assert_eq!(s.get("ko"), None);
+    }
+
+    #[test]
+    fn a_forget_that_cannot_count_itself_fails_without_a_file() {
+        let dir = TempDir::new("kept-forgets-unwritable");
+        let path = dir.0.join("kept");
+        // A directory where the forgets file goes cannot be read or written, even as root.
+        fs::create_dir_all(forgets_path(&path)).unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        assert!(s.forget().is_err());
+    }
+
+    #[test]
+    fn a_forget_that_leaves_the_file_as_it_was_shows_at_the_next_word() {
+        let dir = TempDir::new("kept-forgot-settled");
+        let path = dir.0.join("kept");
+        // A directory where the file should be fails every save, even as root.
+        fs::create_dir_all(&path).unwrap();
+        let s = shorthand(true);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        fs::remove_dir(&path).unwrap();
+        fs::write(&path, "").unwrap();
+        std::thread::sleep(SETTLED_AFTER + Duration::from_millis(100));
+        assert_eq!(s.get("ko"), None, "read back with the count it lacks");
+        let other = shorthand(true);
+        other.keep_in(&path);
+        other.forget().unwrap();
+        assert_eq!(s.get("ko"), Some("không"));
     }
 
     #[test]

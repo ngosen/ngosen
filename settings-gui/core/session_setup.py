@@ -233,6 +233,10 @@ def set_environment(env):
     if not _write_new(path, env_text):
         return False, None
     _reload_user_environment()
+    if env_text == GNOME_ENV:
+        # GNOME put IBus into the running user manager at login, and values set there win over
+        # environment.d until it stops, which a quick re-login does not do.
+        _succeeds(["systemctl", "--user", "set-environment", *env_text.splitlines()])
     undo_im_config = None
     # Debian's im-config otherwise picks IBus for X11 sessions and overrides these variables.
     if env_text == GNOME_ENV and has_im_config() and _im_config_choice(env) is None:
@@ -241,9 +245,43 @@ def set_environment(env):
     def undo():
         removed = _remove_if_holds(path, env_text)
         _reload_user_environment()
+        if env_text == GNOME_ENV:
+            _succeeds(["systemctl", "--user", "unset-environment", *wanted])
         return removed and (undo_im_config is None or undo_im_config())
 
     return True, undo
+
+
+def fcitx_values(saved):
+    """The GNOME assignments in saved environment.d values that hold what setup writes."""
+    pairs = (line.split("=", 1) for line in GNOME_ENV.splitlines())
+    return [f"{name}={value}" for name, value in pairs if saved.get(name) == value]
+
+
+def apply_environment_command(values):
+    return "systemctl --user set-environment " + " ".join(values)
+
+
+def apply_environment(env):
+    """Returns (done, None). The values GNOME set at an earlier login outlast environment.d in the
+    running user manager, and a quick re-login keeps that manager."""
+    values = fcitx_values(saved_environment(env))
+    if not values:
+        return False, None
+    return _succeeds(["systemctl", "--user", "set-environment", *values]), None
+
+
+def user_manager_environment():
+    """The running systemd user manager's variables, or None when it cannot be asked."""
+    try:
+        out = subprocess.run(
+            ["systemctl", "--user", "show-environment"], capture_output=True, text=True, timeout=5
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    return dict(line.split("=", 1) for line in out.stdout.splitlines() if "=" in line)
 
 
 def use_im_config(env):

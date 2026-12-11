@@ -212,7 +212,7 @@ int main() {
     older.setValueByPath("SettingsVersion", "3");
     engine.setConfig(older);
     check("a removed choice written live becomes Three times", engine.config().keepAfter.value() == fcitx::KeepAfter::ThreeTimes);
-    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 4);
+    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 5);
 
     TestInputContext context(&testInstance.instance);
     auto&            ui    = testInstance.instance.userInterfaceManager();

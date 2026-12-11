@@ -80,6 +80,7 @@ namespace ngosen::test {
         (void)initialized;
         // Tests of plain typing should not depend on the guessing table; those that guess turn it on.
         options_.guessDiacritics = false;
+        options_.fixTypos        = false;
 
         char* empty[] = {nullptr};
         macroTable_   = NewMacroTable(empty);

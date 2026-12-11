@@ -29,6 +29,7 @@ use packed::Packed;
 
 mod diacritics;
 mod elongated;
+mod learned_lists;
 mod nearby;
 mod offered;
 mod packed;
@@ -41,7 +42,10 @@ pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
 pub(crate) use diacritics::words_of;
-pub use diacritics::{Diacritics, Learning, Piece, RevertScope, Tried, TriedWord, fading};
+pub use diacritics::{
+    Diacritics, Learning, LearningMode, Piece, RevertScope, Tried, TriedWord, fading,
+};
+pub use learned_lists::{LearnedLists, Part};
 /// The Vietnamese spelling list the Linux addon installs as `vietnamese.cm.dict`.
 pub(crate) use offered::LISTED as LISTED_WORDS;
 
@@ -65,6 +69,8 @@ pub const KEY_SPACE: u32 = 0x020;
 pub const KEY_TAB: u32 = 0xff09;
 pub const KEY_RETURN: u32 = 0xff0d;
 pub const KEY_KP_ENTER: u32 = 0xff8d;
+const KEY_CONTROL_L: u32 = 0xffe3;
+const KEY_CONTROL_R: u32 = 0xffe4;
 
 /// The input methods the addon offers, in the order it lists them.
 pub const INPUT_METHOD_NAMES: [&str; 7] = [
@@ -456,6 +462,13 @@ pub struct BambooEngine {
     reopened_word: Option<String>,
     /// Đoán dấu's learning epoch when `reopened_word` was set: a forget since then counts nothing.
     reopened_since: u64,
+    /// The word as its keys showed it when Backspace first went into it, until it is erased.
+    erasing: Option<String>,
+    /// Whether Backspace went into the word being typed, or text rebuilt it: either way its keys
+    /// are no longer all typed ones.
+    erase_seen: bool,
+    /// The slip last erased whole before Space: reopened as it, a word is typed over by keys alone.
+    erased_word: Option<String>,
     /// The single word the last commit held, which Backspace may reopen to type over.
     last_word: Option<String>,
     /// Whether words typed over are learned and corrected here: only where Backspace gives a
@@ -489,6 +502,7 @@ pub struct BambooEngine {
     pub(crate) fix_marks: bool,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
+    adds_marks: bool,
     /// The most words a phrase in the box may have; under 2 offers none.
     phrase_words: usize,
     /// The words the suggestion box last showed, for a pick to take.
@@ -570,6 +584,9 @@ impl BambooEngine {
             expanded_correction: false,
             reopened_word: None,
             reopened_since: 0,
+            erasing: None,
+            erase_seen: false,
+            erased_word: None,
             last_word: None,
             corrects: false,
             in_shell: false,
@@ -585,6 +602,7 @@ impl BambooEngine {
             private_field: false,
             fix_marks: false,
             suggesting: false,
+            adds_marks: true,
             phrase_words: 0,
             suggested: Vec::new(),
             suggested_for: (String::new(), 0),
@@ -1469,13 +1487,16 @@ impl BambooEngine {
         } else {
             self.reopened_word.take()
         };
+        let by_erase = reopened.is_some() && reopened == self.erased_word;
         if self.shell_fixing.is_some() {
             self.note_shell_context(&s);
         }
         self.glued = false;
+        self.erase_seen = false;
         if !self.corrects
             && self.in_shell
             && !self.private_field
+            && !by_erase
             && let (Some(learning), Some(reopened)) = (&self.shell_learning, reopened.as_deref())
         {
             // A command typed over is no slip to learn, and only a Vietnamese word has marks.
@@ -1486,7 +1507,7 @@ impl BambooEngine {
                 && without_diacritics(word) != word
                 && self.may_be_corrected(reopened)
             {
-                diacritics::typed_over(learning, &self.dictionary, reopened, word);
+                diacritics::typed_over(learning, &self.dictionary, reopened, word, false);
             } else {
                 learning.uncount_typed_over(&reopened.to_lowercase());
             }
@@ -1504,6 +1525,8 @@ impl BambooEngine {
         {
             let d = Arc::make_mut(&mut shared);
             d.set_style(self.guess_style());
+            let method = self.preeditor.input_method();
+            d.set_mark_keys(method.keys(), method.tone_keys());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if let Some(reopened) =
@@ -1514,7 +1537,14 @@ impl BambooEngine {
                     && diacritics::words_of(&s).len() == 1
                     && self.may_be_corrected(&reopened)
                 {
-                    d.typed_over(&reopened, word);
+                    let keys = self.raw_text();
+                    let keys = keys.trim_end_matches(|c: char| !c.is_ascii_alphabetic());
+                    let near = self.slips_to(&reopened, word, keys);
+                    if by_erase && !near {
+                        d.not_typed_over(&reopened);
+                    } else {
+                        d.typed_over(&reopened, word, near);
+                    }
                 } else {
                     d.not_typed_over(&reopened);
                 }
@@ -1690,8 +1720,20 @@ impl BambooEngine {
             }
             return false;
         }
+        if !std::mem::replace(&mut self.erase_seen, true) {
+            // Only keys shown as typed are sure to be the keys of the word erased.
+            let shown = self.get_preedit_string();
+            let replaces = self.reopened_word.is_none() || self.reopened_word == self.erased_word;
+            self.erasing = (replaces && shown == self.raw_text()).then_some(shown);
+        }
         if self.rune_count() == 1 {
+            let erased = self.erasing.take();
             self.commit_preedit_and_reset(String::new());
+            // A slip erased whole is typed over as a word reopened is.
+            if let Some(word) = erased {
+                self.reopen_word(word.clone());
+                self.erased_word = Some(word);
+            }
             return true;
         }
         if let Some(kept) = self.kept.take() {
@@ -1792,6 +1834,9 @@ impl BambooEngine {
 
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
+        if key_val != KEY_BACKSPACE {
+            self.erasing = None;
+        }
         self.dropped_word.clear();
         self.tail_dropped_from.clear();
         self.expanded_from.clear();
@@ -1861,6 +1906,10 @@ impl BambooEngine {
                         .unwrap_or_else(|| self.text_of_finished_word()),
                     _ => self.text_of_finished_word(),
                 };
+                // Ctrl+Backspace takes the word away, so it typed over nothing.
+                if matches!(key_val, KEY_BACKSPACE | KEY_CONTROL_L | KEY_CONTROL_R) {
+                    self.reopened_word = None;
+                }
                 self.commit_preedit_and_reset(text);
             }
             // Backspace past the word, an arrow or Enter: nothing typed next replaces it.
@@ -2015,8 +2064,17 @@ impl BambooEngine {
     ) {
         let mut diacritics = Diacritics::new(dictionary, learning);
         diacritics.set_suggesting(self.suggesting);
+        diacritics.set_adding_marks(self.adds_marks);
         diacritics.set_spelling(Arc::clone(&self.dictionary));
+        diacritics.set_english(Arc::clone(&self.english_words));
         self.diacritics = Some(Arc::new(diacritics));
+    }
+
+    pub fn set_english_words(&mut self, words: Arc<WordList>) {
+        if let Some(d) = self.diacritics_mut() {
+            d.set_english(Arc::clone(&words));
+        }
+        self.english_words = words;
     }
 
     /// A copy that tries a key shares Đoán dấu and gets its own only when it writes to it.
@@ -2053,6 +2111,15 @@ impl BambooEngine {
     /// It needs fixing on and a field whose earlier words can change. Off until asked for.
     pub fn set_fix_marks(&mut self, on: bool) {
         self.fix_marks = on;
+    }
+
+    /// Whether Đoán dấu adds marks to words typed without them. Off, it only fixes mistyped
+    /// syllables, and a fix keeps the marks its keys typed: `phmi` becomes `phim`.
+    pub fn set_adding_marks(&mut self, on: bool) {
+        self.adds_marks = on;
+        if let Some(d) = self.diacritics_mut() {
+            d.set_adding_marks(on);
+        }
     }
 
     /// The margin Đoán dấu fixes syllables nothing knows (`phmi` to `phím`) by in runs started
@@ -2112,11 +2179,13 @@ impl BambooEngine {
 
     /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
     pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
+        self.set_adding_marks(guessing.adds_marks);
         if let Some(d) = self.diacritics_mut() {
             d.set_plain_meant(guessing.plain_words_meant);
             d.set_next_always(guessing.next_words_always);
             d.set_space_settles(guessing.space_settles);
             d.set_changes_nothing(guessing.changes_nothing);
+            d.set_fixing(guessing.fixing.margin());
         }
     }
 
@@ -2276,6 +2345,8 @@ impl BambooEngine {
     pub fn reset(&mut self) {
         self.next_tap = None;
         self.reopened_word = None;
+        self.erased_word = None;
+        self.erasing = None;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.revertable = false;
@@ -2452,6 +2523,7 @@ impl BambooEngine {
     fn reopen_word(&mut self, word: String) {
         self.reopened_since = (self.diacritics.as_ref()).map_or(0, |d| d.learning_epoch());
         self.reopened_word = Some(word);
+        self.erased_word = None;
     }
 
     /// Counts the abbreviation last expanded as kept by the user, against the table that expanded
@@ -2480,6 +2552,12 @@ impl BambooEngine {
             d.reset();
         }
         self.rebuild_preedit(text);
+        self.erasing = None;
+        self.erase_seen = true;
+        // Text from the field was not typed over the word erased.
+        if self.reopened_word.is_some() && self.reopened_word == self.erased_word {
+            self.reopened_word = None;
+        }
         self.word_may_start(opens);
     }
 

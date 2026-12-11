@@ -296,3 +296,32 @@ fn a_peek_teaches_nothing() {
         assert_eq!(times_learned(&store, "bàn") > 0, real, "real: {real}");
     }
 }
+
+#[test]
+fn a_whole_run_gives_no_marks_to_a_word_left_plain_once_later_words_come() {
+    let dir = TempDir::new("runs-left-plain");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.engine.set_whole_run(true);
+    // The words after it read còn, but con was left plain when its Space came.
+    assert_eq!(field(&mut t, "Mai con "), "Mai con ");
+    let mut text = "Mai con ".to_string();
+    for c in "phai di lam⏎".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "Mai con phải đi làm");
+}
+
+#[test]
+fn a_whole_run_still_changes_a_word_given_marks_once_later_words_come() {
+    let dir = TempDir::new("runs-marked-changes");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.engine.set_whole_run(true);
+    let mut text = field(&mut t, "Oh chua ");
+    assert_eq!(text, "Oh chưa ");
+    for c in "oi!⏎".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "Oh chúa ơi!");
+}

@@ -32,6 +32,7 @@ from i18n import _
 from core import page_status, per_app_page
 from ui_gtk import brand
 from ui_gtk.check_page import open_uri
+from ui_gtk.learned_words import LearnedWords
 from ui_gtk.status_row import older_fcitx_group, show_status, status_row
 from ui_gtk.whats_new import tip_text
 
@@ -411,6 +412,7 @@ class GuessingPage(SettingsPage):
         self.correction_entries = None
         self.correction_rows = []
         group.add(self.corrections_list)
+        self.learned_words = LearnedWords(self.model.dbus, group, self._message)
         self.how_it_learns = Adw.ExpanderRow(
             title=_("How it learns and where it is kept"), use_markup=False
         )
@@ -470,6 +472,7 @@ class GuessingPage(SettingsPage):
         status = self.learned.status()
         self.learned_row.set_subtitle(status.line)
         self._show_corrections()
+        self.learned_words.refresh()
         show_status(
             self.table_note,
             _("The guessing table is not installed, so Đoán dấu cannot add marks yet.")
@@ -504,8 +507,8 @@ class GuessingPage(SettingsPage):
         dialog = Adw.AlertDialog(
             heading=_("Forget what Đoán dấu learned?"),
             body=_(
-                "Đoán dấu will guess from its table alone, as on a new machine."
-                " This cannot be undone."
+                "Đoán dấu will guess from its table alone, as on a new machine, and keep only"
+                " your own words. This cannot be undone."
             ),
         )
         dialog.add_response("cancel", _("&Cancel").replace("&", "_"))

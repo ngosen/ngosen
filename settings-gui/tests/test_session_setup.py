@@ -364,7 +364,15 @@ class InstallerOpensCheckTest(SessionSetupCase):
     FUNCTIONS = "say config_home open_check_page check_autostart_entry"
 
     def open_check(
-        self, first=1, setup=1, uid=1000, running=1, display=":0", launcher=True, compositor=0
+        self,
+        first=1,
+        setup=1,
+        uid=1000,
+        running=1,
+        display=":0",
+        launcher=True,
+        compositor=0,
+        window=1,
     ):
         bin_dir = os.path.join(self.home, "bin")
         launched = os.path.join(self.home, "launched")
@@ -393,7 +401,7 @@ class InstallerOpensCheckTest(SessionSetupCase):
             "open_check_page; wait"
         )
         env = {"HOME": self.home, "PATH": bin_dir, "DISPLAY": display}
-        env.update(first_install=str(first), setup_session=str(setup))
+        env.update(first_install=str(first), setup_session=str(setup), settings_window=str(window))
         env.update(FAKE_UID=str(uid), FAKE_RUNNING=str(running), FAKE_COMPOSITOR=str(compositor))
         bash = shutil.which("bash")
         subprocess.run([bash, "-c", script, INSTALL_SH], env=env, check=True, capture_output=True)
@@ -417,6 +425,10 @@ class InstallerOpensCheckTest(SessionSetupCase):
         self.assertEqual(self.open_check(running=0, compositor=1), (None, None))
         launched, _entry = self.open_check(compositor=1)
         self.assertEqual(launched, "fcitx5-ngosen-settings --after-install")
+
+    def test_without_the_window_nothing_opens_or_waits_for_the_next_login(self):
+        for changes in ({}, {"running": 0}):
+            self.assertEqual(self.open_check(window=0, **changes), (None, None), changes)
 
     def block_autostart_folder(self):
         # A file where the folder goes stops root too, as CI runs; a read-only folder does not.

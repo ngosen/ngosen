@@ -15,7 +15,7 @@ use timsen::{
 };
 
 use super::learned_lists::{CORRECTED_AFTER, LearnedLists, Part, could_be_corrected};
-use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, TOUCH_BONUS, WordNear};
+use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, WordNear};
 use super::offered;
 use super::recency::Recency;
 use crate::dry::is_dry;
@@ -211,10 +211,8 @@ fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
     };
     (words.iter())
         .map(|w| {
-            let swap = if w.slip.swapped { SWAP_BONUS } else { 0.0 };
             let later = if w.slip.beside { beside } else { 0.0 };
-            let touch = if w.slip.touched { TOUCH_BONUS } else { 0.0 };
-            let bonus = swap.max(touch);
+            let bonus = w.slip.bonus();
             Nearby {
                 word: &w.word,
                 cost: w.slip.cost,

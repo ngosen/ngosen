@@ -1164,13 +1164,14 @@ namespace ngosen {
             bool                      letterShown       = false; ///< a report showed letters typed into the field
 
             // A field whose first letters no report showed is taken for xterm.js until one does.
-            bool     firstLettersHidden  = false;
-            bool     firstLettersChecked = false;
-            bool     textBeforeLetters   = false; ///< a report showed text before the first letter was let through
-            char     firstLetter         = 0;     ///< the first letter other than a space let through since focus
-            bool     firstLetterShown    = false; ///< a report showed text with that letter
-            bool     leavesPerDeletion   = false; ///< left focus at least twice per deleted character during an edit
-            uint64_t firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
+            bool        firstLettersHidden  = false;
+            bool        firstLettersChecked = false;
+            bool        textBeforeLetters   = false; ///< a report showed text before the first letter was let through
+            char        firstLetter         = 0;     ///< the first letter other than a space let through since focus
+            bool        firstLetterShown    = false; ///< a report showed text with that letter
+            bool        leavesPerDeletion   = false; ///< left focus at least twice per deleted character during an edit
+            uint64_t    firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
+            std::string leavingProgram;              ///< the app typed in once leavesPerDeletion was seen
         };
         FieldHistory sinceFocus_;
 

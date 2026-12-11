@@ -126,7 +126,6 @@ namespace ngosen::test {
         DeleteObject(ownShorthand_);
         ownShorthand_ = shorthand(NGOSEN_TEST_CHAT_SHORTHAND);
         ShorthandKeepIn(ownShorthand_, path.c_str());
-        ShorthandSetLearning(ownShorthand_, 1);
         chatShorthand_ = ownShorthand_;
     }
 

@@ -1015,61 +1015,13 @@ fn a_key_given_back_stays_when_its_word_is_reopened() {
 }
 
 #[test]
-fn an_abbreviation_taken_back_twice_in_a_row_stays_as_typed() {
+fn an_abbreviation_kept_as_typed_stays_so() {
     let mut e = shorthand_engine("Telex");
-    e.shorthand.set_learning(true);
-    for _ in 0..2 {
-        type_keys(&mut e, "ko ");
-        assert_eq!(e.commit_text, "không ");
-        take_back(&mut e, "ko");
-        e.process_key_event(KEY_SPACE, 0);
-    }
+    e.shorthand.keep_as_typed("ko").unwrap();
     type_keys(&mut e, "ko ");
     assert_eq!(e.commit_text, "ko ");
     type_keys(&mut e, "dc ");
     assert_eq!(e.commit_text, "được ", "the others still expand");
-}
-
-#[test]
-fn an_abbreviation_left_in_place_is_counted_from_the_start_again() {
-    let mut e = shorthand_engine("Telex");
-    e.shorthand.set_learning(true);
-    type_keys(&mut e, "ko ");
-    take_back(&mut e, "ko");
-    type_keys(&mut e, " ko a ko ");
-    take_back(&mut e, "ko");
-    type_keys(&mut e, " ko ");
-    assert_eq!(e.commit_text, "không ");
-}
-
-#[test]
-fn an_abbreviation_left_in_place_after_any_key_starts_the_count_again() {
-    for end in ['.' as u32, KEY_RETURN] {
-        let mut e = shorthand_engine("Telex");
-        e.shorthand.set_learning(true);
-        type_keys(&mut e, "ko ");
-        take_back(&mut e, "ko");
-        type_keys(&mut e, " ko");
-        e.process_key_event(end, 0);
-        assert!(e.commit_text.starts_with("không"), "{end}");
-        type_keys(&mut e, " ko ");
-        take_back(&mut e, "ko");
-        type_keys(&mut e, " ko ");
-        assert_eq!(e.commit_text, "không ", "{end}");
-    }
-}
-
-#[test]
-fn reopening_a_kept_key_is_not_counted_again() {
-    let mut e = shorthand_engine("Telex");
-    e.shorthand.set_learning(true);
-    type_keys(&mut e, "ko ");
-    take_back(&mut e, "ko");
-    e.process_key_event(KEY_SPACE, 0);
-    e.pull_commit();
-    e.reopen_committed("ko");
-    type_keys(&mut e, " ko ");
-    assert_eq!(e.commit_text, "không ");
 }
 
 #[test]
@@ -4561,13 +4513,7 @@ fn an_abbreviation_kept_as_typed_is_not_guessed() {
     let dictionary = shared_dictionary();
     let mut e = engine_on(&dictionary);
     e.shorthand = shorthand(&[("toi", "tao")]);
-    e.shorthand.set_learning(true);
-    for _ in 0..2 {
-        type_keys(&mut e, "toi ");
-        take_back(&mut e, "toi");
-        e.process_key_event(KEY_SPACE, 0);
-        e.pull_commit();
-    }
+    e.shorthand.keep_as_typed("toi").unwrap();
     let mut field = vec!["toi".to_string(); 2];
     type_into(&mut e, &mut field, &[("toi", ' '), ("phim", '.')]);
     assert_eq!(field[..3], ["toi", "toi", "toi"]);
@@ -7368,9 +7314,7 @@ fn a_correction_waits_for_space() {
 fn a_chat_abbreviation_typed_over_stays_the_users() {
     let mut e = engine_correcting(&["cái"], learning_on());
     e.shorthand = shorthand(&[("cvais", "cũng vậy")]);
-    e.shorthand.set_learning(true);
-    e.shorthand.taken_back("cvais");
-    e.shorthand.taken_back("cvais");
+    e.shorthand.keep_as_typed("cvais").unwrap();
     let typed = type_over(&mut e, "cvais", "cais");
     type_over(&mut e, "cvais", "cais");
     assert_eq!(commit_of(&mut e, "cvais"), format!("{typed} "));

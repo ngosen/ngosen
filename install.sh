@@ -949,6 +949,15 @@ push_im_environment() {
     systemctl --user set-environment "${values[@]}" >/dev/null 2>&1 || :
 }
 
+# An input-method variable in another environment.d file is the user's own choice.
+other_im_choice() {
+    local conf
+    for conf in "$1"/*.conf; do
+        [ "$conf" != "$2" ] && grep -qs -E '^((GTK|QT|SDL)_IM_MODULE|XMODIFIERS)=' "$conf" && return 0
+    done
+    return 1
+}
+
 forget_im_environment() {
     local -a names
     command -v systemctl >/dev/null 2>&1 || return 0
@@ -962,7 +971,9 @@ set_im_environment() {
     dir="$(config_home)/environment.d"
     file="$dir/90-ngosen.conf"
     if [ -e "$file" ]; then
-        [ "$(cat "$file")" = "$(im_environment_entry)" ] && push_im_environment
+        if [ "$(cat "$file")" = "$(im_environment_entry)" ] && ! other_im_choice "$dir" "$file"; then
+            push_im_environment
+        fi
         return 0
     fi
     if grep -qs '^GTK_IM_MODULE=' "$dir"/*.conf; then
@@ -1658,11 +1669,13 @@ undo_gnome_session() {
     if [ -e "$im_env" ] && [ "$(cat "$im_env")" = "$(im_environment_entry)" ]; then
         rm -f "$im_env"
         reload_user_environment
-        forget_im_environment
         undone+=("app dùng lại IBus")
     elif [ -e "$im_env" ]; then
         say "Giữ nguyên $im_env vì đã được sửa sau khi cài."
     fi
+    # The values setup put into the running manager would outlast the file; without them the
+    # manager goes back to what environment.d holds.
+    forget_im_environment
     undo_im_config
     autostart="$config/autostart/org.fcitx.Fcitx5.desktop"
     # Not cmp: diffutils is missing on minimal systems.

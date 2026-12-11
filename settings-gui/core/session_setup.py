@@ -233,9 +233,10 @@ def set_environment(env):
     if not _write_new(path, env_text):
         return False, None
     _reload_user_environment()
-    # GNOME put IBus into the running user manager at login, and values set there win over
-    # environment.d until it stops, which a quick re-login does not do.
-    _succeeds(["systemctl", "--user", "set-environment", *env_text.splitlines()])
+    if env_text == GNOME_ENV:
+        # GNOME put IBus into the running user manager at login, and values set there win over
+        # environment.d until it stops, which a quick re-login does not do.
+        _succeeds(["systemctl", "--user", "set-environment", *env_text.splitlines()])
     undo_im_config = None
     # Debian's im-config otherwise picks IBus for X11 sessions and overrides these variables.
     if env_text == GNOME_ENV and has_im_config() and _im_config_choice(env) is None:
@@ -244,7 +245,8 @@ def set_environment(env):
     def undo():
         removed = _remove_if_holds(path, env_text)
         _reload_user_environment()
-        _succeeds(["systemctl", "--user", "unset-environment", *wanted])
+        if env_text == GNOME_ENV:
+            _succeeds(["systemctl", "--user", "unset-environment", *wanted])
         return removed and (undo_im_config is None or undo_im_config())
 
     return True, undo

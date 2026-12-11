@@ -222,6 +222,9 @@ class EnvironmentFixTest(SessionSetupCase):
         self.env["XDG_CURRENT_DESKTOP"] = "KDE"
         self.assertTrue(session_setup.set_environment(self.env)[0])
         self.assertEqual(self.read(self.env_file), session_setup.KDE_ENV)
+        # Plasma leaves the user manager alone, and uninstall would not take the value back.
+        for call in self.ran.call_args_list:
+            self.assertNotIn("set-environment", call.args[0])
 
     def test_an_existing_file_is_not_overwritten(self):
         self.write(self.env_file, "FOO=bar\n")

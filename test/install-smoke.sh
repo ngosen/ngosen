@@ -489,9 +489,13 @@ check_toggle_key_message() {
 }
 
 check_edited_environment_kept() {
+    use_gnome_stubs
+    as_user rm -f "$user_env"
     echo 'MOZ_ENABLE_WAYLAND=1' | as_user tee -a "$im_env" >/dev/null
     check "uninstall after the edit succeeds" installer --yes --uninstall
     check "the edited environment.d file stays" has_line "$im_env" 'MOZ_ENABLE_WAYLAND=1'
+    check "the running user manager falls back to the files" last_user_env \
+        "unset-environment GTK_IM_MODULE QT_IM_MODULE XMODIFIERS SDL_IM_MODULE"
 }
 
 changes=$home/.local/state/ngosen/install-changes
@@ -501,6 +505,7 @@ installed_extensions=$home/.stub-installed-extensions
 reloads=$home/.stub-reloads
 last_reload() { [ "$(tail -n 1 "$reloads" 2>/dev/null)" = "$1" ]; }
 user_env=$home/.stub-user-env
+own_env=$home/.config/environment.d/50-own.conf
 last_user_env() { [ "$(tail -n 1 "$user_env" 2>/dev/null)" = "$1" ]; }
 
 # Stand-ins for GNOME 50.1's tools: the lists of enabled and installed extensions are files, and
@@ -603,6 +608,14 @@ check_extensions_turned_back() {
         "set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx"
     check "install turns forward-keys on" extension_on forward-keys@ngosen.github.io
     check "install turns the Input Method Panel on" extension_on kimpanel@kde.org
+    printf 'QT_IM_MODULE=ibus\n' | as_user tee "$own_env" >/dev/null
+    as_user rm -f "$user_env"
+    check "install again beside the user's own Qt module succeeds" installer --yes
+    check "it leaves the running user manager alone" test ! -e "$user_env"
+    as_user rm -f "$own_env"
+    check "install again without it succeeds" installer --yes
+    check "it sets the running user manager again" last_user_env \
+        "set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx"
     check "uninstall on GNOME 50.1 succeeds" installer --yes --uninstall
     check "uninstall has the user manager reread the environment" last_reload without-fcitx5
     check "uninstall takes the variables out of the running user manager" last_user_env \

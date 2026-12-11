@@ -485,6 +485,7 @@ class MacroEditorPage(BaseEditorPage):
             for item in self.macros.entries:
                 self.upsert_row(item["Key"], item["Value"], sort=False)
             self.on_search_changed()
+            self._on_item_changed()
             self._update_add_button_icon()
         finally:
             self.blockSignals(False)
@@ -585,11 +586,11 @@ class MacroEditorPage(BaseEditorPage):
         self.table.setItem(row, VALUE, QTableWidgetItem(value))
         self.table.setItem(row, SOURCE, QTableWidgetItem())
         self._apply_row_highlight(row, key)
-        self.on_search_changed()
+        # Loading many rows filters and repaints once, after the last one.
         if sort:
-            self.on_search_changed()  # Re-apply filter
-        self.update_button_states()
-        self._on_item_changed()
+            self.on_search_changed()
+            self.update_button_states()
+            self._on_item_changed()
 
     def _apply_row_highlight(self, row: int, key: str):
         """Applies red background and warning icon to rows with invalid keys."""

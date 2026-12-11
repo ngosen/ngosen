@@ -1595,6 +1595,20 @@ fn a_swap_to_the_same_word_keeps_the_touch_bonus() {
 }
 
 #[test]
+fn a_swap_does_not_lend_its_cost_to_a_weak_touch() {
+    let dir = TempDir::new("tap-no-onset-weak-swap");
+    let store = open(&dir.learned());
+    // Neither the swap nor a touch this unlikely fixes `csowf` on its own.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "sac c");
+    t.key_tapped(key_of('s'), &[('o', 0.02)]);
+    for c in "owf do ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "sac csowf do ");
+}
+
+#[test]
 fn trying_keys_writes_nothing_to_the_store() {
     // Words left alone, put back and typed over count in memory until they are learned, so a
     // copy that counted them would bring the learning on early: compare after every round.

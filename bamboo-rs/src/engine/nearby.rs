@@ -30,7 +30,7 @@ const STRAY: f64 = 4.0;
 
 /// How far a word that keys typed in the wrong order would have made beats keeping the word
 /// typed, in timsen's units: a swap seldom makes another word.
-pub(crate) const SWAP_BONUS: f64 = 8.0;
+const SWAP_BONUS: f64 = 8.0;
 
 /// How far a word that the keys without an extra key beside its neighbour would have made beats
 /// keeping the word typed, once the next word ends: the next word has to agree, since such a key
@@ -44,11 +44,11 @@ pub(crate) const BESIDE_BONUS_MARGIN: f64 = 3.0;
 /// How far a word with one key swapped for a key its touch may have meant beats keeping the word
 /// typed, in timsen's units: keys a phone takes from touches are far more often slips than words
 /// meant as typed. How likely that key was is in the slip's cost.
-pub(crate) const TOUCH_BONUS: f64 = 8.0;
+const TOUCH_BONUS: f64 = 8.0;
 
 /// How much further a touched slip beats keeping keys that start no Vietnamese syllable and spell
 /// no listed word (`rheem`): those are seldom meant when a touch says the finger was near a word.
-pub(crate) const NO_ONSET_BONUS: f64 = 4.0;
+const NO_ONSET_BONUS: f64 = 4.0;
 
 /// The odds below which a touch is no evidence for a key: the bonus no longer covers the cost
 /// they add, which timsen counts twice.
@@ -103,6 +103,17 @@ impl Slip {
         }
     }
 
+    /// How far the slip itself makes its word beat keeping the keys typed, in timsen's units.
+    pub(crate) fn bonus(&self) -> f64 {
+        let swap = if self.swapped { SWAP_BONUS } else { 0.0 };
+        let touch = match (self.touched, self.no_onset) {
+            (true, true) => TOUCH_BONUS + NO_ONSET_BONUS,
+            (true, false) => TOUCH_BONUS,
+            (false, _) => 0.0,
+        };
+        swap.max(touch)
+    }
+
     /// The slip to keep for a word two slips lead to. A touch costs less than its bonus, so it
     /// beats a slip with none; a key beside its neighbour has one only at a bold margin.
     fn cheaper(self, other: Slip) -> Slip {
@@ -113,14 +124,12 @@ impl Slip {
         if other.touched && plain(&self) {
             return other;
         }
-        // A swap may cost less than a touch to the same word, whose bonus still counts.
+        // A swap may cost less than a touch to the same word that earns a larger bonus; timsen
+        // counts the cost twice.
+        let net = |s: &Slip| 2.0 * s.cost - s.bonus();
         let with_touch = |cheap: Slip, dear: Slip| match cheap.swapped && dear.touched {
-            true => Slip {
-                touched: true,
-                no_onset: cheap.no_onset || dear.no_onset,
-                ..cheap
-            },
-            false => cheap,
+            true if net(&dear) < net(&cheap) => dear,
+            _ => cheap,
         };
         match self.cost.total_cmp(&other.cost) {
             std::cmp::Ordering::Less => with_touch(self, other),

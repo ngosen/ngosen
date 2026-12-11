@@ -756,6 +756,21 @@ namespace ngosen::test {
         });
     }
 
+    void FakeApp::switchToApp(const Field& field, const AppQuirks& quirks, int ms) {
+        focused_ = false;
+        state_->deactivate(true);
+        later(ms, [this, field, quirks] {
+            field_  = field;
+            quirks_ = quirks;
+            text_.clear();
+            ownText_.clear();
+            cursor_ = anchor_ = shownCursor_ = shownAnchor_ = 0;
+            focused_                                        = true;
+            state_->activate(Mode::Sen, true);
+            changed();
+        });
+    }
+
     void FakeApp::pageShowsCell(const std::string& text) {
         text_   = utf8::decode(text);
         cursor_ = anchor_ = text_.size();

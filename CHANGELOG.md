@@ -10,6 +10,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Ở chế độ preedit, Backspace ngay sau dấu cách nay mở lại chữ vừa gõ trong Firefox trên GNOME Wayland. Trước đây
+  Firefox báo văn bản cũ, chưa có chữ vừa gõ, nên Ngó Sen không dám mở lại chữ. (#1293)
 - Trên GNOME, cài Ngó Sen xong rồi đăng nhập lại ngay, app Qt và app X11 có thể vẫn nhận IBus
   (`QT_IM_MODULE=ibus`, `XMODIFIERS=@im=ibus`) đến khi khởi động lại máy, và trang Kiểm tra máy báo thiết lập
   chưa có tác dụng. Lệnh cài và nút thiết lập trong trang Kiểm tra máy nay đặt fcitx cho phiên đang chạy luôn.

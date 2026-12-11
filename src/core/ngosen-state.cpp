@@ -764,7 +764,10 @@ namespace ngosen {
         // Taking the word back deletes text, so the app must show it right before the cursor with nothing
         // selected. A late report is fine: a click resets the field, which forgets the word.
         const Surrounding s = host_->surrounding();
-        if (committed.empty() || !s.isValid() || s.text().empty() || s.cursor() != s.anchor() || !ngosen::utf8::validate(committed) || !endsBeforeCursor(s, committed, false))
+        // Some fields report nothing after a commit until the next key, so their last report predates the word.
+        const bool reportedSinceCommit = !(s == lastWordReport_);
+        if (committed.empty() || !s.isValid() || s.text().empty() || s.cursor() != s.anchor() || !ngosen::utf8::validate(committed) ||
+            (reportedSinceCommit && !endsBeforeCursor(s, committed, false)))
             return false;
         // Space split or shortened the word, so all of it goes back to what was typed.
         auto length = static_cast<int>(ngosen::utf8::length(committed));
@@ -826,9 +829,10 @@ namespace ngosen {
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
-        lastWord_     = rebuildable(committed) ? committed : std::string();
-        droppedWord_  = !lastWord_.empty() && dropped != nullptr ? dropped : "";
-        lastWordAtUs_ = ngosen::monotonicUs();
+        lastWord_       = rebuildable(committed) ? committed : std::string();
+        droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
+        lastWordAtUs_   = ngosen::monotonicUs();
+        lastWordReport_ = host_->surrounding();
     }
 
     bool TypingState::mayFixKeptWord(bool inPreedit) const {

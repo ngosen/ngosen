@@ -165,9 +165,10 @@ Hoàn tác.
 - **Gõ tắt (macro):** tự theo chữ hoa: `ko` → `không` thì gõ `Ko` sẽ ra `Không`.
 - **Chữ viết tắt khi chat:** gõ `ko`, `dc`, `cviec` rồi dấu cách hay dấu câu là ra `không`, `được`,
   `công việc`, không cần tự khai gõ tắt. Bật sẵn, và lần đầu bung Ngó Sen báo một lần bằng thông báo của
-  desktop. Bung nhầm thì bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ; chữ nào bạn lấy lại hai lần
-  liền thì từ đó Ngó Sen để nguyên. Trang **Gõ tắt** trong cửa sổ cài đặt có danh sách các chữ viết tắt,
-  nút **Bung lại** cho chữ đang để nguyên, và công tắc **Bung chữ viết tắt khi chat** để tắt hẳn. Không bung
+  desktop. Bung nhầm thì bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó; lần sau chữ ấy vẫn
+  bung. Muốn chữ nào luôn để nguyên như gõ thì tắt **Bung** ở chữ đó trong bảng của trang **Gõ tắt**: bảng có
+  cả chữ viết tắt có sẵn lẫn gõ tắt của bạn, và bộ lọc **Đang tắt** cho xem những chữ bạn đã tắt. Công tắc
+  **Bung chữ viết tắt khi chat** ở cùng trang tắt hẳn tính năng. Không bung
   trong terminal, ô mật khẩu, ô địa chỉ (Firefox không báo đâu là ô địa chỉ, nên ở đó thường vẫn bung), và
   ở kiểu gõ gạch chân trong app không báo chữ cho bộ gõ, vì ở đó Backspace không lấy lại được. Trong
   VS Code và các trình soạn code cùng họ, chữ viết tắt bung ở ô soạn thảo; terminal gắn sẵn thì Ngó Sen
@@ -246,10 +247,10 @@ một lần bằng thông báo của desktop.
   nên thêm cùng một tệp hai lần cũng như một lần. **Xuất sao lưu** cũng có ô **Kèm chữ Đoán dấu đã học**,
   bỏ trống sẵn vì chữ đã học có thể cho thấy câu bạn từng gõ; khôi phục tệp có phần này thì chữ được gộp vào
   và **Hoàn tác** không gỡ ra. Cần chạy fcitx5 và bật Đoán dấu hoặc Sửa chữ gõ sai.
-- **Chữ viết tắt khi chat:** chữ nào bạn lấy lại bằng Backspace hai lần liền thì được để nguyên như gõ.
-  Ngó Sen chỉ ghi tên các chữ ấy kèm số lần, ở `~/.local/share/ngosen/kept-chat-shorthand`, không ghi chữ
-  nào khác bạn gõ. Việc đếm theo công tắc **Học từ chữ bạn gõ**, dù Đoán dấu bật hay tắt; **Quên hết** xoá
-  cả phần này, và trang **Gõ tắt** cho bung lại từng chữ.
+- **Chữ viết tắt khi chat:** Ngó Sen không học chữ nào phải để nguyên; Backspace chỉ lấy lại chữ đã gõ lần
+  đó. Chữ bạn tắt **Bung** trong bảng của trang **Gõ tắt** được ghi tên ở
+  `~/.local/share/ngosen/kept-chat-shorthand`, không ghi chữ nào khác bạn gõ, và **Quên hết** không xoá
+  phần này.
 
 <a id="che-do-go"></a>
 

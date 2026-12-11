@@ -67,7 +67,8 @@ impl ChatShorthand {
     }
 
     /// Whether abbreviations taken back are counted; on from `open`. The Linux addon counts while
-    /// its learning switch is on, whether Đoán dấu is on or not.
+    /// its learning switch is on, whether Đoán dấu is on or not. Off still keeps as typed those
+    /// kept, and drops no count: each goes into the file as a change, so it needs no frozen mode.
     pub fn set_learning(&self, on: bool) {
         self.0.set_learning(on);
     }

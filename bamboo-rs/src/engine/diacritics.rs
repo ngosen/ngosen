@@ -231,12 +231,26 @@ pub type WordsNear<'a> = &'a dyn Fn(&str) -> Vec<WordNear>;
 /// only in marks, each with the cheapest slip.
 pub type MarksNear<'a> = &'a dyn Fn(&str, &str) -> Vec<WordNear>;
 
+/// How the fields treat what was learned. The words learned guide Đoán dấu in every mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LearningMode {
+    /// Learns, and applies the words kept as typed and the corrections.
+    Learn,
+    /// Applies them, but learns nothing and drops nothing learned, so a save has nothing of its
+    /// own to write.
+    Frozen,
+    /// Applies neither, learns nothing, and drops the counts toward them.
+    Off,
+}
+
 /// Whether the fields learn, shared by all of them. `epoch` moves on every change and every
 /// forget, so a run that was open across one learns nothing, even when learning is back on by its
 /// end. `forgets` moves on every forget only: a run open across one is dropped, since it still
 /// guesses with what was forgotten.
 pub struct Learning {
     on: AtomicBool,
+    /// Off, but still applying what was learned.
+    frozen: AtomicBool,
     epoch: AtomicU64,
     forgets: AtomicU64,
     /// How often each word that could be meant was left alone. Kept in memory only, so a word
@@ -268,6 +282,7 @@ impl Learning {
     pub fn new(on: bool) -> Learning {
         Learning {
             on: AtomicBool::new(on),
+            frozen: AtomicBool::new(false),
             epoch: AtomicU64::new(0),
             forgets: AtomicU64::new(0),
             left_alone: Mutex::default(),
@@ -373,7 +388,7 @@ impl Learning {
 
     /// Whether `word` was put back as typed often enough to stay so.
     pub(crate) fn keeps_as_typed(&self, word: &str) -> bool {
-        self.on.load(Ordering::SeqCst) && self.lists().now.kept.contains(&word.to_lowercase())
+        self.applies() && self.lists().now.kept.contains(&word.to_lowercase())
     }
 
     /// Takes in a file's text in place of `part`, as the file holds it.
@@ -510,14 +525,14 @@ impl Learning {
 
     /// The word `typed`, in lower case, was corrected to.
     pub(crate) fn correction(&self, typed: &str) -> Option<String> {
-        if !self.on.load(Ordering::SeqCst) {
+        if !self.applies() {
             return None;
         }
         self.lists().now.corrections.get(typed).cloned()
     }
 
     pub(crate) fn drop_correction(&self, typed: &str) {
-        if is_dry() {
+        if is_dry() || self.frozen.load(Ordering::SeqCst) {
             return;
         }
         let mut lists = self.lists();
@@ -570,16 +585,32 @@ impl Learning {
     }
 
     pub fn set(&self, on: bool) {
+        self.set_mode(match on {
+            true => LearningMode::Learn,
+            false => LearningMode::Off,
+        });
+    }
+
+    pub fn set_mode(&self, mode: LearningMode) {
         // Turned on, it keeps the counts read from the file, which learning starts off for.
-        if !on {
+        // Frozen keeps them too: a save would take any count dropped here out of the files.
+        if mode == LearningMode::Off {
             let mut lists = self.lists();
             lists.now.typed_over.clear();
             lists.now.put_back.clear();
         }
+        self.frozen
+            .store(mode == LearningMode::Frozen, Ordering::SeqCst);
+        let on = mode == LearningMode::Learn;
         if self.on.swap(on, Ordering::SeqCst) != on {
             self.left_alone().clear();
             self.epoch.fetch_add(1, Ordering::SeqCst);
         }
+    }
+
+    /// Whether what was learned is applied.
+    fn applies(&self) -> bool {
+        self.on.load(Ordering::SeqCst) || self.frozen.load(Ordering::SeqCst)
     }
 
     fn epoch(&self) -> u64 {

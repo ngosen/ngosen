@@ -3804,6 +3804,31 @@ namespace {
             const PreeditReopen r = backspaceAfterPreeditCommit(state, *host, "vieetj ", "việt ");
             check(r.bsAccepted && r.preedit == "việt", "preedit reopen: the IBus frontend too", r.preedit);
         }
+        for (const bool stale : {true, false}) {
+            // Some fields report the text as it was before a commit, and nothing newer until the next key.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (const char c : std::string("xin "))
+                press(state, static_cast<uint32_t>(c));
+            host->setSurrounding("xin ", 4, 4);
+            state.surroundingUpdated();
+            for (const char c : std::string("ban "))
+                press(state, static_cast<uint32_t>(c));
+            if (!stale) {
+                // A report that changed since the commit and lacks the word means the cursor moved.
+                host->setSurrounding("xin x", 5, 5);
+                state.surroundingUpdated();
+            }
+            const bool taken = press(state, ngosen::key::BackSpace);
+            if (stale)
+                check(taken && host->deletes().size() == 1 && host->deletes()[0] == std::make_pair(-4, 4U) && host->preedit() == "ban",
+                      "preedit reopen: a report still from before the commit", host->preedit() + " " + std::to_string(host->deletes().size()));
+            else
+                check(!taken && host->deletes().empty() && host->preedit().empty(), "preedit reopen: not after a newer report without the word", host->preedit());
+        }
         const auto notReopened = [](const Field& field, const std::string& keys, const std::string& reported, const std::string& what, const std::string& charset,
                                     unsigned int anchor = ~0U) {
             FakeLoop      loop;

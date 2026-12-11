@@ -1791,3 +1791,11 @@ fn key_after_backspace_in_an_english_word_adds_to_what_shows() {
         assert_eq!(t.preedit(), want, "{keys:?}");
     }
 }
+
+#[test]
+fn forgetting_files_leaves_a_missing_directory_alone_when_told_to() {
+    let dir = TempDir::new("forget-no-dir");
+    let sub = dir.0.join("missing");
+    assert!(Store::forget_files_in_existing_dir(sub.join("learned")).is_err());
+    assert!(!sub.exists());
+}

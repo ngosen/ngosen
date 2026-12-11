@@ -297,6 +297,11 @@ impl Learning {
         self.recency().is_changed()
     }
 
+    /// Whether `text`, a file [`Learning::recency_to_save`] wrote, is of a newer version.
+    pub fn recency_is_newer(text: &str) -> bool {
+        Recency::is_newer(text)
+    }
+
     /// What [`Learning::recency_to_save`] gave could not be written.
     pub fn recency_unsaved(&self) {
         self.recency().unsaved();

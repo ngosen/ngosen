@@ -60,9 +60,27 @@ impl ChatShorthand {
         ChatShorthand(Arc::new(shorthand))
     }
 
-    /// Forgets which abbreviations stay as typed, in memory and in the file.
+    /// Forgets which abbreviations stay as typed, in memory and in the file. Forgetting all that
+    /// was learned, as the Linux addon does, is this with [`super::Store::forget`].
     pub fn forget(&self) -> io::Result<()> {
         self.0.forget()
+    }
+
+    /// Whether abbreviations taken back are counted; on from `open`. The Linux addon counts while
+    /// its learning switch is on, whether Đoán dấu is on or not.
+    pub fn set_learning(&self, on: bool) {
+        self.0.set_learning(on);
+    }
+
+    /// Whether a count makes the directory of the file when it is missing; on by default.
+    pub fn set_creating_dir(&self, on: bool) {
+        self.0.set_creating_dir(on);
+    }
+
+    /// Forgets the counts kept in the file at `path` without opening it, emptying the file in
+    /// place; a file or directory that is not there is not made.
+    pub fn forget_file(path: &Path) -> io::Result<()> {
+        crate::shorthand::forget_file(path)
     }
 
     /// Every abbreviation with its text and whether the user keeps it as typed, by key, as the

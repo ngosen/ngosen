@@ -28,6 +28,27 @@ impl Part {
     pub const ALL: [Part; 3] = [Part::Corrections, Part::Kept, Part::PutBack];
 }
 
+fn header(part: Part) -> &'static str {
+    match part {
+        Part::Corrections => CORRECTIONS_HEADER,
+        Part::Kept => KEPT_HEADER,
+        Part::PutBack => PUT_BACK_HEADER,
+    }
+}
+
+/// Whether `text` begins with `header` of a later version, which only a newer Ngó Sen reads: its
+/// file is left alone rather than read as empty and written over.
+pub(super) fn newer_format(text: &str, header: &str) -> bool {
+    let version = |line: &str| {
+        let (name, version) = line.rsplit_once(' ')?;
+        Some((name.to_string(), version.parse::<u32>().ok()?))
+    };
+    match (version(header), text.lines().next().and_then(version)) {
+        (Some((name, ours)), Some((their_name, theirs))) => name == their_name && theirs > ours,
+        _ => false,
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LearnedLists {
     /// The words typed over often enough, and the word each becomes.
@@ -76,17 +97,17 @@ impl LearnedLists {
         }
     }
 
+    /// Whether `text`, a file of `part`, was written by a newer version.
+    pub fn is_newer(part: Part, text: &str) -> bool {
+        newer_format(text, header(part))
+    }
+
     /// Takes in a file's text in place of `part`; anything but what [`LearnedLists::text`] writes
     /// reads as nothing.
     pub fn read(&mut self, part: Part, text: &str) {
         self.take_part(&LearnedLists::default(), part);
         let mut lines = text.lines();
-        let header = match part {
-            Part::Corrections => CORRECTIONS_HEADER,
-            Part::Kept => KEPT_HEADER,
-            Part::PutBack => PUT_BACK_HEADER,
-        };
-        if lines.next() != Some(header) {
+        if lines.next() != Some(header(part)) {
             return;
         }
         match part {
@@ -160,12 +181,7 @@ impl LearnedLists {
                 counts
             }
         };
-        let header = match part {
-            Part::Corrections => CORRECTIONS_HEADER,
-            Part::Kept => KEPT_HEADER,
-            Part::PutBack => PUT_BACK_HEADER,
-        };
-        lines.insert(0, header.to_string());
+        lines.insert(0, header(part).to_string());
         lines.iter().map(|line| format!("{line}\n")).collect()
     }
 

@@ -76,6 +76,11 @@ impl Recency {
         self.changed = true;
     }
 
+    /// Whether `text` was written by a newer version, to be left alone.
+    pub fn is_newer(text: &str) -> bool {
+        super::learned_lists::newer_format(text, HEADER)
+    }
+
     /// Reads what [`Recency::take_text`] wrote; anything else reads as nothing used yet.
     pub fn read(text: &str) -> Recency {
         let mut lines = text.lines();

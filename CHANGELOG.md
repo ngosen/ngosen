@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Trên GNOME, cài Ngó Sen xong rồi đăng nhập lại ngay, app Qt và app X11 có thể vẫn nhận IBus
+  (`QT_IM_MODULE=ibus`, `XMODIFIERS=@im=ibus`) đến khi khởi động lại máy, và trang Kiểm tra máy báo thiết lập
+  chưa có tác dụng. Lệnh cài và nút thiết lập trong trang Kiểm tra máy nay đặt fcitx cho phiên đang chạy luôn.
+  (#1291)
 - Trên GNOME 48 trở lên, chữ còn gạch chân (chế độ preedit) không còn mất khi bấm sang cửa sổ khác: extension
   GNOME Shell của Ngó Sen giữ chữ lại và gõ vào khi bạn quay về đúng cửa sổ đó (#1286).
 - Ở mức Mạnh, Sửa chữ gõ sai nay sửa cả chữ thừa một phím nằm cạnh phím đúng (`chweir` thành `chửi`), như mức

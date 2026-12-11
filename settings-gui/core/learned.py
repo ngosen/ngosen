@@ -3,11 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What Đoán dấu learned on this machine: how much, showing it, and forgetting it."""
 
+import json
 import os
 from collections import namedtuple
 
 from i18n import _
 
+from core import my_words
 from core.ngosen_call import NO_REPLY, NOT_LOADED, NOT_RUNNING, TOO_OLD, CallError
 
 # Where a run of typing started and ended, as timsen writes them.
@@ -17,6 +19,11 @@ START, END = "<s>", "</s>"
 KEPT_SHORTHAND = "kept-chat-shorthand"
 
 Status = namedtuple("Status", "line error table_missing")
+
+# What a file of learned words says it is, so a settings backup is not taken for one.
+KIND = "ngosen-learned"
+# The first line of a saved dictionary, as timsen writes it.
+DICTIONARY_HEADER = "timsen-personal 1"
 
 
 def path(env=os.environ):
@@ -89,6 +96,10 @@ def how_it_learns(file=None):
             "A word Đoán dấu changed that you put back as many times as set stays as typed from"
             " then on. Which ones is kept in {}."
         ).format(shown_path((file or path()) + ".kept")),
+        _(
+            "Your words are kept in {}, as plain text only you can read. Forget all leaves them;"
+            " remove them one by one."
+        ).format(shown_path(os.path.join(os.path.dirname(file or path()), "my-words"))),
         _("The typing log is separate: it is written only when you choose Save typing log."),
     ]
 
@@ -172,6 +183,7 @@ class Learned:
     def __init__(self, dbus, file=None):
         self.dbus = dbus
         self.file = file or path()
+        self.my_words_file = os.path.join(os.path.dirname(self.file), "my-words")
 
     def _call(self, method):
         try:
@@ -233,6 +245,55 @@ class Learned:
             return None, _("Could not read what was learned: {}").format(e.strerror)
         return (shown(found) if found else _("Nothing learned yet.")), None
 
+    def bundle(self):
+        """(what was learned and the user's own words, for a file, None), or (None, why not)."""
+        failed = self._save()
+        if failed:
+            return None, failed
+        try:
+            dictionary = self._read()
+            mine = my_words.read(self.my_words_file)
+        except OSError as e:
+            return None, _("Could not read what was learned: {}").format(e.strerror)
+        return {"dictionary": dictionary, "my_words": my_words.text(mine) if mine else ""}, None
+
+    def export(self, file):
+        """(whether it was written, a line saying so or why not)."""
+        data, failed = self.bundle()
+        if failed:
+            return False, failed
+        try:
+            write_private(file, {**data, "meta": {"kind": KIND, "version": 1}})
+        except OSError as e:
+            return False, _("Could not write the file: {}").format(e.strerror)
+        return True, _("Saved what Đoán dấu learned to {}.").format(file)
+
+    def take_in(self, data):
+        """Adds what a file holds to what was learned, each phrase at the larger of its two
+        counts, so taking in a file twice is taking it in once. (whether it was all taken in,
+        a line saying so or why not)."""
+        mine = my_words.parse(data.get("my_words", ""))
+        if mine:
+            added, line = my_words.MyWords(self.dbus, self.my_words_file).merge(mine)
+            if not added:
+                return False, line
+        if not phrases(data.get("dictionary", "")):
+            return True, _("Added what the file holds.")
+        try:
+            result, error = self.dbus.call_ngosen("ImportLearned", data["dictionary"])
+        except CallError as e:
+            return False, _why(
+                e,
+                _("Ngó Sen did not answer, so it may not have added them. Try again."),
+                _("Could not add the learned words: {}"),
+                off=_("Start fcitx5, then add the learned words again."),
+            )
+        if str(result) == "imported":
+            return True, _("Added what the file holds.")
+        if str(result) == "closed":
+            return False, _("Turn on Đoán dấu or Fix mistyped words, then add them again.")
+        return False, _("Could not add the learned words: {}").format(error)
+
     def forget(self):
         """(whether it was forgotten, a line saying so or why not)."""
         result, error = self._call("ForgetLearned")
@@ -254,8 +315,87 @@ class Learned:
         )
 
 
-def _why(error, no_reply, other):
+def write_private(file, data):
+    """Writes data as JSON that only the user can read: it can show what was typed."""
+    descriptor = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    # A file that was already there keeps its mode through O_CREAT.
+    os.fchmod(descriptor, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+def checked(data):
+    """What a file of learned words holds, as text; raises ValueError when it is damaged."""
+    if not isinstance(data, dict):
+        raise ValueError(_("the file holds no learned words"))
+    found = {name: data.get(name, "") for name in ("dictionary", "my_words")}
+    if not all(isinstance(value, str) for value in found.values()):
+        raise ValueError(_("the learned words in the file are damaged"))
+    if found["dictionary"] and not found["dictionary"].startswith(DICTIONARY_HEADER + "\n"):
+        raise ValueError(_("the learned words in the file are damaged"))
+    return found
+
+
+def load(file):
+    """Reads a file written by Learned.export; raises OSError or ValueError."""
+    with open(file, encoding="utf-8") as f:
+        try:
+            data = json.load(f)
+        except RecursionError:
+            raise ValueError("the file is nested too deep") from None
+    meta = data.get("meta") if isinstance(data, dict) else None
+    if not isinstance(meta, dict) or meta.get("kind") != KIND:
+        raise ValueError(_("this is not a file of learned words"))
+    return checked(data)
+
+
+class NewWords:
+    """Words Đoán dấu learned that its table lacks: the ones a slip can teach it."""
+
+    def __init__(self, dbus):
+        self.dbus = dbus
+
+    def entries(self):
+        """([(word, count)], None), or (None, a line saying why they cannot be shown)."""
+        try:
+            open_, listing = self.dbus.call_ngosen("LearnedNewWords")
+        except CallError as e:
+            return None, _why(
+                e,
+                _("Ngó Sen did not answer. Try again."),
+                _("Could not read the new words: {}"),
+                off=_("Start fcitx5 to see the new words one by one."),
+            )
+        if not open_:
+            return None, _("Turn on Đoán dấu or Fix mistyped words to see the new words.")
+        found = []
+        for line in str(listing).splitlines():
+            word, _sep, count = line.partition("\t")
+            if word and count.isdigit():
+                found.append((word, int(count)))
+        return found, None
+
+    def forget(self, word):
+        """(whether it was forgotten, a line saying so or why not)."""
+        try:
+            result, error = self.dbus.call_ngosen("ForgetLearnedWord", word)
+        except CallError as e:
+            return False, _why(
+                e,
+                _("Ngó Sen did not answer, so it may not have forgotten. Try again."),
+                _("Could not forget it: {}"),
+            )
+        if str(result) == "forgotten":
+            return True, _("Forgot {}. It is learned again if you keep typing it.").format(word)
+        if str(result) == "closed":
+            return False, _("Turn on Đoán dấu or Fix mistyped words first.")
+        return False, _("Could not forget it: {}").format(error)
+
+
+def _why(error, no_reply, other, off=None):
     """Why a call to a Ngó Sen that may hold more than the file failed."""
+    if off and (error.name in NOT_RUNNING or error.name in NOT_LOADED):
+        return off
     if error.name == TOO_OLD:
         return _("The running Ngó Sen is older than this window. Restart fcitx5, then try again.")
     if error.name == NO_REPLY:

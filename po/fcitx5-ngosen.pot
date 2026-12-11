@@ -2534,10 +2534,6 @@ msgid "Forget what Đoán dấu learned?"
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
-msgid "Đoán dấu will guess from its table alone, as on a new machine. This cannot be undone."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
 msgid "Forget all"
 msgstr ""
 
@@ -2933,4 +2929,244 @@ msgstr ""
 
 #: settings-gui/ui_gtk/emoji.py
 msgid "2. Press the key of {}"
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "the file holds no learned words"
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "the learned words in the file are damaged"
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "this is not a file of learned words"
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Added what the file holds."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Turn on Đoán dấu or Fix mistyped words, then add them again."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Turn on Đoán dấu or Fix mistyped words to see the new words."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Turn on Đoán dấu or Fix mistyped words first."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Saved what Đoán dấu learned to {}."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Could not add the learned words: {}"
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Could not forget it: {}"
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Ngó Sen did not answer, so it may not have added them. Try again."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Could not read the new words: {}"
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Forgot {}. It is learned again if you keep typing it."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Could not write the file: {}"
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Start fcitx5, then add the learned words again."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Start fcitx5 to see the new words one by one."
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "Your words were added."
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "Type a word or phrase first."
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "Could not use your words: {}"
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "Added {}."
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "Removed {}. Đoán dấu forgets it in time unless you keep typing it."
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "A phrase can have at most {} words."
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "Could not read your words: {}"
+msgstr ""
+
+#: settings-gui/core/my_words.py
+msgid "Could not save your words: {}"
+msgstr ""
+
+#: settings-gui/core/backup.py
+msgid "Learned words added; Undo leaves them."
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Find a word"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Find a learned word"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "New words Đoán dấu learned"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "View the new words"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Add a word or phrase"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Your words"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Save to a file…"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Add from a file…"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Save What Đoán dấu Learned"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Add Learned Words From a File"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Word"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Times"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Your words: Đoán dấu and suggestions know them, and they never fade."
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Word or phrase"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Hide the new words"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "No new words learned yet."
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Forget {}"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Remove {}"
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "New words learned: {}."
+msgstr ""
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Could not open the file: {}"
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "New words it learned"
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Đoán dấu and suggestions know them, and they never fade."
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "File of what it learned"
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "It can show sentences you typed."
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Save…"
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Save what Đoán dấu learned to a file"
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Add…"
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Add learned words from a file"
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "JSON Backup (*.json)"
+msgstr ""
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Learned {} times"
+msgstr ""
+
+#: settings-gui/ui/main_window.py
+msgid "Back up all settings to a file."
+msgstr ""
+
+#: settings-gui/ui/main_window.py
+msgid "What Đoán dấu learned can show sentences you typed. Leave it out of a file you give to others."
+msgstr ""
+
+#: settings-gui/ui/main_window.py
+msgid "Include what Đoán dấu learned"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Đoán dấu will guess from its table alone, as on a new machine, and keep only your own words. This cannot be undone."
+msgstr ""
+
+#: settings-gui/core/learned.py
+msgid "Your words are kept in {}, as plain text only you can read. Forget all leaves them; remove them one by one."
 msgstr ""

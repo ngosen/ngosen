@@ -3191,20 +3191,6 @@ fn a_word_a_macro_wrote_is_left_plain_once_later_words_come() {
 }
 
 #[test]
-fn a_word_given_marks_at_its_own_end_may_get_them_back() {
-    let mut e = engine_on(&real_dictionary());
-    e.set_whole_run(true);
-    let mut field = String::new();
-    type_text(&mut e, &mut field, &[("Quan", ' '), ("tam", ' ')]);
-    assert_eq!(field, "Quan tâm ");
-    type_text(&mut e, &mut field, &[("ti", ' ')]);
-    assert_eq!(field, "Quan tam ti ", "a later word took the marks off");
-    // `tam` had marks at its own end, so the user did not leave it plain; `ti` did.
-    type_text(&mut e, &mut field, &[("mi", ' ')]);
-    assert_eq!(field, "Quan tâm ti mỉ ");
-}
-
-#[test]
 fn the_words_of_a_macro_ended_by_enter_end_together() {
     let mut e = engine_on(&real_dictionary());
     e.macro_enabled = true;

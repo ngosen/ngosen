@@ -640,9 +640,6 @@ pub struct Diacritics {
     /// How many words of the run came before the last commit's: their own end is past, so no
     /// change gives them marks.
     own_ends: usize,
-    /// Where in the run the words that showed no marks at their own end are: only those were
-    /// left plain by the user.
-    ended_plain: Vec<usize>,
     /// The input method's keys with rules and its tone keys, which tell those words.
     rule_keys: Vec<char>,
     tone_keys: Vec<char>,
@@ -1012,7 +1009,6 @@ impl Diacritics {
             typed: Vec::new(),
             typed_marks: Vec::new(),
             own_ends: 0,
-            ended_plain: Vec::new(),
             rule_keys: Vec::new(),
             tone_keys: Vec::new(),
             changes: Vec::new(),
@@ -1289,7 +1285,6 @@ impl Diacritics {
         self.plain.retain(|&k| k < self.typed.len());
         self.typed_marks.retain(|&k| k < self.typed.len());
         self.own_ends = self.own_ends.min(self.typed.len());
-        self.ended_plain.retain(|&k| k < self.typed.len());
         self.words -= 1;
         self.field.pop();
         self.over = false;
@@ -1857,7 +1852,7 @@ impl Diacritics {
                 // The words of one commit, as a macro's, end together, through the key that ends
                 // them; a stop before the first is still the key after the word before.
                 if !brought_words {
-                    self.end_words_before();
+                    self.own_ends = self.run.as_ref().map_or(0, Run::len);
                     brought_words = true;
                 }
                 let taken_back = !open && reopened.as_ref().is_some_and(|(w, _)| w == word);
@@ -2031,17 +2026,6 @@ impl Diacritics {
         self.field_start = 0;
     }
 
-    /// The words typed so far are past their own end: notes which of them were left plain.
-    fn end_words_before(&mut self) {
-        let shown = self.run.as_ref().map_or(&[][..], Run::shown);
-        for (k, word) in shown.iter().enumerate().skip(self.own_ends) {
-            if without_diacritics(word) == *word {
-                self.ended_plain.push(k);
-            }
-        }
-        self.own_ends = shown.len();
-    }
-
     fn change(&mut self, ended: bool) {
         let Some(run) = (self.run.as_mut()).filter(|_| !self.over && !self.changes_nothing) else {
             return;
@@ -2066,8 +2050,7 @@ impl Diacritics {
             let listed = run.listed(ended);
             // A macro's trigger keys are no mark typed for the words it wrote.
             let typed_with_marks = |k| marked(k) && !self.from_macro.contains(&k);
-            let ended_plain = |k| self.ended_plain.contains(&k);
-            let exempt = |k| !ended_plain(k) || typed_with_marks(k) || listed.get(k) == Some(&true);
+            let exempt = |k| typed_with_marks(k) || listed.get(k) == Some(&true);
             let before_last = run.len().checked_sub(2);
             let new_at = |c: &Option<Change>, k: usize| {
                 c.as_ref()
@@ -2119,7 +2102,6 @@ impl Diacritics {
             self.typed.clear();
             self.typed_marks.clear();
             self.own_ends = 0;
-            self.ended_plain.clear();
             self.undone.clear();
             self.held.clear();
             self.from_macro.clear();
@@ -2380,7 +2362,6 @@ impl Diacritics {
         self.typed.clear();
         self.typed_marks.clear();
         self.own_ends = 0;
-        self.ended_plain.clear();
         self.undone.clear();
         self.held.clear();
         self.from_macro.clear();

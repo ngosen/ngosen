@@ -35,6 +35,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Ngó Sen không còn học chữ gõ trượt mà bỏ dấu đi là một chữ tiếng Anh, như ápps. Trước đây học một lần là
   từ đó gõ apps nào cũng bị thêm dấu thành ápps. Chữ đã học nhầm từ trước vẫn còn cho tới khi bạn quên nó. (#1280)
 
+### Thay đổi
+
+- Khi bật Đoán dấu, ở các app báo lại nội dung ô gõ (đa số app), chữ không dấu chỉ được thêm dấu lúc bấm Space
+  hoặc phím ngay sau đó. Gõ tiếp thì chữ giữ nguyên. Chữ có dấu vẫn có thể được sửa theo các chữ sau, tên gõ đủ
+  như Hàn Quốc vẫn được thêm dấu. Vài chữ như `qua` nay giữ nguyên dù cần thành `quá`. Test 2.979 câu không dấu
+  cho 93,0% chữ đúng (trước là 93,8%), số chữ cố ý để không dấu bị thêm dấu muộn giảm từ 100/1.723 xuống gần 0. (#1300)
+
 ## [1.15.2-1] — 10/12/2026
 Chọn emoji bằng một phím (#1252, #1253), khi bật học, Đoán dấu nhớ qua lần khởi động lại những chữ bạn sửa hoặc trả về (#1256, #1258, #1268), gõ `ae@gmail.com` không còn bung chữ tắt (#1267), cửa sổ cài đặt giữ dữ liệu khi fcitx5 chưa trả lời (#1262, #1266), và ở kiểu icon màu, icon tray tiếng Anh nay là chữ E vẽ bằng mầm ngó sen (#1274), còn icon tiếng Việt có chót mầm ửng hồng đào (#1275).
 Tải ở [ngosen-1.15.2-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.2-1).

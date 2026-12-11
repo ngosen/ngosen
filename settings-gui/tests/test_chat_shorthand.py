@@ -108,8 +108,8 @@ class CallsTest(unittest.TestCase):
         self.assertIn("older than this window", ChatShorthand(older).set_expands("ko", False)[1])
 
 
-def engine_with_macros(kept=(), macros=(), refuses=""):
-    fake = ChatEngine(kept=kept, refuses=refuses)
+def engine_with_macros(kept=(), macros=(), refuses="", holds=False):
+    fake = ChatEngine(kept=kept, refuses=refuses, holds=holds)
     fake.sub_configs["ngosen-macro"] = [{"Key": k, "Value": v} for k, v in macros]
     return fake
 
@@ -330,6 +330,44 @@ class QtPageTest(unittest.TestCase):
         page.table.item(row, EXPAND).setCheckState(Qt.Checked)
         self.assertEqual(self.messages, [("Could not change “ko”: Permission denied", True, None)])
         self.assertEqual(page.table.item(row, EXPAND).checkState(), Qt.Unchecked)
+
+    def test_a_refused_keep_shows_what_ngosen_holds(self):
+        fake = engine_with_macros(refuses="No space left on device", holds=True)
+        page = self.page(fake)
+        row = self.row_of(page, "ko")
+        page.table.item(row, EXPAND).setCheckState(Qt.Unchecked)
+        self.assertEqual(
+            self.messages[-1][:2], ("Could not change “ko”: No space left on device", True)
+        )
+        self.assertEqual(page.table.item(row, EXPAND).checkState(), Qt.Unchecked)
+        self.assertEqual(page.count_line.text(), "0 yours · 3 built-in, 1 turned off")
+
+    def test_a_filter_drops_the_rows_it_hides_from_the_selection(self):
+        fake = engine_with_macros(macros=[("kg", "khô gà")])
+        page = self.page(fake)
+        filters = {page.filter_box.itemData(i): i for i in range(page.filter_box.count())}
+        page.table.selectRow(0)
+        page.filter_box.setCurrentIndex(filters["builtin"])
+        self.assertEqual(page.table.selectionModel().selectedRows(), [])
+        self.assertFalse(page.table.isRowHidden(page.table.currentRow()))
+        self.assertFalse(page.btn_remove.isEnabled())
+        page.on_remove()
+        self.assertEqual(self.rows(page)[0][0], "kg")
+        page.filter_box.setCurrentIndex(filters["all"])
+        page.table.setCurrentCell(self.row_of(page, "ae"), KEY)
+        page.filter_box.setCurrentIndex(filters["mine"])
+        asked = len(fake.asked)
+        QTest.keyClick(page.table, Qt.Key_Space)
+        self.assertEqual(len(fake.asked), asked)
+
+    def test_a_switched_off_macro_does_not_hide_the_built_in_one(self):
+        page = self.page(engine_with_macros(macros=[("dc", "đi chơi")]))
+        page.cb_enable.setChecked(False)
+        row = self.row_of(page, "dc")
+        self.assertEqual(page.table.item(row, SOURCE).text(), "Built-in")
+        self.assertTrue(page.table.item(row, EXPAND).flags() & Qt.ItemIsEnabled)
+        page.cb_enable.setChecked(True)
+        self.assertEqual(page.table.item(row, SOURCE).text(), "Built-in · your macro is used")
 
     def test_space_ticks_expand_from_any_cell_of_the_row(self):
         fake = engine_with_macros(macros=[("kg", "khô gà")])

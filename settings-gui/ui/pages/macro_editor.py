@@ -9,7 +9,7 @@ Implements UI with row reordering and TSV import/export.
 from core.catalog import HINTS, locked_by
 from core.dbus_handler import NgoSenDBusHandler
 from i18n import _
-from qtpy.QtCore import QEvent, QSignalBlocker, Qt
+from qtpy.QtCore import QEvent, QItemSelectionModel, QModelIndex, QSignalBlocker, Qt
 from qtpy.QtGui import QBrush, QColor, QIcon, QPalette
 from qtpy.QtWidgets import (
     QAbstractItemView,
@@ -342,7 +342,12 @@ class MacroEditorPage(BaseEditorPage):
             return
         muted = self.table.palette().color(QPalette.Text)
         muted.setAlphaF(0.55)
-        own = chat_shorthand.own_keys(self._shown_values()[1])
+        # The engine looks up the user's macros only while they are turned on.
+        own = (
+            chat_shorthand.own_keys(self._shown_values()[1])
+            if self.cb_enable.isChecked()
+            else set()
+        )
         self._filling = True
         try:
             for row in range(self.table.rowCount()):
@@ -383,6 +388,9 @@ class MacroEditorPage(BaseEditorPage):
                 entry._replace(kept=not expands) if entry.key == key else entry
                 for entry in self.chat_entries or []
             ]
+        else:
+            # A failed write can still change what Ngó Sen holds in memory.
+            self.chat_entries = self.chat.entries()[0] or self.chat_entries
         self._mark_builtin(key)
         if not undoing:
             undo = (lambda: self._set_expands(key, not expands, undoing=True)) if done else None
@@ -412,8 +420,9 @@ class MacroEditorPage(BaseEditorPage):
             and event.type() == QEvent.KeyPress
             and event.key() == Qt.Key_Space
         ):
-            item = self.table.item(self.table.currentRow(), EXPAND)
-            if item and self._builtin(item.row()) and item.flags() & Qt.ItemIsEnabled:
+            row = self.table.currentRow()
+            item = None if self.table.isRowHidden(row) else self.table.item(row, EXPAND)
+            if item and self._builtin(row) and item.flags() & Qt.ItemIsEnabled:
                 checked = item.checkState() == Qt.Checked
                 item.setCheckState(Qt.Unchecked if checked else Qt.Checked)
             return True
@@ -621,7 +630,26 @@ class MacroEditorPage(BaseEditorPage):
             val = val_item.text() if val_item else ""
             shown = chat_shorthand.shows(kind, bool(entry), entry and entry.kept, needle, key, val)
             self.table.setRowHidden(row, not shown)
+        self._leave_hidden_rows()
         self._paint_rows()
+
+    def _leave_hidden_rows(self):
+        """Keeps Remove, the moves and Space away from rows the filter or search hides."""
+        model = self.table.selectionModel()
+        self._filling = True
+        try:
+            for index in model.selectedRows():
+                if self.table.isRowHidden(index.row()):
+                    model.select(index, QItemSelectionModel.Deselect | QItemSelectionModel.Rows)
+            current = self.table.currentRow()
+            if current >= 0 and self.table.isRowHidden(current):
+                rows = range(self.table.rowCount())
+                shown = next((r for r in rows if not self.table.isRowHidden(r)), None)
+                index = self.table.model().index(shown, KEY) if shown is not None else QModelIndex()
+                model.setCurrentIndex(index, QItemSelectionModel.NoUpdate)
+        finally:
+            self._filling = False
+        self.update_button_states()
 
     def on_add(self):
         key = self.input_key.text().strip()
@@ -680,8 +708,8 @@ class MacroEditorPage(BaseEditorPage):
         selected = {index.row() for index in self.table.selectionModel().selectedRows()}
         builtin = any(r >= own for r in selected)
         self.btn_remove.setEnabled(bool(selected) and not builtin)
-        self.btn_up.setEnabled(0 < row < own)
-        self.btn_down.setEnabled(0 <= row < own - 1)
+        self.btn_up.setEnabled(row in selected and 0 < row < own)
+        self.btn_down.setEnabled(row in selected and 0 <= row < own - 1)
         self.builtin_hint.setVisible(builtin)
 
     def on_move_up(self):

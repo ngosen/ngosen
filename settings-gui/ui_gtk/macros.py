@@ -100,6 +100,9 @@ class MacroPage:
                 entry._replace(kept=not expands) if entry.key == key else entry
                 for entry in self.chat_entries or []
             ]
+        else:
+            # A failed write can still change what Ngó Sen holds in memory.
+            self.chat_entries = self.chat.entries()[0] or self.chat_entries
         self.refresh()
         if not undoing:
             self._focus_switch(key)
@@ -109,13 +112,19 @@ class MacroPage:
         return done
 
     def _focus_switch(self, key):
-        # The list was drawn again, so keyboard focus goes back to the switch just used.
+        """Puts focus back on the switch just used, which the list drew again, or on the next one
+        shown when the filter now hides its row."""
+        found = False
         index = 0
         while (row := self.list.get_row_at_index(index)) is not None:
-            if row.entry.get("builtin") and row.entry["Key"] == key:
+            index += 1
+            if not row.entry.get("builtin"):
+                continue
+            found = found or row.entry["Key"] == key
+            if found and row.get_child_visible() and row.switch.get_sensitive():
                 row.switch.grab_focus()
                 return
-            index += 1
+        self.filter_buttons[self.filter].grab_focus()
 
     def control_for(self, key):
         """The row that edits a setting, for the window to show and focus."""
@@ -299,7 +308,12 @@ class MacroPage:
         self.list.remove_all()
         for entry in self.table.entries:
             self.list.append(self._row(entry))
-        own = chat_shorthand.own_keys(self.table.entries)
+        # The engine looks up the user's macros only while they are turned on.
+        own = (
+            chat_shorthand.own_keys(self.table.entries)
+            if self.table.options["EnableMacro"]
+            else set()
+        )
         for entry in self.chat_entries or []:
             self.list.append(self._builtin_row(entry, entry.key.lower() in own))
         self.count_line.set_label(

@@ -506,6 +506,35 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(main.toast.get_title(), "Could not change “ko”: Permission denied")
         self.assertFalse(self.builtin(main.macros, "ko")[1].get_active())
 
+    def test_a_refused_keep_shows_what_ngosen_holds(self):
+        main = window.Window(None, ChatEngine(refuses="No space left on device", holds=True))
+        self.builtin(main.macros, "ko")[1].set_active(False)
+        self.assertEqual(main.toast.get_title(), "Could not change “ko”: No space left on device")
+        self.assertFalse(self.builtin(main.macros, "ko")[1].get_active())
+
+    def test_a_switched_off_macro_does_not_hide_the_built_in_one(self):
+        dbus = ChatEngine()
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "dc", "Value": "đi chơi"}]
+        page = window.Window(None, dbus).macros
+        page.switches["EnableMacro"].set_active(False)
+        row, switch = self.builtin(page, "dc")
+        self.assertEqual(row.get_subtitle(), "được · Built-in")
+        self.assertTrue(switch.get_sensitive())
+
+    def test_focus_moves_on_when_the_switched_row_leaves_the_filter(self):
+        main = window.Window(None, ChatEngine(kept=["dc", "ko"]))
+        main.present()
+        self.addCleanup(main.destroy)
+        page = main.macros
+        page.filter_buttons["off"].set_active(True)
+        settle(0.2)
+        self.builtin(page, "dc")[1].set_active(True)
+        settle(0.2)
+        self.assertIs(main.get_focus(), self.builtin(page, "ko")[1])
+        self.builtin(page, "ko")[1].set_active(True)
+        settle(0.2)
+        self.assertIs(main.get_focus(), page.filter_buttons["off"])
+
     def test_a_macro_of_the_users_hides_the_built_in_one(self):
         dbus = ChatEngine()
         dbus.sub_configs["ngosen-macro"] = [{"Key": "DC", "Value": "đi chơi"}]

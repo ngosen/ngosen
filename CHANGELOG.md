@@ -22,6 +22,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   ngay sau dấu cách vẫn lấy lại chữ đã gõ, nhưng lần sau chữ đó vẫn bung. Muốn một chữ giữ nguyên như gõ thì chọn
   trong trang Gõ tắt. Chữ đã bị giữ nguyên từ trước vẫn giữ, và **Quên hết** ở trang Đoán chữ không còn xoá danh
   sách này. (#1313)
+- Trang Gõ tắt gộp chữ viết tắt khi chat có sẵn vào chung bảng với gõ tắt của bạn: cột **Bung** bật hoặc tắt từng
+  chữ, cột **Nguồn** ghi "Của bạn" hay "Có sẵn", và bộ lọc **Hiện** chọn xem tất cả, chỉ chữ của bạn, chữ có sẵn
+  hoặc chữ đang tắt. Gõ tắt của bạn trùng chữ có sẵn thì chữ có sẵn hiện mờ, vì gõ tắt của bạn được dùng. Nút "Xem
+  danh sách" cũ được bỏ. (#1315)
 
 ### Sửa
 

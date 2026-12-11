@@ -2048,7 +2048,9 @@ impl Diacritics {
         // the rest is typed. Only a whole run reaches past the last word.
         if self.reach == Reach::Run {
             let listed = run.listed(ended);
-            let exempt = |k| marked(k) || listed.get(k) == Some(&true);
+            // A macro's trigger keys are no mark typed for the words it wrote.
+            let typed_with_marks = |k| marked(k) && !self.from_macro.contains(&k);
+            let exempt = |k| typed_with_marks(k) || listed.get(k) == Some(&true);
             let before_last = run.len().checked_sub(2);
             let new_at = |c: &Option<Change>, k: usize| {
                 c.as_ref()

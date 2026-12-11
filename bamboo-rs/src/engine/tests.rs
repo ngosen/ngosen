@@ -3174,6 +3174,23 @@ fn a_word_left_last_by_backspace_is_marked_at_the_next_stop_in_the_last_word_onl
 }
 
 #[test]
+fn a_word_a_macro_wrote_is_left_plain_once_later_words_come() {
+    let mut e = engine_on(&real_dictionary());
+    e.set_whole_run(true);
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("zz", "con ")]);
+    let mut field = String::new();
+    type_text(&mut e, &mut field, &[("Mai", ' ')]);
+    // The trigger's keys are no mark typed for `con`.
+    type_keys(&mut e, "zz");
+    assert!(e.process_key_event(KEY_TAB, 0));
+    commit_text_into(&mut e, &mut field);
+    assert_eq!(field, "Mai con ");
+    type_text(&mut e, &mut field, &[("phai", ' ')]);
+    assert_eq!(field, "Mai con phải ");
+}
+
+#[test]
 fn the_words_of_a_macro_ended_by_enter_end_together() {
     let mut e = engine_on(&real_dictionary());
     e.macro_enabled = true;

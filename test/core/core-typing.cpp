@@ -462,8 +462,8 @@ namespace {
         check(text == "ta bàn phím\n", "Đoán dấu: Enter after the guess waits for a commit the app applies late", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bban ");
         check(text == "không xban ", "Đoán dấu: letters typed after Backspace into a word stay as typed", text);
-        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bggo phim ");
-        check(text == "không xggo phim ", "Đoán dấu: a later word leaves letters joined to an earlier word as typed", text);
+        text = typeGuessingInApp(reports, ngosen::Mode::Sen, "khoong xy xo\b\b\b\bgoz phim ");
+        check(text == "không xgoz phim ", "Đoán dấu: a later word leaves letters joined to an earlier word as typed", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "xas xo\b\b\bban ", {.charset = "Unicode tổ hợp"});
         check(text == "xa\u0301ban ", "Đoán dấu: letters joined to a decomposed mark stay as typed", text);
         text = typeGuessingInApp(reports, ngosen::Mode::Sen, "toi ", {.pageAt = 3, .pageShows = "XYZ"});
@@ -519,26 +519,35 @@ namespace {
                 text = typeGuessingInApp(reports, mode, "ta cno. toi go ggo ", {.fixStrength = strength});
                 check(text == fixed, "Đoán dấu: fixing strength " + std::to_string(strength) + " fixes what wins by its margin" + name, text);
             }
-            // ggo falls short of the margin after gõ; phim after it settles it.
+            // ggo, typed with no mark key, was left plain when its Space came.
             text = typeGuessingInApp(reports, mode, "go ggo phim ");
+            check(text == "go ggo phím ", "Đoán dấu: a later word gives no marks to a word left plain" + name, text);
+            text = typeGuessingInApp(reports, mode, "go ggo phim \b ");
+            check(text == "go ggo phim ", "Đoán dấu: Backspace after a later fix kept back brings back the last word" + name, text);
+            // Reopening a word leaves the words of the macro typed after it their own end.
+            const auto macroAfter = [&](const std::string& keys) { return typeGuessingInApp(reports, mode, keys, {.macros = {{"gon", "toi go"}}}); };
+            text                  = macroAfter("ta go \bn ");
+            check(text == macroAfter("ta gon "), "Đoán dấu: a macro typed onto a reopened word is guessed as one typed whole" + name, text);
+            // goz, typed with a mark key, falls short of the margin after go; phim after it settles it.
+            text = typeGuessingInApp(reports, mode, "go goz phim ");
             check(text == "go gõ phím ", "Đoán dấu: a word short of the margin is fixed once the next word ends" + name, text);
             // With the preedit the field is still empty when its first word ends.
-            text = typeGuessingInApp(reports, mode, "ggo phim ");
+            text = typeGuessingInApp(reports, mode, "goz phim ");
             check(text == "gõ phím ", "Đoán dấu: the first word of a field is fixed once the next word ends" + name, text);
-            text = typeGuessingInApp(makeField("wayland", false), mode, "go ggo phim ");
-            check(text == "go ggo phím ", "Đoán dấu: a field that shows nothing keeps the word before the last as typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \b");
-            check(text == "go ggo phím ", "Đoán dấu: Backspace right after a fix to the word before brings back what was typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \b\b");
-            check(text == "go ggo phím", "Đoán dấu: the Backspace after that one takes only the space" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \b", {.pageAt = 12, .pageShows = "ga ga phim "});
+            text = typeGuessingInApp(makeField("wayland", false), mode, "go goz phim ");
+            check(text == "go goz phím ", "Đoán dấu: a field that shows nothing keeps the word before the last as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "go goz phim \b");
+            check(text == "go goz phím ", "Đoán dấu: Backspace right after a fix to the word before brings back what was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "go goz phim \b\b");
+            check(text == "go goz phím", "Đoán dấu: the Backspace after that one takes only the space" + name, text);
+            text = typeGuessingInApp(reports, mode, "go goz phim \b", {.pageAt = 12, .pageShows = "ga ga phim "});
             check(text == "ga ga phim", "Đoán dấu: Backspace in a field the page changed after such a fix only deletes" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \x7f\b");
+            text = typeGuessingInApp(reports, mode, "go goz phim \x7f\b");
             check(text == "go gõ phím", "Đoán dấu: Backspace after another key keeps such a fix" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \x17");
+            text = typeGuessingInApp(reports, mode, "go goz phim \x17");
             check(text.rfind("go gõ", 0) == 0, "Đoán dấu: Ctrl+Backspace keeps such a fix" + name, text);
-            text = typeGuessingInApp(reports, mode, "go ggo phim \bnay ");
-            check(text == "go ggo phím này ", "Đoán dấu: a word typed after that Backspace leaves the word as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "go goz phim \bnay ");
+            check(text == "go goz phím này ", "Đoán dấu: a word typed after that Backspace leaves the word as typed" + name, text);
             // goox types gỗ: a mark key typed wrong stays as typed even where gõ fits better.
             text = typeGuessingInApp(reports, mode, "toi goox phims ", {.fixStrength = 2});
             check(text == "toi gỗ phím ", "Đoán dấu: a mark key typed wrong stays as typed" + name, text);

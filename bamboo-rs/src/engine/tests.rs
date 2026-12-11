@@ -3088,10 +3088,120 @@ fn a_field_that_shows_its_text_from_the_second_word_gets_the_later_fix() {
     e.set_whole_run(false);
     type_into(&mut e, &mut field, &[("ta", ' '), ("go", ' ')]);
     e.set_whole_run(true);
-    type_into(&mut e, &mut field, &[("ggo", ' ')]);
-    assert_eq!(field, ["ta", "gõ", "ggo"], "not when it ends");
+    // goz, typed with a mark key, was not left plain, so a later word may still fix it.
+    type_into(&mut e, &mut field, &[("goz", ' ')]);
+    assert_eq!(field, ["ta", "gõ", "goz"], "not when it ends");
     type_into(&mut e, &mut field, &[("phim", ' ')]);
     assert_eq!(field, ["ta", "gõ", "gõ", "phím"]);
+}
+
+#[test]
+fn a_later_word_gives_no_marks_to_a_word_left_plain() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("go", ' '), ("ggo", ' ')]);
+    assert_eq!(field, ["go", "ggo"], "not when it ends");
+    type_into(&mut e, &mut field, &[("phim", ' ')]);
+    assert_eq!(field, ["go", "ggo", "phím"]);
+}
+
+#[test]
+fn a_later_fix_kept_back_offers_no_earlier_undo() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("go", ' '), ("ggo", ' '), ("phim", ' ')],
+    );
+    assert_eq!(field, ["go", "ggo", "phím"]);
+    assert_eq!(e.earlier_fix_shown(), None);
+}
+
+#[test]
+fn a_word_ending_a_full_run_keeps_its_own_end_when_the_next_word_rolls_it_over() {
+    let mut e = engine_on(&real_dictionary());
+    let mut field = Vec::new();
+    let words: Vec<(&str, char)> = std::iter::repeat_n(("x", ' '), 198)
+        .chain([("ta", ' '), ("cho", ' ')])
+        .collect();
+    type_into(&mut e, &mut field, &words);
+    assert_eq!(field[199], "cho", "not when it ends");
+    type_into(&mut e, &mut field, &[("x", ' ')]);
+    assert_eq!(field[199], "cho");
+}
+
+#[test]
+fn a_macro_that_begins_with_a_stop_is_the_key_after_the_word_before() {
+    for whole in [false, true] {
+        let field = |words: &[(&str, char)]| {
+            let mut e = engine_on(&real_dictionary());
+            e.set_whole_run(whole);
+            e.macro_enabled = true;
+            e.macro_table = macro_table(&[("zz", ". xin")]);
+            let mut field = String::new();
+            type_text(&mut e, &mut field, words);
+            field
+        };
+        // As `ta ban .` typed: the stop is the key right after `ban`, which may still mark it.
+        let expanded = field(&[("ta", ' '), ("ban", ' '), ("zz", ' ')]);
+        assert_eq!(expanded, "ta bản . xin ", "whole run: {whole}");
+    }
+}
+
+#[test]
+fn a_word_left_last_by_backspace_is_marked_at_the_next_stop_in_the_last_word_only() {
+    for (whole, expected) in [(false, "ta bản ."), (true, "ta ban .")] {
+        let mut e = engine_on(&real_dictionary());
+        e.set_whole_run(whole);
+        let mut field = String::new();
+        type_text(
+            &mut e,
+            &mut field,
+            &[("ta", ' '), ("ban", ' '), ("phim", ' ')],
+        );
+        let shown = e.undo_fix().expect("phim was given marks");
+        field.truncate(field.len() - shown.len());
+        for _ in "phim".chars() {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        assert!(!e.process_key_event('.' as u32, 0));
+        commit_text_into(&mut e, &mut field);
+        // The app types the stop the engine forwards.
+        field.push('.');
+        assert_eq!(field, expected, "whole run: {whole}");
+    }
+}
+
+#[test]
+fn a_word_a_macro_wrote_is_left_plain_once_later_words_come() {
+    let mut e = engine_on(&real_dictionary());
+    e.set_whole_run(true);
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("zz", "con ")]);
+    let mut field = String::new();
+    type_text(&mut e, &mut field, &[("Mai", ' ')]);
+    // The trigger's keys are no mark typed for `con`.
+    type_keys(&mut e, "zz");
+    assert!(e.process_key_event(KEY_TAB, 0));
+    commit_text_into(&mut e, &mut field);
+    assert_eq!(field, "Mai con ");
+    type_text(&mut e, &mut field, &[("phai", ' ')]);
+    assert_eq!(field, "Mai con phải ");
+}
+
+#[test]
+fn the_words_of_a_macro_ended_by_enter_end_together() {
+    let mut e = engine_on(&real_dictionary());
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("zz", "ban oi")]);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("ta", ' ')]);
+    type_keys(&mut e, "zz");
+    e.process_key_event(KEY_RETURN, 0);
+    commit_into(&mut e, &mut field);
+    apply_changes(e.pull_changes(), &mut field);
+    assert_eq!(field, ["ta", "bạn", "ơi"]);
 }
 
 /// Backspace after the fix a later word made: what the field shows from the fixed word on becomes
@@ -3290,12 +3400,13 @@ fn the_first_word_of_a_field_still_empty_when_it_ends_gets_the_later_fix() {
 fn taking_a_later_fix_back_changes_that_word_alone() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
-    let typed = [("ta", ' '), ("ban", ' '), ("phum", ' '), ("nay", ' ')];
+    // phums, typed with a mark key, was not left plain, so the next word may still fix it.
+    let typed = [("ta", ' '), ("ban", ' '), ("phums", ' '), ("nay", ' ')];
     type_into(&mut e, &mut field, &typed);
     assert_eq!(field, ["ta", "bàn", "phím", "này"]);
     assert!(undo_earlier_with_backspace(&mut e, &mut field));
     // Without phím after it the run reads bạn again, but the field was checked for one word.
-    assert_eq!(field, ["ta", "bàn", "phum", "này"]);
+    assert_eq!(field, ["ta", "bàn", "phúm", "này"]);
 }
 
 #[test]

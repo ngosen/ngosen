@@ -10,6 +10,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Ở chế độ preedit, Backspace ngay sau dấu cách nay mở lại chữ vừa gõ trong Firefox trên GNOME Wayland. Trước đây
+  Firefox báo văn bản cũ, chưa có chữ vừa gõ, nên Ngó Sen không dám mở lại chữ. (#1293)
 - Trên GNOME 48 trở lên, chữ còn gạch chân (chế độ preedit) không còn mất khi bấm sang cửa sổ khác: extension
   GNOME Shell của Ngó Sen giữ chữ lại và gõ vào khi bạn quay về đúng cửa sổ đó (#1286).
 - Ở mức Mạnh, Sửa chữ gõ sai nay sửa cả chữ thừa một phím nằm cạnh phím đúng (`chweir` thành `chửi`), như mức

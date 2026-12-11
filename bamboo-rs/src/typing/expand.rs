@@ -82,7 +82,8 @@ impl ChatShorthand {
 
     /// Whether a count makes the file when it is missing; on by default. Off, as for a packaged
     /// Windows app, whose new file only it would see, counts wait in memory until another program
-    /// makes the file, then go into it.
+    /// makes the file, then go into it. Its `forget` fails while `<file>.forgets` is missing, as
+    /// it may not make that either.
     pub fn set_creating_file(&self, on: bool) {
         self.0.set_creating_file(on);
     }

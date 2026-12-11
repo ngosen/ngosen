@@ -69,6 +69,8 @@ pub struct Slip {
     pub touched: bool,
     /// A touched slip of keys that start no Vietnamese syllable and spell no listed word.
     pub no_onset: bool,
+    /// The bonus a dearer touch to the same word still earns once its extra cost is paid.
+    pub carried: f64,
 }
 
 impl Slip {
@@ -80,6 +82,7 @@ impl Slip {
             beside: false,
             touched: false,
             no_onset: false,
+            carried: 0.0,
         }
     }
 
@@ -90,6 +93,7 @@ impl Slip {
             beside: false,
             touched: false,
             no_onset: false,
+            carried: 0.0,
         }
     }
 
@@ -111,7 +115,7 @@ impl Slip {
             (true, false) => TOUCH_BONUS,
             (false, _) => 0.0,
         };
-        swap.max(touch)
+        swap.max(touch).max(self.carried)
     }
 
     /// The slip to keep for a word two slips lead to. A touch costs less than its bonus, so it
@@ -124,12 +128,14 @@ impl Slip {
         if other.touched && plain(&self) {
             return other;
         }
-        // A swap may cost less than a touch to the same word that earns a larger bonus; timsen
-        // counts the cost twice.
-        let net = |s: &Slip| 2.0 * s.cost - s.bonus();
+        // Rivals are weighed by cost alone, keeping the keys by cost and bonus, which timsen
+        // counts twice: a touch dearer than a swap to the same word keeps the swap's cost.
         let with_touch = |cheap: Slip, dear: Slip| match cheap.swapped && dear.touched {
-            true if net(&dear) < net(&cheap) => dear,
-            _ => cheap,
+            true => Slip {
+                carried: (dear.bonus() - 2.0 * (dear.cost - cheap.cost)).max(cheap.carried),
+                ..cheap
+            },
+            false => cheap,
         };
         match self.cost.total_cmp(&other.cost) {
             std::cmp::Ordering::Less => with_touch(self, other),
@@ -140,6 +146,7 @@ impl Slip {
                 beside: self.beside || other.beside,
                 touched: self.touched || other.touched,
                 no_onset: self.no_onset || other.no_onset,
+                carried: self.carried.max(other.carried),
             },
         }
     }
@@ -184,6 +191,7 @@ fn extra_key(prev: Option<u8>, here: u8, next: Option<u8>) -> Slip {
         beside: beside && !repeat && !MARK_KEYS.contains(&here),
         touched: false,
         no_onset: false,
+        carried: 0.0,
     }
 }
 
@@ -582,6 +590,7 @@ mod tests {
                 beside: false,
                 touched: false,
                 no_onset: false,
+                carried: 0.0,
             },
         );
         assert!(plain.cheaper(swap).swapped);
@@ -592,6 +601,7 @@ mod tests {
             beside: false,
             touched: false,
             no_onset: false,
+            carried: 0.0,
         };
         assert!(!plain.cheaper(stray).swapped);
     }
@@ -614,6 +624,7 @@ mod tests {
                 beside: false,
                 touched: false,
                 no_onset: false,
+                carried: 0.0,
             },
         );
         for slips in [
@@ -660,6 +671,7 @@ mod tests {
             beside: false,
             touched: false,
             no_onset: false,
+            carried: 0.0,
         };
         assert_eq!(slip("retne", "trene"), Some(swapped));
         assert_eq!(slip("tenre", "trene"), Some(swapped));

@@ -1609,6 +1609,20 @@ fn a_swap_does_not_lend_its_cost_to_a_weak_touch() {
 }
 
 #[test]
+fn a_touch_to_a_word_a_swap_types_leaves_the_swap_cost_against_rivals() {
+    let dir = TempDir::new("tap-no-onset-swap-rival");
+    let store = open(&dir.learned());
+    // The touch near h gives chờ, a rival the cheaper swap to cờ still beats.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "nhuwngx ngonj c");
+    t.key_tapped(key_of('s'), &[('o', 0.14), ('h', 0.8)]);
+    for c in "owf ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "những ngọn cờ ");
+}
+
+#[test]
 fn trying_keys_writes_nothing_to_the_store() {
     // Words left alone, put back and typed over count in memory until they are learned, so a
     // copy that counted them would bring the learning on early: compare after every round.

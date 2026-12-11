@@ -388,7 +388,7 @@ class MacroEditorPage(BaseEditorPage):
         else:
             # A failed write can still change what Ngó Sen holds in memory.
             entries = self.chat.entries()[0]
-            if entries is not None:
+            if entries is not None and entries != self.chat_entries:
                 self.chat_entries = entries
                 self._fill_builtin(entries)
         self._mark_builtin(key)

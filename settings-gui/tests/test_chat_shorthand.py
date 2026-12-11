@@ -355,6 +355,27 @@ class QtPageTest(unittest.TestCase):
         page.filter_box.setCurrentIndex(filters["off"])
         self.assertEqual(self.shown_keys(page), ["dc"])
 
+    def test_a_refused_change_keeps_the_rows_and_the_scroll(self):
+        macros = [(f"m{i:02d}", f"value {i}") for i in range(40)]
+        page = self.page(engine_with_macros(macros=macros, refuses="Permission denied"))
+        page.resize(700, 500)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        page.table.scrollToBottom()
+        app.processEvents()
+        bar = page.table.verticalScrollBar()
+        scrolled = bar.value()
+        self.assertGreater(scrolled, 0)
+        row = self.row_of(page, "ko")
+        item = page.table.item(row, KEY)
+        page.table.setCurrentCell(row, VALUE)
+        page.table.item(row, EXPAND).setCheckState(Qt.Unchecked)
+        self.assertEqual(self.messages[-1][:2], ("Could not change “ko”: Permission denied", True))
+        self.assertEqual(page.table.item(row, EXPAND).checkState(), Qt.Checked)
+        self.assertIs(page.table.item(row, KEY), item)
+        self.assertEqual(bar.value(), scrolled)
+
     def test_a_refused_change_that_finds_no_built_ins_empties_the_list(self):
         fake = engine_with_macros(refuses="Permission denied")
         page = self.page(fake)

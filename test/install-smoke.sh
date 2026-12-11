@@ -192,6 +192,29 @@ has_no_qt() {
         /usr/share/fcitx5-ngosen/settings-gui
 }
 
+has_no_gtk_window() {
+    as_user python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import main; sys.exit(main.has_gtk())' \
+        /usr/share/fcitx5-ngosen/settings-gui
+}
+
+says_where_settings_are() {
+    local out
+    out=$(as_user fcitx5-ngosen-settings 2>&1) && return 1
+    [[ $out == *"/.config/fcitx5/conf/ngosen.conf"* ]]
+}
+
+# Runs on a machine that never had Qt or GTK for the window; an install with them would hide a
+# dependency that still pulls them in. --no-setup leaves no profile or fcitx5 for the main install.
+check_without_settings_window() {
+    check "an install with --no-settings-window succeeds" installer --yes --no-setup --no-settings-window
+    check "fcitx5-ngosen is installed" is_installed fcitx5-ngosen
+    check "no Qt is installed for the window" has_no_qt
+    check "no GTK is installed for the window" has_no_gtk_window
+    check "the settings command says where the settings are" says_where_settings_are
+    check "uninstall succeeds" installer --yes --uninstall
+    check "fcitx5-ngosen is removed" is_removed fcitx5-ngosen
+}
+
 check_packages() {
     check "fcitx5-ngosen is installed" is_installed fcitx5-ngosen
     # The x11 session is Xfce, which opens the GTK window like GNOME.
@@ -489,9 +512,13 @@ check_toggle_key_message() {
 }
 
 check_edited_environment_kept() {
+    use_gnome_stubs
+    as_user rm -f "$user_env"
     echo 'MOZ_ENABLE_WAYLAND=1' | as_user tee -a "$im_env" >/dev/null
     check "uninstall after the edit succeeds" installer --yes --uninstall
     check "the edited environment.d file stays" has_line "$im_env" 'MOZ_ENABLE_WAYLAND=1'
+    check "the running user manager falls back to the files" last_user_env \
+        "unset-environment GTK_IM_MODULE QT_IM_MODULE XMODIFIERS SDL_IM_MODULE"
 }
 
 changes=$home/.local/state/ngosen/install-changes
@@ -500,6 +527,9 @@ uninstalled_extensions=$home/.stub-uninstalled-extensions
 installed_extensions=$home/.stub-installed-extensions
 reloads=$home/.stub-reloads
 last_reload() { [ "$(tail -n 1 "$reloads" 2>/dev/null)" = "$1" ]; }
+user_env=$home/.stub-user-env
+own_env=$home/.config/environment.d/50-own.conf
+last_user_env() { [ "$(tail -n 1 "$user_env" 2>/dev/null)" = "$1" ]; }
 
 # Stand-ins for GNOME 50.1's tools: the lists of enabled and installed extensions are files, and
 # the Input Method Panel counts as installed by the user unless the installed list exists.
@@ -547,7 +577,8 @@ case "$1" in
     *) exit 1 ;;
 esac
 STUB
-    # Records each reload of the user manager and whether the fcitx5 environment existed then.
+    # Records each reload of the user manager and whether the fcitx5 environment existed then,
+    # and each variable set or unset in the running manager.
     cat >"$dir/systemctl" <<'STUB'
 #!/bin/bash
 if [ "$*" = "--user daemon-reload" ]; then
@@ -558,6 +589,12 @@ if [ "$*" = "--user daemon-reload" ]; then
     fi
     exit 0
 fi
+call="$*"
+case "$call" in
+    "--user set-environment "* | "--user unset-environment "*)
+        echo "${call#--user }" >>"$HOME/.stub-user-env"
+        exit 0 ;;
+esac
 [ -x /usr/bin/systemctl ] && exec /usr/bin/systemctl "$@"
 exit 1
 STUB
@@ -587,13 +624,30 @@ gnome_shell_is() { printf '#!/bin/sh\necho "GNOME Shell %s"\n' "$1" >"$work/stub
 
 check_extensions_turned_back() {
     use_gnome_stubs
-    as_user rm -f "$changes" "$enabled_extensions" "$uninstalled_extensions" "$im_env" "$reloads"
+    as_user rm -f "$changes" "$enabled_extensions" "$uninstalled_extensions" "$im_env" "$reloads" "$user_env"
     check "install on GNOME 50.1 succeeds" installer --yes
     check "install has the user manager reread the environment" last_reload with-fcitx5
+    check "install replaces IBus in the running user manager" last_user_env \
+        "set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx"
     check "install turns forward-keys on" extension_on forward-keys@ngosen.github.io
     check "install turns the Input Method Panel on" extension_on kimpanel@kde.org
+    printf 'QT_IM_MODULE=ibus\n' | as_user tee "$own_env" >/dev/null
+    as_user rm -f "$user_env"
+    check "install again beside the user's own Qt module succeeds" installer --yes
+    check "it leaves the running user manager alone" test ! -e "$user_env"
+    printf 'XMODIFIERS=@im=fcitx\n' | as_user tee "$own_env" >/dev/null
+    as_user rm -f "$user_env"
+    check "install again beside the same value elsewhere succeeds" installer --yes
+    check "it sets the running user manager" last_user_env \
+        "set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx"
+    as_user rm -f "$own_env"
+    check "install again without it succeeds" installer --yes
+    check "it sets the running user manager again" last_user_env \
+        "set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx"
     check "uninstall on GNOME 50.1 succeeds" installer --yes --uninstall
     check "uninstall has the user manager reread the environment" last_reload without-fcitx5
+    check "uninstall takes the variables out of the running user manager" last_user_env \
+        "unset-environment GTK_IM_MODULE QT_IM_MODULE XMODIFIERS SDL_IM_MODULE"
     check "uninstall turns forward-keys off" extension_off forward-keys@ngosen.github.io
     check "uninstall turns the Input Method Panel off" extension_off kimpanel@kde.org
     check "an extension the install did not add stays installed" test ! -e "$uninstalled_extensions"
@@ -1417,6 +1471,11 @@ check_new_fedora_release() {
 main() {
     prepare_system
     [ -z "$desktop_config" ] || prepare_compositor_session
+
+    if [ "$session" = sway ] || [ "$session" = hyprland ]; then
+        echo "== install without the settings window"
+        check_without_settings_window
+    fi
 
     echo "== install"
     # A failed install leaves the session files half done, so only the packages say anything.

@@ -3,11 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What Đoán dấu learned on this machine: how much, showing it, and forgetting it."""
 
+import json
 import os
+import tempfile
 from collections import namedtuple
 
 from i18n import _
 
+from core import my_words
 from core.ngosen_call import NO_REPLY, NOT_LOADED, NOT_RUNNING, TOO_OLD, CallError
 
 # Where a run of typing started and ended, as timsen writes them.
@@ -17,6 +20,11 @@ START, END = "<s>", "</s>"
 KEPT_SHORTHAND = "kept-chat-shorthand"
 
 Status = namedtuple("Status", "line error table_missing")
+
+# What a file of learned words says it is, so a settings backup is not taken for one.
+KIND = "ngosen-learned"
+# The first line of a saved dictionary, as timsen writes it.
+DICTIONARY_HEADER = "timsen-personal 1"
 
 
 def path(env=os.environ):
@@ -33,9 +41,13 @@ def how_it_learns(file=None):
     """The lines that say what is learned, what is not, and where it is kept."""
     return [
         _(
-            "It learns words with marks that Ngó Sen put into a field: words you typed with"
-            " marks, and words you put back as typed with Backspace as many times as set"
-            " after a wrong guess. Not words it guessed itself, and not text from macros."
+            "It learns words Ngó Sen put into a field: words you typed with marks, words you"
+            " picked from Word suggestions, words you put back as typed with Backspace as many"
+            " times as set, and words typed without marks that Đoán dấu only added marks to and"
+            " you left as they were. A guess is left as it was once you type on after it"
+            " without putting it back, erasing or changing it; it is usually learned when you"
+            " end a later run of typing with a key such as Enter or a full stop. Not words a"
+            " guess changed in other ways, such as a fixed typo, and not text from macros."
         ),
         _(
             "A word without marks that Ngó Sen does not know, such as the name gemini, is learned"
@@ -69,7 +81,8 @@ def how_it_learns(file=None):
         _(
             "Never in password or private fields, nor in a terminal when Ngó Sen can tell it"
             " hides what you type, which it judges from signs and can miss. Nothing in Off"
-            " mode, or with Đoán dấu or learning off; turning learning off stops it at once."
+            " mode, with both Đoán dấu and Fix mistyped words off, or with learning off;"
+            " turning learning off stops it at once."
         ),
         _(
             "Kept in {} as plain text only you can read, saved every 5 minutes when there is"
@@ -88,6 +101,10 @@ def how_it_learns(file=None):
             "A word Đoán dấu changed that you put back as many times as set stays as typed from"
             " then on. Which ones is kept in {}."
         ).format(shown_path((file or path()) + ".kept")),
+        _(
+            "Your words are kept in {}, as plain text only you can read. Forget all leaves them;"
+            " remove them one by one."
+        ).format(shown_path(os.path.join(os.path.dirname(file or path()), "my-words"))),
         _("The typing log is separate: it is written only when you choose Save typing log."),
     ]
 
@@ -98,7 +115,8 @@ def phrases(text):
     # The first line names the format.
     for line in text.splitlines()[1:]:
         fields = line.split("\t")
-        if len(fields) < 3 or fields[0] not in ("1", "2", "3") or not fields[1].isdigit():
+        count = fields[1] if len(fields) > 1 else ""
+        if len(fields) < 3 or fields[0] not in ("1", "2", "3") or not _is_count(count):
             continue
         words = fields[2:]
         # A start or end alone counts runs, not anything typed.
@@ -118,14 +136,15 @@ def shown(found):
 
 def remove_files(file):
     """Removes the file, its temporary copy and copies set aside as unreadable, as the engine does.
-    The chat abbreviations kept as typed, the words used lately, the corrections and the words
-    kept as typed, kept beside it, go too."""
+    The chat abbreviations kept as typed, the words used lately, the corrections, the words kept
+    as typed and the counts toward them, kept beside it, go too."""
     folder, name = os.path.split(file)
     folder = folder or "."
     kept = os.path.join(folder, KEPT_SHORTHAND)
     recent = file + ".recent"
     corrections = file + ".corrections"
     put_back = file + ".kept"
+    counts = file + ".put-back"
     for each in (
         file,
         os.path.join(folder, f".{name}.tmp"),
@@ -137,6 +156,8 @@ def remove_files(file):
         corrections + ".tmp",
         put_back,
         put_back + ".tmp",
+        counts,
+        counts + ".tmp",
     ):
         try:
             os.remove(each)
@@ -168,6 +189,7 @@ class Learned:
     def __init__(self, dbus, file=None):
         self.dbus = dbus
         self.file = file or path()
+        self.my_words_file = os.path.join(os.path.dirname(self.file), "my-words")
 
     def _call(self, method):
         try:
@@ -229,6 +251,59 @@ class Learned:
             return None, _("Could not read what was learned: {}").format(e.strerror)
         return (shown(found) if found else _("Nothing learned yet.")), None
 
+    def bundle(self):
+        """(what was learned and the user's own words, for a file, None), or (None, why not)."""
+        failed = self._save()
+        if failed:
+            return None, failed
+        try:
+            dictionary = self._read()
+            mine = my_words.read(self.my_words_file)
+        except OSError as e:
+            return None, _("Could not read what was learned: {}").format(e.strerror)
+        return {"dictionary": dictionary, "my_words": my_words.text(mine) if mine else ""}, None
+
+    def export(self, file):
+        """(whether it was written, a line saying so or why not)."""
+        data, failed = self.bundle()
+        if failed:
+            return False, failed
+        try:
+            write_private(file, {**data, "meta": {"kind": KIND, "version": 1}})
+        except OSError as e:
+            return False, _("Could not write the file: {}").format(e.strerror)
+        return True, _("Saved what Đoán dấu learned to {}.").format(file)
+
+    def take_in(self, data):
+        """Adds what a file holds to what was learned, each phrase at the larger of its two
+        counts, so taking in a file twice is taking it in once. (whether it was all taken in,
+        a line saying so or why not)."""
+        mine = my_words.parse(data.get("my_words", ""))
+        if mine:
+            added, line = my_words.MyWords(self.dbus, self.my_words_file).merge(mine)
+            if not added:
+                return False, line
+        if not phrases(data.get("dictionary", "")):
+            if not mine:
+                return False, _("Could not add the learned words: {}").format(
+                    _("the file holds no learned words")
+                )
+            return True, _("Added what the file holds.")
+        try:
+            result, error = self.dbus.call_ngosen("ImportLearned", data["dictionary"])
+        except CallError as e:
+            return False, _why(
+                e,
+                _("Ngó Sen did not answer, so it may not have added them. Try again."),
+                _("Could not add the learned words: {}"),
+                off=_("Start fcitx5, then add the learned words again."),
+            )
+        if str(result) == "imported":
+            return True, _("Added what the file holds.")
+        if str(result) == "closed":
+            return False, _("Turn on Đoán dấu or Fix mistyped words, then add them again.")
+        return False, _("Could not add the learned words: {}").format(error)
+
     def forget(self):
         """(whether it was forgotten, a line saying so or why not)."""
         result, error = self._call("ForgetLearned")
@@ -250,8 +325,102 @@ class Learned:
         )
 
 
-def _why(error, no_reply, other):
+def _is_count(text):
+    return text.isascii() and text.isdigit()
+
+
+def write_private(file, data):
+    """Writes data as JSON that only the user can read: it can show what was typed."""
+    # A new file, not one already there that others may hold open, renamed over the old one.
+    descriptor, unfinished = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(file)))
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        os.replace(unfinished, file)
+    except BaseException:
+        os.unlink(unfinished)
+        raise
+
+
+def checked(data):
+    """What a file of learned words holds, as text; raises ValueError when it is damaged."""
+    if not isinstance(data, dict):
+        raise ValueError(_("the file holds no learned words"))
+    found = {name: data.get(name, "") for name in ("dictionary", "my_words")}
+    if not all(isinstance(value, str) for value in found.values()):
+        raise ValueError(_("the learned words in the file are damaged"))
+    if found["dictionary"] and not found["dictionary"].startswith(DICTIONARY_HEADER + "\n"):
+        raise ValueError(_("the learned words in the file are damaged"))
+    return found
+
+
+def load(file):
+    """Reads a file written by Learned.export; raises OSError or ValueError."""
+    with open(file, encoding="utf-8") as f:
+        try:
+            data = json.load(f)
+        except RecursionError:
+            raise ValueError("the file is nested too deep") from None
+    meta = data.get("meta") if isinstance(data, dict) else None
+    if not isinstance(meta, dict) or meta.get("kind") != KIND:
+        raise ValueError(_("this is not a file of learned words"))
+    return checked(data)
+
+
+class NewWords:
+    """Words Đoán dấu learned that its table lacks: the ones a slip can teach it. The user's own
+    words are left out: forgetting one would bring it back from their file."""
+
+    def __init__(self, dbus, my_words_file=None):
+        self.dbus = dbus
+        self.my_words_file = my_words_file or my_words.path()
+
+    def entries(self):
+        """([(word, count)], None), or (None, a line saying why they cannot be shown)."""
+        try:
+            open_, listing = self.dbus.call_ngosen("LearnedNewWords")
+        except CallError as e:
+            return None, _why(
+                e,
+                _("Ngó Sen did not answer. Try again."),
+                _("Could not read the new words: {}"),
+                off=_("Start fcitx5 to see the new words one by one."),
+            )
+        if not open_:
+            return None, _("Turn on Đoán dấu or Fix mistyped words to see the new words.")
+        try:
+            phrases = my_words.read(self.my_words_file)
+        except OSError:
+            phrases = []
+        mine = {word.casefold() for phrase in phrases for word in phrase.split()}
+        found = []
+        for line in str(listing).splitlines():
+            word, _sep, count = line.partition("\t")
+            if word and _is_count(count) and word.casefold() not in mine:
+                found.append((word, int(count)))
+        return found, None
+
+    def forget(self, word):
+        """(whether it was forgotten, a line saying so or why not)."""
+        try:
+            result, error = self.dbus.call_ngosen("ForgetLearnedWord", word)
+        except CallError as e:
+            return False, _why(
+                e,
+                _("Ngó Sen did not answer, so it may not have forgotten. Try again."),
+                _("Could not forget it: {}"),
+            )
+        if str(result) == "forgotten":
+            return True, _("Forgot {}. It is learned again if you keep typing it.").format(word)
+        if str(result) == "closed":
+            return False, _("Turn on Đoán dấu or Fix mistyped words first.")
+        return False, _("Could not forget it: {}").format(error)
+
+
+def _why(error, no_reply, other, off=None):
     """Why a call to a Ngó Sen that may hold more than the file failed."""
+    if off and (error.name in NOT_RUNNING or error.name in NOT_LOADED):
+        return off
     if error.name == TOO_OLD:
         return _("The running Ngó Sen is older than this window. Restart fcitx5, then try again.")
     if error.name == NO_REPLY:

@@ -19,6 +19,7 @@ use crate::text::{only_adds_marks, only_adds_tone};
 
 mod expand;
 mod store;
+pub use crate::engine::LearningMode;
 pub use expand::{ChatShorthand, Macros};
 pub use store::Store;
 
@@ -75,7 +76,32 @@ impl Default for Settings {
     }
 }
 
-/// How Đoán dấu guesses where a store is set. The default is the Linux addon's.
+/// How boldly Đoán dấu fixes a syllable nothing knows (`phmi` to `phim`): the Linux addon's
+/// "Fix mistyped words" and its "How boldly to fix" levels. A bolder level fixes more typos and
+/// changes more words typed as meant.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Fixing {
+    Off,
+    #[default]
+    Cautious,
+    Medium,
+    Strong,
+}
+
+impl Fixing {
+    /// How far a fix must outscore the word as typed, as the Linux addon sets it.
+    pub(crate) fn margin(self) -> Option<f64> {
+        match self {
+            Fixing::Off => None,
+            Fixing::Cautious => Some(4.0),
+            Fixing::Medium => Some(3.0),
+            Fixing::Strong => Some(2.0),
+        }
+    }
+}
+
+/// How Đoán dấu guesses where a store is set. The default is the Linux addon's: mistyped
+/// syllables are fixed at `Fixing::Cautious` and no marks are added.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Guessing {
     /// A word typed without marks that is a word as it is ("nha", "chua") keeps no added marks
@@ -90,6 +116,19 @@ pub struct Guessing {
     /// No word changes, so `take_change` gives nothing: Đoán dấu only learns from the words
     /// typed, for `suggestions` to offer.
     pub changes_nothing: bool,
+    /// Marks are added to words typed without them (`toi di hoc` to `toi đi học`), as the Linux
+    /// addon's "Add marks to words typed without them" does. Off, `take_change` gives no change
+    /// that only adds or moves marks: mistyped syllables are still fixed as `fixing` allows, with
+    /// no marks when their keys typed none (`xem phmi` to `xem phim`) and the fixed word's marks
+    /// when they did (`tooi gox phmis` to `tôi gõ phím`), and a word may still go back to its keys
+    /// (`tét` to `test`). Fixing needs a store, which still learns the words typed with marks
+    /// when its learning is on. With `changes_nothing`, nothing changes either way.
+    /// `set_suggesting` and `set_correcting` stay separate switches, though the Linux addon offers
+    /// no suggestions with this off.
+    pub adds_marks: bool,
+    /// How boldly mistyped syllables are fixed. `Fixing::Off` fixes none and leaves `adds_marks`
+    /// as it is, as the Linux addon's two switches do.
+    pub fixing: Fixing,
 }
 
 /// A key the engine may take.
@@ -518,10 +557,11 @@ impl Typing {
         }
     }
 
-    /// Lets Đoán dấu give marks to the words typed here, with `store`'s table and what it
-    /// learned; None stops it. Only the last word typed changes, when Space, punctuation or Enter
-    /// follows it, even after its Space; words before it never do, so a typo only the next word
-    /// would show stays. Read `take_change` after each key.
+    /// Lets Đoán dấu fix mistyped words here as `Guessing::fixing` allows and, with
+    /// `Guessing::adds_marks`, give marks to the words typed without them, with `store`'s table
+    /// and what it learned; None stops both. Only the last word typed changes, when Space,
+    /// punctuation or Enter follows it, even after its Space; words before it never do, so a typo
+    /// only the next word would show stays. Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {
         // Setting it again, as a settings refresh may, must keep the sentence being guessed.
         let same = match (store, &self.store) {
@@ -553,7 +593,10 @@ impl Typing {
         self.engine.set_counting_plain_words(on);
     }
 
-    /// How Đoán dấu guesses here, now and with any store set later.
+    /// How Đoán dấu guesses here, now and with any store set later. It ends no sentence: the next
+    /// keys use the new settings, though a word committed before may keep what was decided for it
+    /// then, and the sentence being guessed keeps the `fixing` level it began with until it ends
+    /// (`.`, Enter, `reset`) or outgrows the words guessed together, as on Linux.
     pub fn set_guessing(&mut self, guessing: Guessing) {
         self.guessing = guessing;
         self.apply_guessing();

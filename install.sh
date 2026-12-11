@@ -36,6 +36,7 @@ switch_fcitx5=0
 switched_from_fcitx5=0
 assume_yes=0
 setup_session=1
+settings_window=1
 session_changes=()
 keyboard_dropped=0
 fcitx5_reloaded=0
@@ -79,12 +80,14 @@ fetch() {
 }
 
 usage() {
-    say "Cách dùng: install.sh [--yes] [--fcitx5 | --ibus] [--no-repo] [--no-setup | --uninstall]"
+    say "Cách dùng: install.sh [--yes] [--fcitx5 | --ibus] [--no-repo] [--no-setup | --uninstall] [--no-settings-window]"
     say "  --yes        không hỏi lại trước khi cài hay gỡ; máy chưa có bản nào thì cài bản fcitx5"
     say "  --fcitx5     cài bản fcitx5, không hỏi chọn bản"
     say "  --ibus       cài bản IBus: gõ qua IBus, không cần fcitx5, không hỏi chọn bản"
     say "  --no-repo    không thêm repo Ngó Sen (cần có repo để nhận version mới khi cập nhật hệ thống)"
     say "  --no-setup   chỉ cài gói, không tự đặt bộ gõ cho tài khoản này"
+    say "  --no-settings-window"
+    say "               không cài Qt hay GTK cho cửa sổ cài đặt; đổi cài đặt trong ~/.config/fcitx5/conf/ngosen.conf"
     say "  --uninstall  gỡ Ngó Sen và trả lại những gì lệnh cài đã đổi"
 }
 
@@ -506,38 +509,92 @@ apt_has_libadwaita() {
 }
 
 # Packages named with the package itself, so the package manager settles its choice of Qt or GTK.
-# The Arch package keeps Qt, having no alternative dependencies.
 settings_window_packages() {
     settings_packages=()
+    [ "$settings_window" -eq 1 ] || return 0
     if wants_gtk_settings; then
         case "$manager" in
             dnf) settings_packages=(python3-gobject gobject-introspection libadwaita) ;;
             zypper) settings_packages=(python3-gobject typelib-1_0-Adw-1) ;;
             apt) ! apt_has_libadwaita || settings_packages=(gir1.2-adw-1 python3-gi) ;;
+            pacman) settings_packages=(python-gobject libadwaita) ;;
         esac
     elif [ "$edition" = fcitx5 ]; then
         case "$manager" in
             dnf) settings_packages=(python3-QtPy python3-pyqt6 qt6-qtsvg) ;;
             zypper) settings_packages=(python3-QtPy python3-PyQt6 libQt6Svg6) ;;
+            pacman) settings_packages=(python-qtpy python-pyqt6 qt6-svg) ;;
         esac
     fi
+}
+
+apt_has_candidate() {
+    # apt translates the label, "Ứng cử:" on a Vietnamese desktop.
+    case "$(LC_ALL=C apt-cache policy "$1" 2>/dev/null | grep -m1 'Candidate:' || true)" in
+        *'(none)'* | '') return 1 ;;
+    esac
+}
+
+# The package only recommends the window's toolkit, so where recommends are off (MX) Qt is named.
+apt_qt_packages() {
+    [ "$settings_window" -eq 1 ] && [ "$edition" = fcitx5 ] && [ "${#settings_packages[@]}" -eq 0 ] || return 0
+    case "$(apt-config dump APT::Install-Recommends 2>/dev/null)" in
+        *'"0"'* | *'"false"'*) ;;
+        *) return 0 ;;
+    esac
+    local name
+    for name in python3-qtpy python3-pyqt6 qt6-svg-plugins libqt6svg6; do
+        is_package_installed "$name" || ! apt_has_candidate "$name" || settings_packages+=("$name")
+    done
+}
+
+# Without the window, recommends are left out. fcitx5 brings its GTK and Qt modules as recommends
+# (Fedora) or supplements (openSUSE), which apps need to type, so they are named instead.
+skip_recommends() {
+    no_recommends=() modules=()
+    [ "$settings_window" -eq 0 ] && [ "$edition" = fcitx5 ] || return 0
+    local -a wanted=()
+    case "$manager" in
+        dnf) no_recommends=(--setopt=install_weak_deps=False) wanted=(fcitx5-gtk fcitx5-qt) ;;
+        zypper) no_recommends=(--no-recommends) wanted=(fcitx5-gtk3 fcitx5-gtk4 fcitx5-qt5 fcitx5-qt6) ;;
+        apt) no_recommends=(--no-install-recommends) ;;
+    esac
+    local name
+    for name in "${wanted[@]}"; do
+        is_package_installed "$name" || modules+=("$name")
+    done
+}
+
+# Optional dependencies, so pacman installs none of them itself. Ngó Sen types without them, so a
+# failure here leaves the install standing.
+install_pacman_settings_window() {
+    [ "$settings_window" -eq 1 ] && [ "$edition" = fcitx5 ] || return 0
+    local name
+    local -a missing=()
+    for name in fcitx5-configtool "${settings_packages[@]}"; do
+        is_package_installed "$name" || missing+=("$name")
+    done
+    [ "${#missing[@]}" -gt 0 ] || return 0
+    as_root pacman -S --noconfirm --asdeps "${missing[@]}" ||
+        say "Chưa cài được cửa sổ cài đặt; cài sau bằng: sudo pacman -S ${missing[*]}"
 }
 
 # The package scripts see NGOSEN_INSTALLER and leave the next steps to this script.
 install_package() {
     local package=$1
-    local -a settings_packages=()
+    local -a settings_packages=() no_recommends=() modules=()
     case "$manager" in
-        dnf | zypper) settings_window_packages ;;
+        dnf | zypper | pacman) settings_window_packages ;;
     esac
+    skip_recommends
     case "$manager" in
         dnf)
             local -a erase=()
             [ "$replace_other" -eq 0 ] || erase=(--allowerasing)
-            as_root env NGOSEN_INSTALLER=1 dnf install -y "${erase[@]}" "$package" "${settings_packages[@]}"
+            as_root env NGOSEN_INSTALLER=1 dnf install -y "${erase[@]}" "${no_recommends[@]}" "$package" "${modules[@]}" "${settings_packages[@]}"
             ;;
         zypper)
-            as_root env NGOSEN_INSTALLER=1 zypper --non-interactive install --allow-unsigned-rpm "$package" "${settings_packages[@]}"
+            as_root env NGOSEN_INSTALLER=1 zypper --non-interactive install --allow-unsigned-rpm "${no_recommends[@]}" "$package" "${modules[@]}" "${settings_packages[@]}"
             ;;
         apt)
             # fcitx5 only recommends its GTK and Qt modules and im-config, and MX turns recommends
@@ -570,10 +627,12 @@ install_package() {
             # Modules new to the machine reach apps only after fcitx5 restarts.
             [ "${#extras[@]}" -eq 0 ] || package_changed=1
             settings_window_packages
-            as_root env NGOSEN_INSTALLER=1 apt-get install -y "$package" "${extras[@]}" "${settings_packages[@]}"
+            apt_qt_packages
+            as_root env NGOSEN_INSTALLER=1 apt-get install -y "${no_recommends[@]}" "$package" "${extras[@]}" "${settings_packages[@]}"
             ;;
         pacman)
             install_with_pacman "$package"
+            install_pacman_settings_window
             ;;
     esac
 }
@@ -940,12 +999,45 @@ reload_user_environment() {
     systemctl --user daemon-reload >/dev/null 2>&1 || :
 }
 
+# GNOME put IBus into the running user manager at login, and values set there win over
+# environment.d until the manager stops, which a quick re-login does not do.
+push_im_environment() {
+    local -a values
+    command -v systemctl >/dev/null 2>&1 || return 0
+    mapfile -t values < <(im_environment_entry)
+    systemctl --user set-environment "${values[@]}" >/dev/null 2>&1 || :
+}
+
+# An input-method variable in another environment.d file, set to anything but
+# what this script writes, is the user's own choice.
+other_im_choice() {
+    local conf lines
+    for conf in "$1"/*.conf; do
+        [ "$conf" != "$2" ] || continue
+        lines=$(grep -s -E '^((GTK|QT|SDL)_IM_MODULE|XMODIFIERS)=' "$conf") || continue
+        grep -qvxF "$(im_environment_entry)" <<<"$lines" && return 0
+    done
+    return 1
+}
+
+forget_im_environment() {
+    local -a names
+    command -v systemctl >/dev/null 2>&1 || return 0
+    mapfile -t names < <(im_environment_entry | cut -d= -f1)
+    systemctl --user unset-environment "${names[@]}" >/dev/null 2>&1 || :
+}
+
 # GNOME offers fcitx5 no Wayland input-method protocol, so apps have to load fcitx5's own modules.
 set_im_environment() {
     local dir file
     dir="$(config_home)/environment.d"
     file="$dir/90-ngosen.conf"
-    [ -e "$file" ] && return 0
+    if [ -e "$file" ]; then
+        if [ "$(cat "$file")" = "$(im_environment_entry)" ] && ! other_im_choice "$dir" "$file"; then
+            push_im_environment
+        fi
+        return 0
+    fi
     if grep -qs '^GTK_IM_MODULE=' "$dir"/*.conf; then
         say "Giữ nguyên biến bộ gõ đã đặt trong $dir."
         return 0
@@ -953,6 +1045,7 @@ set_im_environment() {
     mkdir -p "$dir"
     im_environment_entry >"$file"
     reload_user_environment
+    push_im_environment
     # Debian's im-config otherwise picks IBus for X11 sessions and overrides the variables above.
     if command -v im-config >/dev/null 2>&1 && ! xinputrc_runs_fcitx5 && im_config_set fcitx5; then
         note_change im-config
@@ -1638,9 +1731,12 @@ undo_gnome_session() {
     if [ -e "$im_env" ] && [ "$(cat "$im_env")" = "$(im_environment_entry)" ]; then
         rm -f "$im_env"
         reload_user_environment
+        forget_im_environment
         undone+=("app dùng lại IBus")
     elif [ -e "$im_env" ]; then
         say "Giữ nguyên $im_env vì đã được sửa sau khi cài."
+        # The values setup put into the running manager would outlast the edited file.
+        forget_im_environment
     fi
     undo_im_config
     autostart="$config/autostart/org.fcitx.Fcitx5.desktop"
@@ -1990,6 +2086,7 @@ main() {
                 edition_given=1
                 ;;
             --no-setup) setup_session=0 ;;
+            --no-settings-window) settings_window=0 ;;
             --uninstall) remove_package=1 ;;
             -h | --help)
                 usage
@@ -2131,6 +2228,11 @@ setup_desktop() {
 # since before that the check would only find fcitx5 stopped.
 open_check_page() {
     [ "$first_install" -eq 1 ] && [ "$setup_session" -eq 1 ] && [ "$(id -u)" -ne 0 ] || return 0
+    if [ "$settings_window" -eq 0 ]; then
+        say ""
+        say "Chạy ngosen-check để xem còn bước nào chưa xong."
+        return 0
+    fi
     command -v fcitx5-ngosen-settings >/dev/null 2>&1 || return 0
     say ""
     if fcitx5_is_running && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then

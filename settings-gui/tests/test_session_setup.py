@@ -199,15 +199,40 @@ class EnvironmentFixTest(SessionSetupCase):
         done, undo = session_setup.set_environment(self.env)
         self.assertTrue(done)
         self.assertEqual(self.read(self.env_file), session_setup.GNOME_ENV)
-        self.ran.assert_called_with(["systemctl", "--user", "daemon-reload"])
+        self.ran.assert_any_call(["systemctl", "--user", "daemon-reload"])
         self.assertEqual(session_setup.saved_environment(self.env)["QT_IM_MODULE"], "fcitx")
         self.assertTrue(undo())
         self.assertFalse(os.path.exists(self.env_file))
+
+    def test_the_running_user_manager_gets_the_values_and_undo_takes_them_back(self):
+        self.env["XDG_CURRENT_DESKTOP"] = "ubuntu:GNOME"
+        _done, undo = session_setup.set_environment(self.env)
+        names = ["GTK_IM_MODULE", "QT_IM_MODULE", "XMODIFIERS", "SDL_IM_MODULE"]
+        values = [
+            "GTK_IM_MODULE=fcitx",
+            "QT_IM_MODULE=fcitx",
+            "XMODIFIERS=@im=fcitx",
+            "SDL_IM_MODULE=fcitx",
+        ]
+        self.ran.assert_any_call(["systemctl", "--user", "set-environment", *values])
+        self.assertTrue(undo())
+        self.ran.assert_any_call(["systemctl", "--user", "unset-environment", *names])
+
+    def test_setting_again_gives_the_user_manager_only_the_saved_fcitx_values(self):
+        self.write(self.env_file, session_setup.GNOME_ENV)
+        mine = os.path.join(self.config, "environment.d", "99-mine.conf")
+        self.write(mine, "QT_IM_MODULE=ibus\n")
+        self.assertEqual(session_setup.apply_environment(self.env), (True, None))
+        values = ["GTK_IM_MODULE=fcitx", "XMODIFIERS=@im=fcitx", "SDL_IM_MODULE=fcitx"]
+        self.ran.assert_called_once_with(["systemctl", "--user", "set-environment", *values])
 
     def test_kde_gets_only_xmodifiers(self):
         self.env["XDG_CURRENT_DESKTOP"] = "KDE"
         self.assertTrue(session_setup.set_environment(self.env)[0])
         self.assertEqual(self.read(self.env_file), session_setup.KDE_ENV)
+        # Plasma leaves the user manager alone, and uninstall would not take the value back.
+        for call in self.ran.call_args_list:
+            self.assertNotIn("set-environment", call.args[0])
 
     def test_an_existing_file_is_not_overwritten(self):
         self.write(self.env_file, "FOO=bar\n")
@@ -347,7 +372,15 @@ class InstallerOpensCheckTest(SessionSetupCase):
     FUNCTIONS = "say config_home open_check_page check_autostart_entry"
 
     def open_check(
-        self, first=1, setup=1, uid=1000, running=1, display=":0", launcher=True, compositor=0
+        self,
+        first=1,
+        setup=1,
+        uid=1000,
+        running=1,
+        display=":0",
+        launcher=True,
+        compositor=0,
+        window=1,
     ):
         bin_dir = os.path.join(self.home, "bin")
         launched = os.path.join(self.home, "launched")
@@ -376,7 +409,7 @@ class InstallerOpensCheckTest(SessionSetupCase):
             "open_check_page; wait"
         )
         env = {"HOME": self.home, "PATH": bin_dir, "DISPLAY": display}
-        env.update(first_install=str(first), setup_session=str(setup))
+        env.update(first_install=str(first), setup_session=str(setup), settings_window=str(window))
         env.update(FAKE_UID=str(uid), FAKE_RUNNING=str(running), FAKE_COMPOSITOR=str(compositor))
         bash = shutil.which("bash")
         subprocess.run([bash, "-c", script, INSTALL_SH], env=env, check=True, capture_output=True)
@@ -400,6 +433,10 @@ class InstallerOpensCheckTest(SessionSetupCase):
         self.assertEqual(self.open_check(running=0, compositor=1), (None, None))
         launched, _entry = self.open_check(compositor=1)
         self.assertEqual(launched, "fcitx5-ngosen-settings --after-install")
+
+    def test_without_the_window_nothing_opens_or_waits_for_the_next_login(self):
+        for changes in ({}, {"running": 0}):
+            self.assertEqual(self.open_check(window=0, **changes), (None, None), changes)
 
     def block_autostart_folder(self):
         # A file where the folder goes stops root too, as CI runs; a read-only folder does not.

@@ -2382,6 +2382,68 @@ fn engine_on(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> BambooEn
 }
 
 #[test]
+fn a_slip_that_marks_an_english_word_is_not_learned() {
+    let dictionary = shared_dictionary();
+    let english: Arc<WordList> = Arc::new(["apps".to_string()].into_iter().collect());
+    let mut e = keeping_slips(engine_on(&dictionary));
+    e.set_english_words(Arc::clone(&english));
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("maays", ' '), ("aspps", '.')].repeat(3),
+    );
+    assert_eq!(field[1], "ápps");
+    assert_eq!(times_learned(&dictionary, "ápps"), 0);
+
+    let mut e = engine_on(&dictionary);
+    e.set_english_words(english);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("may", ' '), ("apps", ' '), ("nay", ' ')],
+    );
+    assert_eq!(field[2], "apps");
+}
+
+#[test]
+fn a_learned_english_slip_left_as_guessed_is_not_learned_again() {
+    let dictionary = shared_dictionary();
+    let learning = learning_on();
+    for _ in 0..3 {
+        learning.teach(
+            &mut dictionary.lock().unwrap(),
+            &[Some("mấy"), Some("ápps")],
+        );
+    }
+    let mut e = new_test_engine(&[], false);
+    e.set_diacritics(Arc::clone(&dictionary), learning);
+    e.set_english_words(Arc::new(["apps".to_string()].into_iter().collect()));
+    let mut field = Vec::new();
+    let typed = [("toi", ' '), ("may", ' '), ("apps", ' '), ("nay", '.')];
+    type_into(&mut e, &mut field, &typed.repeat(3));
+    assert_eq!(field[2], "ápps");
+    assert_eq!(times_learned(&dictionary, "ápps"), 3);
+}
+
+#[test]
+fn a_dictionary_word_english_without_marks_is_learned() {
+    let dictionary = shared_dictionary();
+    let mut e = keeping_slips(new_test_engine(&["hmông"], false));
+    e.set_diacritics(Arc::clone(&dictionary), learning_on());
+    e.set_english_words(Arc::new(["hmong".to_string()].into_iter().collect()));
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("nguwowfi", ' '), ("hmoong", '.')].repeat(2),
+    );
+    assert_eq!(field[1], "hmông");
+    assert_eq!(times_learned(&dictionary, "hmông"), 2);
+}
+
+#[test]
 fn word_ends_restore_the_run_through_timsen() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
@@ -3026,10 +3088,120 @@ fn a_field_that_shows_its_text_from_the_second_word_gets_the_later_fix() {
     e.set_whole_run(false);
     type_into(&mut e, &mut field, &[("ta", ' '), ("go", ' ')]);
     e.set_whole_run(true);
-    type_into(&mut e, &mut field, &[("ggo", ' ')]);
-    assert_eq!(field, ["ta", "gõ", "ggo"], "not when it ends");
+    // goz, typed with a mark key, was not left plain, so a later word may still fix it.
+    type_into(&mut e, &mut field, &[("goz", ' ')]);
+    assert_eq!(field, ["ta", "gõ", "goz"], "not when it ends");
     type_into(&mut e, &mut field, &[("phim", ' ')]);
     assert_eq!(field, ["ta", "gõ", "gõ", "phím"]);
+}
+
+#[test]
+fn a_later_word_gives_no_marks_to_a_word_left_plain() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("go", ' '), ("ggo", ' ')]);
+    assert_eq!(field, ["go", "ggo"], "not when it ends");
+    type_into(&mut e, &mut field, &[("phim", ' ')]);
+    assert_eq!(field, ["go", "ggo", "phím"]);
+}
+
+#[test]
+fn a_later_fix_kept_back_offers_no_earlier_undo() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("go", ' '), ("ggo", ' '), ("phim", ' ')],
+    );
+    assert_eq!(field, ["go", "ggo", "phím"]);
+    assert_eq!(e.earlier_fix_shown(), None);
+}
+
+#[test]
+fn a_word_ending_a_full_run_keeps_its_own_end_when_the_next_word_rolls_it_over() {
+    let mut e = engine_on(&real_dictionary());
+    let mut field = Vec::new();
+    let words: Vec<(&str, char)> = std::iter::repeat_n(("x", ' '), 198)
+        .chain([("ta", ' '), ("cho", ' ')])
+        .collect();
+    type_into(&mut e, &mut field, &words);
+    assert_eq!(field[199], "cho", "not when it ends");
+    type_into(&mut e, &mut field, &[("x", ' ')]);
+    assert_eq!(field[199], "cho");
+}
+
+#[test]
+fn a_macro_that_begins_with_a_stop_is_the_key_after_the_word_before() {
+    for whole in [false, true] {
+        let field = |words: &[(&str, char)]| {
+            let mut e = engine_on(&real_dictionary());
+            e.set_whole_run(whole);
+            e.macro_enabled = true;
+            e.macro_table = macro_table(&[("zz", ". xin")]);
+            let mut field = String::new();
+            type_text(&mut e, &mut field, words);
+            field
+        };
+        // As `ta ban .` typed: the stop is the key right after `ban`, which may still mark it.
+        let expanded = field(&[("ta", ' '), ("ban", ' '), ("zz", ' ')]);
+        assert_eq!(expanded, "ta bản . xin ", "whole run: {whole}");
+    }
+}
+
+#[test]
+fn a_word_left_last_by_backspace_is_marked_at_the_next_stop_in_the_last_word_only() {
+    for (whole, expected) in [(false, "ta bản ."), (true, "ta ban .")] {
+        let mut e = engine_on(&real_dictionary());
+        e.set_whole_run(whole);
+        let mut field = String::new();
+        type_text(
+            &mut e,
+            &mut field,
+            &[("ta", ' '), ("ban", ' '), ("phim", ' ')],
+        );
+        let shown = e.undo_fix().expect("phim was given marks");
+        field.truncate(field.len() - shown.len());
+        for _ in "phim".chars() {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        assert!(!e.process_key_event('.' as u32, 0));
+        commit_text_into(&mut e, &mut field);
+        // The app types the stop the engine forwards.
+        field.push('.');
+        assert_eq!(field, expected, "whole run: {whole}");
+    }
+}
+
+#[test]
+fn a_word_a_macro_wrote_is_left_plain_once_later_words_come() {
+    let mut e = engine_on(&real_dictionary());
+    e.set_whole_run(true);
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("zz", "con ")]);
+    let mut field = String::new();
+    type_text(&mut e, &mut field, &[("Mai", ' ')]);
+    // The trigger's keys are no mark typed for `con`.
+    type_keys(&mut e, "zz");
+    assert!(e.process_key_event(KEY_TAB, 0));
+    commit_text_into(&mut e, &mut field);
+    assert_eq!(field, "Mai con ");
+    type_text(&mut e, &mut field, &[("phai", ' ')]);
+    assert_eq!(field, "Mai con phải ");
+}
+
+#[test]
+fn the_words_of_a_macro_ended_by_enter_end_together() {
+    let mut e = engine_on(&real_dictionary());
+    e.macro_enabled = true;
+    e.macro_table = macro_table(&[("zz", "ban oi")]);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("ta", ' ')]);
+    type_keys(&mut e, "zz");
+    e.process_key_event(KEY_RETURN, 0);
+    commit_into(&mut e, &mut field);
+    apply_changes(e.pull_changes(), &mut field);
+    assert_eq!(field, ["ta", "bạn", "ơi"]);
 }
 
 /// Backspace after the fix a later word made: what the field shows from the fixed word on becomes
@@ -3153,6 +3325,8 @@ fn go_near(_: &str) -> Vec<WordNear> {
         swapped: false,
         beside: false,
         touched: false,
+        no_onset: false,
+        carried: 0.0,
     };
     vec![WordNear {
         word: "gõ".to_string(),
@@ -3226,12 +3400,13 @@ fn the_first_word_of_a_field_still_empty_when_it_ends_gets_the_later_fix() {
 fn taking_a_later_fix_back_changes_that_word_alone() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
-    let typed = [("ta", ' '), ("ban", ' '), ("phum", ' '), ("nay", ' ')];
+    // phums, typed with a mark key, was not left plain, so the next word may still fix it.
+    let typed = [("ta", ' '), ("ban", ' '), ("phums", ' '), ("nay", ' ')];
     type_into(&mut e, &mut field, &typed);
     assert_eq!(field, ["ta", "bàn", "phím", "này"]);
     assert!(undo_earlier_with_backspace(&mut e, &mut field));
     // Without phím after it the run reads bạn again, but the field was checked for one word.
-    assert_eq!(field, ["ta", "bàn", "phum", "này"]);
+    assert_eq!(field, ["ta", "bàn", "phúm", "này"]);
 }
 
 #[test]
@@ -5852,6 +6027,136 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_as_the_word_ends() {
 }
 
 #[test]
+fn fixing_without_adding_marks_keeps_the_marks_typed() {
+    let dictionary = real_dictionary();
+    let typed = |adds_marks: bool, words: &[(&str, char)]| {
+        let mut e = engine_on(&dictionary);
+        e.set_adding_marks(adds_marks);
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, words);
+        field
+    };
+    let plain = [("anh", ' '), ("go", ' '), ("mac", ' '), ("hoai", '.')];
+    assert_ne!(typed(true, &plain), ["anh", "go", "mac", "hoai"]);
+    assert_eq!(typed(false, &plain), ["anh", "go", "mac", "hoai"]);
+    for (words, fixed) in [
+        (
+            &[("toi", ' '), ("go", ' '), ("phmi", '.')][..],
+            &["toi", "go", "phim"][..],
+        ),
+        (
+            &[("tooi", ' '), ("gox", ' '), ("phmis", '.')],
+            &["tôi", "gõ", "phím"],
+        ),
+        (&[("moij", ' '), ("mguoifw", '.')], &["mọi", "người"]),
+        (&[("lmaf", ' ')], &["làm"]),
+        (&[("nam", ' '), ("retne", ' ')], &["nam", "trên"]),
+    ] {
+        assert_eq!(typed(false, words), fixed);
+    }
+    let mut e = engine_on(&dictionary);
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    type_into(
+        &mut e,
+        &mut field,
+        &[("toi", ' '), ("go", ' '), ("phmi", ' ')],
+    );
+    assert_eq!(field, ["toi", "go", "phim"]);
+    assert!(undo_with_backspace(&mut e, &mut field));
+    assert_eq!(e.get_preedit_string(), "phmi");
+}
+
+/// Types `words` with the default settings and English list, fixing only or with no table.
+fn typed_fixing_only(method: &str, fixing: bool, words: &[(&str, char)]) -> Vec<String> {
+    let mut e = engine_with_default_settings(method);
+    e.english_words = shipped_english_words();
+    if fixing {
+        e.set_diacritics(real_dictionary(), learning_on());
+        e.set_adding_marks(false);
+    }
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, words);
+    field
+}
+
+#[test]
+fn fixing_only_leaves_words_typed_right_as_without_the_table() {
+    let typed = [("air", ' '), ("ddaauf", ' '), ("tieen", ' ')];
+    assert_eq!(
+        typed_fixing_only("Telex", true, &typed),
+        typed_fixing_only("Telex", false, &typed)
+    );
+}
+
+#[test]
+fn fixing_only_keeps_marks_whatever_key_typed_them() {
+    assert_eq!(typed_fixing_only("Telex", true, &[("lfam", ' ')]), ["làm"]);
+}
+
+/// Types `words` in `method` with the shipped table and English list, adding marks or not.
+fn typed_with_table(method: &str, adding: bool, words: &[(&str, char)]) -> Vec<String> {
+    let mut e = engine_with_default_settings(method);
+    e.english_words = shipped_english_words();
+    e.set_diacritics(real_dictionary(), learning_on());
+    e.set_adding_marks(adding);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, words);
+    field
+}
+
+#[test]
+fn an_english_word_typed_right_is_not_fixed() {
+    for adding in [false, true] {
+        for keys in ["scar", "ensures"] {
+            let field = typed_with_table("Telex", adding, &[("ok", ' '), (keys, ' ')]);
+            assert_eq!(field, ["ok", keys], "adding marks: {adding}");
+        }
+    }
+}
+
+#[test]
+fn a_word_kept_for_its_mark_digits_does_not_teach_that_it_is_meant() {
+    let (dictionary, learning) = (real_dictionary(), learning_on());
+    // Each line in a field of its own, as the app counts plain words outside command lines.
+    let type_line = |keys: &str| {
+        let mut e = engine_with_default_settings("VNI");
+        e.set_diacritics(Arc::clone(&dictionary), Arc::clone(&learning));
+        e.set_adding_marks(false);
+        e.set_counting_plain_words(true);
+        let mut field = Vec::new();
+        let words: Vec<(&str, char)> = keys.split(' ').map(|w| (w, ' ')).collect();
+        type_into(&mut e, &mut field, &words);
+        field
+    };
+    for _ in 0..3 {
+        type_line("toi go phmi1");
+    }
+    assert_eq!(type_line("toi go phmi"), ["toi", "go", "phim"]);
+}
+
+#[test]
+fn a_word_typed_with_digit_keys_is_not_fixed_apart_from_them() {
+    // The digits stay in the field after the word, so a fix of its letters would leave them there.
+    for adding in [false, true] {
+        for keys in ["mguoi72", "mguoi7"] {
+            let field = typed_with_table("VNI", adding, &[("moi5", ' '), (keys, ' ')]);
+            assert_eq!(field, ["mọi", "mguoi"], "adding marks: {adding}");
+        }
+        // A Telex digit is no mark key: the letters before it are fixed.
+        let field = typed_with_table(
+            "Telex",
+            adding,
+            &[("toi", ' '), ("go", ' '), ("phmi2", ' ')],
+        );
+        assert_eq!(
+            field.last().map(|w| without_diacritics(w)),
+            Some("phim".into())
+        );
+    }
+}
+
+#[test]
 fn a_key_typed_two_places_off_is_fixed_at_its_space() {
     let dictionary = real_dictionary();
     let mut e = engine_on(&dictionary);
@@ -5883,9 +6188,25 @@ fn two_keys_typed_in_the_wrong_order_are_fixed_once_the_next_word_ends() {
 }
 
 #[test]
-fn an_extra_key_beside_another_is_fixed_at_the_middle_margin_once_the_next_word_ends() {
+fn the_strongest_margin_fixes_an_extra_key_at_least_as_the_middle_one() {
     let dictionary = real_dictionary();
-    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cvais")] {
+    for margin in [3.0, 2.0] {
+        let mut e = engine_on(&dictionary);
+        e.set_fixing(Some(margin));
+        let mut field = Vec::new();
+        type_into(
+            &mut e,
+            &mut field,
+            &[("bij", ' '), ("chweir", ' '), ("rooif", ' ')],
+        );
+        assert_eq!(field, ["bị", "chửi", "rồi"], "at {margin}");
+    }
+}
+
+#[test]
+fn an_extra_key_beside_another_is_fixed_below_the_cautious_margin_once_the_next_word_ends() {
+    let dictionary = real_dictionary();
+    for (margin, fixed) in [(4.0, "cvais"), (3.0, "cái"), (2.0, "cái")] {
         let mut e = engine_on(&dictionary);
         e.set_fixing(Some(margin));
         let mut field = Vec::new();
@@ -6588,6 +6909,173 @@ fn type_over(e: &mut BambooEngine, keys: &str, over: &str) -> String {
     word
 }
 
+/// Types `keys`, erases them with Backspace before any space, types `over` and Space.
+fn erase_and_retype(e: &mut BambooEngine, keys: &str, erased: usize, over: &str) -> String {
+    type_keys(e, keys);
+    for _ in 0..erased {
+        e.process_key_event(KEY_BACKSPACE, 0);
+    }
+    type_keys(e, over);
+    e.process_key_event(KEY_SPACE, 0);
+    e.pull_commit()
+}
+
+#[test]
+fn a_slip_erased_and_retyped_twice_is_corrected_so() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    assert_eq!(erase_and_retype(&mut e, "chweir", 6, "chuwir"), "chửi ");
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ", "once is not enough");
+    erase_and_retype(&mut e, "chweir", 6, "chuwir");
+    assert_eq!(commit_of(&mut e, "chweir"), "chửi ");
+}
+
+#[test]
+fn a_slip_two_keys_off_erased_and_retyped_twice_is_corrected_so() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    for _ in 0..2 {
+        erase_and_retype(&mut e, "xhweir", 6, "chwir");
+    }
+    assert_eq!(commit_of(&mut e, "xhweir"), "chửi ");
+}
+
+#[test]
+fn a_slip_erased_then_rebuilt_from_the_field_is_not_learned() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        e.rebuild_from_text("cái");
+        e.process_key_event(KEY_SPACE, 0);
+        e.pull_commit();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn a_word_typed_over_a_slip_and_erased_with_ctrl_backspace_is_not_learned() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        e.process_key_event(KEY_BACKSPACE, CONTROL_MASK);
+        e.pull_commit();
+        e.reset();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn a_word_typed_over_after_space_and_erased_with_ctrl_backspace_is_not_learned() {
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        e.process_key_event(KEY_SPACE, 0);
+        let word = e.pull_commit().trim_end().to_string();
+        e.process_key_event(KEY_BACKSPACE, 0);
+        e.reopen_committed(&word);
+        for _ in word.chars() {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        e.process_key_event(KEY_BACKSPACE, CONTROL_MASK);
+        e.pull_commit();
+        e.reset();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn a_slip_erased_needs_keys_near_the_word_typed_over_it() {
+    let mut e = engine_correcting(&["tôi"], learning_on());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "qoi", 3, "tooi");
+    }
+    assert_eq!(commit_of(&mut e, "qoi"), "qoi ");
+}
+
+#[test]
+fn the_last_slip_erased_is_the_one_typed_over() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    for _ in 0..2 {
+        type_keys(&mut e, "zzzzz");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        erase_and_retype(&mut e, "chweir", 6, "chuwir");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chửi ");
+}
+
+#[test]
+fn a_slip_erased_keeps_needing_near_keys_after_another_word_is_erased() {
+    let mut e = engine_correcting(&["tôi"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "qoi");
+        for _ in 0..3 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        for _ in 0..3 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "tooi");
+        e.process_key_event(KEY_SPACE, 0);
+        e.pull_commit();
+    }
+    assert_eq!(commit_of(&mut e, "qoi"), "qoi ");
+}
+
+#[test]
+fn a_word_typed_over_a_slip_and_erased_after_a_ctrl_press_is_not_learned() {
+    const KEY_CONTROL_L: u32 = 0xffe3;
+    let mut e = engine_correcting(&["cái"], learning_on());
+    for _ in 0..3 {
+        type_keys(&mut e, "cvais");
+        for _ in 0..5 {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        type_keys(&mut e, "cais");
+        e.process_key_event(KEY_CONTROL_L, 0);
+        e.process_key_event(KEY_BACKSPACE, CONTROL_MASK);
+        e.pull_commit();
+        e.reset();
+    }
+    assert_eq!(commit_of(&mut e, "cvais"), "cvais ");
+}
+
+#[test]
+fn a_slip_erased_only_in_part_is_not_learned() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 3, "uwir");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
+}
+
+#[test]
+fn an_english_word_erased_and_retyped_is_not_learned() {
+    let mut e = engine_correcting(&["chửi"], learning_on());
+    e.english_words = Arc::new(["chweir".to_string()].into_iter().collect());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 6, "chuwir");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
+}
+
+#[test]
+fn a_slip_erased_for_another_word_is_not_learned() {
+    let mut e = engine_correcting(&["chửi", "mắng"], learning_on());
+    for _ in 0..3 {
+        erase_and_retype(&mut e, "chweir", 6, "mawngs");
+    }
+    assert_eq!(commit_of(&mut e, "chweir"), "chweir ");
+}
+
 #[test]
 fn a_word_typed_over_twice_the_same_way_is_corrected_so() {
     let mut e = engine_correcting(&["cái"], learning_on());
@@ -6658,7 +7146,10 @@ fn a_command_line_learns_a_word_typed_over_only_with_marks() {
 #[test]
 fn a_command_line_corrects_no_command_no_word_after_a_digit_and_learns_nothing_private() {
     let learning = learning_on();
-    learning.load_corrections("ngosen-corrections 1\nvk\tvợ\ncvais\tcái\n");
+    learning.load(
+        crate::engine::Part::Corrections,
+        "ngosen-corrections 1\nvk\tvợ\ncvais\tcái\n",
+    );
     let mut e = shell_learning(&["cái", "vợ"], Arc::clone(&learning));
     assert_eq!(commit_of(&mut e, "cvais"), "cái ");
     assert_eq!(commit_of(&mut e, "vk"), "vk ", "a command");

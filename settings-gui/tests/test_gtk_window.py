@@ -1129,8 +1129,16 @@ class GtkStatusLinesTest(unittest.TestCase):
         written = dict(fake.values)
         w._refresh_statuses()
         self.assertTrue(w.guessing.rows["GuessDiacritics"].get_active())
-        self.assertTrue(w.guessing.rows["GuessFixStrength"].get_visible())
         self.assertEqual(fake.values, written)
+
+    def test_fixing_saved_outside_the_window_shows_its_strength(self):
+        fake = FakeDBusHandler({"GuessDiacritics": "True", "FixTypos": "False"})
+        w = self.window(fake)
+        self.assertFalse(w.guessing.rows["GuessFixStrength"].get_visible())
+        fake.values["FixTypos"] = "True"
+        w._refresh_statuses()
+        self.assertTrue(w.guessing.rows["FixTypos"].get_active())
+        self.assertTrue(w.guessing.rows["GuessFixStrength"].get_visible())
 
     def test_the_custom_note_needs_keys_as_in_the_qt_window(self):
         fake = FakeDBusHandler({"InputMethod": "Custom"})
@@ -1757,9 +1765,11 @@ class GtkWhatsNewPageTest(unittest.TestCase):
             w.set_focus(None)
             button.emit("clicked")
             if kind == "setting":
+                # A setting locked by default sends the user to the one that unlocks it.
                 controls = [
-                    p.control_for(name)
+                    p.control_for(key)
                     for p in (w.typing, w.guessing, w.shortcuts, w.appearance, w.convert)
+                    for key in {name, unlocker(name)}
                 ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
             else:

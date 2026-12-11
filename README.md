@@ -60,6 +60,7 @@ Hoàn tác.
   - [Cài trên NixOS](#nixos)
   - [Cài bằng tay, tự build, bản thử](#cai-bang-tay)
 - [🛠️ Thiết lập sau khi cài đặt](#thiet-lap)
+  - [Không cài cửa sổ cài đặt](#khong-cua-so-cai-dat)
 - [🔍 Khắc phục sự cố thường gặp](#khac-phuc-su-co)
 - [🗑️ Gỡ cài đặt](#go-cai-dat)
 - [🏛️ Nguồn gốc & ghi công](#nguon-goc)
@@ -132,10 +133,13 @@ Hoàn tác.
   Chữ đang hiện đúng phím đã gõ như `tunx` thì bấm `Ctrl` để thêm dấu thành `tũn`.
   Ở chế độ Gõ Sen, bấm tiếp thì từ đổi qua lại giữa chữ có dấu và đúng phím đã gõ: `tieengs` + `Ctrl` `Ctrl`
   ra `tieengs`. Từ tiếng Anh lỡ bị thêm dấu cũng lấy lại được như vậy.
-- **Đoán dấu:** gõ `toi di hoc` thì ra `toi đi học`, `tôi khong biet` ra `tôi không biết`. Chữ đầu câu giữ
-  dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì; chữ đầu gõ trượt phím vẫn được sửa. Câu đã
-  có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: `tôi thay pin` vẫn là `thay`,
-  vì người gõ dấu để chữ không dấu là có ý. Tên người và nơi chốn từ hai chữ trở lên, gõ viết hoa từng chữ ở
+- **Đoán dấu** tắt sẵn vì có thể đổi cả chữ bạn cố ý gõ không dấu (`mac` thành `mạc` hay `mắc`). Bật **Thêm
+  dấu cho chữ gõ không dấu (Đoán dấu)** ở trang **Đoán chữ** trong cửa sổ cài đặt. Khi cập nhật, Ngó Sen tắt
+  Đoán dấu trong cài đặt đã lưu, kể cả khi bạn đã bật trước đó. Khi bật, gõ `toi di hoc` thì ra `toi đi học`,
+  `tôi khong biet` ra `tôi không biết`. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết
+  cần dấu gì. Câu đã có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên:
+  `tôi thay pin` vẫn là `thay`, vì người gõ dấu để chữ không dấu là có ý.
+  Tên người và nơi chốn từ hai chữ trở lên, gõ viết hoa từng chữ ở
   giữa câu, lấy dấu theo một danh sách 15.170 tên (từ Wikidata), kể cả tên ít gặp mà Đoán dấu đoán sai.
   Bật thêm **Biết ca dao, tục ngữ và thơ xưa** thì ca dao, tục ngữ và câu thơ cũ gõ không dấu lấy dấu theo
   một danh sách khoảng 43.000 câu khi khớp từ bốn chữ liền nhau (`ai ai cung tuong bau hien` ra `ai ai cũng
@@ -144,17 +148,20 @@ Hoàn tác.
   (`mot con sau lam` gợi `rầu nồi canh`). Câu có dị bản thì ô đưa đủ các bản, tối đa ba (`cong cha nhu nui`
   gợi `thái sơn` và `ngất trời`); bốn chữ đi tiếp nhiều cách hơn thế thì không đưa gì. Sau vài cụm văn thường hay
   dùng như `có thể thay đổi`, ô chờ bạn gõ thêm một chữ của câu rồi mới đưa.
-  Bật sẵn; tắt ở trang **Đoán chữ** trong
-  cửa sổ cài đặt. Đoán dấu cũng sửa âm tiết gõ trượt phím (`mọi mguoifw` ra `mọi người`) hay gõ lệch một phím hai chỗ
-  (`retne` ra `trên`), với mức mạnh
-  tay chọn ở cùng trang. Đoán dấu thêm dấu hay sửa một chữ mà bạn không muốn (`van con` ra `van còn`) thì bấm Backspace ngay
-  sau dấu cách: chữ trở về đúng như đã gõ. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ
-  kế tiếp; Backspace ngay sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Đoán
-  dấu đã đổi trong câu trở về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi; câu gõ toàn không dấu thì
-  chỉ chữ bị sửa mới trở về,
-  hoặc dấu máy thêm khi không có chữ nào bị sửa (`kho ca dao`). Trong terminal và ứng dụng X11 cũ qua XIM, Đoán dấu nghỉ trừ khi bật **Đoán cả trong
-  terminal**: ở đó nó không sửa lại được chữ trước nên đoán sai nhiều hơn. Đoán dấu học từ chữ bạn gõ để
-  đoán sát cách bạn viết; xem [Đoán chữ học gì](#doan-chu-hoc-gi).
+  Cứu chữ cũng cần bật Đoán dấu để gợi ý dấu cho chữ gõ không dấu.
+- **Sửa chữ gõ sai** bật sẵn. Công tắc nằm trong nhóm **Sửa lỗi gõ** ở trang **Đoán chữ**, ngay trên mục
+  **Sửa mạnh tay đến đâu**. Nếu bạn đã tắt Đoán dấu trước khi cập nhật, công tắc mới cũng tắt.
+  Khi chỉ bật Sửa chữ gõ sai, Ngó Sen sửa chữ gõ trượt phím và giữ đúng dấu bạn gõ. Ví dụ, `xem phmi` ra
+  `xem phim`, `tôi gõ phmis` ra `tôi gõ phím`, `mọi mguoifw` ra `mọi người` và `retne` ra `trên`. Chữ đầu câu gõ trượt phím cũng được sửa.
+  Bật thêm Đoán dấu thì chữ được sửa cũng được thêm dấu như trước (`bàn phmi` ra `bàn phím`).
+  Không muốn chữ bị đổi (`xem phmi` ra `xem phim`) thì bấm Backspace ngay
+  sau dấu cách để lấy lại chữ đã gõ. Từ gõ trượt mà chưa đủ chắc thì được xét lại khi bạn gõ xong từ kế tiếp;
+  Backspace ngay sau đó trả lại đúng chữ đã gõ. Chạm `Ctrl` ngay sau dấu cách thì các chữ Ngó Sen đã đổi trong
+  câu trở về như lúc gõ, chạm lần nữa thì lấy lại chữ máy đổi. Câu gõ toàn không dấu thì chỉ chữ bị sửa mới
+  trở về, hoặc dấu máy thêm khi không có chữ nào bị sửa (`kho ca dao`). Để dùng Đoán dấu hoặc Sửa chữ gõ sai
+  trong terminal và app X11 cũ qua XIM, bật thêm **Đoán cả trong terminal**. Ở đó Ngó Sen không sửa lại được
+  chữ trước nên đoán sai nhiều hơn. Cả hai tính năng học từ chữ bạn gõ để đoán sát cách bạn viết. Xem
+  [Đoán chữ học gì](#doan-chu-hoc-gi).
 - **Gõ tắt (macro):** tự theo chữ hoa: `ko` → `không` thì gõ `Ko` sẽ ra `Không`.
 - **Chữ viết tắt khi chat:** gõ `ko`, `dc`, `cviec` rồi dấu cách hay dấu câu là ra `không`, `được`,
   `công việc`, không cần tự khai gõ tắt. Bật sẵn, và lần đầu bung Ngó Sen báo một lần bằng thông báo của
@@ -168,9 +175,9 @@ Hoàn tác.
   trong app terminal thì bật **Cả trong terminal, kèm sửa phím gõ nhầm** ở cùng trang. Công
   tắc này còn sửa chữ gõ đảo hai phím, lệch một phím hai chỗ hay thừa một phím khi bảng chắc chắn (`xin hcaof` thành `xin chào`),
   với bảng mã Unicode (không phải Unicode tổ hợp), chỉ thêm dấu đã gõ và không bỏ phím gõ đôi; Backspace ngay sau dấu cách cũng lấy lại được. Gõ lại 30.935
-  dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Khi bật Đoán dấu và học, chữ bạn gõ lại thành một
-  chữ có dấu (Backspace rồi gõ `cais` đè lên `cvaif`) cũng được học như ở app chat; gõ lại không dấu (`mian` thành
-  `main`) thì không học, vì đó thường là lệnh. Trong terminal, chữ viết
+  dòng lệnh của tldr-pages, không chữ lệnh nào bị sửa nhầm. Nếu bật công tắc học cùng với Đoán dấu hoặc Sửa chữ
+  gõ sai, chữ bạn gõ lại thành một chữ có dấu (Backspace rồi gõ `cais` đè lên `cvaif`) cũng được học như ở app
+  chat. Gõ lại không dấu (`mian` thành `main`) thì không học, vì đó thường là lệnh. Trong terminal, chữ viết
   tắt chỉ bung khi gõ dấu cách, không bung trước dấu chấm, `/`, `|` hay Enter, và không đổi những chữ trùng
   tên lệnh như `dc`, `vd`, `ns`; dù vậy lệnh gõ ra vẫn có thể bị bung (`cd ko ` thành `cd không `). Công tắc này chỉ có tác dụng ở kiểu Gõ Sen và ở các terminal mà Ngó Sen
   nhận ra lúc hỏi mật khẩu (Konsole, kitty, GNOME Terminal, xfce4-terminal, Alacritty, Ghostty…), để mật
@@ -184,8 +191,8 @@ Chi tiết từng version ở [CHANGELOG.md](CHANGELOG.md), những gì sắp l�
 
 ### Đoán chữ học gì
 
-Khi Đoán dấu bật, nó học từ chữ bạn gõ. Việc học bật sẵn; lần đầu học, Ngó Sen báo một lần bằng thông
-báo của desktop.
+Khi bật Đoán dấu hoặc Sửa chữ gõ sai, Ngó Sen học từ chữ bạn gõ. Việc học bật sẵn; lần đầu học, Ngó Sen báo
+một lần bằng thông báo của desktop.
 
 - **Học gì:** chữ có dấu mà Ngó Sen đã đưa vào ô, gồm chữ bạn tự gõ có dấu và chữ bạn bấm Backspace trả lại
   như đã gõ đủ số lần đã chọn (mặc định hai lần) sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
@@ -198,7 +205,7 @@ báo của desktop.
   lệnh. Trước khi chữ được học, số đếm chỉ nằm trong bộ nhớ; khởi động lại fcitx5 thì đếm lại từ đầu.
 - **Phai dần:** chữ không có trong bảng đoán dấu, như tên riêng `gemini`, có dấu hay không, sẽ phai dần.
   Khi tổng số đếm hiện có của các chữ này vượt 260, số đếm của chúng, và của các cụm 2 hoặc 3 chữ có chứa
-  chúng, giảm một nửa, nhiều lần nếu cần; chữ về 0 thì bị quên, và Đoán dấu có thể sửa nó trở lại. Chữ bạn
+  chúng, giảm một nửa, nhiều lần nếu cần; chữ về 0 thì bị quên, và Ngó Sen có thể sửa nó trở lại. Chữ bạn
   vẫn hay gõ thì được học lại nên còn lâu hơn chữ gõ nhầm rồi bỏ đó. Chữ có trong bảng và cụm chỉ gồm chữ
   trong bảng không bao giờ phai.
 - **Lưu gì:** các cụm 1, 2 và 3 chữ liền nhau kèm số lần gặp, cả chỗ bắt đầu và kết thúc một đoạn gõ.
@@ -208,7 +215,7 @@ báo của desktop.
 - **Không học:** trong ô mật khẩu hay ô báo là riêng tư. Trong terminal chỉ học khi bật **Đoán cả trong
   terminal**, và khi đó vẫn không học lúc Ngó Sen nhận ra terminal đang giấu chữ (đoán theo dấu hiệu nên
   có thể sót). Chữ gõ lại để thay (xem dưới) thì trong terminal học theo công tắc sửa phím gõ nhầm ở trang
-  **Gõ tắt**. Không học ở chế độ Off, hay khi tắt Đoán dấu hoặc tắt học.
+  **Gõ tắt**. Không học ở chế độ Off, khi tắt cả Đoán dấu lẫn Sửa chữ gõ sai, hoặc khi tắt học.
 - **Lưu ở đâu:** `~/.local/share/ngosen/learned-diacritics`, dạng văn bản thường, chỉ bạn đọc được. Ghi 5
   phút một lần khi có gì mới, và khi fcitx5 thoát. Không gửi đi đâu.
 - **Chữ dùng gần đây:** để khung gợi ý đưa chữ bạn mới dùng lên trước, Ngó Sen ghi thêm mỗi chữ đã học
@@ -217,17 +224,28 @@ báo của desktop.
   bị bỏ trước, chữ đã phai khỏi tệp trên cũng bị bỏ, và được ghi cùng lúc, xoá cùng lúc với tệp trên.
 - **Chữ bạn xoá rồi gõ lại:** Backspace ngay sau một chữ sai (máy sửa sai, hay bạn gõ nhầm như `cvais`),
   xoá rồi gõ chữ đúng (`cái`) hai lần liền theo cùng một cách thì từ lần sau gõ `cvais` rồi dấu cách ra
-  luôn `cái`; dấu của chữ thay vào vẫn do Đoán dấu đặt như khi bạn tự gõ lại. Chỉ học khi chữ cũ không phải
-  chữ tiếng Việt, chữ tiếng Anh, chữ viết tắt khi chat hay chữ viết hoa cả, chữ mới có trong danh sách chính
-  tả, và bỏ dấu đi thì hai chữ khác nhau một hai chữ cái (chỉ khác dấu thì để Đoán dấu lo). Backspace ngay
-  sau lần thay thì trả lại chữ đã gõ và thôi thay. Chỉ ở ô Đoán dấu đang chạy, xuất Unicode, và là chữ viết
-  cho người đọc: không ở ô địa chỉ, ô mật khẩu, cũng như chữ viết tắt khi chat; trong terminal chỉ khi bật
+  luôn `cái` với dấu như lần bạn gõ lại. Chỉ học khi chữ cũ không phải chữ tiếng Việt, chữ tiếng Anh, chữ
+  viết tắt khi chat hay chữ viết hoa cả, chữ mới có trong danh sách chính tả, và bỏ dấu đi thì hai chữ
+  khác nhau một hai chữ cái (chỉ khác dấu thì để Đoán dấu lo). Xoá hết một chữ gõ trượt trước khi bấm dấu cách
+  (`chweir`) rồi gõ chữ đúng (`chửi`) cũng được học như thế, khi chữ cũ cách chữ đúng một lần trượt phím, hay
+  hai lần với chữ từ bốn phím trở lên (không áp dụng trong terminal). Backspace ngay sau lần thay thì trả lại chữ
+  đã gõ và thôi thay. Chỉ ở ô có Đoán dấu hoặc Sửa chữ gõ sai đang chạy, xuất Unicode, và là chữ viết cho
+  người đọc: không ở ô địa chỉ, ô mật khẩu, cũng như chữ viết tắt khi chat; trong terminal chỉ khi bật
   công tắc sửa phím gõ nhầm ở trang **Gõ tắt**, và chỉ thay bằng chữ có dấu. Danh sách chữ thay
   lưu ở `~/.local/share/ngosen/learned-diacritics.corrections`, ghi và xoá cùng lúc với tệp chữ đã học; tắt
   học thì thôi thay nhưng vẫn giữ danh sách. Trang **Đoán chữ** có nút **Xem chữ được thay** để xem danh sách
   và **Thôi thay** từng chữ.
 - **Xem, quên, tắt:** trang **Đoán chữ** có nút **Xem**, nút **Quên hết** và công tắc **Học từ chữ bạn
   gõ**. "Khôi phục mặc định" không xoá những gì đã học và giữ nguyên công tắc học.
+- **Quên từng chữ, Chữ của tôi, lưu ra tệp:** mục **Chữ mới đã học** liệt kê những chữ bảng chữ không có
+  (tên riêng, chữ nước ngoài, và cả chữ gõ trượt bị học nhầm), có ô tìm và nút **Quên** cho từng chữ; quên
+  một chữ thì quên luôn mọi cụm có nó, nhưng bạn còn gõ chữ đó thì nó được học lại. Mục **Chữ của tôi** cho
+  bạn tự thêm chữ hoặc cụm chữ (tối đa 6 chữ): Đoán dấu và gợi ý chữ biết ngay, chữ không bao giờ phai, và
+  **Quên hết** không xoá. Danh sách lưu ở `~/.local/share/ngosen/my-words`. Nút **Lưu ra tệp…** ghi chữ đã
+  học và Chữ của tôi ra một tệp chỉ bạn đọc được; **Thêm từ tệp…** gộp tệp ấy vào, mỗi cụm lấy số lần lớn hơn
+  nên thêm cùng một tệp hai lần cũng như một lần. **Xuất sao lưu** cũng có ô **Kèm chữ Đoán dấu đã học**,
+  bỏ trống sẵn vì chữ đã học có thể cho thấy câu bạn từng gõ; khôi phục tệp có phần này thì chữ được gộp vào
+  và **Hoàn tác** không gỡ ra. Cần chạy fcitx5 và bật Đoán dấu hoặc Sửa chữ gõ sai.
 - **Chữ viết tắt khi chat:** chữ nào bạn lấy lại bằng Backspace hai lần liền thì được để nguyên như gõ.
   Ngó Sen chỉ ghi tên các chữ ấy kèm số lần, ở `~/.local/share/ngosen/kept-chat-shorthand`, không ghi chữ
   nào khác bạn gõ. Việc đếm theo công tắc **Học từ chữ bạn gõ**, dù Đoán dấu bật hay tắt; **Quên hết** xoá
@@ -469,6 +487,7 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
   mkdir -p ~/.config/autostart ~/.config/environment.d
   [ -e /etc/xdg/autostart/org.fcitx.Fcitx5.desktop ] || cp /usr/share/applications/org.fcitx.Fcitx5.desktop ~/.config/autostart/
   printf 'GTK_IM_MODULE=fcitx\nQT_IM_MODULE=fcitx\nXMODIFIERS=@im=fcitx\nSDL_IM_MODULE=fcitx\n' > ~/.config/environment.d/90-ngosen.conf
+  systemctl --user set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx
   ```
 
   Cài thêm extension [Input Method Panel](https://extensions.gnome.org/extension/261/) rồi đăng xuất,
@@ -485,6 +504,30 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 - **Sway, Hyprland, niri:** chạy lệnh cài một dòng từ terminal trong phiên desktop để được thiết lập sẵn.
 - **Kiểm tra lại:** sau khi đăng nhập lại, mở cửa sổ cài đặt Ngó Sen (`fcitx5-ngosen-settings`). Lần mở đầu
   tiên nó vào trang **Kiểm tra máy**, nơi liệt kê bước nào còn thiếu và có nút sửa cho nhiều bước.
+  Máy không có cửa sổ cài đặt thì chạy `ngosen-check`.
+
+<a id="khong-cua-so-cai-dat"></a>
+
+### Không cài cửa sổ cài đặt (Sway, i3...)
+
+Cửa sổ cài đặt cần Qt hoặc GTK. Không muốn cài chúng thì thêm `--no-settings-window` vào lệnh cài một dòng:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash -s -- --no-settings-window
+```
+
+Lệnh vẫn cài các gói giúp app GTK, Qt gõ qua fcitx5, nên máy vẫn có thư viện Qt, GTK; thứ được bỏ là cửa sổ
+cài đặt và công cụ cấu hình của fcitx5. Cài từ repo hay AUR mà bỏ các gói gợi ý hay tuỳ chọn thì các bước
+thiết lập ở trên thiếu `fcitx5-configtool` (và `im-config` trên Debian, Ubuntu X11); chạy lệnh cài một dòng
+với `--no-settings-window` một lần để nó làm các bước đó.
+
+Cài đặt nằm trong `~/.config/fcitx5/conf/ngosen.conf`, gõ tắt trong `ngosen-macro-table.conf` cạnh đó.
+`ngosen-check --settings` in từng mục kèm tên trong file và giá trị đang dùng. Sửa file xong thì chạy lệnh
+dưới để Ngó Sen đọc lại; không thì lần bật tắt tiếng Việt sau sẽ ghi đè chỗ vừa sửa:
+
+```bash
+dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen
+```
 
 <a id="khac-phuc-su-co"></a>
 <a id="lỗi-thường-gặp"></a>

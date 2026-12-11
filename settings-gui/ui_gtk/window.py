@@ -318,25 +318,60 @@ class Window(Adw.ApplicationWindow):
             _("Could not restore every default. Check that fcitx5 is running."),
         )
 
-    def _replace_all(self, write, done, failed):
-        """Runs a write that changes every page, with Undo back to what fcitx5 held just before."""
+    def _replace_all(self, write, done, failed, note=None):
+        """Runs a write that changes every page, with Undo back to what fcitx5 held just before.
+        note() gives a line to add once the write is done."""
         # Taken now, since fcitx5 remembers app modes while the window is open.
         before = settings_snapshot.take(self.dbus)
         if before is None:
             self._show(Adw.Toast(title=failed, timeout=0))
             return
         ok = write()
+        # Learned words go in only once the settings did, as Undo cannot take them out.
+        extra = note() if note and ok else ""
         # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
         self.reload()
         self._undo_to = before
         # Undo is the only way back from replacing whole lists, so it stays until closed.
-        toast = Adw.Toast(title=done if ok else failed, timeout=0)
+        line = " ".join(filter(None, [done if ok else failed, extra]))
+        toast = Adw.Toast(title=line, timeout=0)
         self._show(self._with_undo(toast))
 
     def choose_backup_file(self):
+        """Asks first whether to take what Đoán dấu learned. Unticked at first: a backup is often
+        handed to others, and learned words can show what was typed."""
+        dialog = Adw.AlertDialog(
+            heading=_("Export Backup"),
+            body=_(
+                "What Đoán dấu learned can show sentences you typed. Leave it out of a file you"
+                " give to others."
+            ),
+        )
+        tick = Gtk.CheckButton(label=_("Include what Đoán dấu learned"))
+        dialog.set_extra_child(tick)
+        dialog.add_response("cancel", _("&Cancel").replace("&", "_"))
+        dialog.add_response("export", _("Export…"))
+        dialog.set_default_response("export")
+        dialog.set_close_response("cancel")
+        dialog.connect(
+            "response",
+            lambda _d, response: (
+                response == "export" and self._choose_backup_path(tick.get_active())
+            ),
+        )
+        dialog.present(self)
+        return dialog
+
+    def _choose_backup_path(self, with_learned):
         dialog = self._file_dialog(_("Export Backup"))
         dialog.set_initial_name(f"ngosen-backup-{datetime.now():%Y%m%d-%H%M%S}.json")
-        dialog.save(self, None, self._on_file, dialog.save_finish, self.export_backup)
+        dialog.save(
+            self,
+            None,
+            self._on_file,
+            dialog.save_finish,
+            lambda path: self.export_backup(path, with_learned),
+        )
 
     def choose_restore_file(self):
         dialog = self._file_dialog(_("Select Backup File"))
@@ -357,9 +392,9 @@ class Window(Adw.ApplicationWindow):
         if file is not None and file.get_path():
             use(file.get_path())
 
-    def export_backup(self, path):
+    def export_backup(self, path, with_learned=False):
         try:
-            backup.export(self.dbus, path)
+            backup.export(self.dbus, path, with_learned)
         except (OSError, ValueError) as e:
             self._show(Adw.Toast(title=_("Failed to export backup:\n").strip() + " " + str(e)))
             return
@@ -375,6 +410,7 @@ class Window(Adw.ApplicationWindow):
             lambda: backup.apply(self.dbus, data),
             _("Restored from {}.").format(os.path.basename(path)),
             _("Could not restore. Check that fcitx5 is running."),
+            lambda: backup.learned_note(self.dbus, data),
         )
 
     def _sidebar(self):

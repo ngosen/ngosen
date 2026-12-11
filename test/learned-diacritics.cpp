@@ -32,6 +32,8 @@ namespace {
         c.setValueByPath("VietnameseOn", "True");
         c.setValueByPath("InputMethod", "Telex");
         c.setValueByPath("GuessDiacritics", guess ? "True" : "False");
+        // Fixing reads the same table, so the table is off only with both off.
+        c.setValueByPath("FixTypos", guess ? "True" : "False");
         c.setValueByPath("LearnDiacritics", learn ? "True" : "False");
         return c;
     }
@@ -123,7 +125,7 @@ namespace {
 
     // A saved choice is read as the engine starts, before any table is opened.
     void saveGuessingOff(const char* testName) {
-        std::ofstream(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen.conf") << "GuessDiacritics=False\n";
+        std::ofstream(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen.conf") << "GuessDiacritics=False\nFixTypos=False\n";
     }
 
     void forgetsTheFilesWhenNeverOpened(const std::filesystem::path& learned) {
@@ -136,8 +138,13 @@ namespace {
         check(engine.diacriticsStatus().first == "off", "never opened");
         check(engine.saveLearned().first == "unchanged", "nothing to save without Đoán dấu");
         check(engine.forgetLearned().first, "forgetting without Đoán dấu works");
-        for (const auto& entry : std::filesystem::directory_iterator(dir))
+        for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+            // Left so that apps with the files open see the forget.
+            const auto extension = entry.path().extension();
+            if (extension == ".lock" || extension == ".forgets")
+                continue;
             check(entry.path().filename().string().find("learned-diacritics") == std::string::npos, "removed " + entry.path().filename().string());
+        }
     }
 
     void keepsAndForgetsChatShorthand(const std::filesystem::path& kept) {

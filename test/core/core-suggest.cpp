@@ -84,6 +84,7 @@ namespace {
                 const AppQuirks& quirks = {}) {
         FakeResources resources;
         resources.mutableOptions().guessDiacritics = true;
+        resources.mutableOptions().fixTypos        = true;
         if (configure)
             configure(resources);
         realMode = mode;
@@ -407,8 +408,16 @@ namespace {
         check(off.shown[0] == "(none)", "none in an app where it is not turned on", off.shown[0]);
         off = type(keys("toi g", {TurnOff, Shown}));
         check(off.shown[0] == "(none)", "turning suggestions off hides the list", off.shown[0]);
-        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().guessDiacritics = false; });
+        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) {
+            res.mutableOptions().guessDiacritics = false;
+            res.mutableOptions().fixTypos        = false;
+        });
         check(off.shown[0] == "(none)", "needs Đoán dấu", off.shown[0]);
+        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) {
+            res.mutableOptions().guessDiacritics = false;
+            res.mutableOptions().fixTypos        = true;
+        });
+        check(off.shown[0] == "(none)", "fixing alone does not suggest", off.shown[0]);
         off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().outputCharset = "TCVN3 (ABC)"; });
         check(off.shown[0] == "(none)", "none in a legacy charset", off.shown[0]);
         Field password    = makeField();

@@ -339,16 +339,11 @@ fn a_waiting_save_waits_for_the_one_running() {
     std::fs::create_dir_all(&dir).unwrap();
     let table = include_bytes!("../engine/tiny.timsen").to_vec();
     let table = Arc::new(timsen::Table::from_bytes(table).unwrap());
-    let store = DiacriticsStore {
-        dictionary: Arc::new(Mutex::new(timsen::Dictionary::open(
-            table,
-            dir.join("learned"),
-        ))),
-        path: dir.join("learned"),
-        saving: Mutex::default(),
-        learning: Arc::new(crate::engine::Learning::new(true)),
-        extras: Mutex::default(),
-    };
+    let store = DiacriticsStore::new(
+        timsen::Dictionary::open(table, dir.join("learned")),
+        crate::engine::Learning::new(true),
+        dir.join("learned"),
+    );
     lock_dictionary(&store.dictionary).learn(&[Some("ngó"), Some("sen")]);
     assert!(store.save(false));
     lock_dictionary(&store.dictionary).learn(&[Some("gõ"), Some("phím")]);

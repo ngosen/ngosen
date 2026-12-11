@@ -226,7 +226,7 @@ namespace fcitx {
             return chatShorthand_.handle();
         }
         uintptr_t diacritics() const override {
-            return options_.guessDiacritics ? diacritics_.handle() : 0;
+            return options_.usesDiacritics() ? diacritics_.handle() : 0;
         }
         uintptr_t         selectionDiacritics() override;
 
@@ -256,6 +256,15 @@ namespace fcitx {
         std::pair<bool, std::string> learnedCorrections() const;
         // Stops correcting a word: "dropped", "closed" when Đoán dấu is not open, or "failed" with why.
         std::pair<std::string, std::string> dropCorrection(const std::string& typed);
+        // The learned words the table lacks, one per line: the word, a tab, how often it was
+        // learned. False when Đoán dấu is not open.
+        std::pair<bool, std::string> learnedNewWords() const;
+        // Forgets one learned word: "forgotten", "closed" when Đoán dấu is not open, or "failed" with why.
+        std::pair<std::string, std::string> forgetLearnedWord(const std::string& word);
+        // Takes in a saved dictionary of what was learned: "imported", "closed" or "failed" with why.
+        std::pair<std::string, std::string> importLearned(const std::string& text);
+        // Reads the user's own words again: "loaded", "closed" or "failed" with why.
+        std::pair<std::string, std::string> reloadMyWords();
         // The chat abbreviations, one per line: the key, its text, and "kept" when the user keeps it as
         // typed, each after a tab. Empty when the list did not load.
         std::string chatShorthandList() const;

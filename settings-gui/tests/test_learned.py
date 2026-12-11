@@ -60,6 +60,8 @@ class FileTest(unittest.TestCase):
             "learned-diacritics.corrections.tmp",
             "learned-diacritics.kept",
             "learned-diacritics.kept.tmp",
+            "learned-diacritics.put-back",
+            "learned-diacritics.put-back.tmp",
             "learned-diacritics.broken",
             "learned-diacritics.broken.2",
         ]
@@ -195,7 +197,7 @@ class LearnedTest(unittest.TestCase):
 
 class GuessingPageTest(unittest.TestCase):
     def setUp(self):
-        self.dbus = FakeDBusHandler(values={"GuessDiacritics": "False"})
+        self.dbus = FakeDBusHandler(values={"GuessDiacritics": "False", "FixTypos": "False"})
         self.file = learned.path()
         write(self.file, SAVED)
         self.addCleanup(learned.remove_files, self.file)

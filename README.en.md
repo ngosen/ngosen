@@ -93,11 +93,14 @@ Qt version on KDE Plasma:
 - Word finalization key: press and release Ctrl alone (the default) to keep the word as displayed,
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
-- Đoán dấu (adding marks): typing `toi di hoc` gives `toi đi học`, and `tôi khong biet` gives
-  `tôi không biết`. The first word of a sentence keeps the marks you typed, as nothing before it tells
-  which it needs; a slip of the finger there is still fixed. Once a sentence has a word you typed with
-  marks, a plain word that is a word as it is stays so (`tôi thay pin` keeps `thay`): someone who types
-  marks left it plain on purpose. Names of people and places of two words or more, typed with each word
+- Đoán dấu (adding marks) is off by default because it can also change words you meant to leave plain
+  (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" on the "Đoán chữ"
+  (Word guessing) settings page. Upgrading turns Đoán dấu off in saved settings, even if it was on.
+  When it is on, typing `toi di hoc` gives `toi đi học`, and `tôi khong biet` gives `tôi không biết`.
+  The first word of a sentence keeps the marks you typed, as nothing before it tells which it needs.
+  Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so
+  (`tôi thay pin` keeps `thay`): someone who types marks left it plain on purpose.
+  Names of people and places of two words or more, typed with each word
   capitalized mid-sentence, take their marks from a list of 15,170 names (from Wikidata), rare ones included.
   With "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) on, ca dao, tục ngữ and old verse
   typed without marks take theirs from a list of about 43,000 lines once four words in a row match
@@ -106,12 +109,17 @@ Qt version on KDE Plasma:
   row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
   (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
   prose, such as `có thể thay đổi`, the box waits for one more word of the line.
-  On by default; turn it
-  off on the "Đoán chữ" (Word guessing) settings page. It also fixes syllables typed wrong, at one of three
-  levels of boldness chosen there. Backspace right after the space puts a word it marked or fixed back as typed
-  (`van còn` back to `van con`). In terminals and old X11 apps using XIM it stays off unless "Đoán cả
-  trong terminal" (Guess in terminals too) is on: there it cannot correct earlier words, so it guesses
-  wrong more often. It learns from what you type; see [What word guessing learns](#what-word-guessing-learns).
+  Cứu chữ also needs Đoán dấu to offer marks for words typed without them.
+- "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
+  Word guessing page, above the three levels of "Sửa mạnh tay đến đâu" (How boldly to fix). If you had turned
+  Đoán dấu off before upgrading, the new switch starts off too. With only Fix mistyped words on, a fix keeps
+  the marks you typed. `xem phmi` becomes `xem phim`, `tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes
+  `mọi người` and `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
+  fixed words can also get marks (`bàn phmi` becomes `bàn phím`). Backspace right after the space puts
+  a word Ngó Sen marked or fixed back as typed (`phim` back to `phmi`). To use either switch in
+  terminals and old X11 apps using XIM, turn on "Đoán cả trong terminal" (Guess in terminals too).
+  There Ngó Sen cannot correct earlier words, so it guesses wrong more often. Both features learn
+  from what you type. See [What word guessing learns](#what-word-guessing-learns).
 - Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
@@ -136,8 +144,8 @@ See [CHANGELOG.md](CHANGELOG.md) for details of each version.
 
 ### What word guessing learns
 
-While Đoán dấu is on, it learns from what you type. Learning is on by default, and the first time it
-learns, a desktop notification says so once.
+While Đoán dấu or Fix mistyped words is on, Ngó Sen learns from what you type. Learning is on by default,
+and the first time it learns, a desktop notification says so once.
 
 - What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
   put back as typed with Backspace as many times as set (twice by default) after a wrong guess (the count
@@ -151,7 +159,7 @@ learns, a desktop notification says so once.
   learned, its count stays in memory and starts again when fcitx5 restarts.
 - Fading: words the guessing table lacks, such as the name `gemini`, fade, with marks or without. Once
   their counts add up to more than 260, they are halved, more than once if needed, as are the runs of two
-  or three words holding one; a word whose count reaches zero is forgotten, so Đoán dấu may fix it again.
+  or three words holding one; a word whose count reaches zero is forgotten, so Ngó Sen may fix it again.
   A word you keep typing is learned again, so it lasts longer than a slip left alone. Words in the table,
   and runs of only such words, never fade.
 - What is kept: runs of one, two and three words with how often each came, and where a run of typing
@@ -161,7 +169,7 @@ learns, a desktop notification says so once.
 - Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
   not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
   (below) are learned in a terminal with the slip fix switch on the "Gõ tắt" page instead. Nothing in Off
-  mode, or with Đoán dấu or learning off.
+  mode, with both Đoán dấu and Fix mistyped words off, or with learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
   when there is something new and when fcitx5 quits. Nothing is sent anywhere.
 - Used lately: so the suggestion box can offer the words you used lately first, Ngó Sen also notes when
@@ -171,18 +179,30 @@ learns, a desktop notification says so once.
   with it.
 - Words you erase and retype: press Backspace right after a wrong word (a wrong fix, or a typo like
   `cvais`), erase it and type the right word (`cái`) the same way twice in a row, and from then on `cvais`
-  and Space gives `cái`; Đoán dấu still places its marks as it did for the word you retyped. Only learned
-  when the old word is no Vietnamese or English word, no chat abbreviation and not in capitals, the new one
+  and Space gives `cái` with the marks from the word you retyped. Only learned when the old word is no
+  Vietnamese or English word, no chat abbreviation and not in capitals, the new one
   is in the spelling list, and without marks they differ in one or two letters (words that differ only in
-  marks are left to Đoán dấu). Backspace right after the change gives back what you typed and stops it.
-  Only where Đoán dấu runs, the output is Unicode and the text is for people: not in address bars or
-  password fields, as for chat abbreviations; in a terminal only with the slip fix switch on the "Gõ tắt"
-  page on, and only into words with marks. The words it changes are kept in
+  marks are left to Đoán dấu). A slip erased whole before Space (`chweir`) and typed over with the right
+  word (`chửi`) is learned the same way, when the keys are one slip from the right word, or two for a word
+  of four keys or more (not in terminals). Backspace right after the change gives back what you typed and stops it.
+  Only where Đoán dấu or Fix mistyped words runs, the output is Unicode and the text is for people: not in
+  address bars or password fields, as for chat abbreviations; in a terminal only with the slip fix switch
+  on the "Gõ tắt" page on, and only into words with marks. The words it changes are kept in
   `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
   words; with learning off it stops changing them but keeps the list. On the "Đoán chữ" page, "Xem chữ được thay"
   (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.
 - View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
   chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
+- Forget one word, your own words, save to a file: "Chữ mới đã học" (New words it learned) lists the
+  learned words the table lacks (names, foreign words, and slips learned by mistake), with a search box and
+  a "Quên" (Forget) button each; forgetting a word forgets every phrase holding it, though it is learned
+  again if you keep typing it. "Chữ của tôi" (Your words) takes words or phrases of up to 6 words that you
+  add: Đoán dấu and suggestions know them at once, they never fade, and Forget all keeps them. They are kept
+  in `~/.local/share/ngosen/my-words`. "Lưu ra tệp…" (Save to a file) writes what was learned and your words
+  to a file only you can read; "Thêm từ tệp…" (Add from a file) merges it back, each phrase at the larger of
+  its two counts, so adding the same file twice counts it once. Export Backup has an "Include what Đoán dấu
+  learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
+  merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu or Fix mistyped words on.
 - Chat abbreviations: press Backspace right after an abbreviation expands, the next time it expands too,
   and from then on it stays as typed. `~/.local/share/ngosen/kept-chat-shorthand` holds only which
   abbreviations were taken back and how many times in a row, nothing else you type. It counts while
@@ -359,6 +379,7 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
   mkdir -p ~/.config/autostart ~/.config/environment.d
   [ -e /etc/xdg/autostart/org.fcitx.Fcitx5.desktop ] || cp /usr/share/applications/org.fcitx.Fcitx5.desktop ~/.config/autostart/
   printf 'GTK_IM_MODULE=fcitx\nQT_IM_MODULE=fcitx\nXMODIFIERS=@im=fcitx\nSDL_IM_MODULE=fcitx\n' > ~/.config/environment.d/90-ngosen.conf
+  systemctl --user set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx
   ```
 
   If the top bar has no input method icon, install the
@@ -383,6 +404,29 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 
 You can run the one-line installer above to perform these steps.
 If you already used it and only added a repo for updates, no further setup is needed.
+
+### Without the settings window
+
+The settings window needs Qt or GTK. To leave both out, add `--no-settings-window` to the one-line
+installer:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash -s -- --no-settings-window
+```
+
+It still installs fcitx5's modules that let GTK and Qt apps type, so Qt and GTK libraries remain; what is
+left out is the settings window and fcitx5's configuration tool. Installed from a repository or the AUR
+without recommended or optional packages, the setup steps above lack `fcitx5-configtool` (and `im-config`
+on Debian and Ubuntu X11); run the one-line installer with `--no-settings-window` once to do them.
+
+Settings are in `~/.config/fcitx5/conf/ngosen.conf`, macros in `ngosen-macro-table.conf` next to it.
+`ngosen-check --settings` prints each setting with its name in the file and the value in use. After
+editing, run the command below so Ngó Sen reads the files again; otherwise the next English/Vietnamese
+switch writes over your edit:
+
+```bash
+dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen
+```
 
 ### Install manually or build from source
 

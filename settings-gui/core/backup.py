@@ -9,7 +9,7 @@ from datetime import datetime
 
 from i18n import _
 
-from core import sub_tables
+from core import learned, sub_tables
 from core.emoji_words import SHARE_KIND
 from core.settings_snapshot import SHOWN_MARKS, local_dict_path
 
@@ -24,6 +24,7 @@ COMPONENTS = (
     "teencode_apps",
     "suggest_apps",
     "dictionary",
+    "learned",
 )
 SUB_CONFIGS = {
     "macros": ("ngosen-macro", "Macro"),
@@ -37,8 +38,9 @@ SUB_CONFIGS = {
 }
 
 
-def export(dbus, path):
-    """Writes all settings to path; raises OSError or ValueError on failure."""
+def export(dbus, path, with_learned=False):
+    """Writes all settings to path, and what Đoán dấu learned too when asked; raises OSError or
+    ValueError on failure."""
     config = dbus.get_config()
     if not config:
         raise ValueError("fcitx5 did not return the settings")
@@ -55,13 +57,17 @@ def export(dbus, path):
     if os.path.exists(local_dict_path()):
         with open(local_dict_path(), encoding="utf-8") as f:
             backup["dictionary"] = f.read()
+    if with_learned:
+        data, failed = learned.Learned(dbus).bundle()
+        if failed:
+            raise ValueError(failed)
+        backup["learned"] = data
     backup["meta"] = {
         "version": 1,
         "timestamp": datetime.now().isoformat(),
         "components": [k for k in COMPONENTS if k in backup],
     }
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(backup, f, indent=2, ensure_ascii=False)
+    learned.write_private(path, backup)
 
 
 def load(path):
@@ -85,6 +91,8 @@ def load(path):
             raise ValueError(f"the {name} in the file are damaged")
     if not isinstance(backup.get("dictionary", ""), str):
         raise ValueError("the dictionary in the file is damaged")
+    if "learned" in backup:
+        backup["learned"] = learned.checked(backup["learned"])
     if "config" in backup:
         backup["config"] = _as_text(backup["config"], "settings")
     for name in SUB_CONFIGS:
@@ -128,6 +136,10 @@ def apply(dbus, backup):
         # A backup made before the switch was saved by someone who had the built-in emoji words.
         if config:
             config.setdefault("EmojiBuiltinWords", "True")
+        # One made before fixing had a switch of its own upgrades as saved settings do.
+        if "GuessDiacritics" in config and "FixTypos" not in config:
+            config["FixTypos"] = config["GuessDiacritics"]
+            config["GuessDiacritics"] = "False"
         ok = dbus.set_config(config) and ok
     if "rules" in backup and "switches" not in backup and _edition(backup) != "ibus":
         # A backup from before switches existed: today's switches would override its rules.
@@ -144,3 +156,21 @@ def apply(dbus, backup):
         except OSError:
             ok = False
     return dbus.reload_addon_config() and ok
+
+
+def take_in_learned(dbus, backup):
+    """(whether it went well, a line saying so or why not) for what Đoán dấu learned in the
+    backup; None when it holds none. Undo does not take it back out."""
+    if "learned" not in backup:
+        return None
+    return learned.Learned(dbus).take_in(backup["learned"])
+
+
+def learned_note(dbus, backup):
+    """A line on what became of the learned words in a backup, said apart since Undo leaves
+    them; empty when it holds none."""
+    taken = take_in_learned(dbus, backup)
+    if taken is None:
+        return ""
+    done, line = taken
+    return _("Learned words added; Undo leaves them.") if done else line

@@ -58,20 +58,29 @@ pub(super) fn field(t: &mut Typing, keys: &str) -> String {
     text
 }
 
+/// Đoán dấu with marks added, which these tests were written for; the default adds none.
+pub(super) fn marking() -> Guessing {
+    Guessing {
+        adds_marks: true,
+        ..Guessing::default()
+    }
+}
+
 pub(super) fn guessing(store: &Store) -> Typing {
     let mut t = telex();
+    t.set_guessing(marking());
     t.set_store(Some(store));
     t
 }
 
 /// The marks the personal dictionary alone gives `bàn` after `tôi`, learned or not.
-fn learned_ban(store: &Store) -> String {
+pub(super) fn learned_ban(store: &Store) -> String {
     let personal = (store.0.dictionary.lock().unwrap()).snapshot();
     personal.restore(&["toi", "ban", "banh", "mi"], timsen::ToneStyle::New)[1].clone()
 }
 
 /// Types `bàn` after `tôi` often enough to outweigh the table.
-fn teach_ban(store: &Store) {
+pub(super) fn teach_ban(store: &Store) {
     for _ in 0..3 {
         // A sentence ends at the full stop, which is when its words are learned.
         let text = field(&mut guessing(store), "toi bafn banhs mif. ");
@@ -356,6 +365,7 @@ fn a_forgotten_sentence_no_longer_shapes_the_next_word() {
     // Without the English list only the words before can keep `test` as typed.
     let plain = || {
         let mut t = Typing::new(&Settings::default(), &Lists::new("", ""));
+        t.set_guessing(marking());
         t.set_store(Some(&store));
         t
     };
@@ -552,6 +562,7 @@ fn rank_keys_starts_from_the_word_shown() {
         ..Settings::default()
     };
     for mut t in [guessing(&store), Typing::new(&vni, &Lists::new("", ""))] {
+        t.set_guessing(marking());
         t.set_store(Some(&store));
         field(&mut t, "30nga");
         let [y, q] = t.rank_keys(&keys("yq"), true)[..] else {
@@ -634,7 +645,7 @@ fn rank_keys_scores_space_by_the_word_it_ends() {
         field(&mut t, typed);
         t.rank_keys(&keys(keys_tried), true)
     };
-    let changing = Guessing::default;
+    let changing = marking;
     // A thumb slips between Space and the letters above it: `là` is done, `muô` is not.
     let [space, n] = score(changing(), "anh aays laf", " n")[..] else {
         panic!()
@@ -687,7 +698,7 @@ fn rank_keys_has_no_answer_when_space_would_commit_two_words() {
     let store = open(&dir.learned());
     let kept = Guessing {
         changes_nothing: true,
-        ..Guessing::default()
+        ..marking()
     };
     // `ban` is a word and grows into banh, so only the expansion makes these 0.
     let mut t = guessing(&store);
@@ -767,6 +778,7 @@ fn rank_keys_scores_zero_for_a_key_that_changes_a_mark_shown() {
     // to `issue` and `arms`.
     for typed in ["is", "arm"] {
         let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));
+        t.set_guessing(marking());
         t.set_store(Some(&store));
         field(&mut t, typed);
         assert_eq!(t.preedit(), typed);
@@ -843,6 +855,7 @@ fn vni_reopened_after_a_forget(store: &Store) -> Typing {
         ..Settings::default()
     };
     let mut t = Typing::new(&vni, &Lists::new(ENGLISH, KEEP));
+    t.set_guessing(marking());
     t.set_store(Some(store));
     field(&mut t, "d9u7o7c5d2");
     store.forget().unwrap();
@@ -886,6 +899,7 @@ fn a_vni_word_reopened_and_erased_before_a_forget_is_not_learned() {
         ..Settings::default()
     };
     let mut t = Typing::new(&vni, &Lists::new(ENGLISH, KEEP));
+    t.set_guessing(marking());
     t.set_store(Some(&store));
     let mut text = field(&mut t, "mi29 ");
     assert_eq!(text, "mì9 ");
@@ -1007,6 +1021,7 @@ fn a_closing_mark_takes_the_place_of_the_space_a_pick_added() {
         ..Settings::default()
     };
     let mut t = Typing::new(&viqr, &Lists::new("", ""));
+    t.set_guessing(marking());
     t.set_store(Some(&store));
     t.set_suggesting(true);
     let mut text = field(&mut t, "toi hoc tieng vie");
@@ -1107,7 +1122,7 @@ fn plain_words_that_are_words_stay_plain() {
     let store = open(&dir.learned());
     let meant = Guessing {
         plain_words_meant: true,
-        ..Guessing::default()
+        ..marking()
     };
     for (keys, linux, phone) in [
         ("e an chua ", "e ăn chứa ", "e an chua "),
@@ -1134,7 +1149,7 @@ fn plain_words_meant_are_learned_as_typed() {
         let mut t = guessing(&store);
         t.set_guessing(Guessing {
             plain_words_meant,
-            ..Guessing::default()
+            ..marking()
         });
         field(&mut t, "toi an chua nhe. ");
         let mut saved = Vec::new();
@@ -1156,7 +1171,7 @@ fn next_words_come_however_unsure_the_first_is() {
         let mut t = suggesting(&store);
         t.set_guessing(Guessing {
             next_words_always,
-            ..Guessing::default()
+            ..marking()
         });
         field(&mut t, "tooi ");
         assert_eq!(
@@ -1173,13 +1188,13 @@ fn a_key_after_the_space_leaves_the_word() {
     let store = open(&dir.learned());
     let settles = Guessing {
         space_settles: true,
-        ..Guessing::default()
+        ..marking()
     };
     for (last, linux, phone) in [
         (Key::Char('.'), "ta bản .", "ta ban ."),
         (Key::Enter, "ta bản ", "ta ban "),
     ] {
-        for (g, want) in [(Guessing::default(), linux), (settles, phone)] {
+        for (g, want) in [(marking(), linux), (settles, phone)] {
             let mut t = guessing(&store);
             t.set_guessing(g);
             let mut text = field(&mut t, "ta ban ");
@@ -1200,7 +1215,7 @@ fn a_field_that_changes_nothing_still_offers_words() {
     let mut t = suggesting(&store);
     t.set_guessing(Guessing {
         changes_nothing: true,
-        ..Guessing::default()
+        ..marking()
     });
     let mut text = String::new();
     for c in "toi an chua ta ban .".chars() {
@@ -1220,7 +1235,7 @@ fn a_key_after_any_space_leaves_the_word_and_only_then() {
         let mut t = guessing(&store);
         t.set_guessing(Guessing {
             space_settles: true,
-            ..Guessing::default()
+            ..marking()
         });
         t
     };
@@ -1246,7 +1261,7 @@ fn a_field_that_changes_nothing_types_as_one_without_a_store() {
     let mut t = guessing(&store);
     t.set_guessing(Guessing {
         changes_nothing: true,
-        ..Guessing::default()
+        ..marking()
     });
     assert_eq!(field(&mut t, "vieets test "), typed);
 }
@@ -1259,7 +1274,7 @@ fn changing_nothing_holds_for_the_word_just_typed() {
     let mut text = field(&mut t, "ta ban ");
     t.set_guessing(Guessing {
         changes_nothing: true,
-        ..Guessing::default()
+        ..marking()
     });
     type_key(&mut t, &mut text, key_of('.'));
     assert_eq!(text, "ta ban .");
@@ -1273,7 +1288,7 @@ fn a_pick_after_an_abbreviation_ends_its_take_back() {
     let mut t = suggesting(&store);
     t.set_guessing(Guessing {
         next_words_always: true,
-        ..Guessing::default()
+        ..marking()
     });
     t.set_shorthand(Some(&shorthand));
     assert_eq!(field(&mut t, "toi ko "), "toi không ");
@@ -1312,6 +1327,7 @@ fn backspace_keeps_a_doubled_letter_shown_as_typed() {
     let dir = TempDir::new("kiss");
     let store = open(&dir.learned());
     let mut t = Typing::new(&Settings::default(), &Lists::new("", KEEP));
+    t.set_guessing(marking());
     t.set_store(Some(&store));
     assert_eq!(field(&mut t, "vieets kiss"), "viết ");
     assert_eq!(t.preedit(), "kiss");
@@ -1367,6 +1383,19 @@ fn a_tap_near_the_key_meant_lets_its_slip_be_fixed() {
     assert_eq!(erased, "anh đón em nhé. ");
     let erased = type_tapping(&store, "anh dfonsx⌫ em nhes. ", Some(('f', 'd', 0.9)));
     assert_eq!(erased, "anh đón em nhé. ");
+}
+
+#[test]
+fn a_tap_lets_keys_that_spell_an_english_word_be_fixed() {
+    let dir = TempDir::new("tap-english");
+    let store = open(&dir.learned());
+    assert_eq!(
+        type_tapping(&store, "ddi hock ", None),
+        "đi hock ",
+        "no touch"
+    );
+    let tapped = type_tapping(&store, "ddi hock ", Some(('k', 'j', 1.0)));
+    assert_eq!(tapped, "đi học ");
 }
 
 #[test]
@@ -1510,6 +1539,90 @@ fn an_unlikely_touch_leaves_other_fixes_alone() {
 }
 
 #[test]
+fn a_touch_fixes_keys_no_syllable_starts_with_more_readily() {
+    let dir = TempDir::new("tap-no-onset");
+    let store = open(&dir.learned());
+    let tapped = type_tapping(&store, "cho toi rheem mot cai. ", Some(('r', 't', 0.3)));
+    assert!(tapped.contains(" thêm "), "{tapped}");
+    let untouched = type_tapping(&store, "cho toi rheem mot cai. ", None);
+    assert!(untouched.contains(" rheem "), "{untouched}");
+    // English words and names start with such keys too, and no touch makes them a word.
+    for (word, (key, meant)) in [
+        ("three", ('t', 'r')),
+        ("Rhode", ('R', 't')),
+        ("fresh", ('f', 't')),
+        ("Christmas", ('C', 'x')),
+        ("wrong", ('w', 'e')),
+    ] {
+        let line = format!("anh {word} nhes. ");
+        let tapped = type_tapping(&store, &line, Some((key, meant, 0.3)));
+        assert!(tapped.starts_with(&format!("anh {word} ")), "{tapped}");
+    }
+    // Here a touch near d would make đen; the word list says fend was meant.
+    let fend = type_tapping(&store, "cho toi fend mot cai. ", Some(('f', 'd', 0.3)));
+    assert!(fend.contains(" fend "), "{fend}");
+}
+
+#[test]
+fn a_leading_w_that_types_no_vowel_counts_as_no_onset() {
+    let dir = TempDir::new("tap-no-onset-w");
+    let store = open(&dir.learned());
+    let tapped = type_tapping(&store, "cho toi hai wuyen sach. ", Some(('w', 'q', 0.3)));
+    assert!(tapped.contains(" quyển "), "{tapped}");
+}
+
+#[test]
+fn keys_shown_as_a_kept_word_get_no_onset_bonus() {
+    let dir = TempDir::new("tap-no-onset-kept");
+    let store = open(&dir.learned());
+    // `ddtu` shows đtu, a kept word, though the keys themselves are in no list.
+    let tapped = type_tapping(&store, "nhows ddtu ", Some(('t', 'a', 0.3)));
+    assert!(tapped.contains(" đtu "), "{tapped}");
+}
+
+#[test]
+fn a_swap_to_the_same_word_keeps_the_touch_bonus() {
+    let dir = TempDir::new("tap-no-onset-swap");
+    let store = open(&dir.learned());
+    // `coowf` touched and `coswf` swapped both type cờ; the swap is the cheaper slip.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "sac c");
+    t.key_tapped(key_of('s'), &[('o', 0.85)]);
+    for c in "owf do ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "sac cờ đỏ ");
+}
+
+#[test]
+fn a_swap_does_not_lend_its_cost_to_a_weak_touch() {
+    let dir = TempDir::new("tap-no-onset-weak-swap");
+    let store = open(&dir.learned());
+    // Neither the swap nor a touch this unlikely fixes `csowf` on its own.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "sac c");
+    t.key_tapped(key_of('s'), &[('o', 0.02)]);
+    for c in "owf do ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "sac csowf do ");
+}
+
+#[test]
+fn a_touch_to_a_word_a_swap_types_leaves_the_swap_cost_against_rivals() {
+    let dir = TempDir::new("tap-no-onset-swap-rival");
+    let store = open(&dir.learned());
+    // The touch near h gives chờ, a rival the cheaper swap to cờ still beats.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "nhuwngx ngonj c");
+    t.key_tapped(key_of('s'), &[('o', 0.14), ('h', 0.8)]);
+    for c in "owf ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "những ngọn cờ ");
+}
+
+#[test]
 fn trying_keys_writes_nothing_to_the_store() {
     // Words left alone, put back and typed over count in memory until they are learned, so a
     // copy that counted them would bring the learning on early: compare after every round.
@@ -1553,7 +1666,7 @@ fn trying_keys_writes_nothing_to_the_store() {
 }
 
 /// Types `toi chat ` and puts Đoán dấu's change back; false when there was none to put back.
-fn put_back_chat(t: &mut Typing, text: &mut String) -> bool {
+pub(super) fn put_back_chat(t: &mut Typing, text: &mut String) -> bool {
     for c in "toi chat ".chars() {
         type_key(t, text, key_of(c));
     }
@@ -1672,8 +1785,17 @@ fn key_after_backspace_in_an_english_word_adds_to_what_shows() {
         let dir = TempDir::new("mess");
         let store = open(&dir.learned());
         let mut t = Typing::new(&Settings::default(), &Lists::new(ENGLISH, KEEP));
+        t.set_guessing(marking());
         t.set_store(Some(&store));
         assert_eq!(field(&mut t, keys), "", "{keys:?}");
         assert_eq!(t.preedit(), want, "{keys:?}");
     }
+}
+
+#[test]
+fn forgetting_files_leaves_a_missing_directory_alone_when_told_to() {
+    let dir = TempDir::new("forget-no-dir");
+    let sub = dir.0.join("missing");
+    assert!(Store::forget_files_in_existing_dir(sub.join("learned")).is_err());
+    assert!(!sub.exists());
 }

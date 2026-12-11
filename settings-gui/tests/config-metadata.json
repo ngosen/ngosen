@@ -352,6 +352,13 @@
     "GuessDiacritics",
     "Boolean",
     "Add marks to words typed without them",
+    "False",
+    {}
+   ],
+   [
+    "FixTypos",
+    "Boolean",
+    "Fix mistyped words",
     "True",
     {}
    ],

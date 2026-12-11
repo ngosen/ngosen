@@ -612,6 +612,11 @@ check_extensions_turned_back() {
     as_user rm -f "$user_env"
     check "install again beside the user's own Qt module succeeds" installer --yes
     check "it leaves the running user manager alone" test ! -e "$user_env"
+    printf 'XMODIFIERS=@im=fcitx\n' | as_user tee "$own_env" >/dev/null
+    as_user rm -f "$user_env"
+    check "install again beside the same value elsewhere succeeds" installer --yes
+    check "it sets the running user manager" last_user_env \
+        "set-environment GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx"
     as_user rm -f "$own_env"
     check "install again without it succeeds" installer --yes
     check "it sets the running user manager again" last_user_env \

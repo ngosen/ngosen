@@ -632,13 +632,6 @@ fn set_expansions(
     false
 }
 
-impl Drop for Typing {
-    fn drop(&mut self) {
-        // The field closed on the last abbreviation: another field may share its counts.
-        self.engine.accept_expansion();
-    }
-}
-
 /// The input method's rules as the Linux addon sets them by default.
 fn config(settings: &Settings) -> Config {
     Config::builder()

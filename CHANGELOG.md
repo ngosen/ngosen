@@ -16,6 +16,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   (mối quan hệ), ntin (nhắn tin), nvay (như vậy), qhe (quan hệ), qtrong (quan trọng), sdung (sử dụng), vde
   (vấn đề), đky (đăng ký) và mxh (mạng xã hội). (#1316)
 
+### Thay đổi
+
+- Chữ viết tắt khi chat (`ko` → `không`) không còn tự thôi bung khi bạn trả lại bằng Backspace hai lần: Backspace
+  ngay sau dấu cách vẫn lấy lại chữ đã gõ, nhưng lần sau chữ đó vẫn bung. Muốn một chữ giữ nguyên như gõ thì chọn
+  trong trang Gõ tắt. Chữ đã bị giữ nguyên từ trước vẫn giữ, và **Quên hết** ở trang Đoán chữ không còn xoá danh
+  sách này. (#1313)
+
 ### Sửa
 
 - Trên GNOME Wayland, gõ trong trình soạn thảo Froala trên Chrome xong rồi sang app khác, chế độ Sen không còn

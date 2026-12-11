@@ -1615,20 +1615,9 @@ namespace {
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
             const std::string kept = learnedFile();
-            std::string       text = typeGuessingInApp(reports, mode, "ko \b ko \b ko dc ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ko ko được ", "chat shorthand: taken back twice in a row, a key stays as typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ", "chat shorthand: a key kept as typed stays so after a restart" + name, text);
-            std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b ko a ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko không a ko không ", "chat shorthand: an expansion left in place starts the count again" + name, text);
-            std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b ko. ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko không. ko không ", "chat shorthand: one left in place after a full stop starts the count again" + name, text);
-            std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b.", {.shorthand = true, .keptIn = kept});
-            text = typeGuessingInApp(reports, mode, "ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ko ", "chat shorthand: the count carries over a restart" + name, text);
+            const std::string text = typeGuessingInApp(reports, mode, "ko \b ko \b ko \b ko dc ", {.shorthand = true, .keptIn = kept});
+            check(text == "ko ko ko không được ", "chat shorthand: a key taken back again and again still expands" + name, text);
+            check(!std::filesystem::exists(kept), "chat shorthand: taking a key back writes nothing" + name, kept);
             std::filesystem::remove(kept);
         }
         // The first word shows how the field behaves, and may itself still expand.

@@ -42,6 +42,7 @@ namespace fcitx {
         std::tuple<std::string, std::string> reloadMyWords();
         // For the Macros page: the chat abbreviations as NgoSenEngine::chatShorthandList gives them.
         std::string                   chatShorthandList();
+        std::tuple<bool, std::string> keepShorthandAsTyped(const std::string& key);
         std::tuple<bool, std::string> expandShorthandAgain(const std::string& key);
 
       private:
@@ -60,6 +61,7 @@ namespace fcitx {
         FCITX_OBJECT_VTABLE_METHOD(importLearned, "ImportLearned", "s", "ss");
         FCITX_OBJECT_VTABLE_METHOD(reloadMyWords, "ReloadMyWords", "", "ss");
         FCITX_OBJECT_VTABLE_METHOD(chatShorthandList, "ChatShorthandList", "", "s");
+        FCITX_OBJECT_VTABLE_METHOD(keepShorthandAsTyped, "KeepShorthandAsTyped", "s", "bs");
         FCITX_OBJECT_VTABLE_METHOD(expandShorthandAgain, "ExpandShorthandAgain", "s", "bs");
     };
 

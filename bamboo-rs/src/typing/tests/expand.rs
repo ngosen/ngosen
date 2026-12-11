@@ -74,28 +74,19 @@ fn take_back_ko(shorthand: &ChatShorthand) -> String {
 }
 
 #[test]
-fn an_abbreviation_taken_back_twice_stays_as_typed() {
+fn an_abbreviation_taken_back_still_expands_the_next_time() {
+    // Backspace gives back one expansion; only the settings window keeps a key as typed.
     let path = std::env::temp_dir().join(format!("ngosen-kept-shorthand-{}", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let shorthand = ChatShorthand::open(Some(&path));
-    assert_eq!(take_back_ko(&shorthand), "không ");
-    assert_eq!(take_back_ko(&shorthand), "không ");
-    let ko = |shorthand: &ChatShorthand| {
-        let mut t = telex();
-        t.set_shorthand(Some(shorthand));
-        typed(&mut t, "ko ")
-    };
-    assert_eq!(ko(&shorthand), "ko ");
-    // The file keeps it for the next start.
-    let reopened = ChatShorthand::open(Some(&path));
-    assert_eq!(ko(&reopened), "ko ");
-    reopened.forget().unwrap();
-    assert_eq!(ko(&reopened), "không ");
-    let _ = std::fs::remove_file(&path);
+    for _ in 0..3 {
+        assert_eq!(take_back_ko(&shorthand), "không ");
+    }
+    assert!(!path.exists(), "nothing is counted");
 }
 
 #[test]
-fn programs_sharing_the_file_count_together() {
+fn programs_sharing_the_file_keep_the_same_keys() {
     // On Windows each app types through its own copy of the core, over the same file.
     let path = std::env::temp_dir().join(format!("ngosen-kept-shared-{}", std::process::id()));
     let _ = std::fs::remove_file(&path);
@@ -103,13 +94,14 @@ fn programs_sharing_the_file_count_together() {
         ChatShorthand::open(Some(&path)),
         ChatShorthand::open(Some(&path)),
     );
-    take_back_ko(&one);
-    take_back_ko(&other);
     let ko = |shorthand: &ChatShorthand| {
         let mut t = telex();
         t.set_shorthand(Some(shorthand));
         typed(&mut t, "ko ")
     };
+    assert_eq!(ko(&other), "không ");
+    // The settings window keeps it as typed through one.
+    other.keep_as_typed("ko").unwrap();
     assert_eq!(
         ko(&one),
         "ko ",
@@ -119,7 +111,7 @@ fn programs_sharing_the_file_count_together() {
         (shorthand.list().into_iter()).any(|(key, _, kept)| key == "ko" && kept)
     };
     assert!(kept(&other));
-    assert!(kept(&one), "the other program's count is read back");
+    assert!(kept(&one), "the other program's key is read back");
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "ko\t2\n");
     // The settings window lets it expand again through one; the other sees it at the next word.
     one.expand_again("ko").unwrap();
@@ -141,38 +133,6 @@ fn a_private_field_expands_nothing() {
 }
 
 #[test]
-fn turning_abbreviations_off_counts_the_last_as_kept() {
-    let shorthand = ChatShorthand::open(None);
-    assert_eq!(take_back_ko(&shorthand), "không ");
-    let mut t = telex();
-    t.set_shorthand(Some(&shorthand));
-    assert_eq!(typed(&mut t, "ko "), "không ");
-    t.set_shorthand(None);
-    typed(&mut t, "a ");
-    // Not two take-backs in a row: the expansion in between was kept.
-    assert_eq!(take_back_ko(&shorthand), "không ");
-    assert_eq!(take_back_ko(&shorthand), "không ");
-}
-
-#[test]
-fn an_abbreviation_left_by_closing_the_field_counts_as_kept() {
-    let shorthand = ChatShorthand::open(None);
-    assert_eq!(take_back_ko(&shorthand), "không ");
-    let mut t = telex();
-    t.set_shorthand(Some(&shorthand));
-    assert_eq!(typed(&mut t, "ko "), "không ");
-    t.reset();
-    assert_eq!(take_back_ko(&shorthand), "không ");
-    {
-        let mut t = telex();
-        t.set_shorthand(Some(&shorthand));
-        assert_eq!(typed(&mut t, "ko "), "không ");
-    }
-    assert_eq!(take_back_ko(&shorthand), "không ");
-    assert_eq!(take_back_ko(&shorthand), "không ");
-}
-
-#[test]
 fn setting_the_same_tables_again_keeps_the_take_back() {
     let shorthand = ChatShorthand::open(None);
     assert_eq!(take_back_ko(&shorthand), "không ");
@@ -183,7 +143,7 @@ fn setting_the_same_tables_again_keeps_the_take_back() {
     t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], true)));
     let dropped = t.take_dropped_word();
     t.reopen_committed(&dropped);
-    assert_eq!(typed(&mut t, " ko "), "ko ko ");
+    assert_eq!(typed(&mut t, " ko "), "ko không ");
 }
 
 #[test]
@@ -251,7 +211,7 @@ fn an_abbreviation_taken_back_stays_held_when_the_same_word_is_rebuilt() {
 }
 
 #[test]
-fn backspace_takes_back_an_abbreviation_until_it_is_kept() {
+fn backspace_takes_back_an_abbreviation_each_time() {
     let shorthand = ChatShorthand::open(None);
     let take_back = || {
         let mut t = telex();
@@ -260,7 +220,7 @@ fn backspace_takes_back_an_abbreviation_until_it_is_kept() {
         let shown = t.take_back_word();
         (expanded, shown, t.preedit().to_string(), typed(&mut t, " "))
     };
-    for _ in 0..2 {
+    for _ in 0..3 {
         let back = (
             "không ".into(),
             Some("không ".into()),
@@ -269,9 +229,6 @@ fn backspace_takes_back_an_abbreviation_until_it_is_kept() {
         );
         assert_eq!(take_back(), back);
     }
-    let mut t = telex();
-    t.set_shorthand(Some(&shorthand));
-    assert_eq!(typed(&mut t, "ko "), "ko ");
 }
 
 #[test]
@@ -331,26 +288,15 @@ fn the_word_to_take_back_can_be_checked_first() {
     t.set_shorthand(Some(&shorthand));
     assert_eq!(typed(&mut t, "ko "), "không ");
     assert_eq!(t.take_back_shown(), Some("không "));
-    // The field no longer ends with it: the caller resets instead, and counts nothing.
+    // The field no longer ends with it: the caller resets instead.
     t.reset();
     assert_eq!(t.take_back_shown(), None);
-    assert_eq!(take_back_ko(&shorthand), "không ");
-    assert_eq!(take_back_ko(&shorthand), "không ");
 }
 
 fn ko(shorthand: &ChatShorthand) -> String {
     let mut t = telex();
     t.set_shorthand(Some(shorthand));
     typed(&mut t, "ko ")
-}
-
-#[test]
-fn chat_counts_nothing_with_learning_off() {
-    let shorthand = ChatShorthand::open(None);
-    shorthand.set_learning(false);
-    take_back_ko(&shorthand);
-    take_back_ko(&shorthand);
-    assert_eq!(ko(&shorthand), "không ");
 }
 
 #[test]
@@ -381,7 +327,7 @@ fn forgetting_a_chat_file_without_its_directory_fails_and_makes_nothing() {
     assert!(!dir.exists());
 }
 
-/// A directory of its own, with a directory where the counts file goes: every save fails there,
+/// A directory of its own, with a directory where the file of kept keys goes: every save fails there,
 /// even as root, until the test removes it.
 fn failing_chat_file(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!("ngosen-{name}-{}", std::process::id()));
@@ -395,13 +341,12 @@ fn failing_chat_file(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
 fn a_chat_forget_elsewhere_drops_counts_not_yet_written() {
     let (dir, path) = failing_chat_file("chat-forget-unsaved");
     let open = ChatShorthand::open(Some(&path));
-    take_back_ko(&open);
-    take_back_ko(&open);
+    let _ = open.keep_as_typed("ko");
     std::fs::remove_dir(&path).unwrap();
     ChatShorthand::forget_file(&path).unwrap();
-    // The next count must not write back what was forgotten.
-    open.0.taken_back("dc");
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t1\n");
+    // The next change must not write back what was forgotten.
+    let _ = open.keep_as_typed("dc");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t2\n");
     assert_eq!(ko(&open), "không ");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -410,8 +355,7 @@ fn a_chat_forget_elsewhere_drops_counts_not_yet_written() {
 fn a_chat_forget_elsewhere_shows_at_the_next_word() {
     let (dir, path) = failing_chat_file("chat-forget-next-word");
     let open = ChatShorthand::open(Some(&path));
-    take_back_ko(&open);
-    take_back_ko(&open);
+    let _ = open.keep_as_typed("ko");
     assert_eq!(ko(&open), "ko ");
     std::fs::remove_dir(&path).unwrap();
     ChatShorthand::forget_file(&path).unwrap();
@@ -426,8 +370,7 @@ fn a_chat_instance_without_its_file_forgets_with_it() {
     std::fs::remove_dir(&path).unwrap();
     let open = ChatShorthand::open(Some(&path));
     open.set_creating_file(false);
-    take_back_ko(&open);
-    take_back_ko(&open);
+    let _ = open.keep_as_typed("ko");
     assert_eq!(ko(&open), "ko ");
     assert!(!path.exists());
     ChatShorthand::forget_file(&path).unwrap();
@@ -443,12 +386,11 @@ fn a_chat_forget_in_one_program_reaches_another() {
         ChatShorthand::open(Some(&path)),
         ChatShorthand::open(Some(&path)),
     );
-    take_back_ko(&one);
-    take_back_ko(&one);
+    let _ = one.keep_as_typed("ko");
     std::fs::remove_dir(&path).unwrap();
     other.forget().unwrap();
-    one.0.taken_back("dc");
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t1\n");
+    let _ = one.keep_as_typed("dc");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t2\n");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -456,19 +398,18 @@ fn a_chat_forget_in_one_program_reaches_another() {
 fn a_chat_count_waits_while_the_forgets_file_cannot_be_read() {
     let (dir, path) = failing_chat_file("chat-forgets-unreadable");
     let open = ChatShorthand::open(Some(&path));
-    take_back_ko(&open);
-    take_back_ko(&open);
+    let _ = open.keep_as_typed("ko");
     std::fs::remove_dir(&path).unwrap();
     ChatShorthand::forget_file(&path).unwrap();
     let forgets = dir.join("kept.forgets");
     std::fs::remove_file(&forgets).unwrap();
     std::fs::create_dir(&forgets).unwrap();
     // Whether `ko` was forgotten cannot be told, so it is not written.
-    open.0.taken_back("dc");
+    let _ = open.keep_as_typed("dc");
     assert!(!path.exists());
     std::fs::remove_dir(&forgets).unwrap();
     std::fs::write(&forgets, "1\n").unwrap();
-    open.0.taken_back("dc");
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t1\n");
+    let _ = open.keep_as_typed("dc");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t2\n");
     let _ = std::fs::remove_dir_all(&dir);
 }

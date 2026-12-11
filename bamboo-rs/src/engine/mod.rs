@@ -485,7 +485,8 @@ pub struct BambooEngine {
     pub(crate) shell_context: Vec<String>,
     /// The word being typed follows a character passed on to the app: it ends a longer token.
     pub(crate) glued: bool,
-    /// The one the last commit expanded, until the next key shows the user left it in place.
+    /// The abbreviation the last commit expanded, until a key or a change of table ends the time
+    /// Backspace can take it back.
     unjudged: String,
     /// A chat abbreviation taken back by Backspace: the open word stays as typed while it is this.
     taken_back: Option<String>,
@@ -2486,8 +2487,6 @@ impl BambooEngine {
                 && let Some(learning) = &self.shell_learning
             {
                 learning.drop_correction(&text.to_lowercase());
-            } else {
-                self.shorthand.taken_back(text);
             }
             self.expanded_from.clear();
             self.expanded_correction = false;
@@ -2526,14 +2525,10 @@ impl BambooEngine {
         self.erased_word = None;
     }
 
-    /// Counts the abbreviation last expanded as kept by the user, against the table that expanded
-    /// it. Returns whether there was one.
+    /// Ends the time Backspace can take the abbreviation last expanded back. Returns whether there
+    /// was one.
     pub(crate) fn accept_expansion(&mut self) -> bool {
-        let unjudged = std::mem::take(&mut self.unjudged);
-        if !unjudged.is_empty() {
-            self.shorthand.accepted(&unjudged);
-        }
-        !unjudged.is_empty()
+        !std::mem::take(&mut self.unjudged).is_empty()
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {

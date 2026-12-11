@@ -268,6 +268,8 @@ namespace fcitx {
         // The chat abbreviations, one per line: the key, its text, and "kept" when the user keeps it as
         // typed, each after a tab. Empty when the list did not load.
         std::string chatShorthandList() const;
+        // Keeps an abbreviation as typed, as the user picked on the Macros page; on failure, why.
+        std::pair<bool, std::string> keepShorthandAsTyped(const std::string& key);
         // Expands an abbreviation again that the user kept as typed; on failure, why.
         std::pair<bool, std::string> expandShorthandAgain(const std::string& key);
 

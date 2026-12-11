@@ -43,6 +43,39 @@ pub struct Files {
     /// The `.forgets` count read when a forget here could not tell it: a later one covers it.
     forget_owed_after: Mutex<Option<String>>,
     saves_recency: AtomicBool,
+    creates_dir: AtomicBool,
+    /// The files as this store last read or wrote them all, if it can tell.
+    seen: Mutex<Option<Seen>>,
+}
+
+/// What tells one state of the files from another.
+#[derive(PartialEq)]
+struct Seen {
+    forgets: String,
+    /// The dictionary's file and each list's, None when it is not there.
+    files: Vec<Option<crate::shorthand::Stamp>>,
+}
+
+impl Seen {
+    /// The files at `path` as they are now; None while one changed too lately for a change after
+    /// it to show.
+    fn now(path: &Path) -> Option<Seen> {
+        let now = std::time::SystemTime::now();
+        let paths =
+            std::iter::once(path.to_path_buf()).chain(Part::ALL.map(|p| part_path(path, p)));
+        let files = paths
+            .map(|file| match fs::metadata(file) {
+                Err(e) if e.kind() == ErrorKind::NotFound => Some(None),
+                meta => crate::shorthand::settled(meta, now).map(Some),
+            })
+            .collect::<Option<_>>()?;
+        // Read last: a forget that removed files before their stamps were taken has marked it.
+        let forgets = match fs::read_to_string(side_path(path, ".forgets")) {
+            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+            read => read.ok()?,
+        };
+        Some(Seen { forgets, files })
+    }
 }
 
 impl Deref for DiacriticsStore {
@@ -73,8 +106,13 @@ impl DiacriticsStore {
     pub fn open(table: timsen::Table, extras: String, path: PathBuf) -> DiacriticsStore {
         // Read under the lock, so a forget in another process is seen whole or not at all.
         let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
-        let held = dir.is_none_or(Path::is_dir).then(|| lock_files(&path));
-        let mut forgets = read_forgets(&path).unwrap_or_default();
+        let held = dir
+            .is_none_or(Path::is_dir)
+            .then(|| lock_files(&path, false));
+        let forgets_read = read_forgets(&path);
+        // A check on focus may skip only what was read whole.
+        let mut read_whole = matches!(held, Some(Ok(_))) && forgets_read.is_ok();
+        let mut forgets = forgets_read.unwrap_or_default();
         if forgets.pending
             && matches!(held, Some(Ok(_)))
             && finish_forget(&path, &forgets.count).is_ok()
@@ -88,10 +126,16 @@ impl DiacriticsStore {
             dictionary.clear();
         } else {
             load_recency(&learning, &path);
-            learning.take_in(read_lists(&path).0);
+            let (lists, unread) = read_lists(&path);
+            read_whole &= unread.is_empty() && dictionary.problem().is_none();
+            learning.take_in(lists);
         }
+        let seen = (read_whole && !forgets.pending)
+            .then(|| Seen::now(&path))
+            .flatten();
         drop(held);
         let store = DiacriticsStore::new(dictionary, learning, path);
+        *lock(&store.seen) = seen;
         *lock(&store.forgets_seen) = forgets.count;
         *lock(&store.extras) = extras;
         store
@@ -108,6 +152,8 @@ impl DiacriticsStore {
                 forget_owed: AtomicBool::new(false),
                 forget_owed_after: Mutex::default(),
                 saves_recency: AtomicBool::new(true),
+                creates_dir: AtomicBool::new(true),
+                seen: Mutex::default(),
             }),
             saving: Mutex::default(),
             extras: Mutex::default(),
@@ -122,6 +168,23 @@ impl DiacriticsStore {
     /// Whether saves write when each word was last learned.
     pub fn set_saving_recency(&self, on: bool) {
         self.saves_recency.store(on, Ordering::SeqCst);
+    }
+
+    /// Whether saving and forgetting make the directory of the files when it is missing.
+    pub fn set_creating_dir(&self, on: bool) {
+        self.creates_dir.store(on, Ordering::SeqCst);
+    }
+
+    /// `reload` unless the files are as this store last read or wrote them; returns whether it
+    /// read them.
+    pub fn reload_if_changed(&self) -> Result<bool, String> {
+        let unchanged = lock(&self.seen)
+            .as_ref()
+            .is_some_and(|seen| Some(seen) == Seen::now(&self.path).as_ref());
+        if unchanged {
+            return Ok(false);
+        }
+        self.reload().map(|()| true)
     }
 
     /// Saves what was learned since the last save, writing on another thread so typing never
@@ -204,10 +267,12 @@ impl DiacriticsStore {
             // Forgotten already, so nothing is left for a save to write.
             let _ = self.learning.recency_to_save(&dictionary.snapshot());
         }
+        *lock(&self.seen) = None;
         // Read before the lock too, for when the lock cannot be had.
         *lock(&self.forget_owed_after) = read_forgets(&self.path).ok().map(|f| f.count);
         self.forget_owed.store(true, Ordering::SeqCst);
-        let _held = lock_files(&self.path).map_err(|e| format!("could not lock the files: {e}"))?;
+        let _held = lock_files(&self.path, self.creates_dir.load(Ordering::SeqCst))
+            .map_err(|e| format!("could not lock the files: {e}"))?;
         if let Ok(forgets) = read_forgets(&self.path) {
             *lock(&self.forget_owed_after) = Some(forgets.count);
         }
@@ -273,12 +338,26 @@ impl Files {
     /// Joins what was learned with what the files hold, under the lock other processes take, and
     /// takes the result in; unless `Pass::Read`, writes it too.
     fn sync(&self, how: Pass, sync: &dyn Fn(&SyncJob) -> io::Result<()>) -> Result<Saved, String> {
-        let _held = match lock_files(&self.path) {
+        let _held = match lock_files(&self.path, self.creates_dir.load(Ordering::SeqCst)) {
             Ok(held) => held,
             // Nothing to write, as in a directory this user may only read.
             Err(_) if how != Pass::Read && !self.owes_save() => return Ok(Saved::Unchanged),
             Err(e) => return Err(format!("could not lock the files: {e}")),
         };
+        let synced = self.sync_locked(how, sync);
+        // A pass that leaves the dictionary unread cannot tell what its file holds.
+        *lock(&self.seen) = match synced {
+            Ok(_) if how != Pass::Lists => Seen::now(&self.path),
+            _ => None,
+        };
+        synced
+    }
+
+    fn sync_locked(
+        &self,
+        how: Pass,
+        sync: &dyn Fn(&SyncJob) -> io::Result<()>,
+    ) -> Result<Saved, String> {
         if self.catch_up()? {
             return Ok(Saved::Unchanged);
         }
@@ -308,8 +387,17 @@ impl Files {
                 let dictionary = lock(&self.dictionary);
                 self.learning.recency_to_save(&dictionary.snapshot())
             };
+            let path = recency_path(&self.path);
+            let newer = || {
+                fs::read(&path)
+                    .is_ok_and(|b| Learning::recency_is_newer(&String::from_utf8_lossy(&b)))
+            };
             if let Some(text) = text {
-                match crate::shorthand::write_private(&recency_path(&self.path), &text) {
+                let saved = match newer() {
+                    true => Err(io::Error::new(ErrorKind::InvalidData, NEWER)),
+                    false => crate::shorthand::write_private(&path, &text),
+                };
+                match saved {
                     Ok(()) => written = true,
                     Err(e) => {
                         self.learning.recency_unsaved();
@@ -460,7 +548,8 @@ impl Files {
         let behind = self.forget_owed.load(Ordering::SeqCst)
             || read_forgets(&self.path)
                 .is_ok_and(|f| f.pending || f.count != *lock(&self.forgets_seen));
-        if behind && let Ok(_held) = lock_files(&self.path) {
+        if behind && let Ok(_held) = lock_files(&self.path, self.creates_dir.load(Ordering::SeqCst))
+        {
             let _ = self.catch_up();
         }
     }
@@ -498,9 +587,11 @@ fn told(errors: Vec<String>) -> Result<(), String> {
 
 /// Opens the lock file beside the dictionary at `path`, held against every other process until
 /// it is dropped.
-fn lock_files(path: &Path) -> io::Result<File> {
-    crate::shorthand::lock_file(&side_path(path, ".lock"))
+fn lock_files(path: &Path, make_dir: bool) -> io::Result<File> {
+    crate::shorthand::lock_file(&side_path(path, ".lock"), make_dir)
 }
+
+const NEWER: &str = "written by a newer version of Ngó Sen";
 
 /// What the `.forgets` file says: how many forgets there were, and whether the last is not done.
 #[derive(Default)]
@@ -540,6 +631,9 @@ fn read_lists(path: &Path) -> (LearnedLists, Vec<(Part, io::Error)>) {
     let mut unread = Vec::new();
     for part in Part::ALL {
         match fs::read_to_string(part_path(path, part)) {
+            Ok(text) if LearnedLists::is_newer(part, &text) => {
+                unread.push((part, io::Error::new(ErrorKind::InvalidData, NEWER)));
+            }
             Ok(text) => lists.read(part, &text),
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             Err(e) => unread.push((part, e)),
@@ -665,7 +759,16 @@ fn sync_directory(dir: &Path) -> io::Result<()> {
 /// Forgets a file without opening it: the file, the save left half-way beside it, and the copies
 /// set aside. Processes that have it open drop what they learned when they next read it.
 pub fn remove_files(path: &Path) -> io::Result<()> {
-    let _held = lock_files(path)?;
+    remove_files_with(path, true)
+}
+
+/// `remove_files` that fails when the directory of `path` is missing.
+pub fn remove_files_in_existing_dir(path: &Path) -> io::Result<()> {
+    remove_files_with(path, false)
+}
+
+fn remove_files_with(path: &Path, make_dir: bool) -> io::Result<()> {
+    let _held = lock_files(path, make_dir)?;
     let count = begin_forget(path)?;
     finish_forget(path, &count)
 }

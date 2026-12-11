@@ -1539,6 +1539,90 @@ fn an_unlikely_touch_leaves_other_fixes_alone() {
 }
 
 #[test]
+fn a_touch_fixes_keys_no_syllable_starts_with_more_readily() {
+    let dir = TempDir::new("tap-no-onset");
+    let store = open(&dir.learned());
+    let tapped = type_tapping(&store, "cho toi rheem mot cai. ", Some(('r', 't', 0.3)));
+    assert!(tapped.contains(" thêm "), "{tapped}");
+    let untouched = type_tapping(&store, "cho toi rheem mot cai. ", None);
+    assert!(untouched.contains(" rheem "), "{untouched}");
+    // English words and names start with such keys too, and no touch makes them a word.
+    for (word, (key, meant)) in [
+        ("three", ('t', 'r')),
+        ("Rhode", ('R', 't')),
+        ("fresh", ('f', 't')),
+        ("Christmas", ('C', 'x')),
+        ("wrong", ('w', 'e')),
+    ] {
+        let line = format!("anh {word} nhes. ");
+        let tapped = type_tapping(&store, &line, Some((key, meant, 0.3)));
+        assert!(tapped.starts_with(&format!("anh {word} ")), "{tapped}");
+    }
+    // Here a touch near d would make đen; the word list says fend was meant.
+    let fend = type_tapping(&store, "cho toi fend mot cai. ", Some(('f', 'd', 0.3)));
+    assert!(fend.contains(" fend "), "{fend}");
+}
+
+#[test]
+fn a_leading_w_that_types_no_vowel_counts_as_no_onset() {
+    let dir = TempDir::new("tap-no-onset-w");
+    let store = open(&dir.learned());
+    let tapped = type_tapping(&store, "cho toi hai wuyen sach. ", Some(('w', 'q', 0.3)));
+    assert!(tapped.contains(" quyển "), "{tapped}");
+}
+
+#[test]
+fn keys_shown_as_a_kept_word_get_no_onset_bonus() {
+    let dir = TempDir::new("tap-no-onset-kept");
+    let store = open(&dir.learned());
+    // `ddtu` shows đtu, a kept word, though the keys themselves are in no list.
+    let tapped = type_tapping(&store, "nhows ddtu ", Some(('t', 'a', 0.3)));
+    assert!(tapped.contains(" đtu "), "{tapped}");
+}
+
+#[test]
+fn a_swap_to_the_same_word_keeps_the_touch_bonus() {
+    let dir = TempDir::new("tap-no-onset-swap");
+    let store = open(&dir.learned());
+    // `coowf` touched and `coswf` swapped both type cờ; the swap is the cheaper slip.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "sac c");
+    t.key_tapped(key_of('s'), &[('o', 0.85)]);
+    for c in "owf do ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "sac cờ đỏ ");
+}
+
+#[test]
+fn a_swap_does_not_lend_its_cost_to_a_weak_touch() {
+    let dir = TempDir::new("tap-no-onset-weak-swap");
+    let store = open(&dir.learned());
+    // Neither the swap nor a touch this unlikely fixes `csowf` on its own.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "sac c");
+    t.key_tapped(key_of('s'), &[('o', 0.02)]);
+    for c in "owf do ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "sac csowf do ");
+}
+
+#[test]
+fn a_touch_to_a_word_a_swap_types_leaves_the_swap_cost_against_rivals() {
+    let dir = TempDir::new("tap-no-onset-swap-rival");
+    let store = open(&dir.learned());
+    // The touch near h gives chờ, a rival the cheaper swap to cờ still beats.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "nhuwngx ngonj c");
+    t.key_tapped(key_of('s'), &[('o', 0.14), ('h', 0.8)]);
+    for c in "owf ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "những ngọn cờ ");
+}
+
+#[test]
 fn trying_keys_writes_nothing_to_the_store() {
     // Words left alone, put back and typed over count in memory until they are learned, so a
     // copy that counted them would bring the learning on early: compare after every round.
@@ -1706,4 +1790,12 @@ fn key_after_backspace_in_an_english_word_adds_to_what_shows() {
         assert_eq!(field(&mut t, keys), "", "{keys:?}");
         assert_eq!(t.preedit(), want, "{keys:?}");
     }
+}
+
+#[test]
+fn forgetting_files_leaves_a_missing_directory_alone_when_told_to() {
+    let dir = TempDir::new("forget-no-dir");
+    let sub = dir.0.join("missing");
+    assert!(Store::forget_files_in_existing_dir(sub.join("learned")).is_err());
+    assert!(!sub.exists());
 }

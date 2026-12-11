@@ -99,6 +99,7 @@ namespace ngosen {
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong.
         EngineSetFixing(bambooEngine_.handle(), o.fixTypos ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
+        EngineSetWideFixing(bambooEngine_.handle(), o.wideFixing ? 1 : 0);
         EngineSetAddingMarks(bambooEngine_.handle(), o.guessDiacritics ? 1 : 0);
         // The revert key is a tap of Ctrl, so another lock key leaves it off. 1 puts back every
         // changed word of the sentence.

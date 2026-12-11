@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use bamboo_core::{Engine, Mode, OutputOptions};
-use timsen::Nearby;
+use timsen::{Nearby, Table};
 
 use super::BambooEngine;
 use crate::spelling::VietnameseSpelling;
@@ -83,6 +83,14 @@ impl Slip {
             touched: false,
             no_onset: false,
             carried: 0.0,
+        }
+    }
+
+    /// Keys swapped for their neighbours, costing `cost` in all.
+    fn changed(cost: f64) -> Slip {
+        Slip {
+            cost,
+            ..Slip::easy()
         }
     }
 
@@ -307,16 +315,112 @@ fn two_places_off(keys: &[u8]) -> impl Iterator<Item = Vec<u8>> + '_ {
 /// The letters `keys` type whatever their marks: without the mark keys after a vowel, with each
 /// doubled a, e, o or d typed once, and a w with no vowel before it as the u of ư.
 fn letters_of(keys: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(keys.len());
+    letters_at(keys)
+        .into_iter()
+        .map(|(letter, _)| letter)
+        .collect()
+}
+
+/// The letters `letters_of` reads from `keys`, each with the places of the keys that type it.
+fn letters_at(keys: &[u8]) -> Vec<(u8, Vec<usize>)> {
+    let mut out: Vec<(u8, Vec<usize>)> = Vec::with_capacity(keys.len());
     let mut vowel = false;
-    for &key in keys {
+    for (place, &key) in keys.iter().enumerate() {
         let key = if key == b'w' && !vowel { b'u' } else { key };
-        let doubled = b"aeod".contains(&key) && out.last() == Some(&key);
-        if doubled || (vowel && MARK_KEYS.contains(&key)) {
-            continue;
+        match out.last_mut() {
+            Some((last, places)) if *last == key && b"aeod".contains(&key) => places.push(place),
+            _ if vowel && MARK_KEYS.contains(&key) => {}
+            _ => {
+                vowel |= b"aeiouy".contains(&key);
+                out.push((key, vec![place]));
+            }
         }
-        vowel |= b"aeiouy".contains(&key);
-        out.push(key);
+    }
+    out
+}
+
+/// Whether each key of `keys` comes after a vowel, where a mark key marks rather than spells.
+fn after_vowel(keys: &[u8]) -> Vec<bool> {
+    let mut vowel = false;
+    (keys.iter())
+        .map(|&key| {
+            let after = vowel;
+            vowel |= b"aeiouy".contains(&key) || key == b'w';
+            after
+        })
+        .collect()
+}
+
+/// The most keys of a word wide fixing changes: two, three from seven keys, and fewer than half.
+fn most_changed(keys: usize) -> usize {
+    (if keys >= 7 { 3 } else { 2 }).min(keys.saturating_sub(1) / 2)
+}
+
+fn neighbours(key: u8) -> impl Iterator<Item = u8> {
+    (b'a'..=b'z').filter(move |&k| near(k, key))
+}
+
+/// `keys` with one key after a vowel swapped for a neighbour that turns a letter into a mark key
+/// or a mark key into a letter, which changes how many letters the keys spell.
+fn mark_swaps(keys: &[u8]) -> Vec<Vec<u8>> {
+    let after = after_vowel(keys);
+    let mut out = Vec::new();
+    for (place, &key) in keys.iter().enumerate().filter(|(p, _)| after[*p]) {
+        let marks = MARK_KEYS.contains(&key);
+        for other in neighbours(key).filter(|k| MARK_KEYS.contains(k) != marks && *k != b'w') {
+            let mut swapped = keys.to_vec();
+            swapped[place] = other;
+            out.push(swapped);
+        }
+    }
+    out
+}
+
+/// The key strings with two or more keys of `keys` swapped for neighbours that spell a syllable
+/// `table` knows, each costing an easy slip per key. Only the letters are searched, so the mark
+/// keys typed still mark the syllable found.
+pub(crate) fn keys_changed(keys: &str, table: &Table) -> Vec<(String, Slip)> {
+    let typed = keys.as_bytes();
+    let most = most_changed(typed.len());
+    if most < 2 || typed.len() > LONGEST || !typed.iter().all(u8::is_ascii_lowercase) {
+        return Vec::new();
+    }
+    let starts =
+        std::iter::once((typed.to_vec(), 0)).chain(mark_swaps(typed).into_iter().map(|k| (k, 1)));
+    let mut out = Vec::new();
+    for (start, swapped) in starts {
+        let letters = letters_at(&start);
+        let after = after_vowel(&start);
+        let plain: Vec<char> = letters.iter().map(|(l, _)| char::from(*l)).collect();
+        // A mark key after a vowel would mark rather than spell, which the swaps above try.
+        let alternatives: Vec<Vec<(char, f64)>> = (letters.iter())
+            .map(|(_, places)| {
+                let first = places[0];
+                (neighbours(start[first]))
+                    .filter(|k| *k != b'w' && !(after[first] && MARK_KEYS.contains(k)))
+                    .map(|k| (char::from(k), EASY))
+                    .collect()
+            })
+            .collect();
+        for found in table.near_plain(&plain, &alternatives, most - swapped) {
+            let changes = found.changed.len() + swapped;
+            let spelled: Vec<char> = found.plain.chars().collect();
+            if changes < 2 || spelled.len() != letters.len() {
+                continue;
+            }
+            let mut keys = start.clone();
+            for &i in &found.changed {
+                let Ok(letter) = u8::try_from(spelled[i]) else {
+                    continue;
+                };
+                for &place in &letters[i].1 {
+                    keys[place] = letter;
+                }
+            }
+            if let Ok(keys) = String::from_utf8(keys) {
+                out.push((keys, Slip::changed(changes as f64 * EASY)));
+            }
+        }
     }
     out
 }
@@ -464,6 +568,22 @@ impl BambooEngine {
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
         self.words_of(slips)
+    }
+
+    /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that
+    /// keys two or three slips away would have typed.
+    pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {
+        let mut words = self.words_near(keys);
+        let keys = keys.to_ascii_lowercase();
+        let Some(table) = table.filter(|_| !self.english_words.contains(&keys)) else {
+            return words;
+        };
+        for far in self.words_of(keys_changed(&keys, table)) {
+            if !words.iter().any(|w| w.word == far.word) {
+                words.push(far);
+            }
+        }
+        words
     }
 
     /// Whether `keys` start no Vietnamese syllable and neither they nor the word they show are an
@@ -721,5 +841,40 @@ mod tests {
     fn the_keys_typed_are_not_among_them() {
         assert_eq!(cost("aab", "aab"), None);
         assert!(one_slip_away("", false).is_empty());
+    }
+
+    fn table() -> Table {
+        Table::open(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../data/diacritics.timsen"
+        ))
+        .unwrap()
+    }
+
+    fn changed(typed: &str) -> Vec<(String, f64)> {
+        (keys_changed(typed, &table()).into_iter())
+            .map(|(keys, slip)| (keys, slip.cost))
+            .collect()
+    }
+
+    #[test]
+    fn keys_changed_swaps_two_letters_and_keeps_the_mark_keys() {
+        assert!(changed("rhyws").contains(&("thuws".to_string(), 2.0 * EASY)));
+        // A letter hit for a mark key changes how many letters the keys spell.
+        assert!(changed("mhayt").contains(&("nhayr".to_string(), 2.0 * EASY)));
+        // One change is one_slip_away's.
+        assert!(changed("rhyws").iter().all(|(keys, _)| keys != "rhuws"));
+    }
+
+    #[test]
+    fn keys_changed_stays_under_half_the_keys() {
+        assert_eq!(most_changed(4), 1);
+        assert!(changed("hrnj").is_empty(), "four keys allow one change");
+        assert_eq!(
+            (most_changed(5), most_changed(7), most_changed(12)),
+            (2, 3, 3)
+        );
+        assert!(changed("nguoi72").is_empty());
+        assert!(changed("internationalization").is_empty());
     }
 }

@@ -58,6 +58,7 @@ namespace {
         c.setValueByPath("KeepAfter", "Three times");
         c.setValueByPath("WordPhrases", "3 words (experimental)");
         c.setValueByPath("MessengerSelectOvertype", "False");
+        c.setValueByPath("WideFixing", "True");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
         c.setValueByPath("WaitSurroundingEvent", "False");
@@ -104,6 +105,7 @@ namespace {
         check(step + ": KeepAfter", o.keepAfter == static_cast<int>(c.keepAfter.value()));
         check(step + ": WordPhrases", o.phraseWords == (c.wordPhrases.value() == fcitx::WordPhrases::Off ? 0 : static_cast<int>(c.wordPhrases.value()) + 1));
         check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
+        check(step + ": WideFixing", o.wideFixing == c.wideFixing.value());
         check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
         check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
         check(step + ": WaitSurroundingEvent", o.waitSurroundingEvent == c.waitSurroundingEvent.value());
@@ -174,6 +176,7 @@ namespace {
         check("default KeepAfter", o.keepAfter == d.keepAfter);
         check("default WordPhrases", o.phraseWords == d.phraseWords);
         check("default RetypeAfterSwitch", o.retypeAfterSwitch == d.retypeAfterSwitch);
+        check("default WideFixing", o.wideFixing == d.wideFixing);
         check("default RetoneSelection", o.retoneSelection == d.retoneSelection);
         check("default MessengerSelectOvertype", o.messengerSelectOvertype == d.messengerSelectOvertype);
         check("default CopyWaitRecovery", o.copyWaitRecovery == d.copyWaitRecovery);

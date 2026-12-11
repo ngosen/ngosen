@@ -30,6 +30,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   xuất và đăng nhập lại là xong, không cần khởi động lại máy. (#1294)
 - Trên GNOME 48 trở lên, chữ còn gạch chân (chế độ preedit) không còn mất khi bấm sang cửa sổ khác: extension
   GNOME Shell của Ngó Sen giữ chữ lại và gõ vào khi bạn quay về đúng cửa sổ đó (#1286).
+- Khi GNOME nhận bản sửa lỗi mất chữ này của mutter (mutter!4618), extension của Ngó Sen không gõ thêm chữ đã giữ
+  lần nữa: chữ chỉ vào một lần (#1302).
 - Ở mức Mạnh, Sửa chữ gõ sai nay sửa cả chữ thừa một phím nằm cạnh phím đúng (`chweir` thành `chửi`), như mức
   Vừa vẫn làm. Trước đây mức Mạnh lại để nguyên những chữ này. (#1283)
 - Khi bật học, Ngó Sen nay học cả chữ gõ trượt bạn xoá hết trước khi bấm dấu cách rồi gõ lại: xoá `chweir`, gõ

@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 # fake_fcitx puts the settings window on sys.path, so it has to come first.
 # isort: off
@@ -226,6 +227,17 @@ class KeptShorthandTest(unittest.TestCase):
     def test_a_restore_without_ngosen_says_why(self):
         line = backup.restore_notes(fake_fcitx.FakeDBusHandler(), {"kept_shorthand": ["ko"]})
         self.assertEqual(line, "Ngó Sen is not running. Type something with it, then try again.")
+
+    def test_damaged_kept_keys_say_so_in_the_window_language(self):
+        from i18n import _
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"config": {}, "kept_shorthand": "ko"}, f)
+            with mock.patch("core.backup._", side_effect=lambda text: "vi:" + _(text)):
+                with self.assertRaisesRegex(ValueError, "^vi:"):
+                    backup.load(path)
 
     def test_damaged_kept_keys_are_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -100,7 +100,7 @@ def load(path):
         backup["learned"] = learned.checked(backup["learned"])
     kept = backup.get("kept_shorthand", [])
     if not isinstance(kept, list) or not all(isinstance(key, str) for key in kept):
-        raise ValueError("the chat abbreviations in the file are damaged")
+        raise ValueError(_("the chat abbreviations in the file are damaged"))
     if "config" in backup:
         backup["config"] = _as_text(backup["config"], "settings")
     for name in SUB_CONFIGS:

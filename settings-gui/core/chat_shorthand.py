@@ -107,11 +107,13 @@ class ChatShorthand:
         if entries is None:
             return False, why
         keys = {key.lower() for key in keys}
-        for entry in entries:
-            if entry.kept != (entry.key.lower() in keys):
-                done, line = self.set_expands(entry.key, entry.kept)
-                if not done:
-                    return False, line
+        keep = [e.key for e in entries if not e.kept and e.key.lower() in keys]
+        expand = [e.key for e in entries if e.kept and e.key.lower() not in keys]
+        # Keeping first: a Ngó Sen that cannot keep one must not lose the keys kept so far.
+        for key, expands in [(key, False) for key in keep] + [(key, True) for key in expand]:
+            done, line = self.set_expands(key, expands)
+            if not done:
+                return False, line
         return True, _("Abbreviations kept as typed restored; Undo leaves them.")
 
 

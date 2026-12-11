@@ -3198,3 +3198,7 @@ msgstr ""
 #: settings-gui/core/chat_shorthand.py
 msgid "Abbreviations kept as typed restored; Undo leaves them."
 msgstr ""
+
+#: settings-gui/core/backup.py
+msgid "the chat abbreviations in the file are damaged"
+msgstr ""

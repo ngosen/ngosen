@@ -2045,19 +2045,21 @@ impl Diacritics {
         }
         // Only a word's own end may give it marks: later words leave a word typed plain as it is.
         // A listed name or saying is no guess, so its first words still take their marks once
-        // the rest is typed.
-        let listed = run.listed(ended);
-        let exempt = |k| marked(k) || listed.get(k) == Some(&true);
-        let before_last = run.len().checked_sub(2);
-        let new_at = |c: &Option<Change>, k: usize| {
-            c.as_ref()
-                .and_then(|c| c.new.get(k.checked_sub(c.first)?).cloned())
-        };
-        let meant = before_last.and_then(|k| new_at(&change, k));
-        change = change.and_then(|c| without_marks_added_before(c, self.own_ends, exempt));
-        // The field never shows a fix kept back, so Backspace has none to take back.
-        if meant.is_some() && before_last.and_then(|k| new_at(&change, k)) != meant {
-            self.later_fix = false;
+        // the rest is typed. Only a whole run reaches past the last word.
+        if self.reach == Reach::Run {
+            let listed = run.listed(ended);
+            let exempt = |k| marked(k) || listed.get(k) == Some(&true);
+            let before_last = run.len().checked_sub(2);
+            let new_at = |c: &Option<Change>, k: usize| {
+                c.as_ref()
+                    .and_then(|c| c.new.get(k.checked_sub(c.first)?).cloned())
+            };
+            let meant = before_last.and_then(|k| new_at(&change, k));
+            change = change.and_then(|c| without_marks_added_before(c, self.own_ends, exempt));
+            // The field never shows a fix kept back, so Backspace has none to take back.
+            if meant.is_some() && before_last.and_then(|k| new_at(&change, k)) != meant {
+                self.later_fix = false;
+            }
         }
         if let Some(change) = change
             && run.apply(&change)

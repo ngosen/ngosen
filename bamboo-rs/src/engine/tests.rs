@@ -3150,6 +3150,30 @@ fn a_macro_that_begins_with_a_stop_is_the_key_after_the_word_before() {
 }
 
 #[test]
+fn a_word_left_last_by_backspace_is_marked_at_the_next_stop_in_the_last_word_only() {
+    for (whole, expected) in [(false, "ta bản ."), (true, "ta ban .")] {
+        let mut e = engine_on(&real_dictionary());
+        e.set_whole_run(whole);
+        let mut field = String::new();
+        type_text(
+            &mut e,
+            &mut field,
+            &[("ta", ' '), ("ban", ' '), ("phim", ' ')],
+        );
+        let shown = e.undo_fix().expect("phim was given marks");
+        field.truncate(field.len() - shown.len());
+        for _ in "phim".chars() {
+            e.process_key_event(KEY_BACKSPACE, 0);
+        }
+        assert!(!e.process_key_event('.' as u32, 0));
+        commit_text_into(&mut e, &mut field);
+        // The app types the stop the engine forwards.
+        field.push('.');
+        assert_eq!(field, expected, "whole run: {whole}");
+    }
+}
+
+#[test]
 fn the_words_of_a_macro_ended_by_enter_end_together() {
     let mut e = engine_on(&real_dictionary());
     e.macro_enabled = true;

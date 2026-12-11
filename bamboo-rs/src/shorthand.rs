@@ -26,7 +26,7 @@ const KEEP_AFTER: u8 = 2;
 
 /// A file changed less than this long before it was read may change again with the same time and
 /// length, as file times move in steps of a few milliseconds.
-const SETTLED_AFTER: Duration = Duration::from_secs(2);
+pub(crate) const SETTLED_AFTER: Duration = Duration::from_secs(2);
 
 /// However settled the file looks, it is read again this long after it was last read. Tests
 /// that hold the file must not see a slow machine cross it.
@@ -52,6 +52,8 @@ struct Kept {
     torn: bool,
     /// The stamp of the file when it was last read, once it had settled, and when that was.
     read_at: Option<(Stamp, Instant)>,
+    /// A count fails rather than make the directory of the file.
+    leaves_dir: bool,
     /// Whether the front end waits to hear of an expansion.
     awaits_use: bool,
     /// The expansion it waits for, once there is one: what was typed and what it became.
@@ -141,7 +143,7 @@ fn set_count(counts: &mut BTreeMap<String, u8>, key: &str, n: u8) {
 
 /// What tells one state of the file from another, and when it last changed.
 #[cfg(unix)]
-type Stamp = (u64, u64, i64, i64, u64);
+pub(crate) type Stamp = (u64, u64, i64, i64, u64);
 
 /// The file, its change time and its length. Unlike the modification time, no program can set
 /// the change time, so a copy that keeps the time of the file it replaces still shows.
@@ -155,7 +157,7 @@ fn stamp(meta: &fs::Metadata) -> Option<(Stamp, SystemTime)> {
 }
 
 #[cfg(not(unix))]
-type Stamp = (SystemTime, u64);
+pub(crate) type Stamp = (SystemTime, u64);
 
 /// The modification time and length: the change time needs more than std gives elsewhere, so
 /// `REREAD_AFTER` bounds how long a copy that keeps the time can go unseen.
@@ -166,7 +168,7 @@ fn stamp(meta: &fs::Metadata) -> Option<(Stamp, SystemTime)> {
 }
 
 /// The stamp of a file, if it changed long enough before `now` that any later change shows in it.
-fn settled(meta: io::Result<fs::Metadata>, now: SystemTime) -> Option<Stamp> {
+pub(crate) fn settled(meta: io::Result<fs::Metadata>, now: SystemTime) -> Option<Stamp> {
     let (stamp, changed) = stamp(&meta.ok()?)?;
     let age = now.duration_since(changed).ok()?;
     (age >= SETTLED_AFTER).then_some(stamp)
@@ -205,6 +207,11 @@ impl Shorthand {
     /// Whether taking an abbreviation back is counted. Those already kept stay so.
     pub fn set_learning(&self, on: bool) {
         self.kept().learning = on;
+    }
+
+    /// Whether a count makes the directory of the file when it is missing.
+    pub fn set_creating_dir(&self, on: bool) {
+        self.kept().leaves_dir = !on;
     }
 
     /// Holds the next expansion for `take_first_use`.
@@ -327,7 +334,12 @@ impl Shorthand {
             Ok(Some((Some(text), _))) if text == new => Ok(()),
             Ok(Some((_, mut file))) => write_over(&mut file, &new, &mut torn),
             Ok(None) if new.is_empty() => Ok(()),
-            Ok(None) => open_locked(&path, true, true).and_then(|mut file| {
+            Ok(None) => match kept.leaves_dir {
+                true => Ok(()),
+                false => make_private_dir(&path),
+            }
+            .and_then(|()| open_locked(&path, true, true))
+            .and_then(|mut file| {
                 // The file this save created holds no counts until it works, whatever fails.
                 torn = true;
                 write_over(&mut file, &new, &mut torn)
@@ -415,9 +427,6 @@ impl Shorthand {
 /// Opens the counts file to read, and to `change`, locked against every other program that keeps
 /// counts in it until the file is dropped.
 fn open_locked(path: &Path, change: bool, create: bool) -> io::Result<fs::File> {
-    if create {
-        make_private_dir(path)?;
-    }
     let mut options = fs::OpenOptions::new();
     options
         .read(true)
@@ -432,10 +441,13 @@ fn open_locked(path: &Path, change: bool, create: bool) -> io::Result<fs::File> 
 /// Another program holds the file only to change a line; a key must not wait much longer.
 const KEY_TRIES: u32 = 20;
 
-/// Opens the file at `path`, creating it, as a lock against every other program that opens it
-/// so, until the file is dropped. Waits longer than a count does, as a save may hold it a while.
-pub(crate) fn lock_file(path: &Path) -> io::Result<fs::File> {
-    make_private_dir(path)?;
+/// Opens the file at `path`, creating it, and its directory with `make_dir`, as a lock against
+/// every other program that opens it so, until the file is dropped. Waits longer than a count
+/// does, as a save may hold it a while.
+pub(crate) fn lock_file(path: &Path, make_dir: bool) -> io::Result<fs::File> {
+    if make_dir {
+        make_private_dir(path)?;
+    }
     let mut options = fs::OpenOptions::new();
     options.read(true).write(true).create(true).truncate(false);
     #[cfg(unix)]
@@ -534,6 +546,20 @@ fn unfinished(path: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
+/// Empties the counts file at `path` in place, as `Shorthand::forget` does, without making it or
+/// its directory.
+pub fn forget_file(path: &Path) -> io::Result<()> {
+    match open_locked(path, true, false) {
+        Ok(mut file) => write_over(&mut file, "", &mut false)?,
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    match fs::remove_file(unfinished(path)) {
+        Err(e) if e.kind() != ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
 /// Removes the file the counts are kept in and a save of it left half-way; what is not there is
 /// already forgotten.
 pub fn remove_file(path: &Path) -> io::Result<()> {
@@ -586,6 +612,18 @@ mod tests {
         assert_eq!(s.get("ko"), None);
         assert_eq!(s.get("Ko"), None);
         assert_eq!(s.get("dc"), Some("được"));
+    }
+
+    #[test]
+    fn a_count_leaves_a_missing_directory_alone_when_told_to() {
+        let dir = TempDir::new("kept-no-dir");
+        let s = shorthand(true);
+        s.set_creating_dir(false);
+        s.keep_in(&dir.0.join("kept"));
+        s.taken_back("ko");
+        s.taken_back("ko");
+        assert!(!dir.0.exists());
+        assert_eq!(s.get("ko"), None, "held in memory");
     }
 
     #[test]

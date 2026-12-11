@@ -625,7 +625,7 @@ fn a_save_waits_while_another_program_holds_the_files() {
     let dir = TempDir::new("lock-wait");
     let s = store(&dir.0);
     learn(&s);
-    let held = lock_files(&s.path).unwrap();
+    let held = lock_files(&s.path, true).unwrap();
     std::thread::scope(|scope| {
         let saving = scope.spawn(|| s.save_now(sync));
         std::thread::sleep(std::time::Duration::from_millis(100));
@@ -639,7 +639,7 @@ fn a_save_waits_while_another_program_holds_the_files() {
 fn opening_waits_while_another_program_holds_the_files() {
     let dir = TempDir::new("lock-open");
     let path = dir.0.join("learned");
-    let held = lock_files(&path).unwrap();
+    let held = lock_files(&path, true).unwrap();
     std::thread::scope(|scope| {
         let opening = scope.spawn(|| {
             DiacriticsStore::open(
@@ -743,7 +743,7 @@ fn what_is_learned_while_a_forget_waits_for_the_files_is_kept() {
     a.save_now(sync).unwrap();
     let blocker = recency_path(&a.path);
     fs::create_dir_all(blocker.join("inside")).unwrap();
-    let held = lock_files(&a.path).unwrap();
+    let held = lock_files(&a.path, true).unwrap();
     std::thread::scope(|scope| {
         let forgetting = scope.spawn(|| a.forget(sync));
         std::thread::sleep(std::time::Duration::from_millis(100));
@@ -889,4 +889,116 @@ fn a_word_kept_by_joining_is_not_learned_when_it_is_no_syllable() {
     let known = lock(&s.dictionary).snapshot();
     assert!(known.knows("chạt"), "a syllable is learned");
     assert!(!known.knows("ápps"));
+}
+
+#[test]
+fn a_save_leaves_a_missing_directory_alone_when_told_to() {
+    let dir = TempDir::new("no-dir");
+    let sub = dir.0.join("missing");
+    let s = store(&sub);
+    s.set_creating_dir(false);
+    learn(&s);
+    assert!(s.save_now(sync).is_err());
+    assert!(!sub.exists());
+}
+
+#[test]
+fn a_save_makes_a_missing_directory_by_default() {
+    let dir = TempDir::new("make-dir");
+    let sub = dir.0.join("missing");
+    let s = store(&sub);
+    learn(&s);
+    assert_eq!(s.save_now(sync), Ok(Saved::Written));
+    assert!(sub.is_dir());
+}
+
+fn settle() {
+    std::thread::sleep(crate::shorthand::SETTLED_AFTER + std::time::Duration::from_millis(100));
+}
+
+#[test]
+fn an_unchanged_store_is_not_read_again() {
+    let dir = TempDir::new("unchanged");
+    let s = store(&dir.0);
+    learn(&s);
+    s.save_now(sync).unwrap();
+    settle();
+    assert_eq!(
+        s.reload_if_changed(),
+        Ok(true),
+        "files just written have not settled"
+    );
+    assert_eq!(s.reload_if_changed(), Ok(false));
+}
+
+#[test]
+fn a_store_is_read_again_when_another_saved_a_word() {
+    let dir = TempDir::new("changed-word");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    let table_alone = restore(&a);
+    a.reload().unwrap();
+    learn(&b);
+    b.save_now(sync).unwrap();
+    assert_eq!(a.reload_if_changed(), Ok(true));
+    assert_ne!(restore(&a), table_alone);
+}
+
+#[test]
+fn a_store_is_read_again_when_another_saved_a_correction() {
+    let dir = TempDir::new("changed-correction");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    a.reload().unwrap();
+    learn_correction(&b);
+    b.save_now(sync).unwrap();
+    assert_eq!(a.reload_if_changed(), Ok(true));
+    assert_eq!(a.learning.correction("cvais").as_deref(), Some("cái"));
+}
+
+#[test]
+fn a_store_is_read_again_after_a_forget_elsewhere() {
+    let dir = TempDir::new("changed-forget");
+    let a = store(&dir.0);
+    let table_alone = restore(&a);
+    a.reload().unwrap();
+    learn(&a);
+    remove_files(&a.path).unwrap();
+    assert_eq!(a.reload_if_changed(), Ok(true));
+    assert_eq!(restore(&a), table_alone);
+}
+
+#[test]
+fn a_list_file_of_a_newer_version_is_left_alone() {
+    let dir = TempDir::new("newer-list");
+    let s = store(&dir.0);
+    let newer = "ngosen-corrections 2\ncvais\tcái\tsomething new\n";
+    fs::write(corrections_path(&s.path), newer).unwrap();
+    learn_correction(&s);
+    let _ = s.save_now(sync);
+    assert_eq!(
+        fs::read_to_string(corrections_path(&s.path)).unwrap(),
+        newer
+    );
+    assert!(s.save_now(sync).unwrap_err().contains("newer"));
+}
+
+#[test]
+fn a_recency_file_of_a_newer_version_is_left_alone() {
+    let dir = TempDir::new("newer-recency");
+    let s = store(&dir.0);
+    let newer = "ngosen-recency 2\nclock\t5\nsen\t5\n";
+    fs::write(recency_path(&s.path), newer).unwrap();
+    s.learning.teach(&mut lock(&s.dictionary), &[Some("sen")]);
+    let _ = s.save_all(sync);
+    assert_eq!(fs::read_to_string(recency_path(&s.path)).unwrap(), newer);
+}
+
+#[test]
+fn a_list_file_with_another_first_line_is_still_written_over() {
+    let dir = TempDir::new("other-list");
+    let s = store(&dir.0);
+    fs::write(corrections_path(&s.path), "hello\n").unwrap();
+    learn_correction(&s);
+    assert_eq!(s.save_now(sync), Ok(Saved::Written));
+    let text = fs::read_to_string(corrections_path(&s.path)).unwrap();
+    assert!(text.starts_with("ngosen-corrections 1\n"), "{text}");
 }

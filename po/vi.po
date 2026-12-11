@@ -3683,11 +3683,3 @@ msgstr "Nguồn"
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Expand {}"
 msgstr "Bung {}"
-
-#: settings-gui/core/chat_shorthand.py
-msgid "Abbreviations kept as typed restored; Undo leaves them."
-msgstr "Đã khôi phục các chữ viết tắt giữ nguyên như gõ; Hoàn tác không gỡ phần này."
-
-#: settings-gui/core/backup.py
-msgid "the chat abbreviations in the file are damaged"
-msgstr "danh sách chữ viết tắt chat trong file bị hỏng"

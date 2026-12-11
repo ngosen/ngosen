@@ -84,19 +84,6 @@ class CallsTest(unittest.TestCase):
         # Until it is used, fcitx5 has not loaded Ngó Sen.
         self.assertEqual(ChatShorthand(FakeDBusHandler()).entries(), (None, NOT_RUNNING_LINE))
 
-    def test_restoring_keeps_first_and_stops_at_a_failure(self):
-        fake = ChatEngine(kept=["dc"], missing=["KeepShorthandAsTyped"])
-        done, line = ChatShorthand(fake).keep_only(["ko"])
-        self.assertFalse(done)
-        self.assertIn("older than this window", line)
-        self.assertEqual(fake.kept, {"dc"})
-        self.assertNotIn("ExpandShorthandAgain", [call[0] for call in fake.asked])
-        fake = ChatEngine(kept=["dc"])
-        self.assertTrue(ChatShorthand(fake).keep_only(["KO"])[0])
-        self.assertEqual(fake.kept, {"ko"})
-        methods = [call[0] for call in fake.asked if call[0] != "ChatShorthandList"]
-        self.assertEqual(methods, ["KeepShorthandAsTyped", "ExpandShorthandAgain"])
-
     def test_turning_one_off_and_on_asks_the_matching_method(self):
         fake = ChatEngine(kept=["dc"])
         chat = ChatShorthand(fake)
@@ -495,7 +482,6 @@ class QtPageTest(unittest.TestCase):
             "Could not change “{}”: {}",
             "Saved “{}”: expands.",
             "Saved “{}”: kept as typed.",
-            "Abbreviations kept as typed restored; Undo leaves them.",
             "Could not read the abbreviations: {}",
             "Chat abbreviations",
             NOT_RUNNING_LINE,

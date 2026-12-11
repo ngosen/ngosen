@@ -100,22 +100,6 @@ class ChatShorthand:
             return True, _("Saved “{}”: expands.").format(key)
         return True, _("Saved “{}”: kept as typed.").format(key)
 
-    def keep_only(self, keys):
-        """Keeps the built-in abbreviations in keys as typed and expands the rest, as a backup
-        had them. (whether all of it was done, a line saying so or why not)."""
-        entries, why = self.entries()
-        if entries is None:
-            return False, why
-        keys = {key.lower() for key in keys}
-        keep = [e.key for e in entries if not e.kept and e.key.lower() in keys]
-        expand = [e.key for e in entries if e.kept and e.key.lower() not in keys]
-        # Keeping first: a Ngó Sen that cannot keep one must not lose the keys kept so far.
-        for key, expands in [(key, False) for key in keep] + [(key, True) for key in expand]:
-            done, line = self.set_expands(key, expands)
-            if not done:
-                return False, line
-        return True, _("Abbreviations kept as typed restored; Undo leaves them.")
-
 
 def _why(error, other):
     if error.name in NOT_RUNNING or error.name in NOT_LOADED:

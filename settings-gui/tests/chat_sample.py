@@ -9,10 +9,8 @@ TABLE = {"ko": "không", "ae": "anh em", "dc": "được"}
 
 
 class ChatEngine(FakeDBusHandler):
-    def __init__(self, kept=(), refuses="", holds=False, missing=()):
+    def __init__(self, kept=(), refuses="", holds=False):
         super().__init__()
-        # Methods an older Ngó Sen lacks.
-        self.missing = set(missing)
         self.kept = set(kept)
         self.refuses = refuses
         # The engine keeps a key in memory even when it could not write the file.
@@ -21,10 +19,6 @@ class ChatEngine(FakeDBusHandler):
 
     def call_ngosen(self, method, *args):
         self.asked.append((method, *args))
-        if method in self.missing:
-            from core.ngosen_call import TOO_OLD, CallError
-
-            raise CallError(TOO_OLD)
         if method == "ChatShorthandList":
             # In the order the engine gives them, which is not the order shown.
             return "\n".join(

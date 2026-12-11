@@ -291,8 +291,8 @@ fn an_app_frozen_and_learning_by_turns_leaves_counts_another_saved() {
         teach_ban(&a);
         a.set_learning_mode(LearningMode::Frozen);
         a.reload().unwrap();
+        a.save_and_wait().unwrap();
     }
-    a.save_and_wait().unwrap();
     let c = kept_after(&dir, 2);
     put_back(&c, "toi chat ");
     assert_eq!(

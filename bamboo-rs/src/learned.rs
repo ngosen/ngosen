@@ -28,6 +28,8 @@ pub struct DiacriticsStore {
     /// The extras file loaded with the table.
     pub extras: Mutex<String>,
     pub saving: Mutex<Option<std::thread::JoinHandle<()>>>,
+    /// The user's own words as a saved dictionary, at the counts that get them offered.
+    mine: Mutex<Vec<u8>>,
 }
 
 /// What was learned and the files it is kept in.
@@ -157,6 +159,7 @@ impl DiacriticsStore {
             }),
             saving: Mutex::default(),
             extras: Mutex::default(),
+            mine: Mutex::default(),
         }
     }
 
@@ -292,6 +295,11 @@ impl DiacriticsStore {
             errors.push(format!("could not remove the files: {e}"));
             return told(errors);
         }
+        // The user's own words are not what was learned, so they stay.
+        let mine = lock(&self.mine).clone();
+        if !mine.is_empty() {
+            let _ = lock(&self.dictionary).take_in(&mine[..]);
+        }
         if let Err(e) = self.files.write_dictionary(&sync) {
             errors.push(e);
         }
@@ -313,6 +321,83 @@ impl DiacriticsStore {
             saved = self.sync(Pass::Lists, &SyncJob::sync);
         }
         saved.map(|_| ())
+    }
+
+    /// Forgets a learned word the table lacks and every n-gram holding it, and writes the file at
+    /// once, so neither a restart nor another process brings it back. Returns whether it was
+    /// learned.
+    pub fn forget_word(&self, word: &str) -> Result<bool, String> {
+        let forgot = self.change_and_write(|dictionary| dictionary.forget_word(word))?;
+        if forgot {
+            // The file of words used lately names it too, and keeps only words still known.
+            self.learning.recency_unsaved();
+            self.save_all(SyncJob::sync)?;
+        }
+        Ok(forgot)
+    }
+
+    /// Takes in a saved dictionary, each n-gram at the larger of its count here and there, and
+    /// writes the file.
+    pub fn take_in(&self, text: &str) -> Result<(), String> {
+        self.change_and_write(|dictionary| dictionary.take_in(text.as_bytes()))?
+            .map_err(|e| format!("not a saved dictionary: {e}"))
+    }
+
+    /// The learned words the table lacks, with how many times each was learned.
+    pub fn new_words(&self) -> Vec<(String, u64)> {
+        let snapshot = lock(&self.dictionary).snapshot();
+        (snapshot.new_words().into_iter())
+            .map(|(word, count)| (word.to_string(), count))
+            .collect()
+    }
+
+    /// Reads the user's own words from the file beside the dictionary: they never fade, and each
+    /// phrase is learned as often as it takes to be offered.
+    pub fn load_mine(&self) -> Result<(), String> {
+        let text = match fs::read_to_string(mine_path(&self.path)) {
+            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+            read => read.map_err(|e| format!("could not read your words: {e}"))?,
+        };
+        let phrases = mine_phrases(&text);
+        let table = Arc::clone(lock(&self.dictionary).table());
+        let mut counts = timsen::Personal::shared(table);
+        for phrase in &phrases {
+            let run: Vec<Option<&str>> = phrase.iter().map(|w| Some(w.as_str())).collect();
+            for _ in 0..timsen::MIN_LEARNED_COUNT {
+                counts.learn(&run);
+            }
+        }
+        let mut saved = Vec::new();
+        if !counts.is_empty() {
+            counts.save(&mut saved).map_err(|e| e.to_string())?;
+        }
+        lock(&self.dictionary).set_pinned(phrases.iter().flatten());
+        *lock(&self.mine) = saved.clone();
+        if saved.is_empty() {
+            return Ok(());
+        }
+        self.take_in(&String::from_utf8_lossy(&saved))
+    }
+
+    /// Changes the dictionary on what the files hold now, under the lock other processes take,
+    /// and writes the result at once.
+    fn change_and_write<T>(
+        &self,
+        change: impl FnOnce(&mut timsen::Dictionary) -> T,
+    ) -> Result<T, String> {
+        let _saving = self.join_save();
+        let _held = lock_files(&self.path, self.creates_dir.load(Ordering::SeqCst))
+            .map_err(|e| format!("could not lock the files: {e}"))?;
+        self.catch_up()?;
+        let out = {
+            let mut dictionary = lock(&self.dictionary);
+            (dictionary.reload_file()).map_err(|e| format!("the file could not be read: {e}"))?;
+            change(&mut dictionary)
+        };
+        // The lists were not read again, so the next check reads everything.
+        *lock(&self.seen) = None;
+        self.files.write_dictionary(&SyncJob::sync)?;
+        Ok(out)
     }
 }
 
@@ -772,6 +857,32 @@ fn remove_files_with(path: &Path, make_dir: bool) -> io::Result<()> {
     let count = begin_forget(path)?;
     finish_forget(path, &count)
 }
+
+/// The file of the user's own words beside the dictionary at `path`. Forgetting what was learned
+/// leaves it.
+pub fn mine_path(path: &Path) -> PathBuf {
+    path.with_file_name("my-words")
+}
+
+/// The phrases of a file of the user's own words, one per line after the header line.
+fn mine_phrases(text: &str) -> Vec<Vec<String>> {
+    let mut lines = text.lines();
+    if lines
+        .next()
+        .is_none_or(|header| header.trim() != MINE_HEADER)
+    {
+        return Vec::new();
+    }
+    (lines.map(|line| {
+        line.split_whitespace()
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    }))
+    .filter(|words| !words.is_empty())
+    .collect()
+}
+
+const MINE_HEADER: &str = "ngosen-my-words 1";
 
 /// Removes every file that keeps what was learned into the dictionary at `path`.
 fn remove_learned(path: &Path) -> io::Result<()> {

@@ -621,6 +621,46 @@ namespace fcitx {
         return {"dropped", ""};
     }
 
+    std::pair<bool, std::string> NgoSenEngine::learnedNewWords() const {
+        if (!diacritics_)
+            return {false, ""};
+        const ngosen::UniqueCPtr<char> list(DiacriticsNewWords(diacritics_.handle()));
+        return {true, list ? list.get() : ""};
+    }
+
+    std::pair<std::string, std::string> NgoSenEngine::forgetLearnedWord(const std::string& word) {
+        if (!diacritics_)
+            return {"closed", ""};
+        const ngosen::UniqueCPtr<char> error(DiacriticsForgetWord(diacritics_.handle(), word.c_str()));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not forget a learned word: ") + error.get());
+            return {"failed", error.get()};
+        }
+        return {"forgotten", ""};
+    }
+
+    std::pair<std::string, std::string> NgoSenEngine::importLearned(const std::string& text) {
+        if (!diacritics_)
+            return {"closed", ""};
+        const ngosen::UniqueCPtr<char> error(DiacriticsTakeIn(diacritics_.handle(), text.c_str()));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not import what Đoán dấu learned: ") + error.get());
+            return {"failed", error.get()};
+        }
+        return {"imported", ""};
+    }
+
+    std::pair<std::string, std::string> NgoSenEngine::reloadMyWords() {
+        if (!diacritics_)
+            return {"closed", ""};
+        const ngosen::UniqueCPtr<char> error(DiacriticsLoadMine(diacritics_.handle()));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not read your own words: ") + error.get());
+            return {"failed", error.get()};
+        }
+        return {"loaded", ""};
+    }
+
     std::string NgoSenEngine::chatShorthandList() const {
         const ngosen::UniqueCPtr<char> list(ShorthandList(chatShorthand_.handle()));
         return list ? list.get() : "";
@@ -771,6 +811,8 @@ namespace fcitx {
         }
         if (const ngosen::UniqueCPtr<char> problem(DiacriticsProblem(diacritics_.handle())); problem)
             NGOSEN_WARN("Đoán dấu could not read what it learned, so it learns nothing new: " + std::string(problem.get()));
+        if (const ngosen::UniqueCPtr<char> error(DiacriticsLoadMine(diacritics_.handle())); error)
+            NGOSEN_WARN("Đoán dấu could not read your own words: " + std::string(error.get()));
         // Saving after every word would wear out the disk for little.
         constexpr uint64_t saveEveryUs = 5ULL * 60 * 1000 * 1000;
         saveDiacriticsTimer_ = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + saveEveryUs, 0, [this](EventSourceTime* source, uint64_t) {

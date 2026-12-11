@@ -359,3 +359,29 @@ fn reading_the_file_again_fades_each_unsaved_run_to_the_cap_it_was_learned_with(
         String::from_utf8(want).unwrap()
     );
 }
+
+#[test]
+fn a_forgotten_word_stays_forgotten_when_unsaved_runs_are_replayed() {
+    let dir = Dir::new("forget-pending");
+    let mut d = Dictionary::open(table(), dir.file());
+    learn(&mut d, "nhà");
+    save(&mut d);
+    learn(&mut d, "nhà zorvek");
+    assert!(d.forget_word("zorvek"));
+    // Reading the file again learns the unsaved runs on top of it.
+    d.reload_file().unwrap();
+    assert!(!d.snapshot().knows("zorvek"));
+    assert!(d.snapshot().knows("nhà"));
+}
+
+#[test]
+fn what_was_taken_in_is_saved() {
+    let dir = Dir::new("take-in");
+    let mut d = Dictionary::open(table(), dir.file());
+    d.take_in(format!("{HEADER}1\t4\tzorvek\n").as_bytes())
+        .unwrap();
+    assert!(d.is_dirty());
+    save(&mut d);
+    let again = Dictionary::open(table(), dir.file());
+    assert_eq!(again.snapshot().new_words(), vec![("zorvek", 4)]);
+}

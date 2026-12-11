@@ -3013,10 +3013,6 @@ msgid "Forget what Đoán dấu learned?"
 msgstr "Quên những gì Đoán dấu đã học?"
 
 #: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
-msgid "Đoán dấu will guess from its table alone, as on a new machine. This cannot be undone."
-msgstr "Đoán dấu sẽ chỉ đoán theo bảng, như trên máy mới cài. Việc này không hoàn tác được."
-
-#: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py
 msgid "Forget all"
 msgstr "Quên hết"
 
@@ -3423,3 +3419,243 @@ msgstr "Muốn có cửa sổ cài đặt thì cài Qt: {command}"
 #: settings-gui/main.py
 msgid "Settings window cannot open"
 msgstr "Không mở được cửa sổ cài đặt"
+
+#: settings-gui/core/learned.py
+msgid "the file holds no learned words"
+msgstr "tệp không có chữ đã học nào"
+
+#: settings-gui/core/learned.py
+msgid "the learned words in the file are damaged"
+msgstr "chữ đã học trong tệp bị hỏng"
+
+#: settings-gui/core/learned.py
+msgid "this is not a file of learned words"
+msgstr "đây không phải tệp chữ đã học"
+
+#: settings-gui/core/learned.py
+msgid "Added what the file holds."
+msgstr "Đã thêm những gì có trong tệp."
+
+#: settings-gui/core/learned.py
+msgid "Turn on Đoán dấu or Fix mistyped words, then add them again."
+msgstr "Bật Đoán dấu hoặc Sửa chữ gõ sai rồi thêm lại."
+
+#: settings-gui/core/learned.py
+msgid "Turn on Đoán dấu or Fix mistyped words to see the new words."
+msgstr "Bật Đoán dấu hoặc Sửa chữ gõ sai để xem chữ mới."
+
+#: settings-gui/core/learned.py
+msgid "Turn on Đoán dấu or Fix mistyped words first."
+msgstr "Hãy bật Đoán dấu hoặc Sửa chữ gõ sai trước."
+
+#: settings-gui/core/learned.py
+msgid "Saved what Đoán dấu learned to {}."
+msgstr "Đã lưu những gì Đoán dấu đã học vào {}."
+
+#: settings-gui/core/learned.py
+msgid "Could not add the learned words: {}"
+msgstr "Không thêm được chữ đã học: {}"
+
+#: settings-gui/core/learned.py
+msgid "Could not forget it: {}"
+msgstr "Không quên được chữ này: {}"
+
+#: settings-gui/core/learned.py
+msgid "Ngó Sen did not answer, so it may not have added them. Try again."
+msgstr "Ngó Sen không trả lời nên có thể chưa thêm. Hãy thử lại."
+
+#: settings-gui/core/learned.py
+msgid "Could not read the new words: {}"
+msgstr "Không đọc được chữ mới: {}"
+
+#: settings-gui/core/learned.py
+msgid "Forgot {}. It is learned again if you keep typing it."
+msgstr "Đã quên {}. Nếu bạn còn gõ chữ này thì nó sẽ được học lại."
+
+#: settings-gui/core/learned.py
+msgid "Could not write the file: {}"
+msgstr "Không ghi được tệp: {}"
+
+#: settings-gui/core/learned.py
+msgid "Start fcitx5, then add the learned words again."
+msgstr "Hãy chạy fcitx5 rồi thêm lại chữ đã học."
+
+#: settings-gui/core/learned.py
+msgid "Start fcitx5 to see the new words one by one."
+msgstr "Hãy chạy fcitx5 để xem từng chữ mới."
+
+#: settings-gui/core/my_words.py
+msgid "Your words were added."
+msgstr "Đã thêm chữ của bạn."
+
+#: settings-gui/core/my_words.py
+msgid "Type a word or phrase first."
+msgstr "Hãy gõ một chữ hoặc cụm chữ trước."
+
+#: settings-gui/core/my_words.py
+msgid "Could not use your words: {}"
+msgstr "Không dùng được chữ của bạn: {}"
+
+#: settings-gui/core/my_words.py
+msgid "Added {}."
+msgstr "Đã thêm {}."
+
+#: settings-gui/core/my_words.py
+msgid "Removed {}. Đoán dấu forgets it in time unless you keep typing it."
+msgstr "Đã xoá {}. Đoán dấu sẽ dần quên chữ này, trừ khi bạn còn gõ nó."
+
+#: settings-gui/core/my_words.py
+msgid "A phrase can have at most {} words."
+msgstr "Một cụm chỉ được tối đa {} chữ."
+
+#: settings-gui/core/my_words.py
+msgid "Could not read your words: {}"
+msgstr "Không đọc được chữ của bạn: {}"
+
+#: settings-gui/core/my_words.py
+msgid "Could not save your words: {}"
+msgstr "Không lưu được chữ của bạn: {}"
+
+#: settings-gui/core/backup.py
+msgid "Learned words added; Undo leaves them."
+msgstr "Đã thêm chữ đã học; Hoàn tác không gỡ phần này."
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Find a word"
+msgstr "Tìm chữ"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Find a learned word"
+msgstr "Tìm chữ đã học"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "New words Đoán dấu learned"
+msgstr "Chữ mới Đoán dấu đã học"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "View the new words"
+msgstr "Xem chữ mới"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Add a word or phrase"
+msgstr "Thêm chữ hoặc cụm chữ"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Your words"
+msgstr "Chữ của tôi"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Save to a file…"
+msgstr "Lưu ra tệp…"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Add from a file…"
+msgstr "Thêm từ tệp…"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Save What Đoán dấu Learned"
+msgstr "Lưu những gì Đoán dấu đã học"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Add Learned Words From a File"
+msgstr "Thêm chữ đã học từ tệp"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Word"
+msgstr "Chữ"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Times"
+msgstr "Số lần"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Your words: Đoán dấu and suggestions know them, and they never fade."
+msgstr "Chữ của tôi: Đoán dấu và gợi ý chữ đều biết, và không bao giờ phai."
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Word or phrase"
+msgstr "Chữ hoặc cụm chữ"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Hide the new words"
+msgstr "Ẩn chữ mới"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "No new words learned yet."
+msgstr "Chưa học chữ mới nào."
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Forget {}"
+msgstr "Quên {}"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Remove {}"
+msgstr "Xoá {}"
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "New words learned: {}."
+msgstr "Đã học {} chữ mới."
+
+#: settings-gui/ui/pages/learned_words.py
+msgid "Could not open the file: {}"
+msgstr "Không mở được tệp: {}"
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "New words it learned"
+msgstr "Chữ mới đã học"
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Đoán dấu and suggestions know them, and they never fade."
+msgstr "Đoán dấu và gợi ý chữ đều biết, và không bao giờ phai."
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "File of what it learned"
+msgstr "Tệp chữ đã học"
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "It can show sentences you typed."
+msgstr "Tệp có thể cho thấy những câu bạn đã gõ."
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Save…"
+msgstr "Lưu…"
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Save what Đoán dấu learned to a file"
+msgstr "Lưu những gì Đoán dấu đã học ra tệp"
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Add…"
+msgstr "Thêm…"
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Add learned words from a file"
+msgstr "Thêm chữ đã học từ tệp"
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "JSON Backup (*.json)"
+msgstr "Tệp sao lưu JSON (*.json)"
+
+#: settings-gui/ui_gtk/learned_words.py
+msgid "Learned {} times"
+msgstr "Đã học {} lần"
+
+#: settings-gui/ui/main_window.py
+msgid "Back up all settings to a file."
+msgstr "Sao lưu mọi cài đặt ra tệp."
+
+#: settings-gui/ui/main_window.py
+msgid "What Đoán dấu learned can show sentences you typed. Leave it out of a file you give to others."
+msgstr "Chữ Đoán dấu đã học có thể cho thấy những câu bạn đã gõ. Đừng đưa vào tệp bạn gửi cho người khác."
+
+#: settings-gui/ui/main_window.py
+msgid "Include what Đoán dấu learned"
+msgstr "Kèm chữ Đoán dấu đã học"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Đoán dấu will guess from its table alone, as on a new machine, and keep only your own words. This cannot be undone."
+msgstr "Đoán dấu sẽ chỉ đoán theo bảng, như trên máy mới cài, và chỉ giữ lại Chữ của tôi. Việc này không hoàn tác được."
+
+#: settings-gui/core/learned.py
+msgid "Your words are kept in {}, as plain text only you can read. Forget all leaves them; remove them one by one."
+msgstr "Chữ của tôi được lưu trong {}, dạng chữ thường chỉ bạn đọc được. Quên hết không xoá phần này; hãy xoá từng chữ."

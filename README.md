@@ -237,6 +237,15 @@ một lần bằng thông báo của desktop.
   và **Thôi thay** từng chữ.
 - **Xem, quên, tắt:** trang **Đoán chữ** có nút **Xem**, nút **Quên hết** và công tắc **Học từ chữ bạn
   gõ**. "Khôi phục mặc định" không xoá những gì đã học và giữ nguyên công tắc học.
+- **Quên từng chữ, Chữ của tôi, lưu ra tệp:** mục **Chữ mới đã học** liệt kê những chữ bảng chữ không có
+  (tên riêng, chữ nước ngoài, và cả chữ gõ trượt bị học nhầm), có ô tìm và nút **Quên** cho từng chữ; quên
+  một chữ thì quên luôn mọi cụm có nó, nhưng bạn còn gõ chữ đó thì nó được học lại. Mục **Chữ của tôi** cho
+  bạn tự thêm chữ hoặc cụm chữ (tối đa 6 chữ): Đoán dấu và gợi ý chữ biết ngay, chữ không bao giờ phai, và
+  **Quên hết** không xoá. Danh sách lưu ở `~/.local/share/ngosen/my-words`. Nút **Lưu ra tệp…** ghi chữ đã
+  học và Chữ của tôi ra một tệp chỉ bạn đọc được; **Thêm từ tệp…** gộp tệp ấy vào, mỗi cụm lấy số lần lớn hơn
+  nên thêm cùng một tệp hai lần cũng như một lần. **Xuất sao lưu** cũng có ô **Kèm chữ Đoán dấu đã học**,
+  bỏ trống sẵn vì chữ đã học có thể cho thấy câu bạn từng gõ; khôi phục tệp có phần này thì chữ được gộp vào
+  và **Hoàn tác** không gỡ ra. Cần chạy fcitx5 và bật Đoán dấu hoặc Sửa chữ gõ sai.
 - **Chữ viết tắt khi chat:** chữ nào bạn lấy lại bằng Backspace hai lần liền thì được để nguyên như gõ.
   Ngó Sen chỉ ghi tên các chữ ấy kèm số lần, ở `~/.local/share/ngosen/kept-chat-shorthand`, không ghi chữ
   nào khác bạn gõ. Việc đếm theo công tắc **Học từ chữ bạn gõ**, dù Đoán dấu bật hay tắt; **Quên hết** xoá

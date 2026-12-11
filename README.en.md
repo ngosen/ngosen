@@ -193,6 +193,16 @@ and the first time it learns, a desktop notification says so once.
   (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.
 - View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
   chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
+- Forget one word, your own words, save to a file: "Chữ mới đã học" (New words it learned) lists the
+  learned words the table lacks (names, foreign words, and slips learned by mistake), with a search box and
+  a "Quên" (Forget) button each; forgetting a word forgets every phrase holding it, though it is learned
+  again if you keep typing it. "Chữ của tôi" (Your words) takes words or phrases of up to 6 words that you
+  add: Đoán dấu and suggestions know them at once, they never fade, and Forget all keeps them. They are kept
+  in `~/.local/share/ngosen/my-words`. "Lưu ra tệp…" (Save to a file) writes what was learned and your words
+  to a file only you can read; "Thêm từ tệp…" (Add from a file) merges it back, each phrase at the larger of
+  its two counts, so adding the same file twice counts it once. Export Backup has an "Include what Đoán dấu
+  learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
+  merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu or Fix mistyped words on.
 - Chat abbreviations: press Backspace right after an abbreviation expands, the next time it expands too,
   and from then on it stays as typed. `~/.local/share/ngosen/kept-chat-shorthand` holds only which
   abbreviations were taken back and how many times in a row, nothing else you type. It counts while

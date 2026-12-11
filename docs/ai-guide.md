@@ -158,7 +158,10 @@ them can answer a question; the settings window writes them and tells Ngó Sen t
 installed with `--no-settings-window` has no window: edit the file there, then run
 `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`, or the next English/Vietnamese switch writes over the edit.
 "Sao lưu…" and "Khôi phục…" (Back Up, Restore) keep settings, macros and dictionary; they are at the bottom of
-the settings pages of the Qt window and in the window menu of the GTK one. "Đưa về mặc định…" (Restore
+the settings pages of the Qt window and in the window menu of the GTK one. Sao lưu asks whether to include
+what Đoán dấu learned, unticked by default; Khôi phục merges such words in, and Undo does not take them out.
+The "Đoán chữ" page saves and adds learned words on their own, forgets one new word at a time, and keeps
+"Chữ của tôi" (your own words, `~/.local/share/ngosen/my-words`), which never fade. "Đưa về mặc định…" (Restore
 defaults) resets every setting and, after asking, clears macros, added dictionary words, custom keys, emoji
 words, and the mode, switch choice and emoji choice remembered for each app (Teencode and Vim mode stay); suggest "Sao lưu…" first. It can be undone right after.
 "Tìm cài đặt" finds a setting by name, and a change can be undone from the "Hoàn tác" button on the message

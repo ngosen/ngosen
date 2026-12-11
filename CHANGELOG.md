@@ -16,6 +16,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   tuỳ chọn: cài từ AUR mà không qua lệnh cài thì tự cài thêm nếu cần. (#1296)
 - Máy không có Qt lẫn GTK, mở Cài đặt từ khay không còn im lặng: Ngó Sen báo file cài đặt nằm ở đâu và lệnh cài
   Qt để có cửa sổ cài đặt. (#1295)
+- Trang Đoán chữ nay có mục **Chữ mới đã học** để tìm và quên từng chữ học nhầm (quên luôn mọi cụm có chữ đó),
+  mục **Chữ của tôi** để tự thêm chữ hoặc cụm chữ không bao giờ phai, và nút lưu ra tệp / thêm từ tệp cho chữ
+  đã học. **Xuất sao lưu** có thêm ô **Kèm chữ Đoán dấu đã học**, bỏ trống sẵn vì chữ đã học có thể cho thấy câu
+  bạn từng gõ; tệp sao lưu nay chỉ bạn đọc được. (#1299)
 - Ở chế độ preedit, Backspace ngay sau dấu cách nay mở lại chữ vừa gõ trong Firefox trên GNOME Wayland. Trước đây
   Firefox báo văn bản cũ, chưa có chữ vừa gõ, nên Ngó Sen không dám mở lại chữ. (#1293)
 - Trên GNOME, cài Ngó Sen xong rồi đăng nhập lại ngay, app Qt và app X11 có thể vẫn nhận IBus

@@ -83,6 +83,7 @@ from ui.components import (
 )
 from ui.confirm import confirm
 from ui.convert_box import ConvertBox
+from ui.pages.learned_words import LearnedWords
 from ui.toolkit_switch import toolkit_field
 from ui.typography import emphasize, mute, page_title
 
@@ -663,6 +664,10 @@ class DynamicSettingsPage(QWidget):
         layout.addWidget(self._learned_view)
         layout.addLayout(self._corrections_line())
         layout.addWidget(self._corrections_table())
+        self._learned_words = LearnedWords(
+            self.dbus, lambda text, error: self._page_message(text, error=error)
+        )
+        layout.addWidget(self._learned_words)
         layout.addWidget(self._how_it_learns())
         self._learned = Learned(self.dbus)
         self._corrections = Corrections(self.dbus)
@@ -788,6 +793,7 @@ class DynamicSettingsPage(QWidget):
         status = self._learned.status()
         self._learned_line.setText(status.line)
         self._show_corrections()
+        self._learned_words.refresh()
         self._table_note.setVisible(status.table_missing)
         if self._learned_view.isVisible():
             self._fill_learned_view()
@@ -818,8 +824,8 @@ class DynamicSettingsPage(QWidget):
             self,
             _("Forget what Đoán dấu learned?"),
             _(
-                "Đoán dấu will guess from its table alone, as on a new machine."
-                " This cannot be undone."
+                "Đoán dấu will guess from its table alone, as on a new machine, and keep only"
+                " your own words. This cannot be undone."
             ),
             _("Forget all"),
         ):

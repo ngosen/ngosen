@@ -693,6 +693,61 @@ pub unsafe extern "C" fn DiacriticsDropCorrection(
     }
 }
 
+/// The learned words the table lacks, one per line: the word, a tab, how many times it was learned.
+#[unsafe(no_mangle)]
+pub extern "C" fn DiacriticsNewWords(handle: usize) -> *mut c_char {
+    let Some(store) = handles::diacritics(handle) else {
+        return std::ptr::null_mut();
+    };
+    let lines: Vec<_> = (store.new_words().into_iter())
+        .map(|(word, count)| format!("{word}\t{count}"))
+        .collect();
+    c_string(&lines.join("\n"))
+}
+
+/// Forgets a learned word the table lacks and every n-gram holding it, in every field and in the
+/// file. Returns null, or why it failed.
+///
+/// # Safety
+/// `word` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn DiacriticsForgetWord(handle: usize, word: *const c_char) -> *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let word = unsafe { string_from_c(word) };
+    match handles::diacritics(handle).map(|store| store.forget_word(&word)) {
+        Some(Ok(_)) => std::ptr::null_mut(),
+        Some(Err(e)) => c_string(&e),
+        None => c_string("no Đoán dấu is open"),
+    }
+}
+
+/// Takes in `text`, a saved dictionary, each n-gram at the larger of its two counts. Returns null,
+/// or why it failed.
+///
+/// # Safety
+/// `text` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn DiacriticsTakeIn(handle: usize, text: *const c_char) -> *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let text = unsafe { string_from_c(text) };
+    match handles::diacritics(handle).map(|store| store.take_in(&text)) {
+        Some(Ok(())) => std::ptr::null_mut(),
+        Some(Err(e)) => c_string(&e),
+        None => c_string("no Đoán dấu is open"),
+    }
+}
+
+/// Reads the user's own words again from the file beside the dictionary. Returns null, or why it
+/// failed.
+#[unsafe(no_mangle)]
+pub extern "C" fn DiacriticsLoadMine(handle: usize) -> *mut c_char {
+    match handles::diacritics(handle).map(|store| store.load_mine()) {
+        Some(Ok(())) => std::ptr::null_mut(),
+        Some(Err(e)) => c_string(&e),
+        None => c_string("no Đoán dấu is open"),
+    }
+}
+
 /// Forgets everything learned, in every field and in the file. Returns null, or why it failed.
 #[unsafe(no_mangle)]
 pub extern "C" fn DiacriticsForget(handle: usize) -> *mut c_char {

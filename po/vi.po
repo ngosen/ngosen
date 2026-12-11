@@ -3395,3 +3395,19 @@ msgstr "Tắt mọi từ của {}"
 #: settings-gui/ui_gtk/emoji.py
 msgid "2. Press the key of {}"
 msgstr "2. Bấm phím của {}"
+
+#: settings-gui/main.py
+msgid "The settings window needs Qt or GTK, and neither is installed."
+msgstr "Cửa sổ cài đặt cần Qt hoặc GTK, mà máy chưa cài cái nào."
+
+#: settings-gui/main.py
+msgid "Change the settings in {path}."
+msgstr "Đổi cài đặt trong {path}."
+
+#: settings-gui/main.py
+msgid "To get the window, install Qt: {command}"
+msgstr "Muốn có cửa sổ cài đặt thì cài Qt: {command}"
+
+#: settings-gui/main.py
+msgid "Settings window cannot open"
+msgstr "Không mở được cửa sổ cài đặt"

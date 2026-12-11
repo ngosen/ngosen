@@ -12,8 +12,15 @@ import sys
 
 from core.brand import APP_ID
 from core.cli import parse_args
-from core.toolkit_install import has_gtk, has_qt, reopen_if_switched
-from i18n import saved_setting, setup_i18n
+from core.toolkit_install import (
+    has_gtk,
+    has_qt,
+    needed_packages,
+    package_manager,
+    reopen_if_switched,
+    shown_command,
+)
+from i18n import _, saved_setting, setup_i18n
 
 from core import session_setup
 
@@ -43,7 +50,36 @@ def toolkit(env=os.environ, qt=has_qt, gtk=has_gtk):
     for name in order:
         if installed[name]():
             return name
-    return "qt"
+    return None
+
+
+def qt_install_command():
+    manager = package_manager()
+    return shown_command(manager, needed_packages("qt", manager)) if manager else ""
+
+
+def tell(title, message):
+    # Opened from the tray, the window has no terminal to print to.
+    print(message, file=sys.stderr)
+    import dbus
+    from toggle import notify
+
+    try:
+        notify(dbus.SessionBus(), message, title)
+    except dbus.DBusException:
+        pass
+
+
+def no_window():
+    config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    settings = os.path.join(config_home, "fcitx5", "conf", "ngosen.conf")
+    message = _("The settings window needs Qt or GTK, and neither is installed.")
+    message += "\n" + _("Change the settings in {path}.").format(path=settings)
+    command = qt_install_command()
+    if command:
+        message += "\n" + _("To get the window, install Qt: {command}").format(command=command)
+    tell(_("Settings window cannot open"), message)
+    return 1
 
 
 def run_gtk():
@@ -90,7 +126,10 @@ def main():
     if parse_args(sys.argv[1:]).after_install:
         # Opened once from install.sh's autostart entry, which must not open it at every login.
         session_setup.remove_check_autostart()
-    code = run_gtk() if toolkit() == "gtk" else run_qt()
+    name = toolkit()
+    if name is None:
+        sys.exit(no_window())
+    code = run_gtk() if name == "gtk" else run_qt()
     reopen_if_switched()
     sys.exit(code)
 

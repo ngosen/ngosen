@@ -75,6 +75,29 @@ class LauncherTest(unittest.TestCase):
     def test_a_machine_with_only_gtk_opens_gtk(self):
         self.assertEqual(main.toolkit({}, qt=no, gtk=yes), "gtk")
 
+    def test_a_machine_with_neither_toolkit_opens_no_window(self):
+        self.assertIsNone(main.toolkit({}, qt=no, gtk=no))
+
+    def test_with_no_toolkit_it_says_where_the_settings_are_and_how_to_install_qt(self):
+        with (
+            mock.patch.object(sys, "argv", ["fcitx5-ngosen-settings"]),
+            mock.patch.dict(main.os.environ, {"XDG_CONFIG_HOME": "/cfg"}),
+            mock.patch.object(main, "setup_i18n"),
+            mock.patch.object(main, "toolkit", return_value=None),
+            mock.patch.object(main, "run_qt") as run_qt,
+            mock.patch.object(main, "run_gtk") as run_gtk,
+            mock.patch.object(main, "qt_install_command", return_value="sudo pacman -S qt"),
+            mock.patch.object(main, "tell") as tell,
+            self.assertRaises(SystemExit) as exit,
+        ):
+            main.main()
+        self.assertEqual(exit.exception.code, 1)
+        run_qt.assert_not_called()
+        run_gtk.assert_not_called()
+        message = tell.call_args.args[1]
+        self.assertIn("/cfg/fcitx5/conf/ngosen.conf", message)
+        self.assertIn("sudo pacman -S qt", message)
+
     def test_qt_needs_a_binding_and_qtpy_unless_it_is_pyqt6(self):
         def found(*names):
             return lambda module: module in names

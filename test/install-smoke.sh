@@ -204,9 +204,9 @@ says_where_settings_are() {
 }
 
 # Runs on a machine that never had Qt or GTK for the window; an install with them would hide a
-# dependency that still pulls them in.
+# dependency that still pulls them in. --no-setup leaves no profile or fcitx5 for the main install.
 check_without_settings_window() {
-    check "an install with --no-settings-window succeeds" installer --yes --no-settings-window
+    check "an install with --no-settings-window succeeds" installer --yes --no-setup --no-settings-window
     check "fcitx5-ngosen is installed" is_installed fcitx5-ngosen
     check "no Qt is installed for the window" has_no_qt
     check "no GTK is installed for the window" has_no_gtk_window

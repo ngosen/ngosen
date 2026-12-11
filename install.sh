@@ -528,21 +528,73 @@ settings_window_packages() {
     fi
 }
 
+apt_has_candidate() {
+    # apt translates the label, "Ứng cử:" on a Vietnamese desktop.
+    case "$(LC_ALL=C apt-cache policy "$1" 2>/dev/null | grep -m1 'Candidate:' || true)" in
+        *'(none)'* | '') return 1 ;;
+    esac
+}
+
+# The package only recommends the window's toolkit, so where recommends are off (MX) Qt is named.
+apt_qt_packages() {
+    [ "$settings_window" -eq 1 ] && [ "$edition" = fcitx5 ] && [ "${#settings_packages[@]}" -eq 0 ] || return 0
+    case "$(apt-config dump APT::Install-Recommends 2>/dev/null)" in
+        *'"0"'* | *'"false"'*) ;;
+        *) return 0 ;;
+    esac
+    local name
+    for name in python3-qtpy python3-pyqt6 qt6-svg-plugins libqt6svg6; do
+        is_package_installed "$name" || ! apt_has_candidate "$name" || settings_packages+=("$name")
+    done
+}
+
+# Without the window, recommends are left out. fcitx5 brings its GTK and Qt modules as recommends
+# (Fedora) or supplements (openSUSE), which apps need to type, so they are named instead.
+skip_recommends() {
+    no_recommends=() modules=()
+    [ "$settings_window" -eq 0 ] && [ "$edition" = fcitx5 ] || return 0
+    local -a wanted=()
+    case "$manager" in
+        dnf) no_recommends=(--setopt=install_weak_deps=False) wanted=(fcitx5-gtk fcitx5-qt) ;;
+        zypper) no_recommends=(--no-recommends) wanted=(fcitx5-gtk3 fcitx5-gtk4 fcitx5-qt5 fcitx5-qt6) ;;
+        apt) no_recommends=(--no-install-recommends) ;;
+    esac
+    local name
+    for name in "${wanted[@]}"; do
+        is_package_installed "$name" || modules+=("$name")
+    done
+}
+
+# Optional dependencies, so pacman installs none of them itself. Ngó Sen types without them, so a
+# failure here leaves the install standing.
+install_pacman_settings_window() {
+    [ "$settings_window" -eq 1 ] && [ "$edition" = fcitx5 ] || return 0
+    local name
+    local -a missing=()
+    for name in fcitx5-configtool "${settings_packages[@]}"; do
+        is_package_installed "$name" || missing+=("$name")
+    done
+    [ "${#missing[@]}" -gt 0 ] || return 0
+    as_root pacman -S --noconfirm --asdeps "${missing[@]}" ||
+        say "Chưa cài được cửa sổ cài đặt; cài sau bằng: sudo pacman -S ${missing[*]}"
+}
+
 # The package scripts see NGOSEN_INSTALLER and leave the next steps to this script.
 install_package() {
     local package=$1
-    local -a settings_packages=()
+    local -a settings_packages=() no_recommends=() modules=()
     case "$manager" in
         dnf | zypper | pacman) settings_window_packages ;;
     esac
+    skip_recommends
     case "$manager" in
         dnf)
             local -a erase=()
             [ "$replace_other" -eq 0 ] || erase=(--allowerasing)
-            as_root env NGOSEN_INSTALLER=1 dnf install -y "${erase[@]}" "$package" "${settings_packages[@]}"
+            as_root env NGOSEN_INSTALLER=1 dnf install -y "${erase[@]}" "${no_recommends[@]}" "$package" "${modules[@]}" "${settings_packages[@]}"
             ;;
         zypper)
-            as_root env NGOSEN_INSTALLER=1 zypper --non-interactive install --allow-unsigned-rpm "$package" "${settings_packages[@]}"
+            as_root env NGOSEN_INSTALLER=1 zypper --non-interactive install --allow-unsigned-rpm "${no_recommends[@]}" "$package" "${modules[@]}" "${settings_packages[@]}"
             ;;
         apt)
             # fcitx5 only recommends its GTK and Qt modules and im-config, and MX turns recommends
@@ -575,17 +627,12 @@ install_package() {
             # Modules new to the machine reach apps only after fcitx5 restarts.
             [ "${#extras[@]}" -eq 0 ] || package_changed=1
             settings_window_packages
-            # The package only recommends a settings toolkit, and fcitx5 recommends its Qt config tool.
-            local -a recommends=()
-            [ "$settings_window" -eq 1 ] || recommends=(--no-install-recommends)
-            as_root env NGOSEN_INSTALLER=1 apt-get install -y "${recommends[@]}" "$package" "${extras[@]}" "${settings_packages[@]}"
+            apt_qt_packages
+            as_root env NGOSEN_INSTALLER=1 apt-get install -y "${no_recommends[@]}" "$package" "${extras[@]}" "${settings_packages[@]}"
             ;;
         pacman)
             install_with_pacman "$package"
-            # Optional dependencies, so pacman installs none of them itself.
-            if [ "$settings_window" -eq 1 ] && [ "$edition" = fcitx5 ]; then
-                as_root pacman -S --needed --noconfirm --asdeps fcitx5-configtool "${settings_packages[@]}"
-            fi
+            install_pacman_settings_window
             ;;
     esac
 }

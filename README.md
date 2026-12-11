@@ -507,12 +507,12 @@ Cửa sổ cài đặt cần Qt hoặc GTK. Không muốn cài chúng thì thêm
 curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash -s -- --no-settings-window
 ```
 
-Cài bằng trình quản lý gói thì bỏ các gói gợi ý (`apt install --no-install-recommends`,
-`dnf install --setopt=install_weak_deps=False`, `zypper install --no-recommends`) và tự cài gói giúp app GTK,
-Qt gõ qua fcitx5 nếu máy chưa có; `pacman` vốn không cài phần cửa sổ cài đặt. Các gói giúp app GTK, Qt gõ
-được vẫn kéo theo thư viện Qt, GTK; thứ được bỏ là cửa sổ cài đặt và công cụ cấu hình của fcitx5.
+Lệnh vẫn cài các gói giúp app GTK, Qt gõ qua fcitx5, nên máy vẫn có thư viện Qt, GTK; thứ được bỏ là cửa sổ
+cài đặt và công cụ cấu hình của fcitx5. Cài từ repo hay AUR mà bỏ các gói gợi ý hay tuỳ chọn thì các bước
+thiết lập ở trên thiếu `fcitx5-configtool` (và `im-config` trên Debian, Ubuntu X11); chạy lệnh cài một dòng
+với `--no-settings-window` một lần để nó làm các bước đó.
 
-Cài đặt nằm trong `~/.config/fcitx5/conf/ngosen.conf`, gõ tắt và từ điển ở các file `ngosen-*.conf` cạnh đó.
+Cài đặt nằm trong `~/.config/fcitx5/conf/ngosen.conf`, gõ tắt trong `ngosen-macro-table.conf` cạnh đó.
 `ngosen-check --settings` in từng mục kèm tên trong file và giá trị đang dùng. Sửa file xong thì chạy lệnh
 dưới để Ngó Sen đọc lại; không thì lần bật tắt tiếng Việt sau sẽ ghi đè chỗ vừa sửa:
 

@@ -2527,6 +2527,18 @@ msgid "Set for this account"
 msgstr "Đặt cho tài khoản này"
 
 #: settings-gui/core/system_check.py
+msgid "Set again"
+msgstr "Đặt lại"
+
+#: settings-gui/core/system_check.py
+msgid "This session still holds the values from before the setup. Set them again, then log out and back in."
+msgstr "Phiên này vẫn giữ giá trị từ trước khi thiết lập. Bấm Đặt lại, rồi đăng xuất và đăng nhập lại."
+
+#: settings-gui/core/system_check.py
+msgid "Set the saved settings again. Log out and back in to use them."
+msgstr "Đã đặt lại thiết lập đã lưu. Đăng xuất rồi đăng nhập lại để dùng."
+
+#: settings-gui/core/system_check.py
 msgid "Choose fcitx5"
 msgstr "Chọn fcitx5"
 

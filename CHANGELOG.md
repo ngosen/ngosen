@@ -10,7 +10,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
-- Bỏ trang lộ trình (`ROADMAP.md`) vì các việc ghi ở đó đã làm xong; README không còn trỏ tới nó (#1314).
+- Bỏ trang lộ trình (`ROADMAP.md`); README không còn trỏ tới nó (#1314).
 
 ## [1.15.3-1] — 11/12/2026
 Trên GNOME, lệnh cài và trang Kiểm tra máy không còn để app Qt và X11 kẹt IBus (#1291, #1294), gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt (#1296), Đoán dấu tắt sẵn, và khi bật thì ở đa số app không thêm dấu cho chữ không dấu bạn đã gõ qua (#1278, #1300), extension GNOME Shell của Ngó Sen giữ chữ đang gạch chân khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), ở chế độ preedit, Backspace ngay sau dấu cách mở lại chữ trong Firefox trên GNOME Wayland (#1293), Sửa chữ gõ sai để nguyên chữ tiếng Anh gõ đúng (#1281), và trang Đoán chữ cho tìm và quên từng chữ đã học (#1299).
@@ -1974,7 +1974,7 @@ Tải ở [ngosen-1.5.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-
 - CHANGELOG và README viết "version 1.2" thay cho "bản 1.2"; CHANGELOG dùng file, repo, build, uinput server, forward key như README (#103).
 - Hướng dẫn đóng góp có thêm nhánh `patch`: PR sửa lỗi của version đang phát hành gửi vào đó, tính năng vẫn gửi
   vào `next` (#101).
-- Trang [lộ trình](ROADMAP.md): những gì Ngó Sen định làm ở các version tới (#120, #121).
+- Trang [lộ trình](https://github.com/ngosen/ngosen/blob/ngosen-1.5.1-1/ROADMAP.md): những gì Ngó Sen định làm ở các version tới (#120, #121).
 
 ## [1.4.3-1] — 17/10/2026
 

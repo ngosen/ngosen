@@ -1581,6 +1581,20 @@ fn keys_shown_as_a_kept_word_get_no_onset_bonus() {
 }
 
 #[test]
+fn a_swap_to_the_same_word_keeps_the_touch_bonus() {
+    let dir = TempDir::new("tap-no-onset-swap");
+    let store = open(&dir.learned());
+    // `coowf` touched and `coswf` swapped both type cờ; the swap is the cheaper slip.
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "sac c");
+    t.key_tapped(key_of('s'), &[('o', 0.85)]);
+    for c in "owf do ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "sac cờ đỏ ");
+}
+
+#[test]
 fn trying_keys_writes_nothing_to_the_store() {
     // Words left alone, put back and typed over count in memory until they are learned, so a
     // copy that counted them would bring the learning on early: compare after every round.

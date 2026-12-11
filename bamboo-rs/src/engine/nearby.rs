@@ -95,12 +95,10 @@ impl Slip {
 
     /// A key swapped for one its touch may have meant, `odds` as likely as the key taken. The less
     /// likely, the dearer: a touch far from a key gives no word near a strong rival.
-    fn touched(odds: f64, no_onset: bool) -> Slip {
-        let touched = odds >= MIN_TOUCH_ODDS;
+    fn touched(odds: f64) -> Slip {
         Slip {
             cost: EASY - odds.ln(),
-            touched,
-            no_onset: no_onset && touched,
+            touched: odds >= MIN_TOUCH_ODDS,
             ..Slip::easy()
         }
     }
@@ -115,9 +113,18 @@ impl Slip {
         if other.touched && plain(&self) {
             return other;
         }
+        // A swap may cost less than a touch to the same word, whose bonus still counts.
+        let with_touch = |cheap: Slip, dear: Slip| match cheap.swapped && dear.touched {
+            true => Slip {
+                touched: true,
+                no_onset: cheap.no_onset || dear.no_onset,
+                ..cheap
+            },
+            false => cheap,
+        };
         match self.cost.total_cmp(&other.cost) {
-            std::cmp::Ordering::Less => self,
-            std::cmp::Ordering::Greater => other,
+            std::cmp::Ordering::Less => with_touch(self, other),
+            std::cmp::Ordering::Greater => with_touch(other, self),
             std::cmp::Ordering::Equal => Slip {
                 cost: self.cost,
                 swapped: self.swapped || other.swapped,
@@ -224,11 +231,7 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
 }
 
 /// The key strings with one key of `keys` swapped for another its touch in `taps` may have meant.
-fn touched_slips(
-    keys: &str,
-    taps: &[Option<Vec<(u8, f64)>>],
-    no_onset: bool,
-) -> Vec<(String, Slip)> {
+fn touched_slips(keys: &str, taps: &[Option<Vec<(u8, f64)>>]) -> Vec<(String, Slip)> {
     let typed = keys.as_bytes();
     if typed.len() != taps.len() || typed.len() > LONGEST {
         return Vec::new();
@@ -238,7 +241,7 @@ fn touched_slips(
         for &(key, odds) in near.iter().flatten().filter(|(k, _)| *k != typed[i]) {
             let keys = [&typed[..i], &[key], &typed[i + 1..]].concat();
             if let Ok(keys) = String::from_utf8(keys) {
-                out.push((keys, Slip::touched(odds, no_onset)));
+                out.push((keys, Slip::touched(odds)));
             }
         }
     }
@@ -433,7 +436,13 @@ impl BambooEngine {
             one_slip_away(&keys, self.fix_marks)
         };
         // Where a touch says how likely a key was, the keyboard rows only guessed.
-        let touched = touched_slips(&keys, &self.taps, self.starts_no_word(&keys));
+        let mut touched = touched_slips(&keys, &self.taps);
+        // Only keys with touches pay for reading how they start.
+        if !touched.is_empty() && self.starts_no_word(&keys) {
+            for (_, slip) in &mut touched {
+                slip.no_onset = slip.touched;
+            }
+        }
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));

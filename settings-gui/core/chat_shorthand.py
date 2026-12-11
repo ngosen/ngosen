@@ -1,38 +1,80 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The chat abbreviations Ngó Sen expands, and the ones the user keeps as typed."""
+"""The chat abbreviations Ngó Sen expands, shown in the Macros table after the user's own."""
 
 from collections import namedtuple
 
-from i18n import _
+from i18n import N_, _
 
 from core.ngosen_call import NO_REPLY, NOT_LOADED, NOT_RUNNING, TOO_OLD, CallError
 
 Entry = namedtuple("Entry", "key text kept")
 
+# What the Macros table can show, in the order the page offers them.
+FILTERS = (
+    ("all", N_("All")),
+    ("mine", N_("Yours")),
+    ("builtin", N_("Built-in")),
+    ("off", N_("Turned off")),
+)
+
 
 def parse(listing):
-    """The entries of a listing as the engine gives it, those kept as typed first."""
+    """The entries of a listing as the engine gives it, by key."""
     found = []
     for line in str(listing).splitlines():
         fields = line.split("\t")
         if len(fields) >= 2 and fields[0]:
             found.append(Entry(fields[0], fields[1], len(fields) > 2 and fields[2] == "kept"))
-    found.sort(key=lambda entry: (not entry.kept, entry.key))
+    found.sort(key=lambda entry: entry.key)
     return found
 
 
-def kept_line(entries):
-    """What goes beside the list: the abbreviations kept as typed, or that there are none."""
-    kept = [entry.key for entry in entries if entry.kept]
-    if not kept:
-        return _("None is kept as typed.")
-    return _("Kept as typed: {}.").format(", ".join(kept))
+def own_keys(macros):
+    # The engine ignores case in macro keys, and a macro of the user's wins over a built-in one.
+    return {entry["Key"].lower() for entry in macros}
+
+
+def shows(kind, builtin, kept, needle, key, text):
+    """Whether a row of the Macros table passes the filter and the search text."""
+    if kind == "mine" and builtin or kind == "builtin" and not builtin:
+        return False
+    if kind == "off" and not (builtin and kept):
+        return False
+    needle = needle.casefold()
+    return not needle or needle in key.casefold() or needle in text.casefold()
+
+
+def source(builtin, shadowed=False, kept=False):
+    """What a row says about where it comes from."""
+    if not builtin:
+        return _("Yours")
+    if shadowed:
+        return _("Built-in · your macro is used")
+    if kept:
+        return _("Built-in · kept as typed")
+    return _("Built-in")
+
+
+def count_line(own, entries):
+    """How many macros of the user's and built-in abbreviations there are, and how many are off."""
+    if entries is None:
+        return _("{} yours").format(own)
+    off = sum(entry.kept for entry in entries)
+    if off:
+        return _("{} yours · {} built-in, {} turned off").format(own, len(entries), off)
+    return _("{} yours · {} built-in").format(own, len(entries))
+
+
+BUILTIN_HINT = N_(
+    "A built-in abbreviation cannot be removed: turn off Expand to keep it as typed, or change the"
+    " full text and press Add to make a macro of your own."
+)
 
 
 class ChatShorthand:
-    """Asks the Ngó Sen that fcitx5 runs, which holds the list and what the user took back."""
+    """Asks the Ngó Sen that fcitx5 runs, which holds the list and the ones kept as typed."""
 
     def __init__(self, dbus):
         self.dbus = dbus
@@ -44,15 +86,19 @@ class ChatShorthand:
         except CallError as e:
             return None, _why(e, _("Could not read the abbreviations: {}"))
 
-    def expand_again(self, key):
-        """(whether it expands again, a line saying so or why not)."""
+    def set_expands(self, key, expands):
+        """(whether it was saved, a line saying so or why not)."""
+        method = "ExpandShorthandAgain" if expands else "KeepShorthandAsTyped"
+        failed = _("Could not change “{}”: {}")
         try:
-            done, error = self.dbus.call_ngosen("ExpandShorthandAgain", key)
+            done, error = self.dbus.call_ngosen(method, key)
         except CallError as e:
-            return False, _why(e, _("Could not expand it again: {}"))
+            return False, _why(e, failed.format(key, "{}"))
         if not done:
-            return False, _("Could not expand it again: {}").format(error)
-        return True, _("{} expands again.").format(key)
+            return False, failed.format(key, error)
+        if expands:
+            return True, _("Saved “{}”: expands.").format(key)
+        return True, _("Saved “{}”: kept as typed.").format(key)
 
 
 def _why(error, other):

@@ -378,15 +378,23 @@ class GtkMacroPageTest(unittest.TestCase):
         self.page.formats["TimeFormat"].set_selected(1)
         self.assertEqual(self.dbus.values["TimeFormat"], "%H:%M:%S")
 
-    def chat_rows(self, page):
-        return [
-            (
-                row.get_title(),
-                row.get_subtitle(),
-                [b.get_label() for b in _children(row) if isinstance(b, Gtk.Button)],
-            )
-            for row in page.chat_rows
-        ]
+    def list_rows(self, page):
+        rows, index = [], 0
+        while (row := page.list.get_row_at_index(index)) is not None:
+            switch = next((w for w in _children(row) if isinstance(w, Gtk.Switch)), None)
+            rows.append((row, switch))
+            index += 1
+        return rows
+
+    def shown(self, page):
+        return [row.get_title() for row, _switch in self.list_rows(page) if row.get_child_visible()]
+
+    def builtin(self, page, key):
+        return next(
+            (row, switch)
+            for row, switch in self.list_rows(page)
+            if row.entry.get("builtin") and row.get_title() == key
+        )
 
     def test_the_chat_switch_saves_and_does_not_wait_for_the_macro_switch(self):
         row = self.page.switches["ChatShorthand"]
@@ -411,45 +419,178 @@ class GtkMacroPageTest(unittest.TestCase):
         self.page.switches["ChatShorthand"].set_active(False)
         self.assertFalse(row.get_visible())
 
-    def test_the_chat_list_says_why_it_is_empty(self):
-        self.assertEqual(
-            self.page.chat_list.get_subtitle(),
-            "Ngó Sen is not running. Type something with it, then try again.",
-        )
-        self.assertFalse(self.page.chat_list.get_enable_expansion())
-        self.assertEqual(self.page.chat_rows, [])
-
-    def test_the_chat_list_puts_the_kept_keys_first(self):
+    def test_one_list_holds_the_users_macros_then_the_built_in_ones(self):
         dbus = ChatEngine(kept=["ko"])
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "kg", "Value": "khô gà"}]
         page = window.Window(None, dbus).macros
-        self.assertEqual(page.chat_list.get_subtitle(), "Kept as typed: ko.")
-        self.assertTrue(page.chat_list.get_enable_expansion())
         self.assertEqual(
-            self.chat_rows(page),
-            [("ko", "không", ["Expand again"]), ("ae", "anh em", []), ("dc", "được", [])],
+            [
+                (row.get_title(), row.get_subtitle(), switch and switch.get_active())
+                for row, switch in self.list_rows(page)
+            ],
+            [
+                ("kg", "khô gà · Yours", None),
+                ("ae", "anh em · Built-in", True),
+                ("dc", "được · Built-in", True),
+                ("ko", "không · Built-in · kept as typed", False),
+            ],
         )
-        # Taken back while the window was in the background.
-        dbus.kept.add("dc")
-        page.refresh_status()
-        self.assertEqual(page.chat_list.get_subtitle(), "Kept as typed: dc, ko.")
-        self.assertEqual([row[0] for row in self.chat_rows(page)], ["dc", "ko", "ae"])
+        self.assertEqual(page.count_line.get_label(), "1 yours · 3 built-in, 1 turned off")
+        self.assertFalse(page.chat_why.get_visible())
+        self.assertFalse(page.list_group.get_description())
 
-    def test_expand_again_gives_the_key_back_to_the_engine(self):
+    def test_the_built_in_rows_are_never_saved(self):
+        dbus = ChatEngine()
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "kg", "Value": "khô gà"}]
+        page = window.Window(None, dbus).macros
+        page.key_row.set_text("hn")
+        page.value_row.set_text("Hà Nội")
+        page.add_button.emit("clicked")
+        self.assertEqual(
+            dbus.sub_configs["ngosen-macro"],
+            [{"Key": "kg", "Value": "khô gà"}, {"Key": "hn", "Value": "Hà Nội"}],
+        )
+        self.assertEqual(
+            [row.get_title() for row, _s in self.list_rows(page)], ["kg", "hn", "ae", "dc", "ko"]
+        )
+
+    def test_the_filters_and_search_cover_both_kinds(self):
         dbus = ChatEngine(kept=["ko"])
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "kg", "Value": "khô gà"}]
+        page = window.Window(None, dbus).macros
+        self.assertEqual(
+            [b.get_label() for b in page.filter_buttons.values()],
+            ["All", "Yours", "Built-in", "Turned off"],
+        )
+        page.filter_buttons["off"].set_active(True)
+        self.assertFalse(page.filter_buttons["all"].get_active())
+        self.assertEqual(self.shown(page), ["ko"])
+        page.filter_buttons["mine"].set_active(True)
+        self.assertEqual(self.shown(page), ["kg"])
+        page.filter_buttons["all"].set_active(True)
+        page.search.set_text("KHÔ")
+        settle(0.3)
+        self.assertEqual(self.shown(page), ["kg", "ko"])
+
+    def test_a_switch_keeps_it_as_typed_and_undo_expands_it_again(self):
+        dbus = ChatEngine()
         main = window.Window(None, dbus)
         page = main.macros
-        button = next(b for b in _children(page.chat_rows[0]) if isinstance(b, Gtk.Button))
-        button.emit("clicked")
-        self.assertIn(("ExpandShorthandAgain", "ko"), dbus.asked)
-        self.assertEqual(main.toast.get_title(), "ko expands again.")
-        self.assertEqual(page.chat_list.get_subtitle(), "None is kept as typed.")
-        self.assertEqual(self.chat_rows(page)[0], ("ae", "anh em", []))
+        undos = []
+        page.show_message = lambda text, undo: undos.append((text, undo))
+        _row, switch = self.builtin(page, "ko")
+        switch.set_active(False)
+        self.assertIn(("KeepShorthandAsTyped", "ko"), dbus.asked)
+        self.assertEqual(dbus.kept, {"ko"})
+        self.assertEqual(undos[-1][0], "Saved “ko”: kept as typed.")
+        self.assertFalse(self.builtin(page, "ko")[1].get_active())
+        self.assertEqual(page.count_line.get_label(), "0 yours · 3 built-in, 1 turned off")
+        self.assertTrue(undos[-1][1]())
+        self.assertEqual(dbus.asked[-1], ("ExpandShorthandAgain", "ko"))
+        self.assertTrue(self.builtin(page, "ko")[1].get_active())
+        self.assertEqual(len(undos), 1)
 
-    def test_expand_again_says_why_it_could_not(self):
+    def test_the_toast_says_it_was_saved_and_focus_stays_on_the_switch(self):
+        main = window.Window(None, ChatEngine(kept=["ko"]))
+        main.present()
+        self.addCleanup(main.destroy)
+        settle(0.2)
+        self.builtin(main.macros, "ko")[1].set_active(True)
+        self.assertEqual(main.toast.get_title(), "Saved “ko”: expands.")
+        settle(0.2)
+        self.assertIs(main.get_focus(), self.builtin(main.macros, "ko")[1])
+
+    def test_a_change_ngosen_refused_turns_back_and_says_why(self):
         main = window.Window(None, ChatEngine(kept=["ko"], refuses="Permission denied"))
-        main.macros.expand_again("ko")
-        self.assertEqual(main.toast.get_title(), "Could not expand it again: Permission denied")
-        self.assertEqual(self.chat_rows(main.macros)[0][2], ["Expand again"])
+        self.builtin(main.macros, "ko")[1].set_active(True)
+        self.assertEqual(main.toast.get_title(), "Could not change “ko”: Permission denied")
+        self.assertFalse(self.builtin(main.macros, "ko")[1].get_active())
+
+    def test_a_refused_keep_shows_what_ngosen_holds(self):
+        main = window.Window(None, ChatEngine(refuses="No space left on device", holds=True))
+        self.builtin(main.macros, "ko")[1].set_active(False)
+        self.assertEqual(main.toast.get_title(), "Could not change “ko”: No space left on device")
+        self.assertFalse(self.builtin(main.macros, "ko")[1].get_active())
+
+    def test_the_rows_follow_the_macro_switch_changed_elsewhere(self):
+        dbus = ChatEngine()
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "dc", "Value": "đi chơi"}]
+        page = window.Window(None, dbus).macros
+        self.assertFalse(self.builtin(page, "dc")[1].get_sensitive())
+        # Turned off from the tray menu, which the page hears of on its next refresh.
+        dbus.values["EnableMacro"] = "False"
+        page.refresh_status()
+        self.assertFalse(page.switches["EnableMacro"].get_active())
+        self.assertTrue(self.builtin(page, "dc")[1].get_sensitive())
+        self.assertTrue(self.list_rows(page)[0][0].has_css_class("dim-label"))
+
+    def test_a_switched_off_macro_does_not_hide_the_built_in_one(self):
+        dbus = ChatEngine()
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "dc", "Value": "đi chơi"}]
+        page = window.Window(None, dbus).macros
+        page.switches["EnableMacro"].set_active(False)
+        row, switch = self.builtin(page, "dc")
+        self.assertEqual(row.get_subtitle(), "được · Built-in")
+        self.assertTrue(switch.get_sensitive())
+
+    def test_focus_moves_on_when_the_switched_row_leaves_the_filter(self):
+        main = window.Window(None, ChatEngine(kept=["dc", "ko"]))
+        main.present()
+        self.addCleanup(main.destroy)
+        page = main.macros
+        page.filter_buttons["off"].set_active(True)
+        settle(0.2)
+        self.builtin(page, "dc")[1].set_active(True)
+        settle(0.2)
+        self.assertIs(main.get_focus(), self.builtin(page, "ko")[1])
+        self.builtin(page, "ko")[1].set_active(True)
+        settle(0.2)
+        self.assertIs(main.get_focus(), page.filter_buttons["off"])
+
+    def test_a_macro_of_the_users_hides_the_built_in_one(self):
+        dbus = ChatEngine()
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "DC", "Value": "đi chơi"}]
+        page = window.Window(None, dbus).macros
+        row, switch = self.builtin(page, "dc")
+        self.assertEqual(row.get_subtitle(), "được · Built-in · your macro is used")
+        self.assertFalse(switch.get_sensitive())
+        self.assertTrue(row.has_css_class("dim-label"))
+        self.assertTrue(self.builtin(page, "ae")[1].get_sensitive())
+
+    def test_a_built_in_row_fills_the_editor_and_says_how_to_change_it(self):
+        page = window.Window(None, ChatEngine()).macros
+        self.builtin(page, "dc")[0].emit("activated")
+        self.assertEqual((page.key_row.get_text(), page.value_row.get_text()), ("dc", "được"))
+        self.assertIn("cannot be removed", page.editor_group.get_description())
+        self.assertEqual(page.add_button.get_label(), window._("Add"))
+        page.value_row.set_text("đi chơi")
+        page.add_button.emit("clicked")
+        self.assertFalse(page.editor_group.get_description())
+        self.assertEqual(self.builtin(page, "dc")[1].get_sensitive(), False)
+
+    def test_the_switches_dim_only_their_own_rows(self):
+        dbus = ChatEngine()
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "kg", "Value": "khô gà"}]
+        page = window.Window(None, dbus).macros
+        page.switches["ChatShorthand"].set_active(False)
+        mine = self.list_rows(page)[0][0]
+        row, switch = self.builtin(page, "ae")
+        self.assertFalse(mine.has_css_class("dim-label"))
+        self.assertTrue(row.has_css_class("dim-label"))
+        self.assertTrue(switch.get_sensitive())
+        page.switches["ChatShorthand"].set_active(True)
+        page.switches["EnableMacro"].set_active(False)
+        self.assertTrue(self.list_rows(page)[0][0].has_css_class("dim-label"))
+        self.assertFalse(self.builtin(page, "ae")[0].has_css_class("dim-label"))
+
+    def test_without_a_running_ngosen_only_the_users_macros_show(self):
+        self.assertEqual([row.get_title() for row, _s in self.list_rows(self.page)], ["kg"])
+        self.assertTrue(self.page.chat_why.get_visible())
+        self.assertEqual(
+            self.page.chat_why.get_label(),
+            "Ngó Sen is not running. Type something with it, then try again.",
+        )
+        self.assertEqual(self.page.count_line.get_label(), "1 yours")
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")

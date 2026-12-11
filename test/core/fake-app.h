@@ -242,6 +242,9 @@ namespace ngosen::test {
         void focusNewEmptyField(ngosen::Mode mode, int ms);
         // Leaves the field, then within ms focuses a new one that holds text before the cursor.
         void focusNewFieldWith(const std::string& text, int ms);
+        // Leaves the field, then after ms focuses an empty field of another app, as GNOME Shell's one IBus
+        // context does when the user switches apps.
+        void switchToApp(const Field& field, const AppQuirks& quirks, int ms);
         // Puts text around the cursor with no key through the input method, as a paste does.
         void pageInserts(const std::string& before, const std::string& after);
         // The field now holds only this text, cursor at its end, with no key: another cell in the same context.

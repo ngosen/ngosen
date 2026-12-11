@@ -1615,20 +1615,9 @@ namespace {
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
             const std::string kept = learnedFile();
-            std::string       text = typeGuessingInApp(reports, mode, "ko \b ko \b ko dc ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ko ko được ", "chat shorthand: taken back twice in a row, a key stays as typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ", "chat shorthand: a key kept as typed stays so after a restart" + name, text);
-            std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b ko a ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko không a ko không ", "chat shorthand: an expansion left in place starts the count again" + name, text);
-            std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b ko. ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko không. ko không ", "chat shorthand: one left in place after a full stop starts the count again" + name, text);
-            std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b.", {.shorthand = true, .keptIn = kept});
-            text = typeGuessingInApp(reports, mode, "ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ko ", "chat shorthand: the count carries over a restart" + name, text);
+            const std::string text = typeGuessingInApp(reports, mode, "ko \b ko \b ko \b ko dc ", {.shorthand = true, .keptIn = kept});
+            check(text == "ko ko ko không được ", "chat shorthand: a key taken back again and again still expands" + name, text);
+            check(!std::filesystem::exists(kept), "chat shorthand: taking a key back writes nothing" + name, kept);
             std::filesystem::remove(kept);
         }
         // The first word shows how the field behaves, and may itself still expand.
@@ -4605,6 +4594,62 @@ namespace {
             check(text == "tiếng đường người ", label + ": the words type right", text);
             const bool preedit = countHaving(lines, "Type the word in the preedit") > 0;
             check(preedit == (times == 2), label + (times == 2 ? ": types in the preedit" : ": keeps typing in the field"), join(lines));
+        }
+    }
+
+    // GNOME Shell's one IBus context serves every app, so the preedit an editor leaving focus per deleted
+    // character gets must not follow the user into the next app, whether that switch looks like a bounce or not.
+    void testPreeditForLeavingEditorStaysInItsApp() {
+        ngosen::test::AppQuirks froala;
+        froala.awayAfterDeletionMs    = 10;
+        froala.leavesAfterDeletionMs  = 5;
+        froala.backBetweenLeavesMs    = 5;
+        froala.leavesPerDeletedChar   = true;
+        froala.timesAwayAfterDeletion = 2;
+        ngosen::test::AppQuirks konsole;
+        konsole.reportsEmptyText = true;
+        const Field editor       = makeField("ibus", true, "google-chrome.desktop");
+        const Field terminal     = makeField("ibus", true, "org.kde.konsole.desktop");
+        const auto  typeKeys     = [](ngosen::test::FakeApp& app, FakeLoop& loop, const std::string& typed) {
+            for (const char c : typed) {
+                app.type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(120);
+            }
+            loop.pump(300);
+        };
+        for (const int awayMs : {0, 30, 200}) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, awayMs == 0 ? terminal : editor, awayMs == 0 ? konsole : froala);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            const std::string label = awayMs == 0 ? "terminal alone" : awayMs < 100 ? "switch that looks like a bounce" : "switch with a real focus-in";
+            ngosen::test::captureLog(true);
+            if (awayMs > 0) {
+                typeKeys(*app, loop, "tieengs dduwowngf ");
+                check(app->text() == "tiếng đường ", "preedit of a leaving editor: " + label + ": the editor types right", app->text());
+                app->switchToApp(terminal, konsole, awayMs);
+                loop.pump(awayMs + 200);
+            }
+            typeKeys(*app, loop, "nam toan \bs ");
+            const auto lines = ngosen::test::capturedLog();
+            ngosen::test::captureLog(false);
+            check(app->text() == "nam toán ", "preedit of a leaving editor: " + label + ": Backspace after a space reopens the word", app->text());
+            check(awayMs == 0 || countHaving(lines, "Type the word in the field") == 1, "preedit of a leaving editor: " + label + ": the terminal types in the field", join(lines));
+            if (awayMs == 0 || awayMs >= 100)
+                continue;
+            // Back in the editor through the same context, its words go to the preedit again.
+            app->switchToApp(editor, froala, awayMs);
+            loop.pump(awayMs + 200);
+            ngosen::test::captureLog(true);
+            typeKeys(*app, loop, "nguwowif ");
+            const auto back = ngosen::test::capturedLog();
+            ngosen::test::captureLog(false);
+            check(app->text() == "người ", "preedit of a leaving editor: back in the editor types right", app->text());
+            check(countHaving(back, "Type the word in the preedit") == 1, "preedit of a leaving editor: back in the editor types in the preedit", join(back));
         }
     }
 
@@ -7808,6 +7853,7 @@ int main() {
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
     testEditorLeavingTwicePerDeletionGetsPreedit();
+    testPreeditForLeavingEditorStaysInItsApp();
     testDeletedLetterAlsoAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();

@@ -144,6 +144,7 @@ HINTS = {
     "EnableMacroInOffMode": N_("Abbreviations also expand while the mode is Off."),
     "ChatShorthand": N_(
         "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
+        " To keep one as typed, turn off Expand for it in the macro list."
     ),
     "ChatShorthandInTerminals": N_(
         "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không. "

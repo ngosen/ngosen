@@ -234,6 +234,9 @@ The command downloads the package for your distro from the
 [latest release](https://github.com/ngosen/ngosen/releases/latest), checks its SHA-256 hash and asks
 before installing. Run it again to update to a new version; existing settings are kept.
 
+No need for the settings window (headless, Sway, i3, configuring by file)? With the fcitx5 edition, add `--no-settings-window`
+to leave out its Qt and GTK packages; see [Without the settings window](#without-the-settings-window).
+
 The command adds Ngó Sen to the input method list and sets it up for your desktop:
 
 - GNOME (Ubuntu's default desktop): replaces IBus with fcitx5 and enables the typing fix extension.
@@ -405,7 +408,9 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 You can run the one-line installer above to perform these steps.
 If you already used it and only added a repo for updates, no further setup is needed.
 
-### Without the settings window
+<a id="without-the-settings-window"></a>
+
+### Without the settings window (headless, Sway, i3...)
 
 The settings window needs Qt or GTK. To leave both out, add `--no-settings-window` to the one-line
 installer:

@@ -2192,8 +2192,8 @@ msgid "With Đoán dấu on, press ` and then g in an app to see up to five word
 msgstr "Khi bật Đoán dấu, bấm ` rồi g trong một app để thấy tối đa năm gợi ý cho chữ đang gõ, và chữ hay đi sau ngay khi gõ dấu cách. ; lấy chữ đầu, Tab lấy chữ thứ hai. Bật Biết ca dao, tục ngữ và thơ xưa thì gõ xong bốn chữ của một câu là khung đưa phần còn lại."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space keeps what you typed, and one you take back twice stays as typed from then on. See the list or turn this off on the Macros page."
-msgstr "Chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách thì giữ nguyên chữ đã gõ, và chữ nào bạn trả lại hai lần thì từ đó để nguyên. Xem danh sách hoặc tắt ở trang Gõ tắt."
+msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros on the Macros page, where you can turn each one off."
+msgstr "Chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó. Chúng nằm chung bảng với gõ tắt của bạn ở trang Gõ tắt, tắt được từng chữ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks for a whole sentence"
@@ -3081,8 +3081,8 @@ msgid "Stronger fixes more typos, and now and then changes a word that was right
 msgstr "Mức mạnh hơn sửa được nhiều lỗi gõ hơn, nhưng thỉnh thoảng đổi cả chữ vốn đã đúng. Mức mới có hiệu lực từ chữ gõ tiếp theo."
 
 #: settings-gui/core/catalog.py
-msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
-msgstr "ko thành không, dc thành được. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ."
+msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed. To keep one as typed, turn off Expand for it in the macro list."
+msgstr "ko thành không, dc thành được. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Chữ nào không muốn bung thì tắt Bung ở chữ đó trong bảng gõ tắt."
 
 #: settings-gui/core/catalog.py
 msgid "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không. Two keys swapped or one too many are fixed when sure: xin hcaof becomes xin chào."
@@ -3091,46 +3091,6 @@ msgstr "Cho ai chat trong app terminal, ở kiểu Gõ Sen. Lệnh gõ ra cũng 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Chat abbreviations"
 msgstr "Chữ viết tắt khi chat"
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "View the list"
-msgstr "Xem danh sách"
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "Hide the list"
-msgstr "Ẩn danh sách"
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "Kept as typed"
-msgstr "Giữ nguyên như gõ"
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "Expand again"
-msgstr "Bung lại"
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "Expand {} again"
-msgstr "Bung lại {}"
-
-#: settings-gui/ui_gtk/macros.py
-msgid "The list"
-msgstr "Danh sách"
-
-#: settings-gui/core/chat_shorthand.py
-msgid "Kept as typed: {}."
-msgstr "Giữ nguyên như gõ: {}."
-
-#: settings-gui/core/chat_shorthand.py
-msgid "None is kept as typed."
-msgstr "Chưa có chữ nào được giữ nguyên như gõ."
-
-#: settings-gui/core/chat_shorthand.py
-msgid "{} expands again."
-msgstr "{} đã bung lại như trước."
-
-#: settings-gui/core/chat_shorthand.py
-msgid "Could not expand it again: {}"
-msgstr "Không bung lại được: {}"
 
 #: settings-gui/core/chat_shorthand.py
 msgid "Could not read the abbreviations: {}"
@@ -3153,8 +3113,8 @@ msgid "Words the guessing table lacks, such as the name gemini, fade, with marks
 msgstr "Chữ không có trong bảng đoán dấu, như tên riêng gemini, có dấu hay không, sẽ phai dần. Khi tổng số đếm hiện có của các chữ này vượt 260, số đếm của chúng, và của các cụm 2 hoặc 3 chữ có chứa chúng, giảm một nửa, nhiều lần nếu cần; chữ về 0 thì bị quên, và Đoán dấu có thể sửa nó trở lại. Chữ bạn vẫn hay gõ thì được học lại nên còn lâu hơn chữ gõ nhầm rồi bỏ đó. Chữ có trong bảng và cụm chỉ gồm chữ trong bảng không bao giờ phai."
 
 #: settings-gui/core/learned.py
-msgid "A chat abbreviation you take back with Backspace twice in a row stays as typed. Which ones is kept in {}, counted while learning is on, with Đoán dấu on or off; the Macros page lists them and can make one expand again."
-msgstr "Chữ viết tắt khi chat mà bạn trả lại bằng Backspace hai lần liền thì từ đó giữ nguyên như gõ. Những chữ ấy được ghi ở {}, chỉ đếm khi việc học đang bật, dù Đoán dấu bật hay tắt; trang Gõ tắt liệt kê chúng và cho bung lại từng chữ."
+msgid "Backspace right after a chat abbreviation gives back what you typed that once; it still expands the next time. To keep one as typed, turn off Expand for it on the Macros page. Those are kept in {}, and Forget all leaves them."
+msgstr "Bấm Backspace ngay sau một chữ viết tắt khi chat thì lấy lại chữ đã gõ, chỉ lần đó; lần sau chữ ấy vẫn bung. Muốn chữ nào giữ nguyên như gõ thì tắt Bung ở chữ đó trong trang Gõ tắt. Những chữ ấy được ghi ở {}, và Quên hết không xoá chúng."
 
 #: src/ngosen-engine.cpp
 msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
@@ -3659,3 +3619,67 @@ msgstr "Đoán dấu sẽ chỉ đoán theo bảng, như trên máy mới cài, 
 #: settings-gui/core/learned.py
 msgid "Your words are kept in {}, as plain text only you can read. Forget all leaves them; remove them one by one."
 msgstr "Chữ của tôi được lưu trong {}, dạng chữ thường chỉ bạn đọc được. Quên hết không xoá phần này; hãy xoá từng chữ."
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Yours"
+msgstr "Của bạn"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Built-in"
+msgstr "Có sẵn"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Turned off"
+msgstr "Đang tắt"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Built-in · your macro is used"
+msgstr "Có sẵn · gõ tắt của bạn được dùng"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Built-in · kept as typed"
+msgstr "Có sẵn · đang giữ nguyên như gõ"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "{} yours"
+msgstr "{} của bạn"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "{} yours · {} built-in, {} turned off"
+msgstr "{} của bạn · {} có sẵn, {} đang tắt"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "{} yours · {} built-in"
+msgstr "{} của bạn · {} có sẵn"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "A built-in abbreviation cannot be removed: turn off Expand to keep it as typed, or change the full text and press Add to make a macro of your own."
+msgstr "Chữ có sẵn không xoá được: tắt Bung để giữ nguyên như gõ, hoặc sửa Từ đầy đủ rồi bấm Thêm để có gõ tắt của riêng bạn."
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Could not change “{}”: {}"
+msgstr "Không đổi được “{}”: {}"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Saved “{}”: expands."
+msgstr "Đã lưu “{}”: bung."
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Saved “{}”: kept as typed."
+msgstr "Đã lưu “{}”: giữ nguyên như gõ."
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Show:"
+msgstr "Hiện:"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Expand"
+msgstr "Bung"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Source"
+msgstr "Nguồn"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Expand {}"
+msgstr "Bung {}"

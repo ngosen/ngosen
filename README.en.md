@@ -624,7 +624,6 @@ All Ngó Sen packages, including Debian 12, use the Rust version.
 
 Issues and pull requests from before 10/10/2026 are in the archive repo
 [ngosen/ngosen-fork-archive](https://github.com/ngosen/ngosen-fork-archive).
-Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ### Reusing Ngó Sen's code or ideas
 

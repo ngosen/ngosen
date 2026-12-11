@@ -185,7 +185,7 @@ Hoàn tác.
 - **Trang "Kiểm tra máy":** tìm lỗi thiết lập của desktop, cho biết còn mấy việc cần sửa và sửa từng việc
   bằng một nút bấm.
 
-Chi tiết từng version ở [CHANGELOG.md](CHANGELOG.md), những gì sắp làm ở [ROADMAP.md](ROADMAP.md).
+Chi tiết từng version ở [CHANGELOG.md](CHANGELOG.md).
 
 <a id="doan-chu-hoc-gi"></a>
 

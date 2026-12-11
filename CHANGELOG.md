@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+- Gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt, chỉ gợi ý; cài bình thường vẫn có cửa sổ như cũ. Dùng
+  Sway, i3 và muốn chỉnh bằng file thì thêm `--no-settings-window` vào lệnh cài (bớt khoảng 100 MB trên Debian 13);
+  README có mục "Không cài cửa sổ cài đặt". Trên Arch, các gói của cửa sổ cài đặt và `fcitx5-configtool` thành
+  tuỳ chọn: cài từ AUR mà không qua lệnh cài thì tự cài thêm nếu cần. (#1296)
 - Máy không có Qt lẫn GTK, mở Cài đặt từ khay không còn im lặng: Ngó Sen báo file cài đặt nằm ở đâu và lệnh cài
   Qt để có cửa sổ cài đặt. (#1295)
 - Ở chế độ preedit, Backspace ngay sau dấu cách nay mở lại chữ vừa gõ trong Firefox trên GNOME Wayland. Trước đây

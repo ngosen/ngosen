@@ -714,12 +714,16 @@ class MacroEditorPage(BaseEditorPage):
             return
         row = self.table.currentRow()
         own = self._own_rows()
-        selected = {index.row() for index in self.table.selectionModel().selectedRows()}
-        builtin = any(r >= own for r in selected)
-        self.btn_remove.setEnabled(bool(selected) and not builtin)
-        self.btn_up.setEnabled(row in selected and 0 < row < own)
-        self.btn_down.setEnabled(row in selected and 0 <= row < own - 1)
-        self.builtin_hint.setVisible(builtin)
+        shown = self._shown_selection()
+        self.btn_remove.setEnabled(any(r < own for r in shown))
+        self.btn_up.setEnabled(row in shown and 0 < row < own)
+        self.btn_down.setEnabled(row in shown and 0 <= row < own - 1)
+        self.builtin_hint.setVisible(any(r >= own for r in shown))
+
+    def _shown_selection(self):
+        # Shift+arrow and Ctrl+A also select the rows the filter or search hides.
+        rows = self.table.selectionModel().selectedRows()
+        return {i.row() for i in rows if not self.table.isRowHidden(i.row())}
 
     def on_move_up(self):
         if 0 < self.table.currentRow() < self._own_rows():
@@ -730,7 +734,12 @@ class MacroEditorPage(BaseEditorPage):
             super().on_move_down()
 
     def on_remove(self):
-        if any(self._builtin(index.row()) for index in self.table.selectionModel().selectedRows()):
+        own = self._own_rows()
+        rows = sorted((r for r in self._shown_selection() if r < own), reverse=True)
+        if not rows:
             return
-        super().on_remove()
+        for row in rows:
+            self.table.removeRow(row)
+        self.update_button_states()
+        self._on_item_changed()
         self._paint_rows()

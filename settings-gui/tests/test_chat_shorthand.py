@@ -400,6 +400,28 @@ class QtPageTest(unittest.TestCase):
         QTest.mouseClick(page.table.viewport(), Qt.LeftButton, Qt.NoModifier, value.center())
         self.assertEqual((page.input_key.text(), page.input_val.text()), ("ae", "anh em"))
 
+    def test_remove_skips_the_rows_the_search_hides(self):
+        page = self.page(engine_with_macros(macros=[("zq1", "x"), ("mm", "y"), ("zq2", "z")]))
+        page.search_input.setText("zq")
+        page.table.setCurrentCell(0, KEY)
+        QTest.keyClick(page.table, Qt.Key_Down, Qt.ShiftModifier)
+        self.assertTrue(page.btn_remove.isEnabled())
+        page.btn_remove.click()
+        self.assertEqual([row[0] for row in self.rows(page)[: page._own_rows()]], ["mm"])
+
+    def test_select_all_under_yours_removes_only_your_macros(self):
+        page = self.page(engine_with_macros(macros=[("kg", "khô gà"), ("hn", "Hà Nội")]))
+        filters = {page.filter_box.itemData(i): i for i in range(page.filter_box.count())}
+        page.filter_box.setCurrentIndex(filters["mine"])
+        page.table.setCurrentCell(0, KEY)
+        QTest.keyClick(page.table, Qt.Key_A, Qt.ControlModifier)
+        self.assertTrue(page.btn_remove.isEnabled())
+        self.assertFalse(page.builtin_hint.isVisibleTo(page))
+        builtin = page.table.rowCount() - page._own_rows()
+        page.btn_remove.click()
+        self.assertEqual(page._own_rows(), 0)
+        self.assertEqual(page.table.rowCount(), builtin)
+
     def test_tab_stops_at_the_table_and_goes_on(self):
         page = self.page(engine_with_macros())
         page.show()

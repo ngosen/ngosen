@@ -234,8 +234,8 @@ The command downloads the package for your distro from the
 [latest release](https://github.com/ngosen/ngosen/releases/latest), checks its SHA-256 hash and asks
 before installing. Run it again to update to a new version; existing settings are kept.
 
-No need for the settings window (Sway, i3, configuring by file)? Add `--no-settings-window` to leave out its Qt
-and GTK packages; see [Without the settings window](#without-the-settings-window).
+No need for the settings window (Sway, i3, configuring by file)? With the fcitx5 edition, add `--no-settings-window`
+to leave out its Qt and GTK packages; see [Without the settings window](#without-the-settings-window).
 
 The command adds Ngó Sen to the input method list and sets it up for your desktop:
 

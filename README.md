@@ -283,8 +283,8 @@ Lệnh tải gói đúng distro từ [release mới nhất](https://github.com/n
 SHA-256, hỏi lại trước khi cài và tự thiết lập theo desktop đang dùng. Chạy lại lệnh này để cập nhật version
 mới; cấu hình cũ giữ nguyên. Thiết lập chỉ áp dụng cho tài khoản chạy lệnh.
 
-Không cần cửa sổ cài đặt (Sway, i3, máy chỉnh bằng file)? Thêm `--no-settings-window` để không cài Qt, GTK cho
-nó, xem [Không cài cửa sổ cài đặt](#khong-cua-so-cai-dat).
+Không cần cửa sổ cài đặt (Sway, i3, máy chỉnh bằng file)? Với bản fcitx5, thêm `--no-settings-window` để không
+cài Qt, GTK cho nó; xem [Không cài cửa sổ cài đặt](#khong-cua-so-cai-dat).
 
 Cài mới bật sẵn tiếng Việt. Nhấn rồi thả `Ctrl + Shift` để chuyển giữa tiếng Anh và tiếng Việt; biểu
 tượng khay hiện hai mầm ngó sen hình chữ V khi đang gõ tiếng Việt. Bạn cũng có thể bấm “✔ Tiếng Việt” / “✖ Tiếng Việt”,

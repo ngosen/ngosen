@@ -135,9 +135,11 @@ impl Dictionary {
     }
 
     /// Takes in a file written by [`Dictionary::save`], each n-gram at the larger of its count
-    /// here and there as [`Personal::joined`] gives it, then fades as learning does. A file that
-    /// does not load changes nothing. As with [`Dictionary::forget_word`], a kept file holds the
-    /// counts only once saved.
+    /// here and there as [`Personal::joined`] gives it, then fades as learning does. Taking in a
+    /// file again adds no count, but may raise new words a fade had lowered, so the next fade
+    /// takes more from the least learned. A file that does not load changes nothing. As with
+    /// [`Dictionary::forget_word`], a kept file holds the counts only once saved: reading it
+    /// again first drops them.
     pub fn take_in(&mut self, input: impl BufRead) -> Result<(), Error> {
         let other = Personal::load_shared(Arc::clone(&self.table), input)?;
         let mut joined = self.current.joined(&other);

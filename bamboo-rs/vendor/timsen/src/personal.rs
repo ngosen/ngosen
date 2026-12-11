@@ -235,7 +235,8 @@ impl<'t> Personal<'t> {
     pub fn forgot(&self, word: &str) -> Option<Personal<'t>> {
         let word = tone::stored_spelling(word);
         let gone = self.new_id(&word).filter(|id| self.uni.contains_key(id))?;
-        let other = |line: &str| line.split('\t').skip(2).all(|w| w != word);
+        let other =
+            |line: &str| (line.split('\t').skip(2)).all(|w| tone::stored_spelling(w) != word);
         Some(self.rebuilt(|ids, c| (!ids.contains(&gone)).then_some(c), other))
     }
 
@@ -249,8 +250,8 @@ impl<'t> Personal<'t> {
         words
     }
 
-    /// These counts joined with `other`'s, each n-gram at the larger of its two counts, so taking
-    /// in the same counts twice changes nothing. Joined by spelling, so `other` may be for another
+    /// These counts joined with `other`'s, each n-gram at the larger of its two counts, so joining
+    /// the same counts twice adds nothing. Joined by stored spelling, so `other` may be for another
     /// table.
     pub fn joined(&self, other: &Personal<'_>) -> Personal<'t> {
         let mut most: BTreeMap<(String, String), u64> = BTreeMap::new();
@@ -263,8 +264,16 @@ impl<'t> Personal<'t> {
             let Ok(c) = c.parse::<u64>() else {
                 continue;
             };
-            let count = most.entry((n.to_string(), words.to_string())).or_default();
-            *count = (*count).max(c);
+            // A line kept for another table is as it was read, not as it is stored.
+            let words: Vec<String> = (words.split('\t'))
+                .map(|w| match w {
+                    "<s>" | "</s>" => w.to_string(),
+                    w => tone::stored_spelling(w),
+                })
+                .collect();
+            let count = most.entry((n.to_string(), words.join("\t"))).or_default();
+            // Loading sums repeated lines, which may go past what one line may hold.
+            *count = (*count).max(c).min(MAX_COUNT);
         }
         let mut p = Personal::empty(self.table.clone());
         for ((n, words), c) in most {
@@ -1107,6 +1116,36 @@ mod tests {
         }
         assert_eq!(saved(&j.joined(&q)), text);
         assert_eq!(saved(&q.joined(&p)), text);
+    }
+
+    #[test]
+    fn joining_counts_a_kept_line_once_whatever_its_case() {
+        let t = table();
+        let a: Vec<char> = "aàáảãạăằắẳẵặâầấẩẫậ".chars().collect();
+        let mut lines: Vec<String> = (a.iter())
+            .flat_map(|x| a.iter().map(move |y| format!("1\t1\t{x}{y}")))
+            .collect();
+        // Past the cap on spellings of `aa`, so loading keeps the line as read.
+        lines.push("2\t7\tZorvek\tẶẶ".into());
+        lines.push("1\t3\tzorvek".into());
+        lines.sort();
+        let text = format!("{HEADER}\n{}\n", lines.join("\n"));
+        let p = Personal::load(&t, text.as_bytes()).unwrap();
+        let other = Personal::load(&t, format!("{HEADER}\n2\t7\tzorvek\tặặ\n").as_bytes()).unwrap();
+        assert!(saved(&p).contains("Zorvek\tẶẶ"), "kept as read");
+        let joined = saved(&p.joined(&other)).to_lowercase();
+        assert_eq!(joined.matches("zorvek\tặặ").count(), 1, "{joined}");
+        let forgot = saved(&p.forgot("zorvek").unwrap()).to_lowercase();
+        assert!(!forgot.contains("zorvek"), "{forgot}");
+    }
+
+    #[test]
+    fn joining_keeps_a_count_too_large_for_one_line_at_the_largest() {
+        let t = table();
+        let big = format!("{HEADER}\n1\t{MAX_COUNT}\tzorvek\n1\t1\tzorvek\n");
+        let p = Personal::load(&t, big.as_bytes()).unwrap();
+        let joined = p.joined(&Personal::new(&t));
+        assert_eq!(joined.new_words(), vec![("zorvek", MAX_COUNT)]);
     }
 
     #[test]

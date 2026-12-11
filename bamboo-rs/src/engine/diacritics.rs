@@ -637,6 +637,8 @@ pub struct Diacritics {
     typed: Vec<String>,
     /// Where in `typed` the words whose keys made a mark are.
     typed_marks: Vec<usize>,
+    /// How many words of the run have had their own end, after which no change gives them marks.
+    own_ends: usize,
     /// The input method's keys with rules and its tone keys, which tell those words.
     rule_keys: Vec<char>,
     tone_keys: Vec<char>,
@@ -951,6 +953,37 @@ fn with_typed_marks(change: Change, marked: impl Fn(usize) -> bool) -> Option<Ch
     })
 }
 
+/// `change` without marks given to a word before `own_ends` that shows none, unless `exempt`: the
+/// user moved on from it plain. Such a word may still get other letters without marks, and a word
+/// with marks may still change.
+fn without_marks_added_before(
+    change: Change,
+    own_ends: usize,
+    exempt: impl Fn(usize) -> bool,
+) -> Option<Change> {
+    let Change { first, old, new } = change;
+    let new: Vec<String> = (old.iter().zip(new).enumerate())
+        .map(|(k, (old, new))| {
+            let left_plain =
+                first + k < own_ends && without_diacritics(old) == *old && !exempt(first + k);
+            if left_plain && without_diacritics(&new) != new {
+                old.clone()
+            } else {
+                new
+            }
+        })
+        .collect();
+    let same = |(old, new): &(&String, &String)| old == new;
+    let head = old.iter().zip(&new).take_while(same).count();
+    let tail = old.iter().zip(&new).rev().take_while(same).count();
+    let end = old.len().checked_sub(tail).filter(|&end| end > head)?;
+    Some(Change {
+        first: first + head,
+        old: old[head..end].to_vec(),
+        new: new[head..end].to_vec(),
+    })
+}
+
 /// The words of committed text: letters only, as a run splits at digits and symbols.
 pub(crate) fn words_of(text: &str) -> Vec<&str> {
     text.split(|c: char| !c.is_alphabetic())
@@ -974,6 +1007,7 @@ impl Diacritics {
             starts_bare: false,
             typed: Vec::new(),
             typed_marks: Vec::new(),
+            own_ends: 0,
             rule_keys: Vec::new(),
             tone_keys: Vec::new(),
             changes: Vec::new(),
@@ -1997,10 +2031,18 @@ impl Diacritics {
             }
             change = change.and_then(|c| unmarked_first(c, typed));
         }
+        let marked = |k| self.typed_marks.contains(&k);
         if !self.adds_marks {
-            let marked = |k| self.typed_marks.contains(&k);
             change = change.and_then(|c| with_typed_marks(c, marked));
         }
+        // Only a word's own end may give it marks: later words leave a word typed plain as it is.
+        // The words of one commit, as a macro's, end together. A listed name or saying is no
+        // guess, so its first words still take their marks once the rest is typed.
+        let own_ends = self.own_ends.min(run.len().saturating_sub(1));
+        self.own_ends = run.len();
+        let listed = run.listed(ended);
+        let exempt = |k| marked(k) || listed.get(k) == Some(&true);
+        change = change.and_then(|c| without_marks_added_before(c, own_ends, exempt));
         if let Some(change) = change
             && run.apply(&change)
         {
@@ -2039,6 +2081,7 @@ impl Diacritics {
             self.run_forgets = self.learning.forgets();
             self.typed.clear();
             self.typed_marks.clear();
+            self.own_ends = 0;
             self.undone.clear();
             self.held.clear();
             self.from_macro.clear();
@@ -2298,6 +2341,7 @@ impl Diacritics {
         self.over = false;
         self.typed.clear();
         self.typed_marks.clear();
+        self.own_ends = 0;
         self.undone.clear();
         self.held.clear();
         self.from_macro.clear();

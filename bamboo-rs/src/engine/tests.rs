@@ -3088,10 +3088,21 @@ fn a_field_that_shows_its_text_from_the_second_word_gets_the_later_fix() {
     e.set_whole_run(false);
     type_into(&mut e, &mut field, &[("ta", ' '), ("go", ' ')]);
     e.set_whole_run(true);
-    type_into(&mut e, &mut field, &[("ggo", ' ')]);
-    assert_eq!(field, ["ta", "gõ", "ggo"], "not when it ends");
+    // goz, typed with a mark key, was not left plain, so a later word may still fix it.
+    type_into(&mut e, &mut field, &[("goz", ' ')]);
+    assert_eq!(field, ["ta", "gõ", "goz"], "not when it ends");
     type_into(&mut e, &mut field, &[("phim", ' ')]);
     assert_eq!(field, ["ta", "gõ", "gõ", "phím"]);
+}
+
+#[test]
+fn a_later_word_gives_no_marks_to_a_word_left_plain() {
+    let mut e = engine_on(&shared_dictionary());
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("go", ' '), ("ggo", ' ')]);
+    assert_eq!(field, ["go", "ggo"], "not when it ends");
+    type_into(&mut e, &mut field, &[("phim", ' ')]);
+    assert_eq!(field, ["go", "ggo", "phím"]);
 }
 
 /// Backspace after the fix a later word made: what the field shows from the fixed word on becomes
@@ -3290,12 +3301,13 @@ fn the_first_word_of_a_field_still_empty_when_it_ends_gets_the_later_fix() {
 fn taking_a_later_fix_back_changes_that_word_alone() {
     let mut e = engine_on(&shared_dictionary());
     let mut field = Vec::new();
-    let typed = [("ta", ' '), ("ban", ' '), ("phum", ' '), ("nay", ' ')];
+    // phums, typed with a mark key, was not left plain, so the next word may still fix it.
+    let typed = [("ta", ' '), ("ban", ' '), ("phums", ' '), ("nay", ' ')];
     type_into(&mut e, &mut field, &typed);
     assert_eq!(field, ["ta", "bàn", "phím", "này"]);
     assert!(undo_earlier_with_backspace(&mut e, &mut field));
     // Without phím after it the run reads bạn again, but the field was checked for one word.
-    assert_eq!(field, ["ta", "bàn", "phum", "này"]);
+    assert_eq!(field, ["ta", "bàn", "phúm", "này"]);
 }
 
 #[test]

@@ -40,40 +40,37 @@ impl Macros {
 }
 
 /// The chat abbreviations Ngó Sen ships ("ko" for "không"), expanded at Space and punctuation,
-/// and the count of those the user takes back: one taken back twice in a row stays as typed from
-/// then on. Share one among all fields.
+/// and those the user keeps as typed, picked in the settings window. Backspace right after an
+/// expansion gives back what was typed, that once. Share one among all fields.
 #[derive(Clone)]
 pub struct ChatShorthand(pub(super) Arc<Shorthand>);
 
 impl ChatShorthand {
-    /// Keeps the counts in the file at `path`, starting from what it holds, or in memory only,
-    /// where only this one's `forget` reaches them.
+    /// Keeps the keys kept as typed in the file at `path`, starting from what it holds, or in
+    /// memory only, where only this one's `forget` reaches them.
     pub fn open(path: Option<&Path>) -> ChatShorthand {
         let pairs = CHAT_SHORTHAND.lines().filter_map(|line| {
             let (key, text) = line.split_once('\t')?;
             Some((key.to_string(), text.to_string()))
         });
         let shorthand = Shorthand::new(MacroTable::new(pairs));
-        shorthand.set_learning(true);
         if let Some(path) = path {
             shorthand.keep_in(path);
         }
         ChatShorthand(Arc::new(shorthand))
     }
 
-    /// Forgets which abbreviations stay as typed, in memory and in the file; other programs
-    /// sharing the file drop the counts they could not write. Forgetting all that was learned, as
-    /// the Linux addon does, is this with [`super::Store::forget`].
+    /// Lets every abbreviation expand again, in memory and in the file; other programs sharing the
+    /// file drop the keys they could not write. The user picked them, so forgetting what was
+    /// learned leaves them.
     pub fn forget(&self) -> io::Result<()> {
         self.0.forget()
     }
 
-    /// Whether abbreviations taken back are counted; on from `open`. The Linux addon counts while
-    /// its learning switch is on, whether Đoán dấu is on or not. Off still keeps as typed those
-    /// kept, and drops no count: each goes into the file as a change, so it needs no frozen mode.
-    pub fn set_learning(&self, on: bool) {
-        self.0.set_learning(on);
-    }
+    /// Does nothing: taking an abbreviation back is no longer counted, and the user keeps one as
+    /// typed with [`ChatShorthand::keep_as_typed`].
+    #[deprecated(note = "taking an abbreviation back counts nothing; use keep_as_typed")]
+    pub fn set_learning(&self, _on: bool) {}
 
     /// Whether a count makes the directory of the file when it is missing; on by default.
     pub fn set_creating_dir(&self, on: bool) {
@@ -100,6 +97,12 @@ impl ChatShorthand {
     /// file holds them now.
     pub fn list(&self) -> Vec<(String, String, bool)> {
         self.0.list()
+    }
+
+    /// Keeps `word` as typed from now on, in every program that shares the file. Fails for a key
+    /// not in the list. When the file cannot take it, it holds here until a later change goes in.
+    pub fn keep_as_typed(&self, word: &str) -> io::Result<()> {
+        self.0.keep_as_typed(word)
     }
 
     /// Expands `word` again from now on, in every program that shares the file.

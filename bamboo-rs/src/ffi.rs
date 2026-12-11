@@ -405,7 +405,7 @@ pub extern "C" fn EngineSetShorthand(engine: usize, table: usize) {
     handles::with_engine(engine, |e| e.shorthand = table);
 }
 
-/// Keeps count in the file `path` of the abbreviations the user takes back, starting from what it
+/// Keeps in the file `path` the abbreviations the user keeps as typed, starting from what it
 /// holds.
 ///
 /// # Safety
@@ -416,14 +416,6 @@ pub unsafe extern "C" fn ShorthandKeepIn(table: usize, path: *const c_char) {
     let path = unsafe { string_from_c(path) };
     if let Some(shorthand) = handles::shorthand(table) {
         shorthand.keep_in(std::path::Path::new(&path));
-    }
-}
-
-/// Whether an abbreviation taken back twice in a row is kept as typed from then on.
-#[unsafe(no_mangle)]
-pub extern "C" fn ShorthandSetLearning(table: usize, on: u8) {
-    if let Some(shorthand) = handles::shorthand(table) {
-        shorthand.set_learning(on != 0);
     }
 }
 
@@ -460,6 +452,23 @@ pub extern "C" fn ShorthandTakeFirstUse(table: usize) -> *mut c_char {
     }
 }
 
+/// Keeps the abbreviation `key` as typed from now on, as the user picked in the settings window.
+/// Returns null, or why it failed; when the file failed, it is kept here until a later change goes
+/// in.
+///
+/// # Safety
+/// `key` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ShorthandKeepAsTyped(table: usize, key: *const c_char) -> *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let key = unsafe { string_from_c(key) };
+    match handles::shorthand(table).map(|shorthand| shorthand.keep_as_typed(&key)) {
+        Some(Ok(())) => std::ptr::null_mut(),
+        Some(Err(e)) => c_string(&e.to_string()),
+        None => c_string("the chat abbreviations are not loaded"),
+    }
+}
+
 /// Expands the abbreviation `key` again after the user kept it as typed. Returns null, or why it
 /// failed.
 ///
@@ -476,7 +485,7 @@ pub unsafe extern "C" fn ShorthandExpandAgain(table: usize, key: *const c_char) 
     }
 }
 
-/// Forgets which abbreviations the user keeps as typed. Returns null, or why it failed.
+/// Lets every abbreviation the user keeps as typed expand again. Returns null, or why it failed.
 #[unsafe(no_mangle)]
 pub extern "C" fn ShorthandForget(table: usize) -> *mut c_char {
     match handles::shorthand(table).map(|shorthand| shorthand.forget()) {

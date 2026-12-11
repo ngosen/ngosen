@@ -65,6 +65,13 @@ get an update: the README explains why a machine should follow only one source.
 Lines marked `[X]` or `[!]` are setup steps still missing. Explain each one; the user presses its button on
 the page. Steps that need a new login can all be done first, followed by one log out and back in.
 
+On GNOME with the fcitx5 edition, Qt and X11 apps may still use IBus after setup (`QT_IM_MODULE=ibus` or
+`XMODIFIERS=@im=ibus`). The installer and "Đặt cho tài khoản này" (Set for this account) on "Kiểm tra máy" set
+fcitx for the running session; apps already open keep the old values until the user logs out and back in. If
+an earlier setup left those IBus values in place and the page shows "Đã đăng nhập lại nhưng thiết lập vẫn chưa
+có tác dụng" (Logged back in, but the settings still do not apply), ask the user to press "Đặt lại" (Set
+again). Logging out and back in is enough to finish the setup.
+
 ### 4. Try typing
 
 Ask the user to type `tieengs vieetj` (Telex) in "Gõ thử ở đây" (Try typing here) on the same page. If that is
@@ -126,6 +133,9 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) on the
   "Đoán chữ" (Word guessing) page. "Gợi ý chữ" (Word suggestions), "Biết ca dao, tục ngữ
   và thơ xưa" (Know sayings and old verse) and the marks Cứu chữ offers for words typed without them need it on.
+  In apps that report the field's text, Đoán dấu can add marks to an ordinary unmarked word only when it ends
+  (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
+  they meant `quá`.
 - `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
   "Sửa lỗi gõ" (Fixing typos) on the same page, above "Sửa mạnh tay đến đâu" (How boldly to fix). If the user
   had turned Đoán dấu off before upgrading, the new switch starts off too. With only the new switch on, fixes
@@ -133,11 +143,19 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back
   what was typed in apps that report the text.
 - "Đoán cả trong terminal" (Guess in terminals too) works with either switch on. So does "Học từ chữ bạn gõ"
-  (Learn from what you type), including learning corrections from words the user erases and retypes. To stop
-  learning, turn off the learning switch or turn off both Đoán dấu and Fix mistyped words.
+  (Learn from what you type). Outside terminals, erasing a whole slip before Space and retyping the right
+  word the same way twice in a row can teach the correction, for example `chweir` → `chửi`. To stop learning,
+  turn off the learning switch or turn off both Đoán dấu and Fix mistyped words.
+- `apps` keeps becoming `ápps`: Ngó Sen skips slips like `ápps` when learning, but an entry already learned
+  stays until forgotten. On "Đoán chữ" (Word guessing), look under "Chữ mới đã học" (New words it learned;
+  in the Qt window press "Xem chữ mới" first) and press "Quên" (Forget) next to `ápps`.
 - `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, on by default. Backspace right after the
-  space gives back what was typed, and one taken back twice in a row stays as typed from then on. "Bung chữ
-  viết tắt khi chat" on the "Gõ tắt" page of the settings window turns it off; that page lists them. In
+  space gives back what was typed, that time only. To keep one as typed, turn off "Bung" (Expand) for it in
+  the table on the "Gõ tắt" (Macros) page of the settings window; the table lists the built-in abbreviations
+  with the user's own macros, and the "Đang tắt" (Turned off) filter shows the ones turned off. While macros are on and the
+  user's own macro has the same key, its "Bung" switch is greyed out because the macro wins; remove or rename
+  that macro first. "Bung chữ
+  viết tắt khi chat" on the same page turns the feature off. In
   VS Code and editors built on it they expand in the editor; the built-in terminal is recognised from the
   second word in "Gõ Sen" mode, not in "Gạch chân".
 - `nhuwg` + Space gives `nhưng`, and `tienf` + Space gives `tiền`: when the word ends and the result is a known
@@ -150,8 +168,13 @@ Details and fixes are in the README under
 ["Khắc phục sự cố thường gặp"](https://github.com/ngosen/ngosen#khac-phuc-su-co) (Common problems):
 
 - GNOME drops keys, or does not remember the typing mode per app: the section on the GNOME extension.
+- If a word in "Gạch chân" (Preedit) in a native Wayland app disappears on a window switch on GNOME 48 or
+  later, check that the Ngó Sen GNOME Shell extension (`forward-keys@ngosen.github.io`) is enabled.
+  With it on, the word is kept for the original window and typed there when the user returns.
 - Firefox on GNOME Wayland types underlined (Preedit) while the GNOME extension is off, since Firefox reports
   clicks too late for Gõ Sen. Turn the extension on, or pick Gõ Sen for Firefox in the mode menu.
+- In "Gạch chân" (Preedit) in Firefox on GNOME Wayland, Backspace right after Space reopens the word
+  for editing in most fields since 1.15.3; on an older version, follow step 2.
 - Preedit loses the unfinished word on a click in Chrome, Chromium or Electron apps on GNOME Wayland, and in
   GTK apps using the ibus module on X11 (xed, GNOME Text Editor on Linux Mint 22): fixed in fcitx5 5.1.20.
 - By default, the Firefox address bar shows suggestions only after the underlined Preedit word is committed.

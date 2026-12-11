@@ -27,4 +27,8 @@ class ChatEngine(FakeDBusHandler):
             if not self.refuses:
                 self.kept.discard(args[0])
             return (not self.refuses, self.refuses)
+        if method == "KeepShorthandAsTyped":
+            if not self.refuses:
+                self.kept.add(args[0])
+            return (not self.refuses, self.refuses)
         return super().call_ngosen(method, *args)

@@ -10,9 +10,9 @@ from core.chat_shorthand import ChatShorthand, Entry
 from core.ngosen_call import NO_REPLY, NOT_RUNNING, TOO_OLD
 from qtpy.QtCore import Qt
 from qtpy.QtTest import QTest
-from qtpy.QtWidgets import QLabel, QPushButton
+from qtpy.QtWidgets import QLabel
 from support import FakeDBusHandler, app, shown  # noqa: F401
-from ui.pages.macro_editor import MacroEditorPage
+from ui.pages.macro_editor import EXPAND, KEY, SOURCE, VALUE, MacroEditorPage
 
 from core import chat_shorthand
 
@@ -20,15 +20,15 @@ NOT_RUNNING_LINE = "Ngó Sen is not running. Type something with it, then try ag
 
 
 class ListingTest(unittest.TestCase):
-    def test_kept_keys_come_first_then_by_key(self):
+    def test_entries_come_by_key(self):
         listing = "ko\tkhông\tkept\nae\tanh em\t\ndc\tđược\tkept\nbgio\tbây giờ"
         self.assertEqual(
             chat_shorthand.parse(listing),
             [
-                Entry("dc", "được", True),
-                Entry("ko", "không", True),
                 Entry("ae", "anh em", False),
                 Entry("bgio", "bây giờ", False),
+                Entry("dc", "được", True),
+                Entry("ko", "không", True),
             ],
         )
 
@@ -38,17 +38,34 @@ class ListingTest(unittest.TestCase):
             chat_shorthand.parse("ko\n\tkhông\t\n\nae\tanh em\t"), [Entry("ae", "anh em", False)]
         )
 
-    def test_the_line_names_the_kept_keys(self):
-        entries = chat_shorthand.parse("ko\tkhông\tkept\nae\tanh em\t\ndc\tđược\tkept")
-        self.assertEqual(chat_shorthand.kept_line(entries), "Kept as typed: dc, ko.")
-        self.assertEqual(chat_shorthand.kept_line(entries[2:]), "None is kept as typed.")
+    def test_the_filters_and_search(self):
+        shows = chat_shorthand.shows
+        self.assertTrue(shows("all", True, False, "", "ko", "không"))
+        self.assertTrue(shows("mine", False, False, "", "kg", "khô gà"))
+        self.assertFalse(shows("mine", True, False, "", "ko", "không"))
+        self.assertFalse(shows("builtin", False, False, "", "kg", "khô gà"))
+        self.assertTrue(shows("off", True, True, "", "ko", "không"))
+        self.assertFalse(shows("off", True, False, "", "ae", "anh em"))
+        self.assertFalse(shows("off", False, False, "", "kg", "khô gà"))
+        self.assertTrue(shows("all", True, False, "KHÔ", "ko", "không"))
+        self.assertFalse(shows("all", True, False, "xyz", "ko", "không"))
+
+    def test_the_count_line(self):
+        entries = chat_shorthand.parse("ko\tkhông\tkept\nae\tanh em\t")
+        self.assertEqual(
+            chat_shorthand.count_line(3, entries), "3 yours · 2 built-in, 1 turned off"
+        )
+        self.assertEqual(chat_shorthand.count_line(0, entries[:1]), "0 yours · 1 built-in")
+        self.assertEqual(chat_shorthand.count_line(2, None), "2 yours")
 
 
 class CallsTest(unittest.TestCase):
     def test_the_entries_come_from_the_running_ngosen(self):
         entries, why = ChatShorthand(ChatEngine(kept=["ko"])).entries()
         self.assertIsNone(why)
-        self.assertEqual([entry.key for entry in entries], ["ko", "ae", "dc"])
+        self.assertEqual(
+            [(e.key, e.kept) for e in entries], [("ae", False), ("dc", False), ("ko", True)]
+        )
 
     def test_a_ngosen_that_cannot_be_asked_says_why(self):
         fake = FakeDBusHandler()
@@ -67,40 +84,74 @@ class CallsTest(unittest.TestCase):
         # Until it is used, fcitx5 has not loaded Ngó Sen.
         self.assertEqual(ChatShorthand(FakeDBusHandler()).entries(), (None, NOT_RUNNING_LINE))
 
-    def test_expanding_again_names_the_key(self):
-        fake = ChatEngine(kept=["ko", "dc"])
-        self.assertEqual(ChatShorthand(fake).expand_again("ko"), (True, "ko expands again."))
-        self.assertEqual(fake.asked, [("ExpandShorthandAgain", "ko")])
-        self.assertEqual(fake.kept, {"dc"})
+    def test_turning_one_off_and_on_asks_the_matching_method(self):
+        fake = ChatEngine(kept=["dc"])
+        chat = ChatShorthand(fake)
+        self.assertEqual(chat.set_expands("ko", False), (True, "Saved “ko”: kept as typed."))
+        self.assertEqual(chat.set_expands("dc", True), (True, "Saved “dc”: expands."))
+        self.assertEqual(
+            fake.asked, [("KeepShorthandAsTyped", "ko"), ("ExpandShorthandAgain", "dc")]
+        )
+        self.assertEqual(fake.kept, {"ko"})
 
-    def test_expanding_again_says_why_it_could_not(self):
-        fake = ChatEngine(kept=["ko"], refuses="Permission denied")
+    def test_a_change_that_failed_says_why(self):
+        fake = ChatEngine(refuses="Permission denied")
         self.assertEqual(
-            ChatShorthand(fake).expand_again("ko"),
-            (False, "Could not expand it again: Permission denied"),
+            ChatShorthand(fake).set_expands("ko", False),
+            (False, "Could not change “ko”: Permission denied"),
         )
         self.assertEqual(
-            ChatShorthand(FakeDBusHandler()).expand_again("ko"), (False, NOT_RUNNING_LINE)
+            ChatShorthand(FakeDBusHandler()).set_expands("ko", True), (False, NOT_RUNNING_LINE)
         )
+        older = FakeDBusHandler()
+        older.ngosen_answers = {"KeepShorthandAsTyped": TOO_OLD}
+        self.assertIn("older than this window", ChatShorthand(older).set_expands("ko", False)[1])
+
+
+def engine_with_macros(kept=(), macros=(), refuses=""):
+    fake = ChatEngine(kept=kept, refuses=refuses)
+    fake.sub_configs["ngosen-macro"] = [{"Key": k, "Value": v} for k, v in macros]
+    return fake
 
 
 class QtPageTest(unittest.TestCase):
     def page(self, fake):
         page = MacroEditorPage(fake)
         self.messages = []
-        page._page_message = lambda text, error=False: self.messages.append((text, error))
+        page._page_message = lambda text, error=False, undo=None: self.messages.append(
+            (text, error, undo)
+        )
         return page
 
     def rows(self, page):
-        table = page.chat_table
+        table = page.table
         return [
             (
-                table.item(row, 0).text(),
-                table.item(row, 1).text(),
-                table.cellWidget(row, 2) is not None,
+                table.item(row, KEY).text(),
+                table.item(row, VALUE).text(),
+                table.item(row, SOURCE).text(),
+                bool(page._builtin(row)) and table.item(row, EXPAND).checkState() == Qt.Checked,
             )
             for row in range(table.rowCount())
         ]
+
+    def shown_keys(self, page):
+        table = page.table
+        return [
+            table.item(row, KEY).text()
+            for row in range(table.rowCount())
+            if not table.isRowHidden(row)
+        ]
+
+    def row_of(self, page, key, builtin=True):
+        return next(
+            row
+            for row in range(page.table.rowCount())
+            if page.table.item(row, KEY).text() == key and bool(page._builtin(row)) == builtin
+        )
+
+    def muted(self, page, row):
+        return page.table.item(row, KEY).data(Qt.ForegroundRole) is not None
 
     def test_the_switch_is_saved_and_read_back(self):
         fake = FakeDBusHandler()
@@ -143,54 +194,201 @@ class QtPageTest(unittest.TestCase):
         page = MacroEditorPage(FakeDBusHandler())
         hints = [label.text() for label in page.findChildren(QLabel)]
         self.assertIn(
-            "ko gives không, dc gives được. Backspace right after the space gives back what you typed.",
+            "ko gives không, dc gives được. Backspace right after the space gives back what you"
+            " typed. To keep one as typed, turn off Expand for it in the macro list.",
             hints,
         )
 
-    def test_the_line_names_the_kept_keys(self):
-        self.assertEqual(self.page(ChatEngine()).chat_line.text(), "None is kept as typed.")
-        fake = ChatEngine(kept=["ko"])
-        page = self.page(fake)
-        self.assertEqual(page.chat_line.text(), "Kept as typed: ko.")
-        # Taken back while the window was in the background.
-        fake.kept.add("dc")
-        page.refresh_status()
-        self.assertEqual(page.chat_line.text(), "Kept as typed: dc, ko.")
-
-    def test_the_line_says_why_nothing_can_be_listed(self):
-        page = self.page(FakeDBusHandler())
-        self.assertEqual(page.chat_line.text(), NOT_RUNNING_LINE)
-        page.chat_view_button.click()
-        self.assertTrue(page.chat_table.isHidden())
-        self.assertEqual(self.messages, [(NOT_RUNNING_LINE, True)])
-        self.assertEqual(page.chat_view_button.text(), "View the list")
-
-    def test_view_lists_them_with_the_kept_ones_first(self):
-        page = self.page(ChatEngine(kept=["ko"]))
-        self.assertTrue(page.chat_table.isHidden())
-        page.chat_view_button.click()
-        self.assertFalse(page.chat_table.isHidden())
-        self.assertEqual(page.chat_view_button.text(), "Hide the list")
+    def test_one_table_holds_the_users_macros_then_the_built_in_ones(self):
+        page = self.page(engine_with_macros(kept=["ko"], macros=[("kg", "khô gà")]))
         self.assertEqual(
             self.rows(page),
-            [("ko", "không", True), ("ae", "anh em", False), ("dc", "được", False)],
+            [
+                ("kg", "khô gà", "Yours", False),
+                ("ae", "anh em", "Built-in", True),
+                ("dc", "được", "Built-in", True),
+                ("ko", "không", "Built-in", False),
+            ],
         )
-        button = page.chat_table.cellWidget(0, 2)
-        self.assertEqual(button.text(), "Expand again")
-        self.assertEqual(button.accessibleName(), "Expand ko again")
-        page.chat_view_button.click()
-        self.assertTrue(page.chat_table.isHidden())
-        self.assertEqual(page.chat_table.rowCount(), 0)
-        self.assertEqual(page.chat_view_button.text(), "View the list")
+        self.assertEqual(page.count_line.text(), "1 yours · 3 built-in, 1 turned off")
+        self.assertFalse(page.table.item(0, EXPAND).flags() & Qt.ItemIsUserCheckable)
+        self.assertEqual(page.table.item(1, EXPAND).data(Qt.AccessibleTextRole), "Expand ae")
+        self.assertTrue(page.chat_why.isHidden())
 
-    def test_view_shows_the_line_of_the_list_it_read(self):
-        fake = ChatEngine()
+    def test_the_built_in_rows_are_never_saved(self):
+        fake = engine_with_macros(kept=["ko"], macros=[("kg", "khô gà")])
         page = self.page(fake)
-        # Taken back since the page last asked.
-        fake.kept.add("ko")
-        page.chat_view_button.click()
-        self.assertEqual(self.rows(page)[0], ("ko", "không", True))
-        self.assertEqual(page.chat_line.text(), "Kept as typed: ko.")
+        self.assertFalse(page.is_modified())
+        self.assertTrue(page.is_modified_from_default())
+        page.upsert_row("hn", "Hà Nội")
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            fake.sub_configs["ngosen-macro"],
+            [{"Key": "kg", "Value": "khô gà"}, {"Key": "hn", "Value": "Hà Nội"}],
+        )
+        # A new macro goes after the user's own and before the built-in ones.
+        self.assertEqual([row[0] for row in self.rows(page)], ["kg", "hn", "ae", "dc", "ko"])
+        page.table.item(self.row_of(page, "ae"), EXPAND).setCheckState(Qt.Unchecked)
+        self.assertFalse(page.is_modified())
+        page.restore_defaults()
+        self.assertEqual([row[0] for row in self.rows(page)], ["ae", "dc", "ko"])
+        self.assertFalse(page.is_modified_from_default())
+        self.assertTrue(page.save_data())
+        self.assertEqual(fake.sub_configs["ngosen-macro"], [])
+
+    def test_a_macro_cannot_move_among_the_built_in_rows(self):
+        page = self.page(engine_with_macros(macros=[("kg", "khô gà"), ("hn", "Hà Nội")]))
+        page.table.selectRow(1)
+        self.assertTrue(page.btn_up.isEnabled())
+        self.assertFalse(page.btn_down.isEnabled())
+        page.on_move_down()
+        self.assertEqual([row[0] for row in self.rows(page)][:3], ["kg", "hn", "ae"])
+
+    def test_a_built_in_row_cannot_be_removed_or_moved(self):
+        page = self.page(engine_with_macros(macros=[("kg", "khô gà")]))
+        self.assertTrue(page.builtin_hint.isHidden())
+        row = self.row_of(page, "dc")
+        page.table.selectRow(row)
+        page.on_row_selected(row, KEY)
+        self.assertFalse(page.btn_remove.isEnabled())
+        self.assertFalse(page.btn_up.isEnabled())
+        self.assertFalse(page.btn_down.isEnabled())
+        self.assertFalse(page.builtin_hint.isHidden())
+        self.assertIn("cannot be removed", page.builtin_hint.text())
+        page.on_remove()
+        self.assertEqual(page.table.rowCount(), 4)
+        # The boxes hold the abbreviation, so Add makes a macro of the user's.
+        self.assertEqual((page.input_key.text(), page.input_val.text()), ("dc", "được"))
+        self.assertEqual(page.btn_add.text(), "Add")
+        page.table.selectRow(0)
+        self.assertTrue(page.btn_remove.isEnabled())
+        self.assertTrue(page.builtin_hint.isHidden())
+
+    def test_a_macro_of_the_users_hides_the_built_in_one(self):
+        fake = engine_with_macros()
+        page = self.page(fake)
+        row = self.row_of(page, "dc")
+        self.assertTrue(page.table.item(row, EXPAND).flags() & Qt.ItemIsEnabled)
+        page.input_key.setText("DC")
+        page.input_val.setText("đi chơi")
+        page.on_add()
+        row = self.row_of(page, "dc")
+        self.assertEqual(page.table.item(row, SOURCE).text(), "Built-in · your macro is used")
+        self.assertFalse(page.table.item(row, EXPAND).flags() & Qt.ItemIsEnabled)
+        self.assertTrue(self.muted(page, row))
+        self.assertFalse(self.muted(page, self.row_of(page, "ae")))
+        page.table.selectRow(self.row_of(page, "DC", builtin=False))
+        page.on_remove()
+        row = self.row_of(page, "dc")
+        self.assertEqual(page.table.item(row, SOURCE).text(), "Built-in")
+        self.assertTrue(page.table.item(row, EXPAND).flags() & Qt.ItemIsEnabled)
+
+    def test_the_filter_and_search_cover_both_kinds(self):
+        page = self.page(engine_with_macros(kept=["ko"], macros=[("kg", "khô gà")]))
+        filters = {page.filter_box.itemData(i): i for i in range(page.filter_box.count())}
+        self.assertEqual(
+            [page.filter_box.itemText(i) for i in range(page.filter_box.count())],
+            ["All", "Yours", "Built-in", "Turned off"],
+        )
+        page.filter_box.setCurrentIndex(filters["off"])
+        self.assertEqual(self.shown_keys(page), ["ko"])
+        page.filter_box.setCurrentIndex(filters["mine"])
+        self.assertEqual(self.shown_keys(page), ["kg"])
+        page.filter_box.setCurrentIndex(filters["builtin"])
+        self.assertEqual(self.shown_keys(page), ["ae", "dc", "ko"])
+        page.filter_box.setCurrentIndex(filters["all"])
+        page.search_input.setText("KHÔ")
+        self.assertEqual(self.shown_keys(page), ["kg", "ko"])
+
+    def test_unticking_keeps_it_as_typed_and_undo_expands_it_again(self):
+        fake = engine_with_macros()
+        page = self.page(fake)
+        row = self.row_of(page, "ko")
+        page.table.item(row, EXPAND).setCheckState(Qt.Unchecked)
+        self.assertEqual(fake.asked[-1], ("KeepShorthandAsTyped", "ko"))
+        self.assertEqual(fake.kept, {"ko"})
+        text, error, undo = self.messages[-1]
+        self.assertEqual((text, error), ("Saved “ko”: kept as typed.", False))
+        self.assertEqual(page.count_line.text(), "0 yours · 3 built-in, 1 turned off")
+        self.assertTrue(undo())
+        self.assertEqual(fake.asked[-1], ("ExpandShorthandAgain", "ko"))
+        self.assertEqual(fake.kept, set())
+        self.assertEqual(page.table.item(row, EXPAND).checkState(), Qt.Checked)
+        self.assertEqual(len(self.messages), 1)
+
+    def test_ticking_expands_it_again(self):
+        fake = engine_with_macros(kept=["ko"])
+        page = self.page(fake)
+        page.table.item(self.row_of(page, "ko"), EXPAND).setCheckState(Qt.Checked)
+        self.assertEqual(fake.asked[-1], ("ExpandShorthandAgain", "ko"))
+        self.assertEqual(self.messages[-1][:2], ("Saved “ko”: expands.", False))
+        self.assertEqual(page.count_line.text(), "0 yours · 3 built-in")
+
+    def test_a_change_ngosen_refused_turns_back_and_says_why(self):
+        page = self.page(engine_with_macros(kept=["ko"], refuses="Permission denied"))
+        row = self.row_of(page, "ko")
+        page.table.item(row, EXPAND).setCheckState(Qt.Checked)
+        self.assertEqual(self.messages, [("Could not change “ko”: Permission denied", True, None)])
+        self.assertEqual(page.table.item(row, EXPAND).checkState(), Qt.Unchecked)
+
+    def test_space_ticks_expand_from_any_cell_of_the_row(self):
+        fake = engine_with_macros(macros=[("kg", "khô gà")])
+        page = self.page(fake)
+        row = self.row_of(page, "ae")
+        page.table.setCurrentCell(row, VALUE)
+        QTest.keyClick(page.table, Qt.Key_Space)
+        self.assertEqual(fake.asked[-1], ("KeepShorthandAsTyped", "ae"))
+        self.assertEqual(page.table.item(row, EXPAND).checkState(), Qt.Unchecked)
+        asked = len(fake.asked)
+        page.table.setCurrentCell(0, KEY)
+        QTest.keyClick(page.table, Qt.Key_Space)
+        self.assertEqual(len(fake.asked), asked)
+
+    def test_tab_stops_at_the_table_and_goes_on(self):
+        page = self.page(engine_with_macros())
+        page.show()
+        self.addCleanup(page.close)
+        page.activateWindow()
+        page.search_input.setFocus()
+        page.table.setFocus()
+        app.processEvents()
+        self.assertIs(app.focusWidget(), page.table)
+        QTest.keyClick(app.focusWidget(), Qt.Key_Tab)
+        self.assertIsNot(app.focusWidget(), page.table)
+
+    def test_the_switches_mute_only_their_own_rows(self):
+        page = self.page(engine_with_macros(macros=[("kg", "khô gà")]))
+        builtin = self.row_of(page, "ae")
+        self.assertFalse(self.muted(page, 0) or self.muted(page, builtin))
+        page.cb_chat.setChecked(False)
+        self.assertFalse(self.muted(page, 0))
+        self.assertTrue(self.muted(page, builtin))
+        # Lists the user writes stay usable while their switch is off.
+        self.assertTrue(page.table.item(builtin, EXPAND).flags() & Qt.ItemIsEnabled)
+        page.cb_chat.setChecked(True)
+        page.cb_enable.setChecked(False)
+        self.assertTrue(self.muted(page, 0))
+        self.assertFalse(self.muted(page, builtin))
+
+    def test_without_a_running_ngosen_only_the_users_macros_show(self):
+        page = self.page(
+            FakeDBusHandler(sub_configs={"ngosen-macro": [{"Key": "kg", "Value": "x"}]})
+        )
+        self.assertEqual(page.table.rowCount(), 1)
+        self.assertFalse(page.chat_why.isHidden())
+        self.assertEqual(page.chat_why.text(), NOT_RUNNING_LINE)
+        self.assertEqual(page.count_line.text(), "1 yours")
+
+    def test_the_list_follows_the_engine(self):
+        fake = engine_with_macros()
+        page = self.page(fake)
+        fake.kept.add("dc")
+        page.refresh_status()
+        self.assertFalse(self.rows(page)[self.row_of(page, "dc")][3])
+        page.chat.dbus = FakeDBusHandler()
+        page.refresh_status()
+        self.assertEqual(page.table.rowCount(), 0)
+        self.assertEqual(page.chat_why.text(), NOT_RUNNING_LINE)
 
     def test_the_macro_switch_does_not_ask_the_engine(self):
         fake = ChatEngine()
@@ -199,82 +397,43 @@ class QtPageTest(unittest.TestCase):
         page.cb_enable.setChecked(False)
         self.assertEqual(len(fake.asked), asked)
 
-    def test_tab_goes_through_the_list_and_on(self):
-        page = self.page(ChatEngine(kept=["ko", "dc"]))
-        page.show()
-        self.addCleanup(page.close)
-        page.chat_view_button.click()
-        page.activateWindow()
-        page.chat_table.setFocus()
-        app.processEvents()
-        self.assertIs(app.focusWidget(), page.chat_table)
-        for row in (0, 1):
-            QTest.keyClick(app.focusWidget(), Qt.Key_Tab)
-            self.assertIs(app.focusWidget(), page.chat_table.cellWidget(row, 2))
-        QTest.keyClick(app.focusWidget(), Qt.Key_Tab)
-        self.assertFalse(page.chat_table.isAncestorOf(app.focusWidget()))
-        self.assertIsNot(app.focusWidget(), page.chat_table)
-
-    def test_a_shown_list_follows_the_engine(self):
-        fake = ChatEngine()
-        page = self.page(fake)
-        page.chat_view_button.click()
-        fake.kept.add("dc")
-        page.refresh_status()
-        self.assertEqual(self.rows(page)[0], ("dc", "được", True))
-        page.chat.dbus = FakeDBusHandler()
-        page.refresh_status()
-        self.assertTrue(page.chat_table.isHidden())
-        self.assertEqual(page.chat_line.text(), NOT_RUNNING_LINE)
-
-    def test_expand_again_gives_the_key_back_to_the_engine(self):
-        fake = ChatEngine(kept=["ko", "dc"])
-        page = self.page(fake)
-        page.chat_view_button.click()
-        page.chat_table.cellWidget(1, 2).click()
-        self.assertEqual(fake.asked[-2:], [("ExpandShorthandAgain", "ko"), ("ChatShorthandList",)])
-        self.assertEqual(self.messages, [("ko expands again.", False)])
-        self.assertEqual(
-            self.rows(page),
-            [("dc", "được", True), ("ae", "anh em", False), ("ko", "không", False)],
-        )
-        self.assertEqual(page.chat_line.text(), "Kept as typed: dc.")
-
-    def test_expand_again_says_why_it_could_not(self):
-        page = self.page(ChatEngine(kept=["ko"], refuses="Permission denied"))
-        page.chat_view_button.click()
-        page.chat_table.cellWidget(0, 2).click()
-        self.assertEqual(self.messages, [("Could not expand it again: Permission denied", True)])
-        self.assertEqual(self.rows(page)[0], ("ko", "không", True))
-
-    def test_the_list_is_not_among_the_settings_to_find(self):
-        page = self.page(ChatEngine(kept=["ko"]))
-        self.assertFalse(page.chat_table.searchable)
-        self.assertFalse(page.chat_line.searchable)
-        self.assertIsInstance(page.chat_view_button, QPushButton)
+    def test_the_lines_about_the_list_are_not_settings_to_find(self):
+        page = self.page(engine_with_macros())
+        for line in (page.count_line, page.builtin_hint, page.chat_why):
+            self.assertFalse(line.searchable)
 
     def test_new_texts_have_a_vietnamese_text(self):
         po = os.path.join(os.path.dirname(__file__), "..", "..", "po", "vi.po")
         with open(po, encoding="utf-8") as f:
             text = f.read()
         for msgid in (
-            "ko gives không, dc gives được. Backspace right after the space gives back what you typed.",
-            "View the list",
-            "Hide the list",
-            "Kept as typed",
-            "Kept as typed: {}.",
-            "None is kept as typed.",
-            "Expand again",
-            "Expand {} again",
-            "{} expands again.",
-            "Could not expand it again: {}",
+            "ko gives không, dc gives được. Backspace right after the space gives back what you"
+            " typed. To keep one as typed, turn off Expand for it in the macro list.",
+            "Expand",
+            "Expand {}",
+            "Source",
+            "Show:",
+            "All",
+            "Yours",
+            "Built-in",
+            "Turned off",
+            "Built-in · your macro is used",
+            "Built-in · kept as typed",
+            "{} yours",
+            "{} yours · {} built-in",
+            "{} yours · {} built-in, {} turned off",
+            chat_shorthand.BUILTIN_HINT,
+            "Could not change “{}”: {}",
+            "Saved “{}”: expands.",
+            "Saved “{}”: kept as typed.",
             "Could not read the abbreviations: {}",
             "Chat abbreviations",
-            "The list",
             NOT_RUNNING_LINE,
             "Ngó Sen did not answer. Try again.",
         ):
             self.assertRegex(text, f'msgid "{re.escape(msgid)}"\\nmsgstr "[^"]+"', msgid)
+        for gone in ("View the list", "Kept as typed: {}.", "Expand again"):
+            self.assertNotIn(f'msgid "{gone}"', text)
 
 
 if __name__ == "__main__":

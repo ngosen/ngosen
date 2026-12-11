@@ -1838,7 +1838,7 @@ msgid "With Đoán dấu on, press ` and then g in an app to see up to five word
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space keeps what you typed, and one you take back twice stays as typed from then on. See the list or turn this off on the Macros page."
+msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros on the Macros page, where you can turn each one off."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2602,7 +2602,7 @@ msgid "Stronger fixes more typos, and now and then changes a word that was right
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
+msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed. To keep one as typed, turn off Expand for it in the macro list."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -2611,46 +2611,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Chat abbreviations"
-msgstr ""
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "View the list"
-msgstr ""
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "Hide the list"
-msgstr ""
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "Kept as typed"
-msgstr ""
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "Expand again"
-msgstr ""
-
-#: settings-gui/ui/pages/macro_editor.py
-msgid "Expand {} again"
-msgstr ""
-
-#: settings-gui/ui_gtk/macros.py
-msgid "The list"
-msgstr ""
-
-#: settings-gui/core/chat_shorthand.py
-msgid "Kept as typed: {}."
-msgstr ""
-
-#: settings-gui/core/chat_shorthand.py
-msgid "None is kept as typed."
-msgstr ""
-
-#: settings-gui/core/chat_shorthand.py
-msgid "{} expands again."
-msgstr ""
-
-#: settings-gui/core/chat_shorthand.py
-msgid "Could not expand it again: {}"
 msgstr ""
 
 #: settings-gui/core/chat_shorthand.py
@@ -2674,7 +2634,7 @@ msgid "Words the guessing table lacks, such as the name gemini, fade, with marks
 msgstr ""
 
 #: settings-gui/core/learned.py
-msgid "A chat abbreviation you take back with Backspace twice in a row stays as typed. Which ones is kept in {}, counted while learning is on, with Đoán dấu on or off; the Macros page lists them and can make one expand again."
+msgid "Backspace right after a chat abbreviation gives back what you typed that once; it still expands the next time. To keep one as typed, turn off Expand for it on the Macros page. Those are kept in {}, and Forget all leaves them."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -3169,4 +3129,68 @@ msgstr ""
 
 #: settings-gui/core/learned.py
 msgid "Your words are kept in {}, as plain text only you can read. Forget all leaves them; remove them one by one."
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Yours"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Built-in"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Turned off"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Built-in · your macro is used"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Built-in · kept as typed"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "{} yours"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "{} yours · {} built-in, {} turned off"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "{} yours · {} built-in"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "A built-in abbreviation cannot be removed: turn off Expand to keep it as typed, or change the full text and press Add to make a macro of your own."
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Could not change “{}”: {}"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Saved “{}”: expands."
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Saved “{}”: kept as typed."
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Show:"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Expand"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Source"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Expand {}"
 msgstr ""

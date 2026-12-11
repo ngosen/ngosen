@@ -9,8 +9,8 @@ Implements UI with row reordering and TSV import/export.
 from core.catalog import HINTS, locked_by
 from core.dbus_handler import NgoSenDBusHandler
 from i18n import _
-from qtpy.QtCore import QSignalBlocker, Qt
-from qtpy.QtGui import QColor, QIcon
+from qtpy.QtCore import QEvent, QSignalBlocker, Qt
+from qtpy.QtGui import QBrush, QColor, QIcon, QPalette
 from qtpy.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -27,10 +27,14 @@ from qtpy.QtWidgets import (
 )
 
 from core import chat_shorthand, macros, page_status
+from ui import brand
 from ui.components import NoWheelComboBox
 from ui.pages.base_editor import BaseEditorPage
 from ui.pages.dynamic_settings import CardWidget, HintLabel, read_failed_line, with_hint_below
 from ui.typography import mute, page_title
+
+# The macro table's columns; Expand is ticked only on the built-in rows.
+EXPAND, KEY, VALUE, SOURCE = range(4)
 
 
 class MacroEditorPage(BaseEditorPage):
@@ -45,6 +49,8 @@ class MacroEditorPage(BaseEditorPage):
         self.dbus = dbus_handler
         self.macros = macros.MacroTable(dbus_handler)
         self.chat = chat_shorthand.ChatShorthand(dbus_handler)
+        self.chat_entries = None
+        self._filling = False
         self._setup_ui()
         self.load_data()
 
@@ -66,6 +72,7 @@ class MacroEditorPage(BaseEditorPage):
         self.cb_enable.toggled.connect(lambda _checked: self._apply_locks())
         # The chat abbreviations do not follow this switch, so the engine is not asked for them.
         self.cb_enable.toggled.connect(lambda _checked: BaseEditorPage.refresh_status(self))
+        self.cb_enable.toggled.connect(lambda _checked: self._paint_rows())
         self.cb_capitalize.toggled.connect(self._on_item_changed)
         self.cb_enable_off_mode.toggled.connect(self._on_item_changed)
         toggles_layout.addWidget(self.cb_enable)
@@ -172,18 +179,35 @@ class MacroEditorPage(BaseEditorPage):
         input_layout.addWidget(self.btn_add)
         content_layout.addLayout(input_layout)
 
+        content_layout.addLayout(self._filter_line())
+
         # 2. Table Area
-        self.table = QTableWidget(0, 2)
+        self.table = QTableWidget(0, 4)
         # The page scrolls before the table gets too short to use.
         self.table.setMinimumHeight(180)
-        self.table.setHorizontalHeaderLabels([_("Abbreviation"), _("Expanded Text")])
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table.setHorizontalHeaderLabels(
+            [_("Expand"), _("Abbreviation"), _("Expanded Text"), _("Source")]
+        )
+        header = self.table.horizontalHeader()
+        for col in (EXPAND, KEY, SOURCE):
+            header.setSectionResizeMode(col, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(VALUE, QHeaderView.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
+        self.table.setAccessibleName(_("Macros"))
         self.apply_table_style()  # Apply custom table styling
+        # Reachable with Tab, so Space can tick Expand; the arrow keys move between rows.
+        self.table.setFocusPolicy(Qt.StrongFocus)
+        self.table.setTabKeyNavigation(False)
+        self.table.installEventFilter(self)
         self.table.cellClicked.connect(self.on_row_selected)
+        self.table.currentCellChanged.connect(
+            lambda row, _col, before, _before_col: (
+                row != before and not self._filling and self.on_row_selected(row, KEY)
+            )
+        )
+        self.table.itemChanged.connect(self._on_cell_changed)
         content_layout.addWidget(self.table)
 
         # 3. Bottom Toolbar
@@ -208,6 +232,11 @@ class MacroEditorPage(BaseEditorPage):
         toolbar_layout.addWidget(self.search_input)
 
         content_layout.addLayout(toolbar_layout)
+        self.builtin_hint = self._muted_line(_(chat_shorthand.BUILTIN_HINT))
+        content_layout.addWidget(self.builtin_hint)
+        self.chat_why = self._muted_line("")
+        content_layout.addWidget(self.chat_why)
+        brand.follow_theme(self.table, lambda _table: self._paint_rows())
         self.update_button_states()
         self.controls = {
             "EnableMacro": self.cb_enable,
@@ -219,11 +248,37 @@ class MacroEditorPage(BaseEditorPage):
             "DateFormat": self.input_date_format,
         }
 
+    def _filter_line(self):
+        line = QHBoxLayout()
+        self.filter_box = NoWheelComboBox()
+        for kind, title in chat_shorthand.FILTERS:
+            self.filter_box.addItem(_(title), kind)
+        self.filter_box.currentIndexChanged.connect(lambda _index: self.on_search_changed())
+        label = QLabel(_("Show:"))
+        label.setBuddy(self.filter_box)
+        # The filter is not a setting to find.
+        label.searchable = False
+        line.addWidget(label)
+        line.addWidget(self.filter_box)
+        self.count_line = self._muted_line("", hidden=False)
+        line.addWidget(self.count_line, 1)
+        return line
+
+    def _muted_line(self, text, hidden=True):
+        label = HintLabel(text)
+        label.searchable = False
+        mute(label)
+        # Only hide() here: show() before the label has a parent opens it as a window.
+        if hidden:
+            label.hide()
+        return label
+
     def _chat_card(self):
         card = CardWidget()
         self.cb_chat = QCheckBox(_("Expand chat abbreviations"))
         self.cb_chat.toggled.connect(self._on_item_changed)
         self.cb_chat.toggled.connect(lambda _checked: self._apply_locks())
+        self.cb_chat.toggled.connect(lambda _checked: self._paint_rows())
         self._hinted["ChatShorthand"] = with_hint_below(self.cb_chat, _(HINTS["ChatShorthand"]))[0]
         card.content_layout.addWidget(self._hinted["ChatShorthand"])
         self.cb_chat_terminals = QCheckBox(_("Also in terminals, with slip fixes"))
@@ -232,96 +287,146 @@ class MacroEditorPage(BaseEditorPage):
             self.cb_chat_terminals, _(HINTS["ChatShorthandInTerminals"])
         )[0]
         card.content_layout.addWidget(self._hinted["ChatShorthandInTerminals"])
-        line = QHBoxLayout()
-        self.chat_view_button = QPushButton(_("View the list"))
-        self.chat_view_button.clicked.connect(self._toggle_chat_list)
-        line.addWidget(self.chat_view_button)
-        self.chat_line = HintLabel("")
-        self.chat_line.searchable = False
-        mute(self.chat_line)
-        line.addWidget(self.chat_line, 1)
-        card.content_layout.addLayout(line)
-        self.chat_table = QTableWidget(0, 3)
-        self.chat_table.setHorizontalHeaderLabels(
-            [_("Abbreviation"), _("Expanded Text"), _("Kept as typed")]
-        )
-        header = self.chat_table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.Stretch)
-        header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
-        self.chat_table.verticalHeader().setVisible(False)
-        self.chat_table.setShowGrid(False)
-        self.chat_table.setSelectionMode(QAbstractItemView.NoSelection)
-        self.chat_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        # Tab goes on to the buttons and out of the list; the arrow keys move between cells.
-        self.chat_table.setTabKeyNavigation(False)
-        self.chat_table.setAlternatingRowColors(True)
-        self.chat_table.setAccessibleName(_("Chat abbreviations"))
-        self.chat_table.setMinimumHeight(180)
-        self.chat_table.setMaximumHeight(260)
-        # The built-in entries are not settings to find.
-        self.chat_table.searchable = False
-        self.chat_table.hide()
-        card.content_layout.addWidget(self.chat_table)
         return card
 
-    def _show_chat(self, opening=False):
+    def _builtin(self, row):
+        """The built-in abbreviation a row shows, or None for a macro of the user's."""
+        item = self.table.item(row, KEY)
+        return item.data(Qt.UserRole) if item else None
+
+    def _own_rows(self):
+        """How many rows hold the user's macros; the built-in ones come after them."""
+        for row in range(self.table.rowCount()):
+            if self._builtin(row):
+                return row
+        return self.table.rowCount()
+
+    def _show_builtin(self):
+        """Lists the built-in abbreviations as the running Ngó Sen holds them."""
         entries, why = self.chat.entries()
-        self.chat_line.setText(why or chat_shorthand.kept_line(entries))
-        if self.chat_table.isHidden() and not opening:
+        self.chat_why.setText(why or "")
+        self.chat_why.setVisible(bool(why))
+        if entries != self.chat_entries:
+            self.chat_entries = entries
+            self._fill_builtin(entries or [])
+        self._paint_rows()
+
+    def _fill_builtin(self, entries):
+        picked = self._builtin(self.table.currentRow())
+        own = self._own_rows()
+        self._filling = True
+        try:
+            self.table.setRowCount(own)
+            self.table.setRowCount(own + len(entries))
+            for row, entry in enumerate(entries, own):
+                check = QTableWidgetItem()
+                check.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsSelectable | Qt.ItemIsEnabled)
+                check.setCheckState(Qt.Unchecked if entry.kept else Qt.Checked)
+                check.setData(Qt.AccessibleTextRole, _("Expand {}").format(entry.key))
+                self.table.setItem(row, EXPAND, check)
+                key = QTableWidgetItem(entry.key)
+                key.setData(Qt.UserRole, entry)
+                self.table.setItem(row, KEY, key)
+                self.table.setItem(row, VALUE, QTableWidgetItem(entry.text))
+                self.table.setItem(row, SOURCE, QTableWidgetItem())
+                if picked and picked.key == entry.key:
+                    self.table.selectRow(row)
+        finally:
+            self._filling = False
+        self.on_search_changed()
+        self.update_button_states()
+
+    def _paint_rows(self):
+        """Mutes the rows a switch leaves unused and the built-in ones a macro of the user's hides."""
+        if self.table is None or not hasattr(self, "builtin_hint"):
             return
-        if entries is not None:
-            self._fill_chat_list(entries)
+        muted = self.table.palette().color(QPalette.Text)
+        muted.setAlphaF(0.55)
+        own = chat_shorthand.own_keys(self._shown_values()[1])
+        self._filling = True
+        try:
+            for row in range(self.table.rowCount()):
+                entry = self._builtin(row)
+                shadowed = bool(entry) and entry.key.lower() in own
+                if entry:
+                    dim = shadowed or not self.cb_chat.isChecked()
+                    flags = Qt.ItemIsUserCheckable | Qt.ItemIsSelectable
+                    self.table.item(row, EXPAND).setFlags(
+                        flags if shadowed else flags | Qt.ItemIsEnabled
+                    )
+                else:
+                    dim = not self.cb_enable.isChecked()
+                source = self.table.item(row, SOURCE)
+                if source:
+                    source.setText(chat_shorthand.source(bool(entry), shadowed))
+                for col in (KEY, VALUE, SOURCE):
+                    item = self.table.item(row, col)
+                    if item:
+                        item.setData(Qt.ForegroundRole, QBrush(muted) if dim else None)
+        finally:
+            self._filling = False
+        self.count_line.setText(chat_shorthand.count_line(self._own_rows(), self.chat_entries))
+
+    def _on_cell_changed(self, item):
+        if self._filling or item.column() != EXPAND:
             return
-        self._hide_chat_list()
-        if opening:
-            self._page_message(why, error=True)
+        entry = self._builtin(item.row())
+        expands = item.checkState() == Qt.Checked
+        if entry and expands == entry.kept:
+            self._set_expands(entry.key, expands)
 
-    def _fill_chat_list(self, entries):
-        self.chat_table.setRowCount(0)
-        self.chat_table.setRowCount(len(entries))
-        # A new button would be last on the page for Tab.
-        before = self.chat_table
-        for row, entry in enumerate(entries):
-            self.chat_table.setItem(row, 0, QTableWidgetItem(entry.key))
-            self.chat_table.setItem(row, 1, QTableWidgetItem(entry.text))
-            if not entry.kept:
-                continue
-            button = QPushButton(_("Expand again"))
-            button.setAccessibleName(_("Expand {} again").format(entry.key))
-            button.clicked.connect(lambda _checked=False, key=entry.key: self._expand_again(key))
-            self.chat_table.setCellWidget(row, 2, button)
-            QWidget.setTabOrder(before, button)
-            before = button
-        self.chat_table.show()
-        self.chat_view_button.setText(_("Hide the list"))
+    def _set_expands(self, key, expands, undoing=False):
+        """Asks Ngó Sen to expand a built-in abbreviation or keep it as typed, and shows the result."""
+        done, line = self.chat.set_expands(key, expands)
+        if done:
+            self.chat_entries = [
+                entry._replace(kept=not expands) if entry.key == key else entry
+                for entry in self.chat_entries or []
+            ]
+        self._mark_builtin(key)
+        if not undoing:
+            undo = (lambda: self._set_expands(key, not expands, undoing=True)) if done else None
+            self._page_message(line, error=not done, undo=undo)
+        return done
 
-    def _hide_chat_list(self):
-        self.chat_table.hide()
-        self.chat_table.setRowCount(0)
-        self.chat_view_button.setText(_("View the list"))
+    def _mark_builtin(self, key):
+        """Shows the row of a built-in abbreviation as the page last heard from Ngó Sen."""
+        entry = next((e for e in self.chat_entries or [] if e.key == key), None)
+        for row in range(self._own_rows(), self.table.rowCount()):
+            if entry and self._builtin(row).key == key:
+                self._filling = True
+                try:
+                    self.table.item(row, KEY).setData(Qt.UserRole, entry)
+                    self.table.item(row, EXPAND).setCheckState(
+                        Qt.Unchecked if entry.kept else Qt.Checked
+                    )
+                finally:
+                    self._filling = False
+        self.on_search_changed()
+        self._paint_rows()
 
-    def _toggle_chat_list(self):
-        if self.chat_table.isHidden():
-            self._show_chat(opening=True)
-        else:
-            self._hide_chat_list()
+    def eventFilter(self, watched, event):
+        # Space ticks Expand from any cell of the row, as the row is what the user moved to.
+        if (
+            watched is self.table
+            and event.type() == QEvent.KeyPress
+            and event.key() == Qt.Key_Space
+        ):
+            item = self.table.item(self.table.currentRow(), EXPAND)
+            if item and self._builtin(item.row()) and item.flags() & Qt.ItemIsEnabled:
+                checked = item.checkState() == Qt.Checked
+                item.setCheckState(Qt.Unchecked if checked else Qt.Checked)
+            return True
+        return super().eventFilter(watched, event)
 
-    def _expand_again(self, key):
-        # Its button goes with the row.
-        self.chat_view_button.setFocus()
-        done, line = self.chat.expand_again(key)
-        self._page_message(line, error=not done)
-        self._show_chat()
-
-    def _page_message(self, text, error=False):
+    def _page_message(self, text, error=False, undo=None):
         window = self.window()
         if hasattr(window, "show_page_message"):
-            window.show_page_message(text, error=error)
+            window.show_page_message(text, undo=undo, error=error)
 
     def refresh_status(self):
         super().refresh_status()
-        self._show_chat()
+        self._show_builtin()
 
     def control_for(self, key):
         """The widget that edits a setting, for the window to scroll to and focus."""
@@ -369,6 +474,8 @@ class MacroEditorPage(BaseEditorPage):
             self.read_failed_line.setVisible(self.macros.read_failed)
             self._show_options()
             self.table.setRowCount(0)
+            # The built-in rows are filled again after the user's.
+            self.chat_entries = None
             for item in self.macros.entries:
                 self.upsert_row(item["Key"], item["Value"], sort=False)
             self.on_search_changed()
@@ -407,9 +514,10 @@ class MacroEditorPage(BaseEditorPage):
         # is still filling the widgets from the model.
         options = self._shown_options()
         entries = []
-        for row in range(self.table.rowCount()):
-            key_item = self.table.item(row, 0)
-            val_item = self.table.item(row, 1)
+        # The built-in rows belong to Ngó Sen and are never written to the macro table.
+        for row in range(self._own_rows()):
+            key_item = self.table.item(row, KEY)
+            val_item = self.table.item(row, VALUE)
             if key_item and key_item.text():
                 entries.append(
                     {"Key": key_item.text(), "Value": val_item.text() if val_item else ""}
@@ -423,6 +531,8 @@ class MacroEditorPage(BaseEditorPage):
             self.macros.reset()
             self._show_options()
             self.table.setRowCount(0)
+            self.chat_entries = None
+            self._show_builtin()
             self._on_item_changed()
         finally:
             self.blockSignals(False)
@@ -441,8 +551,8 @@ class MacroEditorPage(BaseEditorPage):
         """Finds row index for a given key. Returns None if not found."""
         # The typing core ignores the case of a macro key.
         key = key.lower()
-        for r in range(self.table.rowCount()):
-            item = self.table.item(r, 0)
+        for r in range(self._own_rows()):
+            item = self.table.item(r, KEY)
             if item and item.text().lower() == key:
                 return r
         return None
@@ -451,7 +561,7 @@ class MacroEditorPage(BaseEditorPage):
         # Update existing
         row = self._find_row_by_key(key)
         if row is not None:
-            self.table.item(row, 1).setText(value)
+            self.table.item(row, VALUE).setText(value)
             self._apply_row_highlight(row, key)
             if sort:
                 self.on_search_changed()  # Re-apply filter
@@ -459,11 +569,15 @@ class MacroEditorPage(BaseEditorPage):
             self._on_item_changed()
             return
 
-        # Insert new
-        row = self.table.rowCount()
+        # Insert new, after the user's macros and before the built-in ones.
+        row = self._own_rows()
         self.table.insertRow(row)
-        self.table.setItem(row, 0, QTableWidgetItem(key))
-        self.table.setItem(row, 1, QTableWidgetItem(value))
+        blank = QTableWidgetItem()
+        blank.setFlags(Qt.ItemIsSelectable | Qt.ItemIsEnabled)
+        self.table.setItem(row, EXPAND, blank)
+        self.table.setItem(row, KEY, QTableWidgetItem(key))
+        self.table.setItem(row, VALUE, QTableWidgetItem(value))
+        self.table.setItem(row, SOURCE, QTableWidgetItem())
         self._apply_row_highlight(row, key)
         self.on_search_changed()
         if sort:
@@ -489,23 +603,25 @@ class MacroEditorPage(BaseEditorPage):
             if item:
                 item.setBackground(bg_color)
                 item.setToolTip(tooltip)
-                # Show icon in the first column
-                if col == 0:
+                # Show the icon beside the key
+                if col == KEY:
                     item.setIcon(icon)
                 else:
                     item.setIcon(QIcon())
 
     def on_search_changed(self):
-        """Filters the table rows based on the search input."""
-        search_text = self.search_input.text().lower()
+        """Shows the rows that pass the filter and match the search text."""
+        kind = self.filter_box.currentData()
+        needle = self.search_input.text()
         for row in range(self.table.rowCount()):
-            key_item = self.table.item(row, 0)
-            val_item = self.table.item(row, 1)
-            key = key_item.text().lower() if key_item else ""
-            val = val_item.text().lower() if val_item else ""
-
-            # Show row if either key or value matches search text
-            self.table.setRowHidden(row, search_text not in key and search_text not in val)
+            key_item = self.table.item(row, KEY)
+            val_item = self.table.item(row, VALUE)
+            entry = self._builtin(row)
+            key = key_item.text() if key_item else ""
+            val = val_item.text() if val_item else ""
+            shown = chat_shorthand.shows(kind, bool(entry), entry and entry.kept, needle, key, val)
+            self.table.setRowHidden(row, not shown)
+        self._paint_rows()
 
     def on_add(self):
         key = self.input_key.text().strip()
@@ -547,10 +663,37 @@ class MacroEditorPage(BaseEditorPage):
             self.btn_add.setText(_("Add"))
 
     def on_row_selected(self, row, column):
-        key_item = self.table.item(row, 0)
+        key_item = self.table.item(row, KEY)
         if key_item:
             self.input_key.setText(key_item.text())
-        val_item = self.table.item(row, 1)
+        val_item = self.table.item(row, VALUE)
         if val_item:
             self.input_val.setText(val_item.text())
         self.update_button_states()
+
+    def update_button_states(self):
+        """Remove and the moves only touch the user's macros, which stay above the built-in rows."""
+        if not hasattr(self, "builtin_hint"):
+            return
+        row = self.table.currentRow()
+        own = self._own_rows()
+        selected = {index.row() for index in self.table.selectionModel().selectedRows()}
+        builtin = any(r >= own for r in selected)
+        self.btn_remove.setEnabled(bool(selected) and not builtin)
+        self.btn_up.setEnabled(0 < row < own)
+        self.btn_down.setEnabled(0 <= row < own - 1)
+        self.builtin_hint.setVisible(builtin)
+
+    def on_move_up(self):
+        if 0 < self.table.currentRow() < self._own_rows():
+            super().on_move_up()
+
+    def on_move_down(self):
+        if 0 <= self.table.currentRow() < self._own_rows() - 1:
+            super().on_move_down()
+
+    def on_remove(self):
+        if any(self._builtin(index.row()) for index in self.table.selectionModel().selectedRows()):
+            return
+        super().on_remove()
+        self._paint_rows()

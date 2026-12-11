@@ -89,9 +89,9 @@ def how_it_learns(file=None):
             " something new and when fcitx5 quits. Nothing is sent anywhere."
         ).format(shown_path(file or path())),
         _(
-            "A chat abbreviation you take back with Backspace twice in a row stays as typed."
-            " Which ones is kept in {}, counted while learning is on, with Đoán dấu on or off;"
-            " the Macros page lists them and can make one expand again."
+            "Backspace right after a chat abbreviation gives back what you typed that once; it"
+            " still expands the next time. To keep one as typed, turn off Expand for it on the"
+            " Macros page. Those are kept in {}, and Forget all leaves them."
         ).format(shown_path(os.path.join(os.path.dirname(file or path()), KEPT_SHORTHAND))),
         _(
             "A word you erase right after typing it and type over the same way twice, such as"

@@ -203,9 +203,11 @@ class MacroEditorPage(BaseEditorPage):
         self.table.setTabKeyNavigation(False)
         self.table.installEventFilter(self)
         self.table.cellClicked.connect(self._on_cell_clicked)
+        # Arrow keys load the row; focus entering the table only picks one, so the draft stays.
         self.table.currentCellChanged.connect(
             lambda row, column, before, _before_col: (
                 row != before
+                and before >= 0
                 and not self._filling
                 and not (column == EXPAND and QApplication.mouseButtons())
                 and self.on_row_selected(row, KEY)

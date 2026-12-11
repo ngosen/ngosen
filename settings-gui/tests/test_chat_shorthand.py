@@ -422,6 +422,21 @@ class QtPageTest(unittest.TestCase):
         self.assertEqual(page._own_rows(), 0)
         self.assertEqual(page.table.rowCount(), builtin)
 
+    def test_tabbing_into_the_table_keeps_the_draft(self):
+        page = self.page(engine_with_macros(macros=[("kg", "khô gà")]))
+        page.show()
+        self.addCleanup(page.close)
+        page.activateWindow()
+        app.processEvents()
+        page.input_key.setText("hn")
+        page.input_val.setText("Hà Nội")
+        page.table.setFocus(Qt.TabFocusReason)
+        app.processEvents()
+        self.assertIs(app.focusWidget(), page.table)
+        self.assertEqual((page.input_key.text(), page.input_val.text()), ("hn", "Hà Nội"))
+        QTest.keyClick(page.table, Qt.Key_Down)
+        self.assertNotEqual(page.input_key.text(), "hn")
+
     def test_tab_stops_at_the_table_and_goes_on(self):
         page = self.page(engine_with_macros())
         page.show()

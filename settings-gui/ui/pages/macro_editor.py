@@ -202,6 +202,8 @@ class MacroEditorPage(BaseEditorPage):
         self.table.setTabKeyNavigation(False)
         self.table.installEventFilter(self)
         self.table.cellClicked.connect(self._on_cell_clicked)
+        # Ctrl+arrow moves the current row without selecting it; the moves follow the selection.
+        self.table.currentCellChanged.connect(lambda *_cells: self.update_button_states())
         self.table.itemChanged.connect(self._on_cell_changed)
         content_layout.addWidget(self.table)
 
@@ -709,12 +711,12 @@ class MacroEditorPage(BaseEditorPage):
         """Remove and the moves only touch the user's macros, which stay above the built-in rows."""
         if not hasattr(self, "builtin_hint"):
             return
-        row = self.table.currentRow()
+        row = self._moving_row()
         own = self._own_rows()
         shown = self._shown_selection()
         self.btn_remove.setEnabled(any(r < own for r in shown))
-        self.btn_up.setEnabled(row in shown and 0 < row < own)
-        self.btn_down.setEnabled(row in shown and 0 <= row < own - 1)
+        self.btn_up.setEnabled(0 < row < own)
+        self.btn_down.setEnabled(0 <= row < own - 1)
         self.builtin_hint.setVisible(any(r >= own for r in shown))
 
     def _shown_selection(self):
@@ -722,12 +724,16 @@ class MacroEditorPage(BaseEditorPage):
         rows = self.table.selectionModel().selectedRows()
         return {i.row() for i in rows if not self.table.isRowHidden(i.row())}
 
+    def _moving_row(self):
+        row = self.table.currentRow()
+        return row if row in self._shown_selection() else -1
+
     def on_move_up(self):
-        if 0 < self.table.currentRow() < self._own_rows():
+        if 0 < self._moving_row() < self._own_rows():
             super().on_move_up()
 
     def on_move_down(self):
-        if 0 <= self.table.currentRow() < self._own_rows() - 1:
+        if 0 <= self._moving_row() < self._own_rows() - 1:
             super().on_move_down()
 
     def on_remove(self):

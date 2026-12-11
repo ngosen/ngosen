@@ -475,6 +475,16 @@ class QtPageTest(unittest.TestCase):
         QTest.keyClick(page.table, Qt.Key_Return)
         self.assertEqual((page.input_key.text(), page.input_val.text()), ("hn", "Hà Nội"))
 
+    def test_ctrl_down_leaves_move_down_to_the_selected_row(self):
+        macros = [("aa", "AA"), ("bb", "BB"), ("cc", "CC")]
+        page = self.page(engine_with_macros(macros=macros))
+        page.table.selectRow(0)
+        QTest.keyClick(page.table, Qt.Key_Down, Qt.ControlModifier)
+        self.assertEqual(page.table.currentRow(), 1)
+        self.assertFalse(page.btn_down.isEnabled())
+        page.on_move_down()
+        self.assertEqual([row[0] for row in self.rows(page)[:3]], ["aa", "bb", "cc"])
+
     def test_move_down_keeps_the_draft(self):
         page = self.page(engine_with_macros(macros=[("kg", "khô gà"), ("hn", "Hà Nội")]))
         page.table.selectRow(0)

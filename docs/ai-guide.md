@@ -96,9 +96,9 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
   gives back the word as it showed before Space (`đượcd`, `côngty`).
 - **Sửa chữ gõ sai** (Fix mistyped words) on the "Đoán chữ" (Word guessing) page leaves correctly typed
-  English words in its list, such as `scar`, `bite` and `going` alone. Under "Sửa mạnh tay đến đâu" (How boldly to fix),
-  "Mạnh" (Strong) can fix a slip with an extra neighboring key, such as `chweir` for `chửi`. With VNI,
-  an unknown word typed with mark digits, such as `mguoi72`, is kept as typed.
+  English words in its list, such as `scar`, `bite` and `going` alone. Under "Sửa mạnh tay đến đâu" (How
+  boldly to fix), "Mạnh" (Strong) can fix a slip with an extra neighboring key, such as `chweir` for `chửi`.
+  With VNI, an unknown word typed with mark digits, such as `mguoi72`, is kept as typed.
 - **Cứu chữ:** typed `tieengs vieetj` with Vietnamese off? Switch Vietnamese on and it becomes `tiếng việt`.
   `Tab` or `Esc` gives back what was typed. It retypes at once when every word changes; when some word
   would stay as typed (`abc tieengs`), it only offers: "Cứu chữ: Enter để đổi, Tab hoặc Esc để giữ nguyên"

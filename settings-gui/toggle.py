@@ -39,7 +39,7 @@ def toggle(bus):
     return 0, ""
 
 
-def notify(bus, message):
+def notify(bus, message, title=None):
     # A shortcut has no terminal to print to.
     try:
         proxy = bus.get_object("org.freedesktop.Notifications", "/org/freedesktop/Notifications")
@@ -47,7 +47,7 @@ def notify(bus, message):
             "Ngó Sen",
             0,
             "ngosen",
-            _("Could not switch English/Vietnamese"),
+            title or _("Could not switch English/Vietnamese"),
             message,
             [],
             {},

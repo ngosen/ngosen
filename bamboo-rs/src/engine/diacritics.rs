@@ -373,9 +373,10 @@ impl Learning {
     }
 
     /// Learns `words` as typed, kept so only by joining counts from other processes, as the last
-    /// put-back here would have.
+    /// put-back here would have. Frozen learns them too: only counts made here while learning
+    /// join into a word kept, and no later save would learn it.
     pub fn learn_kept(&self, dictionary: &mut Dictionary, words: &[String]) {
-        if !self.on.load(Ordering::SeqCst) {
+        if !self.applies() {
             return;
         }
         // Without a field's English list, every marked non-syllable is left out, as English

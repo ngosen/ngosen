@@ -360,3 +360,32 @@ fn a_correction_taken_back_while_frozen_stays() {
     assert!(!a.0.save(true), "nothing to save");
     assert_eq!(typed(&mut correcting(&a), "ohim "), "phím ");
 }
+
+#[test]
+fn a_word_kept_by_joining_while_frozen_is_learned_as_typed() {
+    let dir = TempDir::new("shared-frozen-kept-learned");
+    let (a, b) = (kept_after(&dir, 2), kept_after(&dir, 2));
+    put_back(&a, "toi chat ");
+    put_back(&b, "toi chat ");
+    b.save_and_wait().unwrap();
+    a.set_learning_mode(LearningMode::Frozen);
+    a.reload().unwrap();
+    a.save_and_wait().unwrap();
+    let c = kept_after(&dir, 2);
+    let mut saved = Vec::new();
+    c.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+    let saved = String::from_utf8(saved).unwrap();
+    assert!(saved.lines().any(|l| l.ends_with("\tchat")), "{saved}");
+}
+
+#[test]
+fn a_sentence_open_across_frozen_learns_nothing() {
+    let dir = TempDir::new("shared-frozen-open-run");
+    let a = learning(&dir);
+    let mut t = guessing(&a);
+    field(&mut t, "toi bafn ");
+    a.set_learning_mode(LearningMode::Frozen);
+    a.set_learning_mode(LearningMode::Learn);
+    field(&mut t, "banhs mif. ");
+    assert!(a.0.dictionary.lock().unwrap().is_empty());
+}

@@ -55,17 +55,20 @@ def toolkit(env=os.environ, qt=has_qt, gtk=has_gtk):
 
 def qt_install_command():
     manager = package_manager()
-    return shown_command(manager, needed_packages("qt", manager)) if manager else ""
+    packages = needed_packages("qt", manager) if manager else []
+    return shown_command(manager, packages) if packages else ""
 
 
 def tell(title, message):
     # Opened from the tray, the window has no terminal to print to.
     print(message, file=sys.stderr)
-    import dbus
-    from toggle import notify
-
     try:
+        import dbus
+        from toggle import notify
+
         notify(dbus.SessionBus(), message, title)
+    except ImportError:
+        pass
     except dbus.DBusException:
         pass
 

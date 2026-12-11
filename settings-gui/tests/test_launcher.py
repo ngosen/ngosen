@@ -98,6 +98,21 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("/cfg/fcitx5/conf/ngosen.conf", message)
         self.assertIn("sudo pacman -S qt", message)
 
+    def test_no_command_is_offered_when_apt_finds_nothing_to_install(self):
+        with (
+            mock.patch.object(main, "package_manager", return_value="apt-get"),
+            mock.patch.object(main, "needed_packages", return_value=[]),
+        ):
+            self.assertEqual(main.qt_install_command(), "")
+
+    def test_the_message_still_prints_without_dbus(self):
+        with (
+            mock.patch.dict(sys.modules, {"dbus": None}),
+            mock.patch.object(sys, "stderr", io.StringIO()) as err,
+        ):
+            main.tell("title", "the message")
+        self.assertIn("the message", err.getvalue())
+
     def test_qt_needs_a_binding_and_qtpy_unless_it_is_pyqt6(self):
         def found(*names):
             return lambda module: module in names

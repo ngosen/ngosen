@@ -1,6 +1,6 @@
 //! The personal dictionary: n-gram counts learned from the user's own text, added on top of a table.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufRead, Write};
 use std::ops::Bound;
 use std::sync::Arc;
@@ -177,9 +177,14 @@ impl<'t> Personal<'t> {
 
     /// Learns a run as [`Personal::learn`] does, then fades as [`Personal::faded`] does when `fade`
     /// holds a cap.
-    pub(crate) fn learn_fading(&mut self, run: &[Option<&str>], fade: Option<u64>) {
+    pub(crate) fn learn_fading(
+        &mut self,
+        run: &[Option<&str>],
+        fade: Option<u64>,
+        pinned: &HashSet<String>,
+    ) {
         self.learn(run);
-        if let Some(faded) = fade.and_then(|cap| self.faded(cap)) {
+        if let Some(faded) = fade.and_then(|cap| self.faded_sparing(cap, pinned)) {
             *self = faded;
         }
     }
@@ -197,36 +202,83 @@ impl<'t> Personal<'t> {
     /// table are not halved; as on reloading the file, one comes back once forgotten spellings
     /// leave room for its word, and may take the weight over `cap` until the next fade.
     pub fn faded(&self, cap: u64) -> Option<Personal<'t>> {
+        self.faded_sparing(cap, &HashSet::new())
+    }
+
+    /// [`Personal::faded`] that keeps every count of the n-grams whose new words are all in
+    /// `pinned`, and leaves those words out of the weight set against `cap`: words the user added
+    /// on purpose never fade, and never crowd out the rest. `pinned` holds stored spellings.
+    pub fn faded_sparing(&self, cap: u64, pinned: &HashSet<String>) -> Option<Personal<'t>> {
         if self.unk_uni <= cap {
             return None;
         }
+        let spared = |id: u32| self.own(id) || pinned.contains(self.word(id));
         let weight = |by: u32| -> u64 {
-            let new = self.uni.iter().filter(|&(&w, _)| !self.own(w));
+            let new = self.uni.iter().filter(|&(&w, _)| !spared(w));
             // Saturating, as the counts are: a file may hold counts near the largest.
             new.fold(0u64, |sum, (_, &c)| {
                 sum.saturating_add(c.checked_shr(by).unwrap_or(0))
             })
         };
+        if weight(0) <= cap {
+            return None;
+        }
         let by = (1..u64::BITS)
             .find(|&by| weight(by) <= cap)
             .unwrap_or(u64::BITS);
-        Some(self.halved(by))
+        Some(self.halved(by, spared))
     }
 
     /// A copy without `word` and every n-gram that holds it, if it is a learned word the table
     /// lacks; `None` otherwise. The table's words are never taken out one by one: restoring leans
-    /// on them, and they only fade with the rest. Only `effort_eval --forget` calls it.
-    #[doc(hidden)]
+    /// on them, and they only fade with the rest.
     pub fn forgot(&self, word: &str) -> Option<Personal<'t>> {
-        let gone = self.new_id(word).filter(|id| self.uni.contains_key(id))?;
+        let word = tone::stored_spelling(word);
+        let gone = self.new_id(&word).filter(|id| self.uni.contains_key(id))?;
         let other = |line: &str| line.split('\t').skip(2).all(|w| w != word);
         Some(self.rebuilt(|ids, c| (!ids.contains(&gone)).then_some(c), other))
     }
 
+    /// The learned words the table lacks, with how many times each was learned, by spelling.
+    pub fn new_words(&self) -> Vec<(&str, u64)> {
+        let mut words: Vec<(&str, u64)> = (self.new_words.iter())
+            .filter_map(|w| Some((w.as_str(), self.learned(self.new_id(w)?))))
+            .filter(|&(_, c)| c > 0)
+            .collect();
+        words.sort_unstable();
+        words
+    }
+
+    /// These counts joined with `other`'s, each n-gram at the larger of its two counts, so taking
+    /// in the same counts twice changes nothing. Joined by spelling, so `other` may be for another
+    /// table.
+    pub fn joined(&self, other: &Personal<'_>) -> Personal<'t> {
+        let mut most: BTreeMap<(String, String), u64> = BTreeMap::new();
+        for line in self.lines().into_iter().chain(other.lines()) {
+            let mut fields = line.splitn(3, '\t');
+            let (Some(n), Some(c), Some(words)) = (fields.next(), fields.next(), fields.next())
+            else {
+                continue;
+            };
+            let Ok(c) = c.parse::<u64>() else {
+                continue;
+            };
+            let count = most.entry((n.to_string(), words.to_string())).or_default();
+            *count = (*count).max(c);
+        }
+        let mut p = Personal::empty(self.table.clone());
+        for ((n, words), c) in most {
+            // Both sides wrote these lines, so each reads back.
+            let _ = p.read_line(format!("{n}\t{c}\t{words}"));
+        }
+        p
+    }
+
     /// A copy with each n-gram that holds a word the table lacks divided by `2^by`, rounded down.
-    fn halved(&self, by: u32) -> Personal<'t> {
+    /// Those `spared` says to keep are kept whole.
+    fn halved(&self, by: u32, spared: impl Fn(u32) -> bool) -> Personal<'t> {
         let keep = |ids: &[u32], c: u64| {
-            if ids.iter().all(|&id| self.own(id)) {
+            if ids.iter().all(|&id| spared(id)) {
                 return Some(c);
             }
             // Only what faded to 0 goes: a line loaded at 0 stays, as a reload keeps it.
@@ -550,6 +602,17 @@ impl<'t> Personal<'t> {
 
     /// Writes what was learned, one n-gram per line with words by spelling.
     pub fn save(&self, out: &mut impl Write) -> std::io::Result<()> {
+        let mut lines = self.lines();
+        lines.sort();
+        writeln!(out, "{HEADER}")?;
+        for line in lines {
+            writeln!(out, "{line}")?;
+        }
+        Ok(())
+    }
+
+    /// The lines of the saved file after its header, unordered.
+    fn lines(&self) -> Vec<String> {
         let name = |id: u32| match id {
             BOS => "<s>",
             EOS => "</s>",
@@ -573,12 +636,7 @@ impl<'t> Personal<'t> {
             lines.push(format!("3\t{c}\t{}\t{}\t{}", name(u), name(v), name(w)));
         }
         lines.extend(self.kept.iter().cloned());
-        lines.sort();
-        writeln!(out, "{HEADER}")?;
-        for line in lines {
-            writeln!(out, "{line}")?;
-        }
-        Ok(())
+        lines
     }
 
     /// Reads a file written by [`Personal::save`], for this table.
@@ -1009,6 +1067,57 @@ mod tests {
         assert!(f.new_weight() > 0, "a kept line must come back");
         assert_eq!(f.new_weight(), again.new_weight());
         assert_eq!(saved(&f), saved(&again));
+    }
+
+    #[test]
+    fn a_pinned_word_keeps_its_counts_and_weighs_nothing_against_the_cap() {
+        let t = table();
+        let mut p = Personal::new(&t);
+        for _ in 0..5 {
+            learn(&mut p, "zorvek");
+            learn(&mut p, "quazzle");
+        }
+        let pinned = HashSet::from(["zorvek".to_string()]);
+        // Only quazzle weighs: 5 halved twice is 1.
+        let f = p.faded_sparing(1, &pinned).unwrap();
+        let text = saved(&f);
+        assert!(text.contains("1\t5\tzorvek\n"), "{text}");
+        assert!(text.contains("1\t1\tquazzle\n"), "{text}");
+        assert!(p.faded_sparing(5, &pinned).is_none());
+    }
+
+    #[test]
+    fn joining_takes_the_larger_count_so_joining_again_changes_nothing() {
+        let t = table();
+        let (mut p, mut q) = (Personal::new(&t), Personal::new(&t));
+        for _ in 0..3 {
+            learn(&mut p, "nhà zorvek");
+        }
+        for _ in 0..5 {
+            learn(&mut q, "nhà zorvek");
+        }
+        learn(&mut q, "gõ");
+        let j = p.joined(&q);
+        let text = saved(&j);
+        for line in ["1\t5\tzorvek", "2\t5\tnhà\tzorvek", "1\t1\tgõ"] {
+            assert!(
+                text.contains(&format!("{line}\n")),
+                "{line} missing from\n{text}"
+            );
+        }
+        assert_eq!(saved(&j.joined(&q)), text);
+        assert_eq!(saved(&q.joined(&p)), text);
+    }
+
+    #[test]
+    fn new_words_are_the_learned_words_the_table_lacks() {
+        let t = table();
+        let mut p = Personal::new(&t);
+        learn(&mut p, "nhà zorvek");
+        learn(&mut p, "zorvek");
+        assert_eq!(p.new_words(), vec![("zorvek", 2)]);
+        assert!(p.forgot("nhà").is_none());
+        assert!(p.forgot("Zorvek").unwrap().new_words().is_empty());
     }
 
     #[test]

@@ -13,7 +13,6 @@ from qtpy.QtCore import QEvent, QItemSelectionModel, QModelIndex, QSignalBlocker
 from qtpy.QtGui import QBrush, QColor, QIcon, QPalette
 from qtpy.QtWidgets import (
     QAbstractItemView,
-    QApplication,
     QCheckBox,
     QGridLayout,
     QHBoxLayout,
@@ -198,21 +197,11 @@ class MacroEditorPage(BaseEditorPage):
         self.table.setAlternatingRowColors(True)
         self.table.setAccessibleName(_("Macros"))
         self.apply_table_style()  # Apply custom table styling
-        # Reachable with Tab, so Space can tick Expand; the arrow keys move between rows.
+        # Reachable with Tab, so Space can tick Expand and Enter loads the row into the editor.
         self.table.setFocusPolicy(Qt.StrongFocus)
         self.table.setTabKeyNavigation(False)
         self.table.installEventFilter(self)
         self.table.cellClicked.connect(self._on_cell_clicked)
-        # Arrow keys load the row; focus entering the table only picks one, so the draft stays.
-        self.table.currentCellChanged.connect(
-            lambda row, column, before, _before_col: (
-                row != before
-                and before >= 0
-                and not self._filling
-                and not (column == EXPAND and QApplication.mouseButtons())
-                and self.on_row_selected(row, KEY)
-            )
-        )
         self.table.itemChanged.connect(self._on_cell_changed)
         content_layout.addWidget(self.table)
 
@@ -420,13 +409,15 @@ class MacroEditorPage(BaseEditorPage):
         self._paint_rows()
 
     def eventFilter(self, watched, event):
+        if watched is not self.table or event.type() != QEvent.KeyPress:
+            return super().eventFilter(watched, event)
+        row = self.table.currentRow()
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter):
+            if row >= 0 and not self.table.isRowHidden(row):
+                self.on_row_selected(row, KEY)
+            return True
         # Space ticks Expand from any cell of the row, as the row is what the user moved to.
-        if (
-            watched is self.table
-            and event.type() == QEvent.KeyPress
-            and event.key() == Qt.Key_Space
-        ):
-            row = self.table.currentRow()
+        if event.key() == Qt.Key_Space:
             item = None if self.table.isRowHidden(row) else self.table.item(row, EXPAND)
             if item and self._builtin(row) and item.flags() & Qt.ItemIsEnabled:
                 checked = item.checkState() == Qt.Checked

@@ -435,7 +435,30 @@ class QtPageTest(unittest.TestCase):
         self.assertIs(app.focusWidget(), page.table)
         self.assertEqual((page.input_key.text(), page.input_val.text()), ("hn", "Hà Nội"))
         QTest.keyClick(page.table, Qt.Key_Down)
-        self.assertNotEqual(page.input_key.text(), "hn")
+        self.assertEqual((page.input_key.text(), page.input_val.text()), ("hn", "Hà Nội"))
+        QTest.keyClick(page.table, Qt.Key_Return)
+        row = page.table.currentRow()
+        self.assertEqual(page.input_key.text(), page.table.item(row, KEY).text())
+
+    def test_enter_loads_the_only_search_hit(self):
+        page = self.page(engine_with_macros(macros=[("kg", "khô gà"), ("hn", "Hà Nội")]))
+        page.show()
+        self.addCleanup(page.close)
+        page.activateWindow()
+        page.search_input.setText("Hà Nội")
+        page.table.setFocus(Qt.TabFocusReason)
+        app.processEvents()
+        QTest.keyClick(page.table, Qt.Key_Return)
+        self.assertEqual((page.input_key.text(), page.input_val.text()), ("hn", "Hà Nội"))
+
+    def test_move_down_keeps_the_draft(self):
+        page = self.page(engine_with_macros(macros=[("kg", "khô gà"), ("hn", "Hà Nội")]))
+        page.table.selectRow(0)
+        page.on_row_selected(0, KEY)
+        page.input_val.setText("khô gà xé")
+        page.btn_down.click()
+        self.assertEqual(page.table.item(1, KEY).text(), "kg")
+        self.assertEqual((page.input_key.text(), page.input_val.text()), ("kg", "khô gà xé"))
 
     def test_tab_stops_at_the_table_and_goes_on(self):
         page = self.page(engine_with_macros())

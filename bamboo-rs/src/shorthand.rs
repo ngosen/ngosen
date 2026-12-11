@@ -75,8 +75,8 @@ impl Kept {
         let mark = read_forgets(path)?;
         let forgotten = match self.forgets_seen {
             Some(seen) => seen != mark,
-            // Counts made while the file could not be read may be from before a forget.
-            None => self.torn || !self.unsaved.keys.is_empty(),
+            // Counts made while the file could not be read may be from before a forget, if any.
+            None => mark > 0 && (self.torn || !self.unsaved.keys.is_empty()),
         };
         if forgotten {
             self.taken_back.clear();
@@ -1201,6 +1201,20 @@ mod tests {
         fs::remove_dir(forgets_path(&path)).unwrap();
         forget_file(&path).unwrap();
         assert_eq!(s.get("ko"), Some("không"));
+    }
+
+    #[test]
+    fn counts_made_while_the_forgets_file_was_unreadable_stay_with_no_forget() {
+        let dir = TempDir::new("kept-forgets-none-yet");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(forgets_path(&path)).unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        fs::remove_dir(forgets_path(&path)).unwrap();
+        assert_eq!(s.get("ko"), None);
     }
 
     #[test]

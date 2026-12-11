@@ -1126,3 +1126,17 @@ fn a_file_of_own_words_without_its_header_adds_nothing() {
     s.load_mine().unwrap();
     assert!(new_words(&s).is_empty());
 }
+
+#[test]
+fn a_forgotten_word_leaves_the_file_of_words_used_lately() {
+    let dir = TempDir::new("forget-word-recent");
+    let s = store(&dir.0);
+    s.learning
+        .teach(&mut lock(&s.dictionary), &[Some("zorvek"), Some("quazzle")]);
+    s.save_all(sync).unwrap();
+    let recent = || fs::read_to_string(recency_path(&s.path)).unwrap_or_default();
+    assert!(recent().contains("zorvek"));
+    assert_eq!(s.forget_word("zorvek"), Ok(true));
+    assert!(!recent().contains("zorvek"), "{}", recent());
+    assert!(recent().contains("quazzle"));
+}

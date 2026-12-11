@@ -327,11 +327,13 @@ class Window(Adw.ApplicationWindow):
             self._show(Adw.Toast(title=failed, timeout=0))
             return
         ok = write()
+        # Learned words go in only once the settings did, as Undo cannot take them out.
+        extra = note() if note and ok else ""
         # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
         self.reload()
         self._undo_to = before
         # Undo is the only way back from replacing whole lists, so it stays until closed.
-        line = " ".join(filter(None, [done if ok else failed, note() if note else ""]))
+        line = " ".join(filter(None, [done if ok else failed, extra]))
         toast = Adw.Toast(title=line, timeout=0)
         self._show(self._with_undo(toast))
 

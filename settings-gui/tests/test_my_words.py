@@ -76,6 +76,11 @@ class NewWordsTest(Folder):
             learned.NewWords(self.fake).entries(), ([("gemini", 4), ("zorvek", 1)], None)
         )
 
+    def test_the_users_own_words_are_not_offered_to_forget(self):
+        my_words.write(self.file, ["công ty Gemini"])
+        self.fake.ngosen_answers = {"LearnedNewWords": (True, "gemini\t4\nzorvek\t1\nzz\t²")}
+        self.assertEqual(learned.NewWords(self.fake, self.file).entries(), ([("zorvek", 1)], None))
+
     def test_with_guessing_closed_they_cannot_be_listed(self):
         self.fake.ngosen_answers = {"LearnedNewWords": (False, "")}
         found, why = learned.NewWords(self.fake).entries()
@@ -144,6 +149,23 @@ class ExportTest(Folder):
         self.assertTrue(done)
         self.assertEqual(my_words.read(self.file), ["gemini", "công ty"])
         self.assertEqual(sent, [("ReloadMyWords",), ("ImportLearned", SAVED)])
+
+    def test_a_file_with_nothing_to_take_in_says_so(self):
+        dictionary = learned.DICTIONARY_HEADER + "\nmalformed row\n1\t²\tzorvek\n"
+        done, line = learned.Learned(self.fake, self.learned_file).take_in(
+            {"dictionary": dictionary}
+        )
+        self.assertFalse(done)
+        self.assertIn("no learned words", line)
+        self.assertEqual(getattr(self.fake, "ngosen_calls", []), [])
+
+    def test_a_file_someone_holds_open_does_not_get_the_new_words(self):
+        with open(self.out, "w") as f:
+            f.write("{}")
+        with open(self.out) as held:
+            self.assertTrue(learned.Learned(self.fake, self.learned_file).export(self.out)[0])
+            self.assertEqual(held.read(), "{}")
+        self.assertEqual(mode(self.out), 0o600)
 
     def test_taking_in_with_guessing_closed_says_what_to_do(self):
         self.fake.ngosen_answers = {"ImportLearned": ("closed", "")}

@@ -327,7 +327,13 @@ impl DiacriticsStore {
     /// once, so neither a restart nor another process brings it back. Returns whether it was
     /// learned.
     pub fn forget_word(&self, word: &str) -> Result<bool, String> {
-        self.change_and_write(|dictionary| dictionary.forget_word(word))
+        let forgot = self.change_and_write(|dictionary| dictionary.forget_word(word))?;
+        if forgot {
+            // The file of words used lately names it too, and keeps only words still known.
+            self.learning.recency_unsaved();
+            self.save_all(SyncJob::sync)?;
+        }
+        Ok(forgot)
     }
 
     /// Takes in a saved dictionary, each n-gram at the larger of its count here and there, and

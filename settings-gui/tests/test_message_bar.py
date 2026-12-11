@@ -336,6 +336,17 @@ class LifeTest(WindowCase):
             self.window.message_bar.close_button.click()
             self.assertTrue(self.window.message_bar.isHidden(), kwargs)
 
+    def test_learned_words_go_in_only_after_the_settings_did(self):
+        taken = []
+        note = lambda: taken.append(True) or "Learned words added."  # noqa: E731
+        with mock.patch("ui.main_window.settings_snapshot.take", return_value={}):
+            self.window._replace_all(lambda: False, "Restored.", "Could not restore.", note)
+            self.assertEqual(taken, [])
+            self.assertEqual(self.window.message_label.text(), "Could not restore.")
+            self.window._replace_all(lambda: True, "Restored.", "Could not restore.", note)
+        self.assertEqual(taken, [True])
+        self.assertEqual(self.window.message_label.text(), "Restored. Learned words added.")
+
     def test_defaults_stay_until_closed(self):
         with mock.patch("ui.main_window.confirm", return_value=True):
             self.window.on_restore_defaults()

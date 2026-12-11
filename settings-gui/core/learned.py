@@ -5,6 +5,7 @@
 
 import json
 import os
+import tempfile
 from collections import namedtuple
 
 from i18n import _
@@ -110,7 +111,8 @@ def phrases(text):
     # The first line names the format.
     for line in text.splitlines()[1:]:
         fields = line.split("\t")
-        if len(fields) < 3 or fields[0] not in ("1", "2", "3") or not fields[1].isdigit():
+        count = fields[1] if len(fields) > 1 else ""
+        if len(fields) < 3 or fields[0] not in ("1", "2", "3") or not _is_count(count):
             continue
         words = fields[2:]
         # A start or end alone counts runs, not anything typed.
@@ -278,6 +280,10 @@ class Learned:
             if not added:
                 return False, line
         if not phrases(data.get("dictionary", "")):
+            if not mine:
+                return False, _("Could not add the learned words: {}").format(
+                    _("the file holds no learned words")
+                )
             return True, _("Added what the file holds.")
         try:
             result, error = self.dbus.call_ngosen("ImportLearned", data["dictionary"])
@@ -315,13 +321,21 @@ class Learned:
         )
 
 
+def _is_count(text):
+    return text.isascii() and text.isdigit()
+
+
 def write_private(file, data):
     """Writes data as JSON that only the user can read: it can show what was typed."""
-    descriptor = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    # A file that was already there keeps its mode through O_CREAT.
-    os.fchmod(descriptor, 0o600)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    # A new file, not one already there that others may hold open, renamed over the old one.
+    descriptor, unfinished = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(file)))
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        os.replace(unfinished, file)
+    except BaseException:
+        os.unlink(unfinished)
+        raise
 
 
 def checked(data):
@@ -350,10 +364,12 @@ def load(file):
 
 
 class NewWords:
-    """Words Đoán dấu learned that its table lacks: the ones a slip can teach it."""
+    """Words Đoán dấu learned that its table lacks: the ones a slip can teach it. The user's own
+    words are left out: forgetting one would bring it back from their file."""
 
-    def __init__(self, dbus):
+    def __init__(self, dbus, my_words_file=None):
         self.dbus = dbus
+        self.my_words_file = my_words_file or my_words.path()
 
     def entries(self):
         """([(word, count)], None), or (None, a line saying why they cannot be shown)."""
@@ -368,10 +384,15 @@ class NewWords:
             )
         if not open_:
             return None, _("Turn on Đoán dấu or Fix mistyped words to see the new words.")
+        try:
+            phrases = my_words.read(self.my_words_file)
+        except OSError:
+            phrases = []
+        mine = {word.casefold() for phrase in phrases for word in phrase.split()}
         found = []
         for line in str(listing).splitlines():
             word, _sep, count = line.partition("\t")
-            if word and count.isdigit():
+            if word and _is_count(count) and word.casefold() not in mine:
                 found.append((word, int(count)))
         return found, None
 

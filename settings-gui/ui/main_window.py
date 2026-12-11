@@ -503,11 +503,13 @@ class NgoSenSettingsWindow(QMainWindow):
             self._show_message(failed, error=True)
             return
         ok = write()
+        # Learned words go in only once the settings did, as Undo cannot take them out.
+        extra = note() if note and ok else ""
         # Even a partial write changed fcitx5, so the pages show what it holds and undo stays.
         self.reload_pages()
         self._undo_to = before
         # Undo is the only way back from replacing whole lists, so it stays until closed.
-        line = " ".join(filter(None, [done if ok else failed, note() if note else ""]))
+        line = " ".join(filter(None, [done if ok else failed, extra]))
         self._show_message(line, undo=True, error=not ok, keep=True)
 
     def _modified_pages(self):

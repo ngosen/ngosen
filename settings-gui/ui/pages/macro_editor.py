@@ -13,6 +13,7 @@ from qtpy.QtCore import QEvent, QItemSelectionModel, QModelIndex, QSignalBlocker
 from qtpy.QtGui import QBrush, QColor, QIcon, QPalette
 from qtpy.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QGridLayout,
     QHBoxLayout,
@@ -201,10 +202,13 @@ class MacroEditorPage(BaseEditorPage):
         self.table.setFocusPolicy(Qt.StrongFocus)
         self.table.setTabKeyNavigation(False)
         self.table.installEventFilter(self)
-        self.table.cellClicked.connect(self.on_row_selected)
+        self.table.cellClicked.connect(self._on_cell_clicked)
         self.table.currentCellChanged.connect(
-            lambda row, _col, before, _before_col: (
-                row != before and not self._filling and self.on_row_selected(row, KEY)
+            lambda row, column, before, _before_col: (
+                row != before
+                and not self._filling
+                and not (column == EXPAND and QApplication.mouseButtons())
+                and self.on_row_selected(row, KEY)
             )
         )
         self.table.itemChanged.connect(self._on_cell_changed)
@@ -689,6 +693,11 @@ class MacroEditorPage(BaseEditorPage):
         else:
             self.btn_add.setIcon(QIcon.fromTheme("list-add"))
             self.btn_add.setText(_("Add"))
+
+    def _on_cell_clicked(self, row, column):
+        # Ticking Expand must not throw away what the user is typing in the editor.
+        if column != EXPAND:
+            self.on_row_selected(row, column)
 
     def on_row_selected(self, row, column):
         key_item = self.table.item(row, KEY)

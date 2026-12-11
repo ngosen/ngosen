@@ -395,6 +395,24 @@ class QtPageTest(unittest.TestCase):
         QTest.keyClick(page.table, Qt.Key_Space)
         self.assertEqual(len(fake.asked), asked)
 
+    def test_clicking_expand_leaves_the_editor_alone(self):
+        fake = engine_with_macros(macros=[("kg", "khô gà")])
+        page = self.page(fake)
+        page.resize(700, 600)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        page.input_key.setText("hn")
+        page.input_val.setText("Hà Nội")
+        row = self.row_of(page, "ae")
+        page.table.scrollToItem(page.table.item(row, EXPAND))
+        cell = page.table.visualItemRect(page.table.item(row, EXPAND))
+        QTest.mouseClick(page.table.viewport(), Qt.LeftButton, Qt.NoModifier, cell.center())
+        self.assertEqual((page.input_key.text(), page.input_val.text()), ("hn", "Hà Nội"))
+        value = page.table.visualItemRect(page.table.item(row, VALUE))
+        QTest.mouseClick(page.table.viewport(), Qt.LeftButton, Qt.NoModifier, value.center())
+        self.assertEqual((page.input_key.text(), page.input_val.text()), ("ae", "anh em"))
+
     def test_tab_stops_at_the_table_and_goes_on(self):
         page = self.page(engine_with_macros())
         page.show()

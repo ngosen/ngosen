@@ -512,6 +512,18 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(main.toast.get_title(), "Could not change “ko”: No space left on device")
         self.assertFalse(self.builtin(main.macros, "ko")[1].get_active())
 
+    def test_the_rows_follow_the_macro_switch_changed_elsewhere(self):
+        dbus = ChatEngine()
+        dbus.sub_configs["ngosen-macro"] = [{"Key": "dc", "Value": "đi chơi"}]
+        page = window.Window(None, dbus).macros
+        self.assertFalse(self.builtin(page, "dc")[1].get_sensitive())
+        # Turned off from the tray menu, which the page hears of on its next refresh.
+        dbus.values["EnableMacro"] = "False"
+        page.refresh_status()
+        self.assertFalse(page.switches["EnableMacro"].get_active())
+        self.assertTrue(self.builtin(page, "dc")[1].get_sensitive())
+        self.assertTrue(self.list_rows(page)[0][0].has_css_class("dim-label"))
+
     def test_a_switched_off_macro_does_not_hide_the_built_in_one(self):
         dbus = ChatEngine()
         dbus.sub_configs["ngosen-macro"] = [{"Key": "dc", "Value": "đi chơi"}]

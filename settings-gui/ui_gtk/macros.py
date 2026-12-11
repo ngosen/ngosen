@@ -29,6 +29,7 @@ class MacroPage:
         self.show_message = show_message
         self.chat = chat_shorthand.ChatShorthand(table.dbus)
         self.chat_entries = None
+        self._drawn = None
         self.filter = "all"
         self._syncing = False
         self.page = Adw.PreferencesPage(
@@ -88,7 +89,9 @@ class MacroPage:
         entries, why = self.chat.entries()
         self.chat_why.set_label(why or "")
         self.chat_why.set_visible(bool(why))
-        if entries != self.chat_entries:
+        # The switches decide which rows are dimmed or hidden by a macro of the user's.
+        drawn = (entries, self.table.options["EnableMacro"], self.table.options["ChatShorthand"])
+        if drawn != self._drawn:
             self.chat_entries = entries
             self.refresh()
 
@@ -318,6 +321,11 @@ class MacroPage:
             self.list.append(self._builtin_row(entry, entry.key.lower() in own))
         self.count_line.set_label(
             chat_shorthand.count_line(len(self.table.entries), self.chat_entries)
+        )
+        self._drawn = (
+            self.chat_entries,
+            self.table.options["EnableMacro"],
+            self.table.options["ChatShorthand"],
         )
         self._check()
 

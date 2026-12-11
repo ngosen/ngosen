@@ -1841,18 +1841,20 @@ impl Diacritics {
             self.last_pick = 0;
         }
         self.later_fix = false;
-        // The words of one commit, as a macro's, end together, through the key that ends them.
-        if text.contains(char::is_alphabetic) {
-            self.own_ends = self.run.as_ref().map_or(0, Run::len);
-        }
         let reopened = self.reopened.take();
         let last = text.rfind(char::is_alphabetic);
         let tail = last.map(|i| text[i..].chars().skip(1).collect());
-        let mut open = false;
+        let (mut open, mut brought_words) = (false, false);
         for piece in text.split_inclusive(|c: char| !c.is_alphabetic()) {
             let word = piece.trim_end_matches(|c: char| !c.is_alphabetic());
             let after = piece[word.len()..].to_string();
             if !word.is_empty() {
+                // The words of one commit, as a macro's, end together, through the key that ends
+                // them; a stop before the first is still the key after the word before.
+                if !brought_words {
+                    self.own_ends = self.run.as_ref().map_or(0, Run::len);
+                    brought_words = true;
+                }
                 let taken_back = !open && reopened.as_ref().is_some_and(|(w, _)| w == word);
                 let on_keys = on_keys.filter(|_| keys.is_some() && !taken_back);
                 self.push(word, keys, written || taken_back, on_keys, near);

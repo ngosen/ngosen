@@ -3132,6 +3132,24 @@ fn a_word_ending_a_full_run_keeps_its_own_end_when_the_next_word_rolls_it_over()
 }
 
 #[test]
+fn a_macro_that_begins_with_a_stop_is_the_key_after_the_word_before() {
+    for whole in [false, true] {
+        let field = |words: &[(&str, char)]| {
+            let mut e = engine_on(&real_dictionary());
+            e.set_whole_run(whole);
+            e.macro_enabled = true;
+            e.macro_table = macro_table(&[("zz", ". xin")]);
+            let mut field = String::new();
+            type_text(&mut e, &mut field, words);
+            field
+        };
+        // As `ta ban .` typed: the stop is the key right after `ban`, which may still mark it.
+        let expanded = field(&[("ta", ' '), ("ban", ' '), ("zz", ' ')]);
+        assert_eq!(expanded, "ta bản . xin ", "whole run: {whole}");
+    }
+}
+
+#[test]
 fn the_words_of_a_macro_ended_by_enter_end_together() {
     let mut e = engine_on(&real_dictionary());
     e.macro_enabled = true;

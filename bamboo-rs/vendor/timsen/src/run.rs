@@ -1,7 +1,7 @@
 //! What an input method changes in the field when a word ends: the run as it is shown, against the
 //! run as it is guessed.
 
-use crate::{Choices, Fix, MARKS_MARGIN, Nearby, ToneStyle, Typing, tone};
+use crate::{Choices, Fix, FixScoring, MARKS_MARGIN, Nearby, ToneStyle, Typing, tone};
 
 /// One change to the field: syllables `first..first + old.len()` of the run read `old` and become
 /// `new`, as long. The input method checks `old` against the field before it deletes anything, and
@@ -91,6 +91,24 @@ impl Held {
     }
 }
 
+/// How far a fix must win over keeping the syllable, and over the next word.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Margins {
+    keep: f64,
+    runner: f64,
+}
+
+impl Margins {
+    fn passes(&self, fix: &Fix) -> bool {
+        // One margin for both reads the fix's margin, so that `fixing` decides as it always has.
+        if self.keep == self.runner {
+            fix.margin >= self.keep
+        } else {
+            fix.over_keep >= self.keep && fix.over_runner >= self.runner
+        }
+    }
+}
+
 /// A syllable left as typed that the next word may still fix, with the words near its keys (each
 /// with its cost and its bonus for that decision), and whether those differ from it only in marks
 /// ([`Run::push_marks`]).
@@ -116,7 +134,8 @@ pub struct Run<'t> {
     fixed: Vec<Option<String>>,
     raw_confidence: f64,
     keep_shown: bool,
-    fix_margin: Option<f64>,
+    fix_margin: Option<Margins>,
+    scoring: FixScoring,
     fix_again: bool,
     waiting: Option<Waiting>,
 }
@@ -136,6 +155,7 @@ impl<'t> Run<'t> {
             raw_confidence,
             keep_shown: false,
             fix_margin: None,
+            scoring: FixScoring::default(),
             fix_again: false,
             waiting: None,
         };
@@ -146,9 +166,34 @@ impl<'t> Run<'t> {
     }
 
     /// How far a fix must win by ([`crate::Typing::fix`]), or `None`, the default, to fix nothing.
-    /// [`FIX_MARGIN`] is the margin measured to be safe.
+    /// [`FIX_MARGIN`] is the margin measured to be safe. Replaces margins set by
+    /// [`Run::fixing_split`].
     pub fn fixing(mut self, margin: Option<f64>) -> Run<'t> {
-        self.fix_margin = margin;
+        self.fix_margin = margin.map(|m| Margins { keep: m, runner: m });
+        self
+    }
+
+    /// Turns fixing on with one margin over keeping the syllable ([`Fix::over_keep`]) and another
+    /// over the next word ([`Fix::over_runner`]): with many candidates, two real words close in
+    /// score should need a clear winner, while a syllable nothing knows needs little to lose.
+    /// [`Run::fixing`] with `m` is both at `m`. Fixes of words that differ only in marks
+    /// ([`Run::push_marks`]) still need [`MARKS_MARGIN`].
+    pub fn fixing_split(mut self, keep: f64, runner: f64) -> Run<'t> {
+        self.fix_margin = Some(Margins { keep, runner });
+        self
+    }
+
+    /// What keeping a syllable nothing knows loses from its score when the run weighs fixing it
+    /// ([`FixScoring::keep_penalty`]), or `None`, the default, for nothing.
+    pub fn keep_penalty(mut self, penalty: Option<f64>) -> Run<'t> {
+        self.scoring.keep_penalty = penalty.unwrap_or(0.0);
+        self
+    }
+
+    /// The least share of the table's words a word given to [`Run::push_nearby`] must be to fix
+    /// ([`FixScoring::nearby_share`]), or `None`, the default, for [`crate::NEARBY_SHARE`].
+    pub fn nearby_share(mut self, share: Option<f64>) -> Run<'t> {
+        self.scoring.nearby_share = share.unwrap_or(crate::NEARBY_SHARE);
         self
     }
 
@@ -174,7 +219,10 @@ impl<'t> Run<'t> {
     /// A word that ended, shown as typed. A syllable nothing knows is fixed now, from the words
     /// before it, when a fix wins by the margin; a later [`Run::change`] shows it.
     pub fn push(&mut self, syllable: &str) {
-        self.push_fixing(syllable, |typing, last| typing.fix(last, false));
+        let scoring = self.scoring;
+        self.push_fixing(syllable, |typing, last| {
+            typing.fix_with(last, false, &scoring)
+        });
     }
 
     /// Whether [`Run::push_nearby`] could fix `syllable`: fixing is on and nothing knows the
@@ -194,8 +242,9 @@ impl<'t> Run<'t> {
     /// are the words that keys near the ones typed would have shown. A syllable nothing knows is
     /// fixed to one of those ([`Typing::fix_nearby`]) and to nothing else.
     pub fn push_nearby(&mut self, syllable: &str, nearby: &[Nearby<'_>]) {
+        let scoring = self.scoring;
         self.push_fixing(syllable, |typing, last| {
-            typing.fix_nearby(last, false, nearby)
+            typing.fix_nearby_with(last, false, nearby, &scoring)
         });
         let at = self.shown.len() - 1;
         if self.fixed[at].is_none() && !nearby.is_empty() {
@@ -265,7 +314,10 @@ impl<'t> Run<'t> {
                 true => {
                     (self.typing.fix_marks(i, false, &nearby)).filter(|f| f.margin >= MARKS_MARGIN)
                 }
-                false => (self.typing.fix_nearby(i, false, &nearby)).filter(|f| f.margin >= m),
+                false => (self
+                    .typing
+                    .fix_nearby_with(i, false, &nearby, &self.scoring))
+                .filter(|f| m.passes(f)),
             })
             .and_then(|f| fix_case(&typed, &f.word));
         if let Some(fix) = fix {
@@ -296,7 +348,7 @@ impl<'t> Run<'t> {
         let mut given = syllable.to_string();
         let last = self.typing.len() - 1;
         let fix = (self.fix_margin)
-            .and_then(|m| fix(&self.typing, last).filter(|f| f.margin >= m))
+            .and_then(|m| fix(&self.typing, last).filter(|f| m.passes(f)))
             .and_then(|f| fix_case(syllable, &f.word));
         if let Some(fix) = fix {
             given = fix;
@@ -499,6 +551,7 @@ impl<'t> Run<'t> {
             raw_confidence: self.raw_confidence,
             keep_shown: self.keep_shown,
             fix_margin: self.fix_margin,
+            scoring: self.scoring,
             fix_again: self.fix_again,
             waiting: None,
         }

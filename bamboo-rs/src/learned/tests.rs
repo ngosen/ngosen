@@ -1002,3 +1002,40 @@ fn a_list_file_with_another_first_line_is_still_written_over() {
     let text = fs::read_to_string(corrections_path(&s.path)).unwrap();
     assert!(text.starts_with("ngosen-corrections 1\n"), "{text}");
 }
+
+#[test]
+fn a_store_that_could_not_read_a_list_at_open_reads_it_again() {
+    let dir = TempDir::new("open-unread");
+    let path = dir.0.join("learned");
+    fs::create_dir_all(corrections_path(&path)).unwrap();
+    settle();
+    let tiny = Table::from_bytes(include_bytes!("../engine/tiny.timsen").to_vec()).unwrap();
+    let s = DiacriticsStore::open(tiny, String::new(), path);
+    assert_ne!(s.reload_if_changed(), Ok(false));
+}
+
+#[test]
+fn a_recency_file_of_a_newer_version_that_is_not_text_is_left_alone() {
+    let dir = TempDir::new("newer-recency-bytes");
+    let s = store(&dir.0);
+    let newer: &[u8] = b"ngosen-recency 2\nclock\t5\n\xff\n";
+    fs::write(recency_path(&s.path), newer).unwrap();
+    s.learning.teach(&mut lock(&s.dictionary), &[Some("sen")]);
+    let _ = s.save_all(sync);
+    assert_eq!(fs::read(recency_path(&s.path)).unwrap(), newer);
+}
+
+#[test]
+fn a_store_is_read_again_when_another_replaced_a_settled_file() {
+    let dir = TempDir::new("changed-settled");
+    let (a, b) = (store(&dir.0), store(&dir.0));
+    learn(&b);
+    b.save_now(sync).unwrap();
+    settle();
+    a.reload().unwrap();
+    assert_eq!(a.reload_if_changed(), Ok(false));
+    learn_correction(&b);
+    b.save_now(sync).unwrap();
+    assert_eq!(a.reload_if_changed(), Ok(true));
+    assert_eq!(a.learning.correction("cvais").as_deref(), Some("cái"));
+}

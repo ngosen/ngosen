@@ -108,7 +108,10 @@ impl DiacriticsStore {
         let held = dir
             .is_none_or(Path::is_dir)
             .then(|| lock_files(&path, false));
-        let mut forgets = read_forgets(&path).unwrap_or_default();
+        let forgets_read = read_forgets(&path);
+        // A check on focus may skip only what was read whole.
+        let mut read_whole = matches!(held, Some(Ok(_))) && forgets_read.is_ok();
+        let mut forgets = forgets_read.unwrap_or_default();
         if forgets.pending
             && matches!(held, Some(Ok(_)))
             && finish_forget(&path, &forgets.count).is_ok()
@@ -122,9 +125,11 @@ impl DiacriticsStore {
             dictionary.clear();
         } else {
             load_recency(&learning, &path);
-            learning.take_in(read_lists(&path).0);
+            let (lists, unread) = read_lists(&path);
+            read_whole &= unread.is_empty() && dictionary.problem().is_none();
+            learning.take_in(lists);
         }
-        let seen = (matches!(held, Some(Ok(_))) && !forgets.pending)
+        let seen = (read_whole && !forgets.pending)
             .then(|| Seen::now(&path))
             .flatten();
         drop(held);
@@ -382,7 +387,10 @@ impl Files {
                 self.learning.recency_to_save(&dictionary.snapshot())
             };
             let path = recency_path(&self.path);
-            let newer = || fs::read_to_string(&path).is_ok_and(|t| Learning::recency_is_newer(&t));
+            let newer = || {
+                fs::read(&path)
+                    .is_ok_and(|b| Learning::recency_is_newer(&String::from_utf8_lossy(&b)))
+            };
             if let Some(text) = text {
                 let saved = match newer() {
                     true => Err(io::Error::new(ErrorKind::InvalidData, NEWER)),

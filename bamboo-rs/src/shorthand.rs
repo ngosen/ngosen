@@ -413,11 +413,18 @@ impl Shorthand {
         change.apply_to(&mut counts);
         if matches!(file, Ok(None)) && kept.leaves_file {
             kept.taken_back = counts;
-            match change {
+            match &change {
                 // With no file, nothing is left for one made later to lose.
-                Change::Forget => kept.unsaved = Unsaved::default(),
+                Change::Forget => {
+                    kept.unsaved = Unsaved::default();
+                    kept.torn = false;
+                }
                 // Made into the file once another program makes it.
-                Change::Count(..) => kept.unsaved.add(&change),
+                Change::Count(..) if hold => kept.unsaved.add(&change),
+                // Not held, so the key's own steps go too, or they would make it again.
+                Change::Count(key, _) => {
+                    kept.unsaved.keys.remove(key);
+                }
             }
             return told;
         }
@@ -1227,6 +1234,23 @@ mod tests {
         // Another program makes the file after the forget.
         fs::write(&path, "dc\t2\n").unwrap();
         assert_eq!(s.get("dc"), None);
+    }
+
+    #[test]
+    fn expanding_again_without_a_file_leaves_counts_made_later() {
+        let dir = TempDir::new("kept-expand-no-file");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        let s = shorthand(true);
+        s.set_creating_file(false);
+        s.keep_in(&path);
+        s.taken_back("ko");
+        s.taken_back("ko");
+        s.expand_again("ko").unwrap();
+        assert_eq!(s.get("ko"), Some("không"));
+        // Another program keeps it after that.
+        fs::write(&path, "ko\t2\n").unwrap();
+        assert_eq!(s.get("ko"), None);
     }
 
     #[test]

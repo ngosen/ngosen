@@ -6,6 +6,7 @@ use std::panic::RefUnwindSafe;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use super::LearningMode;
 use crate::learned::DiacriticsStore;
 
 /// Đoán dấu's word table and what it learned from the user, which every field shares. Cheap to
@@ -63,10 +64,22 @@ impl Store {
         table.set_extras(extras).is_ok()
     }
 
-    /// Turns learning on or off in every field; a sentence begun while it changes learns nothing.
-    /// The Linux addon learns while its learning switch is on and Đoán dấu or slip fixing is on.
+    /// Turns learning on or off in every field, as [`Store::set_learning_mode`] with
+    /// [`LearningMode::Learn`] or [`LearningMode::Off`]. The Linux addon learns while its learning
+    /// switch is on and Đoán dấu or slip fixing is on.
     pub fn set_learning(&self, on: bool) {
         self.0.learning.set(on);
+    }
+
+    /// Sets how every field treats what was learned; a sentence begun while learning starts or
+    /// stops learns nothing. Off drops this store's counts toward keeping a word as typed and
+    /// toward a correction, which its next save takes out of the files, so only one store on
+    /// them should use it. Where several do, as one per app on Windows, use
+    /// [`LearningMode::Learn`] while the user's learning switch is on, and
+    /// [`LearningMode::Frozen`] while it is off, in apps that never learn and before the settings
+    /// are read; the two can change places any number of times.
+    pub fn set_learning_mode(&self, mode: LearningMode) {
+        self.0.learning.set_mode(mode);
     }
 
     /// Why the personal file did not load; None when it did.

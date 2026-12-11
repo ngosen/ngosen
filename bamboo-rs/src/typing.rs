@@ -19,6 +19,7 @@ use crate::text::{only_adds_marks, only_adds_tone};
 
 mod expand;
 mod store;
+pub use crate::engine::LearningMode;
 pub use expand::{ChatShorthand, Macros};
 pub use store::Store;
 

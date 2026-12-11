@@ -373,10 +373,11 @@ fn forgetting_the_chat_file_empties_it_in_place() {
 }
 
 #[test]
-fn forgetting_a_chat_file_that_is_not_there_makes_nothing() {
+fn forgetting_a_chat_file_without_its_directory_fails_and_makes_nothing() {
     let dir = std::env::temp_dir().join(format!("ngosen-forget-chat-none-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    assert!(ChatShorthand::forget_file(&dir.join("kept")).is_ok());
+    // A program waiting for the file there could not be told.
+    assert!(ChatShorthand::forget_file(&dir.join("kept")).is_err());
     assert!(!dir.exists());
 }
 
@@ -447,6 +448,27 @@ fn a_chat_forget_in_one_program_reaches_another() {
     std::fs::remove_dir(&path).unwrap();
     other.forget().unwrap();
     one.0.taken_back("dc");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t1\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_chat_count_waits_while_the_forgets_file_cannot_be_read() {
+    let (dir, path) = failing_chat_file("chat-forgets-unreadable");
+    let open = ChatShorthand::open(Some(&path));
+    take_back_ko(&open);
+    take_back_ko(&open);
+    std::fs::remove_dir(&path).unwrap();
+    ChatShorthand::forget_file(&path).unwrap();
+    let forgets = dir.join("kept.forgets");
+    std::fs::remove_file(&forgets).unwrap();
+    std::fs::create_dir(&forgets).unwrap();
+    // Whether `ko` was forgotten cannot be told, so it is not written.
+    open.0.taken_back("dc");
+    assert!(!path.exists());
+    std::fs::remove_dir(&forgets).unwrap();
+    std::fs::write(&forgets, "1\n").unwrap();
+    open.0.taken_back("dc");
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t1\n");
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -89,7 +89,8 @@ impl ChatShorthand {
 
     /// Forgets the counts kept in the file at `path` without opening it, emptying the file in
     /// place, and tells the programs that have it open, those waiting for the file included. Only
-    /// `<path>.forgets` may be made, never the file or the directory.
+    /// `<path>.forgets` may be made, never the file or the directory; fails when that cannot be
+    /// written, as with no directory.
     pub fn forget_file(path: &Path) -> io::Result<()> {
         crate::shorthand::forget_file(path)
     }

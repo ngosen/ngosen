@@ -5,7 +5,7 @@
 //! Đoán dấu for one field: the run of words since it started, guessed by the personal dictionary
 //! every field shares, and the changes the front end applies to what the field shows.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
@@ -14,6 +14,7 @@ use timsen::{
     ToneStyle, shows_keys_at,
 };
 
+use super::learned_lists::{CORRECTED_AFTER, LearnedLists, Part, could_be_corrected};
 use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, SWAP_BONUS, TOUCH_BONUS, WordNear};
 use super::offered;
 use super::recency::Recency;
@@ -27,12 +28,6 @@ const MEANT_AFTER: u8 = 3;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 2;
-/// How many times in a row a word is reopened and typed over as the same word before it is
-/// corrected so at its word end.
-const CORRECTED_AFTER: u8 = 2;
-/// The first line of the file corrections are kept in.
-const CORRECTIONS_HEADER: &str = "ngosen-corrections 1";
-const KEPT_HEADER: &str = "ngosen-kept 1";
 /// What the counts of the learned words the table lacks may add up to before they are halved: a
 /// slip left alone fades, while a word typed on is learned again.
 pub const NEW_WORDS_CAP: u64 = 260;
@@ -127,12 +122,6 @@ fn carries_mark_key(keys: &str) -> bool {
 /// Whether a word could be meant as typed: plain letters, neither one alone nor a long string.
 fn could_be_meant(word: &str) -> bool {
     (2..=10).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_alphabetic())
-}
-
-/// Whether a word reopened and typed over may be learned as a correction: letters only, neither
-/// one alone nor a long string.
-fn could_be_corrected(word: &str) -> bool {
-    (2..=12).contains(&word.chars().count()) && word.chars().all(char::is_alphabetic)
 }
 
 /// Word `typed` was reopened and committed again as `meant`: counted as a correction when the two
@@ -255,26 +244,19 @@ pub struct Learning {
     /// How often each word that could be meant was left alone. Kept in memory only, so a word
     /// typed once or twice never reaches the file.
     left_alone: Mutex<HashMap<String, u8>>,
-    /// How many times each fixed word was put back as typed. Kept in memory only.
-    put_back: Mutex<HashMap<String, u8>>,
     /// How many of those it takes to learn the word as typed; 0 never learns it.
     kept_after: AtomicU8,
-    /// For each word reopened and typed over, the word it became and how many times in a row.
-    /// Saved with the corrections, as the two times may be days apart.
-    typed_over: Mutex<HashMap<String, (String, u8)>>,
-    /// The words typed over often enough, and the word each becomes.
-    corrections: Mutex<Corrections>,
-    /// The words put back as typed often enough, in lower case: Đoán dấu leaves them as typed.
-    kept: Mutex<Kept>,
+    lists: Mutex<Lists>,
     /// When each learned word was last learned, for the suggestion box.
     recency: Mutex<Recency>,
 }
 
+/// The lists as this process has them, and as their files held them when last read or written:
+/// a save joins only the difference into what other processes saved since.
 #[derive(Default)]
-struct Kept {
-    words: BTreeSet<String>,
-    /// Whether `words` changed since [`Learning::kept_to_save`] last gave them.
-    changed: bool,
+struct Lists {
+    now: LearnedLists,
+    saved: LearnedLists,
 }
 
 /// A word's count toward a correction, and the correction itself.
@@ -284,14 +266,6 @@ pub struct TypedOver {
     correction: Option<String>,
 }
 
-#[derive(Default)]
-struct Corrections {
-    words: HashMap<String, String>,
-    /// Whether `words` or the counts typed over changed since [`Learning::corrections_to_save`]
-    /// last gave them.
-    changed: bool,
-}
-
 impl Learning {
     pub fn new(on: bool) -> Learning {
         Learning {
@@ -299,11 +273,8 @@ impl Learning {
             epoch: AtomicU64::new(0),
             forgets: AtomicU64::new(0),
             left_alone: Mutex::default(),
-            put_back: Mutex::default(),
             kept_after: AtomicU8::new(KEPT_AFTER),
-            typed_over: Mutex::default(),
-            corrections: Mutex::default(),
-            kept: Mutex::default(),
+            lists: Mutex::default(),
             recency: Mutex::default(),
         }
     }
@@ -321,6 +292,11 @@ impl Learning {
     /// when there is none.
     pub fn recency_to_save(&self, dictionary: &timsen::Personal) -> Option<String> {
         self.recency().take_text(|word| dictionary.knows(word))
+    }
+
+    /// Whether [`Learning::recency_to_save`] has anything to give.
+    pub fn recency_changed(&self) -> bool {
+        self.recency().is_changed()
     }
 
     /// What [`Learning::recency_to_save`] gave could not be written.
@@ -342,170 +318,130 @@ impl Learning {
         self.kept_after.store(times, Ordering::SeqCst);
     }
 
+    pub fn kept_after(&self) -> u8 {
+        self.kept_after.load(Ordering::SeqCst)
+    }
+
     fn left_alone(&self) -> MutexGuard<'_, HashMap<String, u8>> {
         self.left_alone.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn put_back(&self) -> MutexGuard<'_, HashMap<String, u8>> {
-        self.put_back.lock().unwrap_or_else(|e| e.into_inner())
+    fn lists(&self) -> MutexGuard<'_, Lists> {
+        self.lists.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Counts a fixed word put back as typed; true once that happened often enough to keep it so.
     pub(crate) fn kept(&self, word: &str) -> bool {
-        let after = self.kept_after.load(Ordering::SeqCst);
+        let after = self.kept_after();
         if after == 0 {
             return false;
         }
         let word = word.to_lowercase();
-        let mut counts = self.put_back();
+        let mut lists = self.lists();
+        let count = (lists.now.put_back.get(&word).copied())
+            .unwrap_or(0)
+            .saturating_add(1);
+        let kept = count >= after;
         if is_dry() {
-            let count = counts.get(&word).copied().unwrap_or(0);
-            return count.saturating_add(1) >= after;
+            return kept;
         }
-        let count = counts.entry(word.clone()).or_default();
-        *count = count.saturating_add(1);
-        let kept = *count >= after;
         if kept {
-            counts.remove(&word);
-            drop(counts);
-            let mut words = self.kept_words();
-            words.changed |= words.words.insert(word);
+            lists.now.put_back.remove(&word);
+            lists.now.kept.insert(word);
+        } else {
+            lists.now.put_back.insert(word, count);
         }
         kept
     }
 
-    fn kept_words(&self) -> MutexGuard<'_, Kept> {
-        self.kept.lock().unwrap_or_else(|e| e.into_inner())
+    /// Learns `words` as typed, kept so only by joining counts from other processes, as the last
+    /// put-back here would have.
+    pub fn learn_kept(&self, dictionary: &mut Dictionary, words: &[String]) {
+        if !self.on.load(Ordering::SeqCst) {
+            return;
+        }
+        // Without a field's English list, every marked non-syllable is left out, as English
+        // slips such as `ápps` are; the word is still kept as typed.
+        let slip = |w: &str| crate::text::without_diacritics(w) != w && misspells_syllable(w);
+        for word in words.iter().filter(|w| !slip(w)) {
+            self.teach(dictionary, &[Some(word)]);
+        }
     }
 
     /// Whether `word` was put back as typed often enough to stay so.
     pub(crate) fn keeps_as_typed(&self, word: &str) -> bool {
-        self.on.load(Ordering::SeqCst) && self.kept_words().words.contains(&word.to_lowercase())
+        self.on.load(Ordering::SeqCst) && self.lists().now.kept.contains(&word.to_lowercase())
     }
 
-    /// Takes in what [`Learning::kept_to_save`] gave in an earlier session; anything else reads
-    /// as no words.
-    pub fn load_kept(&self, text: &str) {
-        let mut lines = text.lines();
-        if lines.next() != Some(KEPT_HEADER) {
-            return;
-        }
-        let words = (lines.map(str::to_lowercase))
-            .filter(|w| !w.is_empty())
+    /// Takes in a file's text in place of `part`, as the file holds it.
+    #[cfg(test)]
+    pub fn load(&self, part: Part, text: &str) {
+        let mut lists = self.lists();
+        lists.now.read(part, text);
+        let now = lists.now.clone();
+        lists.saved.take_part(&now, part);
+    }
+
+    /// Takes in `lists`, as the files hold them, in place of everything known.
+    pub fn take_in(&self, lists: LearnedLists) {
+        *self.lists() = Lists {
+            now: lists.clone(),
+            saved: lists,
+        };
+    }
+
+    /// The lists as this process has them.
+    pub fn lists_now(&self) -> LearnedLists {
+        self.lists().now.clone()
+    }
+
+    /// The lists as their files held them when last read or written.
+    pub fn lists_saved(&self) -> LearnedLists {
+        self.lists().saved.clone()
+    }
+
+    /// Whether this process changed the lists since they were last read or written.
+    pub fn lists_unsaved(&self) -> bool {
+        let lists = self.lists();
+        Part::ALL
+            .iter()
+            .any(|&part| !lists.now.same(&lists.saved, part))
+    }
+
+    /// The files now hold `on_disk`, and `merged` is what this process had at `snapshot` joined
+    /// with them: memory takes `merged` with the changes made since `snapshot`. Returns the words
+    /// only that join keeps as typed, which still need learning.
+    pub fn adopt(
+        &self,
+        on_disk: LearnedLists,
+        merged: &LearnedLists,
+        snapshot: &LearnedLists,
+    ) -> Vec<String> {
+        let mut lists = self.lists();
+        let now = LearnedLists::merged(merged, snapshot, &lists.now, self.kept_after());
+        let kept_by_joining = (now.kept.iter())
+            .filter(|w| !merged.kept.contains(*w) && !lists.now.kept.contains(*w))
+            .cloned()
             .collect();
-        *self.kept_words() = Kept {
-            words,
-            changed: false,
+        *lists = Lists {
+            now,
+            saved: on_disk,
         };
+        kept_by_joining
     }
 
-    /// The text to keep the words kept as typed in, if they changed since the last call; empty
-    /// when there are none.
-    pub fn kept_to_save(&self) -> Option<String> {
-        let mut kept = self.kept_words();
-        if !std::mem::take(&mut kept.changed) {
-            return None;
-        }
-        if kept.words.is_empty() {
-            return Some(String::new());
-        }
-        let lines = (kept.words.iter()).map(|w| format!("{w}\n"));
-        Some(
-            std::iter::once(format!("{KEPT_HEADER}\n"))
-                .chain(lines)
-                .collect(),
-        )
-    }
-
-    /// What [`Learning::kept_to_save`] gave could not be written.
-    pub fn kept_unsaved(&self) {
-        self.kept_words().changed = true;
-    }
-
-    fn typed_over(&self) -> MutexGuard<'_, HashMap<String, (String, u8)>> {
-        self.typed_over.lock().unwrap_or_else(|e| e.into_inner())
-    }
-
-    fn corrections(&self) -> MutexGuard<'_, Corrections> {
-        self.corrections.lock().unwrap_or_else(|e| e.into_inner())
-    }
-
-    /// Takes in what [`Learning::corrections_to_save`] gave in an earlier session; anything else
-    /// reads as no corrections.
-    pub fn load_corrections(&self, text: &str) {
-        let mut lines = text.lines();
-        if lines.next() != Some(CORRECTIONS_HEADER) {
-            return;
-        }
-        let (mut words, mut counts) = (HashMap::new(), HashMap::new());
-        for line in lines {
-            // A third column holds a count toward a correction; older versions skip such lines.
-            let mut fields = line.split('\t');
-            let (Some(typed), Some(meant)) = (fields.next(), fields.next()) else {
-                continue;
-            };
-            let (typed, meant) = (typed.to_lowercase(), meant.to_lowercase());
-            if !could_be_corrected(&typed) || !could_be_corrected(&meant) || typed == meant {
-                continue;
-            }
-            match (fields.next(), fields.next()) {
-                (None, _) => {
-                    words.insert(typed, meant);
-                }
-                (Some(count), None) => {
-                    if let Ok(count @ 1..CORRECTED_AFTER) = count.parse::<u8>() {
-                        counts.insert(typed, (meant, count));
-                    }
-                }
-                _ => {}
-            }
-        }
-        counts.retain(|typed, _| !words.contains_key(typed));
-        let mut typed_over = self.typed_over();
-        *typed_over = counts;
-        *self.corrections() = Corrections {
-            words,
-            changed: false,
-        };
-    }
-
-    /// The text to keep the corrections in, if they changed since the last call; empty when
-    /// there are none.
-    pub fn corrections_to_save(&self) -> Option<String> {
-        let counts = self.typed_over();
-        let mut corrections = self.corrections();
-        if !std::mem::take(&mut corrections.changed) {
-            return None;
-        }
-        if corrections.words.is_empty() && counts.is_empty() {
-            return Some(String::new());
-        }
-        let mut words: Vec<_> = corrections.words.iter().collect();
-        words.sort_unstable();
-        let mut text = format!("{CORRECTIONS_HEADER}\n");
-        for (typed, meant) in words {
-            text.push_str(&format!("{typed}\t{meant}\n"));
-        }
-        let mut counts: Vec<_> = counts.iter().collect();
-        counts.sort_unstable();
-        for (typed, (meant, count)) in counts {
-            text.push_str(&format!("{typed}\t{meant}\t{count}\n"));
-        }
-        Some(text)
+    /// The file of `part` now holds nothing.
+    pub fn part_emptied(&self, part: Part) {
+        self.lists().saved.take_part(&LearnedLists::default(), part);
     }
 
     /// Each word typed over often enough with the word it becomes, by the word typed.
     pub fn corrections_list(&self) -> Vec<(String, String)> {
-        let mut list: Vec<_> = (self.corrections().words.iter())
+        let mut list: Vec<_> = (self.lists().now.corrections.iter())
             .map(|(typed, meant)| (typed.clone(), meant.clone()))
             .collect();
         list.sort_unstable();
         list
-    }
-
-    /// What [`Learning::corrections_to_save`] gave could not be written.
-    pub fn corrections_unsaved(&self) {
-        self.corrections().changed = true;
     }
 
     /// Counts `typed` reopened and typed over as `meant`, both lower case; corrected so once that
@@ -514,21 +450,17 @@ impl Learning {
         if !self.on.load(Ordering::SeqCst) || is_dry() {
             return;
         }
-        let mut counts = self.typed_over();
-        let entry = counts
-            .entry(typed.to_string())
-            .or_insert_with(|| (meant.to_string(), 0));
+        let mut lists = self.lists();
+        let now = &mut lists.now;
+        let entry =
+            (now.typed_over.entry(typed.to_string())).or_insert_with(|| (meant.to_string(), 0));
         if entry.0 != meant {
             *entry = (meant.to_string(), 0);
         }
         entry.1 += 1;
-        let mut corrections = self.corrections();
-        corrections.changed = true;
         if entry.1 >= CORRECTED_AFTER {
-            counts.remove(typed);
-            corrections
-                .words
-                .insert(typed.to_string(), meant.to_string());
+            now.typed_over.remove(typed);
+            now.corrections.insert(typed.to_string(), meant.to_string());
         }
     }
 
@@ -537,20 +469,16 @@ impl Learning {
         if is_dry() || !self.on.load(Ordering::SeqCst) {
             return;
         }
-        let mut counts = self.typed_over();
-        if counts.remove(typed).is_some() {
-            self.corrections().changed = true;
-        }
+        self.lists().now.typed_over.remove(typed);
     }
 
     /// Where `typed`, in lower case, stands toward a correction, to put back with
     /// [`Learning::restore_typed_over`] when what counted it is undone.
     pub(crate) fn typed_over_state(&self, typed: &str) -> TypedOver {
-        let counts = self.typed_over();
-        let corrections = self.corrections();
+        let lists = self.lists();
         TypedOver {
-            count: counts.get(typed).cloned(),
-            correction: corrections.words.get(typed).cloned(),
+            count: lists.now.typed_over.get(typed).cloned(),
+            correction: lists.now.corrections.get(typed).cloned(),
         }
     }
 
@@ -560,22 +488,21 @@ impl Learning {
         if is_dry() {
             return;
         }
-        let mut counts = self.typed_over();
-        let mut corrections = self.corrections();
-        if counts.get(typed) != after.count.as_ref()
-            || corrections.words.get(typed) != after.correction.as_ref()
+        let mut lists = self.lists();
+        let now = &mut lists.now;
+        if now.typed_over.get(typed) != after.count.as_ref()
+            || now.corrections.get(typed) != after.correction.as_ref()
         {
             return;
         }
         match state.count {
-            Some(count) => counts.insert(typed.to_string(), count),
-            None => counts.remove(typed),
+            Some(count) => now.typed_over.insert(typed.to_string(), count),
+            None => now.typed_over.remove(typed),
         };
         match state.correction {
-            Some(meant) => corrections.words.insert(typed.to_string(), meant),
-            None => corrections.words.remove(typed),
+            Some(meant) => now.corrections.insert(typed.to_string(), meant),
+            None => now.corrections.remove(typed),
         };
-        corrections.changed = true;
     }
 
     /// The word `typed`, in lower case, was corrected to.
@@ -583,17 +510,16 @@ impl Learning {
         if !self.on.load(Ordering::SeqCst) {
             return None;
         }
-        self.corrections().words.get(typed).cloned()
+        self.lists().now.corrections.get(typed).cloned()
     }
 
     pub(crate) fn drop_correction(&self, typed: &str) {
         if is_dry() {
             return;
         }
-        let mut counts = self.typed_over();
-        let mut corrections = self.corrections();
-        let counted = counts.remove(typed).is_some();
-        corrections.changed |= corrections.words.remove(typed).is_some() || counted;
+        let mut lists = self.lists();
+        lists.now.typed_over.remove(typed);
+        lists.now.corrections.remove(typed);
     }
 
     /// Counts a word typed and left alone; true once that happened often enough to mean it.
@@ -627,20 +553,10 @@ impl Learning {
         }
     }
 
-    /// Everything learned was just forgotten.
+    /// Everything learned was just forgotten. The files are still to follow.
     pub fn forgot(&self) {
         self.left_alone().clear();
-        self.put_back().clear();
-        let mut counts = self.typed_over();
-        let mut corrections = self.corrections();
-        corrections.changed |= !corrections.words.is_empty() || !counts.is_empty();
-        corrections.words.clear();
-        counts.clear();
-        drop((counts, corrections));
-        let mut kept = self.kept_words();
-        kept.changed |= !kept.words.is_empty();
-        kept.words.clear();
-        drop(kept);
+        self.lists().now = LearnedLists::default();
         self.recency().clear();
         self.forgets.fetch_add(1, Ordering::SeqCst);
         self.epoch.fetch_add(1, Ordering::SeqCst);
@@ -653,15 +569,12 @@ impl Learning {
     pub fn set(&self, on: bool) {
         // Turned on, it keeps the counts read from the file, which learning starts off for.
         if !on {
-            let mut counts = self.typed_over();
-            if !counts.is_empty() {
-                counts.clear();
-                self.corrections().changed = true;
-            }
+            let mut lists = self.lists();
+            lists.now.typed_over.clear();
+            lists.now.put_back.clear();
         }
         if self.on.swap(on, Ordering::SeqCst) != on {
             self.left_alone().clear();
-            self.put_back().clear();
             self.epoch.fetch_add(1, Ordering::SeqCst);
         }
     }
@@ -2579,9 +2492,10 @@ mod dry_tests {
     /// The counts and corrections a try could change, in a fixed order.
     fn counts(l: &Learning) -> String {
         let sorted = |m: &HashMap<String, u8>| m.clone().into_iter().collect::<BTreeMap<_, _>>();
-        let over: BTreeMap<_, _> = l.typed_over().clone().into_iter().collect();
-        let fixes: BTreeMap<_, _> = l.corrections().words.clone().into_iter().collect();
-        let (alone, back) = (sorted(&l.left_alone()), sorted(&l.put_back()));
+        let now = l.lists_now();
+        let over: BTreeMap<_, _> = now.typed_over.into_iter().collect();
+        let fixes: BTreeMap<_, _> = now.corrections.into_iter().collect();
+        let (alone, back) = (sorted(&l.left_alone()), sorted(&now.put_back));
         format!("{alone:?} {back:?} {over:?} {fixes:?}")
     }
 

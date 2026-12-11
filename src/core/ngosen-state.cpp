@@ -1078,7 +1078,10 @@ namespace ngosen {
             return;
         const Field field       = host_->field();
         const bool  sendsNoKeys = field.sendsNoKeys;
-        const bool  leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit;
+        // GNOME Shell's one IBus context serves every app, and a switch between apps can look like a bounce.
+        if (sinceFocus_.leavesPerDeletion && sinceFocus_.leavingProgram.empty())
+            sinceFocus_.leavingProgram = field.program;
+        const bool leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit && field.program == sinceFocus_.leavingProgram;
         if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback && !leavesFocus)
             return;
         // Switching inside a word would leave its first letters on the other side. A click or reset

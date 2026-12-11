@@ -36,6 +36,7 @@ switch_fcitx5=0
 switched_from_fcitx5=0
 assume_yes=0
 setup_session=1
+settings_window=1
 session_changes=()
 keyboard_dropped=0
 fcitx5_reloaded=0
@@ -79,12 +80,14 @@ fetch() {
 }
 
 usage() {
-    say "Cách dùng: install.sh [--yes] [--fcitx5 | --ibus] [--no-repo] [--no-setup | --uninstall]"
+    say "Cách dùng: install.sh [--yes] [--fcitx5 | --ibus] [--no-repo] [--no-setup | --uninstall] [--no-settings-window]"
     say "  --yes        không hỏi lại trước khi cài hay gỡ; máy chưa có bản nào thì cài bản fcitx5"
     say "  --fcitx5     cài bản fcitx5, không hỏi chọn bản"
     say "  --ibus       cài bản IBus: gõ qua IBus, không cần fcitx5, không hỏi chọn bản"
     say "  --no-repo    không thêm repo Ngó Sen (cần có repo để nhận version mới khi cập nhật hệ thống)"
     say "  --no-setup   chỉ cài gói, không tự đặt bộ gõ cho tài khoản này"
+    say "  --no-settings-window"
+    say "               không cài Qt hay GTK cho cửa sổ cài đặt; đổi cài đặt trong ~/.config/fcitx5/conf/ngosen.conf"
     say "  --uninstall  gỡ Ngó Sen và trả lại những gì lệnh cài đã đổi"
 }
 
@@ -506,19 +509,21 @@ apt_has_libadwaita() {
 }
 
 # Packages named with the package itself, so the package manager settles its choice of Qt or GTK.
-# The Arch package keeps Qt, having no alternative dependencies.
 settings_window_packages() {
     settings_packages=()
+    [ "$settings_window" -eq 1 ] || return 0
     if wants_gtk_settings; then
         case "$manager" in
             dnf) settings_packages=(python3-gobject gobject-introspection libadwaita) ;;
             zypper) settings_packages=(python3-gobject typelib-1_0-Adw-1) ;;
             apt) ! apt_has_libadwaita || settings_packages=(gir1.2-adw-1 python3-gi) ;;
+            pacman) settings_packages=(python-gobject libadwaita) ;;
         esac
     elif [ "$edition" = fcitx5 ]; then
         case "$manager" in
             dnf) settings_packages=(python3-QtPy python3-pyqt6 qt6-qtsvg) ;;
             zypper) settings_packages=(python3-QtPy python3-PyQt6 libQt6Svg6) ;;
+            pacman) settings_packages=(python-qtpy python-pyqt6 qt6-svg) ;;
         esac
     fi
 }
@@ -528,7 +533,7 @@ install_package() {
     local package=$1
     local -a settings_packages=()
     case "$manager" in
-        dnf | zypper) settings_window_packages ;;
+        dnf | zypper | pacman) settings_window_packages ;;
     esac
     case "$manager" in
         dnf)
@@ -570,10 +575,17 @@ install_package() {
             # Modules new to the machine reach apps only after fcitx5 restarts.
             [ "${#extras[@]}" -eq 0 ] || package_changed=1
             settings_window_packages
-            as_root env NGOSEN_INSTALLER=1 apt-get install -y "$package" "${extras[@]}" "${settings_packages[@]}"
+            # The package only recommends a settings toolkit, and fcitx5 recommends its Qt config tool.
+            local -a recommends=()
+            [ "$settings_window" -eq 1 ] || recommends=(--no-install-recommends)
+            as_root env NGOSEN_INSTALLER=1 apt-get install -y "${recommends[@]}" "$package" "${extras[@]}" "${settings_packages[@]}"
             ;;
         pacman)
             install_with_pacman "$package"
+            # Optional dependencies, so pacman installs none of them itself.
+            if [ "$settings_window" -eq 1 ] && [ "$edition" = fcitx5 ]; then
+                as_root pacman -S --needed --noconfirm --asdeps fcitx5-configtool "${settings_packages[@]}"
+            fi
             ;;
     esac
 }
@@ -2027,6 +2039,7 @@ main() {
                 edition_given=1
                 ;;
             --no-setup) setup_session=0 ;;
+            --no-settings-window) settings_window=0 ;;
             --uninstall) remove_package=1 ;;
             -h | --help)
                 usage
@@ -2168,6 +2181,11 @@ setup_desktop() {
 # since before that the check would only find fcitx5 stopped.
 open_check_page() {
     [ "$first_install" -eq 1 ] && [ "$setup_session" -eq 1 ] && [ "$(id -u)" -ne 0 ] || return 0
+    if [ "$settings_window" -eq 0 ]; then
+        say ""
+        say "Chạy ngosen-check để xem còn bước nào chưa xong."
+        return 0
+    fi
     command -v fcitx5-ngosen-settings >/dev/null 2>&1 || return 0
     say ""
     if fcitx5_is_running && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then

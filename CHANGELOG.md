@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.15.3-1] — 11/12/2026
-Sửa lỗi app Qt và X11 còn dùng IBus sau khi cài trên GNOME (#1291, #1294), cho phép cài Ngó Sen mà không cần Qt hay GTK (#1296), tắt sẵn Đoán dấu và giữ nguyên chữ không dấu khi đã gõ tiếp (#1278, #1300), giữ chữ đang gõ khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), mở lại chữ bằng Backspace ngay sau dấu cách trong Firefox trên GNOME Wayland (#1293), giữ nguyên chữ tiếng Anh gõ đúng khi bật Sửa chữ gõ sai (#1281) và cho phép tìm, quên từng chữ đã học (#1299).
+Trên GNOME, app Qt và X11 không còn kẹt IBus sau khi cài (#1291, #1294), gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt (#1296), Đoán dấu tắt sẵn, và khi bật thì ở đa số app không thêm dấu cho chữ không dấu bạn đã gõ qua (#1278, #1300), chữ đang gạch chân không mất khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), Backspace sau dấu cách mở lại chữ trong Firefox trên GNOME Wayland (#1293), Sửa chữ gõ sai để nguyên chữ tiếng Anh gõ đúng (#1281), và trang Đoán chữ cho tìm và quên từng chữ đã học (#1299).
 Tải ở [ngosen-1.15.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.3-1).
 
 ### Thêm

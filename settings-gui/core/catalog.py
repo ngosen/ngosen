@@ -238,9 +238,9 @@ HINTS = {
     ),
     "WideFixing": N_(
         "An experiment, with Telex only. Also fixes a word with two or three keys slipped to a key"
-        " next to them, as phone keyboards do: rhyws becomes thứ, mhayt becomes nhất. It may change a"
-        " short word it does not know, such as env to ven. Backspace right after a fixed word puts it"
-        " back as typed."
+        " next to them, as phone keyboards do: rhyws becomes thứ, ffuwowhgf becomes trường. It may"
+        " change a short word it does not know, such as env to ven. In most apps, Backspace right"
+        " after a fixed word puts it back as typed."
     ),
     "GuessInTerminals": N_(
         "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back"

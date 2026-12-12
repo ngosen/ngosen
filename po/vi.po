@@ -3733,8 +3733,8 @@ msgid "Nothing to add from “{}”: you already have every macro in it."
 msgstr "Không có gì để thêm từ “{}”: bạn đã có đủ gõ tắt trong tệp."
 
 #: settings-gui/core/macro_file.py
-msgid "Saved {} macros to “{}”. Unikey, EVKey and ibus-bamboo can open it."
-msgstr "Đã lưu {} từ gõ tắt vào “{}”. Unikey, EVKey và ibus-bamboo đều mở được tệp này."
+msgid "Saved {} macros to “{}”."
+msgstr "Đã lưu {} từ gõ tắt vào “{}”."
 
 #: settings-gui/core/macro_file.py
 msgid "Could not open “{}”: {}"

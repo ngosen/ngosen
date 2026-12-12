@@ -329,6 +329,12 @@ class LifeTest(WindowCase):
         self.window.show_page_message("Saved.", undo=lambda: True)
         self.assertFalse(bar.action_button.isVisibleTo(self.window))
 
+    def test_a_kept_page_message_wraps_and_stays(self):
+        bar = self.window.message_bar
+        self.window.show_page_message("Saved 4 macros to “a.txt”. Unikey can open it.", keep=True)
+        self.assertTrue(bar.label.wordWrap())
+        self.assertFalse(bar.timer.isActive())
+
     def test_colours_follow_the_window_palette(self):
         self.window._show_message("Saved.")
         palette = QPalette(app.palette())

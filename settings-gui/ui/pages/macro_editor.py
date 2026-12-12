@@ -296,7 +296,8 @@ class MacroEditorPage(BaseEditorPage):
         merged = macro_file.merge(before, found.entries)
         details = macro_file.details_text(merged, found.skipped)
         if not merged.added and not merged.differing:
-            self._page_message(" ".join(filter(None, [macro_file.nothing_new_text(path), details])))
+            text = " ".join(filter(None, [macro_file.nothing_new_text(path), details]))
+            self._page_message(text, keep=True)
             return
         if not self._put_own(merged.entries):
             return
@@ -541,10 +542,11 @@ class MacroEditorPage(BaseEditorPage):
             return True
         return super().eventFilter(watched, event)
 
-    def _page_message(self, text, error=False, undo=None, action=None):
+    def _page_message(self, text, error=False, undo=None, action=None, keep=False):
+        # `keep` wraps a long message instead of cutting it to one line.
         window = self.window()
         if hasattr(window, "show_page_message"):
-            window.show_page_message(text, undo=undo, error=error, action=action)
+            window.show_page_message(text, undo=undo, error=error, action=action, keep=keep)
 
     def refresh_status(self):
         super().refresh_status()

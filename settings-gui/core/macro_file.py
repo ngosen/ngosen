@@ -142,9 +142,7 @@ def nothing_new_text(path):
 
 
 def saved_text(name, count):
-    return _("Saved {} macros to “{}”. Unikey, EVKey and ibus-bamboo can open it.").format(
-        count, name
-    )
+    return _("Saved {} macros to “{}”.").format(count, name)
 
 
 def error_text(path, error):

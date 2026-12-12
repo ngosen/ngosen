@@ -131,8 +131,9 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
   it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) on the
-  "Đoán chữ" (Word guessing) page. "Gợi ý chữ" (Word suggestions), "Biết ca dao, tục ngữ
-  và thơ xưa" (Know sayings and old verse) and the marks Cứu chữ offers for words typed without them need it on.
+  "Đoán chữ" (Word guessing) page. "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) and the marks
+  Cứu chữ offers for words typed without them need it on. "Gợi ý chữ" (Word suggestions) needs Đoán dấu or "Sửa chữ
+  gõ sai" (Fix mistyped words) on.
   In apps that report the field's text, Đoán dấu can add marks to an ordinary unmarked word only when it ends
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
   they meant `quá`.

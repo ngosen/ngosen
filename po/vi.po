@@ -2192,8 +2192,8 @@ msgid "Đoán dấu adds marks to words typed without them and learns from what 
 msgstr "Đoán dấu thêm dấu cho chữ gõ không dấu và học từ chữ bạn gõ. Đoán dấu được tắt sẵn, vì nó đổi cả chữ bạn cố ý gõ không dấu; bật ở trang Đoán chữ. Sửa chữ gõ trượt phím, như xem phmi ra xem phim, được bật sẵn và có công tắc riêng ở đó. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ."
 
 #: settings-gui/core/whats_new_content.py
-msgid "With Đoán dấu on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
-msgstr "Khi bật Đoán dấu, bấm ` rồi g trong một app để thấy tối đa năm gợi ý cho chữ đang gõ, và chữ hay đi sau ngay khi gõ dấu cách. ; lấy chữ đầu, Tab lấy chữ thứ hai. Bật Biết ca dao, tục ngữ và thơ xưa thì gõ xong bốn chữ của một câu là khung đưa phần còn lại."
+msgid "With Đoán dấu or Fix mistyped words on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
+msgstr "Khi bật Đoán dấu hoặc Sửa chữ gõ sai, bấm ` rồi g trong một app để thấy tối đa năm gợi ý cho chữ đang gõ, và chữ hay đi sau ngay khi gõ dấu cách. ; lấy chữ đầu, Tab lấy chữ thứ hai. Bật Biết ca dao, tục ngữ và thơ xưa thì gõ xong bốn chữ của một câu là khung đưa phần còn lại."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros on the Macros page, where you can turn each one off."

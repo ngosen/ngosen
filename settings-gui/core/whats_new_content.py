@@ -33,7 +33,8 @@ FEATURES = [
         "version": "1.15",
         "title": N_("Word suggestions"),
         "how": N_(
-            "With Đoán dấu on, press ` and then g in an app to see up to five words for the one you are "
+            "With Đoán dấu or Fix mistyped words on, press ` and then g in an app to see up to five words "
+            "for the one you are "
             "typing, and the word that often comes next after a space. ; takes the first, Tab the "
             "second. Turn on Know sayings and old verse to get the rest of a line once four words of it "
             "are typed."

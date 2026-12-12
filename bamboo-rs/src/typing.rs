@@ -606,6 +606,13 @@ impl Typing {
         self.engine.set_guessing(self.guessing);
     }
 
+    /// Whether Đoán dấu, with Telex, fixes a syllable nothing knows up to three keys off, as phone
+    /// keyboards do. Off until asked for; a change applies from the next word committed, the one
+    /// being typed included.
+    pub fn set_wide_fixing(&mut self, on: bool) {
+        self.engine.set_wide_fixing(on);
+    }
+
     /// Lets the next key, if it ends the word (Space, Enter or punctuation such as `,` `.` `?`),
     /// split a kept word or drop the keys typed after it. Allow it only where the word in the field
     /// can be replaced; a private field never allows it.

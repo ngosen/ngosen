@@ -8,7 +8,7 @@ use super::*;
 fn with(store: &Store, settings: Settings, wide: bool) -> Typing {
     let mut t = typing(settings);
     t.set_store(Some(store));
-    t.engine.set_wide_fixing(wide);
+    t.set_wide_fixing(wide);
     t
 }
 
@@ -26,6 +26,17 @@ fn keys_shown(keys: &str) -> &'static str {
         "con meof mhayt leen banf " => "con mèo mhayt lên bàn ",
         _ => unreachable!("{keys}"),
     }
+}
+
+#[test]
+fn is_off_until_asked_for() {
+    let dir = TempDir::new("wide-default");
+    let store = open(&dir.learned());
+    let mut t = typing(Settings::default());
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "lhoong "), "lhoong ");
+    t.set_wide_fixing(true);
+    assert_eq!(field(&mut t, "lhoong "), "không ");
 }
 
 #[test]
@@ -153,7 +164,7 @@ fn switching_off_mid_sentence_fixes_as_if_never_on() {
     let store = open(&dir.learned());
     let mut t = with(&store, Settings::default(), true);
     let mut text = field(&mut t, "chungs ta ");
-    t.engine.set_wide_fixing(false);
+    t.set_wide_fixing(false);
     for c in "hrnj gawpj nhau ".chars() {
         type_key(&mut t, &mut text, key_of(c));
     }

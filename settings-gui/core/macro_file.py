@@ -1,0 +1,153 @@
+# SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Macro lists in the text file Unikey, EVKey and ibus-bamboo share: one `key:text` per line."""
+
+import os
+from typing import NamedTuple
+
+from i18n import N_, _
+
+from core import macros
+
+# Unikey reads the version from this line; 1 means UTF-8 text.
+HEADER = ";DO NOT DELETE THIS LINE*** version=1 ***"
+FILE_NAME = "ngosen-macros.txt"
+FILTER = N_("Macro Lists (*.txt);;All Files (*)")
+FILTER_NAME = N_("Macro Lists (*.txt)")
+HINT = N_("Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to another computer.")
+EMPTY_HINT = N_("Coming from Unikey or EVKey? Add ukmacro.txt or evkmacro.txt from a file.")
+# A message names this many keys or line numbers, then says how many more there are.
+MOST_NAMED = 5
+
+
+class Read(NamedTuple):
+    entries: list  # {"Key", "Value"} dicts, one per key
+    skipped: list  # line numbers that hold no usable macro
+
+
+class Merged(NamedTuple):
+    entries: list
+    added: int
+    differing: list  # {"Key", "Value"} from the file, for keys the user already had
+
+
+def _decode(data, name):
+    # Unikey on Windows can save UTF-16; only a byte order mark tells it apart.
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError(
+            _(
+                "Could not add from “{}”: it is not Unicode text. If it came from Unikey, open"
+                " its macro table there and save it again, then add that file."
+            ).format(name)
+        ) from None
+
+
+def parse(text):
+    entries, skipped = [], []
+    # splitlines() would also break at U+2028 and other separators a macro's text may hold.
+    for number, line in enumerate(text.split("\n"), 1):
+        line = line.strip()
+        header = number == 1 and "DO NOT DELETE THIS LINE" in line
+        if not line or header or line.startswith((";", "#")):
+            continue
+        key, colon, value = line.partition(":")
+        key, value = key.strip(), value.strip()
+        # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
+        control = any(ord(c) < 32 and c != "\t" for c in value)
+        if not colon or not key or not value or control or macros.is_invalid_key(key):
+            skipped.append(number)
+            continue
+        entries.append({"Key": key, "Value": value})
+    return Read(macros.merge_keys(entries), skipped)
+
+
+def read(path):
+    """The macros in a file; raises OSError, or ValueError with a line for the user."""
+    with open(path, "rb") as f:
+        data = f.read()
+    name = os.path.basename(path)
+    found = parse(_decode(data, name))
+    if not found.entries:
+        raise ValueError(
+            _(
+                "No macros found in “{}”. Each line needs the form abbreviation:full text,"
+                " for example hn:Hà Nội."
+            ).format(name)
+        )
+    return found
+
+
+def merge(own, found):
+    """Adds the file's macros to the user's; a key the user already has keeps the user's text."""
+    have = {entry["Key"].lower(): entry["Value"] for entry in own}
+    entries = [dict(entry) for entry in own]
+    added, differing = 0, []
+    for entry in found:
+        mine = have.get(entry["Key"].lower())
+        if mine is None:
+            entries.append(dict(entry))
+            added += 1
+        elif mine != entry["Value"]:
+            differing.append(dict(entry))
+    return Merged(entries, added, differing)
+
+
+def take_from_file(entries, differing):
+    """The user's macros with the file's text for the keys that differed."""
+    theirs = {entry["Key"].lower(): entry["Value"] for entry in differing}
+    return [{"Key": e["Key"], "Value": theirs.get(e["Key"].lower(), e["Value"])} for e in entries]
+
+
+def write(path, entries):
+    lines = [HEADER] + [f"{entry['Key']}:{entry['Value']}" for entry in entries]
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def _some(items):
+    shown = ", ".join(str(item) for item in items[:MOST_NAMED])
+    if len(items) > MOST_NAMED:
+        shown += " " + _("and {} more").format(len(items) - MOST_NAMED)
+    return shown
+
+
+def added_text(name, merged):
+    return _("Added {} macros from “{}”.").format(merged.added, name)
+
+
+def details_text(merged, skipped):
+    """What the user may want to check after adding a file: kept texts and unusable lines."""
+    parts = []
+    if merged.differing:
+        keys = [entry["Key"] for entry in merged.differing]
+        parts.append(_("Kept your text where the file differs: {}.").format(_some(keys)))
+    if skipped:
+        parts.append(_("Skipped lines that hold no macro: {}.").format(_some(skipped)))
+    return " ".join(parts)
+
+
+def took_text(keys):
+    return _("Now using the file's text for: {}.").format(_some(keys))
+
+
+def nothing_new_text(path):
+    return _("Nothing to add from “{}”: you already have every macro in it.").format(
+        os.path.basename(path)
+    )
+
+
+def saved_text(name, count):
+    return _("Saved {} macros to “{}”. Unikey, EVKey and ibus-bamboo can open it.").format(
+        count, name
+    )
+
+
+def error_text(path, error):
+    if isinstance(error, ValueError):
+        return str(error)
+    return _("Could not open “{}”: {}").format(os.path.basename(path), error.strerror or error)

@@ -3,8 +3,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
 Macro Editor Page. Edits ngosen-macro-table.conf.
-Implements UI with row reordering and TSV import/export.
+Implements UI with row reordering and Unikey macro file import/export.
 """
+
+import os
 
 from core.catalog import HINTS, locked_by
 from core.dbus_handler import NgoSenDBusHandler
@@ -14,6 +16,7 @@ from qtpy.QtGui import QBrush, QColor, QIcon, QPalette
 from qtpy.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
+    QFileDialog,
     QGridLayout,
     QHBoxLayout,
     QHeaderView,
@@ -26,7 +29,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import chat_shorthand, macros, page_status
+from core import chat_shorthand, macro_file, macros, page_status
 from ui import brand
 from ui.components import NoWheelComboBox
 from ui.pages.base_editor import BaseEditorPage
@@ -229,6 +232,10 @@ class MacroEditorPage(BaseEditorPage):
         toolbar_layout.addWidget(self.search_input)
 
         content_layout.addLayout(toolbar_layout)
+        content_layout.addLayout(self._file_line())
+        # On a line of its own: beside the buttons it wraps to three lines in a narrow window.
+        self.file_hint = self._muted_line(_(macro_file.EMPTY_HINT))
+        content_layout.addWidget(self.file_hint)
         self.builtin_hint = self._muted_line(_(chat_shorthand.BUILTIN_HINT))
         content_layout.addWidget(self.builtin_hint)
         self.chat_why = self._muted_line("")
@@ -244,6 +251,107 @@ class MacroEditorPage(BaseEditorPage):
             "TimeFormat": self.input_time_format,
             "DateFormat": self.input_date_format,
         }
+
+    def _file_line(self):
+        line = QHBoxLayout()
+        self.btn_import = QPushButton(QIcon.fromTheme("document-import"), _("Add from a file…"))
+        self.btn_import.clicked.connect(self._choose_import)
+        self.btn_export = QPushButton(QIcon.fromTheme("document-export"), _("Save to a file…"))
+        self.btn_export.clicked.connect(self._choose_export)
+        line.addWidget(self.btn_import)
+        line.addWidget(self.btn_export)
+        line.addStretch()
+        return line
+
+    def _choose_import(self):
+        path, _filter = QFileDialog.getOpenFileName(
+            self,
+            _("Add Macros From a File"),
+            os.path.expanduser("~"),
+            _(macro_file.FILTER),
+        )
+        if path:
+            self.import_from(path)
+
+    def _choose_export(self):
+        path, _filter = QFileDialog.getSaveFileName(
+            self,
+            _("Save Macros to a File"),
+            os.path.join(os.path.expanduser("~"), macro_file.FILE_NAME),
+            _(macro_file.FILTER),
+        )
+        if path:
+            self.export_to(path)
+
+    def import_from(self, path):
+        if self.macros.read_failed:
+            self._page_message(macros.read_failed_text(), error=True)
+            return
+        try:
+            found = macro_file.read(path)
+        except (OSError, ValueError) as e:
+            self._page_message(macro_file.error_text(path, e), error=True)
+            return
+        before = self._shown_values()[1]
+        merged = macro_file.merge(before, found.entries)
+        details = macro_file.details_text(merged, found.skipped)
+        if not merged.added and not merged.differing:
+            self._page_message(" ".join(filter(None, [macro_file.nothing_new_text(path), details])))
+            return
+        if not self._put_own(merged.entries):
+            return
+        action = None
+        if merged.differing:
+            action = (_("Use the File's Text"), lambda: self._take_from_file(merged.differing))
+        name = os.path.basename(path)
+        self._page_message(
+            " ".join(filter(None, [macro_file.added_text(name, merged), details])),
+            undo=lambda: self._put_own(before, undoing=True),
+            action=action,
+        )
+
+    def _take_from_file(self, differing):
+        before = self._shown_values()[1]
+        if self._put_own(macro_file.take_from_file(before, differing)):
+            keys = [entry["Key"] for entry in differing]
+            self._page_message(
+                macro_file.took_text(keys), undo=lambda: self._put_own(before, undoing=True)
+            )
+
+    def _put_own(self, entries, undoing=False):
+        """Shows `entries` as the user's macros and saves them; False when saving failed."""
+        before = self._shown_values()[1]
+        self._show_own(entries)
+        done = self.save_data()
+        if not done:
+            # Left in the table, the rows would be saved by the window's next try.
+            self._show_own(before)
+            if not undoing:
+                self._page_message(_("Could not save. Check that fcitx5 is running."), error=True)
+        self._on_item_changed()
+        self._update_add_button_icon()
+        self.refresh_status()
+        return done
+
+    def _show_own(self, entries):
+        self._filling = True
+        try:
+            for row in reversed(range(self._own_rows())):
+                self.table.removeRow(row)
+            for entry in entries:
+                self.upsert_row(entry["Key"], entry["Value"], sort=False)
+        finally:
+            self._filling = False
+        self.on_search_changed()
+
+    def export_to(self, path):
+        entries = self._shown_values()[1]
+        try:
+            macro_file.write(path, entries)
+        except OSError as e:
+            self._page_message(macro_file.error_text(path, e), error=True)
+            return
+        self._page_message(macro_file.saved_text(os.path.basename(path), len(entries)))
 
     def _filter_line(self):
         line = QHBoxLayout()
@@ -367,7 +475,10 @@ class MacroEditorPage(BaseEditorPage):
                         item.setData(Qt.ForegroundRole, QBrush(muted) if dim else None)
         finally:
             self._filling = False
-        self.count_line.setText(chat_shorthand.count_line(self._own_rows(), self.chat_entries))
+        own_rows = self._own_rows()
+        self.count_line.setText(chat_shorthand.count_line(own_rows, self.chat_entries))
+        self.btn_export.setEnabled(bool(own_rows))
+        self.file_hint.setVisible(not own_rows)
 
     def _on_cell_changed(self, item):
         if self._filling or item.column() != EXPAND:
@@ -430,10 +541,10 @@ class MacroEditorPage(BaseEditorPage):
             return True
         return super().eventFilter(watched, event)
 
-    def _page_message(self, text, error=False, undo=None):
+    def _page_message(self, text, error=False, undo=None, action=None):
         window = self.window()
         if hasattr(window, "show_page_message"):
-            window.show_page_message(text, undo=undo, error=error)
+            window.show_page_message(text, undo=undo, error=error, action=action)
 
     def refresh_status(self):
         super().refresh_status()

@@ -316,6 +316,19 @@ class LifeTest(WindowCase):
         self.window.show_check_message("Paste it.", None)
         self.assertTrue(self.window.message_bar.timer.isActive())
 
+    def test_a_page_action_shows_beside_undo_until_the_next_message(self):
+        taken = []
+        bar = self.window.message_bar
+        self.window.show_page_message(
+            "Added.", undo=lambda: True, action=("Use", lambda: taken.append(1))
+        )
+        self.assertTrue(bar.action_button.isVisibleTo(self.window))
+        self.assertEqual(bar.action_button.text(), "Use")
+        bar.action_button.click()
+        self.assertEqual(len(taken), 1)
+        self.window.show_page_message("Saved.", undo=lambda: True)
+        self.assertFalse(bar.action_button.isVisibleTo(self.window))
+
     def test_colours_follow_the_window_palette(self):
         self.window._show_message("Saved.")
         palette = QPalette(app.palette())

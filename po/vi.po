@@ -3683,3 +3683,79 @@ msgstr "Nguồn"
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Expand {}"
 msgstr "Bung {}"
+
+#: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt);;All Files (*)"
+msgstr "Danh sách gõ tắt (*.txt);;Tất cả tệp (*)"
+
+#: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt)"
+msgstr "Danh sách gõ tắt (*.txt)"
+
+#: settings-gui/core/macro_file.py
+msgid "Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to another computer."
+msgstr "Mang gõ tắt từ Unikey, EVKey hoặc ibus-bamboo sang đây, hoặc đem sang máy khác."
+
+#: settings-gui/core/macro_file.py
+msgid "Coming from Unikey or EVKey? Add ukmacro.txt or evkmacro.txt from a file."
+msgstr "Chuyển từ Unikey hay EVKey sang? Thêm tệp ukmacro.txt hoặc evkmacro.txt."
+
+#: settings-gui/core/macro_file.py
+msgid "Could not add from “{}”: it is not Unicode text. If it came from Unikey, open its macro table there and save it again, then add that file."
+msgstr "Chưa thêm được từ “{}”: tệp không phải chữ Unicode. Nếu tệp lấy từ Unikey, mở Bảng gõ tắt trong Unikey rồi lưu lại, sau đó thêm tệp đó."
+
+#: settings-gui/core/macro_file.py
+msgid "No macros found in “{}”. Each line needs the form abbreviation:full text, for example hn:Hà Nội."
+msgstr "Không thấy gõ tắt nào trong “{}”. Mỗi dòng cần có dạng viettat:từ đầy đủ, ví dụ hn:Hà Nội."
+
+#: settings-gui/core/macro_file.py
+msgid "and {} more"
+msgstr "và {} chỗ khác"
+
+#: settings-gui/core/macro_file.py
+msgid "Added {} macros from “{}”."
+msgstr "Đã thêm {} từ gõ tắt từ “{}”."
+
+#: settings-gui/core/macro_file.py
+msgid "Kept your text where the file differs: {}."
+msgstr "Chữ bạn đã có mà tệp ghi khác thì giữ nghĩa của bạn: {}."
+
+#: settings-gui/core/macro_file.py
+msgid "Skipped lines that hold no macro: {}."
+msgstr "Bỏ qua các dòng không phải gõ tắt: {}."
+
+#: settings-gui/core/macro_file.py
+msgid "Now using the file's text for: {}."
+msgstr "Đã dùng nghĩa trong tệp cho: {}."
+
+#: settings-gui/core/macro_file.py
+msgid "Nothing to add from “{}”: you already have every macro in it."
+msgstr "Không có gì để thêm từ “{}”: bạn đã có đủ gõ tắt trong tệp."
+
+#: settings-gui/core/macro_file.py
+msgid "Saved {} macros to “{}”. Unikey, EVKey and ibus-bamboo can open it."
+msgstr "Đã lưu {} từ gõ tắt vào “{}”. Unikey, EVKey và ibus-bamboo đều mở được tệp này."
+
+#: settings-gui/core/macro_file.py
+msgid "Could not open “{}”: {}"
+msgstr "Không mở được “{}”: {}"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Add Macros From a File"
+msgstr "Thêm gõ tắt từ tệp"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Save Macros to a File"
+msgstr "Lưu gõ tắt ra tệp"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Use the File's Text"
+msgstr "Dùng nghĩa trong tệp"
+
+#: settings-gui/ui_gtk/macros.py
+msgid "Macro Files"
+msgstr "Tệp gõ tắt"
+
+#: settings-gui/ui_gtk/macros.py
+msgid "Bring or take your macros"
+msgstr "Mang gõ tắt sang hoặc đem đi"

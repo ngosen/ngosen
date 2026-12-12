@@ -349,6 +349,16 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertTrue(said[-1][1]())
         self.assertEqual(self.saved()[0], {"Key": "kg", "Value": "khô"})
 
+    def test_a_file_that_only_differs_adds_nothing_but_offers_its_text(self):
+        said = []
+        self.page.show_message = lambda text, undo: said.append((text, undo))
+        self.page.import_from(self.macro_file("kg:khô gà\n"))
+        self.assertIn("Nothing to add", said[-1][0])
+        self.assertIsNone(said[-1][1])
+        self.assertTrue(self.page.use_file_button.get_visible())
+        self.page.use_file_button.emit("clicked")
+        self.assertEqual(self.saved(), [{"Key": "kg", "Value": "khô gà"}])
+
     def test_undo_takes_back_the_whole_file(self):
         said = []
         self.page.show_message = lambda text, undo: said.append((text, undo))

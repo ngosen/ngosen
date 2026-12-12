@@ -55,6 +55,16 @@ fn fixes_a_syllable_two_keys_off() {
 }
 
 #[test]
+fn fixes_a_long_syllable_three_keys_off() {
+    let dir = TempDir::new("wide-three-keys");
+    let store = open(&dir.learned());
+    // f for t, f for r and h for n: trường.
+    let keys = "tooi ddi hocj ffuwowhgf ";
+    assert_eq!(typed_wide(&store, false, keys), "tôi đi học ffuwowhgf ");
+    assert_eq!(typed_wide(&store, true, keys), "tôi đi học trường ");
+}
+
+#[test]
 fn a_key_hit_for_a_mark_key_adds_its_mark_only_where_marks_are_added() {
     let dir = TempDir::new("wide-mark-key");
     let store = open(&dir.learned());

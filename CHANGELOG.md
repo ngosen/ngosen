@@ -30,7 +30,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Sửa
 
 - Ở chế độ Gõ Sen, bung chữ viết tắt (`ko` → `không`) hoặc gõ tắt ngay trước Enter trong LibreOffice Calc không
-  còn làm xuống hai ô. Trong game SDL trên X11, bấm Enter giữ nguyên chữ đã gõ để game vẫn nhận được phím. (#1324)
+  còn làm xuống hai ô. Trong game SDL trên X11, chữ viết tắt cần xoá chữ đã gõ thì không bung khi bấm Enter, để
+  game vẫn nhận được Enter. (#1324)
 - Gõ dấu câu như dấu chấm, dấu phẩy nay cũng bỏ phím thừa hoặc tách từ như Space (`đượcd,` → `được,`,
   `côngty.` → `công ty.`), trừ trong terminal và thanh địa chỉ; ở kiểu gõ Preedit, Enter cũng vậy.
   Backspace ngay sau dấu câu chỉ xoá dấu đó. (#1322)

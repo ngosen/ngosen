@@ -2000,12 +2000,17 @@ fn test_keys_after_a_kept_word_stay_unless_asked() {
     type_keys(&mut e, "d");
     e.process_key_event(KEY_SPACE, 0);
     assert_eq!(e.pull_commit(), "đượcd ");
-    for key in [KEY_RETURN, u32::from(b'.')] {
+    // Space, Enter and punctuation end the word; Tab leaves it as shown.
+    for (key, want) in [
+        (KEY_RETURN, "được"),
+        (u32::from(b'.'), "được."),
+        (KEY_TAB, "đượcd"),
+    ] {
         e.reset();
         type_keys(&mut e, "dduowjcd");
         e.drop_kept_tail = true;
         e.process_key_event(key, 0);
-        assert!(e.pull_commit().starts_with("đượcd"), "{key}");
+        assert_eq!(e.pull_commit(), want, "{key}");
     }
 }
 

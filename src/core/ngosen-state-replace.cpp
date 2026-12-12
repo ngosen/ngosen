@@ -1960,8 +1960,8 @@ namespace ngosen {
         }
 
         lastWord_.clear();
-        if (sym == ngosen::key::space)
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false) ? 1 : 0);
+        if (ngosen::key::endsWord(sym))
+            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, sym) ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), sym, state) != 0U;
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));

@@ -7620,11 +7620,11 @@ namespace {
         }
     }
 
-    void testSpaceFixesKeptWord() {
+    void testWordEndFixesKeptWord() {
         const auto sen = [](FakeResources& resources, const Field& field, const std::string& typed) {
             std::vector<uint32_t> keys;
             for (const char c : typed)
-                keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : c == '\n' ? uint32_t{ngosen::key::Return} : static_cast<uint32_t>(c));
             return ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
         };
         FakeResources resources;
@@ -7640,7 +7640,12 @@ namespace {
                                                                                          {"thaaysy ", "thấy y "},
                                                                                          {"khoongg <", "khôngg"},
                                                                                          {"dduowjcd  ", "được  "},
-                                                                                         {"dduowjcd. ", "đượcd. "},
+                                                                                         {"dduowjcd. ", "được. "},
+                                                                                         {"dduowjcd, ", "được, "},
+                                                                                         {"dduowjcd?", "được?"},
+                                                                                         {"coongty,", "công ty,"},
+                                                                                         {"dduowjcd,<", "được"},
+
                                                                                          {"dduowjcd2 ", "đượcd2 "},
                                                                                          {"dduowjcd x<", "được "}}) {
             const std::string text = sen(resources, field, keys);
@@ -7656,6 +7661,32 @@ namespace {
         check(vniWin.size() > 2 && vniWin.compare(vniWin.size() - 2, 2, "d ") == 0, "sen: a legacy charset keeps the keys typed", vniWin);
         check(ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ' '})) == "đượcd ",
               "preedit: without surrounding text the keys stay", "");
+        // Only Space needs the surrounding text, for Backspace to give the word back.
+        const std::string comma = ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ','}));
+        check(comma == "được,", "preedit: punctuation drops the keys without surrounding text", comma);
+        const Field       konsole = makeField("wayland", true, "org.kde.konsole");
+        const std::string file    = sen(resources, konsole, "cat dduowjcd.txt");
+        check(file == "cat đượcd.txt", "sen: a dot in a command line goes on a file name", file);
+        Field addressBar       = field;
+        addressBar.url         = true;
+        const std::string host = sen(resources, addressBar, "dduowjcd.vn");
+        check(host == "đượcd.vn", "sen: a dot in an address bar goes on a host name", host);
+        const std::string vscode =
+            ngosen::test::typeInApp(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = true},
+                                    std::vector<uint32_t>({'l', 'a', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', '.', 't', 'x', 't'}), std::vector<int>(16, 50));
+        // The first word shows that the field is a terminal.
+        check(vscode == "là đượcd.txt", "sen: a dot in an editor's terminal goes on a file name", vscode);
+        // In Gõ Sen the fix and the Enter would reach the app in separate steps, which can lose or repeat the Enter.
+        const auto withEnter = [&resources](const Field& f, const std::string& typed) {
+            std::vector<uint32_t> keys;
+            for (const char c : typed)
+                keys.push_back(c == '\n' ? uint32_t{ngosen::key::Return} : static_cast<uint32_t>(c));
+            return ngosen::test::typeInApp(resources, f, {.showsEnter = true}, keys, std::vector<int>(keys.size(), 20));
+        };
+        const std::string enter = withEnter(field, "dduowjcd\n");
+        check(enter == "đượcd\n", "sen: Enter keeps the keys and reaches the app once", enter);
+        const std::string preeditEnter = ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return}));
+        check(preeditEnter == "được", "preedit: Enter drops the keys without surrounding text", preeditEnter);
     }
 
     // A slow app gets the Space fix after keys typed later, which wait for it.
@@ -7809,7 +7840,7 @@ namespace {
 int main() {
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
-    testSpaceFixesKeptWord();
+    testWordEndFixesKeptWord();
     testPreeditSpaceFixUndone();
     testSpaceFixInSlowApp();
     testEnglishWordKeepsDoubledLetter();

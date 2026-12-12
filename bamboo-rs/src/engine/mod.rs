@@ -68,6 +68,9 @@ pub const KEY_BACKSPACE: u32 = 0xff08;
 pub const KEY_SPACE: u32 = 0x020;
 pub const KEY_TAB: u32 = 0xff09;
 pub const KEY_RETURN: u32 = 0xff0d;
+
+/// The keys after a word that fix a word kept as typed, as Space does.
+const WORD_ENDS: &str = " .,;:!?)]}\"";
 pub const KEY_KP_ENTER: u32 = 0xff8d;
 const KEY_CONTROL_L: u32 = 0xffe3;
 const KEY_CONTROL_R: u32 = 0xffe4;
@@ -1357,13 +1360,17 @@ impl BambooEngine {
         }
         if let Some(kept) = &self.kept {
             let mut shown = old_text.to_string();
-            if let Some(fixed) = (key == ' ')
+            if let Some(fixed) = WORD_ENDS
+                .contains(key)
                 .then(|| self.fixed_kept_word(kept, old_text))
                 .flatten()
             {
                 shown = fixed;
-                self.dropped_word = old_text.to_string();
-                self.tail_dropped_from = old_text.to_string();
+                // After punctuation Backspace takes that key, as it does after any word.
+                if key == ' ' {
+                    self.dropped_word = old_text.to_string();
+                    self.tail_dropped_from = old_text.to_string();
+                }
             }
             self.preeditor.process_key(key, Mode::English);
             return (format!("{shown}{key}"), true);
@@ -1902,6 +1909,12 @@ impl BambooEngine {
                         }
                         macro_text
                     }
+                    _ if enter && self.kept.is_some() => {
+                        let shown = self.text_of_finished_word();
+                        (self.kept.as_ref())
+                            .and_then(|kept| self.fixed_kept_word(kept, &shown))
+                            .unwrap_or(shown)
+                    }
                     // Gõ Sen keeps the word as shown on other keys, so Preedit fixes it on Enter only.
                     _ if enter && self.kept.is_none() => self
                         .retoned_word()
@@ -2434,7 +2447,7 @@ impl BambooEngine {
         !tail.is_empty() && tail.iter().all(|&c| c == last)
     }
 
-    /// What Space turns a kept word into: two words when the keys after it type one
+    /// What a key that ends the word turns a kept word into: two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {

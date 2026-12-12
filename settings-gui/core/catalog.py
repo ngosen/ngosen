@@ -381,10 +381,11 @@ DEPENDS = {
 }
 
 # A second setting that also makes one in DEPENDS count: fixing typos reads Đoán dấu's table and
-# learns as it does.
+# learns as it does, and suggestions come from that table.
 ALSO_DEPENDS = {
     "GuessInTerminals": ("FixTypos", "True"),
     "LearnDiacritics": ("FixTypos", "True"),
+    "WordPhrases": ("FixTypos", "True"),
 }
 
 # A second value that also makes a setting count, next to the one in DEPENDS.

@@ -360,17 +360,28 @@ fn neighbours(key: u8) -> impl Iterator<Item = u8> {
     (b'a'..=b'z').filter(move |&k| near(k, key))
 }
 
-/// `keys` with one key after a vowel swapped for a neighbour that turns a letter into a mark key
-/// or a mark key into a letter, which changes how many letters the keys spell.
-fn mark_swaps(keys: &[u8]) -> Vec<Vec<u8>> {
-    let after = after_vowel(keys);
+/// The letter `key` types: a w with no vowel before it is the u of ư.
+fn letter_typed(key: u8, after_vowel: bool) -> u8 {
+    if key == b'w' && !after_vowel {
+        b'u'
+    } else {
+        key
+    }
+}
+
+/// `keys` with one key swapped for a neighbour that changes how many letters the keys spell, each
+/// with the place swapped: a letter turned into a mark key or back, or a vowel after which later
+/// keys mark.
+fn reading_swaps(keys: &[u8]) -> Vec<(Vec<u8>, usize)> {
+    let letters = letters_at(keys).len();
     let mut out = Vec::new();
-    for (place, &key) in keys.iter().enumerate().filter(|(p, _)| after[*p]) {
-        let marks = MARK_KEYS.contains(&key);
-        for other in neighbours(key).filter(|k| MARK_KEYS.contains(k) != marks && *k != b'w') {
+    for (place, &key) in keys.iter().enumerate() {
+        for other in neighbours(key) {
             let mut swapped = keys.to_vec();
             swapped[place] = other;
-            out.push(swapped);
+            if letters_at(&swapped).len() != letters {
+                out.push((swapped, place));
+            }
         }
     }
     out
@@ -385,39 +396,54 @@ pub(crate) fn keys_changed(keys: &str, table: &Table) -> Vec<(String, Slip)> {
     if most < 2 || typed.len() > LONGEST || !typed.iter().all(u8::is_ascii_lowercase) {
         return Vec::new();
     }
-    let starts =
-        std::iter::once((typed.to_vec(), 0)).chain(mark_swaps(typed).into_iter().map(|k| (k, 1)));
+    let starts = std::iter::once((typed.to_vec(), None))
+        .chain((reading_swaps(typed).into_iter()).map(|(keys, place)| (keys, Some(place))));
     let mut out = Vec::new();
     for (start, swapped) in starts {
+        let used = usize::from(swapped.is_some());
         let letters = letters_at(&start);
         let after = after_vowel(&start);
+        // Each letter's neighbouring keys with the letter they type; a key is changed once, and a
+        // mark key after a vowel marks rather than spells, which the swaps above try.
+        let options: Vec<Vec<(u8, u8)>> = (letters.iter())
+            .map(
+                |(_, places)| match swapped.is_some_and(|p| places.contains(&p)) {
+                    true => Vec::new(),
+                    false => (neighbours(start[places[0]]))
+                        .filter(|k| !(after[places[0]] && MARK_KEYS.contains(k)))
+                        .map(|k| (k, letter_typed(k, after[places[0]])))
+                        .collect(),
+                },
+            )
+            .collect();
         let plain: Vec<char> = letters.iter().map(|(l, _)| char::from(*l)).collect();
-        // A mark key after a vowel would mark rather than spell, which the swaps above try.
-        let alternatives: Vec<Vec<(char, f64)>> = (letters.iter())
-            .map(|(_, places)| {
-                let first = places[0];
-                (neighbours(start[first]))
-                    .filter(|k| *k != b'w' && !(after[first] && MARK_KEYS.contains(k)))
-                    .map(|k| (char::from(k), EASY))
-                    .collect()
+        let alternatives: Vec<Vec<(char, f64)>> = (options.iter().zip(&letters))
+            .map(|(keys, (_, places))| {
+                let cost = places.len() as f64 * EASY;
+                keys.iter().map(|&(_, l)| (char::from(l), cost)).collect()
             })
             .collect();
-        for found in table.near_plain(&plain, &alternatives, most - swapped) {
-            let changes = found.changed.len() + swapped;
+        for found in table.near_plain(&plain, &alternatives, most - used) {
             let spelled: Vec<char> = found.plain.chars().collect();
-            if changes < 2 || spelled.len() != letters.len() {
+            let changes = used
+                + (found.changed.iter())
+                    .map(|&i| letters[i].1.len())
+                    .sum::<usize>();
+            if spelled.len() != letters.len() || !(2..=most).contains(&changes) {
                 continue;
             }
-            let mut keys = start.clone();
-            for &i in &found.changed {
-                let Ok(letter) = u8::try_from(spelled[i]) else {
-                    continue;
-                };
-                for &place in &letters[i].1 {
-                    keys[place] = letter;
-                }
-            }
-            if let Ok(keys) = String::from_utf8(keys) {
+            let keys = found
+                .changed
+                .iter()
+                .try_fold(start.clone(), |mut keys, &i| {
+                    let &(key, _) =
+                        (options[i].iter()).find(|(_, l)| char::from(*l) == spelled[i])?;
+                    for &place in &letters[i].1 {
+                        keys[place] = key;
+                    }
+                    Some(keys)
+                });
+            if let Some(keys) = keys.and_then(|keys| String::from_utf8(keys).ok()) {
                 out.push((keys, Slip::changed(changes as f64 * EASY)));
             }
         }
@@ -876,5 +902,29 @@ mod tests {
         );
         assert!(changed("nguoi72").is_empty());
         assert!(changed("internationalization").is_empty());
+    }
+
+    #[test]
+    fn keys_changed_counts_every_key_it_changes() {
+        // Both e of ee, y and m: four keys.
+        assert!(
+            !changed("eeyowmgf")
+                .iter()
+                .any(|(keys, _)| keys == "dduowngf")
+        );
+        // r to t to y is one key two places off, not two slips.
+        assert!(
+            !changed("chureens")
+                .iter()
+                .any(|(keys, _)| keys == "chuyeens")
+        );
+    }
+
+    #[test]
+    fn keys_changed_finds_keys_that_change_how_the_rest_reads() {
+        // An a for s gives the vowel after which the last s marks.
+        assert!(changed("mhsnhs").contains(&("nhanhs".to_string(), 2.0 * EASY)));
+        // A w for e after a vowel marks.
+        assert!(changed("mguoief").contains(&("nguoiwf".to_string(), 2.0 * EASY)));
     }
 }

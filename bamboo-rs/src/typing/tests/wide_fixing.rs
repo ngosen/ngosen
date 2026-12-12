@@ -17,6 +17,17 @@ fn typed_wide(store: &Store, wide: bool, keys: &str) -> String {
     field(&mut with(store, Settings::default(), wide), keys)
 }
 
+/// What wide fixing off shows for the sentences below: the slips stay as typed.
+fn keys_shown(keys: &str) -> &'static str {
+    match keys {
+        "chungs ta hrnj gawpj nhau " => "chúng ta hrnj gặp nhau ",
+        "lhoong " => "lhoong ",
+        "hoom nay laf rhyws hai " => "hôm nay là rhyws hai ",
+        "con meof mhayt leen banf " => "con mèo mhayt lên bàn ",
+        _ => unreachable!("{keys}"),
+    }
+}
+
 #[test]
 fn fixes_a_syllable_one_key_off_that_keeping_beat() {
     let dir = TempDir::new("wide-one-key");
@@ -25,7 +36,7 @@ fn fixes_a_syllable_one_key_off_that_keeping_beat() {
         ("chungs ta hrnj gawpj nhau ", "chúng ta hẹn gặp nhau "),
         ("lhoong ", "không "),
     ] {
-        assert_ne!(typed_wide(&store, false, keys), want, "{keys}");
+        assert_eq!(typed_wide(&store, false, keys), keys_shown(keys), "{keys}");
         assert_eq!(typed_wide(&store, true, keys), want, "{keys}");
     }
 }
@@ -38,7 +49,7 @@ fn fixes_a_syllable_two_keys_off() {
         ("hoom nay laf rhyws hai ", "hôm nay là thứ hai "),
         ("con meof mhayt leen banf ", "con mèo nhay lên bàn "),
     ] {
-        assert_ne!(typed_wide(&store, false, keys), want, "{keys}");
+        assert_eq!(typed_wide(&store, false, keys), keys_shown(keys), "{keys}");
         assert_eq!(typed_wide(&store, true, keys), want, "{keys}");
     }
 }
@@ -90,13 +101,15 @@ fn takes_no_effect_with_vni() {
         input_method: "VNI".to_string(),
         ..Settings::default()
     };
-    for keys in ["khong bieet "] {
-        // Telex fixes these with wide fixing, so the same keys in VNI would show the switch.
-        assert_ne!(typed_wide(&store, true, keys), typed_wide(&store, false, keys), "{keys}");
-        let off = field(&mut with(&store, vni.clone(), false), keys);
-        let on = field(&mut with(&store, vni.clone(), true), keys);
-        assert_eq!(on, off, "{keys}");
-    }
+    let keys = "khong bieet ";
+    // Telex fixes this with wide fixing, so the same keys in VNI would show the switch.
+    assert_ne!(
+        typed_wide(&store, true, keys),
+        typed_wide(&store, false, keys)
+    );
+    let off = field(&mut with(&store, vni.clone(), false), keys);
+    let on = field(&mut with(&store, vni, true), keys);
+    assert_eq!(on, off);
 }
 
 #[test]
@@ -122,4 +135,17 @@ fn a_word_put_back_often_enough_stays_as_typed() {
     type_key(&mut t, &mut text, key_of(' '));
     assert_eq!(text, "hôm nay là rhyws ");
     assert_eq!(typed_wide(&store, true, keys), "hôm nay là rhyws ");
+}
+
+#[test]
+fn switching_off_mid_sentence_fixes_as_if_never_on() {
+    let dir = TempDir::new("wide-switch-off");
+    let store = open(&dir.learned());
+    let mut t = with(&store, Settings::default(), true);
+    let mut text = field(&mut t, "chungs ta ");
+    t.engine.set_wide_fixing(false);
+    for c in "hrnj gawpj nhau ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "chúng ta hrnj gặp nhau ");
 }

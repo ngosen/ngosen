@@ -1127,7 +1127,13 @@ impl Diacritics {
 
     /// Whether runs started from now fix as wide fixing does; see `BambooEngine::set_wide_fixing`.
     pub fn set_wide(&mut self, on: bool) {
-        self.wide = on;
+        if on != self.wide {
+            self.wide = on;
+            // The words still to come are weighed as the candidates for them are found.
+            if let Some(run) = self.run.take() {
+                self.run = Some(self.fixing(run, self.run_margin));
+            }
+        }
     }
 
     /// The table to search for syllables several keys away, while wide fixing is on.
@@ -1135,9 +1141,8 @@ impl Diacritics {
         (self.wide && self.fix_margin.is_some()).then(|| Arc::clone(lock(&self.dictionary).table()))
     }
 
-    /// `run` fixing as this sets it.
-    fn fixing(&self, run: Run<'static>) -> Run<'static> {
-        let margin = self.margin();
+    /// `run` fixing by `margin` as wide fixing sets it.
+    fn fixing(&self, run: Run<'static>, margin: Option<f64>) -> Run<'static> {
         let run = run.fixing(margin);
         match margin.filter(|_| self.wide) {
             Some(m) => {
@@ -2158,7 +2163,7 @@ impl Diacritics {
             self.set_aside_guesses();
             let typing = lock(&self.dictionary).typing();
             let next = self.run.take().map(|full| full.next(typing));
-            self.run = next.map(|run| self.fixing(run));
+            self.run = next.map(|run| self.fixing(run, self.margin()));
             self.run_margin = self.margin();
             self.starts_bare = false;
             self.run_epoch = self.learning.epoch();
@@ -2188,6 +2193,7 @@ impl Diacritics {
             Some(run) => run,
             None => self.fixing(
                 Run::new(lock(&self.dictionary).typing(), RAW_CONFIDENCE).keeping_shown(true),
+                self.margin(),
             ),
         };
         // A fix made after the next word changes the word before the last, and a field can start

@@ -195,6 +195,10 @@ msgid "Fix mistyped words"
 msgstr ""
 
 #: src/ngosen-config.h
+msgid "Fix words two or three keys off too (experiment)"
+msgstr ""
+
+#: src/ngosen-config.h
 msgid "How boldly to fix"
 msgstr ""
 
@@ -2599,6 +2603,10 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Stronger fixes more typos, and now and then changes a word that was right. A new level applies from the next thing you type."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "An experiment, with Telex only. Also fixes a word with two or three keys slipped to a key next to them, as phone keyboards do: rhyws becomes thứ, mhayt becomes nhất. It may change a short word it does not know, such as env to ven. Backspace right after a fixed word puts it back as typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py

@@ -853,6 +853,12 @@ namespace ngosen {
         return s.isValid() && s.cursor() == s.anchor();
     }
 
+    // The fix and the Enter after it reach the app in separate steps: not where the app can take the Enter before
+    // the commit, nor in a field that bounced focus during an edit, as it may bounce again before the Enter.
+    bool TypingState::mayFixKeptWordBeforeEnter() const {
+        return mayFixKeptWord(false, ngosen::key::Return) && !ngosen::keyOvertakesCommit(host_->field()) && fieldBounces_ == 0;
+    }
+
     // Backspace right after Space split a word, dropped keys after it or expanded a chat abbreviation
     // brings back what was typed.
     bool TypingState::restoreDroppedWord(ngosen::KeyPress& keyEvent) {

@@ -1329,7 +1329,6 @@ namespace ngosen {
         // Whether the key ending a word may split a kept word or drop the keys after it, which replaces
         // the word in the field.
         bool mayFixKeptWord(bool inPreedit, uint32_t sym) const;
-        bool mayFixKeptWordBeforeEnter() const;
         bool restoreDroppedWord(ngosen::KeyPress& keyEvent);
         // Puts the engine back on the word Space fixed and returns it, empty when there is none;
         // the parts are what the app must change.

@@ -852,13 +852,6 @@ namespace ngosen {
         return s.isValid() && s.cursor() == s.anchor();
     }
 
-    // A fix before Enter must reach the app with the Enter in one turn: where the edit is split or a forwarded
-    // key can be lost, the Enter would be.
-    bool TypingState::mayFixKeptWordBeforeEnter() const {
-        const Field field = host_->field();
-        return mayFixKeptWord(false, ngosen::key::Return) && !ngosen::keepsLastEditPerTurn(field) && !field.sendsNoKeys && !dropsForwardedKeys();
-    }
-
     // Backspace right after Space split a word, dropped keys after it or expanded a chat abbreviation
     // brings back what was typed.
     bool TypingState::restoreDroppedWord(ngosen::KeyPress& keyEvent) {

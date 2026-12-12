@@ -166,6 +166,8 @@ namespace ngosen::test {
             FakeKey again(sym, false, modifier::Repeat, time);
             handleKey(again);
         }
+        if (!down.accepted())
+            quietUntilUs_ = 0;
         if (!down.accepted()) {
             if (sym == key::Return && quirks_.showsEnter)
                 later(keyDelayMs(), [this, soft = state == modifier::Shift] { insert(soft ? U"\u2028" : U"\n", true); });
@@ -449,6 +451,8 @@ namespace ngosen::test {
     }
 
     void FakeApp::forwardKey(EditKey key, bool release, uint32_t time) {
+        if (!release)
+            quietUntilUs_ = 0;
         if (!hint_.empty() && !release)
             ++editsUnderHint_;
         if ((key == EditKey::Tab || key == EditKey::ShiftTab) && !release && quirks_.showsTab && !quirks_.dropsForwardedKeys) {
@@ -551,6 +555,8 @@ namespace ngosen::test {
         ++deletions_;
         if (quirks_.busyAfterDeletionMs > 0)
             busyUntilUs_ = monotonicUs() + static_cast<uint64_t>(quirks_.busyAfterDeletionMs) * 1000;
+        if (quirks_.quietAfterDeletionMs > 0)
+            quietUntilUs_ = monotonicUs() + static_cast<uint64_t>(quirks_.quietAfterDeletionMs) * 1000;
         refocusAfterDeletion(static_cast<int>(size));
         commitOfDeletion_   = !surroundingDropped_;
         surroundingDropped_ = quirks_.dropsSurroundingOnDelete;
@@ -1149,6 +1155,11 @@ namespace ngosen::test {
         });
     }
 
+    int FakeApp::quietMs() const {
+        const uint64_t now = monotonicUs();
+        return quietUntilUs_ > now ? static_cast<int>((quietUntilUs_ - now + 999) / 1000) : 0;
+    }
+
     int FakeApp::keyDelayMs() const {
         const uint64_t now = monotonicUs();
         return quirks_.lagMs + quirks_.keyLagMs + (busyUntilUs_ > now ? static_cast<int>((busyUntilUs_ - now + 999) / 1000) : 0);
@@ -1168,7 +1179,7 @@ namespace ngosen::test {
         showsMovedCursor_ = showsMovedCursor_ && !quirks_.reportsDeletionOnly;
         // A field that stopped declaring its text sends no report either.
         if (field_.surroundingText && !surroundingDropped_ && quirks_.reports)
-            later(std::max(quirks_.reportDelayMs, keyDelayMs() - quirks_.lagMs - quirks_.keyLagMs), [this, text = text_, cursor = cursor_, anchor = anchor_] {
+            later(std::max({quirks_.reportDelayMs, keyDelayMs() - quirks_.lagMs - quirks_.keyLagMs, quietMs()}), [this, text = text_, cursor = cursor_, anchor = anchor_] {
                 if (monotonicUs() < oldTextUntilUs_) {
                     reportedText_   = oldText_;
                     reportedCursor_ = oldCursor_;

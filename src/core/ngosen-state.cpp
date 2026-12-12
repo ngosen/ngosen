@@ -1503,7 +1503,7 @@ namespace ngosen {
 
     // Sending the held key replayed the keys after it only up to the next held one, so this key queues behind them.
     bool TypingState::holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if ((!held_enter_pending_ && enter_word_typed_.empty()) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
+        if ((!held_enter_pending_ && !keys_wait_for_enter_) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
             return false;
         noteHeldKeyForDoubling(keyEvent, currentSym);
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
@@ -1518,28 +1518,38 @@ namespace ngosen {
 
     // The app can take the Enter later than a letter committed right after it (Writer on Wayland), so the keys
     // typed next wait until the field shows the Enter, at most as long as a held Enter would.
-    void TypingState::waitForEnterShown(const std::string& typed, const std::string& shown) {
-        enter_word_typed_  = typed;
-        enter_word_shown_  = shown;
-        enter_shown_timer_ = host_->startTimer(ngosen::monotonicUs() + EnterAfterCommitUs, 0, [this](ngosen::Timer&) {
-            enter_word_typed_.clear();
-            enter_word_shown_.clear();
+    void TypingState::waitForEnterShown() {
+        keys_wait_for_enter_ = true;
+        enter_shown_timer_   = host_->startTimer(ngosen::monotonicUs() + EnterAfterCommitUs, 0, [this](ngosen::Timer&) {
+            keys_wait_for_enter_ = false;
             if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
                 replayBufferedKeys();
             return false;
         });
     }
 
+    // Writer capitalises the word as it takes the Enter, so only a cursor at the start of a line shows it.
+    // Calc reports a cell only on a key, so nothing would end the wait there.
+    bool TypingState::keysWaitForEnter() const {
+        const auto& field = host_->field();
+        return field.surroundingText && !ngosen::keyOvertakesCommit(field) && !ngosen::reportsFieldOnlyOnKey(field);
+    }
+
     bool TypingState::fieldShowsEnter() const {
         const Surrounding s = host_->surrounding();
-        return host_->hasFocus() && s.isValid() && !endsBeforeCursor(s, enter_word_typed_, false) && !endsBeforeCursor(s, enter_word_shown_, false);
+        if (!host_->hasFocus() || !s.isValid())
+            return false;
+        const std::string& t  = s.text();
+        auto               it = t.begin();
+        for (unsigned int i = 0; i < s.cursor() && it != t.end(); ++i)
+            it = ngosen::utf8::nextChar(it, t.end());
+        return it == t.begin() || *(it - 1) == '\n';
     }
 
     void TypingState::finishEnterShownWait() {
-        if (enter_word_typed_.empty())
+        if (!keys_wait_for_enter_)
             return;
-        enter_word_typed_.clear();
-        enter_word_shown_.clear();
+        keys_wait_for_enter_ = false;
         enter_shown_timer_.reset();
         if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
             replayBufferedKeys();

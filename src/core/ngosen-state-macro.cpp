@@ -97,9 +97,8 @@ namespace ngosen {
             holdEnterAfterCommit(keyEvent);
         else {
             keyEvent.passToApp();
-            // Calc reports a cell only on a key, so nothing would end the wait.
-            if (host_->field().surroundingText && !ngosen::reportsFieldOnlyOnKey(host_->field()))
-                waitForEnterShown(inField, expansion);
+            if (keysWaitForEnter())
+                waitForEnterShown();
         }
         return true;
     }

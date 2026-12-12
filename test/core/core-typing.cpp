@@ -7775,6 +7775,17 @@ namespace {
         enter =
             ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20}, busy, busyGaps);
         check(enter == "được\na", "sen: Enter reaches an app busy with the edit before the next letter", enter);
+        // Typed faster than the field reports, so the Enter goes out after an edit still waiting.
+        for (const int reportMs : {30, 60, 120}) {
+            enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"),
+                                            {.reportDelayMs = reportMs, .showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20}, busy, std::vector<int>(busy.size(), 3));
+            check(enter.find("\na") != std::string::npos, "sen: an Enter sent after a slow edit reaches the app before the next letter", enter);
+        }
+        // Writer on Wayland shows an edit through its text only at the next key, so the next edit waits and the
+        // Enter is typed during it.
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, busy,
+                                        std::vector<int>(busy.size(), 40));
+        check(enter == "được\na", "sen: an Enter typed during a slow edit fixes the word", enter);
         {
             realMode = ngosen::Mode::Sen;
             FakeLoop                loop;

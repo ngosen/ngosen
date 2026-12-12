@@ -607,8 +607,8 @@ impl Typing {
     }
 
     /// Whether Đoán dấu, with Telex, fixes a syllable nothing knows up to three keys off, as phone
-    /// keyboards do. Off until asked for. Turned off mid-sentence, a word still waiting on the next
-    /// one may yet be fixed as with it on, so change it when a field starts.
+    /// keyboards do. Off until asked for; a change applies from the next word committed, the one
+    /// being typed included.
     pub fn set_wide_fixing(&mut self, on: bool) {
         self.engine.set_wide_fixing(on);
     }

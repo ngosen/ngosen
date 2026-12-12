@@ -29,6 +29,17 @@ fn keys_shown(keys: &str) -> &'static str {
 }
 
 #[test]
+fn is_off_until_asked_for() {
+    let dir = TempDir::new("wide-default");
+    let store = open(&dir.learned());
+    let mut t = typing(Settings::default());
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "lhoong "), "lhoong ");
+    t.set_wide_fixing(true);
+    assert_eq!(field(&mut t, "lhoong "), "không ");
+}
+
+#[test]
 fn fixes_a_syllable_one_key_off_that_keeping_beat() {
     let dir = TempDir::new("wide-one-key");
     let store = open(&dir.learned());

@@ -152,6 +152,8 @@ class FileTest(unittest.TestCase):
         text, kw = self.messages[-1]
         self.assertIn("already have every macro", text)
         self.assertIsNone(kw.get("undo"))
+        # Cut to one line, it would lose the skipped lines it lists.
+        self.assertTrue(kw.get("keep"))
 
     def test_a_bad_file_shows_why_and_changes_nothing(self):
         self.page.import_from(os.path.join(self.folder, "missing.txt"))
@@ -185,7 +187,8 @@ class FileTest(unittest.TestCase):
         self.page.export_to(path)
         with open(path, encoding="utf-8") as f:
             self.assertEqual(f.read().splitlines()[1:], ["bt:bít", "hn:Hà Nội"])
-        self.assertIn("Saved 2 macros", self.messages[-1][0])
+        # GNOME's toast shows one line, so the message must fit one.
+        self.assertEqual(self.messages[-1][0], "Saved 2 macros to “out.txt”.")
 
     def test_saving_waits_for_a_macro(self):
         page = MacroEditorPage(FakeDBusHandler())

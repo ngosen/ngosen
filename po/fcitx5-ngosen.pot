@@ -3244,7 +3244,7 @@ msgid "Nothing to add from “{}”: you already have every macro in it."
 msgstr ""
 
 #: settings-gui/core/macro_file.py
-msgid "Saved {} macros to “{}”. Unikey, EVKey and ibus-bamboo can open it."
+msgid "Saved {} macros to “{}”."
 msgstr ""
 
 #: settings-gui/core/macro_file.py

@@ -589,11 +589,11 @@ class NgoSenSettingsWindow(QMainWindow):
         """A message from the check page, with Undo when its fix can be taken back."""
         self.show_page_message(text, undo)
 
-    def show_page_message(self, text, undo=None, error=False, action=None):
+    def show_page_message(self, text, undo=None, error=False, action=None, keep=False):
         """A message about a change a page saved itself; undo() returns whether it worked."""
         self._undo_to = None
         self._show_message(
-            text, undo=undo is not None, error=error, keep=undo is not None, action=action
+            text, undo=undo is not None, error=error, keep=keep or undo is not None, action=action
         )
         self._undo_fix = undo
 

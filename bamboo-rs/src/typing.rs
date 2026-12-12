@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use bamboo_core::{Config, ToneStyle, W2uMode};
+use bamboo_core::{Config, ToneStyle};
 
 use crate::dry::Dry;
 use crate::engine::{
@@ -16,10 +16,13 @@ use crate::engine::{
 };
 use crate::macro_table::MacroTable;
 use crate::text::{only_adds_marks, only_adds_tone};
+use raw_word::{RawWord, Step};
 
 mod expand;
+mod raw_word;
 mod store;
 pub use crate::engine::LearningMode;
+pub use bamboo_core::{BracketMode, W2uMode};
 pub use expand::{ChatShorthand, Macros};
 pub use store::Store;
 
@@ -64,6 +67,12 @@ pub struct Settings {
     /// Tone marks on the newer place, as in "hoà", rather than "hòa"; the Linux "Use oà, uý".
     pub modern_tone_place: bool,
     pub teencode: bool,
+    /// Where `w` alone types `ư`; the Linux "Type w to Produce ư".
+    pub w2u: W2uMode,
+    /// Where `[` and `]` type `ơ` and `ư`; the Linux bracket setting.
+    pub brackets: BracketMode,
+    /// A word that starts with `/`, such as `/dd` or a path, goes to the app as typed.
+    pub raw_after_slash: bool,
 }
 
 impl Default for Settings {
@@ -72,6 +81,9 @@ impl Default for Settings {
             input_method: "Telex".to_string(),
             modern_tone_place: true,
             teencode: false,
+            w2u: W2uMode::NonStart,
+            brackets: BracketMode::Disabled,
+            raw_after_slash: false,
         }
     }
 }
@@ -163,6 +175,8 @@ pub struct Typing {
     /// The keys the last key dropped or expanded, and what it committed, until anything else.
     dropped: Option<(String, String)>,
     counting_plain: bool,
+    /// None unless a word that starts with `/` is typed as it is.
+    raw_word: Option<RawWord>,
 }
 
 enum SpaceCommits {
@@ -210,12 +224,27 @@ impl Typing {
             shorthand: None,
             dropped: None,
             counting_plain: true,
+            raw_word: settings.raw_after_slash.then(RawWord::new),
         }
     }
 
     /// Types `key`. False means the engine left the key to the caller, which then sends it to the
     /// field itself; either way, read `preedit` and `take_commit` afterwards.
     pub fn key(&mut self, key: Key) -> bool {
+        let in_word = !self.engine.preedit_text.is_empty();
+        match self.raw_word.as_mut().map(|raw| raw.step(key, in_word)) {
+            Some(Step::PassOn) => {
+                self.dropped = None;
+                return false;
+            }
+            Some(Step::Start) => {
+                // The words before no longer lead to the next one.
+                self.engine.reset();
+                self.dropped = None;
+                return false;
+            }
+            Some(Step::Type) | None => {}
+        }
         let took = self.engine.process_key_event(key.key_value(), 0);
         let dropped = &self.engine.dropped_word;
         self.dropped =
@@ -240,6 +269,17 @@ impl Typing {
     /// types it, with what Đoán dấu would change. Backspace right after a commit is tried as the
     /// engine takes it, without the take-backs `take_back_pick` and `undo_fix` make.
     pub fn peek(&self, key: Key) -> Peek {
+        let in_word = !self.engine.preedit_text.is_empty();
+        if let Some(mut raw) = self.raw_word
+            && !matches!(raw.step(key, in_word), Step::Type)
+        {
+            return Peek {
+                took: false,
+                preedit: self.engine.preedit_text.clone(),
+                commit: String::new(),
+                change: None,
+            };
+        }
         let _dry = Dry::enter();
         let mut scratch = self.engine.clone();
         let took = scratch.process_key_event(key.key_value(), 0);
@@ -497,11 +537,23 @@ impl Typing {
 
     /// Forgets the word being typed, as when the cursor moves away.
     pub fn reset(&mut self) {
+        if let Some(raw) = &mut self.raw_word {
+            raw.moved(false);
+        }
         self.engine.reset();
         // Backspace can no longer bring it back once the cursor has left.
         self.engine.dropped_word.clear();
         self.engine.accept_expansion();
         self.dropped = None;
+    }
+
+    /// After `reset`, tells whether the cursor now starts a word, as after a space or at the start
+    /// of the field, where a `/` starts a word typed as it is. A field that cannot tell leaves it
+    /// false, so `/` there is typed as Vietnamese.
+    pub fn set_at_word_start(&mut self, on: bool) {
+        if let Some(raw) = &mut self.raw_word {
+            raw.moved(on);
+        }
     }
 
     /// Makes `word`, found before the cursor, the word being typed. The preedit may then differ
@@ -651,7 +703,8 @@ fn config(settings: &Settings) -> Config {
             ToneStyle::Modern
         })
         .auto_correct(false)
-        .w2u_mode(W2uMode::NonStart)
+        .w2u_mode(settings.w2u)
+        .bracket_mode(settings.brackets)
         .build()
 }
 

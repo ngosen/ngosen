@@ -235,7 +235,7 @@ namespace ngosen {
                 return;
             }
         }
-        if (currentSym == ngosen::key::space)
+        if (ngosen::key::endsWord(currentSym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true) ? 1 : 0);
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
@@ -487,7 +487,7 @@ namespace ngosen {
         if (!leftFields_.empty())
             takeLetterTypedWhileAway();
         const bool startsWord = oldPreBuffer_.empty();
-        if (currentSym == ngosen::key::space)
+        if (ngosen::key::endsWord(currentSym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false) ? 1 : 0);
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());

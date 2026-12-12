@@ -606,8 +606,9 @@ impl Typing {
         self.engine.set_guessing(self.guessing);
     }
 
-    /// Lets the next key, if it is Space, split a kept word or drop the keys typed after it. Allow
-    /// it only where the word in the field can be replaced; a private field never allows it.
+    /// Lets the next key, if it ends the word (Space, Enter or punctuation such as `,` `.` `?`),
+    /// split a kept word or drop the keys typed after it. Allow it only where the word in the field
+    /// can be replaced; a private field never allows it.
     pub fn set_drop_kept_tail(&mut self, on: bool) {
         self.engine.drop_kept_tail = on && !self.engine.private_field;
     }

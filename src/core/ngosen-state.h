@@ -1326,7 +1326,8 @@ namespace ngosen {
         void commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit);
         // The field reports no text where the word stood, as after a click on another cell.
         bool fieldLostWord() const;
-        // Whether Space may split a kept word or drop the keys after it: Backspace must be able to undo it.
+        // Whether the key ending a word may split a kept word or drop the keys after it, which replaces
+        // the word in the field.
         bool mayFixKeptWord(bool inPreedit) const;
         bool restoreDroppedWord(ngosen::KeyPress& keyEvent);
         // Puts the engine back on the word Space fixed and returns it, empty when there is none;

@@ -48,6 +48,7 @@ namespace ngosen {
     bool TypingState::finishWordBeforeEnter(ngosen::KeyPress& keyEvent) {
         if (oldPreBuffer_.empty())
             return false;
+        EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false) ? 1 : 0);
         EngineProcessKeyEvent(bambooEngine_.handle(), ngosen::key::Return, keyEvent.states());
         const auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (!pulled || *pulled.get() == 0)

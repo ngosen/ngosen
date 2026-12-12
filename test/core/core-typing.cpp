@@ -7620,11 +7620,11 @@ namespace {
         }
     }
 
-    void testSpaceFixesKeptWord() {
+    void testWordEndFixesKeptWord() {
         const auto sen = [](FakeResources& resources, const Field& field, const std::string& typed) {
             std::vector<uint32_t> keys;
             for (const char c : typed)
-                keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : c == '\n' ? uint32_t{ngosen::key::Return} : static_cast<uint32_t>(c));
             return ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
         };
         FakeResources resources;
@@ -7640,7 +7640,12 @@ namespace {
                                                                                          {"thaaysy ", "thấy y "},
                                                                                          {"khoongg <", "khôngg"},
                                                                                          {"dduowjcd  ", "được  "},
-                                                                                         {"dduowjcd. ", "đượcd. "},
+                                                                                         {"dduowjcd. ", "được. "},
+                                                                                         {"dduowjcd, ", "được, "},
+                                                                                         {"dduowjcd?", "được?"},
+                                                                                         {"coongty,", "công ty,"},
+                                                                                         {"dduowjcd,<", "được"},
+                                                                                         {"dduowjcd\n", "được"},
                                                                                          {"dduowjcd2 ", "đượcd2 "},
                                                                                          {"dduowjcd x<", "được "}}) {
             const std::string text = sen(resources, field, keys);
@@ -7809,7 +7814,7 @@ namespace {
 int main() {
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
-    testSpaceFixesKeptWord();
+    testWordEndFixesKeptWord();
     testPreeditSpaceFixUndone();
     testSpaceFixInSlowApp();
     testEnglishWordKeepsDoubledLetter();

@@ -413,3 +413,31 @@ fn a_chat_count_waits_while_the_forgets_file_cannot_be_read() {
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "dc\t2\n");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn punctuation_and_enter_fix_a_kept_word_as_space_does() {
+    for (keys, fixed) in [
+        ("dduowcjd", "được"),
+        ("gieefgs", "giếng"),
+        ("coongty", "công ty"),
+    ] {
+        for end in [",", ".", "?", "!", ";", ":", ")", "\"", "⏎"] {
+            let mut t = telex();
+            typed(&mut t, keys);
+            t.set_drop_kept_tail(true);
+            let want = format!("{fixed}{}", end.replace('⏎', ""));
+            assert_eq!(typed(&mut t, end), want, "{keys}{end}");
+        }
+    }
+}
+
+#[test]
+fn backspace_after_punctuation_takes_no_word_back() {
+    for end in [",", "."] {
+        let mut t = telex();
+        typed(&mut t, "dduowcjd");
+        t.set_drop_kept_tail(true);
+        assert_eq!(typed(&mut t, end), format!("được{end}"));
+        assert_eq!(t.take_back_word(), None, "{end}");
+    }
+}

@@ -325,6 +325,44 @@ class GtkMacroPageTest(unittest.TestCase):
         self.page._remove("kg")
         self.assertEqual(self.saved(), [])
 
+    def macro_file(self, text):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, "ukmacro.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def test_adding_a_file_keeps_the_users_text_until_asked(self):
+        said = []
+        self.page.show_message = lambda text, undo: said.append((text, undo))
+        self.page.import_from(self.macro_file("kg:khô gà\nhn:Hà Nội\n"))
+        self.assertEqual(
+            self.saved(), [{"Key": "kg", "Value": "khô"}, {"Key": "hn", "Value": "Hà Nội"}]
+        )
+        self.assertIn("Added 1 macros from “ukmacro.txt”.", said[-1][0])
+        self.assertIn("kg", self.page.details_row.get_title())
+        self.assertTrue(self.page.use_file_button.get_visible())
+        self.page.use_file_button.emit("clicked")
+        self.assertEqual(self.saved()[0], {"Key": "kg", "Value": "khô gà"})
+        self.assertFalse(self.page.details_row.get_visible())
+        self.assertTrue(said[-1][1]())
+        self.assertEqual(self.saved()[0], {"Key": "kg", "Value": "khô"})
+
+    def test_undo_takes_back_the_whole_file(self):
+        said = []
+        self.page.show_message = lambda text, undo: said.append((text, undo))
+        self.page.import_from(self.macro_file("hn:Hà Nội\nbt:biết\n"))
+        self.assertFalse(self.page.details_row.get_visible())
+        self.assertTrue(said[-1][1]())
+        self.assertEqual(self.saved(), [{"Key": "kg", "Value": "khô"}])
+
+    def test_saving_a_file_waits_for_a_macro(self):
+        self.assertTrue(self.page.export_button.get_sensitive())
+        self.page._remove("kg")
+        self.assertFalse(self.page.export_button.get_sensitive())
+        self.assertIn("ukmacro.txt", self.page.file_row.get_subtitle())
+
     def test_a_failed_save_keeps_the_table_for_the_next_one(self):
         dbus = Restarting(sub_configs={"ngosen-macro": [{"Key": "kg", "Value": "khô"}]})
         page = window.Window(None, dbus).macros

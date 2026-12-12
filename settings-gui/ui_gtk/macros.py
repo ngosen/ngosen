@@ -3,11 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Macros page: its switches and formats, an editor and the list, each saved at once."""
 
+import os
+
 from core.catalog import HINTS, locked_by
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 from i18n import N_, _
 
-from core import chat_shorthand, macros, page_status
+from core import chat_shorthand, macro_file, macros, page_status
 from ui_gtk.status_row import show_status, status_row
 
 SWITCHES = {
@@ -39,6 +41,7 @@ class MacroPage:
         self.page.add(self._chat())
         self.page.add(self._editor())
         self.page.add(self._list())
+        self.page.add(self._files())
         self.refresh()
         self.refresh_status()
 
@@ -200,6 +203,123 @@ class MacroPage:
         group.add(self.chat_why)
         return group
 
+    def _files(self):
+        group = Adw.PreferencesGroup(title=_("Macro Files"))
+        self.file_row = Adw.ActionRow(title=_("Bring or take your macros"), use_markup=False)
+        self.export_button = Gtk.Button(
+            label=_("Save…"), valign=Gtk.Align.CENTER, tooltip_text=_("Save to a file…")
+        )
+        self.export_button.connect("clicked", lambda _b: self.choose_export())
+        self.file_row.add_suffix(self.export_button)
+        import_button = Gtk.Button(
+            label=_("Add…"), valign=Gtk.Align.CENTER, tooltip_text=_("Add from a file…")
+        )
+        import_button.connect("clicked", lambda _b: self.choose_import())
+        self.file_row.add_suffix(import_button)
+        group.add(self.file_row)
+        # What to check after adding a file; the toast has room for Undo only.
+        self.details_row = Adw.ActionRow(use_markup=False, visible=False)
+        self.use_file_button = Gtk.Button(
+            label=_("Use the File's Text"), valign=Gtk.Align.CENTER, visible=False
+        )
+        self.use_file_button.connect("clicked", lambda _b: self._take_from_file())
+        self.details_row.add_suffix(self.use_file_button)
+        group.add(self.details_row)
+        self._differing = []
+        return group
+
+    def _file_dialog(self, title):
+        lists = Gtk.FileFilter(name=_(macro_file.FILTER_NAME))
+        lists.add_suffix("txt")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(lists)
+        return Gtk.FileDialog(title=title, modal=True, filters=filters, default_filter=lists)
+
+    def _picked(self, finish, result, use):
+        try:
+            file = finish(result)
+        except GLib.Error:
+            return  # Cancelled.
+        if file is not None and file.get_path():
+            use(file.get_path())
+
+    def choose_import(self):
+        dialog = self._file_dialog(_("Add Macros From a File"))
+        dialog.open(
+            self.list.get_root(),
+            None,
+            lambda d, result: self._picked(d.open_finish, result, self.import_from),
+        )
+
+    def choose_export(self):
+        dialog = self._file_dialog(_("Save Macros to a File"))
+        dialog.set_initial_name(macro_file.FILE_NAME)
+        dialog.save(
+            self.list.get_root(),
+            None,
+            lambda d, result: self._picked(d.save_finish, result, self.export_to),
+        )
+
+    def _say(self, text, undo=None):
+        if self.show_message:
+            self.show_message(text, undo)
+
+    def _show_details(self, text="", differing=()):
+        self._differing = list(differing)
+        self.details_row.set_title(text)
+        self.details_row.set_visible(bool(text))
+        self.use_file_button.set_visible(bool(self._differing))
+
+    def import_from(self, path):
+        self._show_details()
+        if self.table.read_failed:
+            self._say(macros.read_failed_text())
+            return
+        try:
+            found = macro_file.read(path)
+        except (OSError, ValueError) as e:
+            self._say(macro_file.error_text(path, e))
+            return
+        before = [dict(e) for e in self.table.entries]
+        merged = macro_file.merge(before, found.entries)
+        if not merged.added and not merged.differing:
+            self._say(macro_file.nothing_new_text(path))
+            return
+        if self._put(merged.entries):
+            self._say(macro_file.added_text(os.path.basename(path), merged), self._undo_to(before))
+            self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
+
+    def _take_from_file(self):
+        before = [dict(e) for e in self.table.entries]
+        keys = [entry["Key"] for entry in self._differing]
+        if self._put(macro_file.take_from_file(before, self._differing)):
+            self._say(macro_file.took_text(keys), self._undo_to(before))
+
+    def _undo_to(self, entries):
+        return lambda: self._put(entries, undoing=True)
+
+    def _put(self, entries, undoing=False):
+        """Saves `entries` as the user's macros; on failure the page keeps what it had."""
+        self._show_details()
+        had = self.table.entries
+        self.table.entries = [dict(e) for e in entries]
+        ok = self.table.save()
+        if not ok:
+            self.table.entries = had
+            if not undoing:
+                self._say(_("Could not save. Check that fcitx5 is running."))
+        self.refresh()
+        self.refresh_status()
+        return ok
+
+    def export_to(self, path):
+        try:
+            macro_file.write(path, self.table.entries)
+        except OSError as e:
+            self._say(macro_file.error_text(path, e))
+            return
+        self._say(macro_file.saved_text(os.path.basename(path), len(self.table.entries)))
+
     def _filter_line(self):
         # libadwaita 1.5 has no AdwToggleGroup, so the filters are linked toggle buttons.
         # The count goes on a line of its own, so the buttons fit the narrowest window.
@@ -278,6 +398,7 @@ class MacroPage:
         """Applies and saves a change, or puts the page back as it was if fcitx5 refuses it."""
         # Not reloaded on failure: an fcitx5 that is restarting cannot be read, and the page would
         # show no macros.
+        self._show_details()
         options, entries = dict(self.table.options), [dict(e) for e in self.table.entries]
         change()
         ok = self.on_save(self.table.save, label)
@@ -322,6 +443,9 @@ class MacroPage:
         self.count_line.set_label(
             chat_shorthand.count_line(len(self.table.entries), self.chat_entries)
         )
+        own = bool(self.table.entries)
+        self.export_button.set_sensitive(own)
+        self.file_row.set_subtitle(_(macro_file.HINT if own else macro_file.EMPTY_HINT))
         self._drawn = (
             self.chat_entries,
             self.table.options["EnableMacro"],

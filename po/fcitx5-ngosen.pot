@@ -3194,3 +3194,79 @@ msgstr ""
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Expand {}"
 msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt);;All Files (*)"
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Macro Lists (*.txt)"
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to another computer."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Have a macro list in Unikey or EVKey? Add it from a file: ukmacro.txt or evkmacro.txt."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Could not add from “{}”: it is not Unicode text. If it came from Unikey, open its macro table there and save it again, then add that file."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "No macros found in “{}”. Each line needs the form abbreviation:full text, for example hn:Hà Nội."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "and {} more"
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Added {} macros from “{}”."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Kept your text where the file differs: {}."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Skipped lines that hold no macro: {}."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Now using the file's text for: {}."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Nothing to add from “{}”: you already have every macro in it."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Saved {} macros to “{}”. Unikey, EVKey and ibus-bamboo can open it."
+msgstr ""
+
+#: settings-gui/core/macro_file.py
+msgid "Could not open “{}”: {}"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Add Macros From a File"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Save Macros to a File"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Use the File's Text"
+msgstr ""
+
+#: settings-gui/ui_gtk/macros.py
+msgid "Macro Files"
+msgstr ""
+
+#: settings-gui/ui_gtk/macros.py
+msgid "Bring or take your macros"
+msgstr ""

@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import os
 import re
+import tempfile
 import unittest
 
 # isort: off
@@ -99,6 +100,78 @@ def wheel_down(widget):
     )
     app.sendEvent(widget, event)
     return event
+
+
+class FileTest(unittest.TestCase):
+    """Adding macros from a Unikey file and saving them to one."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+        own = [{"Key": "bt", "Value": "bít"}, {"Key": "hn", "Value": "Hà Nội"}]
+        self.fake = FakeDBusHandler({}, {"ngosen-macro": own})
+        self.page = MacroEditorPage(self.fake)
+        self.messages = []
+        # Outside a window the page is its own window, so it takes the messages itself.
+        self.page.show_page_message = lambda text, **kw: self.messages.append((text, kw))
+
+    def file(self, text, name="ukmacro.txt"):
+        path = os.path.join(self.folder, name)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return path
+
+    def saved(self):
+        return {e["Key"]: e["Value"] for e in self.fake.sub_configs["ngosen-macro"]}
+
+    def test_adds_new_macros_and_keeps_the_users_text(self):
+        self.page.import_from(self.file("bt:biết\nkq:kết quả\nsk:sức khỏe\n"))
+        self.assertEqual(
+            self.saved(), {"bt": "bít", "hn": "Hà Nội", "kq": "kết quả", "sk": "sức khỏe"}
+        )
+        text, kw = self.messages[-1]
+        self.assertIn("Added 2 macros from “ukmacro.txt”.", text)
+        self.assertIn("bt", text)
+        label, use_file = kw["action"]
+        use_file()
+        self.assertEqual(self.saved()["bt"], "biết")
+        # Undo after taking the file's text gives the user's text back.
+        self.assertTrue(self.messages[-1][1]["undo"]())
+        self.assertEqual(self.saved()["bt"], "bít")
+
+    def test_undo_takes_back_the_whole_file(self):
+        self.page.import_from(self.file("kq:kết quả\nsk:sức khỏe\n"))
+        self.assertIsNone(self.messages[-1][1]["action"])
+        self.assertTrue(self.messages[-1][1]["undo"]())
+        self.assertEqual(self.saved(), {"bt": "bít", "hn": "Hà Nội"})
+        self.assertEqual(self.page._own_rows(), 2)
+
+    def test_a_file_with_nothing_new_changes_nothing(self):
+        self.page.import_from(self.file("hn:Hà Nội\n"))
+        text, kw = self.messages[-1]
+        self.assertIn("already have every macro", text)
+        self.assertIsNone(kw.get("undo"))
+
+    def test_a_bad_file_shows_why_and_changes_nothing(self):
+        self.page.import_from(os.path.join(self.folder, "missing.txt"))
+        self.page.import_from(self.file("shopping list\n", "notes.txt"))
+        self.assertTrue(all(kw["error"] for _text, kw in self.messages))
+        self.assertIn("No macros found in “notes.txt”", self.messages[-1][0])
+        self.assertEqual(self.page._own_rows(), 2)
+
+    def test_saves_the_users_macros_for_unikey(self):
+        path = os.path.join(self.folder, "out.txt")
+        self.page.export_to(path)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read().splitlines()[1:], ["bt:bít", "hn:Hà Nội"])
+        self.assertIn("Saved 2 macros", self.messages[-1][0])
+
+    def test_saving_waits_for_a_macro(self):
+        page = MacroEditorPage(FakeDBusHandler())
+        self.assertFalse(page.btn_export.isEnabled())
+        self.assertIn("ukmacro.txt", page.file_hint.text())
+        self.assertTrue(self.page.btn_export.isEnabled())
 
 
 class WheelTest(unittest.TestCase):

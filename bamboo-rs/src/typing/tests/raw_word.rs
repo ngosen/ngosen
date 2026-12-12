@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
+use super::store::{TempDir, marking, open};
 use super::*;
 
 /// Types `keys` into an empty field as an app would: a key the engine leaves goes in as typed.
@@ -121,4 +122,73 @@ fn a_slash_after_a_word_already_in_the_field_is_still_vietnamese() {
     let mut t = raw();
     t.rebuild("và");
     assert_eq!(in_app_after(&mut t, String::new(), "/hoawcj "), "và/hoặc ");
+}
+
+fn raw_with(store: &Store) -> Typing {
+    let mut t = raw();
+    t.set_guessing(marking());
+    t.set_store(Some(store));
+    t
+}
+
+#[test]
+fn a_word_taken_from_the_field_ends_the_raw_word() {
+    for reopen in [false, true] {
+        let mut t = raw();
+        in_app(&mut t, "/dd");
+        if reopen {
+            t.reopen_committed("và");
+        } else {
+            t.rebuild("và");
+        }
+        assert!(t.peek(Key::Char('s')).took, "reopen: {reopen}");
+        assert!(t.key(Key::Char('s')), "reopen: {reopen}");
+    }
+}
+
+#[test]
+fn a_raw_tap_leaves_nothing_for_the_next_word() {
+    let mut t = raw();
+    in_app(&mut t, "/");
+    assert!(!t.key_tapped(Key::Char('x'), &[('t', 1.0)]));
+    assert!(t.engine.next_tap.is_none());
+}
+
+#[test]
+fn keys_left_to_the_app_score_nothing() {
+    let dir = TempDir::new("raw-rank");
+    let store = open(&dir.learned());
+    let mut t = raw_with(&store);
+    in_app(&mut t, "/");
+    assert_eq!(
+        t.rank_keys(&[Key::Char('d'), Key::Char('h')], true),
+        [0.0, 0.0]
+    );
+}
+
+#[test]
+fn a_pick_ends_the_word_as_a_space_does() {
+    let dir = TempDir::new("raw-pick");
+    let store = open(&dir.learned());
+    let mut t = raw_with(&store);
+    t.set_suggesting(true);
+    let mut text = in_app(&mut t, "vie");
+    let offered = t.suggestions();
+    assert!(t.pick(0), "{offered:?}");
+    text += &t.take_commit();
+    assert!(text.ends_with(' '), "{text:?}");
+    assert_eq!(
+        in_app_after(&mut t, text.clone(), "/dd "),
+        format!("{text}/dd ")
+    );
+}
+
+#[test]
+fn a_raw_key_drops_no_word() {
+    let shorthand = ChatShorthand::open(None);
+    let mut t = raw();
+    t.set_shorthand(Some(&shorthand));
+    assert_eq!(in_app(&mut t, "ko "), "không ");
+    in_app_after(&mut t, "không ".into(), "/");
+    assert_eq!(t.take_dropped_word(), "");
 }

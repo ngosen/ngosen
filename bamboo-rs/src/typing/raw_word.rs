@@ -56,9 +56,8 @@ impl RawWord {
         self.at_word_start = at_word_start;
     }
 
-    /// Takes `key`; `in_word` says the engine is typing a word, inside which a `/` is Vietnamese
-    /// text, as in `và/hoặc`.
-    pub(super) fn step(&mut self, key: Key, in_word: bool) -> Step {
+    /// Takes `key`. A `/` inside a word, as in `và/hoặc` or `km/h`, is Vietnamese text.
+    pub(super) fn step(&mut self, key: Key) -> Step {
         if let Some(typed) = self.typed {
             match key {
                 Key::Backspace if typed == 0 => self.typed = None,
@@ -73,7 +72,7 @@ impl RawWord {
             self.typed_since_new = true;
             return Step::PassOn;
         }
-        if key == Key::Char('/') && !in_word && self.at_word_start {
+        if key == Key::Char('/') && self.at_word_start {
             self.typed = Some(0);
             self.typed_since_new = true;
             return Step::Start;

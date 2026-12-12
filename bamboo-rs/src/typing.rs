@@ -231,19 +231,18 @@ impl Typing {
     /// Types `key`. False means the engine left the key to the caller, which then sends it to the
     /// field itself; either way, read `preedit` and `take_commit` afterwards.
     pub fn key(&mut self, key: Key) -> bool {
-        let in_word = !self.engine.preedit_text.is_empty();
-        match self.raw_word.as_mut().map(|raw| raw.step(key, in_word)) {
-            Some(Step::PassOn) => {
-                self.dropped = None;
-                return false;
-            }
-            Some(Step::Start) => {
-                // The words before no longer lead to the next one.
-                self.engine.reset();
-                self.dropped = None;
-                return false;
-            }
+        match self.raw_word.as_mut().map(|raw| raw.step(key)) {
             Some(Step::Type) | None => {}
+            Some(step) => {
+                if matches!(step, Step::Start) {
+                    // The words before no longer lead to the next one.
+                    self.engine.reset();
+                }
+                self.engine.next_tap = None;
+                self.engine.dropped_word.clear();
+                self.dropped = None;
+                return false;
+            }
         }
         let took = self.engine.process_key_event(key.key_value(), 0);
         let dropped = &self.engine.dropped_word;
@@ -269,10 +268,7 @@ impl Typing {
     /// types it, with what Đoán dấu would change. Backspace right after a commit is tried as the
     /// engine takes it, without the take-backs `take_back_pick` and `undo_fix` make.
     pub fn peek(&self, key: Key) -> Peek {
-        let in_word = !self.engine.preedit_text.is_empty();
-        if let Some(mut raw) = self.raw_word
-            && !matches!(raw.step(key, in_word), Step::Type)
-        {
+        if self.leaves_to_app(key) {
             return Peek {
                 took: false,
                 preedit: self.engine.preedit_text.clone(),
@@ -301,6 +297,12 @@ impl Typing {
     /// a field that asks for no personalized learning, and always in a private field, only the
     /// table counts. All 0 without a store, and when Space is tried but would put a macro or an
     /// abbreviation in place of the word: no key is likelier then.
+    /// Whether `key` would go to the app as typed, inside a word that starts with `/`.
+    fn leaves_to_app(&self, key: Key) -> bool {
+        self.raw_word
+            .is_some_and(|mut raw| !matches!(raw.step(key), Step::Type))
+    }
+
     pub fn rank_keys(&self, keys: &[Key], learned: bool) -> Vec<f64> {
         let Some(d) = &self.engine.diacritics else {
             return vec![0.0; keys.len()];
@@ -317,6 +319,7 @@ impl Typing {
                     guessed: !self.engine.private_field,
                 }),
                 (Key::Char(' '), _) => None,
+                _ if self.leaves_to_app(key) => None,
                 _ => self.word_after(key).map(Tried::Grows),
             })
             .collect();
@@ -457,6 +460,8 @@ impl Typing {
         let picked = self.engine.pick(i);
         if picked {
             self.dropped = None;
+            // The Space the pick added starts a word.
+            self.set_at_word_start(true);
         }
         picked
     }
@@ -549,7 +554,7 @@ impl Typing {
 
     /// After `reset`, tells whether the cursor now starts a word, as after a space or at the start
     /// of the field, where a `/` starts a word typed as it is. A field that cannot tell leaves it
-    /// false, so `/` there is typed as Vietnamese.
+    /// false, so `/` there is typed as Vietnamese; `rebuild` and `reopen_committed` set it false.
     pub fn set_at_word_start(&mut self, on: bool) {
         if let Some(raw) = &mut self.raw_word {
             raw.moved(on);
@@ -562,6 +567,7 @@ impl Typing {
     /// with none, `word` was taken back from the field and the sentence ends.
     pub fn rebuild(&mut self, word: &str) {
         self.engine.rebuild_from_text(word);
+        self.set_at_word_start(false);
         self.dropped = None;
     }
 
@@ -569,6 +575,7 @@ impl Typing {
     /// to type on, as Backspace into a finished word does. The preedit may differ as in `rebuild`.
     pub fn reopen_committed(&mut self, word: &str) {
         self.engine.reopen_committed(word);
+        self.set_at_word_start(false);
         self.dropped = None;
     }
 

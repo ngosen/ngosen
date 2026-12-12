@@ -387,7 +387,7 @@ jobs:
       - name: Test
         working-directory: settings-gui/tests
         # qt_api goes first, as in main.py, so its qtpy stand-in is in place before the tests import Qt.
-        run: python3 -c "import sys; sys.path.insert(0, '..'); import qt_api, unittest; unittest.main(module=None, argv=['unittest', 'discover', '-v'])"
+        run: python3 -X faulthandler -c "import sys; sys.path.insert(0, '..'); import qt_api, unittest; unittest.main(module=None, argv=['unittest', 'discover', '-v'])"
 
   # Ubuntu 24.04 has the oldest libadwaita the GTK window supports, Arch the newest.
   settings-gtk:

@@ -292,8 +292,9 @@ class MacroEditorPage(BaseEditorPage):
             return
         before = self._shown_values()[1]
         merged = macro_file.merge(before, found.entries)
+        details = macro_file.details_text(merged, found.skipped)
         if not merged.added and not merged.differing:
-            self._page_message(macro_file.nothing_new_text(path))
+            self._page_message(" ".join(filter(None, [macro_file.nothing_new_text(path), details])))
             return
         if not self._put_own(merged.entries):
             return
@@ -301,7 +302,6 @@ class MacroEditorPage(BaseEditorPage):
         if merged.differing:
             action = (_("Use the File's Text"), lambda: self._take_from_file(merged.differing))
         name = os.path.basename(path)
-        details = macro_file.details_text(merged, found.skipped)
         self._page_message(
             " ".join(filter(None, [macro_file.added_text(name, merged), details])),
             undo=lambda: self._put_own(before, undoing=True),
@@ -318,6 +318,20 @@ class MacroEditorPage(BaseEditorPage):
 
     def _put_own(self, entries, undoing=False):
         """Shows `entries` as the user's macros and saves them; False when saving failed."""
+        before = self._shown_values()[1]
+        self._show_own(entries)
+        done = self.save_data()
+        if not done:
+            # Left in the table, the rows would be saved by the window's next try.
+            self._show_own(before)
+            if not undoing:
+                self._page_message(_("Could not save. Check that fcitx5 is running."), error=True)
+        self._on_item_changed()
+        self._update_add_button_icon()
+        self.refresh_status()
+        return done
+
+    def _show_own(self, entries):
         self._filling = True
         try:
             for row in reversed(range(self._own_rows())):
@@ -327,12 +341,6 @@ class MacroEditorPage(BaseEditorPage):
         finally:
             self._filling = False
         self.on_search_changed()
-        done = self.save_data()
-        self._on_item_changed()
-        self.refresh_status()
-        if not done and not undoing:
-            self._page_message(_("Could not save. Check that fcitx5 is running."), error=True)
-        return done
 
     def export_to(self, path):
         entries = self._shown_values()[1]

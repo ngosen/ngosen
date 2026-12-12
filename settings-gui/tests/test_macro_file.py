@@ -62,6 +62,20 @@ class ReadTest(unittest.TestCase):
         self.assertEqual([e["Key"] for e in found.entries], ["bt", "kq"])
         self.assertEqual(found.skipped, [3, 4, 5])
 
+    def test_only_the_first_line_is_a_header(self):
+        found = macro_file.parse("bt:biết\nnote:DO NOT DELETE THIS LINE\n")
+        self.assertEqual(found.entries[-1], {"Key": "note", "Value": "DO NOT DELETE THIS LINE"})
+
+    def test_a_line_ends_only_at_a_line_break(self):
+        found = macro_file.parse("sig:one\u2028two\nko:không\n")
+        self.assertEqual(found.entries[0], {"Key": "sig", "Value": "one\u2028two"})
+
+    def test_a_line_with_control_characters_is_skipped(self):
+        # fcitx5 cannot take a NUL over D-Bus, and one would block the whole table.
+        found = macro_file.parse("bad:hello\x00world\nok:valid\n")
+        self.assertEqual(found.entries, [{"Key": "ok", "Value": "valid"}])
+        self.assertEqual(found.skipped, [1])
+
     def test_the_last_line_of_a_key_wins(self):
         found = macro_file.read(self.file(b"vn:Vi\xe1\xbb\x87t\nVN:Vi\xe1\xbb\x87t Nam\n"))
         self.assertEqual(found.entries, [{"Key": "vn", "Value": "Việt Nam"}])

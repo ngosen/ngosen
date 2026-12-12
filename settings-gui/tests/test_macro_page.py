@@ -160,6 +160,26 @@ class FileTest(unittest.TestCase):
         self.assertIn("No macros found in “notes.txt”", self.messages[-1][0])
         self.assertEqual(self.page._own_rows(), 2)
 
+    def test_a_failed_save_leaves_the_table_as_it_was(self):
+        refuse = []
+        real = self.fake.set_sub_config_list
+        self.fake.set_sub_config_list = lambda *args: not refuse and real(*args)
+        refuse.append(True)
+        self.page.import_from(self.file("kq:kết quả\n"))
+        self.assertTrue(self.messages[-1][1]["error"])
+        self.assertEqual(self.page._own_rows(), 2)
+        # Nothing waits to be saved, so the window cannot write the file's rows later.
+        self.assertFalse(self.page.is_modified())
+
+    def test_skipped_lines_are_named_even_with_nothing_new(self):
+        self.page.import_from(self.file("hn:Hà Nội\n@gm:gmail.com\n"))
+        self.assertIn("2", self.messages[-1][0].split("macro:")[-1])
+
+    def test_the_add_button_follows_a_key_the_file_added(self):
+        self.page.input_key.setText("kq")
+        self.page.import_from(self.file("kq:kết quả\n"))
+        self.assertEqual(self.page.btn_add.text(), "Update")
+
     def test_saves_the_users_macros_for_unikey(self):
         path = os.path.join(self.folder, "out.txt")
         self.page.export_to(path)

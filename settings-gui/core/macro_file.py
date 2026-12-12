@@ -51,13 +51,17 @@ def _decode(data, name):
 
 def parse(text):
     entries, skipped = [], []
-    for number, line in enumerate(text.splitlines(), 1):
+    # splitlines() would also break at U+2028 and other separators a macro's text may hold.
+    for number, line in enumerate(text.split("\n"), 1):
         line = line.strip()
-        if not line or line.startswith((";", "#")) or "DO NOT DELETE THIS LINE" in line:
+        header = number == 1 and "DO NOT DELETE THIS LINE" in line
+        if not line or header or line.startswith((";", "#")):
             continue
         key, colon, value = line.partition(":")
         key, value = key.strip(), value.strip()
-        if not colon or not key or not value or macros.is_invalid_key(key):
+        # fcitx5 cannot take a NUL over D-Bus, and one bad row would block the whole table.
+        control = any(ord(c) < 32 and c != "\t" for c in value)
+        if not colon or not key or not value or control or macros.is_invalid_key(key):
             skipped.append(number)
             continue
         entries.append({"Key": key, "Value": value})

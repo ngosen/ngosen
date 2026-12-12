@@ -357,6 +357,21 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertTrue(said[-1][1]())
         self.assertEqual(self.saved(), [{"Key": "kg", "Value": "khô"}])
 
+    def test_a_failed_save_keeps_the_choice_to_use_the_file(self):
+        dbus = Restarting(sub_configs={"ngosen-macro": [{"Key": "kg", "Value": "khô"}]})
+        page = window.Window(None, dbus).macros
+        page.show_message = lambda text, undo: None
+        page.import_from(self.macro_file("kg:khô gà\nhn:Hà Nội\n"))
+        dbus.down = True
+        page.use_file_button.emit("clicked")
+        self.assertTrue(page.use_file_button.get_visible())
+        self.assertEqual(page.table.entries[0], {"Key": "kg", "Value": "khô"})
+
+    def test_skipped_lines_show_even_with_nothing_new(self):
+        self.page.show_message = lambda text, undo: None
+        self.page.import_from(self.macro_file("kg:khô\n@gm:gmail.com\n"))
+        self.assertIn("2", self.page.details_row.get_title())
+
     def test_saving_a_file_waits_for_a_macro(self):
         self.assertTrue(self.page.export_button.get_sensitive())
         self.page._remove("kg")

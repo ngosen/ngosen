@@ -284,6 +284,7 @@ class MacroPage:
         merged = macro_file.merge(before, found.entries)
         if not merged.added and not merged.differing:
             self._say(macro_file.nothing_new_text(path))
+            self._show_details(macro_file.details_text(merged, found.skipped))
             return
         if self._put(merged.entries):
             self._say(macro_file.added_text(os.path.basename(path), merged), self._undo_to(before))
@@ -300,11 +301,12 @@ class MacroPage:
 
     def _put(self, entries, undoing=False):
         """Saves `entries` as the user's macros; on failure the page keeps what it had."""
-        self._show_details()
         had = self.table.entries
         self.table.entries = [dict(e) for e in entries]
         ok = self.table.save()
-        if not ok:
+        if ok:
+            self._show_details()
+        else:
             self.table.entries = had
             if not undoing:
                 self._say(_("Could not save. Check that fcitx5 is running."))

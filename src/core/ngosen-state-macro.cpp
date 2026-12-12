@@ -65,7 +65,8 @@ namespace ngosen {
         // Same limits as a word a space ends: a field that cannot take the edit keeps the typed word. So does one
         // that takes no forwarded keys and deletes through XTEST (SDL), as the Enter sent after the edit is forwarded.
         const Field field      = host_->field();
-        const bool  losesEnter = xtestAvailable() && !ngosen::forwardsBackspaces(field) && field.frontend != "xim";
+        const bool  losesEnter = xtestAvailable() && !ngosen::forwardsBackspaces(field) && !ngosen::erasesWithCommittedDel(field) && !ngosen::takesSentKeyEvents(field) &&
+            !field.shellPressesKeys && field.frontend != "xim";
         if (!deletedPart.empty() && (!canSendBackspaces() || keepsWordRaw(deletedPart) || losesEnter)) {
             if (guess)
                 dropGuessRun();

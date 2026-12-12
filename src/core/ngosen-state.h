@@ -866,7 +866,6 @@ namespace ngosen {
         bool            enter_after_replacement_ = false;
         ngosen::EditKey enter_after_key_         = ngosen::EditKey::Return;
         bool            enter_key_live_          = false;
-        bool            enter_owed_at_focus_out_ = false;
 
         /**
          * @brief Counts a backspace that comes back while Sen mode replaces a word; the last one

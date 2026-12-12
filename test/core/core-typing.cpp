@@ -1249,7 +1249,7 @@ namespace {
 
     // An Enter after a macro reaches the app once, after the expansion, in fields that take edits in several steps.
     void testMacroEnterReachesAppOnce() {
-        const auto typed = [](Field field, ngosen::test::AppQuirks quirks, int lastGapMs, int lagAfterMs, bool bounce) {
+        const auto typed = [](Field field, ngosen::test::AppQuirks quirks, int lastGapMs) {
             realMode = ngosen::Mode::Sen;
             FakeLoop      loop;
             FakeResources resources;
@@ -1265,29 +1265,32 @@ namespace {
             loop.pump(160);
             app->type('o');
             loop.pump(lastGapMs);
-            app->setLag(lagAfterMs);
             app->type(ngosen::key::Return);
-            if (bounce)
-                app->leaveFocus(8);
             loop.pump(1000);
             return app->text();
         };
-        // Chromium loses focus for a moment while it takes the deletion.
-        std::string text = typed(makeField("wayland", false, "chromium"), {}, 50, 8, true);
-        check(text == "không\n", "macro Enter: a focus bounce keeps the Enter", text);
-        Field firefox            = makeField("dbus", false, "firefox");
+        std::string text;
+        Field       firefox      = makeField("dbus", false, "firefox");
         firefox.keyEventOrderFix = true;
         ngosen::test::AppQuirks slow;
         slow.commitLagMs = 50;
-        text             = typed(firefox, slow, 160, 0, false);
+        text             = typed(firefox, slow, 160);
         check(text == "không\n", "macro Enter: the Enter waits for a slow commit", text);
         ngosen::test::AppQuirks sdl;
         sdl.takesXTest         = true;
         sdl.dropsForwardedKeys = true;
         setXTestSenderForTest([](int) { return true; });
-        text = typed(makeField("dbus", false, "Medieval2"), sdl, 180, 0, false);
+        text = typed(makeField("dbus", false, "Medieval2"), sdl, 180);
         setXTestSenderForTest({});
         check(text == "ko\n", "macro Enter: an app that drops sent keys keeps the word and gets its Enter", text);
+        Field ptyxis    = makeField("dbus", false, "org.gnome.Ptyxis");
+        ptyxis.terminal = true;
+        ngosen::test::AppQuirks del;
+        del.erasesOnDel = true;
+        setXTestSenderForTest([](int) { return true; });
+        text = typed(ptyxis, del, 180);
+        setXTestSenderForTest({});
+        check(text == "không\n", "macro Enter: a terminal that erases with DEL still expands on X11", text);
 
         // Calc moves to the next cell on Enter and reports it empty while the expansion waits.
         realMode = ngosen::Mode::Sen;

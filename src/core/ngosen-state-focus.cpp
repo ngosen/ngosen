@@ -120,19 +120,12 @@ namespace ngosen {
         if (isFocusIn)
             forgetKeysWhileOff();
         takeLastWordAtFocusIn(bounce);
-        if (std::exchange(enter_owed_at_focus_out_, false) && bounce) {
-            if (is_deleting_.load())
-                enter_after_replacement_ = true;
-            else
-                forwardTap(enter_after_key_);
-        }
         return bounce;
     }
 
     void TypingState::deactivate(bool isFocusOut) {
         lockedWord_.reset();
-        // An Enter would land in the next field; activate() sends it if focus only bounced.
-        enter_owed_at_focus_out_ = std::exchange(enter_after_replacement_, false);
+        enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
         flushPendingReplacement(); // commit pending text into the field we are leaving
         if (composedWait_) {

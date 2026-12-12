@@ -548,6 +548,9 @@ namespace ngosen {
         logReplaceEnd("key went to another field");
         forgetWaitingReplacement();
         is_deleting_.store(false, std::memory_order_release);
+        // An Enter that waited for the edit replays here, so it is no longer owed after it.
+        if (ngosen::key::isEnter(key_report_.key.sym))
+            enter_after_replacement_ = false;
         buffered_keys_.insert(buffered_keys_.begin(), key_report_.key);
         replayBufferedKeys();
     }

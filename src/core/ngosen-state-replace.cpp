@@ -1749,7 +1749,14 @@ namespace ngosen {
         // Under GNOME, mutter sends one text-input "done" per main-loop turn and clients keep only the
         // last commit_string before it, so back-to-back commits lose all but the last ("đ" then "i"
         // shows "i"). Send the replacement and the replayed keys as one commit.
-        std::string out = std::move(committed);
+        std::string    out        = std::move(committed);
+        const uint32_t enterState = enter_after_key_ == ngosen::EditKey::ShiftReturn ? ngosen::modifier::Shift : 0;
+        // A D-Bus or IBus app can take a forwarded Enter before the commit, so it replays as a typed one: after it.
+        if (enter_after_replacement_ && !enter_key_live_ && ngosen::keyOvertakesCommit(host_->field()) && replayedEditKey(ngosen::key::Return, enterState) &&
+            buffered_keys_.size() < MAX_BUFFERED_KEYS) {
+            enter_after_replacement_ = false;
+            buffered_keys_.insert(buffered_keys_.begin(), {.sym = ngosen::key::Return, .state = enterState});
+        }
         if (enter_after_replacement_) {
             commitReplayed(out);
             // A key that edits the field after the commit leaves later reports nothing to compare.

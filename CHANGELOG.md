@@ -51,8 +51,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   dấu cách không mở lại chữ, và Writer mất một dấu cách. (#1318)
 
 ## [1.15.3-1] — 11/12/2026
-Trên GNOME, lệnh cài và trang Kiểm tra máy không còn để app Qt và X11 kẹt IBus (#1291, #1294), gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt (#1296), Đoán dấu tắt sẵn, và khi bật thì ở đa số app không thêm dấu cho chữ không dấu bạn đã gõ qua (#1278, #1300), extension GNOME Shell của Ngó Sen giữ chữ đang gạch chân khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), ở chế độ preedit, Backspace ngay sau dấu cách mở lại chữ trong Firefox trên GNOME Wayland (#1293), Sửa chữ gõ sai để nguyên chữ tiếng Anh gõ đúng (#1281), và trang Đoán chữ cho tìm và quên từng chữ đã học (#1299).
+- Trên GNOME, lệnh cài và trang Kiểm tra máy không còn để app Qt và X11 kẹt IBus (#1291, #1294), gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt (#1296), Đoán dấu tắt sẵn, và khi bật thì ở đa số app không thêm dấu cho chữ không dấu bạn đã gõ qua (#1278, #1300), extension GNOME Shell của Ngó Sen giữ chữ đang gạch chân khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), ở chế độ preedit, Backspace ngay sau dấu cách mở lại chữ trong Firefox trên GNOME Wayland (#1293), Sửa chữ gõ sai để nguyên chữ tiếng Anh gõ đúng (#1281), và trang Đoán chữ cho tìm và quên từng chữ đã học (#1299).
 Tải ở [ngosen-1.15.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.3-1).
+
+- Hỗ trợ bộ gõ tiếng Việt Ngó Sen cho macOS Intel (`x86_64-apple-darwin`) qua Rust C-ABI và Swift `InputMethodKit`
 
 ### Thêm
 

@@ -155,6 +155,14 @@ class FileTest(unittest.TestCase):
         # Cut to one line, it would lose the skipped lines it lists.
         self.assertTrue(kw.get("keep"))
 
+    def test_a_file_that_only_differs_adds_nothing_but_offers_its_text(self):
+        self.page.import_from(self.file("bt:biết\n"))
+        text, kw = self.messages[-1]
+        self.assertIn("Nothing to add", text)
+        self.assertIsNone(kw.get("undo"))
+        kw["action"][1]()
+        self.assertEqual(self.saved(), {"bt": "biết", "hn": "Hà Nội"})
+
     def test_a_bad_file_shows_why_and_changes_nothing(self):
         self.page.import_from(os.path.join(self.folder, "missing.txt"))
         self.page.import_from(self.file("shopping list\n", "notes.txt"))

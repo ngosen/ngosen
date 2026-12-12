@@ -282,9 +282,9 @@ class MacroPage:
             return
         before = [dict(e) for e in self.table.entries]
         merged = macro_file.merge(before, found.entries)
-        if not merged.added and not merged.differing:
+        if not merged.added:
             self._say(macro_file.nothing_new_text(path))
-            self._show_details(macro_file.details_text(merged, found.skipped))
+            self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
             return
         if self._put(merged.entries):
             self._say(macro_file.added_text(os.path.basename(path), merged), self._undo_to(before))

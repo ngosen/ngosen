@@ -295,15 +295,15 @@ class MacroEditorPage(BaseEditorPage):
         before = self._shown_values()[1]
         merged = macro_file.merge(before, found.entries)
         details = macro_file.details_text(merged, found.skipped)
-        if not merged.added and not merged.differing:
-            text = " ".join(filter(None, [macro_file.nothing_new_text(path), details]))
-            self._page_message(text, keep=True)
-            return
-        if not self._put_own(merged.entries):
-            return
         action = None
         if merged.differing:
             action = (_("Use the File's Text"), lambda: self._take_from_file(merged.differing))
+        if not merged.added:
+            text = " ".join(filter(None, [macro_file.nothing_new_text(path), details]))
+            self._page_message(text, keep=True, action=action)
+            return
+        if not self._put_own(merged.entries):
+            return
         name = os.path.basename(path)
         self._page_message(
             " ".join(filter(None, [macro_file.added_text(name, merged), details])),

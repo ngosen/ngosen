@@ -421,7 +421,7 @@ fn punctuation_and_enter_fix_a_kept_word_as_space_does() {
         ("gieefgs", "giếng"),
         ("coongty", "công ty"),
     ] {
-        for end in [",", ".", "?", "!", ";", ":", ")", "\"", "⏎"] {
+        for end in [",", ".", "?", "!", ";", ":", ")", "]", "}", "\"", "⏎"] {
             let mut t = telex();
             typed(&mut t, keys);
             t.set_drop_kept_tail(true);

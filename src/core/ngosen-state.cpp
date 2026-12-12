@@ -236,7 +236,7 @@ namespace ngosen {
             }
         }
         if (ngosen::key::endsWord(currentSym))
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true) ? 1 : 0);
+            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true, currentSym) ? 1 : 0);
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
@@ -488,7 +488,7 @@ namespace ngosen {
             takeLetterTypedWhileAway();
         const bool startsWord = oldPreBuffer_.empty();
         if (ngosen::key::endsWord(currentSym))
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false) ? 1 : 0);
+            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
@@ -835,11 +835,18 @@ namespace ngosen {
         lastWordReport_ = host_->surrounding();
     }
 
-    bool TypingState::mayFixKeptWord(bool inPreedit) const {
+    bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {
         if (engine_->options().outputCharset != "Unicode" || host_->field().password)
+            return false;
+        const bool space = sym == ngosen::key::space;
+        // On a command line a dot or a colon goes on a file name or an address.
+        if (!space && isCommandLine())
             return false;
         if (!inPreedit)
             return canSendBackspaces();
+        // Backspace finds a word Space fixed through the surrounding text; punctuation gives none back.
+        if (!space)
+            return true;
         const Surrounding s = host_->surrounding();
         return s.isValid() && s.cursor() == s.anchor();
     }

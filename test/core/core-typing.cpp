@@ -7645,7 +7645,7 @@ namespace {
                                                                                          {"dduowjcd?", "được?"},
                                                                                          {"coongty,", "công ty,"},
                                                                                          {"dduowjcd,<", "được"},
-                                                                                         {"dduowjcd\n", "được"},
+
                                                                                          {"dduowjcd2 ", "đượcd2 "},
                                                                                          {"dduowjcd x<", "được "}}) {
             const std::string text = sen(resources, field, keys);
@@ -7661,6 +7661,14 @@ namespace {
         check(vniWin.size() > 2 && vniWin.compare(vniWin.size() - 2, 2, "d ") == 0, "sen: a legacy charset keeps the keys typed", vniWin);
         check(ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ' '})) == "đượcd ",
               "preedit: without surrounding text the keys stay", "");
+        // Only Space needs the surrounding text, for Backspace to give the word back.
+        const std::string comma = ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ','}));
+        check(comma == "được,", "preedit: punctuation drops the keys without surrounding text", comma);
+        const Field       konsole = makeField("wayland", true, "org.kde.konsole");
+        const std::string file    = sen(resources, konsole, "cat dduowjcd.txt");
+        check(file == "cat đượcd.txt", "sen: a dot in a command line goes on a file name", file);
+        const std::string enter = sen(resources, field, "dduowjcd\n");
+        check(enter == "đượcd", "sen: Enter leaves the keys typed", enter);
     }
 
     // A slow app gets the Space fix after keys typed later, which wait for it.

@@ -7785,12 +7785,11 @@ namespace {
             app->attach(&state);
             state.activate(ngosen::Mode::Sen, true);
             for (const uint32_t k : busy) {
-                if (k == 'a')
-                    break;
                 app->type(k);
-                loop.pump(k == ngosen::key::Return ? 30 : 60);
+                loop.pump(k == ngosen::key::Return ? 5 : k == 'a' ? 0 : 60);
             }
-            check(app->text() == "được\n", "sen: the held Enter goes out once the field shows the word", app->text());
+            loop.pump(25);
+            check(app->text() == "được\na", "sen: a letter typed after the Enter goes out once the field shows the Enter", app->text());
         }
         // A field that took focus away during an edit could do it again before the Enter goes out.
         const std::vector<uint32_t> bouncing{'n', 'g', 'u', 'o', 'i', 'w', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return};

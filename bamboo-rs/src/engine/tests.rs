@@ -223,6 +223,27 @@ fn test_dd_free_style() {
 }
 
 #[test]
+fn abbreviations_starting_with_dd_and_a_consonant_keep_their_dd() {
+    for (keys, shown) in [
+        ("ddky", "đky"),
+        ("Ddky", "Đky"),
+        ("ddc", "đc"),
+        ("ddi", "đi"),
+        ("ddaau", "đâu"),
+        ("add", "add"),
+        ("odd", "odd"),
+        ("address", "address"),
+        ("ladder", "ladder"),
+    ] {
+        let mut e = engine_with_default_settings("Telex");
+        e.english_words = shipped_english_words();
+        type_keys(&mut e, keys);
+        e.process_key_event(KEY_SPACE, 0);
+        assert_eq!(e.commit_text, format!("{shown} "), "keys {keys}");
+    }
+}
+
+#[test]
 fn test_auto_non_vn_restore_disabled() {
     let mut e = new_test_engine(&[], true);
     e.auto_non_vn_restore = false;

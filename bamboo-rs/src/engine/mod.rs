@@ -21,8 +21,9 @@ use crate::macro_table::MacroTable;
 use crate::shorthand::Shorthand;
 use crate::spelling::VietnameseSpelling;
 use crate::text::{
-    Typed, has_any_vietnamese_rune, has_any_vietnamese_vowel, is_word_break_symbol, vowel_count,
-    with_tone, without_diacritics, without_marks, without_tone_position, without_tones,
+    Typed, has_any_vietnamese_rune, has_any_vietnamese_vowel, is_word_break_symbol,
+    starts_with_dd_abbreviation, vowel_count, with_tone, without_diacritics, without_marks,
+    without_tone_position, without_tones,
 };
 use crate::time_format::format_time;
 use packed::Packed;
@@ -755,10 +756,12 @@ impl BambooEngine {
         if self.is_own_macro(&self.last_spaced_word()) {
             return false;
         }
-        // dd stays đ even outside Vietnamese words, since abbreviations use it a lot.
+        // dd stays đ even outside Vietnamese words, since abbreviations use it a lot. With a
+        // vowel only đ then a consonant, as in đky, starts one: add and odd stay English.
         if self.dd_free_style
-            && !has_any_vietnamese_vowel(vn_seq)
-            && (vn_seq.ends_with('d') || vn_seq.contains('đ'))
+            && (!has_any_vietnamese_vowel(vn_seq)
+                && (vn_seq.ends_with('d') || vn_seq.contains('đ'))
+                || starts_with_dd_abbreviation(vn_seq))
         {
             return false;
         }

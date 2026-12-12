@@ -77,6 +77,16 @@ pub fn has_any_vietnamese_vowel(word: &str) -> bool {
     word.chars().any(|c| vowel_position(lower(c)).is_some())
 }
 
+/// No Vietnamese syllable has a consonant right after its đ, and no English word starts with dd,
+/// so a word such as đky is an abbreviation.
+pub fn starts_with_dd_abbreviation(word: &str) -> bool {
+    let mut letters = word.chars().map(lower);
+    letters.next() == Some('đ')
+        && letters
+            .next()
+            .is_some_and(|c| c.is_alphabetic() && vowel_position(c).is_none())
+}
+
 pub fn vowel_count(word: &str) -> usize {
     word.chars()
         .filter(|&c| vowel_position(lower(c)).is_some())

@@ -852,7 +852,8 @@ namespace ngosen {
         bool                           keysWaitForEnter() const;
         void                           finishEnterShownWait();
         bool                           fieldShowsEnter() const;
-        bool                           keys_wait_for_enter_ = false; ///< text keys queue until the field shows the Enter
+        bool                           keys_wait_for_enter_   = false; ///< text keys queue until the field shows the Enter
+        bool                           keys_after_focus_back_ = false; ///< those keys land if focus only bounces
         std::unique_ptr<ngosen::Timer> enter_shown_timer_;
         bool                           dropsForwardedKeys() const;
         void                           sendHeldEnter();

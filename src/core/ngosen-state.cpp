@@ -1811,7 +1811,6 @@ namespace ngosen {
         if (!commitPreedit && !std::exchange(composedEndedByUs_, false))
             dropComposedCommit();
         sendHeldEnter();
-        finishEnterShownWait();
         const auto  surrounding = host_->surrounding();
         const auto& text        = surrounding.text();
         size_t      textLen     = ngosen::utf8::length(text);
@@ -1944,6 +1943,7 @@ namespace ngosen {
         if (is_deleting_.load(std::memory_order_acquire)) {
             return;
         }
+        keys_after_focus_back_   = false;
         tracking_modifier_tap_   = false;
         lock_word_pending_       = false;
         revertDue_               = false;
@@ -1966,7 +1966,9 @@ namespace ngosen {
         emojiTail_.clear();
         emojiTailAtReset_.clear();
         dropEmojiOffer();
-        buffered_keys_.clear();
+        // Keys waiting behind an Enter were typed into this field and still go out after it.
+        if (!keys_wait_for_enter_)
+            buffered_keys_.clear();
         edit_hold_            = false;
         report_requests_left_ = 0;
         shouldCapitalize_     = false;

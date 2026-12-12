@@ -7802,6 +7802,26 @@ namespace {
             loop.pump(25);
             check(app->text() == "được\na", "sen: a letter typed after the Enter goes out once the field shows the Enter", app->text());
         }
+        for (const bool leave : {true, false}) {
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const uint32_t k : busy) {
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 5 : k == 'a' ? 0 : 60);
+            }
+            if (leave)
+                app->leaveFocus(5);
+            else
+                state.clearAllBuffers();
+            loop.pump(300);
+            check(app->text() == "được\na",
+                  leave ? "sen: a letter waiting behind the Enter goes out when focus bounces" : "sen: a letter waiting behind the Enter goes out on a reset", app->text());
+        }
         // A field that took focus away during an edit could do it again before the Enter goes out.
         const std::vector<uint32_t> bouncing{'n', 'g', 'u', 'o', 'i', 'w', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return};
         enter = ngosen::test::typeInApp(resources, makeField("wayland", false, "chromium"), {.awayAfterDeletionMs = 8, .showsEnter = true}, bouncing,

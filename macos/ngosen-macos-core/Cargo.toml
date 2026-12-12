@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "ngosen-macos-core"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Minimal C-ABI wrapper around ngosen-bamboo for macOS Intel (x86_64-apple-darwin)"
+publish = false
+
+[lib]
+name = "ngosen_macos_core"
+crate-type = ["staticlib", "cdylib"]
+
+[dependencies]
+ngosen-bamboo = { path = "../../bamboo-rs" }
+libc = "0.2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

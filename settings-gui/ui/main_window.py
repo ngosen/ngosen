@@ -315,10 +315,12 @@ class NgoSenSettingsWindow(QMainWindow):
 
         layout.addWidget(container)
 
-    def _show_message(self, text, undo=False, error=False, keep=False, closable=True):
+    def _show_message(self, text, undo=False, error=False, keep=False, closable=True, action=None):
         self._undo_fix = None
         self._showing_conflict = False
-        self.message_bar.show_message(text, undo=undo, error=error, keep=keep, closable=closable)
+        self.message_bar.show_message(
+            text, undo=undo, error=error, keep=keep, closable=closable, action=action
+        )
 
     def _show_conflict(self):
         # Nothing saves until it is fixed, so it can be neither closed nor outlived.
@@ -587,10 +589,12 @@ class NgoSenSettingsWindow(QMainWindow):
         """A message from the check page, with Undo when its fix can be taken back."""
         self.show_page_message(text, undo)
 
-    def show_page_message(self, text, undo=None, error=False):
+    def show_page_message(self, text, undo=None, error=False, action=None):
         """A message about a change a page saved itself; undo() returns whether it worked."""
         self._undo_to = None
-        self._show_message(text, undo=undo is not None, error=error, keep=undo is not None)
+        self._show_message(
+            text, undo=undo is not None, error=error, keep=undo is not None, action=action
+        )
         self._undo_fix = undo
 
     def _show_count(self, count):

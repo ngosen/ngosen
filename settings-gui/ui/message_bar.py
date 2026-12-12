@@ -51,6 +51,10 @@ class MessageBar(QFrame):
         layout.setContentsMargins(12, 6, 6, 6)
         self.label = MessageLabel()
         layout.addWidget(self.label, 1)
+        self.action_button = QPushButton()
+        self.action_button.clicked.connect(lambda: self._action and self._action())
+        self._action = None
+        layout.addWidget(self.action_button)
         self.undo_button = QPushButton(_("&Undo"))
         self.undo_button.clicked.connect(on_undo)
         layout.addWidget(self.undo_button)
@@ -78,8 +82,11 @@ class MessageBar(QFrame):
         host.installEventFilter(self)
         QApplication.instance().focusChanged.connect(self._keep_focus_clear)
 
-    def show_message(self, text, undo=False, error=False, keep=False, closable=True):
-        """Errors and `keep` messages stay until closed; the rest leave by themselves."""
+    def show_message(self, text, undo=False, error=False, keep=False, closable=True, action=None):
+        """Errors and `keep` messages stay until closed; the rest leave by themselves.
+
+        `action` is a (label, callback) pair for a button beside Undo.
+        """
         if error:
             colors = brand.ERROR_FILL, brand.ERROR_BORDER
         else:
@@ -93,6 +100,9 @@ class MessageBar(QFrame):
         self.label.setWordWrap(error or keep)
         self.label.setText(text)
         self.label.setToolTip("" if error or keep else text)
+        self._action = action[1] if action else None
+        self.action_button.setText(action[0] if action else "")
+        self.action_button.setVisible(action is not None)
         self.undo_button.setVisible(undo)
         self.close_button.setVisible(closable)
         self.show()

@@ -622,6 +622,7 @@ mod marks;
 mod runs;
 mod shared;
 mod store;
+mod wide_fixing;
 
 #[test]
 fn a_word_reads_as_keys_and_as_composed() {

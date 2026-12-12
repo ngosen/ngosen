@@ -1024,6 +1024,7 @@ namespace fcitx {
         o.guessDiacritics                = config_.guessDiacritics.value();
         o.guessFixStrength               = static_cast<int>(config_.guessFixStrength.value());
         o.fixTypos                       = config_.fixTypos.value();
+        o.wideFixing                     = config_.wideFixing.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.guessSayings                   = config_.guessSayings.value();
         o.learnDiacritics                = config_.learnDiacritics.value();

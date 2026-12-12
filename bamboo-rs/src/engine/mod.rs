@@ -501,6 +501,7 @@ pub struct BambooEngine {
     pub(crate) private_field: bool,
     /// Whether Đoán dấu also fixes a word it knows that differs from the one meant only in marks.
     pub(crate) fix_marks: bool,
+    wide_fixing: bool,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
     adds_marks: bool,
@@ -602,6 +603,7 @@ impl BambooEngine {
             last_commit_abbreviation: false,
             private_field: false,
             fix_marks: false,
+            wide_fixing: false,
             suggesting: false,
             adds_marks: true,
             phrase_words: 0,
@@ -1528,6 +1530,10 @@ impl BambooEngine {
             d.set_style(self.guess_style());
             let method = self.preeditor.input_method();
             d.set_mark_keys(method.keys(), method.tone_keys());
+            // The keys searched for wide fixing are Telex's.
+            d.set_wide(self.wide_fixing && method.name == "Telex");
+            let table = d.wide_table();
+            let near = |keys: &str| self.words_near_wide(keys, table.as_deref());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if let Some(reopened) =
@@ -1565,9 +1571,7 @@ impl BambooEngine {
                 let composed = self
                     .composed_from_keys()
                     .unwrap_or_else(|| letters.to_string());
-                d.committed_on_keys(&s, &self.raw_text(), &composed, &|keys| {
-                    self.words_near(keys)
-                });
+                d.committed_on_keys(&s, &self.raw_text(), &composed, &near);
             } else {
                 let marks = |keys: &str, shown: &str| self.marks_near(keys, shown);
                 let marks = self.fix_marks.then_some(&marks as diacritics::MarksNear);
@@ -1576,7 +1580,7 @@ impl BambooEngine {
                 } else {
                     self.raw_text()
                 };
-                d.committed(&s, &keys, typed, &|keys| self.words_near(keys), marks);
+                d.committed(&s, &keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);
         }
@@ -2112,6 +2116,12 @@ impl BambooEngine {
     /// It needs fixing on and a field whose earlier words can change. Off until asked for.
     pub fn set_fix_marks(&mut self, on: bool) {
         self.fix_marks = on;
+    }
+
+    /// Whether Đoán dấu, with Telex, takes a syllable nothing knows as mistyped and fixes it up to
+    /// three keys off, as phone keyboards do. Off until asked for.
+    pub fn set_wide_fixing(&mut self, on: bool) {
+        self.wide_fixing = on;
     }
 
     /// Whether Đoán dấu adds marks to words typed without them. Off, it only fixes mistyped

@@ -409,6 +409,7 @@ namespace fcitx {
         Option<bool>       rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};
         Option<bool>       guessDiacritics{this, "GuessDiacritics", _("Add marks to words typed without them"), ngosen::defaultOptions.guessDiacritics};
         Option<bool>       fixTypos{this, "FixTypos", _("Fix mistyped words"), ngosen::defaultOptions.fixTypos};
+        HiddenOption<bool> wideFixing{this, "WideFixing", _("Experiment: fix words up to three keys off, as phone keyboards do"), ngosen::defaultOptions.wideFixing};
         OptionWithAnnotation<FixStrength, FixStrengthI18NAnnotation> guessFixStrength{this, "GuessFixStrength", _("How boldly to fix"),
                                                                                       static_cast<FixStrength>(ngosen::defaultOptions.guessFixStrength)};
         Option<bool>                                             guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};

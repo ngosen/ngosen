@@ -844,6 +844,13 @@ pub extern "C" fn EngineSetFixing(engine: usize, margin: u8) {
     handles::with_engine(engine, |e| e.set_fixing(margin));
 }
 
+/// Whether Đoán dấu, with Telex, takes a syllable nothing knows as mistyped and fixes it up to
+/// three keys off. Off until asked for.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetWideFixing(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.set_wide_fixing(on != 0));
+}
+
 /// Whether Đoán dấu adds marks to words typed without them; 0 leaves it only fixing mistyped
 /// syllables.
 #[unsafe(no_mangle)]

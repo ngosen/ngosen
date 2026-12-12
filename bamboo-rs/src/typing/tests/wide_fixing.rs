@@ -170,3 +170,27 @@ fn switching_off_mid_sentence_fixes_as_if_never_on() {
     }
     assert_eq!(text, "chúng ta hrnj gặp nhau ");
 }
+
+#[test]
+fn a_touch_beside_the_key_outweighs_words_further_off() {
+    let dir = TempDir::new("wide-touch");
+    let store = open(&dir.learned());
+    // The second key, s, was touched beside the a of cắn; cắm and vắn are two slips away.
+    let touched_a = |odds| {
+        let mut t = with(&store, Settings::default(), true);
+        t.set_guessing(Guessing {
+            fixing: Fixing::Medium,
+            ..Guessing::default()
+        });
+        for (i, c) in "cswsn".chars().enumerate() {
+            let near = if i == 1 { vec![('a', odds)] } else { vec![] };
+            t.key_tapped(Key::Char(c), &near);
+        }
+        let mut text = String::new();
+        type_key(&mut t, &mut text, Key::Char(' '));
+        text
+    };
+    assert_eq!(touched_a(0.5), "cắn ");
+    // A touch far from a costs more than those slips, so they still weigh against it.
+    assert_eq!(touched_a(0.1), "cswsn ");
+}

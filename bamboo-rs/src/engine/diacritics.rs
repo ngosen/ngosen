@@ -204,7 +204,7 @@ pub type Replacement = (String, String);
 
 /// How far below a real word keeping a syllable nothing knows scores under wide fixing, in
 /// timsen's units: such a syllable is taken as mistyped, as phone keyboards take it.
-const WIDE_KEEP_PENALTY: f64 = 6.0;
+const WIDE_KEEP_PENALTY: f64 = 8.0;
 
 /// How far a fix must beat keeping a syllable nothing knows under wide fixing. The next best word
 /// still needs the full margin, so near ties among real words stay as typed.

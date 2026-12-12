@@ -194,3 +194,13 @@ fn a_touch_beside_the_key_outweighs_words_further_off() {
     // A touch far from a costs more than those slips, so they still weigh against it.
     assert_eq!(touched_a(0.1), "cswsn ");
 }
+
+#[test]
+fn a_rare_word_one_slip_away_beats_keeping_the_keys() {
+    let dir = TempDir::new("wide-rare");
+    let store = open(&dir.learned());
+    let shown = typed_wide(&store, true, "ves mays bay fipj teets ");
+    assert_eq!(shown.split(' ').nth(3), Some("dịp"));
+    let shown = typed_wide(&store, true, "swif gonf muaf nayf ");
+    assert_eq!(shown.split(' ').next(), Some("sài"));
+}

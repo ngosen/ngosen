@@ -32,6 +32,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Chữ viết tắt chat `đky` đã chọn để nguyên trong Gõ tắt giờ gõ Telex `ddky` ra `đky`, thay vì trả về `ddky`. (#1334)
 - Gợi ý chữ (`g` trong menu `` ` ``) chạy lại khi tắt Đoán dấu mà vẫn bật Sửa chữ gõ sai. Bản 1.15.3 tắt Đoán dấu
   khi nâng cấp, nên ai đang dùng gợi ý chữ bị mất nó mà không được báo. (#1331)
 - Ở chế độ Gõ Sen, bung chữ viết tắt (`ko` → `không`) hoặc gõ tắt ngay trước Enter trong LibreOffice Calc không

@@ -441,3 +441,16 @@ fn backspace_after_punctuation_takes_no_word_back() {
         assert_eq!(t.take_back_word(), None, "{end}");
     }
 }
+
+#[test]
+fn an_abbreviation_kept_as_typed_keeps_its_dd() {
+    let shorthand = ChatShorthand::open(None);
+    let ddky = || {
+        let mut t = telex();
+        t.set_shorthand(Some(&shorthand));
+        typed(&mut t, "ddky ")
+    };
+    assert_eq!(ddky(), "đăng ký ");
+    shorthand.keep_as_typed("đky").unwrap();
+    assert_eq!(ddky(), "đky ");
+}

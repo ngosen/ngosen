@@ -755,6 +755,10 @@ impl BambooEngine {
         if self.is_own_macro(&self.last_spaced_word()) {
             return false;
         }
+        // An abbreviation the user keeps as typed shows as the chat table writes it: đky.
+        if self.shorthand.keeps(vn_seq) {
+            return false;
+        }
         // dd stays đ even outside Vietnamese words, since abbreviations use it a lot.
         if self.dd_free_style
             && !has_any_vietnamese_vowel(vn_seq)

@@ -301,6 +301,25 @@ namespace ngosen {
         held_until_shown_ = word;
     }
 
+    void TypingState::waitForEnterShown(std::string word) {
+        enter_sent_after_ = std::move(word);
+        enter_sent_timer_ = host_->startTimer(ngosen::monotonicUs() + EnterAfterCommitUs, 0, [this](ngosen::Timer&) {
+            enter_sent_after_.clear();
+            if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
+                replayBufferedKeys();
+            return false;
+        });
+    }
+
+    void TypingState::finishEnterShownWait() {
+        if (enter_sent_after_.empty())
+            return;
+        enter_sent_after_.clear();
+        enter_sent_timer_.reset();
+        if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
+            replayBufferedKeys();
+    }
+
     void TypingState::noteBufferedRelease(uint32_t sym) {
         const auto pressed = std::find_if(buffered_keys_.rbegin(), buffered_keys_.rend(), [sym](const KeyEntry& k) { return k.sym == sym && !k.released; });
         if (pressed != buffered_keys_.rend())
@@ -343,13 +362,18 @@ namespace ngosen {
     }
 
     void TypingState::forwardHeldEnter() {
-        held_until_shown_.clear();
+        std::string shownWord = std::exchange(held_until_shown_, {});
         if (held_field_key_) {
             const KeyEntry key = *held_field_key_;
             held_field_key_.reset();
             forwardKeyTap(key);
         } else {
             forwardTap(held_key_);
+        }
+        // The app can take a key later than a commit sent right after it (Writer on Wayland).
+        if (!shownWord.empty()) {
+            waitForEnterShown(std::move(shownWord));
+            return;
         }
         // Keys typed after a replayed Enter waited for it.
         if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
@@ -1160,6 +1184,8 @@ namespace ngosen {
             held_enter_release_ = true;
         else if (held_until_shown_.empty() || !(keyEvent.isModifier() || queuesBehindHeldKey(keyEvent, keyEvent.sym())))
             sendHeldEnter();
+        if (!keyEvent.isRelease() && !keyEvent.isModifier() && !queuesBehindHeldKey(keyEvent, keyEvent.sym()))
+            finishEnterShownWait();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             dropRetoneKey();
             // Taken on every key, so only the key right after the selection can use it.
@@ -1510,7 +1536,7 @@ namespace ngosen {
 
     // Sending the held key replayed the keys after it only up to the next held one, so this key queues behind them.
     bool TypingState::holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if (!held_enter_pending_ || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
+        if ((!held_enter_pending_ && enter_sent_after_.empty()) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
             return false;
         noteHeldKeyForDoubling(keyEvent, currentSym);
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
@@ -1773,6 +1799,8 @@ namespace ngosen {
             held_enter_pending_ = false;
             held_until_shown_.clear();
             held_enter_timer_.reset();
+            enter_sent_after_.clear();
+            enter_sent_timer_.reset();
             emojiAfterHint_ = {};
             emojiPick_.reset();
         }

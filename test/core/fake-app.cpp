@@ -1151,7 +1151,7 @@ namespace ngosen::test {
 
     int FakeApp::keyDelayMs() const {
         const uint64_t now = monotonicUs();
-        return quirks_.lagMs + (busyUntilUs_ > now ? static_cast<int>((busyUntilUs_ - now + 999) / 1000) : 0);
+        return quirks_.lagMs + quirks_.keyLagMs + (busyUntilUs_ > now ? static_cast<int>((busyUntilUs_ - now + 999) / 1000) : 0);
     }
 
     void FakeApp::changed() {
@@ -1168,7 +1168,7 @@ namespace ngosen::test {
         showsMovedCursor_ = showsMovedCursor_ && !quirks_.reportsDeletionOnly;
         // A field that stopped declaring its text sends no report either.
         if (field_.surroundingText && !surroundingDropped_ && quirks_.reports)
-            later(std::max(quirks_.reportDelayMs, keyDelayMs() - quirks_.lagMs), [this, text = text_, cursor = cursor_, anchor = anchor_] {
+            later(std::max(quirks_.reportDelayMs, keyDelayMs() - quirks_.lagMs - quirks_.keyLagMs), [this, text = text_, cursor = cursor_, anchor = anchor_] {
                 if (monotonicUs() < oldTextUntilUs_) {
                     reportedText_   = oldText_;
                     reportedCursor_ = oldCursor_;

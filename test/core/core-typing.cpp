@@ -7772,12 +7772,13 @@ namespace {
         const std::vector<uint32_t> busy{'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return, 'a'};
         std::vector<int>            busyGaps(busy.size(), 60);
         busyGaps[busy.size() - 2] = 5;
-        enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .busyAfterDeletionMs = 20}, busy, busyGaps);
+        enter =
+            ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20}, busy, busyGaps);
         check(enter == "được\na", "sen: Enter reaches an app busy with the edit before the next letter", enter);
         {
             realMode = ngosen::Mode::Sen;
             FakeLoop                loop;
-            ngosen::test::AppQuirks quirks{.showsEnter = true, .busyAfterDeletionMs = 20};
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
             auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
             auto*                   app   = owned.get();
             ngosen::TypingState     state(&resources, std::move(owned));

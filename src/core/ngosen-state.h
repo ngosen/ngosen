@@ -855,6 +855,10 @@ namespace ngosen {
         bool                           held_enter_pending_ = false;
         bool                           held_enter_release_ = false;
         std::string                    held_until_shown_; ///< the held Enter goes out once the field shows this before the cursor
+        std::string                    enter_sent_after_; ///< keys wait until the field no longer shows this before the cursor
+        std::unique_ptr<ngosen::Timer> enter_sent_timer_;
+        void                           waitForEnterShown(std::string word);
+        void                           finishEnterShownWait();
         uint64_t                       held_enter_due_us_ = 0;
         ngosen::EditKey                held_key_          = ngosen::EditKey::Return;
         std::optional<KeyEntry>        held_field_key_; ///< held in place of held_key_

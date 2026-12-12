@@ -455,6 +455,8 @@ namespace ngosen {
         // The check closes once the app shows the edit, which it can only do after mutter sent it.
         if (edit_hold_ && !surrCheck_)
             finishEditHold();
+        if (!enter_sent_after_.empty() && host_->hasFocus() && host_->surrounding().isValid() && !endsBeforeCursor(host_->surrounding(), enter_sent_after_, false))
+            finishEnterShownWait();
         if (held_enter_pending_ && !held_until_shown_.empty() && host_->hasFocus() && host_->surrounding().isValid() &&
             endsBeforeCursor(host_->surrounding(), held_until_shown_, false))
             sendHeldEnter();

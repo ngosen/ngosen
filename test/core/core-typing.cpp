@@ -1247,6 +1247,81 @@ namespace {
         check(text == "em không a", "macro keeps its space", text);
     }
 
+    // An Enter after a macro reaches the app once, after the expansion, in fields that take edits in several steps.
+    void testMacroEnterReachesAppOnce() {
+        const auto typed = [](Field field, ngosen::test::AppQuirks quirks, int lastGapMs) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.setMacros({{"ko", "không"}});
+            field.appNameCurrent      = true;
+            quirks.showsEnter         = true;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            app->type('k');
+            loop.pump(160);
+            app->type('o');
+            loop.pump(lastGapMs);
+            app->type(ngosen::key::Return);
+            loop.pump(1000);
+            return app->text();
+        };
+        std::string             text;
+        ngosen::test::AppQuirks sdl;
+        sdl.takesXTest         = true;
+        sdl.dropsForwardedKeys = true;
+        setXTestSenderForTest([](int) { return true; });
+        text = typed(makeField("dbus", false, "Medieval2"), sdl, 180);
+        setXTestSenderForTest({});
+        check(text == "ko\n", "macro Enter: an app that drops sent keys keeps the word and gets its Enter", text);
+        Field ptyxis    = makeField("dbus", false, "org.gnome.Ptyxis");
+        ptyxis.terminal = true;
+        ngosen::test::AppQuirks del;
+        del.erasesOnDel = true;
+        setXTestSenderForTest([](int) { return true; });
+        text = typed(ptyxis, del, 180);
+        setXTestSenderForTest({});
+        check(text == "không\n", "macro Enter: a terminal that erases with DEL still expands on X11", text);
+
+        // Calc moves to the next cell on Enter and reports it empty while the expansion waits.
+        realMode = ngosen::Mode::Sen;
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.setMacros({{"ko", "không"}});
+        Field calc                = makeField("wayland", true, "libreoffice-calc");
+        calc.appNameCurrent       = true;
+        auto                owned = std::make_unique<FakeHost>(loop, calc);
+        FakeHost*           host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.activate(ngosen::Mode::Sen, true);
+        const auto press = [&](uint32_t sym) {
+            FakeKey key(sym);
+            state.keyEvent(key);
+            return key.accepted();
+        };
+        press('k');
+        loop.pump(22);
+        host->setSurrounding("k", 1);
+        state.surroundingUpdated();
+        loop.pump(10);
+        press('o');
+        loop.pump(22);
+        host->setSurrounding("ko", 2);
+        state.surroundingUpdated();
+        loop.pump(10);
+        const bool taken = press(ngosen::key::Return);
+        host->setSurrounding("", 0);
+        state.surroundingUpdated();
+        loop.pump(1000);
+        size_t enters = taken ? 0 : 1;
+        for (const auto& key : host->forwarded())
+            enters += key.key == ngosen::EditKey::Return && !key.release;
+        check(enters == 1, "macro Enter: an empty report from the next cell sends one Enter", std::to_string(enters) + " Enters");
+    }
+
     // A macro typed right before Enter expands, and the Enter reaches the app after the expansion.
     void testMacroBeforeEnter() {
         struct Case {
@@ -7620,11 +7695,11 @@ namespace {
         }
     }
 
-    void testSpaceFixesKeptWord() {
+    void testWordEndFixesKeptWord() {
         const auto sen = [](FakeResources& resources, const Field& field, const std::string& typed) {
             std::vector<uint32_t> keys;
             for (const char c : typed)
-                keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : c == '\n' ? uint32_t{ngosen::key::Return} : static_cast<uint32_t>(c));
             return ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
         };
         FakeResources resources;
@@ -7640,7 +7715,12 @@ namespace {
                                                                                          {"thaaysy ", "thấy y "},
                                                                                          {"khoongg <", "khôngg"},
                                                                                          {"dduowjcd  ", "được  "},
-                                                                                         {"dduowjcd. ", "đượcd. "},
+                                                                                         {"dduowjcd. ", "được. "},
+                                                                                         {"dduowjcd, ", "được, "},
+                                                                                         {"dduowjcd?", "được?"},
+                                                                                         {"coongty,", "công ty,"},
+                                                                                         {"dduowjcd,<", "được"},
+
                                                                                          {"dduowjcd2 ", "đượcd2 "},
                                                                                          {"dduowjcd x<", "được "}}) {
             const std::string text = sen(resources, field, keys);
@@ -7656,6 +7736,145 @@ namespace {
         check(vniWin.size() > 2 && vniWin.compare(vniWin.size() - 2, 2, "d ") == 0, "sen: a legacy charset keeps the keys typed", vniWin);
         check(ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ' '})) == "đượcd ",
               "preedit: without surrounding text the keys stay", "");
+        // Only Space needs the surrounding text, for Backspace to give the word back.
+        const std::string comma = ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ','}));
+        check(comma == "được,", "preedit: punctuation drops the keys without surrounding text", comma);
+        const Field       konsole = makeField("wayland", true, "org.kde.konsole");
+        const std::string file    = sen(resources, konsole, "cat dduowjcd.txt");
+        check(file == "cat đượcd.txt", "sen: a dot in a command line goes on a file name", file);
+        Field addressBar       = field;
+        addressBar.url         = true;
+        const std::string host = sen(resources, addressBar, "dduowjcd.vn");
+        check(host == "đượcd.vn", "sen: a dot in an address bar goes on a host name", host);
+        const std::string vscode =
+            ngosen::test::typeInApp(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = true},
+                                    std::vector<uint32_t>({'l', 'a', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', '.', 't', 'x', 't'}), std::vector<int>(16, 50));
+        // The first word shows that the field is a terminal.
+        check(vscode == "là đượcd.txt", "sen: a dot in an editor's terminal goes on a file name", vscode);
+        // The fix goes out before the Enter, except where the app could take the Enter first or lose it.
+        const auto withEnter = [&resources](const Field& f, const std::string& typed) {
+            std::vector<uint32_t> keys;
+            for (const char c : typed)
+                keys.push_back(c == '\n' ? uint32_t{ngosen::key::Return} : static_cast<uint32_t>(c));
+            return ngosen::test::typeInApp(resources, f, {.showsEnter = true}, keys, std::vector<int>(keys.size(), 20));
+        };
+        std::string enter = withEnter(field, "dduowjcd\n");
+        check(enter == "được\n", "sen: Enter drops the keys", enter);
+        enter = withEnter(field, "coongty\n");
+        check(enter == "công ty\n", "sen: Enter splits a word", enter);
+        Field firefox            = makeField("dbus", false, "firefox");
+        firefox.keyEventOrderFix = true;
+        enter                    = withEnter(firefox, "dduowjcd\n");
+        check(enter == "đượcd\n", "sen: Enter keeps the keys where it can overtake the commit", enter);
+        enter = withEnter(konsole, "cat dduowjcd\n");
+        check(enter == "cat đượcd\n", "sen: Enter keeps the last argument of a command", enter);
+        // The next letter is committed at once, so it must not reach the app before an Enter the app takes late.
+        const std::vector<uint32_t> busy{'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return, 'a'};
+        std::vector<int>            busyGaps(busy.size(), 60);
+        busyGaps[busy.size() - 2] = 5;
+        enter =
+            ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20}, busy, busyGaps);
+        check(enter == "được\na", "sen: Enter reaches an app busy with the edit before the next letter", enter);
+        // Typed faster than the field reports, so the Enter goes out after an edit still waiting.
+        for (const int reportMs : {30, 60, 120}) {
+            enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"),
+                                            {.reportDelayMs = reportMs, .showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20}, busy, std::vector<int>(busy.size(), 3));
+            check(enter.find("\na") != std::string::npos, "sen: an Enter sent after a slow edit reaches the app before the next letter", enter);
+        }
+        // Writer on Wayland shows an edit through its text only at the next key, so the next edit waits and the
+        // Enter is typed during it.
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, busy,
+                                        std::vector<int>(busy.size(), 40));
+        check(enter == "được\na", "sen: an Enter typed during a slow edit fixes the word", enter);
+        std::vector<uint32_t> shifted = busy;
+        shifted[busy.size() - 2]      = ngosen::key::Return | ngosen::test::WithShift;
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, shifted,
+                                        std::vector<int>(busy.size(), 40));
+        check(enter == "đượcd\u2028a", "sen: a queued Shift+Enter keeps the word as a typed one does", enter);
+        // The Enter goes out after the edit; a letter typed just then must not overtake it.
+        for (const auto& [reportMs, afterMs] : std::vector<std::pair<int, int>>{{0, 20}, {0, 40}, {0, 80}, {30, 112}}) {
+            std::vector<int> gaps(busy.size(), 40);
+            gaps[busy.size() - 2] = afterMs;
+            enter                 = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"),
+                                                            {.reportDelayMs = reportMs, .showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, busy, gaps);
+            check(enter == "được\na", "sen: a letter typed just after an owed Enter stays behind it", enter);
+        }
+        {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const uint32_t k : busy) {
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 5 : k == 'a' ? 0 : 60);
+            }
+            loop.pump(25);
+            check(app->text() == "được\na", "sen: a letter typed after the Enter goes out once the field shows the Enter", app->text());
+        }
+        for (const bool leave : {true, false}) {
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const uint32_t k : busy) {
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 5 : k == 'a' ? 0 : 60);
+            }
+            if (leave)
+                app->leaveFocus(5);
+            else
+                state.clearAllBuffers();
+            loop.pump(300);
+            check(app->text() == "được\na",
+                  leave ? "sen: a letter waiting behind the Enter goes out when focus bounces" : "sen: a letter waiting behind the Enter goes out on a reset", app->text());
+        }
+        for (const bool other : {true, false}) {
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            std::vector<uint32_t> keys = busy;
+            if (!other)
+                keys.back() = 'n';
+            for (const uint32_t k : keys) {
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 5 : k == keys.back() ? 0 : 60);
+            }
+            if (other) {
+                app->focusNewFieldWith("OTHER:", 30);
+                loop.pump(300);
+                check(app->text() == "OTHER:", "sen: a letter waiting behind the Enter stays out of another field", app->text());
+                continue;
+            }
+            realMode = ngosen::Mode::Preedit;
+            state.clearAllBuffers();
+            loop.pump(100);
+            for (const uint32_t k : {uint32_t{'a'}, uint32_t{' '}}) {
+                app->type(k);
+                loop.pump(60);
+            }
+            realMode = ngosen::Mode::Sen;
+            // Preedit cannot queue behind it, so the letter may go before the line break, but only once.
+            const std::string text = app->text();
+            check(text == "được\nna " || text == "đượcn\na ", "sen: a letter waiting behind the Enter goes out once on a switch to Preedit", text);
+        }
+        // A field that took focus away during an edit could do it again before the Enter goes out.
+        const std::vector<uint32_t> bouncing{'n', 'g', 'u', 'o', 'i', 'w', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return};
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", false, "chromium"), {.awayAfterDeletionMs = 8, .showsEnter = true}, bouncing,
+                                        std::vector<int>(bouncing.size(), 60));
+        check(enter == "người đượcd\n", "sen: Enter keeps the keys in a field that bounced focus", enter);
+        const std::string preeditEnter = ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return}));
+        check(preeditEnter == "được", "preedit: Enter drops the keys without surrounding text", preeditEnter);
     }
 
     // A slow app gets the Space fix after keys typed later, which wait for it.
@@ -7809,7 +8028,7 @@ namespace {
 int main() {
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
-    testSpaceFixesKeptWord();
+    testWordEndFixesKeptWord();
     testPreeditSpaceFixUndone();
     testSpaceFixInSlowApp();
     testEnglishWordKeepsDoubledLetter();
@@ -7889,6 +8108,7 @@ int main() {
     testFieldEmptiedAfterEachKey();
     testMacroKeepsSpace();
     testMacroBeforeEnter();
+    testMacroEnterReachesAppOnce();
     testEnterDuringReplacement();
     testLockWord();
     testLockWordToggles();

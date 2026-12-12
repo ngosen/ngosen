@@ -847,6 +847,15 @@ namespace ngosen {
         bool                           holdsBackspace(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const;
         bool                           holdBackspaceForCopy(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool                           holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool                           queuesBehindHeldKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const;
+        void                           waitForEnterShown(bool afterBounce = false);
+        bool                           keysWaitForEnter() const;
+        void                           finishEnterShownWait();
+        bool                           fieldShowsEnter() const;
+        bool                           keys_wait_for_enter_   = false; ///< text keys queue until the field shows the Enter
+        bool                           keys_after_focus_back_ = false; ///< those keys land if focus only bounces
+        bool                           wait_after_bounce_     = false;
+        std::unique_ptr<ngosen::Timer> enter_shown_timer_;
         bool                           dropsForwardedKeys() const;
         void                           sendHeldEnter();
         std::unique_ptr<ngosen::Timer> held_enter_timer_;
@@ -1326,8 +1335,10 @@ namespace ngosen {
         void commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit);
         // The field reports no text where the word stood, as after a click on another cell.
         bool fieldLostWord() const;
-        // Whether Space may split a kept word or drop the keys after it: Backspace must be able to undo it.
-        bool mayFixKeptWord(bool inPreedit) const;
+        // Whether the key ending a word may split a kept word or drop the keys after it, which replaces
+        // the word in the field.
+        bool mayFixKeptWord(bool inPreedit, uint32_t sym) const;
+        bool mayFixKeptWordBeforeEnter() const;
         bool restoreDroppedWord(ngosen::KeyPress& keyEvent);
         // Puts the engine back on the word Space fixed and returns it, empty when there is none;
         // the parts are what the app must change.

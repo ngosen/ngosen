@@ -45,6 +45,8 @@ namespace ngosen {
             is_deleting_.store(false);
 
         realMode = targetMode;
+        if (bounce && std::exchange(keys_after_focus_back_, false) && !buffered_keys_.empty())
+            waitForEnterShown(true);
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
             checkWordAfterBounce_ = true;
@@ -128,6 +130,13 @@ namespace ngosen {
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
         flushPendingReplacement(); // commit pending text into the field we are leaving
+        if (isFocusOut && keys_wait_for_enter_) {
+            keys_wait_for_enter_   = false;
+            keys_after_focus_back_ = true;
+            enter_shown_timer_.reset();
+        } else {
+            finishEnterShownWait();
+        }
         if (composedWait_) {
             // Its keys stay held, as a replacement's do.
             flushComposedCommit();

@@ -840,6 +840,8 @@ namespace ngosen {
         static constexpr uint64_t      EnterAfterCommitUs     = 50000;
         static constexpr uint64_t      HeldEnterReleaseWaitUs = 450000;
         void                           holdEnterAfterCommit(ngosen::KeyPress& keyEvent);
+        void                           holdEnterUntilShown(ngosen::KeyPress& keyEvent, const std::string& word);
+        bool                           queuesBehindHeldKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const;
         void                           holdEnter(bool untilRelease, ngosen::EditKey key = ngosen::EditKey::Return);
         void                           noteBufferedRelease(uint32_t sym);
         void                           forwardHeldEnter();
@@ -852,8 +854,9 @@ namespace ngosen {
         std::unique_ptr<ngosen::Timer> held_enter_timer_;
         bool                           held_enter_pending_ = false;
         bool                           held_enter_release_ = false;
-        uint64_t                       held_enter_due_us_  = 0;
-        ngosen::EditKey                held_key_           = ngosen::EditKey::Return;
+        std::string                    held_until_shown_; ///< the held Enter goes out once the field shows this before the cursor
+        uint64_t                       held_enter_due_us_ = 0;
+        ngosen::EditKey                held_key_          = ngosen::EditKey::Return;
         std::optional<KeyEntry>        held_field_key_; ///< held in place of held_key_
         bool                           heldKeyIs(uint32_t sym) const;
         bool                           waitsForHeldKeyRelease(const ngosen::KeyPress& keyEvent) const;

@@ -294,6 +294,13 @@ namespace ngosen {
         holdEnter(true);
     }
 
+    // Keys typed meanwhile queue behind the Enter, since the app could take them before it.
+    void TypingState::holdEnterUntilShown(ngosen::KeyPress& keyEvent, const std::string& word) {
+        keyEvent.accept();
+        holdEnter(true);
+        held_until_shown_ = word;
+    }
+
     void TypingState::noteBufferedRelease(uint32_t sym) {
         const auto pressed = std::find_if(buffered_keys_.rbegin(), buffered_keys_.rend(), [sym](const KeyEntry& k) { return k.sym == sym && !k.released; });
         if (pressed != buffered_keys_.rend())
@@ -301,6 +308,7 @@ namespace ngosen {
     }
 
     void TypingState::holdEnter(bool untilRelease, ngosen::EditKey key) {
+        held_until_shown_.clear();
         held_key_ = key;
         held_field_key_.reset();
         held_enter_pending_ = true;
@@ -335,6 +343,7 @@ namespace ngosen {
     }
 
     void TypingState::forwardHeldEnter() {
+        held_until_shown_.clear();
         if (held_field_key_) {
             const KeyEntry key = *held_field_key_;
             held_field_key_.reset();
@@ -1149,7 +1158,7 @@ namespace ngosen {
             noteBufferedRelease(keyEvent.sym());
         else if (pressedAgain)
             held_enter_release_ = true;
-        else
+        else if (held_until_shown_.empty() || !(keyEvent.isModifier() || queuesBehindHeldKey(keyEvent, keyEvent.sym())))
             sendHeldEnter();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             dropRetoneKey();
@@ -1501,14 +1510,17 @@ namespace ngosen {
 
     // Sending the held key replayed the keys after it only up to the next held one, so this key queues behind them.
     bool TypingState::holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if (!held_enter_pending_ || keyEvent.isRelease() || keyEvent.isModifier() || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
-            return false;
-        if (!typesText(keyEvent, currentSym) && !holdsBackspace(keyEvent, currentSym) && !replayedEditKey(currentSym, keyEvent.states()))
+        if (!held_enter_pending_ || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
             return false;
         noteHeldKeyForDoubling(keyEvent, currentSym);
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
         keyEvent.accept();
         return true;
+    }
+
+    bool TypingState::queuesBehindHeldKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const {
+        return buffered_keys_.size() < MAX_BUFFERED_KEYS &&
+            (typesText(keyEvent, currentSym) || holdsBackspace(keyEvent, currentSym) || replayedEditKey(currentSym, keyEvent.states()));
     }
 
     // A held key skips handleDoubledKey, but the next one still has to see it.
@@ -1759,6 +1771,7 @@ namespace ngosen {
         if (isFocusOut) {
             keepLastWordAtFocusOut();
             held_enter_pending_ = false;
+            held_until_shown_.clear();
             held_enter_timer_.reset();
             emojiAfterHint_ = {};
             emojiPick_.reset();

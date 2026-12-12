@@ -104,9 +104,10 @@ namespace ngosen::test {
         bool             dropsUndeclaredCommits    = false;    // drops the commit after a deletion sent while it declares no surrounding, as Firefox's Flatpak on GNOME does
         int              reportsOnEdit             = 0;        // the nth deletion is reported anyway, as Qt now and then
         bool             showsEnter                = false;    // shows each Enter, typed or forwarded, as a line break, and Shift+Enter as U+2028
-        bool             reportsCursorLine         = false;    // reports only the line the cursor is on, as Firefox does
-        bool             reportsDeletionOnly       = false;    // reports a deletion on the old text and not its commit until a key or click, as Firefox's snap does
-        bool             cutsDeletedText           = false;    // with reportsDeletionOnly, that report shows the text without the deleted part, as Firefox's snap also does
+        int              busyAfterDeletionMs       = 0; // after a deletion through its text, takes keys and reports only this late but commits at once, as Writer on Wayland does
+        bool             reportsCursorLine         = false; // reports only the line the cursor is on, as Firefox does
+        bool             reportsDeletionOnly       = false; // reports a deletion on the old text and not its commit until a key or click, as Firefox's snap does
+        bool             cutsDeletedText           = false; // with reportsDeletionOnly, that report shows the text without the deleted part, as Firefox's snap also does
         bool             showsCommitAhead          = false; // with reportsDeletionOnly, that report shows the commit too, the cursor still before it, as Firefox's snap also does
         bool             ctrlBackSpaceDeletesWord  = false; // a BackSpace forwarded before the app saw Ctrl go up deletes the word, as in Chrome
         bool             showsTab                  = false; // shows each Tab key as ⇥ and Shift+Tab as ⇤, unlike a tab character in a commit
@@ -475,8 +476,10 @@ namespace ngosen::test {
         std::u32string                      reportedText_;
         size_t                              reportedCursor_ = 0;
         std::u32string                      oldText_;
-        size_t                              oldCursor_          = 0;
-        uint64_t                            oldTextUntilUs_     = 0;
+        size_t                              oldCursor_      = 0;
+        uint64_t                            oldTextUntilUs_ = 0;
+        uint64_t                            busyUntilUs_    = 0;
+        int                                 keyDelayMs() const;
         size_t                              reportedAnchor_     = 0;
         bool                                silentAfterDelete_  = false;
         bool                                surroundingDropped_ = false;

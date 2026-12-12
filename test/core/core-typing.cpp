@@ -7768,6 +7768,29 @@ namespace {
         check(enter == "đượcd\n", "sen: Enter keeps the keys where it can overtake the commit", enter);
         enter = withEnter(konsole, "cat dduowjcd\n");
         check(enter == "cat đượcd\n", "sen: Enter keeps the last argument of a command", enter);
+        // The next letter is committed at once, so it must not reach the app before an Enter the app takes late.
+        const std::vector<uint32_t> busy{'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return, 'a'};
+        std::vector<int>            busyGaps(busy.size(), 60);
+        busyGaps[busy.size() - 2] = 5;
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .busyAfterDeletionMs = 20}, busy, busyGaps);
+        check(enter == "được\na", "sen: Enter reaches an app busy with the edit before the next letter", enter);
+        {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const uint32_t k : busy) {
+                if (k == 'a')
+                    break;
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 30 : 60);
+            }
+            check(app->text() == "được\n", "sen: the held Enter goes out once the field shows the word", app->text());
+        }
         // A field that took focus away during an edit could do it again before the Enter goes out.
         const std::vector<uint32_t> bouncing{'n', 'g', 'u', 'o', 'i', 'w', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return};
         enter = ngosen::test::typeInApp(resources, makeField("wayland", false, "chromium"), {.awayAfterDeletionMs = 8, .showsEnter = true}, bouncing,

@@ -95,6 +95,9 @@ namespace ngosen {
         // Done already, but a D-Bus or IBus app can take the Enter before the commit just sent.
         else if (ngosen::keyOvertakesCommit(host_->field()))
             holdEnterAfterCommit(keyEvent);
+        // An app can take the Enter before it applies the edit (Writer on Wayland), so it waits until the field shows the word.
+        else if (host_->field().surroundingText && forwardsEnterAfterCommit())
+            holdEnterUntilShown(keyEvent, expansion);
         else
             keyEvent.passToApp();
         return true;

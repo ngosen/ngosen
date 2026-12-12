@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
+from unittest import mock
 
 from qtpy.QtGui import QColor, QPalette
 from qtpy.QtWidgets import QLabel, QScrollArea
@@ -20,11 +21,14 @@ def scroll_area():
 
 class ScrollBarsTest(unittest.TestCase):
     def setUp(self):
+        # Changing the style repolishes every widget earlier tests left behind, which can crash.
         self.style = scroll_bars.style_name(app.style())
-        app.setStyle("Fusion")
+        if self.style != "fusion":
+            app.setStyle("Fusion")
 
     def tearDown(self):
-        app.setStyle(self.style)
+        if self.style != "fusion":
+            app.setStyle(self.style)
 
     def install(self, desktop):
         styler = scroll_bars.install(app, {"XDG_CURRENT_DESKTOP": desktop})
@@ -59,8 +63,8 @@ class ScrollBarsTest(unittest.TestCase):
         self.assertGreater(bar.width(), 10)
 
     def test_an_installed_qt_theme_is_left_alone(self):
-        app.setStyle("Windows")
-        self.assertIsNone(self.install("GNOME"))
+        with mock.patch.object(scroll_bars, "style_name", return_value="kvantum"):
+            self.assertIsNone(self.install("GNOME"))
 
 
 if __name__ == "__main__":

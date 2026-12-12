@@ -1754,7 +1754,13 @@ namespace ngosen {
             commitReplayed(out);
             // A key that edits the field after the commit leaves later reports nothing to compare.
             dropBackspaceCheck();
+            const bool forwarded = !enter_key_live_;
             sendEnterAfterReplacement();
+            if (forwarded && keysWaitForEnter()) {
+                waitForEnterShown();
+                if (!buffered_keys_.empty())
+                    return;
+            }
         }
         // The keys typed during the swap end the word.
         if (!buffered_keys_.empty())
@@ -1962,6 +1968,8 @@ namespace ngosen {
         lastWord_.clear();
         if (ngosen::key::endsWord(sym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, sym) ? 1 : 0);
+        else if (sent == ngosen::EditKey::Return)
+            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), sym, state) != 0U;
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));

@@ -49,6 +49,7 @@ namespace ngosen {
     bool TypingState::finishWordBeforeEnter(ngosen::KeyPress& keyEvent) {
         if (oldPreBuffer_.empty())
             return false;
+        EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
         EngineProcessKeyEvent(bambooEngine_.handle(), ngosen::key::Return, keyEvent.states());
         const auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (!pulled || *pulled.get() == 0)
@@ -94,8 +95,11 @@ namespace ngosen {
         // Done already, but a D-Bus or IBus app can take the Enter before the commit just sent.
         else if (ngosen::keyOvertakesCommit(host_->field()))
             holdEnterAfterCommit(keyEvent);
-        else
+        else {
             keyEvent.passToApp();
+            if (keysWaitForEnter())
+                waitForEnterShown();
+        }
         return true;
     }
 

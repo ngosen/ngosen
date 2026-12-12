@@ -600,12 +600,18 @@ impl BambooEngine {
     /// keys two or three slips away would have typed.
     pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {
         let mut words = self.words_near(keys);
+        // A touch beside the key of a word one slip away outweighs dearer guesses from the
+        // keyboard rows, which know nothing of where the finger was.
+        let touched = (words.iter())
+            .filter(|w| w.slip.touched && self.dictionary.contains(&w.word))
+            .map(|w| w.slip.cost)
+            .fold(f64::INFINITY, f64::min);
         let keys = keys.to_ascii_lowercase();
         let Some(table) = table.filter(|_| !self.english_words.contains(&keys)) else {
             return words;
         };
         for far in self.words_of(keys_changed(&keys, table)) {
-            if !words.iter().any(|w| w.word == far.word) {
+            if far.slip.cost <= touched && !words.iter().any(|w| w.word == far.word) {
                 words.push(far);
             }
         }

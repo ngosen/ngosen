@@ -204,14 +204,18 @@ pub type Replacement = (String, String);
 
 /// How far below a real word keeping a syllable nothing knows scores under wide fixing, in
 /// timsen's units: such a syllable is taken as mistyped, as phone keyboards take it.
-const WIDE_KEEP_PENALTY: f64 = 8.0;
+const WIDE_KEEP_PENALTY: f64 = 6.0;
 
 /// How far a fix must beat keeping a syllable nothing knows under wide fixing. The next best word
 /// still needs the full margin, so near ties among real words stay as typed.
 const WIDE_KEEP_MARGIN: f64 = 0.0;
 
+/// How far, under wide fixing, swapping the tone key that broke a syllable beats keeping the keys,
+/// in timsen's units. That swap also costs nothing, so a rival two keys off loses by its cost.
+const WIDE_MEND_BONUS: f64 = 2.0;
+
 /// The words near the keys as a run fixing by `margin` weighs them against the word typed.
-fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
+fn weighed(words: &[WordNear], margin: Option<f64>, wide: bool) -> Vec<Nearby<'_>> {
     let beside = if margin.is_some_and(|m| m <= BESIDE_BONUS_MARGIN) {
         BESIDE_BONUS
     } else {
@@ -220,10 +224,13 @@ fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
     (words.iter())
         .map(|w| {
             let later = if w.slip.beside { beside } else { 0.0 };
-            let bonus = w.slip.bonus();
+            let (cost, bonus) = match wide && w.slip.mends {
+                true => (0.0, w.slip.bonus().max(WIDE_MEND_BONUS)),
+                false => (w.slip.cost, w.slip.bonus()),
+            };
             Nearby {
                 word: &w.word,
-                cost: w.slip.cost,
+                cost,
                 keep_bonus: bonus,
                 later_bonus: bonus.max(later),
             }
@@ -2243,7 +2250,7 @@ impl Diacritics {
             }
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
-                run.push_nearby(word, &weighed(&words, self.run_margin));
+                run.push_nearby(word, &weighed(&words, self.run_margin, self.wide));
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
             _ if slipped && mark_key_apart => run.push_as_typed(word),

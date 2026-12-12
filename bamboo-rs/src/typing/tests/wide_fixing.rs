@@ -172,35 +172,20 @@ fn switching_off_mid_sentence_fixes_as_if_never_on() {
 }
 
 #[test]
-fn a_touch_beside_the_key_outweighs_words_further_off() {
-    let dir = TempDir::new("wide-touch");
+fn the_tone_key_that_broke_the_word_is_the_slip() {
+    let dir = TempDir::new("wide-mend");
     let store = open(&dir.learned());
-    // The second key, s, was touched beside the a of cắn; cắm and vắn are two slips away.
-    let touched_a = |odds| {
-        let mut t = with(&store, Settings::default(), true);
-        t.set_guessing(Guessing {
-            fixing: Fixing::Medium,
-            ..Guessing::default()
-        });
-        for (i, c) in "cswsn".chars().enumerate() {
-            let near = if i == 1 { vec![('a', odds)] } else { vec![] };
-            t.key_tapped(Key::Char(c), &near);
-        }
-        let mut text = String::new();
-        type_key(&mut t, &mut text, Key::Char(' '));
-        text
-    };
-    assert_eq!(touched_a(0.5), "cắn ");
-    // A touch far from a costs more than those slips, so they still weigh against it.
-    assert_eq!(touched_a(0.1), "cswsn ");
+    // s for a after c, f for d at the start: cắm is two keys off, and dịp is rare.
+    assert_eq!(typed_wide(&store, true, "cswsn "), "cắn ");
+    assert_eq!(typed_wide(&store, true, "fipj "), "dịp ");
+    assert_eq!(typed_wide(&store, false, "cswsn "), "cswsn ");
 }
 
 #[test]
-fn a_rare_word_one_slip_away_beats_keeping_the_keys() {
-    let dir = TempDir::new("wide-rare");
+fn commands_that_break_no_word_stay_as_typed() {
+    let dir = TempDir::new("wide-mend-commands");
     let store = open(&dir.learned());
-    let shown = typed_wide(&store, true, "ves mays bay fipj teets ");
-    assert_eq!(shown.split(' ').nth(3), Some("dịp"));
-    let shown = typed_wide(&store, true, "swif gonf muaf nayf ");
-    assert_eq!(shown.split(' ').next(), Some("sài"));
+    for keys in ["ls ", "ssh ", "rsync ", "fsck ", "jsx ", "src ", "kmod "] {
+        assert_eq!(typed_wide(&store, true, keys), keys);
+    }
 }

@@ -17,7 +17,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   (vấn đề), đky (đăng ký) và mxh (mạng xã hội). (#1316)
 - Trang Gõ tắt có **Thêm từ tệp…** và **Lưu ra tệp…**: mang danh sách gõ tắt từ Unikey, EVKey hoặc ibus-bamboo
   sang (`ukmacro.txt`, `evkmacro.txt`), hoặc lưu ra tệp mà ba bộ gõ đó mở được. Chữ bạn đã có mà tệp ghi khác thì
-  giữ nghĩa của bạn, trừ khi bạn chọn **Dùng nghĩa trong tệp**; **Hoàn tác** trả bảng về như trước. (#PR)
+  giữ nghĩa của bạn, trừ khi bạn chọn **Dùng nghĩa trong tệp**; **Hoàn tác** trả bảng về như trước. (#1321)
 
 ### Thay đổi
 

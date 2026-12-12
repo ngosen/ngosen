@@ -235,7 +235,8 @@ namespace ngosen {
                 return;
             }
         }
-        if (ngosen::key::endsWord(currentSym))
+        // The word is still in the preedit, so Enter commits the fix with nothing to delete.
+        if (ngosen::key::endsWord(currentSym) || ngosen::key::isEnter(currentSym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true, currentSym) ? 1 : 0);
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
@@ -839,8 +840,8 @@ namespace ngosen {
         if (engine_->options().outputCharset != "Unicode" || host_->field().password)
             return false;
         const bool space = sym == ngosen::key::space;
-        // On a command line a dot or a colon goes on a file name or an address.
-        if (!space && isCommandLine())
+        // On a command line or in an address bar a dot or a colon goes on a file name or an address.
+        if (!space && (isCommandLine() || inEditorTerminal() || inAddressBar()))
             return false;
         if (!inPreedit)
             return canSendBackspaces();
@@ -849,6 +850,13 @@ namespace ngosen {
             return true;
         const Surrounding s = host_->surrounding();
         return s.isValid() && s.cursor() == s.anchor();
+    }
+
+    // A fix before Enter must reach the app with the Enter in one turn: where the edit is split or a forwarded
+    // key can be lost, the Enter would be.
+    bool TypingState::mayFixKeptWordBeforeEnter() const {
+        const Field field = host_->field();
+        return mayFixKeptWord(false, ngosen::key::Return) && !ngosen::keepsLastEditPerTurn(field) && !field.sendsNoKeys && !dropsForwardedKeys();
     }
 
     // Backspace right after Space split a word, dropped keys after it or expanded a chat abbreviation

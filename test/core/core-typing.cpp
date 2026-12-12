@@ -7667,8 +7667,30 @@ namespace {
         const Field       konsole = makeField("wayland", true, "org.kde.konsole");
         const std::string file    = sen(resources, konsole, "cat dduowjcd.txt");
         check(file == "cat đượcd.txt", "sen: a dot in a command line goes on a file name", file);
-        const std::string enter = sen(resources, field, "dduowjcd\n");
-        check(enter == "đượcd", "sen: Enter leaves the keys typed", enter);
+        Field addressBar       = field;
+        addressBar.url         = true;
+        const std::string host = sen(resources, addressBar, "dduowjcd.vn");
+        check(host == "đượcd.vn", "sen: a dot in an address bar goes on a host name", host);
+        const std::string vscode =
+            ngosen::test::typeInApp(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = true},
+                                    std::vector<uint32_t>({'l', 'a', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', '.', 't', 'x', 't'}), std::vector<int>(16, 50));
+        // The first word shows that the field is a terminal.
+        check(vscode == "là đượcd.txt", "sen: a dot in an editor's terminal goes on a file name", vscode);
+        // Enter reaches the app once, after the fix, except where the fix would be split from it.
+        const auto withEnter = [&resources](const Field& f, const std::string& typed) {
+            std::vector<uint32_t> keys;
+            for (const char c : typed)
+                keys.push_back(c == '\n' ? uint32_t{ngosen::key::Return} : static_cast<uint32_t>(c));
+            return ngosen::test::typeInApp(resources, f, {.showsEnter = true}, keys, std::vector<int>(keys.size(), 20));
+        };
+        std::string enter = withEnter(field, "dduowjcd\n");
+        check(enter == "được\n", "sen: Enter drops the keys", enter);
+        enter = withEnter(makeField("ibus", true, "gnome-shell"), "dduowjcd\n");
+        check(enter == "đượcd\n", "sen: Enter keeps the keys where the fix and the Enter take two turns", enter);
+        enter = withEnter(konsole, "cat dduowjcd\n");
+        check(enter == "cat đượcd\n", "sen: Enter keeps the last argument of a command", enter);
+        const std::string preeditEnter = ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return}));
+        check(preeditEnter == "được", "preedit: Enter drops the keys without surrounding text", preeditEnter);
     }
 
     // A slow app gets the Space fix after keys typed later, which wait for it.

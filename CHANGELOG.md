@@ -29,8 +29,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Gõ dấu câu như dấu chấm, dấu phẩy nay cũng bỏ phím thừa hoặc tách từ như Space (`đượcd,` → `được,`,
-  `côngty.` → `công ty.`), trừ trong terminal. Backspace ngay sau dấu câu chỉ xoá dấu đó. (#1322)
+- Gõ dấu câu như dấu chấm, dấu phẩy hoặc nhấn Enter nay cũng bỏ phím thừa hoặc tách từ như Space
+  (`đượcd,` → `được,`, `côngty.` → `công ty.`), trừ trong terminal và thanh địa chỉ. Backspace ngay sau
+  dấu câu chỉ xoá dấu đó. (#1322)
 - Trên GNOME Wayland, gõ trong trình soạn thảo Froala trên Chrome xong rồi sang app khác, chế độ Sen không còn
   gạch chân mọi chữ ở app đó đến khi khởi động lại Ngó Sen. Trước đây trong Konsole, Ptyxis Backspace ngay sau
   dấu cách không mở lại chữ, và Writer mất một dấu cách. (#1318)

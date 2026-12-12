@@ -456,8 +456,10 @@ namespace ngosen {
         if (edit_hold_ && !surrCheck_)
             finishEditHold();
         // Not from inside the report: a commit sent while wayland_v2 handles one can be dropped.
-        if (keys_wait_for_enter_ && fieldShowsEnter())
+        if (keys_wait_for_enter_ && fieldShowsEnter()) {
+            wait_after_bounce_ = false;
             enter_shown_timer_->rearm(ngosen::monotonicUs());
+        }
     }
 
     constexpr uint64_t KeyReportWaitUs = 20000;

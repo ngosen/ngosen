@@ -46,7 +46,7 @@ namespace ngosen {
 
         realMode = targetMode;
         if (bounce && std::exchange(keys_after_focus_back_, false) && !buffered_keys_.empty())
-            waitForEnterShown();
+            waitForEnterShown(true);
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
             checkWordAfterBounce_ = true;

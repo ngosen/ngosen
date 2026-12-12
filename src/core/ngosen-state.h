@@ -848,12 +848,13 @@ namespace ngosen {
         bool                           holdBackspaceForCopy(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool                           holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool                           queuesBehindHeldKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const;
-        void                           waitForEnterShown();
+        void                           waitForEnterShown(bool afterBounce = false);
         bool                           keysWaitForEnter() const;
         void                           finishEnterShownWait();
         bool                           fieldShowsEnter() const;
         bool                           keys_wait_for_enter_   = false; ///< text keys queue until the field shows the Enter
         bool                           keys_after_focus_back_ = false; ///< those keys land if focus only bounces
+        bool                           wait_after_bounce_     = false;
         std::unique_ptr<ngosen::Timer> enter_shown_timer_;
         bool                           dropsForwardedKeys() const;
         void                           sendHeldEnter();

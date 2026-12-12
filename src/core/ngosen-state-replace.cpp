@@ -1756,9 +1756,10 @@ namespace ngosen {
             dropBackspaceCheck();
             const bool forwarded = !enter_key_live_;
             sendEnterAfterReplacement();
-            if (forwarded && !buffered_keys_.empty() && keysWaitForEnter()) {
+            if (forwarded && keysWaitForEnter()) {
                 waitForEnterShown();
-                return;
+                if (!buffered_keys_.empty())
+                    return;
             }
         }
         // The keys typed during the swap end the word.
@@ -1967,7 +1968,7 @@ namespace ngosen {
         lastWord_.clear();
         if (ngosen::key::endsWord(sym))
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, sym) ? 1 : 0);
-        else if (ngosen::key::isEnter(sym))
+        else if (sent == ngosen::EditKey::Return)
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), sym, state) != 0U;
 

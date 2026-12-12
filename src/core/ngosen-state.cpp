@@ -335,6 +335,7 @@ namespace ngosen {
     }
 
     void TypingState::forwardHeldEnter() {
+        const bool lineBreak = !held_field_key_ && (held_key_ == ngosen::EditKey::Return || held_key_ == ngosen::EditKey::ShiftReturn);
         if (held_field_key_) {
             const KeyEntry key = *held_field_key_;
             held_field_key_.reset();
@@ -342,8 +343,10 @@ namespace ngosen {
         } else {
             forwardTap(held_key_);
         }
-        // Keys typed after a replayed Enter waited for it.
-        if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
+        // Keys typed after a replayed Enter waited for it, and wait until the app takes it.
+        if (lineBreak && !buffered_keys_.empty() && keysWaitForEnter())
+            waitForEnterShown();
+        else if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
             replayBufferedKeys();
     }
 
@@ -1518,23 +1521,28 @@ namespace ngosen {
 
     // The app can take the Enter later than a letter committed right after it (Writer on Wayland), so the keys
     // typed next wait until the field shows the Enter, at most as long as a held Enter would.
-    void TypingState::waitForEnterShown() {
+    void TypingState::waitForEnterShown(bool afterBounce) {
         keys_wait_for_enter_ = true;
+        wait_after_bounce_   = afterBounce;
         enter_shown_timer_   = host_->startTimer(ngosen::monotonicUs() + EnterAfterCommitUs, 0, [this](ngosen::Timer&) {
             keys_wait_for_enter_ = false;
-            if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
+            // After focus came back, a field that never shows the Enter may be another one.
+            if (std::exchange(wait_after_bounce_, false))
+                buffered_keys_.clear();
+            else if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
                 replayBufferedKeys();
             return false;
         });
     }
 
-    // Writer capitalises the word as it takes the Enter, so only a cursor at the start of a line shows it.
     // Calc reports a cell only on a key, so nothing would end the wait there.
     bool TypingState::keysWaitForEnter() const {
         const auto& field = host_->field();
-        return field.surroundingText && !ngosen::keyOvertakesCommit(field) && !ngosen::reportsFieldOnlyOnKey(field);
+        return !ngosen::keyOvertakesCommit(field) && !ngosen::reportsFieldOnlyOnKey(field);
     }
 
+    // Writer capitalises the word as it takes the Enter, so only a cursor at the start of a line shows it; after
+    // focus came back, an empty field may be another one.
     bool TypingState::fieldShowsEnter() const {
         const Surrounding s = host_->surrounding();
         if (!host_->hasFocus() || !s.isValid())
@@ -1543,13 +1551,14 @@ namespace ngosen {
         auto               it = t.begin();
         for (unsigned int i = 0; i < s.cursor() && it != t.end(); ++i)
             it = ngosen::utf8::nextChar(it, t.end());
-        return it == t.begin() || *(it - 1) == '\n';
+        return it == t.begin() ? !wait_after_bounce_ : *(it - 1) == '\n';
     }
 
     void TypingState::finishEnterShownWait() {
         if (!keys_wait_for_enter_)
             return;
         keys_wait_for_enter_ = false;
+        wait_after_bounce_   = false;
         enter_shown_timer_.reset();
         if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
             replayBufferedKeys();
@@ -1943,7 +1952,10 @@ namespace ngosen {
         if (is_deleting_.load(std::memory_order_acquire)) {
             return;
         }
-        keys_after_focus_back_   = false;
+        keys_after_focus_back_ = false;
+        // Preedit would take the next keys before the queued ones.
+        if (realMode.load() != ngosen::Mode::Sen)
+            finishEnterShownWait();
         tracking_modifier_tap_   = false;
         lock_word_pending_       = false;
         revertDue_               = false;

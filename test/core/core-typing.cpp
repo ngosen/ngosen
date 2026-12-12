@@ -7786,6 +7786,19 @@ namespace {
         enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, busy,
                                         std::vector<int>(busy.size(), 40));
         check(enter == "được\na", "sen: an Enter typed during a slow edit fixes the word", enter);
+        std::vector<uint32_t> shifted = busy;
+        shifted[busy.size() - 2]      = ngosen::key::Return | ngosen::test::WithShift;
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, shifted,
+                                        std::vector<int>(busy.size(), 40));
+        check(enter == "đượcd\u2028a", "sen: a queued Shift+Enter keeps the word as a typed one does", enter);
+        // The Enter goes out after the edit; a letter typed just then must not overtake it.
+        for (const auto& [reportMs, afterMs] : std::vector<std::pair<int, int>>{{0, 20}, {0, 40}, {0, 80}, {30, 112}}) {
+            std::vector<int> gaps(busy.size(), 40);
+            gaps[busy.size() - 2] = afterMs;
+            enter                 = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"),
+                                                            {.reportDelayMs = reportMs, .showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, busy, gaps);
+            check(enter == "được\na", "sen: a letter typed just after an owed Enter stays behind it", enter);
+        }
         {
             realMode = ngosen::Mode::Sen;
             FakeLoop                loop;
@@ -7821,6 +7834,39 @@ namespace {
             loop.pump(300);
             check(app->text() == "được\na",
                   leave ? "sen: a letter waiting behind the Enter goes out when focus bounces" : "sen: a letter waiting behind the Enter goes out on a reset", app->text());
+        }
+        for (const bool other : {true, false}) {
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            std::vector<uint32_t> keys = busy;
+            if (!other)
+                keys.back() = 'n';
+            for (const uint32_t k : keys) {
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 5 : k == keys.back() ? 0 : 60);
+            }
+            if (other) {
+                app->focusNewFieldWith("OTHER:", 30);
+                loop.pump(300);
+                check(app->text() == "OTHER:", "sen: a letter waiting behind the Enter stays out of another field", app->text());
+                continue;
+            }
+            realMode = ngosen::Mode::Preedit;
+            state.clearAllBuffers();
+            loop.pump(100);
+            for (const uint32_t k : {uint32_t{'a'}, uint32_t{' '}}) {
+                app->type(k);
+                loop.pump(60);
+            }
+            realMode = ngosen::Mode::Sen;
+            // Preedit cannot queue behind it, so the letter may go before the line break, but only once.
+            const std::string text = app->text();
+            check(text == "được\nna " || text == "đượcn\na ", "sen: a letter waiting behind the Enter goes out once on a switch to Preedit", text);
         }
         // A field that took focus away during an edit could do it again before the Enter goes out.
         const std::vector<uint32_t> bouncing{'n', 'g', 'u', 'o', 'i', 'w', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return};

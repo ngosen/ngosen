@@ -40,8 +40,9 @@ class MacroPage:
         self.page.add(self._options())
         self.page.add(self._chat())
         self.page.add(self._editor())
-        self.page.add(self._list())
+        # Above the list, which grows long with the built-in abbreviations.
         self.page.add(self._files())
+        self.page.add(self._list())
         self.refresh()
         self.refresh_status()
 

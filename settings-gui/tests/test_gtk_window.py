@@ -333,6 +333,16 @@ class GtkMacroPageTest(unittest.TestCase):
             f.write(text)
         return path
 
+    def test_the_file_buttons_sit_between_the_editor_and_the_list(self):
+        groups = []
+        child = self.page.editor_group.get_parent().get_first_child()
+        while child:
+            groups.append(child)
+            child = child.get_next_sibling()
+        files = groups.index(self.page.file_row.get_ancestor(Adw.PreferencesGroup))
+        self.assertEqual(files, groups.index(self.page.editor_group) + 1)
+        self.assertEqual(files + 1, groups.index(self.page.list_group))
+
     def test_adding_a_file_keeps_the_users_text_until_asked(self):
         said = []
         self.page.show_message = lambda text, undo: said.append((text, undo))

@@ -191,7 +191,9 @@ class FileTest(unittest.TestCase):
         page = MacroEditorPage(FakeDBusHandler())
         self.assertFalse(page.btn_export.isEnabled())
         self.assertIn("ukmacro.txt", page.file_hint.text())
+        self.assertTrue(shown(page.file_hint))
         self.assertTrue(self.page.btn_export.isEnabled())
+        self.assertFalse(shown(self.page.file_hint))
 
 
 class WheelTest(unittest.TestCase):

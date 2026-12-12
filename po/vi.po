@@ -3697,8 +3697,8 @@ msgid "Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to anot
 msgstr "Mang gõ tắt từ Unikey, EVKey hoặc ibus-bamboo sang đây, hoặc đem sang máy khác."
 
 #: settings-gui/core/macro_file.py
-msgid "Have a macro list in Unikey or EVKey? Add it from a file: ukmacro.txt or evkmacro.txt."
-msgstr "Đang có danh sách gõ tắt trong Unikey hay EVKey? Thêm từ tệp: ukmacro.txt hoặc evkmacro.txt."
+msgid "Coming from Unikey or EVKey? Add ukmacro.txt or evkmacro.txt from a file."
+msgstr "Chuyển từ Unikey hay EVKey sang? Thêm tệp ukmacro.txt hoặc evkmacro.txt."
 
 #: settings-gui/core/macro_file.py
 msgid "Could not add from “{}”: it is not Unicode text. If it came from Unikey, open its macro table there and save it again, then add that file."

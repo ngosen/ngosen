@@ -233,6 +233,9 @@ class MacroEditorPage(BaseEditorPage):
 
         content_layout.addLayout(toolbar_layout)
         content_layout.addLayout(self._file_line())
+        # On a line of its own: beside the buttons it wraps to three lines in a narrow window.
+        self.file_hint = self._muted_line(_(macro_file.EMPTY_HINT))
+        content_layout.addWidget(self.file_hint)
         self.builtin_hint = self._muted_line(_(chat_shorthand.BUILTIN_HINT))
         content_layout.addWidget(self.builtin_hint)
         self.chat_why = self._muted_line("")
@@ -255,10 +258,9 @@ class MacroEditorPage(BaseEditorPage):
         self.btn_import.clicked.connect(self._choose_import)
         self.btn_export = QPushButton(QIcon.fromTheme("document-export"), _("Save to a file…"))
         self.btn_export.clicked.connect(self._choose_export)
-        self.file_hint = self._muted_line("", hidden=False)
         line.addWidget(self.btn_import)
         line.addWidget(self.btn_export)
-        line.addWidget(self.file_hint, 1)
+        line.addStretch()
         return line
 
     def _choose_import(self):
@@ -476,7 +478,7 @@ class MacroEditorPage(BaseEditorPage):
         own_rows = self._own_rows()
         self.count_line.setText(chat_shorthand.count_line(own_rows, self.chat_entries))
         self.btn_export.setEnabled(bool(own_rows))
-        self.file_hint.setText(_(macro_file.HINT if own_rows else macro_file.EMPTY_HINT))
+        self.file_hint.setVisible(not own_rows)
 
     def _on_cell_changed(self, item):
         if self._filling or item.column() != EXPAND:

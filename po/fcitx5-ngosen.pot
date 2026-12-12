@@ -3208,7 +3208,7 @@ msgid "Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to anot
 msgstr ""
 
 #: settings-gui/core/macro_file.py
-msgid "Have a macro list in Unikey or EVKey? Add it from a file: ukmacro.txt or evkmacro.txt."
+msgid "Coming from Unikey or EVKey? Add ukmacro.txt or evkmacro.txt from a file."
 msgstr ""
 
 #: settings-gui/core/macro_file.py

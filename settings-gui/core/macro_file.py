@@ -16,9 +16,7 @@ FILE_NAME = "ngosen-macros.txt"
 FILTER = N_("Macro Lists (*.txt);;All Files (*)")
 FILTER_NAME = N_("Macro Lists (*.txt)")
 HINT = N_("Bring your macros from Unikey, EVKey or ibus-bamboo, or take them to another computer.")
-EMPTY_HINT = N_(
-    "Have a macro list in Unikey or EVKey? Add it from a file: ukmacro.txt or evkmacro.txt."
-)
+EMPTY_HINT = N_("Coming from Unikey or EVKey? Add ukmacro.txt or evkmacro.txt from a file.")
 # A message names this many keys or line numbers, then says how many more there are.
 MOST_NAMED = 5
 

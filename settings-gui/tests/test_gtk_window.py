@@ -1281,6 +1281,18 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(w.guessing.rows["FixTypos"].get_active())
         self.assertTrue(w.guessing.rows["GuessFixStrength"].get_visible())
 
+    def test_wide_fixing_starts_off_and_shows_only_with_fixing(self):
+        fake = FakeDBusHandler({"GuessDiacritics": "True", "FixTypos": "False"})
+        w = self.window(fake)
+        row = w.guessing.rows["WideFixing"]
+        self.assertFalse(row.get_visible())
+        fake.values["FixTypos"] = "True"
+        w._refresh_statuses()
+        self.assertTrue(row.get_visible())
+        self.assertFalse(row.get_active())
+        row.set_active(True)
+        self.assertEqual(fake.values["WideFixing"], "True")
+
     def test_the_custom_note_needs_keys_as_in_the_qt_window(self):
         fake = FakeDBusHandler({"InputMethod": "Custom"})
         w = self.window(fake)

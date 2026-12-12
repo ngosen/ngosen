@@ -363,6 +363,13 @@
     {}
    ],
    [
+    "WideFixing",
+    "Boolean",
+    "Fix words two or three keys off too (experiment)",
+    "False",
+    {}
+   ],
+   [
     "GuessFixStrength",
     "Enum",
     "How boldly to fix",

@@ -121,6 +121,19 @@ namespace {
         check(step + ": LockWordModifier", o.lockWordKey == want);
     }
 
+    // A hidden option is left out of the description, so the settings window could not show it.
+    void checkWideFixingShown(const fcitx::NgoSenEngine& engine) {
+        fcitx::RawConfig description;
+        engine.config().dumpDescription(description);
+        const auto wide = description.get("ngosenConfig/WideFixing");
+        check("WideFixing is described", wide != nullptr);
+        if (!wide)
+            return;
+        const auto* type     = wide->valueByPath("Type");
+        const auto* fallback = wide->valueByPath("DefaultValue");
+        check("WideFixing is a switch, off by default", type && *type == "Boolean" && fallback && *fallback == "False");
+    }
+
     // The settings window offers the choices the description lists.
     void checkKeepAfterChoices(const fcitx::NgoSenEngine& engine) {
         fcitx::RawConfig description;
@@ -197,6 +210,7 @@ int main() {
     checkMatches("defaults", engine);
     checkCoreDefaults(engine.options());
     checkKeepAfterChoices(engine);
+    checkWideFixingShown(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());

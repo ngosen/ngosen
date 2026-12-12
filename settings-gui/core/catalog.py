@@ -81,7 +81,7 @@ SETTINGS_MAP = {
     },
     SettingsCategory.GUESSING: {
         N_("Adding marks"): ["GuessDiacritics", "GuessSayings"],
-        N_("Fixing typos"): ["FixTypos", "GuessFixStrength", "GuessInTerminals"],
+        N_("Fixing typos"): ["FixTypos", "GuessFixStrength", "WideFixing", "GuessInTerminals"],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
         SUGGESTIONS_GROUP: ["WordPhrases"],
         # Not in DEPENDS: it works with guessing off.
@@ -236,6 +236,12 @@ HINTS = {
         "Stronger fixes more typos, and now and then changes a word that was right. A new level"
         " applies from the next thing you type."
     ),
+    "WideFixing": N_(
+        "An experiment, with Telex only. Also fixes a word with two or three keys slipped to a key"
+        " next to them, as phone keyboards do: rhyws becomes thứ, ffuwowhgf becomes trường. It may"
+        " change a short word it does not know, such as env to ven. In most apps, Backspace right"
+        " after a fixed word puts it back as typed."
+    ),
     "GuessInTerminals": N_(
         "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back"
         " what you typed, so changes there are wrong more often and Backspace cannot bring back"
@@ -349,6 +355,7 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
     "GuessFixStrength": ("FixTypos", "True"),
+    "WideFixing": ("FixTypos", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),

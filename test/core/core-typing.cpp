@@ -1247,6 +1247,81 @@ namespace {
         check(text == "em không a", "macro keeps its space", text);
     }
 
+    // An Enter after a macro reaches the app once, after the expansion, in fields that take edits in several steps.
+    void testMacroEnterReachesAppOnce() {
+        const auto typed = [](Field field, ngosen::test::AppQuirks quirks, int lastGapMs) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.setMacros({{"ko", "không"}});
+            field.appNameCurrent      = true;
+            quirks.showsEnter         = true;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            app->type('k');
+            loop.pump(160);
+            app->type('o');
+            loop.pump(lastGapMs);
+            app->type(ngosen::key::Return);
+            loop.pump(1000);
+            return app->text();
+        };
+        std::string             text;
+        ngosen::test::AppQuirks sdl;
+        sdl.takesXTest         = true;
+        sdl.dropsForwardedKeys = true;
+        setXTestSenderForTest([](int) { return true; });
+        text = typed(makeField("dbus", false, "Medieval2"), sdl, 180);
+        setXTestSenderForTest({});
+        check(text == "ko\n", "macro Enter: an app that drops sent keys keeps the word and gets its Enter", text);
+        Field ptyxis    = makeField("dbus", false, "org.gnome.Ptyxis");
+        ptyxis.terminal = true;
+        ngosen::test::AppQuirks del;
+        del.erasesOnDel = true;
+        setXTestSenderForTest([](int) { return true; });
+        text = typed(ptyxis, del, 180);
+        setXTestSenderForTest({});
+        check(text == "không\n", "macro Enter: a terminal that erases with DEL still expands on X11", text);
+
+        // Calc moves to the next cell on Enter and reports it empty while the expansion waits.
+        realMode = ngosen::Mode::Sen;
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.setMacros({{"ko", "không"}});
+        Field calc                = makeField("wayland", true, "libreoffice-calc");
+        calc.appNameCurrent       = true;
+        auto                owned = std::make_unique<FakeHost>(loop, calc);
+        FakeHost*           host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.activate(ngosen::Mode::Sen, true);
+        const auto press = [&](uint32_t sym) {
+            FakeKey key(sym);
+            state.keyEvent(key);
+            return key.accepted();
+        };
+        press('k');
+        loop.pump(22);
+        host->setSurrounding("k", 1);
+        state.surroundingUpdated();
+        loop.pump(10);
+        press('o');
+        loop.pump(22);
+        host->setSurrounding("ko", 2);
+        state.surroundingUpdated();
+        loop.pump(10);
+        const bool taken = press(ngosen::key::Return);
+        host->setSurrounding("", 0);
+        state.surroundingUpdated();
+        loop.pump(1000);
+        size_t enters = taken ? 0 : 1;
+        for (const auto& key : host->forwarded())
+            enters += key.key == ngosen::EditKey::Return && !key.release;
+        check(enters == 1, "macro Enter: an empty report from the next cell sends one Enter", std::to_string(enters) + " Enters");
+    }
+
     // A macro typed right before Enter expands, and the Enter reaches the app after the expansion.
     void testMacroBeforeEnter() {
         struct Case {
@@ -7920,6 +7995,7 @@ int main() {
     testFieldEmptiedAfterEachKey();
     testMacroKeepsSpace();
     testMacroBeforeEnter();
+    testMacroEnterReachesAppOnce();
     testEnterDuringReplacement();
     testLockWord();
     testLockWordToggles();

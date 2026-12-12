@@ -86,6 +86,7 @@ pub extern "C" fn ngosen_macos_init(
         .map(|fd| NewDictionary(fd))
         .unwrap_or(0);
 
+    // NewEngine requires a valid macro table handle even when macros are disabled.
     let macro_table = unsafe { NewMacroTable(ptr::null_mut()) };
     let telex = CString::new("Telex").expect("static string");
     let engine = unsafe { NewEngine(telex.as_ptr(), dict, macro_table) };
@@ -145,6 +146,7 @@ pub extern "C" fn ngosen_macos_init(
         output_charset: charset.as_ptr(),
         modern_style: true,
         free_marking: true,
+        // W2uMode::Everywhere so standalone "w" maps to "ư".
         w2u: 2,
         bracket_transform: 0,
         time_format: time_fmt.as_ptr(),

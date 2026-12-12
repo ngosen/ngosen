@@ -1269,13 +1269,7 @@ namespace {
             loop.pump(1000);
             return app->text();
         };
-        std::string text;
-        Field       firefox      = makeField("dbus", false, "firefox");
-        firefox.keyEventOrderFix = true;
-        ngosen::test::AppQuirks slow;
-        slow.commitLagMs = 50;
-        text             = typed(firefox, slow, 160);
-        check(text == "không\n", "macro Enter: the Enter waits for a slow commit", text);
+        std::string             text;
         ngosen::test::AppQuirks sdl;
         sdl.takesXTest         = true;
         sdl.dropsForwardedKeys = true;

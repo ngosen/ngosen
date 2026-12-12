@@ -1179,9 +1179,6 @@ namespace ngosen {
             return;
         if (handleKeyDuringReplacement(keyEvent, currentSym) || passesKeyWhileCursorPast(keyEvent, currentSym))
             return;
-        // Finishing the replacement can hold its Enter, which this key must follow.
-        if (holdKeyBehindHeldKey(keyEvent, currentSym))
-            return;
         // Before the doubled keys, so -- stays as typed in a path.
         // The shell line still sees the key, so /usr/bin/vim starts Vim mode.
         if ((realMode == ngosen::Mode::Sen || realMode == ngosen::Mode::Preedit) && handleRawWordKey(keyEvent, currentSym)) {

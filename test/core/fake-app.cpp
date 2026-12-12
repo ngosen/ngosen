@@ -166,9 +166,11 @@ namespace ngosen::test {
             FakeKey again(sym, false, modifier::Repeat, time);
             handleKey(again);
         }
+        if (!down.accepted())
+            quietUntilUs_ = 0;
         if (!down.accepted()) {
             if (sym == key::Return && quirks_.showsEnter)
-                later(quirks_.lagMs, [this, soft = state == modifier::Shift] { insert(soft ? U"\u2028" : U"\n", true); });
+                later(keyDelayMs(), [this, soft = state == modifier::Shift] { insert(soft ? U"\u2028" : U"\n", true); });
             else if ((sym == key::Tab || sym == key::ISO_Left_Tab) && quirks_.showsTab)
                 later(quirks_.lagMs, [this, back = sym == key::ISO_Left_Tab || (state & modifier::Shift) != 0U] { insert(back ? U"⇤" : U"⇥", true); });
             else if (sym == key::BackSpace) {
@@ -449,6 +451,8 @@ namespace ngosen::test {
     }
 
     void FakeApp::forwardKey(EditKey key, bool release, uint32_t time) {
+        if (!release)
+            quietUntilUs_ = 0;
         if (!hint_.empty() && !release)
             ++editsUnderHint_;
         if ((key == EditKey::Tab || key == EditKey::ShiftTab) && !release && quirks_.showsTab && !quirks_.dropsForwardedKeys) {
@@ -456,7 +460,7 @@ namespace ngosen::test {
             return;
         }
         if ((key == EditKey::Return || key == EditKey::ShiftReturn) && !release && quirks_.showsEnter && !quirks_.dropsForwardedKeys) {
-            later(quirks_.lagMs, [this, key] { insert(key == EditKey::ShiftReturn ? U"\u2028" : U"\n", true); });
+            later(keyDelayMs(), [this, key] { insert(key == EditKey::ShiftReturn ? U"\u2028" : U"\n", true); });
             return;
         }
         if (key == EditKey::Right && !release && !quirks_.dropsForwardedKeys) {
@@ -549,6 +553,10 @@ namespace ngosen::test {
         ++sent_.surroundingDeletes;
         sent_.surroundingChars += static_cast<int>(size);
         ++deletions_;
+        if (quirks_.busyAfterDeletionMs > 0)
+            busyUntilUs_ = monotonicUs() + static_cast<uint64_t>(quirks_.busyAfterDeletionMs) * 1000;
+        if (quirks_.quietAfterDeletionMs > 0)
+            quietUntilUs_ = monotonicUs() + static_cast<uint64_t>(quirks_.quietAfterDeletionMs) * 1000;
         refocusAfterDeletion(static_cast<int>(size));
         commitOfDeletion_   = !surroundingDropped_;
         surroundingDropped_ = quirks_.dropsSurroundingOnDelete;
@@ -1147,6 +1155,16 @@ namespace ngosen::test {
         });
     }
 
+    int FakeApp::quietMs() const {
+        const uint64_t now = monotonicUs();
+        return quietUntilUs_ > now ? static_cast<int>((quietUntilUs_ - now + 999) / 1000) : 0;
+    }
+
+    int FakeApp::keyDelayMs() const {
+        const uint64_t now = monotonicUs();
+        return quirks_.lagMs + quirks_.keyLagMs + (busyUntilUs_ > now ? static_cast<int>((busyUntilUs_ - now + 999) / 1000) : 0);
+    }
+
     void FakeApp::changed() {
         // A real change shows the field's own text again.
         if (quirks_.echoesCommitBehindMs > 0)
@@ -1161,7 +1179,7 @@ namespace ngosen::test {
         showsMovedCursor_ = showsMovedCursor_ && !quirks_.reportsDeletionOnly;
         // A field that stopped declaring its text sends no report either.
         if (field_.surroundingText && !surroundingDropped_ && quirks_.reports)
-            later(quirks_.reportDelayMs, [this, text = text_, cursor = cursor_, anchor = anchor_] {
+            later(std::max({quirks_.reportDelayMs, keyDelayMs() - quirks_.lagMs - quirks_.keyLagMs, quietMs()}), [this, text = text_, cursor = cursor_, anchor = anchor_] {
                 if (monotonicUs() < oldTextUntilUs_) {
                     reportedText_   = oldText_;
                     reportedCursor_ = oldCursor_;

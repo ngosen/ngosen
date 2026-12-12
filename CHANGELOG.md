@@ -18,6 +18,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Gõ tắt có **Thêm từ tệp…** và **Lưu ra tệp…**: mang danh sách gõ tắt từ Unikey, EVKey hoặc ibus-bamboo
   sang (`ukmacro.txt`, `evkmacro.txt`), hoặc lưu ra tệp mà ba bộ gõ đó mở được. Chữ bạn đã có mà tệp ghi khác thì
   giữ nghĩa của bạn, trừ khi bạn chọn **Dùng nghĩa trong tệp**; **Hoàn tác** trả bảng về như trước. (#1321)
+- Trang Đoán chữ có thêm công tắc thử nghiệm "Sửa cả chữ trượt 2–3 phím", mặc định tắt: khi bật, Ngó Sen sửa cả chữ có
+  hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại (`rhyws` → `thứ`, `ffuwowhgf` → `trường`). Chỉ với
+  kiểu gõ Telex. (#1328)
 
 ### Thay đổi
 
@@ -33,6 +36,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Ở chế độ Gõ Sen, bung chữ viết tắt (`ko` → `không`) hoặc gõ tắt ngay trước Enter trong LibreOffice Calc không
+  còn làm xuống hai ô. Trong game SDL trên X11, chữ viết tắt cần xoá chữ đã gõ thì không bung khi bấm Enter, để
+  game vẫn nhận được Enter. (#1324)
+- Gõ dấu câu như dấu chấm, dấu phẩy nay cũng bỏ phím thừa hoặc tách từ như Space (`đượcd,` → `được,`,
+  `côngty.` → `công ty.`), trừ trong terminal và thanh địa chỉ; ở kiểu gõ Preedit, Enter cũng vậy.
+  Backspace ngay sau dấu câu chỉ xoá dấu đó. (#1322)
+- Ở kiểu gõ Gõ Sen, Enter cũng bỏ phím thừa hoặc tách từ (`đượcd` + Enter → `được`), trừ các app nhận chữ qua
+  D-Bus hay IBus (phần lớn app trên GNOME), terminal, thanh địa chỉ và ô vừa nhảy focus khi đang sửa chữ. (#1327)
 - Trên GNOME Wayland, gõ trong trình soạn thảo Froala trên Chrome xong rồi sang app khác, chế độ Sen không còn
   gạch chân mọi chữ ở app đó đến khi khởi động lại Ngó Sen. Trước đây trong Konsole, Ptyxis Backspace ngay sau
   dấu cách không mở lại chữ, và Writer mất một dấu cách. (#1318)

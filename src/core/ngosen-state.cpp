@@ -99,6 +99,7 @@ namespace ngosen {
         const ngosen::Options& o = engine_->options();
         // The margin a fix must win by: 4, 3 or 2 from cautious to strong.
         EngineSetFixing(bambooEngine_.handle(), o.fixTypos ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
+        EngineSetWideFixing(bambooEngine_.handle(), o.wideFixing ? 1 : 0);
         EngineSetAddingMarks(bambooEngine_.handle(), o.guessDiacritics ? 1 : 0);
         // The revert key is a tap of Ctrl, so another lock key leaves it off. 1 puts back every
         // changed word of the sentence.
@@ -235,8 +236,9 @@ namespace ngosen {
                 return;
             }
         }
-        if (currentSym == ngosen::key::space)
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true) ? 1 : 0);
+        // The word is still in the preedit, so Enter commits the fix with nothing to delete.
+        if (ngosen::key::endsWord(currentSym) || ngosen::key::isEnter(currentSym))
+            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true, currentSym) ? 1 : 0);
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
@@ -333,6 +335,7 @@ namespace ngosen {
     }
 
     void TypingState::forwardHeldEnter() {
+        const bool lineBreak = !held_field_key_ && (held_key_ == ngosen::EditKey::Return || held_key_ == ngosen::EditKey::ShiftReturn);
         if (held_field_key_) {
             const KeyEntry key = *held_field_key_;
             held_field_key_.reset();
@@ -340,8 +343,10 @@ namespace ngosen {
         } else {
             forwardTap(held_key_);
         }
-        // Keys typed after a replayed Enter waited for it.
-        if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
+        // Keys typed after a replayed Enter waited for it, and wait until the app takes it.
+        if (lineBreak && !buffered_keys_.empty() && keysWaitForEnter())
+            waitForEnterShown();
+        else if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
             replayBufferedKeys();
     }
 
@@ -487,8 +492,8 @@ namespace ngosen {
         if (!leftFields_.empty())
             takeLetterTypedWhileAway();
         const bool startsWord = oldPreBuffer_.empty();
-        if (currentSym == ngosen::key::space)
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false) ? 1 : 0);
+        if (ngosen::key::endsWord(currentSym))
+            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
@@ -835,13 +840,26 @@ namespace ngosen {
         lastWordReport_ = host_->surrounding();
     }
 
-    bool TypingState::mayFixKeptWord(bool inPreedit) const {
+    bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {
         if (engine_->options().outputCharset != "Unicode" || host_->field().password)
+            return false;
+        const bool space = sym == ngosen::key::space;
+        // On a command line or in an address bar a dot or a colon goes on a file name or an address.
+        if (!space && (isCommandLine() || inEditorTerminal() || inAddressBar()))
             return false;
         if (!inPreedit)
             return canSendBackspaces();
+        // Backspace finds a word Space fixed through the surrounding text; punctuation gives none back.
+        if (!space)
+            return true;
         const Surrounding s = host_->surrounding();
         return s.isValid() && s.cursor() == s.anchor();
+    }
+
+    // The fix and the Enter after it reach the app in separate steps: not where the app can take the Enter before
+    // the commit, nor in a field that bounced focus during an edit, as it may bounce again before the Enter.
+    bool TypingState::mayFixKeptWordBeforeEnter() const {
+        return mayFixKeptWord(false, ngosen::key::Return) && !ngosen::keyOvertakesCommit(host_->field()) && fieldBounces_ == 0;
     }
 
     // Backspace right after Space split a word, dropped keys after it or expanded a chat abbreviation
@@ -1136,6 +1154,8 @@ namespace ngosen {
             held_enter_release_ = true;
         else
             sendHeldEnter();
+        if (!keyEvent.isRelease() && !keyEvent.isModifier() && !queuesBehindHeldKey(keyEvent, keyEvent.sym()))
+            finishEnterShownWait();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             dropRetoneKey();
             // Taken on every key, so only the key right after the selection can use it.
@@ -1486,14 +1506,62 @@ namespace ngosen {
 
     // Sending the held key replayed the keys after it only up to the next held one, so this key queues behind them.
     bool TypingState::holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if (!held_enter_pending_ || keyEvent.isRelease() || keyEvent.isModifier() || buffered_keys_.size() >= MAX_BUFFERED_KEYS)
-            return false;
-        if (!typesText(keyEvent, currentSym) && !holdsBackspace(keyEvent, currentSym) && !replayedEditKey(currentSym, keyEvent.states()))
+        if ((!held_enter_pending_ && !keys_wait_for_enter_) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
             return false;
         noteHeldKeyForDoubling(keyEvent, currentSym);
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
         keyEvent.accept();
         return true;
+    }
+
+    bool TypingState::queuesBehindHeldKey(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const {
+        return buffered_keys_.size() < MAX_BUFFERED_KEYS &&
+            (typesText(keyEvent, currentSym) || holdsBackspace(keyEvent, currentSym) || replayedEditKey(currentSym, keyEvent.states()));
+    }
+
+    // The app can take the Enter later than a letter committed right after it (Writer on Wayland), so the keys
+    // typed next wait until the field shows the Enter, at most as long as a held Enter would.
+    void TypingState::waitForEnterShown(bool afterBounce) {
+        keys_wait_for_enter_ = true;
+        wait_after_bounce_   = afterBounce;
+        enter_shown_timer_   = host_->startTimer(ngosen::monotonicUs() + EnterAfterCommitUs, 0, [this](ngosen::Timer&) {
+            keys_wait_for_enter_ = false;
+            // After focus came back, a field that never shows the Enter may be another one.
+            if (std::exchange(wait_after_bounce_, false))
+                buffered_keys_.clear();
+            else if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
+                replayBufferedKeys();
+            return false;
+        });
+    }
+
+    // Calc reports a cell only on a key, so nothing would end the wait there.
+    bool TypingState::keysWaitForEnter() const {
+        const auto& field = host_->field();
+        return !ngosen::keyOvertakesCommit(field) && !ngosen::reportsFieldOnlyOnKey(field);
+    }
+
+    // Writer capitalises the word as it takes the Enter, so only a cursor at the start of a line shows it; after
+    // focus came back, an empty field may be another one.
+    bool TypingState::fieldShowsEnter() const {
+        const Surrounding s = host_->surrounding();
+        if (!host_->hasFocus() || !s.isValid())
+            return false;
+        const std::string& t  = s.text();
+        auto               it = t.begin();
+        for (unsigned int i = 0; i < s.cursor() && it != t.end(); ++i)
+            it = ngosen::utf8::nextChar(it, t.end());
+        return it == t.begin() ? !wait_after_bounce_ : *(it - 1) == '\n';
+    }
+
+    void TypingState::finishEnterShownWait() {
+        if (!keys_wait_for_enter_)
+            return;
+        keys_wait_for_enter_ = false;
+        wait_after_bounce_   = false;
+        enter_shown_timer_.reset();
+        if (!buffered_keys_.empty() && !is_deleting_.load(std::memory_order_acquire))
+            replayBufferedKeys();
     }
 
     // A held key skips handleDoubledKey, but the next one still has to see it.
@@ -1884,6 +1952,10 @@ namespace ngosen {
         if (is_deleting_.load(std::memory_order_acquire)) {
             return;
         }
+        keys_after_focus_back_ = false;
+        // Preedit would take the next keys before the queued ones.
+        if (realMode.load() != ngosen::Mode::Sen)
+            finishEnterShownWait();
         tracking_modifier_tap_   = false;
         lock_word_pending_       = false;
         revertDue_               = false;
@@ -1906,7 +1978,9 @@ namespace ngosen {
         emojiTail_.clear();
         emojiTailAtReset_.clear();
         dropEmojiOffer();
-        buffered_keys_.clear();
+        // Keys waiting behind an Enter were typed into this field and still go out after it.
+        if (!keys_wait_for_enter_)
+            buffered_keys_.clear();
         edit_hold_            = false;
         report_requests_left_ = 0;
         shouldCapitalize_     = false;

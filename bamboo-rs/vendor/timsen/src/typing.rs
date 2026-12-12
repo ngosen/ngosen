@@ -12,7 +12,7 @@ const START: [u32; 1] = [BOS];
 mod fix;
 mod selection;
 
-pub use fix::{FIX_MARGIN, Fix, MARKS_MARGIN, Nearby};
+pub use fix::{FIX_MARGIN, Fix, FixScoring, MARKS_MARGIN, MAX_KEEP_PENALTY, NEARBY_SHARE, Nearby};
 pub use selection::{SURE_CONFIDENCE, Selected};
 
 /// Where words and counts come from.

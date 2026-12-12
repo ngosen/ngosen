@@ -455,6 +455,11 @@ namespace ngosen {
         // The check closes once the app shows the edit, which it can only do after mutter sent it.
         if (edit_hold_ && !surrCheck_)
             finishEditHold();
+        // Not from inside the report: a commit sent while wayland_v2 handles one can be dropped.
+        if (keys_wait_for_enter_ && fieldShowsEnter()) {
+            wait_after_bounce_ = false;
+            enter_shown_timer_->rearm(ngosen::monotonicUs());
+        }
     }
 
     constexpr uint64_t KeyReportWaitUs = 20000;
@@ -548,6 +553,9 @@ namespace ngosen {
         logReplaceEnd("key went to another field");
         forgetWaitingReplacement();
         is_deleting_.store(false, std::memory_order_release);
+        // An Enter that waited for the edit replays here, so it is no longer owed after it.
+        if (ngosen::key::isEnter(key_report_.key.sym))
+            enter_after_replacement_ = false;
         buffered_keys_.insert(buffered_keys_.begin(), key_report_.key);
         replayBufferedKeys();
     }

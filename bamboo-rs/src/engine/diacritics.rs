@@ -202,6 +202,14 @@ pub struct FieldChange {
 /// there instead.
 pub type Replacement = (String, String);
 
+/// How far below a real word keeping a syllable nothing knows scores under wide fixing, in
+/// timsen's units: such a syllable is taken as mistyped, as phone keyboards take it.
+const WIDE_KEEP_PENALTY: f64 = 6.0;
+
+/// How far a fix must beat keeping a syllable nothing knows under wide fixing. The next best word
+/// still needs the full margin, so near ties among real words stay as typed.
+const WIDE_KEEP_MARGIN: f64 = 0.0;
+
 /// The words near the keys as a run fixing by `margin` weighs them against the word typed.
 fn weighed(words: &[WordNear], margin: Option<f64>) -> Vec<Nearby<'_>> {
     let beside = if margin.is_some_and(|m| m <= BESIDE_BONUS_MARGIN) {
@@ -748,6 +756,7 @@ pub struct Diacritics {
     reverted: Option<Reverted>,
     /// How far a fix must score above the rest before it is made; None makes none.
     fix_margin: Option<f64>,
+    wide: bool,
     reach: Reach,
     style: ToneStyle,
     /// What the field shows of the words committed since the cursor moved, each with the text
@@ -1077,6 +1086,7 @@ impl Diacritics {
             growths: OnceLock::new(),
             reverted: None,
             fix_margin: Some(FIX_MARGIN),
+            wide: false,
             reach: Reach::Run,
             style: ToneStyle::New,
             field: Vec::new(),
@@ -1113,6 +1123,33 @@ impl Diacritics {
     /// for no fixing.
     pub fn set_fixing(&mut self, margin: Option<f64>) {
         self.fix_margin = margin;
+    }
+
+    /// Whether runs started from now fix as wide fixing does; see `BambooEngine::set_wide_fixing`.
+    pub fn set_wide(&mut self, on: bool) {
+        if on != self.wide {
+            self.wide = on;
+            // The words still to come are weighed as the candidates for them are found.
+            if let Some(run) = self.run.take() {
+                self.run = Some(self.fixing(run, self.run_margin));
+            }
+        }
+    }
+
+    /// The table to search for syllables several keys away, while wide fixing is on.
+    pub(crate) fn wide_table(&self) -> Option<Arc<Table>> {
+        (self.wide && self.fix_margin.is_some()).then(|| Arc::clone(lock(&self.dictionary).table()))
+    }
+
+    /// `run` fixing by `margin` as wide fixing sets it.
+    fn fixing(&self, run: Run<'static>, margin: Option<f64>) -> Run<'static> {
+        let run = run.fixing(margin);
+        match margin.filter(|_| self.wide) {
+            Some(m) => {
+                (run.fixing_split(WIDE_KEEP_MARGIN, m)).keep_penalty(Some(WIDE_KEEP_PENALTY))
+            }
+            None => run.keep_penalty(None),
+        }
     }
 
     /// Whether words without marks that nothing knows count here toward being learned as meant.
@@ -2125,9 +2162,9 @@ impl Diacritics {
             self.learn(true);
             self.set_aside_guesses();
             let typing = lock(&self.dictionary).typing();
-            let margin = self.margin();
-            self.run = self.run.take().map(|full| full.next(typing).fixing(margin));
-            self.run_margin = margin;
+            let next = self.run.take().map(|full| full.next(typing));
+            self.run = next.map(|run| self.fixing(run, self.margin()));
+            self.run_margin = self.margin();
             self.starts_bare = false;
             self.run_epoch = self.learning.epoch();
             self.run_forgets = self.learning.forgets();
@@ -2152,12 +2189,13 @@ impl Diacritics {
         let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
         let kept = self.learning.keeps_as_typed(word);
         let mark_key_apart = keys.is_some_and(|k| self.has_mark_key_apart(k));
-        let (dictionary, margin) = (&self.dictionary, self.margin());
-        let run = (self.run.take()).unwrap_or_else(|| {
-            Run::new(lock(dictionary).typing(), RAW_CONFIDENCE)
-                .keeping_shown(true)
-                .fixing(margin)
-        });
+        let run = match self.run.take() {
+            Some(run) => run,
+            None => self.fixing(
+                Run::new(lock(&self.dictionary).typing(), RAW_CONFIDENCE).keeping_shown(true),
+                self.margin(),
+            ),
+        };
         // A fix made after the next word changes the word before the last, and a field can start
         // to show its text during the run.
         let run = self.run.insert(run.fixing_again(self.reach == Reach::Run));

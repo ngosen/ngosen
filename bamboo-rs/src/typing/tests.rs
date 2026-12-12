@@ -146,6 +146,35 @@ fn teencode_follows_the_setting() {
 }
 
 #[test]
+fn w_follows_the_setting() {
+    let w2u = |w2u| {
+        typing(Settings {
+            w2u,
+            ..Settings::default()
+        })
+    };
+    assert_eq!(typed(&mut telex(), "nhw w "), "như w ");
+    assert_eq!(typed(&mut w2u(W2uMode::Disabled), "nhw "), "nhw ");
+    assert_eq!(typed(&mut w2u(W2uMode::Everywhere), "w "), "ư ");
+}
+
+#[test]
+fn brackets_follow_the_setting() {
+    let brackets = |brackets| {
+        typing(Settings {
+            brackets,
+            ..Settings::default()
+        })
+    };
+    assert_eq!(typed(&mut telex(), "t[ "), "t[ ");
+    assert_eq!(
+        typed(&mut brackets(BracketMode::NonStart), "t[ [ "),
+        "tơ [ "
+    );
+    assert_eq!(typed(&mut brackets(BracketMode::Everywhere), "[ "), "ơ ");
+}
+
+#[test]
 fn backspace_and_enter() {
     let mut t = telex();
     typed(&mut t, "vieejt");
@@ -619,9 +648,11 @@ mod corrections;
 mod expand;
 mod fixing;
 mod marks;
+mod raw_word;
 mod runs;
 mod shared;
 mod store;
+mod wide_fixing;
 
 #[test]
 fn a_word_reads_as_keys_and_as_composed() {

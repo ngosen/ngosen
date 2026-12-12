@@ -31,7 +31,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Ở chế độ Gõ Sen, sau khi bung chữ viết tắt (`ko` → `không`) hoặc gõ tắt, app nhận Enter đúng một lần sau chữ.
   Trước đây Chromium mất Enter khi ô nhập thoáng mất focus, Firefox qua D-Bus khi app chậm chèn Enter vào giữa chữ,
-  Calc xuống hai ô. Trong game SDL trên X11, bấm Enter giữ nguyên chữ đã gõ để game vẫn nhận được phím. (#PR)
+  Calc xuống hai ô. Trong game SDL trên X11, bấm Enter giữ nguyên chữ đã gõ để game vẫn nhận được phím. (#1324)
 - Gõ dấu câu như dấu chấm, dấu phẩy nay cũng bỏ phím thừa hoặc tách từ như Space (`đượcd,` → `được,`,
   `côngty.` → `công ty.`), trừ trong terminal và thanh địa chỉ; ở kiểu gõ Preedit, Enter cũng vậy.
   Backspace ngay sau dấu câu chỉ xoá dấu đó. (#1322)

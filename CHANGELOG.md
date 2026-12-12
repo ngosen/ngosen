@@ -32,7 +32,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Gợi ý chữ (`g` trong menu `` ` ``) chạy lại khi tắt Đoán dấu mà vẫn bật Sửa chữ gõ sai. Bản 1.15.3 tắt Đoán dấu khi nâng cấp, nên ai đang dùng gợi ý chữ bị mất nó mà không được báo. (#1331)
+- Gợi ý chữ (`g` trong menu `` ` ``) chạy lại khi tắt Đoán dấu mà vẫn bật Sửa chữ gõ sai. Bản 1.15.3 tắt Đoán dấu
+  khi nâng cấp, nên ai đang dùng gợi ý chữ bị mất nó mà không được báo. (#1331)
 - Ở chế độ Gõ Sen, bung chữ viết tắt (`ko` → `không`) hoặc gõ tắt ngay trước Enter trong LibreOffice Calc không
   còn làm xuống hai ô. Trong game SDL trên X11, chữ viết tắt cần xoá chữ đã gõ thì không bung khi bấm Enter, để
   game vẫn nhận được Enter. (#1324)

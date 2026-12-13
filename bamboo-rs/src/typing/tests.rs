@@ -674,3 +674,43 @@ fn a_word_reads_as_keys_and_as_composed() {
         (String::new(), String::new())
     );
 }
+
+#[test]
+fn convert_text_takes_charset_names() {
+    assert_eq!(
+        convert_text(
+            "TiÕng ViÖt",
+            "TCVN3 (ABC)",
+            "Unicode",
+            LetterCase::Keep,
+            false
+        )
+        .as_deref(),
+        Some("Tiếng Việt")
+    );
+    assert_eq!(
+        convert_text("Tiếng Việt", "Unicode", "Unicode", LetterCase::Upper, true).as_deref(),
+        Some("TIENG VIET")
+    );
+    assert_eq!(
+        convert_text("a", "Latin-1", "Unicode", LetterCase::Keep, false),
+        None
+    );
+    assert_eq!(
+        convert_text("a", "Unicode", "Latin-1", LetterCase::Keep, false),
+        None
+    );
+}
+
+#[test]
+fn charset_names_start_with_unicode_then_by_name() {
+    let names = charset_names();
+    assert_eq!(names[0], "Unicode");
+    assert!(names[1..].windows(2).all(|w| w[0] <= w[1]));
+    for name in &names {
+        assert!(
+            convert_text("a", name, "Unicode", LetterCase::Keep, false).is_some(),
+            "{name}"
+        );
+    }
+}

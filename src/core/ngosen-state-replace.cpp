@@ -866,6 +866,9 @@ namespace ngosen {
         const std::string before = textBeforeCursor(s);
         if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)
             return false;
+        // A copy one key late still shows this word before the cursor (ngosen/ibus-ngosen#248).
+        if (wordStateShownBy(s, 0) >= 0)
+            return false;
         const std::string prefix = oldPreBuffer_.substr(0, oldPreBuffer_.size() - deletedPart.size());
         return countSurroundingDeletion(before, prefix, deletedPart, earlierWordsBeforeReplacement()).match == SurroundingDeletion::Match::None;
     }

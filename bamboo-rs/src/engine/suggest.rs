@@ -46,15 +46,17 @@ impl BambooEngine {
         if self.private_field || self.output_charset != "Unicode" {
             return Vec::new();
         }
-        // The field shows the keys of a syllable only the dictionary rejects (`xinhj`): the box
-        // offers the syllable they spell, slang the dictionary lacks, for the user to choose.
-        let spelled = (self.preedit_text == self.raw_text())
+        // A syllable only the dictionary rejects, slang it lacks, is offered for the user to choose:
+        // whether the field shows its keys (`xinhj`) or shows it until Space puts the keys back (`cụa`).
+        let spelled = (self.diacritics.is_some())
             .then(|| self.rule_spelling())
-            .flatten()
-            .filter(|_| self.diacritics.is_some());
-        if let Some(spelled) = spelled {
+            .flatten();
+        if let Some(spelled) = spelled
+            .as_ref()
+            .filter(|_| self.preedit_text == self.raw_text())
+        {
             self.suggested_for = (typed, self.diacritics.as_ref().map_or(0, |d| d.forgets()));
-            self.suggested = vec![spelled];
+            self.suggested = vec![spelled.clone()];
             return self.suggested.clone();
         }
         if self.preedit_text != typed {
@@ -69,7 +71,6 @@ impl BambooEngine {
                 return self.suggested.clone();
             }
             self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
-
             // Tab would pick a mark instead of expanding the user's own macro.
             if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
                 add_marked(&mut self.suggested, d.first_word_marks(&typed, style));
@@ -79,6 +80,11 @@ impl BambooEngine {
                     add_phrases(&mut self.suggested, phrases);
                 }
             }
+        }
+        if let Some(spelled) = spelled {
+            self.suggested.retain(|w| *w != spelled);
+            self.suggested.insert(0, spelled);
+            self.suggested.truncate(SUGGESTIONS);
         }
         self.suggested.clone()
     }

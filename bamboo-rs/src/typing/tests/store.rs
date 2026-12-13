@@ -980,6 +980,30 @@ fn a_syllable_the_dictionary_lacks_is_offered_and_learned_once_picked() {
     assert!(!t.suggestions().contains(&"hẻ".to_string()));
 }
 
+#[test]
+fn a_syllable_shown_while_typed_but_kept_as_keys_at_space_is_offered() {
+    let dir = TempDir::new("rule-spelling-shown");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = String::new();
+    // cụa shows while typed, but Space would put back the keys, as the dictionary lacks it.
+    for c in "cuaj".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "cụa");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("cụa"));
+    pick_into(&mut t, &mut text, "cụa");
+    assert_eq!(text, "cụa ");
+    // A syllable the dictionary holds is not offered as the word already shown.
+    let mut t = suggesting(&store);
+    for c in "cuar".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "của");
+    assert!(!t.suggestions().contains(&"của".to_string()));
+}
+
 /// Picks `word` from the box, as the front end does, into `text`.
 fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
     let i = t.suggestions().iter().position(|w| w == word);

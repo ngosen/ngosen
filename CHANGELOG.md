@@ -12,6 +12,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Chữ từ điển chưa có mà lúc gõ vẫn hiện đủ dấu rồi trả về phím khi bấm cách, như `cụa`, `hơm`, nay cũng được đưa lên
+  thanh gợi ý để chọn ([#1364](https://github.com/ngosen/ngosen/pull/1364)).
 - Chữ đúng luật ghép vần mà từ điển chưa có, như `xịnh`, nay gõ được: ô chữ vẫn giữ `xinhj`, thanh gợi ý đưa ra
   `xịnh`; chọn một lần thì bàn phím nhớ và lần sau tự thêm dấu
   ([#1362](https://github.com/ngosen/ngosen/pull/1362)).

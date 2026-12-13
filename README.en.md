@@ -373,7 +373,8 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 - Open "Cấu hình Fcitx 5" (Fcitx5 Configuration) with `fcitx5-configtool`, go to the input method tab and
   add "Ngó Sen" to the list. If your display language is Vietnamese, fcitx5 adds Ngó Sen automatically
   on its first run, so you can skip this step, unless fcitx5 ships its own Vietnamese list (Arch from
-  fcitx5 5.1.25) or you install the RPM package (Fedora, openSUSE): then add it by hand.
+  fcitx5 5.1.25) or you install the RPM package (Fedora, openSUSE): then add it by hand. Without
+  `fcitx5-configtool`, [edit the profile](#add-by-hand) instead.
 - On GNOME, installing from a repo or package does not replace IBus with fcitx5. Run the following block
   to start fcitx5 automatically at login and set environment variables so apps use fcitx5, then log out
   and back in:
@@ -432,6 +433,43 @@ switch writes over your edit:
 ```bash
 dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen
 ```
+
+<a id="add-by-hand"></a>
+
+#### Add Ngó Sen to the input method list by hand
+
+fcitx5 keeps its input method list in `~/.config/fcitx5/profile`. The one-line installer writes it for you;
+if you build from source or install a package without `fcitx5-configtool`, edit it by hand.
+
+fcitx5 writes the profile back when it exits, so stop it first with `pkill -x fcitx5` and wait until it
+has quit; otherwise your edit is overwritten.
+
+This profile holds only Ngó Sen, which switches between English and Vietnamese itself, so no
+`keyboard-us` entry is needed. `Default Layout` is your keyboard layout, for example `us`:
+
+```ini
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=ngosen
+
+[Groups/0/Items/0]
+Name=ngosen
+Layout=
+
+[GroupOrder]
+0=Default
+```
+
+If the profile already lists other input methods, add a `[Groups/0/Items/N]` section with `Name=ngosen`
+and an empty `Layout=`, where `N` is the next number, and set `DefaultIM=ngosen` to make Ngó Sen the
+default.
+
+Then start fcitx5 again with `fcitx5 -d`. On KDE Wayland, KWin starts fcitx5: log out and back in instead.
+
+If fcitx5 cannot load the Ngó Sen addon (the install is incomplete, or it went to the wrong lib
+directory), it drops Ngó Sen from the profile when it exits. Check that the profile still has
+`Name=ngosen`; `ngosen-check` also reports it missing.
 
 ### Install manually or build from source
 

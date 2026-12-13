@@ -35,6 +35,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   hoặc chữ đang tắt. Gõ tắt của bạn trùng chữ có sẵn thì chữ có sẵn hiện mờ, vì gõ tắt của bạn được dùng. Nút "Xem
   danh sách" cũ được bỏ. (#1315)
 - Bỏ trang lộ trình (`ROADMAP.md`); README không còn trỏ tới nó (#1314).
+- README hướng dẫn bạn sửa `~/.config/fcitx5/profile` để thêm Ngó Sen vào danh sách bộ gõ khi máy không có
+  `fcitx5-configtool`, kèm profile mẫu. `TU-DUNG.md` ghi rõ bạn có thể build Ngó Sen mà không cần Qt hay GTK.
+  Bạn chỉ cần cài thêm nếu muốn có cửa sổ cài đặt. (#PRNUM)
 
 ### Sửa
 

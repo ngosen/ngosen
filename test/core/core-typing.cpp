@@ -1507,7 +1507,7 @@ namespace {
     // An abbreviation matches in any case it was written or typed in.
     void testMacroKeyCase() {
         const std::vector<std::pair<std::string, std::string>> cases{
-            {"ko", "không "}, {"KO", "KHÔNG "}, {"vn", "việt nam "}, {"Vn", "Việt Nam "}, {"VN", "VIỆT NAM "},
+            {"ko", "không "}, {"KO", "KHÔNG "}, {"vn", "Việt Nam "}, {"Vn", "Việt Nam "}, {"VN", "VIỆT NAM "},
         };
         for (const auto& [typed, want] : cases) {
             FakeResources resources;

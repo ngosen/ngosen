@@ -683,7 +683,7 @@ namespace {
 
     void testMacroInEnglishNeedsDeletion() {
         auto got = expandInEnglish(true);
-        check(got == "commits=[việt nam ] deletes=1 space=taken", "a macro in English replaces the abbreviation", got);
+        check(got == "commits=[Việt Nam ] deletes=1 space=taken", "a macro in English replaces the abbreviation", got);
         // Committing the expansion without deleting would leave "vnViệt Nam".
         got = expandInEnglish(false);
         check(got == "commits= deletes=0 space=passed", "no expansion when the abbreviation cannot be deleted", got);

@@ -99,7 +99,7 @@ Hoàn tác.
   bấm phím của emoji nào là chèn emoji đó, Backspace ngay sau thì lấy lại, Esc giữ nguyên chữ. Để yên 4 giây
   thì danh sách tự ẩn. Cài mới thì từ khoá có sẵn đang tắt: bật từng từ, hoặc **Bật hết** cho một emoji, ở trang
   Emoji.
-- **Gợi ý chữ khi gõ:** cần bật Đoán dấu; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
+- **Gợi ý chữ khi gõ:** cần bật Đoán dấu hoặc Sửa chữ gõ sai; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
   Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng
   trước. Chữ đầu câu gõ không dấu thì Đoán dấu để nguyên, nên khung mời luôn bản có dấu của nó (`viet` ra
   `Việt`, `toi` ra `tôi`), kèm cả tên riêng nó mở đầu khi chữ sau gần như chắc (`viet` ra `Việt Nam`); chọn thì

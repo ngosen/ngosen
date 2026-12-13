@@ -14,10 +14,9 @@ use std::io::{BufRead, BufReader};
 use std::os::fd::FromRawFd;
 use std::sync::{Arc, Mutex};
 
-use bamboo_core::advanced::charset_names;
 use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
-use crate::convert::{LetterCase, convert};
+use crate::convert::LetterCase;
 use crate::engine::{
     BambooEngine, Dictionary, INPUT_METHOD_NAMES, Piece, RevertScope, WordList,
     input_method_by_name,
@@ -315,22 +314,18 @@ pub unsafe extern "C" fn ConvertText(
 ) -> *mut c_char {
     // SAFETY: the caller passes valid C strings or null.
     let (text, from, to) = unsafe { (string_from_c(text), string_from_c(from), string_from_c(to)) };
-    let (Ok(from), Ok(to), Some(case)) = (
-        from.parse(),
-        to.parse(),
-        LetterCase::from_index(letter_case),
-    ) else {
+    let Some(case) = LetterCase::from_index(letter_case) else {
         return std::ptr::null_mut();
     };
-    c_string(&convert(&text, from, to, case, strip_diacritics))
+    match crate::typing::convert_text(&text, &from, &to, case, strip_diacritics) {
+        Some(out) => c_string(&out),
+        None => std::ptr::null_mut(),
+    }
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn GetCharsetNames() -> *mut *mut c_char {
-    let mut names: Vec<String> = charset_names().map(String::from).collect();
-    // "Unicode" comes first, the rest by name.
-    names[1..].sort();
-    c_string_array(&names)
+    c_string_array(&crate::typing::charset_names())
 }
 
 #[unsafe(no_mangle)]

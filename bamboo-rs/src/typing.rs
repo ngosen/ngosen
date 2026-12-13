@@ -465,17 +465,20 @@ impl Typing {
     /// suggestion, and correct it from then on. It needs a store that learns; a private field
     /// never does.
     pub fn set_correcting(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
         self.engine.corrects = on;
     }
 
     /// Turns the suggestion box on or off for this field. It needs a store.
     pub fn set_suggesting(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
         self.engine.set_suggesting(on);
     }
 
     /// Lets the box offer phrases of up to `words` words that begin with the word being typed;
     /// under 2 offers none.
     pub fn set_phrase_words(&mut self, words: usize) {
+        self.engine.forget_slip_undo();
         self.engine.set_phrase_words(words);
     }
 
@@ -634,6 +637,7 @@ impl Typing {
     /// Expands the user's `macros` here; None stops it. Set this and the abbreviations between
     /// words: a peek types the word again with those set now.
     pub fn set_macros(&mut self, macros: Option<&Macros>) {
+        self.engine.forget_slip_undo();
         self.macros = macros.cloned();
         self.apply_expansions();
     }
@@ -641,6 +645,7 @@ impl Typing {
     /// Expands the chat abbreviations of `shorthand` here; None stops it, as the Linux addon does
     /// in a terminal.
     pub fn set_shorthand(&mut self, shorthand: Option<&ChatShorthand>) {
+        self.engine.forget_slip_undo();
         self.shorthand = shorthand.cloned();
         self.apply_expansions();
     }
@@ -664,6 +669,7 @@ impl Typing {
     /// punctuation or Enter follows it, even after its Space; words before it never do, so a typo
     /// only the next word would show stays. Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {
+        self.engine.forget_slip_undo();
         // Setting it again, as a settings refresh may, must keep the sentence being guessed.
         let same = match (store, &self.store) {
             (Some(new), Some(old)) => Arc::ptr_eq(&new.0, &old.0),
@@ -690,6 +696,7 @@ impl Typing {
     /// now and with any store set later; on by default. Turn it off where they are commands and
     /// file names, as in a terminal.
     pub fn set_counting_plain_words(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
         self.counting_plain = on;
         self.engine.set_counting_plain_words(on);
     }
@@ -699,6 +706,7 @@ impl Typing {
     /// then, and the sentence being guessed keeps the `fixing` level it began with until it ends
     /// (`.`, Enter, `reset`) or outgrows the words guessed together, as on Linux.
     pub fn set_guessing(&mut self, guessing: Guessing) {
+        self.engine.forget_slip_undo();
         self.guessing = guessing;
         self.apply_guessing();
     }
@@ -711,6 +719,7 @@ impl Typing {
     /// keyboards do. Off until asked for; a change applies from the next word committed, the one
     /// being typed included.
     pub fn set_wide_fixing(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
         self.engine.set_wide_fixing(on);
     }
 
@@ -718,12 +727,14 @@ impl Typing {
     /// another (`đàn` for `đang`), or `None`, the default, for none; see
     /// `BambooEngine::set_slip_fixing`. A change applies from the next word committed.
     pub fn set_slip_fixing(&mut self, margin: Option<f64>) {
+        self.engine.forget_slip_undo();
         self.engine.set_slip_fixing(margin);
     }
 
     /// The margin by which the next word offers to fix a word slip fixing left as typed, or
     /// `None`, the default, for no offer; see `BambooEngine::set_slip_offering`.
     pub fn set_slip_offering(&mut self, margin: Option<f64>) {
+        self.engine.forget_slip_undo();
         self.engine.set_slip_offering(margin);
     }
 

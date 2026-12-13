@@ -223,3 +223,48 @@ fn a_field_turned_private_cannot_put_a_move_back() {
     t.set_private();
     assert_eq!(t.undo_space_slip(), None);
 }
+
+#[test]
+fn words_put_back_stay_as_typed() {
+    let dir = TempDir::new("slip-undo-guess");
+    let store = open(&dir.learned());
+    let mut t = moving_as_words_end(&store);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..Guessing::default()
+    });
+    t.set_wide_fixing(true);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hoom truowc sddi ");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    assert!(text.ends_with(&old), "{text:?} {old:?}");
+    text.truncate(text.len() - old.len());
+    text += &new;
+    type_all(&mut t, &mut text, "a ");
+    assert!(text.ends_with("sddi a "), "{text:?}");
+}
+
+#[test]
+fn a_macro_the_key_may_start_waits_for_the_word() {
+    let dir = TempDir::new("slip-macro-start");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_macros(Some(&Macros::new([("sddi", "CUSTOM")], false)));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc sddi ");
+    assert_eq!(text, "truowc CUSTOM ");
+}
+
+#[test]
+fn settings_changed_since_a_move_cannot_put_it_back() {
+    let dir = TempDir::new("slip-settings");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    t.set_guessing(Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    });
+    assert_eq!(t.undo_space_slip(), None);
+}

@@ -242,6 +242,7 @@ namespace ngosen {
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true, currentSym) ? 1 : 0);
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
         if (engineTook)
             keyEvent.accept();
@@ -497,6 +498,7 @@ namespace ngosen {
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));

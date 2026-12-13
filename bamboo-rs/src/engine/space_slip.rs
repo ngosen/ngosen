@@ -20,6 +20,8 @@ pub(crate) struct SpaceSlip {
     /// Keys typed right after the Space may go back to the word before it at once. Only a front
     /// end that applies `pull_field_change` after a key that commits nothing may allow it.
     pub(crate) at_once: bool,
+    /// The front end cannot check the words before the cursor, so it could not take a move.
+    pub(crate) off: bool,
     /// The last commit, while the keys typed since go on from it.
     last: Option<Committed>,
     /// Retyping the words moved, which must not move keys again.
@@ -52,6 +54,19 @@ struct Undo {
     typed_before: String,
 }
 
+/// Where each word of `text` starts.
+fn word_starts(text: &str) -> Vec<usize> {
+    let mut gap = true;
+    let mut starts = Vec::new();
+    for (i, c) in text.char_indices() {
+        if !c.is_whitespace() && gap {
+            starts.push(i);
+        }
+        gap = c.is_whitespace();
+    }
+    starts
+}
+
 /// The change `first` gives followed by `then`, which was made for the field as `first` left it.
 fn compose(first: (String, String), then: (String, String)) -> Option<(String, String)> {
     let ((old, new), (then_old, then_new)) = (first, then);
@@ -77,6 +92,7 @@ impl BambooEngine {
     /// Whether keys typed on the wrong side of a Space go back to their word here.
     fn moves_slipped_keys(&self) -> bool {
         !self.private_field
+            && !self.space_slip.off
             && !self.space_slip.busy
             && self.preeditor.input_method().name == "Telex"
             && (self.diacritics.as_ref()).is_some_and(|d| d.fixes() && !d.has_changes())
@@ -103,6 +119,17 @@ impl BambooEngine {
     pub(super) fn forget_slips(&mut self) {
         self.space_slip.last = None;
         self.space_slip.change = None;
+        self.space_slip.undo = None;
+    }
+
+    /// A macro of the user's own may begin with `key`, which waits for the word to end.
+    fn starts_macro(&self, key: char) -> bool {
+        self.macro_enabled
+            && (self.macro_table.entries()).any(|(k, _)| k.to_lowercase().starts_with(key))
+    }
+
+    /// Settings changed: putting a move back would bring back the old ones with it.
+    pub(crate) fn forget_slip_undo(&mut self) {
         self.space_slip.undo = None;
     }
 
@@ -173,7 +200,7 @@ impl BambooEngine {
     /// `truowc s` to `trước `: the key goes back to the word before the Space at once.
     fn move_key_back_at_once(&mut self, key_val: u32) -> Option<bool> {
         let key = key_char(key_val);
-        if !self.space_slip.at_once || !KEYS_THAT_GO_BACK.contains(key) {
+        if !self.space_slip.at_once || !KEYS_THAT_GO_BACK.contains(key) || self.starts_macro(key) {
             return None;
         }
         let last = self.slipped_word()?;
@@ -217,23 +244,9 @@ impl BambooEngine {
         if self.word_of(&keys).is_some() {
             return None;
         }
-        let mut moved = self.clone();
-        moved.space_slip.busy = true;
-        let dry = Dry::enter();
-        moved.drop_word_being_typed();
-        if !moved.diacritics_mut()?.drop_last_word() {
-            return None;
-        }
-        // Of a commit the dropped tail split, only the second word changes.
         let typed_before = self.last_shown()?;
-        let word_before = before
-            .as_ref()
-            .map_or_else(String::new, |keys| moved.type_word(keys));
-        for c in after.chars() {
-            moved.handle_key_event(c as u32, 0);
-        }
-        let used = moved.handle_key_event(key_val, state);
-        let commit = moved.commit_text.clone();
+        let dry = Dry::enter();
+        let (trial, word_before, commit, _) = self.retyped(&before, &after, key_val, state)?;
         let word_after = commit.trim_end_matches(|c: char| !c.is_alphabetic());
         let word_meant = |keys: &String| self.word_of(keys).map(|w| w + " ");
         let before_fits = (before.as_ref())
@@ -249,7 +262,14 @@ impl BambooEngine {
         drop(dry);
         // A macro or an abbreviation the key expanded is what the user asked for.
         let expanded = |e: &BambooEngine| e.last_commit_macro || e.last_commit_abbreviation;
-        if expanded(&plain) || expanded(&moved) {
+        if expanded(&plain) || expanded(&trial) {
+            return None;
+        }
+        // Typed again for real, so a key that ends the run still learns the words around them.
+        let tried = (word_before, commit);
+        let (mut moved, word_before, commit, used) =
+            self.retyped(&before, &after, key_val, state)?;
+        if (&word_before, &commit) != (&tried.0, &tried.1) {
             return None;
         }
         let as_typed = plain.commit_text;
@@ -268,6 +288,36 @@ impl BambooEngine {
         });
         *self = moved;
         Some(used)
+    }
+
+    /// A copy with the word committed last and the one being typed typed again as `before` and
+    /// `after`, then the key: the copy, the word before, the key's commit, and whether it took
+    /// the key. The two words are not learned until the field shows them.
+    fn retyped(
+        &self,
+        before: &Option<String>,
+        after: &str,
+        key_val: u32,
+        state: u32,
+    ) -> Option<(BambooEngine, String, String, bool)> {
+        let mut moved = self.clone();
+        moved.space_slip.busy = true;
+        moved.drop_word_being_typed();
+        let diacritics = moved.diacritics_mut()?;
+        if !diacritics.drop_last_word() {
+            return None;
+        }
+        diacritics.not_sure_of_next(1 + usize::from(before.is_some()));
+        // Of a commit the dropped tail split, only the second word changes.
+        let word_before = before
+            .as_ref()
+            .map_or_else(String::new, |keys| moved.type_word(keys));
+        for c in after.chars() {
+            moved.handle_key_event(c as u32, 0);
+        }
+        let used = moved.handle_key_event(key_val, state);
+        let commit = moved.commit_text.clone();
+        Some((moved, word_before, commit, used))
     }
 
     /// Where the Space between the last commit and `keys` belongs: the keys of the word before
@@ -341,10 +391,19 @@ impl BambooEngine {
         let Some(first) = self.space_slip.change.take() else {
             return then;
         };
-        match then {
-            Some(then) => compose(first.clone(), then).or(Some(first)),
-            None => Some(first),
+        let Some(composed) = then.and_then(|then| compose(first.clone(), then)) else {
+            return Some(first);
+        };
+        // Backspace checks the words moved as the field will show them.
+        if let Some(undo) = self.space_slip.undo.as_mut() {
+            let starts = word_starts(&composed.1);
+            if let Some(&at) = (starts.len().checked_sub(word_starts(&undo.shown).len()))
+                .and_then(|k| starts.get(k))
+            {
+                undo.shown = composed.1[at..].to_string();
+            }
         }
+        Some(composed)
     }
 
     pub(super) fn has_slip_change(&self) -> bool {
@@ -389,8 +448,18 @@ impl BambooEngine {
             last.kept = true;
         }
         back.space_slip.busy = true;
-        back.process_key_event(undo.key, undo.state);
+        {
+            // The words around were learned when the key first came.
+            let _dry = Dry::enter();
+            back.process_key_event(undo.key, undo.state);
+        }
         back.space_slip.busy = false;
+        // A guess the key makes again would change the words put back.
+        if back.has_field_change()
+            && let Some(d) = back.diacritics_mut()
+        {
+            d.drop_run();
+        }
         let commit = std::mem::take(&mut back.commit_text);
         back.space_slip.undo = None;
         *self = back;

@@ -979,6 +979,13 @@ pub extern "C" fn EngineUndoFix(engine: usize) -> *mut c_char {
         .unwrap_or(std::ptr::null_mut())
 }
 
+/// Whether keys typed across a Space may move back to their word: only where the front end can
+/// check the words before the cursor in time to replace them.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetMovesSlippedKeys(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.space_slip.off = on == 0);
+}
+
 /// For Backspace right after a key that moved a key typed across a Space back to its word: what
 /// the field shows from the first word moved to the cursor, for the front end to check before
 /// `EngineUndoSpaceSlip`; null when there is none.

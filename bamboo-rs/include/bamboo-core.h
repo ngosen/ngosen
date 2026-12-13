@@ -90,6 +90,7 @@ extern char*     EngineTakeBackPick(uintptr_t engine);
 extern char*     EngineUndoFix(uintptr_t engine);
 extern char*     EngineEarlierFixShown(uintptr_t engine);
 extern char*     EngineUndoEarlierFix(uintptr_t engine);
+extern void      EngineSetMovesSlippedKeys(uintptr_t engine, uint8_t on);
 extern char*     EngineSpaceSlipShown(uintptr_t engine);
 extern char*     EngineUndoSpaceSlip(uintptr_t engine);
 extern void      EngineSetRevertScope(uintptr_t engine, int scope);

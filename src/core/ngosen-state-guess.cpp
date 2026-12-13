@@ -183,6 +183,12 @@ namespace ngosen {
         return true;
     }
 
+    // A key moved across a Space changes the word before it, which only a field that reports its text in time lets us check.
+    bool TypingState::fieldShowsWordsBefore() const {
+        const Surrounding s = host_->surrounding();
+        return diacritics_ != 0 && reportsTextInTime() && s.isValid() && !s.text().empty() && s.cursor() == s.anchor();
+    }
+
     // Backspace right after a key moved across a Space: what the field shows from the first word
     // moved to the cursor, and what was typed there.
     std::optional<std::pair<std::string, std::string>> TypingState::takeBackSpaceSlip() {

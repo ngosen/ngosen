@@ -43,7 +43,21 @@ impl BambooEngine {
     pub fn suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
-        if self.private_field || self.output_charset != "Unicode" || self.preedit_text != typed {
+        if self.private_field || self.output_charset != "Unicode" {
+            return Vec::new();
+        }
+        // The field shows the keys of a syllable only the dictionary rejects (`xinhj`): the box
+        // offers the syllable they spell, slang the dictionary lacks, for the user to choose.
+        let spelled = (self.preedit_text == self.raw_text())
+            .then(|| self.rule_spelling())
+            .flatten()
+            .filter(|_| self.diacritics.is_some());
+        if let Some(spelled) = spelled {
+            self.suggested_for = (typed, self.diacritics.as_ref().map_or(0, |d| d.forgets()));
+            self.suggested = vec![spelled];
+            return self.suggested.clone();
+        }
+        if self.preedit_text != typed {
             return Vec::new();
         }
         let keys = self.raw_text().to_lowercase();
@@ -55,6 +69,7 @@ impl BambooEngine {
                 return self.suggested.clone();
             }
             self.suggested = d.suggestions(&typed, &keys, SUGGESTIONS, style);
+
             // Tab would pick a mark instead of expanding the user's own macro.
             if !(self.macro_enabled && self.macro_table.get(&self.macro_word()).is_some()) {
                 add_marked(&mut self.suggested, d.first_word_marks(&typed, style));

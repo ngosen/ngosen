@@ -446,7 +446,7 @@ The profile is `~/.config/fcitx5/profile`, or `$XDG_CONFIG_HOME/fcitx5/profile` 
 
 ```sh
 pkill -x fcitx5
-mkdir -p ~/.config/fcitx5
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
 ```
 
 If there is no profile yet, or it holds only one keyboard (such as `Name=keyboard-us`) and no other input
@@ -471,18 +471,21 @@ Layout=
 
 If the profile has other input methods, such as Mozc or a second keyboard, add Ngó Sen to the group you
 use. fcitx5 starts in the group named first under `[GroupOrder]`; find the `[Groups/G]` section with that
-`Name=` (usually `[Groups/0]`) and add a `[Groups/G/Items/N]` section with `Name=ngosen` and an empty
-`Layout=`, where `N` is the next number in that group.
+`Name=` (usually `[Groups/0]`). Unless it already lists `Name=ngosen`, add a `[Groups/G/Items/N]` section
+with `Name=ngosen` and an empty `Layout=`, where `N` is the next number in that group. Set
+`DefaultIM=ngosen` in that `[Groups/G]` section.
 
 Start fcitx5 again with `fcitx5 -d`, or on KDE Wayland log out and back in. If you added Ngó Sen to an
-existing group, run `fcitx5-remote -s ngosen` to select it.
+existing group, fcitx5 starts on the group's first input method: click into a text field and press
+fcitx5's trigger key (Ctrl+Space by default), which turns on `DefaultIM`, now Ngó Sen.
 
 `ngosen-check --settings` shows the English/Vietnamese switch key under `ToggleKey`; a new install uses
 Ctrl+Shift.
 
-If Vietnamese does not type, or `Name=ngosen` is gone from the profile after fcitx5 exits, fcitx5 could not
-load Ngó Sen. Run `fcitx5-remote -s ngosen`, then look for lines about `ngosen` in fcitx5's log: run
-`fcitx5 -r` in a terminal, or on KDE Wayland read the session log, for example with `journalctl --user -b`.
+If Vietnamese does not type, first check that the input method icon shows Ngó Sen and press the
+English/Vietnamese switch key: Ngó Sen may be in English. If it still does not type, or `Name=ngosen` is
+gone from the profile after fcitx5 exits, fcitx5 could not load Ngó Sen. Look for lines about `ngosen` in
+fcitx5's log: run `fcitx5 -r` in a terminal, or on KDE Wayland read the session log, for example with `journalctl --user -b`.
 The usual cause is an install under a prefix other than `/usr` or to the wrong lib directory; see the build
 steps in [TU-DUNG.md](TU-DUNG.md).
 

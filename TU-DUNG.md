@@ -30,6 +30,10 @@ Build Ngó Sen không cần Qt hay GTK. Khi cài, tệp Python của cửa sổ 
 Thiếu thư viện giao diện, bạn vẫn gõ được và vẫn chạy được `ngosen-check`. Lúc đó, `fcitx5-ngosen-settings`
 chỉ báo đường dẫn tới file config.
 
+Cửa sổ cài đặt khác với module để app gõ được: app GTK và Qt gõ qua `fcitx5-gtk` và `fcitx5-qt`, còn app
+Wayland gốc như foot thì không cần. Cài gói nào tuỳ app bạn dùng:
+`sudo pacman -S --needed fcitx5-gtk fcitx5-qt`.
+
 Muốn mở cửa sổ cài đặt thì chạy một trong hai lệnh dưới đây.
 
 ```bash

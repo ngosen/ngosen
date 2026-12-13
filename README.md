@@ -548,7 +548,7 @@ ghi lại profile khi thoát, nên bạn chạy các lệnh sau và đợi fcitx
 
 ```sh
 pkill -x fcitx5
-mkdir -p ~/.config/fcitx5
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
 ```
 
 Nếu chưa có profile hoặc profile chỉ có một bàn phím (`Name=keyboard-us` chẳng hạn) và không có bộ gõ khác,
@@ -564,22 +564,29 @@ Name=Default
 Default Layout=us
 DefaultIM=ngosen
 
-[Groups/0/Items/0] Name=ngosen Layout=
+[Groups/0/Items/0]
+Name=ngosen
+Layout=
 
-[GroupOrder] 0=Default ```
+[GroupOrder]
+0=Default
+```
 
 Nếu profile có bộ gõ khác như Mozc hoặc có hai bàn phím, lấy tên đầu tiên trong `[GroupOrder]`. Tìm
-`[Groups/G]` có `Name=` trùng tên đó (thường là `[Groups/0]`). Thêm `[Groups/G/Items/N]` với `Name=ngosen` và
-để trống `Layout=`. `N` là số mục kế tiếp trong group.
+`[Groups/G]` có `Name=` trùng tên đó (thường là `[Groups/0]`). Nếu group đó chưa có `Name=ngosen`, thêm
+`[Groups/G/Items/N]` với `Name=ngosen` và để trống `Layout=`. `N` là số mục kế tiếp trong group.
+Đặt `DefaultIM=ngosen` trong chính `[Groups/G]` đó.
 
 Bật lại bằng `fcitx5 -d`. Trên KDE Wayland, đăng xuất rồi đăng nhập lại. Nếu bạn vừa thêm Ngó Sen vào group có
-sẵn, chạy `fcitx5-remote -s ngosen` để chọn.
+sẵn, fcitx5 khởi động ở bộ gõ đầu group. Bấm vào ô chữ trong app rồi bấm phím bật của fcitx5 (mặc định
+`Ctrl+Space`). fcitx5 sẽ chuyển sang Ngó Sen vì bạn đã đặt `DefaultIM=ngosen`.
 
 Chạy `ngosen-check --settings` để xem phím chuyển Anh/Việt ở khoá `ToggleKey`. Cài mới dùng `Ctrl+Shift`.
 
-Nếu bạn không gõ được tiếng Việt hoặc `Name=ngosen` biến mất khỏi profile khi fcitx5 thoát, fcitx5 không nạp
-được addon Ngó Sen. Chạy `fcitx5-remote -s ngosen` rồi tìm dòng nhắc tới `ngosen` trong log. Để xem log, chạy
-`fcitx5 -r` trong terminal. Trên KDE Wayland, xem log phiên đăng nhập, chẳng hạn bằng `journalctl --user -b`.
+Nếu chưa gõ ra tiếng Việt, trước hết xem biểu tượng bộ gõ có đang là Ngó Sen không. Bấm thử phím chuyển
+Anh/Việt vì Ngó Sen có thể đang ở tiếng Anh. Nếu vẫn không gõ được hoặc `Name=ngosen` biến mất khỏi profile
+sau khi fcitx5 thoát, fcitx5 không nạp được addon Ngó Sen. Chạy `fcitx5 -r` trong terminal và tìm dòng nhắc
+tới `ngosen` trong log. Trên KDE Wayland, xem log phiên đăng nhập, chẳng hạn bằng `journalctl --user -b`.
 Lỗi thường do cài vào prefix khác `/usr` hoặc sai thư mục lib. Xem bước dựng trong [TU-DUNG.md](TU-DUNG.md).
 
 <a id="khac-phuc-su-co"></a>

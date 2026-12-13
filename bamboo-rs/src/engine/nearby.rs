@@ -176,6 +176,10 @@ pub struct WordNear {
 /// The keys that add a mark to the letters typed before them: a tone, or w for a horn or breve.
 const MARK_KEYS: &[u8] = b"sfrxjw";
 
+/// The fewest keys whose broken onset is taken as a slip: shorter ones are mostly commands and
+/// abbreviations typed as meant (df, src).
+const MEND_LEAST_KEYS: usize = 4;
+
 /// The keys a syllable starts with before its vowel, typed in Telex.
 const ONSETS: &[&str] = &[
     "b", "c", "ch", "d", "dd", "g", "gh", "h", "k", "kh", "l", "m", "n", "ng", "ngh", "nh", "p",
@@ -248,7 +252,7 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
                 b"ao".contains(&p) && [here, key].contains(&p) && [here, key].contains(&b'w')
             })
         };
-        let mends = breaks_onset(typed, i);
+        let mends = typed.len() >= MEND_LEAST_KEYS && breaks_onset(typed, i);
         for key in (b'a'..=b'z').filter(|&k| k != here && (near(k, here) || marks(k))) {
             let slip = Slip {
                 mends,
@@ -615,6 +619,10 @@ impl BambooEngine {
                 slip.no_onset = slip.touched;
             }
         }
+        // A touch on the key that broke the word confirms that slip; it must not undo it.
+        for (keys, slip) in &mut touched {
+            slip.mends = slips.iter().any(|(k, s)| k == keys && s.mends);
+        }
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
@@ -626,7 +634,12 @@ impl BambooEngine {
     pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {
         let mut words = self.words_near(keys);
         let keys = keys.to_ascii_lowercase();
-        let Some(table) = table.filter(|_| !self.english_words.contains(&keys)) else {
+        // A word on the keep list (frap) is meant as typed, however its onset reads.
+        if self.keep_guard.contains(&keys) {
+            words.iter_mut().for_each(|w| w.slip.mends = false);
+        }
+        let listed = self.english_words.contains(&keys) || self.keep_guard.contains(&keys);
+        let Some(table) = table.filter(|_| !listed) else {
             return words;
         };
         for far in self.words_of(keys_changed(&keys, table)) {

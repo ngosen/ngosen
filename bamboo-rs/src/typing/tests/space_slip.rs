@@ -10,6 +10,7 @@ use super::*;
 fn fixing(store: &Store) -> Typing {
     let mut t = telex();
     t.set_store(Some(store));
+    t.set_moving_slipped_keys(true);
     t.set_moving_keys_at_once(true);
     t
 }
@@ -304,7 +305,7 @@ fn setting_the_same_store_again_keeps_the_undo() {
 }
 
 #[test]
-fn moving_at_once_is_off_by_default() {
+fn moving_is_off_by_default() {
     let dir = TempDir::new("slip-default");
     let store = open(&dir.learned());
     let mut t = telex();
@@ -312,6 +313,35 @@ fn moving_at_once_is_off_by_default() {
     let mut text = String::new();
     type_all(&mut t, &mut text, "truowc s");
     assert_eq!((text.as_str(), t.preedit()), ("truowc ", "s"));
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+}
+
+#[test]
+fn a_settings_change_still_lets_a_dropped_move_put_the_key_back() {
+    let dir = TempDir::new("slip-drop-after-settings");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc ");
+    t.key(Key::Char('s'));
+    text += &t.take_commit();
+    assert!(t.take_change().is_some());
+    t.set_suggesting(true);
+    t.edit_dropped();
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+}
+
+#[test]
+fn turning_moves_at_once_off_ends_the_undo() {
+    let dir = TempDir::new("slip-at-once-off");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    t.set_moving_keys_at_once(false);
+    assert_eq!(t.undo_space_slip(), None);
 }
 
 #[test]

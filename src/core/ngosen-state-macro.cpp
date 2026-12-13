@@ -50,9 +50,7 @@ namespace ngosen {
         if (oldPreBuffer_.empty())
             return false;
         EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
-        EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
         EngineProcessKeyEvent(bambooEngine_.handle(), ngosen::key::Return, keyEvent.states());
-        EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
         const auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (!pulled || *pulled.get() == 0)
             return false;

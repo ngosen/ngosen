@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use super::{BambooEngine, KEY_KP_ENTER, KEY_RETURN, KEY_SPACE, diacritics, key_char};
+use super::{BambooEngine, KEY_SPACE, diacritics, key_char};
 use crate::dry::Dry;
 use crate::text::is_word_break_symbol;
 
@@ -52,6 +52,8 @@ struct Undo {
     shown: String,
     /// What it showed there before, up to the text the key itself committed.
     typed_before: String,
+    /// Backspace may still put the move back; a field that drops the change always does.
+    by_backspace: bool,
 }
 
 /// Where each word of `text` starts.
@@ -132,7 +134,9 @@ impl BambooEngine {
 
     /// Settings changed: putting a move back would bring back the old ones with it.
     pub(crate) fn forget_slip_undo(&mut self) {
-        self.space_slip.undo = None;
+        if let Some(undo) = self.space_slip.undo.as_mut() {
+            undo.by_backspace = false;
+        }
     }
 
     fn known(&self, word: &str) -> bool {
@@ -188,9 +192,8 @@ impl BambooEngine {
         if !Self::is_valid_state(state) || !self.moves_slipped_keys() {
             return None;
         }
-        // Tab often moves on to another field, which the change could not follow.
-        let ends_word = matches!(key_val, KEY_SPACE | KEY_RETURN | KEY_KP_ENTER)
-            || is_word_break_symbol(key_char(key_val));
+        // Not Tab or Enter, which often move on or send the text before a change could follow.
+        let ends_word = key_val == KEY_SPACE || is_word_break_symbol(key_char(key_val));
         if self.preedit_text.is_empty() {
             self.move_key_back_at_once(key_val)
         } else if ends_word {
@@ -227,6 +230,7 @@ impl BambooEngine {
             state: 0,
             shown: word,
             typed_before,
+            by_backspace: true,
         });
         *self = moved;
         Some(true)
@@ -288,6 +292,7 @@ impl BambooEngine {
             state,
             shown: word_before + &commit,
             typed_before,
+            by_backspace: true,
         });
         *self = moved;
         Some(used)
@@ -430,7 +435,7 @@ impl BambooEngine {
     /// What the field shows from the first word `undo_space_slip` would put back to the cursor,
     /// for the front end to check first.
     pub fn space_slip_shown(&self) -> Option<&str> {
-        let undo = self.space_slip.undo.as_ref()?;
+        let undo = self.space_slip.undo.as_ref().filter(|u| u.by_backspace)?;
         (!self.has_field_change()).then_some(undo.shown.as_str())
     }
 
@@ -438,7 +443,7 @@ impl BambooEngine {
     /// typed, to stay so. Returns what the field shows from the first word changed to the
     /// cursor, and what to show there instead; the key that moved is then typed again.
     pub fn undo_space_slip(&mut self) -> Option<(String, String)> {
-        if self.has_field_change() {
+        if self.has_field_change() || !self.space_slip.undo.as_ref()?.by_backspace {
             return None;
         }
         self.put_slip_back()

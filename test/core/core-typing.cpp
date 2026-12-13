@@ -546,8 +546,8 @@ namespace {
             bool learnedAround = false;
             typeGuessingInApp(reports, mode, "hoom truowc sddi.", {.learned = &learnedAround});
             check(learnedAround, "Space slip: a key that ends the sentence still learns the words around" + name, "nothing learned");
-            text = typeGuessingInApp(reports, mode, "nguoif wddi\n", {.quirks = {.showsEnter = true}});
-            check(text == "người đi\n", "Space slip: Enter ends the next word like Space" + name, text);
+            text = typeGuessingInApp(makeField("dbus", true), mode, "hoom truowc sddi\n", {.quirks = {.showsEnter = true}, .fixStrength = 2, .wide = true, .shippedTable = true});
+            check(text == "hôm trước đi\n", "Space slip: Enter leaves the last word to its own fix" + name, text);
             text = typeGuessingInApp(reports, mode, "nguoif wddi \bchowi ", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
             check(text == "nguoif wddi chơi ", "Space slip: words put back stay through the next word" + name, text);
             if (mode == ngosen::Mode::Preedit) {

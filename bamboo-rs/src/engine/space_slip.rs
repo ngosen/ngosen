@@ -122,10 +122,12 @@ impl BambooEngine {
         self.space_slip.undo = None;
     }
 
-    /// A macro of the user's own may begin with `key`, which waits for the word to end.
+    /// A macro of the user's own or a chat abbreviation may begin with `key`, which waits for
+    /// the word to end.
     fn starts_macro(&self, key: char) -> bool {
-        self.macro_enabled
-            && (self.macro_table.entries()).any(|(k, _)| k.to_lowercase().starts_with(key))
+        let own = self.macro_enabled
+            && (self.macro_table.entries()).any(|(k, _)| k.to_lowercase().starts_with(key));
+        own || self.shorthand.may_start_with(key)
     }
 
     /// Settings changed: putting a move back would bring back the old ones with it.
@@ -454,10 +456,8 @@ impl BambooEngine {
             back.process_key_event(undo.key, undo.state);
         }
         back.space_slip.busy = false;
-        // A guess the key makes again would change the words put back.
-        if back.has_field_change()
-            && let Some(d) = back.diacritics_mut()
-        {
+        // Guesses from here on would change the words put back.
+        if let Some(d) = back.diacritics_mut() {
             d.drop_run();
         }
         let commit = std::mem::take(&mut back.commit_text);

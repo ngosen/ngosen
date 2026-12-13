@@ -279,3 +279,25 @@ fn rebuilding_the_preedit_ends_the_undo() {
     t.rebuild("test");
     assert_eq!(t.undo_space_slip(), None);
 }
+
+#[test]
+fn a_chat_abbreviation_the_key_may_start_waits_for_the_word() {
+    let dir = TempDir::new("slip-shorthand");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc sx ");
+    assert_eq!(text, "truowc sản xuất ");
+}
+
+#[test]
+fn setting_the_same_store_again_keeps_the_undo() {
+    let dir = TempDir::new("slip-same-store");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    t.set_store(Some(&store));
+    assert!(t.undo_space_slip().is_some());
+}

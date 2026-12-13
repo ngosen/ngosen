@@ -546,6 +546,10 @@ namespace {
             bool learnedAround = false;
             typeGuessingInApp(reports, mode, "hoom truowc sddi.", {.learned = &learnedAround});
             check(learnedAround, "Space slip: a key that ends the sentence still learns the words around" + name, "nothing learned");
+            text = typeGuessingInApp(reports, mode, "nguoif wddi\n", {.quirks = {.showsEnter = true}});
+            check(text == "người đi\n", "Space slip: Enter ends the next word like Space" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi \bchowi ", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
+            check(text == "nguoif wddi chơi ", "Space slip: words put back stay through the next word" + name, text);
             text = typeGuessingInApp(reports, mode, "biet sao ");
             check(text == "biet sao ", "Space slip: words typed without marks stay" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.

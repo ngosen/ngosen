@@ -61,11 +61,14 @@ namespace ngosen {
             const uintptr_t engine = NewCustomEngine(charArray.data(), engine_->dictionary(), engine_->macroTable());
             EngineSetEnglishWords(engine, engine_->englishWords());
             EngineSetKeepGuard(engine, engine_->keepWords());
+            EngineSetMovesSlippedKeys(engine, 0);
             return engine;
         }
         const uintptr_t engine = NewEngine(engine_->options().inputMethod.data(), engine_->dictionary(), engine_->macroTable());
         EngineSetEnglishWords(engine, engine_->englishWords());
         EngineSetKeepGuard(engine, engine_->keepWords());
+        // Keys move across a Space only where a key just typed is handled, which applies the change.
+        EngineSetMovesSlippedKeys(engine, 0);
         return engine;
     }
 
@@ -244,6 +247,7 @@ namespace ngosen {
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
         if (engineTook)
             keyEvent.accept();
         if (auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()))) {
@@ -500,6 +504,7 @@ namespace ngosen {
             dropSelectedGuesses(host_->surrounding());
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {

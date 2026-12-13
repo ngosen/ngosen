@@ -669,7 +669,6 @@ impl Typing {
     /// punctuation or Enter follows it, even after its Space; words before it never do, so a typo
     /// only the next word would show stays. Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {
-        self.engine.forget_slip_undo();
         // Setting it again, as a settings refresh may, must keep the sentence being guessed.
         let same = match (store, &self.store) {
             (Some(new), Some(old)) => Arc::ptr_eq(&new.0, &old.0),
@@ -679,6 +678,7 @@ impl Typing {
         if same {
             return;
         }
+        self.engine.forget_slip_undo();
         match store {
             Some(store) => {
                 let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);

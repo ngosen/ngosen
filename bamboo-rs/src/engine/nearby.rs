@@ -778,7 +778,10 @@ impl BambooEngine {
         let mut alone = self.typing_alone();
         let mut words: BTreeMap<String, Slip> = BTreeMap::new();
         for (keys, slip) in slips {
-            if let Some(word) = alone.word_typed(&keys) {
+            // Keys that took marks away (z, a tone key typed twice) ask for the word bare; read
+            // as a word without marks it would stand for every spelling of it.
+            let bare = |word: &String| without_diacritics(word) == *word && *word != keys;
+            if let Some(word) = alone.word_typed(&keys).filter(|w| !bare(w)) {
                 let least = words.entry(word).or_insert(slip);
                 *least = least.cheaper(slip);
             }

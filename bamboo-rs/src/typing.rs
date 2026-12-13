@@ -722,6 +722,27 @@ impl Typing {
         self.engine.slip_offer()
     }
 
+    /// Whether a word that fixing leaves as typed, too close to call between the words it may be,
+    /// offers them; off by default. See `BambooEngine::set_slip_choosing`.
+    pub fn set_slip_choosing(&mut self, on: bool) {
+        self.engine.set_slip_choosing(on);
+    }
+
+    /// Right after the key that committed such a word, the words offered for it, best first: what
+    /// the field shows from that word to the cursor, and what it would show instead. Empty on any
+    /// later key. Showing them changes nothing.
+    pub fn slip_choices(&self) -> Vec<(String, String)> {
+        self.engine.slip_choices()
+    }
+
+    /// For a tap on choice `i`: makes it, and returns the same pair as `slip_choices` gave. If the
+    /// field ends with the old text, replace it with the new one; otherwise call `edit_dropped`.
+    pub fn take_slip_choice(&mut self, i: usize) -> Option<(String, String)> {
+        let taken = self.engine.take_slip_choice(i)?;
+        self.dropped = None;
+        Some(taken)
+    }
+
     /// For a tap on the offer: makes the fix, and returns the same pair as `slip_offer`. If the
     /// field ends with the old text, replace it with the new one; otherwise call `edit_dropped`.
     pub fn take_slip_offer(&mut self) -> Option<(String, String)> {

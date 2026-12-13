@@ -644,6 +644,7 @@ mod peek {
     }
 }
 
+mod choices;
 mod corrections;
 mod expand;
 mod fixing;

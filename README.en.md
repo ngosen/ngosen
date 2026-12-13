@@ -439,7 +439,8 @@ dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.f
 #### Add Ngó Sen to the input method list by hand
 
 Edit the profile by hand when `fcitx5-configtool` is missing or opens no input method editor: the
-`fcitx5` package ships that command, but it needs `fcitx5-config-qt` to open one.
+`fcitx5` package ships that command, but it opens one only with an editor such as `fcitx5-config-qt` or,
+on KDE, `kde-config-fcitx5`.
 
 The profile is `~/.config/fcitx5/profile`, or `$XDG_CONFIG_HOME/fcitx5/profile` if your session sets
 `XDG_CONFIG_HOME`. fcitx5 writes it back when it exits, so stop it first and wait until it has quit:
@@ -476,9 +477,10 @@ with `Name=ngosen` and an empty `Layout=`, where `N` is the next number in that 
 `DefaultIM=ngosen` in that `[Groups/G]` section.
 
 Start fcitx5 again with `fcitx5 -d`, or on KDE Wayland log out and back in. If you added Ngó Sen to an
-existing group, fcitx5 starts on the group's first input method: click into a text field, and if the input
-method icon does not show Ngó Sen, press fcitx5's trigger key (Ctrl+Space by default), which turns on
-`DefaultIM`, now Ngó Sen. If it already shows Ngó Sen, do not press it: it switches back to the keyboard.
+existing group, fcitx5 starts on the group's first input method. Click into a terminal that uses fcitx5
+and run `fcitx5-remote -n`, which prints the input method in use (`ngosen` is Ngó Sen); this works
+without a tray icon. If it is not `ngosen`, press fcitx5's trigger key (Ctrl+Space by default), which turns
+on `DefaultIM`, now Ngó Sen. If it is, do not press it: it switches back to the keyboard.
 
 `ngosen-check --settings` shows the English/Vietnamese switch key under `ToggleKey`; a new install uses
 Ctrl+Shift.

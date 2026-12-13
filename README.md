@@ -540,8 +540,9 @@ dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.f
 
 #### Thêm Ngó Sen vào danh sách bộ gõ bằng tay
 
-Bạn sửa profile bằng tay khi máy thiếu `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ. Gói
-`fcitx5` có sẵn lệnh, nhưng cần `fcitx5-config-qt` để mở cửa sổ.
+Bạn sửa profile bằng tay nếu máy thiếu `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ.
+Gói `fcitx5` có sẵn lệnh này. Để mở cửa sổ, lệnh cần một trình chỉnh như `fcitx5-config-qt` hoặc
+`kde-config-fcitx5` trên KDE.
 
 Mở `~/.config/fcitx5/profile` (hoặc `$XDG_CONFIG_HOME/fcitx5/profile` nếu phiên đăng nhập đặt biến đó). fcitx5
 ghi lại profile khi thoát, nên bạn chạy các lệnh sau và đợi fcitx5 thoát hẳn rồi mới sửa.
@@ -577,10 +578,14 @@ Nếu profile có bộ gõ khác như Mozc hoặc có hai bàn phím, lấy tên
 `[Groups/G/Items/N]` với `Name=ngosen` và để trống `Layout=`. `N` là số mục kế tiếp trong group.
 Đặt `DefaultIM=ngosen` trong chính `[Groups/G]` đó.
 
-Bật lại bằng `fcitx5 -d`. Trên KDE Wayland, đăng xuất rồi đăng nhập lại. Nếu bạn vừa thêm Ngó Sen vào group có
-sẵn, fcitx5 khởi động ở bộ gõ đầu group. Bấm vào ô chữ trong app và xem biểu tượng bộ gõ. Nếu ô chữ chưa dùng
-Ngó Sen, bấm phím bật của fcitx5 (mặc định `Ctrl+Space`). fcitx5 sẽ chuyển sang Ngó Sen vì bạn đã đặt
-`DefaultIM=ngosen`. Nếu ô chữ đang dùng Ngó Sen thì đừng bấm, vì phím đó sẽ chuyển về bàn phím.
+Bật lại bằng `fcitx5 -d`. Trên KDE Wayland, đăng xuất rồi đăng nhập lại. Nếu bạn vừa thêm Ngó Sen vào group
+có sẵn, fcitx5 khởi động ở bộ gõ đầu group.
+
+Bấm vào một terminal dùng fcitx5 rồi chạy `fcitx5-remote -n`. Lệnh in tên bộ gõ đang dùng (`ngosen` là
+Ngó Sen). Cách này dùng được cả khi bạn không có khay để xem biểu tượng bộ gõ.
+
+Nếu tên bộ gõ chưa là `ngosen`, bấm phím bật của fcitx5 (mặc định `Ctrl+Space`). fcitx5 sẽ chuyển sang
+Ngó Sen vì bạn đã đặt `DefaultIM=ngosen`. Nếu đang là `ngosen` thì đừng bấm, vì phím đó sẽ chuyển về bàn phím.
 
 Chạy `ngosen-check --settings` để xem phím chuyển Anh/Việt ở khoá `ToggleKey`. Cài mới dùng `Ctrl+Shift`.
 

@@ -30,10 +30,20 @@ Build Ngó Sen không cần Qt hay GTK. Khi cài, tệp Python của cửa sổ 
 Thiếu thư viện giao diện, bạn vẫn gõ được và vẫn chạy được `ngosen-check`. Lúc đó, `fcitx5-ngosen-settings`
 chỉ báo đường dẫn tới file config.
 
-Cửa sổ cài đặt khác với module để app gõ được. App GTK và Qt trên X11 hoặc XWayland gõ qua `fcitx5-gtk` và
-`fcitx5-qt`. App Wayland gốc chạy trên compositor hỗ trợ giao thức nhập liệu (Sway, Hyprland,
-KDE Wayland) thường không cần các module này. Chỉ cài gói cho loại app bạn dùng, ví dụ
-`sudo pacman -S --needed fcitx5-gtk`.
+Cửa sổ cài đặt và module giúp app gõ được là hai phần riêng. App GTK và Qt trên X11 hoặc XWayland gõ qua
+`fcitx5-gtk` và `fcitx5-qt` tương ứng. App GTK chạy trực tiếp trên Wayland và app Qt trên KDE Wayland
+thường không cần các module này.
+
+Trên Sway, Hyprland và niri, app Qt (nhất là Qt 5) cần `fcitx5-qt` và các biến môi trường.
+Bạn chạy hai lệnh sau để đặt các biến đó.
+
+```sh
+mkdir -p ~/.config/environment.d
+printf 'QT_IM_MODULE=fcitx\nQT_IM_MODULES=fcitx;wayland\nXMODIFIERS=@im=fcitx\n' > ~/.config/environment.d/90-ngosen.conf
+```
+
+Sau đó, bạn đăng xuất rồi đăng nhập lại. Chỉ cài gói cho loại app bạn dùng, ví dụ
+`sudo pacman -S --needed fcitx5-qt`.
 
 Muốn mở cửa sổ cài đặt thì chạy một trong hai lệnh dưới đây.
 
@@ -56,8 +66,8 @@ sudo cmake --install build
 ```
 
 Trên Fedora và openSUSE dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
-Trên Debian và Ubuntu dùng `-DCMAKE_INSTALL_LIBDIR=lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)`, vì fcitx5
-ở đó tìm addon trong thư mục như `/usr/lib/x86_64-linux-gnu/fcitx5`.
+Trên Debian và Ubuntu, bỏ hẳn `-DCMAKE_INSTALL_LIBDIR=...`. CMake tự chọn thư mục multiarch như
+`/usr/lib/x86_64-linux-gnu`, nơi fcitx5 tìm addon.
 
 **4. Máy từng chạy máy chủ nền của Ngó Sen bản cũ:** tắt nó và xoá các tệp nó để lại, vì
 `cmake --install` chỉ thêm tệp chứ không xoá. Máy chưa từng cài thì bỏ qua bước này.

@@ -1,201 +1,304 @@
-# Every key of ~/.config/fcitx5/conf/ngosen.conf with its default value.
-# Written by test/default-config-example.cpp from the defaults in src/ngosen-config.h;
-# run that test with NGOSEN_RECORD_UPDATE=1 after changing an option.
+# Every key of ~/.config/fcitx5/conf/ngosen.conf with the value a new install starts with.
+# Written by test/default-config-example.cpp from the code's defaults; run that test with
+# NGOSEN_RECORD_UPDATE=1 after changing an option.
 # Some keys are state Ngó Sen keeps for itself, such as SettingsVersion.
 
-# Mode (one of: OFF, Sen, Preedit)
+# Mode
+# Values: "OFF", "Sen", "Preedit"
 Mode=Sen
+
 # Input Method
+# Values: "Telex", "VNI", "Telex + VNI", "Telex + VNI + VIQR", "VIQR", "Microsoft layout", "VNI Bàn phím tiếng Pháp", "Custom"
 InputMethod=Telex
+
 # Output Charset
+# Values: "Unicode", "BKHCM 1", "BKHCM 2", "NCR Decimal", "NCR Hex", "TCVN3 (ABC)", "UTF-8", "Unicode C string Decimal", "Unicode C string Hex", "Unicode tổ hợp", "VIQR", "VISCII", "VNI Windows", "VPS", "Vietware Full", "Vietware X", "Windows 1258 codepage"
 OutputCharset=Unicode
-# Switch Applies To (one of: All apps, Each app)
+
+# Switch Applies To
+# Values: "All apps", "Each app"
 ToggleScope="All apps"
-# Vietnamese On
-VietnameseOn=False
-# Settings Version
-SettingsVersion=0
-# Learning Announced
+
+VietnameseOn=True
+
+SettingsVersion=5
+
 LearningAnnounced=False
-# Chat Abbreviations Announced
+
 ChatShorthandAnnounced=False
-# Announced Version
+
 AnnouncedVersion=
+
 # Cycle Mode Hotkey
 CycleModeKey=
+
 # Convert Selected Text Hotkey
 ConvertKey=
+
 # Convert From
+# Values: "Unicode", "BKHCM 1", "BKHCM 2", "NCR Decimal", "NCR Hex", "TCVN3 (ABC)", "UTF-8", "Unicode C string Decimal", "Unicode C string Hex", "Unicode tổ hợp", "VIQR", "VISCII", "VNI Windows", "VPS", "Vietware Full", "Vietware X", "Windows 1258 codepage"
 ConvertFrom="TCVN3 (ABC)"
+
 # Convert To
+# Values: "Unicode", "BKHCM 1", "BKHCM 2", "NCR Decimal", "NCR Hex", "TCVN3 (ABC)", "UTF-8", "Unicode C string Decimal", "Unicode C string Hex", "Unicode tổ hợp", "VIQR", "VISCII", "VNI Windows", "VPS", "Vietware Full", "Vietware X", "Windows 1258 codepage"
 ConvertTo=Unicode
-# Letter Case (one of: Keep, UPPER CASE, lower case, Sentence case, Title Case)
+
+# Letter Case
+# Values: "Keep", "UPPER CASE", "lower case", "Sentence case", "Title Case"
 ConvertCase=Keep
+
 # Remove Diacritics
 ConvertStripDiacritics=False
-# Type w to Produce ư (one of: Disabled, Non-Start, Everywhere)
+
+# Type w to Produce ư
+# Values: "Disabled", "Non-Start", "Everywhere"
 W2U=Non-Start
-# Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư (one of: Disabled, Non-Start, Everywhere)
+
+# Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư
+# Values: "Disabled", "Non-Start", "Everywhere"
 BracketTransform=Disabled
+
 # Enable Macro
 EnableMacro=True
+
 # Capitalize Macro
 CapitalizeMacro=True
+
 # Expand chat abbreviations
 ChatShorthand=True
+
 # Also in terminals, with slip fixes
 ChatShorthandInTerminals=False
-# Key to Keep the Word as Typed (one of: Disabled, Shift, Ctrl, Alt)
+
+# Key to Keep the Word as Typed
+# Values: "Disabled", "Shift", "Ctrl", "Alt"
 LockWordModifier=Ctrl
+
 # Auto capitalize after sentence-ending punctuation (. ! ? Enter)
 AutoCapitalizeAfterPunctuation=False
+
 # Capitalize the first letter of the text or of a line
 CapitalizeStartOfText=False
+
 # Double Space to Period
 DoubleSpaceToPeriod=False
+
 # Double Hyphen to Em-Dash (--)
 DoubleHyphenToEmDash=False
-# Retype text typed before switching on
+
 RetypeAfterSwitch=True
+
 # Change the tone of a selected word
 RetoneSelection=True
+
 # Type a word that starts with / as is
 RawWordAfterSlash=True
+
 # Add marks to words typed without them
 GuessDiacritics=False
+
 # Fix mistyped words
 FixTypos=True
+
 # Fix words two or three keys off too (experiment)
 WideFixing=False
-# How boldly to fix (one of: Cautious, Medium, Strong)
+
+# How boldly to fix
+# Values: "Cautious", "Medium", "Strong"
 GuessFixStrength=Cautious
+
 # Guess in terminals too
 GuessInTerminals=False
+
 # Know sayings and old verse
 GuessSayings=False
+
 # Learn from what you type
 LearnDiacritics=True
-# Keep a word as typed once put back (one of: Once, Two times, Three times)
+
+# Keep a word as typed once put back
+# Values: "Once", "Two times", "Three times"
 KeepAfter="Two times"
-# Phrase suggestions (one of: Off, 2 words, 3 words (experimental))
+
+# Phrase suggestions
+# Values: "Off", "2 words", "3 words (experimental)"
 WordPhrases="2 words"
+
 # Suggest emoji while typing
 EmojiSuggestions=True
+
 # Yahoo Messenger emoticons
 YahooEmoticons=True
+
 # Built-in keywords
 EmojiBuiltinWords=False
+
 # English keywords
 EnglishEmojiKeywords=True
-# Put a picked emoji (one of: After the word, Instead of the word)
+
+# Put a picked emoji
+# Values: "After the word", "Instead of the word"
 EmojiPlacement="After the word"
-# Offer emoji (one of: After each word, At the end of a sentence)
+
+# Offer emoji
+# Values: "After each word", "At the end of a sentence"
 EmojiOfferAt="At the end of a sentence"
-# Keys to pick an emoji (one of: ; the first, Tab the second, Tab the first, ; the second, ; the first, Tab the first, Tab numbers them, then a digit)
+
+# Keys to pick an emoji
+# Values: "; the first, Tab the second", "Tab the first, ; the second", "; the first", "Tab the first", "Tab numbers them, then a digit"
 EmojiPickKeys="; the first, Tab the second"
-# Most emoji shown (one of: 1, 2, 3, 4, 5)
+
+# Most emoji shown
+# Values: "1", "2", "3", "4", "5"
 EmojiShown=5
+
 # Auto Restore Invalid Words
 AutoNonVnRestore=True
+
 # Use oà, uý (Instead Of òa, úy)
 ModernStyle=True
+
 # Allow Type With More Freedom
 FreeMarking=True
+
 # Allow dd To Produce đ When Auto Restore Invalid Words Is On
 DdFreeStyle=True
+
 # Backspace Removes the Tone Mark
 BackspaceRemovesTone=False
-# Experiment: after forwarded backspaces, wait for the surrounding-text event instead of sleeping
+
 WaitSurroundingEvent=True
-# Experiment: timeout (ms) for that wait
+
 WaitSurroundingTimeoutMs=50
-# Experiment: shorter timeout (ms) used after two consecutive timeouts without a matching event
+
 WaitSurroundingShortMs=40
-# Experiment: when the app's snapshot is frozen during deletion, stop waiting and re-probe once every N replacements
+
 WaitSurroundingProbeEvery=4
-# Experiment: select with Shift+Left and type over it in the Messenger composer
+
 MessengerSelectOvertype=True
-# Experiment: in a field whose checks go unanswered, wait for its copy of the text again every few replacements
+
 CopyWaitRecovery=True
-# Experiment: while replaying queued keys, change text not yet sent instead of deleting it
+
 FoldReplayReplacement=True
-# Experiment: a snapshot identical to the one at send time counts as done only after this many ms per backspace
+
 WaitSurroundingMinPerKeyMs=8
-# Tray Icon Size (one of: Normal, Large)
+
+# Tray Icon Size
+# Values: "Normal", "Large"
 TrayIconSize=Normal
-# Tray Icon Shows (one of: Colour icon, V / E, vi / en, Custom image)
+
+# Tray Icon Shows
+# Values: "Colour icon", "V / E", "vi / en", "Custom image"
 TrayIconKind="Colour icon"
+
 # Tray image for Vietnamese
 TrayImageVietnamese=
+
 # Tray image for English
 TrayImageEnglish=
+
 # Show Input Method in the tray menu
 ShowMenuInputMethod=True
+
 # Show Charset in the tray menu
 ShowMenuCharset=True
+
 # Show Macro in the tray menu
 ShowMenuMacro=True
+
 # Show Capitalize Macro in the tray menu
 ShowMenuCapitalizeMacro=True
+
 # Show Auto Capitalize in the tray menu
 ShowMenuAutoCapitalize=True
+
 # Show Auto Restore Invalid Words in the tray menu
 ShowMenuAutoRestore=True
+
 # Show Custom Dictionary in the tray menu
 ShowMenuDictionary=True
+
 # Custom Dictionary
 EnableDictionary=False
+
 # Custom Keymap
 EnableCustomKeymap=False
+
 # Show Sen
 ShowModeSen=True
+
 # Shortcut for Sen
 ShortcutSen=1
+
 # Show Preedit
 ShowModePreedit=True
+
 # Shortcut for Preedit
 ShortcutPreedit=q
+
 # Show emoji suggestions
 ShowModeEmoji=True
+
 # Shortcut for emoji suggestions
 ShortcutEmoji=w
+
 # Show word suggestions
 ShowModeSuggest=True
+
 # Shortcut for word suggestions
 ShortcutSuggest=g
+
 # Show teencode
 ShowModeTeencode=True
+
 # Shortcut for teencode
 ShortcutTeencode=t
+
 # Show OFF
 ShowModeOff=True
+
 # Shortcut for OFF
 ShortcutOff=e
+
 # Show Vim mode
 ShowModeVim=True
+
 # Shortcut for Vim mode
 ShortcutVim=v
+
 # Allow Macro in Off Mode
 EnableMacroInOffMode=False
+
 # Mode Order
 ModeOrder=Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim
-# Time Format ($TIME in macro) (one of: %H:%M, %H:%M:%S, %I:%M:%S %p, %I:%M %p, )
+
+# Time Format ($TIME in macro)
+# Values: "%H:%M", "%H:%M:%S", "%I:%M:%S %p", "%I:%M %p", ""
 TimeFormat=%H:%M
-# Date Format ($DATE in macro) (one of: %d/%m/%Y, %m/%d/%Y, %Y-%m-%d, %d/%m/%y, %y-%m-%d, )
+
+# Date Format ($DATE in macro)
+# Values: "%d/%m/%Y", "%m/%d/%Y", "%Y-%m-%d", "%d/%m/%y", "%y-%m-%d", ""
 DateFormat=%d/%m/%Y
-# Icon Color (one of: Auto, Light, Dark)
+
+# Icon Color
+# Values: "Auto", "Light", "Dark"
 IconTheme=Auto
-# Interface Language (one of: Vietnamese, English)
+
+# Interface Language
+# Values: "Vietnamese", "English"
 UiLanguage=Vietnamese
-# Settings Window (one of: Auto, Qt, GTK)
+
+# Settings Window
+# Values: "Auto", "Qt", "GTK"
 SettingsToolkit=Auto
 
+# Switch Between English and Vietnamese
 [ToggleKey]
 0=Control+Shift_L
 1=Control+Shift_R
 2=Shift+Control_L
 3=Shift+Control_R
 
+# Mode Menu Hotkey
 [ModeMenuKey]
 0=grave
-

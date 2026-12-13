@@ -653,6 +653,12 @@ impl BambooEngine {
         }
     }
 
+    /// Whether `word` is a chat abbreviation the user keeps as typed, which shows as the table
+    /// writes it (đky). A macro of the user's own on the keys typed comes first.
+    fn kept_abbreviation(&self, word: &str) -> bool {
+        !self.is_own_macro(&self.raw_text()) && self.shorthand.keeps(word)
+    }
+
     /// What the user typed over `word` with often enough. One in capitals is left alone.
     fn correction_text(&self, word: &str) -> Option<String> {
         // Backspace gives a correction back by rebuilding the word, which only Unicode allows.
@@ -753,10 +759,6 @@ impl BambooEngine {
             return false;
         }
         if self.is_own_macro(&self.last_spaced_word()) {
-            return false;
-        }
-        // An abbreviation the user keeps as typed shows as the chat table writes it: đky.
-        if self.shorthand.keeps(vn_seq) {
             return false;
         }
         // dd stays đ even outside Vietnamese words, since abbreviations use it a lot.
@@ -923,7 +925,9 @@ impl BambooEngine {
         }
         let word = self.word_facts();
         // A chat abbreviation shows as its letters, while the keys after it compose as without it.
-        let abbreviation = self.abbreviation_text(&self.last_spaced_word()).is_some();
+        let spaced = self.last_spaced_word();
+        let abbreviation =
+            self.abbreviation_text(&spaced).is_some() || self.kept_abbreviation(&spaced);
         let as_typed = self.keep_keys_until_next_key
             || self.keys_start_english_over_name(&word)
             || !abbreviation

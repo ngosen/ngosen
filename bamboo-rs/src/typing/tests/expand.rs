@@ -454,3 +454,46 @@ fn an_abbreviation_kept_as_typed_keeps_its_dd() {
     shorthand.keep_as_typed("đky").unwrap();
     assert_eq!(ddky(), "đky ");
 }
+
+#[test]
+fn a_kept_abbreviation_keeps_its_dd_only_as_a_whole_word() {
+    let shorthand = ChatShorthand::open(None);
+    shorthand.keep_as_typed("đky").unwrap();
+    let typed_with = |method: &str, input: &str, dd_free: bool, macros: &[(&str, &str)]| {
+        let mut t = named(method);
+        t.set_shorthand(Some(&shorthand));
+        t.engine.dd_free_style = dd_free;
+        t.set_macros(Some(&Macros::new(macros.iter().copied(), false)));
+        typed(&mut t, input)
+    };
+    for (method, dd) in [("Telex", "dd"), ("VNI", "d9")] {
+        for dd_free in [true, false] {
+            for end in [" ", ", "] {
+                let input = format!("{dd}ky{end}");
+                assert_eq!(
+                    typed_with(method, &input, dd_free, &[]),
+                    format!("đky{end}"),
+                    "{method} {dd_free}"
+                );
+            }
+        }
+        // The user's own macro comes before the chat table, kept or not.
+        let keys = format!("{dd}ky");
+        assert_eq!(
+            typed_with(method, &format!("{keys} "), true, &[(&keys, "EXPANDED")]),
+            "EXPANDED ",
+            "{method}"
+        );
+    }
+    for input in ["ddky42 ", "a0ddky "] {
+        assert_eq!(typed_with("Telex", input, true, &[]), input);
+    }
+    // Keeping it only stops the expansion: before @ it shows as đky does when not kept.
+    let not_kept = ChatShorthand::open(None);
+    let mut t = telex();
+    t.set_shorthand(Some(&not_kept));
+    assert_eq!(
+        typed_with("Telex", "ddky@x.com ", true, &[]),
+        typed(&mut t, "ddky@x.com ")
+    );
+}

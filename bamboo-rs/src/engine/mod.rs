@@ -2535,7 +2535,8 @@ impl BambooEngine {
         !tail.is_empty() && tail.iter().all(|&c| c == last)
     }
 
-    /// What a key that ends the word turns a kept word into: two words when the keys after it type one
+    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
+    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
@@ -2546,6 +2547,9 @@ impl BambooEngine {
             || self.has_stretched_tail(kept, shown)
         {
             return None;
+        }
+        if let Some(word) = self.touched_whole_word() {
+            return Some(word);
         }
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);

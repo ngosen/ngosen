@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trên Android, chữ gõ chạm lệch sang phím bên cạnh không còn bị tách làm hai khi bấm cách: `ngọy` với `y` chạm sát
+  `t` thành `ngọt`, không thành `ngọ y`
+  ([#1357](https://github.com/ngosen/ngosen/pull/1357)).
 - README và trang Gợi ý chữ trong cửa sổ cài đặt ghi đúng là Gợi ý chữ chạy khi bật Đoán dấu hoặc Sửa chữ gõ sai,
   thay vì chỉ ghi "cần bật Đoán dấu". (#1353)
 

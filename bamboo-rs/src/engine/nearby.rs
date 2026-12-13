@@ -657,6 +657,43 @@ impl BambooEngine {
         self.words_of(near)
     }
 
+    /// The dictionary word the keys of the word type with one key swapped for another its touch
+    /// may have meant, the likeliest touch first. A key that ends a kept word asks before splitting it: `y`
+    /// tapped beside `t` in `ngojy` is more likely ngọt than ngọ then y.
+    pub(crate) fn touched_whole_word(&self) -> Option<String> {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        if keys.len() != self.taps.len() {
+            return None;
+        }
+        let mut best: Option<(f64, String)> = None;
+        for (i, near) in self.taps.iter().enumerate() {
+            for &(key, odds) in near.iter().flatten() {
+                let meant = key as char;
+                if odds < MIN_TOUCH_ODDS
+                    || meant.eq_ignore_ascii_case(&keys[i])
+                    || best.as_ref().is_some_and(|(most, _)| odds <= *most)
+                {
+                    continue;
+                }
+                let mut swapped = keys.clone();
+                swapped[i] = match keys[i].is_uppercase() {
+                    true => meant.to_ascii_uppercase(),
+                    false => meant,
+                };
+                let typed = self.typed_alone(swapped);
+                let text = typed.get_processed_str(OutputOptions::NONE);
+                let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
+                if whole
+                    && typed.is_vietnamese_word()
+                    && self.dictionary.contains(&text.to_lowercase())
+                {
+                    best = Some((odds, text));
+                }
+            }
+        }
+        best.map(|(_, word)| word)
+    }
+
     /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that
     /// keys two or three slips away would have typed.
     pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {

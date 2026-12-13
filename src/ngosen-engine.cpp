@@ -2257,7 +2257,7 @@ namespace fcitx {
             {"Sen", {NgoSenMode::Sen, _("Sen"), getShortcut(*config_.shortcutSen), *config_.showModeSen}},
             {"Preedit", {NgoSenMode::Preedit, _("Preedit"), getShortcut(*config_.shortcutPreedit), *config_.showModePreedit}},
             {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, false, true}},
-            // Hidden while Đoán dấu is off: the words come from it.
+            // Hidden while Đoán dấu and typo fixing are off: the words come from their dictionary.
             {"Suggest",
              {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && (*config_.guessDiacritics || *config_.fixTypos), false,
               false, false, true}},

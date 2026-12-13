@@ -77,6 +77,9 @@ pub struct Slip {
     pub no_onset: bool,
     /// The bonus a dearer touch to the same word still earns once its extra cost is paid.
     pub carried: f64,
+    /// A tone key typed where no syllable goes on, swapped for its neighbour: the key that broke
+    /// the word is the likeliest slip.
+    pub mends: bool,
 }
 
 impl Slip {
@@ -89,6 +92,7 @@ impl Slip {
             touched: false,
             no_onset: false,
             carried: 0.0,
+            mends: false,
         }
     }
 
@@ -108,6 +112,7 @@ impl Slip {
             touched: false,
             no_onset: false,
             carried: 0.0,
+            mends: false,
         }
     }
 
@@ -135,6 +140,14 @@ impl Slip {
     /// The slip to keep for a word two slips lead to. A touch costs less than its bonus, so it
     /// beats a slip with none; a key beside its neighbour has one only at a bold margin.
     fn cheaper(self, other: Slip) -> Slip {
+        // Two spellings of one word (luoon, lwoon) keep the repair either of them makes.
+        Slip {
+            mends: self.mends || other.mends,
+            ..self.cheaper_slip(other)
+        }
+    }
+
+    fn cheaper_slip(self, other: Slip) -> Slip {
         let plain = |s: &Slip| !(s.swapped || s.touched);
         if self.touched && plain(&other) {
             return self;
@@ -161,6 +174,7 @@ impl Slip {
                 touched: self.touched || other.touched,
                 no_onset: self.no_onset || other.no_onset,
                 carried: self.carried.max(other.carried),
+                mends: self.mends || other.mends,
             },
         }
     }
@@ -175,6 +189,23 @@ pub struct WordNear {
 
 /// The keys that add a mark to the letters typed before them: a tone, or w for a horn or breve.
 const MARK_KEYS: &[u8] = b"sfrxjw";
+
+/// The fewest keys whose broken onset is taken as a slip: shorter ones are mostly commands and
+/// abbreviations typed as meant (df, src).
+const MEND_LEAST_KEYS: usize = 4;
+
+/// The keys a syllable starts with before its vowel, typed in Telex.
+const ONSETS: &[&str] = &[
+    "b", "c", "ch", "d", "dd", "g", "gh", "h", "k", "kh", "l", "m", "n", "ng", "ngh", "nh", "p",
+    "ph", "q", "qu", "r", "s", "t", "th", "tr", "v", "x", "kr",
+];
+
+/// Whether `keys[i]` is a tone key that breaks the syllable: typed after keys that start one,
+/// before any vowel, where no onset goes on (the s of cswsn, the f of fipj).
+fn breaks_onset(keys: &[u8], i: usize) -> bool {
+    let onset = |k: &[u8]| k.is_empty() || ONSETS.iter().any(|o| o.as_bytes() == k);
+    b"sfrxj".contains(&keys[i]) && onset(&keys[..i]) && !onset(&keys[..=i])
+}
 
 /// Every further key of a word is some ten more key strings to type through the engine, and no
 /// syllable takes more keys than this, even with one too many.
@@ -206,6 +237,7 @@ fn extra_key(prev: Option<u8>, here: u8, next: Option<u8>) -> Slip {
         touched: false,
         no_onset: false,
         carried: 0.0,
+        mends: false,
     }
 }
 
@@ -234,8 +266,13 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
                 b"ao".contains(&p) && [here, key].contains(&p) && [here, key].contains(&b'w')
             })
         };
+        let mends = typed.len() >= MEND_LEAST_KEYS && breaks_onset(typed, i);
         for key in (b'a'..=b'z').filter(|&k| k != here && (near(k, here) || marks(k))) {
-            add([before, &[key], rest].concat(), Slip::easy());
+            let slip = Slip {
+                mends,
+                ..Slip::easy()
+            };
+            add([before, &[key], rest].concat(), slip);
         }
         add([before, rest].concat(), extra_key(prev, here, next));
         if let Some(next) = next.filter(|&n| n != here) {
@@ -596,6 +633,10 @@ impl BambooEngine {
                 slip.no_onset = slip.touched;
             }
         }
+        // A touch near the key that broke the word confirms that slip; one far from it does not.
+        for (keys, slip) in &mut touched {
+            slip.mends = slip.touched && slips.iter().any(|(k, s)| k == keys && s.mends);
+        }
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
@@ -619,8 +660,14 @@ impl BambooEngine {
     /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that
     /// keys two or three slips away would have typed.
     pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {
+        let lower = keys.to_ascii_lowercase();
+        // Under wide fixing a word on the keep list (frap, fraps) is meant as typed, however its
+        // onset reads.
+        if table.is_some() && self.keep_guard.contains(&lower) {
+            return Vec::new();
+        }
         let mut words = self.words_near(keys);
-        let keys = keys.to_ascii_lowercase();
+        let keys = lower;
         let Some(table) = table.filter(|_| !self.english_words.contains(&keys)) else {
             return words;
         };
@@ -729,6 +776,20 @@ mod tests {
     }
 
     #[test]
+    fn a_tone_key_breaks_the_onset_only_where_none_goes_on() {
+        let breaks = |keys: &str, i| breaks_onset(keys.as_bytes(), i);
+        assert!(breaks("cswsn", 1));
+        assert!(breaks("fipj", 0));
+        assert!(breaks("nhrs", 2));
+        assert!(!breaks("sang", 0));
+        assert!(!breaks("trang", 1));
+        assert!(!breaks("cas", 2));
+        assert!(!breaks("cdwsn", 1));
+        assert!(!breaks("kreu", 1));
+        assert!(breaks("qusns", 2));
+    }
+
+    #[test]
     fn an_equally_cheap_extra_key_beside_marks_the_slip_beside() {
         let beside = Slip {
             beside: true,
@@ -757,6 +818,7 @@ mod tests {
                 touched: false,
                 no_onset: false,
                 carried: 0.0,
+                mends: false,
             },
         );
         assert!(plain.cheaper(swap).swapped);
@@ -768,6 +830,7 @@ mod tests {
             touched: false,
             no_onset: false,
             carried: 0.0,
+            mends: false,
         };
         assert!(!plain.cheaper(stray).swapped);
     }
@@ -791,6 +854,7 @@ mod tests {
                 touched: false,
                 no_onset: false,
                 carried: 0.0,
+                mends: false,
             },
         );
         for slips in [
@@ -838,6 +902,7 @@ mod tests {
             touched: false,
             no_onset: false,
             carried: 0.0,
+            mends: false,
         };
         assert_eq!(slip("retne", "trene"), Some(swapped));
         assert_eq!(slip("tenre", "trene"), Some(swapped));

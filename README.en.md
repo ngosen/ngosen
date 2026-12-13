@@ -122,8 +122,8 @@ Qt version on KDE Plasma:
   from what you type. See [What word guessing learns](#what-word-guessing-learns).
 - Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`;
   typing the shortcut in lowercase keeps the capitals you saved (`blackpink` → `BLACKPINK`).
-  On the Macros page, use "Thêm từ tệp…" (Add from a file) to import macros from Unikey, EVKey, or ibus-bamboo
-  (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file) to save a file all three can open.
+  On the Macros page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
+  (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
 - Tray menu: switch quickly between Telex and VNI, or toggle individual automatic capitalization options,

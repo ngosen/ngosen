@@ -20,10 +20,10 @@ FEATURES = [
         "version": "1.16",
         "title": N_("Import and export macros"),
         "how": N_(
-            "On the Macros page, click “Add from a file…” to import macros from Unikey, EVKey, or"
-            " ibus-bamboo, or “Save to a file…” to save a file all three can open. If the file gives"
-            " a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”."
-            " Click “Undo” to restore the previous list."
+            "On the Macros page, click “Add from a file…” (“Add…” in the GTK window) to import macros"
+            " from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all"
+            " three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless"
+            " you choose “Use the File's Text”. Click “Undo” to restore the previous list."
         ),
         "example": "",
         "target": ("page", "macros"),

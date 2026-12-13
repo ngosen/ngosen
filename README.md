@@ -484,7 +484,8 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 - **Thêm Ngó Sen vào danh sách bộ gõ:** mở “Cấu hình Fcitx 5” (`fcitx5-configtool`), tab bộ gõ, thêm
   “Ngó Sen”. Máy để ngôn ngữ tiếng Việt thì fcitx5 tự thêm ở lần chạy đầu, trừ khi fcitx5 đã có sẵn danh
   sách bộ gõ tiếng Việt của riêng nó (Arch từ fcitx5 5.1.25), hoặc cài gói RPM (Fedora, openSUSE): khi đó vẫn phải
-  thêm tay. Không có `fcitx5-configtool` thì [thêm bằng tay](#them-bang-tay).
+  thêm tay. Nếu thiếu `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ, bạn
+  [thêm bằng tay](#them-bang-tay).
 - **Khởi động lại bộ gõ** sau mỗi lần cài hoặc cập nhật: chạy `fcitx5 -rd`. Trên KDE Wayland, đăng xuất rồi
   đăng nhập lại thay cho lệnh này.
 - **GNOME:** đặt fcitx5 tự chạy khi đăng nhập và nạp biến môi trường, rồi đăng xuất và đăng nhập lại:
@@ -539,14 +540,21 @@ dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.f
 
 #### Thêm Ngó Sen vào danh sách bộ gõ bằng tay
 
-fcitx5 lưu danh sách bộ gõ trong `~/.config/fcitx5/profile`. Lệnh cài một dòng tự ghi file này. Nếu bạn tự
-build hoặc cài package mà máy không có `fcitx5-configtool`, hãy sửa profile bằng tay.
+Bạn sửa profile bằng tay nếu máy không có `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ.
+Gói `fcitx5` có sẵn lệnh này, nhưng cần thêm `fcitx5-config-qt` để mở cửa sổ.
+
+Profile nằm ở `~/.config/fcitx5/profile`. Nếu phiên đăng nhập có đặt `XDG_CONFIG_HOME`, dùng
+`$XDG_CONFIG_HOME/fcitx5/profile`.
 
 Chạy `pkill -x fcitx5` rồi đợi fcitx5 thoát hẳn mới sửa. fcitx5 ghi lại profile khi thoát, nên nếu bạn sửa
 lúc nó còn chạy thì chỗ vừa sửa sẽ bị ghi đè.
 
-Profile mẫu dưới đây chỉ có Ngó Sen. Bạn có thể chuyển Anh/Việt ngay trong Ngó Sen, nên không cần thêm
-`keyboard-us`. `Default Layout` là kiểu bàn phím, ví dụ `us`.
+Nếu chưa có profile hoặc profile chỉ có đúng một bàn phím và không có bộ gõ khác, bạn dùng mẫu dưới đây
+cho cả tệp. Nếu đã có một bàn phím, đặt `Default Layout` theo layout của bàn phím đó (`keyboard-us` thì điền `us`).
+
+Bạn có thể chuyển Anh/Việt ngay trong Ngó Sen. Nếu thêm Ngó Sen cạnh bàn phím có sẵn, Ngó Sen sẽ hiểu đây
+là máy nâng cấp từ bản cũ và dùng `Ctrl+Space` để đổi tiếng Việt. Với profile mẫu, phím đổi tiếng Việt
+là `Ctrl+Shift`.
 
 ```ini
 [Groups/0]
@@ -562,15 +570,25 @@ Layout=
 0=Default
 ```
 
-Nếu profile đã có bộ gõ khác, thêm mục `[Groups/0/Items/N]` với `Name=ngosen` và để trống `Layout=`.
-Thay `N` bằng số thứ tự kế tiếp. Muốn Ngó Sen là bộ gõ mặc định thì đổi thành `DefaultIM=ngosen`.
+Nếu profile có bộ gõ khác, chẳng hạn Mozc, hoặc có hai bàn phím, bạn thêm Ngó Sen vào group đang dùng.
+fcitx5 dùng group có tên đứng đầu `[GroupOrder]` khi khởi động. Tìm `[Groups/G]` có `Name=` trùng với tên đó
+(thường là `[Groups/0]`). Trong group này, thêm mục `[Groups/G/Items/N]` với `Name=ngosen` và để trống
+`Layout=`. Thay `N` bằng số thứ tự kế tiếp trong group.
 
 Sửa xong, chạy `fcitx5 -d` để bật lại. Riêng trên KDE Wayland, đăng xuất rồi đăng nhập lại để KWin tự chạy
 fcitx5.
 
-Nếu fcitx5 không nạp được addon Ngó Sen, ví dụ vì cài chưa xong hoặc cài sai thư mục lib, nó sẽ xoá mục
-Ngó Sen khỏi profile khi thoát. Mở lại profile xem còn dòng `Name=ngosen` không. `ngosen-check` cũng báo
-nếu thiếu mục này.
+Nếu bạn thêm Ngó Sen vào group có sẵn, fcitx5 vẫn khởi động ở bộ gõ đầu danh sách, thường là bàn phím.
+Bấm phím bật của fcitx5 (mặc định là `Ctrl+Space`) hoặc chạy `fcitx5-remote -s ngosen` để bật Ngó Sen.
+Đổi `DefaultIM=ngosen` chỉ chọn bộ gõ fcitx5 dùng khi được bật.
+
+Nếu fcitx5 không thấy addon Ngó Sen, chẳng hạn vì bạn cài vào prefix khác `/usr`, nó sẽ xoá mục `ngosen`
+khỏi profile khi thoát. Mở lại profile xem còn dòng `Name=ngosen` không. `ngosen-check` báo khi profile
+thiếu Ngó Sen.
+
+Nếu fcitx5 thấy addon mà không nạp được thư viện, chẳng hạn vì cài sai thư mục lib, profile vẫn có
+`Name=ngosen` nhưng bạn không gõ được tiếng Việt. Chạy `fcitx5 -r` trong terminal rồi đọc log để tìm
+dòng báo lỗi nạp `ngosen`.
 
 <a id="khac-phuc-su-co"></a>
 <a id="lỗi-thường-gặp"></a>

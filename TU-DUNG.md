@@ -66,8 +66,8 @@ sudo systemctl daemon-reload
 **5. Thêm bộ gõ.** Khởi động lại fcitx5 (hoặc đăng xuất rồi đăng nhập lại), mở "Fcitx5 Configuration"
 và thêm Ngó Sen. Trên KDE Wayland: System Settings → Virtual Keyboard → chọn "Fcitx 5".
 
-Nếu máy không có `fcitx5-configtool` (công cụ này cần Qt), bạn thêm Ngó Sen bằng cách sửa
-`~/.config/fcitx5/profile` theo mục [Thêm Ngó Sen vào danh sách bộ gõ bằng tay](README.md#them-bang-tay).
+Nếu máy không có `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ, bạn sửa profile
+theo mục [Thêm Ngó Sen vào danh sách bộ gõ bằng tay](README.md#them-bang-tay).
 Muốn chỉnh cài đặt Ngó Sen trong file config thì xem mục [Không cài cửa sổ cài đặt](README.md#khong-cua-so-cai-dat).
 
 **Cập nhật bản mới về sau:** trong thư mục `ngosen`, chạy `git pull`, lặp lại

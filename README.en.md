@@ -373,8 +373,8 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 - Open "Cấu hình Fcitx 5" (Fcitx5 Configuration) with `fcitx5-configtool`, go to the input method tab and
   add "Ngó Sen" to the list. If your display language is Vietnamese, fcitx5 adds Ngó Sen automatically
   on its first run, so you can skip this step, unless fcitx5 ships its own Vietnamese list (Arch from
-  fcitx5 5.1.25) or you install the RPM package (Fedora, openSUSE): then add it by hand. Without
-  `fcitx5-configtool`, [edit the profile](#add-by-hand) instead.
+  fcitx5 5.1.25) or you install the RPM package (Fedora, openSUSE): then add it by hand. If
+  `fcitx5-configtool` is missing or opens no editor, [edit the profile](#add-by-hand) instead.
 - On GNOME, installing from a repo or package does not replace IBus with fcitx5. Run the following block
   to start fcitx5 automatically at login and set environment variables so apps use fcitx5, then log out
   and back in:
@@ -438,14 +438,18 @@ dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.f
 
 #### Add Ngó Sen to the input method list by hand
 
-fcitx5 keeps its input method list in `~/.config/fcitx5/profile`. The one-line installer writes it for you;
-if you build from source or install a package without `fcitx5-configtool`, edit it by hand.
+Edit the profile by hand when `fcitx5-configtool` is missing or opens no input method editor: the
+`fcitx5` package ships that command, but it needs `fcitx5-config-qt` to open one.
 
-fcitx5 writes the profile back when it exits, so stop it first with `pkill -x fcitx5` and wait until it
-has quit; otherwise your edit is overwritten.
+The profile is `~/.config/fcitx5/profile`, or `$XDG_CONFIG_HOME/fcitx5/profile` if your session sets
+`XDG_CONFIG_HOME`. fcitx5 writes it back when it exits, so stop it first with `pkill -x fcitx5` and wait
+until it has quit; otherwise your edit is overwritten.
 
-This profile holds only Ngó Sen, which switches between English and Vietnamese itself, so no
-`keyboard-us` entry is needed. `Default Layout` is your keyboard layout, for example `us`:
+If there is no profile yet, or it holds only one keyboard (such as `Name=keyboard-us`) and no other input
+method, replace the whole file with the one below, setting `Default Layout` to that keyboard's layout
+(`keyboard-us` → `us`). Ngó Sen switches between English and Vietnamese itself. Added next to a keyboard,
+it takes the profile for an upgrade from an old version and switches with Ctrl+Space instead of
+Ctrl+Shift.
 
 ```ini
 [Groups/0]
@@ -461,15 +465,22 @@ Layout=
 0=Default
 ```
 
-If the profile already lists other input methods, add a `[Groups/0/Items/N]` section with `Name=ngosen`
-and an empty `Layout=`, where `N` is the next number, and set `DefaultIM=ngosen` to make Ngó Sen the
-default.
+If the profile has other input methods, such as Mozc or a second keyboard, add Ngó Sen to the group you
+use. fcitx5 starts in the group named first under `[GroupOrder]`; find the `[Groups/G]` section with
+that `Name=` (usually `[Groups/0]`) and add a `[Groups/G/Items/N]` section with `Name=ngosen` and an empty
+`Layout=`, where `N` is the next number in that group.
 
 Then start fcitx5 again with `fcitx5 -d`. On KDE Wayland, KWin starts fcitx5: log out and back in instead.
 
-If fcitx5 cannot load the Ngó Sen addon (the install is incomplete, or it went to the wrong lib
-directory), it drops Ngó Sen from the profile when it exits. Check that the profile still has
-`Name=ngosen`; `ngosen-check` also reports it missing.
+Added to an existing group, Ngó Sen is not active at first: fcitx5 starts on the first entry, usually a
+keyboard. Press fcitx5's trigger key (Ctrl+Space by default) or run `fcitx5-remote -s ngosen`. Setting
+`DefaultIM=ngosen` only chooses what fcitx5 uses once it is turned on.
+
+If fcitx5 cannot find the Ngó Sen addon (for example, it was installed under a prefix other than `/usr`),
+it drops `ngosen` from the profile when it exits. Check that the profile still has `Name=ngosen`;
+`ngosen-check` reports it missing. If fcitx5 finds the addon but cannot load its library (installed to the
+wrong lib directory), the profile keeps `Name=ngosen` but Vietnamese does not type: run `fcitx5 -r` in a
+terminal and look for the error loading `ngosen`.
 
 ### Install manually or build from source
 

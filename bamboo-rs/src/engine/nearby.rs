@@ -54,6 +54,12 @@ const NO_ONSET_BONUS: f64 = 4.0;
 /// they add, which timsen counts twice.
 const MIN_TOUCH_ODDS: f64 = 0.02;
 
+/// The least odds of a touch, against the key it took, for a known word to be fixed to the word
+/// that key would have typed: a touch this near the other key's edge, outside about 85% of its own.
+/// Most touches outside the key chooser's core reach a neighbour at odds of 0.75 or more, so a
+/// lower bound fixes right words typed with an ordinary touch near an edge.
+const SLIP_TOUCH_ODDS: f64 = 0.932;
+
 /// How far the word a slip gives must beat keeping the keys typed on a command line, in timsen's
 /// units: the cautious fixing margin.
 const SHELL_FIX_MARGIN: f64 = 4.0;
@@ -594,6 +600,20 @@ impl BambooEngine {
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
         self.words_of(slips)
+    }
+
+    /// The words that a key a touch nearly hit would have typed in place of `keys`, for fixing a
+    /// word the table knows. None for keys that spell an English or kept word, or show one.
+    pub(crate) fn touched_words_near(&self, keys: &str) -> Vec<WordNear> {
+        let keys = keys.to_ascii_lowercase();
+        let listed = |w: &str| self.english_words.contains(w) || self.keep_guard.contains(w);
+        if listed(&keys) || (self.typing_alone().word_typed(&keys)).is_some_and(|w| listed(&w)) {
+            return Vec::new();
+        }
+        let near = (touched_slips(&keys, &self.taps).into_iter())
+            .filter(|(_, slip)| slip.touched && slip.cost <= EASY - SLIP_TOUCH_ODDS.ln())
+            .collect();
+        self.words_of(near)
     }
 
     /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that

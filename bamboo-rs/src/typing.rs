@@ -672,6 +672,13 @@ impl Typing {
         self.engine.set_wide_fixing(on);
     }
 
+    /// The margin by which Đoán dấu fixes a word it knows that a near touch typed in place of
+    /// another (`đàn` for `đang`), or `None`, the default, for none; see
+    /// `BambooEngine::set_slip_fixing`. A change applies from the next word committed.
+    pub fn set_slip_fixing(&mut self, margin: Option<f64>) {
+        self.engine.set_slip_fixing(margin);
+    }
+
     /// Lets the next key, if it ends the word (Space, Enter or punctuation such as `,` `.` `?`),
     /// split a kept word or drop the keys typed after it. Allow it only where the word in the field
     /// can be replaced; a private field never allows it.

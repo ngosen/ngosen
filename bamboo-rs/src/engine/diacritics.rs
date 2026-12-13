@@ -757,6 +757,13 @@ pub struct Diacritics {
     /// How far a fix must score above the rest before it is made; None makes none.
     fix_margin: Option<f64>,
     wide: bool,
+    /// The margin a known word is fixed by to a word a near touch would have typed; None for none.
+    slip_margin: Option<f64>,
+    /// The words a near touch would have typed in place of the word being committed.
+    slip_near: Vec<WordNear>,
+    /// Words of the run that a near touch's word scored above, though not by the margin: they may
+    /// be slips no one noticed, so they are not learned.
+    slip_close: Vec<usize>,
     reach: Reach,
     style: ToneStyle,
     /// What the field shows of the words committed since the cursor moved, each with the text
@@ -1069,6 +1076,7 @@ impl Diacritics {
             began: Vec::new(),
             reopened_since: None,
             picked: Vec::new(),
+            slip_close: Vec::new(),
             last_pick: 0,
             pick_split: false,
             plain: Vec::new(),
@@ -1087,6 +1095,8 @@ impl Diacritics {
             reverted: None,
             fix_margin: Some(FIX_MARGIN),
             wide: false,
+            slip_margin: None,
+            slip_near: Vec::new(),
             reach: Reach::Run,
             style: ToneStyle::New,
             field: Vec::new(),
@@ -1134,6 +1144,17 @@ impl Diacritics {
                 self.run = Some(self.fixing(run, self.run_margin));
             }
         }
+    }
+
+    /// The margin runs fix a known word by to a word a near touch would have typed; see
+    /// `BambooEngine::set_slip_fixing`.
+    pub fn set_slip_margin(&mut self, margin: Option<f64>) {
+        self.slip_margin = margin;
+    }
+
+    /// The words a near touch would have typed in place of the next word committed.
+    pub(crate) fn set_slip_near(&mut self, words: Vec<WordNear>) {
+        self.slip_near = words;
     }
 
     /// The table to search for syllables several keys away, while wide fixing is on.
@@ -1351,6 +1372,7 @@ impl Diacritics {
         // The word reopens as it began, so one begun before a forget stays out of learning.
         self.word_since = Some(since);
         self.picked.retain(|&k| k < self.typed.len());
+        self.slip_close.retain(|&k| k < self.typed.len());
         self.plain.retain(|&k| k < self.typed.len());
         self.typed_marks.retain(|&k| k < self.typed.len());
         self.own_ends = self.own_ends.min(self.typed.len());
@@ -2177,6 +2199,7 @@ impl Diacritics {
             self.begun_before.clear();
             self.began.clear();
             self.picked.clear();
+            self.slip_close.clear();
             self.plain.clear();
             self.learned = 0;
         }
@@ -2225,6 +2248,12 @@ impl Diacritics {
             .zip(letters.filter(|k| !k.is_empty()))
             .filter(|(_, keys)| without_diacritics(word) != word || carries_mark_key(keys))
             .map(|(marks, keys)| marks(keys, word));
+        // A word the table knows that a near touch may have typed in place of another.
+        let slip_near = std::mem::take(&mut self.slip_near);
+        let slip_margin = (self.slip_margin)
+            .filter(|_| keys.is_some() && near.is_some() && !slip_near.is_empty())
+            .filter(|_| self.fix_margin.is_some() && !slipped && !mark_key_apart)
+            .filter(|_| !run.learned_only(word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
             _ if as_typed || meant_plain || kept || self.changes_nothing => run.push_as_typed(word),
@@ -2247,6 +2276,21 @@ impl Diacritics {
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
             _ if slipped && mark_key_apart => run.push_as_typed(word),
+            _ if slip_margin.is_some() => {
+                let nearby: Vec<Nearby> = (slip_near.iter())
+                    .map(|w| Nearby {
+                        word: &w.word,
+                        cost: w.slip.cost,
+                        keep_bonus: 0.0,
+                        later_bonus: 0.0,
+                    })
+                    .collect();
+                let margin = slip_margin.unwrap_or_default();
+                let fix = run.push_slip(word, raw, &nearby, margin);
+                if fix.is_some_and(|f| f.margin >= 0.0 && f.margin < margin) {
+                    self.slip_close.push(self.typed.len());
+                }
+            }
             (Some(keys), _) => run.push_either(word, keys),
             _ => run.push(word),
         }
@@ -2337,6 +2381,7 @@ impl Diacritics {
                 // have kept one from the field.
                 let pick_unsure = self.picked.contains(&k) && (k >= left_picks || self.unshown);
                 let right = (known || meant.contains(&k))
+                    && !self.slip_close.contains(&k)
                     && !self.from_macro.contains(&k)
                     && !self.begun_before.contains(&k);
                 let right = right && !pick_unsure;
@@ -2438,6 +2483,7 @@ impl Diacritics {
         self.begun_before.clear();
         self.began.clear();
         self.picked.clear();
+        self.slip_close.clear();
         self.plain.clear();
         self.learned = 0;
         self.guess_end = 0;

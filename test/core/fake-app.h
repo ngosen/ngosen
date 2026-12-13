@@ -75,6 +75,7 @@ namespace ngosen::test {
         // app that redraws does on a wlroots compositor.
         int  updateAfterBackspaceMs = 0;
         bool dropsForwardedHeldKey  = false; // drops a forwarded key while the user holds that key down, as GNOME Shell does
+        bool resetsAfterCommit      = false; // resets the context right after each commit, as Firefox over fcitx5-gtk does
         // Shows its own copy of the text, which takes typed text and Backspace but no deletion through the
         // surrounding text, while it reports the browser's copy, which a Backspace leaves alone: Lark Sheets.
         bool keepsOwnText = false;

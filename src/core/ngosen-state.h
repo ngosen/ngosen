@@ -216,6 +216,8 @@ namespace ngosen {
         std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         uint64_t                 lastWordAtUs_        = 0;     ///< When lastWord_ was committed
+        std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
+        uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
         std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
@@ -1331,6 +1333,9 @@ namespace ngosen {
         bool                                               undoEarlierFixInPreedit(ngosen::KeyPress& keyEvent);
         std::optional<std::pair<std::string, std::string>> takeBackSpaceSlip();
         bool                                               fieldShowsWordsBefore() const;
+        bool                                               moveSpaceSlipAtOnce(ngosen::KeyPress& keyEvent, bool inPreedit);
+        bool                                               movesSpaceSlipAtOnce() const;
+        bool                                               isAddressBar(const Surrounding& s) const;
         bool                                               undoSpaceSlipInField(ngosen::KeyPress& keyEvent);
         bool                                               undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent);
         // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.

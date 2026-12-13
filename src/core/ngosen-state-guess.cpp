@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ngosen-app-quirks.h"
+#include "ngosen-clock.h"
 #include "ngosen-log.h"
 #include "ngosen-state.h"
 #include "ngosen-strings.h"
@@ -189,6 +190,65 @@ namespace ngosen {
         return diacritics_ != 0 && reportsTextInTime() && s.isValid() && !s.text().empty() && s.cursor() == s.anchor();
     }
 
+    // A key passed on right after the move, as Enter, must not reach the app before the move does, and
+    // the field must take a deletion through its text.
+    bool TypingState::movesSpaceSlipAtOnce() const {
+        // An address bar takes its deletions as forwarded keys.
+        return !ngosen::keyOvertakesCommit(host_->field()) && !isAddressBar(host_->surrounding()) && !surroundingUntrusted() && !pageHidesBackspaces() && !cellKeepsOwnText();
+    }
+
+    // A key that went back to the word before the Space at once: the field shows that word changed, or,
+    // where it no longer shows the word, the key stays where it was typed.
+    bool TypingState::moveSpaceSlipAtOnce(ngosen::KeyPress& keyEvent, bool inPreedit) {
+        const uintptr_t engine = bambooEngine_.handle();
+        if (EngineSpaceSlipMoved(engine) == 0U)
+            return false;
+        const UniqueCPtr<char> pulled(EnginePullChanges(engine));
+        const std::string_view change = pulled ? pulled.get() : "";
+        const size_t           tab    = change.find('\t');
+        if (tab == std::string_view::npos)
+            return false;
+        const size_t           oldSize = std::stoul(std::string(change.substr(0, tab)));
+        const std::string_view texts   = change.substr(tab + 1);
+        const std::string      old     = spelledAtWordEnd(std::string(texts.substr(0, oldSize)));
+        const std::string      moved   = spelledAtWordEnd(std::string(texts.substr(oldSize)));
+        const Surrounding      s       = host_->surrounding();
+        std::string            deletedPart;
+        std::string            addedPart;
+        utf8::compareAndSplitStrings(old, moved, deletedPart, addedPart);
+        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, old, false) || followsLetterInField(old)) {
+            NGOSEN_INFO("Space slip: kept as typed, the field no longer shows the word");
+            EngineEditDropped(engine);
+            return false;
+        }
+        // A field the deletion empties can leave focus before the commit lands.
+        const Field field = host_->field();
+        if (ngosen::dropsCommitsWithoutFocus(field) && !ngosen::keepsFocusWhenEmptied(field) && !showsTextAfterDeleting(s, utf8::length(deletedPart))) {
+            NGOSEN_INFO("Space slip: kept as typed, the deletion would empty the field");
+            EngineEditDropped(engine);
+            return false;
+        }
+        keyEvent.accept();
+        if (inPreedit) {
+            deleteBeforeCursor(utf8::length(deletedPart));
+            commit(addedPart);
+        } else {
+            is_deleting_.store(false, std::memory_order_release);
+            performReplacement(old, deletedPart, addedPart);
+            oldPreBuffer_.clear();
+            hasHistory_ = false;
+        }
+        lastWord_.clear();
+        droppedWord_.clear();
+        changedEarlierWords_ = true;
+        slipNotShownYet_     = textBeforeCursor(s);
+        slipMovedAtUs_       = ngosen::monotonicUs();
+        // An app that resets after the commit must not end the run Backspace can still take back.
+        lastWordAtUs_ = slipMovedAtUs_;
+        NGOSEN_INFO("Space slip: moved at once");
+        return true;
+    }
+
     // Backspace right after a key moved across a Space: what the field shows from the first word
     // moved to the cursor, and what was typed there.
     std::optional<std::pair<std::string, std::string>> TypingState::takeBackSpaceSlip() {
@@ -200,7 +260,14 @@ namespace ngosen {
             return std::nullopt;
         const std::string moved = spelledAtWordEnd(shown.get());
         const Surrounding s     = host_->surrounding();
-        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, moved, false))
+        // A slow app may not show the move yet; it still applies the edits in the order sent, though a
+        // deletion through the text it counts on its old copy would then take the wrong letters.
+        constexpr uint64_t MoveShownUs     = 250000;
+        const bool         countsOnOldCopy = realMode == ngosen::Mode::Preedit && ngosen::countsDeletionOnCopy(host_->field());
+        const bool         notShownYet =
+            !slipNotShownYet_.empty() && !countsOnOldCopy && ngosen::monotonicUs() - slipMovedAtUs_ < MoveShownUs && s.isValid() && textBeforeCursor(s) == slipNotShownYet_;
+        slipNotShownYet_.clear();
+        if (!s.isValid() || s.cursor() != s.anchor() || (!endsBeforeCursor(s, moved, false) && !notShownYet))
             return std::nullopt;
         const UniqueCPtr<char> pulled(EngineUndoSpaceSlip(bambooEngine_.handle()));
         const std::string_view change = pulled ? pulled.get() : "";

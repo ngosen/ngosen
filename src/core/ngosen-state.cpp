@@ -246,8 +246,11 @@ namespace ngosen {
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && movesSpaceSlipAtOnce() ? 1 : 0);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), 0);
+        const bool movedBack = startsWord && engineTook && moveSpaceSlipAtOnce(keyEvent, true);
         if (engineTook)
             keyEvent.accept();
         if (auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()))) {
@@ -276,7 +279,7 @@ namespace ngosen {
         host_->refreshPreedit();
         host_->refreshPanel();
         // A word the user's own Preedit mode starts, not one Sen shows in a preedit.
-        if (startsWord && realMode == ngosen::Mode::Preedit && currentSym == keyEvent.sym())
+        if (startsWord && !movedBack && realMode == ngosen::Mode::Preedit && currentSym == keyEvent.sym())
             noteRetoneKey(currentSym, keyEvent.states(), host_->keyText(currentSym), beforeKey);
         // Escape has committed the word; the letters typed next are Vim commands.
         if (!typesText(keyEvent, currentSym))
@@ -503,14 +506,18 @@ namespace ngosen {
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && canSendBackspaces() && movesSpaceSlipAtOnce() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), 0);
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {
             commitWord(keyEvent, currentSym, keyUtf8, commitF.get());
             return;
         }
+        if (startsWord && processed && moveSpaceSlipAtOnce(keyEvent, false))
+            return;
         if (startsWord && currentSym == keyEvent.sym())
             noteRetoneKey(currentSym, keyEvent.states(), keyUtf8);
 

@@ -955,6 +955,31 @@ fn suggesting(store: &Store) -> Typing {
     t
 }
 
+#[test]
+fn a_syllable_the_dictionary_lacks_is_offered_and_learned_once_picked() {
+    let dir = TempDir::new("rule-spelling");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = String::new();
+    // xịnh breaks no spelling rule, but the dictionary lacks it: the field shows the keys.
+    for c in "xinhj".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "xinhj");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("xịnh"));
+    pick_into(&mut t, &mut text, "xịnh");
+    assert_eq!(text, "xịnh ");
+    // Picked once, it is typed as it is spelled once the sentence ends and is learned.
+    assert_eq!(field(&mut t, "ddaay. xinhj "), "đây. xịnh ");
+    // Keys that spell a listed English word are not offered as a syllable.
+    let mut t = suggesting(&store);
+    for c in "her".chars() {
+        t.key(key_of(c));
+    }
+    assert!(!t.suggestions().contains(&"hẻ".to_string()));
+}
+
 /// Picks `word` from the box, as the front end does, into `text`.
 fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
     let i = t.suggestions().iter().position(|w| w == word);

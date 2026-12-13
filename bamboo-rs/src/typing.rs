@@ -165,8 +165,8 @@ pub struct Guessing {
     /// when they did (`tooi gox phmis` to `tôi gõ phím`), and a word may still go back to its keys
     /// (`tét` to `test`). Fixing needs a store, which still learns the words typed with marks
     /// when its learning is on. With `changes_nothing`, nothing changes either way.
-    /// `set_suggesting` and `set_correcting` stay separate switches, though the Linux addon offers
-    /// no suggestions with this off.
+    /// `set_suggesting` and `set_correcting` stay separate switches; the Linux addon offers
+    /// suggestions with this off only while typo fixing is on.
     pub adds_marks: bool,
     /// How boldly mistyped syllables are fixed. `Fixing::Off` fixes none and leaves `adds_marks`
     /// as it is, as the Linux addon's two switches do.

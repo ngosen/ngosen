@@ -6,6 +6,7 @@
 
 # Mode
 # Values: OFF | Sen | Preedit
+# OFF is an old value read as Sen; to start in English set VietnameseOn=False.
 Mode=Sen
 
 # Input Method

@@ -49,6 +49,9 @@ namespace {
             }
             comment += "# Values: " + list + '\n';
         }
+        // Behaviour a key's name and choices do not show.
+        if (key == "Mode")
+            comment += "# OFF is an old value read as Sen; to start in English set VietnameseOn=False.\n";
         return comment;
     }
 

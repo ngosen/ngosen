@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Khi Đoán dấu không thêm dấu, chữ gõ lệch được sửa giữ lại dấu mà chính các phím gõ ra: `ueng` chạm sát `r` thành
+  `ủng` (không còn ra `ung`), `khoong` gõ lệch thành `không` thay vì `khong`
+  ([#1361](https://github.com/ngosen/ngosen/pull/1361)).
 - Trên Android, chữ gõ chạm lệch sát phím bên cạnh được sửa cả khi phím khác cạnh đó cũng ra chữ: `Faan` với `f`
   chạm sát `d` thành `Dân`, không còn kẹt vì `Tân`, `Vân`
   ([#1358](https://github.com/ngosen/ngosen/pull/1358)).

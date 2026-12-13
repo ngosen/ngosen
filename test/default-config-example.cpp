@@ -19,16 +19,6 @@
 
 namespace {
 
-    std::vector<std::string> takeList(char** list) {
-        std::vector<std::string> result;
-        for (size_t i = 0; list != nullptr && list[i] != nullptr; ++i) {
-            result.emplace_back(list[i]);
-            std::free(list[i]);
-        }
-        std::free(list);
-        return result;
-    }
-
     // fcitx5's own writer differs between versions (5.1.25 comments out values equal to the default),
     // so the file is written here, quoting as fcitx5 reads it back.
     std::string quoted(const std::string& value) {
@@ -80,10 +70,10 @@ namespace {
     std::string example() {
         Init();
         fcitx::ngosenConfig config;
-        auto                inputMethods = takeList(GetInputMethodNames());
+        auto                inputMethods = takeStrings(GetInputMethodNames());
         inputMethods.push_back("Custom");
         config.inputMethod.annotation().setList(inputMethods);
-        const auto charsets = takeList(GetCharsetNames());
+        const auto charsets = takeStrings(GetCharsetNames());
         config.outputCharset.annotation().setList(charsets);
         config.convertFrom.annotation().setList(charsets);
         config.convertTo.annotation().setList(charsets);
@@ -120,7 +110,7 @@ namespace {
             if (item->hasSubItems() || isList(key)) {
                 out << '\n' << commentFor(description, key) << '[' << key << "]\n";
                 if (!item->hasSubItems())
-                    out << "# 0=Control+grave\n";
+                    out << "# 0=\n";
                 writeSection(out, *item, key + "/");
             }
         }

@@ -298,8 +298,8 @@ SettingsToolkit=Auto
 
 # Cycle Mode Hotkey
 [CycleModeKey]
-# 0=Control+grave
+# 0=
 
 # Convert Selected Text Hotkey
 [ConvertKey]
-# 0=Control+grave
+# 0=

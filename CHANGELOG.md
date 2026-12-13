@@ -17,7 +17,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   (vấn đề), đky (đăng ký) và mxh (mạng xã hội). (#1316)
 - Ngó Sen sửa cả chữ có hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại (`rhyws` → `thứ`,
   `ffuwowhgf` → `trường`, `cswsn` → `cắn`). Chỉ với kiểu gõ Telex. Đây là thử nghiệm, bật sẵn; tắt ở công tắc "Sửa cả chữ
-  trượt 2–3 phím" trong trang Đoán chữ. Chữ bị sửa nhầm thì bấm Backspace ngay sau đó để lấy lại. (#1328, #1335, #PR)
+  trượt 2–3 phím" trong trang Đoán chữ. Chữ bị sửa nhầm thì bấm Backspace ngay sau đó để lấy lại. (#1328, #1335, #1344)
 
 ### Thay đổi
 

@@ -656,7 +656,11 @@ impl BambooEngine {
     /// Whether `word` is a chat abbreviation the user keeps as typed, which shows as the table
     /// writes it (đky). A macro of the user's own on the keys typed comes first.
     fn kept_abbreviation(&self, word: &str) -> bool {
-        !self.is_own_macro(&self.raw_text()) && self.shorthand.keeps(word)
+        matches!(
+            determine_macro_case(word),
+            MacroCase::AllSmall | MacroCase::Capitalized
+        ) && !self.is_own_macro(&self.raw_text())
+            && self.shorthand.keeps(word)
     }
 
     /// What the user typed over `word` with often enough. One in capitals is left alone.
@@ -1401,7 +1405,9 @@ impl BambooEngine {
             self.preeditor.reset();
             return (format!("{word}{key}"), true);
         }
-        if (has_any_vietnamese_rune(old_text) && self.must_fallback_to_english())
+        // A word Backspace opened again has lost its keys; a kept abbreviation stays as shown.
+        let kept = || ends_chat_word(Some(key)) && self.kept_abbreviation(&self.last_spaced_word());
+        if (has_any_vietnamese_rune(old_text) && self.must_fallback_to_english() && !kept())
             || self.lost_a_letter_of_english_word(old_text)
         {
             self.preeditor
@@ -2462,6 +2468,7 @@ impl BambooEngine {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
             || self.keep_guard.contains(&shown.to_lowercase())
+            || self.kept_abbreviation(shown)
             || self.has_stretched_tail(kept, shown)
         {
             return None;

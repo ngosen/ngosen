@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -307,6 +308,8 @@ namespace {
         bool                                             guess       = true;
         std::optional<bool>                              fix;                          // fixing typos; follows guess when unset
         bool                                             wide                 = false; // fixing words two or three keys off
+        bool                                             ddFree               = true;  // dd gives đ outside Vietnamese words
+        bool                                             macrosOn             = true;  // the user's own macros
         bool                                             inTerminals          = false;
         bool                                             shorthand            = false;
         bool                                             shorthandInTerminals = false;
@@ -334,6 +337,8 @@ namespace {
         resources.mutableOptions().guessDiacritics          = run.guess;
         resources.mutableOptions().fixTypos                 = run.fix.value_or(run.guess);
         resources.mutableOptions().wideFixing               = run.wide;
+        resources.mutableOptions().ddFreeStyle              = run.ddFree;
+        resources.mutableOptions().enableMacro              = run.macrosOn;
         resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
         resources.mutableOptions().guessFixStrength         = run.fixStrength;
         resources.mutableOptions().guessInTerminals         = run.inTerminals;
@@ -1699,6 +1704,28 @@ namespace {
             const std::string text = typeGuessingInApp(reports, mode, "ko \b ko \b ko \b ko dc ", {.shorthand = true, .keptIn = kept});
             check(text == "ko ko ko không được ", "chat shorthand: a key taken back again and again still expands" + name, text);
             check(!std::filesystem::exists(kept), "chat shorthand: taking a key back writes nothing" + name, kept);
+            std::filesystem::remove(kept);
+        }
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
+            const std::string kept = learnedFile();
+            std::ofstream(kept) << "đky\t2\n";
+            for (const bool ddFree : {true, false}) {
+                const std::string free     = ddFree ? "" : " without dd free style";
+                const auto        typeKept = [&](const std::string& keys) { return typeGuessingInApp(reports, mode, keys, {.ddFree = ddFree, .shorthand = true, .keptIn = kept}); };
+                std::string       text     = typeKept("ddky ");
+                check(text == "đky ", "chat shorthand: an abbreviation kept as typed keeps its đ" + free + name, text);
+                text = typeKept("ddky \b.");
+                check(text == "đky.", "chat shorthand: a kept abbreviation opened again keeps its đ" + free + name, text);
+            }
+            // Keeping it only stops the expansion: a longer token reads as the one that still expands.
+            for (const std::string keys : {"ddky42 ", "a0ddky "}) {
+                const std::string asKept = typeGuessingInApp(reports, mode, keys, {.macrosOn = false, .shorthand = true, .keptIn = kept});
+                std::string       want   = typeGuessingInApp(reports, mode, keys, {.macrosOn = false, .shorthand = true});
+                if (const auto at = want.find("đăng ký"); at != std::string::npos)
+                    want.replace(at, std::string("đăng ký").size(), "đky");
+                check(asKept == want, "chat shorthand: keeping an abbreviation only stops it expanding in " + keys + name, asKept + " / " + want);
+            }
             std::filesystem::remove(kept);
         }
         // The first word shows how the field behaves, and may itself still expand.

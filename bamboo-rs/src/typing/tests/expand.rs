@@ -463,6 +463,8 @@ fn a_kept_abbreviation_keeps_its_dd_only_as_a_whole_word() {
         let mut t = named(method);
         t.set_shorthand(Some(&shorthand));
         t.engine.dd_free_style = dd_free;
+        // Both frontends drop stray keys after a kept word.
+        t.set_drop_kept_tail(true);
         t.set_macros(Some(&Macros::new(macros.iter().copied(), false)));
         typed(&mut t, input)
     };
@@ -476,7 +478,18 @@ fn a_kept_abbreviation_keeps_its_dd_only_as_a_whole_word() {
                     "{method} {dd_free}"
                 );
             }
+            // Backspace after the space opens the word again, as the frontends rebuild it.
+            let mut t = named(method);
+            t.set_shorthand(Some(&shorthand));
+            t.engine.dd_free_style = dd_free;
+            t.set_drop_kept_tail(true);
+            typed(&mut t, &format!("{dd}ky "));
+            t.rebuild("đky");
+            assert_eq!(typed(&mut t, "."), "đky.", "{method} {dd_free}");
         }
+        // Capitals may be a name of their own, as for an abbreviation that still expands.
+        let caps = format!("{}KY ", dd.to_uppercase());
+        assert_eq!(typed_with(method, &caps, true, &[]), caps, "{method}");
         // The user's own macro comes before the chat table, kept or not.
         let keys = format!("{dd}ky");
         assert_eq!(

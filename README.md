@@ -540,21 +540,23 @@ dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.f
 
 #### Thêm Ngó Sen vào danh sách bộ gõ bằng tay
 
-Bạn sửa profile bằng tay nếu máy không có `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ.
-Gói `fcitx5` có sẵn lệnh này, nhưng cần thêm `fcitx5-config-qt` để mở cửa sổ.
+Bạn sửa profile bằng tay khi máy thiếu `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ. Gói
+`fcitx5` có sẵn lệnh, nhưng cần `fcitx5-config-qt` để mở cửa sổ.
 
-Profile nằm ở `~/.config/fcitx5/profile`. Nếu phiên đăng nhập có đặt `XDG_CONFIG_HOME`, dùng
-`$XDG_CONFIG_HOME/fcitx5/profile`.
+Mở `~/.config/fcitx5/profile` (hoặc `$XDG_CONFIG_HOME/fcitx5/profile` nếu phiên đăng nhập đặt biến đó). fcitx5
+ghi lại profile khi thoát, nên bạn chạy các lệnh sau và đợi fcitx5 thoát hẳn rồi mới sửa.
 
-Chạy `pkill -x fcitx5` rồi đợi fcitx5 thoát hẳn mới sửa. fcitx5 ghi lại profile khi thoát, nên nếu bạn sửa
-lúc nó còn chạy thì chỗ vừa sửa sẽ bị ghi đè.
+```sh
+pkill -x fcitx5
+mkdir -p ~/.config/fcitx5
+```
 
-Nếu chưa có profile hoặc profile chỉ có đúng một bàn phím và không có bộ gõ khác, bạn dùng mẫu dưới đây
-cho cả tệp. Nếu đã có một bàn phím, đặt `Default Layout` theo layout của bàn phím đó (`keyboard-us` thì điền `us`).
+Nếu chưa có profile hoặc profile chỉ có một bàn phím (`Name=keyboard-us` chẳng hạn) và không có bộ gõ khác,
+dùng mẫu sau cho cả tệp. Điền layout bạn đang dùng vào `Default Layout` (`keyboard-fr` thì điền `fr`), nếu
+không fcitx5 sẽ đổi layout của máy.
 
-Bạn có thể chuyển Anh/Việt ngay trong Ngó Sen. Nếu thêm Ngó Sen cạnh bàn phím có sẵn, Ngó Sen sẽ hiểu đây
-là máy nâng cấp từ bản cũ và dùng `Ctrl+Space` để đổi tiếng Việt. Với profile mẫu, phím đổi tiếng Việt
-là `Ctrl+Shift`.
+Ngó Sen tự chuyển Anh/Việt. Nếu bạn thêm Ngó Sen cạnh bàn phím sẵn có, Ngó Sen sẽ coi máy là bản nâng cấp và
+có thể đổi phím chuyển Anh/Việt.
 
 ```ini
 [Groups/0]
@@ -562,33 +564,23 @@ Name=Default
 Default Layout=us
 DefaultIM=ngosen
 
-[Groups/0/Items/0]
-Name=ngosen
-Layout=
+[Groups/0/Items/0] Name=ngosen Layout=
 
-[GroupOrder]
-0=Default
-```
+[GroupOrder] 0=Default ```
 
-Nếu profile có bộ gõ khác, chẳng hạn Mozc, hoặc có hai bàn phím, bạn thêm Ngó Sen vào group đang dùng.
-fcitx5 dùng group có tên đứng đầu `[GroupOrder]` khi khởi động. Tìm `[Groups/G]` có `Name=` trùng với tên đó
-(thường là `[Groups/0]`). Trong group này, thêm mục `[Groups/G/Items/N]` với `Name=ngosen` và để trống
-`Layout=`. Thay `N` bằng số thứ tự kế tiếp trong group.
+Nếu profile có bộ gõ khác như Mozc hoặc có hai bàn phím, lấy tên đầu tiên trong `[GroupOrder]`. Tìm
+`[Groups/G]` có `Name=` trùng tên đó (thường là `[Groups/0]`). Thêm `[Groups/G/Items/N]` với `Name=ngosen` và
+để trống `Layout=`. `N` là số mục kế tiếp trong group.
 
-Sửa xong, chạy `fcitx5 -d` để bật lại. Riêng trên KDE Wayland, đăng xuất rồi đăng nhập lại để KWin tự chạy
-fcitx5.
+Bật lại bằng `fcitx5 -d`. Trên KDE Wayland, đăng xuất rồi đăng nhập lại. Nếu bạn vừa thêm Ngó Sen vào group có
+sẵn, chạy `fcitx5-remote -s ngosen` để chọn.
 
-Nếu bạn thêm Ngó Sen vào group có sẵn, fcitx5 vẫn khởi động ở bộ gõ đầu danh sách, thường là bàn phím.
-Bấm phím bật của fcitx5 (mặc định là `Ctrl+Space`) hoặc chạy `fcitx5-remote -s ngosen` để bật Ngó Sen.
-Đổi `DefaultIM=ngosen` chỉ chọn bộ gõ fcitx5 dùng khi được bật.
+Chạy `ngosen-check --settings` để xem phím chuyển Anh/Việt ở khoá `ToggleKey`. Cài mới dùng `Ctrl+Shift`.
 
-Nếu fcitx5 không thấy addon Ngó Sen, chẳng hạn vì bạn cài vào prefix khác `/usr`, nó sẽ xoá mục `ngosen`
-khỏi profile khi thoát. Mở lại profile xem còn dòng `Name=ngosen` không. `ngosen-check` báo khi profile
-thiếu Ngó Sen.
-
-Nếu fcitx5 thấy addon mà không nạp được thư viện, chẳng hạn vì cài sai thư mục lib, profile vẫn có
-`Name=ngosen` nhưng bạn không gõ được tiếng Việt. Chạy `fcitx5 -r` trong terminal rồi đọc log để tìm
-dòng báo lỗi nạp `ngosen`.
+Nếu bạn không gõ được tiếng Việt hoặc `Name=ngosen` biến mất khỏi profile khi fcitx5 thoát, fcitx5 không nạp
+được addon Ngó Sen. Chạy `fcitx5-remote -s ngosen` rồi tìm dòng nhắc tới `ngosen` trong log. Để xem log, chạy
+`fcitx5 -r` trong terminal. Trên KDE Wayland, xem log phiên đăng nhập, chẳng hạn bằng `journalctl --user -b`.
+Lỗi thường do cài vào prefix khác `/usr` hoặc sai thư mục lib. Xem bước dựng trong [TU-DUNG.md](TU-DUNG.md).
 
 <a id="khac-phuc-su-co"></a>
 <a id="lỗi-thường-gặp"></a>

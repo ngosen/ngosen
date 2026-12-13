@@ -442,14 +442,18 @@ Edit the profile by hand when `fcitx5-configtool` is missing or opens no input m
 `fcitx5` package ships that command, but it needs `fcitx5-config-qt` to open one.
 
 The profile is `~/.config/fcitx5/profile`, or `$XDG_CONFIG_HOME/fcitx5/profile` if your session sets
-`XDG_CONFIG_HOME`. fcitx5 writes it back when it exits, so stop it first with `pkill -x fcitx5` and wait
-until it has quit; otherwise your edit is overwritten.
+`XDG_CONFIG_HOME`. fcitx5 writes it back when it exits, so stop it first and wait until it has quit:
+
+```sh
+pkill -x fcitx5
+mkdir -p ~/.config/fcitx5
+```
 
 If there is no profile yet, or it holds only one keyboard (such as `Name=keyboard-us`) and no other input
-method, replace the whole file with the one below, setting `Default Layout` to that keyboard's layout
-(`keyboard-us` → `us`). Ngó Sen switches between English and Vietnamese itself. Added next to a keyboard,
-it takes the profile for an upgrade from an old version and switches with Ctrl+Space instead of
-Ctrl+Shift.
+method, replace the whole file with the one below. Set `Default Layout` to the layout you use (`keyboard-fr`
+→ `fr`); otherwise fcitx5 changes your keyboard layout. Do not add Ngó Sen next to that keyboard: Ngó Sen
+switches between English and Vietnamese itself, and next to a keyboard it takes the profile for an upgrade
+from an old version and may change the switch key.
 
 ```ini
 [Groups/0]
@@ -466,21 +470,21 @@ Layout=
 ```
 
 If the profile has other input methods, such as Mozc or a second keyboard, add Ngó Sen to the group you
-use. fcitx5 starts in the group named first under `[GroupOrder]`; find the `[Groups/G]` section with
-that `Name=` (usually `[Groups/0]`) and add a `[Groups/G/Items/N]` section with `Name=ngosen` and an empty
+use. fcitx5 starts in the group named first under `[GroupOrder]`; find the `[Groups/G]` section with that
+`Name=` (usually `[Groups/0]`) and add a `[Groups/G/Items/N]` section with `Name=ngosen` and an empty
 `Layout=`, where `N` is the next number in that group.
 
-Then start fcitx5 again with `fcitx5 -d`. On KDE Wayland, KWin starts fcitx5: log out and back in instead.
+Start fcitx5 again with `fcitx5 -d`, or on KDE Wayland log out and back in. If you added Ngó Sen to an
+existing group, run `fcitx5-remote -s ngosen` to select it.
 
-Added to an existing group, Ngó Sen is not active at first: fcitx5 starts on the first entry, usually a
-keyboard. Press fcitx5's trigger key (Ctrl+Space by default) or run `fcitx5-remote -s ngosen`. Setting
-`DefaultIM=ngosen` only chooses what fcitx5 uses once it is turned on.
+`ngosen-check --settings` shows the English/Vietnamese switch key under `ToggleKey`; a new install uses
+Ctrl+Shift.
 
-If fcitx5 cannot find the Ngó Sen addon (for example, it was installed under a prefix other than `/usr`),
-it drops `ngosen` from the profile when it exits. Check that the profile still has `Name=ngosen`;
-`ngosen-check` reports it missing. If fcitx5 finds the addon but cannot load its library (installed to the
-wrong lib directory), the profile keeps `Name=ngosen` but Vietnamese does not type: run `fcitx5 -r` in a
-terminal and look for the error loading `ngosen`.
+If Vietnamese does not type, or `Name=ngosen` is gone from the profile after fcitx5 exits, fcitx5 could not
+load Ngó Sen. Run `fcitx5-remote -s ngosen`, then look for lines about `ngosen` in fcitx5's log: run
+`fcitx5 -r` in a terminal, or on KDE Wayland read the session log, for example with `journalctl --user -b`.
+The usual cause is an install under a prefix other than `/usr` or to the wrong lib directory; see the build
+steps in [TU-DUNG.md](TU-DUNG.md).
 
 ### Install manually or build from source
 

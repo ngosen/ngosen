@@ -18,9 +18,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Gõ tắt có **Thêm từ tệp…** và **Lưu ra tệp…**: mang danh sách gõ tắt từ Unikey, EVKey hoặc ibus-bamboo
   sang (`ukmacro.txt`, `evkmacro.txt`), hoặc lưu ra tệp mà ba bộ gõ đó mở được. Chữ bạn đã có mà tệp ghi khác thì
   giữ nghĩa của bạn, trừ khi bạn chọn **Dùng nghĩa trong tệp**; **Hoàn tác** trả bảng về như trước. (#1321)
-- Trang Đoán chữ có thêm công tắc thử nghiệm "Sửa cả chữ trượt 2–3 phím", mặc định tắt: khi bật, Ngó Sen sửa cả chữ có
-  hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại (`rhyws` → `thứ`, `ffuwowhgf` → `trường`). Chỉ với
-  kiểu gõ Telex. (#1328, #1335)
+- Khi bật Sửa chữ gõ sai, Ngó Sen sửa cả chữ có hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại
+  (`rhyws` → `thứ`, `ffuwowhgf` → `trường`, `cswsn` → `cắn`). Chỉ với kiểu gõ Telex. Đây là thử nghiệm, bật sẵn; tắt ở công
+  tắc "Sửa cả chữ trượt 2–3 phím" trong trang Đoán chữ. Ở phần lớn app, chữ bị sửa nhầm thì bấm Backspace ngay sau đó để
+  lấy lại. (#1328, #1335, #1344)
 - Lõi gõ có thể sửa chữ có thật do chạm lấn sang phím bên cạnh, dựa vào các chữ đứng trước (`tôi đàn` → `tôi đang`,
   `cây đàn` giữ nguyên). Dành cho bàn phím Android, mặc định tắt; bản Linux chưa dùng. (#1339)
 - Từ README, bạn có thể mở `docs/ngosen.conf.example` để tra mọi khoá trong `~/.config/fcitx5/conf/ngosen.conf`,
@@ -46,6 +47,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Chữ viết tắt chat `đky` đã chọn để nguyên trong Gõ tắt giờ gõ Telex `ddky` ra `đky`, thay vì trả về `ddky`. (#1334)
 - Gợi ý chữ (`g` trong menu `` ` ``) chạy lại khi tắt Đoán dấu mà vẫn bật Sửa chữ gõ sai. Bản 1.15.3 tắt Đoán dấu
   khi nâng cấp, nên ai đang dùng gợi ý chữ bị mất nó mà không được báo. (#1331)
 - Ở chế độ Gõ Sen, bung chữ viết tắt (`ko` → `không`) hoặc gõ tắt ngay trước Enter trong LibreOffice Calc không

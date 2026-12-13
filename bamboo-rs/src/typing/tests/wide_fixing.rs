@@ -214,8 +214,8 @@ fn a_touch_on_the_key_that_broke_the_word_keeps_its_bonus() {
         text
     };
     assert_eq!(tapped("cswsn", ('a', 1.0)), "cắn ");
-    // lwoon spells luôn as luoon does.
-    assert_eq!(tapped("ljoon", ('w', 1.0)), "luôn ");
+    // lwoon spells luôn as luoon does. A touch near j reaches u as well, and names every key it
+    // reaches: a neighbour it leaves out was not meant.
     let mut t = with(&store, Settings::default(), true);
     for (i, c) in "ljoon".chars().enumerate() {
         let near = if i == 1 {

@@ -1386,6 +1386,17 @@ fn a_tap_near_the_key_meant_lets_its_slip_be_fixed() {
 }
 
 #[test]
+fn a_touch_rules_out_the_neighbours_it_did_not_reach() {
+    let dir = TempDir::new("tap-rivals");
+    let store = open(&dir.learned());
+    // Beside d, the f of `faan` cannot have been meant as t or v: tân and vân are no rivals.
+    assert_eq!(type_tapping(&store, "faan ", Some(('f', 'd', 0.9))), "dân ");
+    assert_eq!(type_tapping(&store, "Faan ", Some(('F', 'd', 0.9))), "Dân ");
+    // Without a touch the rows guess, and tân stays as likely a start as dân.
+    assert_eq!(type_tapping(&store, "faan ", None), "faan ");
+}
+
+#[test]
 fn a_tap_lets_keys_that_spell_an_english_word_be_fixed() {
     let dir = TempDir::new("tap-english");
     let store = open(&dir.learned());

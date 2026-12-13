@@ -135,11 +135,13 @@ impl Slip {
     /// beats a slip with none; a key beside its neighbour has one only at a bold margin.
     fn cheaper(self, other: Slip) -> Slip {
         let plain = |s: &Slip| !(s.swapped || s.touched);
+        // Two spellings of one word (luoon, lwoon) keep the repair either of them makes.
+        let mends = self.mends || other.mends;
         if self.touched && plain(&other) {
-            return self;
+            return Slip { mends, ..self };
         }
         if other.touched && plain(&self) {
-            return other;
+            return Slip { mends, ..other };
         }
         // Rivals are weighed by cost alone, keeping the keys by cost and bonus, which timsen
         // counts twice: a touch dearer than a swap to the same word keeps the swap's cost.
@@ -183,7 +185,7 @@ const MEND_LEAST_KEYS: usize = 4;
 /// The keys a syllable starts with before its vowel, typed in Telex.
 const ONSETS: &[&str] = &[
     "b", "c", "ch", "d", "dd", "g", "gh", "h", "k", "kh", "l", "m", "n", "ng", "ngh", "nh", "p",
-    "ph", "q", "r", "s", "t", "th", "tr", "v", "x",
+    "ph", "q", "qu", "r", "s", "t", "th", "tr", "v", "x", "kr",
 ];
 
 /// Whether `keys[i]` is a tone key that breaks the syllable: typed after keys that start one,
@@ -619,9 +621,9 @@ impl BambooEngine {
                 slip.no_onset = slip.touched;
             }
         }
-        // A touch on the key that broke the word confirms that slip; it must not undo it.
+        // A touch near the key that broke the word confirms that slip; one far from it does not.
         for (keys, slip) in &mut touched {
-            slip.mends = slips.iter().any(|(k, s)| k == keys && s.mends);
+            slip.mends = slip.touched && slips.iter().any(|(k, s)| k == keys && s.mends);
         }
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
         // A key the touch rules out is no slip at all.
@@ -632,14 +634,14 @@ impl BambooEngine {
     /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that
     /// keys two or three slips away would have typed.
     pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {
-        let mut words = self.words_near(keys);
-        let keys = keys.to_ascii_lowercase();
-        // A word on the keep list (frap) is meant as typed, however its onset reads.
-        if self.keep_guard.contains(&keys) {
-            words.iter_mut().for_each(|w| w.slip.mends = false);
+        let lower = keys.to_ascii_lowercase();
+        // A word on the keep list (frap, fraps) is meant as typed, however its onset reads.
+        if self.keep_guard.contains(&lower) {
+            return Vec::new();
         }
-        let listed = self.english_words.contains(&keys) || self.keep_guard.contains(&keys);
-        let Some(table) = table.filter(|_| !listed) else {
+        let mut words = self.words_near(keys);
+        let keys = lower;
+        let Some(table) = table.filter(|_| !self.english_words.contains(&keys)) else {
             return words;
         };
         for far in self.words_of(keys_changed(&keys, table)) {
@@ -756,6 +758,8 @@ mod tests {
         assert!(!breaks("trang", 1));
         assert!(!breaks("cas", 2));
         assert!(!breaks("cdwsn", 1));
+        assert!(!breaks("kreu", 1));
+        assert!(breaks("qusns", 2));
     }
 
     #[test]

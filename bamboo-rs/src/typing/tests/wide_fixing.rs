@@ -194,18 +194,26 @@ fn commands_that_break_no_word_stay_as_typed() {
     assert_eq!(typed_wide(&store, true, "chayj df "), "chạy df ");
     assert_eq!(typed_wide(&store, true, "mowr src "), "mở src ");
     assert_eq!(typed_wide(&store, true, "mowr frap "), "mở frap ");
+    assert_eq!(typed_wide(&store, true, "fraps "), "fraps ");
 }
 
 #[test]
 fn a_touch_on_the_key_that_broke_the_word_keeps_its_bonus() {
     let dir = TempDir::new("wide-mend-touch");
     let store = open(&dir.learned());
-    let mut t = with(&store, Settings::default(), true);
-    for (i, c) in "cswsn".chars().enumerate() {
-        let near = if i == 1 { vec![('a', 1.0)] } else { vec![] };
-        t.key_tapped(Key::Char(c), &near);
-    }
-    let mut text = String::new();
-    type_key(&mut t, &mut text, Key::Char(' '));
-    assert_eq!(text, "cắn ");
+    let tapped = |keys: &str, near: (char, f64)| {
+        let mut t = with(&store, Settings::default(), true);
+        for (i, c) in keys.chars().enumerate() {
+            let near = if i == 1 { vec![near] } else { vec![] };
+            t.key_tapped(Key::Char(c), &near);
+        }
+        let mut text = String::new();
+        type_key(&mut t, &mut text, Key::Char(' '));
+        text
+    };
+    assert_eq!(tapped("cswsn", ('a', 1.0)), "cắn ");
+    // lwoon spells luôn as luoon does.
+    assert_eq!(tapped("ljoon", ('w', 1.0)), "luôn ");
+    // A touch far from a says a was not meant.
+    assert_eq!(tapped("cswsn", ('a', 0.01)), "cswsn ");
 }

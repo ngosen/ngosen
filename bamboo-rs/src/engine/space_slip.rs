@@ -40,6 +40,9 @@ struct Committed {
     typed: bool,
     /// Put back as typed after a move, so it keeps its keys.
     kept: bool,
+    /// The key typed after the Space that went back to this word at once, which may still start
+    /// the next word too.
+    took: Option<char>,
 }
 
 #[derive(Clone)]
@@ -111,6 +114,7 @@ impl BambooEngine {
             keys: keys.to_string(),
             typed,
             kept: false,
+            took: None,
         });
     }
 
@@ -199,7 +203,8 @@ impl BambooEngine {
         if self.preedit_text.is_empty() {
             self.move_key_back_at_once(key_val)
         } else if ends_word {
-            self.move_key_as_word_ends(key_val, state)
+            (self.share_key_taken_at_once(key_val, state))
+                .or_else(|| self.move_key_as_word_ends(key_val, state))
         } else {
             None
         }
@@ -225,6 +230,9 @@ impl BambooEngine {
         drop(dry);
         moved.commit_text.clear();
         moved.space_slip.busy = false;
+        if let Some(last) = moved.space_slip.last.as_mut() {
+            last.took = Some(key);
+        }
         moved.space_slip.change = Some((typed_before.clone(), word.clone()));
         moved.space_slip.undo = Some(Undo {
             before: Arc::new(self.clone()),
@@ -239,21 +247,75 @@ impl BambooEngine {
         Some(true)
     }
 
+    /// `hieeu rooif ` to `hiểu rồi `: the key that went back at once also starts the word after
+    /// it, as the word before was left wrong without it.
+    fn share_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
+        let key = self.space_slip.last.as_ref()?.took?;
+        let keys = format!("{key}{}", self.raw_text());
+        if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
+            return None;
+        }
+        let word = self.word_of(&keys)?;
+        let typed_before = self.last_shown()?;
+        let dry = Dry::enter();
+        let mut plain = self.clone();
+        plain.space_slip.busy = true;
+        plain.handle_key_event(key_val, state);
+        drop(dry);
+        if plain.last_commit_macro || plain.last_commit_abbreviation {
+            return None;
+        }
+        let mut shared = self.clone();
+        shared.space_slip.busy = true;
+        shared.drop_word_being_typed();
+        for c in keys.chars() {
+            shared.handle_key_event(c as u32, 0);
+        }
+        let used = shared.handle_key_event(key_val, state);
+        let commit = shared.commit_text.clone();
+        if commit
+            .trim_end_matches(|c: char| !c.is_alphabetic())
+            .to_lowercase()
+            != word
+        {
+            return None;
+        }
+        let as_typed = plain.commit_text;
+        shared.commit_text = as_typed.clone();
+        shared.space_slip.busy = false;
+        shared.space_slip.change = Some((
+            typed_before.clone() + &as_typed,
+            typed_before.clone() + &commit,
+        ));
+        shared.space_slip.undo = Some(Undo {
+            before: Arc::new(self.clone()),
+            key: key_val,
+            state,
+            shown: typed_before.clone() + &commit,
+            typed_before,
+            by_backspace: true,
+            at_once: false,
+        });
+        *self = shared;
+        Some(used)
+    }
+
     /// `nguoif wddi ` to `người đi `, `lamfv ieecj ` to `làm việc `: once the word after the
     /// Space ends and is no word, the key on the wrong side moves when that makes both words.
     fn move_key_as_word_ends(&mut self, key_val: u32, state: u32) -> Option<bool> {
         let last = self.space_slip.last.clone()?;
-        if !self.typed_with_marks(&last) || self.known(&self.preedit_text) {
+        if !self.typed_with_marks(&last) {
             return None;
         }
         let keys = self.raw_text();
         if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
             return None;
         }
-        let (before, after) = self.slip_split(&last, &keys)?;
-        if self.word_of(&keys).is_some() {
-            return None;
-        }
+        let (before, after) = if self.known(&self.preedit_text) || self.word_of(&keys).is_some() {
+            self.shared_split(&last, &keys)?
+        } else {
+            self.slip_split(&last, &keys)?
+        };
         let typed_before = self.last_shown()?;
         let dry = Dry::enter();
         let (trial, word_before, commit, _) = self.retyped(&before, &after, key_val, state)?;
@@ -375,6 +437,18 @@ impl BambooEngine {
         });
         let fit = fits.next()?;
         fits.next().is_none().then_some(fit)
+    }
+
+    /// `truowc sau `: the word before was left wrong and takes the first key of the word after
+    /// as its own too, which stays as typed.
+    fn shared_split(&self, last: &Committed, keys: &str) -> Option<(Option<String>, String)> {
+        let first = keys.chars().next()?;
+        if self.slipped_word().is_none() || first == 'w' || !KEYS_THAT_GO_BACK.contains(first) {
+            return None;
+        }
+        let before = format!("{}{first}", last.keys);
+        self.word_of(&before)?;
+        Some((Some(before), keys.to_string()))
     }
 
     /// Types `keys` and a Space as a word of its own, returning what that committed.

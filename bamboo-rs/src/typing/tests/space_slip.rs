@@ -64,11 +64,41 @@ fn a_key_before_the_space_goes_on_once_the_next_word_ends() {
 }
 
 #[test]
-fn a_word_left_wrong_takes_the_key_even_from_a_word() {
-    // The word before was wrong, so the key is taken as its own.
-    let dir = TempDir::new("slip-sao");
+fn a_key_that_starts_a_word_is_shared_with_the_word_left_wrong() {
+    // The key mended the word before at once and still starts the next one.
+    let dir = TempDir::new("slip-share");
     let store = open(&dir.learned());
-    assert_eq!(typed_with(&store, "truowc sao "), "trước ao ");
+    assert_eq!(typed_with(&store, "truowc sao "), "trước sao ");
+    assert_eq!(typed_with(&store, "hieeu rooif "), "hiểu rồi ");
+    assert_eq!(typed_with(&store, "truowc sddi "), "trước đi ");
+}
+
+#[test]
+fn backspace_after_a_shared_key_leaves_it_to_the_word_before() {
+    let dir = TempDir::new("slip-share-undo");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu rooif ");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    assert_eq!((old.as_str(), new.as_str()), ("hiểu rồi ", "hiểu ồi "));
+}
+
+#[test]
+fn without_moving_at_once_a_key_that_starts_a_word_is_shared() {
+    let dir = TempDir::new("slip-share-wait");
+    let store = open(&dir.learned());
+    for (keys, want) in [("truowc sau ", "trước sau "), ("hieeu rooif ", "hiểu rồi ")] {
+        let mut t = moving_as_words_end(&store);
+        let mut text = String::new();
+        type_all(&mut t, &mut text, keys);
+        assert_eq!(text, want);
+    }
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc sau ");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    assert_eq!((old.as_str(), new.as_str()), ("trước sau ", "truowc sau "));
 }
 
 #[test]

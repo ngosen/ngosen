@@ -55,8 +55,10 @@ sudo cmake --install build
 ```
 
 Trên Fedora và openSUSE dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
-Trên Debian và Ubuntu, bỏ hẳn `-DCMAKE_INSTALL_LIBDIR=...`. CMake tự chọn thư mục multiarch như
-`/usr/lib/x86_64-linux-gnu`, nơi fcitx5 tìm addon.
+Trên Debian và Ubuntu, bạn bỏ hẳn `-DCMAKE_INSTALL_LIBDIR=...`.
+CMake tự chọn thư mục multiarch như `/usr/lib/x86_64-linux-gnu`, nơi fcitx5 tìm addon.
+Nếu bạn đã chạy `cmake` với thư mục `build` này, hãy thêm `-U CMAKE_INSTALL_LIBDIR`
+để xoá giá trị cũ CMake đã lưu.
 
 **4. Máy từng chạy máy chủ nền của Ngó Sen bản cũ:** tắt nó và xoá các tệp nó để lại, vì
 `cmake --install` chỉ thêm tệp chứ không xoá. Máy chưa từng cài thì bỏ qua bước này.

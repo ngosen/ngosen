@@ -576,8 +576,10 @@ Layout=
 Nếu profile có bộ gõ khác như Mozc hoặc có hai bàn phím, lấy tên đầu tiên trong `[GroupOrder]`. Tìm
 `[Groups/G]` có `Name=` trùng tên đó (thường là `[Groups/0]`). Nếu group đó chưa có `Name=ngosen`, thêm
 `[Groups/G/Items/N]` với `Name=ngosen` và để trống `Layout=`. `N` là số mục kế tiếp trong group.
-Đặt `DefaultIM=ngosen` trong chính `[Groups/G]` đó.
-Nếu `ngosen` đã đứng đầu group, bạn giữ nguyên `DefaultIM` vì fcitx5 dành mục đầu cho lúc tắt bộ gõ.
+Để phím bật của fcitx5 mở Ngó Sen, bạn đặt `DefaultIM=ngosen` trong chính `[Groups/G]` đó.
+Nếu bạn muốn giữ bộ gõ mặc định hiện tại (như `mozc`) hoặc `ngosen` đã đứng đầu group,
+hãy để nguyên `DefaultIM` và chọn Ngó Sen trong menu bộ gõ của fcitx5.
+fcitx5 dành mục đầu group cho lúc tắt bộ gõ.
 
 Bật lại bằng `fcitx5 -d`. Trên KDE Wayland, đăng xuất rồi đăng nhập lại. Nếu bạn vừa thêm Ngó Sen vào group
 có sẵn, fcitx5 khởi động ở bộ gõ đầu group.

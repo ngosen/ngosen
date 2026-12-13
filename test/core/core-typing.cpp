@@ -6627,9 +6627,8 @@ namespace {
         FakeResources    resources;
         const auto       keys = keysOf("a bieenr ");
         std::vector<int> gaps(keys.size(), 150);
-        gaps[1] = 1000;
-        gaps[6] = 3;
-        // The first replacement deletes through the text, so the next one may take the stale-copy path.
+        gaps[1]                = 1000;
+        gaps[6]                = 3;
         Field field            = makeField("dbus", true, "firefox");
         field.keyEventOrderFix = true;
         const auto run         = ngosen::test::typeInAppTraced(resources, field, {.lagMs = 30, .deletionsSkipLag = true}, keys, gaps);

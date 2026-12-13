@@ -58,7 +58,8 @@ fn fixes_a_syllable_two_keys_off() {
     let store = open(&dir.learned());
     for (keys, want) in [
         ("hoom nay laf rhyws hai ", "hôm nay là thứ hai "),
-        ("con meof mhayt leen banf ", "con mèo nhay lên bàn "),
+        // The t beside r types the hỏi of nhảy: a mark the keys typed, kept without added marks.
+        ("con meof mhayt leen banf ", "con mèo nhảy lên bàn "),
     ] {
         assert_eq!(typed_wide(&store, false, keys), keys_shown(keys), "{keys}");
         assert_eq!(typed_wide(&store, true, keys), want, "{keys}");

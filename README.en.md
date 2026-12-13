@@ -425,6 +425,7 @@ without recommended or optional packages, the setup steps above lack `fcitx5-con
 on Debian and Ubuntu X11); run the one-line installer with `--no-settings-window` once to do them.
 
 Settings are in `~/.config/fcitx5/conf/ngosen.conf`, macros in `ngosen-macro-table.conf` next to it.
+[docs/ngosen.conf.example](docs/ngosen.conf.example) lists every key with its default value.
 `ngosen-check --settings` prints each setting with its name in the file and the value in use. After
 editing, run the command below so Ngó Sen reads the files again; otherwise the next English/Vietnamese
 switch writes over your edit:

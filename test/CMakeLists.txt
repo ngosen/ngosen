@@ -126,6 +126,9 @@ add_ngosen_headless_test(gnome_shared_ibus_context gnome-shared-ibus-context.cpp
 add_ngosen_headless_test(mode_name_migration mode-name-migration.cpp "integration;mode")
 add_ngosen_headless_test(messenger_defaults messenger-defaults.cpp "integration;mode")
 add_ngosen_headless_test(options_sync options-sync.cpp "integration;config")
+# docs/ngosen.conf.example; NGOSEN_RECORD_UPDATE=1 rewrites it.
+add_ngosen_headless_test(default_config_example default-config-example.cpp "integration;config")
+set_tests_properties(default_config_example PROPERTIES ENVIRONMENT "DISPLAY=;NGOSEN_CONF_EXAMPLE=${PROJECT_SOURCE_DIR}/docs/ngosen.conf.example")
 add_ngosen_headless_test(emoji_settings emoji-settings.cpp "integration;config")
 add_ngosen_headless_test(learned_diacritics learned-diacritics.cpp "integration;config")
 target_compile_definitions(learned_diacritics PRIVATE NGOSEN_TEST_DIACRITICS="${PROJECT_SOURCE_DIR}/bamboo-rs/src/engine/tiny.timsen")

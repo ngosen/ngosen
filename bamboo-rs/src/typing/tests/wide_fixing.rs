@@ -170,3 +170,64 @@ fn switching_off_mid_sentence_fixes_as_if_never_on() {
     }
     assert_eq!(text, "chúng ta hrnj gặp nhau ");
 }
+
+#[test]
+fn the_tone_key_that_broke_the_word_is_the_slip() {
+    let dir = TempDir::new("wide-mend");
+    let store = open(&dir.learned());
+    // s for a after c, f for d at the start: cắm is two keys off, and dịp is rare.
+    assert_eq!(typed_wide(&store, true, "cswsn "), "cắn ");
+    assert_eq!(typed_wide(&store, true, "fipj "), "dịp ");
+    assert_eq!(typed_wide(&store, false, "cswsn "), "cswsn ");
+}
+
+#[test]
+fn commands_that_break_no_word_stay_as_typed() {
+    let dir = TempDir::new("wide-mend-commands");
+    let store = open(&dir.learned());
+    for keys in [
+        "ls ", "ssh ", "rsync ", "fsck ", "jsx ", "src ", "kmod ", "Fio ",
+    ] {
+        assert_eq!(typed_wide(&store, true, keys), keys);
+    }
+    // Short keys after a word stay too, and frap is on the keep list.
+    assert_eq!(typed_wide(&store, true, "chayj df "), "chạy df ");
+    assert_eq!(typed_wide(&store, true, "mowr src "), "mở src ");
+    assert_eq!(typed_wide(&store, true, "mowr frap "), "mở frap ");
+    assert_eq!(typed_wide(&store, true, "fraps "), "fraps ");
+    // Without wide fixing the keep list does not stop a fix the sentence asks for.
+    assert_eq!(typed_wide(&store, false, "em kieemr fra "), "em kiểm tra ");
+}
+
+#[test]
+fn a_touch_on_the_key_that_broke_the_word_keeps_its_bonus() {
+    let dir = TempDir::new("wide-mend-touch");
+    let store = open(&dir.learned());
+    let tapped = |keys: &str, near: (char, f64)| {
+        let mut t = with(&store, Settings::default(), true);
+        for (i, c) in keys.chars().enumerate() {
+            let near = if i == 1 { vec![near] } else { vec![] };
+            t.key_tapped(Key::Char(c), &near);
+        }
+        let mut text = String::new();
+        type_key(&mut t, &mut text, Key::Char(' '));
+        text
+    };
+    assert_eq!(tapped("cswsn", ('a', 1.0)), "cắn ");
+    // lwoon spells luôn as luoon does.
+    assert_eq!(tapped("ljoon", ('w', 1.0)), "luôn ");
+    let mut t = with(&store, Settings::default(), true);
+    for (i, c) in "ljoon".chars().enumerate() {
+        let near = if i == 1 {
+            vec![('w', 1.0), ('u', 0.5)]
+        } else {
+            vec![]
+        };
+        t.key_tapped(Key::Char(c), &near);
+    }
+    let mut text = String::new();
+    type_key(&mut t, &mut text, Key::Char(' '));
+    assert_eq!(text, "luôn ");
+    // A touch far from a says a was not meant.
+    assert_eq!(tapped("cswsn", ('a', 0.01)), "cswsn ");
+}

@@ -85,6 +85,7 @@ impl BambooEngine {
         }
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.slip_offerable = false;
         self.revertable = false;
         self.preeditor.reset();
         self.commits_macro = true;
@@ -112,6 +113,7 @@ impl BambooEngine {
         self.revertable = !self.private_field;
         self.earlier_fix_undoable =
             self.revertable && (self.diacritics.as_ref()).is_some_and(|d| d.can_undo_earlier());
+        self.slip_offerable = self.revertable;
         true
     }
 

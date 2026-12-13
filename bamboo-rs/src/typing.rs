@@ -679,6 +679,27 @@ impl Typing {
         self.engine.set_slip_fixing(margin);
     }
 
+    /// The margin by which the next word offers to fix a word slip fixing left as typed, or
+    /// `None`, the default, for no offer; see `BambooEngine::set_slip_offering`.
+    pub fn set_slip_offering(&mut self, margin: Option<f64>) {
+        self.engine.set_slip_offering(margin);
+    }
+
+    /// Right after the key that committed a word, the fix it offers for the word before it, to
+    /// show the user (`gõ` → `gỗ`): what the field shows from that word to the cursor, and what
+    /// it would show instead. None on any later key. Showing it changes nothing.
+    pub fn slip_offer(&self) -> Option<(String, String)> {
+        self.engine.slip_offer()
+    }
+
+    /// For a tap on the offer: makes the fix, and returns the same pair as `slip_offer`. If the
+    /// field ends with the old text, replace it with the new one; otherwise call `edit_dropped`.
+    pub fn take_slip_offer(&mut self) -> Option<(String, String)> {
+        let taken = self.engine.take_slip_offer()?;
+        self.dropped = None;
+        Some(taken)
+    }
+
     /// Lets the next key, if it ends the word (Space, Enter or punctuation such as `,` `.` `?`),
     /// split a kept word or drop the keys typed after it. Allow it only where the word in the field
     /// can be replaced; a private field never allows it.

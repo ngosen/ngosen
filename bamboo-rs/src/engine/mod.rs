@@ -442,6 +442,8 @@ pub struct BambooEngine {
     fix_undoable: bool,
     /// Whether Backspace now would take back a fix made to the word before the last.
     earlier_fix_undoable: bool,
+    /// Set for the next key only, after a commit whose word offers a fix for the word before.
+    slip_offerable: bool,
     /// The last key committed a word, so the revert key may still change the run.
     revertable: bool,
     /// Which changed words the revert key puts back, or None for a key that does nothing.
@@ -507,6 +509,8 @@ pub struct BambooEngine {
     wide_fixing: bool,
     /// The margin a word the table knows is fixed by to a word a near touch would have typed.
     slip_margin: Option<f64>,
+    /// The margin the word after one left as typed offers that fix by.
+    slip_offer_margin: Option<f64>,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
     adds_marks: bool,
@@ -580,6 +584,7 @@ impl BambooEngine {
             diacritics: None,
             fix_undoable: false,
             earlier_fix_undoable: false,
+            slip_offerable: false,
             revertable: false,
             revert_scope: None,
             committed_now: false,
@@ -610,6 +615,7 @@ impl BambooEngine {
             fix_marks: false,
             wide_fixing: false,
             slip_margin: None,
+            slip_offer_margin: None,
             suggesting: false,
             adds_marks: true,
             phrase_words: 0,
@@ -1543,6 +1549,7 @@ impl BambooEngine {
             // The keys searched for wide fixing are Telex's.
             d.set_wide(self.wide_fixing && method.name == "Telex");
             d.set_slip_margin(self.slip_margin);
+            d.set_slip_offer_margin(self.slip_offer_margin);
             let table = d.wide_table();
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
@@ -1866,6 +1873,7 @@ impl BambooEngine {
         self.accept_expansion();
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.slip_offerable = false;
         self.revertable = false;
         self.committed_now = false;
         // Backspace only shows again the start of the word it erases into.
@@ -1882,6 +1890,7 @@ impl BambooEngine {
         self.fix_undoable = fixing && self.diacritics.as_ref().is_some_and(|d| d.can_undo());
         self.earlier_fix_undoable =
             fixing && (self.diacritics.as_ref()).is_some_and(|d| d.can_undo_earlier());
+        self.slip_offerable = fixing;
         self.revertable = fixing;
         used
     }
@@ -2113,6 +2122,7 @@ impl BambooEngine {
         if charset != self.output_charset {
             self.fix_undoable = false;
             self.earlier_fix_undoable = false;
+            self.slip_offerable = false;
             self.revertable = false;
             if let Some(d) = self.diacritics_mut() {
                 d.reset();
@@ -2125,6 +2135,7 @@ impl BambooEngine {
     pub fn remove_diacritics(&mut self) {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.slip_offerable = false;
         self.revertable = false;
         if let Some(d) = self.diacritics_mut() {
             d.reset();
@@ -2152,6 +2163,36 @@ impl BambooEngine {
     /// the personal dictionary knows.
     pub fn set_slip_fixing(&mut self, margin: Option<f64>) {
         self.slip_margin = margin;
+    }
+
+    /// The margin by which a word committed after one that a near touch may have typed in place
+    /// of another, and that `set_slip_fixing` left as typed, offers to fix it now with words on
+    /// both sides (`bàn gõ lim` offers `gỗ`); `None`, the default, for no offer. The fix is never
+    /// made unasked: `slip_offer` holds it for the front end to show, `take_slip_offer` makes it.
+    /// It needs slip fixing on.
+    pub fn set_slip_offering(&mut self, margin: Option<f64>) {
+        self.slip_offer_margin = margin;
+    }
+
+    /// Right after a key that committed a word, the fix it offers for the word before
+    /// (`set_slip_offering`): what the field shows from that word to the cursor (`gõ lim `), and
+    /// what it should show instead (`gỗ lim `). None on any later key, or in a private field.
+    pub fn slip_offer(&self) -> Option<(String, String)> {
+        if !self.slip_offerable || self.private_field {
+            return None;
+        }
+        let (old, new) = self.diacritics.as_ref()?.slip_offer()?;
+        Some((self.encode_text(&old), self.encode_text(&new)))
+    }
+
+    /// Makes the fix `slip_offer` returns, for a tap on it: replace its old text with the new.
+    /// None, changing nothing, where `slip_offer` gives none.
+    pub fn take_slip_offer(&mut self) -> Option<(String, String)> {
+        if !std::mem::take(&mut self.slip_offerable) || self.private_field {
+            return None;
+        }
+        let (old, new) = self.diacritics_mut()?.take_slip_offer()?;
+        Some((self.encode_text(&old), self.encode_text(&new)))
     }
 
     /// Whether Đoán dấu adds marks to words typed without them. Off, it only fixes mistyped
@@ -2211,6 +2252,7 @@ impl BambooEngine {
     pub(crate) fn change_not_shown(&mut self) {
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.slip_offerable = false;
         self.revertable = false;
         self.picked_from = None;
         if let Some(d) = self.diacritics_mut() {
@@ -2300,6 +2342,7 @@ impl BambooEngine {
         let (_, new) = self.diacritics_mut()?.revert(scope)?;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.slip_offerable = false;
         Some(self.encode_text(&new))
     }
 
@@ -2308,6 +2351,7 @@ impl BambooEngine {
     pub fn set_private(&mut self, private: bool) {
         self.fix_undoable &= !private;
         self.earlier_fix_undoable &= !private;
+        self.slip_offerable &= !private;
         self.revertable &= !private;
         if private && !self.private_field {
             if let Some(d) = self.diacritics_mut() {
@@ -2390,6 +2434,7 @@ impl BambooEngine {
         self.erasing = None;
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.slip_offerable = false;
         self.revertable = false;
         self.picked_from = None;
         self.suggested.clear();
@@ -2579,6 +2624,7 @@ impl BambooEngine {
         }
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
+        self.slip_offerable = false;
         self.revertable = false;
         if self.preedit_text.is_empty()
             && !self.private_field

@@ -14,6 +14,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - README và trang Gợi ý chữ trong cửa sổ cài đặt ghi đúng là Gợi ý chữ chạy khi bật Đoán dấu hoặc Sửa chữ gõ sai,
   thay vì chỉ ghi "cần bật Đoán dấu". (#1353)
+- Gõ Sen trong Firefox không còn làm hỏng chữ khi bấm dồn hai phím: ở khung trả lời của voz.vn, gõ `bieenr` nhanh
+  từng ra `bển n` thay vì `biển`. Firefox có thể xoá chữ trước khi phím vừa gõ tới ô, nên Ngó Sen nay dùng Backspace
+  thay vì xoá theo bản chữ Firefox báo trễ.
 
 ## [1.16.0-1] — 13/12/2026
 Thêm và lưu gõ tắt qua tệp dùng chung với Unikey, EVKey và ibus-bamboo (#1321), gộp chữ viết tắt khi chat vào bảng Gõ tắt (#1315), thêm 13 chữ viết tắt khi chat (#1316), giữ chữ hoa đã lưu khi gõ tắt bằng chữ thường (#1340), sửa chữ khi gõ dấu câu (#1322) và khôi phục gợi ý chữ khi tắt Đoán dấu nhưng vẫn bật Sửa chữ gõ sai (#1331).

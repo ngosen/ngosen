@@ -33,6 +33,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   hoặc chữ đang tắt. Gõ tắt của bạn trùng chữ có sẵn thì chữ có sẵn hiện mờ, vì gõ tắt của bạn được dùng. Nút "Xem
   danh sách" cũ được bỏ. (#1315)
 - Bỏ trang lộ trình (`ROADMAP.md`); README không còn trỏ tới nó (#1314).
+- Gõ tắt gõ bằng chữ thường giờ giữ nguyên chữ hoa bạn đã viết: `blackpink` ra `BLACKPINK`, `vn` ra `Việt Nam`
+  (trước đây ra `blackpink`, `việt nam`). Gõ `Kg` vẫn ra `Khô gà`, `KG` vẫn ra `KHÔ GÀ`. (#1340)
 
 ### Sửa
 

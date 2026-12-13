@@ -452,6 +452,9 @@ impl BambooEngine {
     fn put_slip_back(&mut self) -> Option<(String, String)> {
         let undo = self.space_slip.undo.take()?;
         let mut back = (*undo.before).clone();
+        // Whether keys move is the front end's to say, as it says now.
+        back.space_slip.off = self.space_slip.off;
+        back.space_slip.at_once = self.space_slip.at_once;
         if let Some(last) = back.space_slip.last.as_mut() {
             last.kept = true;
         }

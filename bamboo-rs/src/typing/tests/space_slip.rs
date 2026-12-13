@@ -356,3 +356,19 @@ fn a_word_picked_after_a_move_ends_the_undo() {
     assert!(t.pick(0));
     assert_eq!(t.undo_space_slip(), None);
 }
+
+#[test]
+fn a_dropped_move_keeps_moves_turned_off_since() {
+    let dir = TempDir::new("slip-drop-off");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc ");
+    t.key(Key::Char('s'));
+    text += &t.take_commit();
+    assert!(t.take_change().is_some());
+    t.set_moving_slipped_keys(false);
+    t.edit_dropped();
+    type_all(&mut t, &mut text, "ddi truowc s");
+    assert_eq!((text.as_str(), t.preedit()), ("truowc sddi truowc ", "s"));
+}

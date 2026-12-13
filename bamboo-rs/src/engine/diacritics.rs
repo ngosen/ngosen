@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 use timsen::{
     Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, RAW_CONFIDENCE, Reach, Run, Table,
-    ToneStyle, shows_keys_at,
+    ToneStyle, shows_keys_at, stored_spelling,
 };
 
 use super::learned_lists::{CORRECTED_AFTER, LearnedLists, Part, could_be_corrected};
@@ -2326,6 +2326,17 @@ impl Diacritics {
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
                 run.push_nearby(word, &weighed(&words, self.run_margin, self.wide));
+                // A fix to a word whose marks the keys near the ones typed typed keeps them, even
+                // where Đoán dấu adds none (`ueng` touched near r is ủng, its hỏi typed by r).
+                near_marks = run.last_fix() == run.len().checked_sub(1)
+                    && (run.change(false, Reach::LastWord, self.style))
+                        .and_then(|change| change.new.last().map(|made| stored_spelling(made)))
+                        .is_some_and(|made| {
+                            words.iter().any(|w| {
+                                without_diacritics(&w.word) != w.word
+                                    && stored_spelling(&w.word) == made
+                            })
+                        });
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
             _ if slipped && mark_key_apart => run.push_as_typed(word),

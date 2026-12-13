@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 // The keys and modifiers the typing logic checks for, as X11 keysym numbers and modifier bits.
 // fcitx5 and IBus both use these numbers, so the typing logic needs no framework header.
@@ -74,6 +75,12 @@ namespace ngosen::key {
 
     inline bool isEnter(uint32_t sym) {
         return sym == Return || sym == KP_Enter;
+    }
+
+    // The keys after a word that fix a word kept as typed, as the engine's WORD_ENDS lists them.
+    inline bool endsWord(uint32_t sym) {
+        constexpr std::string_view punctuation = ".,;:!?)]}\"";
+        return sym == space || (sym < 0x80 && punctuation.find(static_cast<char>(sym)) != std::string_view::npos);
     }
 
     // They only change the next key's character, yet fcitx5 does not count them as modifiers.

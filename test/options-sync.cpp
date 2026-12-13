@@ -58,6 +58,7 @@ namespace {
         c.setValueByPath("KeepAfter", "Three times");
         c.setValueByPath("WordPhrases", "3 words (experimental)");
         c.setValueByPath("MessengerSelectOvertype", "False");
+        c.setValueByPath("WideFixing", "True");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
         c.setValueByPath("WaitSurroundingEvent", "False");
@@ -104,6 +105,7 @@ namespace {
         check(step + ": KeepAfter", o.keepAfter == static_cast<int>(c.keepAfter.value()));
         check(step + ": WordPhrases", o.phraseWords == (c.wordPhrases.value() == fcitx::WordPhrases::Off ? 0 : static_cast<int>(c.wordPhrases.value()) + 1));
         check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
+        check(step + ": WideFixing", o.wideFixing == c.wideFixing.value());
         check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
         check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
         check(step + ": WaitSurroundingEvent", o.waitSurroundingEvent == c.waitSurroundingEvent.value());
@@ -117,6 +119,19 @@ namespace {
             lock == fcitx::LockWordModifier::Alt                 ? ngosen::LockWordKey::Alt :
                                                                    ngosen::LockWordKey::None;
         check(step + ": LockWordModifier", o.lockWordKey == want);
+    }
+
+    // A hidden option is left out of the description, so the settings window could not show it.
+    void checkWideFixingShown(const fcitx::NgoSenEngine& engine) {
+        fcitx::RawConfig description;
+        engine.config().dumpDescription(description);
+        const auto wide = description.get("ngosenConfig/WideFixing");
+        check("WideFixing is described", wide != nullptr);
+        if (!wide)
+            return;
+        const auto* type     = wide->valueByPath("Type");
+        const auto* fallback = wide->valueByPath("DefaultValue");
+        check("WideFixing is a switch, off by default", type && *type == "Boolean" && fallback && *fallback == "False");
     }
 
     // The settings window offers the choices the description lists.
@@ -174,6 +189,7 @@ namespace {
         check("default KeepAfter", o.keepAfter == d.keepAfter);
         check("default WordPhrases", o.phraseWords == d.phraseWords);
         check("default RetypeAfterSwitch", o.retypeAfterSwitch == d.retypeAfterSwitch);
+        check("default WideFixing", o.wideFixing == d.wideFixing);
         check("default RetoneSelection", o.retoneSelection == d.retoneSelection);
         check("default MessengerSelectOvertype", o.messengerSelectOvertype == d.messengerSelectOvertype);
         check("default CopyWaitRecovery", o.copyWaitRecovery == d.copyWaitRecovery);
@@ -194,6 +210,7 @@ int main() {
     checkMatches("defaults", engine);
     checkCoreDefaults(engine.options());
     checkKeepAfterChoices(engine);
+    checkWideFixingShown(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());

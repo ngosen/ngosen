@@ -14,10 +14,9 @@ use std::io::{BufRead, BufReader};
 use std::os::fd::FromRawFd;
 use std::sync::{Arc, Mutex};
 
-use bamboo_core::advanced::charset_names;
 use bamboo_core::{BracketMode, Config, InputMethod, ToneStyle, W2uMode};
 
-use crate::convert::{LetterCase, convert};
+use crate::convert::LetterCase;
 use crate::engine::{
     BambooEngine, Dictionary, INPUT_METHOD_NAMES, Piece, RevertScope, WordList,
     input_method_by_name,
@@ -315,22 +314,18 @@ pub unsafe extern "C" fn ConvertText(
 ) -> *mut c_char {
     // SAFETY: the caller passes valid C strings or null.
     let (text, from, to) = unsafe { (string_from_c(text), string_from_c(from), string_from_c(to)) };
-    let (Ok(from), Ok(to), Some(case)) = (
-        from.parse(),
-        to.parse(),
-        LetterCase::from_index(letter_case),
-    ) else {
+    let Some(case) = LetterCase::from_index(letter_case) else {
         return std::ptr::null_mut();
     };
-    c_string(&convert(&text, from, to, case, strip_diacritics))
+    match crate::typing::convert_text(&text, &from, &to, case, strip_diacritics) {
+        Some(out) => c_string(&out),
+        None => std::ptr::null_mut(),
+    }
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn GetCharsetNames() -> *mut *mut c_char {
-    let mut names: Vec<String> = charset_names().map(String::from).collect();
-    // "Unicode" comes first, the rest by name.
-    names[1..].sort();
-    c_string_array(&names)
+    c_string_array(&crate::typing::charset_names())
 }
 
 #[unsafe(no_mangle)]
@@ -405,7 +400,7 @@ pub extern "C" fn EngineSetShorthand(engine: usize, table: usize) {
     handles::with_engine(engine, |e| e.shorthand = table);
 }
 
-/// Keeps count in the file `path` of the abbreviations the user takes back, starting from what it
+/// Keeps in the file `path` the abbreviations the user keeps as typed, starting from what it
 /// holds.
 ///
 /// # Safety
@@ -416,14 +411,6 @@ pub unsafe extern "C" fn ShorthandKeepIn(table: usize, path: *const c_char) {
     let path = unsafe { string_from_c(path) };
     if let Some(shorthand) = handles::shorthand(table) {
         shorthand.keep_in(std::path::Path::new(&path));
-    }
-}
-
-/// Whether an abbreviation taken back twice in a row is kept as typed from then on.
-#[unsafe(no_mangle)]
-pub extern "C" fn ShorthandSetLearning(table: usize, on: u8) {
-    if let Some(shorthand) = handles::shorthand(table) {
-        shorthand.set_learning(on != 0);
     }
 }
 
@@ -460,6 +447,23 @@ pub extern "C" fn ShorthandTakeFirstUse(table: usize) -> *mut c_char {
     }
 }
 
+/// Keeps the abbreviation `key` as typed from now on, as the user picked in the settings window.
+/// Returns null, or why it failed; when the file failed, it is kept here until a later change goes
+/// in.
+///
+/// # Safety
+/// `key` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ShorthandKeepAsTyped(table: usize, key: *const c_char) -> *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let key = unsafe { string_from_c(key) };
+    match handles::shorthand(table).map(|shorthand| shorthand.keep_as_typed(&key)) {
+        Some(Ok(())) => std::ptr::null_mut(),
+        Some(Err(e)) => c_string(&e.to_string()),
+        None => c_string("the chat abbreviations are not loaded"),
+    }
+}
+
 /// Expands the abbreviation `key` again after the user kept it as typed. Returns null, or why it
 /// failed.
 ///
@@ -476,7 +480,7 @@ pub unsafe extern "C" fn ShorthandExpandAgain(table: usize, key: *const c_char) 
     }
 }
 
-/// Forgets which abbreviations the user keeps as typed. Returns null, or why it failed.
+/// Lets every abbreviation the user keeps as typed expand again. Returns null, or why it failed.
 #[unsafe(no_mangle)]
 pub extern "C" fn ShorthandForget(table: usize) -> *mut c_char {
     match handles::shorthand(table).map(|shorthand| shorthand.forget()) {
@@ -833,6 +837,13 @@ pub extern "C" fn EngineEndWord(engine: usize) {
 pub extern "C" fn EngineSetFixing(engine: usize, margin: u8) {
     let margin = (margin != 0).then(|| f64::from(margin));
     handles::with_engine(engine, |e| e.set_fixing(margin));
+}
+
+/// Whether Đoán dấu, with Telex, takes a syllable nothing knows as mistyped and fixes it up to
+/// three keys off. Off until asked for.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetWideFixing(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.set_wide_fixing(on != 0));
 }
 
 /// Whether Đoán dấu adds marks to words typed without them; 0 leaves it only fixing mistyped

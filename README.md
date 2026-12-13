@@ -162,12 +162,18 @@ Hoàn tác.
   trong terminal và app X11 cũ qua XIM, bật thêm **Đoán cả trong terminal**. Ở đó Ngó Sen không sửa lại được
   chữ trước nên đoán sai nhiều hơn. Cả hai tính năng học từ chữ bạn gõ để đoán sát cách bạn viết. Xem
   [Đoán chữ học gì](#doan-chu-hoc-gi).
-- **Gõ tắt (macro):** tự theo chữ hoa: `ko` → `không` thì gõ `Ko` sẽ ra `Không`.
+- **Gõ tắt (macro):** tự theo chữ hoa: `ko` → `không` thì gõ `Ko` sẽ ra `Không`; gõ chữ thường giữ chữ hoa bạn viết
+  (`blackpink` → `BLACKPINK`). Ở trang **Gõ tắt**, **Thêm từ tệp…** (cửa sổ GTK: **Thêm…**) nhập từ Unikey,
+  EVKey hoặc ibus-bamboo (`ukmacro.txt`, `evkmacro.txt`). **Lưu ra tệp…** (**Lưu…**) lưu danh sách thành tệp mà cả
+  ba bộ gõ đều mở được.
 - **Chữ viết tắt khi chat:** gõ `ko`, `dc`, `cviec` rồi dấu cách hay dấu câu là ra `không`, `được`,
   `công việc`, không cần tự khai gõ tắt. Bật sẵn, và lần đầu bung Ngó Sen báo một lần bằng thông báo của
-  desktop. Bung nhầm thì bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ; chữ nào bạn lấy lại hai lần
-  liền thì từ đó Ngó Sen để nguyên. Trang **Gõ tắt** trong cửa sổ cài đặt có danh sách các chữ viết tắt,
-  nút **Bung lại** cho chữ đang để nguyên, và công tắc **Bung chữ viết tắt khi chat** để tắt hẳn. Không bung
+  desktop. Bung nhầm thì bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó; lần sau chữ ấy vẫn
+  bung. Muốn chữ nào luôn để nguyên như gõ thì tắt **Bung** ở chữ đó trong bảng của trang **Gõ tắt**: bảng có
+  cả chữ viết tắt có sẵn lẫn gõ tắt của bạn, và bộ lọc **Đang tắt** cho xem những chữ bạn đã tắt. Khi gõ tắt đang bật, chữ trùng
+  với một gõ tắt của bạn thì ô **Bung** bị mờ, vì gõ tắt của bạn được dùng; muốn đổi thì xoá hoặc đổi tên gõ
+  tắt ấy trước. Công tắc
+  **Bung chữ viết tắt khi chat** ở cùng trang tắt hẳn tính năng. Không bung
   trong terminal, ô mật khẩu, ô địa chỉ (Firefox không báo đâu là ô địa chỉ, nên ở đó thường vẫn bung), và
   ở kiểu gõ gạch chân trong app không báo chữ cho bộ gõ, vì ở đó Backspace không lấy lại được. Trong
   VS Code và các trình soạn code cùng họ, chữ viết tắt bung ở ô soạn thảo; terminal gắn sẵn thì Ngó Sen
@@ -185,7 +191,7 @@ Hoàn tác.
 - **Trang "Kiểm tra máy":** tìm lỗi thiết lập của desktop, cho biết còn mấy việc cần sửa và sửa từng việc
   bằng một nút bấm.
 
-Chi tiết từng version ở [CHANGELOG.md](CHANGELOG.md), những gì sắp làm ở [ROADMAP.md](ROADMAP.md).
+Chi tiết từng version ở [CHANGELOG.md](CHANGELOG.md).
 
 <a id="doan-chu-hoc-gi"></a>
 
@@ -246,10 +252,10 @@ một lần bằng thông báo của desktop.
   nên thêm cùng một tệp hai lần cũng như một lần. **Xuất sao lưu** cũng có ô **Kèm chữ Đoán dấu đã học**,
   bỏ trống sẵn vì chữ đã học có thể cho thấy câu bạn từng gõ; khôi phục tệp có phần này thì chữ được gộp vào
   và **Hoàn tác** không gỡ ra. Cần chạy fcitx5 và bật Đoán dấu hoặc Sửa chữ gõ sai.
-- **Chữ viết tắt khi chat:** chữ nào bạn lấy lại bằng Backspace hai lần liền thì được để nguyên như gõ.
-  Ngó Sen chỉ ghi tên các chữ ấy kèm số lần, ở `~/.local/share/ngosen/kept-chat-shorthand`, không ghi chữ
-  nào khác bạn gõ. Việc đếm theo công tắc **Học từ chữ bạn gõ**, dù Đoán dấu bật hay tắt; **Quên hết** xoá
-  cả phần này, và trang **Gõ tắt** cho bung lại từng chữ.
+- **Chữ viết tắt khi chat:** Ngó Sen không học chữ nào phải để nguyên; Backspace chỉ lấy lại chữ đã gõ lần
+  đó. Chữ bạn tắt **Bung** trong bảng của trang **Gõ tắt** được ghi tên ở
+  `~/.local/share/ngosen/kept-chat-shorthand`, không ghi chữ nào khác bạn gõ, và **Quên hết** không xoá
+  phần này.
 
 <a id="che-do-go"></a>
 
@@ -481,7 +487,8 @@ bước sau (hoặc chạy lệnh cài một dòng ở trên để nó làm giú
 - **Thêm Ngó Sen vào danh sách bộ gõ:** mở “Cấu hình Fcitx 5” (`fcitx5-configtool`), tab bộ gõ, thêm
   “Ngó Sen”. Máy để ngôn ngữ tiếng Việt thì fcitx5 tự thêm ở lần chạy đầu, trừ khi fcitx5 đã có sẵn danh
   sách bộ gõ tiếng Việt của riêng nó (Arch từ fcitx5 5.1.25), hoặc cài gói RPM (Fedora, openSUSE): khi đó vẫn phải
-  thêm tay.
+  thêm tay. Nếu thiếu `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ, bạn
+  [thêm bằng tay](#them-bang-tay).
 - **Khởi động lại bộ gõ** sau mỗi lần cài hoặc cập nhật: chạy `fcitx5 -rd`. Trên KDE Wayland, đăng xuất rồi
   đăng nhập lại thay cho lệnh này.
 - **GNOME:** đặt fcitx5 tự chạy khi đăng nhập và nạp biến môi trường, rồi đăng xuất và đăng nhập lại:
@@ -525,12 +532,74 @@ thiết lập ở trên thiếu `fcitx5-configtool` (và `im-config` trên Debia
 với `--no-settings-window` một lần để nó làm các bước đó.
 
 Cài đặt nằm trong `~/.config/fcitx5/conf/ngosen.conf`, gõ tắt trong `ngosen-macro-table.conf` cạnh đó.
+[docs/ngosen.conf.example](docs/ngosen.conf.example) liệt kê mọi khoá kèm giá trị mặc định.
 `ngosen-check --settings` in từng mục kèm tên trong file và giá trị đang dùng. Sửa file xong thì chạy lệnh
 dưới để Ngó Sen đọc lại; không thì lần bật tắt tiếng Việt sau sẽ ghi đè chỗ vừa sửa:
 
 ```bash
 dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen
 ```
+
+<a id="them-bang-tay"></a>
+
+#### Thêm Ngó Sen vào danh sách bộ gõ bằng tay
+
+Bạn sửa profile bằng tay nếu máy thiếu `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ.
+Gói `fcitx5` có sẵn lệnh này. Để mở cửa sổ, lệnh cần một trình chỉnh như `fcitx5-config-qt` hoặc
+`kde-config-fcitx5` trên KDE.
+
+Mở `~/.config/fcitx5/profile` (hoặc `$XDG_CONFIG_HOME/fcitx5/profile` nếu phiên đăng nhập đặt biến đó). fcitx5
+ghi lại profile khi thoát, nên bạn chạy các lệnh sau và đợi fcitx5 thoát hẳn rồi mới sửa.
+
+```sh
+pkill -x fcitx5
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
+```
+
+Nếu chưa có profile hoặc profile chỉ có một bàn phím (`Name=keyboard-us` chẳng hạn) và không có bộ gõ khác,
+dùng mẫu sau cho cả tệp. Điền layout bạn đang dùng vào `Default Layout` (`keyboard-fr` thì điền `fr`), nếu
+không fcitx5 sẽ đổi layout của máy.
+
+Ngó Sen tự chuyển Anh/Việt. Nếu bạn thêm Ngó Sen cạnh bàn phím sẵn có, Ngó Sen sẽ coi máy là bản nâng cấp và
+có thể đổi phím chuyển Anh/Việt.
+
+```ini
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=ngosen
+
+[Groups/0/Items/0]
+Name=ngosen
+Layout=
+
+[GroupOrder]
+0=Default
+```
+
+Nếu profile có bộ gõ khác như Mozc hoặc có hai bàn phím, lấy tên đầu tiên trong `[GroupOrder]`. Tìm
+`[Groups/G]` có `Name=` trùng tên đó (thường là `[Groups/0]`). Nếu group đó chưa có `Name=ngosen`, thêm
+`[Groups/G/Items/N]` với `Name=ngosen` và để trống `Layout=`. `N` là số mục kế tiếp trong group.
+Đặt `DefaultIM=ngosen` trong chính `[Groups/G]` đó.
+Nếu `ngosen` đã đứng đầu group, bạn giữ nguyên `DefaultIM` vì fcitx5 dành mục đầu cho lúc tắt bộ gõ.
+
+Bật lại bằng `fcitx5 -d`. Trên KDE Wayland, đăng xuất rồi đăng nhập lại. Nếu bạn vừa thêm Ngó Sen vào group
+có sẵn, fcitx5 khởi động ở bộ gõ đầu group.
+
+Bấm vào một terminal dùng fcitx5 rồi chạy `fcitx5-remote -n`. Lệnh in tên bộ gõ đang dùng (`ngosen` là
+Ngó Sen). Cách này dùng được cả khi bạn không có khay để xem biểu tượng bộ gõ.
+
+Nếu tên bộ gõ chưa là `ngosen`, bấm phím bật của fcitx5 (mặc định `Ctrl+Space`). fcitx5 sẽ chuyển sang
+Ngó Sen vì bạn đã đặt `DefaultIM=ngosen`. Nếu đang là `ngosen` thì đừng bấm, vì phím đó sẽ chuyển về bàn phím.
+
+Chạy `ngosen-check --settings` để xem phím chuyển Anh/Việt ở khoá `ToggleKey`. Cài mới dùng `Ctrl+Shift`.
+
+Nếu chưa gõ ra tiếng Việt, chạy `ngosen-check`. Lệnh này báo bước thiết lập còn thiếu, chẳng hạn app chưa được
+đặt biến môi trường để dùng fcitx5. Rồi bấm thử phím chuyển Anh/Việt vì Ngó Sen có thể đang ở tiếng Anh.
+Nếu `Name=ngosen` biến mất khỏi profile sau khi fcitx5 thoát hoặc log báo lỗi nạp `ngosen`, fcitx5 không nạp
+được addon. Chạy `fcitx5 -r` trong terminal để xem log. Trên KDE Wayland, xem log phiên đăng nhập, chẳng hạn
+bằng `journalctl --user -b`. Lỗi thường do cài vào prefix khác `/usr` hoặc sai thư mục lib. Xem bước dựng
+trong [TU-DUNG.md](TU-DUNG.md).
 
 <a id="khac-phuc-su-co"></a>
 <a id="lỗi-thường-gặp"></a>

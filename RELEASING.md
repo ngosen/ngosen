@@ -8,8 +8,8 @@ repository, so it comes last in both lists; its own rules are in that repository
 
 - `CHANGELOG.md`: one line under `## [Chưa phát hành]` saying what changed for the user, with the PR number.
   Part of every PR, not a follow-up.
-- `README.md`: when a feature, the list of highlights or the roadmap changes.
-- Website: only when users can see the change or the roadmap moved. Unreleased changes are not announced as
+- `README.md`: when a feature or the list of highlights changes.
+- Website: only when users can see the change. Unreleased changes are not announced as
   a new version.
 
 ## Branches and pace
@@ -83,5 +83,5 @@ The release is `X.Y.Z-N` (`N` is the packaging revision) with epoch 1, tagged `n
      packages of ibus-ngosen and wl-ngosen next to these. A wl-ngosen without a release yet is
      skipped; a wl-ngosen release missing one kind of package stops the run.
 7. Website, after the release is public: add the release entry, update the version and download links,
-   and mirror any README changes to the intro, highlights and roadmap. Publishing the site needs the
+   and mirror any README changes to the intro and highlights. Publishing the site needs the
    maintainer's approval.

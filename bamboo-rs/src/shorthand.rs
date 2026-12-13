@@ -4,8 +4,10 @@
 
 //! The chat abbreviations every field shares, and which of them the user keeps as typed.
 //!
-//! The counts file has one line per abbreviation taken back, `key\tcount\n`: the key in lower
-//! case, the count 1 or 2, and 2 keeps it as typed. Several programs may share it, as every app
+//! The file has one line per abbreviation the user keeps as typed, `key\t2\n`, the key in lower
+//! case. The user picks them in the settings window: taking an expansion back with Backspace counts
+//! nothing. Versions that counted wrote 1 for a key taken back once; such lines are read as no line
+//! and go at the next save. Several programs may share it, as every app
 //! does on Windows, so each locks it to read it and to change it: with `flock` on Unix, and on
 //! Windows by opening it with no sharing, trying again while another program has it open. It is
 //! written in place and never removed, since a packaged Windows app cannot create files that
@@ -25,7 +27,7 @@ use std::time::{Duration, Instant, SystemTime};
 use crate::dry::is_dry;
 use crate::macro_table::MacroTable;
 
-/// Taken back this many times in a row, an abbreviation stays as typed from then on.
+/// The count a key kept as typed has in the file, as versions that counted wrote it.
 const KEEP_AFTER: u8 = 2;
 
 /// A file changed less than this long before it was read may change again with the same time and
@@ -46,8 +48,7 @@ pub struct Shorthand {
 struct Kept {
     /// The file the counts are kept in, once the front end names one.
     path: Option<PathBuf>,
-    learning: bool,
-    /// How many times in a row each abbreviation was taken back.
+    /// The keys kept as typed, each with the count `KEEP_AFTER`.
     taken_back: BTreeMap<String, u8>,
     /// Changes the file could not take, made again on whatever it holds until it takes them.
     unsaved: Unsaved,
@@ -95,18 +96,14 @@ impl Kept {
 
 #[derive(Clone, Copy)]
 enum Step {
-    TakenBack,
-    Accepted,
+    Keep,
     ExpandAgain,
 }
 
 impl Step {
-    fn next(self, n: u8) -> u8 {
+    fn next(self, _n: u8) -> u8 {
         match self {
-            Step::TakenBack => (n + 1).min(KEEP_AFTER),
-            // Another field may have kept it since this one expanded it.
-            Step::Accepted if n < KEEP_AFTER => 0,
-            Step::Accepted => n,
+            Step::Keep => KEEP_AFTER,
             Step::ExpandAgain => 0,
         }
     }
@@ -244,11 +241,6 @@ impl Shorthand {
         count.unwrap_or(0) >= KEEP_AFTER
     }
 
-    /// Whether taking an abbreviation back is counted. Those already kept stay so.
-    pub fn set_learning(&self, on: bool) {
-        self.kept().learning = on;
-    }
-
     /// Whether a count makes the directory of the file when it is missing.
     pub fn set_creating_dir(&self, on: bool) {
         self.kept().leaves_dir = !on;
@@ -345,8 +337,10 @@ impl Shorthand {
             .filter_map(|line| {
                 let (key, count) = line.split_once('\t')?;
                 let count = count.parse::<u8>().ok()?.min(KEEP_AFTER);
-                // The list may have lost the key since the file was written.
-                (count > 0 && self.table.get(key).is_some()).then(|| (key.to_lowercase(), count))
+                // The list may have lost the key since the file was written, and a count below
+                // `KEEP_AFTER` is a take-back an older version counted.
+                (count == KEEP_AFTER && self.table.get(key).is_some())
+                    .then(|| (key.to_lowercase(), count))
             })
             .collect()
     }
@@ -494,25 +488,6 @@ impl Shorthand {
         }
     }
 
-    /// The user took the expansion of `word` back with Backspace.
-    pub fn taken_back(&self, word: &str) {
-        self.count(word, Step::TakenBack);
-    }
-
-    /// The user typed on after the expansion of `word`.
-    pub fn accepted(&self, word: &str) {
-        self.count(word, Step::Accepted);
-    }
-
-    fn count(&self, word: &str, step: Step) {
-        let mut kept = self.kept();
-        if !kept.learning || is_dry() || self.table.get(word).is_none() {
-            return;
-        }
-        // A count that could not be written still holds until the program quits.
-        let _ = self.change(&mut kept, true, Change::Count(word.to_lowercase(), step));
-    }
-
     /// Every abbreviation with its text and whether the user keeps it as typed, by key.
     pub fn list(&self) -> Vec<(String, String, bool)> {
         let mut kept = self.kept();
@@ -529,7 +504,20 @@ impl Shorthand {
         list
     }
 
-    /// Expands `word` again, whatever the learning switch says: the user asked for this one.
+    /// Keeps `word` as typed from now on, in every program that shares the file. When the file
+    /// cannot take it, it holds in memory until a later change goes in or the program quits.
+    pub fn keep_as_typed(&self, word: &str) -> io::Result<()> {
+        if self.table.get(word).is_none() {
+            return Err(io::Error::new(
+                ErrorKind::InvalidInput,
+                format!("{word:?} is no chat abbreviation"),
+            ));
+        }
+        let key = word.to_lowercase();
+        self.change(&mut self.kept(), true, Change::Count(key, Step::Keep))
+    }
+
+    /// Expands `word` again.
     pub fn expand_again(&self, word: &str) -> io::Result<()> {
         let key = word.to_lowercase();
         // Held, the key would come back as kept with the file, with nothing left to retry.
@@ -770,113 +758,103 @@ mod tests {
         }
     }
 
-    fn shorthand(learning: bool) -> Shorthand {
+    fn shorthand() -> Shorthand {
         let pairs = [("ko", "không"), ("dc", "được")];
-        let s = Shorthand::new(MacroTable::new(
+        Shorthand::new(MacroTable::new(
             pairs.iter().map(|&(k, v)| (k.to_string(), v.to_string())),
-        ));
-        s.set_learning(learning);
-        s
+        ))
+    }
+
+    /// Keeps `key` as typed as the settings window does, whether or not the file takes it.
+    fn keep(s: &Shorthand, key: &str) {
+        let _ = s.keep_as_typed(key);
     }
 
     #[test]
-    fn taken_back_twice_in_a_row_keeps_the_key() {
-        let s = shorthand(true);
-        s.taken_back("ko");
+    fn a_key_kept_as_typed_stays_so_in_any_case() {
+        let s = shorthand();
         assert_eq!(s.get("ko"), Some("không"));
-        s.taken_back("Ko");
+        s.keep_as_typed("Ko").unwrap();
         assert_eq!(s.get("ko"), None);
         assert_eq!(s.get("Ko"), None);
         assert_eq!(s.get("dc"), Some("được"));
+        assert!(s.keep_as_typed("xyz").is_err(), "only a key of the list");
     }
 
     #[test]
-    fn a_count_leaves_a_missing_directory_alone_when_told_to() {
+    fn a_keep_leaves_a_missing_directory_alone_when_told_to() {
         let dir = TempDir::new("kept-no-dir");
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_dir(false);
         s.keep_in(&dir.0.join("kept"));
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         assert!(!dir.0.exists());
         assert_eq!(s.get("ko"), None, "held in memory");
     }
 
     #[test]
-    fn counts_wait_in_memory_for_a_file_another_program_makes() {
+    fn keys_wait_in_memory_for_a_file_another_program_makes() {
         let dir = TempDir::new("kept-not-made");
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_file(false);
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         assert_eq!(s.get("ko"), None, "held in memory");
         assert!(!path.exists());
-        fs::write(&path, "dc\t1\n").unwrap();
-        s.taken_back("dc");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
+        fs::write(&path, "dc\t2\n").unwrap();
+        s.expand_again("dc").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "ko\t2\n");
     }
 
     #[test]
-    fn an_expansion_left_in_place_starts_the_count_again() {
-        let s = shorthand(true);
-        s.taken_back("ko");
-        s.accepted("ko");
-        s.taken_back("ko");
-        assert_eq!(s.get("ko"), Some("không"));
+    fn a_take_back_an_older_version_counted_keeps_nothing() {
+        let dir = TempDir::new("kept-old-count");
+        let path = dir.0.join("kept");
+        fs::create_dir_all(&dir.0).unwrap();
+        fs::write(&path, "dc\t1\nko\t2\n").unwrap();
+        let s = shorthand();
+        s.keep_in(&path);
+        assert_eq!(s.get("dc"), Some("được"));
+        assert_eq!(s.get("ko"), None, "what an older version kept stays kept");
+        assert_eq!(
+            s.list().iter().filter(|(_, _, kept)| *kept).count(),
+            1,
+            "only the kept key is listed as kept"
+        );
+        s.expand_again("ko").unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "",
+            "the old count goes at the next save"
+        );
     }
 
     #[test]
-    fn a_kept_key_stays_kept_when_another_field_accepts_it() {
-        let s = shorthand(true);
-        s.taken_back("ko");
-        s.taken_back("ko");
-        s.accepted("ko");
-        assert_eq!(s.get("ko"), None);
-    }
-
-    #[test]
-    fn a_try_counts_nothing_and_takes_no_first_use() {
-        let s = shorthand(true);
-        s.taken_back("ko");
+    fn a_try_takes_no_first_use() {
+        let s = shorthand();
         s.await_use();
         {
             let _dry = crate::dry::Dry::enter();
-            s.taken_back("ko");
-            s.accepted("dc");
             s.expanded("dc", "được");
         }
-        assert_eq!(s.get("ko"), Some("không"));
         assert_eq!(s.take_first_use(), None);
-        s.taken_back("ko");
-        assert_eq!(s.get("ko"), None, "the count before the try still holds");
     }
 
     #[test]
-    fn nothing_is_counted_with_learning_off() {
-        let s = shorthand(false);
-        s.taken_back("ko");
-        s.taken_back("ko");
-        assert_eq!(s.get("ko"), Some("không"));
-    }
-
-    #[test]
-    fn counts_come_back_from_the_file_and_forget_empties_it() {
+    fn keys_come_back_from_the_file_and_forget_empties_it() {
         let dir = TempDir::new("kept-counts");
         let path = dir.0.join("kept");
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
-        s.taken_back("dc");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
+        keep(&s, "ko");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "ko\t2\n");
 
-        let again = shorthand(true);
+        let again = shorthand();
         again.keep_in(&path);
         assert_eq!(again.get("ko"), None);
-        again.taken_back("dc");
+        keep(&again, "dc");
         assert_eq!(again.get("dc"), None);
 
         let unfinished = dir.0.join("kept.tmp");
@@ -892,16 +870,15 @@ mod tests {
     }
 
     #[test]
-    fn a_file_removed_while_counting_gets_every_count_back() {
+    fn a_file_removed_while_keeping_gets_every_key_back() {
         let dir = TempDir::new("kept-removed");
         let path = dir.0.join("kept");
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         fs::remove_file(&path).unwrap();
-        s.taken_back("dc");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
+        keep(&s, "dc");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
     }
 
     #[test]
@@ -910,7 +887,7 @@ mod tests {
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
         fs::write(&path, b"ko\t2\n\xff\n").unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
         assert_eq!(s.get("ko"), None);
         s.forget().unwrap();
@@ -918,18 +895,14 @@ mod tests {
     }
 
     #[test]
-    #[cfg(unix)]
-    fn counts_a_file_cannot_take_hold_until_the_program_quits() {
-        use std::os::unix::fs::PermissionsExt;
+    fn keys_a_file_cannot_take_hold_until_the_program_quits() {
         let dir = TempDir::new("kept-unsaved");
         let path = dir.0.join("kept");
-        fs::create_dir_all(&dir.0).unwrap();
-        fs::write(&path, "dc\t1\n").unwrap();
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o400)).unwrap();
-        let s = shorthand(true);
+        // A directory in its place fails the save even for root.
+        fs::create_dir_all(&path).unwrap();
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        assert!(s.keep_as_typed("ko").is_err(), "the window hears of it");
         assert_eq!(s.get("ko"), None);
         assert_eq!(
             s.get("ko"),
@@ -937,44 +910,45 @@ mod tests {
             "reading the file back keeps what it lacks"
         );
         // Once the file takes changes again, it gets what it lacked, and is read back again.
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
-        s.taken_back("dc");
+        fs::remove_dir(&path).unwrap();
+        fs::write(&path, "").unwrap();
+        s.keep_as_typed("dc").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
-        fs::write(&path, "dc\t1\n").unwrap();
+        fs::write(&path, "dc\t2\n").unwrap();
         assert_eq!(s.get("ko"), Some("không"));
     }
 
     #[test]
-    fn counts_another_file_could_not_take_stay_out_of_a_new_one() {
+    fn keys_another_file_could_not_take_stay_out_of_a_new_one() {
         let dir = TempDir::new("kept-switch");
         let (old, new) = (dir.0.join("old"), dir.0.join("new"));
         // A directory where the file should be fails every save, even as root.
         fs::create_dir_all(&old).unwrap();
-        fs::write(&new, "ko\t1\n").unwrap();
-        let s = shorthand(true);
+        fs::write(&new, "").unwrap();
+        let s = shorthand();
         s.keep_in(&old);
-        s.taken_back("ko");
+        keep(&s, "ko");
         s.keep_in(&new);
-        s.taken_back("dc");
-        assert_eq!(fs::read_to_string(&new).unwrap(), "dc\t1\nko\t1\n");
+        keep(&s, "dc");
+        assert_eq!(fs::read_to_string(&new).unwrap(), "dc\t2\n");
     }
 
     #[test]
-    fn a_count_that_could_not_be_written_leaves_newer_counts_alone() {
+    fn a_keep_that_could_not_be_written_leaves_newer_keys_alone() {
         let dir = TempDir::new("kept-replay");
         let path = dir.0.join("kept");
         // A directory where the file should be fails every save, even as root.
         fs::create_dir_all(&path).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
+        keep(&s, "ko");
         // Another program keeps `dc` once the file takes changes again.
         fs::remove_dir(&path).unwrap();
         fs::write(&path, "dc\t2\n").unwrap();
-        assert_eq!(s.get("dc"), None, "the newer count is read back");
-        s.taken_back("ko");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
-        assert_eq!(s.get("ko"), None);
+        assert_eq!(s.get("dc"), None, "the newer key is read back");
+        assert_eq!(s.get("ko"), None, "the one held is kept");
+        s.expand_again("dc").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "ko\t2\n");
     }
 
     #[test]
@@ -991,7 +965,7 @@ mod tests {
         };
         set_old(&path);
         std::thread::sleep(SETTLED_AFTER + Duration::from_millis(100));
-        let s = std::sync::Arc::new(shorthand(true));
+        let s = std::sync::Arc::new(shorthand());
         s.keep_in(&path);
 
         // Reading would wait for the lock held here.
@@ -1080,21 +1054,22 @@ mod tests {
 
     #[test]
     #[cfg(unix)]
-    fn a_save_cut_short_counts_once() {
-        if !in_own_process("shorthand::tests::a_save_cut_short_counts_once") {
+    fn a_save_cut_short_is_made_whole_by_the_next_change() {
+        if !in_own_process("shorthand::tests::a_save_cut_short_is_made_whole_by_the_next_change") {
             return;
         }
         let dir = TempDir::new("kept-short");
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
-        fs::write(&path, "ko\t1\n").unwrap();
-        let s = shorthand(true);
+        fs::write(&path, "ko\t2\n").unwrap();
+        let s = shorthand();
         s.keep_in(&path);
-        // `dc\t1\nko\t1\n` stops after `dc\t1\n`.
-        with_files_up_to(5, || s.taken_back("dc"));
-        assert_eq!(s.get("dc"), Some("được"), "taken back once only");
-        s.taken_back("ko");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
+        // `dc\t2\nko\t2\n` stops after `dc\t2\n`.
+        with_files_up_to(5, || assert!(s.keep_as_typed("dc").is_err()));
+        assert_eq!(s.get("dc"), None, "held in memory");
+        assert_eq!(s.get("ko"), None, "memory knows better than the file");
+        s.expand_again("dc").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "ko\t2\n");
     }
 
     #[test]
@@ -1107,7 +1082,7 @@ mod tests {
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
         fs::write(&path, "ko\t2\n").unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
         // Another program keeps `dc`; this one reads it while saving, and the save stops short.
         fs::write(&path, "dc\t2\nko\t2\n").unwrap();
@@ -1126,21 +1101,22 @@ mod tests {
         let dir = TempDir::new("kept-short-forgot");
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
-        fs::write(&path, "dc\t1\n").unwrap();
-        let s = shorthand(true);
+        fs::write(&path, "dc\t2\n").unwrap();
+        let s = shorthand();
         s.keep_in(&path);
-        // Each save of `ko` stops after `dc\t1\n`.
-        with_files_up_to(5, || {
-            s.taken_back("ko");
-            s.taken_back("ko");
-        });
+        // The save of `ko` stops after `dc\t2\n`.
+        with_files_up_to(5, || keep(&s, "ko"));
         assert_eq!(s.get("ko"), None);
         forget_file(&path).unwrap();
         // Another program keeps `dc` after the forget.
         fs::write(&path, "dc\t2\n").unwrap();
-        s.taken_back("ko");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t1\n");
         assert_eq!(s.get("ko"), Some("không"));
+        s.expand_again("dc").unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "",
+            "the key held is not written back"
+        );
     }
 
     #[test]
@@ -1150,17 +1126,21 @@ mod tests {
         fs::create_dir_all(&dir.0).unwrap();
         // Made by the program that may make files.
         fs::write(forgets_path(&path), "").unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_file(false);
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         s.forget().unwrap();
         // Another program makes the file after the forget.
         fs::write(&path, "dc\t2\n").unwrap();
         assert_eq!(s.get("dc"), None);
-        s.taken_back("ko");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t1\n");
+        assert_eq!(s.get("ko"), Some("không"));
+        s.expand_again("dc").unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "",
+            "the key forgotten is not written back"
+        );
     }
 
     #[test]
@@ -1176,15 +1156,14 @@ mod tests {
         forget_file(&path).unwrap();
         // A directory where the file should be fails every save, even as root.
         fs::create_dir(&path).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         fs::remove_dir(&path).unwrap();
         with_files_up_to(0, || assert!(forget_file(&path).is_err()));
         forget_file(&path).unwrap();
-        s.taken_back("dc");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\n");
+        keep(&s, "dc");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\n");
     }
 
     #[test]
@@ -1193,11 +1172,10 @@ mod tests {
         let path = dir.0.join("kept");
         // A directory where the forgets file goes cannot be read, even as root.
         fs::create_dir_all(forgets_path(&path)).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_file(false);
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         fs::remove_dir(forgets_path(&path)).unwrap();
         forget_file(&path).unwrap();
         assert_eq!(s.get("ko"), Some("không"));
@@ -1208,11 +1186,10 @@ mod tests {
         let dir = TempDir::new("kept-forgets-none-yet");
         let path = dir.0.join("kept");
         fs::create_dir_all(forgets_path(&path)).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_file(false);
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         fs::remove_dir(forgets_path(&path)).unwrap();
         assert_eq!(s.get("ko"), None);
     }
@@ -1223,7 +1200,7 @@ mod tests {
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
         fs::write(&path, "ko\t2\n").unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_file(false);
         s.keep_in(&path);
         assert!(
@@ -1238,11 +1215,10 @@ mod tests {
         let dir = TempDir::new("kept-forget-failed");
         let path = dir.0.join("kept");
         fs::create_dir_all(forgets_path(&path)).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_file(false);
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         assert!(s.forget().is_err());
         fs::remove_dir(forgets_path(&path)).unwrap();
         // Another program makes the file after the forget.
@@ -1255,11 +1231,10 @@ mod tests {
         let dir = TempDir::new("kept-expand-no-file");
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_file(false);
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         s.expand_again("ko").unwrap();
         assert_eq!(s.get("ko"), Some("không"));
         // Another program keeps it after that.
@@ -1273,7 +1248,7 @@ mod tests {
         let path = dir.0.join("kept");
         // A directory where the forgets file goes cannot be read or written, even as root.
         fs::create_dir_all(forgets_path(&path)).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.set_creating_file(false);
         s.keep_in(&path);
         assert!(s.forget().is_err());
@@ -1285,15 +1260,14 @@ mod tests {
         let path = dir.0.join("kept");
         // A directory where the file should be fails every save, even as root.
         fs::create_dir_all(&path).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         fs::remove_dir(&path).unwrap();
         fs::write(&path, "").unwrap();
         std::thread::sleep(SETTLED_AFTER + Duration::from_millis(100));
         assert_eq!(s.get("ko"), None, "read back with the count it lacks");
-        let other = shorthand(true);
+        let other = shorthand();
         other.keep_in(&path);
         other.forget().unwrap();
         assert_eq!(s.get("ko"), Some("không"));
@@ -1303,10 +1277,9 @@ mod tests {
     fn a_file_changed_just_now_is_read_again_even_at_the_same_length() {
         let dir = TempDir::new("kept-racy");
         let path = dir.0.join("kept");
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
+        keep(&s, "ko");
         assert_eq!(s.get("ko"), None);
         // Within one tick of the file's clock, time and length can both look unchanged.
         fs::write(&path, "dc\t2\n").unwrap();
@@ -1322,7 +1295,7 @@ mod tests {
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
         fs::set_permissions(&dir.0, fs::Permissions::from_mode(0o500)).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
         let forgot = s.forget();
         let expanded = s.expand_again("ko");
@@ -1341,7 +1314,7 @@ mod tests {
         fs::create_dir_all(&dir.0).unwrap();
         fs::write(&path, "ko\t2\n").unwrap();
         fs::set_permissions(&path, fs::Permissions::from_mode(0o400)).unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
         assert_eq!(s.get("ko"), None);
     }
@@ -1350,27 +1323,24 @@ mod tests {
     fn the_list_marks_the_kept_keys_and_one_can_expand_again() {
         let dir = TempDir::new("kept-list");
         let path = dir.0.join("kept");
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
-        s.taken_back("dc");
+        keep(&s, "ko");
         let row = |key: &str, text: &str, kept| (key.to_string(), text.to_string(), kept);
         assert_eq!(
             s.list(),
             [row("dc", "được", false), row("ko", "không", true)]
         );
 
-        s.set_learning(false);
         s.expand_again("Ko").unwrap();
         assert_eq!(s.get("ko"), Some("không"));
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\n");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "");
         s.expand_again("ko").unwrap();
     }
 
     #[test]
     fn the_first_expansion_is_held_only_when_asked_for() {
-        let s = shorthand(true);
+        let s = shorthand();
         s.expanded("ko", "không");
         assert_eq!(s.take_first_use(), None);
 
@@ -1389,21 +1359,20 @@ mod tests {
     fn a_key_that_could_not_be_expanded_again_stays_kept() {
         let dir = TempDir::new("kept-retry");
         let path = dir.0.join("kept");
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
-        s.taken_back("ko");
-        s.taken_back("dc");
+        keep(&s, "ko");
+        keep(&s, "dc");
         fs::remove_file(&path).unwrap();
         fs::create_dir(&path).unwrap();
         assert!(s.expand_again("ko").is_err());
         assert_eq!(s.get("ko"), None);
 
         fs::remove_dir(&path).unwrap();
-        fs::write(&path, "dc\t1\nko\t2\n").unwrap();
+        fs::write(&path, "dc\t2\nko\t2\n").unwrap();
         s.expand_again("ko").unwrap();
         assert_eq!(s.get("ko"), Some("không"));
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\n");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\n");
     }
 
     #[test]
@@ -1412,51 +1381,51 @@ mod tests {
         let path = dir.0.join("kept");
         fs::create_dir_all(&dir.0).unwrap();
         fs::write(&path, "ko\t9\nxyz\t2\ndc\t0\nnoise\nko\n").unwrap();
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
         assert_eq!(s.get("ko"), None);
         assert_eq!(s.get("dc"), Some("được"));
-        s.accepted("dc");
-        s.taken_back("dc");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t2\n");
+        keep(&s, "dc");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
     }
 
     #[test]
     fn a_change_and_a_list_see_what_another_program_wrote() {
         let dir = TempDir::new("kept-two");
         let path = dir.0.join("kept");
-        let (one, other) = (shorthand(true), shorthand(true));
+        let (one, other) = (shorthand(), shorthand());
         one.keep_in(&path);
         other.keep_in(&path);
-        one.taken_back("dc");
-        other.taken_back("ko");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t1\n");
-        one.taken_back("ko");
+        keep(&one, "dc");
+        keep(&other, "ko");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
+        one.expand_again("ko").unwrap();
         let kept = |s: &Shorthand| (s.list().into_iter()).any(|(key, _, kept)| key == "ko" && kept);
-        assert!(kept(&other));
+        assert!(!kept(&other));
+        assert_eq!(other.get("dc"), None);
     }
 
     #[test]
-    fn a_count_waits_while_another_program_holds_the_file() {
+    fn a_keep_waits_while_another_program_holds_the_file() {
         let dir = TempDir::new("kept-lock");
         let path = dir.0.join("kept");
-        let s = std::sync::Arc::new(shorthand(true));
+        let s = std::sync::Arc::new(shorthand());
         s.keep_in(&path);
-        s.taken_back("dc");
+        keep(&s, "dc");
         let held = open_locked(&path, false, false).unwrap();
         let counting = {
             let s = std::sync::Arc::clone(&s);
-            std::thread::spawn(move || s.taken_back("ko"))
+            std::thread::spawn(move || s.keep_as_typed("ko"))
         };
         // Shorter than the Windows retries, long enough for an unlocked write to land.
         std::thread::sleep(std::time::Duration::from_millis(50));
         // Through the held file: Windows lets nothing else open it.
         let mut text = String::new();
         (&held).read_to_string(&mut text).unwrap();
-        assert_eq!(text, "dc\t1\n");
+        assert_eq!(text, "dc\t2\n");
         drop(held);
-        counting.join().unwrap();
-        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t1\nko\t1\n");
+        counting.join().unwrap().unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "dc\t2\nko\t2\n");
     }
 
     #[test]
@@ -1465,11 +1434,11 @@ mod tests {
         use std::os::unix::fs::MetadataExt;
         let dir = TempDir::new("kept-in-place");
         let path = dir.0.join("kept");
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
+        keep(&s, "ko");
         let file = fs::metadata(&path).unwrap().ino();
-        s.taken_back("dc");
+        keep(&s, "dc");
         s.forget().unwrap();
         assert_eq!(fs::metadata(&path).unwrap().ino(), file);
     }
@@ -1480,9 +1449,9 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = TempDir::new("kept-mode");
         let path = dir.0.join("kept");
-        let s = shorthand(true);
+        let s = shorthand();
         s.keep_in(&path);
-        s.taken_back("ko");
+        keep(&s, "ko");
         assert_eq!(
             fs::metadata(&path).unwrap().permissions().mode() & 0o777,
             0o600

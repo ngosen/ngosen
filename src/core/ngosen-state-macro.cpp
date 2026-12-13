@@ -15,6 +15,7 @@
 #include "ngosen-log.h"
 #include "ngosen-strings.h"
 #include "ngosen-utf8.h"
+#include "ngosen-xtest.h"
 
 #include <cstddef>
 #include <string>
@@ -48,6 +49,7 @@ namespace ngosen {
     bool TypingState::finishWordBeforeEnter(ngosen::KeyPress& keyEvent) {
         if (oldPreBuffer_.empty())
             return false;
+        EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
         EngineProcessKeyEvent(bambooEngine_.handle(), ngosen::key::Return, keyEvent.states());
         const auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (!pulled || *pulled.get() == 0)
@@ -61,8 +63,12 @@ namespace ngosen {
         std::string deletedPart;
         std::string addedPart;
         ngosen::utf8::compareAndSplitStrings(inField, expansion, deletedPart, addedPart);
-        // Same limits as a word a space ends: a field that cannot take the edit keeps the typed word.
-        if (!deletedPart.empty() && (!canSendBackspaces() || keepsWordRaw(deletedPart))) {
+        // Same limits as a word a space ends: a field that cannot take the edit keeps the typed word. So does one
+        // that takes no forwarded keys and deletes through XTEST (SDL), as the Enter sent after the edit is forwarded.
+        const Field field      = host_->field();
+        const bool  losesEnter = xtestAvailable() && !ngosen::forwardsBackspaces(field) && !ngosen::erasesWithCommittedDel(field) && !ngosen::takesSentKeyEvents(field) &&
+            !field.shellPressesKeys && field.frontend != "xim";
+        if (!deletedPart.empty() && (!canSendBackspaces() || keepsWordRaw(deletedPart) || losesEnter)) {
             if (guess)
                 dropGuessRun();
             rawWord_ = false;
@@ -89,8 +95,11 @@ namespace ngosen {
         // Done already, but a D-Bus or IBus app can take the Enter before the commit just sent.
         else if (ngosen::keyOvertakesCommit(host_->field()))
             holdEnterAfterCommit(keyEvent);
-        else
+        else {
             keyEvent.passToApp();
+            if (keysWaitForEnter())
+                waitForEnterShown();
+        }
         return true;
     }
 

@@ -90,14 +90,23 @@ class LearnedTest(unittest.TestCase):
             with self.subTest(name=name):
                 write(self.file, SAVED)
                 self.answer(ForgetLearned=name)
-                kept = os.path.join(os.path.dirname(self.file), "kept-chat-shorthand")
-                write(kept, "ko\t2\n")
-                write(kept + ".tmp", "ko\t2\n")
                 forgot, line = self.learned.forget()
                 self.assertTrue(forgot, line)
                 self.assertFalse(os.path.exists(self.file))
-                self.assertFalse(os.path.exists(kept))
-                self.assertFalse(os.path.exists(kept + ".tmp"))
+
+    def test_forgetting_without_a_running_ngosen_leaves_the_kept_abbreviations(self):
+        # Which ones stay as typed is the user's pick on the Macros page, not something learned.
+        kept = os.path.join(os.path.dirname(self.file), "kept-chat-shorthand")
+        names = (kept, kept + ".tmp", kept + ".forgets")
+        for name in NOT_RUNNING + NOT_LOADED:
+            with self.subTest(name=name):
+                write(self.file, SAVED)
+                for each in names:
+                    write(each, "ko\t2\n")
+                self.answer(ForgetLearned=name)
+                forgot, line = self.learned.forget()
+                self.assertTrue(forgot, line)
+                self.assertEqual([os.path.exists(each) for each in names], [True] * 3)
 
     def test_forgetting_keeps_the_file_while_ngosen_may_hold_more(self):
         lines = {

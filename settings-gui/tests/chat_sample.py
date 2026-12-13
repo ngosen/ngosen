@@ -9,10 +9,12 @@ TABLE = {"ko": "không", "ae": "anh em", "dc": "được"}
 
 
 class ChatEngine(FakeDBusHandler):
-    def __init__(self, kept=(), refuses=""):
+    def __init__(self, kept=(), refuses="", holds=False):
         super().__init__()
         self.kept = set(kept)
         self.refuses = refuses
+        # The engine keeps a key in memory even when it could not write the file.
+        self.holds = holds
         self.asked = []
 
     def call_ngosen(self, method, *args):
@@ -26,5 +28,9 @@ class ChatEngine(FakeDBusHandler):
         if method == "ExpandShorthandAgain":
             if not self.refuses:
                 self.kept.discard(args[0])
+            return (not self.refuses, self.refuses)
+        if method == "KeepShorthandAsTyped":
+            if not self.refuses or self.holds:
+                self.kept.add(args[0])
             return (not self.refuses, self.refuses)
         return super().call_ngosen(method, *args)

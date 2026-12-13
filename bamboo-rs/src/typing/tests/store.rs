@@ -1799,3 +1799,257 @@ fn forgetting_files_leaves_a_missing_directory_alone_when_told_to() {
     assert!(Store::forget_files_in_existing_dir(sub.join("learned")).is_err());
     assert!(!sub.exists());
 }
+
+/// Types `keys` with fixing of known words by `margin`, the keys in `taps` touched near another
+/// key at its odds.
+fn type_slipping(
+    store: &Store,
+    keys: &str,
+    taps: &[(usize, char, f64)],
+    margin: Option<f64>,
+) -> String {
+    let mut t = guessing(store);
+    t.set_slip_fixing(margin);
+    type_touching(&mut t, keys, taps)
+}
+
+/// Types `keys`, the keys in `taps` touched near another key at its odds.
+fn type_touching(t: &mut Typing, keys: &str, taps: &[(usize, char, f64)]) -> String {
+    let mut text = String::new();
+    for (i, c) in keys.chars().enumerate() {
+        match taps.iter().find(|&&(at, _, _)| at == i) {
+            Some(&(_, meant, odds)) => t.key_tapped(key_of(c), &[(meant, odds)]),
+            None => t.key(key_of(c)),
+        };
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            assert!(text.ends_with(&old), "{text:?} does not end with {old:?}");
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    }
+    text
+}
+
+#[test]
+fn a_known_word_a_near_touch_typed_is_fixed_by_the_words_before() {
+    let dir = TempDir::new("slip-fix");
+    let store = open(&dir.learned());
+    // The f of "ddanf" at its key's edge toward g.
+    let tap = [(9, 'g', 0.95)];
+    assert_eq!(
+        type_slipping(&store, "tooi ddanf awn ", &tap, Some(4.0)),
+        "tôi đang ăn "
+    );
+    assert_eq!(
+        type_slipping(&store, "tooi ddanf awn ", &tap, None),
+        "tôi đàn ăn ",
+        "off"
+    );
+    assert_eq!(
+        type_slipping(&store, "caay ddanf ", &[(9, 'g', 0.95)], Some(4.0)),
+        "cây đàn "
+    );
+}
+
+#[test]
+fn a_known_word_is_fixed_only_for_a_touch_near_the_other_key() {
+    let dir = TempDir::new("slip-odds");
+    let store = open(&dir.learned());
+    let typed = |odds| type_slipping(&store, "tooi ddanf awn ", &[(9, 'g', odds)], Some(4.0));
+    assert_eq!(typed(0.8), "tôi đàn ăn ", "an ordinary touch near the edge");
+    assert_eq!(typed(1.0), "tôi đang ăn ");
+}
+
+#[test]
+fn a_known_word_with_a_capital_is_not_fixed_for_a_near_touch() {
+    let dir = TempDir::new("slip-capital");
+    let store = open(&dir.learned());
+    assert_eq!(
+        type_slipping(&store, "tooi DDanf awn ", &[(9, 'g', 0.95)], Some(4.0)),
+        "tôi Đàn ăn "
+    );
+}
+
+// A margin no context reaches: only a guard keeps the word.
+const ANY_MARGIN: f64 = -100.0;
+
+#[test]
+fn a_known_word_spelling_an_english_word_is_not_fixed_for_a_near_touch() {
+    let dir = TempDir::new("slip-english");
+    let store = open(&dir.learned());
+    // hang is an English word; a near touch on g would give gắng.
+    let typed = type_slipping(&store, "anh hang ", &[(4, 'g', 1.0)], Some(ANY_MARGIN));
+    assert_eq!(typed, "anh hàng ");
+}
+
+#[test]
+fn a_plain_word_meant_as_typed_is_not_fixed_for_a_near_touch() {
+    let dir = TempDir::new("slip-plain");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        plain_words_meant: true,
+        ..marking()
+    });
+    t.set_slip_fixing(Some(ANY_MARGIN));
+    // Without plain words meant, the near n gives nửa.
+    assert_eq!(type_touching(&mut t, "mua ", &[(0, 'n', 1.0)]), "mua ");
+}
+
+#[test]
+fn backspace_right_after_a_near_touch_fix_takes_it_back() {
+    let dir = TempDir::new("slip-undo");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_slip_fixing(Some(4.0));
+    assert_eq!(
+        type_touching(&mut t, "tooi ddanf ", &[(9, 'g', 0.95)]),
+        "tôi đang "
+    );
+    assert_eq!(t.undo_fix().as_deref(), Some("đang "));
+    assert_eq!(t.preedit(), "đàn");
+}
+
+#[test]
+fn a_word_a_near_touch_nearly_fixed_is_not_learned() {
+    // Off, đàn after tôi is learned; with a margin too high to fix it, the word a near touch
+    // would have typed still scored above it, so it may be a slip left unnoticed.
+    for (margin, learned) in [(None, true), (Some(1000.0), false)] {
+        let dir = TempDir::new("slip-learn");
+        let store = open(&dir.learned());
+        store.set_learning(true);
+        let mut t = guessing(&store);
+        t.set_slip_fixing(margin);
+        assert_eq!(
+            type_touching(&mut t, "tooi ddanf awn. ", &[(9, 'g', 0.95)]),
+            "tôi đàn ăn. "
+        );
+        let mut saved = Vec::new();
+        store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+        let saved = String::from_utf8(saved).unwrap();
+        assert_eq!(
+            saved.lines().any(|l| l.ends_with("\tđàn")),
+            learned,
+            "{margin:?}"
+        );
+    }
+}
+
+#[test]
+fn a_near_touch_fix_keeps_the_marks_its_keys_type_without_added_marks() {
+    let dir = TempDir::new("slip-no-marks");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        adds_marks: false,
+        ..marking()
+    });
+    t.set_slip_fixing(Some(4.0));
+    // The i touched at the very edge of o: oong types ông, marks and all.
+    assert_eq!(
+        type_touching(&mut t, "nghe iong ", &[(5, 'o', 1.0)]),
+        "nghe ông "
+    );
+}
+
+/// Types `keys` with slip fixing on at margin 4 and offers at `offering`, the key at `at` touched
+/// near `near`; after each key, takes the offer when `take` says so for it. Returns the text and
+/// the offers seen.
+fn type_offering(
+    t: &mut Typing,
+    keys: &str,
+    (at, near): (usize, char),
+    offering: Option<f64>,
+    take: impl Fn(&(String, String)) -> bool,
+) -> (String, Vec<(String, String)>) {
+    t.set_slip_fixing(Some(4.0));
+    t.set_slip_offering(offering);
+    let (mut text, mut offers) = (String::new(), Vec::new());
+    for (i, c) in keys.chars().enumerate() {
+        match i == at {
+            true => t.key_tapped(key_of(c), &[(near, 0.95)]),
+            false => t.key(key_of(c)),
+        };
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+        if let Some(offer) = t.slip_offer() {
+            if take(&offer) {
+                assert_eq!(t.take_slip_offer(), Some(offer.clone()));
+                assert!(
+                    text.ends_with(&offer.0),
+                    "{text:?} does not end with {:?}",
+                    offer.0
+                );
+                text.truncate(text.len() - offer.0.len());
+                text += &offer.1;
+            }
+            offers.push(offer);
+        }
+    }
+    (text, offers)
+}
+
+#[test]
+fn the_word_after_a_slip_left_as_typed_offers_its_fix() {
+    let dir = TempDir::new("slip-offer");
+    let store = open(&dir.learned());
+    // Nothing before "đàn" to fix it by; "nghe" after it makes "đang" likely.
+    let tap = (4, 'g');
+    let (text, offers) = type_offering(
+        &mut guessing(&store),
+        "ddanf nghe nhacj ",
+        tap,
+        Some(ANY_MARGIN),
+        |_| false,
+    );
+    assert_eq!(text, "đàn nghe nhạc ", "offered, never made unasked");
+    let offer = [("đàn nghe ".to_string(), "đang nghe ".to_string())];
+    assert_eq!(
+        offers, offer,
+        "only right after the word, not after the next key"
+    );
+    let (text, _) = type_offering(
+        &mut guessing(&store),
+        "ddanf nghe nhacj ",
+        tap,
+        Some(ANY_MARGIN),
+        |_| true,
+    );
+    assert_eq!(text, "đang nghe nhạc ", "taken, it stays");
+}
+
+#[test]
+fn no_offer_without_offering_or_below_its_margin() {
+    let dir = TempDir::new("slip-offer-margin");
+    let store = open(&dir.learned());
+    for offering in [None, Some(1000.0)] {
+        let (text, offers) = type_offering(
+            &mut guessing(&store),
+            "ddanf nghe ",
+            (4, 'g'),
+            offering,
+            |_| false,
+        );
+        assert_eq!(
+            (text.as_str(), offers.len()),
+            ("đàn nghe ", 0),
+            "{offering:?}"
+        );
+    }
+}
+
+#[test]
+fn an_offer_lasts_for_the_next_key_only() {
+    let dir = TempDir::new("slip-offer-key");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let (_, offers) = type_offering(&mut t, "ddanf nghe ", (4, 'g'), Some(ANY_MARGIN), |_| false);
+    assert_eq!(offers.len(), 1);
+    t.key(key_of('n'));
+    assert_eq!(t.slip_offer(), None);
+    assert_eq!(t.take_slip_offer(), None);
+}

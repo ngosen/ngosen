@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use bamboo_core::{Engine, Mode, OutputOptions};
-use timsen::Nearby;
+use timsen::{Nearby, Table};
 
 use super::BambooEngine;
 use crate::spelling::VietnameseSpelling;
@@ -54,6 +54,12 @@ const NO_ONSET_BONUS: f64 = 4.0;
 /// they add, which timsen counts twice.
 const MIN_TOUCH_ODDS: f64 = 0.02;
 
+/// The least odds of a touch, against the key it took, for a known word to be fixed to the word
+/// that key would have typed: a touch this near the other key's edge, outside about 85% of its own.
+/// Most touches outside the key chooser's core reach a neighbour at odds of 0.75 or more, so a
+/// lower bound fixes right words typed with an ordinary touch near an edge.
+const SLIP_TOUCH_ODDS: f64 = 0.932;
+
 /// How far the word a slip gives must beat keeping the keys typed on a command line, in timsen's
 /// units: the cautious fixing margin.
 const SHELL_FIX_MARGIN: f64 = 4.0;
@@ -71,6 +77,9 @@ pub struct Slip {
     pub no_onset: bool,
     /// The bonus a dearer touch to the same word still earns once its extra cost is paid.
     pub carried: f64,
+    /// A tone key typed where no syllable goes on, swapped for its neighbour: the key that broke
+    /// the word is the likeliest slip.
+    pub mends: bool,
 }
 
 impl Slip {
@@ -83,6 +92,15 @@ impl Slip {
             touched: false,
             no_onset: false,
             carried: 0.0,
+            mends: false,
+        }
+    }
+
+    /// Keys swapped for their neighbours, costing `cost` in all.
+    fn changed(cost: f64) -> Slip {
+        Slip {
+            cost,
+            ..Slip::easy()
         }
     }
 
@@ -94,6 +112,7 @@ impl Slip {
             touched: false,
             no_onset: false,
             carried: 0.0,
+            mends: false,
         }
     }
 
@@ -121,6 +140,14 @@ impl Slip {
     /// The slip to keep for a word two slips lead to. A touch costs less than its bonus, so it
     /// beats a slip with none; a key beside its neighbour has one only at a bold margin.
     fn cheaper(self, other: Slip) -> Slip {
+        // Two spellings of one word (luoon, lwoon) keep the repair either of them makes.
+        Slip {
+            mends: self.mends || other.mends,
+            ..self.cheaper_slip(other)
+        }
+    }
+
+    fn cheaper_slip(self, other: Slip) -> Slip {
         let plain = |s: &Slip| !(s.swapped || s.touched);
         if self.touched && plain(&other) {
             return self;
@@ -147,6 +174,7 @@ impl Slip {
                 touched: self.touched || other.touched,
                 no_onset: self.no_onset || other.no_onset,
                 carried: self.carried.max(other.carried),
+                mends: self.mends || other.mends,
             },
         }
     }
@@ -161,6 +189,23 @@ pub struct WordNear {
 
 /// The keys that add a mark to the letters typed before them: a tone, or w for a horn or breve.
 const MARK_KEYS: &[u8] = b"sfrxjw";
+
+/// The fewest keys whose broken onset is taken as a slip: shorter ones are mostly commands and
+/// abbreviations typed as meant (df, src).
+const MEND_LEAST_KEYS: usize = 4;
+
+/// The keys a syllable starts with before its vowel, typed in Telex.
+const ONSETS: &[&str] = &[
+    "b", "c", "ch", "d", "dd", "g", "gh", "h", "k", "kh", "l", "m", "n", "ng", "ngh", "nh", "p",
+    "ph", "q", "qu", "r", "s", "t", "th", "tr", "v", "x", "kr",
+];
+
+/// Whether `keys[i]` is a tone key that breaks the syllable: typed after keys that start one,
+/// before any vowel, where no onset goes on (the s of cswsn, the f of fipj).
+fn breaks_onset(keys: &[u8], i: usize) -> bool {
+    let onset = |k: &[u8]| k.is_empty() || ONSETS.iter().any(|o| o.as_bytes() == k);
+    b"sfrxj".contains(&keys[i]) && onset(&keys[..i]) && !onset(&keys[..=i])
+}
 
 /// Every further key of a word is some ten more key strings to type through the engine, and no
 /// syllable takes more keys than this, even with one too many.
@@ -192,6 +237,7 @@ fn extra_key(prev: Option<u8>, here: u8, next: Option<u8>) -> Slip {
         touched: false,
         no_onset: false,
         carried: 0.0,
+        mends: false,
     }
 }
 
@@ -220,8 +266,13 @@ pub(crate) fn one_slip_away(keys: &str, marks: bool) -> Vec<(String, Slip)> {
                 b"ao".contains(&p) && [here, key].contains(&p) && [here, key].contains(&b'w')
             })
         };
+        let mends = typed.len() >= MEND_LEAST_KEYS && breaks_onset(typed, i);
         for key in (b'a'..=b'z').filter(|&k| k != here && (near(k, here) || marks(k))) {
-            add([before, &[key], rest].concat(), Slip::easy());
+            let slip = Slip {
+                mends,
+                ..Slip::easy()
+            };
+            add([before, &[key], rest].concat(), slip);
         }
         add([before, rest].concat(), extra_key(prev, here, next));
         if let Some(next) = next.filter(|&n| n != here) {
@@ -307,16 +358,138 @@ fn two_places_off(keys: &[u8]) -> impl Iterator<Item = Vec<u8>> + '_ {
 /// The letters `keys` type whatever their marks: without the mark keys after a vowel, with each
 /// doubled a, e, o or d typed once, and a w with no vowel before it as the u of ư.
 fn letters_of(keys: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(keys.len());
+    letters_at(keys)
+        .into_iter()
+        .map(|(letter, _)| letter)
+        .collect()
+}
+
+/// The letters `letters_of` reads from `keys`, each with the places of the keys that type it.
+fn letters_at(keys: &[u8]) -> Vec<(u8, Vec<usize>)> {
+    let mut out: Vec<(u8, Vec<usize>)> = Vec::with_capacity(keys.len());
     let mut vowel = false;
-    for &key in keys {
+    for (place, &key) in keys.iter().enumerate() {
         let key = if key == b'w' && !vowel { b'u' } else { key };
-        let doubled = b"aeod".contains(&key) && out.last() == Some(&key);
-        if doubled || (vowel && MARK_KEYS.contains(&key)) {
-            continue;
+        match out.last_mut() {
+            Some((last, places)) if *last == key && b"aeod".contains(&key) => places.push(place),
+            _ if vowel && MARK_KEYS.contains(&key) => {}
+            _ => {
+                vowel |= b"aeiouy".contains(&key);
+                out.push((key, vec![place]));
+            }
         }
-        vowel |= b"aeiouy".contains(&key);
-        out.push(key);
+    }
+    out
+}
+
+/// Whether each key of `keys` comes after a vowel, where a mark key marks rather than spells.
+fn after_vowel(keys: &[u8]) -> Vec<bool> {
+    let mut vowel = false;
+    (keys.iter())
+        .map(|&key| {
+            let after = vowel;
+            vowel |= b"aeiouy".contains(&key) || key == b'w';
+            after
+        })
+        .collect()
+}
+
+/// The most keys of a word wide fixing changes: two, three from seven keys, and fewer than half.
+fn most_changed(keys: usize) -> usize {
+    (if keys >= 7 { 3 } else { 2 }).min(keys.saturating_sub(1) / 2)
+}
+
+fn neighbours(key: u8) -> impl Iterator<Item = u8> {
+    (b'a'..=b'z').filter(move |&k| near(k, key))
+}
+
+/// The letter `key` types: a w with no vowel before it is the u of ư.
+fn letter_typed(key: u8, after_vowel: bool) -> u8 {
+    if key == b'w' && !after_vowel {
+        b'u'
+    } else {
+        key
+    }
+}
+
+/// `keys` with one key swapped for a neighbour that changes how many letters the keys spell, each
+/// with the place swapped: a letter turned into a mark key or back, or a vowel after which later
+/// keys mark.
+fn reading_swaps(keys: &[u8]) -> Vec<(Vec<u8>, usize)> {
+    let letters = letters_at(keys).len();
+    let mut out = Vec::new();
+    for (place, &key) in keys.iter().enumerate() {
+        for other in neighbours(key) {
+            let mut swapped = keys.to_vec();
+            swapped[place] = other;
+            if letters_at(&swapped).len() != letters {
+                out.push((swapped, place));
+            }
+        }
+    }
+    out
+}
+
+/// The key strings with two or more keys of `keys` swapped for neighbours that spell a syllable
+/// `table` knows, each costing an easy slip per key. Only the letters are searched, so the mark
+/// keys typed still mark the syllable found.
+pub(crate) fn keys_changed(keys: &str, table: &Table) -> Vec<(String, Slip)> {
+    let typed = keys.as_bytes();
+    let most = most_changed(typed.len());
+    if most < 2 || typed.len() > LONGEST || !typed.iter().all(u8::is_ascii_lowercase) {
+        return Vec::new();
+    }
+    let starts = std::iter::once((typed.to_vec(), None))
+        .chain((reading_swaps(typed).into_iter()).map(|(keys, place)| (keys, Some(place))));
+    let mut out = Vec::new();
+    for (start, swapped) in starts {
+        let used = usize::from(swapped.is_some());
+        let letters = letters_at(&start);
+        let after = after_vowel(&start);
+        // Each letter's neighbouring keys with the letter they type; a key is changed once, and a
+        // mark key after a vowel marks rather than spells, which the swaps above try.
+        let options: Vec<Vec<(u8, u8)>> = (letters.iter())
+            .map(
+                |(_, places)| match swapped.is_some_and(|p| places.contains(&p)) {
+                    true => Vec::new(),
+                    false => (neighbours(start[places[0]]))
+                        .filter(|k| !(after[places[0]] && MARK_KEYS.contains(k)))
+                        .map(|k| (k, letter_typed(k, after[places[0]])))
+                        .collect(),
+                },
+            )
+            .collect();
+        let plain: Vec<char> = letters.iter().map(|(l, _)| char::from(*l)).collect();
+        let alternatives: Vec<Vec<(char, f64)>> = (options.iter().zip(&letters))
+            .map(|(keys, (_, places))| {
+                let cost = places.len() as f64 * EASY;
+                keys.iter().map(|&(_, l)| (char::from(l), cost)).collect()
+            })
+            .collect();
+        for found in table.near_plain(&plain, &alternatives, most - used) {
+            let spelled: Vec<char> = found.plain.chars().collect();
+            let changes = used
+                + (found.changed.iter())
+                    .map(|&i| letters[i].1.len())
+                    .sum::<usize>();
+            if spelled.len() != letters.len() || !(2..=most).contains(&changes) {
+                continue;
+            }
+            let keys = found
+                .changed
+                .iter()
+                .try_fold(start.clone(), |mut keys, &i| {
+                    let &(key, _) =
+                        (options[i].iter()).find(|(_, l)| char::from(*l) == spelled[i])?;
+                    for &place in &letters[i].1 {
+                        keys[place] = key;
+                    }
+                    Some(keys)
+                });
+            if let Some(keys) = keys.and_then(|keys| String::from_utf8(keys).ok()) {
+                out.push((keys, Slip::changed(changes as f64 * EASY)));
+            }
+        }
     }
     out
 }
@@ -460,10 +633,50 @@ impl BambooEngine {
                 slip.no_onset = slip.touched;
             }
         }
+        // A touch near the key that broke the word confirms that slip; one far from it does not.
+        for (keys, slip) in &mut touched {
+            slip.mends = slip.touched && slips.iter().any(|(k, s)| k == keys && s.mends);
+        }
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
         self.words_of(slips)
+    }
+
+    /// The words that a key a touch nearly hit would have typed in place of `keys`, for fixing a
+    /// word the table knows. None for keys that spell an English or kept word, or show one.
+    pub(crate) fn touched_words_near(&self, keys: &str) -> Vec<WordNear> {
+        let keys = keys.to_ascii_lowercase();
+        let listed = |w: &str| self.english_words.contains(w) || self.keep_guard.contains(w);
+        if listed(&keys) || (self.typing_alone().word_typed(&keys)).is_some_and(|w| listed(&w)) {
+            return Vec::new();
+        }
+        let near = (touched_slips(&keys, &self.taps).into_iter())
+            .filter(|(_, slip)| slip.touched && slip.cost <= EASY - SLIP_TOUCH_ODDS.ln())
+            .collect();
+        self.words_of(near)
+    }
+
+    /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that
+    /// keys two or three slips away would have typed.
+    pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {
+        let lower = keys.to_ascii_lowercase();
+        // Under wide fixing a word on the keep list (frap, fraps) is meant as typed, however its
+        // onset reads.
+        if table.is_some() && self.keep_guard.contains(&lower) {
+            return Vec::new();
+        }
+        let mut words = self.words_near(keys);
+        let keys = lower;
+        let Some(table) = table.filter(|_| !self.english_words.contains(&keys)) else {
+            return words;
+        };
+        for far in self.words_of(keys_changed(&keys, table)) {
+            if !words.iter().any(|w| w.word == far.word) {
+                words.push(far);
+            }
+        }
+        words
     }
 
     /// Whether `keys` start no Vietnamese syllable and neither they nor the word they show are an
@@ -563,6 +776,20 @@ mod tests {
     }
 
     #[test]
+    fn a_tone_key_breaks_the_onset_only_where_none_goes_on() {
+        let breaks = |keys: &str, i| breaks_onset(keys.as_bytes(), i);
+        assert!(breaks("cswsn", 1));
+        assert!(breaks("fipj", 0));
+        assert!(breaks("nhrs", 2));
+        assert!(!breaks("sang", 0));
+        assert!(!breaks("trang", 1));
+        assert!(!breaks("cas", 2));
+        assert!(!breaks("cdwsn", 1));
+        assert!(!breaks("kreu", 1));
+        assert!(breaks("qusns", 2));
+    }
+
+    #[test]
     fn an_equally_cheap_extra_key_beside_marks_the_slip_beside() {
         let beside = Slip {
             beside: true,
@@ -591,6 +818,7 @@ mod tests {
                 touched: false,
                 no_onset: false,
                 carried: 0.0,
+                mends: false,
             },
         );
         assert!(plain.cheaper(swap).swapped);
@@ -602,6 +830,7 @@ mod tests {
             touched: false,
             no_onset: false,
             carried: 0.0,
+            mends: false,
         };
         assert!(!plain.cheaper(stray).swapped);
     }
@@ -625,6 +854,7 @@ mod tests {
                 touched: false,
                 no_onset: false,
                 carried: 0.0,
+                mends: false,
             },
         );
         for slips in [
@@ -672,6 +902,7 @@ mod tests {
             touched: false,
             no_onset: false,
             carried: 0.0,
+            mends: false,
         };
         assert_eq!(slip("retne", "trene"), Some(swapped));
         assert_eq!(slip("tenre", "trene"), Some(swapped));
@@ -721,5 +952,64 @@ mod tests {
     fn the_keys_typed_are_not_among_them() {
         assert_eq!(cost("aab", "aab"), None);
         assert!(one_slip_away("", false).is_empty());
+    }
+
+    fn table() -> Table {
+        Table::open(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../data/diacritics.timsen"
+        ))
+        .unwrap()
+    }
+
+    fn changed(typed: &str) -> Vec<(String, f64)> {
+        (keys_changed(typed, &table()).into_iter())
+            .map(|(keys, slip)| (keys, slip.cost))
+            .collect()
+    }
+
+    #[test]
+    fn keys_changed_swaps_two_letters_and_keeps_the_mark_keys() {
+        assert!(changed("rhyws").contains(&("thuws".to_string(), 2.0 * EASY)));
+        // A letter hit for a mark key changes how many letters the keys spell.
+        assert!(changed("mhayt").contains(&("nhayr".to_string(), 2.0 * EASY)));
+        // One change is one_slip_away's.
+        assert!(changed("rhyws").iter().all(|(keys, _)| keys != "rhuws"));
+    }
+
+    #[test]
+    fn keys_changed_stays_under_half_the_keys() {
+        assert_eq!(most_changed(4), 1);
+        assert!(changed("hrnj").is_empty(), "four keys allow one change");
+        assert_eq!(
+            (most_changed(5), most_changed(7), most_changed(12)),
+            (2, 3, 3)
+        );
+        assert!(changed("nguoi72").is_empty());
+        assert!(changed("internationalization").is_empty());
+    }
+
+    #[test]
+    fn keys_changed_counts_every_key_it_changes() {
+        // Both e of ee, y and m: four keys.
+        assert!(
+            !changed("eeyowmgf")
+                .iter()
+                .any(|(keys, _)| keys == "dduowngf")
+        );
+        // r to t to y is one key two places off, not two slips.
+        assert!(
+            !changed("chureens")
+                .iter()
+                .any(|(keys, _)| keys == "chuyeens")
+        );
+    }
+
+    #[test]
+    fn keys_changed_finds_keys_that_change_how_the_rest_reads() {
+        // An a for s gives the vowel after which the last s marks.
+        assert!(changed("mhsnhs").contains(&("nhanhs".to_string(), 2.0 * EASY)));
+        // A w for e after a vowel marks.
+        assert!(changed("mguoief").contains(&("nguoiwf".to_string(), 2.0 * EASY)));
     }
 }

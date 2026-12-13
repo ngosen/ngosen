@@ -17,7 +17,11 @@ const NEARBY_SCALE: f64 = 2.0;
 
 /// The least share of the table's words a nearby word must be: 1,000 occurrences in the released
 /// small table. A table also holds the typos of its corpus, and a typo must not be a fix.
-const NEARBY_SHARE: f64 = 1.87e-6;
+pub const NEARBY_SHARE: f64 = 1.87e-6;
+
+/// The largest handicap [`FixScoring::keep_penalty`] takes; a larger one counts as this. Far above
+/// what a trigram score spans, and small enough that every score stays finite.
+pub const MAX_KEEP_PENALTY: f64 = 100.0;
 
 /// The longest syllable that is a fix target, in letters.
 const MAX_TARGET: usize = 32;
@@ -27,7 +31,51 @@ const MAX_TARGET: usize = 32;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fix {
     pub word: String,
+    /// The smaller of the two below.
     pub margin: f64,
+    /// How far it scores above keeping the syllable, with the keep bonus and the keep penalty.
+    pub over_keep: f64,
+    /// How far it scores above the next word; infinite when there is none.
+    pub over_runner: f64,
+}
+
+/// How [`Typing::fix_with`] and [`Typing::fix_nearby_with`] score, for an input method that tunes
+/// fixing. The default scores as [`Typing::fix`] and [`Typing::fix_nearby`] do.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FixScoring {
+    /// What keeping a syllable nothing knows loses from its score, so that a mistyped word is not
+    /// kept for scoring as well as the word meant. Taken between 0 and [`MAX_KEEP_PENALTY`]; NaN
+    /// counts as 0.
+    pub keep_penalty: f64,
+    /// The least share of the table's words a nearby word must be, [`NEARBY_SHARE`] by default.
+    /// Lower lets rarer words fix, and with them the typos the table holds. Taken between 0 and 1;
+    /// NaN counts as the default.
+    pub nearby_share: f64,
+}
+
+impl Default for FixScoring {
+    fn default() -> Self {
+        FixScoring {
+            keep_penalty: 0.0,
+            nearby_share: NEARBY_SHARE,
+        }
+    }
+}
+
+impl FixScoring {
+    fn keep_penalty(&self) -> f64 {
+        match self.keep_penalty {
+            p if p.is_nan() => 0.0,
+            p => p.clamp(0.0, MAX_KEEP_PENALTY),
+        }
+    }
+
+    fn nearby_share(&self) -> f64 {
+        match self.nearby_share {
+            s if s.is_nan() => NEARBY_SHARE,
+            s => s.clamp(0.0, 1.0),
+        }
+    }
 }
 
 /// A word that keys near the ones typed would have made, and how far those keys are from them: 1
@@ -81,6 +129,11 @@ impl Typing<'_> {
     /// the run; `ended` says whether the run is over, as for [`Typing::finish`]. The margin is over
     /// the next candidate or keeping the word as typed, whichever scores higher.
     pub fn fix(&self, i: usize, ended: bool) -> Option<Fix> {
+        self.fix_with(i, ended, &FixScoring::default())
+    }
+
+    /// [`Typing::fix`] scored as `scoring` says.
+    pub fn fix_with(&self, i: usize, ended: bool, scoring: &FixScoring) -> Option<Fix> {
         if self.opts.get(i)? != &[UNK] || self.kept[i][0].is_some() {
             return None;
         }
@@ -103,7 +156,7 @@ impl Typing<'_> {
                 })
             })
             .collect();
-        self.best_fix(i, ended, cands, false, &[UNK])
+        self.best_fix(i, ended, cands, false, &[UNK], scoring.keep_penalty())
     }
 
     /// The fix for syllable `i` among `nearby`, the words the input method would have shown for
@@ -112,11 +165,22 @@ impl Typing<'_> {
     /// word is scored like a candidate of [`Typing::fix`], less its cost, and the fix is its best
     /// spelling: the word itself when it has marks.
     pub fn fix_nearby(&self, i: usize, ended: bool, nearby: &[Nearby<'_>]) -> Option<Fix> {
+        self.fix_nearby_with(i, ended, nearby, &FixScoring::default())
+    }
+
+    /// [`Typing::fix_nearby`] scored as `scoring` says.
+    pub fn fix_nearby_with(
+        &self,
+        i: usize,
+        ended: bool,
+        nearby: &[Nearby<'_>],
+        scoring: &FixScoring,
+    ) -> Option<Fix> {
         if self.opts.get(i)? != &[UNK] || self.typed[i].len() > MAX_TARGET {
             return None;
         }
-        let cands = self.nearby_candidates(nearby);
-        self.best_fix(i, ended, cands, true, &[UNK])
+        let cands = self.nearby_candidates(nearby, scoring.nearby_share());
+        self.best_fix(i, ended, cands, true, &[UNK], scoring.keep_penalty())
     }
 
     /// The fix for syllable `i`, which the table may know, among `nearby`, words that differ from
@@ -129,16 +193,16 @@ impl Typing<'_> {
             return None;
         }
         let itself = tone::to_new(&typed.to_lowercase());
-        let mut cands = self.nearby_candidates(nearby);
+        let mut cands = self.nearby_candidates(nearby, NEARBY_SHARE);
         cands.retain(|c| c.word != itself);
-        self.best_fix(i, ended, cands, true, readings)
+        self.best_fix(i, ended, cands, true, readings, 0.0)
     }
 
-    fn nearby_candidates(&self, nearby: &[Nearby<'_>]) -> Vec<Candidate> {
+    fn nearby_candidates(&self, nearby: &[Nearby<'_>], share: f64) -> Vec<Candidate> {
         (nearby.iter())
             .filter_map(|near| {
                 let word = tone::to_new(&near.word.to_lowercase());
-                let ids = self.common(&word)?;
+                let ids = self.common(&word, share)?;
                 Some(Candidate {
                     word,
                     ids,
@@ -168,8 +232,8 @@ impl Typing<'_> {
     }
 
     /// The table's ids for a nearby word, every spelling for one without marks, or `None` when
-    /// the table does not know it or saw each of them too rarely.
-    fn common(&self, word: &str) -> Option<Vec<u32>> {
+    /// the table does not know it or saw each of them less than `share` of its words.
+    fn common(&self, word: &str, share: f64) -> Option<Vec<u32>> {
         let table = self.src.table();
         let plain = tone::strip(word);
         let mut ids = table.options(&plain)?;
@@ -179,11 +243,12 @@ impl Typing<'_> {
             vec![ids.find(|&id| table.word(id) == word)?]
         };
         let seen = ids.iter().map(|&id| table.uni(id)).fold(0.0, f64::max);
-        (seen >= NEARBY_SHARE * table.total()).then_some(ids)
+        (seen >= share * table.total()).then_some(ids)
     }
 
-    /// The best of `cands` at syllable `i`, over keeping it as the best of `keep`. With `spelled`, a candidate
-    /// counts as its best spelling, so two that come to the same spelling are one.
+    /// The best of `cands` at syllable `i`, over keeping it as the best of `keep` less
+    /// `keep_penalty`. With `spelled`, a candidate counts as its best spelling, so two that come
+    /// to the same spelling are one.
     fn best_fix(
         &self,
         i: usize,
@@ -191,6 +256,7 @@ impl Typing<'_> {
         cands: Vec<Candidate>,
         spelled: bool,
         keep: &[u32],
+        keep_penalty: f64,
     ) -> Option<Fix> {
         let picks = self.best_path(ended);
         let seq: Vec<u32> = (0..self.opts.len())
@@ -226,7 +292,8 @@ impl Typing<'_> {
         let best = (0..rated.len()).reduce(|b, k| if rated[k].1 > rated[b].1 { k } else { b })?;
         let keep = (keep.iter())
             .map(|&id| self.local(&seq, i, id, ended))
-            .fold(f64::NEG_INFINITY, f64::max);
+            .fold(f64::NEG_INFINITY, f64::max)
+            - keep_penalty;
         let runner = (0..rated.len())
             .filter(|&k| k != best)
             .map(|k| rated[k].1)
@@ -237,7 +304,12 @@ impl Typing<'_> {
         } else {
             (score - runner).min(score - keep + bonus)
         };
-        Some(Fix { word, margin })
+        Some(Fix {
+            word,
+            margin,
+            over_keep: score - keep + bonus,
+            over_runner: score - runner,
+        })
     }
 
     /// The sum of every trigram score through syllable `i`, with `id` in its place.

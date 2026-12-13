@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -305,7 +306,10 @@ namespace {
         bool                                             doubleSpace = false;
         int                                              fixStrength = 0;
         bool                                             guess       = true;
-        std::optional<bool>                              fix; // fixing typos; follows guess when unset
+        std::optional<bool>                              fix;                          // fixing typos; follows guess when unset
+        bool                                             wide                 = false; // fixing words two or three keys off
+        bool                                             ddFree               = true;  // dd gives đ outside Vietnamese words
+        bool                                             macrosOn             = true;  // the user's own macros
         bool                                             inTerminals          = false;
         bool                                             shorthand            = false;
         bool                                             shorthandInTerminals = false;
@@ -332,6 +336,9 @@ namespace {
         FakeResources resources;
         resources.mutableOptions().guessDiacritics          = run.guess;
         resources.mutableOptions().fixTypos                 = run.fix.value_or(run.guess);
+        resources.mutableOptions().wideFixing               = run.wide;
+        resources.mutableOptions().ddFreeStyle              = run.ddFree;
+        resources.mutableOptions().enableMacro              = run.macrosOn;
         resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
         resources.mutableOptions().guessFixStrength         = run.fixStrength;
         resources.mutableOptions().guessInTerminals         = run.inTerminals;
@@ -512,6 +519,10 @@ namespace {
             check(text == "người ", "Fixing typos alone keeps the marks the keys typed" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi \b ", {.guess = false, .fix = true});
             check(text == "toi go phmi ", "Fixing typos alone: Backspace right after a fix brings back what was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.wide = true, .shippedTable = true});
+            check(text == "hôm nay là thứ ", "Đoán dấu: wide fixing fixes a word with two keys slipped" + name, text);
+            text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.shippedTable = true});
+            check(text == "hôm nay là rhyws ", "Đoán dấu: without wide fixing that word stays as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw \b ");
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.
@@ -1247,6 +1258,81 @@ namespace {
         check(text == "em không a", "macro keeps its space", text);
     }
 
+    // An Enter after a macro reaches the app once, after the expansion, in fields that take edits in several steps.
+    void testMacroEnterReachesAppOnce() {
+        const auto typed = [](Field field, ngosen::test::AppQuirks quirks, int lastGapMs) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.setMacros({{"ko", "không"}});
+            field.appNameCurrent      = true;
+            quirks.showsEnter         = true;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            app->type('k');
+            loop.pump(160);
+            app->type('o');
+            loop.pump(lastGapMs);
+            app->type(ngosen::key::Return);
+            loop.pump(1000);
+            return app->text();
+        };
+        std::string             text;
+        ngosen::test::AppQuirks sdl;
+        sdl.takesXTest         = true;
+        sdl.dropsForwardedKeys = true;
+        setXTestSenderForTest([](int) { return true; });
+        text = typed(makeField("dbus", false, "Medieval2"), sdl, 180);
+        setXTestSenderForTest({});
+        check(text == "ko\n", "macro Enter: an app that drops sent keys keeps the word and gets its Enter", text);
+        Field ptyxis    = makeField("dbus", false, "org.gnome.Ptyxis");
+        ptyxis.terminal = true;
+        ngosen::test::AppQuirks del;
+        del.erasesOnDel = true;
+        setXTestSenderForTest([](int) { return true; });
+        text = typed(ptyxis, del, 180);
+        setXTestSenderForTest({});
+        check(text == "không\n", "macro Enter: a terminal that erases with DEL still expands on X11", text);
+
+        // Calc moves to the next cell on Enter and reports it empty while the expansion waits.
+        realMode = ngosen::Mode::Sen;
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.setMacros({{"ko", "không"}});
+        Field calc                = makeField("wayland", true, "libreoffice-calc");
+        calc.appNameCurrent       = true;
+        auto                owned = std::make_unique<FakeHost>(loop, calc);
+        FakeHost*           host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.activate(ngosen::Mode::Sen, true);
+        const auto press = [&](uint32_t sym) {
+            FakeKey key(sym);
+            state.keyEvent(key);
+            return key.accepted();
+        };
+        press('k');
+        loop.pump(22);
+        host->setSurrounding("k", 1);
+        state.surroundingUpdated();
+        loop.pump(10);
+        press('o');
+        loop.pump(22);
+        host->setSurrounding("ko", 2);
+        state.surroundingUpdated();
+        loop.pump(10);
+        const bool taken = press(ngosen::key::Return);
+        host->setSurrounding("", 0);
+        state.surroundingUpdated();
+        loop.pump(1000);
+        size_t enters = taken ? 0 : 1;
+        for (const auto& key : host->forwarded())
+            enters += key.key == ngosen::EditKey::Return && !key.release;
+        check(enters == 1, "macro Enter: an empty report from the next cell sends one Enter", std::to_string(enters) + " Enters");
+    }
+
     // A macro typed right before Enter expands, and the Enter reaches the app after the expansion.
     void testMacroBeforeEnter() {
         struct Case {
@@ -1432,7 +1518,7 @@ namespace {
     // An abbreviation matches in any case it was written or typed in.
     void testMacroKeyCase() {
         const std::vector<std::pair<std::string, std::string>> cases{
-            {"ko", "không "}, {"KO", "KHÔNG "}, {"vn", "việt nam "}, {"Vn", "Việt Nam "}, {"VN", "VIỆT NAM "},
+            {"ko", "không "}, {"KO", "KHÔNG "}, {"vn", "Việt Nam "}, {"Vn", "Việt Nam "}, {"VN", "VIỆT NAM "},
         };
         for (const auto& [typed, want] : cases) {
             FakeResources resources;
@@ -1615,20 +1701,37 @@ namespace {
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
             const std::string kept = learnedFile();
-            std::string       text = typeGuessingInApp(reports, mode, "ko \b ko \b ko dc ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ko ko được ", "chat shorthand: taken back twice in a row, a key stays as typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ", "chat shorthand: a key kept as typed stays so after a restart" + name, text);
+            const std::string text = typeGuessingInApp(reports, mode, "ko \b ko \b ko \b ko dc ", {.shorthand = true, .keptIn = kept});
+            check(text == "ko ko ko không được ", "chat shorthand: a key taken back again and again still expands" + name, text);
+            check(!std::filesystem::exists(kept), "chat shorthand: taking a key back writes nothing" + name, kept);
             std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b ko a ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko không a ko không ", "chat shorthand: an expansion left in place starts the count again" + name, text);
-            std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b ko. ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko không. ko không ", "chat shorthand: one left in place after a full stop starts the count again" + name, text);
-            std::filesystem::remove(kept);
-            text = typeGuessingInApp(reports, mode, "ko \b.", {.shorthand = true, .keptIn = kept});
-            text = typeGuessingInApp(reports, mode, "ko \b ko ", {.shorthand = true, .keptIn = kept});
-            check(text == "ko ko ", "chat shorthand: the count carries over a restart" + name, text);
+        }
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string name = mode == ngosen::Mode::Preedit ? " (preedit)" : "";
+            const std::string kept = learnedFile();
+            std::ofstream(kept) << "đky\t2\n";
+            for (const bool ddFree : {true, false}) {
+                const std::string free     = ddFree ? "" : " without dd free style";
+                const auto        typeKept = [&](const std::string& keys) { return typeGuessingInApp(reports, mode, keys, {.ddFree = ddFree, .shorthand = true, .keptIn = kept}); };
+                std::string       text     = typeKept("ddky ");
+                check(text == "đky ", "chat shorthand: an abbreviation kept as typed keeps its đ" + free + name, text);
+                text = typeKept("ddky \b.");
+                check(text == "đky.", "chat shorthand: a kept abbreviation opened again keeps its đ" + free + name, text);
+            }
+            for (const std::string& keys : {std::string("ddky "), std::string("ddky,")}) {
+                const std::string text = typeGuessingInApp(reports, mode, keys, {.ddFree = false, .shorthand = true, .macros = {{"ddky", "custom"}}, .keptIn = kept});
+                check(text == "đky" + keys.substr(4), "chat shorthand: a kept abbreviation keeps its keys beside a macro of its keys" + name, text);
+            }
+            const std::string takenBack = typeGuessingInApp(reports, mode, "ddky \b.", {.ddFree = false, .shorthand = true});
+            check(takenBack == "đky.", "chat shorthand: an abbreviation taken back keeps its đ at the next word end" + name, takenBack);
+            // Keeping it only stops the expansion: a longer token reads as the one that still expands.
+            for (const std::string keys : {"ddky42 ", "a0ddky "}) {
+                const std::string asKept = typeGuessingInApp(reports, mode, keys, {.macrosOn = false, .shorthand = true, .keptIn = kept});
+                std::string       want   = typeGuessingInApp(reports, mode, keys, {.macrosOn = false, .shorthand = true});
+                if (const auto at = want.find("đăng ký"); at != std::string::npos)
+                    want.replace(at, std::string("đăng ký").size(), "đky");
+                check(asKept == want, "chat shorthand: keeping an abbreviation only stops it expanding in " + keys + name, asKept + " / " + want);
+            }
             std::filesystem::remove(kept);
         }
         // The first word shows how the field behaves, and may itself still expand.
@@ -4608,6 +4711,62 @@ namespace {
         }
     }
 
+    // GNOME Shell's one IBus context serves every app, so the preedit an editor leaving focus per deleted
+    // character gets must not follow the user into the next app, whether that switch looks like a bounce or not.
+    void testPreeditForLeavingEditorStaysInItsApp() {
+        ngosen::test::AppQuirks froala;
+        froala.awayAfterDeletionMs    = 10;
+        froala.leavesAfterDeletionMs  = 5;
+        froala.backBetweenLeavesMs    = 5;
+        froala.leavesPerDeletedChar   = true;
+        froala.timesAwayAfterDeletion = 2;
+        ngosen::test::AppQuirks konsole;
+        konsole.reportsEmptyText = true;
+        const Field editor       = makeField("ibus", true, "google-chrome.desktop");
+        const Field terminal     = makeField("ibus", true, "org.kde.konsole.desktop");
+        const auto  typeKeys     = [](ngosen::test::FakeApp& app, FakeLoop& loop, const std::string& typed) {
+            for (const char c : typed) {
+                app.type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(120);
+            }
+            loop.pump(300);
+        };
+        for (const int awayMs : {0, 30, 200}) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, awayMs == 0 ? terminal : editor, awayMs == 0 ? konsole : froala);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            const std::string label = awayMs == 0 ? "terminal alone" : awayMs < 100 ? "switch that looks like a bounce" : "switch with a real focus-in";
+            ngosen::test::captureLog(true);
+            if (awayMs > 0) {
+                typeKeys(*app, loop, "tieengs dduwowngf ");
+                check(app->text() == "tiếng đường ", "preedit of a leaving editor: " + label + ": the editor types right", app->text());
+                app->switchToApp(terminal, konsole, awayMs);
+                loop.pump(awayMs + 200);
+            }
+            typeKeys(*app, loop, "nam toan \bs ");
+            const auto lines = ngosen::test::capturedLog();
+            ngosen::test::captureLog(false);
+            check(app->text() == "nam toán ", "preedit of a leaving editor: " + label + ": Backspace after a space reopens the word", app->text());
+            check(awayMs == 0 || countHaving(lines, "Type the word in the field") == 1, "preedit of a leaving editor: " + label + ": the terminal types in the field", join(lines));
+            if (awayMs == 0 || awayMs >= 100)
+                continue;
+            // Back in the editor through the same context, its words go to the preedit again.
+            app->switchToApp(editor, froala, awayMs);
+            loop.pump(awayMs + 200);
+            ngosen::test::captureLog(true);
+            typeKeys(*app, loop, "nguwowif ");
+            const auto back = ngosen::test::capturedLog();
+            ngosen::test::captureLog(false);
+            check(app->text() == "người ", "preedit of a leaving editor: back in the editor types right", app->text());
+            check(countHaving(back, "Type the word in the preedit") == 1, "preedit of a leaving editor: back in the editor types in the preedit", join(back));
+        }
+    }
+
     // A lost commit must show in the log, and a slow one must not look lost.
     void testBackspaceCommitCheck() {
         realMode            = ngosen::Mode::Sen;
@@ -7575,11 +7734,11 @@ namespace {
         }
     }
 
-    void testSpaceFixesKeptWord() {
+    void testWordEndFixesKeptWord() {
         const auto sen = [](FakeResources& resources, const Field& field, const std::string& typed) {
             std::vector<uint32_t> keys;
             for (const char c : typed)
-                keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : static_cast<uint32_t>(c));
+                keys.push_back(c == '<' ? uint32_t{ngosen::key::BackSpace} : c == '\n' ? uint32_t{ngosen::key::Return} : static_cast<uint32_t>(c));
             return ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
         };
         FakeResources resources;
@@ -7595,7 +7754,12 @@ namespace {
                                                                                          {"thaaysy ", "thấy y "},
                                                                                          {"khoongg <", "khôngg"},
                                                                                          {"dduowjcd  ", "được  "},
-                                                                                         {"dduowjcd. ", "đượcd. "},
+                                                                                         {"dduowjcd. ", "được. "},
+                                                                                         {"dduowjcd, ", "được, "},
+                                                                                         {"dduowjcd?", "được?"},
+                                                                                         {"coongty,", "công ty,"},
+                                                                                         {"dduowjcd,<", "được"},
+
                                                                                          {"dduowjcd2 ", "đượcd2 "},
                                                                                          {"dduowjcd x<", "được "}}) {
             const std::string text = sen(resources, field, keys);
@@ -7611,6 +7775,145 @@ namespace {
         check(vniWin.size() > 2 && vniWin.compare(vniWin.size() - 2, 2, "d ") == 0, "sen: a legacy charset keeps the keys typed", vniWin);
         check(ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ' '})) == "đượcd ",
               "preedit: without surrounding text the keys stay", "");
+        // Only Space needs the surrounding text, for Backspace to give the word back.
+        const std::string comma = ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ','}));
+        check(comma == "được,", "preedit: punctuation drops the keys without surrounding text", comma);
+        const Field       konsole = makeField("wayland", true, "org.kde.konsole");
+        const std::string file    = sen(resources, konsole, "cat dduowjcd.txt");
+        check(file == "cat đượcd.txt", "sen: a dot in a command line goes on a file name", file);
+        Field addressBar       = field;
+        addressBar.url         = true;
+        const std::string host = sen(resources, addressBar, "dduowjcd.vn");
+        check(host == "đượcd.vn", "sen: a dot in an address bar goes on a host name", host);
+        const std::string vscode =
+            ngosen::test::typeInApp(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = true},
+                                    std::vector<uint32_t>({'l', 'a', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', '.', 't', 'x', 't'}), std::vector<int>(16, 50));
+        // The first word shows that the field is a terminal.
+        check(vscode == "là đượcd.txt", "sen: a dot in an editor's terminal goes on a file name", vscode);
+        // The fix goes out before the Enter, except where the app could take the Enter first or lose it.
+        const auto withEnter = [&resources](const Field& f, const std::string& typed) {
+            std::vector<uint32_t> keys;
+            for (const char c : typed)
+                keys.push_back(c == '\n' ? uint32_t{ngosen::key::Return} : static_cast<uint32_t>(c));
+            return ngosen::test::typeInApp(resources, f, {.showsEnter = true}, keys, std::vector<int>(keys.size(), 20));
+        };
+        std::string enter = withEnter(field, "dduowjcd\n");
+        check(enter == "được\n", "sen: Enter drops the keys", enter);
+        enter = withEnter(field, "coongty\n");
+        check(enter == "công ty\n", "sen: Enter splits a word", enter);
+        Field firefox            = makeField("dbus", false, "firefox");
+        firefox.keyEventOrderFix = true;
+        enter                    = withEnter(firefox, "dduowjcd\n");
+        check(enter == "đượcd\n", "sen: Enter keeps the keys where it can overtake the commit", enter);
+        enter = withEnter(konsole, "cat dduowjcd\n");
+        check(enter == "cat đượcd\n", "sen: Enter keeps the last argument of a command", enter);
+        // The next letter is committed at once, so it must not reach the app before an Enter the app takes late.
+        const std::vector<uint32_t> busy{'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return, 'a'};
+        std::vector<int>            busyGaps(busy.size(), 60);
+        busyGaps[busy.size() - 2] = 5;
+        enter =
+            ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20}, busy, busyGaps);
+        check(enter == "được\na", "sen: Enter reaches an app busy with the edit before the next letter", enter);
+        // Typed faster than the field reports, so the Enter goes out after an edit still waiting.
+        for (const int reportMs : {30, 60, 120}) {
+            enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"),
+                                            {.reportDelayMs = reportMs, .showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20}, busy, std::vector<int>(busy.size(), 3));
+            check(enter.find("\na") != std::string::npos, "sen: an Enter sent after a slow edit reaches the app before the next letter", enter);
+        }
+        // Writer on Wayland shows an edit through its text only at the next key, so the next edit waits and the
+        // Enter is typed during it.
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, busy,
+                                        std::vector<int>(busy.size(), 40));
+        check(enter == "được\na", "sen: an Enter typed during a slow edit fixes the word", enter);
+        std::vector<uint32_t> shifted = busy;
+        shifted[busy.size() - 2]      = ngosen::key::Return | ngosen::test::WithShift;
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"), {.showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, shifted,
+                                        std::vector<int>(busy.size(), 40));
+        check(enter == "đượcd\u2028a", "sen: a queued Shift+Enter keeps the word as a typed one does", enter);
+        // The Enter goes out after the edit; a letter typed just then must not overtake it.
+        for (const auto& [reportMs, afterMs] : std::vector<std::pair<int, int>>{{0, 20}, {0, 40}, {0, 80}, {30, 112}}) {
+            std::vector<int> gaps(busy.size(), 40);
+            gaps[busy.size() - 2] = afterMs;
+            enter                 = ngosen::test::typeInApp(resources, makeField("wayland", true, "libreoffice-writer"),
+                                                            {.reportDelayMs = reportMs, .showsEnter = true, .keyLagMs = 3, .quietAfterDeletionMs = 300}, busy, gaps);
+            check(enter == "được\na", "sen: a letter typed just after an owed Enter stays behind it", enter);
+        }
+        {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const uint32_t k : busy) {
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 5 : k == 'a' ? 0 : 60);
+            }
+            loop.pump(25);
+            check(app->text() == "được\na", "sen: a letter typed after the Enter goes out once the field shows the Enter", app->text());
+        }
+        for (const bool leave : {true, false}) {
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            for (const uint32_t k : busy) {
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 5 : k == 'a' ? 0 : 60);
+            }
+            if (leave)
+                app->leaveFocus(5);
+            else
+                state.clearAllBuffers();
+            loop.pump(300);
+            check(app->text() == "được\na",
+                  leave ? "sen: a letter waiting behind the Enter goes out when focus bounces" : "sen: a letter waiting behind the Enter goes out on a reset", app->text());
+        }
+        for (const bool other : {true, false}) {
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks{.showsEnter = true, .keyLagMs = 3, .busyAfterDeletionMs = 20};
+            auto                    owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+            auto*                   app   = owned.get();
+            ngosen::TypingState     state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, true);
+            std::vector<uint32_t> keys = busy;
+            if (!other)
+                keys.back() = 'n';
+            for (const uint32_t k : keys) {
+                app->type(k);
+                loop.pump(k == ngosen::key::Return ? 5 : k == keys.back() ? 0 : 60);
+            }
+            if (other) {
+                app->focusNewFieldWith("OTHER:", 30);
+                loop.pump(300);
+                check(app->text() == "OTHER:", "sen: a letter waiting behind the Enter stays out of another field", app->text());
+                continue;
+            }
+            realMode = ngosen::Mode::Preedit;
+            state.clearAllBuffers();
+            loop.pump(100);
+            for (const uint32_t k : {uint32_t{'a'}, uint32_t{' '}}) {
+                app->type(k);
+                loop.pump(60);
+            }
+            realMode = ngosen::Mode::Sen;
+            // Preedit cannot queue behind it, so the letter may go before the line break, but only once.
+            const std::string text = app->text();
+            check(text == "được\nna " || text == "đượcn\na ", "sen: a letter waiting behind the Enter goes out once on a switch to Preedit", text);
+        }
+        // A field that took focus away during an edit could do it again before the Enter goes out.
+        const std::vector<uint32_t> bouncing{'n', 'g', 'u', 'o', 'i', 'w', 'f', ' ', 'd', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return};
+        enter = ngosen::test::typeInApp(resources, makeField("wayland", false, "chromium"), {.awayAfterDeletionMs = 8, .showsEnter = true}, bouncing,
+                                        std::vector<int>(bouncing.size(), 60));
+        check(enter == "người đượcd\n", "sen: Enter keeps the keys in a field that bounced focus", enter);
+        const std::string preeditEnter = ngosen::test::telexOutput(resources, std::vector<uint32_t>({'d', 'd', 'u', 'o', 'w', 'j', 'c', 'd', ngosen::key::Return}));
+        check(preeditEnter == "được", "preedit: Enter drops the keys without surrounding text", preeditEnter);
     }
 
     // A slow app gets the Space fix after keys typed later, which wait for it.
@@ -7764,7 +8067,7 @@ namespace {
 int main() {
     testBackspaceIntoKeysShownAsTyped();
     testBreakingKeyKeepsWord();
-    testSpaceFixesKeptWord();
+    testWordEndFixesKeptWord();
     testPreeditSpaceFixUndone();
     testSpaceFixInSlowApp();
     testEnglishWordKeepsDoubledLetter();
@@ -7808,6 +8111,7 @@ int main() {
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
     testEditorLeavingTwicePerDeletionGetsPreedit();
+    testPreeditForLeavingEditorStaysInItsApp();
     testDeletedLetterAlsoAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();
@@ -7843,6 +8147,7 @@ int main() {
     testFieldEmptiedAfterEachKey();
     testMacroKeepsSpace();
     testMacroBeforeEnter();
+    testMacroEnterReachesAppOnce();
     testEnterDuringReplacement();
     testLockWord();
     testLockWordToggles();

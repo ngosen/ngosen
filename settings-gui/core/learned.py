@@ -16,7 +16,7 @@ from core.ngosen_call import NO_REPLY, NOT_LOADED, NOT_RUNNING, TOO_OLD, CallErr
 # Where a run of typing started and ended, as timsen writes them.
 START, END = "<s>", "</s>"
 
-# Which chat abbreviations the user took back, as the engine names the file.
+# Which chat abbreviations the user keeps as typed, as the engine names the file.
 KEPT_SHORTHAND = "kept-chat-shorthand"
 
 Status = namedtuple("Status", "line error table_missing")
@@ -89,9 +89,9 @@ def how_it_learns(file=None):
             " something new and when fcitx5 quits. Nothing is sent anywhere."
         ).format(shown_path(file or path())),
         _(
-            "A chat abbreviation you take back with Backspace twice in a row stays as typed."
-            " Which ones is kept in {}, counted while learning is on, with Đoán dấu on or off;"
-            " the Macros page lists them and can make one expand again."
+            "Backspace right after a chat abbreviation gives back what you typed that once; it"
+            " still expands the next time. To keep one as typed, turn off Expand for it on the"
+            " Macros page. Those are kept in {}, and Forget all leaves them."
         ).format(shown_path(os.path.join(os.path.dirname(file or path()), KEPT_SHORTHAND))),
         _(
             "A word you erase right after typing it and type over the same way twice, such as"
@@ -136,11 +136,10 @@ def shown(found):
 
 def remove_files(file):
     """Removes the file, its temporary copy and copies set aside as unreadable, as the engine does.
-    The chat abbreviations kept as typed, the words used lately, the corrections, the words kept
-    as typed and the counts toward them, kept beside it, go too."""
+    The words used lately, the corrections, the words kept as typed and the counts toward them,
+    kept beside it, go too; the chat abbreviations the user keeps as typed stay."""
     folder, name = os.path.split(file)
     folder = folder or "."
-    kept = os.path.join(folder, KEPT_SHORTHAND)
     recent = file + ".recent"
     corrections = file + ".corrections"
     put_back = file + ".kept"
@@ -148,8 +147,6 @@ def remove_files(file):
     for each in (
         file,
         os.path.join(folder, f".{name}.tmp"),
-        kept,
-        kept + ".tmp",
         recent,
         recent + ".tmp",
         corrections,

@@ -412,12 +412,12 @@ namespace {
             res.mutableOptions().guessDiacritics = false;
             res.mutableOptions().fixTypos        = false;
         });
-        check(off.shown[0] == "(none)", "needs Đoán dấu", off.shown[0]);
-        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) {
+        check(off.shown[0] == "(none)", "needs Đoán dấu or fixing", off.shown[0]);
+        auto fixing = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) {
             res.mutableOptions().guessDiacritics = false;
             res.mutableOptions().fixTypos        = true;
         });
-        check(off.shown[0] == "(none)", "fixing alone does not suggest", off.shown[0]);
+        check(fixing.shown[0] != "(none)", "fixing alone suggests", fixing.shown[0]);
         off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) { res.mutableOptions().outputCharset = "TCVN3 (ABC)"; });
         check(off.shown[0] == "(none)", "none in a legacy charset", off.shown[0]);
         Field password    = makeField();

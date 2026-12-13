@@ -594,11 +594,7 @@ namespace fcitx {
             NGOSEN_WARN(std::string("Could not forget what Đoán dấu learned: ") + error.get());
             return {false, error.get()};
         }
-        const ngosen::UniqueCPtr<char> keptError(chatShorthand_ ? ShorthandForget(chatShorthand_.handle()) : ShorthandRemoveFile(keptShorthandFile().c_str()));
-        if (keptError) {
-            NGOSEN_WARN(std::string("Could not forget the chat abbreviations kept as typed: ") + keptError.get());
-            return {false, keptError.get()};
-        }
+        // The chat abbreviations kept as typed are the user's picks, not learned, so they stay.
         NGOSEN_INFO("Đoán dấu forgot what it learned.");
         return {true, ""};
     }
@@ -664,6 +660,15 @@ namespace fcitx {
     std::string NgoSenEngine::chatShorthandList() const {
         const ngosen::UniqueCPtr<char> list(ShorthandList(chatShorthand_.handle()));
         return list ? list.get() : "";
+    }
+
+    std::pair<bool, std::string> NgoSenEngine::keepShorthandAsTyped(const std::string& key) {
+        const ngosen::UniqueCPtr<char> error(ShorthandKeepAsTyped(chatShorthand_.handle(), key.c_str()));
+        if (error) {
+            NGOSEN_WARN(std::string("Could not keep a chat abbreviation as typed: ") + error.get());
+            return {false, error.get()};
+        }
+        return {true, ""};
     }
 
     std::pair<bool, std::string> NgoSenEngine::expandShorthandAgain(const std::string& key) {
@@ -839,8 +844,8 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.15: Đoán dấu adds marks to words typed without them, word suggestions, and chat abbreviations. See "
-                  "What's new for more."),
+                _("Version 1.16: You can now import macro files from Unikey, EVKey, or ibus-bamboo and save files all three can open. "
+                  "See What's new for more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
         });
@@ -1019,6 +1024,7 @@ namespace fcitx {
         o.guessDiacritics                = config_.guessDiacritics.value();
         o.guessFixStrength               = static_cast<int>(config_.guessFixStrength.value());
         o.fixTypos                       = config_.fixTypos.value();
+        o.wideFixing                     = config_.wideFixing.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.guessSayings                   = config_.guessSayings.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
@@ -1086,8 +1092,6 @@ namespace fcitx {
                 DiacriticsSetExtras(diacritics_.handle(), extrasBesideTable(false).c_str());
             }
         }
-        if (chatShorthand_)
-            ShorthandSetLearning(chatShorthand_.handle(), options_.learnDiacritics ? 1 : 0);
         announceLearning();
         announceShorthand();
         refreshEngine();
@@ -2255,7 +2259,8 @@ namespace fcitx {
             {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, false, true}},
             // Hidden while Đoán dấu is off: the words come from it.
             {"Suggest",
-             {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && *config_.guessDiacritics, false, false, false, true}},
+             {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && (*config_.guessDiacritics || *config_.fixTypos), false,
+              false, false, true}},
             // Teencode only changes which words restore to their keys.
             {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, false, false, true}},
             {"Off", {NgoSenMode::Off, _("OFF"), getShortcut(*config_.shortcutOff), *config_.showModeOff}},

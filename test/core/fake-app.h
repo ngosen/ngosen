@@ -104,6 +104,9 @@ namespace ngosen::test {
         bool             dropsUndeclaredCommits    = false;    // drops the commit after a deletion sent while it declares no surrounding, as Firefox's Flatpak on GNOME does
         int              reportsOnEdit             = 0;        // the nth deletion is reported anyway, as Qt now and then
         bool             showsEnter                = false;    // shows each Enter, typed or forwarded, as a line break, and Shift+Enter as U+2028
+        int              keyLagMs                  = 0;        // with busyAfterDeletionMs: takes keys this late but commits at once, as Writer on Wayland does
+        int              busyAfterDeletionMs       = 0;        // after a deletion through its text, takes keys and reports only this late
+        int              quietAfterDeletionMs      = 0;        // after a deletion through its text, reports only this late or at the next key
         bool             reportsCursorLine         = false;    // reports only the line the cursor is on, as Firefox does
         bool             reportsDeletionOnly       = false;    // reports a deletion on the old text and not its commit until a key or click, as Firefox's snap does
         bool             cutsDeletedText           = false;    // with reportsDeletionOnly, that report shows the text without the deleted part, as Firefox's snap also does
@@ -242,6 +245,9 @@ namespace ngosen::test {
         void focusNewEmptyField(ngosen::Mode mode, int ms);
         // Leaves the field, then within ms focuses a new one that holds text before the cursor.
         void focusNewFieldWith(const std::string& text, int ms);
+        // Leaves the field, then after ms focuses an empty field of another app, as GNOME Shell's one IBus
+        // context does when the user switches apps.
+        void switchToApp(const Field& field, const AppQuirks& quirks, int ms);
         // Puts text around the cursor with no key through the input method, as a paste does.
         void pageInserts(const std::string& before, const std::string& after);
         // The field now holds only this text, cursor at its end, with no key: another cell in the same context.
@@ -472,8 +478,12 @@ namespace ngosen::test {
         std::u32string                      reportedText_;
         size_t                              reportedCursor_ = 0;
         std::u32string                      oldText_;
-        size_t                              oldCursor_          = 0;
-        uint64_t                            oldTextUntilUs_     = 0;
+        size_t                              oldCursor_      = 0;
+        uint64_t                            oldTextUntilUs_ = 0;
+        uint64_t                            busyUntilUs_    = 0;
+        uint64_t                            quietUntilUs_   = 0;
+        int                                 keyDelayMs() const;
+        int                                 quietMs() const;
         size_t                              reportedAnchor_     = 0;
         bool                                silentAfterDelete_  = false;
         bool                                surroundingDropped_ = false;

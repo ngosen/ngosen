@@ -3,11 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Macros page: its switches and formats, an editor and the list, each saved at once."""
 
+import os
+
 from core.catalog import HINTS, locked_by
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 from i18n import N_, _
 
-from core import chat_shorthand, macros, page_status
+from core import chat_shorthand, macro_file, macros, page_status
 from ui_gtk.status_row import show_status, status_row
 
 SWITCHES = {
@@ -28,6 +30,9 @@ class MacroPage:
         self.on_save = on_save
         self.show_message = show_message
         self.chat = chat_shorthand.ChatShorthand(table.dbus)
+        self.chat_entries = None
+        self._drawn = None
+        self.filter = "all"
         self._syncing = False
         self.page = Adw.PreferencesPage(
             title=_("Macros"), icon_name="accessories-text-editor-symbolic"
@@ -35,6 +40,8 @@ class MacroPage:
         self.page.add(self._options())
         self.page.add(self._chat())
         self.page.add(self._editor())
+        # Above the list, which grows long with the built-in abbreviations.
+        self.page.add(self._files())
         self.page.add(self._list())
         self.refresh()
         self.refresh_status()
@@ -79,43 +86,52 @@ class MacroPage:
                 _("Also in terminals, with slip fixes"),
             )
         )
-        self.chat_list = Adw.ExpanderRow(title=_("The list"), use_markup=False)
-        # The built-in entries are not settings to find.
-        self.chat_list.searchable = False
-        self.chat_entries = None
-        self.chat_rows = []
-        group.add(self.chat_list)
         return group
 
-    def _show_chat(self):
+    def _show_builtin(self):
+        """Lists the built-in abbreviations as the running Ngó Sen holds them."""
         entries, why = self.chat.entries()
-        self.chat_list.set_subtitle(why or chat_shorthand.kept_line(entries))
-        self.chat_list.set_enable_expansion(bool(entries))
-        if entries == self.chat_entries:
-            return
-        self.chat_entries = entries
-        for row in self.chat_rows:
-            self.chat_list.remove(row)
-        self.chat_rows = [self._chat_row(entry) for entry in entries or []]
-        for row in self.chat_rows:
-            self.chat_list.add_row(row)
+        self.chat_why.set_label(why or "")
+        self.chat_why.set_visible(bool(why))
+        # The switches decide which rows are dimmed or hidden by a macro of the user's.
+        drawn = (entries, self.table.options["EnableMacro"], self.table.options["ChatShorthand"])
+        if drawn != self._drawn:
+            self.chat_entries = entries
+            self.refresh()
 
-    def _chat_row(self, entry):
-        row = Adw.ActionRow(title=entry.key, subtitle=entry.text, use_markup=False)
-        if entry.kept:
-            button = Gtk.Button(label=_("Expand again"), valign=Gtk.Align.CENTER)
-            button.update_property(
-                [Gtk.AccessibleProperty.LABEL], [_("Expand {} again").format(entry.key)]
-            )
-            button.connect("clicked", lambda _b: self.expand_again(entry.key))
-            row.add_suffix(button)
-        return row
+    def set_expands(self, key, expands, undoing=False):
+        """Asks Ngó Sen to expand a built-in abbreviation or keep it as typed, and shows the result."""
+        done, line = self.chat.set_expands(key, expands)
+        if done:
+            self.chat_entries = [
+                entry._replace(kept=not expands) if entry.key == key else entry
+                for entry in self.chat_entries or []
+            ]
+        else:
+            # A failed write can still change what Ngó Sen holds in memory.
+            self.chat_entries = self.chat.entries()[0] or self.chat_entries
+        self.refresh()
+        if not undoing:
+            self._focus_switch(key)
+            if self.show_message:
+                undo = (lambda: self.set_expands(key, not expands, undoing=True)) if done else None
+                self.show_message(line, undo)
+        return done
 
-    def expand_again(self, key):
-        _done, line = self.chat.expand_again(key)
-        if self.show_message:
-            self.show_message(line, None)
-        self._show_chat()
+    def _focus_switch(self, key):
+        """Puts focus back on the switch just used, which the list drew again, or on the next one
+        shown when the filter now hides its row."""
+        found = False
+        index = 0
+        while (row := self.list.get_row_at_index(index)) is not None:
+            index += 1
+            if not row.entry.get("builtin"):
+                continue
+            found = found or row.entry["Key"] == key
+            if found and row.get_child_visible() and row.switch.get_sensitive():
+                row.switch.grab_focus()
+                return
+        self.filter_buttons[self.filter].grab_focus()
 
     def control_for(self, key):
         """The row that edits a setting, for the window to show and focus."""
@@ -143,7 +159,7 @@ class MacroPage:
             self._syncing = False
             self._apply_locks()
         show_status(self.status, page_status.macro_line(model) if model else "")
-        self._show_chat()
+        self._show_builtin()
 
     def _on_switch(self, row, _param, key):
         if not self._syncing:
@@ -157,7 +173,7 @@ class MacroPage:
             self._change(lambda: self.table.options.update({key: value}), row.get_title())
 
     def _editor(self):
-        group = Adw.PreferencesGroup()
+        group = self.editor_group = Adw.PreferencesGroup()
         self.key_row = Adw.EntryRow(title=_("Abbreviation (e.g. kg)"))
         self.value_row = Adw.EntryRow(title=_("Full text (e.g. khô gà)"))
         self.value_row.add_css_class("typed-input")
@@ -176,13 +192,162 @@ class MacroPage:
         self.search = Gtk.SearchEntry(placeholder_text=_("Search macros..."))
         self.search.connect("search-changed", lambda _s: self.list.invalidate_filter())
         group.set_header_suffix(self.search)
+        group.add(self._filter_line())
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.list.add_css_class("boxed-list")
         self.list.set_filter_func(self._matches)
         # The user's own entries are not settings to find.
         self.list.searchable = False
         group.add(self.list)
+        self.chat_why = Gtk.Label(xalign=0, wrap=True, visible=False, margin_top=6)
+        self.chat_why.add_css_class("dim-label")
+        group.add(self.chat_why)
         return group
+
+    def _files(self):
+        group = Adw.PreferencesGroup(title=_("Macro Files"))
+        self.file_row = Adw.ActionRow(title=_("Bring or take your macros"), use_markup=False)
+        self.export_button = Gtk.Button(
+            label=_("Save…"), valign=Gtk.Align.CENTER, tooltip_text=_("Save to a file…")
+        )
+        self.export_button.connect("clicked", lambda _b: self.choose_export())
+        self.file_row.add_suffix(self.export_button)
+        import_button = Gtk.Button(
+            label=_("Add…"), valign=Gtk.Align.CENTER, tooltip_text=_("Add from a file…")
+        )
+        import_button.connect("clicked", lambda _b: self.choose_import())
+        self.file_row.add_suffix(import_button)
+        group.add(self.file_row)
+        # What to check after adding a file; the toast has room for Undo only.
+        self.details_row = Adw.ActionRow(use_markup=False, visible=False)
+        self.use_file_button = Gtk.Button(
+            label=_("Use the File's Text"), valign=Gtk.Align.CENTER, visible=False
+        )
+        self.use_file_button.connect("clicked", lambda _b: self._take_from_file())
+        self.details_row.add_suffix(self.use_file_button)
+        group.add(self.details_row)
+        self._differing = []
+        return group
+
+    def _file_dialog(self, title):
+        lists = Gtk.FileFilter(name=_(macro_file.FILTER_NAME))
+        lists.add_suffix("txt")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(lists)
+        return Gtk.FileDialog(title=title, modal=True, filters=filters, default_filter=lists)
+
+    def _picked(self, finish, result, use):
+        try:
+            file = finish(result)
+        except GLib.Error:
+            return  # Cancelled.
+        if file is not None and file.get_path():
+            use(file.get_path())
+
+    def choose_import(self):
+        dialog = self._file_dialog(_("Add Macros From a File"))
+        dialog.open(
+            self.list.get_root(),
+            None,
+            lambda d, result: self._picked(d.open_finish, result, self.import_from),
+        )
+
+    def choose_export(self):
+        dialog = self._file_dialog(_("Save Macros to a File"))
+        dialog.set_initial_name(macro_file.FILE_NAME)
+        dialog.save(
+            self.list.get_root(),
+            None,
+            lambda d, result: self._picked(d.save_finish, result, self.export_to),
+        )
+
+    def _say(self, text, undo=None):
+        if self.show_message:
+            self.show_message(text, undo)
+
+    def _show_details(self, text="", differing=()):
+        self._differing = list(differing)
+        self.details_row.set_title(text)
+        self.details_row.set_visible(bool(text))
+        self.use_file_button.set_visible(bool(self._differing))
+
+    def import_from(self, path):
+        self._show_details()
+        if self.table.read_failed:
+            self._say(macros.read_failed_text())
+            return
+        try:
+            found = macro_file.read(path)
+        except (OSError, ValueError) as e:
+            self._say(macro_file.error_text(path, e))
+            return
+        before = [dict(e) for e in self.table.entries]
+        merged = macro_file.merge(before, found.entries)
+        if not merged.added:
+            self._say(macro_file.nothing_new_text(path))
+            self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
+            return
+        if self._put(merged.entries):
+            self._say(macro_file.added_text(os.path.basename(path), merged), self._undo_to(before))
+            self._show_details(macro_file.details_text(merged, found.skipped), merged.differing)
+
+    def _take_from_file(self):
+        before = [dict(e) for e in self.table.entries]
+        keys = [entry["Key"] for entry in self._differing]
+        if self._put(macro_file.take_from_file(before, self._differing)):
+            self._say(macro_file.took_text(keys), self._undo_to(before))
+
+    def _undo_to(self, entries):
+        return lambda: self._put(entries, undoing=True)
+
+    def _put(self, entries, undoing=False):
+        """Saves `entries` as the user's macros; on failure the page keeps what it had."""
+        had = self.table.entries
+        self.table.entries = [dict(e) for e in entries]
+        ok = self.table.save()
+        if ok:
+            self._show_details()
+        else:
+            self.table.entries = had
+            if not undoing:
+                self._say(_("Could not save. Check that fcitx5 is running."))
+        self.refresh()
+        self.refresh_status()
+        return ok
+
+    def export_to(self, path):
+        try:
+            macro_file.write(path, self.table.entries)
+        except OSError as e:
+            self._say(macro_file.error_text(path, e))
+            return
+        self._say(macro_file.saved_text(os.path.basename(path), len(self.table.entries)))
+
+    def _filter_line(self):
+        # libadwaita 1.5 has no AdwToggleGroup, so the filters are linked toggle buttons.
+        # The count goes on a line of its own, so the buttons fit the narrowest window.
+        line = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_bottom=6)
+        self.count_line = Gtk.Label(xalign=0, wrap=True)
+        self.count_line.add_css_class("dim-label")
+        line.append(self.count_line)
+        buttons = Gtk.Box(halign=Gtk.Align.START)
+        buttons.add_css_class("linked")
+        buttons.update_property([Gtk.AccessibleProperty.LABEL], [_("Show:").rstrip(":")])
+        self.filter_buttons = {}
+        first = None
+        for kind, title in chat_shorthand.FILTERS:
+            button = Gtk.ToggleButton(label=_(title), active=kind == self.filter, group=first)
+            button.connect("toggled", self._on_filter, kind)
+            first = first or button
+            self.filter_buttons[kind] = button
+            buttons.append(button)
+        line.append(buttons)
+        return line
+
+    def _on_filter(self, button, kind):
+        if button.get_active():
+            self.filter = kind
+            self.list.invalidate_filter()
 
     def _index(self, key):
         # The engine ignores case in macro keys.
@@ -214,6 +379,7 @@ class MacroPage:
                 self.table.entries[index] = {"Key": key, "Value": value}
 
         if self._change(put, _("Macros")):
+            self.editor_group.set_description(None)
             self.key_row.set_text("")
             self.value_row.set_text("")
             self.key_row.grab_focus()
@@ -226,12 +392,16 @@ class MacroPage:
     def _edit(self, entry):
         self.key_row.set_text(entry["Key"])
         self.value_row.set_text(entry["Value"])
+        self.editor_group.set_description(
+            _(chat_shorthand.BUILTIN_HINT) if entry.get("builtin") else None
+        )
         self.value_row.grab_focus()
 
     def _change(self, change, label):
         """Applies and saves a change, or puts the page back as it was if fcitx5 refuses it."""
         # Not reloaded on failure: an fcitx5 that is restarting cannot be read, and the page would
         # show no macros.
+        self._show_details()
         options, entries = dict(self.table.options), [dict(e) for e in self.table.entries]
         change()
         ok = self.on_save(self.table.save, label)
@@ -241,9 +411,15 @@ class MacroPage:
         return ok
 
     def _matches(self, row):
-        needle = self.search.get_text().casefold()
-        key, value = row.entry["Key"], row.entry["Value"]
-        return not needle or needle in key.casefold() or needle in value.casefold()
+        entry = row.entry
+        return chat_shorthand.shows(
+            self.filter,
+            entry.get("builtin", False),
+            entry.get("kept", False),
+            self.search.get_text(),
+            entry["Key"],
+            entry["Value"],
+        )
 
     def refresh(self):
         self._syncing = True
@@ -259,13 +435,34 @@ class MacroPage:
         self.list.remove_all()
         for entry in self.table.entries:
             self.list.append(self._row(entry))
+        # The engine looks up the user's macros only while they are turned on.
+        own = (
+            chat_shorthand.own_keys(self.table.entries)
+            if self.table.options["EnableMacro"]
+            else set()
+        )
+        for entry in self.chat_entries or []:
+            self.list.append(self._builtin_row(entry, entry.key.lower() in own))
+        self.count_line.set_label(
+            chat_shorthand.count_line(len(self.table.entries), self.chat_entries)
+        )
+        own = bool(self.table.entries)
+        self.export_button.set_sensitive(own)
+        self.file_row.set_subtitle(_(macro_file.HINT if own else macro_file.EMPTY_HINT))
+        self._drawn = (
+            self.chat_entries,
+            self.table.options["EnableMacro"],
+            self.table.options["ChatShorthand"],
+        )
         self._check()
 
     def _row(self, entry):
         row = Adw.ActionRow(use_markup=False, activatable=True)
         row.set_title(entry["Key"])
-        row.set_subtitle(entry["Value"])
+        row.set_subtitle(f"{entry['Value']} · {chat_shorthand.source(False)}")
         row.entry = entry
+        if not self.table.options["EnableMacro"]:
+            row.add_css_class("dim-label")
         if macros.is_invalid_key(entry["Key"]):
             row.add_css_class("error")
             row.set_tooltip_text(_(INVALID_KEY))
@@ -277,3 +474,24 @@ class MacroPage:
         remove.connect("clicked", lambda _b: self._remove(entry["Key"]))
         row.add_suffix(remove)
         return row
+
+    def _builtin_row(self, entry, shadowed):
+        row = Adw.ActionRow(use_markup=False, activatable=True)
+        row.set_title(entry.key)
+        row.set_subtitle(f"{entry.text} · {chat_shorthand.source(True, shadowed, entry.kept)}")
+        row.entry = {"Key": entry.key, "Value": entry.text, "builtin": True, "kept": entry.kept}
+        if shadowed or not self.table.options["ChatShorthand"]:
+            row.add_css_class("dim-label")
+        row.connect("activated", lambda _r: self._edit(row.entry))
+        switch = Gtk.Switch(active=not entry.kept, valign=Gtk.Align.CENTER, sensitive=not shadowed)
+        switch.update_property([Gtk.AccessibleProperty.LABEL], [_("Expand {}").format(entry.key)])
+        switch.set_tooltip_text(_("Expand"))
+        switch.connect("state-set", lambda _s, on: self._on_expand(entry.key, on))
+        row.add_suffix(switch)
+        row.switch = switch
+        return row
+
+    def _on_expand(self, key, expands):
+        # The list is drawn again from what Ngó Sen answered, so the switch shows the saved state.
+        self.set_expands(key, expands)
+        return True

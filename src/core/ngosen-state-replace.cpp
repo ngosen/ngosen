@@ -866,6 +866,9 @@ namespace ngosen {
         const std::string before = textBeforeCursor(s);
         if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)
             return false;
+        // A copy one key late still shows this word before the cursor (ngosen/ibus-ngosen#248).
+        if (wordStateShownBy(s, 0) >= 0)
+            return false;
         const std::string prefix = oldPreBuffer_.substr(0, oldPreBuffer_.size() - deletedPart.size());
         return countSurroundingDeletion(before, prefix, deletedPart, earlierWordsBeforeReplacement()).match == SurroundingDeletion::Match::None;
     }
@@ -1754,7 +1757,13 @@ namespace ngosen {
             commitReplayed(out);
             // A key that edits the field after the commit leaves later reports nothing to compare.
             dropBackspaceCheck();
+            const bool forwarded = !enter_key_live_;
             sendEnterAfterReplacement();
+            if (forwarded && keysWaitForEnter()) {
+                waitForEnterShown();
+                if (!buffered_keys_.empty())
+                    return;
+            }
         }
         // The keys typed during the swap end the word.
         if (!buffered_keys_.empty())
@@ -1960,8 +1969,10 @@ namespace ngosen {
         }
 
         lastWord_.clear();
-        if (sym == ngosen::key::space)
-            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false) ? 1 : 0);
+        if (ngosen::key::endsWord(sym))
+            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, sym) ? 1 : 0);
+        else if (sent == ngosen::EditKey::Return)
+            EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), sym, state) != 0U;
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));

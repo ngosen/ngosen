@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use bamboo_core::{Config, ToneStyle, W2uMode};
+use bamboo_core::{Config, ToneStyle};
 
 use crate::dry::Dry;
 use crate::engine::{
@@ -16,15 +16,48 @@ use crate::engine::{
 };
 use crate::macro_table::MacroTable;
 use crate::text::{only_adds_marks, only_adds_tone};
+use raw_word::{RawWord, Step};
 
 mod expand;
+mod raw_word;
 mod store;
+pub use crate::convert::LetterCase;
 pub use crate::engine::LearningMode;
+pub use bamboo_core::{BracketMode, W2uMode};
 pub use expand::{ChatShorthand, Macros};
 pub use store::Store;
 
 /// The names `Settings::input_method` takes, in the order the Linux addon lists them.
 pub const INPUT_METHODS: [&str; 7] = INPUT_METHOD_NAMES;
+
+/// The charsets [`convert_text`] takes, as the C interface's `GetCharsetNames` lists them:
+/// "Unicode" first, the rest by name.
+pub fn charset_names() -> Vec<String> {
+    let mut names: Vec<String> = bamboo_core::advanced::charset_names()
+        .map(String::from)
+        .collect();
+    names[1..].sort();
+    names
+}
+
+/// Converts `text` between two charsets named as in [`charset_names`], changing the letter case
+/// or dropping diacritics on the way, as the C interface's `ConvertText` does. `None` for an
+/// unknown charset name.
+pub fn convert_text(
+    text: &str,
+    from: &str,
+    to: &str,
+    case: LetterCase,
+    strip_diacritics: bool,
+) -> Option<String> {
+    Some(crate::convert::convert(
+        text,
+        from.parse().ok()?,
+        to.parse().ok()?,
+        case,
+        strip_diacritics,
+    ))
+}
 
 /// The word lists engines share, built once and cheap to clone.
 #[derive(Clone)]
@@ -64,6 +97,12 @@ pub struct Settings {
     /// Tone marks on the newer place, as in "hoà", rather than "hòa"; the Linux "Use oà, uý".
     pub modern_tone_place: bool,
     pub teencode: bool,
+    /// Where `w` alone types `ư`; the Linux "Type w to Produce ư".
+    pub w2u: W2uMode,
+    /// Where `[` and `]` type `ơ` and `ư`; the Linux bracket setting.
+    pub brackets: BracketMode,
+    /// A word that starts with `/`, such as `/dd` or a path, goes to the app as typed.
+    pub raw_after_slash: bool,
 }
 
 impl Default for Settings {
@@ -72,6 +111,9 @@ impl Default for Settings {
             input_method: "Telex".to_string(),
             modern_tone_place: true,
             teencode: false,
+            w2u: W2uMode::NonStart,
+            brackets: BracketMode::Disabled,
+            raw_after_slash: false,
         }
     }
 }
@@ -163,6 +205,8 @@ pub struct Typing {
     /// The keys the last key dropped or expanded, and what it committed, until anything else.
     dropped: Option<(String, String)>,
     counting_plain: bool,
+    /// None unless a word that starts with `/` is typed as it is.
+    raw_word: Option<RawWord>,
 }
 
 enum SpaceCommits {
@@ -210,12 +254,26 @@ impl Typing {
             shorthand: None,
             dropped: None,
             counting_plain: true,
+            raw_word: settings.raw_after_slash.then(RawWord::new),
         }
     }
 
     /// Types `key`. False means the engine left the key to the caller, which then sends it to the
     /// field itself; either way, read `preedit` and `take_commit` afterwards.
     pub fn key(&mut self, key: Key) -> bool {
+        match self.raw_word.as_mut().map(|raw| raw.step(key)) {
+            Some(Step::Type) | None => {}
+            Some(step) => {
+                if matches!(step, Step::Start) {
+                    // The words before no longer lead to the next one.
+                    self.engine.reset();
+                }
+                self.engine.next_tap = None;
+                self.engine.dropped_word.clear();
+                self.dropped = None;
+                return false;
+            }
+        }
         let took = self.engine.process_key_event(key.key_value(), 0);
         let dropped = &self.engine.dropped_word;
         self.dropped =
@@ -240,6 +298,14 @@ impl Typing {
     /// types it, with what Đoán dấu would change. Backspace right after a commit is tried as the
     /// engine takes it, without the take-backs `take_back_pick` and `undo_fix` make.
     pub fn peek(&self, key: Key) -> Peek {
+        if self.leaves_to_app(key) {
+            return Peek {
+                took: false,
+                preedit: self.engine.preedit_text.clone(),
+                commit: String::new(),
+                change: None,
+            };
+        }
         let _dry = Dry::enter();
         let mut scratch = self.engine.clone();
         let took = scratch.process_key_event(key.key_value(), 0);
@@ -261,6 +327,12 @@ impl Typing {
     /// a field that asks for no personalized learning, and always in a private field, only the
     /// table counts. All 0 without a store, and when Space is tried but would put a macro or an
     /// abbreviation in place of the word: no key is likelier then.
+    /// Whether `key` would go to the app as typed, inside a word that starts with `/`.
+    fn leaves_to_app(&self, key: Key) -> bool {
+        self.raw_word
+            .is_some_and(|mut raw| !matches!(raw.step(key), Step::Type))
+    }
+
     pub fn rank_keys(&self, keys: &[Key], learned: bool) -> Vec<f64> {
         let Some(d) = &self.engine.diacritics else {
             return vec![0.0; keys.len()];
@@ -277,6 +349,7 @@ impl Typing {
                     guessed: !self.engine.private_field,
                 }),
                 (Key::Char(' '), _) => None,
+                _ if self.leaves_to_app(key) => None,
                 _ => self.word_after(key).map(Tried::Grows),
             })
             .collect();
@@ -417,6 +490,8 @@ impl Typing {
         let picked = self.engine.pick(i);
         if picked {
             self.dropped = None;
+            // The Space the pick added starts a word.
+            self.set_at_word_start(true);
         }
         picked
     }
@@ -497,11 +572,23 @@ impl Typing {
 
     /// Forgets the word being typed, as when the cursor moves away.
     pub fn reset(&mut self) {
+        if let Some(raw) = &mut self.raw_word {
+            raw.moved(false);
+        }
         self.engine.reset();
         // Backspace can no longer bring it back once the cursor has left.
         self.engine.dropped_word.clear();
         self.engine.accept_expansion();
         self.dropped = None;
+    }
+
+    /// After `reset`, tells whether the cursor now starts a word, as after a space or at the start
+    /// of the field, where a `/` starts a word typed as it is. A field that cannot tell leaves it
+    /// false, so `/` there is typed as Vietnamese; `rebuild` and `reopen_committed` set it false.
+    pub fn set_at_word_start(&mut self, on: bool) {
+        if let Some(raw) = &mut self.raw_word {
+            raw.moved(on);
+        }
     }
 
     /// Makes `word`, found before the cursor, the word being typed. The preedit may then differ
@@ -510,6 +597,7 @@ impl Typing {
     /// with none, `word` was taken back from the field and the sentence ends.
     pub fn rebuild(&mut self, word: &str) {
         self.engine.rebuild_from_text(word);
+        self.set_at_word_start(false);
         self.dropped = None;
     }
 
@@ -517,6 +605,7 @@ impl Typing {
     /// to type on, as Backspace into a finished word does. The preedit may differ as in `rebuild`.
     pub fn reopen_committed(&mut self, word: &str) {
         self.engine.reopen_committed(word);
+        self.set_at_word_start(false);
         self.dropped = None;
     }
 
@@ -606,8 +695,44 @@ impl Typing {
         self.engine.set_guessing(self.guessing);
     }
 
-    /// Lets the next key, if it is Space, split a kept word or drop the keys typed after it. Allow
-    /// it only where the word in the field can be replaced; a private field never allows it.
+    /// Whether Đoán dấu, with Telex, fixes a syllable nothing knows up to three keys off, as phone
+    /// keyboards do. Off until asked for; a change applies from the next word committed, the one
+    /// being typed included.
+    pub fn set_wide_fixing(&mut self, on: bool) {
+        self.engine.set_wide_fixing(on);
+    }
+
+    /// The margin by which Đoán dấu fixes a word it knows that a near touch typed in place of
+    /// another (`đàn` for `đang`), or `None`, the default, for none; see
+    /// `BambooEngine::set_slip_fixing`. A change applies from the next word committed.
+    pub fn set_slip_fixing(&mut self, margin: Option<f64>) {
+        self.engine.set_slip_fixing(margin);
+    }
+
+    /// The margin by which the next word offers to fix a word slip fixing left as typed, or
+    /// `None`, the default, for no offer; see `BambooEngine::set_slip_offering`.
+    pub fn set_slip_offering(&mut self, margin: Option<f64>) {
+        self.engine.set_slip_offering(margin);
+    }
+
+    /// Right after the key that committed a word, the fix it offers for the word before it, to
+    /// show the user (`gõ` → `gỗ`): what the field shows from that word to the cursor, and what
+    /// it would show instead. None on any later key. Showing it changes nothing.
+    pub fn slip_offer(&self) -> Option<(String, String)> {
+        self.engine.slip_offer()
+    }
+
+    /// For a tap on the offer: makes the fix, and returns the same pair as `slip_offer`. If the
+    /// field ends with the old text, replace it with the new one; otherwise call `edit_dropped`.
+    pub fn take_slip_offer(&mut self) -> Option<(String, String)> {
+        let taken = self.engine.take_slip_offer()?;
+        self.dropped = None;
+        Some(taken)
+    }
+
+    /// Lets the next key, if it ends the word (Space, Enter or punctuation such as `,` `.` `?`),
+    /// split a kept word or drop the keys typed after it. Allow it only where the word in the field
+    /// can be replaced; a private field never allows it.
     pub fn set_drop_kept_tail(&mut self, on: bool) {
         self.engine.drop_kept_tail = on && !self.engine.private_field;
     }
@@ -632,13 +757,6 @@ fn set_expansions(
     false
 }
 
-impl Drop for Typing {
-    fn drop(&mut self) {
-        // The field closed on the last abbreviation: another field may share its counts.
-        self.engine.accept_expansion();
-    }
-}
-
 /// The input method's rules as the Linux addon sets them by default.
 fn config(settings: &Settings) -> Config {
     Config::builder()
@@ -650,7 +768,8 @@ fn config(settings: &Settings) -> Config {
             ToneStyle::Modern
         })
         .auto_correct(false)
-        .w2u_mode(W2uMode::NonStart)
+        .w2u_mode(settings.w2u)
+        .bracket_mode(settings.brackets)
         .build()
 }
 

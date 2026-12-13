@@ -147,31 +147,32 @@ namespace {
         }
     }
 
-    void keepsAndForgetsChatShorthand(const std::filesystem::path& kept) {
+    // Backspace gives an expansion back without counting it; the Macros page keeps a key as typed.
+    void keepsChatShorthandAsPicked(const std::filesystem::path& kept) {
         const fcitx::InputMethodEntry entry("ngosen", "Ngó Sen", "vi", "ngosen");
         {
             TestInstance        testInstance;
             fcitx::NgoSenEngine engine(&testInstance.instance);
-            engine.setConfig(config(false, false));
+            engine.setConfig(config(false));
             TestInputContext context(&testInstance.instance, "kate");
             context.setCapabilityFlags({fcitx::CapabilityFlag::Preedit, fcitx::CapabilityFlag::SurroundingText});
             context.focusIn();
             fcitx::InputContextEvent focus(&context, fcitx::EventType::InputContextFocusIn);
             engine.activate(entry, focus);
-            check(koAfterTwoTakenBack(engine, context) == "không ", "with learning off a key taken back twice still expands");
-            check(!std::filesystem::exists(kept), "with learning off nothing is written");
+            check(koAfterTwoTakenBack(engine, context) == "không ", "a key taken back twice still expands");
+            check(!std::filesystem::exists(kept), "taking a key back writes nothing");
 
-            engine.setConfig(config(false));
-            check(koAfterTwoTakenBack(engine, context) == "ko ", "a key taken back twice in a row stays as typed");
+            check(engine.keepShorthandAsTyped("ko").first, "keeping a key as typed works");
             check(lines(kept) == 1, "the key is in its file");
+            type(engine, context, "ko ");
+            check(context.commits().back() == "ko ", "a key kept as typed stays so");
+            check(!engine.keepShorthandAsTyped("xyz").first, "a key not in the list is refused");
             std::filesystem::remove(kept);
             engine.reloadConfig();
             type(engine, context, "ko ");
-            check(context.commits().back() == "ko ", "a settings reload keeps a count that is not in the file");
-            type(engine, context, "dc ");
-            backspaceAfter(engine, context, "được ");
-            type(engine, context, " ");
-            check(lines(kept) == 2, "the next change writes every count again");
+            check(context.commits().back() == "ko ", "a settings reload keeps a key that is not in the file");
+            check(engine.keepShorthandAsTyped("dc").first, "keeping a second key works");
+            check(lines(kept) == 2, "the next change writes every key again");
         }
         TestInstance        testInstance;
         fcitx::NgoSenEngine engine(&testInstance.instance);
@@ -183,19 +184,17 @@ namespace {
         engine.activate(entry, focus);
         type(engine, context, "ko ");
         check(context.commits().back() == "ko ", "the key stays as typed after a restart");
-        check(engine.forgetLearned().first, "forgetting the kept keys works");
-        check(lines(kept) == 0, "forgetting empties their file");
+        check(engine.forgetLearned().first, "forgetting what Đoán dấu learned works");
+        check(lines(kept) == 2, "forgetting leaves the keys the user kept");
         type(engine, context, "ko ");
-        check(context.commits().back() == "không ", "a forgotten key expands again");
+        check(context.commits().back() == "ko ", "a kept key stays so after forgetting");
 
         const std::string keptLine = "ko\tkhông\tkept";
-        check(engine.chatShorthandList().find("ko\tkhông\t") != std::string::npos, "the list holds the abbreviations");
-        check(engine.chatShorthandList().find(keptLine) == std::string::npos, "the list marks no key that expands");
-        check(koAfterTwoTakenBack(engine, context) == "ko ", "the key is kept again");
+        check(engine.chatShorthandList().find("ae\tanh em\t\n") != std::string::npos, "the list marks no key that expands");
         check(engine.chatShorthandList().find(keptLine) != std::string::npos, "the list marks a key kept as typed");
         check(engine.expandShorthandAgain("ko").first, "expanding a kept key again works");
         check(engine.chatShorthandList().find(keptLine) == std::string::npos, "the list no longer marks it");
-        check(lines(kept) == 0, "its count leaves the file");
+        check(lines(kept) == 1, "its line leaves the file");
         type(engine, context, "ko ");
         check(context.commits().back() == "không ", "the key expands again");
 
@@ -326,6 +325,6 @@ int main() {
 
     configureTestPaths(testName);
     std::filesystem::create_directories(dir);
-    keepsAndForgetsChatShorthand(dir / "kept-chat-shorthand");
+    keepsChatShorthandAsPicked(dir / "kept-chat-shorthand");
     return failures == 0 ? 0 : 1;
 }

@@ -17,6 +17,18 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.16",
+        "title": N_("Import and export macros"),
+        "how": N_(
+            "On the Macros page, click “Add from a file…” (“Add…” in the GTK window) to import macros"
+            " from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all"
+            " three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless"
+            " you choose “Use the File's Text”. Click “Undo” to restore the previous list."
+        ),
+        "example": "",
+        "target": ("page", "macros"),
+    },
+    {
         "version": "1.15",
         "title": N_("Marks as you type"),
         "how": N_(
@@ -33,7 +45,8 @@ FEATURES = [
         "version": "1.15",
         "title": N_("Word suggestions"),
         "how": N_(
-            "With Đoán dấu on, press ` and then g in an app to see up to five words for the one you are "
+            "With Đoán dấu or Fix mistyped words on, press ` and then g in an app to see up to five words "
+            "for the one you are "
             "typing, and the word that often comes next after a space. ; takes the first, Tab the "
             "second. Turn on Know sayings and old verse to get the rest of a line once four words of it "
             "are typed."
@@ -46,8 +59,8 @@ FEATURES = [
         "title": N_("Chat abbreviations"),
         "how": N_(
             "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace "
-            "right after the space keeps what you typed, and one you take back twice stays as typed "
-            "from then on. See the list or turn this off on the Macros page."
+            "right after the space gives back what you typed that once. They are listed with your "
+            "macros on the Macros page, where you can turn each one off."
         ),
         "example": "",
         "target": ("page", "macros"),

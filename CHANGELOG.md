@@ -10,6 +10,64 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.16.0-1] — 13/12/2026
+Thêm và lưu gõ tắt qua tệp dùng chung với Unikey, EVKey và ibus-bamboo (#1321), gộp chữ viết tắt khi chat vào bảng Gõ tắt (#1315), thêm 13 chữ viết tắt khi chat (#1316), giữ chữ hoa đã lưu khi gõ tắt bằng chữ thường (#1340), sửa chữ khi gõ dấu câu (#1322) và khôi phục gợi ý chữ khi tắt Đoán dấu nhưng vẫn bật Sửa chữ gõ sai (#1331).
+Tải ở [ngosen-1.16.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.16.0-1).
+
+### Thêm
+
+- Bung chữ viết tắt khi chat có thêm 13 chữ: bth, bthg (bình thường), klq (không liên quan), lsao (làm sao), mqh
+  (mối quan hệ), ntin (nhắn tin), nvay (như vậy), qhe (quan hệ), qtrong (quan trọng), sdung (sử dụng), vde
+  (vấn đề), đky (đăng ký) và mxh (mạng xã hội). (#1316)
+- Trang Gõ tắt có **Thêm từ tệp…** và **Lưu ra tệp…**: mang danh sách gõ tắt từ Unikey, EVKey hoặc ibus-bamboo
+  sang (`ukmacro.txt`, `evkmacro.txt`), hoặc lưu ra tệp mà ba bộ gõ đó mở được. Chữ bạn đã có mà tệp ghi khác thì
+  giữ nghĩa của bạn, trừ khi bạn chọn **Dùng nghĩa trong tệp**; **Hoàn tác** trả bảng về như trước. (#1321)
+- Thử nghiệm: Sửa chữ gõ sai có thể sửa cả chữ có hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại
+  (`rhyws` → `thứ`, `ffuwowhgf` → `trường`, `cswsn` → `cắn`). Chỉ với kiểu gõ Telex. Mặc định tắt; bật ở công tắc
+  "Sửa cả chữ trượt 2–3 phím" trong trang Đoán chữ. Ở phần lớn app, chữ bị sửa nhầm thì bấm Backspace ngay sau đó để
+  lấy lại. (#1328, #1335, #1344)
+- Lõi gõ có thể sửa chữ có thật do chạm lấn sang phím bên cạnh, dựa vào các chữ đứng trước (`tôi đàn` → `tôi đang`,
+  `cây đàn` giữ nguyên). Dành cho bàn phím Android, mặc định tắt; bản Linux chưa dùng. (#1339)
+- Khi chữ sau làm rõ chữ trước bị chạm lấn (`đàn nghe` → `đang nghe`), lõi gõ có thể **đề nghị** sửa chữ trước
+  thay vì tự sửa; người dùng chạm vào đề nghị thì mới đổi. Dành cho bàn phím Android, mặc định tắt. (#1347)
+- Từ README, bạn có thể mở `docs/ngosen.conf.example` để tra mọi khoá trong `~/.config/fcitx5/conf/ngosen.conf`,
+  kèm giá trị mặc định và các giá trị có thể chọn. Tệp được sinh từ giá trị mặc định trong mã và có test báo lỗi
+  nếu hai bên lệch nhau, nên nội dung luôn khớp với mã của bản đó. (#1343)
+
+### Thay đổi
+
+- Chữ viết tắt khi chat (`ko` → `không`) không còn tự thôi bung khi bạn trả lại bằng Backspace hai lần: Backspace
+  ngay sau dấu cách vẫn lấy lại chữ đã gõ, nhưng lần sau chữ đó vẫn bung. Muốn một chữ giữ nguyên như gõ thì chọn
+  trong trang Gõ tắt. Chữ đã bị giữ nguyên từ trước vẫn giữ, và **Quên hết** ở trang Đoán chữ không còn xoá danh
+  sách này. (#1313)
+- Trang Gõ tắt gộp chữ viết tắt khi chat có sẵn vào chung bảng với gõ tắt của bạn: cột **Bung** bật hoặc tắt từng
+  chữ, cột **Nguồn** ghi "Của bạn" hay "Có sẵn", và bộ lọc **Hiện** chọn xem tất cả, chỉ chữ của bạn, chữ có sẵn
+  hoặc chữ đang tắt. Gõ tắt của bạn trùng chữ có sẵn thì chữ có sẵn hiện mờ, vì gõ tắt của bạn được dùng. Nút "Xem
+  danh sách" cũ được bỏ. (#1315)
+- Bỏ trang lộ trình (`ROADMAP.md`); README không còn trỏ tới nó (#1314).
+- Gõ tắt gõ bằng chữ thường giờ giữ nguyên chữ hoa bạn đã viết: `blackpink` ra `BLACKPINK`, `vn` ra `Việt Nam`
+  (trước đây ra `blackpink`, `việt nam`). Gõ `Kg` vẫn ra `Khô gà`, `KG` vẫn ra `KHÔ GÀ`. (#1340)
+- README hướng dẫn bạn sửa `~/.config/fcitx5/profile` để thêm Ngó Sen vào danh sách bộ gõ khi máy không có
+  `fcitx5-configtool`, kèm profile mẫu. `TU-DUNG.md` ghi rõ bạn có thể build Ngó Sen mà không cần Qt hay GTK.
+  Bạn chỉ cần cài thêm nếu muốn có cửa sổ cài đặt. (#1341)
+
+### Sửa
+
+- Chữ viết tắt chat `đky` đã chọn để nguyên trong Gõ tắt giờ gõ Telex `ddky` ra `đky`, thay vì trả về `ddky`. (#1334)
+- Gợi ý chữ (`g` trong menu `` ` ``) chạy lại khi tắt Đoán dấu mà vẫn bật Sửa chữ gõ sai. Bản 1.15.3 tắt Đoán dấu
+  khi nâng cấp, nên ai đang dùng gợi ý chữ bị mất nó mà không được báo. (#1331)
+- Ở chế độ Gõ Sen, bung chữ viết tắt (`ko` → `không`) hoặc gõ tắt ngay trước Enter trong LibreOffice Calc không
+  còn làm xuống hai ô. Trong game SDL trên X11, chữ viết tắt cần xoá chữ đã gõ thì không bung khi bấm Enter, để
+  game vẫn nhận được Enter. (#1324)
+- Gõ dấu câu như dấu chấm, dấu phẩy nay cũng bỏ phím thừa hoặc tách từ như Space (`đượcd,` → `được,`,
+  `côngty.` → `công ty.`), trừ trong terminal và thanh địa chỉ; ở kiểu gõ Preedit, Enter cũng vậy.
+  Backspace ngay sau dấu câu chỉ xoá dấu đó. (#1322)
+- Ở kiểu gõ Gõ Sen, Enter cũng bỏ phím thừa hoặc tách từ (`đượcd` + Enter → `được`), trừ các app nhận chữ qua
+  D-Bus hay IBus (phần lớn app trên GNOME), terminal, thanh địa chỉ và ô vừa nhảy focus khi đang sửa chữ. (#1327)
+- Trên GNOME Wayland, gõ trong trình soạn thảo Froala trên Chrome xong rồi sang app khác, chế độ Sen không còn
+  gạch chân mọi chữ ở app đó đến khi khởi động lại Ngó Sen. Trước đây trong Konsole, Ptyxis Backspace ngay sau
+  dấu cách không mở lại chữ, và Writer mất một dấu cách. (#1318)
+
 ## [1.15.3-1] — 11/12/2026
 Trên GNOME, lệnh cài và trang Kiểm tra máy không còn để app Qt và X11 kẹt IBus (#1291, #1294), gói cài không còn bắt cài Qt hay GTK cho cửa sổ cài đặt (#1296), Đoán dấu tắt sẵn, và khi bật thì ở đa số app không thêm dấu cho chữ không dấu bạn đã gõ qua (#1278, #1300), extension GNOME Shell của Ngó Sen giữ chữ đang gạch chân khi đổi cửa sổ trên GNOME 48 trở lên (#1286, #1302), ở chế độ preedit, Backspace ngay sau dấu cách mở lại chữ trong Firefox trên GNOME Wayland (#1293), Sửa chữ gõ sai để nguyên chữ tiếng Anh gõ đúng (#1281), và trang Đoán chữ cho tìm và quên từng chữ đã học (#1299).
 Tải ở [ngosen-1.15.3-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.15.3-1).
@@ -1972,7 +2030,7 @@ Tải ở [ngosen-1.5.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-
 - CHANGELOG và README viết "version 1.2" thay cho "bản 1.2"; CHANGELOG dùng file, repo, build, uinput server, forward key như README (#103).
 - Hướng dẫn đóng góp có thêm nhánh `patch`: PR sửa lỗi của version đang phát hành gửi vào đó, tính năng vẫn gửi
   vào `next` (#101).
-- Trang [lộ trình](ROADMAP.md): những gì Ngó Sen định làm ở các version tới (#120, #121).
+- Trang [lộ trình](https://github.com/ngosen/ngosen/blob/ngosen-1.5.1-1/ROADMAP.md): những gì Ngó Sen định làm ở các version tới (#120, #121).
 
 ## [1.4.3-1] — 17/10/2026
 

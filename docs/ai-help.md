@@ -131,8 +131,9 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
   it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) on the
-  "Đoán chữ" (Word guessing) page. "Gợi ý chữ" (Word suggestions), "Biết ca dao, tục ngữ
-  và thơ xưa" (Know sayings and old verse) and the marks Cứu chữ offers for words typed without them need it on.
+  "Đoán chữ" (Word guessing) page. "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) and the marks
+  Cứu chữ offers for words typed without them need it on. "Gợi ý chữ" (Word suggestions) needs Đoán dấu or "Sửa chữ
+  gõ sai" (Fix mistyped words) on.
   In apps that report the field's text, Đoán dấu can add marks to an ordinary unmarked word only when it ends
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
   they meant `quá`.
@@ -150,8 +151,12 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   stays until forgotten. On "Đoán chữ" (Word guessing), look under "Chữ mới đã học" (New words it learned;
   in the Qt window press "Xem chữ mới" first) and press "Quên" (Forget) next to `ápps`.
 - `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, on by default. Backspace right after the
-  space gives back what was typed, and one taken back twice in a row stays as typed from then on. "Bung chữ
-  viết tắt khi chat" on the "Gõ tắt" page of the settings window turns it off; that page lists them. In
+  space gives back what was typed, that time only. To keep one as typed, turn off "Bung" (Expand) for it in
+  the table on the "Gõ tắt" (Macros) page of the settings window; the table lists the built-in abbreviations
+  with the user's own macros, and the "Đang tắt" (Turned off) filter shows the ones turned off. While macros are on and the
+  user's own macro has the same key, its "Bung" switch is greyed out because the macro wins; remove or rename
+  that macro first. "Bung chữ
+  viết tắt khi chat" on the same page turns the feature off. In
   VS Code and editors built on it they expand in the editor; the built-in terminal is recognised from the
   second word in "Gõ Sen" mode, not in "Gạch chân".
 - `nhuwg` + Space gives `nhưng`, and `tienf` + Space gives `tiền`: when the word ends and the result is a known

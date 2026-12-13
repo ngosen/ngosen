@@ -1,7 +1,7 @@
 //! What an input method changes in the field when a word ends: the run as it is shown, against the
 //! run as it is guessed.
 
-use crate::{Choices, Fix, MARKS_MARGIN, Nearby, ToneStyle, Typing, tone};
+use crate::{Choices, Fix, FixScoring, MARKS_MARGIN, Nearby, ToneStyle, Typing, tone};
 
 /// One change to the field: syllables `first..first + old.len()` of the run read `old` and become
 /// `new`, as long. The input method checks `old` against the field before it deletes anything, and
@@ -91,6 +91,24 @@ impl Held {
     }
 }
 
+/// How far a fix must win over keeping the syllable, and over the next word.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Margins {
+    keep: f64,
+    runner: f64,
+}
+
+impl Margins {
+    fn passes(&self, fix: &Fix) -> bool {
+        // One margin for both reads the fix's margin, so that `fixing` decides as it always has.
+        if self.keep == self.runner {
+            fix.margin >= self.keep
+        } else {
+            fix.over_keep >= self.keep && fix.over_runner >= self.runner
+        }
+    }
+}
+
 /// A syllable left as typed that the next word may still fix, with the words near its keys (each
 /// with its cost and its bonus for that decision), and whether those differ from it only in marks
 /// ([`Run::push_marks`]).
@@ -99,6 +117,18 @@ struct Waiting {
     at: usize,
     nearby: Vec<(String, f64, f64)>,
     marks: bool,
+    /// Left by [`Run::push_slip`]: the word after it only offers the fix ([`Run::offer`]).
+    slip: bool,
+}
+
+/// A fix the word after a known word offers for it, made only if the user takes it
+/// ([`Run::take_offer`]): syllable `at` of the run, counted like [`Run::shown`], becomes `word`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Offer {
+    pub at: usize,
+    pub word: String,
+    /// How far `word` wins over keeping the syllable, in the units of [`Fix::margin`].
+    pub margin: f64,
 }
 
 /// A run on its way into a field. Each syllable is shown as typed until a [`Change`] says otherwise;
@@ -116,9 +146,13 @@ pub struct Run<'t> {
     fixed: Vec<Option<String>>,
     raw_confidence: f64,
     keep_shown: bool,
-    fix_margin: Option<f64>,
+    fix_margin: Option<Margins>,
+    scoring: FixScoring,
     fix_again: bool,
     waiting: Option<Waiting>,
+    offer_margin: Option<f64>,
+    /// The offer, with the fix as the table spells it, and the syllable as typed.
+    offer: Option<(Offer, String)>,
 }
 
 impl<'t> Run<'t> {
@@ -136,8 +170,11 @@ impl<'t> Run<'t> {
             raw_confidence,
             keep_shown: false,
             fix_margin: None,
+            scoring: FixScoring::default(),
             fix_again: false,
             waiting: None,
+            offer_margin: None,
+            offer: None,
         };
         while !run.typing.is_empty() {
             run.typing.pop();
@@ -146,9 +183,34 @@ impl<'t> Run<'t> {
     }
 
     /// How far a fix must win by ([`crate::Typing::fix`]), or `None`, the default, to fix nothing.
-    /// [`FIX_MARGIN`] is the margin measured to be safe.
+    /// [`FIX_MARGIN`] is the margin measured to be safe. Replaces margins set by
+    /// [`Run::fixing_split`].
     pub fn fixing(mut self, margin: Option<f64>) -> Run<'t> {
-        self.fix_margin = margin;
+        self.fix_margin = margin.map(|m| Margins { keep: m, runner: m });
+        self
+    }
+
+    /// Turns fixing on with one margin over keeping the syllable ([`Fix::over_keep`]) and another
+    /// over the next word ([`Fix::over_runner`]): with many candidates, two real words close in
+    /// score should need a clear winner, while a syllable nothing knows needs little to lose.
+    /// [`Run::fixing`] with `m` is both at `m`. Fixes of words that differ only in marks
+    /// ([`Run::push_marks`]) still need [`MARKS_MARGIN`].
+    pub fn fixing_split(mut self, keep: f64, runner: f64) -> Run<'t> {
+        self.fix_margin = Some(Margins { keep, runner });
+        self
+    }
+
+    /// What keeping a syllable nothing knows loses from its score when the run weighs fixing it
+    /// ([`FixScoring::keep_penalty`]), or `None`, the default, for nothing.
+    pub fn keep_penalty(mut self, penalty: Option<f64>) -> Run<'t> {
+        self.scoring.keep_penalty = penalty.unwrap_or(0.0);
+        self
+    }
+
+    /// The least share of the table's words a word given to [`Run::push_nearby`] must be to fix
+    /// ([`FixScoring::nearby_share`]), or `None`, the default, for [`crate::NEARBY_SHARE`].
+    pub fn nearby_share(mut self, share: Option<f64>) -> Run<'t> {
+        self.scoring.nearby_share = share.unwrap_or(crate::NEARBY_SHARE);
         self
     }
 
@@ -159,6 +221,15 @@ impl<'t> Run<'t> {
     /// field that only then shows its text.
     pub fn fixing_again(mut self, again: bool) -> Run<'t> {
         self.fix_again = again;
+        self
+    }
+
+    /// How far a fix of a word [`Run::push_slip`] left as typed must win, once the word after it
+    /// ends, to be offered ([`Run::offer`]), or `None`, the default, to offer nothing. The word
+    /// after is context the fix lacked when the word ended, so it may now win; it is offered,
+    /// never made, since the user has moved on from the word. Needs fixing on.
+    pub fn offering(mut self, margin: Option<f64>) -> Run<'t> {
+        self.offer_margin = margin;
         self
     }
 
@@ -174,7 +245,10 @@ impl<'t> Run<'t> {
     /// A word that ended, shown as typed. A syllable nothing knows is fixed now, from the words
     /// before it, when a fix wins by the margin; a later [`Run::change`] shows it.
     pub fn push(&mut self, syllable: &str) {
-        self.push_fixing(syllable, |typing, last| typing.fix(last, false));
+        let scoring = self.scoring;
+        self.push_fixing(syllable, |typing, last| {
+            typing.fix_with(last, false, &scoring)
+        });
     }
 
     /// Whether [`Run::push_nearby`] could fix `syllable`: fixing is on and nothing knows the
@@ -194,8 +268,9 @@ impl<'t> Run<'t> {
     /// are the words that keys near the ones typed would have shown. A syllable nothing knows is
     /// fixed to one of those ([`Typing::fix_nearby`]) and to nothing else.
     pub fn push_nearby(&mut self, syllable: &str, nearby: &[Nearby<'_>]) {
+        let scoring = self.scoring;
         self.push_fixing(syllable, |typing, last| {
-            typing.fix_nearby(last, false, nearby)
+            typing.fix_nearby_with(last, false, nearby, &scoring)
         });
         let at = self.shown.len() - 1;
         if self.fixed[at].is_none() && !nearby.is_empty() {
@@ -206,6 +281,7 @@ impl<'t> Run<'t> {
                 at,
                 nearby,
                 marks: false,
+                slip: false,
             });
         }
     }
@@ -230,16 +306,99 @@ impl<'t> Run<'t> {
                 at,
                 nearby,
                 marks: true,
+                slip: false,
             });
         }
     }
 
+    /// A word the table knows, read with a slip that typed it in place of another known word:
+    /// `nearby` are the words that keys near the ones typed would have shown, `raw` its second
+    /// reading as for [`Run::push_either`]. Fixed now, from the words before it only, to the one
+    /// that wins over keeping it by `margin` ([`Typing::fix_marks`] scoring), when fixing is on.
+    /// A word with a capital letter is left as typed: it may be a name. Returns the best fix
+    /// weighed, made or not, so that the input method can tell a close call; `None` when there
+    /// was none to weigh. A word left as typed is weighed again when the word after it ends, for
+    /// an offer ([`Run::offering`]).
+    pub fn push_slip(
+        &mut self,
+        syllable: &str,
+        raw: Option<&str>,
+        nearby: &[Nearby<'_>],
+        margin: f64,
+    ) -> Option<Fix> {
+        match raw {
+            Some(raw) => self.push_either(syllable, raw),
+            None => self.push(syllable),
+        }
+        let at = self.shown.len() - 1;
+        if self.fix_margin.is_none()
+            || self.fixed[at].is_some()
+            || syllable.chars().any(char::is_uppercase)
+        {
+            return None;
+        }
+        let fix = self
+            .typing
+            .fix_marks(self.typing.len() - 1, false, nearby)?;
+        if fix.margin >= margin
+            && let Some(word) = fix_case(syllable, &fix.word)
+        {
+            self.fixed[at] = Some(syllable.to_string());
+            self.pushed[at] = Pushed::Guessed(word);
+            self.readings[at] = None;
+            self.retype_from(at);
+        } else if self.offer_margin.is_some() {
+            let nearby = (nearby.iter())
+                .map(|near| (near.word.to_string(), near.cost, near.later_bonus))
+                .collect();
+            self.waiting = Some(Waiting {
+                at,
+                nearby,
+                marks: true,
+                slip: true,
+            });
+        }
+        Some(fix)
+    }
+
+    /// The fix offered for the word before the last, once the last one ended, spelled in `style`,
+    /// or `None`. It holds until the next syllable is pushed or popped.
+    pub fn offer(&self, style: ToneStyle) -> Option<Offer> {
+        let (offer, typed) = self.offer.as_ref()?;
+        let word = fix_case(typed, &tone::with_style(&offer.word, style))?;
+        Some(Offer {
+            word,
+            ..offer.clone()
+        })
+    }
+
+    /// Makes the fix [`Run::offer`] holds, which the input method has shown in the field already:
+    /// [`Run::shown`] has it, so no [`Run::change`] shows it again. The user chose the word, so it
+    /// stays as it is, like a word pushed as typed, and is no fix to undo. `None`, changing nothing, when there is no offer.
+    pub fn take_offer(&mut self, style: ToneStyle) -> Option<Offer> {
+        let offer = self.offer(style)?;
+        self.offer = None;
+        self.shown[offer.at] = offer.word.clone();
+        // Chosen by the user, it is guessed no more.
+        self.pushed[offer.at] = Pushed::Kept(offer.word.clone());
+        self.readings[offer.at] = None;
+        self.retype_from(offer.at);
+        Some(offer)
+    }
+
     /// Decides the syllable before the one just pushed once more, when it waits for that.
     fn decide_waiting(&mut self) {
-        let Some(Waiting { at, nearby, marks }) = self.waiting.take() else {
+        self.offer = None;
+        let Some(Waiting {
+            at,
+            nearby,
+            marks,
+            slip,
+        }) = self.waiting.take()
+        else {
             return;
         };
-        if !self.fix_again {
+        if !self.fix_again && !slip {
             return;
         }
         let typed = match self.pushed.get(at) {
@@ -260,12 +419,34 @@ impl<'t> Run<'t> {
             })
             .collect();
         let i = self.context.len() + at;
+        if slip {
+            self.offer = (self.offer_margin)
+                .filter(|_| self.fix_margin.is_some())
+                .and_then(|m| {
+                    self.typing
+                        .fix_marks(i, false, &nearby)
+                        .filter(|f| f.margin >= m)
+                })
+                .filter(|f| fix_case(&typed, &f.word).is_some())
+                .map(|f| {
+                    let offer = Offer {
+                        at,
+                        word: f.word,
+                        margin: f.margin,
+                    };
+                    (offer, typed)
+                });
+            return;
+        }
         let fix = (self.fix_margin)
             .and_then(|m| match marks {
                 true => {
                     (self.typing.fix_marks(i, false, &nearby)).filter(|f| f.margin >= MARKS_MARGIN)
                 }
-                false => (self.typing.fix_nearby(i, false, &nearby)).filter(|f| f.margin >= m),
+                false => (self
+                    .typing
+                    .fix_nearby_with(i, false, &nearby, &self.scoring))
+                .filter(|f| m.passes(f)),
             })
             .and_then(|f| fix_case(&typed, &f.word));
         if let Some(fix) = fix {
@@ -296,7 +477,7 @@ impl<'t> Run<'t> {
         let mut given = syllable.to_string();
         let last = self.typing.len() - 1;
         let fix = (self.fix_margin)
-            .and_then(|m| fix(&self.typing, last).filter(|f| f.margin >= m))
+            .and_then(|m| fix(&self.typing, last).filter(|f| m.passes(f)))
             .and_then(|f| fix_case(syllable, &f.word));
         if let Some(fix) = fix {
             given = fix;
@@ -449,6 +630,7 @@ impl<'t> Run<'t> {
     /// Removes the last syllable, as backspace into it does; the keys typed next make the syllable
     /// that replaces it.
     pub fn pop(&mut self) {
+        self.offer = None;
         if self.shown.is_empty() {
             return;
         }
@@ -499,8 +681,11 @@ impl<'t> Run<'t> {
             raw_confidence: self.raw_confidence,
             keep_shown: self.keep_shown,
             fix_margin: self.fix_margin,
+            scoring: self.scoring,
             fix_again: self.fix_again,
             waiting: None,
+            offer_margin: self.offer_margin,
+            offer: None,
         }
     }
 
@@ -1542,6 +1727,187 @@ mod tests {
         type_marks(&mut run, "gỗ", None, &[("gõ", 1.0)]);
         type_words(&mut run, &["phím"], Reach::Run);
         assert_eq!(run.shown(), strings(&["tôi", "gỗ", "phím"]));
+    }
+
+    /// Pushes a word read with a slip, with the words near its keys, and applies the change.
+    fn type_slip(run: &mut Run, word: &str, nearby: &[(&str, f64)], margin: f64) -> Option<Fix> {
+        let nearby: Vec<Nearby> = (nearby.iter())
+            .map(|&(word, cost)| Nearby {
+                word,
+                cost,
+                keep_bonus: 0.0,
+                later_bonus: 0.0,
+            })
+            .collect();
+        let fix = run.push_slip(word, None, &nearby, margin);
+        if let Some(c) = run.change(false, Reach::LastWord, ToneStyle::New) {
+            assert!(run.apply(&c));
+        }
+        fix
+    }
+
+    fn offering(t: &Table, margin: f64) -> Run<'_> {
+        Run::new(Typing::new(t), 0.99)
+            .fixing(Some(FIX_MARGIN))
+            .offering(Some(margin))
+    }
+
+    // On the fixture, gỗ for gõ after "bàn" loses by 2.51; with "lim" after it, it wins by 6.23.
+    // After "bạn thích", with "phím" after it, it loses by 16.67.
+    #[test]
+    fn the_word_after_a_slip_left_as_typed_offers_its_fix() {
+        let t = table();
+        let mut run = offering(&t, 6.0);
+        type_words(&mut run, &["bàn"], Reach::LastWord);
+        type_slip(&mut run, "gõ", &[("gỗ", 1.0)], FIX_MARGIN);
+        assert_eq!(
+            run.offer(ToneStyle::New),
+            None,
+            "only the word after offers"
+        );
+        type_words(&mut run, &["lim"], Reach::LastWord);
+        let offer = run.offer(ToneStyle::New).unwrap();
+        assert_eq!((offer.at, offer.word.as_str()), (1, "gỗ"));
+        assert_eq!(
+            run.shown(),
+            strings(&["bàn", "gõ", "lim"]),
+            "offered, not made"
+        );
+        assert_eq!(run.change(false, Reach::Run, ToneStyle::New), None);
+        let mut run = offering(&t, 6.0);
+        type_words(&mut run, &["bạn", "thích"], Reach::LastWord);
+        type_slip(&mut run, "gõ", &[("gỗ", 1.0)], FIX_MARGIN);
+        type_words(&mut run, &["phím"], Reach::LastWord);
+        assert_eq!(run.offer(ToneStyle::New), None);
+    }
+
+    #[test]
+    fn an_offer_must_win_by_its_margin() {
+        let t = table();
+        let mut run = offering(&t, 6.3);
+        type_words(&mut run, &["bàn"], Reach::LastWord);
+        type_slip(&mut run, "gõ", &[("gỗ", 1.0)], FIX_MARGIN);
+        type_words(&mut run, &["lim"], Reach::LastWord);
+        assert_eq!(run.offer(ToneStyle::New), None);
+    }
+
+    #[test]
+    fn no_offer_without_offering_or_fixing_on_or_for_a_capital() {
+        let t = table();
+        let type_bàn_gõ_lim = |mut run: Run, gõ: &str| {
+            type_words(&mut run, &["bàn"], Reach::LastWord);
+            type_slip(&mut run, gõ, &[("gỗ", 1.0)], FIX_MARGIN);
+            type_words(&mut run, &["lim"], Reach::LastWord);
+            run.offer(ToneStyle::New)
+        };
+        let plain = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        assert_eq!(type_bàn_gõ_lim(plain, "gõ"), None);
+        let off = Run::new(Typing::new(&t), 0.99).offering(Some(4.0));
+        assert_eq!(type_bàn_gõ_lim(off, "gõ"), None);
+        assert_eq!(
+            type_bàn_gõ_lim(offering(&t, 4.0), "Gõ"),
+            None,
+            "may be a name"
+        );
+    }
+
+    #[test]
+    fn an_offer_lasts_until_the_next_syllable() {
+        let t = table();
+        let mut run = offering(&t, 4.0);
+        type_words(&mut run, &["bàn"], Reach::LastWord);
+        type_slip(&mut run, "gõ", &[("gỗ", 1.0)], FIX_MARGIN);
+        type_words(&mut run, &["lim"], Reach::LastWord);
+        assert!(run.offer(ToneStyle::New).is_some());
+        let mut popped = run.clone();
+        type_words(&mut run, &["đẹp"], Reach::LastWord);
+        assert_eq!(run.offer(ToneStyle::New), None);
+        popped.pop();
+        assert_eq!(popped.offer(ToneStyle::New), None);
+        assert_eq!(popped.take_offer(ToneStyle::New), None);
+        assert_eq!(popped.shown(), strings(&["bàn", "gõ"]));
+    }
+
+    #[test]
+    fn a_taken_offer_is_shown_already_and_no_fix_to_undo() {
+        let t = table();
+        let mut run = offering(&t, 4.0);
+        type_words(&mut run, &["bàn"], Reach::LastWord);
+        type_slip(&mut run, "gõ", &[("gỗ", 1.0)], FIX_MARGIN);
+        type_words(&mut run, &["lim"], Reach::LastWord);
+        assert_eq!(
+            run.take_offer(ToneStyle::New).map(|o| o.word),
+            Some("gỗ".to_string())
+        );
+        assert_eq!(run.shown(), strings(&["bàn", "gỗ", "lim"]));
+        assert_eq!(run.change(true, Reach::Run, ToneStyle::New), None);
+        assert_eq!(run.last_fix(), None);
+        assert_eq!(run.take_offer(ToneStyle::New), None, "taken once");
+        type_words(&mut run, &["đẹp"], Reach::LastWord);
+        assert_eq!(run.shown()[1], "gỗ", "later words go on from it");
+    }
+
+    // On the fixture, bàn for bạn after "cái" wins by 12.26 at a cost of 1; gỗ for gõ after
+    // "bạn thích" loses by 2.69.
+    #[test]
+    fn a_slip_into_a_known_word_is_fixed_by_the_words_before() {
+        let t = table();
+        let fixing = |t| Run::new(Typing::new(t), 0.99).fixing(Some(FIX_MARGIN));
+        let mut run = fixing(&t);
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        let fix = type_slip(&mut run, "bạn", &[("bàn", 1.0)], 12.0).unwrap();
+        assert_eq!(fix.word, "bàn");
+        assert_eq!(run.shown(), strings(&["cái", "bàn"]));
+        assert_eq!(run.last_fix(), Some(1));
+        let mut run = fixing(&t);
+        type_words(&mut run, &["bạn", "thích"], Reach::LastWord);
+        let fix = type_slip(&mut run, "gõ", &[("gỗ", 1.0)], 0.0).unwrap();
+        assert!(fix.margin < 0.0, "a close call is still reported");
+        assert_eq!(run.shown()[2], "gõ", "the words before favour it");
+        assert_eq!(run.last_fix(), None);
+    }
+
+    #[test]
+    fn a_slip_fix_must_win_by_the_margin_given() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        let fix = type_slip(&mut run, "bạn", &[("bàn", 1.0)], 13.0).unwrap();
+        assert_eq!(fix.word, "bàn");
+        assert_eq!(run.shown(), strings(&["cái", "bạn"]));
+    }
+
+    #[test]
+    fn a_slip_fix_keeps_the_case_and_leaves_capitals_alone() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        assert_eq!(type_slip(&mut run, "Bạn", &[("bàn", 1.0)], 4.0), None);
+        assert_eq!(run.shown(), strings(&["cái", "Bạn"]), "may be a name");
+    }
+
+    #[test]
+    fn no_slip_fix_without_fixing_on_or_near_words() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99);
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        assert_eq!(type_slip(&mut run, "bạn", &[("bàn", 1.0)], 4.0), None);
+        assert_eq!(run.shown(), strings(&["cái", "bạn"]));
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        assert_eq!(type_slip(&mut run, "bạn", &[], 4.0), None);
+        assert_eq!(run.shown(), strings(&["cái", "bạn"]));
+    }
+
+    #[test]
+    fn a_slip_fix_is_undone_like_any_other() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        type_slip(&mut run, "bạn", &[("bàn", 1.0)], 4.0);
+        assert!(run.undo_fix());
+        let back = run.change(false, Reach::LastWord, ToneStyle::New).unwrap();
+        assert_eq!((back.first, &back.new), (1, &strings(&["bạn"])));
     }
 
     #[test]

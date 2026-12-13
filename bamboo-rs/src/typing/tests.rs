@@ -146,6 +146,35 @@ fn teencode_follows_the_setting() {
 }
 
 #[test]
+fn w_follows_the_setting() {
+    let w2u = |w2u| {
+        typing(Settings {
+            w2u,
+            ..Settings::default()
+        })
+    };
+    assert_eq!(typed(&mut telex(), "nhw w "), "như w ");
+    assert_eq!(typed(&mut w2u(W2uMode::Disabled), "nhw "), "nhw ");
+    assert_eq!(typed(&mut w2u(W2uMode::Everywhere), "w "), "ư ");
+}
+
+#[test]
+fn brackets_follow_the_setting() {
+    let brackets = |brackets| {
+        typing(Settings {
+            brackets,
+            ..Settings::default()
+        })
+    };
+    assert_eq!(typed(&mut telex(), "t[ "), "t[ ");
+    assert_eq!(
+        typed(&mut brackets(BracketMode::NonStart), "t[ [ "),
+        "tơ [ "
+    );
+    assert_eq!(typed(&mut brackets(BracketMode::Everywhere), "[ "), "ơ ");
+}
+
+#[test]
 fn backspace_and_enter() {
     let mut t = telex();
     typed(&mut t, "vieejt");
@@ -619,9 +648,11 @@ mod corrections;
 mod expand;
 mod fixing;
 mod marks;
+mod raw_word;
 mod runs;
 mod shared;
 mod store;
+mod wide_fixing;
 
 #[test]
 fn a_word_reads_as_keys_and_as_composed() {
@@ -642,4 +673,44 @@ fn a_word_reads_as_keys_and_as_composed() {
         (t.raw_text(), t.composed_text()),
         (String::new(), String::new())
     );
+}
+
+#[test]
+fn convert_text_takes_charset_names() {
+    assert_eq!(
+        convert_text(
+            "TiÕng ViÖt",
+            "TCVN3 (ABC)",
+            "Unicode",
+            LetterCase::Keep,
+            false
+        )
+        .as_deref(),
+        Some("Tiếng Việt")
+    );
+    assert_eq!(
+        convert_text("Tiếng Việt", "Unicode", "Unicode", LetterCase::Upper, true).as_deref(),
+        Some("TIENG VIET")
+    );
+    assert_eq!(
+        convert_text("a", "Latin-1", "Unicode", LetterCase::Keep, false),
+        None
+    );
+    assert_eq!(
+        convert_text("a", "Unicode", "Latin-1", LetterCase::Keep, false),
+        None
+    );
+}
+
+#[test]
+fn charset_names_start_with_unicode_then_by_name() {
+    let names = charset_names();
+    assert_eq!(names[0], "Unicode");
+    assert!(names[1..].windows(2).all(|w| w[0] <= w[1]));
+    for name in &names {
+        assert!(
+            convert_text("a", name, "Unicode", LetterCase::Keep, false).is_some(),
+            "{name}"
+        );
+    }
 }

@@ -612,6 +612,16 @@ impl Table {
         None
     }
 
+    /// How many unmarked forms the table holds.
+    pub(crate) fn plain_len(&self) -> usize {
+        self.plain.n
+    }
+
+    /// Unmarked form `i`; the forms ascend by their bytes.
+    pub(crate) fn plain_at(&self, i: usize) -> &[u8] {
+        self.plain.bytes(&self.bytes, i)
+    }
+
     /// Ids of the spellings of an unmarked syllable, or `None` if the table does not know it.
     pub(crate) fn options(&self, plain: &str) -> Option<impl ExactSizeIterator<Item = u32> + '_> {
         let (mut lo, mut hi) = (0, self.plain.n);

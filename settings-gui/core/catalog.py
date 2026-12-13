@@ -81,7 +81,7 @@ SETTINGS_MAP = {
     },
     SettingsCategory.GUESSING: {
         N_("Adding marks"): ["GuessDiacritics", "GuessSayings"],
-        N_("Fixing typos"): ["FixTypos", "GuessFixStrength", "GuessInTerminals"],
+        N_("Fixing typos"): ["FixTypos", "GuessFixStrength", "WideFixing", "GuessInTerminals"],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
         SUGGESTIONS_GROUP: ["WordPhrases"],
         # Not in DEPENDS: it works with guessing off.
@@ -144,6 +144,7 @@ HINTS = {
     "EnableMacroInOffMode": N_("Abbreviations also expand while the mode is Off."),
     "ChatShorthand": N_(
         "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
+        " To keep one as typed, turn off Expand for it in the macro list."
     ),
     "ChatShorthandInTerminals": N_(
         "For chatting in a terminal app, in Gõ Sen. Commands get them too: cd ko becomes cd không. "
@@ -234,6 +235,12 @@ HINTS = {
     "GuessFixStrength": N_(
         "Stronger fixes more typos, and now and then changes a word that was right. A new level"
         " applies from the next thing you type."
+    ),
+    "WideFixing": N_(
+        "An experiment, with Telex only. Also fixes a word with two or three keys slipped to a key"
+        " next to them, as phone keyboards do: rhyws becomes thứ, ffuwowhgf becomes trường. It may"
+        " change a short word it does not know, such as env to ven. In most apps, Backspace right"
+        " after a fixed word puts it back as typed."
     ),
     "GuessInTerminals": N_(
         "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back"
@@ -348,6 +355,7 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
     "GuessFixStrength": ("FixTypos", "True"),
+    "WideFixing": ("FixTypos", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
@@ -373,10 +381,11 @@ DEPENDS = {
 }
 
 # A second setting that also makes one in DEPENDS count: fixing typos reads Đoán dấu's table and
-# learns as it does.
+# learns as it does, and suggestions come from that table.
 ALSO_DEPENDS = {
     "GuessInTerminals": ("FixTypos", "True"),
     "LearnDiacritics": ("FixTypos", "True"),
+    "WordPhrases": ("FixTypos", "True"),
 }
 
 # A second value that also makes a setting count, next to the one in DEPENDS.

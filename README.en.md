@@ -120,7 +120,10 @@ Qt version on KDE Plasma:
   terminals and old X11 apps using XIM, turn on "Đoán cả trong terminal" (Guess in terminals too).
   There Ngó Sen cannot correct earlier words, so it guesses wrong more often. Both features learn
   from what you type. See [What word guessing learns](#what-word-guessing-learns).
-- Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`.
+- Macros: with "Gõ tắt chữ hoa" enabled, a `ko` → `không` macro expands `Ko` to `Không`;
+  typing the shortcut in lowercase keeps the capitals you saved (`blackpink` → `BLACKPINK`).
+  On the Macros page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
+  (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
 - Tray menu: switch quickly between Telex and VNI, or toggle individual automatic capitalization options,
@@ -373,7 +376,8 @@ If Ngó Sen has never been set up on your machine, installing from a repo, a dow
 - Open "Cấu hình Fcitx 5" (Fcitx5 Configuration) with `fcitx5-configtool`, go to the input method tab and
   add "Ngó Sen" to the list. If your display language is Vietnamese, fcitx5 adds Ngó Sen automatically
   on its first run, so you can skip this step, unless fcitx5 ships its own Vietnamese list (Arch from
-  fcitx5 5.1.25) or you install the RPM package (Fedora, openSUSE): then add it by hand.
+  fcitx5 5.1.25) or you install the RPM package (Fedora, openSUSE): then add it by hand. If
+  `fcitx5-configtool` is missing or opens no editor, [edit the profile](#add-by-hand) instead.
 - On GNOME, installing from a repo or package does not replace IBus with fcitx5. Run the following block
   to start fcitx5 automatically at login and set environment variables so apps use fcitx5, then log out
   and back in:
@@ -425,6 +429,7 @@ without recommended or optional packages, the setup steps above lack `fcitx5-con
 on Debian and Ubuntu X11); run the one-line installer with `--no-settings-window` once to do them.
 
 Settings are in `~/.config/fcitx5/conf/ngosen.conf`, macros in `ngosen-macro-table.conf` next to it.
+[docs/ngosen.conf.example](docs/ngosen.conf.example) lists every key with its default value.
 `ngosen-check --settings` prints each setting with its name in the file and the value in use. After
 editing, run the command below so Ngó Sen reads the files again; otherwise the next English/Vietnamese
 switch writes over your edit:
@@ -432,6 +437,65 @@ switch writes over your edit:
 ```bash
 dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen
 ```
+
+<a id="add-by-hand"></a>
+
+#### Add Ngó Sen to the input method list by hand
+
+Edit the profile by hand when `fcitx5-configtool` is missing or opens no input method editor: the
+`fcitx5` package ships that command, but it opens one only with an editor such as `fcitx5-config-qt` or,
+on KDE, `kde-config-fcitx5`.
+
+The profile is `~/.config/fcitx5/profile`, or `$XDG_CONFIG_HOME/fcitx5/profile` if your session sets
+`XDG_CONFIG_HOME`. fcitx5 writes it back when it exits, so stop it first and wait until it has quit:
+
+```sh
+pkill -x fcitx5
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
+```
+
+If there is no profile yet, or it holds only one keyboard (such as `Name=keyboard-us`) and no other input
+method, replace the whole file with the one below. Set `Default Layout` to the layout you use (`keyboard-fr`
+→ `fr`); otherwise fcitx5 changes your keyboard layout. Do not add Ngó Sen next to that keyboard: Ngó Sen
+switches between English and Vietnamese itself, and next to a keyboard it takes the profile for an upgrade
+from an old version and may change the switch key.
+
+```ini
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=ngosen
+
+[Groups/0/Items/0]
+Name=ngosen
+Layout=
+
+[GroupOrder]
+0=Default
+```
+
+If the profile has other input methods, such as Mozc or a second keyboard, add Ngó Sen to the group you
+use. fcitx5 starts in the group named first under `[GroupOrder]`; find the `[Groups/G]` section with that
+`Name=` (usually `[Groups/0]`). Unless it already lists `Name=ngosen`, add a `[Groups/G/Items/N]` section
+with `Name=ngosen` and an empty `Layout=`, where `N` is the next number in that group. Set
+`DefaultIM=ngosen` in that `[Groups/G]` section. If `ngosen` is already the group's first entry, leave
+`DefaultIM` as it is: fcitx5 keeps the first entry for when the input method is off.
+
+Start fcitx5 again with `fcitx5 -d`, or on KDE Wayland log out and back in. If you added Ngó Sen to an
+existing group, fcitx5 starts on the group's first input method. Click into a terminal that uses fcitx5
+and run `fcitx5-remote -n`, which prints the input method in use (`ngosen` is Ngó Sen); this works
+without a tray icon. If it is not `ngosen`, press fcitx5's trigger key (Ctrl+Space by default), which turns
+on `DefaultIM`, now Ngó Sen. If it is, do not press it: it switches back to the keyboard.
+
+`ngosen-check --settings` shows the English/Vietnamese switch key under `ToggleKey`; a new install uses
+Ctrl+Shift.
+
+If Vietnamese does not type, run `ngosen-check`: it reports setup steps still missing, such as the
+environment variables that make apps use fcitx5. Then press the English/Vietnamese switch key, since Ngó Sen
+may be in English. If `Name=ngosen` is gone from the profile after fcitx5 exits, or the log reports an
+error loading `ngosen`, fcitx5 could not load the addon. Read the log: run `fcitx5 -r` in a terminal, or on KDE Wayland read the session log, for example with `journalctl --user -b`.
+The usual cause is an install under a prefix other than `/usr` or to the wrong lib directory; see the build
+steps in [TU-DUNG.md](TU-DUNG.md).
 
 ### Install manually or build from source
 
@@ -629,7 +693,6 @@ All Ngó Sen packages, including Debian 12, use the Rust version.
 
 Issues and pull requests from before 10/10/2026 are in the archive repo
 [ngosen/ngosen-fork-archive](https://github.com/ngosen/ngosen-fork-archive).
-Planned work is in [ROADMAP.md](ROADMAP.md).
 
 ### Reusing Ngó Sen's code or ideas
 

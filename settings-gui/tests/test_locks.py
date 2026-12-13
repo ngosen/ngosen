@@ -79,10 +79,9 @@ class LockedByTest(unittest.TestCase):
 
     def test_fixing_alone_unlocks_what_it_shares_with_guessing(self):
         values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "True"}
-        for key in ("LearnDiacritics", "GuessInTerminals", "KeepAfter"):
+        for key in ("LearnDiacritics", "GuessInTerminals", "KeepAfter", "WordPhrases"):
             self.assertIsNone(locked_by(key, values.get), key)
         self.assertEqual(locked_by("GuessSayings", values.get), "GuessDiacritics")
-        self.assertEqual(locked_by("WordPhrases", values.get), "GuessDiacritics")
 
     def test_no_chain_comes_back_to_where_it_started(self):
         for key in DEPENDS:

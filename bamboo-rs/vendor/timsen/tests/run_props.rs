@@ -5,7 +5,9 @@ use std::sync::Arc;
 
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
-use timsen::{Change, Dictionary, FIX_MARGIN, MAX_RUN, Reach, Run, Table, ToneStyle, Typing};
+use timsen::{
+    Change, Dictionary, FIX_MARGIN, MAX_RUN, Nearby, Reach, Run, Table, ToneStyle, Typing,
+};
 
 fn table() -> Table {
     Table::open(concat!(
@@ -31,6 +33,10 @@ enum Op {
     Undo,
     /// A word that must stay as typed, as one brought back by undoing its fix.
     Typed(String),
+    /// A word read with a slip, and the word near its keys it may be fixed to at once.
+    Slip(String, String),
+    /// Takes the fix offered for the word before the last, if any, as a tap on it does.
+    Take,
 }
 
 fn cased(word: String, how: u8) -> String {
@@ -81,7 +87,10 @@ fn op() -> impl Strategy<Value = Op> {
         1 => Just(Op::Stale),
         1 => Just(Op::Next),
         1 => Just(Op::Undo),
+        1 => Just(Op::Take),
         1 => syllable().prop_map(Op::Typed),
+        2 => (syllable(), prop::sample::select(vec!["gõ", "gỗ", "bàn", "bạn", "ta", "có"]))
+            .prop_map(|(w, near)| Op::Slip(w, near.to_string())),
     ]
 }
 
@@ -114,7 +123,16 @@ fn check(
         prop_assert_eq!(c.first, n - 1);
     }
     for (i, new) in (c.first..).zip(&c.new) {
-        match &typed[i] {
+        let op = match &typed[i] {
+            // Fixed to the word near its keys, only when it has no capital.
+            Op::Slip(w, near) if new == near => {
+                prop_assert!(!w.chars().any(char::is_uppercase), "{} for {}", new, w);
+                continue;
+            }
+            Op::Slip(w, _) => &Op::Push(w.clone()),
+            op => op,
+        };
+        match op {
             // A fixed syllable may gain or lose a letter, but only one the run could fix.
             Op::Push(w) if shape(new) != shape(w) => {
                 prop_assert!(fixable(t, w), "{} for {}", new, w);
@@ -146,11 +164,14 @@ proptest! {
     fn a_change_replaces_exactly_what_it_reports(
         ops in prop::collection::vec(op(), 1..40),
         keeping in any::<bool>(),
+        offering in any::<bool>(),
     ) {
         let t = table();
+        // Any fix weighed is offered, so that offers come often.
         let mut run = Run::new(Typing::new(&t), 0.99)
             .fixing(Some(FIX_MARGIN))
-            .keeping_shown(keeping);
+            .keeping_shown(keeping)
+            .offering(offering.then_some(f64::NEG_INFINITY));
         let mut field: Vec<String> = Vec::new();
         let mut typed: Vec<Op> = Vec::new();
         let mut taken: Vec<Change> = Vec::new();
@@ -169,6 +190,12 @@ proptest! {
                 Op::Keys(a, b) => {
                     run.push_either_keys(a, b);
                     field.push(b.clone());
+                    typed.push(op.clone());
+                }
+                Op::Slip(s, near) => {
+                    let nearby = [Nearby { word: near, cost: 1.0, keep_bonus: 0.0, later_bonus: 0.0 }];
+                    run.push_slip(s, None, &nearby, 0.0);
+                    field.push(s.clone());
                     typed.push(op.clone());
                 }
                 Op::Typed(s) => {
@@ -199,8 +226,22 @@ proptest! {
                     // An undone fix keeps the word as typed, as a push as typed does.
                     if let Some(i) = run.last_fix() {
                         prop_assert!(run.undo_fix());
-                        let Op::Push(w) = &typed[i] else { unreachable!("only a push is fixed") };
+                        let (Op::Push(w) | Op::Slip(w, _)) = &typed[i] else {
+                            unreachable!("only a push is fixed")
+                        };
                         typed[i] = Op::Typed(w.clone());
+                    }
+                }
+                Op::Take => {
+                    let offered = run.offer(ToneStyle::New);
+                    prop_assert_eq!(run.take_offer(ToneStyle::New), offered.clone());
+                    if let Some(o) = offered {
+                        // The word before the last, which a slip left as typed.
+                        prop_assert_eq!(o.at + 2, field.len());
+                        // Đoán dấu may have changed the word shown since (co to có).
+                        prop_assert!(matches!(&typed[o.at], Op::Slip(_, near) if *near == o.word));
+                        field[o.at] = o.word.clone();
+                        typed[o.at] = Op::Typed(o.word);
                     }
                 }
                 Op::Next => {

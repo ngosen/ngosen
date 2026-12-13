@@ -90,6 +90,11 @@ namespace fcitx {
         return engine_->chatShorthandList();
     }
 
+    std::tuple<bool, std::string> NgoSenDBusObject::keepShorthandAsTyped(const std::string& key) {
+        auto [ok, error] = engine_->keepShorthandAsTyped(key);
+        return {ok, error};
+    }
+
     std::tuple<bool, std::string> NgoSenDBusObject::expandShorthandAgain(const std::string& key) {
         auto [ok, error] = engine_->expandShorthandAgain(key);
         return {ok, error};

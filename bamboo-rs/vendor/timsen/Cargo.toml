@@ -57,6 +57,10 @@ name = "extras"
 path = "tests/extras.rs"
 
 [[test]]
+name = "fix_scoring"
+path = "tests/fix_scoring.rs"
+
+[[test]]
 name = "fixture"
 path = "tests/fixture.rs"
 

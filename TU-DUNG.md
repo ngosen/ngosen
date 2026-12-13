@@ -21,7 +21,27 @@ Cấu hình cũ trong `~/.config/fcitx5/conf/lotus*.conf` được tự chép sa
 **2. Cài công cụ dựng.**
 
 ```
-sudo pacman -S --needed cmake extra-cmake-modules gcc rust git python make pkgconf fcitx5 hicolor-icon-theme python-qtpy python-dbus librsvg libxcb
+sudo pacman -S --needed cmake extra-cmake-modules gcc rust git python make pkgconf fcitx5 hicolor-icon-theme python-dbus librsvg libxcb
+```
+
+`python-dbus` cần lúc chạy `ngosen-check`, `ngosen-toggle` và cửa sổ cài đặt.
+
+Build Ngó Sen không cần Qt hay GTK. Khi cài, tệp Python của cửa sổ cài đặt chỉ được chép vào `/usr/share`.
+Thiếu thư viện giao diện, bạn vẫn gõ được và vẫn chạy được `ngosen-check`. Lúc đó, `fcitx5-ngosen-settings`
+chỉ báo đường dẫn tới file config.
+
+Cửa sổ cài đặt và module để gõ trong app là hai phần riêng. App cần các module `fcitx5-gtk`, `fcitx5-qt`
+và biến môi trường tuỳ desktop. Bạn xem mục [Thiết lập sau khi cài đặt](README.md#thiet-lap)
+để biết từng desktop cần gì.
+
+Muốn mở cửa sổ cài đặt thì chạy một trong hai lệnh dưới đây.
+
+```bash
+# Qt
+sudo pacman -S --needed python-qtpy python-pyqt6 qt6-svg
+
+# GTK (mở trên GNOME, Cinnamon và Xfce)
+sudo pacman -S --needed python-gobject libadwaita
 ```
 
 **3. Tải mã và dựng.** Phải cài vào `/usr`, vì fcitx5 tìm bộ gõ ở đó.
@@ -35,6 +55,10 @@ sudo cmake --install build
 ```
 
 Trên Fedora và openSUSE dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
+Trên Debian và Ubuntu, bạn bỏ hẳn `-DCMAKE_INSTALL_LIBDIR=...`.
+CMake tự chọn thư mục multiarch như `/usr/lib/x86_64-linux-gnu`, nơi fcitx5 tìm addon.
+Nếu bạn đã chạy `cmake` với thư mục `build` này, hãy thêm `-U CMAKE_INSTALL_LIBDIR`
+để xoá giá trị cũ CMake đã lưu.
 
 **4. Máy từng chạy máy chủ nền của Ngó Sen bản cũ:** tắt nó và xoá các tệp nó để lại, vì
 `cmake --install` chỉ thêm tệp chứ không xoá. Máy chưa từng cài thì bỏ qua bước này.
@@ -49,6 +73,10 @@ sudo systemctl daemon-reload
 
 **5. Thêm bộ gõ.** Khởi động lại fcitx5 (hoặc đăng xuất rồi đăng nhập lại), mở "Fcitx5 Configuration"
 và thêm Ngó Sen. Trên KDE Wayland: System Settings → Virtual Keyboard → chọn "Fcitx 5".
+
+Nếu máy không có `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ, bạn sửa profile
+theo mục [Thêm Ngó Sen vào danh sách bộ gõ bằng tay](README.md#them-bang-tay).
+Muốn chỉnh cài đặt Ngó Sen trong file config thì xem mục [Không cài cửa sổ cài đặt](README.md#khong-cua-so-cai-dat).
 
 **Cập nhật bản mới về sau:** trong thư mục `ngosen`, chạy `git pull`, lặp lại
 bước 3, rồi khởi động lại fcitx5:

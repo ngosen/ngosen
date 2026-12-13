@@ -1025,7 +1025,10 @@ namespace ngosen {
                     notePath("surrounding", "the field reports this word");
                     return true;
                 }
-                if (sinceFocus_.lastPath == "surrounding" && ngosen::takesDeletionOnStaleCopy(host_->field()) && onlyStaleCopy(fails)) {
+                // A copy can lag our own deletion, which the app counts on its text; it cannot lag a letter
+                // let through just before, as the deletion may reach the page ahead of that letter.
+                const bool letterUnshown = passedLetter_ && !passedLetter_->shown && passedLetter_->key + 1 == keyCount_;
+                if (sinceFocus_.lastPath == "surrounding" && ngosen::takesDeletionOnStaleCopy(host_->field()) && onlyStaleCopy(fails) && !letterUnshown) {
                     NGOSEN_INFO("Delete through the surrounding text again though the copy lags: " + joined(fails));
                     notePath("surrounding", "again though the copy lags: " + joined(fails));
                     return true;

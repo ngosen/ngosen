@@ -10,6 +10,7 @@ use super::*;
 fn fixing(store: &Store) -> Typing {
     let mut t = telex();
     t.set_store(Some(store));
+    t.set_moving_keys_at_once(true);
     t
 }
 
@@ -300,4 +301,28 @@ fn setting_the_same_store_again_keeps_the_undo() {
     type_all(&mut t, &mut text, "truowc s");
     t.set_store(Some(&store));
     assert!(t.undo_space_slip().is_some());
+}
+
+#[test]
+fn moving_at_once_is_off_by_default() {
+    let dir = TempDir::new("slip-default");
+    let store = open(&dir.learned());
+    let mut t = telex();
+    t.set_store(Some(&store));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    assert_eq!((text.as_str(), t.preedit()), ("truowc ", "s"));
+}
+
+#[test]
+fn a_word_picked_after_a_move_ends_the_undo() {
+    let dir = TempDir::new("slip-pick");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_suggesting(true);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    assert!(!t.suggestions().is_empty(), "nothing offered");
+    assert!(t.pick(0));
+    assert_eq!(t.undo_space_slip(), None);
 }

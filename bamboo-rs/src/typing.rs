@@ -241,8 +241,6 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.macro_enabled = true;
     engine.auto_capitalize_macro = true;
     engine.preeditor.set_config(config(settings));
-    // `take_change` is read after every key, so a key that commits nothing may change the field.
-    engine.space_slip.at_once = true;
     engine
 }
 
@@ -531,6 +529,13 @@ impl Typing {
         let shown = self.engine.undo_fix()?;
         self.dropped = None;
         Some(shown)
+    }
+
+    /// Lets a tone key, `w` or a final consonant typed right after a Space go back to the word
+    /// before it at once (`truowc s` gives `trước `), not only when the next word ends. Turn it on
+    /// only where `take_change` can replace the word before the Space after any key. Off by default.
+    pub fn set_moving_keys_at_once(&mut self, on: bool) {
+        self.engine.space_slip.at_once = on;
     }
 
     /// For Backspace right after a key that moved a key typed on the wrong side of a Space back

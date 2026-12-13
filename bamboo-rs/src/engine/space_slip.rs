@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use super::{BambooEngine, KEY_KP_ENTER, KEY_RETURN, KEY_SPACE, KEY_TAB, diacritics, key_char};
+use super::{BambooEngine, KEY_KP_ENTER, KEY_RETURN, KEY_SPACE, diacritics, key_char};
 use crate::dry::Dry;
 use crate::text::is_word_break_symbol;
 
@@ -188,7 +188,8 @@ impl BambooEngine {
         if !Self::is_valid_state(state) || !self.moves_slipped_keys() {
             return None;
         }
-        let ends_word = matches!(key_val, KEY_SPACE | KEY_RETURN | KEY_KP_ENTER | KEY_TAB)
+        // Tab often moves on to another field, which the change could not follow.
+        let ends_word = matches!(key_val, KEY_SPACE | KEY_RETURN | KEY_KP_ENTER)
             || is_word_break_symbol(key_char(key_val));
         if self.preedit_text.is_empty() {
             self.move_key_back_at_once(key_val)

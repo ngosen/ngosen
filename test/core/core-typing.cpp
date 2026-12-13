@@ -550,6 +550,10 @@ namespace {
             check(text == "người đi\n", "Space slip: Enter ends the next word like Space" + name, text);
             text = typeGuessingInApp(reports, mode, "nguoif wddi \bchowi ", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
             check(text == "nguoif wddi chơi ", "Space slip: words put back stay through the next word" + name, text);
+            if (mode == ngosen::Mode::Preedit) {
+                text = typeGuessingInApp(reports, mode, "hoom truowc sddi\t", {.fixStrength = 2, .wide = true, .shippedTable = true});
+                check(isStartsWith(text, "hôm trước đi"), "Space slip: Tab leaves the last word to its own fix" + name, text);
+            }
             text = typeGuessingInApp(reports, mode, "biet sao ");
             check(text == "biet sao ", "Space slip: words typed without marks stay" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.

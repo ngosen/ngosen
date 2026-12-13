@@ -513,6 +513,8 @@ pub struct BambooEngine {
     slip_margin: Option<f64>,
     /// The margin the word after one left as typed offers that fix by.
     slip_offer_margin: Option<f64>,
+    /// Whether a slip that fixing leaves as typed offers the words it may be.
+    slip_choosing: bool,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
     adds_marks: bool,
@@ -619,6 +621,7 @@ impl BambooEngine {
             wide_fixing: false,
             slip_margin: None,
             slip_offer_margin: None,
+            slip_choosing: false,
             suggesting: false,
             adds_marks: true,
             phrase_words: 0,
@@ -1609,6 +1612,7 @@ impl BambooEngine {
             d.set_wide(self.wide_fixing && method.name == "Telex");
             d.set_slip_margin(self.slip_margin);
             d.set_slip_offer_margin(self.slip_offer_margin);
+            d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
@@ -2257,6 +2261,40 @@ impl BambooEngine {
             return None;
         }
         let (old, new) = self.diacritics.as_ref()?.slip_offer()?;
+        Some((self.encode_text(&old), self.encode_text(&new)))
+    }
+
+    /// Whether a word that fixing leaves as typed because the words it may be score too close
+    /// (`nuwaz`: z is beside x for `nữa` and s for `nứa`) offers them; off by default. The word
+    /// is never changed unasked: `slip_choices` holds them for the front end to show,
+    /// `take_slip_choice` makes one. A change applies from the next word committed.
+    pub fn set_slip_choosing(&mut self, on: bool) {
+        self.slip_choosing = on;
+    }
+
+    /// Right after a key that committed a word `set_slip_choosing` offers words for: for each,
+    /// best first, what the field shows from that word to the cursor (`nuwaz `) and what it
+    /// should show instead (`nữa `). Empty on any later key, or in a private field.
+    pub fn slip_choices(&self) -> Vec<(String, String)> {
+        if !self.slip_offerable || self.private_field {
+            return Vec::new();
+        }
+        let Some(d) = self.diacritics.as_ref() else {
+            return Vec::new();
+        };
+        (d.slip_choices().into_iter())
+            .map(|(old, new)| (self.encode_text(&old), self.encode_text(&new)))
+            .collect()
+    }
+
+    /// Makes choice `i` of `slip_choices`, for a tap on it: replace its old text with the new.
+    /// None, changing nothing, where `slip_choices` has no choice `i`.
+    pub fn take_slip_choice(&mut self, i: usize) -> Option<(String, String)> {
+        if !self.slip_offerable || self.private_field {
+            return None;
+        }
+        let (old, new) = self.diacritics_mut()?.take_slip_choice(i)?;
+        self.slip_offerable = false;
         Some((self.encode_text(&old), self.encode_text(&new)))
     }
 

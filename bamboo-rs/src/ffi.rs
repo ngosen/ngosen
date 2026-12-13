@@ -986,6 +986,20 @@ pub extern "C" fn EngineSetMovesSlippedKeys(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.space_slip.off = on == 0);
 }
 
+/// Whether a tone key, `w` or a final consonant typed right after a Space may go back to the word
+/// before it at once; the change then comes with no commit, for the front end to apply at once.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetSpaceSlipAtOnce(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.space_slip.at_once = on != 0);
+}
+
+/// Whether the last key moved a key typed across a Space, with the change still to pull: with no
+/// commit, a key moved at once.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSpaceSlipMoved(engine: usize) -> u8 {
+    handles::with_engine(engine, |e| u8::from(e.space_slip_moved())).unwrap_or(0)
+}
+
 /// For Backspace right after a key that moved a key typed across a Space back to its word: what
 /// the field shows from the first word moved to the cursor, for the front end to check before
 /// `EngineUndoSpaceSlip`; null when there is none.

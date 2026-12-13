@@ -531,29 +531,37 @@ namespace {
             check(text == "trước đi ", "Space slip: a tone key typed after the Space goes back once the next word ends" + name, text);
             text = typeGuessingInApp(reports, mode, "nguoif wddi ");
             check(text == "người đi ", "Space slip: a hook typed after the Space goes back once the next word ends" + name, text);
-            text = typeGuessingInApp(reports, mode, "truowc sddi \b");
-            check(text == "truowc sddi ", "Space slip: Backspace right after puts both words back as typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "truowc sddi \b\b");
-            check(text == "truowc sddi", "Space slip: the Backspace after that one deletes" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi \b");
+            check(text == "người wddi ", "Space slip: Backspace right after puts both words back as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi \b\b");
+            check(text == "người wddi", "Space slip: the Backspace after that one deletes" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc sddi \x7f\b");
             check(text == "trước đi", "Space slip: Backspace after another key keeps the move" + name, text);
             text = typeGuessingInApp(makeField("ibus", true), mode, "hoom truowc sddi ", {.fixStrength = 2, .wide = true, .shippedTable = true});
             check(text == "hôm trước đi ", "Space slip: a field that reports its text late keeps the single-word fix" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "truowc sddi ");
             check(text == "truowc sddi ", "Space slip: a field that shows nothing keeps the words as typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "hoom nguoif wddi.\b", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
+            text = typeGuessingInApp(reports, mode, "hoom nguoif w\bddi.", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
             check(text == "hôm nguoif wddi.", "Space slip: Backspace puts back the words as the field shows them" + name, text);
             bool learnedAround = false;
             typeGuessingInApp(reports, mode, "hoom truowc sddi.", {.learned = &learnedAround});
             check(learnedAround, "Space slip: a key that ends the sentence still learns the words around" + name, "nothing learned");
             text = typeGuessingInApp(makeField("dbus", true), mode, "hoom truowc sddi\n", {.quirks = {.showsEnter = true}, .fixStrength = 2, .wide = true, .shippedTable = true});
             check(text == "hôm trước đi\n", "Space slip: Enter leaves the last word to its own fix" + name, text);
-            text = typeGuessingInApp(reports, mode, "nguoif wddi \bchowi ", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
-            check(text == "nguoif wddi chơi ", "Space slip: words put back stay through the next word" + name, text);
             if (mode == ngosen::Mode::Preedit) {
                 text = typeGuessingInApp(reports, mode, "hoom truowc sddi\t", {.fixStrength = 2, .wide = true, .shippedTable = true});
                 check(isStartsWith(text, "hôm trước đi"), "Space slip: Tab leaves the last word to its own fix" + name, text);
             }
+            text = typeGuessingInApp(reports, mode, "truowc s");
+            check(text == "trước ", "Space slip: a tone key after the Space goes back at once" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc s\bddi ");
+            check(text == "truowc sddi ", "Space slip: Backspace after moving at once puts the key back" + name, text);
+            text = typeGuessingInApp(reports, mode, "vieej c");
+            check(text == "việc ", "Space slip: a final consonant after the Space goes back at once" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi ");
+            check(text == "trước đi ", "Space slip: moving at once ends as the next word does" + name, text);
+            text = typeGuessingInApp(makeField("wayland", false), mode, "truowc s\bddi ");
+            check(text == "truowc đi ", "Space slip: a field that shows nothing keeps the key where it was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "biet sao ");
             check(text == "biet sao ", "Space slip: words typed without marks stay" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.

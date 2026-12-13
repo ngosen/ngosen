@@ -16,6 +16,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   (`truowc sddi` thành "trước đi", `nguoif wddi` thành "người đi"), bấm trễ làm phím đầu của chữ sau dính vào chữ
   trước (`lamfv ieecj` thành "làm việc"). Chữ đổi khi gõ xong chữ sau, và chỉ khi dời phím làm cả hai thành chữ; gõ
   không dấu như `biet sao` vẫn giữ nguyên. Bấm Backspace ngay sau đó thì cả hai chữ về như đã gõ. (#1363)
+- Phím dấu hoặc phụ âm cuối gõ ngay sau dấu cách giờ về chữ trước liền, không chờ chữ sau: `truowc s` thành
+  "trước ", `vieej c` thành "việc ". Chỉ ở app báo chữ kịp, app khác vẫn chờ như trên; đổi lại `truowc sao` thành
+  "trước ao". Bấm Backspace ngay sau đó thì phím về chỗ đã gõ. (#PR)
 
 ### Sửa
 

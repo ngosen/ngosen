@@ -414,6 +414,11 @@ impl BambooEngine {
         Some(composed)
     }
 
+    /// Whether the last key moved a key across a Space, with the change still to pull.
+    pub fn space_slip_moved(&self) -> bool {
+        self.has_slip_change()
+    }
+
     pub(super) fn has_slip_change(&self) -> bool {
         self.space_slip.change.is_some()
     }

@@ -189,6 +189,47 @@ namespace ngosen {
         return diacritics_ != 0 && reportsTextInTime() && s.isValid() && !s.text().empty() && s.cursor() == s.anchor();
     }
 
+    // A key that went back to the word before the Space at once: the field shows that word changed, or,
+    // where it no longer shows the word, the key stays where it was typed.
+    bool TypingState::moveSpaceSlipAtOnce(ngosen::KeyPress& keyEvent, bool inPreedit) {
+        const uintptr_t engine = bambooEngine_.handle();
+        if (EngineSpaceSlipMoved(engine) == 0U)
+            return false;
+        const UniqueCPtr<char> pulled(EnginePullChanges(engine));
+        const std::string_view change = pulled ? pulled.get() : "";
+        const size_t           tab    = change.find('\t');
+        if (tab == std::string_view::npos)
+            return false;
+        const size_t           oldSize = std::stoul(std::string(change.substr(0, tab)));
+        const std::string_view texts   = change.substr(tab + 1);
+        const std::string      old     = spelledAtWordEnd(std::string(texts.substr(0, oldSize)));
+        const std::string      moved   = spelledAtWordEnd(std::string(texts.substr(oldSize)));
+        const Surrounding      s       = host_->surrounding();
+        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, old, false)) {
+            NGOSEN_INFO("Space slip: kept as typed, the field no longer shows the word");
+            EngineEditDropped(engine);
+            return false;
+        }
+        std::string deletedPart;
+        std::string addedPart;
+        utf8::compareAndSplitStrings(old, moved, deletedPart, addedPart);
+        keyEvent.accept();
+        if (inPreedit) {
+            deleteBeforeCursor(utf8::length(deletedPart));
+            commit(addedPart);
+        } else {
+            is_deleting_.store(false, std::memory_order_release);
+            performReplacement(old, deletedPart, addedPart);
+            oldPreBuffer_.clear();
+            hasHistory_ = false;
+        }
+        lastWord_.clear();
+        droppedWord_.clear();
+        changedEarlierWords_ = true;
+        NGOSEN_INFO("Space slip: moved at once");
+        return true;
+    }
+
     // Backspace right after a key moved across a Space: what the field shows from the first word
     // moved to the cursor, and what was typed there.
     std::optional<std::pair<std::string, std::string>> TypingState::takeBackSpaceSlip() {

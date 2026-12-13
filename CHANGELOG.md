@@ -23,6 +23,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   kiểu gõ Telex. (#1328, #1335)
 - Lõi gõ có thể sửa chữ có thật do chạm lấn sang phím bên cạnh, dựa vào các chữ đứng trước (`tôi đàn` → `tôi đang`,
   `cây đàn` giữ nguyên). Dành cho bàn phím Android, mặc định tắt; bản Linux chưa dùng. (#1339)
+- Khi chữ sau làm rõ chữ trước bị chạm lấn (`đàn nghe` → `đang nghe`), lõi gõ có thể **đề nghị** sửa chữ trước
+  thay vì tự sửa; người dùng chạm vào đề nghị thì mới đổi. Dành cho bàn phím Android, mặc định tắt. (#1347)
 - Từ README, bạn có thể mở `docs/ngosen.conf.example` để tra mọi khoá trong `~/.config/fcitx5/conf/ngosen.conf`,
   kèm giá trị mặc định và các giá trị có thể chọn. Tệp được sinh từ giá trị mặc định trong mã và có test báo lỗi
   nếu hai bên lệch nhau, nên nội dung luôn khớp với mã của bản đó. (#1343)

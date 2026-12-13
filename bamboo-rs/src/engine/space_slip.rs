@@ -54,6 +54,8 @@ struct Undo {
     typed_before: String,
     /// Backspace may still put the move back; a field that drops the change always does.
     by_backspace: bool,
+    /// The key moved as soon as it came, with nothing learned from it.
+    at_once: bool,
 }
 
 /// Where each word of `text` starts.
@@ -231,6 +233,7 @@ impl BambooEngine {
             shown: word,
             typed_before,
             by_backspace: true,
+            at_once: true,
         });
         *self = moved;
         Some(true)
@@ -293,6 +296,7 @@ impl BambooEngine {
             shown: word_before + &commit,
             typed_before,
             by_backspace: true,
+            at_once: false,
         });
         *self = moved;
         Some(used)
@@ -430,11 +434,25 @@ impl BambooEngine {
 
     /// The field kept the words a move would have changed: the keys go back to where they were
     /// typed, to stay so.
-    pub(super) fn slip_not_shown(&mut self) {
-        if self.space_slip.undo.is_some() {
+    /// Returns whether the key had moved at once: it is then typed again as if it had not, and
+    /// may still move once the next word ends.
+    pub(super) fn slip_not_shown(&mut self) -> bool {
+        let Some(undo) = self.space_slip.undo.take() else {
+            return false;
+        };
+        if !undo.at_once {
+            self.space_slip.undo = Some(undo);
             self.space_slip.change = None;
             let _ = self.put_slip_back();
+            return false;
         }
+        let mut back = (*undo.before).clone();
+        back.space_slip.off = self.space_slip.off;
+        back.space_slip.at_once = false;
+        back.process_key_event(undo.key, undo.state);
+        back.space_slip.at_once = self.space_slip.at_once;
+        *self = back;
+        true
     }
 
     /// What the field shows from the first word `undo_space_slip` would put back to the cursor,

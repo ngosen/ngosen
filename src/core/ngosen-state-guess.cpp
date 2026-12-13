@@ -190,6 +190,12 @@ namespace ngosen {
         return diacritics_ != 0 && reportsTextInTime() && s.isValid() && !s.text().empty() && s.cursor() == s.anchor();
     }
 
+    // A key passed on right after the move, as Enter, must not reach the app before the move does, and
+    // the field must take a deletion through its text.
+    bool TypingState::movesSpaceSlipAtOnce() const {
+        return !ngosen::keyOvertakesCommit(host_->field()) && !pageHidesBackspaces() && !cellKeepsOwnText();
+    }
+
     // A key that went back to the word before the Space at once: the field shows that word changed, or,
     // where it no longer shows the word, the key stays where it was typed.
     bool TypingState::moveSpaceSlipAtOnce(ngosen::KeyPress& keyEvent, bool inPreedit) {

@@ -1334,6 +1334,7 @@ namespace ngosen {
         std::optional<std::pair<std::string, std::string>> takeBackSpaceSlip();
         bool                                               fieldShowsWordsBefore() const;
         bool                                               moveSpaceSlipAtOnce(ngosen::KeyPress& keyEvent, bool inPreedit);
+        bool                                               movesSpaceSlipAtOnce() const;
         bool                                               undoSpaceSlipInField(ngosen::KeyPress& keyEvent);
         bool                                               undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent);
         // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.

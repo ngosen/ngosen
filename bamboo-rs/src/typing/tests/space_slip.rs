@@ -175,7 +175,7 @@ fn nothing_moves_with_fixing_off() {
 }
 
 #[test]
-fn a_move_the_field_could_not_take_leaves_the_keys_where_they_were_typed() {
+fn a_move_at_once_the_field_could_not_take_waits_for_the_next_word() {
     let dir = TempDir::new("slip-dropped");
     let store = open(&dir.learned());
     let mut t = fixing(&store);
@@ -185,9 +185,10 @@ fn a_move_the_field_could_not_take_leaves_the_keys_where_they_were_typed() {
     text += &t.take_commit();
     assert!(t.take_change().is_some());
     t.edit_dropped();
+    assert_eq!((text.as_str(), t.preedit()), ("truowc ", "s"));
     assert_eq!(t.undo_space_slip(), None);
     type_all(&mut t, &mut text, "ddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!(text, "trước đi ");
 }
 
 #[test]
@@ -329,8 +330,7 @@ fn a_settings_change_still_lets_a_dropped_move_put_the_key_back() {
     assert!(t.take_change().is_some());
     t.set_suggesting(true);
     t.edit_dropped();
-    type_all(&mut t, &mut text, "ddi ");
-    assert_eq!(text, "truowc sddi ");
+    assert_eq!((text.as_str(), t.preedit()), ("truowc ", "s"));
 }
 
 #[test]

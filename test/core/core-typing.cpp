@@ -552,6 +552,10 @@ namespace {
                 text = typeGuessingInApp(reports, mode, "hoom truowc sddi\t", {.fixStrength = 2, .wide = true, .shippedTable = true});
                 check(isStartsWith(text, "hôm trước đi"), "Space slip: Tab leaves the last word to its own fix" + name, text);
             }
+            text = typeGuessingInApp(reports, mode, "dduowc j", {.shorthand = true, .shippedTable = true});
+            check(text == "được ", "Space slip: a tone key no chat abbreviation starts with goes back at once" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc s", {.shorthand = true, .shippedTable = true});
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a key a chat abbreviation starts with waits" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc s");
             check(text == "trước ", "Space slip: a tone key after the Space goes back at once" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc s\bddi ");
@@ -562,8 +566,8 @@ namespace {
             check(text == "trước đi ", "Space slip: moving at once ends as the next word does" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc sao ", {.pageShows = "prefix"});
             check(text == "prefixtruowc sao ", "Space slip: a key stays after the end of a longer word" + name, text);
-            text = typeGuessingInApp(makeField("dbus", true), mode, "truowc s~\b", {.quirks = {.lagMs = 15}});
-            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: Backspace before a slow field shows the move puts the key back" + name, text);
+            text = typeGuessingInApp(makeField("wayland", true), mode, "truowc s~\b", {.quirks = {.lagMs = 15}});
+            check(text == (mode == ngosen::Mode::Preedit ? "trước" : "truowc s"), "Space slip: Backspace before a slow field shows the move puts the key back" + name, text);
             text = typeGuessingInApp(makeField("wayland", true, "chromium"), mode, "truowc s",
                                      {.quirks = {.keepsOwnText = true, .backspacesShowInReport = true, .textAfterCursor = "\u200b"}});
             check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a cell that keeps its own text keeps the key" + name, text);
@@ -573,8 +577,12 @@ namespace {
             check(text == (mode == ngosen::Mode::Preedit ? "trước" : "truowc s"), "Space slip: Backspace before a field that counts on its copy shows the move" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc s\b", {.pageAt = 8, .pageShows = "prefixtruowc "});
             check(text == "prefixtruowc", "Space slip: Backspace after the page changed the text deletes" + name, text);
-            text = typeGuessingInApp(makeField("dbus", true), mode, "truowc s\b", {.quirks = {.resetsAfterCommit = true}, .keyMs = 300});
+            text = typeGuessingInApp(makeField("wayland", true), mode, "truowc s\b", {.quirks = {.resetsAfterCommit = true}, .keyMs = 300});
             check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: Backspace puts the key back after the app resets" + name, text);
+            text = typeGuessingInApp(makeField("dbus", true, "firefox"), mode, "truowc s~\n", {.quirks = {.lagMs = 15, .showsEnter = true}});
+            check(text == "truowc s\n", "Space slip: no move at once where Enter can reach the app first" + name, text);
+            text = typeGuessingInApp(makeField("dbus", true, "firefox"), mode, "xin truowc ~sddi ", {.quirks = {.lagMs = 15}});
+            check(text == "xin trước đi ", "Space slip: a field slow to show the Space still gets the move once the next word ends" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "truowc s\bddi ");
             check(text == "truowc đi ", "Space slip: a field that shows nothing keeps the key where it was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "biet sao ");

@@ -2294,7 +2294,9 @@ impl BambooEngine {
 
     /// The front end dropped a change before the field showed it.
     pub fn edit_dropped(&mut self) {
-        self.slip_not_shown();
+        if self.slip_not_shown() {
+            return;
+        }
         if let Some(d) = self.diacritics_mut() {
             d.edit_dropped();
         }

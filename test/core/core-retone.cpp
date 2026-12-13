@@ -850,6 +850,9 @@ namespace {
     void testClickKeepsText() {
         const std::string text = toneAfterClickInFirefox("xin tieengf nuwax", 9, 's');
         check(text == "xin tiếng nữa" || text == "xin tiềngs nữa", "a tone key after a click leaves the text before the cursor alone", text);
+        // The text before the click ends with the open word's first letter, which a late copy would also show.
+        const std::string shortWord = toneAfterClickInFirefox("a an", 1, 's');
+        check(shortWord == "á an" || shortWord == "as an", "a click after a word equal to the open word's start leaves the text alone", shortWord);
     }
 
     // Types two lines in Firefox's snap, clicks at the end of the first and types a tone key. Firefox reports

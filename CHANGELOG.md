@@ -40,6 +40,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Bỏ trang lộ trình (`ROADMAP.md`); README không còn trỏ tới nó (#1314).
 - Gõ tắt gõ bằng chữ thường giờ giữ nguyên chữ hoa bạn đã viết: `blackpink` ra `BLACKPINK`, `vn` ra `Việt Nam`
   (trước đây ra `blackpink`, `việt nam`). Gõ `Kg` vẫn ra `Khô gà`, `KG` vẫn ra `KHÔ GÀ`. (#1340)
+- README hướng dẫn bạn sửa `~/.config/fcitx5/profile` để thêm Ngó Sen vào danh sách bộ gõ khi máy không có
+  `fcitx5-configtool`, kèm profile mẫu. `TU-DUNG.md` ghi rõ bạn có thể build Ngó Sen mà không cần Qt hay GTK.
+  Bạn chỉ cần cài thêm nếu muốn có cửa sổ cài đặt. (#1341)
 
 ### Sửa
 

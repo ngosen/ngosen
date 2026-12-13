@@ -1975,6 +1975,24 @@ fn a_near_touch_fix_keeps_the_marks_its_keys_type_without_added_marks() {
     );
 }
 
+#[test]
+fn a_typo_fixed_by_a_touch_keeps_the_mark_its_keys_type_without_added_marks() {
+    let dir = TempDir::new("typo-touch-no-marks");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        adds_marks: false,
+        ..marking()
+    });
+    // The e touched near r: urng types ủng, its hỏi typed by r.
+    assert_eq!(
+        type_touching(&mut t, "ddooi ueng ", &[(7, 'r', 0.9)]),
+        "đôi ủng "
+    );
+    // A fix whose marks no key typed still comes without them.
+    assert_eq!(type_touching(&mut t, "xem phmi ", &[]), "xem phim ");
+}
+
 /// Types `keys` with slip fixing on at margin 4 and offers at `offering`, the key at `at` touched
 /// near `near`; after each key, takes the offer when `take` says so for it. Returns the text and
 /// the offers seen.

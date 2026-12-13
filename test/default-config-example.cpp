@@ -6,6 +6,7 @@
 #include "bamboo-core.h"
 #include "ngosen-config.h"
 #include "ngosen-migration.h"
+#include "ngosen-strings.h"
 
 #include <fcitx-config/rawconfig.h>
 
@@ -50,9 +51,12 @@ namespace {
         if (const auto* text = option->valueByPath("Description"))
             comment = "# " + *text + '\n';
         if (const auto choices = option->get("Enum"); choices && choices->hasSubItems()) {
+            // Unquoted: the settings window reads these keys itself and keeps quotation marks.
             std::string list;
-            for (const auto& index : choices->subItems())
-                list += (list.empty() ? "" : ", ") + std::string("\"") + choices->get(index)->value() + '"';
+            for (const auto& index : choices->subItems()) {
+                const auto& value = choices->get(index)->value();
+                list += (list.empty() ? "" : " | ") + (value.empty() ? std::string("(empty)") : value);
+            }
             comment += "# Values: " + list + '\n';
         }
         return comment;
@@ -99,16 +103,24 @@ namespace {
         out << "# Every key of ~/.config/fcitx5/conf/ngosen.conf with the value a new install starts with.\n"
                "# Written by test/default-config-example.cpp from the code's defaults; run that test with\n"
                "# NGOSEN_RECORD_UPDATE=1 after changing an option.\n"
-               "# Some keys are state Ngó Sen keeps for itself, such as SettingsVersion.\n";
+               "# Some keys are state Ngó Sen keeps for itself, such as SettingsVersion. AnnouncedVersion is\n"
+               "# left out: without it, Ngó Sen shows what is new in this release once.\n";
+        // fcitx5 reads a key list only as numbered entries in its own section, empty or not.
+        const auto isList = [&description](const std::string& key) {
+            const auto* type = description.valueByPath("ngosenConfig/" + key + "/Type");
+            return type != nullptr && isStartsWith(*type, "List|");
+        };
         for (const auto& key : values.subItems()) {
             const auto item = values.get(key);
-            if (!item->hasSubItems())
+            if (!item->hasSubItems() && !isList(key) && key != "AnnouncedVersion")
                 out << '\n' << commentFor(description, key) << key << '=' << quoted(item->value()) << '\n';
         }
         for (const auto& key : values.subItems()) {
             const auto item = values.get(key);
-            if (item->hasSubItems()) {
+            if (item->hasSubItems() || isList(key)) {
                 out << '\n' << commentFor(description, key) << '[' << key << "]\n";
+                if (!item->hasSubItems())
+                    out << "# 0=Control+grave\n";
                 writeSection(out, *item, key + "/");
             }
         }

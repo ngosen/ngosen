@@ -1,22 +1,23 @@
 # Every key of ~/.config/fcitx5/conf/ngosen.conf with the value a new install starts with.
 # Written by test/default-config-example.cpp from the code's defaults; run that test with
 # NGOSEN_RECORD_UPDATE=1 after changing an option.
-# Some keys are state Ngó Sen keeps for itself, such as SettingsVersion.
+# Some keys are state Ngó Sen keeps for itself, such as SettingsVersion. AnnouncedVersion is
+# left out: without it, Ngó Sen shows what is new in this release once.
 
 # Mode
-# Values: "OFF", "Sen", "Preedit"
+# Values: OFF | Sen | Preedit
 Mode=Sen
 
 # Input Method
-# Values: "Telex", "VNI", "Telex + VNI", "Telex + VNI + VIQR", "VIQR", "Microsoft layout", "VNI Bàn phím tiếng Pháp", "Custom"
+# Values: Telex | VNI | Telex + VNI | Telex + VNI + VIQR | VIQR | Microsoft layout | VNI Bàn phím tiếng Pháp | Custom
 InputMethod=Telex
 
 # Output Charset
-# Values: "Unicode", "BKHCM 1", "BKHCM 2", "NCR Decimal", "NCR Hex", "TCVN3 (ABC)", "UTF-8", "Unicode C string Decimal", "Unicode C string Hex", "Unicode tổ hợp", "VIQR", "VISCII", "VNI Windows", "VPS", "Vietware Full", "Vietware X", "Windows 1258 codepage"
+# Values: Unicode | BKHCM 1 | BKHCM 2 | NCR Decimal | NCR Hex | TCVN3 (ABC) | UTF-8 | Unicode C string Decimal | Unicode C string Hex | Unicode tổ hợp | VIQR | VISCII | VNI Windows | VPS | Vietware Full | Vietware X | Windows 1258 codepage
 OutputCharset=Unicode
 
 # Switch Applies To
-# Values: "All apps", "Each app"
+# Values: All apps | Each app
 ToggleScope="All apps"
 
 VietnameseOn=True
@@ -27,35 +28,27 @@ LearningAnnounced=False
 
 ChatShorthandAnnounced=False
 
-AnnouncedVersion=
-
-# Cycle Mode Hotkey
-CycleModeKey=
-
-# Convert Selected Text Hotkey
-ConvertKey=
-
 # Convert From
-# Values: "Unicode", "BKHCM 1", "BKHCM 2", "NCR Decimal", "NCR Hex", "TCVN3 (ABC)", "UTF-8", "Unicode C string Decimal", "Unicode C string Hex", "Unicode tổ hợp", "VIQR", "VISCII", "VNI Windows", "VPS", "Vietware Full", "Vietware X", "Windows 1258 codepage"
+# Values: Unicode | BKHCM 1 | BKHCM 2 | NCR Decimal | NCR Hex | TCVN3 (ABC) | UTF-8 | Unicode C string Decimal | Unicode C string Hex | Unicode tổ hợp | VIQR | VISCII | VNI Windows | VPS | Vietware Full | Vietware X | Windows 1258 codepage
 ConvertFrom="TCVN3 (ABC)"
 
 # Convert To
-# Values: "Unicode", "BKHCM 1", "BKHCM 2", "NCR Decimal", "NCR Hex", "TCVN3 (ABC)", "UTF-8", "Unicode C string Decimal", "Unicode C string Hex", "Unicode tổ hợp", "VIQR", "VISCII", "VNI Windows", "VPS", "Vietware Full", "Vietware X", "Windows 1258 codepage"
+# Values: Unicode | BKHCM 1 | BKHCM 2 | NCR Decimal | NCR Hex | TCVN3 (ABC) | UTF-8 | Unicode C string Decimal | Unicode C string Hex | Unicode tổ hợp | VIQR | VISCII | VNI Windows | VPS | Vietware Full | Vietware X | Windows 1258 codepage
 ConvertTo=Unicode
 
 # Letter Case
-# Values: "Keep", "UPPER CASE", "lower case", "Sentence case", "Title Case"
+# Values: Keep | UPPER CASE | lower case | Sentence case | Title Case
 ConvertCase=Keep
 
 # Remove Diacritics
 ConvertStripDiacritics=False
 
 # Type w to Produce ư
-# Values: "Disabled", "Non-Start", "Everywhere"
+# Values: Disabled | Non-Start | Everywhere
 W2U=Non-Start
 
 # Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư
-# Values: "Disabled", "Non-Start", "Everywhere"
+# Values: Disabled | Non-Start | Everywhere
 BracketTransform=Disabled
 
 # Enable Macro
@@ -71,7 +64,7 @@ ChatShorthand=True
 ChatShorthandInTerminals=False
 
 # Key to Keep the Word as Typed
-# Values: "Disabled", "Shift", "Ctrl", "Alt"
+# Values: Disabled | Shift | Ctrl | Alt
 LockWordModifier=Ctrl
 
 # Auto capitalize after sentence-ending punctuation (. ! ? Enter)
@@ -104,7 +97,7 @@ FixTypos=True
 WideFixing=False
 
 # How boldly to fix
-# Values: "Cautious", "Medium", "Strong"
+# Values: Cautious | Medium | Strong
 GuessFixStrength=Cautious
 
 # Guess in terminals too
@@ -117,11 +110,11 @@ GuessSayings=False
 LearnDiacritics=True
 
 # Keep a word as typed once put back
-# Values: "Once", "Two times", "Three times"
+# Values: Once | Two times | Three times
 KeepAfter="Two times"
 
 # Phrase suggestions
-# Values: "Off", "2 words", "3 words (experimental)"
+# Values: Off | 2 words | 3 words (experimental)
 WordPhrases="2 words"
 
 # Suggest emoji while typing
@@ -137,19 +130,19 @@ EmojiBuiltinWords=False
 EnglishEmojiKeywords=True
 
 # Put a picked emoji
-# Values: "After the word", "Instead of the word"
+# Values: After the word | Instead of the word
 EmojiPlacement="After the word"
 
 # Offer emoji
-# Values: "After each word", "At the end of a sentence"
+# Values: After each word | At the end of a sentence
 EmojiOfferAt="At the end of a sentence"
 
 # Keys to pick an emoji
-# Values: "; the first, Tab the second", "Tab the first, ; the second", "; the first", "Tab the first", "Tab numbers them, then a digit"
+# Values: ; the first, Tab the second | Tab the first, ; the second | ; the first | Tab the first | Tab numbers them, then a digit
 EmojiPickKeys="; the first, Tab the second"
 
 # Most emoji shown
-# Values: "1", "2", "3", "4", "5"
+# Values: 1 | 2 | 3 | 4 | 5
 EmojiShown=5
 
 # Auto Restore Invalid Words
@@ -184,11 +177,11 @@ FoldReplayReplacement=True
 WaitSurroundingMinPerKeyMs=8
 
 # Tray Icon Size
-# Values: "Normal", "Large"
+# Values: Normal | Large
 TrayIconSize=Normal
 
 # Tray Icon Shows
-# Values: "Colour icon", "V / E", "vi / en", "Custom image"
+# Values: Colour icon | V / E | vi / en | Custom image
 TrayIconKind="Colour icon"
 
 # Tray image for Vietnamese
@@ -273,23 +266,23 @@ EnableMacroInOffMode=False
 ModeOrder=Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim
 
 # Time Format ($TIME in macro)
-# Values: "%H:%M", "%H:%M:%S", "%I:%M:%S %p", "%I:%M %p", ""
+# Values: %H:%M | %H:%M:%S | %I:%M:%S %p | %I:%M %p | (empty)
 TimeFormat=%H:%M
 
 # Date Format ($DATE in macro)
-# Values: "%d/%m/%Y", "%m/%d/%Y", "%Y-%m-%d", "%d/%m/%y", "%y-%m-%d", ""
+# Values: %d/%m/%Y | %m/%d/%Y | %Y-%m-%d | %d/%m/%y | %y-%m-%d | (empty)
 DateFormat=%d/%m/%Y
 
 # Icon Color
-# Values: "Auto", "Light", "Dark"
+# Values: Auto | Light | Dark
 IconTheme=Auto
 
 # Interface Language
-# Values: "Vietnamese", "English"
+# Values: Vietnamese | English
 UiLanguage=Vietnamese
 
 # Settings Window
-# Values: "Auto", "Qt", "GTK"
+# Values: Auto | Qt | GTK
 SettingsToolkit=Auto
 
 # Switch Between English and Vietnamese
@@ -302,3 +295,11 @@ SettingsToolkit=Auto
 # Mode Menu Hotkey
 [ModeMenuKey]
 0=grave
+
+# Cycle Mode Hotkey
+[CycleModeKey]
+# 0=Control+grave
+
+# Convert Selected Text Hotkey
+[ConvertKey]
+# 0=Control+grave

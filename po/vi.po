@@ -569,8 +569,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.15: Đoán dấu adds marks to words typed without them, word suggestions, and chat abbreviations. See What's new for more."
-msgstr "Version 1.15: Đoán dấu thêm dấu cho chữ gõ không dấu, gợi ý chữ khi gõ, và gõ tắt khi chat. Xem thêm ở trang Có gì mới."
+msgid "Version 1.16: bring your macros over from Unikey, EVKey or ibus-bamboo, or save them to a file those open. See What's new for more."
+msgstr "Version 1.16: mang gõ tắt từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc lưu ra tệp mà các bộ gõ đó mở được. Xem thêm ở trang Có gì mới."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -2182,6 +2182,14 @@ msgstr "Emoji trong app bạn chọn"
 #: settings-gui/core/whats_new_content.py
 msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as usual. Left alone for 4 seconds, the list hides."
 msgstr "Gợi ý emoji mặc định tắt, muốn bật cho app nào thì bấm ` rồi w trong app đó. Bấm Tab để đánh số emoji, rồi bấm số để chọn; trước khi bấm Tab, phím số gõ như thường. Không thao tác trong 4 giây thì danh sách ẩn đi."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Macros from Unikey and EVKey"
+msgstr "Gõ tắt từ Unikey và EVKey"
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Macros page, Add from a file… brings in the macros you had in Unikey, EVKey or ibus-bamboo, and Save to a file… writes a file those three open. A macro you already have keeps its text unless you pick Use the File's Text, and Undo puts the table back as it was."
+msgstr "Ở trang Gõ tắt, Thêm từ tệp… mang gõ tắt bạn đã có trong Unikey, EVKey hoặc ibus-bamboo sang, còn Lưu ra tệp… ghi ra tệp mà ba bộ gõ đó mở được. Gõ tắt bạn đã có thì giữ nghĩa của bạn, trừ khi bạn chọn Dùng nghĩa trong tệp; Hoàn tác trả bảng về như trước."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks as you type"

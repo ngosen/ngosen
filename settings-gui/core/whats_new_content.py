@@ -17,6 +17,17 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.16",
+        "title": N_("Macros from Unikey and EVKey"),
+        "how": N_(
+            "On the Macros page, Add from a file… brings in the macros you had in Unikey, EVKey or"
+            " ibus-bamboo, and Save to a file… writes a file those three open. A macro you already have"
+            " keeps its text unless you pick Use the File's Text, and Undo puts the table back as it was."
+        ),
+        "example": "",
+        "target": ("page", "macros"),
+    },
+    {
         "version": "1.15",
         "title": N_("Marks as you type"),
         "how": N_(

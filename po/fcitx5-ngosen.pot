@@ -484,7 +484,7 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.15: Đoán dấu adds marks to words typed without them, word suggestions, and chat abbreviations. See What's new for more."
+msgid "Version 1.16: bring your macros over from Unikey, EVKey or ibus-bamboo, or save them to a file those open. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -1827,6 +1827,14 @@ msgstr ""
 
 #: settings-gui/core/whats_new_content.py
 msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as usual. Left alone for 4 seconds, the list hides."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Macros from Unikey and EVKey"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Macros page, Add from a file… brings in the macros you had in Unikey, EVKey or ibus-bamboo, and Save to a file… writes a file those three open. A macro you already have keeps its text unless you pick Use the File's Text, and Undo puts the table back as it was."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

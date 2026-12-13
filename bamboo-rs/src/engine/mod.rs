@@ -2620,7 +2620,7 @@ impl BambooEngine {
     /// Takes back text of the last commit to type on, as Backspace right after it does: a
     /// macro's text stays the macro's.
     pub fn reopen_committed(&mut self, text: &str) {
-        self.forget_committed();
+        self.forget_slips();
         let (from_macro, from_abbreviation) =
             (self.last_commit_macro, self.last_commit_abbreviation);
         let expanded = !text.is_empty() && self.expanded_from == text;
@@ -2678,7 +2678,7 @@ impl BambooEngine {
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {
-        self.forget_committed();
+        self.forget_slips();
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
         if self.taken_back.as_deref() != Some(text) {

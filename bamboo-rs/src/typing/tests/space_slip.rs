@@ -268,3 +268,14 @@ fn settings_changed_since_a_move_cannot_put_it_back() {
     });
     assert_eq!(t.undo_space_slip(), None);
 }
+
+#[test]
+fn rebuilding_the_preedit_ends_the_undo() {
+    let dir = TempDir::new("slip-rebuild");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    t.rebuild("test");
+    assert_eq!(t.undo_space_slip(), None);
+}

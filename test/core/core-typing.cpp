@@ -308,7 +308,7 @@ namespace {
         bool                                             guess       = true;
         std::optional<bool>                              fix;                          // fixing typos; follows guess when unset
         bool                                             wide                 = false; // fixing words two or three keys off
-        bool                                             freeMarking          = true;
+        bool                                             freeMarking          = true;  // a mark key may come anywhere in the word
         bool                                             ddFree               = true;  // dd gives đ outside Vietnamese words
         bool                                             macrosOn             = true;  // the user's own macros
         bool                                             inTerminals          = false;

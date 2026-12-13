@@ -1935,3 +1935,20 @@ fn a_word_a_near_touch_nearly_fixed_is_not_learned() {
         );
     }
 }
+
+#[test]
+fn a_near_touch_fix_keeps_the_marks_its_keys_type_without_added_marks() {
+    let dir = TempDir::new("slip-no-marks");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        adds_marks: false,
+        ..marking()
+    });
+    t.set_slip_fixing(Some(4.0));
+    // The i touched at the very edge of o: oong types ông, marks and all.
+    assert_eq!(
+        type_touching(&mut t, "nghe iong ", &[(5, 'o', 1.0)]),
+        "nghe ông "
+    );
+}

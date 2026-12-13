@@ -2255,6 +2255,7 @@ impl Diacritics {
             .filter(|_| self.fix_margin.is_some() && !slipped && !mark_key_apart)
             .filter(|_| !run.learned_only(word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
+        let mut near_marks = false;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
             _ if as_typed || meant_plain || kept || self.changes_nothing => run.push_as_typed(word),
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
@@ -2290,6 +2291,9 @@ impl Diacritics {
                 if fix.is_some_and(|f| f.margin >= 0.0 && f.margin < margin) {
                     self.slip_close.push(self.typed.len());
                 }
+                // The keys near the ones typed typed the fix's marks, so it keeps them even where
+                // Đoán dấu adds none.
+                near_marks = run.last_fix() == run.len().checked_sub(1);
             }
             (Some(keys), _) => run.push_either(word, keys),
             _ => run.push(word),
@@ -2301,7 +2305,8 @@ impl Diacritics {
         }
         self.began.push(self.word_since.unwrap_or(now));
         self.reopened_since = None;
-        let marked = without_diacritics(word) != word
+        let marked = near_marks
+            || without_diacritics(word) != word
             || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys));
         if marked {
             self.typed_marks.push(self.typed.len());

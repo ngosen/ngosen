@@ -305,7 +305,8 @@ namespace {
         bool                                             doubleSpace = false;
         int                                              fixStrength = 0;
         bool                                             guess       = true;
-        std::optional<bool>                              fix; // fixing typos; follows guess when unset
+        std::optional<bool>                              fix;                          // fixing typos; follows guess when unset
+        bool                                             wide                 = false; // fixing words two or three keys off
         bool                                             inTerminals          = false;
         bool                                             shorthand            = false;
         bool                                             shorthandInTerminals = false;
@@ -332,6 +333,7 @@ namespace {
         FakeResources resources;
         resources.mutableOptions().guessDiacritics          = run.guess;
         resources.mutableOptions().fixTypos                 = run.fix.value_or(run.guess);
+        resources.mutableOptions().wideFixing               = run.wide;
         resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
         resources.mutableOptions().guessFixStrength         = run.fixStrength;
         resources.mutableOptions().guessInTerminals         = run.inTerminals;
@@ -512,6 +514,10 @@ namespace {
             check(text == "người ", "Fixing typos alone keeps the marks the keys typed" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi \b ", {.guess = false, .fix = true});
             check(text == "toi go phmi ", "Fixing typos alone: Backspace right after a fix brings back what was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.wide = true, .shippedTable = true});
+            check(text == "hôm nay là thứ ", "Đoán dấu: wide fixing fixes a word with two keys slipped" + name, text);
+            text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.shippedTable = true});
+            check(text == "hôm nay là rhyws ", "Đoán dấu: without wide fixing that word stays as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw \b ");
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.

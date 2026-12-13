@@ -366,7 +366,7 @@
     "WideFixing",
     "Boolean",
     "Fix words two or three keys off too (experiment)",
-    "False",
+    "True",
     {}
    ],
    [

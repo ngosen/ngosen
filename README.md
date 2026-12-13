@@ -578,16 +578,18 @@ Nếu profile có bộ gõ khác như Mozc hoặc có hai bàn phím, lấy tên
 Đặt `DefaultIM=ngosen` trong chính `[Groups/G]` đó.
 
 Bật lại bằng `fcitx5 -d`. Trên KDE Wayland, đăng xuất rồi đăng nhập lại. Nếu bạn vừa thêm Ngó Sen vào group có
-sẵn, fcitx5 khởi động ở bộ gõ đầu group. Bấm vào ô chữ trong app rồi bấm phím bật của fcitx5 (mặc định
-`Ctrl+Space`). fcitx5 sẽ chuyển sang Ngó Sen vì bạn đã đặt `DefaultIM=ngosen`.
+sẵn, fcitx5 khởi động ở bộ gõ đầu group. Bấm vào ô chữ trong app và xem biểu tượng bộ gõ. Nếu ô chữ chưa dùng
+Ngó Sen, bấm phím bật của fcitx5 (mặc định `Ctrl+Space`). fcitx5 sẽ chuyển sang Ngó Sen vì bạn đã đặt
+`DefaultIM=ngosen`. Nếu ô chữ đang dùng Ngó Sen thì đừng bấm, vì phím đó sẽ chuyển về bàn phím.
 
 Chạy `ngosen-check --settings` để xem phím chuyển Anh/Việt ở khoá `ToggleKey`. Cài mới dùng `Ctrl+Shift`.
 
-Nếu chưa gõ ra tiếng Việt, trước hết xem biểu tượng bộ gõ có đang là Ngó Sen không. Bấm thử phím chuyển
-Anh/Việt vì Ngó Sen có thể đang ở tiếng Anh. Nếu vẫn không gõ được hoặc `Name=ngosen` biến mất khỏi profile
-sau khi fcitx5 thoát, fcitx5 không nạp được addon Ngó Sen. Chạy `fcitx5 -r` trong terminal và tìm dòng nhắc
-tới `ngosen` trong log. Trên KDE Wayland, xem log phiên đăng nhập, chẳng hạn bằng `journalctl --user -b`.
-Lỗi thường do cài vào prefix khác `/usr` hoặc sai thư mục lib. Xem bước dựng trong [TU-DUNG.md](TU-DUNG.md).
+Nếu chưa gõ ra tiếng Việt, chạy `ngosen-check`. Lệnh này báo bước thiết lập còn thiếu, chẳng hạn app chưa được
+đặt biến môi trường để dùng fcitx5. Rồi bấm thử phím chuyển Anh/Việt vì Ngó Sen có thể đang ở tiếng Anh.
+Nếu `Name=ngosen` biến mất khỏi profile sau khi fcitx5 thoát hoặc log báo lỗi nạp `ngosen`, fcitx5 không nạp
+được addon. Chạy `fcitx5 -r` trong terminal để xem log. Trên KDE Wayland, xem log phiên đăng nhập, chẳng hạn
+bằng `journalctl --user -b`. Lỗi thường do cài vào prefix khác `/usr` hoặc sai thư mục lib. Xem bước dựng
+trong [TU-DUNG.md](TU-DUNG.md).
 
 <a id="khac-phuc-su-co"></a>
 <a id="lỗi-thường-gặp"></a>

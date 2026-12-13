@@ -476,16 +476,17 @@ with `Name=ngosen` and an empty `Layout=`, where `N` is the next number in that 
 `DefaultIM=ngosen` in that `[Groups/G]` section.
 
 Start fcitx5 again with `fcitx5 -d`, or on KDE Wayland log out and back in. If you added Ngó Sen to an
-existing group, fcitx5 starts on the group's first input method: click into a text field and press
-fcitx5's trigger key (Ctrl+Space by default), which turns on `DefaultIM`, now Ngó Sen.
+existing group, fcitx5 starts on the group's first input method: click into a text field, and if the input
+method icon does not show Ngó Sen, press fcitx5's trigger key (Ctrl+Space by default), which turns on
+`DefaultIM`, now Ngó Sen. If it already shows Ngó Sen, do not press it: it switches back to the keyboard.
 
 `ngosen-check --settings` shows the English/Vietnamese switch key under `ToggleKey`; a new install uses
 Ctrl+Shift.
 
-If Vietnamese does not type, first check that the input method icon shows Ngó Sen and press the
-English/Vietnamese switch key: Ngó Sen may be in English. If it still does not type, or `Name=ngosen` is
-gone from the profile after fcitx5 exits, fcitx5 could not load Ngó Sen. Look for lines about `ngosen` in
-fcitx5's log: run `fcitx5 -r` in a terminal, or on KDE Wayland read the session log, for example with `journalctl --user -b`.
+If Vietnamese does not type, run `ngosen-check`: it reports setup steps still missing, such as the
+environment variables that make apps use fcitx5. Then press the English/Vietnamese switch key, since Ngó Sen
+may be in English. If `Name=ngosen` is gone from the profile after fcitx5 exits, or the log reports an
+error loading `ngosen`, fcitx5 could not load the addon. Read the log: run `fcitx5 -r` in a terminal, or on KDE Wayland read the session log, for example with `journalctl --user -b`.
 The usual cause is an install under a prefix other than `/usr` or to the wrong lib directory; see the build
 steps in [TU-DUNG.md](TU-DUNG.md).
 

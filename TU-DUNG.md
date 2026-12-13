@@ -30,9 +30,10 @@ Build Ngó Sen không cần Qt hay GTK. Khi cài, tệp Python của cửa sổ 
 Thiếu thư viện giao diện, bạn vẫn gõ được và vẫn chạy được `ngosen-check`. Lúc đó, `fcitx5-ngosen-settings`
 chỉ báo đường dẫn tới file config.
 
-Cửa sổ cài đặt khác với module để app gõ được: app GTK và Qt gõ qua `fcitx5-gtk` và `fcitx5-qt`, còn app
-Wayland gốc như foot thì không cần. Cài gói nào tuỳ app bạn dùng:
-`sudo pacman -S --needed fcitx5-gtk fcitx5-qt`.
+Cửa sổ cài đặt khác với module để app gõ được. App GTK và Qt trên X11 hoặc XWayland gõ qua `fcitx5-gtk` và
+`fcitx5-qt`. App Wayland gốc chạy trên compositor hỗ trợ giao thức nhập liệu (Sway, Hyprland,
+KDE Wayland) thường không cần các module này. Chỉ cài gói cho loại app bạn dùng, ví dụ
+`sudo pacman -S --needed fcitx5-gtk`.
 
 Muốn mở cửa sổ cài đặt thì chạy một trong hai lệnh dưới đây.
 
@@ -55,6 +56,8 @@ sudo cmake --install build
 ```
 
 Trên Fedora và openSUSE dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
+Trên Debian và Ubuntu dùng `-DCMAKE_INSTALL_LIBDIR=lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)`, vì fcitx5
+ở đó tìm addon trong thư mục như `/usr/lib/x86_64-linux-gnu/fcitx5`.
 
 **4. Máy từng chạy máy chủ nền của Ngó Sen bản cũ:** tắt nó và xoá các tệp nó để lại, vì
 `cmake --install` chỉ thêm tệp chứ không xoá. Máy chưa từng cài thì bỏ qua bước này.

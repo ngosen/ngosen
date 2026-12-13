@@ -25,7 +25,7 @@ pub use dictionary::{Dictionary, SaveJob, SyncJob};
 pub use extras::MAX_SAYING_RESTS;
 pub use near::NearPlain;
 pub use personal::{MAX_WEIGHT, Personal};
-pub use run::{Change, Held, MAX_RUN, Reach, Run};
+pub use run::{Change, Held, MAX_RUN, Offer, Reach, Run};
 pub use table::{Error, Table};
 pub use tone::{ToneStyle, stored_spelling};
 pub use typing::{

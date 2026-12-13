@@ -162,7 +162,10 @@ Hoàn tác.
   trong terminal và app X11 cũ qua XIM, bật thêm **Đoán cả trong terminal**. Ở đó Ngó Sen không sửa lại được
   chữ trước nên đoán sai nhiều hơn. Cả hai tính năng học từ chữ bạn gõ để đoán sát cách bạn viết. Xem
   [Đoán chữ học gì](#doan-chu-hoc-gi).
-- **Gõ tắt (macro):** tự theo chữ hoa: `ko` → `không` thì gõ `Ko` sẽ ra `Không`.
+- **Gõ tắt (macro):** tự theo chữ hoa: `ko` → `không` thì gõ `Ko` sẽ ra `Không`; gõ chữ thường giữ chữ hoa bạn viết
+  (`blackpink` → `BLACKPINK`). Ở trang **Gõ tắt**, **Thêm từ tệp…** (cửa sổ GTK: **Thêm…**) nhập từ Unikey,
+  EVKey hoặc ibus-bamboo (`ukmacro.txt`, `evkmacro.txt`). **Lưu ra tệp…** (**Lưu…**) lưu danh sách thành tệp mà cả
+  ba bộ gõ đều mở được.
 - **Chữ viết tắt khi chat:** gõ `ko`, `dc`, `cviec` rồi dấu cách hay dấu câu là ra `không`, `được`,
   `công việc`, không cần tự khai gõ tắt. Bật sẵn, và lần đầu bung Ngó Sen báo một lần bằng thông báo của
   desktop. Bung nhầm thì bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó; lần sau chữ ấy vẫn

@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.16.0-1] — 13/12/2026
+Thêm và lưu gõ tắt qua tệp dùng chung với Unikey, EVKey và ibus-bamboo (#1321), gộp chữ viết tắt khi chat vào bảng Gõ tắt (#1315), thêm 13 chữ viết tắt khi chat (#1316), giữ chữ hoa đã lưu khi gõ tắt bằng chữ thường (#1340), sửa chữ khi gõ dấu câu (#1322) và khôi phục gợi ý chữ khi tắt Đoán dấu nhưng vẫn bật Sửa chữ gõ sai (#1331).
+Tải ở [ngosen-1.16.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.16.0-1).
+
 ### Thêm
 
 - Bung chữ viết tắt khi chat có thêm 13 chữ: bth, bthg (bình thường), klq (không liên quan), lsao (làm sao), mqh
@@ -18,9 +22,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Gõ tắt có **Thêm từ tệp…** và **Lưu ra tệp…**: mang danh sách gõ tắt từ Unikey, EVKey hoặc ibus-bamboo
   sang (`ukmacro.txt`, `evkmacro.txt`), hoặc lưu ra tệp mà ba bộ gõ đó mở được. Chữ bạn đã có mà tệp ghi khác thì
   giữ nghĩa của bạn, trừ khi bạn chọn **Dùng nghĩa trong tệp**; **Hoàn tác** trả bảng về như trước. (#1321)
-- Khi bật Sửa chữ gõ sai, Ngó Sen sửa cả chữ có hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại
-  (`rhyws` → `thứ`, `ffuwowhgf` → `trường`, `cswsn` → `cắn`). Chỉ với kiểu gõ Telex. Đây là thử nghiệm, bật sẵn; tắt ở công
-  tắc "Sửa cả chữ trượt 2–3 phím" trong trang Đoán chữ. Ở phần lớn app, chữ bị sửa nhầm thì bấm Backspace ngay sau đó để
+- Thử nghiệm: Sửa chữ gõ sai có thể sửa cả chữ có hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại
+  (`rhyws` → `thứ`, `ffuwowhgf` → `trường`, `cswsn` → `cắn`). Chỉ với kiểu gõ Telex. Mặc định tắt; bật ở công tắc
+  "Sửa cả chữ trượt 2–3 phím" trong trang Đoán chữ. Ở phần lớn app, chữ bị sửa nhầm thì bấm Backspace ngay sau đó để
   lấy lại. (#1328, #1335, #1344)
 - Lõi gõ có thể sửa chữ có thật do chạm lấn sang phím bên cạnh, dựa vào các chữ đứng trước (`tôi đàn` → `tôi đang`,
   `cây đàn` giữ nguyên). Dành cho bàn phím Android, mặc định tắt; bản Linux chưa dùng. (#1339)

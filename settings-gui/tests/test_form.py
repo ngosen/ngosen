@@ -421,7 +421,7 @@ class ModeHintTest(unittest.TestCase):
         self.assertTrue(page.control_for("FixTypos").isChecked())
         self.assertTrue(page.control_for("GuessFixStrength").isVisibleTo(page))
 
-    def test_wide_fixing_starts_on_and_shows_only_with_fixing(self):
+    def test_wide_fixing_starts_off_and_shows_only_with_fixing(self):
         fake = FakeDBusHandler({"FixTypos": "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
         self.addCleanup(page.close)
@@ -430,10 +430,10 @@ class ModeHintTest(unittest.TestCase):
         fake.values["FixTypos"] = "True"
         page.refresh_status()
         self.assertTrue(box.isVisibleTo(page))
-        self.assertTrue(box.isChecked())
-        box.setChecked(False)
+        self.assertFalse(box.isChecked())
+        box.setChecked(True)
         self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["WideFixing"], "False")
+        self.assertEqual(fake.values["WideFixing"], "True")
 
     def test_a_saved_off_shows_as_the_sen_it_types(self):
         fake = FakeDBusHandler({"Mode": "OFF"})

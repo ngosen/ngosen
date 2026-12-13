@@ -569,8 +569,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.15: Đoán dấu adds marks to words typed without them, word suggestions, and chat abbreviations. See What's new for more."
-msgstr "Version 1.15: Đoán dấu thêm dấu cho chữ gõ không dấu, gợi ý chữ khi gõ, và gõ tắt khi chat. Xem thêm ở trang Có gì mới."
+msgid "Version 1.16: You can now import macro files from Unikey, EVKey, or ibus-bamboo and save files all three can open. See What's new for more."
+msgstr "Version 1.16: Bạn có thể thêm gõ tắt từ tệp của Unikey, EVKey hoặc ibus-bamboo và lưu tệp mà cả ba bộ gõ đều mở được. Xem thêm ở trang Có gì mới."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -2182,6 +2182,14 @@ msgstr "Emoji trong app bạn chọn"
 #: settings-gui/core/whats_new_content.py
 msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as usual. Left alone for 4 seconds, the list hides."
 msgstr "Gợi ý emoji mặc định tắt, muốn bật cho app nào thì bấm ` rồi w trong app đó. Bấm Tab để đánh số emoji, rồi bấm số để chọn; trước khi bấm Tab, phím số gõ như thường. Không thao tác trong 4 giây thì danh sách ẩn đi."
+
+#: settings-gui/core/whats_new_content.py
+msgid "Import and export macros"
+msgstr "Nhập và lưu gõ tắt"
+
+#: settings-gui/core/whats_new_content.py
+msgid "On the Macros page, click “Add from a file…” (“Add…” in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”. Click “Undo” to restore the previous list."
+msgstr "Ở trang Gõ tắt, bấm “Thêm từ tệp…” (cửa sổ GTK ghi “Thêm…”) để mang danh sách từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc bấm “Lưu ra tệp…” (“Lưu…”) để lưu tệp mà cả ba bộ gõ đều mở được. Nếu tệp ghi nghĩa khác cho chữ đã có, Ngó Sen giữ nghĩa của bạn trừ khi bạn chọn “Dùng nghĩa trong tệp”. Bấm “Hoàn tác” để đưa danh sách về như trước."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks as you type"

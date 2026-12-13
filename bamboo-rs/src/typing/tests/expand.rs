@@ -40,7 +40,7 @@ fn an_abbreviation_inside_an_address_or_a_name_stays_as_typed() {
 fn macros_expand_when_a_word_ends() {
     assert_eq!(typed(&mut telex(), "vn "), "vn ");
     let mut t = with_macros(true);
-    assert_eq!(typed(&mut t, "vn "), "việt nam ");
+    assert_eq!(typed(&mut t, "vn "), "Việt Nam ");
     assert_eq!(typed(&mut t, "Vn "), "Việt Nam ");
     assert_eq!(typed(&mut t, "VN."), "VIỆT NAM.");
     assert_eq!(typed(&mut with_macros(false), "VN "), "Việt Nam ");

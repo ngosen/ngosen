@@ -626,11 +626,11 @@ impl BambooEngine {
             text = text.replace("$DATE", &format_time(&self.date_format));
         }
         if self.auto_capitalize_macro {
+            // A key typed in small letters keeps the text as written: BLACKPINK, Việt Nam.
             match determine_macro_case(s) {
-                MacroCase::AllSmall => return text.to_lowercase(),
                 MacroCase::AllCapital => return text.to_uppercase(),
                 MacroCase::Capitalized => return capitalize_first(&text),
-                MacroCase::NoChange => {}
+                MacroCase::AllSmall | MacroCase::NoChange => {}
             }
         }
         text

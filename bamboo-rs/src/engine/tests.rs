@@ -100,7 +100,9 @@ fn test_expand_macro() {
     e.date_format.clear();
     assert_eq!(e.expand_macro("VN", "Việt Nam"), "Việt Nam");
     e.auto_capitalize_macro = true;
-    assert_eq!(e.expand_macro("vn", "Việt Nam"), "việt nam");
+    assert_eq!(e.expand_macro("vn", "Việt Nam"), "Việt Nam");
+    assert_eq!(e.expand_macro("blackpink", "BLACKPINK"), "BLACKPINK");
+    assert_eq!(e.expand_macro("kg", "khô gà"), "khô gà");
     assert_eq!(e.expand_macro("VN", "việt nam"), "VIỆT NAM");
     assert_eq!(e.expand_macro("Vn", "Việt Nam"), "Việt Nam");
     assert_eq!(e.expand_macro("Ko", "không"), "Không");

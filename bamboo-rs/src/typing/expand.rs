@@ -24,8 +24,8 @@ pub struct Macros {
 impl Macros {
     /// Takes key and text pairs. Of keys that differ only in case, one in small letters wins,
     /// else the first. `$TIME` and `$DATE` in a text become the time and date. With
-    /// `capitalize`, as the Linux addon has by default, the text takes the case the key was typed
-    /// in: "vn" gives "việt nam", "Vn" "Việt Nam" and "VN" "VIỆT NAM".
+    /// `capitalize`, as the Linux addon has by default, a key typed with capitals sets the case of
+    /// the text: "vn" gives "Việt Nam" as written, "Kg" "Khô gà" and "VN" "VIỆT NAM".
     pub fn new<K, T>(pairs: impl IntoIterator<Item = (K, T)>, capitalize: bool) -> Macros
     where
         K: Into<String>,

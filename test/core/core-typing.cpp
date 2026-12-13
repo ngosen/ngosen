@@ -560,6 +560,13 @@ namespace {
             check(text == "việc ", "Space slip: a final consonant after the Space goes back at once" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc sddi ");
             check(text == "trước đi ", "Space slip: moving at once ends as the next word does" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sao ", {.pageShows = "prefix"});
+            check(text == "prefixtruowc sao ", "Space slip: a key stays after the end of a longer word" + name, text);
+            text = typeGuessingInApp(makeField("dbus", true), mode, "truowc s~\b", {.quirks = {.lagMs = 15}});
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: Backspace before a slow field shows the move puts the key back" + name, text);
+            text = typeGuessingInApp(makeField("wayland", true, "chromium"), mode, "truowc s",
+                                     {.quirks = {.keepsOwnText = true, .backspacesShowInReport = true, .textAfterCursor = "\u200b"}});
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a cell that keeps its own text keeps the key" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "truowc s\bddi ");
             check(text == "truowc đi ", "Space slip: a field that shows nothing keeps the key where it was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "biet sao ");

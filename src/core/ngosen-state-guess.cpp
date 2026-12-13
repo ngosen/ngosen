@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "ngosen-app-quirks.h"
+#include "ngosen-clock.h"
 #include "ngosen-log.h"
 #include "ngosen-state.h"
 #include "ngosen-strings.h"
@@ -205,7 +206,7 @@ namespace ngosen {
         const std::string      old     = spelledAtWordEnd(std::string(texts.substr(0, oldSize)));
         const std::string      moved   = spelledAtWordEnd(std::string(texts.substr(oldSize)));
         const Surrounding      s       = host_->surrounding();
-        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, old, false)) {
+        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, old, false) || followsLetterInField(old)) {
             NGOSEN_INFO("Space slip: kept as typed, the field no longer shows the word");
             EngineEditDropped(engine);
             return false;
@@ -226,6 +227,8 @@ namespace ngosen {
         lastWord_.clear();
         droppedWord_.clear();
         changedEarlierWords_ = true;
+        slipNotShownYet_     = old;
+        slipMovedAtUs_       = ngosen::monotonicUs();
         NGOSEN_INFO("Space slip: moved at once");
         return true;
     }
@@ -241,7 +244,11 @@ namespace ngosen {
             return std::nullopt;
         const std::string moved = spelledAtWordEnd(shown.get());
         const Surrounding s     = host_->surrounding();
-        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, moved, false))
+        // A slow app may not show the move yet; it still applies the edits in the order sent.
+        constexpr uint64_t MoveShownUs = 250000;
+        const bool notShownYet = !slipNotShownYet_.empty() && ngosen::monotonicUs() - slipMovedAtUs_ < MoveShownUs && s.isValid() && endsBeforeCursor(s, slipNotShownYet_, false);
+        slipNotShownYet_.clear();
+        if (!s.isValid() || s.cursor() != s.anchor() || (!endsBeforeCursor(s, moved, false) && !notShownYet))
             return std::nullopt;
         const UniqueCPtr<char> pulled(EngineUndoSpaceSlip(bambooEngine_.handle()));
         const std::string_view change = pulled ? pulled.get() : "";

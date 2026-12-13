@@ -21,6 +21,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trang Đoán chữ có thêm công tắc thử nghiệm "Sửa cả chữ trượt 2–3 phím", mặc định tắt: khi bật, Ngó Sen sửa cả chữ có
   hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại (`rhyws` → `thứ`, `ffuwowhgf` → `trường`). Chỉ với
   kiểu gõ Telex. (#1328)
+- Lõi gõ có thể sửa chữ có thật do chạm lấn sang phím bên cạnh, dựa vào các chữ đứng trước (`tôi đàn` → `tôi đang`,
+  `cây đàn` giữ nguyên). Dành cho bàn phím Android, mặc định tắt; bản Linux chưa dùng. (#1339)
 
 ### Thay đổi
 

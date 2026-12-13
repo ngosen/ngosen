@@ -316,6 +316,16 @@ fn touched_slips(keys: &str, taps: &[Option<Vec<(u8, f64)>>]) -> Vec<(String, Sl
     out
 }
 
+/// The one place where `near` has another key than `typed`, when that is all that differs.
+fn swapped_at(typed: &[u8], near: &[u8]) -> Option<usize> {
+    if typed.len() != near.len() {
+        return None;
+    }
+    let mut differ = (0..typed.len()).filter(|&i| typed[i] != near[i]);
+    let at = differ.next()?;
+    differ.next().is_none().then_some(at)
+}
+
 /// The key strings with two neighbouring keys put back in order, a key two places off put back,
 /// or one key left out. A key typed twice keeps both: `less` is no slip.
 fn swapped_or_stray(keys: &str) -> Vec<(String, Slip)> {
@@ -638,6 +648,13 @@ impl BambooEngine {
             slip.mends = slip.touched && slips.iter().any(|(k, s)| k == keys && s.mends);
         }
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
+        // A touch names every key the finger could have meant: a neighbour on the rows it did not
+        // reach was not meant (`faan` with `f` beside `d` is no tân).
+        if self.taps.len() == keys.len() {
+            slips.retain(|(near, _)| {
+                swapped_at(keys.as_bytes(), near.as_bytes()).is_none_or(|i| self.taps[i].is_none())
+            });
+        }
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
         self.words_of(slips)

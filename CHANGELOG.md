@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Chữ đúng luật ghép vần mà từ điển chưa có, như `xịnh`, nay gõ được: ô chữ vẫn giữ `xinhj`, thanh gợi ý đưa ra
+  `xịnh`; chọn một lần thì bàn phím nhớ và lần sau tự thêm dấu
+  ([#1362](https://github.com/ngosen/ngosen/pull/1362))
 - Trên Android, chữ gõ chạm lệch sát phím bên cạnh được sửa cả khi phím khác cạnh đó cũng ra chữ: `Faan` với `f`
   chạm sát `d` thành `Dân`, không còn kẹt vì `Tân`, `Vân`
   ([#1358](https://github.com/ngosen/ngosen/pull/1358)).

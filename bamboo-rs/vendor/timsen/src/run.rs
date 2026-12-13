@@ -283,6 +283,45 @@ impl<'t> Run<'t> {
         }
     }
 
+    /// A word the table knows, read with a slip that typed it in place of another known word:
+    /// `nearby` are the words that keys near the ones typed would have shown, `raw` its second
+    /// reading as for [`Run::push_either`]. Fixed now, from the words before it only, to the one
+    /// that wins over keeping it by `margin` ([`Typing::fix_marks`] scoring), when fixing is on.
+    /// A word with a capital letter is left as typed: it may be a name. Returns the best fix
+    /// weighed, made or not, so that the input method can tell a close call; `None` when there
+    /// was none to weigh.
+    pub fn push_slip(
+        &mut self,
+        syllable: &str,
+        raw: Option<&str>,
+        nearby: &[Nearby<'_>],
+        margin: f64,
+    ) -> Option<Fix> {
+        match raw {
+            Some(raw) => self.push_either(syllable, raw),
+            None => self.push(syllable),
+        }
+        let at = self.shown.len() - 1;
+        if self.fix_margin.is_none()
+            || self.fixed[at].is_some()
+            || syllable.chars().any(char::is_uppercase)
+        {
+            return None;
+        }
+        let fix = self
+            .typing
+            .fix_marks(self.typing.len() - 1, false, nearby)?;
+        if fix.margin >= margin
+            && let Some(word) = fix_case(syllable, &fix.word)
+        {
+            self.fixed[at] = Some(syllable.to_string());
+            self.pushed[at] = Pushed::Guessed(word);
+            self.readings[at] = None;
+            self.retype_from(at);
+        }
+        Some(fix)
+    }
+
     /// Decides the syllable before the one just pushed once more, when it waits for that.
     fn decide_waiting(&mut self) {
         let Some(Waiting { at, nearby, marks }) = self.waiting.take() else {
@@ -1595,6 +1634,86 @@ mod tests {
         type_marks(&mut run, "gỗ", None, &[("gõ", 1.0)]);
         type_words(&mut run, &["phím"], Reach::Run);
         assert_eq!(run.shown(), strings(&["tôi", "gỗ", "phím"]));
+    }
+
+    /// Pushes a word read with a slip, with the words near its keys, and applies the change.
+    fn type_slip(run: &mut Run, word: &str, nearby: &[(&str, f64)], margin: f64) -> Option<Fix> {
+        let nearby: Vec<Nearby> = (nearby.iter())
+            .map(|&(word, cost)| Nearby {
+                word,
+                cost,
+                keep_bonus: 0.0,
+                later_bonus: 0.0,
+            })
+            .collect();
+        let fix = run.push_slip(word, None, &nearby, margin);
+        if let Some(c) = run.change(false, Reach::LastWord, ToneStyle::New) {
+            assert!(run.apply(&c));
+        }
+        fix
+    }
+
+    // On the fixture, bàn for bạn after "cái" wins by 12.26 at a cost of 1; gỗ for gõ after
+    // "bạn thích" loses by 2.69.
+    #[test]
+    fn a_slip_into_a_known_word_is_fixed_by_the_words_before() {
+        let t = table();
+        let fixing = |t| Run::new(Typing::new(t), 0.99).fixing(Some(FIX_MARGIN));
+        let mut run = fixing(&t);
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        let fix = type_slip(&mut run, "bạn", &[("bàn", 1.0)], 12.0).unwrap();
+        assert_eq!(fix.word, "bàn");
+        assert_eq!(run.shown(), strings(&["cái", "bàn"]));
+        assert_eq!(run.last_fix(), Some(1));
+        let mut run = fixing(&t);
+        type_words(&mut run, &["bạn", "thích"], Reach::LastWord);
+        let fix = type_slip(&mut run, "gõ", &[("gỗ", 1.0)], 0.0).unwrap();
+        assert!(fix.margin < 0.0, "a close call is still reported");
+        assert_eq!(run.shown()[2], "gõ", "the words before favour it");
+        assert_eq!(run.last_fix(), None);
+    }
+
+    #[test]
+    fn a_slip_fix_must_win_by_the_margin_given() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        let fix = type_slip(&mut run, "bạn", &[("bàn", 1.0)], 13.0).unwrap();
+        assert_eq!(fix.word, "bàn");
+        assert_eq!(run.shown(), strings(&["cái", "bạn"]));
+    }
+
+    #[test]
+    fn a_slip_fix_keeps_the_case_and_leaves_capitals_alone() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        assert_eq!(type_slip(&mut run, "Bạn", &[("bàn", 1.0)], 4.0), None);
+        assert_eq!(run.shown(), strings(&["cái", "Bạn"]), "may be a name");
+    }
+
+    #[test]
+    fn no_slip_fix_without_fixing_on_or_near_words() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99);
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        assert_eq!(type_slip(&mut run, "bạn", &[("bàn", 1.0)], 4.0), None);
+        assert_eq!(run.shown(), strings(&["cái", "bạn"]));
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        assert_eq!(type_slip(&mut run, "bạn", &[], 4.0), None);
+        assert_eq!(run.shown(), strings(&["cái", "bạn"]));
+    }
+
+    #[test]
+    fn a_slip_fix_is_undone_like_any_other() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["cái"], Reach::LastWord);
+        type_slip(&mut run, "bạn", &[("bàn", 1.0)], 4.0);
+        assert!(run.undo_fix());
+        let back = run.change(false, Reach::LastWord, ToneStyle::New).unwrap();
+        assert_eq!((back.first, &back.new), (1, &strings(&["bạn"])));
     }
 
     #[test]

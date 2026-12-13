@@ -505,6 +505,8 @@ pub struct BambooEngine {
     /// Whether Đoán dấu also fixes a word it knows that differs from the one meant only in marks.
     pub(crate) fix_marks: bool,
     wide_fixing: bool,
+    /// The margin a word the table knows is fixed by to a word a near touch would have typed.
+    slip_margin: Option<f64>,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
     adds_marks: bool,
@@ -607,6 +609,7 @@ impl BambooEngine {
             private_field: false,
             fix_marks: false,
             wide_fixing: false,
+            slip_margin: None,
             suggesting: false,
             adds_marks: true,
             phrase_words: 0,
@@ -1539,6 +1542,7 @@ impl BambooEngine {
             d.set_mark_keys(method.keys(), method.tone_keys());
             // The keys searched for wide fixing are Telex's.
             d.set_wide(self.wide_fixing && method.name == "Telex");
+            d.set_slip_margin(self.slip_margin);
             let table = d.wide_table();
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
@@ -1587,6 +1591,10 @@ impl BambooEngine {
                 } else {
                     self.raw_text()
                 };
+                if self.slip_margin.is_some() && typed {
+                    let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+                    d.set_slip_near(self.touched_words_near(letters));
+                }
                 d.committed(&s, &keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);
@@ -2135,6 +2143,15 @@ impl BambooEngine {
     /// three keys off, as phone keyboards do. Off until asked for.
     pub fn set_wide_fixing(&mut self, on: bool) {
         self.wide_fixing = on;
+    }
+
+    /// The margin, in timsen's units, by which Đoán dấu fixes a word it knows to the word that a
+    /// touch nearly on another key would have typed (`đàn` to `đang` after `tôi`), from the words
+    /// before it; `None`, the default, for no such fix. It needs fixing on and touches from the
+    /// front end, and leaves alone words with a capital, English and kept words, and words only
+    /// the personal dictionary knows.
+    pub fn set_slip_fixing(&mut self, margin: Option<f64>) {
+        self.slip_margin = margin;
     }
 
     /// Whether Đoán dấu adds marks to words typed without them. Off, it only fixes mistyped

@@ -1906,6 +1906,38 @@ fn test_reopened_word_in_another_tone_style_is_not_kept() {
     }
 }
 
+/// [`commit_dropping`] with the touch of each `key` saying `meant` may have been meant, at `odds`.
+fn commit_tapping(e: &mut BambooEngine, keys: &str, (key, meant, odds): (char, u8, f64)) -> String {
+    e.reset();
+    for c in keys.chars() {
+        if c == key {
+            e.next_tap = Some(vec![(meant, odds)]);
+        }
+        type_keys(e, &c.to_string());
+    }
+    e.drop_kept_tail = true;
+    e.process_key_event(KEY_SPACE, 0);
+    e.pull_commit()
+}
+
+#[test]
+fn test_a_touch_that_makes_the_whole_word_comes_before_splitting_it() {
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    // `y` beside `t`: ngọt was meant, not ngọ then y.
+    assert_eq!(commit_tapping(&mut e, "ngojy", ('y', b't', 0.5)), "ngọt ");
+    assert_eq!(commit_dropping(&mut e, "ngojy").0, "ngọ y ", "no touch");
+    assert_eq!(
+        commit_tapping(&mut e, "ngojy", ('y', b't', 0.01)),
+        "ngọ y ",
+        "far from t"
+    );
+    // A touch that makes no word leaves the split as it was.
+    assert_eq!(
+        commit_tapping(&mut e, "coongty", ('y', b'u', 0.5)),
+        "công ty "
+    );
+}
+
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {
     e.reset();
     type_keys(e, keys);

@@ -1718,6 +1718,12 @@ namespace {
                 text = typeKept("ddky \b.");
                 check(text == "đky.", "chat shorthand: a kept abbreviation opened again keeps its đ" + free + name, text);
             }
+            for (const std::string& keys : {std::string("ddky "), std::string("ddky,")}) {
+                const std::string text = typeGuessingInApp(reports, mode, keys, {.ddFree = false, .shorthand = true, .macros = {{"ddky", "custom"}}, .keptIn = kept});
+                check(text == "đky" + keys.substr(4), "chat shorthand: a kept abbreviation keeps its keys beside a macro of its keys" + name, text);
+            }
+            const std::string takenBack = typeGuessingInApp(reports, mode, "ddky \b.", {.ddFree = false, .shorthand = true});
+            check(takenBack == "đky.", "chat shorthand: an abbreviation taken back keeps its đ at the next word end" + name, takenBack);
             // Keeping it only stops the expansion: a longer token reads as the one that still expands.
             for (const std::string keys : {"ddky42 ", "a0ddky "}) {
                 const std::string asKept = typeGuessingInApp(reports, mode, keys, {.macrosOn = false, .shorthand = true, .keptIn = kept});

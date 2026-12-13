@@ -656,11 +656,16 @@ impl BambooEngine {
     /// Whether `word` is a chat abbreviation the user keeps as typed, which shows as the table
     /// writes it (đky). A macro of the user's own on the keys typed comes first.
     fn kept_abbreviation(&self, word: &str) -> bool {
+        !self.is_own_macro(&self.raw_text()) && self.kept_spelling(word)
+    }
+
+    /// Whether `word`, as shown, is a chat abbreviation the user keeps as typed. One in capitals
+    /// may be a name of its own, as for expansion.
+    fn kept_spelling(&self, word: &str) -> bool {
         matches!(
             determine_macro_case(word),
             MacroCase::AllSmall | MacroCase::Capitalized
-        ) && !self.is_own_macro(&self.raw_text())
-            && self.shorthand.keeps(word)
+        ) && self.shorthand.keeps(word)
     }
 
     /// What the user typed over `word` with often enough. One in capitals is left alone.
@@ -1405,8 +1410,15 @@ impl BambooEngine {
             self.preeditor.reset();
             return (format!("{word}{key}"), true);
         }
-        // A word Backspace opened again has lost its keys; a kept abbreviation stays as shown.
-        let kept = || ends_chat_word(Some(key)) && self.kept_abbreviation(&self.last_spaced_word());
+        // A word Backspace opened again has lost its keys: an abbreviation kept, or given back
+        // this once, stays as shown.
+        let kept = || {
+            let word = self.last_spaced_word();
+            ends_chat_word(Some(key))
+                && (self.kept_abbreviation(&word)
+                    || self.taken_back.as_deref() == Some(word.as_str())
+                        && self.abbreviation_text(&word).is_some())
+        };
         if (has_any_vietnamese_rune(old_text) && self.must_fallback_to_english() && !kept())
             || self.lost_a_letter_of_english_word(old_text)
         {
@@ -2468,7 +2480,7 @@ impl BambooEngine {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
             || self.keep_guard.contains(&shown.to_lowercase())
-            || self.kept_abbreviation(shown)
+            || self.kept_spelling(shown)
             || self.has_stretched_tail(kept, shown)
         {
             return None;

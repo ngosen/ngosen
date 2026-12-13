@@ -970,7 +970,7 @@ pub(super) fn unmarked_first(mut change: Change, typed: &str) -> Option<Change> 
 /// `rule_keys` and tone keys `tone_keys`. A tone letter counts after a vowel, or anywhere when no
 /// syllable begins with it (`lfam`); another rule key counts when it is no letter of a syllable
 /// (`w`, a VNI digit) or repeats one typed before it (`dd`, `aa`).
-fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]) -> bool {
+pub(crate) fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]) -> bool {
     const SPELLED: &str = "abcdeghiklmnopqrstuvxy";
     let keys: Vec<char> = keys.to_lowercase().chars().collect();
     (keys.iter().enumerate()).any(|(i, &c)| {
@@ -1358,6 +1358,24 @@ impl Diacritics {
             .take(tail.chars().count().saturating_sub(1))
             .collect();
         Some((shown, typed, digits))
+    }
+
+    /// The last word the field shows, with the text after it.
+    pub(crate) fn last_shown(&self) -> Option<String> {
+        self.field
+            .last()
+            .map(|(word, after)| format!("{word}{after}"))
+    }
+
+    /// Whether mistyped syllables are fixed in this field.
+    pub fn fixes(&self) -> bool {
+        self.fix_margin.is_some()
+    }
+
+    /// Takes the last word committed out of the run, for the engine to commit another in its
+    /// place. False, changing nothing, when anything but its Space follows it.
+    pub(crate) fn drop_last_word(&mut self) -> bool {
+        self.pop_last_word(false).is_some()
     }
 
     /// Takes the last word committed out of the run for the engine to reopen: the text the field

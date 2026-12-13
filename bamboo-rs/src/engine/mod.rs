@@ -34,6 +34,7 @@ mod nearby;
 mod offered;
 mod packed;
 mod recency;
+mod space_slip;
 mod suggest;
 mod teencode;
 
@@ -402,6 +403,7 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    pub(crate) space_slip: space_slip::SpaceSlip,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -561,6 +563,7 @@ impl BambooEngine {
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
+            space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
             next_tap: None,
             tap_keys: String::new(),
@@ -1454,7 +1457,7 @@ impl BambooEngine {
         (String::new(), true)
     }
 
-    fn encode_text(&self, text: &str) -> String {
+    pub(crate) fn encode_text(&self, text: &str) -> String {
         encode(&self.output_charset, text)
     }
 
@@ -1526,6 +1529,13 @@ impl BambooEngine {
         let picked = std::mem::take(&mut self.commits_pick);
         let correction = std::mem::take(&mut self.commits_correction);
         let kept = self.taken_back.take();
+        let slip_keys = self.raw_text();
+        let keys_typed = typed
+            && !written
+            && !picked
+            && !correction
+            && !self.erase_seen
+            && self.reopened_word.is_none();
         // Backspace emptying the reopened word commits nothing; the word typed next replaces it.
         let reopened = if s.is_empty() {
             None
@@ -1632,6 +1642,8 @@ impl BambooEngine {
             }
             self.diacritics = Some(shared);
         }
+        let keys_typed = keys_typed && !self.made_by_rule(s.trim_end());
+        self.note_committed(&s, &slip_keys, keys_typed);
         self.commit_text = s;
         self.committed_now = true;
         self.forget_taps();
@@ -1902,9 +1914,14 @@ impl BambooEngine {
         self.slip_offerable = false;
         self.revertable = false;
         self.committed_now = false;
+        self.settle_slip();
+        if key_val == KEY_BACKSPACE {
+            self.forget_committed();
+        }
         // Backspace only shows again the start of the word it erases into.
         let opens = self.opens_word();
-        let used = self.handle_key_event(key_val, state);
+        let moved = self.move_slipped_key(key_val, state);
+        let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -1918,6 +1935,13 @@ impl BambooEngine {
             fixing && (self.diacritics.as_ref()).is_some_and(|d| d.can_undo_earlier());
         self.slip_offerable = fixing;
         self.revertable = fixing;
+        if moved.is_some() {
+            // Backspace puts the moved key back first.
+            self.fix_undoable = false;
+            self.earlier_fix_undoable = false;
+            self.slip_offerable = false;
+            self.revertable = false;
+        }
         used
     }
 
@@ -1991,6 +2015,7 @@ impl BambooEngine {
                     d.ended_at_key(Self::types_on(key_val, state));
                 }
             }
+            self.forget_committed();
             return false;
         }
         if key_val == KEY_BACKSPACE {
@@ -2400,11 +2425,12 @@ impl BambooEngine {
     /// second instead.
     /// Whether `pull_field_change` holds a change the field does not show yet.
     pub(crate) fn has_field_change(&self) -> bool {
-        self.diacritics.as_ref().is_some_and(|d| d.has_changes())
+        self.has_slip_change() || self.diacritics.as_ref().is_some_and(|d| d.has_changes())
     }
 
     pub fn pull_field_change(&mut self) -> Option<(String, String)> {
-        let (old, new) = self.diacritics_mut()?.pull_field_change()?;
+        let guessed = self.diacritics_mut().and_then(|d| d.pull_field_change());
+        let (old, new) = self.take_slip_change(guessed)?;
         Some((self.encode_text(&old), self.encode_text(&new)))
     }
 
@@ -2465,6 +2491,7 @@ impl BambooEngine {
         self.picked_from = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
+        self.forget_slips();
         if let Some(d) = self.diacritics_mut() {
             d.reset();
         }
@@ -2587,6 +2614,7 @@ impl BambooEngine {
     /// Takes back text of the last commit to type on, as Backspace right after it does: a
     /// macro's text stays the macro's.
     pub fn reopen_committed(&mut self, text: &str) {
+        self.forget_committed();
         let (from_macro, from_abbreviation) =
             (self.last_commit_macro, self.last_commit_abbreviation);
         let expanded = !text.is_empty() && self.expanded_from == text;
@@ -2644,6 +2672,7 @@ impl BambooEngine {
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {
+        self.forget_committed();
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
         if self.taken_back.as_deref() != Some(text) {

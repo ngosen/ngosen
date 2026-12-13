@@ -1,0 +1,173 @@
+// SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+//
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+//! Space typed one key early or late, so a key of one word lands in the next.
+
+use super::store::{TempDir, open, type_key};
+use super::*;
+
+fn fixing(store: &Store) -> Typing {
+    let mut t = telex();
+    t.set_store(Some(store));
+    t
+}
+
+/// Types `keys` as the Linux addon does, letting a word-ending key drop a kept word's tail.
+fn type_all(t: &mut Typing, text: &mut String, keys: &str) {
+    for c in keys.chars() {
+        t.set_drop_kept_tail(true);
+        type_key(t, text, key_of(c));
+    }
+}
+
+fn typed_with(store: &Store, keys: &str) -> String {
+    let mut text = String::new();
+    type_all(&mut fixing(store), &mut text, keys);
+    text
+}
+
+#[test]
+fn a_tone_key_after_the_space_goes_back_at_once() {
+    let dir = TempDir::new("slip-tone");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    assert_eq!((text.as_str(), t.preedit()), ("trước ", ""));
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "trước đi ");
+}
+
+#[test]
+fn a_final_consonant_after_the_space_goes_back_at_once() {
+    let dir = TempDir::new("slip-final");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "vieej c"), "việc ");
+    assert_eq!(typed_with(&store, "vieej clamf "), "việc làm ");
+}
+
+#[test]
+fn a_hook_after_the_space_goes_back_once_the_next_word_ends() {
+    let dir = TempDir::new("slip-hook");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "nguoif wddi "), "người đi ");
+}
+
+#[test]
+fn a_key_before_the_space_goes_on_once_the_next_word_ends() {
+    let dir = TempDir::new("slip-late");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "lamfv ieecj "), "làm việc ");
+}
+
+#[test]
+fn a_word_left_wrong_takes_the_key_even_from_a_word() {
+    // The word before was wrong, so the key is taken as its own.
+    let dir = TempDir::new("slip-sao");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "truowc sao "), "trước ao ");
+}
+
+#[test]
+fn backspace_right_after_the_key_goes_back_puts_both_back() {
+    let dir = TempDir::new("slip-undo-now");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    assert_eq!((old.as_str(), new.as_str()), ("trước ", "truowc "));
+    assert_eq!(t.preedit(), "s");
+    text.truncate(text.len() - old.len());
+    text += &new;
+    // Taken back once, the word stays as typed.
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+}
+
+/// A field whose front end applies a change only with a commit, as the Linux addon until it
+/// moves keys at once.
+fn moving_as_words_end(store: &Store) -> Typing {
+    let mut t = fixing(store);
+    t.engine.space_slip.at_once = false;
+    t
+}
+
+#[test]
+fn without_moving_at_once_the_key_moves_as_the_next_word_ends() {
+    let dir = TempDir::new("slip-wait");
+    let store = open(&dir.learned());
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    assert_eq!(text, "truowc ");
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "trước đi ");
+    let mut text = String::new();
+    type_all(&mut moving_as_words_end(&store), &mut text, "nguoif wddi ");
+    assert_eq!(text, "người đi ");
+}
+
+#[test]
+fn backspace_right_after_the_next_word_puts_both_back() {
+    let dir = TempDir::new("slip-undo-wait");
+    let store = open(&dir.learned());
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "nguoif wddi ");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    assert_eq!((old.as_str(), new.as_str()), ("người đi ", "nguoif wddi "));
+    assert_eq!(t.preedit(), "");
+
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "lamfv ieecj ");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    assert_eq!((old.as_str(), new.as_str()), ("việc ", "v ieecj "));
+    type_all(&mut t, &mut text, "x");
+    assert_eq!(t.undo_space_slip(), None, "after another key");
+}
+
+#[test]
+fn words_typed_without_marks_stay() {
+    let dir = TempDir::new("slip-plain");
+    let store = open(&dir.learned());
+    for keys in ["biet sao ", "nhieu rau ", "tuan sau ", "dau dau "] {
+        assert_eq!(typed_with(&store, keys), keys);
+    }
+}
+
+#[test]
+fn words_typed_right_stay() {
+    let dir = TempDir::new("slip-right");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "awn sau "), "ăn sau ");
+    assert_eq!(typed_with(&store, "ra xa "), "ra xa ");
+    assert_eq!(typed_with(&store, "tooi sex "), "tôi sẽ ");
+    // A word before that is right keeps its own marks: tồi đi is not what was typed.
+    assert_eq!(typed_with(&store, "tooi fddi "), "tôi fddi ");
+}
+
+#[test]
+fn english_words_stay() {
+    let dir = TempDir::new("slip-english");
+    let store = open(&dir.learned());
+    for keys in ["to see ", "the sun ", "show me "] {
+        assert_eq!(typed_with(&store, keys), keys);
+    }
+}
+
+#[test]
+fn nothing_moves_with_fixing_off() {
+    let dir = TempDir::new("slip-off");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Off,
+        ..Guessing::default()
+    });
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc sddi ");
+    assert_eq!(text, "truowc sddi ");
+}

@@ -497,7 +497,7 @@ pub(crate) fn keys_changed(keys: &str, table: &Table) -> Vec<(String, Slip)> {
 impl BambooEngine {
     /// An engine that types as this one does, with no macros and no Đoán dấu: it shows only what
     /// the keys themselves type.
-    fn typing_alone(&self) -> BambooEngine {
+    pub(super) fn typing_alone(&self) -> BambooEngine {
         let method = self.preeditor.input_method();
         let dictionary = Arc::clone(&self.dictionary);
         let mut alone = BambooEngine::new(method.clone(), dictionary, Arc::default());
@@ -513,7 +513,7 @@ impl BambooEngine {
 
     /// The word in the field once `keys` and a space are typed, lowercase, or None when they
     /// leave anything but one word there.
-    fn word_typed(&mut self, keys: &str) -> Option<String> {
+    pub(super) fn word_typed(&mut self, keys: &str) -> Option<String> {
         self.reset();
         for key in keys.chars().chain([' ']) {
             self.process_key_event(key as u32, 0);

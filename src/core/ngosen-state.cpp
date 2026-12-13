@@ -222,7 +222,8 @@ namespace ngosen {
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
         if (ngosen::key::isBackspace(currentSym) &&
-            (takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) || reopenWordInPreedit(keyEvent)))
+            (undoSpaceSlipInPreedit(keyEvent) || takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) ||
+             reopenWordInPreedit(keyEvent)))
             return;
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
@@ -463,8 +464,8 @@ namespace ngosen {
 
         if (ngosen::key::isBackspace(currentSym) || currentSym == ngosen::key::Return) {
             if (ngosen::key::isBackspace(currentSym)) {
-                if (takeBackPickInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) || restoreDroppedWord(keyEvent) ||
-                    replaceKeysShownAsTyped(keyEvent))
+                if (undoSpaceSlipInField(keyEvent) || takeBackPickInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) ||
+                    restoreDroppedWord(keyEvent) || replaceKeysShownAsTyped(keyEvent))
                     return;
                 dropLetterForBackspace();
             } else {

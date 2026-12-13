@@ -525,6 +525,18 @@ namespace {
             check(text == "hôm nay là rhyws ", "Đoán dấu: without wide fixing that word stays as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw \b ");
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi ");
+            check(text == "trước đi ", "Space slip: a tone key typed after the Space goes back once the next word ends" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi ");
+            check(text == "người đi ", "Space slip: a hook typed after the Space goes back once the next word ends" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi \b");
+            check(text == "truowc sddi ", "Space slip: Backspace right after puts both words back as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi \b\b");
+            check(text == "truowc sddi", "Space slip: the Backspace after that one deletes" + name, text);
+            text = typeGuessingInApp(makeField("wayland", false), mode, "truowc sddi ");
+            check(text == "truowc sddi ", "Space slip: a field that shows nothing keeps the words as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "biet sao ");
+            check(text == "biet sao ", "Space slip: words typed without marks stay" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.
             for (const auto& [strength, fixed] : {std::pair{0, "ta cno. toi gõ ggo "}, {1, "ta có. toi gõ ggo "}, {2, "ta có. toi gõ gõ "}}) {
                 text = typeGuessingInApp(reports, mode, "ta cno. toi go ggo ", {.fixStrength = strength});

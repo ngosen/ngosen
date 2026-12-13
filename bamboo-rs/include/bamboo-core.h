@@ -90,6 +90,8 @@ extern char*     EngineTakeBackPick(uintptr_t engine);
 extern char*     EngineUndoFix(uintptr_t engine);
 extern char*     EngineEarlierFixShown(uintptr_t engine);
 extern char*     EngineUndoEarlierFix(uintptr_t engine);
+extern char*     EngineSpaceSlipShown(uintptr_t engine);
+extern char*     EngineUndoSpaceSlip(uintptr_t engine);
 extern void      EngineSetRevertScope(uintptr_t engine, int scope);
 extern char*     EngineRevertShown(uintptr_t engine);
 extern char*     EngineRevert(uintptr_t engine);

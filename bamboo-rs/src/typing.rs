@@ -241,6 +241,8 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.macro_enabled = true;
     engine.auto_capitalize_macro = true;
     engine.preeditor.set_config(config(settings));
+    // `take_change` is read after every key, so a key that commits nothing may change the field.
+    engine.space_slip.at_once = true;
     engine
 }
 
@@ -526,6 +528,16 @@ impl Typing {
         let shown = self.engine.undo_fix()?;
         self.dropped = None;
         Some(shown)
+    }
+
+    /// For Backspace right after a key that moved a key typed on the wrong side of a Space back
+    /// to its word (`truowc s` gave `trước `, `nguoif wddi ` gave `người đi `): puts the words back
+    /// as typed. Returns what the field shows and what to show instead: replace the first with the
+    /// second, then show `preedit`. Put back once, the words stay as typed. None on any later key.
+    pub fn undo_space_slip(&mut self) -> Option<(String, String)> {
+        let change = self.engine.undo_space_slip()?;
+        self.dropped = None;
+        Some(change)
     }
 
     /// For Backspace right after the Space that dropped the keys typed after a word (`dduowcjd`

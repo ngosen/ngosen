@@ -979,6 +979,33 @@ pub extern "C" fn EngineUndoFix(engine: usize) -> *mut c_char {
         .unwrap_or(std::ptr::null_mut())
 }
 
+/// For Backspace right after a key that moved a key typed across a Space back to its word: what
+/// the field shows from the first word moved to the cursor, for the front end to check before
+/// `EngineUndoSpaceSlip`; null when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSpaceSlipShown(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| {
+        e.space_slip_shown().map(|t| c_string(&e.encode_text(t)))
+    })
+    .flatten()
+    .unwrap_or(std::ptr::null_mut())
+}
+
+/// For Backspace right after a key that moved a key typed across a Space back to its word: puts
+/// the words back as typed, in the format of `EnginePullChanges`: the field ends with the old
+/// text and should end with the new one, then shows the preedit. Empty when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineUndoSpaceSlip(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| {
+        let text = e.undo_space_slip().map_or_else(String::new, |(old, new)| {
+            let (old, new) = (e.encode_text(&old), e.encode_text(&new));
+            format!("{}\t{old}{new}", old.len())
+        });
+        c_string(&text)
+    })
+    .unwrap_or(std::ptr::null_mut())
+}
+
 /// For Backspace right after the key that committed a word which made Đoán dấu fix the word
 /// before it: the text the field shows from the fixed word to the cursor, for the front end to
 /// check before `EngineUndoEarlierFix`; null when there is no such fix.

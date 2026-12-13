@@ -246,7 +246,7 @@ namespace ngosen {
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
-        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && !cellKeepsOwnText() ? 1 : 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && !pageHidesBackspaces() && !cellKeepsOwnText() ? 1 : 0);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
         EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), 0);
@@ -506,7 +506,7 @@ namespace ngosen {
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
-        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && canSendBackspaces() && !cellKeepsOwnText() ? 1 : 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && canSendBackspaces() && !pageHidesBackspaces() && !cellKeepsOwnText() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
         EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
         EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), 0);

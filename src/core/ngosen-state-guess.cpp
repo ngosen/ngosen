@@ -227,8 +227,10 @@ namespace ngosen {
         lastWord_.clear();
         droppedWord_.clear();
         changedEarlierWords_ = true;
-        slipNotShownYet_     = old;
+        slipNotShownYet_     = textBeforeCursor(s);
         slipMovedAtUs_       = ngosen::monotonicUs();
+        // An app that resets after the commit must not end the run Backspace can still take back.
+        lastWordAtUs_ = slipMovedAtUs_;
         NGOSEN_INFO("Space slip: moved at once");
         return true;
     }
@@ -244,9 +246,12 @@ namespace ngosen {
             return std::nullopt;
         const std::string moved = spelledAtWordEnd(shown.get());
         const Surrounding s     = host_->surrounding();
-        // A slow app may not show the move yet; it still applies the edits in the order sent.
-        constexpr uint64_t MoveShownUs = 250000;
-        const bool notShownYet = !slipNotShownYet_.empty() && ngosen::monotonicUs() - slipMovedAtUs_ < MoveShownUs && s.isValid() && endsBeforeCursor(s, slipNotShownYet_, false);
+        // A slow app may not show the move yet; it still applies the edits in the order sent, though a
+        // deletion through the text it counts on its old copy would then take the wrong letters.
+        constexpr uint64_t MoveShownUs     = 250000;
+        const bool         countsOnOldCopy = realMode == ngosen::Mode::Preedit && ngosen::countsDeletionOnCopy(host_->field());
+        const bool         notShownYet =
+            !slipNotShownYet_.empty() && !countsOnOldCopy && ngosen::monotonicUs() - slipMovedAtUs_ < MoveShownUs && s.isValid() && textBeforeCursor(s) == slipNotShownYet_;
         slipNotShownYet_.clear();
         if (!s.isValid() || s.cursor() != s.anchor() || (!endsBeforeCursor(s, moved, false) && !notShownYet))
             return std::nullopt;

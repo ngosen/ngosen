@@ -766,6 +766,8 @@ pub struct Diacritics {
     wide: bool,
     /// The margin a known word is fixed by to a word a near touch would have typed; None for none.
     slip_margin: Option<f64>,
+    /// The margin by which the word after one such word left as typed offers its fix.
+    slip_offer_margin: Option<f64>,
     /// The words a near touch would have typed in place of the word being committed.
     slip_near: Vec<WordNear>,
     /// Words of the run that a near touch's word scored above, though not by the margin: they may
@@ -1103,6 +1105,7 @@ impl Diacritics {
             fix_margin: Some(FIX_MARGIN),
             wide: false,
             slip_margin: None,
+            slip_offer_margin: None,
             slip_near: Vec::new(),
             reach: Reach::Run,
             style: ToneStyle::New,
@@ -1157,6 +1160,12 @@ impl Diacritics {
     /// `BambooEngine::set_slip_fixing`.
     pub fn set_slip_margin(&mut self, margin: Option<f64>) {
         self.slip_margin = margin;
+    }
+
+    /// The margin by which the word after a known word a near touch may have typed offers its
+    /// fix; see `BambooEngine::set_slip_offering`.
+    pub fn set_slip_offer_margin(&mut self, margin: Option<f64>) {
+        self.slip_offer_margin = margin;
     }
 
     /// The words a near touch would have typed in place of the next word committed.
@@ -1669,6 +1678,39 @@ impl Diacritics {
             && self.tail.is_some()
             && self.reach == Reach::Run
             && (self.run.as_ref()).is_some_and(|run| run.last_fix() == run.len().checked_sub(2))
+    }
+
+    /// The fix the last word committed offers for the word before it, once nothing follows the key
+    /// that ended it: the text the field shows from that word to the cursor, and the text to show
+    /// there instead.
+    pub fn slip_offer(&self) -> Option<Replacement> {
+        // Until the front end applies the changes, the field may not show the word.
+        if self.tail.is_none() || !self.changes.is_empty() {
+            return None;
+        }
+        let run = self.run.as_ref()?;
+        let offer = run.offer(self.style)?;
+        let from = self.words.checked_sub(2)?.checked_sub(self.field_start)?;
+        if self.field.get(from).map(|(w, _)| w) != run.shown().get(offer.at) {
+            return None;
+        }
+        let new = (self.field.iter().skip(from).enumerate())
+            .flat_map(|(k, (word, after))| {
+                [if k == 0 { &offer.word } else { word }, after].map(String::as_str)
+            })
+            .collect();
+        Some((self.field_text(from), new))
+    }
+
+    /// Makes the fix `slip_offer` returns, which the user picked: the word stays as picked.
+    /// Returns what `slip_offer` returned, for the front end to apply.
+    pub fn take_slip_offer(&mut self) -> Option<Replacement> {
+        self.settle_revert();
+        let replacement = self.slip_offer()?;
+        let offer = self.run.as_mut()?.take_offer(self.style)?;
+        let from = self.words - 2 - self.field_start;
+        self.field[from].0 = offer.word;
+        Some(replacement)
     }
 
     /// The text the field shows from the word `undo_earlier_fix` would bring back to the cursor.
@@ -2228,7 +2270,10 @@ impl Diacritics {
         };
         // A fix made after the next word changes the word before the last, and a field can start
         // to show its text during the run.
-        let run = self.run.insert(run.fixing_again(self.reach == Reach::Run));
+        let run = self.run.insert(
+            run.fixing_again(self.reach == Reach::Run)
+                .offering(self.slip_offer_margin),
+        );
         let letters = keys.filter(|k| k.chars().all(|c| c.is_ascii_alphabetic()));
         // Keys that differ from the text and are plain letters are the word's second reading.
         let raw = letters.filter(|k| *k != word && has_any_vietnamese_rune(word));

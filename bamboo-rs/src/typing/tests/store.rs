@@ -1952,3 +1952,104 @@ fn a_near_touch_fix_keeps_the_marks_its_keys_type_without_added_marks() {
         "nghe ông "
     );
 }
+
+/// Types `keys` with slip fixing on at margin 4 and offers at `offering`, the key at `at` touched
+/// near `near`; after each key, takes the offer when `take` says so for it. Returns the text and
+/// the offers seen.
+fn type_offering(
+    t: &mut Typing,
+    keys: &str,
+    (at, near): (usize, char),
+    offering: Option<f64>,
+    take: impl Fn(&(String, String)) -> bool,
+) -> (String, Vec<(String, String)>) {
+    t.set_slip_fixing(Some(4.0));
+    t.set_slip_offering(offering);
+    let (mut text, mut offers) = (String::new(), Vec::new());
+    for (i, c) in keys.chars().enumerate() {
+        match i == at {
+            true => t.key_tapped(key_of(c), &[(near, 0.95)]),
+            false => t.key(key_of(c)),
+        };
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+        if let Some(offer) = t.slip_offer() {
+            if take(&offer) {
+                assert_eq!(t.take_slip_offer(), Some(offer.clone()));
+                assert!(
+                    text.ends_with(&offer.0),
+                    "{text:?} does not end with {:?}",
+                    offer.0
+                );
+                text.truncate(text.len() - offer.0.len());
+                text += &offer.1;
+            }
+            offers.push(offer);
+        }
+    }
+    (text, offers)
+}
+
+#[test]
+fn the_word_after_a_slip_left_as_typed_offers_its_fix() {
+    let dir = TempDir::new("slip-offer");
+    let store = open(&dir.learned());
+    // Nothing before "đàn" to fix it by; "nghe" after it makes "đang" likely.
+    let tap = (4, 'g');
+    let (text, offers) = type_offering(
+        &mut guessing(&store),
+        "ddanf nghe nhacj ",
+        tap,
+        Some(ANY_MARGIN),
+        |_| false,
+    );
+    assert_eq!(text, "đàn nghe nhạc ", "offered, never made unasked");
+    let offer = [("đàn nghe ".to_string(), "đang nghe ".to_string())];
+    assert_eq!(
+        offers, offer,
+        "only right after the word, not after the next key"
+    );
+    let (text, _) = type_offering(
+        &mut guessing(&store),
+        "ddanf nghe nhacj ",
+        tap,
+        Some(ANY_MARGIN),
+        |_| true,
+    );
+    assert_eq!(text, "đang nghe nhạc ", "taken, it stays");
+}
+
+#[test]
+fn no_offer_without_offering_or_below_its_margin() {
+    let dir = TempDir::new("slip-offer-margin");
+    let store = open(&dir.learned());
+    for offering in [None, Some(1000.0)] {
+        let (text, offers) = type_offering(
+            &mut guessing(&store),
+            "ddanf nghe ",
+            (4, 'g'),
+            offering,
+            |_| false,
+        );
+        assert_eq!(
+            (text.as_str(), offers.len()),
+            ("đàn nghe ", 0),
+            "{offering:?}"
+        );
+    }
+}
+
+#[test]
+fn an_offer_lasts_for_the_next_key_only() {
+    let dir = TempDir::new("slip-offer-key");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let (_, offers) = type_offering(&mut t, "ddanf nghe ", (4, 'g'), Some(ANY_MARGIN), |_| false);
+    assert_eq!(offers.len(), 1);
+    t.key(key_of('n'));
+    assert_eq!(t.slip_offer(), None);
+    assert_eq!(t.take_slip_offer(), None);
+}

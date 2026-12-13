@@ -474,7 +474,8 @@ If the profile has other input methods, such as Mozc or a second keyboard, add N
 use. fcitx5 starts in the group named first under `[GroupOrder]`; find the `[Groups/G]` section with that
 `Name=` (usually `[Groups/0]`). Unless it already lists `Name=ngosen`, add a `[Groups/G/Items/N]` section
 with `Name=ngosen` and an empty `Layout=`, where `N` is the next number in that group. Set
-`DefaultIM=ngosen` in that `[Groups/G]` section.
+`DefaultIM=ngosen` in that `[Groups/G]` section. If `ngosen` is already the group's first entry, leave
+`DefaultIM` as it is: fcitx5 keeps the first entry for when the input method is off.
 
 Start fcitx5 again with `fcitx5 -d`, or on KDE Wayland log out and back in. If you added Ngó Sen to an
 existing group, fcitx5 starts on the group's first input method. Click into a terminal that uses fcitx5

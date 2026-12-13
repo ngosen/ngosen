@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 use timsen::{
     Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, RAW_CONFIDENCE, Reach, Run, Table,
-    ToneStyle, shows_keys_at,
+    ToneStyle, shows_keys_at, stored_spelling,
 };
 
 use super::learned_lists::{CORRECTED_AFTER, LearnedLists, Part, could_be_corrected};
@@ -1112,6 +1112,21 @@ impl Diacritics {
             field: Vec::new(),
             field_start: 0,
         }
+    }
+
+    /// Whether typing taught `word`, a syllable the table lacks: slang picked from the box once
+    /// is spelled with its marks from then on.
+    pub fn learned_new(&self, word: &str) -> bool {
+        let word = stored_spelling(word);
+        let personal = lock(&self.dictionary).snapshot();
+        personal.new_words().iter().any(|(w, _)| *w == word)
+    }
+
+    /// Whether a syllable typing taught, as [`Diacritics::learned_new`] says, starts with `prefix`.
+    pub fn learned_new_starts(&self, prefix: &str) -> bool {
+        let prefix = prefix.to_lowercase();
+        let personal = lock(&self.dictionary).snapshot();
+        (personal.new_words().iter()).any(|(w, _)| w.starts_with(&prefix))
     }
 
     pub fn set_spelling(&mut self, spelling: Arc<super::Dictionary>) {

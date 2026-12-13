@@ -831,7 +831,15 @@ impl BambooEngine {
             && !(self.dd_free_style && vn_seq.contains('đ'))
             && has_any_vietnamese_rune(vn_seq)
             && !self.dictionary.starts_word(vn_seq)
+            && !(self.diacritics.as_ref()).is_some_and(|d| d.learned_new_starts(vn_seq))
             && self.keys_compose_word()
+    }
+
+    /// Whether the dictionary holds `syllable`, or typing taught it: slang picked from the box
+    /// (`xịnh`) is spelled with its marks from then on.
+    fn knows_syllable(&self, syllable: &str) -> bool {
+        self.dictionary.contains(syllable)
+            || (self.diacritics.as_ref()).is_some_and(|d| d.learned_new(syllable))
     }
 
     fn get_processed_string(&self, options: OutputOptions) -> String {
@@ -1007,6 +1015,22 @@ impl BambooEngine {
         self.syllable_must_fallback(&self.preeditor)
     }
 
+    /// The syllable the keys compose by the spelling rules when only the dictionary keeps it as
+    /// keys (`xinhj` for xịnh, slang the dictionary lacks): the box offers it for the user to
+    /// choose. None for keys that spell a listed English or kept word.
+    pub(crate) fn rule_spelling(&self) -> Option<String> {
+        if !self.spell_check_with_dicts || self.kept.is_some() || !self.must_fallback_to_english() {
+            return None;
+        }
+        let keys = self.raw_text().to_lowercase();
+        if self.english_words.contains(&keys) || self.keep_guard.contains(&keys) {
+            return None;
+        }
+        let composed = self.preeditor.get_processed_str(OutputOptions::FULL_TEXT);
+        (self.preeditor.is_vietnamese_word() && has_any_vietnamese_rune(&composed))
+            .then(|| self.encode_text(&composed))
+    }
+
     fn syllable_must_fallback(&self, syllable: &Engine) -> bool {
         let vn_seq = syllable.get_processed_str(OutputOptions::LOWER_CASE);
         if vn_seq.is_empty() {
@@ -1016,7 +1040,7 @@ impl BambooEngine {
             return false;
         }
         if self.spell_check_with_dicts {
-            return !self.dictionary.contains(&vn_seq);
+            return !self.knows_syllable(&vn_seq);
         }
         !syllable.is_vietnamese_word()
     }
@@ -1111,8 +1135,7 @@ impl BambooEngine {
     /// Unlike `syllable_must_fallback`, a word with đ is checked too.
     fn is_known_word(&self, word: &Engine) -> bool {
         if self.spell_check_with_dicts {
-            self.dictionary
-                .contains(&word.get_processed_str(OutputOptions::LOWER_CASE))
+            self.knows_syllable(&word.get_processed_str(OutputOptions::LOWER_CASE))
         } else {
             word.is_vietnamese_word()
         }

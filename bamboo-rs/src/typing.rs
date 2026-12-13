@@ -21,6 +21,7 @@ use raw_word::{RawWord, Step};
 mod expand;
 mod raw_word;
 mod store;
+pub use crate::convert::LetterCase;
 pub use crate::engine::LearningMode;
 pub use bamboo_core::{BracketMode, W2uMode};
 pub use expand::{ChatShorthand, Macros};
@@ -28,6 +29,35 @@ pub use store::Store;
 
 /// The names `Settings::input_method` takes, in the order the Linux addon lists them.
 pub const INPUT_METHODS: [&str; 7] = INPUT_METHOD_NAMES;
+
+/// The charsets [`convert_text`] takes, as the C interface's `GetCharsetNames` lists them:
+/// "Unicode" first, the rest by name.
+pub fn charset_names() -> Vec<String> {
+    let mut names: Vec<String> = bamboo_core::advanced::charset_names()
+        .map(String::from)
+        .collect();
+    names[1..].sort();
+    names
+}
+
+/// Converts `text` between two charsets named as in [`charset_names`], changing the letter case
+/// or dropping diacritics on the way, as the C interface's `ConvertText` does. `None` for an
+/// unknown charset name.
+pub fn convert_text(
+    text: &str,
+    from: &str,
+    to: &str,
+    case: LetterCase,
+    strip_diacritics: bool,
+) -> Option<String> {
+    Some(crate::convert::convert(
+        text,
+        from.parse().ok()?,
+        to.parse().ok()?,
+        case,
+        strip_diacritics,
+    ))
+}
 
 /// The word lists engines share, built once and cheap to clone.
 #[derive(Clone)]

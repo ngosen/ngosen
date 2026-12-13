@@ -18,11 +18,12 @@ from core.brand import AI_HELP_URL
 FEATURES = [
     {
         "version": "1.16",
-        "title": N_("Macros from Unikey and EVKey"),
+        "title": N_("Import and export macros"),
         "how": N_(
-            "On the Macros page, Add from a file… brings in the macros you had in Unikey, EVKey or"
-            " ibus-bamboo, and Save to a file… writes a file those three open. A macro you already have"
-            " keeps its text unless you pick Use the File's Text, and Undo puts the table back as it was."
+            "On the Macros page, click “Add from a file…” to import macros from Unikey, EVKey, or"
+            " ibus-bamboo, or “Save to a file…” to save a file all three can open. If the file gives"
+            " a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”."
+            " Click “Undo” to restore the previous list."
         ),
         "example": "",
         "target": ("page", "macros"),

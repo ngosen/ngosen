@@ -11,7 +11,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ## [Chưa phát hành]
 
 ## [1.16.0-1] — 13/12/2026
-Trang Gõ tắt mang gõ tắt từ Unikey, EVKey và ibus-bamboo sang, lưu ra tệp các bộ gõ đó mở được (#1321), và gộp chữ viết tắt khi chat có sẵn vào chung bảng (#1315). Gõ tắt gõ bằng chữ thường giữ nguyên chữ hoa bạn đã viết, như `blackpink` ra `BLACKPINK` (#1340). Dấu câu, và Enter ở chế độ Gõ Sen, bỏ phím thừa hoặc tách từ như Space (#1322, #1327). Sửa chữ có hai, ba phím gõ trượt là thử nghiệm, tắt sẵn (#1328).
+Thêm và lưu gõ tắt qua tệp dùng chung với Unikey, EVKey và ibus-bamboo (#1321), gộp chữ viết tắt khi chat vào bảng Gõ tắt (#1315), thêm 13 chữ viết tắt khi chat (#1316), giữ chữ hoa đã lưu khi gõ tắt bằng chữ thường (#1340), sửa chữ khi gõ dấu câu (#1322) và khôi phục gợi ý chữ khi tắt Đoán dấu nhưng vẫn bật Sửa chữ gõ sai (#1331).
 Tải ở [ngosen-1.16.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.16.0-1).
 
 ### Thêm

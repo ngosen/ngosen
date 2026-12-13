@@ -569,8 +569,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.16: bring your macros over from Unikey, EVKey or ibus-bamboo, or save them to a file those open. See What's new for more."
-msgstr "Version 1.16: mang gõ tắt từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc lưu ra tệp mà các bộ gõ đó mở được. Xem thêm ở trang Có gì mới."
+msgid "Version 1.16: You can now import macro files from Unikey, EVKey, or ibus-bamboo and save files all three can open. See What's new for more."
+msgstr "Version 1.16: Bạn có thể thêm gõ tắt từ tệp của Unikey, EVKey hoặc ibus-bamboo và lưu tệp mà cả ba bộ gõ đều mở được. Xem thêm ở trang Có gì mới."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -2184,12 +2184,12 @@ msgid "Emoji suggestions are off until you turn them on for an app: press ` and 
 msgstr "Gợi ý emoji mặc định tắt, muốn bật cho app nào thì bấm ` rồi w trong app đó. Bấm Tab để đánh số emoji, rồi bấm số để chọn; trước khi bấm Tab, phím số gõ như thường. Không thao tác trong 4 giây thì danh sách ẩn đi."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Macros from Unikey and EVKey"
-msgstr "Gõ tắt từ Unikey và EVKey"
+msgid "Import and export macros"
+msgstr "Nhập và lưu gõ tắt"
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, Add from a file… brings in the macros you had in Unikey, EVKey or ibus-bamboo, and Save to a file… writes a file those three open. A macro you already have keeps its text unless you pick Use the File's Text, and Undo puts the table back as it was."
-msgstr "Ở trang Gõ tắt, Thêm từ tệp… mang gõ tắt bạn đã có trong Unikey, EVKey hoặc ibus-bamboo sang, còn Lưu ra tệp… ghi ra tệp mà ba bộ gõ đó mở được. Gõ tắt bạn đã có thì giữ nghĩa của bạn, trừ khi bạn chọn Dùng nghĩa trong tệp; Hoàn tác trả bảng về như trước."
+msgid "On the Macros page, click “Add from a file…” to import macros from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” to save a file all three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”. Click “Undo” to restore the previous list."
+msgstr "Ở trang Gõ tắt, bấm “Thêm từ tệp…” để mang danh sách từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc bấm “Lưu ra tệp…” để lưu tệp mà cả ba bộ gõ đều mở được. Nếu tệp ghi nghĩa khác cho chữ đã có, Ngó Sen giữ nghĩa của bạn trừ khi bạn chọn “Dùng nghĩa trong tệp”. Bấm “Hoàn tác” để đưa danh sách về như trước."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks as you type"

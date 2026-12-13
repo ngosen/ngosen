@@ -630,6 +630,11 @@ namespace ngosen {
         }
     }
 
+    bool TypingState::isAddressBar(const Surrounding& s) const {
+        const Field field = host_->field();
+        return field.url || (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(s));
+    }
+
     // A plain word after the cursor must keep the split, so the tail needs what only an address holds.
     bool TypingState::cursorIsBeforeAutofill(const Surrounding& s) {
         return textAfterCursorLooksLikeUrl(s) && s.text().find_first_of("./:", textBeforeCursor(s).size()) != std::string::npos;
@@ -779,7 +784,7 @@ namespace ngosen {
             fails.emplace_back("Backspace in this word");
         if (surroundingUntrusted())
             fails.emplace_back("marked untrusted");
-        if (field.url || (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(surrounding)))
+        if (isAddressBar(surrounding))
             fails.emplace_back("address bar");
         // A field the deletion empties can leave focus before the commit lands, and fcitx5 drops commits
         // without focus (Zed, #93); the backspace path waits for focus to come back.

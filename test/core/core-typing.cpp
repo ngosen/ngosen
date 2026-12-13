@@ -583,6 +583,14 @@ namespace {
             check(text == "truowc s\n", "Space slip: no move at once where Enter can reach the app first" + name, text);
             text = typeGuessingInApp(makeField("dbus", true, "firefox"), mode, "xin truowc ~sddi ", {.quirks = {.lagMs = 15}});
             check(text == "xin trước đi ", "Space slip: a field slow to show the Space still gets the move once the next word ends" + name, text);
+            if (mode == ngosen::Mode::Preedit) {
+                text = typeGuessingInApp(reports, mode, "ooc s", {.quirks = {.refocusWhenEmptiedMs = 13}});
+                check(text == "ooc ", "Space slip: no move at once that would empty a field that drops focus" + name, text);
+            }
+            Field address = reports;
+            address.url   = true;
+            text          = typeGuessingInApp(address, mode, "truowc s");
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: no move at once in an address bar" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "truowc s\bddi ");
             check(text == "truowc đi ", "Space slip: a field that shows nothing keeps the key where it was typed" + name, text);
             text = typeGuessingInApp(reports, mode, "biet sao ");

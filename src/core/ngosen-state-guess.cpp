@@ -193,7 +193,8 @@ namespace ngosen {
     // A key passed on right after the move, as Enter, must not reach the app before the move does, and
     // the field must take a deletion through its text.
     bool TypingState::movesSpaceSlipAtOnce() const {
-        return !ngosen::keyOvertakesCommit(host_->field()) && !pageHidesBackspaces() && !cellKeepsOwnText();
+        // An address bar takes its deletions as forwarded keys.
+        return !ngosen::keyOvertakesCommit(host_->field()) && !isAddressBar(host_->surrounding()) && !pageHidesBackspaces() && !cellKeepsOwnText();
     }
 
     // A key that went back to the word before the Space at once: the field shows that word changed, or,
@@ -212,14 +213,21 @@ namespace ngosen {
         const std::string      old     = spelledAtWordEnd(std::string(texts.substr(0, oldSize)));
         const std::string      moved   = spelledAtWordEnd(std::string(texts.substr(oldSize)));
         const Surrounding      s       = host_->surrounding();
+        std::string            deletedPart;
+        std::string            addedPart;
+        utf8::compareAndSplitStrings(old, moved, deletedPart, addedPart);
         if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, old, false) || followsLetterInField(old)) {
             NGOSEN_INFO("Space slip: kept as typed, the field no longer shows the word");
             EngineEditDropped(engine);
             return false;
         }
-        std::string deletedPart;
-        std::string addedPart;
-        utf8::compareAndSplitStrings(old, moved, deletedPart, addedPart);
+        // A field the deletion empties can leave focus before the commit lands.
+        const Field field = host_->field();
+        if (ngosen::dropsCommitsWithoutFocus(field) && !ngosen::keepsFocusWhenEmptied(field) && !showsTextAfterDeleting(s, utf8::length(deletedPart))) {
+            NGOSEN_INFO("Space slip: kept as typed, the deletion would empty the field");
+            EngineEditDropped(engine);
+            return false;
+        }
         keyEvent.accept();
         if (inPreedit) {
             deleteBeforeCursor(utf8::length(deletedPart));

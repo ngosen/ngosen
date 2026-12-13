@@ -529,6 +529,7 @@ thiết lập ở trên thiếu `fcitx5-configtool` (và `im-config` trên Debia
 với `--no-settings-window` một lần để nó làm các bước đó.
 
 Cài đặt nằm trong `~/.config/fcitx5/conf/ngosen.conf`, gõ tắt trong `ngosen-macro-table.conf` cạnh đó.
+[docs/ngosen.conf.example](docs/ngosen.conf.example) liệt kê mọi khoá kèm giá trị mặc định.
 `ngosen-check --settings` in từng mục kèm tên trong file và giá trị đang dùng. Sửa file xong thì chạy lệnh
 dưới để Ngó Sen đọc lại; không thì lần bật tắt tiếng Việt sau sẽ ghi đè chỗ vừa sửa:
 

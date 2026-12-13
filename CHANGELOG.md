@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trên Android, chữ gõ chạm lệch sát phím bên cạnh được sửa cả khi phím khác cạnh đó cũng ra chữ: `Faan` với `f`
+  chạm sát `d` thành `Dân`, không còn kẹt vì `Tân`, `Vân`
+  ([#1358](https://github.com/ngosen/ngosen/pull/1358)).
 - Trên Android, chữ gõ chạm lệch sang phím bên cạnh không còn bị tách làm hai khi bấm cách: `ngọy` với `y` chạm sát
   `t` thành `ngọt`, không thành `ngọ y`
   ([#1357](https://github.com/ngosen/ngosen/pull/1357)).

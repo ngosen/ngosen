@@ -134,14 +134,20 @@ impl Slip {
     /// The slip to keep for a word two slips lead to. A touch costs less than its bonus, so it
     /// beats a slip with none; a key beside its neighbour has one only at a bold margin.
     fn cheaper(self, other: Slip) -> Slip {
-        let plain = |s: &Slip| !(s.swapped || s.touched);
         // Two spellings of one word (luoon, lwoon) keep the repair either of them makes.
-        let mends = self.mends || other.mends;
+        Slip {
+            mends: self.mends || other.mends,
+            ..self.cheaper_slip(other)
+        }
+    }
+
+    fn cheaper_slip(self, other: Slip) -> Slip {
+        let plain = |s: &Slip| !(s.swapped || s.touched);
         if self.touched && plain(&other) {
-            return Slip { mends, ..self };
+            return self;
         }
         if other.touched && plain(&self) {
-            return Slip { mends, ..other };
+            return other;
         }
         // Rivals are weighed by cost alone, keeping the keys by cost and bonus, which timsen
         // counts twice: a touch dearer than a swap to the same word keeps the swap's cost.
@@ -635,8 +641,9 @@ impl BambooEngine {
     /// keys two or three slips away would have typed.
     pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {
         let lower = keys.to_ascii_lowercase();
-        // A word on the keep list (frap, fraps) is meant as typed, however its onset reads.
-        if self.keep_guard.contains(&lower) {
+        // Under wide fixing a word on the keep list (frap, fraps) is meant as typed, however its
+        // onset reads.
+        if table.is_some() && self.keep_guard.contains(&lower) {
             return Vec::new();
         }
         let mut words = self.words_near(keys);

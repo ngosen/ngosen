@@ -194,7 +194,7 @@ namespace ngosen {
     // the field must take a deletion through its text.
     bool TypingState::movesSpaceSlipAtOnce() const {
         // An address bar takes its deletions as forwarded keys.
-        return !ngosen::keyOvertakesCommit(host_->field()) && !isAddressBar(host_->surrounding()) && !pageHidesBackspaces() && !cellKeepsOwnText();
+        return !ngosen::keyOvertakesCommit(host_->field()) && !isAddressBar(host_->surrounding()) && !surroundingUntrusted() && !pageHidesBackspaces() && !cellKeepsOwnText();
     }
 
     // A key that went back to the word before the Space at once: the field shows that word changed, or,

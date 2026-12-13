@@ -587,6 +587,10 @@ namespace {
                 text = typeGuessingInApp(reports, mode, "ooc s", {.quirks = {.refocusWhenEmptiedMs = 13}});
                 check(text == "ooc ", "Space slip: no move at once that would empty a field that drops focus" + name, text);
             }
+            if (mode == ngosen::Mode::Sen) {
+                text = typeGuessingInApp(reports, mode, "ta ban phim. xin truowc s ", {.quirks = {.ignoresSurroundingDel = true}});
+                check(text == "ta bàn phím. xin truowc s ", "Space slip: no move at once in a field that dropped deletions" + name, text);
+            }
             Field address = reports;
             address.url   = true;
             text          = typeGuessingInApp(address, mode, "truowc s");

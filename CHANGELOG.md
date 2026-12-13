@@ -10,6 +10,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- README và trang Gợi ý chữ trong cửa sổ cài đặt ghi đúng là Gợi ý chữ chạy khi bật Đoán dấu hoặc Sửa chữ gõ sai,
+  thay vì chỉ ghi "cần bật Đoán dấu". (#1353)
+
 ## [1.16.0-1] — 13/12/2026
 Thêm và lưu gõ tắt qua tệp dùng chung với Unikey, EVKey và ibus-bamboo (#1321), gộp chữ viết tắt khi chat vào bảng Gõ tắt (#1315), thêm 13 chữ viết tắt khi chat (#1316), giữ chữ hoa đã lưu khi gõ tắt bằng chữ thường (#1340), sửa chữ khi gõ dấu câu (#1322) và khôi phục gợi ý chữ khi tắt Đoán dấu nhưng vẫn bật Sửa chữ gõ sai (#1331).
 Tải ở [ngosen-1.16.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.16.0-1).

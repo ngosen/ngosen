@@ -933,7 +933,7 @@ pub unsafe extern "C" fn EngineGuessChanged(engine: usize, word: *const c_char) 
     handles::with_engine(engine, |e| e.guess_changed(&word));
 }
 
-/// Turns the suggestion box's words on or off for this engine's field; needs Đoán dấu set.
+/// Turns the suggestion box's words on or off for this engine's field; needs Đoán dấu or typo fixing set.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetSuggesting(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.set_suggesting(on != 0));

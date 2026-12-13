@@ -156,7 +156,7 @@ impl BambooEngine {
     /// back where it belongs, as the keys typed in the right order would have typed. Returns what
     /// `process_key_event` returns when it did.
     pub(super) fn move_slipped_key(&mut self, key_val: u32, state: u32) -> Option<bool> {
-        if state != 0 || !self.moves_slipped_keys() {
+        if !Self::is_valid_state(state) || !self.moves_slipped_keys() {
             return None;
         }
         let ends_word = matches!(key_val, KEY_SPACE | KEY_RETURN | KEY_KP_ENTER | KEY_TAB)
@@ -182,9 +182,12 @@ impl BambooEngine {
         let typed_before = self.last_shown()?;
         let mut moved = self.clone();
         moved.space_slip.busy = true;
+        // Nothing is learned from the words moved until the field shows them.
+        let dry = Dry::enter();
         if !moved.diacritics_mut()?.drop_last_word() || moved.type_word(&keys) != word {
             return None;
         }
+        drop(dry);
         moved.commit_text.clear();
         moved.space_slip.busy = false;
         moved.space_slip.change = Some((typed_before.clone(), word.clone()));
@@ -216,6 +219,7 @@ impl BambooEngine {
         }
         let mut moved = self.clone();
         moved.space_slip.busy = true;
+        let dry = Dry::enter();
         moved.drop_word_being_typed();
         if !moved.diacritics_mut()?.drop_last_word() {
             return None;
@@ -239,13 +243,16 @@ impl BambooEngine {
         }
         // The field gets the key's own commit, so it keeps the words as typed when it cannot
         // take the change.
-        let as_typed = {
-            let _dry = Dry::enter();
-            let mut plain = self.clone();
-            plain.space_slip.busy = true;
-            plain.handle_key_event(key_val, state);
-            plain.commit_text
-        };
+        let mut plain = self.clone();
+        plain.space_slip.busy = true;
+        plain.handle_key_event(key_val, state);
+        drop(dry);
+        // A macro or an abbreviation the key expanded is what the user asked for.
+        let expanded = |e: &BambooEngine| e.last_commit_macro || e.last_commit_abbreviation;
+        if expanded(&plain) || expanded(&moved) {
+            return None;
+        }
+        let as_typed = plain.commit_text;
         moved.commit_text = as_typed.clone();
         moved.space_slip.busy = false;
         moved.space_slip.change = Some((
@@ -349,6 +356,15 @@ impl BambooEngine {
         self.space_slip.undo = None;
     }
 
+    /// The field kept the words a move would have changed: the keys go back to where they were
+    /// typed, to stay so.
+    pub(super) fn slip_not_shown(&mut self) {
+        if self.space_slip.undo.is_some() {
+            self.space_slip.change = None;
+            let _ = self.put_slip_back();
+        }
+    }
+
     /// What the field shows from the first word `undo_space_slip` would put back to the cursor,
     /// for the front end to check first.
     pub fn space_slip_shown(&self) -> Option<&str> {
@@ -363,6 +379,10 @@ impl BambooEngine {
         if self.has_field_change() {
             return None;
         }
+        self.put_slip_back()
+    }
+
+    fn put_slip_back(&mut self) -> Option<(String, String)> {
         let undo = self.space_slip.undo.take()?;
         let mut back = (*undo.before).clone();
         if let Some(last) = back.space_slip.last.as_mut() {

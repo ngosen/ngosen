@@ -533,6 +533,8 @@ namespace {
             check(text == "truowc sddi ", "Space slip: Backspace right after puts both words back as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc sddi \b\b");
             check(text == "truowc sddi", "Space slip: the Backspace after that one deletes" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi \x7f\b");
+            check(text == "trước đi", "Space slip: Backspace after another key keeps the move" + name, text);
             text = typeGuessingInApp(makeField("wayland", false), mode, "truowc sddi ");
             check(text == "truowc sddi ", "Space slip: a field that shows nothing keeps the words as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "biet sao ");

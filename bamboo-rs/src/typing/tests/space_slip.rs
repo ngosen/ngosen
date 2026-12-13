@@ -171,3 +171,55 @@ fn nothing_moves_with_fixing_off() {
     type_all(&mut t, &mut text, "truowc sddi ");
     assert_eq!(text, "truowc sddi ");
 }
+
+#[test]
+fn a_move_the_field_could_not_take_leaves_the_keys_where_they_were_typed() {
+    let dir = TempDir::new("slip-dropped");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc ");
+    t.key(Key::Char('s'));
+    text += &t.take_commit();
+    assert!(t.take_change().is_some());
+    t.edit_dropped();
+    assert_eq!(t.undo_space_slip(), None);
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+}
+
+#[test]
+fn a_macro_the_next_word_expands_stays() {
+    let dir = TempDir::new("slip-macro");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_macros(Some(&Macros::new([("ieecj", "X")], false)));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "lamfv ieecj ");
+    assert_eq!(text, "làm v X ");
+}
+
+#[test]
+fn nothing_moves_where_guesses_change_nothing() {
+    let dir = TempDir::new("slip-learn-only");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_guessing(Guessing {
+        changes_nothing: true,
+        ..Guessing::default()
+    });
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc sddi ");
+    assert_eq!(text, "truowc sddi ");
+}
+
+#[test]
+fn a_field_turned_private_cannot_put_a_move_back() {
+    let dir = TempDir::new("slip-private");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    t.set_private();
+    assert_eq!(t.undo_space_slip(), None);
+}

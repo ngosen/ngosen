@@ -186,7 +186,8 @@ namespace ngosen {
     // Backspace right after a key moved across a Space: what the field shows from the first word
     // moved to the cursor, and what was typed there.
     std::optional<std::pair<std::string, std::string>> TypingState::takeBackSpaceSlip() {
-        if (diacritics_ == 0 || !reportsTextInTime())
+        // The engine does not see every key, such as Delete, that may come between.
+        if (!changedEarlierWords_ || diacritics_ == 0 || !reportsTextInTime())
             return std::nullopt;
         const UniqueCPtr<char> shown(EngineSpaceSlipShown(bambooEngine_.handle()));
         if (!shown)
@@ -204,6 +205,7 @@ namespace ngosen {
         const std::string_view texts   = change.substr(tab + 1);
         lastWord_.clear();
         droppedWord_.clear();
+        changedEarlierWords_ = false;
         NGOSEN_INFO("Undo space slip");
         return std::pair{moved, spelledAtWordEnd(std::string(texts.substr(oldSize)))};
     }

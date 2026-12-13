@@ -1369,7 +1369,7 @@ impl Diacritics {
 
     /// Whether mistyped syllables are fixed in this field.
     pub fn fixes(&self) -> bool {
-        self.fix_margin.is_some()
+        self.fix_margin.is_some() && !self.changes_nothing
     }
 
     /// Takes the last word committed out of the run, for the engine to commit another in its

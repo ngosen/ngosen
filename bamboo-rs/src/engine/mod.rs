@@ -2184,6 +2184,7 @@ impl BambooEngine {
 
     /// Ends the run, learning it as the end of a sentence would, and guesses nothing from now.
     pub fn remove_diacritics(&mut self) {
+        self.forget_slips();
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.slip_offerable = false;
@@ -2293,6 +2294,7 @@ impl BambooEngine {
 
     /// The front end dropped a change before the field showed it.
     pub fn edit_dropped(&mut self) {
+        self.slip_not_shown();
         if let Some(d) = self.diacritics_mut() {
             d.edit_dropped();
         }
@@ -2404,6 +2406,10 @@ impl BambooEngine {
         self.earlier_fix_undoable &= !private;
         self.slip_offerable &= !private;
         self.revertable &= !private;
+        if private {
+            // Putting a move back would bring back the field as it was before it turned private.
+            self.forget_slips();
+        }
         if private && !self.private_field {
             if let Some(d) = self.diacritics_mut() {
                 d.drop_run();

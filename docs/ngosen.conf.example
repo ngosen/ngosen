@@ -95,7 +95,7 @@ GuessDiacritics=False
 FixTypos=True
 
 # Fix words two or three keys off too (experiment)
-WideFixing=False
+WideFixing=True
 
 # How boldly to fix
 # Values: Cautious | Medium | Strong

@@ -81,6 +81,8 @@ namespace ngosen::test {
         // Tests of plain typing should not depend on the guessing table; those that guess turn it on.
         options_.guessDiacritics = false;
         options_.fixTypos        = false;
+        // Wide fixing has its own tests in the Rust core; these pin what normal fixing does.
+        options_.wideFixing = false;
 
         char* empty[] = {nullptr};
         macroTable_   = NewMacroTable(empty);

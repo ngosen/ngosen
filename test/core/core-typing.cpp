@@ -308,6 +308,7 @@ namespace {
         bool                                             guess       = true;
         std::optional<bool>                              fix;                          // fixing typos; follows guess when unset
         bool                                             wide                 = false; // fixing words two or three keys off
+        bool                                             freeMarking          = true;  // a mark key may come anywhere in the word
         bool                                             ddFree               = true;  // dd gives đ outside Vietnamese words
         bool                                             macrosOn             = true;  // the user's own macros
         bool                                             inTerminals          = false;
@@ -337,6 +338,7 @@ namespace {
         resources.mutableOptions().guessDiacritics          = run.guess;
         resources.mutableOptions().fixTypos                 = run.fix.value_or(run.guess);
         resources.mutableOptions().wideFixing               = run.wide;
+        resources.mutableOptions().freeMarking              = run.freeMarking;
         resources.mutableOptions().ddFreeStyle              = run.ddFree;
         resources.mutableOptions().enableMacro              = run.macrosOn;
         resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
@@ -525,6 +527,35 @@ namespace {
             check(text == "hôm nay là rhyws ", "Đoán dấu: without wide fixing that word stays as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw \b ");
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi ");
+            check(text == "trước đi ", "Space slip: a tone key typed after the Space goes back once the next word ends" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi ");
+            check(text == "người đi ", "Space slip: a hook typed after the Space goes back once the next word ends" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi \b");
+            check(text == "truowc sddi ", "Space slip: Backspace right after puts both words back as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi \b\b");
+            check(text == "truowc sddi", "Space slip: the Backspace after that one deletes" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi \x7f\b");
+            check(text == "trước đi", "Space slip: Backspace after another key keeps the move" + name, text);
+            text = typeGuessingInApp(makeField("ibus", true), mode, "hoom truowc sddi ", {.fixStrength = 2, .wide = true, .shippedTable = true});
+            check(text == "hôm trước đi ", "Space slip: a field that reports its text late keeps the single-word fix" + name, text);
+            text = typeGuessingInApp(makeField("wayland", false), mode, "truowc sddi ");
+            check(text == "truowc sddi ", "Space slip: a field that shows nothing keeps the words as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "hoom nguoif wddi.\b", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
+            check(text == "hôm nguoif wddi.", "Space slip: Backspace puts back the words as the field shows them" + name, text);
+            bool learnedAround = false;
+            typeGuessingInApp(reports, mode, "hoom truowc sddi.", {.learned = &learnedAround});
+            check(learnedAround, "Space slip: a key that ends the sentence still learns the words around" + name, "nothing learned");
+            text = typeGuessingInApp(makeField("dbus", true), mode, "hoom truowc sddi\n", {.quirks = {.showsEnter = true}, .fixStrength = 2, .wide = true, .shippedTable = true});
+            check(text == "hôm trước đi\n", "Space slip: Enter leaves the last word to its own fix" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi \bchowi ", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
+            check(text == "nguoif wddi chơi ", "Space slip: words put back stay through the next word" + name, text);
+            if (mode == ngosen::Mode::Preedit) {
+                text = typeGuessingInApp(reports, mode, "hoom truowc sddi\t", {.fixStrength = 2, .wide = true, .shippedTable = true});
+                check(isStartsWith(text, "hôm trước đi"), "Space slip: Tab leaves the last word to its own fix" + name, text);
+            }
+            text = typeGuessingInApp(reports, mode, "biet sao ");
+            check(text == "biet sao ", "Space slip: words typed without marks stay" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.
             for (const auto& [strength, fixed] : {std::pair{0, "ta cno. toi gõ ggo "}, {1, "ta có. toi gõ ggo "}, {2, "ta có. toi gõ gõ "}}) {
                 text = typeGuessingInApp(reports, mode, "ta cno. toi go ggo ", {.fixStrength = strength});

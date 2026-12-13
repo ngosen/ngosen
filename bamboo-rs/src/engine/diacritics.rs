@@ -773,6 +773,8 @@ pub struct Diacritics {
     /// Words of the run that a near touch's word scored above, though not by the margin: they may
     /// be slips no one noticed, so they are not learned.
     slip_close: Vec<usize>,
+    /// How many of the next words committed are left out of learning as `slip_close` words are.
+    unsure_next: usize,
     reach: Reach,
     style: ToneStyle,
     /// What the field shows of the words committed since the cursor moved, each with the text
@@ -970,7 +972,7 @@ pub(super) fn unmarked_first(mut change: Change, typed: &str) -> Option<Change> 
 /// `rule_keys` and tone keys `tone_keys`. A tone letter counts after a vowel, or anywhere when no
 /// syllable begins with it (`lfam`); another rule key counts when it is no letter of a syllable
 /// (`w`, a VNI digit) or repeats one typed before it (`dd`, `aa`).
-fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]) -> bool {
+pub(crate) fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]) -> bool {
     const SPELLED: &str = "abcdeghiklmnopqrstuvxy";
     let keys: Vec<char> = keys.to_lowercase().chars().collect();
     (keys.iter().enumerate()).any(|(i, &c)| {
@@ -1086,6 +1088,7 @@ impl Diacritics {
             reopened_since: None,
             picked: Vec::new(),
             slip_close: Vec::new(),
+            unsure_next: 0,
             last_pick: 0,
             pick_split: false,
             plain: Vec::new(),
@@ -1358,6 +1361,29 @@ impl Diacritics {
             .take(tail.chars().count().saturating_sub(1))
             .collect();
         Some((shown, typed, digits))
+    }
+
+    /// The last word the field shows, with the text after it.
+    pub(crate) fn last_shown(&self) -> Option<String> {
+        self.field
+            .last()
+            .map(|(word, after)| format!("{word}{after}"))
+    }
+
+    /// Whether mistyped syllables are fixed in this field.
+    pub fn fixes(&self) -> bool {
+        self.fix_margin.is_some() && !self.changes_nothing
+    }
+
+    /// Takes the last word committed out of the run, for the engine to commit another in its
+    /// place. False, changing nothing, when anything but its Space follows it.
+    pub(crate) fn drop_last_word(&mut self) -> bool {
+        self.pop_last_word(false).is_some()
+    }
+
+    /// The next `words` committed are not learned: the field may still keep what was typed.
+    pub(crate) fn not_sure_of_next(&mut self, words: usize) {
+        self.unsure_next = words;
     }
 
     /// Takes the last word committed out of the run for the engine to reopen: the text the field
@@ -2362,6 +2388,10 @@ impl Diacritics {
             || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys));
         if marked {
             self.typed_marks.push(self.typed.len());
+        }
+        if self.unsure_next > 0 {
+            self.unsure_next -= 1;
+            self.slip_close.push(self.typed.len());
         }
         self.typed.push(word.to_string());
         self.words += 1;

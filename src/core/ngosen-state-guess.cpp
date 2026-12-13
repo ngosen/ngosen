@@ -183,6 +183,76 @@ namespace ngosen {
         return true;
     }
 
+    // A key moved across a Space changes the word before it, which only a field that reports its text in time lets us check.
+    bool TypingState::fieldShowsWordsBefore() const {
+        const Surrounding s = host_->surrounding();
+        return diacritics_ != 0 && reportsTextInTime() && s.isValid() && !s.text().empty() && s.cursor() == s.anchor();
+    }
+
+    // Backspace right after a key moved across a Space: what the field shows from the first word
+    // moved to the cursor, and what was typed there.
+    std::optional<std::pair<std::string, std::string>> TypingState::takeBackSpaceSlip() {
+        // The engine does not see every key, such as Delete, that may come between.
+        if (!changedEarlierWords_ || diacritics_ == 0 || !reportsTextInTime())
+            return std::nullopt;
+        const UniqueCPtr<char> shown(EngineSpaceSlipShown(bambooEngine_.handle()));
+        if (!shown)
+            return std::nullopt;
+        const std::string moved = spelledAtWordEnd(shown.get());
+        const Surrounding s     = host_->surrounding();
+        if (!s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, moved, false))
+            return std::nullopt;
+        const UniqueCPtr<char> pulled(EngineUndoSpaceSlip(bambooEngine_.handle()));
+        const std::string_view change = pulled ? pulled.get() : "";
+        const size_t           tab    = change.find('\t');
+        if (tab == std::string_view::npos)
+            return std::nullopt;
+        const size_t           oldSize = std::stoul(std::string(change.substr(0, tab)));
+        const std::string_view texts   = change.substr(tab + 1);
+        lastWord_.clear();
+        droppedWord_.clear();
+        changedEarlierWords_ = false;
+        NGOSEN_INFO("Undo space slip");
+        return std::pair{moved, spelledAtWordEnd(std::string(texts.substr(oldSize)))};
+    }
+
+    bool TypingState::undoSpaceSlipInField(ngosen::KeyPress& keyEvent) {
+        if (!oldPreBuffer_.empty() || !canSendBackspaces())
+            return false;
+        const auto change = takeBackSpaceSlip();
+        if (!change)
+            return false;
+        const UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        const std::string      typing = preedit ? preedit.get() : "";
+        std::string            deletedPart;
+        std::string            addedPart;
+        utf8::compareAndSplitStrings(change->first, change->second + typing, deletedPart, addedPart);
+        is_deleting_.store(false, std::memory_order_release);
+        keyEvent.accept();
+        performReplacement(change->first, deletedPart, addedPart);
+        oldPreBuffer_ = typing;
+        hasHistory_   = !typing.empty();
+        return true;
+    }
+
+    bool TypingState::undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent) {
+        const auto change = takeBackSpaceSlip();
+        if (!change)
+            return false;
+        std::string deletedPart;
+        std::string addedPart;
+        utf8::compareAndSplitStrings(change->first, change->second, deletedPart, addedPart);
+        keyEvent.accept();
+        deleteBeforeCursor(utf8::length(deletedPart));
+        commit(addedPart);
+        const UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        if (preedit && *preedit.get() != 0) {
+            host_->showPreedit(preedit.get(), false);
+            host_->refreshPreedit();
+        }
+        return true;
+    }
+
     std::string TypingState::commitGuessInPreedit(const std::string& text, bool keyTaken) {
         auto guess = takeGuess(text, "");
         // A key the app gets would land before the replacement finishes.

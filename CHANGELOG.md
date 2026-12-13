@@ -10,6 +10,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Sửa chữ gõ sai sửa được dấu cách bấm lệch một phím khi gõ Telex: bấm cách sớm làm phím dấu lọt sang chữ sau
+  (`truowc sddi` thành "trước đi", `nguoif wddi` thành "người đi"), bấm trễ làm phím đầu của chữ sau dính vào chữ
+  trước (`lamfv ieecj` thành "làm việc"). Chữ đổi khi gõ xong chữ sau, và chỉ khi dời phím làm cả hai thành chữ; gõ
+  không dấu như `biet sao` vẫn giữ nguyên. Bấm Backspace ngay sau đó thì cả hai chữ về như đã gõ. (#1363)
+
 ### Sửa
 
 - README và trang Gợi ý chữ trong cửa sổ cài đặt ghi đúng là Gợi ý chữ chạy khi bật Đoán dấu hoặc Sửa chữ gõ sai,

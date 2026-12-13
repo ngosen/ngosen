@@ -58,7 +58,7 @@ namespace {
         c.setValueByPath("KeepAfter", "Three times");
         c.setValueByPath("WordPhrases", "3 words (experimental)");
         c.setValueByPath("MessengerSelectOvertype", "False");
-        c.setValueByPath("WideFixing", "True");
+        c.setValueByPath("WideFixing", "False");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
         c.setValueByPath("WaitSurroundingEvent", "False");
@@ -131,7 +131,7 @@ namespace {
             return;
         const auto* type     = wide->valueByPath("Type");
         const auto* fallback = wide->valueByPath("DefaultValue");
-        check("WideFixing is a switch, off by default", type && *type == "Boolean" && fallback && *fallback == "False");
+        check("WideFixing is a switch, on by default", type && *type == "Boolean" && fallback && *fallback == "True");
     }
 
     // The settings window offers the choices the description lists.

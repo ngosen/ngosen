@@ -15,9 +15,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Bung chữ viết tắt khi chat có thêm 13 chữ: bth, bthg (bình thường), klq (không liên quan), lsao (làm sao), mqh
   (mối quan hệ), ntin (nhắn tin), nvay (như vậy), qhe (quan hệ), qtrong (quan trọng), sdung (sử dụng), vde
   (vấn đề), đky (đăng ký) và mxh (mạng xã hội). (#1316)
-- Trang Đoán chữ có thêm công tắc thử nghiệm "Sửa cả chữ trượt 2–3 phím", mặc định tắt: khi bật, Ngó Sen sửa cả chữ có
-  hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại (`rhyws` → `thứ`, `ffuwowhgf` → `trường`). Chỉ với
-  kiểu gõ Telex. (#1328, #1335)
+- Khi bật Sửa chữ gõ sai, Ngó Sen sửa cả chữ có hai, ba phím gõ trượt sang phím bên cạnh như bàn phím điện thoại
+  (`rhyws` → `thứ`, `ffuwowhgf` → `trường`, `cswsn` → `cắn`). Chỉ với kiểu gõ Telex. Đây là thử nghiệm, bật sẵn; tắt ở công
+  tắc "Sửa cả chữ trượt 2–3 phím" trong trang Đoán chữ. Ở phần lớn app, chữ bị sửa nhầm thì bấm Backspace ngay sau đó để
+  lấy lại. (#1328, #1335, #1344)
 
 ### Thay đổi
 

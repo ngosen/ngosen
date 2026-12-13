@@ -54,8 +54,8 @@ Qt version on KDE Plasma:
   `cười`). The key shown picks that emoji, Backspace right after takes it back, Esc keeps the text. Left
   alone for 4 seconds, the list goes away. A new install starts with the built-in keywords off: turn words
   on, or "Bật hết" for one emoji, on the Emoji page.
-- Word suggestions: need Đoán dấu (adding marks to words typed without them), and are off until turned on
-  for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
+- Word suggestions: need Đoán dấu (adding marks to words typed without them) or "Sửa chữ gõ sai" (Fix mistyped
+  words) on, and are off until turned on for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
   up to five words it may become, going by the words before it. A sentence's first word typed without marks,
   which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`), and the name it
   starts when the next word is nearly sure (`viet` offers `Việt Nam`); a pick is learned. After a word with a

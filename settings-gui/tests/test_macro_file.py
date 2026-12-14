@@ -59,8 +59,13 @@ class ReadTest(unittest.TestCase):
     def test_reports_the_lines_it_cannot_use(self):
         text = "# ibus-bamboo comment\nbt:biết\nno colon here\n@gm:gmail.com\nx:\n\nkq:kết quả\n"
         found = macro_file.read(self.file(text.encode()))
-        self.assertEqual([e["Key"] for e in found.entries], ["bt", "kq"])
-        self.assertEqual(found.skipped, [3, 4, 5])
+        self.assertEqual([e["Key"] for e in found.entries], ["bt", "@gm", "kq"])
+        self.assertEqual(found.skipped, [3, 5])
+
+    def test_reads_keys_with_symbols(self):
+        found = macro_file.parse(">=:≥\n+-:±\nv n:x\n")
+        self.assertEqual(found.entries, [{"Key": ">=", "Value": "≥"}, {"Key": "+-", "Value": "±"}])
+        self.assertEqual(found.skipped, [3])
 
     def test_only_the_first_line_is_a_header(self):
         found = macro_file.parse("bt:biết\nnote:DO NOT DELETE THIS LINE\n")

@@ -1055,8 +1055,8 @@ msgstr "Chuyển xuống"
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "Macro keys cannot contain spaces or special characters."
-msgstr "Cảnh báo: từ gõ tắt không được chứa phím cách hoặc ký tự đặc biệt."
+msgid "Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons."
+msgstr "Cảnh báo: từ gõ tắt chỉ gồm chữ, số và ký hiệu trên bàn phím, không có dấu cách hay dấu hai chấm."
 
 #: settings-gui/ui/pages/mode_manager.py:120
 #: settings-gui/ui/pages/mode_manager.py:133

@@ -182,7 +182,7 @@ class FileTest(unittest.TestCase):
         self.assertFalse(self.page.is_modified())
 
     def test_skipped_lines_are_named_even_with_nothing_new(self):
-        self.page.import_from(self.file("hn:Hà Nội\n@gm:gmail.com\n"))
+        self.page.import_from(self.file("hn:Hà Nội\ng m:gmail.com\n"))
         self.assertIn("2", self.messages[-1][0].split("macro:")[-1])
 
     def test_the_add_button_follows_a_key_the_file_added(self):

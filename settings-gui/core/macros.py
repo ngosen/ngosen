@@ -36,9 +36,13 @@ EXAMPLES = {
 }
 
 
+# Symbols the engine keeps in a macro key that begins with them, as `>=` for ≥. A colon parts key
+# from text in macro files.
+KEY_SYMBOLS = frozenset(",;.\"'!?<>=+-*/\\_~`@#$%^&(){}[]|")
+
+
 def is_invalid_key(key):
-    # The engine ends a macro key at the first character that is not a letter or digit.
-    return bool(key) and not key.isalnum()
+    return bool(key) and not all(c.isalnum() or c in KEY_SYMBOLS for c in key)
 
 
 def merge_keys(entries):

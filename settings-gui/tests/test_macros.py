@@ -94,10 +94,11 @@ class MacroTableTest(unittest.TestCase):
         table.reset()
         self.assertFalse(table.is_modified_from_default())
 
-    def test_keys_must_be_letters_or_digits(self):
-        self.assertFalse(macros.is_invalid_key("vn2"))
-        self.assertFalse(macros.is_invalid_key(""))
-        self.assertTrue(macros.is_invalid_key("v n"))
+    def test_keys_hold_letters_digits_and_keyboard_symbols(self):
+        for key in ("vn2", "", ">=", "+-", "!=", "a>b", "đt"):
+            self.assertFalse(macros.is_invalid_key(key), key)
+        for key in ("v n", "a:b", "≥", "a\tb"):
+            self.assertTrue(macros.is_invalid_key(key), key)
 
 
 if __name__ == "__main__":

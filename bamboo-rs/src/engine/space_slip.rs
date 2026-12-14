@@ -9,7 +9,8 @@ use std::sync::Arc;
 
 use super::{BambooEngine, KEY_SPACE, diacritics, key_char};
 use crate::dry::Dry;
-use crate::text::is_word_break_symbol;
+use crate::text::{is_word_break_symbol, only_adds_tone};
+use bamboo_core::OutputOptions;
 
 /// Keys that, typed right after the Space, go back to a word left wrong at once: Telex's tone
 /// keys and `w`, which start no word of their own, and the final consonants of one key.
@@ -30,8 +31,8 @@ pub(crate) struct SpaceSlip {
     change: Option<(String, String)>,
     undo: Option<Undo>,
     /// The key typed after the Space that went back to the word before at once, which may still
-    /// start the word typed now, and the engine before it came.
-    taken: Option<(char, Arc<BambooEngine>)>,
+    /// start the word typed now.
+    taken: Option<char>,
 }
 
 #[derive(Clone)]
@@ -236,7 +237,7 @@ impl BambooEngine {
         drop(dry);
         moved.commit_text.clear();
         moved.space_slip.busy = false;
-        moved.space_slip.taken = Some((key, Arc::new(self.clone())));
+        moved.space_slip.taken = Some(key);
         moved.space_slip.change = Some((typed_before.clone(), word.clone()));
         moved.space_slip.undo = Some(Undo {
             before: Arc::new(self.clone()),
@@ -251,47 +252,63 @@ impl BambooEngine {
         Some(true)
     }
 
-    /// Whether `keys` type no word but one tone key more would, as `rooi` for rồi: the word was
-    /// typed where it was meant, and only lacks its tone.
+    /// Whether `keys` type a syllable with no tone that no word list holds, but one tone key
+    /// more types a word, as `rooi` for rồi.
     fn lacks_only_a_tone(&self, keys: &str) -> bool {
-        self.word_of(keys).is_none()
-            && "sfrxj"
-                .chars()
-                .any(|t| self.word_of(&format!("{keys}{t}")).is_some())
+        if self.word_of(keys).is_some() {
+            return false;
+        }
+        let composed = self
+            .typed_alone(keys.chars())
+            .get_processed_str(OutputOptions::LOWER_CASE);
+        "sfrxj".chars().any(|tone| {
+            (self.word_of(&format!("{keys}{tone}")))
+                .is_some_and(|word| only_adds_tone(&composed, &word))
+        })
     }
 
     /// `hieeu rooi ` stays so, not `hiểu ôi `: the key that went back at once returns to the word
     /// after it, which only lacks a tone with it.
     fn give_back_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
-        let (key, before) = self.space_slip.taken.clone()?;
+        let key = self.space_slip.taken?;
         let keys = format!("{key}{}", self.raw_text());
         if !keys.chars().all(|c| c.is_ascii_lowercase()) || !self.lacks_only_a_tone(&keys) {
             return None;
         }
+        let last = self.space_slip.last.clone()?;
+        let before = last.keys.strip_suffix(key)?.to_string();
         let typed_before = self.last_shown()?;
-        let mut back = (*before).clone();
-        back.space_slip.off = self.space_slip.off;
-        back.space_slip.at_once = self.space_slip.at_once;
-        back.space_slip.busy = true;
-        if let Some(last) = back.space_slip.last.as_mut() {
-            last.kept = true;
-        }
-        let shown_before = back.last_shown()?;
-        for c in keys.chars() {
-            back.handle_key_event(c as u32, 0);
-        }
-        let used = back.handle_key_event(key_val, state);
-        back.space_slip.busy = false;
-        let commit = std::mem::take(&mut back.commit_text);
+        let dry = Dry::enter();
         let mut plain = self.clone();
         plain.space_slip.busy = true;
-        {
-            let _dry = Dry::enter();
-            plain.handle_key_event(key_val, state);
+        plain.handle_key_event(key_val, state);
+        drop(dry);
+        // Only a key that ends the word, and not into a macro or an abbreviation.
+        let expanded = |e: &BambooEngine| e.last_commit_macro || e.last_commit_abbreviation;
+        if plain.commit_text.is_empty() || expanded(&plain) {
+            return None;
+        }
+        let (mut back, word_before, commit, used) =
+            self.retyped(&Some(before), &keys, key_val, state)?;
+        if expanded(&back) {
+            return None;
         }
         let as_typed = plain.commit_text;
         back.commit_text = as_typed.clone();
-        back.space_slip.change = Some((typed_before + &as_typed, shown_before + &commit));
+        back.space_slip.busy = false;
+        back.space_slip.change = Some((
+            typed_before.clone() + &as_typed,
+            word_before.clone() + &commit,
+        ));
+        back.space_slip.undo = Some(Undo {
+            before: Arc::new(self.clone()),
+            key: key_val,
+            state,
+            shown: word_before + &commit,
+            typed_before,
+            by_backspace: false,
+            at_once: false,
+        });
         *self = back;
         Some(used)
     }
@@ -299,7 +316,7 @@ impl BambooEngine {
     /// `hieeu rooif ` to `hiểu rồi `: the key that went back at once also starts the word after
     /// it, as the word before was left wrong without it.
     fn share_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
-        let key = self.space_slip.taken.as_ref()?.0;
+        let key = self.space_slip.taken?;
         let keys = format!("{key}{}", self.raw_text());
         if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
             return None;
@@ -380,8 +397,6 @@ impl BambooEngine {
         // from `đất rung lên`.
         let (before, after) = if self.known(&self.preedit_text) || self.word_of(&keys).is_some() {
             self.shared_split(&last, &keys)?
-        } else if self.lacks_only_a_tone(&keys) {
-            return None;
         } else {
             self.slip_split(&last, &keys)?
         };
@@ -470,7 +485,8 @@ impl BambooEngine {
         let words = diacritics::words_of(&last.text);
         let slipped = self.slipped_word().is_some();
         let mut moves = Vec::new();
-        if words.len() == 1 && !keys.is_empty() {
+        // A word that only lacks its tone, as `rooi` for rồi, keeps its first key.
+        if words.len() == 1 && !keys.is_empty() && !self.lacks_only_a_tone(keys) {
             let before = format!("{}{}", last.keys, &keys[..1]);
             // A key that leaves a right word as it is, as `w` after người, may go back to it too.
             let shown = self

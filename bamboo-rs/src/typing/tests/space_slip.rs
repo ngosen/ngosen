@@ -464,3 +464,30 @@ fn a_word_that_only_lacks_a_mark_keeps_its_first_key() {
         assert_eq!(text, keys);
     }
 }
+
+#[test]
+fn a_word_with_a_tone_still_gives_its_first_key_back() {
+    let dir = TempDir::new("slip-toned");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "vieej cowr nhaf "), "việc ở nhà ");
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "vieecjh ay ");
+    assert_eq!(text, "việc hay ");
+}
+
+#[test]
+fn a_word_given_its_key_back_keeps_macros_and_digits() {
+    let dir = TempDir::new("slip-give-back");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_macros(Some(&Macros::new([("ôi", "CUSTOM")], false)));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu rooi ");
+    assert_eq!(text, "hiểu CUSTOM ");
+    let mut t = fixing(&store);
+    t.set_macros(Some(&Macros::new([("zzz", "Z")], false)));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu rooi1⌫f ");
+    assert_eq!(text, "hiểu rồi ");
+}

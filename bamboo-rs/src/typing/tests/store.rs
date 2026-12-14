@@ -955,6 +955,55 @@ fn suggesting(store: &Store) -> Typing {
     t
 }
 
+#[test]
+fn a_syllable_the_dictionary_lacks_is_offered_and_learned_once_picked() {
+    let dir = TempDir::new("rule-spelling");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = String::new();
+    // xịnh breaks no spelling rule, but the dictionary lacks it: the field shows the keys.
+    for c in "xinhj".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "xinhj");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("xịnh"));
+    pick_into(&mut t, &mut text, "xịnh");
+    assert_eq!(text, "xịnh ");
+    // Picked once, it is typed as it is spelled once the sentence ends and is learned.
+    assert_eq!(field(&mut t, "ddaay. xinhj "), "đây. xịnh ");
+    // Keys that spell a listed English word are not offered as a syllable.
+    let mut t = suggesting(&store);
+    for c in "her".chars() {
+        t.key(key_of(c));
+    }
+    assert!(!t.suggestions().contains(&"hẻ".to_string()));
+}
+
+#[test]
+fn a_syllable_shown_while_typed_but_kept_as_keys_at_space_is_offered() {
+    let dir = TempDir::new("rule-spelling-shown");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = String::new();
+    // cụa shows while typed, but Space would put back the keys, as the dictionary lacks it.
+    for c in "cuaj".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "cụa");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("cụa"));
+    pick_into(&mut t, &mut text, "cụa");
+    assert_eq!(text, "cụa ");
+    // A syllable the dictionary holds is not offered as the word already shown.
+    let mut t = suggesting(&store);
+    for c in "cuar".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "của");
+    assert!(!t.suggestions().contains(&"của".to_string()));
+}
+
 /// Picks `word` from the box, as the front end does, into `text`.
 fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
     let i = t.suggestions().iter().position(|w| w == word);
@@ -1394,6 +1443,17 @@ fn a_tap_near_the_key_meant_lets_its_slip_be_fixed() {
     assert_eq!(erased, "anh đón em nhé. ");
     let erased = type_tapping(&store, "anh dfonsx⌫ em nhes. ", Some(('f', 'd', 0.9)));
     assert_eq!(erased, "anh đón em nhé. ");
+}
+
+#[test]
+fn a_touch_rules_out_the_neighbours_it_did_not_reach() {
+    let dir = TempDir::new("tap-rivals");
+    let store = open(&dir.learned());
+    // Beside d, the f of `faan` cannot have been meant as t or v: tân and vân are no rivals.
+    assert_eq!(type_tapping(&store, "faan ", Some(('f', 'd', 0.9))), "dân ");
+    assert_eq!(type_tapping(&store, "Faan ", Some(('F', 'd', 0.9))), "Dân ");
+    // Without a touch the rows guess, and tân stays as likely a start as dân.
+    assert_eq!(type_tapping(&store, "faan ", None), "faan ");
 }
 
 #[test]
@@ -1962,6 +2022,24 @@ fn a_near_touch_fix_keeps_the_marks_its_keys_type_without_added_marks() {
         type_touching(&mut t, "nghe iong ", &[(5, 'o', 1.0)]),
         "nghe ông "
     );
+}
+
+#[test]
+fn a_typo_fixed_by_a_touch_keeps_the_mark_its_keys_type_without_added_marks() {
+    let dir = TempDir::new("typo-touch-no-marks");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        adds_marks: false,
+        ..marking()
+    });
+    // The e touched near r: urng types ủng, its hỏi typed by r.
+    assert_eq!(
+        type_touching(&mut t, "ddooi ueng ", &[(7, 'r', 0.9)]),
+        "đôi ủng "
+    );
+    // A fix whose marks no key typed still comes without them.
+    assert_eq!(type_touching(&mut t, "xem phmi ", &[]), "xem phim ");
 }
 
 /// Types `keys` with slip fixing on at margin 4 and offers at `offering`, the key at `at` touched

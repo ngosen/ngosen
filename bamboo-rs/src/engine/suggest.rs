@@ -43,7 +43,23 @@ impl BambooEngine {
     pub fn suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
-        if self.private_field || self.output_charset != "Unicode" || self.preedit_text != typed {
+        if self.private_field || self.output_charset != "Unicode" {
+            return Vec::new();
+        }
+        // A syllable only the dictionary rejects, slang it lacks, is offered for the user to choose:
+        // whether the field shows its keys (`xinhj`) or shows it until Space puts the keys back (`cụa`).
+        let spelled = (self.diacritics.is_some())
+            .then(|| self.rule_spelling())
+            .flatten();
+        if let Some(spelled) = spelled
+            .as_ref()
+            .filter(|_| self.preedit_text == self.raw_text())
+        {
+            self.suggested_for = (typed, self.diacritics.as_ref().map_or(0, |d| d.forgets()));
+            self.suggested = vec![spelled.clone()];
+            return self.suggested.clone();
+        }
+        if self.preedit_text != typed {
             return Vec::new();
         }
         let keys = self.raw_text().to_lowercase();
@@ -64,6 +80,11 @@ impl BambooEngine {
                     add_phrases(&mut self.suggested, phrases);
                 }
             }
+        }
+        if let Some(spelled) = spelled {
+            self.suggested.retain(|w| *w != spelled);
+            self.suggested.insert(0, spelled);
+            self.suggested.truncate(SUGGESTIONS);
         }
         self.suggested.clone()
     }

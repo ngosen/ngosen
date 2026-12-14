@@ -10,8 +10,8 @@ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 use timsen::{
-    Change, Completer, Dictionary, FIX_MARGIN, Held, Nearby, RAW_CONFIDENCE, Reach, Run, Table,
-    ToneStyle, shows_keys_at,
+    Change, Completer, Dictionary, FIX_MARGIN, FixScoring, Held, NEARBY_SHARE, Nearby,
+    RAW_CONFIDENCE, Reach, Run, Table, ToneStyle, shows_keys_at, stored_spelling,
 };
 
 use super::learned_lists::{CORRECTED_AFTER, LearnedLists, Part, could_be_corrected};
@@ -205,6 +205,15 @@ pub type Replacement = (String, String);
 /// How far below a real word keeping a syllable nothing knows scores under wide fixing, in
 /// timsen's units: such a syllable is taken as mistyped, as phone keyboards take it.
 const WIDE_KEEP_PENALTY: f64 = 6.0;
+
+/// How far below the best word another may score and still be offered beside it.
+const CHOICE_GAP: f64 = FIX_MARGIN;
+
+/// How far keeping a slip may score above the best word it may be, for that word to be offered.
+const CHOICE_FLOOR: f64 = FIX_MARGIN;
+
+/// The words a suggestion strip has room for.
+const MAX_CHOICES: usize = 3;
 
 /// How far a fix must beat keeping a syllable nothing knows under wide fixing. The next best word
 /// still needs the full margin, so near ties among real words stay as typed.
@@ -770,6 +779,11 @@ pub struct Diacritics {
     slip_offer_margin: Option<f64>,
     /// The words a near touch would have typed in place of the word being committed.
     slip_near: Vec<WordNear>,
+    /// Whether a slip left as typed offers the words it may be.
+    choosing: bool,
+    /// Those words for the last word committed, best first, and where that word is in the run.
+    choices: Vec<String>,
+    choice_at: usize,
     /// Words of the run that a near touch's word scored above, though not by the margin: they may
     /// be slips no one noticed, so they are not learned.
     slip_close: Vec<usize>,
@@ -1110,11 +1124,29 @@ impl Diacritics {
             slip_margin: None,
             slip_offer_margin: None,
             slip_near: Vec::new(),
+            choosing: false,
+            choices: Vec::new(),
+            choice_at: 0,
             reach: Reach::Run,
             style: ToneStyle::New,
             field: Vec::new(),
             field_start: 0,
         }
+    }
+
+    /// Whether typing taught `word`, a syllable the table lacks: slang picked from the box once
+    /// is spelled with its marks from then on.
+    pub fn learned_new(&self, word: &str) -> bool {
+        let word = stored_spelling(word);
+        let personal = lock(&self.dictionary).snapshot();
+        personal.new_words().iter().any(|(w, _)| *w == word)
+    }
+
+    /// Whether a syllable typing taught, as [`Diacritics::learned_new`] says, starts with `prefix`.
+    pub fn learned_new_starts(&self, prefix: &str) -> bool {
+        let prefix = prefix.to_lowercase();
+        let personal = lock(&self.dictionary).snapshot();
+        (personal.new_words().iter()).any(|(w, _)| w.starts_with(&prefix))
     }
 
     pub fn set_spelling(&mut self, spelling: Arc<super::Dictionary>) {
@@ -1169,6 +1201,12 @@ impl Diacritics {
     /// fix; see `BambooEngine::set_slip_offering`.
     pub fn set_slip_offer_margin(&mut self, margin: Option<f64>) {
         self.slip_offer_margin = margin;
+    }
+
+    /// Whether a slip left as typed offers the words it may be; see
+    /// `BambooEngine::set_slip_choosing`.
+    pub fn set_slip_choosing(&mut self, on: bool) {
+        self.choosing = on;
     }
 
     /// The words a near touch would have typed in place of the next word committed.
@@ -1742,6 +1780,109 @@ impl Diacritics {
         Some((self.field_text(from), new))
     }
 
+    /// The words a slip left as typed may be (`set_slip_choosing`), once nothing follows the key
+    /// that ended it: for each, best first, the text the field shows from that word to the cursor
+    /// and the text to show there instead.
+    pub fn slip_choices(&self) -> Vec<Replacement> {
+        // Until the front end applies the changes, the field may not show the word.
+        if self.tail.is_none() || !self.changes.is_empty() {
+            return Vec::new();
+        }
+        let shown = self
+            .run
+            .as_ref()
+            .and_then(|run| run.shown().get(self.choice_at));
+        let from = (self.words.checked_sub(1)).and_then(|w| w.checked_sub(self.field_start));
+        let Some(from) = from.filter(|&from| self.field.get(from).map(|(w, _)| w) == shown) else {
+            return Vec::new();
+        };
+        let old = self.field_text(from);
+        (self.choices.iter())
+            .map(|word| {
+                let new = (self.field.iter().skip(from).enumerate())
+                    .flat_map(|(k, (shown, after))| {
+                        [if k == 0 { word } else { shown }, after].map(String::as_str)
+                    })
+                    .collect();
+                (old.clone(), new)
+            })
+            .collect()
+    }
+
+    /// Makes choice `i` of `slip_choices`, which the user picked: the word stays as picked.
+    /// Returns what `slip_choices` gave for it, for the front end to apply.
+    pub fn take_slip_choice(&mut self, i: usize) -> Option<Replacement> {
+        self.settle_revert();
+        let replacement = self.slip_choices().into_iter().nth(i)?;
+        let word = self.choices.get(i)?.clone();
+        let at = self.choice_at;
+        let run = self.run.as_mut()?;
+        let change = Change {
+            first: at,
+            old: vec![run.shown().get(at)?.clone()],
+            new: vec![word.clone()],
+        };
+        // Kept, it is guessed no more; applied, the run knows the field shows it.
+        run.keep(at, &word)?;
+        if !run.apply(&change) {
+            return None;
+        }
+        let from = self.words - 1 - self.field_start;
+        self.field[from].0 = word;
+        self.choices.clear();
+        Some(replacement)
+    }
+
+    /// The words a slip left as typed may be, best first: those scoring no more than
+    /// `CHOICE_GAP` below the best, when keeping the slip beats the best by no more than
+    /// `CHOICE_FLOOR`. The last words of the field are their context.
+    fn choices_for(&self, typed: &str, words: &[WordNear]) -> Vec<String> {
+        let nearby = weighed(words, self.run_margin, self.wide);
+        let mut typing = lock(&self.dictionary).typing();
+        for (word, _) in &self.field[self.field.len().saturating_sub(2)..] {
+            typing.push(word);
+        }
+        typing.push(typed);
+        let last = typing.len() - 1;
+        // A slip offered is taken as mistyped, as wide fixing takes it.
+        let scoring = FixScoring {
+            keep_penalty: WIDE_KEEP_PENALTY,
+            nearby_share: NEARBY_SHARE,
+        };
+        let mut rated: Vec<(String, f64)> = (nearby.iter())
+            .filter_map(|near| {
+                typing.fix_nearby_with(last, false, std::slice::from_ref(near), &scoring)
+            })
+            .map(|fix| (fix.word, fix.over_keep))
+            .collect();
+        rated.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let mut seen = Vec::new();
+        rated.retain(|(word, _)| {
+            !seen.contains(word) && {
+                seen.push(word.clone());
+                true
+            }
+        });
+        let Some(&(_, best)) = rated.first().filter(|(_, best)| *best >= -CHOICE_FLOOR) else {
+            return Vec::new();
+        };
+        (rated.into_iter())
+            .take_while(|(_, score)| *score >= best - CHOICE_GAP)
+            .take(MAX_CHOICES)
+            .map(|(spelled, _)| {
+                // The engine's own spelling of the word keeps the tone style it types in.
+                let word = (words.iter())
+                    .find(|w| stored_spelling(&w.word) == spelled)
+                    .map_or(spelled, |w| w.word.clone());
+                match super::determine_macro_case(typed) {
+                    super::MacroCase::Capitalized => super::capitalize_first(&word),
+                    super::MacroCase::AllCapital => word.to_uppercase(),
+                    _ => word,
+                }
+            })
+            .collect()
+    }
+
     /// Makes the fix `slip_offer` returns, which the user picked: the word stays as picked.
     /// Returns what `slip_offer` returned, for the front end to apply.
     pub fn take_slip_offer(&mut self) -> Option<Replacement> {
@@ -2021,6 +2162,7 @@ impl Diacritics {
             self.last_pick = 0;
         }
         self.later_fix = false;
+        self.choices.clear();
         let reopened = self.reopened.take();
         let last = text.rfind(char::is_alphabetic);
         let tail = last.map(|i| text[i..].chars().skip(1).collect());
@@ -2348,6 +2490,7 @@ impl Diacritics {
             .filter(|_| !run.learned_only(word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
+        let mut unsure = None;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
             _ if as_typed || meant_plain || kept || self.changes_nothing => run.push_as_typed(word),
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
@@ -2366,6 +2509,20 @@ impl Diacritics {
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
                 run.push_nearby(word, &weighed(&words, self.run_margin, self.wide));
+                // A fix to a word whose marks the keys near the ones typed typed keeps them, even
+                // where Đoán dấu adds none (`ueng` touched near r is ủng, its hỏi typed by r).
+                near_marks = run.last_fix() == run.len().checked_sub(1)
+                    && (run.change(false, Reach::LastWord, self.style))
+                        .and_then(|change| change.new.last().map(|made| stored_spelling(made)))
+                        .is_some_and(|made| {
+                            words.iter().any(|w| {
+                                without_diacritics(&w.word) != w.word
+                                    && stored_spelling(&w.word) == made
+                            })
+                        });
+                if self.choosing && run.last_fix() != run.len().checked_sub(1) {
+                    unsure = Some((words, run.len() - 1));
+                }
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
             _ if slipped && mark_key_apart => run.push_as_typed(word),
@@ -2391,6 +2548,10 @@ impl Diacritics {
             _ => run.push(word),
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
+        if let Some((words, at)) = unsure {
+            self.choices = self.choices_for(word, &words);
+            self.choice_at = at;
+        }
         let now = (self.learning.epoch(), self.learning.forgets());
         if self.word_since.is_some_and(|since| since != now) {
             self.begun_before.push(self.typed.len());

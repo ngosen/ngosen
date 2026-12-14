@@ -24,6 +24,20 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Chữ từ điển chưa có mà lúc gõ vẫn hiện đủ dấu rồi trả về phím khi bấm cách, như `cụa`, `hơm`, nay cũng được đưa lên
+  thanh gợi ý để chọn ([#1364](https://github.com/ngosen/ngosen/pull/1364)).
+- Chữ đúng luật ghép vần mà từ điển chưa có, như `xịnh`, nay gõ được: ô chữ vẫn giữ `xinhj`, thanh gợi ý đưa ra
+  `xịnh`; chọn một lần thì bàn phím nhớ và lần sau tự thêm dấu
+  ([#1362](https://github.com/ngosen/ngosen/pull/1362)).
+- Khi Đoán dấu không thêm dấu, chữ gõ lệch được sửa giữ lại dấu mà chính các phím gõ ra: `ueng` chạm sát `r` thành
+  `ủng` (không còn ra `ung`), `khoong` gõ lệch thành `không` thay vì `khong`
+  ([#1361](https://github.com/ngosen/ngosen/pull/1361)).
+- Trên Android, chữ gõ chạm lệch sát phím bên cạnh được sửa cả khi phím khác cạnh đó cũng ra chữ: `Faan` với `f`
+  chạm sát `d` thành `Dân`, không còn kẹt vì `Tân`, `Vân`
+  ([#1358](https://github.com/ngosen/ngosen/pull/1358)).
+- Trên Android, chữ gõ chạm lệch sang phím bên cạnh không còn bị tách làm hai khi bấm cách: `ngọy` với `y` chạm sát
+  `t` thành `ngọt`, không thành `ngọ y`
+  ([#1357](https://github.com/ngosen/ngosen/pull/1357)).
 - README và trang Gợi ý chữ trong cửa sổ cài đặt ghi đúng là Gợi ý chữ chạy khi bật Đoán dấu hoặc Sửa chữ gõ sai,
   thay vì chỉ ghi "cần bật Đoán dấu". (#1353)
 

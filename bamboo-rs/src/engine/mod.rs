@@ -513,6 +513,8 @@ pub struct BambooEngine {
     slip_margin: Option<f64>,
     /// The margin the word after one left as typed offers that fix by.
     slip_offer_margin: Option<f64>,
+    /// Whether a slip that fixing leaves as typed offers the words it may be.
+    slip_choosing: bool,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
     adds_marks: bool,
@@ -619,6 +621,7 @@ impl BambooEngine {
             wide_fixing: false,
             slip_margin: None,
             slip_offer_margin: None,
+            slip_choosing: false,
             suggesting: false,
             adds_marks: true,
             phrase_words: 0,
@@ -834,7 +837,15 @@ impl BambooEngine {
             && !(self.dd_free_style && vn_seq.contains('đ'))
             && has_any_vietnamese_rune(vn_seq)
             && !self.dictionary.starts_word(vn_seq)
+            && !(self.diacritics.as_ref()).is_some_and(|d| d.learned_new_starts(vn_seq))
             && self.keys_compose_word()
+    }
+
+    /// Whether the dictionary holds `syllable`, or typing taught it: slang picked from the box
+    /// (`xịnh`) is spelled with its marks from then on.
+    fn knows_syllable(&self, syllable: &str) -> bool {
+        self.dictionary.contains(syllable)
+            || (self.diacritics.as_ref()).is_some_and(|d| d.learned_new(syllable))
     }
 
     fn get_processed_string(&self, options: OutputOptions) -> String {
@@ -1010,6 +1021,22 @@ impl BambooEngine {
         self.syllable_must_fallback(&self.preeditor)
     }
 
+    /// The syllable the keys compose by the spelling rules when only the dictionary keeps it as
+    /// keys (`xinhj` for xịnh, slang the dictionary lacks): the box offers it for the user to
+    /// choose. None for keys that spell a listed English or kept word.
+    pub(crate) fn rule_spelling(&self) -> Option<String> {
+        if !self.spell_check_with_dicts || self.kept.is_some() || !self.must_fallback_to_english() {
+            return None;
+        }
+        let keys = self.raw_text().to_lowercase();
+        if self.english_words.contains(&keys) || self.keep_guard.contains(&keys) {
+            return None;
+        }
+        let composed = self.preeditor.get_processed_str(OutputOptions::FULL_TEXT);
+        (self.preeditor.is_vietnamese_word() && has_any_vietnamese_rune(&composed))
+            .then(|| self.encode_text(&composed))
+    }
+
     fn syllable_must_fallback(&self, syllable: &Engine) -> bool {
         let vn_seq = syllable.get_processed_str(OutputOptions::LOWER_CASE);
         if vn_seq.is_empty() {
@@ -1019,7 +1046,7 @@ impl BambooEngine {
             return false;
         }
         if self.spell_check_with_dicts {
-            return !self.dictionary.contains(&vn_seq);
+            return !self.knows_syllable(&vn_seq);
         }
         !syllable.is_vietnamese_word()
     }
@@ -1114,8 +1141,7 @@ impl BambooEngine {
     /// Unlike `syllable_must_fallback`, a word with đ is checked too.
     fn is_known_word(&self, word: &Engine) -> bool {
         if self.spell_check_with_dicts {
-            self.dictionary
-                .contains(&word.get_processed_str(OutputOptions::LOWER_CASE))
+            self.knows_syllable(&word.get_processed_str(OutputOptions::LOWER_CASE))
         } else {
             word.is_vietnamese_word()
         }
@@ -1586,6 +1612,7 @@ impl BambooEngine {
             d.set_wide(self.wide_fixing && method.name == "Telex");
             d.set_slip_margin(self.slip_margin);
             d.set_slip_offer_margin(self.slip_offer_margin);
+            d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
@@ -2237,6 +2264,40 @@ impl BambooEngine {
         Some((self.encode_text(&old), self.encode_text(&new)))
     }
 
+    /// Whether a word that fixing leaves as typed because the words it may be score too close
+    /// (`nuwaz`: z is beside x for `nữa` and s for `nứa`) offers them; off by default. The word
+    /// is never changed unasked: `slip_choices` holds them for the front end to show,
+    /// `take_slip_choice` makes one. A change applies from the next word committed.
+    pub fn set_slip_choosing(&mut self, on: bool) {
+        self.slip_choosing = on;
+    }
+
+    /// Right after a key that committed a word `set_slip_choosing` offers words for: for each,
+    /// best first, what the field shows from that word to the cursor (`nuwaz `) and what it
+    /// should show instead (`nữa `). Empty on any later key, or in a private field.
+    pub fn slip_choices(&self) -> Vec<(String, String)> {
+        if !self.slip_offerable || self.private_field {
+            return Vec::new();
+        }
+        let Some(d) = self.diacritics.as_ref() else {
+            return Vec::new();
+        };
+        (d.slip_choices().into_iter())
+            .map(|(old, new)| (self.encode_text(&old), self.encode_text(&new)))
+            .collect()
+    }
+
+    /// Makes choice `i` of `slip_choices`, for a tap on it: replace its old text with the new.
+    /// None, changing nothing, where `slip_choices` has no choice `i`.
+    pub fn take_slip_choice(&mut self, i: usize) -> Option<(String, String)> {
+        if !self.slip_offerable || self.private_field {
+            return None;
+        }
+        let (old, new) = self.diacritics_mut()?.take_slip_choice(i)?;
+        self.slip_offerable = false;
+        Some((self.encode_text(&old), self.encode_text(&new)))
+    }
+
     /// Makes the fix `slip_offer` returns, for a tap on it: replace its old text with the new.
     /// None, changing nothing, where `slip_offer` gives none.
     pub fn take_slip_offer(&mut self) -> Option<(String, String)> {
@@ -2570,7 +2631,8 @@ impl BambooEngine {
         !tail.is_empty() && tail.iter().all(|&c| c == last)
     }
 
-    /// What a key that ends the word turns a kept word into: two words when the keys after it type one
+    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
+    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
@@ -2581,6 +2643,9 @@ impl BambooEngine {
             || self.has_stretched_tail(kept, shown)
         {
             return None;
+        }
+        if let Some(word) = self.touched_whole_word() {
+            return Some(word);
         }
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);

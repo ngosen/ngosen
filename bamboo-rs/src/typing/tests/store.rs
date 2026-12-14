@@ -1045,6 +1045,25 @@ fn backspace_after_picking_a_syllable_brings_back_its_keys() {
     assert_eq!(t.take_back_pick().as_deref(), Some("xịnh "));
     assert_eq!(t.preedit(), "xinhj");
     assert_eq!(field(&mut t, " "), "xinhj ");
+    // The keys still compose: a tone key typed after the take-back changes the tone.
+    let mut text = field(&mut t, "xinhj");
+    pick_into(&mut t, &mut text, "xịnh");
+    t.take_back_pick();
+    assert_eq!(field(&mut t, "s "), "xính ");
+}
+
+#[test]
+fn a_learned_syllable_leaves_an_english_word_as_typed() {
+    let dir = TempDir::new("rule-english");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "pisn");
+    pick_into(&mut t, &mut text, "pín");
+    field(&mut t, "ddaay. ");
+    let mut t = telex();
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "insert pins "), "insert pins ");
 }
 
 #[test]

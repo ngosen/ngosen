@@ -307,7 +307,9 @@ namespace {
         int                                              fixStrength = 0;
         bool                                             guess       = true;
         std::optional<bool>                              fix;                          // fixing typos; follows guess when unset
+        bool                                             learn                = true;  // learning the words typed
         bool                                             wide                 = false; // fixing words two or three keys off
+        bool                                             freeMarking          = true;  // a mark key may come anywhere in the word
         bool                                             ddFree               = true;  // dd gives đ outside Vietnamese words
         bool                                             macrosOn             = true;  // the user's own macros
         bool                                             inTerminals          = false;
@@ -337,6 +339,8 @@ namespace {
         resources.mutableOptions().guessDiacritics          = run.guess;
         resources.mutableOptions().fixTypos                 = run.fix.value_or(run.guess);
         resources.mutableOptions().wideFixing               = run.wide;
+        resources.mutableOptions().learnDiacritics          = run.learn;
+        resources.mutableOptions().freeMarking              = run.freeMarking;
         resources.mutableOptions().ddFreeStyle              = run.ddFree;
         resources.mutableOptions().enableMacro              = run.macrosOn;
         resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
@@ -503,6 +507,8 @@ namespace {
             check(text == "toi gõ phím ", "Đoán dấu: Backspace after a fix in a field that shows nothing only deletes" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi2 \b ");
             check(text == "toi gõ phmi2 ", "Đoán dấu: Backspace after a fixed word with a digit brings back what was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "a >= b, >= x>=y (>= ", {.macros = {{">=", "≥"}}});
+            check(text == "a ≥ b, ≥ x>=y (≥ ", "macro: a key of symbols is replaced once Space ends it" + name, text);
             if (mode == preedit) {
                 text = typeGuessingInApp(reports, mode, "toi go abc\t\b ", {.macros = {{"abc", "phim12"}}});
                 check(text == "toi gõ phím1 ", "Đoán dấu: Backspace after a macro ending in digits deletes a digit", text);
@@ -519,12 +525,100 @@ namespace {
             check(text == "người ", "Fixing typos alone keeps the marks the keys typed" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi \b ", {.guess = false, .fix = true});
             check(text == "toi go phmi ", "Fixing typos alone: Backspace right after a fix brings back what was typed" + name, text);
+            bool learnedAlone = false;
+            text              = typeGuessingInApp(reports, mode, "tooi gox phmi ddi. ", {.guess = false, .fix = false, .learned = &learnedAlone});
+            check(text == "tôi gõ phmi đi. ", "Learning alone changes no word" + name, text);
+            check(learnedAlone, "Learning alone learns the words typed with marks" + name, "nothing");
+            typeGuessingInApp(reports, mode, "tooi gox ddi. ", {.guess = false, .fix = false, .learn = false, .learned = &learnedAlone});
+            check(!learnedAlone, "With guessing and learning off nothing is learned" + name, "learned");
+            // The shipped table takes gas for the English word; Telex alone gives gá.
+            text = typeGuessingInApp(reports, mode, "gas ", {.guess = false, .fix = false, .learned = &learnedAlone, .shippedTable = true});
+            check(text == "gá ", "Learning alone keeps a word as Telex made it" + name, text);
+            text = typeGuessingInApp(reports, mode, "cvaif \b\b\b\b\b\bcais cvaif \b\b\b\b\b\bcais cvaif ", {.guess = false, .fix = false, .learned = &learnedAlone});
+            check(text == "cái cái cvaif ", "Learning alone corrects no word typed over" + name, text);
             text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.wide = true, .shippedTable = true});
             check(text == "hôm nay là thứ ", "Đoán dấu: wide fixing fixes a word with two keys slipped" + name, text);
             text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.shippedTable = true});
             check(text == "hôm nay là rhyws ", "Đoán dấu: without wide fixing that word stays as typed" + name, text);
             text = typeGuessingInApp(reports, mode, "mguoifw \b ");
             check(text == "mguoifw ", "Đoán dấu: Backspace right after such a fix brings back what was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi ");
+            check(text == "trước đi ", "Space slip: a tone key typed after the Space goes back once the next word ends" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi ");
+            check(text == "người đi ", "Space slip: a hook typed after the Space goes back once the next word ends" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi \b");
+            check(text == "người wddi ", "Space slip: Backspace right after puts both words back as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "nguoif wddi \b\b");
+            check(text == "người wddi", "Space slip: the Backspace after that one deletes" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi \x7f\b");
+            check(text == "trước đi", "Space slip: Backspace after another key keeps the move" + name, text);
+            text = typeGuessingInApp(makeField("ibus", true), mode, "hoom truowc sddi ", {.fixStrength = 2, .wide = true, .shippedTable = true});
+            check(text == "hôm trước đi ", "Space slip: a field that reports its text late keeps the single-word fix" + name, text);
+            text = typeGuessingInApp(makeField("wayland", false), mode, "truowc sddi ");
+            check(text == "truowc sddi ", "Space slip: a field that shows nothing keeps the words as typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "hoom nguoif w\bddi.", {.fixStrength = 2, .wide = true, .freeMarking = false, .shippedTable = true});
+            check(text == "hôm nguoif wddi.", "Space slip: Backspace puts back the words as the field shows them" + name, text);
+            bool learnedAround = false;
+            typeGuessingInApp(reports, mode, "hoom truowc sddi.", {.learned = &learnedAround});
+            check(learnedAround, "Space slip: a key that ends the sentence still learns the words around" + name, "nothing learned");
+            text = typeGuessingInApp(makeField("dbus", true), mode, "hoom truowc sddi\n", {.quirks = {.showsEnter = true}, .fixStrength = 2, .wide = true, .shippedTable = true});
+            check(text == "hôm trước đi\n", "Space slip: Enter leaves the last word to its own fix" + name, text);
+            if (mode == ngosen::Mode::Preedit) {
+                text = typeGuessingInApp(reports, mode, "hoom truowc sddi\t", {.fixStrength = 2, .wide = true, .shippedTable = true});
+                check(isStartsWith(text, "hôm trước đi"), "Space slip: Tab leaves the last word to its own fix" + name, text);
+            }
+            text = typeGuessingInApp(reports, mode, "dduowc j", {.shorthand = true, .shippedTable = true});
+            check(text == "được ", "Space slip: a tone key no chat abbreviation starts with goes back at once" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc s", {.shorthand = true, .shippedTable = true});
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a key a chat abbreviation starts with waits" + name, text);
+            for (const auto& [field, typed, want] : {std::tuple{reports, "truowc sao ", "trước sao "}, std::tuple{reports, "hieeu rooif ", "hiểu rồi "},
+                                                     std::tuple{makeField("dbus", true), "hieeu rooif ", "hiểu rồi "}}) {
+                text = typeGuessingInApp(field, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == want, std::string("Space slip: a key that starts a word is shared with the word left wrong: ") + typed + field.frontend + name, text);
+            }
+            text = typeGuessingInApp(reports, mode, "truowc s");
+            check(text == "trước ", "Space slip: a tone key after the Space goes back at once" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc s\bddi ");
+            check(text == "truowc sddi ", "Space slip: Backspace after moving at once puts the key back" + name, text);
+            text = typeGuessingInApp(reports, mode, "vieej c");
+            check(text == "việc ", "Space slip: a final consonant after the Space goes back at once" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sddi ");
+            check(text == "trước đi ", "Space slip: moving at once ends as the next word does" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc sao ", {.pageShows = "prefix"});
+            check(text == "prefixtruowc sao ", "Space slip: a key stays after the end of a longer word" + name, text);
+            text = typeGuessingInApp(makeField("wayland", true), mode, "truowc s~\b", {.quirks = {.lagMs = 15}});
+            check(text == (mode == ngosen::Mode::Preedit ? "trước" : "truowc s"), "Space slip: Backspace before a slow field shows the move puts the key back" + name, text);
+            text = typeGuessingInApp(makeField("wayland", true, "chromium"), mode, "truowc s",
+                                     {.quirks = {.keepsOwnText = true, .backspacesShowInReport = true, .textAfterCursor = "\u200b"}});
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a cell that keeps its own text keeps the key" + name, text);
+            text = typeGuessingInApp(makeField("wayland", true, "chromium"), mode, "truowc s", {.quirks = {.keepsOwnText = true}});
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a page that may keep its own text keeps the key" + name, text);
+            text = typeGuessingInApp(makeField("wayland", true), mode, "truowc s~\b", {.quirks = {.lagMs = 15, .convertsDeleteOnReportedCopy = true}});
+            check(text == (mode == ngosen::Mode::Preedit ? "trước" : "truowc s"), "Space slip: Backspace before a field that counts on its copy shows the move" + name, text);
+            text = typeGuessingInApp(reports, mode, "truowc s\b", {.pageAt = 8, .pageShows = "prefixtruowc "});
+            check(text == "prefixtruowc", "Space slip: Backspace after the page changed the text deletes" + name, text);
+            text = typeGuessingInApp(makeField("wayland", true), mode, "truowc s\b", {.quirks = {.resetsAfterCommit = true}, .keyMs = 300});
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: Backspace puts the key back after the app resets" + name, text);
+            text = typeGuessingInApp(makeField("dbus", true, "firefox"), mode, "truowc s~\n", {.quirks = {.lagMs = 15, .showsEnter = true}});
+            check(text == "truowc s\n", "Space slip: no move at once where Enter can reach the app first" + name, text);
+            text = typeGuessingInApp(makeField("dbus", true, "firefox"), mode, "xin truowc ~sddi ", {.quirks = {.lagMs = 15}});
+            check(text == "xin trước đi ", "Space slip: a field slow to show the Space still gets the move once the next word ends" + name, text);
+            if (mode == ngosen::Mode::Preedit) {
+                text = typeGuessingInApp(reports, mode, "ooc s", {.quirks = {.refocusWhenEmptiedMs = 13}});
+                check(text == "ooc ", "Space slip: no move at once that would empty a field that drops focus" + name, text);
+            }
+            if (mode == ngosen::Mode::Sen) {
+                text = typeGuessingInApp(reports, mode, "ta ban phim. xin truowc s ", {.quirks = {.ignoresSurroundingDel = true}});
+                check(text == "ta bàn phím. xin truowc s ", "Space slip: no move at once in a field that dropped deletions" + name, text);
+            }
+            Field address = reports;
+            address.url   = true;
+            text          = typeGuessingInApp(address, mode, "truowc s");
+            check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: no move at once in an address bar" + name, text);
+            text = typeGuessingInApp(makeField("wayland", false), mode, "truowc s\bddi ");
+            check(text == "truowc đi ", "Space slip: a field that shows nothing keeps the key where it was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "biet sao ");
+            check(text == "biet sao ", "Space slip: words typed without marks stay" + name, text);
             // cno is fixed from the middle strength up, ggo only at the strongest.
             for (const auto& [strength, fixed] : {std::pair{0, "ta cno. toi gõ ggo "}, {1, "ta có. toi gõ ggo "}, {2, "ta có. toi gõ gõ "}}) {
                 text = typeGuessingInApp(reports, mode, "ta cno. toi go ggo ", {.fixStrength = strength});
@@ -1124,7 +1218,7 @@ namespace {
     }
 
     // \b in typed is Backspace.
-    std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zaayj ") {
+    std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zuwowngf ") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         FakeLoop            loop;
@@ -1160,9 +1254,9 @@ namespace {
 
     void testTeencodePerApp() {
         std::string text = typedWithTeencode(true);
-        check(text == "zậy ", "teencode on for the app keeps zậy", text);
+        check(text == "zường ", "teencode on for the app keeps zường", text);
         text = typedWithTeencode(false);
-        check(text == "zaayj ", "teencode off restores the keys", text);
+        check(text == "zuwowngf ", "teencode off restores the keys", text);
     }
 
     // A word that follows the spelling rules but is in no dictionary still goes back to its keys (#112).
@@ -1178,18 +1272,21 @@ namespace {
         check(join(host->commits()) == "['boawjm ']", "auto restore checks the dictionary: boawjm", join(host->commits()));
     }
 
-    std::string typedHyphens(const Field& field) {
-        realMode = ngosen::Mode::Preedit;
+    std::string typedHyphens(const Field& field, const std::string& keys = "a--b ", const std::vector<std::pair<std::string, std::string>>& macros = {},
+                             ngosen::Mode mode = ngosen::Mode::Preedit) {
+        realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().doubleHyphenToEmDash = true;
-        auto                owned                       = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
-        auto*               app                         = owned.get();
+        resources.mutableOptions().enableMacro          = !macros.empty();
+        resources.setMacros(macros);
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
-        state.activate(ngosen::Mode::Preedit, false);
-        for (const char c : std::string("a--b ")) {
+        state.activate(mode, false);
+        for (const char c : keys) {
             app->type(static_cast<uint32_t>(c));
             loop.pump(30);
         }
@@ -1197,9 +1294,106 @@ namespace {
         return app->text();
     }
 
+    std::string typedSymbolKeys(const Field& field, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, size_t clickAfter = std::string::npos, size_t clickTo = 0,
+                                const std::vector<int>& gapsMs = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro = true;
+        resources.setMacros({{">=", "≥"}});
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (i == clickAfter) {
+                g_mouse_clicked.store(true);
+                app->moveCursor(clickTo);
+                loop.pump(100);
+            }
+            app->type(static_cast<uint32_t>(keys[i]));
+            loop.pump(i < gapsMs.size() ? gapsMs[i] : 30);
+        }
+        loop.pump(500);
+        return app->text();
+    }
+
+    void testSymbolMacro() {
+        const Field wayland = makeField("wayland", true);
+        std::string text    = typedSymbolKeys(wayland, "1234 >= ", {}, 7, 2);
+        check(text == "12 34 >=", "symbol macro: a click away from the symbols leaves the text alone", text);
+        text = typedSymbolKeys(wayland, ">=x >= ", {}, 6, 2);
+        check(text == ">= x >=", "symbol macro: a click after other symbols ends the run", text);
+        text = typedSymbolKeys(wayland, "/>= ");
+        check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
+        ngosen::test::AppQuirks firefox;
+        firefox.resetsAfterCommit = true;
+        text                      = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox);
+        check(text == "a ≥ ", "symbol macro: a field that resets after each key still gets it", text);
+        text = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox, std::string::npos, 0, {}, ngosen::Mode::Preedit);
+        check(text == "a ≥ ", "symbol macro: a field that resets after each commit still gets it in Preedit", text);
+        const Field noReport = makeField("ibus", false);
+        text                 = typedSymbolKeys(noReport, ">= ");
+        check(text == ">= ", "symbol macro: a field that reports no text keeps the symbols", text);
+        {
+            FakeResources resources;
+            resources.mutableOptions().outputCharset = "Unicode tổ hợp";
+            resources.mutableOptions().enableMacro   = true;
+            resources.setMacros({{"vn", "Việt"}, {">=", "Việt"}});
+            const std::vector<uint32_t> keys{'v', 'n', ' ', '>', '=', ' '};
+            const std::string           text = ngosen::test::typeInApp(resources, makeField("dbus", true, "firefox"), {}, keys, std::vector<int>(keys.size(), 50));
+            const std::string           word = text.substr(0, text.find(' '));
+            check(word != "Việt" && text == word + " " + word + " ", "symbol macro: its text comes in the output charset as a word macro's", text);
+        }
+        {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("dbus", true, "firefox"), ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            app->focusNewFieldWith("x\u00a0", 30);
+            loop.pump(100);
+            for (const char c : std::string(">= ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            loop.pump(300);
+            check(app->text() == "x\u00a0≥ ", "symbol macro: a no-break space before it is a word start", app->text());
+        }
+        {
+            FakeResources resources;
+            resources.mutableOptions().enableMacro                    = true;
+            resources.mutableOptions().autoCapitalizeAfterPunctuation = true;
+            resources.setMacros({{"?", "hỏi"}});
+            const std::vector<uint32_t> keys{'a', ' ', '?', ' ', 'b', ' '};
+            const std::string           text = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 50));
+            check(text == "a hỏi b ", "symbol macro: a question mark it replaced starts no sentence", text);
+        }
+        Field password    = makeField("wayland", true);
+        password.password = true;
+        text              = typedSymbolKeys(password, ">= ");
+        check(text == ">= ", "symbol macro: a password field keeps the symbols", text);
+        text = typedSymbolKeys(makeField("ibus", true, "SDL_App"), ">= ");
+        check(text == ">= ", "symbol macro: a field that cannot delete keeps the symbols", text);
+    }
+
     void testDoubleHyphen() {
         std::string text = typedHyphens(makeField("wayland", true));
         check(text == "a—b ", "double hyphen: two hyphens give an em dash", text);
+        for (const auto mode : {ngosen::Mode::Preedit, ngosen::Mode::Sen}) {
+            text = typedHyphens(makeField("wayland", true), "+- a +-- b ", {{"+-", "±"}}, mode);
+            check(text == "± a +— b ", "double hyphen: a dash ends a macro key of symbols", text);
+            Field terminal    = makeField("wayland", true);
+            terminal.terminal = true;
+            text              = typedHyphens(terminal, "a +- b ", {{"+-", "±"}}, mode);
+            check(text == "a +- b ", "macro: a terminal keeps a key of symbols as typed", text);
+        }
         Field terminal    = makeField("wayland", true);
         terminal.terminal = true;
         text              = typedHyphens(terminal);
@@ -6621,6 +6815,20 @@ namespace {
         check(slow.text == "tiếng việt có dấu thì chậm quá ", "libreoffice busy, typed slowly: the words come out right", slow.text);
     }
 
+    // On voz.vn's Froala editor in Firefox, a deletion through the text can overtake a letter let through
+    // just before it, so a copy missing that letter cannot be deleted on.
+    void testFirefoxDeletionOvertakesLetter() {
+        FakeResources    resources;
+        const auto       keys = keysOf("a bieenr ");
+        std::vector<int> gaps(keys.size(), 150);
+        gaps[1]                = 1000;
+        gaps[6]                = 3;
+        Field field            = makeField("dbus", true, "firefox");
+        field.keyEventOrderFix = true;
+        const auto run         = ngosen::test::typeInAppTraced(resources, field, {.lagMs = 30, .deletionsSkipLag = true}, keys, gaps);
+        check(run.text == "a biển ", "dbus Firefox: a deletion does not run ahead of the letter let through before it", run.text);
+    }
+
     // Firefox's snap carries the fcitx4 GTK module, which queues forwarded keys behind GDK events like
     // fcitx5-gtk; right after Firefox opens, its reports come later than the next key.
     void testSnapFirefoxReportingLate() {
@@ -8106,6 +8314,7 @@ int main() {
     testBackspaceDuringTimedWaitFollowsCommit();
     testHeldSpaceCountsForDoubleSpace();
     testDoubleHyphen();
+    testSymbolMacro();
     testHeldSpaceReopensWord();
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
@@ -8162,6 +8371,7 @@ int main() {
     testSlowBackspaceOnWlroots();
     testFieldDroppingSurroundingAfterDelete();
     testSnapFirefoxReportingLate();
+    testFirefoxDeletionOvertakesLetter();
     testLibreOfficeDropMarksOneDocument();
     testTypingLogNamesWhyKeysGoRaw();
     testLibreOfficeBufferedLetters();

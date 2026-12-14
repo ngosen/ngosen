@@ -81,8 +81,7 @@ def how_it_learns(file=None):
         _(
             "Never in password or private fields, nor in a terminal when Ngó Sen can tell it"
             " hides what you type, which it judges from signs and can miss. Nothing in Off"
-            " mode, with both Đoán dấu and Fix mistyped words off, or with learning off;"
-            " turning learning off stops it at once."
+            " mode or with learning off; turning learning off stops it at once."
         ),
         _(
             "Kept in {} as plain text only you can read, saved every 5 minutes when there is"
@@ -298,7 +297,7 @@ class Learned:
         if str(result) == "imported":
             return True, _("Added what the file holds.")
         if str(result) == "closed":
-            return False, _("Turn on Đoán dấu or Fix mistyped words, then add them again.")
+            return False, _("Turn on learning, then add them again.")
         return False, _("Could not add the learned words: {}").format(error)
 
     def forget(self):
@@ -384,7 +383,7 @@ class NewWords:
                 off=_("Start fcitx5 to see the new words one by one."),
             )
         if not open_:
-            return None, _("Turn on Đoán dấu or Fix mistyped words to see the new words.")
+            return None, _("Turn on learning to see the new words.")
         try:
             phrases = my_words.read(self.my_words_file)
         except OSError:
@@ -410,7 +409,7 @@ class NewWords:
         if str(result) == "forgotten":
             return True, _("Forgot {}. It is learned again if you keep typing it.").format(word)
         if str(result) == "closed":
-            return False, _("Turn on Đoán dấu or Fix mistyped words first.")
+            return False, _("Turn on learning first.")
         return False, _("Could not forget it: {}").format(error)
 
 

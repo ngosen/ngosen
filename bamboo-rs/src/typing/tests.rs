@@ -141,8 +141,8 @@ fn teencode_follows_the_setting() {
         teencode: true,
         ..Settings::default()
     };
-    assert_eq!(typed(&mut typing(on), "zaayj "), "zậy ");
-    assert_eq!(typed(&mut telex(), "zaayj "), "zaayj ");
+    assert_eq!(typed(&mut typing(on), "zuwowngf "), "zường ");
+    assert_eq!(typed(&mut telex(), "zuwowngf "), "zuwowngf ");
 }
 
 #[test]
@@ -652,6 +652,7 @@ mod marks;
 mod raw_word;
 mod runs;
 mod shared;
+mod space_slip;
 mod store;
 mod wide_fixing;
 
@@ -714,4 +715,14 @@ fn charset_names_start_with_unicode_then_by_name() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn a_name_syllable_in_the_dictionary_keeps_its_marks() {
+    assert_eq!(typed(&mut telex(), "Duaanr "), "Duẩn ");
+}
+
+#[test]
+fn chat_slang_in_the_dictionary_keeps_its_marks() {
+    assert_eq!(typed(&mut telex(), "xinhj "), "xịnh ");
 }

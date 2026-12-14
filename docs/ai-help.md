@@ -143,10 +143,11 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back
   what was typed in apps that report the text.
-- "Đoán cả trong terminal" (Guess in terminals too) works with either switch on. So does "Học từ chữ bạn gõ"
-  (Learn from what you type). Outside terminals, erasing a whole slip before Space and retyping the right
+- "Đoán cả trong terminal" (Guess in terminals too) works with either switch on. "Học từ chữ bạn gõ"
+  (Learn from what you type) works with both off too: it then keeps the words typed with marks and changes
+  none. Outside terminals, erasing a whole slip before Space and retyping the right
   word the same way twice in a row can teach the correction, for example `chweir` → `chửi`. To stop learning,
-  turn off the learning switch or turn off both Đoán dấu and Fix mistyped words.
+  turn off the learning switch.
 - `apps` keeps becoming `ápps`: Ngó Sen skips slips like `ápps` when learning, but an entry already learned
   stays until forgotten. On "Đoán chữ" (Word guessing), look under "Chữ mới đã học" (New words it learned;
   in the Qt window press "Xem chữ mới" first) and press "Quên" (Forget) next to `ápps`.

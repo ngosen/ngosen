@@ -216,6 +216,8 @@ namespace ngosen {
         std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         uint64_t                 lastWordAtUs_        = 0;     ///< When lastWord_ was committed
+        std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
+        uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
         std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
@@ -225,9 +227,11 @@ namespace ngosen {
         int                      expected_backspaces_     = 0;     ///< backspaces the key paths still send; XTEST adds one that comes back
         int                      current_backspace_count_ = 0;
         std::string              pending_commit_string_;
+        std::string              symbolRun_;
         std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
+        bool                     symbolRunMayStart_     = true;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -590,6 +594,9 @@ namespace ngosen {
         bool holdsKeyDuringTimedWait(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const;
         void noteHeldKeyForDoubling(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        void noteSymbolRunKey(uint32_t sym, const std::string& text);
+        bool replacesSymbolMacro(const std::string& run);
         void dropLetterForBackspace();
 
         // Presses real keys through XTEST, for frontends that cannot forward them.
@@ -1329,6 +1336,13 @@ namespace ngosen {
         std::optional<std::pair<std::string, std::string>> takeBackEarlierFix();
         bool                                               undoEarlierFixInField(ngosen::KeyPress& keyEvent);
         bool                                               undoEarlierFixInPreedit(ngosen::KeyPress& keyEvent);
+        std::optional<std::pair<std::string, std::string>> takeBackSpaceSlip();
+        bool                                               fieldShowsWordsBefore() const;
+        bool                                               moveSpaceSlipAtOnce(ngosen::KeyPress& keyEvent, bool inPreedit);
+        bool                                               movesSpaceSlipAtOnce() const;
+        bool                                               isAddressBar(const Surrounding& s) const;
+        bool                                               undoSpaceSlipInField(ngosen::KeyPress& keyEvent);
+        bool                                               undoSpaceSlipInPreedit(ngosen::KeyPress& keyEvent);
         // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.
         std::string commitGuessInPreedit(const std::string& text, bool keyTaken);
         // The engine finished a word: send what differs from the text already typed.

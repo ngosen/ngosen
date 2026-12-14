@@ -281,3 +281,34 @@ fn a_nearby_word_below_the_share_does_not_fix() {
     assert_eq!(words(Some(1.0)), "phsifm");
     assert_eq!(words(Some(5.0)), "phsifm", "held at 1");
 }
+
+#[test]
+fn a_swap_bonus_counts_against_a_runner_without_one() {
+    let t = table();
+    let mut typing = Typing::new(&t);
+    for w in ["toi", "gõ", "phsifm"] {
+        typing.push(w);
+    }
+    let fix = |phim_bonus: f64, nhanh_bonus: f64| {
+        let nearby = [
+            Nearby {
+                keep_bonus: phim_bonus,
+                ..near("phím", 1.0)
+            },
+            Nearby {
+                keep_bonus: nhanh_bonus,
+                ..near("nhanh", 1.0)
+            },
+        ];
+        typing.fix_nearby(2, false, &nearby).unwrap()
+    };
+    let plain = fix(0.0, 0.0);
+    assert_eq!(plain.word, "phím");
+    // Keys swapped into phím explain every key; nhanh, no swap, gets no bonus to match.
+    let swapped = fix(8.0, 0.0);
+    assert_eq!(swapped.over_runner, plain.over_runner + 8.0);
+    // Two swaps weigh the scores alone, and the margin of one setting is as it was.
+    assert_eq!(fix(8.0, 8.0).over_runner, plain.over_runner);
+    assert_eq!(fix(8.0, 9.0).over_runner, plain.over_runner);
+    assert_eq!(swapped.margin, plain.over_runner.min(swapped.over_keep));
+}

@@ -726,3 +726,32 @@ fn a_name_syllable_in_the_dictionary_keeps_its_marks() {
 fn chat_slang_in_the_dictionary_keeps_its_marks() {
     assert_eq!(typed(&mut telex(), "xinhj "), "xịnh ");
 }
+
+#[test]
+fn a_macro_key_may_hold_symbols() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new(
+        [(">=", "≥"), ("!=", "≠"), ("+-", "±"), ("a>b", "X")],
+        false,
+    )));
+    for (keys, want) in [
+        (">= ", "≥ "),
+        ("a != b ", "a ≠ b "),
+        ("+- ", "± "),
+        ("(>=) ", "(≥) "),
+        ("a>b ", "X "),
+        // A word that begins no key keeps its symbols.
+        ("x>=y ", "x>=y "),
+        ("> ", "> "),
+        ("vieejt>= ", "việt>= "),
+    ] {
+        assert_eq!(typed(&mut t, keys), want, "{keys}");
+    }
+}
+
+#[test]
+fn symbols_end_the_word_without_a_macro_key_of_them() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("vn", "Việt Nam")], false)));
+    assert_eq!(typed(&mut t, "a >= b, vn. "), "a >= b, Việt Nam. ");
+}

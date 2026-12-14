@@ -1486,11 +1486,22 @@ impl BambooEngine {
         (format!("{old_text}{key}"), true)
     }
 
+    /// A symbol stays in the word while the word typed so far and it begin a macro key of the
+    /// user's own, as `>=` for ≥.
+    fn goes_on_macro_key(&self, key: char) -> bool {
+        is_word_break_symbol(key)
+            && self
+                .macro_table
+                .starts_key(&format!("{}{key}", self.last_spaced_word()))
+    }
+
     /// The text after `key_val`, and whether it ends the word.
     fn get_commit_text(&mut self, key_val: u32, state: u32, old_text: &str) -> (String, bool) {
         let key = key_char(key_val);
         let can_process = self.preeditor.can_process_key(key);
-        if can_process || (self.macro_enabled && key.is_ascii_digit()) {
+        if can_process
+            || (self.macro_enabled && (key.is_ascii_digit() || self.goes_on_macro_key(key)))
+        {
             return self.composing_key_text(key, state, old_text);
         }
         if is_word_break_symbol(key) {

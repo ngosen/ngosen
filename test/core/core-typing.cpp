@@ -6700,6 +6700,20 @@ namespace {
         check(slow.text == "tiếng việt có dấu thì chậm quá ", "libreoffice busy, typed slowly: the words come out right", slow.text);
     }
 
+    // On voz.vn's Froala editor in Firefox, a deletion through the text can overtake a letter let through
+    // just before it, so a copy missing that letter cannot be deleted on.
+    void testFirefoxDeletionOvertakesLetter() {
+        FakeResources    resources;
+        const auto       keys = keysOf("a bieenr ");
+        std::vector<int> gaps(keys.size(), 150);
+        gaps[1]                = 1000;
+        gaps[6]                = 3;
+        Field field            = makeField("dbus", true, "firefox");
+        field.keyEventOrderFix = true;
+        const auto run         = ngosen::test::typeInAppTraced(resources, field, {.lagMs = 30, .deletionsSkipLag = true}, keys, gaps);
+        check(run.text == "a biển ", "dbus Firefox: a deletion does not run ahead of the letter let through before it", run.text);
+    }
+
     // Firefox's snap carries the fcitx4 GTK module, which queues forwarded keys behind GDK events like
     // fcitx5-gtk; right after Firefox opens, its reports come later than the next key.
     void testSnapFirefoxReportingLate() {
@@ -8241,6 +8255,7 @@ int main() {
     testSlowBackspaceOnWlroots();
     testFieldDroppingSurroundingAfterDelete();
     testSnapFirefoxReportingLate();
+    testFirefoxDeletionOvertakesLetter();
     testLibreOfficeDropMarksOneDocument();
     testTypingLogNamesWhyKeysGoRaw();
     testLibreOfficeBufferedLetters();

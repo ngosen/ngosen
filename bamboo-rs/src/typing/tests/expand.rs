@@ -510,3 +510,26 @@ fn a_kept_abbreviation_keeps_its_dd_only_as_a_whole_word() {
         typed(&mut t, "ddky@x.com ")
     );
 }
+
+#[test]
+fn letters_after_symbols_no_macro_key_goes_on_with_make_a_word_of_their_own() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new(
+        [("@gm", "gmail.com"), ("vn", "Việt Nam")],
+        false,
+    )));
+    t.set_shorthand(Some(&ChatShorthand::open(None)));
+    assert_eq!(take_back_ko_after(&mut t, "@"), "ko ");
+    assert_eq!(typed(&mut t, "@vn"), "@");
+    assert!(t.engine.process_key_event(crate::engine::KEY_TAB, 0));
+    assert_eq!(t.take_commit(), "Việt Nam");
+}
+
+/// Takes `ko` back after `before`, as Backspace right after its Space would.
+fn take_back_ko_after(t: &mut Typing, before: &str) -> String {
+    assert_eq!(typed(t, &format!("{before}ko ")), format!("{before}không "));
+    let dropped = t.take_dropped_word();
+    t.reopen_committed(&dropped);
+    t.key(Key::Char(' '));
+    t.take_commit()
+}

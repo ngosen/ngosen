@@ -1249,7 +1249,7 @@ namespace ngosen {
          * @brief Handles the double hyphen to em-dash replacement.
          */
         void handleDoubleHyphenReplacement();
-        bool hyphenInPreedit();
+        bool hyphenHeldForMacro();
 
         /**
          * @brief Checks and forwards special keys.

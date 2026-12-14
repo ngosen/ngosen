@@ -748,18 +748,6 @@ impl BambooEngine {
         {
             return Some((self.expand_macro(word, text), Expansion::Macro));
         }
-        // Symbols held for a key that never came end the word before what follows: `@vn` with
-        // both @gm and vn.
-        let rest = word.trim_start_matches(|c: char| !c.is_alphanumeric());
-        let held = &word[..word.len() - rest.len()];
-        if self.macro_enabled
-            && !held.is_empty()
-            && !rest.is_empty()
-            && self.macro_table.starts_key(held)
-            && let Some((text, how)) = self.expansion_of(rest, end)
-        {
-            return Some((format!("{held}{text}"), how));
-        }
         // On a command line, punctuation, Tab and Enter belong to the command.
         if self.taken_back.as_deref() == Some(word)
             || self.in_shell && end != Some(' ')
@@ -1509,6 +1497,27 @@ impl BambooEngine {
             && self.macro_table.starts_key(&format!("{word}{key}"))
     }
 
+    /// Symbols held for a macro key that `key` does not go on with are typed as they are, so
+    /// the key starts a word of its own: `@vn` with @gm, `(>=` with () and >=.
+    fn releases_held_symbols(&self, key: char) -> bool {
+        let word = self.macro_word();
+        let starts_word = if is_word_break_symbol(key) {
+            self.goes_on_macro_key_alone(key)
+        } else {
+            key.is_alphanumeric()
+        };
+        self.macro_enabled
+            && !word.is_empty()
+            && word.chars().all(|c| !c.is_alphanumeric())
+            && self.macro_table.starts_key(&word)
+            && !self.macro_table.starts_key(&format!("{word}{key}"))
+            && starts_word
+    }
+
+    fn goes_on_macro_key_alone(&self, key: char) -> bool {
+        key != ' ' && key != '-' && self.macro_table.starts_key(&key.to_string())
+    }
+
     /// The text after `key_val`, and whether it ends the word.
     fn get_commit_text(&mut self, key_val: u32, state: u32, old_text: &str) -> (String, bool) {
         let key = key_char(key_val);
@@ -2089,7 +2098,10 @@ impl BambooEngine {
         if key_val == KEY_BACKSPACE {
             return self.backspace();
         }
-        let old_text = self.get_preedit_string();
+        let mut old_text = self.get_preedit_string();
+        if self.releases_held_symbols(key_char(key_val)) {
+            self.commit_preedit_and_reset(std::mem::take(&mut old_text));
+        }
         let old_keys = self.raw_text();
         // Looked up by the word as shown, before this key ends what Backspace kept.
         let tab_macro = (key_val == KEY_TAB)

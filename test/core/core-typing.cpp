@@ -1272,8 +1272,9 @@ namespace {
         check(join(host->commits()) == "['boawjm ']", "auto restore checks the dictionary: boawjm", join(host->commits()));
     }
 
-    std::string typedHyphens(const Field& field, const std::string& keys = "a--b ", const std::vector<std::pair<std::string, std::string>>& macros = {}) {
-        realMode = ngosen::Mode::Preedit;
+    std::string typedHyphens(const Field& field, const std::string& keys = "a--b ", const std::vector<std::pair<std::string, std::string>>& macros = {},
+                             ngosen::Mode mode = ngosen::Mode::Preedit) {
+        realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
@@ -1282,11 +1283,11 @@ namespace {
             resources.mutableOptions().enableMacro = true;
             resources.setMacros(macros);
         }
-        auto                owned                       = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
-        auto*               app                         = owned.get();
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
-        state.activate(ngosen::Mode::Preedit, false);
+        state.activate(mode, false);
         for (const char c : keys) {
             app->type(static_cast<uint32_t>(c));
             loop.pump(30);
@@ -1298,8 +1299,10 @@ namespace {
     void testDoubleHyphen() {
         std::string text = typedHyphens(makeField("wayland", true));
         check(text == "a—b ", "double hyphen: two hyphens give an em dash", text);
-        text = typedHyphens(makeField("wayland", true), "a +-- b ", {{"+-", "±"}});
-        check(text == "a ±- b ", "double hyphen: a hyphen a macro key holds in the preedit deletes nothing", text);
+        for (const auto mode : {ngosen::Mode::Preedit, ngosen::Mode::Sen}) {
+            text = typedHyphens(makeField("wayland", true), "a +-- b ", {{"+-", "±"}}, mode);
+            check(text == "a ±- b ", "double hyphen: a hyphen a macro key holds is left to the macro", text);
+        }
         Field terminal    = makeField("wayland", true);
         terminal.terminal = true;
         text              = typedHyphens(terminal);

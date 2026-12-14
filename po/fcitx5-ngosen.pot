@@ -952,7 +952,7 @@ msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons, and cannot begin with # or ;."
+msgid "A macro key is letters and digits, keyboard symbols such as >= or @, or symbols then letters. It cannot hold spaces or colons, or begin with #, ; or -."
 msgstr ""
 
 #: settings-gui/ui/pages/mode_manager.py:120

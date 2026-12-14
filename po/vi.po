@@ -1055,8 +1055,8 @@ msgstr "Chuyển xuống"
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons, and cannot begin with # or ;."
-msgstr "Cảnh báo: từ gõ tắt chỉ gồm chữ, số và ký hiệu trên bàn phím, không có dấu cách hay dấu hai chấm, và không bắt đầu bằng # hoặc ;."
+msgid "A macro key is letters and digits, keyboard symbols such as >= or @, or symbols then letters. It cannot hold spaces or colons, or begin with #, ; or -."
+msgstr "Từ gõ tắt gồm chữ và số, ký hiệu như >= hay @, hoặc ký hiệu rồi tới chữ. Không có dấu cách hay dấu hai chấm, không bắt đầu bằng #, ; hoặc -."
 
 #: settings-gui/ui/pages/mode_manager.py:120
 #: settings-gui/ui/pages/mode_manager.py:133

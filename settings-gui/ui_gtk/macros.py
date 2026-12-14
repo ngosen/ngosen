@@ -19,7 +19,7 @@ SWITCHES = {
 }
 FORMAT_TITLES = {"TimeFormat": N_("Time Format:"), "DateFormat": N_("Date Format:")}
 INVALID_KEY = N_(
-    "Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons, and cannot begin with # or ;."
+    "A macro key is letters and digits, keyboard symbols such as >= or @, or symbols then letters. It cannot hold spaces or colons, or begin with #, ; or -."
 )
 
 

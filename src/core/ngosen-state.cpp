@@ -1739,7 +1739,6 @@ namespace ngosen {
             dropGuessRun();
             performReplacement(oldPreBuffer_, run.substr(at), spelledAtWordEnd(expansion.get()) + " ");
             NGOSEN_INFO("Commit: symbol macro");
-            afterWordEnd_ = true;
             isPrevSpace_  = true;
             isPrevHyphen_ = false;
             // The punctuation that would start a sentence is gone.
@@ -1763,7 +1762,8 @@ namespace ngosen {
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
-    // is not in the app yet, and a field that reports its text must show the run at a word start.
+    // is not in the app yet. Only a field that reports its text can show that the run is still right
+    // before the cursor at a word start, after clicks, replayed keys and focus moves.
     bool TypingState::replacesSymbolMacro(const std::string& run) {
         if (!engine_->options().enableMacro || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert) ||
             !canSendBackspaces())
@@ -1775,7 +1775,7 @@ namespace ngosen {
         if (preedit && *preedit.get() != 0)
             return false;
         if (!field.surroundingText)
-            return true;
+            return false;
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;
@@ -1892,8 +1892,8 @@ namespace ngosen {
 
     void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
-        // A field that reports its text shows whether the run is still there; Firefox resets after each commit.
-        if (isFocusOut || !host_->field().surroundingText)
+        // The field shows whether the run is still there; Firefox resets after each commit.
+        if (isFocusOut)
             symbolRun_.clear();
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();

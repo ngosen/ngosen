@@ -1324,6 +1324,8 @@ namespace {
         const Field wayland = makeField("wayland", true);
         std::string text    = typedSymbolKeys(wayland, "1234 >= ", {}, 7, 2);
         check(text == "12 34 >=", "symbol macro: a click away from the symbols leaves the text alone", text);
+        text = typedSymbolKeys(wayland, ">=x >= ", {}, 6, 2);
+        check(text == ">= x >=", "symbol macro: a click after other symbols ends the run", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;
@@ -1333,43 +1335,8 @@ namespace {
         text = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox, std::string::npos, 0, {}, ngosen::Mode::Preedit);
         check(text == "a ≥ ", "symbol macro: a field that resets after each commit still gets it in Preedit", text);
         const Field noReport = makeField("ibus", false);
-        text                 = typedSymbolKeys(noReport, "1234 >= ", {}, 7, 2);
-        check(text == "12 34 >=", "symbol macro: a click in a field that reports no text ends the run", text);
-        text = typedSymbolKeys(noReport, ">= /dd ", {}, std::string::npos, 0, {30, 30, 300});
-        check(text == "≥ /dd ", "symbol macro: its Space ends a word before a slash path", text);
-        // A shared IBus context moves to the next field with no focus-out.
-        {
-            realMode = ngosen::Mode::Sen;
-            FakeLoop      loop;
-            FakeResources resources;
-            resources.mutableOptions().enableMacro = true;
-            resources.setMacros({{">=", "≥"}});
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
-            auto*               app   = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            app->attach(&state);
-            state.activate(ngosen::Mode::Sen, false);
-            for (const char c : std::string(">=")) {
-                app->type(static_cast<uint32_t>(c));
-                loop.pump(30);
-            }
-            state.activate(ngosen::Mode::Sen, true);
-            loop.pump(100);
-            app->type(' ');
-            loop.pump(300);
-            check(app->text() == ">= ", "symbol macro: a field change ends the run", app->text());
-            for (const char c : std::string(">=")) {
-                app->type(static_cast<uint32_t>(c));
-                loop.pump(30);
-            }
-            state.deactivate(true);
-            loop.pump(20);
-            state.activate(ngosen::Mode::Sen, true);
-            loop.pump(100);
-            app->type(' ');
-            loop.pump(300);
-            check(app->text() == ">= >= ", "symbol macro: a quick field change in a field that reports no text ends the run", app->text());
-        }
+        text                 = typedSymbolKeys(noReport, ">= ");
+        check(text == ">= ", "symbol macro: a field that reports no text keeps the symbols", text);
         {
             FakeResources resources;
             resources.mutableOptions().outputCharset = "Unicode tổ hợp";
@@ -1408,16 +1375,12 @@ namespace {
             const std::string           text = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 50));
             check(text == "a hỏi b ", "symbol macro: a question mark it replaced starts no sentence", text);
         }
-        Field password    = makeField("wayland", false);
+        Field password    = makeField("wayland", true);
         password.password = true;
         text              = typedSymbolKeys(password, ">= ");
         check(text == ">= ", "symbol macro: a password field keeps the symbols", text);
-        text = typedSymbolKeys(makeField("ibus", false, "SDL_App"), ">= ");
+        text = typedSymbolKeys(makeField("ibus", true, "SDL_App"), ">= ");
         check(text == ">= ", "symbol macro: a field that cannot delete keeps the symbols", text);
-        ngosen::test::AppQuirks slow;
-        slow.lagMs = 40;
-        text       = typedSymbolKeys(makeField("ibus", false), ">= a>= ", slow, std::string::npos, 0, {100, 100, 0, 100, 100, 100, 100});
-        check(text == "≥ a>= ", "symbol macro: a letter typed during the replacement ends the next run", text);
     }
 
     void testDoubleHyphen() {

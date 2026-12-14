@@ -1898,7 +1898,6 @@ namespace ngosen {
 
     bool TypingState::replayKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
         backspaceBeforeKey_ = false;
-        noteSymbolRunKey(keys[i].sym, keys[i].actsOnField ? std::string() : host_->keyText(keys[i].sym));
         if (keys[i].actsOnField)
             return holdReplayedFieldKey(keys, i, out);
         auto        sym     = keys[i].sym;

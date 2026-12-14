@@ -631,7 +631,7 @@ impl BambooEngine {
             .any(|once| easy(once).contains(&meant_keys))
     }
 
-    /// `words_near`, taken from `once` when it last worked out the same keys.
+    /// `words_near`, shared through `once`: taps and settings stay put until the commit ends.
     pub(crate) fn words_near_once(&self, keys: &str, once: &NearOnce) -> Vec<WordNear> {
         let keys = keys.to_ascii_lowercase();
         if let Some((done, words)) = once.0.borrow().as_ref()

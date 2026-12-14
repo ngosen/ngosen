@@ -227,10 +227,10 @@ namespace ngosen {
         int                      expected_backspaces_     = 0;     ///< backspaces the key paths still send; XTEST adds one that comes back
         int                      current_backspace_count_ = 0;
         std::string              pending_commit_string_;
+        std::string              symbolRun_;
         std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
-        std::string              symbolRun_;
         bool                     symbolRunMayStart_     = true;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;

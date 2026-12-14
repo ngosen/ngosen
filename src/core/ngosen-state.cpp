@@ -1391,6 +1391,7 @@ namespace ngosen {
         if (g_mouse_clicked.load(std::memory_order_acquire) && !is_deleting_.load(std::memory_order_acquire)) {
             g_mouse_clicked.store(false, std::memory_order_release);
             clearAllBuffers();
+            symbolRun_.clear();
             const Field field = host_->field();
             if ((marksEachField() || ngosen::namesNoApp(field)) && (!keepsOnlyCommits() || host_->surrounding().text() != xtermText_))
                 resetLetterCheckOnFieldChange();
@@ -1738,6 +1739,7 @@ namespace ngosen {
             dropGuessRun();
             performReplacement(oldPreBuffer_, run.substr(at), std::string(expansion.get()) + " ");
             NGOSEN_INFO("Commit: symbol macro");
+            afterWordEnd_ = true;
             isPrevSpace_  = true;
             isPrevHyphen_ = false;
             return true;
@@ -1764,7 +1766,7 @@ namespace ngosen {
             !canSendBackspaces())
             return false;
         const Field field = host_->field();
-        if (ngosen::takesDoubleHyphenLiterally(field))
+        if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
         const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         if (preedit && *preedit.get() != 0)
@@ -1883,7 +1885,9 @@ namespace ngosen {
 
     void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
-        symbolRun_.clear();
+        // A field that reports its text shows whether the run is still there; Firefox resets after each commit.
+        if (isFocusOut || !host_->field().surroundingText)
+            symbolRun_.clear();
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
         lockedWord_.reset();

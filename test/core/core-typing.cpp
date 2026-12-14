@@ -1295,8 +1295,8 @@ namespace {
     }
 
     std::string typedSymbolKeys(const Field& field, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, size_t clickAfter = std::string::npos, size_t clickTo = 0,
-                                const std::vector<int>& gapsMs = {}) {
-        realMode = ngosen::Mode::Sen;
+                                const std::vector<int>& gapsMs = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
+        realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
@@ -1306,9 +1306,10 @@ namespace {
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
-        state.activate(ngosen::Mode::Sen, false);
+        state.activate(mode, false);
         for (size_t i = 0; i < keys.size(); ++i) {
             if (i == clickAfter) {
+                g_mouse_clicked.store(true);
                 app->moveCursor(clickTo);
                 loop.pump(100);
             }
@@ -1329,6 +1330,17 @@ namespace {
         firefox.resetsAfterCommit = true;
         text                      = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox);
         check(text == "a ≥ ", "symbol macro: a field that resets after each key still gets it", text);
+        text = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox, std::string::npos, 0, {}, ngosen::Mode::Preedit);
+        check(text == "a ≥ ", "symbol macro: a field that resets after each commit still gets it in Preedit", text);
+        const Field noReport = makeField("ibus", false);
+        text                 = typedSymbolKeys(noReport, "1234 >= ", {}, 7, 2);
+        check(text == "12 34 >=", "symbol macro: a click in a field that reports no text ends the run", text);
+        text = typedSymbolKeys(noReport, ">= /dd ", {}, std::string::npos, 0, {30, 30, 300});
+        check(text == "≥ /dd ", "symbol macro: its Space ends a word before a slash path", text);
+        Field password    = makeField("wayland", false);
+        password.password = true;
+        text              = typedSymbolKeys(password, ">= ");
+        check(text == ">= ", "symbol macro: a password field keeps the symbols", text);
         text = typedSymbolKeys(makeField("ibus", false, "SDL_App"), ">= ");
         check(text == ">= ", "symbol macro: a field that cannot delete keeps the symbols", text);
         ngosen::test::AppQuirks slow;

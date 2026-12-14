@@ -595,7 +595,8 @@ namespace ngosen {
         void noteHeldKeyForDoubling(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
-        bool replacesSymbolMacro();
+        void noteSymbolRunKey(uint32_t sym, const std::string& text);
+        bool replacesSymbolMacro(const std::string& run);
         void dropLetterForBackspace();
 
         // Presses real keys through XTEST, for frontends that cannot forward them.

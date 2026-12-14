@@ -659,7 +659,7 @@ impl BambooEngine {
             .macro_table
             .get(key)
             .filter(|_| self.macro_enabled && symbols)?;
-        Some(self.expand_macro(key, text))
+        Some(self.encode_text(&self.expand_macro(key, text)))
     }
 
     fn is_own_macro(&self, word: &str) -> bool {

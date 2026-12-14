@@ -1294,6 +1294,49 @@ namespace {
         return app->text();
     }
 
+    std::string typedSymbolKeys(const Field& field, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, size_t clickAfter = std::string::npos, size_t clickTo = 0,
+                                const std::vector<int>& gapsMs = {}) {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro = true;
+        resources.setMacros({{">=", "≥"}});
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (i == clickAfter) {
+                app->moveCursor(clickTo);
+                loop.pump(100);
+            }
+            app->type(static_cast<uint32_t>(keys[i]));
+            loop.pump(i < gapsMs.size() ? gapsMs[i] : 30);
+        }
+        loop.pump(500);
+        return app->text();
+    }
+
+    void testSymbolMacro() {
+        const Field wayland = makeField("wayland", true);
+        std::string text    = typedSymbolKeys(wayland, "1234 >= ", {}, 7, 2);
+        check(text == "12 34 >=", "symbol macro: a click away from the symbols leaves the text alone", text);
+        text = typedSymbolKeys(wayland, "/>= ");
+        check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
+        ngosen::test::AppQuirks firefox;
+        firefox.resetsAfterCommit = true;
+        text                      = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox);
+        check(text == "a ≥ ", "symbol macro: a field that resets after each key still gets it", text);
+        text = typedSymbolKeys(makeField("ibus", false, "SDL_App"), ">= ");
+        check(text == ">= ", "symbol macro: a field that cannot delete keeps the symbols", text);
+        ngosen::test::AppQuirks slow;
+        slow.lagMs = 40;
+        text       = typedSymbolKeys(makeField("ibus", false), ">= a>= ", slow, std::string::npos, 0, {100, 100, 0, 100, 100, 100, 100});
+        check(text == "≥ a>= ", "symbol macro: a letter typed during the replacement ends the next run", text);
+    }
+
     void testDoubleHyphen() {
         std::string text = typedHyphens(makeField("wayland", true));
         check(text == "a—b ", "double hyphen: two hyphens give an em dash", text);
@@ -8225,6 +8268,7 @@ int main() {
     testBackspaceDuringTimedWaitFollowsCommit();
     testHeldSpaceCountsForDoubleSpace();
     testDoubleHyphen();
+    testSymbolMacro();
     testHeldSpaceReopensWord();
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();

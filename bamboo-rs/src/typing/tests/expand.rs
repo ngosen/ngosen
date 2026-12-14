@@ -522,6 +522,10 @@ fn only_a_macro_key_of_symbols_is_looked_up_for_the_frontend() {
     for key in ["vn", "a>", "<=", ""] {
         assert_eq!(t.engine.symbol_macro_text(key), None, "{key}");
     }
+    // The frontend commits the text as is, so it comes in the output charset like a word's.
+    t.set_macros(Some(&Macros::new([("=>", "ê")], false)));
+    t.engine.set_output_charset("VIQR".to_string());
+    assert_eq!(t.engine.symbol_macro_text("=>").as_deref(), Some("e^"));
     t.set_macros(None);
     assert_eq!(t.engine.symbol_macro_text(">="), None);
 }

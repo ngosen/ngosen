@@ -253,9 +253,10 @@ impl BambooEngine {
     }
 
     /// Whether `keys` type a syllable with no tone that no word list holds, but one tone key
-    /// more types a word that reads at least as well after `before` as the word left without
-    /// the first key: `rooi` for rồi after hiểu, not `sem` for sém after trước.
-    fn lacks_only_a_tone(&self, before: &str, keys: &str) -> bool {
+    /// more types a word that reads at least as well after `kept`, the word before as it stays,
+    /// as the word left without the first key reads after `moved`, the word before with it:
+    /// `rooi` for rồi after hieeu, not `sem` for sém after truowc.
+    fn lacks_only_a_tone(&self, kept: &str, moved: &str, keys: &str) -> bool {
         let Some(d) = self
             .diacritics
             .as_ref()
@@ -266,17 +267,18 @@ impl BambooEngine {
         let composed = self
             .typed_alone(keys.chars())
             .get_processed_str(OutputOptions::LOWER_CASE);
-        let before = before.trim_end().to_lowercase();
-        let weight = |word: &str| d.weight_after(&before, word);
+        let weight =
+            |before: &str, word: &str| d.weight_after(&before.trim_end().to_lowercase(), word);
         let Some(best) = ("sfrxj".chars())
             .filter_map(|tone| self.word_of(&format!("{keys}{tone}")))
             .filter(|word| only_adds_tone(&composed, word))
-            .map(|word| weight(&word))
+            .map(|word| weight(kept, &word))
             .reduce(f64::max)
         else {
             return false;
         };
-        (keys.get(1..).and_then(|rest| self.word_of(rest))).is_none_or(|rest| best >= weight(&rest))
+        (keys.get(1..).and_then(|rest| self.word_of(rest)))
+            .is_none_or(|rest| best >= weight(moved, &rest))
     }
 
     /// `hieeu rooi ` stays so, not `hiểu ôi `: the key that went back at once returns to the word
@@ -286,7 +288,11 @@ impl BambooEngine {
         let keys = format!("{key}{}", self.raw_text());
         let typed_before = self.last_shown()?;
         if !keys.chars().all(|c| c.is_ascii_lowercase())
-            || !self.lacks_only_a_tone(&typed_before, &keys)
+            || !self.lacks_only_a_tone(
+                &self.typing_alone().word_typed(&before)?,
+                &typed_before,
+                &keys,
+            )
         {
             return None;
         }
@@ -509,8 +515,6 @@ impl BambooEngine {
         let mut moves = Vec::new();
         if words.len() == 1 && !keys.is_empty() {
             let before = format!("{}{}", last.keys, &keys[..1]);
-            // A word that only lacks its tone, as `rooi` for rồi, keeps its first key.
-            let fixed = self.word_of(&before).unwrap_or_default();
             // A key that leaves a right word as it is, as `w` after người, may go back to it too.
             let shown = self
                 .last_shown()
@@ -518,7 +522,9 @@ impl BambooEngine {
                 .trim_end()
                 .to_lowercase();
             let keeps_word = || self.word_of(&before).is_some_and(|w| w == shown);
-            if (slipped || keeps_word()) && !self.lacks_only_a_tone(&fixed, keys) {
+            // A word that only lacks its tone, as `rooi` for rồi, keeps its first key.
+            let fixed = self.word_of(&before).unwrap_or_default();
+            if (slipped || keeps_word()) && !self.lacks_only_a_tone(&shown, &fixed, keys) {
                 moves.push((Some(before), keys[1..].to_string()));
             }
         }

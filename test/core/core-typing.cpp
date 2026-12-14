@@ -556,6 +556,11 @@ namespace {
             check(text == "được ", "Space slip: a tone key no chat abbreviation starts with goes back at once" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc s", {.shorthand = true, .shippedTable = true});
             check(text == (mode == ngosen::Mode::Preedit ? "truowc " : "truowc s"), "Space slip: a key a chat abbreviation starts with waits" + name, text);
+            for (const auto& [field, typed, want] : {std::tuple{reports, "truowc sao ", "trước sao "}, std::tuple{reports, "hieeu rooif ", "hiểu rồi "},
+                                                     std::tuple{makeField("dbus", true), "hieeu rooif ", "hiểu rồi "}}) {
+                text = typeGuessingInApp(field, mode, typed, {.shorthand = true, .shippedTable = true});
+                check(text == want, std::string("Space slip: a key that starts a word is shared with the word left wrong: ") + typed + field.frontend + name, text);
+            }
             text = typeGuessingInApp(reports, mode, "truowc s");
             check(text == "trước ", "Space slip: a tone key after the Space goes back at once" + name, text);
             text = typeGuessingInApp(reports, mode, "truowc s\bddi ");

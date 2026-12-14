@@ -19,6 +19,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên Wayland, phím dấu hoặc phụ âm cuối gõ ngay sau dấu cách giờ về chữ trước liền, không chờ chữ sau:
   `dduowc j` thành "được ". Phím mở đầu một chữ Viết tắt chat (s, c, m, n, t với bảng có sẵn) vẫn chờ chữ sau,
   X11 và GNOME cũng vậy. Bấm Backspace ngay sau đó thì phím về chỗ đã gõ. (#1365)
+- Chữ trước dấu cách còn thiếu dấu mà chữ đầu của chữ sau là phím dấu hoặc phụ âm cuối thì cả hai chữ đều được:
+  `hieeu rooif` thành "hiểu rồi", `truowc sao` thành "trước sao", không còn "hiểu ồi" hay "trước ao". (#1368)
 
 ### Sửa
 

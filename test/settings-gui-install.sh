@@ -30,9 +30,16 @@ for cmd in fcitx5-ngosen-settings ngosen-check ngosen-save-log ngosen-toggle; do
         fail=1
         continue
     fi
-    script=$(sed -n 's/^exec "\([^"]*\)".*/\1/p' "$launcher")
-    [ -x "$dest$script" ] || {
-        echo "bin/$cmd runs a missing script: $script" >&2
+    # Run with a named Python, not the first python3 in PATH, which may lack python-dbus.
+    python=$(sed -n 's/^exec "\([^"]*\)" "[^"]*".*/\1/p' "$launcher")
+    script=$(sed -n 's/^exec "[^"]*" "\([^"]*\)".*/\1/p' "$launcher")
+    case $python in */python*) ;; *) python= ;; esac
+    [ -n "$python" ] && [ -x "$python" ] || {
+        echo "bin/$cmd runs no Python: ${python:-none}" >&2
+        fail=1
+    }
+    [ -f "$dest$script" ] || {
+        echo "bin/$cmd runs a missing script: ${script:-none}" >&2
         fail=1
     }
 done

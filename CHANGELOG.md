@@ -34,6 +34,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- `ngosen-check`, `ngosen-save-log`, `ngosen-toggle` và cửa sổ cài đặt nay chạy bằng Python của hệ thống, không còn lỗi `No module named 'dbus'` khi máy có Python khác (như của Homebrew) đứng trước trong `PATH`. (#1360)
 - Chữ từ điển chưa có mà lúc gõ vẫn hiện đủ dấu rồi trả về phím khi bấm cách, như `cụa`, `hơm`, nay cũng được đưa lên
   thanh gợi ý để chọn ([#1364](https://github.com/ngosen/ngosen/pull/1364)).
 - Chữ đúng luật ghép vần mà từ điển chưa có, như `choét`, nay gõ được: ô chữ vẫn giữ `choets`, thanh gợi ý đưa ra

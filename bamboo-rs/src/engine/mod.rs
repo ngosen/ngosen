@@ -842,7 +842,7 @@ impl BambooEngine {
     }
 
     /// Whether the dictionary holds `syllable`, or typing taught it: slang picked from the box
-    /// (`xịnh`) is spelled with its marks from then on.
+    /// (`nhịnh`) is spelled with its marks from then on.
     fn knows_syllable(&self, syllable: &str) -> bool {
         self.dictionary.contains(syllable)
             || self.learned().is_some_and(|d| d.learned_new(syllable))
@@ -1038,7 +1038,7 @@ impl BambooEngine {
     }
 
     /// The syllable the keys compose by the spelling rules when only the dictionary keeps it as
-    /// keys (`xinhj` for xịnh, slang the dictionary lacks): the box offers it for the user to
+    /// keys (`nhinhj` for nhịnh, which the dictionary lacks): the box offers it for the user to
     /// choose. None for keys that spell a listed English or kept word.
     pub(crate) fn rule_spelling(&self) -> Option<String> {
         if !self.spell_check_with_dicts || self.kept.is_some() || !self.must_fallback_to_english() {

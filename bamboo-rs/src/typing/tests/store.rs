@@ -991,16 +991,16 @@ fn a_syllable_the_dictionary_lacks_is_offered_and_learned_once_picked() {
     store.set_learning(true);
     let mut t = suggesting(&store);
     let mut text = String::new();
-    // xịnh breaks no spelling rule, but the dictionary lacks it: the field shows the keys.
-    for c in "xinhj".chars() {
+    // nhịnh breaks no spelling rule, but the dictionary lacks it: the field shows the keys.
+    for c in "nhinhj".chars() {
         t.key(key_of(c));
     }
-    assert_eq!(t.preedit(), "xinhj");
-    assert_eq!(t.suggestions().first().map(String::as_str), Some("xịnh"));
-    pick_into(&mut t, &mut text, "xịnh");
-    assert_eq!(text, "xịnh ");
+    assert_eq!(t.preedit(), "nhinhj");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("nhịnh"));
+    pick_into(&mut t, &mut text, "nhịnh");
+    assert_eq!(text, "nhịnh ");
     // Picked once, it is typed as it is spelled once the sentence ends and is learned.
-    assert_eq!(field(&mut t, "ddaay. xinhj "), "đây. xịnh ");
+    assert_eq!(field(&mut t, "ddaay. nhinhj "), "đây. nhịnh ");
     // Keys that spell a listed English word are not offered as a syllable.
     let mut t = suggesting(&store);
     for c in "her".chars() {
@@ -1033,25 +1033,25 @@ fn a_syllable_shown_while_typed_but_kept_as_keys_at_space_is_offered() {
     assert!(!t.suggestions().contains(&"của".to_string()));
 }
 
-/// A store that learned `xịnh` from the box.
-fn learned_xinh(store: &Store) {
+/// A store that learned `nhịnh` from the box.
+fn learned_nhinh(store: &Store) {
     store.set_learning(true);
     let mut t = suggesting(store);
-    let mut text = field(&mut t, "xinhj");
-    pick_into(&mut t, &mut text, "xịnh");
+    let mut text = field(&mut t, "nhinhj");
+    pick_into(&mut t, &mut text, "nhịnh");
     field(&mut t, "ddaay. ");
-    assert_eq!(field(&mut suggesting(store), "ddaay. xinhj "), "đây. xịnh ");
+    assert_eq!(field(&mut suggesting(store), "ddaay. nhinhj "), "đây. nhịnh ");
 }
 
 #[test]
 fn a_learned_syllable_stays_out_of_a_private_field() {
     let dir = TempDir::new("rule-private");
     let store = open(&dir.learned());
-    learned_xinh(&store);
+    learned_nhinh(&store);
     let mut t = telex();
     t.set_private();
     t.set_store(Some(&store));
-    assert_eq!(field(&mut t, "ddaay. xinhj "), "đây. xinhj ");
+    assert_eq!(field(&mut t, "ddaay. nhinhj "), "đây. nhinhj ");
 }
 
 #[test]
@@ -1059,7 +1059,7 @@ fn a_syllable_the_dictionary_lacks_is_not_offered_with_the_box_off() {
     let dir = TempDir::new("rule-box-off");
     let store = open(&dir.learned());
     let mut t = guessing(&store);
-    field(&mut t, "xinhj");
+    field(&mut t, "nhinhj");
     assert_eq!(t.suggestions(), Vec::<String>::new());
     assert!(!t.pick(0));
 }
@@ -1069,16 +1069,16 @@ fn backspace_after_picking_a_syllable_brings_back_its_keys() {
     let dir = TempDir::new("rule-take-back");
     let store = open(&dir.learned());
     let mut t = suggesting(&store);
-    let mut text = field(&mut t, "xinhj");
-    pick_into(&mut t, &mut text, "xịnh");
-    assert_eq!(t.take_back_pick().as_deref(), Some("xịnh "));
-    assert_eq!(t.preedit(), "xinhj");
-    assert_eq!(field(&mut t, " "), "xinhj ");
+    let mut text = field(&mut t, "nhinhj");
+    pick_into(&mut t, &mut text, "nhịnh");
+    assert_eq!(t.take_back_pick().as_deref(), Some("nhịnh "));
+    assert_eq!(t.preedit(), "nhinhj");
+    assert_eq!(field(&mut t, " "), "nhinhj ");
     // The keys still compose: a tone key typed after the take-back changes the tone.
-    let mut text = field(&mut t, "xinhj");
-    pick_into(&mut t, &mut text, "xịnh");
+    let mut text = field(&mut t, "nhinhj");
+    pick_into(&mut t, &mut text, "nhịnh");
     t.take_back_pick();
-    assert_eq!(field(&mut t, "s "), "xính ");
+    assert_eq!(field(&mut t, "s "), "nhính ");
 }
 
 #[test]

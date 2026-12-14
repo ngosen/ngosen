@@ -97,6 +97,8 @@ impl BambooEngine {
             return false;
         };
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        // What the field shows: the keys, for a syllable the dictionary lacks.
+        let shown = self.preedit_text.clone();
         self.suggested.clear();
         // A list shown for another word, before a forget, or before the field turned private.
         let (shown_for, forgets) = &self.suggested_for;
@@ -119,7 +121,7 @@ impl BambooEngine {
             Some((w.clone(), self.reopened_since, d.typed_over_state(w)))
         });
         self.commit_preedit_and_reset(format!("{word} "));
-        self.picked_from = Some(typed);
+        self.picked_from = Some(shown);
         self.pick_replaced = before.and_then(|(word, since, before)| {
             let d = self.diacritics.as_ref()?;
             let (after, picked_at) = (d.typed_over_state(&word), d.learning_epoch());

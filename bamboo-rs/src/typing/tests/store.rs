@@ -1035,6 +1035,57 @@ fn a_syllable_the_dictionary_lacks_is_not_offered_with_the_box_off() {
     assert!(!t.pick(0));
 }
 
+#[test]
+fn backspace_after_picking_a_syllable_brings_back_its_keys() {
+    let dir = TempDir::new("rule-take-back");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "xinhj");
+    pick_into(&mut t, &mut text, "xịnh");
+    assert_eq!(t.take_back_pick().as_deref(), Some("xịnh "));
+    assert_eq!(t.preedit(), "xinhj");
+    assert_eq!(field(&mut t, " "), "xinhj ");
+}
+
+#[test]
+fn a_picked_syllable_the_table_knows_is_learned_too() {
+    let dir = TempDir::new("rule-in-table");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "choets");
+    pick_into(&mut t, &mut text, "choét");
+    field(&mut t, "ddaay. ");
+    assert_eq!(
+        field(&mut suggesting(&store), "ddaay. choets "),
+        "đây. choét "
+    );
+}
+
+#[test]
+fn a_learned_syllable_is_typed_in_the_old_tone_place_too() {
+    let dir = TempDir::new("rule-old-tone");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let old = || {
+        let mut t = typing(Settings {
+            modern_tone_place: false,
+            ..Settings::default()
+        });
+        t.set_guessing(marking());
+        t.set_store(Some(&store));
+        t.set_suggesting(true);
+        t
+    };
+    let mut t = old();
+    let mut text = field(&mut t, "choer");
+    let offered = t.suggestions();
+    let word = offered.first().cloned().unwrap_or_default();
+    pick_into(&mut t, &mut text, &word);
+    field(&mut t, "ddaay. ");
+    assert_eq!(field(&mut old(), "ddaay. choer "), format!("đây. {word} "));
+}
+
 /// Picks `word` from the box, as the front end does, into `text`.
 fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
     let i = t.suggestions().iter().position(|w| w == word);

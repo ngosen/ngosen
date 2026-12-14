@@ -49,6 +49,8 @@ namespace ngosen {
             waitForEnterShown(true);
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
+            if (!host_->field().surroundingText)
+                symbolRun_.clear();
             checkWordAfterBounce_ = true;
             wordAtBounce_         = oldPreBuffer_;
             // Only a bounce right after a key or our own edit tells that the field redraws.

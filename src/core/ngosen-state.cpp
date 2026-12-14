@@ -1742,6 +1742,9 @@ namespace ngosen {
             afterWordEnd_ = true;
             isPrevSpace_  = true;
             isPrevHyphen_ = false;
+            // The punctuation that would start a sentence is gone.
+            isPrevPunctuation_ = false;
+            shouldCapitalize_  = false;
             return true;
         }
         return false;

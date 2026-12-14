@@ -1898,12 +1898,12 @@ namespace ngosen {
 
     bool TypingState::replayKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out) {
         backspaceBeforeKey_ = false;
+        noteSymbolRunKey(keys[i].sym, keys[i].actsOnField ? std::string() : host_->keyText(keys[i].sym));
         if (keys[i].actsOnField)
             return holdReplayedFieldKey(keys, i, out);
         auto        sym     = keys[i].sym;
         uint32_t    state   = keys[i].state;
         std::string keyUtf8 = host_->keyText(sym);
-        noteSymbolRunKey(sym, keyUtf8);
         // Google Docs ignores a line break inside a commit, and Tab must move focus, so these go as keys.
         const std::optional<ngosen::EditKey> sent = replayedEditKey(sym, state);
         // As for a typed key: a word that ended in the replay takes no Backspace into the next one.

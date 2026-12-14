@@ -1358,6 +1358,17 @@ namespace {
             app->type(' ');
             loop.pump(300);
             check(app->text() == ">= ", "symbol macro: a field change ends the run", app->text());
+            for (const char c : std::string(">=")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            state.deactivate(true);
+            loop.pump(20);
+            state.activate(ngosen::Mode::Sen, true);
+            loop.pump(100);
+            app->type(' ');
+            loop.pump(300);
+            check(app->text() == ">= >= ", "symbol macro: a quick field change in a field that reports no text ends the run", app->text());
         }
         {
             FakeResources resources;
@@ -1387,6 +1398,15 @@ namespace {
             }
             loop.pump(300);
             check(app->text() == "x\u00a0≥ ", "symbol macro: a no-break space before it is a word start", app->text());
+        }
+        {
+            FakeResources resources;
+            resources.mutableOptions().enableMacro                    = true;
+            resources.mutableOptions().autoCapitalizeAfterPunctuation = true;
+            resources.setMacros({{"?", "hỏi"}});
+            const std::vector<uint32_t> keys{'a', ' ', '?', ' ', 'b', ' '};
+            const std::string           text = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 50));
+            check(text == "a hỏi b ", "symbol macro: a question mark it replaced starts no sentence", text);
         }
         Field password    = makeField("wayland", false);
         password.password = true;

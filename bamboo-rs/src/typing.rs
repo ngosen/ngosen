@@ -149,6 +149,9 @@ pub struct Guessing {
     /// A word typed without marks that is a word as it is ("nha", "chua") keeps no added marks
     /// and is learned as typed: its marks were left out on purpose.
     pub plain_words_meant: bool,
+    /// The first word of a run gets marks like the words after it, though no word comes before
+    /// it to go on. Off, it is left as typed: the guess is wrong about one time in four there.
+    pub first_word_marked: bool,
     /// After a word and a Space, `suggestions` offers the words likely to come next however
     /// unsure the first is.
     pub next_words_always: bool,

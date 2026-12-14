@@ -98,6 +98,35 @@ fn guesses_marks_for_the_word_just_ended() {
 }
 
 #[test]
+fn the_first_word_gets_marks_where_asked() {
+    let dir = TempDir::new("first-marked");
+    let store = open(&dir.learned());
+    for (first_word_marked, toi, khong) in [
+        (false, "toi đi học ", "Khong biết "),
+        (true, "tôi đi học ", "Không biết "),
+    ] {
+        let typed = |keys| {
+            let mut t = guessing(&store);
+            t.set_guessing(Guessing {
+                first_word_marked,
+                ..marking()
+            });
+            field(&mut t, keys)
+        };
+        assert_eq!(
+            typed("toi di hoc "),
+            toi,
+            "first word marked: {first_word_marked}"
+        );
+        assert_eq!(
+            typed("Khong biet "),
+            khong,
+            "first word marked: {first_word_marked}"
+        );
+    }
+}
+
+#[test]
 fn never_changes_a_word_before_the_last() {
     let dir = TempDir::new("reach");
     let store = open(&dir.learned());

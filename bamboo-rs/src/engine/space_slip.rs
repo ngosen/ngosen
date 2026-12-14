@@ -253,18 +253,33 @@ impl BambooEngine {
     }
 
     /// Whether `keys` type a syllable with no tone that no word list holds, but one tone key
-    /// more types a word, as `rooi` for rồi.
-    fn lacks_only_a_tone(&self, keys: &str) -> bool {
-        if self.word_of(keys).is_some() {
+    /// more types a word that reads at least as well after `before` as the word left without
+    /// the first key: `rooi` for rồi after hiểu, not `sem` for sém after trước.
+    fn lacks_only_a_tone(&self, before: &str, keys: &str) -> bool {
+        let Some(d) = self
+            .diacritics
+            .as_ref()
+            .filter(|_| self.word_of(keys).is_none())
+        else {
             return false;
-        }
+        };
         let composed = self
             .typed_alone(keys.chars())
             .get_processed_str(OutputOptions::LOWER_CASE);
-        "sfrxj".chars().any(|tone| {
-            (self.word_of(&format!("{keys}{tone}")))
-                .is_some_and(|word| only_adds_tone(&composed, &word))
-        })
+        let before = before.trim_end().to_lowercase();
+        let weight = |word: &str| d.weight_after(&before, word);
+        let Some(best) = ("sfrxj".chars())
+            .filter_map(|tone| self.word_of(&format!("{keys}{tone}")))
+            .filter(|word| only_adds_tone(&composed, word))
+            .map(|word| weight(&word))
+            .reduce(f64::max)
+        else {
+            return false;
+        };
+        // The word left without the key moves only for a clear win, as in `reads_better`.
+        const CLEAR_WIN: f64 = 2.0;
+        (keys.get(1..).and_then(|rest| self.word_of(rest)))
+            .is_none_or(|rest| best * CLEAR_WIN >= weight(&rest))
     }
 
     /// `hieeu rooi ` stays so, not `hiểu ôi `: the key that went back at once returns to the word
@@ -272,12 +287,14 @@ impl BambooEngine {
     fn give_back_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
         let key = self.space_slip.taken?;
         let keys = format!("{key}{}", self.raw_text());
-        if !keys.chars().all(|c| c.is_ascii_lowercase()) || !self.lacks_only_a_tone(&keys) {
+        let typed_before = self.last_shown()?;
+        if !keys.chars().all(|c| c.is_ascii_lowercase())
+            || !self.lacks_only_a_tone(&typed_before, &keys)
+        {
             return None;
         }
         let last = self.space_slip.last.clone()?;
         let before = last.keys.strip_suffix(key)?.to_string();
-        let typed_before = self.last_shown()?;
         let dry = Dry::enter();
         let mut plain = self.clone();
         plain.space_slip.busy = true;
@@ -288,9 +305,11 @@ impl BambooEngine {
         if plain.commit_text.is_empty() || expanded(&plain) {
             return None;
         }
+        // The word before comes back as its keys type it alone, not as a macro.
+        let as_alone = self.typing_alone().word_typed(&before)?;
         let (mut back, word_before, commit, used) =
             self.retyped(&Some(before), &keys, key_val, state)?;
-        if expanded(&back) {
+        if expanded(&back) || word_before.trim_end().to_lowercase() != as_alone {
             return None;
         }
         let as_typed = plain.commit_text;
@@ -485,9 +504,10 @@ impl BambooEngine {
         let words = diacritics::words_of(&last.text);
         let slipped = self.slipped_word().is_some();
         let mut moves = Vec::new();
-        // A word that only lacks its tone, as `rooi` for rồi, keeps its first key.
-        if words.len() == 1 && !keys.is_empty() && !self.lacks_only_a_tone(keys) {
+        if words.len() == 1 && !keys.is_empty() {
             let before = format!("{}{}", last.keys, &keys[..1]);
+            // A word that only lacks its tone, as `rooi` for rồi, keeps its first key.
+            let fixed = self.word_of(&before).unwrap_or_default();
             // A key that leaves a right word as it is, as `w` after người, may go back to it too.
             let shown = self
                 .last_shown()
@@ -495,7 +515,7 @@ impl BambooEngine {
                 .trim_end()
                 .to_lowercase();
             let keeps_word = || self.word_of(&before).is_some_and(|w| w == shown);
-            if slipped || keeps_word() {
+            if (slipped || keeps_word()) && !self.lacks_only_a_tone(&fixed, keys) {
                 moves.push((Some(before), keys[1..].to_string()));
             }
         }

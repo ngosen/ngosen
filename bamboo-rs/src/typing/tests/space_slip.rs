@@ -455,7 +455,7 @@ fn a_word_that_only_lacks_a_mark_keeps_its_first_key() {
     let dir = TempDir::new("slip-unmarked");
     let store = open(&dir.learned());
     // Both words stay as typed, as with no move.
-    for keys in ["hieeu rooi ", "truowc sowi "] {
+    for keys in ["hieeu rooi "] {
         assert_eq!(typed_with(&store, keys), keys);
         let mut t = fixing(&store);
         t.engine.space_slip.at_once = false;
@@ -470,6 +470,12 @@ fn a_word_with_a_tone_still_gives_its_first_key_back() {
     let dir = TempDir::new("slip-toned");
     let store = open(&dir.learned());
     assert_eq!(typed_with(&store, "vieej cowr nhaf "), "việc ở nhà ");
+    // sem could be sém, but trước em reads far better.
+    assert_eq!(typed_with(&store, "ddi truowc sem "), "đi trước em ");
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "ddi truowc sem ");
+    assert_eq!(text, "đi trước em ");
     let mut t = moving_as_words_end(&store);
     let mut text = String::new();
     type_all(&mut t, &mut text, "vieecjh ay ");
@@ -490,4 +496,16 @@ fn a_word_given_its_key_back_keeps_macros_and_digits() {
     let mut text = String::new();
     type_all(&mut t, &mut text, "hieeu rooi1⌫f ");
     assert_eq!(text, "hiểu rồi ");
+}
+
+#[test]
+fn a_word_given_its_key_back_comes_back_as_typed() {
+    let dir = TempDir::new("slip-give-back-macro");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu r");
+    t.set_macros(Some(&Macros::new([("hiêu", "CUSTOM")], false)));
+    type_all(&mut t, &mut text, "ooi ");
+    assert!(!text.contains("CUSTOM"), "{text}");
 }

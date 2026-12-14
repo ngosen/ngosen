@@ -456,6 +456,7 @@ fn a_word_that_only_lacks_a_mark_keeps_its_first_key() {
     let store = open(&dir.learned());
     // Both words stay as typed, as with no move.
     assert_eq!(typed_with(&store, "hieeu rooi "), "hieeu rooi ");
+    assert_eq!(typed_with(&store, "hieeu rooik⌫ "), "hieeu rooi ");
     let mut t = moving_as_words_end(&store);
     let mut text = String::new();
     type_all(&mut t, &mut text, "hieeu rooi ");
@@ -467,12 +468,17 @@ fn a_word_with_a_tone_still_gives_its_first_key_back() {
     let dir = TempDir::new("slip-toned");
     let store = open(&dir.learned());
     assert_eq!(typed_with(&store, "vieej cowr nhaf "), "việc ở nhà ");
-    // sem could be sém, but trước em reads far better.
-    assert_eq!(typed_with(&store, "ddi truowc sem "), "đi trước em ");
-    let mut t = moving_as_words_end(&store);
-    let mut text = String::new();
-    type_all(&mut t, &mut text, "ddi truowc sem ");
-    assert_eq!(text, "đi trước em ");
+    // sem could be sém and sy sỹ, but the words the move leaves read better.
+    for (keys, want) in [
+        ("ddi truowc sem ", "đi trước em "),
+        ("beenhj vieenj quooc sy ", "bệnh viện quốc y "),
+    ] {
+        assert_eq!(typed_with(&store, keys), want);
+        let mut t = moving_as_words_end(&store);
+        let mut text = String::new();
+        type_all(&mut t, &mut text, keys);
+        assert_eq!(text, want);
+    }
     let mut t = moving_as_words_end(&store);
     let mut text = String::new();
     type_all(&mut t, &mut text, "vieecjh ay ");

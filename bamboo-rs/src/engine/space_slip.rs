@@ -31,8 +31,8 @@ pub(crate) struct SpaceSlip {
     change: Option<(String, String)>,
     undo: Option<Undo>,
     /// The key typed after the Space that went back to the word before at once, which may still
-    /// start the word typed now.
-    taken: Option<char>,
+    /// start the word typed now, with the keys of that word before it.
+    taken: Option<(char, String)>,
 }
 
 #[derive(Clone)]
@@ -237,7 +237,7 @@ impl BambooEngine {
         drop(dry);
         moved.commit_text.clear();
         moved.space_slip.busy = false;
-        moved.space_slip.taken = Some(key);
+        moved.space_slip.taken = Some((key, last.keys.clone()));
         moved.space_slip.change = Some((typed_before.clone(), word.clone()));
         moved.space_slip.undo = Some(Undo {
             before: Arc::new(self.clone()),
@@ -276,16 +276,13 @@ impl BambooEngine {
         else {
             return false;
         };
-        // The word left without the key moves only for a clear win, as in `reads_better`.
-        const CLEAR_WIN: f64 = 2.0;
-        (keys.get(1..).and_then(|rest| self.word_of(rest)))
-            .is_none_or(|rest| best * CLEAR_WIN >= weight(&rest))
+        (keys.get(1..).and_then(|rest| self.word_of(rest))).is_none_or(|rest| best >= weight(&rest))
     }
 
     /// `hieeu rooi ` stays so, not `hiểu ôi `: the key that went back at once returns to the word
     /// after it, which only lacks a tone with it.
     fn give_back_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
-        let key = self.space_slip.taken?;
+        let (key, before) = self.space_slip.taken.clone()?;
         let keys = format!("{key}{}", self.raw_text());
         let typed_before = self.last_shown()?;
         if !keys.chars().all(|c| c.is_ascii_lowercase())
@@ -293,8 +290,6 @@ impl BambooEngine {
         {
             return None;
         }
-        let last = self.space_slip.last.clone()?;
-        let before = last.keys.strip_suffix(key)?.to_string();
         let dry = Dry::enter();
         let mut plain = self.clone();
         plain.space_slip.busy = true;
@@ -343,7 +338,7 @@ impl BambooEngine {
     /// `hieeu rooif ` to `hiểu rồi `: the key that went back at once also starts the word after
     /// it, as the word before was left wrong without it.
     fn share_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
-        let key = self.space_slip.taken?;
+        let key = self.space_slip.taken.as_ref()?.0;
         let keys = format!("{key}{}", self.raw_text());
         if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
             return None;

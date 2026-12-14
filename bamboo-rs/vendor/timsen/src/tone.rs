@@ -16,8 +16,8 @@ const Y: [char; 5] = ['ỳ', 'ý', 'ỷ', 'ỹ', 'ỵ'];
 const O: [char; 5] = ['ò', 'ó', 'ỏ', 'õ', 'ọ'];
 const U: [char; 5] = ['ù', 'ú', 'ủ', 'ũ', 'ụ'];
 
-/// Spells a lowercase word from the table in the given style.
-pub(crate) fn with_style(word: &str, style: ToneStyle) -> String {
+/// Spells a lowercase word from the table in the given style: `thuỷ` in the old style is `thủy`.
+pub fn with_style(word: &str, style: ToneStyle) -> String {
     if style == ToneStyle::New {
         return word.to_string();
     }

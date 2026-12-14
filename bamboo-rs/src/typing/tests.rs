@@ -716,3 +716,8 @@ fn charset_names_start_with_unicode_then_by_name() {
         );
     }
 }
+
+#[test]
+fn chat_slang_in_the_dictionary_keeps_its_marks() {
+    assert_eq!(typed(&mut telex(), "xinhj "), "xịnh ");
+}

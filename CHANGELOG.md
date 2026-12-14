@@ -12,6 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Gõ `xinhj` ra "xịnh" ngay từ lần đầu, không còn trả về phím như trước khi chữ chat này vào từ điển. (#1377)
 - Từ điển thêm 135 chữ hay gặp khi chat, trước đây gõ ra nguyên phím: kiểu nói (`gòi`, `chời`, `hèng`, `mềnh`,
   `ngừi`, `moá`), teencode (`zị`, `zậy`, `pạn`, `kím`) và vài chữ lóng (`sịp`, `zú`, `chừi`).
   ([#1376](https://github.com/ngosen/ngosen/pull/1376))
@@ -35,8 +36,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Chữ từ điển chưa có mà lúc gõ vẫn hiện đủ dấu rồi trả về phím khi bấm cách, như `cụa`, `hơm`, nay cũng được đưa lên
   thanh gợi ý để chọn ([#1364](https://github.com/ngosen/ngosen/pull/1364)).
-- Chữ đúng luật ghép vần mà từ điển chưa có, như `xịnh`, nay gõ được: ô chữ vẫn giữ `xinhj`, thanh gợi ý đưa ra
-  `xịnh`; chọn một lần thì bàn phím nhớ và lần sau tự thêm dấu
+- Chữ đúng luật ghép vần mà từ điển chưa có, như `choét`, nay gõ được: ô chữ vẫn giữ `choets`, thanh gợi ý đưa ra
+  `choét`; chọn một lần thì bàn phím nhớ và lần sau tự thêm dấu
   ([#1362](https://github.com/ngosen/ngosen/pull/1362)).
 - Khi Đoán dấu không thêm dấu, chữ gõ lệch được sửa giữ lại dấu mà chính các phím gõ ra: `ueng` chạm sát `r` thành
   `ủng` (không còn ra `ung`), `khoong` gõ lệch thành `không` thay vì `khong`

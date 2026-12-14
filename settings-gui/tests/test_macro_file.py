@@ -62,6 +62,11 @@ class ReadTest(unittest.TestCase):
         self.assertEqual([e["Key"] for e in found.entries], ["bt", "kq"])
         self.assertEqual(found.skipped, [3, 4, 5])
 
+    def test_reads_keys_with_symbols(self):
+        found = macro_file.parse(">=:≥\n+-:±\nv n:x\n")
+        self.assertEqual(found.entries, [{"Key": ">=", "Value": "≥"}, {"Key": "+-", "Value": "±"}])
+        self.assertEqual(found.skipped, [3])
+
     def test_only_the_first_line_is_a_header(self):
         found = macro_file.parse("bt:biết\nnote:DO NOT DELETE THIS LINE\n")
         self.assertEqual(found.entries[-1], {"Key": "note", "Value": "DO NOT DELETE THIS LINE"})

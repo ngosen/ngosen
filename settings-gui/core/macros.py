@@ -36,9 +36,17 @@ EXAMPLES = {
 }
 
 
+# A key of symbols, as `>=` for ≥, is replaced once typed at a word start; the engine never mixes
+# symbols into a word. In macro files a colon parts key from text, and a line beginning with # or ;
+# is a comment.
+KEY_SYMBOLS = frozenset(",;.\"'!?<>=+-*/\\_~`@#$%^&(){}[]|")
+
+
 def is_invalid_key(key):
-    # The engine ends a macro key at the first character that is not a letter or digit.
-    return bool(key) and not key.isalnum()
+    if not key:
+        return False
+    symbols = all(c in KEY_SYMBOLS for c in key)
+    return key.startswith(("#", ";")) or not (key.isalnum() or symbols)
 
 
 def merge_keys(entries):

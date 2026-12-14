@@ -952,7 +952,7 @@ msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "Macro keys cannot contain spaces or special characters."
+msgid "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
 msgstr ""
 
 #: settings-gui/ui/pages/mode_manager.py:120

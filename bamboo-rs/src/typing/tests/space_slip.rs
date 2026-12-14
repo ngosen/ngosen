@@ -449,3 +449,18 @@ fn a_dropped_move_keeps_moves_turned_off_since() {
     type_all(&mut t, &mut text, "ddi truowc s");
     assert_eq!((text.as_str(), t.preedit()), ("truowc sddi truowc ", "s"));
 }
+
+#[test]
+fn a_word_that_only_lacks_a_mark_keeps_its_first_key() {
+    let dir = TempDir::new("slip-unmarked");
+    let store = open(&dir.learned());
+    // Both words stay as typed, as with no move.
+    for keys in ["hieeu rooi ", "truowc sowi "] {
+        assert_eq!(typed_with(&store, keys), keys);
+        let mut t = fixing(&store);
+        t.engine.space_slip.at_once = false;
+        let mut text = String::new();
+        type_all(&mut t, &mut text, keys);
+        assert_eq!(text, keys);
+    }
+}

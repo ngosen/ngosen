@@ -30,8 +30,8 @@ pub(crate) struct SpaceSlip {
     change: Option<(String, String)>,
     undo: Option<Undo>,
     /// The key typed after the Space that went back to the word before at once, which may still
-    /// start the word typed now.
-    taken: Option<char>,
+    /// start the word typed now, and the engine before it came.
+    taken: Option<(char, Arc<BambooEngine>)>,
 }
 
 #[derive(Clone)]
@@ -208,7 +208,8 @@ impl BambooEngine {
         if self.preedit_text.is_empty() {
             self.move_key_back_at_once(key_val)
         } else if ends_word {
-            (self.share_key_taken_at_once(key_val, state))
+            (self.give_back_key_taken_at_once(key_val, state))
+                .or_else(|| self.share_key_taken_at_once(key_val, state))
                 .or_else(|| self.move_key_as_word_ends(key_val, state))
         } else {
             None
@@ -235,7 +236,7 @@ impl BambooEngine {
         drop(dry);
         moved.commit_text.clear();
         moved.space_slip.busy = false;
-        moved.space_slip.taken = Some(key);
+        moved.space_slip.taken = Some((key, Arc::new(self.clone())));
         moved.space_slip.change = Some((typed_before.clone(), word.clone()));
         moved.space_slip.undo = Some(Undo {
             before: Arc::new(self.clone()),
@@ -250,10 +251,55 @@ impl BambooEngine {
         Some(true)
     }
 
+    /// Whether `keys` type no word but one tone key more would, as `rooi` for rồi: the word was
+    /// typed where it was meant, and only lacks its tone.
+    fn lacks_only_a_tone(&self, keys: &str) -> bool {
+        self.word_of(keys).is_none()
+            && "sfrxj"
+                .chars()
+                .any(|t| self.word_of(&format!("{keys}{t}")).is_some())
+    }
+
+    /// `hieeu rooi ` stays so, not `hiểu ôi `: the key that went back at once returns to the word
+    /// after it, which only lacks a tone with it.
+    fn give_back_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
+        let (key, before) = self.space_slip.taken.clone()?;
+        let keys = format!("{key}{}", self.raw_text());
+        if !keys.chars().all(|c| c.is_ascii_lowercase()) || !self.lacks_only_a_tone(&keys) {
+            return None;
+        }
+        let typed_before = self.last_shown()?;
+        let mut back = (*before).clone();
+        back.space_slip.off = self.space_slip.off;
+        back.space_slip.at_once = self.space_slip.at_once;
+        back.space_slip.busy = true;
+        if let Some(last) = back.space_slip.last.as_mut() {
+            last.kept = true;
+        }
+        let shown_before = back.last_shown()?;
+        for c in keys.chars() {
+            back.handle_key_event(c as u32, 0);
+        }
+        let used = back.handle_key_event(key_val, state);
+        back.space_slip.busy = false;
+        let commit = std::mem::take(&mut back.commit_text);
+        let mut plain = self.clone();
+        plain.space_slip.busy = true;
+        {
+            let _dry = Dry::enter();
+            plain.handle_key_event(key_val, state);
+        }
+        let as_typed = plain.commit_text;
+        back.commit_text = as_typed.clone();
+        back.space_slip.change = Some((typed_before + &as_typed, shown_before + &commit));
+        *self = back;
+        Some(used)
+    }
+
     /// `hieeu rooif ` to `hiểu rồi `: the key that went back at once also starts the word after
     /// it, as the word before was left wrong without it.
     fn share_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
-        let key = self.space_slip.taken?;
+        let key = self.space_slip.taken.as_ref()?.0;
         let keys = format!("{key}{}", self.raw_text());
         if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
             return None;
@@ -334,6 +380,8 @@ impl BambooEngine {
         // from `đất rung lên`.
         let (before, after) = if self.known(&self.preedit_text) || self.word_of(&keys).is_some() {
             self.shared_split(&last, &keys)?
+        } else if self.lacks_only_a_tone(&keys) {
+            return None;
         } else {
             self.slip_split(&last, &keys)?
         };

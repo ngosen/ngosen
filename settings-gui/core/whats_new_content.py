@@ -17,6 +17,29 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.17",
+        "title": N_("A space slipped by one key"),
+        "how": N_(
+            "With Fix mistyped words on and Telex, a space pressed one key too early or too late is put"
+            " right once you type the next word: truowc sddi gives trước đi, lamfv ieecj gives làm việc."
+            " Words typed without marks, such as biet sao, stay as typed. Backspace right after puts both"
+            " words back."
+        ),
+        "example": "truowc sddi → trước đi",
+        "target": ("setting", "FixTypos"),
+    },
+    {
+        "version": "1.17",
+        "title": N_("Macros made of symbols"),
+        "how": N_(
+            "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±. Type"
+            " it at the start of a word and press Space. It works in apps that let Ngó Sen read the text"
+            " in the field, which is most apps; terminals and password fields keep what you typed."
+        ),
+        "example": "",
+        "target": ("page", "macros"),
+    },
+    {
         "version": "1.16",
         "title": N_("Import and export macros"),
         "how": N_(

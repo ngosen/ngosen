@@ -507,6 +507,8 @@ namespace {
             check(text == "toi gõ phím ", "Đoán dấu: Backspace after a fix in a field that shows nothing only deletes" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi2 \b ");
             check(text == "toi gõ phmi2 ", "Đoán dấu: Backspace after a fixed word with a digit brings back what was typed" + name, text);
+            text = typeGuessingInApp(reports, mode, "a >= b, >= x>=y (>= ", {.macros = {{">=", "≥"}}});
+            check(text == "a ≥ b, ≥ x>=y (≥ ", "macro: a key of symbols is replaced once Space ends it" + name, text);
             if (mode == preedit) {
                 text = typeGuessingInApp(reports, mode, "toi go abc\t\b ", {.macros = {{"abc", "phim12"}}});
                 check(text == "toi gõ phím1 ", "Đoán dấu: Backspace after a macro ending in digits deletes a digit", text);
@@ -1270,18 +1272,21 @@ namespace {
         check(join(host->commits()) == "['boawjm ']", "auto restore checks the dictionary: boawjm", join(host->commits()));
     }
 
-    std::string typedHyphens(const Field& field) {
-        realMode = ngosen::Mode::Preedit;
+    std::string typedHyphens(const Field& field, const std::string& keys = "a--b ", const std::vector<std::pair<std::string, std::string>>& macros = {},
+                             ngosen::Mode mode = ngosen::Mode::Preedit) {
+        realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().doubleHyphenToEmDash = true;
-        auto                owned                       = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
-        auto*               app                         = owned.get();
+        resources.mutableOptions().enableMacro          = !macros.empty();
+        resources.setMacros(macros);
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
-        state.activate(ngosen::Mode::Preedit, false);
-        for (const char c : std::string("a--b ")) {
+        state.activate(mode, false);
+        for (const char c : keys) {
             app->type(static_cast<uint32_t>(c));
             loop.pump(30);
         }
@@ -1289,9 +1294,106 @@ namespace {
         return app->text();
     }
 
+    std::string typedSymbolKeys(const Field& field, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, size_t clickAfter = std::string::npos, size_t clickTo = 0,
+                                const std::vector<int>& gapsMs = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro = true;
+        resources.setMacros({{">=", "≥"}});
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (i == clickAfter) {
+                g_mouse_clicked.store(true);
+                app->moveCursor(clickTo);
+                loop.pump(100);
+            }
+            app->type(static_cast<uint32_t>(keys[i]));
+            loop.pump(i < gapsMs.size() ? gapsMs[i] : 30);
+        }
+        loop.pump(500);
+        return app->text();
+    }
+
+    void testSymbolMacro() {
+        const Field wayland = makeField("wayland", true);
+        std::string text    = typedSymbolKeys(wayland, "1234 >= ", {}, 7, 2);
+        check(text == "12 34 >=", "symbol macro: a click away from the symbols leaves the text alone", text);
+        text = typedSymbolKeys(wayland, ">=x >= ", {}, 6, 2);
+        check(text == ">= x >=", "symbol macro: a click after other symbols ends the run", text);
+        text = typedSymbolKeys(wayland, "/>= ");
+        check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
+        ngosen::test::AppQuirks firefox;
+        firefox.resetsAfterCommit = true;
+        text                      = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox);
+        check(text == "a ≥ ", "symbol macro: a field that resets after each key still gets it", text);
+        text = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox, std::string::npos, 0, {}, ngosen::Mode::Preedit);
+        check(text == "a ≥ ", "symbol macro: a field that resets after each commit still gets it in Preedit", text);
+        const Field noReport = makeField("ibus", false);
+        text                 = typedSymbolKeys(noReport, ">= ");
+        check(text == ">= ", "symbol macro: a field that reports no text keeps the symbols", text);
+        {
+            FakeResources resources;
+            resources.mutableOptions().outputCharset = "Unicode tổ hợp";
+            resources.mutableOptions().enableMacro   = true;
+            resources.setMacros({{"vn", "Việt"}, {">=", "Việt"}});
+            const std::vector<uint32_t> keys{'v', 'n', ' ', '>', '=', ' '};
+            const std::string           text = ngosen::test::typeInApp(resources, makeField("dbus", true, "firefox"), {}, keys, std::vector<int>(keys.size(), 50));
+            const std::string           word = text.substr(0, text.find(' '));
+            check(word != "Việt" && text == word + " " + word + " ", "symbol macro: its text comes in the output charset as a word macro's", text);
+        }
+        {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("dbus", true, "firefox"), ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            app->focusNewFieldWith("x\u00a0", 30);
+            loop.pump(100);
+            for (const char c : std::string(">= ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            loop.pump(300);
+            check(app->text() == "x\u00a0≥ ", "symbol macro: a no-break space before it is a word start", app->text());
+        }
+        {
+            FakeResources resources;
+            resources.mutableOptions().enableMacro                    = true;
+            resources.mutableOptions().autoCapitalizeAfterPunctuation = true;
+            resources.setMacros({{"?", "hỏi"}});
+            const std::vector<uint32_t> keys{'a', ' ', '?', ' ', 'b', ' '};
+            const std::string           text = ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 50));
+            check(text == "a hỏi b ", "symbol macro: a question mark it replaced starts no sentence", text);
+        }
+        Field password    = makeField("wayland", true);
+        password.password = true;
+        text              = typedSymbolKeys(password, ">= ");
+        check(text == ">= ", "symbol macro: a password field keeps the symbols", text);
+        text = typedSymbolKeys(makeField("ibus", true, "SDL_App"), ">= ");
+        check(text == ">= ", "symbol macro: a field that cannot delete keeps the symbols", text);
+    }
+
     void testDoubleHyphen() {
         std::string text = typedHyphens(makeField("wayland", true));
         check(text == "a—b ", "double hyphen: two hyphens give an em dash", text);
+        for (const auto mode : {ngosen::Mode::Preedit, ngosen::Mode::Sen}) {
+            text = typedHyphens(makeField("wayland", true), "+- a +-- b ", {{"+-", "±"}}, mode);
+            check(text == "± a +— b ", "double hyphen: a dash ends a macro key of symbols", text);
+            Field terminal    = makeField("wayland", true);
+            terminal.terminal = true;
+            text              = typedHyphens(terminal, "a +- b ", {{"+-", "±"}}, mode);
+            check(text == "a +- b ", "macro: a terminal keeps a key of symbols as typed", text);
+        }
         Field terminal    = makeField("wayland", true);
         terminal.terminal = true;
         text              = typedHyphens(terminal);
@@ -8212,6 +8314,7 @@ int main() {
     testBackspaceDuringTimedWaitFollowsCommit();
     testHeldSpaceCountsForDoubleSpace();
     testDoubleHyphen();
+    testSymbolMacro();
     testHeldSpaceReopensWord();
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();

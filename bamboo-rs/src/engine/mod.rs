@@ -651,6 +651,17 @@ impl BambooEngine {
         text
     }
 
+    /// What a macro key made only of symbols, as `>=` for ≥, expands to. The frontend replaces
+    /// such a key once typed, since symbols end the word before the engine can look it up.
+    pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
+        let symbols = !key.is_empty() && key.chars().all(|c| c.is_ascii_punctuation());
+        let text = self
+            .macro_table
+            .get(key)
+            .filter(|_| self.macro_enabled && symbols)?;
+        Some(self.encode_text(&self.expand_macro(key, text)))
+    }
+
     fn is_own_macro(&self, word: &str) -> bool {
         self.macro_enabled && self.macro_table.get(word).is_some()
     }

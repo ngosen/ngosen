@@ -287,6 +287,19 @@ pub unsafe extern "C" fn EngineRebuildFromText(engine: usize, text: *const c_cha
     handles::with_engine(engine, |e| e.rebuild_from_text(&text));
 }
 
+/// What the macro key `key`, made only of symbols, expands to, or null.
+///
+/// # Safety
+/// `key` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineSymbolMacro(engine: usize, key: *const c_char) -> *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let key = unsafe { string_from_c(key) };
+    handles::with_engine(engine, |e| e.symbol_macro_text(&key))
+        .flatten()
+        .map_or(std::ptr::null_mut(), |text| c_string(&text))
+}
+
 /// `EngineRebuildFromText` with text of the last commit, taken back to type on: Đoán dấu never
 /// learns a macro's text, even typed on.
 ///

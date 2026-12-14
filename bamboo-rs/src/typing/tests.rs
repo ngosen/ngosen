@@ -728,10 +728,18 @@ fn chat_slang_in_the_dictionary_keeps_its_marks() {
 }
 
 #[test]
-fn a_macro_key_may_hold_symbols() {
+fn a_macro_key_may_begin_with_symbols() {
     let mut t = telex();
     t.set_macros(Some(&Macros::new(
-        [(">=", "≥"), ("!=", "≠"), ("+-", "±"), ("a>b", "X")],
+        [
+            (">=", "≥"),
+            ("!=", "≠"),
+            ("+-", "±"),
+            ("@gm", "gmail.com"),
+            ("->", "→"),
+            ("vn", "Việt Nam"),
+            ("vn.com", "W"),
+        ],
         false,
     )));
     for (keys, want) in [
@@ -739,23 +747,15 @@ fn a_macro_key_may_hold_symbols() {
         ("a != b ", "a ≠ b "),
         ("+- ", "± "),
         ("(>=) ", "(≥) "),
-        ("a>b ", "X "),
-        // A word that begins no key keeps its symbols.
+        ("@gm ", "gmail.com "),
+        // Symbols after a letter end the word as before.
         ("x>=y ", "x>=y "),
-        ("> ", "> "),
         ("vieejt>= ", "việt>= "),
-    ] {
-        assert_eq!(typed(&mut t, keys), want, "{keys}");
-    }
-    // A shorter key before a symbol held for a longer one.
-    t.set_macros(Some(&Macros::new(
-        [("vn", "Việt Nam"), ("vn.com", "W")],
-        false,
-    )));
-    for (keys, want) in [
         ("vn. ", "Việt Nam. "),
-        ("vn.com ", "W "),
-        ("vn.c ", "Việt Nam.c "),
+        ("vn.com ", "Việt Nam.com "),
+        ("> ", "> "),
+        // A hyphen first is left to the double-hyphen dash.
+        ("-> ", "-> "),
     ] {
         assert_eq!(typed(&mut t, keys), want, "{keys}");
     }

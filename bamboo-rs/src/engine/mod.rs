@@ -748,18 +748,6 @@ impl BambooEngine {
         {
             return Some((self.expand_macro(word, text), Expansion::Macro));
         }
-        // A symbol held for a longer key that never came ends the key before it, as it would
-        // have: `vn.` with both vn and vn.com.
-        if self.macro_enabled
-            && let Some((at, text)) = (word.char_indices().rev())
-                .filter(|&(at, c)| at > 0 && !c.is_alphanumeric())
-                .find_map(|(at, _)| self.macro_table.get(&word[..at]).map(|text| (at, text)))
-        {
-            return Some((
-                self.expand_macro(&word[..at], text) + &word[at..],
-                Expansion::Macro,
-            ));
-        }
         // On a command line, punctuation, Tab and Enter belong to the command.
         if self.taken_back.as_deref() == Some(word)
             || self.in_shell && end != Some(' ')
@@ -1498,13 +1486,14 @@ impl BambooEngine {
         (format!("{old_text}{key}"), true)
     }
 
-    /// A symbol stays in the word while the word typed so far and it begin a macro key of the
-    /// user's own, as `>=` for ≥.
+    /// A symbol that begins a word stays in it while the symbols so far begin a macro key of the
+    /// user's own, as `>=` for ≥ or `@gm`. A hyphen is left to the double-hyphen dash.
     fn goes_on_macro_key(&self, key: char) -> bool {
+        let word = self.macro_word();
         is_word_break_symbol(key)
-            && self
-                .macro_table
-                .starts_key(&format!("{}{key}", self.macro_word()))
+            && !(word.is_empty() && key == '-')
+            && word.chars().all(|c| !c.is_alphanumeric())
+            && self.macro_table.starts_key(&format!("{word}{key}"))
     }
 
     /// The text after `key_val`, and whether it ends the word.

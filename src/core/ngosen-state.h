@@ -227,9 +227,11 @@ namespace ngosen {
         int                      expected_backspaces_     = 0;     ///< backspaces the key paths still send; XTEST adds one that comes back
         int                      current_backspace_count_ = 0;
         std::string              pending_commit_string_;
+        std::string              symbolRun_;
         std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
+        bool                     symbolRunMayStart_     = true;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -592,6 +594,9 @@ namespace ngosen {
         bool holdsKeyDuringTimedWait(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const;
         void noteHeldKeyForDoubling(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        void noteSymbolRunKey(uint32_t sym, const std::string& text);
+        bool replacesSymbolMacro(const std::string& run);
         void dropLetterForBackspace();
 
         // Presses real keys through XTEST, for frontends that cannot forward them.

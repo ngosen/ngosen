@@ -25,6 +25,7 @@ use crate::text::{
     with_tone, without_diacritics, without_marks, without_tone_position, without_tones,
 };
 use crate::time_format::format_time;
+use nearby::NearOnce;
 use packed::Packed;
 
 mod diacritics;
@@ -59,6 +60,7 @@ mod tests;
 #[cfg(test)]
 thread_local! {
     pub(crate) static SHOWN_BY_RULES_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static WORDS_NEAR_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 pub const LOCK_MASK: u32 = 1 << 1;
@@ -1695,7 +1697,8 @@ impl BambooEngine {
             d.set_slip_offer_margin(self.slip_offer_margin);
             d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
-            let near = |keys: &str| self.words_near_wide(keys, table.as_deref());
+            let once = NearOnce::default();
+            let near = |keys: &str| self.words_near_wide(keys, table.as_deref(), &once);
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if let Some(reopened) =
@@ -1748,7 +1751,7 @@ impl BambooEngine {
                 }
                 if typed {
                     d.set_unreached_near(self.unreached_words_near(letters));
-                    d.set_unspelled_near(self.unspelled_words_near(letters));
+                    d.set_unspelled_near(self.unspelled_words_near(letters, &once));
                 }
                 d.committed(&s, &keys, typed, &near, marks);
             }

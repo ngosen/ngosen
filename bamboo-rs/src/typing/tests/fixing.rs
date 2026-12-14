@@ -128,3 +128,15 @@ fn a_letter_key_works_out_the_shown_word_twice() {
         assert_eq!(SHOWN_BY_RULES_RUNS.with(|n| n.get()), 2, "key {c}");
     }
 }
+
+#[test]
+fn space_searches_slips_once() {
+    use crate::engine::WORDS_NEAR_RUNS;
+    let dir = TempDir::new("fixing-search-once");
+    let store = open(&dir.learned());
+    let mut t = with(&store, Guessing::default());
+    let mut text = field(&mut t, "em vscode");
+    WORDS_NEAR_RUNS.with(|n| n.set(0));
+    type_key(&mut t, &mut text, key_of(' '));
+    assert_eq!(WORDS_NEAR_RUNS.with(|n| n.get()), 1);
+}

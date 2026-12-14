@@ -5,6 +5,7 @@
 //! The key strings one slip of the fingers away from the keys of a word, for Đoán dấu to ask
 //! which words those would have typed.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -186,6 +187,11 @@ pub struct WordNear {
     pub word: String,
     pub slip: Slip,
 }
+
+/// `words_near` for the keys of the word being committed, kept so the steps of one commit that
+/// ask about the same keys type their slips once.
+#[derive(Default)]
+pub(crate) struct NearOnce(RefCell<Option<(String, Vec<WordNear>)>>);
 
 /// The keys that add a mark to the letters typed before them: a tone, or w for a horn or breve.
 const MARK_KEYS: &[u8] = b"sfrxjw";
@@ -625,10 +631,25 @@ impl BambooEngine {
             .any(|once| easy(once).contains(&meant_keys))
     }
 
+    /// `words_near`, taken from `once` when it last worked out the same keys.
+    pub(crate) fn words_near_once(&self, keys: &str, once: &NearOnce) -> Vec<WordNear> {
+        let keys = keys.to_ascii_lowercase();
+        if let Some((done, words)) = once.0.borrow().as_ref()
+            && *done == keys
+        {
+            return words.clone();
+        }
+        let words = self.words_near(&keys);
+        *once.0.borrow_mut() = Some((keys, words.clone()));
+        words
+    }
+
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest
     /// slip that types it. Keys that spell an English word were typed right unless a touch says
     /// another key was meant.
     pub(crate) fn words_near(&self, keys: &str) -> Vec<WordNear> {
+        #[cfg(test)]
+        super::WORDS_NEAR_RUNS.with(|n| n.set(n.get() + 1));
         let keys = keys.to_ascii_lowercase();
         let mut slips = if self.english_words.contains(&keys) {
             Vec::new()
@@ -776,14 +797,19 @@ impl BambooEngine {
 
     /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that
     /// keys two or three slips away would have typed.
-    pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {
+    pub(crate) fn words_near_wide(
+        &self,
+        keys: &str,
+        table: Option<&Table>,
+        once: &NearOnce,
+    ) -> Vec<WordNear> {
         let lower = keys.to_ascii_lowercase();
         // Under wide fixing a word on the keep list (frap, fraps) is meant as typed, however its
         // onset reads.
         if table.is_some() && self.keep_guard.contains(&lower) {
             return Vec::new();
         }
-        let mut words = self.words_near(keys);
+        let mut words = self.words_near_once(keys, once);
         let keys = lower;
         let Some(table) = table.filter(|_| !self.english_words.contains(&keys)) else {
             return words;
@@ -816,12 +842,12 @@ impl BambooEngine {
     /// syllable and are no English or kept word: for a word the table knows though no Vietnamese
     /// word is spelled so (`cso`, có with its tone key typed early), which the fixing of unknown
     /// words never weighs.
-    pub(crate) fn unspelled_words_near(&self, keys: &str) -> Vec<WordNear> {
+    pub(crate) fn unspelled_words_near(&self, keys: &str, once: &NearOnce) -> Vec<WordNear> {
         let keys = keys.to_ascii_lowercase();
         if keys.is_empty() || !self.starts_no_word(&keys) {
             return Vec::new();
         }
-        let mut words = self.words_near(&keys);
+        let mut words = self.words_near_once(&keys, once);
         words.retain(|w| w.slip.swapped);
         words
     }

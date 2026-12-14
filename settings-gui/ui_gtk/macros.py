@@ -18,7 +18,9 @@ SWITCHES = {
     "EnableMacroInOffMode": N_("Macro in Off Mode"),
 }
 FORMAT_TITLES = {"TimeFormat": N_("Time Format:"), "DateFormat": N_("Date Format:")}
-INVALID_KEY = N_("Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons.")
+INVALID_KEY = N_(
+    "Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons, and cannot begin with # or ;."
+)
 
 
 class MacroPage:

@@ -97,7 +97,7 @@ class MacroTableTest(unittest.TestCase):
     def test_keys_hold_letters_digits_and_keyboard_symbols(self):
         for key in ("vn2", "", ">=", "+-", "!=", "a>b", "đt"):
             self.assertFalse(macros.is_invalid_key(key), key)
-        for key in ("v n", "a:b", "≥", "a\tb"):
+        for key in ("v n", "a:b", "≥", "a\tb", "#todo", ";;"):
             self.assertTrue(macros.is_invalid_key(key), key)
 
 

@@ -36,13 +36,15 @@ EXAMPLES = {
 }
 
 
-# Symbols the engine keeps in a macro key that begins with them, as `>=` for ≥. A colon parts key
-# from text in macro files.
+# Symbols the engine keeps in a macro key that begins with them, as `>=` for ≥. In macro files a
+# colon parts key from text, and a line beginning with # or ; is a comment.
 KEY_SYMBOLS = frozenset(",;.\"'!?<>=+-*/\\_~`@#$%^&(){}[]|")
 
 
 def is_invalid_key(key):
-    return bool(key) and not all(c.isalnum() or c in KEY_SYMBOLS for c in key)
+    return bool(key) and (
+        key.startswith(("#", ";")) or not all(c.isalnum() or c in KEY_SYMBOLS for c in key)
+    )
 
 
 def merge_keys(entries):

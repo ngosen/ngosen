@@ -721,7 +721,9 @@ class MacroEditorPage(BaseEditorPage):
             bg_color = QColor(Qt.red)
             bg_color.setAlpha(60)
             icon = QIcon.fromTheme("dialog-warning")
-            tooltip = _("Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons.")
+            tooltip = _(
+                "Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons, and cannot begin with # or ;."
+            )
 
         for col in range(self.table.columnCount()):
             item = self.table.item(row, col)
@@ -787,7 +789,11 @@ class MacroEditorPage(BaseEditorPage):
         # Validation feedback for input field
         if is_invalid:
             self.input_key.setStyleSheet("color: red;")
-            self.input_key.setToolTip(_("Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons."))
+            self.input_key.setToolTip(
+                _(
+                    "Macro keys can only hold letters, digits and keyboard symbols, with no spaces or colons, and cannot begin with # or ;."
+                )
+            )
         else:
             self.input_key.setStyleSheet("")
             self.input_key.setToolTip("")

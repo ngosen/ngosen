@@ -1703,7 +1703,7 @@ namespace ngosen {
         if (engine_->options().doubleHyphenToEmDash) {
             bool isHyphenKey = (currentSym == ngosen::key::minus || currentSym == ngosen::key::KP_Subtract) && !ngosen::takesDoubleHyphenLiterally(field);
             if (isHyphenKey && !keyEvent.hasModifier()) {
-                if (isPrevHyphen_) {
+                if (isPrevHyphen_ && !hyphenInPreedit()) {
                     keyEvent.accept();
                     handleDoubleHyphenReplacement();
                     isPrevHyphen_ = false;
@@ -1715,6 +1715,14 @@ namespace ngosen {
             }
         }
         return false;
+    }
+
+    // A hyphen that may begin a macro key, as in `+-`, waits in the preedit instead of the app.
+    bool TypingState::hyphenInPreedit() {
+        if (mode() != ngosen::Mode::Preedit)
+            return false;
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit && *preedit.get() != 0;
     }
 
     void TypingState::reset(bool isFocusOut) {

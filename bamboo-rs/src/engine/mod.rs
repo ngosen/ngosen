@@ -748,6 +748,18 @@ impl BambooEngine {
         {
             return Some((self.expand_macro(word, text), Expansion::Macro));
         }
+        // Symbols held for a key that never came end the word before what follows: `@vn` with
+        // both @gm and vn.
+        let rest = word.trim_start_matches(|c: char| !c.is_alphanumeric());
+        let held = &word[..word.len() - rest.len()];
+        if self.macro_enabled
+            && !held.is_empty()
+            && !rest.is_empty()
+            && self.macro_table.starts_key(held)
+            && let Some((text, how)) = self.expansion_of(rest, end)
+        {
+            return Some((format!("{held}{text}"), how));
+        }
         // On a command line, punctuation, Tab and Enter belong to the command.
         if self.taken_back.as_deref() == Some(word)
             || self.in_shell && end != Some(' ')
@@ -1491,6 +1503,7 @@ impl BambooEngine {
     fn goes_on_macro_key(&self, key: char) -> bool {
         let word = self.macro_word();
         is_word_break_symbol(key)
+            && key != ' '
             && !(word.is_empty() && key == '-')
             && word.chars().all(|c| !c.is_alphanumeric())
             && self.macro_table.starts_key(&format!("{word}{key}"))

@@ -756,9 +756,18 @@ fn a_macro_key_may_begin_with_symbols() {
         ("> ", "> "),
         // A hyphen first is left to the double-hyphen dash.
         ("-> ", "-> "),
+        // Held symbols that begin no key end the word before the letters after them.
+        ("@vn ", "@Việt Nam "),
     ] {
         assert_eq!(typed(&mut t, keys), want, "{keys}");
     }
+}
+
+#[test]
+fn a_space_never_waits_for_a_macro_key() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([(" ", "X")], false)));
+    assert_eq!(typed(&mut t, "a  . "), "a  . ");
 }
 
 #[test]

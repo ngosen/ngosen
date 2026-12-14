@@ -1272,18 +1272,22 @@ namespace {
         check(join(host->commits()) == "['boawjm ']", "auto restore checks the dictionary: boawjm", join(host->commits()));
     }
 
-    std::string typedHyphens(const Field& field) {
+    std::string typedHyphens(const Field& field, const std::string& keys = "a--b ", const std::vector<std::pair<std::string, std::string>>& macros = {}) {
         realMode = ngosen::Mode::Preedit;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().doubleHyphenToEmDash = true;
+        if (!macros.empty()) {
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros(macros);
+        }
         auto                owned                       = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
         auto*               app                         = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         state.activate(ngosen::Mode::Preedit, false);
-        for (const char c : std::string("a--b ")) {
+        for (const char c : keys) {
             app->type(static_cast<uint32_t>(c));
             loop.pump(30);
         }
@@ -1294,6 +1298,8 @@ namespace {
     void testDoubleHyphen() {
         std::string text = typedHyphens(makeField("wayland", true));
         check(text == "a—b ", "double hyphen: two hyphens give an em dash", text);
+        text = typedHyphens(makeField("wayland", true), "a +-- b ", {{"+-", "±"}});
+        check(text == "a ±- b ", "double hyphen: a hyphen a macro key holds in the preedit deletes nothing", text);
         Field terminal    = makeField("wayland", true);
         terminal.terminal = true;
         text              = typedHyphens(terminal);

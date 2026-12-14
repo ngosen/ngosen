@@ -26,7 +26,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Công tắc **Học từ chữ bạn gõ** nay chạy riêng: tắt cả Đoán dấu lẫn Sửa chữ gõ sai thì Ngó Sen vẫn học chữ có
   dấu bạn gõ, chỉ không đổi chữ nào và không tự thay chữ đã học. Ai chưa từng nhận thông báo học chữ sẽ được báo
-  một lần khi bắt đầu học; muốn thôi thì tắt công tắc này ở trang Đoán chữ. (#PR)
+  một lần khi bắt đầu học; muốn thôi thì tắt công tắc này ở trang Đoán chữ. (#1375)
 
 ### Sửa
 

@@ -141,8 +141,8 @@ fn teencode_follows_the_setting() {
         teencode: true,
         ..Settings::default()
     };
-    assert_eq!(typed(&mut typing(on), "zaayj "), "zậy ");
-    assert_eq!(typed(&mut telex(), "zaayj "), "zaayj ");
+    assert_eq!(typed(&mut typing(on), "zuwowngf "), "zường ");
+    assert_eq!(typed(&mut telex(), "zuwowngf "), "zuwowngf ");
 }
 
 #[test]

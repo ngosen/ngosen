@@ -1016,14 +1016,14 @@ fn a_syllable_shown_while_typed_but_kept_as_keys_at_space_is_offered() {
     store.set_learning(true);
     let mut t = suggesting(&store);
     let mut text = String::new();
-    // cụa shows while typed, but Space would put back the keys, as the dictionary lacks it.
-    for c in "cuaj".chars() {
+    // xợ shows while typed, but Space would put back the keys, as the dictionary lacks it.
+    for c in "xowj".chars() {
         t.key(key_of(c));
     }
-    assert_eq!(t.preedit(), "cụa");
-    assert_eq!(t.suggestions().first().map(String::as_str), Some("cụa"));
-    pick_into(&mut t, &mut text, "cụa");
-    assert_eq!(text, "cụa ");
+    assert_eq!(t.preedit(), "xợ");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("xợ"));
+    pick_into(&mut t, &mut text, "xợ");
+    assert_eq!(text, "xợ ");
     // A syllable the dictionary holds is not offered as the word already shown.
     let mut t = suggesting(&store);
     for c in "cuar".chars() {

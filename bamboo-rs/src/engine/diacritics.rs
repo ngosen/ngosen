@@ -1140,16 +1140,19 @@ impl Diacritics {
     /// Whether typing taught `word`, a syllable the table lacks: slang picked from the box once
     /// is spelled with its marks from then on.
     pub fn learned_new(&self, word: &str) -> bool {
-        let word = stored_spelling(word);
-        let personal = lock(&self.dictionary).snapshot();
-        personal.new_words().iter().any(|(w, _)| *w == word)
+        // The table may have it too: the spelling dictionary is what lacks it.
+        lock(&self.dictionary).snapshot().learned_count(word) > 0
     }
 
     /// Whether a syllable typing taught, as [`Diacritics::learned_new`] says, starts with `prefix`.
     pub fn learned_new_starts(&self, prefix: &str) -> bool {
         let prefix = prefix.to_lowercase();
+        // Learned words are stored in the new tone place, whichever the user types in.
+        let stored = stored_spelling(&prefix);
         let personal = lock(&self.dictionary).snapshot();
-        (personal.new_words().iter()).any(|(w, _)| w.starts_with(&prefix))
+        personal.learned_count(&prefix) > 0
+            || (personal.new_words().iter())
+                .any(|(w, _)| w.starts_with(&prefix) || w.starts_with(&stored))
     }
 
     pub fn set_spelling(&mut self, spelling: Arc<super::Dictionary>) {

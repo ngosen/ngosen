@@ -1064,6 +1064,114 @@ fn a_syllable_the_dictionary_lacks_is_not_offered_with_the_box_off() {
     assert!(!t.pick(0));
 }
 
+#[test]
+fn backspace_after_picking_a_syllable_brings_back_its_keys() {
+    let dir = TempDir::new("rule-take-back");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "xinhj");
+    pick_into(&mut t, &mut text, "xịnh");
+    assert_eq!(t.take_back_pick().as_deref(), Some("xịnh "));
+    assert_eq!(t.preedit(), "xinhj");
+    assert_eq!(field(&mut t, " "), "xinhj ");
+    // The keys still compose: a tone key typed after the take-back changes the tone.
+    let mut text = field(&mut t, "xinhj");
+    pick_into(&mut t, &mut text, "xịnh");
+    t.take_back_pick();
+    assert_eq!(field(&mut t, "s "), "xính ");
+}
+
+#[test]
+fn a_learned_syllable_leaves_an_english_word_as_typed() {
+    let dir = TempDir::new("rule-english");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "pisn");
+    pick_into(&mut t, &mut text, "pín");
+    field(&mut t, "ddaay. ");
+    let mut t = telex();
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "insert pins "), "insert pins ");
+    assert_eq!(field(&mut t, "pins2 "), "pins2 ");
+    assert_eq!(field(&mut t, "2pins "), "2pins ");
+}
+
+#[test]
+fn a_learned_syllable_typed_with_a_vni_tone_digit_keeps_its_tone() {
+    let dir = TempDir::new("rule-vni");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let vni = || {
+        let mut t = typing(Settings {
+            input_method: "VNI".to_string(),
+            ..Settings::default()
+        });
+        t.set_guessing(marking());
+        t.set_store(Some(&store));
+        t.set_suggesting(true);
+        t
+    };
+    let mut t = vni();
+    let mut text = field(&mut t, "bin3");
+    pick_into(&mut t, &mut text, "bỉn");
+    field(&mut t, "d9a6y. ");
+    assert_eq!(field(&mut vni(), "d9a6y. bin3 "), "đây. bỉn ");
+}
+
+#[test]
+fn a_learned_syllable_leaves_a_macro_to_expand() {
+    let dir = TempDir::new("rule-macro");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "choest");
+    pick_into(&mut t, &mut text, "choét");
+    field(&mut t, "ddaay. ");
+    let mut t = suggesting(&store);
+    t.set_macros(Some(&Macros::new([("choets", "chói lọi")], true)));
+    assert_eq!(field(&mut t, "ddaay. choets "), "đây. chói lọi ");
+}
+
+#[test]
+fn a_picked_syllable_the_table_knows_is_learned_too() {
+    let dir = TempDir::new("rule-in-table");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "choets");
+    pick_into(&mut t, &mut text, "choét");
+    field(&mut t, "ddaay. ");
+    assert_eq!(
+        field(&mut suggesting(&store), "ddaay. choets "),
+        "đây. choét "
+    );
+}
+
+#[test]
+fn a_learned_syllable_is_typed_in_the_old_tone_place_too() {
+    let dir = TempDir::new("rule-old-tone");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let old = || {
+        let mut t = typing(Settings {
+            modern_tone_place: false,
+            ..Settings::default()
+        });
+        t.set_guessing(marking());
+        t.set_store(Some(&store));
+        t.set_suggesting(true);
+        t
+    };
+    let mut t = old();
+    let mut text = field(&mut t, "choer");
+    let offered = t.suggestions();
+    let word = offered.first().cloned().unwrap_or_default();
+    pick_into(&mut t, &mut text, &word);
+    field(&mut t, "ddaay. ");
+    assert_eq!(field(&mut old(), "ddaay. choer "), format!("đây. {word} "));
+}
+
 /// Picks `word` from the box, as the front end does, into `text`.
 fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
     let i = t.suggestions().iter().position(|w| w == word);

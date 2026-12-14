@@ -525,7 +525,7 @@ pub struct BambooEngine {
     /// The word typed and the forget count when the box showed them, for a pick to check.
     suggested_for: (String, u64),
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
-    picked_from: Option<String>,
+    picked_from: Option<(String, Option<String>)>,
     /// The word the last pick ended, with its learning epoch and where it stood toward a
     /// correction before and after the pick, put back with the pick.
     pick_replaced: Option<PickReplaced>,
@@ -849,8 +849,19 @@ impl BambooEngine {
     }
 
     /// What typing taught, kept out of a private field, so a password is typed as its keys.
+    /// Keys that spell a listed English word or the user's own macro stay as typed whatever
+    /// typing taught.
     fn learned(&self) -> Option<&Diacritics> {
-        self.diacritics.as_deref().filter(|_| !self.private_field)
+        let raw = self.raw_text();
+        // Digits the input method types no mark with sit outside the word, as in `2pins2`.
+        let method = self.preeditor.input_method();
+        let mark_keys = method.keys();
+        let keys = raw.trim_matches(|c: char| c.is_ascii_digit() && !mark_keys.contains(&c));
+        let as_typed =
+            || self.english_words.contains(&keys.to_lowercase()) || self.is_own_macro(&raw);
+        self.diacritics
+            .as_deref()
+            .filter(|_| !self.private_field && !as_typed())
     }
 
     fn get_processed_string(&self, options: OutputOptions) -> String {

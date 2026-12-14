@@ -298,7 +298,19 @@ impl Typing<'_> {
             .filter(|&k| k != best)
             .map(|k| rated[k].1)
             .fold(f64::NEG_INFINITY, f64::max);
+        // A swap explains every key; it beats a rival by its bonus unless the rival is one too.
+        let runner_with_bonus = (0..rated.len())
+            .filter(|&k| k != best)
+            .map(|k| rated[k].1 + rated[k].2)
+            .fold(f64::NEG_INFINITY, f64::max);
         let (word, score, bonus) = rated.swap_remove(best);
+        // Never stricter than weighing the scores alone.
+        let over_runner = if bonus == 0.0 {
+            score - runner
+        } else {
+            (score - runner).max(score + bonus - runner_with_bonus)
+        };
+        // The one margin keeps weighing the scores alone; only split margins read `over_runner`.
         let margin = if bonus == 0.0 {
             score - runner.max(keep)
         } else {
@@ -308,7 +320,7 @@ impl Typing<'_> {
             word,
             margin,
             over_keep: score - keep + bonus,
-            over_runner: score - runner,
+            over_runner,
         })
     }
 

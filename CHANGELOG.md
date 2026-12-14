@@ -35,6 +35,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Chữ gõ phím dấu sớm mà bảng sửa lỗi lại coi là chữ có thật, như `cso`, nay được sửa thành `có` (cả `Cso` đầu câu
+  thành `Có`); chữ tiếng Anh như `bro` và chữ viết hoa toàn bộ như `CSO` vẫn giữ nguyên.
+- Trong Hylki trên GNOME (IBus), gõ `ddaafu` nay ra `đầu` ngay cả khi chữ ký bên dưới con trỏ có chữ `d`. (ngosen/ibus-ngosen#248)
 - `ngosen-check`, `ngosen-save-log`, `ngosen-toggle` và cửa sổ cài đặt nay chạy bằng Python của hệ thống, không còn lỗi `No module named 'dbus'` khi máy có Python khác (như của Homebrew) đứng trước trong `PATH`. ([#1382](https://github.com/ngosen/ngosen/pull/1382))
 - Gõ `duaanr` ra "duẩn" (như Lê Duẩn), không còn trả về phím vì từ điển thiếu chữ này. ([#1380](https://github.com/ngosen/ngosen/pull/1380))
 - Chạm nhầm phím cạnh phím dấu giữa chữ, như `huowang` (a thay cho s), nay ra `hướng` thay vì tách thành `huơ ang`

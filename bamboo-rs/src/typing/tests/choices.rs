@@ -152,3 +152,19 @@ fn choices_keep_the_words_before_across_a_long_run() {
     let long = "ta ".repeat(198) + "ta laf nuwaz ";
     assert_eq!(words(&long), words("ta laf nuwaz "));
 }
+
+#[test]
+fn keys_that_start_no_word_are_fixed_though_the_table_knows_them() {
+    let dir = TempDir::new("unspelled-known");
+    let store = open(&dir.learned());
+    // The table knows cso, yet no Vietnamese word starts cs: có, its tone key typed early, was meant.
+    assert_eq!(field(&mut choosing(&store), "cso "), "có ");
+    assert_eq!(field(&mut choosing(&store), "tooi cso "), "tôi có ");
+    // A keyboard capitalizes the first word.
+    assert_eq!(field(&mut choosing(&store), "Cso "), "Có ");
+    // bro is an English word: kept as typed, first or not, as are names such as Chris.
+    assert_eq!(field(&mut choosing(&store), "ok bro "), "ok bro ");
+    assert_eq!(field(&mut choosing(&store), "Bro "), "Bro ");
+    // A word in capitals may be an acronym.
+    assert_eq!(field(&mut choosing(&store), "CSO "), "CSO ");
+}

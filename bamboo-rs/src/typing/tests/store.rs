@@ -1004,6 +1004,37 @@ fn a_syllable_shown_while_typed_but_kept_as_keys_at_space_is_offered() {
     assert!(!t.suggestions().contains(&"của".to_string()));
 }
 
+/// A store that learned `xịnh` from the box.
+fn learned_xinh(store: &Store) {
+    store.set_learning(true);
+    let mut t = suggesting(store);
+    let mut text = field(&mut t, "xinhj");
+    pick_into(&mut t, &mut text, "xịnh");
+    field(&mut t, "ddaay. ");
+    assert_eq!(field(&mut suggesting(store), "ddaay. xinhj "), "đây. xịnh ");
+}
+
+#[test]
+fn a_learned_syllable_stays_out_of_a_private_field() {
+    let dir = TempDir::new("rule-private");
+    let store = open(&dir.learned());
+    learned_xinh(&store);
+    let mut t = telex();
+    t.set_private();
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "ddaay. xinhj "), "đây. xinhj ");
+}
+
+#[test]
+fn a_syllable_the_dictionary_lacks_is_not_offered_with_the_box_off() {
+    let dir = TempDir::new("rule-box-off");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    field(&mut t, "xinhj");
+    assert_eq!(t.suggestions(), Vec::<String>::new());
+    assert!(!t.pick(0));
+}
+
 /// Picks `word` from the box, as the front end does, into `text`.
 fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
     let i = t.suggestions().iter().position(|w| w == word);

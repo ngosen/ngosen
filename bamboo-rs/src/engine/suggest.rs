@@ -48,7 +48,7 @@ impl BambooEngine {
         }
         // A syllable only the dictionary rejects, slang it lacks, is offered for the user to choose:
         // whether the field shows its keys (`xinhj`) or shows it until Space puts the keys back (`cụa`).
-        let spelled = (self.diacritics.is_some())
+        let spelled = (self.diacritics.is_some() && self.suggesting)
             .then(|| self.rule_spelling())
             .flatten();
         if let Some(spelled) = spelled

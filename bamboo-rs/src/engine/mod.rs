@@ -837,7 +837,7 @@ impl BambooEngine {
             && !(self.dd_free_style && vn_seq.contains('đ'))
             && has_any_vietnamese_rune(vn_seq)
             && !self.dictionary.starts_word(vn_seq)
-            && !(self.diacritics.as_ref()).is_some_and(|d| d.learned_new_starts(vn_seq))
+            && !self.learned().is_some_and(|d| d.learned_new_starts(vn_seq))
             && self.keys_compose_word()
     }
 
@@ -845,7 +845,12 @@ impl BambooEngine {
     /// (`xịnh`) is spelled with its marks from then on.
     fn knows_syllable(&self, syllable: &str) -> bool {
         self.dictionary.contains(syllable)
-            || (self.diacritics.as_ref()).is_some_and(|d| d.learned_new(syllable))
+            || self.learned().is_some_and(|d| d.learned_new(syllable))
+    }
+
+    /// What typing taught, kept out of a private field, so a password is typed as its keys.
+    fn learned(&self) -> Option<&Diacritics> {
+        self.diacritics.as_deref().filter(|_| !self.private_field)
     }
 
     fn get_processed_string(&self, options: OutputOptions) -> String {

@@ -15,7 +15,7 @@ gui=$(find "$dest" -type d -path '*/fcitx5-ngosen/settings-gui' | head -1)
     exit 1
 }
 # The commands must run with the Python CMake was told to use, else the system one.
-want=$(sed -n 's/^NGOSEN_PYTHON:FILEPATH=//p' "$build/CMakeCache.txt")
+want=$(sed -n 's/^NGOSEN_PYTHON:[A-Z]*=//p' "$build/CMakeCache.txt")
 [ -z "$want" ] && [ -x /usr/bin/python3 ] && want=/usr/bin/python3
 fail=0
 for f in "$src"/settings-gui/*.py; do

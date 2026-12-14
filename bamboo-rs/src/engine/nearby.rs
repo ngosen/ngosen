@@ -796,6 +796,20 @@ impl BambooEngine {
         words
     }
 
+    /// The words keys swapped from `keys` would have typed, when `keys` start no Vietnamese
+    /// syllable and are no English or kept word: for a word the table knows though no Vietnamese
+    /// word is spelled so (`cso`, có with its tone key typed early), which the fixing of unknown
+    /// words never weighs.
+    pub(crate) fn unspelled_words_near(&self, keys: &str) -> Vec<WordNear> {
+        let keys = keys.to_ascii_lowercase();
+        if keys.is_empty() || !self.starts_no_word(&keys) {
+            return Vec::new();
+        }
+        let mut words = self.words_near(&keys);
+        words.retain(|w| w.slip.swapped);
+        words
+    }
+
     /// Whether `keys` start no Vietnamese syllable and neither they nor the word they show are an
     /// English or kept word, so are seldom meant as typed.
     fn starts_no_word(&self, keys: &str) -> bool {

@@ -1711,9 +1711,12 @@ impl BambooEngine {
                 } else {
                     self.raw_text()
                 };
+                let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
                 if self.slip_margin.is_some() && typed {
-                    let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
                     d.set_slip_near(self.touched_words_near(letters));
+                }
+                if typed {
+                    d.set_unspelled_near(self.unspelled_words_near(letters));
                 }
                 d.committed(&s, &keys, typed, &near, marks);
             }

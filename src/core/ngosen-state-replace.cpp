@@ -874,6 +874,9 @@ namespace ngosen {
         // A copy one key late still shows this word before the cursor (ngosen/ibus-ngosen#248).
         if (wordStateShownBy(s, 0) >= 0)
             return false;
+        // Before any report has shown this word, a copy one key behind its first letter ends where it starts.
+        if (wordStatesKept_ && reportedWordState_ < 0 && !endsInWordChar(before))
+            return false;
         const std::string prefix = oldPreBuffer_.substr(0, oldPreBuffer_.size() - deletedPart.size());
         return countSurroundingDeletion(before, prefix, deletedPart, earlierWordsBeforeReplacement()).match == SurroundingDeletion::Match::None;
     }

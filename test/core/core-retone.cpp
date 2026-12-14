@@ -847,6 +847,21 @@ namespace {
         check(text == "email này\n--\nnam@example.com", "a late copy of the word is not the word after the cursor", text);
     }
 
+    // The same email body with the word only one letter long: the late copy shows none of it before the cursor.
+    void testLateReportOfFirstLetterWithItInTextAfter() {
+        Field field          = makeField("ibus", true);
+        field.program        = "hylki";
+        field.relayedByShell = true;
+        AppQuirks quirks;
+        quirks.staleReport     = true;
+        quirks.textAfterCursor = "\n--\nWebsite: example.com/docs";
+        std::vector<uint32_t> keys;
+        for (const char c : std::string("em ddi"))
+            keys.push_back(static_cast<uint32_t>(c));
+        const std::string text = ngosen::test::typeInApp(field, quirks, keys, std::vector<int>(keys.size(), 120));
+        check(text == "em đi\n--\nWebsite: example.com/docs", "a late copy without the first letter is not the word after the cursor", text);
+    }
+
     void testClickKeepsText() {
         const std::string text = toneAfterClickInFirefox("xin tieengf nuwax", 9, 's');
         check(text == "xin tiếng nữa" || text == "xin tiềngs nữa", "a tone key after a click leaves the text before the cursor alone", text);
@@ -1339,6 +1354,7 @@ int main() {
     testOwnCommitReportKeepsWord();
     testLateReportsKeepWord();
     testLateReportWithWordInTextAfter();
+    testLateReportOfFirstLetterWithItInTextAfter();
     testSelectedRun();
     testRunEdges();
     testRunDropped();

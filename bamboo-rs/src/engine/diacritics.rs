@@ -748,6 +748,8 @@ pub struct Diacritics {
     /// A word typed without marks that is a word as it is was meant so: it keeps no added marks
     /// and is learned as typed.
     plain_meant: bool,
+    /// A run's first word gets marks too, though nothing comes before it.
+    first_marked: bool,
     /// The words likely to come next are offered however unsure the first is.
     next_always: bool,
     /// Only the key right after a word may change it, not one typed after its space.
@@ -1108,6 +1110,7 @@ impl Diacritics {
             plain: Vec::new(),
             counts_plain: false,
             plain_meant: false,
+            first_marked: false,
             next_always: false,
             space_settles: false,
             changes_nothing: false,
@@ -1241,6 +1244,11 @@ impl Diacritics {
     /// Whether a word typed without marks that is a word as it is was meant so.
     pub fn set_plain_meant(&mut self, on: bool) {
         self.plain_meant = on;
+    }
+
+    /// Whether a run's first word gets marks too, though nothing comes before it.
+    pub fn set_first_marked(&mut self, on: bool) {
+        self.first_marked = on;
     }
 
     /// Whether the words likely to come next are offered however unsure the first is.
@@ -2438,7 +2446,7 @@ impl Diacritics {
             self.run_margin = self.margin();
             self.run_epoch = self.learning.epoch();
             self.run_forgets = self.learning.forgets();
-            self.starts_bare = true;
+            self.starts_bare = !self.first_marked;
         }
         let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
         let kept = self.learning.keeps_as_typed(word);

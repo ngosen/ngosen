@@ -104,6 +104,7 @@ namespace ngosen {
         EngineSetFixing(bambooEngine_.handle(), o.fixTypos ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         EngineSetWideFixing(bambooEngine_.handle(), o.wideFixing ? 1 : 0);
         EngineSetAddingMarks(bambooEngine_.handle(), o.guessDiacritics ? 1 : 0);
+        EngineSetChangesNothing(bambooEngine_.handle(), o.usesDiacritics() ? 0 : 1);
         // The revert key is a tap of Ctrl, so another lock key leaves it off. 1 puts back every
         // changed word of the sentence.
         EngineSetRevertScope(bambooEngine_.handle(), o.lockWordKey == ngosen::LockWordKey::Ctrl ? 1 : 0);
@@ -139,7 +140,8 @@ namespace ngosen {
         const bool givesBack = mode() != ngosen::Mode::Preedit || field.surroundingText;
         const bool mayExpand = mode() != ngosen::Mode::Off && !field.hidesText() && !hiddenInput_ && !inAddressBar() && givesBack;
         const bool forPeople = mayExpand && !isCommandLine() && !inEditorTerminal();
-        EngineSetCorrecting(bambooEngine_.handle(), forPeople ? 1 : 0);
+        // A correction learned is applied as a fix, so learning alone keeps none.
+        EngineSetCorrecting(bambooEngine_.handle(), forPeople && engine_->options().usesDiacritics() ? 1 : 0);
         // Some people chat in a terminal. Only one whose pty is read shows when it asks for a password, and
         // only Sen can take an expansion back there.
         const ngosen::Options& o       = engine_->options();

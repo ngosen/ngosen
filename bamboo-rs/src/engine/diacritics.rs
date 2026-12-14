@@ -1856,8 +1856,13 @@ impl Diacritics {
         let nearby = weighed(words, self.run_margin, self.wide);
         let mut typing = lock(&self.dictionary).typing();
         // The run's words before it, as for a fix: a sentence end leaves none.
-        let shown = self.run.as_ref().map_or(&[][..], |run| run.shown());
-        let before = &shown[..shown.len().saturating_sub(1)];
+        let before: Vec<&String> = (self.run.iter())
+            .flat_map(|run| {
+                run.context()
+                    .iter()
+                    .chain(&run.shown()[..run.len().saturating_sub(1)])
+            })
+            .collect();
         for word in &before[before.len().saturating_sub(2)..] {
             typing.push(word);
         }
@@ -2571,8 +2576,9 @@ impl Diacritics {
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
         if let Some((words, at)) = unsure {
-            self.choices = self.choices_for(word, &words);
+            // A forget while they are weighed leaves them stale at once.
             self.choices_forgets = self.learning.forgets();
+            self.choices = self.choices_for(word, &words);
             self.choice_at = at;
         }
         let now = (self.learning.epoch(), self.learning.forgets());

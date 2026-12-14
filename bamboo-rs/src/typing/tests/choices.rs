@@ -140,3 +140,15 @@ fn choices_are_spelled_in_the_old_tone_place() {
     let words: Vec<&str> = choices.iter().map(|(_, new)| new.as_str()).collect();
     assert!(!words.contains(&"thuỷ "), "{text:?} {words:?}");
 }
+
+#[test]
+fn choices_keep_the_words_before_across_a_long_run() {
+    let dir = TempDir::new("choices-rollover");
+    let store = open(&dir.learned());
+    let words = |keys: &str| {
+        let (_, choices) = choices_after(&mut choosing(&store), keys);
+        choices.into_iter().map(|(_, new)| new).collect::<Vec<_>>()
+    };
+    let long = "ta ".repeat(198) + "ta laf nuwaz ";
+    assert_eq!(words(&long), words("ta laf nuwaz "));
+}

@@ -36,7 +36,7 @@ FEATURES = [
             " it at the start of a word and press Space. It works in apps that let Ngó Sen read the text"
             " in the field, which is most apps; terminals and password fields keep what you typed."
         ),
-        "example": ">= → ≥",
+        "example": "",
         "target": ("page", "macros"),
     },
     {

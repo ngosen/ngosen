@@ -1203,7 +1203,7 @@ namespace {
     }
 
     // \b in typed is Backspace.
-    std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zaayj ") {
+    std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zuwowngf ") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         FakeLoop            loop;
@@ -1239,9 +1239,9 @@ namespace {
 
     void testTeencodePerApp() {
         std::string text = typedWithTeencode(true);
-        check(text == "zậy ", "teencode on for the app keeps zậy", text);
+        check(text == "zường ", "teencode on for the app keeps zường", text);
         text = typedWithTeencode(false);
-        check(text == "zaayj ", "teencode off restores the keys", text);
+        check(text == "zuwowngf ", "teencode off restores the keys", text);
     }
 
     // A word that follows the spelling rules but is in no dictionary still goes back to its keys (#112).

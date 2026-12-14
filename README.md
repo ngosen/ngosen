@@ -197,8 +197,8 @@ Chi tiết từng version ở [CHANGELOG.md](CHANGELOG.md).
 
 ### Đoán chữ học gì
 
-Khi bật Đoán dấu hoặc Sửa chữ gõ sai, Ngó Sen học từ chữ bạn gõ. Việc học bật sẵn; lần đầu học, Ngó Sen báo
-một lần bằng thông báo của desktop.
+Ngó Sen học từ chữ bạn gõ, kể cả khi tắt cả Đoán dấu lẫn Sửa chữ gõ sai; khi đó nó không đổi chữ nào, chỉ học
+để đoán sát hơn lúc bạn bật lại. Việc học bật sẵn; lần đầu học, Ngó Sen báo một lần bằng thông báo của desktop.
 
 - **Học gì:** chữ có dấu mà Ngó Sen đã đưa vào ô, gồm chữ bạn tự gõ có dấu và chữ bạn bấm Backspace trả lại
   như đã gõ đủ số lần đã chọn (mặc định hai lần) sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
@@ -221,7 +221,7 @@ một lần bằng thông báo của desktop.
 - **Không học:** trong ô mật khẩu hay ô báo là riêng tư. Trong terminal chỉ học khi bật **Đoán cả trong
   terminal**, và khi đó vẫn không học lúc Ngó Sen nhận ra terminal đang giấu chữ (đoán theo dấu hiệu nên
   có thể sót). Chữ gõ lại để thay (xem dưới) thì trong terminal học theo công tắc sửa phím gõ nhầm ở trang
-  **Gõ tắt**. Không học ở chế độ Off, khi tắt cả Đoán dấu lẫn Sửa chữ gõ sai, hoặc khi tắt học.
+  **Gõ tắt**. Không học ở chế độ Off hoặc khi tắt học.
 - **Lưu ở đâu:** `~/.local/share/ngosen/learned-diacritics`, dạng văn bản thường, chỉ bạn đọc được. Ghi 5
   phút một lần khi có gì mới, và khi fcitx5 thoát. Không gửi đi đâu.
 - **Chữ dùng gần đây:** để khung gợi ý đưa chữ bạn mới dùng lên trước, Ngó Sen ghi thêm mỗi chữ đã học

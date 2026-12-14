@@ -507,8 +507,8 @@ namespace {
             check(text == "toi gõ phím ", "Đoán dấu: Backspace after a fix in a field that shows nothing only deletes" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi2 \b ");
             check(text == "toi gõ phmi2 ", "Đoán dấu: Backspace after a fixed word with a digit brings back what was typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "a >= b, (>=) x>=y vn. ", {.macros = {{">=", "≥"}, {"vn", "Việt Nam"}, {"vn.com", "W"}}});
-            check(text == "a ≥ b, (≥) x>=y Việt Nam. ", "macro: a key with symbols expands where a word begins it" + name, text);
+            text = typeGuessingInApp(reports, mode, "a >= b, >= x>=y (>= ", {.macros = {{">=", "≥"}}});
+            check(text == "a ≥ b, ≥ x>=y (≥ ", "macro: a key of symbols is replaced once Space ends it" + name, text);
             if (mode == preedit) {
                 text = typeGuessingInApp(reports, mode, "toi go abc\t\b ", {.macros = {{"abc", "phim12"}}});
                 check(text == "toi gõ phím1 ", "Đoán dấu: Backspace after a macro ending in digits deletes a digit", text);
@@ -1279,10 +1279,8 @@ namespace {
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().doubleHyphenToEmDash = true;
-        if (!macros.empty()) {
-            resources.mutableOptions().enableMacro = true;
-            resources.setMacros(macros);
-        }
+        resources.mutableOptions().enableMacro          = !macros.empty();
+        resources.setMacros(macros);
         auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
@@ -1300,8 +1298,12 @@ namespace {
         std::string text = typedHyphens(makeField("wayland", true));
         check(text == "a—b ", "double hyphen: two hyphens give an em dash", text);
         for (const auto mode : {ngosen::Mode::Preedit, ngosen::Mode::Sen}) {
-            text = typedHyphens(makeField("wayland", true), "a +-- b ", {{"+-", "±"}}, mode);
-            check(text == "a ±- b ", "double hyphen: a hyphen a macro key holds is left to the macro", text);
+            text = typedHyphens(makeField("wayland", true), "+- a +-- b ", {{"+-", "±"}}, mode);
+            check(text == "± a +— b ", "double hyphen: a dash ends a macro key of symbols", text);
+            Field terminal    = makeField("wayland", true);
+            terminal.terminal = true;
+            text              = typedHyphens(terminal, "a +- b ", {{"+-", "±"}}, mode);
+            check(text == "a +- b ", "macro: a terminal keeps a key of symbols as typed", text);
         }
         Field terminal    = makeField("wayland", true);
         terminal.terminal = true;

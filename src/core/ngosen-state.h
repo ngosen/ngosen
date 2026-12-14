@@ -230,6 +230,8 @@ namespace ngosen {
         std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
+        std::string              symbolRun_;
+        bool                     symbolRunMayStart_     = true;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -592,6 +594,8 @@ namespace ngosen {
         bool holdsKeyDuringTimedWait(const ngosen::KeyPress& keyEvent, uint32_t currentSym) const;
         void noteHeldKeyForDoubling(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool replacesSymbolMacro();
         void dropLetterForBackspace();
 
         // Presses real keys through XTEST, for frontends that cannot forward them.
@@ -1249,7 +1253,6 @@ namespace ngosen {
          * @brief Handles the double hyphen to em-dash replacement.
          */
         void handleDoubleHyphenReplacement();
-        bool hyphenHeldForMacro();
 
         /**
          * @brief Checks and forwards special keys.

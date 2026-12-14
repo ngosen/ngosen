@@ -1207,6 +1207,8 @@ namespace ngosen {
             return;
         if (handleKeyDuringReplacement(keyEvent, currentSym) || passesKeyWhileCursorPast(keyEvent, currentSym))
             return;
+        if (handleSymbolMacro(keyEvent, currentSym))
+            return;
         // Before the doubled keys, so -- stays as typed in a path.
         // The shell line still sees the key, so /usr/bin/vim starts Vim mode.
         if ((realMode == ngosen::Mode::Sen || realMode == ngosen::Mode::Preedit) && handleRawWordKey(keyEvent, currentSym)) {
@@ -1703,8 +1705,9 @@ namespace ngosen {
         if (engine_->options().doubleHyphenToEmDash) {
             bool isHyphenKey = (currentSym == ngosen::key::minus || currentSym == ngosen::key::KP_Subtract) && !ngosen::takesDoubleHyphenLiterally(field);
             if (isHyphenKey && !keyEvent.hasModifier()) {
-                if (isPrevHyphen_ && !hyphenHeldForMacro()) {
+                if (isPrevHyphen_) {
                     keyEvent.accept();
+                    symbolRun_.clear();
                     handleDoubleHyphenReplacement();
                     isPrevHyphen_ = false;
                     return true;
@@ -1717,10 +1720,51 @@ namespace ngosen {
         return false;
     }
 
-    // A hyphen that may go on a macro key, as in `+-`, is still the engine's to finish.
-    bool TypingState::hyphenHeldForMacro() {
+    // A macro key made of symbols, as >= for ≥, is replaced once Space ends it, as -- is by a dash:
+    // each symbol ends the word before the engine could look the key up.
+    bool TypingState::handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        if (keyEvent.isRelease() || keyEvent.isModifier())
+            return false;
+        const std::string text   = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
+        const bool        space  = text == " ";
+        const bool        symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
+        if (!space) {
+            if (symbol && (symbolRunMayStart_ || !symbolRun_.empty()))
+                symbolRun_ += text;
+            else
+                symbolRun_.clear();
+            symbolRunMayStart_ = currentSym == ngosen::key::Return || currentSym == ngosen::key::KP_Enter || currentSym == ngosen::key::Tab;
+            return false;
+        }
+        const std::string run = std::exchange(symbolRun_, "");
+        symbolRunMayStart_    = true;
+        if (run.empty() || !replacesSymbolMacro())
+            return false;
+        for (size_t at = 0; at < run.size(); ++at) {
+            const ngosen::UniqueCPtr<char> expansion(EngineSymbolMacro(bambooEngine_.handle(), run.c_str() + at));
+            if (!expansion || *expansion.get() == 0)
+                continue;
+            keyEvent.accept();
+            dropGuessRun();
+            performReplacement(oldPreBuffer_, run.substr(at), std::string(expansion.get()) + " ");
+            NGOSEN_INFO("Commit: symbol macro");
+            isPrevSpace_  = true;
+            isPrevHyphen_ = false;
+            return true;
+        }
+        return false;
+    }
+
+    // Where -- stays as typed, as on a command line, so does >=; a symbol the engine keeps in its
+    // word is not in the app yet.
+    bool TypingState::replacesSymbolMacro() {
+        if (!engine_->options().enableMacro || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert))
+            return false;
+        const Field field = host_->field();
+        if ((field.sendsNoKeys && !canSendBackspaces()) || ngosen::takesDoubleHyphenLiterally(field))
+            return false;
         const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        return preedit && *preedit.get() != 0;
+        return !preedit || *preedit.get() == 0;
     }
 
     void TypingState::reset(bool isFocusOut) {
@@ -1828,6 +1872,7 @@ namespace ngosen {
 
     void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
+        symbolRun_.clear();
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
         lockedWord_.reset();

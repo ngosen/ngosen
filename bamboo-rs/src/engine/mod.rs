@@ -651,6 +651,17 @@ impl BambooEngine {
         text
     }
 
+    /// What a macro key made only of symbols, as `>=` for ≥, expands to. The frontend replaces
+    /// such a key once typed, since symbols end the word before the engine can look it up.
+    pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
+        let symbols = !key.is_empty() && key.chars().all(|c| c.is_ascii_punctuation());
+        let text = self
+            .macro_table
+            .get(key)
+            .filter(|_| self.macro_enabled && symbols)?;
+        Some(self.expand_macro(key, text))
+    }
+
     fn is_own_macro(&self, word: &str) -> bool {
         self.macro_enabled && self.macro_table.get(word).is_some()
     }
@@ -1486,45 +1497,11 @@ impl BambooEngine {
         (format!("{old_text}{key}"), true)
     }
 
-    /// A symbol that begins a word stays in it while the symbols so far begin a macro key of the
-    /// user's own, as `>=` for ≥ or `@gm`. A hyphen is left to the double-hyphen dash.
-    fn goes_on_macro_key(&self, key: char) -> bool {
-        let word = self.macro_word();
-        is_word_break_symbol(key)
-            && key != ' '
-            && !(word.is_empty() && key == '-')
-            && word.chars().all(|c| !c.is_alphanumeric())
-            && self.macro_table.starts_key(&format!("{word}{key}"))
-    }
-
-    /// Symbols held for a macro key that `key` does not go on with are typed as they are, so
-    /// the key starts a word of its own: `@vn` with @gm, `(>=` with () and >=.
-    fn releases_held_symbols(&self, key: char) -> bool {
-        let word = self.macro_word();
-        let starts_word = if is_word_break_symbol(key) {
-            self.goes_on_macro_key_alone(key)
-        } else {
-            key.is_alphanumeric()
-        };
-        self.macro_enabled
-            && !word.is_empty()
-            && word.chars().all(|c| !c.is_alphanumeric())
-            && self.macro_table.starts_key(&word)
-            && !self.macro_table.starts_key(&format!("{word}{key}"))
-            && starts_word
-    }
-
-    fn goes_on_macro_key_alone(&self, key: char) -> bool {
-        key != ' ' && key != '-' && self.macro_table.starts_key(&key.to_string())
-    }
-
     /// The text after `key_val`, and whether it ends the word.
     fn get_commit_text(&mut self, key_val: u32, state: u32, old_text: &str) -> (String, bool) {
         let key = key_char(key_val);
         let can_process = self.preeditor.can_process_key(key);
-        if can_process
-            || (self.macro_enabled && (key.is_ascii_digit() || self.goes_on_macro_key(key)))
-        {
+        if can_process || (self.macro_enabled && key.is_ascii_digit()) {
             return self.composing_key_text(key, state, old_text);
         }
         if is_word_break_symbol(key) {
@@ -2101,10 +2078,7 @@ impl BambooEngine {
         if key_val == KEY_BACKSPACE {
             return self.backspace();
         }
-        let mut old_text = self.get_preedit_string();
-        if self.releases_held_symbols(key_char(key_val)) {
-            self.commit_preedit_and_reset(std::mem::take(&mut old_text));
-        }
+        let old_text = self.get_preedit_string();
         let old_keys = self.raw_text();
         // Looked up by the word as shown, before this key ends what Backspace kept.
         let tab_macro = (key_val == KEY_TAB)

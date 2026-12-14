@@ -33,12 +33,6 @@ impl MacroTable {
         self.table.iter().map(|(k, v)| (k.as_str(), v.as_str()))
     }
 
-    /// Whether some key begins with `prefix`, ignoring case as `get` does.
-    pub fn starts_key(&self, prefix: &str) -> bool {
-        let prefix = prefix.to_lowercase();
-        self.table.keys().any(|key| key.starts_with(&prefix))
-    }
-
     pub fn get(&self, key: &str) -> Option<&str> {
         if key.is_empty() || self.is_empty() {
             return None;

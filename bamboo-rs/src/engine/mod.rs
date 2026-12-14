@@ -2667,6 +2667,11 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
+        if let Some(word) =
+            self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
+        {
+            return Some(word);
+        }
         if !self.repeats_last_key(kept)
             && let Some(word) = self.tail_word(kept)
         {

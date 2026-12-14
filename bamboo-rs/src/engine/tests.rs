@@ -1938,6 +1938,26 @@ fn test_a_touch_that_makes_the_whole_word_comes_before_splitting_it() {
     );
 }
 
+#[test]
+fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting_it() {
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    // `a` beside `s`: hướng was meant, not huơ then ang.
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "hướng ");
+    // A touch in the middle of a, naming no other key, leaves the rows' guess.
+    assert_eq!(
+        commit_tapping(&mut e, "huowang", ('a', b'q', 0.5)),
+        "hướng "
+    );
+    // One that names s as unlikely rules it out.
+    assert_eq!(
+        commit_tapping(&mut e, "huowang", ('a', b's', 0.0)),
+        "huơ ang "
+    );
+    // Neither t nor y is a tone key, so the split stands without a touch.
+    assert_eq!(commit_dropping(&mut e, "ngojy").0, "ngọ y ");
+    assert_eq!(commit_dropping(&mut e, "coongty").0, "công ty ");
+}
+
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {
     e.reset();
     type_keys(e, keys);

@@ -748,6 +748,18 @@ impl BambooEngine {
         {
             return Some((self.expand_macro(word, text), Expansion::Macro));
         }
+        // A symbol held for a longer key that never came ends the key before it, as it would
+        // have: `vn.` with both vn and vn.com.
+        if self.macro_enabled
+            && let Some((at, text)) = (word.char_indices().rev())
+                .filter(|&(at, c)| at > 0 && !c.is_alphanumeric())
+                .find_map(|(at, _)| self.macro_table.get(&word[..at]).map(|text| (at, text)))
+        {
+            return Some((
+                self.expand_macro(&word[..at], text) + &word[at..],
+                Expansion::Macro,
+            ));
+        }
         // On a command line, punctuation, Tab and Enter belong to the command.
         if self.taken_back.as_deref() == Some(word)
             || self.in_shell && end != Some(' ')
@@ -1492,7 +1504,7 @@ impl BambooEngine {
         is_word_break_symbol(key)
             && self
                 .macro_table
-                .starts_key(&format!("{}{key}", self.last_spaced_word()))
+                .starts_key(&format!("{}{key}", self.macro_word()))
     }
 
     /// The text after `key_val`, and whether it ends the word.

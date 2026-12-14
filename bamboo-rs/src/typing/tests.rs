@@ -747,6 +747,18 @@ fn a_macro_key_may_hold_symbols() {
     ] {
         assert_eq!(typed(&mut t, keys), want, "{keys}");
     }
+    // A shorter key before a symbol held for a longer one.
+    t.set_macros(Some(&Macros::new(
+        [("vn", "Việt Nam"), ("vn.com", "W")],
+        false,
+    )));
+    for (keys, want) in [
+        ("vn. ", "Việt Nam. "),
+        ("vn.com ", "W "),
+        ("vn.c ", "Việt Nam.c "),
+    ] {
+        assert_eq!(typed(&mut t, keys), want, "{keys}");
+    }
 }
 
 #[test]

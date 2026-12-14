@@ -507,8 +507,8 @@ namespace {
             check(text == "toi gõ phím ", "Đoán dấu: Backspace after a fix in a field that shows nothing only deletes" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi2 \b ");
             check(text == "toi gõ phmi2 ", "Đoán dấu: Backspace after a fixed word with a digit brings back what was typed" + name, text);
-            text = typeGuessingInApp(reports, mode, "a >= b, (>=) x>=y ", {.macros = {{">=", "≥"}}});
-            check(text == "a ≥ b, (≥) x>=y ", "macro: a key with symbols expands where a word begins it" + name, text);
+            text = typeGuessingInApp(reports, mode, "a >= b, (>=) x>=y vn. ", {.macros = {{">=", "≥"}, {"vn", "Việt Nam"}, {"vn.com", "W"}}});
+            check(text == "a ≥ b, (≥) x>=y Việt Nam. ", "macro: a key with symbols expands where a word begins it" + name, text);
             if (mode == preedit) {
                 text = typeGuessingInApp(reports, mode, "toi go abc\t\b ", {.macros = {{"abc", "phim12"}}});
                 check(text == "toi gõ phím1 ", "Đoán dấu: Backspace after a macro ending in digits deletes a digit", text);

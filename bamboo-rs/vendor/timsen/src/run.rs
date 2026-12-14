@@ -699,6 +699,12 @@ impl<'t> Run<'t> {
         &self.shown
     }
 
+    /// The words carried from the run before as context, which `shown` leaves out: empty for a
+    /// run that `Run::new` started.
+    pub fn context(&self) -> &[String] {
+        &self.context
+    }
+
     /// The change that brings the field to the best guess, or `None` when it already shows it.
     /// `ended` says whether the run is over, as for [`Typing::finish`].
     pub fn change(&self, ended: bool, reach: Reach, style: ToneStyle) -> Option<Change> {
@@ -1022,6 +1028,8 @@ mod tests {
             run.push(w);
         }
         let next = run.next(Typing::new(&t));
+        assert_eq!(next.context(), ["co", "go"]);
+        assert!(run.context().is_empty());
         let mut guessed = Typing::new(&t);
         guessed.push("co");
         guessed.push("go");

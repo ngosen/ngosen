@@ -786,6 +786,8 @@ pub struct Diacritics {
     /// Those words for the last word committed, best first, and where that word is in the run.
     choices: Vec<String>,
     choice_at: usize,
+    /// The forget count they were weighed at: a forget since leaves them stale.
+    choices_forgets: u64,
     /// Words of the run that a near touch's word scored above, though not by the margin: they may
     /// be slips no one noticed, so they are not learned.
     slip_close: Vec<usize>,
@@ -1130,6 +1132,7 @@ impl Diacritics {
             choosing: false,
             choices: Vec::new(),
             choice_at: 0,
+            choices_forgets: 0,
             reach: Reach::Run,
             style: ToneStyle::New,
             field: Vec::new(),
@@ -1796,7 +1799,8 @@ impl Diacritics {
     /// and the text to show there instead.
     pub fn slip_choices(&self) -> Vec<Replacement> {
         // Until the front end applies the changes, the field may not show the word.
-        if self.tail.is_none() || !self.changes.is_empty() {
+        let stale = self.choices_forgets != self.learning.forgets();
+        if self.tail.is_none() || !self.changes.is_empty() || stale {
             return Vec::new();
         }
         let shown = self
@@ -1807,15 +1811,16 @@ impl Diacritics {
         let Some(from) = from.filter(|&from| self.field.get(from).map(|(w, _)| w) == shown) else {
             return Vec::new();
         };
-        let old = self.field_text(from);
+        let forwarded = self.forwarded();
+        let old = self.field_text(from) + forwarded;
         (self.choices.iter())
             .map(|word| {
-                let new = (self.field.iter().skip(from).enumerate())
+                let new: String = (self.field.iter().skip(from).enumerate())
                     .flat_map(|(k, (shown, after))| {
                         [if k == 0 { word } else { shown }, after].map(String::as_str)
                     })
                     .collect();
-                (old.clone(), new)
+                (old.clone(), new + forwarded)
             })
             .collect()
     }
@@ -1850,7 +1855,15 @@ impl Diacritics {
     fn choices_for(&self, typed: &str, words: &[WordNear]) -> Vec<String> {
         let nearby = weighed(words, self.run_margin, self.wide);
         let mut typing = lock(&self.dictionary).typing();
-        for (word, _) in &self.field[self.field.len().saturating_sub(2)..] {
+        // The run's words before it, as for a fix: a sentence end leaves none.
+        let before: Vec<&String> = (self.run.iter())
+            .flat_map(|run| {
+                run.context()
+                    .iter()
+                    .chain(&run.shown()[..run.len().saturating_sub(1)])
+            })
+            .collect();
+        for word in &before[before.len().saturating_sub(2)..] {
             typing.push(word);
         }
         typing.push(typed);
@@ -1884,7 +1897,10 @@ impl Diacritics {
                 // The engine's own spelling of the word keeps the tone style it types in.
                 let word = (words.iter())
                     .find(|w| stored_spelling(&w.word) == spelled)
-                    .map_or(spelled, |w| w.word.clone());
+                    .map_or_else(
+                        || timsen::with_style(&spelled, self.style),
+                        |w| w.word.clone(),
+                    );
                 match super::determine_macro_case(typed) {
                     super::MacroCase::Capitalized => super::capitalize_first(&word),
                     super::MacroCase::AllCapital => word.to_uppercase(),
@@ -2560,6 +2576,8 @@ impl Diacritics {
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
         if let Some((words, at)) = unsure {
+            // Stamped with the forget count the run was built at: a forget since leaves them stale.
+            self.choices_forgets = self.run_forgets;
             self.choices = self.choices_for(word, &words);
             self.choice_at = at;
         }
@@ -2905,6 +2923,15 @@ impl Diacritics {
                 return;
             }
         }
+    }
+
+    /// What the field puts after the last word committed that `field` does not hold, such as a
+    /// `…` the engine forwards.
+    fn forwarded(&self) -> &str {
+        let after = self.field.last().map_or("", |(_, after)| after.as_str());
+        (self.tail.as_deref())
+            .and_then(|tail| tail.strip_prefix(after))
+            .unwrap_or("")
     }
 
     fn field_text(&self, from: usize) -> String {

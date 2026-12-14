@@ -78,3 +78,77 @@ fn choices_last_for_the_next_key_only() {
     assert!(t.slip_choices().is_empty());
     assert_eq!(t.take_slip_choice(0), None);
 }
+
+#[test]
+fn choices_take_in_a_character_the_engine_forwards() {
+    let dir = TempDir::new("choices-tail");
+    let store = open(&dir.learned());
+    let mut t = choosing(&store);
+    let mut text = field(&mut t, "nuwaz");
+    // The engine commits the word and leaves `…` to the field.
+    let took = t.key(key_of('…'));
+    text += &t.take_commit();
+    if !took {
+        text.push('…');
+    }
+    assert_eq!(text, "nuwaz…");
+    let choices = t.slip_choices();
+    assert!(!choices.is_empty(), "{text:?}");
+    assert!(
+        choices
+            .iter()
+            .all(|(old, new)| text.ends_with(old.as_str()) && new.ends_with('…')),
+        "{text:?} {choices:?}"
+    );
+}
+
+#[test]
+fn choices_are_weighed_within_the_sentence() {
+    let dir = TempDir::new("choices-run");
+    let store = open(&dir.learned());
+    let words = |keys: &str| {
+        let (_, choices) = choices_after(&mut choosing(&store), keys);
+        choices.into_iter().map(|(_, new)| new).collect::<Vec<_>>()
+    };
+    assert_eq!(words("ddi. nuwaz "), words("nuwaz "));
+}
+
+#[test]
+fn choices_go_when_the_store_forgets() {
+    let dir = TempDir::new("choices-forget");
+    let store = open(&dir.learned());
+    let mut t = choosing(&store);
+    let (_, choices) = choices_after(&mut t, "nuwaz ");
+    assert!(!choices.is_empty());
+    store.forget().unwrap();
+    assert!(t.slip_choices().is_empty());
+    assert_eq!(t.take_slip_choice(0), None);
+}
+
+#[test]
+fn choices_are_spelled_in_the_old_tone_place() {
+    let dir = TempDir::new("choices-old-tone");
+    let store = open(&dir.learned());
+    let mut t = typing(Settings {
+        modern_tone_place: false,
+        ..Settings::default()
+    });
+    t.set_store(Some(&store));
+    t.set_wide_fixing(true);
+    t.set_slip_choosing(true);
+    let (text, choices) = choices_after(&mut t, "thuiy ");
+    let words: Vec<&str> = choices.iter().map(|(_, new)| new.as_str()).collect();
+    assert!(!words.contains(&"thuỷ "), "{text:?} {words:?}");
+}
+
+#[test]
+fn choices_keep_the_words_before_across_a_long_run() {
+    let dir = TempDir::new("choices-rollover");
+    let store = open(&dir.learned());
+    let words = |keys: &str| {
+        let (_, choices) = choices_after(&mut choosing(&store), keys);
+        choices.into_iter().map(|(_, new)| new).collect::<Vec<_>>()
+    };
+    let long = "ta ".repeat(198) + "ta laf nuwaz ";
+    assert_eq!(words(&long), words("ta laf nuwaz "));
+}

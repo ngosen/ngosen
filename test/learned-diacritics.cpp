@@ -32,7 +32,7 @@ namespace {
         c.setValueByPath("VietnameseOn", "True");
         c.setValueByPath("InputMethod", "Telex");
         c.setValueByPath("GuessDiacritics", guess ? "True" : "False");
-        // Fixing reads the same table, so the table is off only with both off.
+        // Fixing reads the same table, so the table is off only with both off; learning keeps it open too.
         c.setValueByPath("FixTypos", guess ? "True" : "False");
         c.setValueByPath("LearnDiacritics", learn ? "True" : "False");
         return c;
@@ -100,6 +100,9 @@ namespace {
             check(engine.saveLearned().first == "unchanged", "nothing new to save");
             type(engine, context, "gox phims. ");
             engine.setConfig(config(false));
+            engine.saveLearned();
+            type(engine, context, "ddi hocj. ");
+            check(engine.saveLearned().first == "saved", "learning alone saves what was typed");
             check(engine.forgetLearned().first, "forgetting with Đoán dấu off works");
             check(lines(learned) == 1, "the file is empty after forgetting");
         }
@@ -113,11 +116,12 @@ namespace {
         std::ofstream(corrections) << "ngosen-corrections 1\nbaon\tbạn\ncvais\tcái\n";
         TestInstance        testInstance;
         fcitx::NgoSenEngine engine(&testInstance.instance);
+        engine.setConfig(config(false, false));
+        check(engine.learnedCorrections() == std::pair<bool, std::string>{false, ""}, "no list while Đoán dấu and learning are off");
+        check(engine.dropCorrection("cvais").first == "closed", "nothing to drop while Đoán dấu and learning are off");
         engine.setConfig(config(false));
-        check(engine.learnedCorrections() == std::pair<bool, std::string>{false, ""}, "no list while Đoán dấu is off");
-        check(engine.dropCorrection("cvais").first == "closed", "nothing to drop while Đoán dấu is off");
+        check(engine.learnedCorrections() == std::pair<bool, std::string>{true, "baon\tbạn\ncvais\tcái"}, "learning alone reads the corrections back");
         engine.setConfig(config(true));
-        check(engine.learnedCorrections() == std::pair<bool, std::string>{true, "baon\tbạn\ncvais\tcái"}, "the corrections are read back");
         check(engine.dropCorrection("cvais").first == "dropped", "a correction is dropped");
         check(engine.learnedCorrections().second == "baon\tbạn", "the dropped one is gone from the list");
         check(lines(corrections) == 2, "the dropped one is gone from the file");
@@ -125,7 +129,7 @@ namespace {
 
     // A saved choice is read as the engine starts, before any table is opened.
     void saveGuessingOff(const char* testName) {
-        std::ofstream(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen.conf") << "GuessDiacritics=False\nFixTypos=False\n";
+        std::ofstream(std::filesystem::temp_directory_path() / testName / "config/fcitx5/conf/ngosen.conf") << "GuessDiacritics=False\nFixTypos=False\nLearnDiacritics=False\n";
     }
 
     void forgetsTheFilesWhenNeverOpened(const std::filesystem::path& learned) {
@@ -134,7 +138,7 @@ namespace {
             std::ofstream(dir / name) << "timsen-personal 1\n";
         TestInstance        testInstance;
         fcitx::NgoSenEngine engine(&testInstance.instance);
-        engine.setConfig(config(false));
+        engine.setConfig(config(false, false));
         check(engine.diacriticsStatus().first == "off", "never opened");
         check(engine.saveLearned().first == "unchanged", "nothing to save without Đoán dấu");
         check(engine.forgetLearned().first, "forgetting without Đoán dấu works");

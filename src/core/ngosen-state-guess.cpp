@@ -79,6 +79,7 @@ namespace ngosen {
             return;
         EngineSetDiacritics(bambooEngine_.handle(), 0);
         EngineSetDiacritics(bambooEngine_.handle(), diacritics_);
+        EngineSetChangesNothing(bambooEngine_.handle(), engine_->options().usesDiacritics() ? 0 : 1);
     }
 
     // Backspace right after a fixed word: the field takes the fix back and the word reopens as typed.

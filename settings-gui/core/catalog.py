@@ -260,8 +260,9 @@ HINTS = {
         " for cong. With 3 words, a third word comes only when it is likely."
     ),
     "LearnDiacritics": N_(
-        "Words you type with marks are kept on this computer so guesses fit how you write. Never"
-        " in password fields, and never sent anywhere."
+        "Words you type with marks are kept on this computer so guesses fit how you write, even"
+        " while adding marks and fixing typos are off. Never in password fields, and never sent"
+        " anywhere."
     ),
     "RawWordAfterSlash": N_(
         "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
@@ -359,7 +360,6 @@ DEPENDS = {
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
-    "LearnDiacritics": ("GuessDiacritics", "True"),
     "KeepAfter": ("LearnDiacritics", "True"),
     "WordPhrases": ("GuessDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
@@ -380,11 +380,10 @@ DEPENDS = {
     **{shortcut: (shown, "True") for shortcut, shown in MODE_SHORTCUT_TO_VISIBILITY.items()},
 }
 
-# A second setting that also makes one in DEPENDS count: fixing typos reads Đoán dấu's table and
-# learns as it does, and suggestions come from that table.
+# A second setting that also makes one in DEPENDS count: fixing typos reads Đoán dấu's table, and
+# suggestions come from that table.
 ALSO_DEPENDS = {
     "GuessInTerminals": ("FixTypos", "True"),
-    "LearnDiacritics": ("FixTypos", "True"),
     "WordPhrases": ("FixTypos", "True"),
 }
 

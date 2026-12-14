@@ -22,6 +22,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Chữ trước dấu cách còn thiếu dấu mà chữ đầu của chữ sau là phím dấu hoặc phụ âm cuối thì cả hai chữ đều được:
   `hieeu rooif` thành "hiểu rồi", `truowc sao` thành "trước sao", không còn "hiểu ồi" hay "trước ao". (#1368)
 
+### Thay đổi
+
+- Công tắc **Học từ chữ bạn gõ** nay chạy riêng: tắt cả Đoán dấu lẫn Sửa chữ gõ sai thì Ngó Sen vẫn học chữ có
+  dấu bạn gõ, chỉ không đổi chữ nào và không tự thay chữ đã học. Ai chưa từng nhận thông báo học chữ sẽ được báo
+  một lần khi bắt đầu học; muốn thôi thì tắt công tắc này ở trang Đoán chữ. (#1375)
+
 ### Sửa
 
 - Chữ từ điển chưa có mà lúc gõ vẫn hiện đủ dấu rồi trả về phím khi bấm cách, như `cụa`, `hơm`, nay cũng được đưa lên

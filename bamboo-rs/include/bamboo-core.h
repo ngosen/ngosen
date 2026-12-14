@@ -77,6 +77,7 @@ extern void      EngineSetFixing(uintptr_t engine, uint8_t margin);
 extern void      EngineSetFixMarks(uintptr_t engine, uint8_t on);
 extern void      EngineSetWideFixing(uintptr_t engine, uint8_t on);
 extern void      EngineSetAddingMarks(uintptr_t engine, uint8_t on);
+extern void      EngineSetChangesNothing(uintptr_t engine, uint8_t on);
 extern void      EngineSetCountingPlainWords(uintptr_t engine, uint8_t on);
 extern void      EngineTypedOn(uintptr_t engine);
 extern void      EngineErasedBack(uintptr_t engine);

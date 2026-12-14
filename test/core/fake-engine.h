@@ -55,7 +55,7 @@ namespace ngosen::test {
             return chatShorthand_;
         }
         uintptr_t diacritics() const override {
-            if (!options_.usesDiacritics())
+            if (!options_.opensDiacritics())
                 return 0;
             return shipped_ != 0 ? shipped_ : diacritics_;
         }

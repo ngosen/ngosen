@@ -58,7 +58,8 @@ fn fixes_a_syllable_two_keys_off() {
     let store = open(&dir.learned());
     for (keys, want) in [
         ("hoom nay laf rhyws hai ", "hôm nay là thứ hai "),
-        ("con meof mhayt leen banf ", "con mèo nhay lên bàn "),
+        // The t beside r types the hỏi of nhảy: a mark the keys typed, kept without added marks.
+        ("con meof mhayt leen banf ", "con mèo nhảy lên bàn "),
     ] {
         assert_eq!(typed_wide(&store, false, keys), keys_shown(keys), "{keys}");
         assert_eq!(typed_wide(&store, true, keys), want, "{keys}");
@@ -214,8 +215,8 @@ fn a_touch_on_the_key_that_broke_the_word_keeps_its_bonus() {
         text
     };
     assert_eq!(tapped("cswsn", ('a', 1.0)), "cắn ");
-    // lwoon spells luôn as luoon does.
-    assert_eq!(tapped("ljoon", ('w', 1.0)), "luôn ");
+    // lwoon spells luôn as luoon does. A touch near j reaches u as well, and names every key it
+    // reaches: a neighbour it leaves out was not meant.
     let mut t = with(&store, Settings::default(), true);
     for (i, c) in "ljoon".chars().enumerate() {
         let near = if i == 1 {

@@ -229,6 +229,11 @@ impl Shorthand {
         (!self.keeps(word)).then_some(text)
     }
 
+    /// Whether an abbreviation begins with `key`.
+    pub(crate) fn may_start_with(&self, key: char) -> bool {
+        (self.table.entries()).any(|(word, _)| word.to_lowercase().starts_with(key))
+    }
+
     /// Whether `word` is an abbreviation the user keeps as typed.
     pub fn keeps(&self, word: &str) -> bool {
         if self.table.get(word).is_none() {

@@ -1906,6 +1906,58 @@ fn test_reopened_word_in_another_tone_style_is_not_kept() {
     }
 }
 
+/// [`commit_dropping`] with the touch of each `key` saying `meant` may have been meant, at `odds`.
+fn commit_tapping(e: &mut BambooEngine, keys: &str, (key, meant, odds): (char, u8, f64)) -> String {
+    e.reset();
+    for c in keys.chars() {
+        if c == key {
+            e.next_tap = Some(vec![(meant, odds)]);
+        }
+        type_keys(e, &c.to_string());
+    }
+    e.drop_kept_tail = true;
+    e.process_key_event(KEY_SPACE, 0);
+    e.pull_commit()
+}
+
+#[test]
+fn test_a_touch_that_makes_the_whole_word_comes_before_splitting_it() {
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    // `y` beside `t`: ngọt was meant, not ngọ then y.
+    assert_eq!(commit_tapping(&mut e, "ngojy", ('y', b't', 0.5)), "ngọt ");
+    assert_eq!(commit_dropping(&mut e, "ngojy").0, "ngọ y ", "no touch");
+    assert_eq!(
+        commit_tapping(&mut e, "ngojy", ('y', b't', 0.01)),
+        "ngọ y ",
+        "far from t"
+    );
+    // A touch that makes no word leaves the split as it was.
+    assert_eq!(
+        commit_tapping(&mut e, "coongty", ('y', b'u', 0.5)),
+        "công ty "
+    );
+}
+
+#[test]
+fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting_it() {
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    // `a` beside `s`: hướng was meant, not huơ then ang.
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "hướng ");
+    // A touch in the middle of a, naming no other key, leaves the rows' guess.
+    assert_eq!(
+        commit_tapping(&mut e, "huowang", ('a', b'q', 0.5)),
+        "hướng "
+    );
+    // One that names s as unlikely rules it out.
+    assert_eq!(
+        commit_tapping(&mut e, "huowang", ('a', b's', 0.0)),
+        "huơ ang "
+    );
+    // Neither t nor y is a tone key, so the split stands without a touch.
+    assert_eq!(commit_dropping(&mut e, "ngojy").0, "ngọ y ");
+    assert_eq!(commit_dropping(&mut e, "coongty").0, "công ty ");
+}
+
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {
     e.reset();
     type_keys(e, keys);
@@ -2098,7 +2150,7 @@ fn test_teencode_leaves_english_loanwords_and_tangles() {
 #[test]
 fn test_teencode_off_shows_the_keys() {
     let mut e = teencode_engine(false);
-    for keys in ["zaayj", "fair", "was", "nhuwgx"] {
+    for keys in ["zuwowngf", "fair", "was", "nhuwgx"] {
         assert_eq!(commit_of(&mut e, keys), format!("{keys} "), "{keys}");
     }
 }
@@ -5576,7 +5628,7 @@ fn a_learned_slip_that_is_no_syllable_stays_out_of_the_box() {
 
 #[test]
 fn a_learned_syllable_the_list_lacks_is_offered() {
-    for (keys, word, start) in [("zaayj", "zậy", "za"), ("toej", "toẹ", "to")] {
+    for (keys, word, start) in [("zuwowngf", "zường", "zư"), ("toej", "toẹ", "to")] {
         let dictionary = real_dictionary();
         let shown = |dictionary: &_| box_after(dictionary, start).contains(&word.to_string());
         learn_by_typing(

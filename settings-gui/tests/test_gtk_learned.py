@@ -57,7 +57,7 @@ class GtkLearnedTest(unittest.TestCase):
         )
 
     def test_buttons_work_with_guessing_off(self):
-        self.assertFalse(self.page.rows["LearnDiacritics"].get_visible())
+        self.assertTrue(self.page.rows["LearnDiacritics"].get_visible())
         self.assertTrue(self.page.learned_row.get_visible())
         self.assertEqual(self.page.learned_row.get_subtitle(), "Phrases learned: 4.")
 

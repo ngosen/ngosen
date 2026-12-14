@@ -149,6 +149,9 @@ pub struct Guessing {
     /// A word typed without marks that is a word as it is ("nha", "chua") keeps no added marks
     /// and is learned as typed: its marks were left out on purpose.
     pub plain_words_meant: bool,
+    /// The first word of a run gets marks like the words after it, though no word comes before
+    /// it to go on. Off, it is left as typed: the guess is wrong about one time in four there.
+    pub first_word_marked: bool,
     /// After a word and a Space, `suggestions` offers the words likely to come next however
     /// unsure the first is.
     pub next_words_always: bool,
@@ -165,8 +168,8 @@ pub struct Guessing {
     /// when they did (`tooi gox phmis` to `tôi gõ phím`), and a word may still go back to its keys
     /// (`tét` to `test`). Fixing needs a store, which still learns the words typed with marks
     /// when its learning is on. With `changes_nothing`, nothing changes either way.
-    /// `set_suggesting` and `set_correcting` stay separate switches, though the Linux addon offers
-    /// no suggestions with this off.
+    /// `set_suggesting` and `set_correcting` stay separate switches; the Linux addon offers
+    /// suggestions with this off only while typo fixing is on.
     pub adds_marks: bool,
     /// How boldly mistyped syllables are fixed. `Fixing::Off` fixes none and leaves `adds_marks`
     /// as it is, as the Linux addon's two switches do.
@@ -241,6 +244,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.macro_enabled = true;
     engine.auto_capitalize_macro = true;
     engine.preeditor.set_config(config(settings));
+    engine.space_slip.off = true;
     engine
 }
 
@@ -463,17 +467,20 @@ impl Typing {
     /// suggestion, and correct it from then on. It needs a store that learns; a private field
     /// never does.
     pub fn set_correcting(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
         self.engine.corrects = on;
     }
 
     /// Turns the suggestion box on or off for this field. It needs a store.
     pub fn set_suggesting(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
         self.engine.set_suggesting(on);
     }
 
     /// Lets the box offer phrases of up to `words` words that begin with the word being typed;
     /// under 2 offers none.
     pub fn set_phrase_words(&mut self, words: usize) {
+        self.engine.forget_slip_undo();
         self.engine.set_phrase_words(words);
     }
 
@@ -526,6 +533,33 @@ impl Typing {
         let shown = self.engine.undo_fix()?;
         self.dropped = None;
         Some(shown)
+    }
+
+    /// Lets a key typed on the wrong side of a Space move back to its word once the next word
+    /// ends (`nguoif wddi ` gives `người đi `), with `undo_space_slip` for Backspace. The change
+    /// `take_change` gives then replaces the word before the Space too, so turn it on only where
+    /// the front end can apply that. Off by default.
+    pub fn set_moving_slipped_keys(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
+        self.engine.space_slip.off = !on;
+    }
+
+    /// With `set_moving_slipped_keys`, lets a tone key, `w` or a final consonant typed right after
+    /// a Space go back at once (`truowc s` gives `trước `), for a front end that applies
+    /// `take_change` after any key. Off by default.
+    pub fn set_moving_keys_at_once(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
+        self.engine.space_slip.at_once = on;
+    }
+
+    /// For Backspace right after a key that moved a key typed on the wrong side of a Space back
+    /// to its word (`truowc s` gave `trước `, `nguoif wddi ` gave `người đi `): puts the words back
+    /// as typed. Returns what the field shows and what to show instead: replace the first with the
+    /// second, then show `preedit`. Put back once, the words stay as typed. None on any later key.
+    pub fn undo_space_slip(&mut self) -> Option<(String, String)> {
+        let change = self.engine.undo_space_slip()?;
+        self.dropped = None;
+        Some(change)
     }
 
     /// For Backspace right after the Space that dropped the keys typed after a word (`dduowcjd`
@@ -622,6 +656,7 @@ impl Typing {
     /// Expands the user's `macros` here; None stops it. Set this and the abbreviations between
     /// words: a peek types the word again with those set now.
     pub fn set_macros(&mut self, macros: Option<&Macros>) {
+        self.engine.forget_slip_undo();
         self.macros = macros.cloned();
         self.apply_expansions();
     }
@@ -629,6 +664,7 @@ impl Typing {
     /// Expands the chat abbreviations of `shorthand` here; None stops it, as the Linux addon does
     /// in a terminal.
     pub fn set_shorthand(&mut self, shorthand: Option<&ChatShorthand>) {
+        self.engine.forget_slip_undo();
         self.shorthand = shorthand.cloned();
         self.apply_expansions();
     }
@@ -661,6 +697,7 @@ impl Typing {
         if same {
             return;
         }
+        self.engine.forget_slip_undo();
         match store {
             Some(store) => {
                 let (dictionary, learning) = (&store.0.dictionary, &store.0.learning);
@@ -678,6 +715,7 @@ impl Typing {
     /// now and with any store set later; on by default. Turn it off where they are commands and
     /// file names, as in a terminal.
     pub fn set_counting_plain_words(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
         self.counting_plain = on;
         self.engine.set_counting_plain_words(on);
     }
@@ -687,6 +725,7 @@ impl Typing {
     /// then, and the sentence being guessed keeps the `fixing` level it began with until it ends
     /// (`.`, Enter, `reset`) or outgrows the words guessed together, as on Linux.
     pub fn set_guessing(&mut self, guessing: Guessing) {
+        self.engine.forget_slip_undo();
         self.guessing = guessing;
         self.apply_guessing();
     }
@@ -699,6 +738,7 @@ impl Typing {
     /// keyboards do. Off until asked for; a change applies from the next word committed, the one
     /// being typed included.
     pub fn set_wide_fixing(&mut self, on: bool) {
+        self.engine.forget_slip_undo();
         self.engine.set_wide_fixing(on);
     }
 
@@ -706,12 +746,14 @@ impl Typing {
     /// another (`đàn` for `đang`), or `None`, the default, for none; see
     /// `BambooEngine::set_slip_fixing`. A change applies from the next word committed.
     pub fn set_slip_fixing(&mut self, margin: Option<f64>) {
+        self.engine.forget_slip_undo();
         self.engine.set_slip_fixing(margin);
     }
 
     /// The margin by which the next word offers to fix a word slip fixing left as typed, or
     /// `None`, the default, for no offer; see `BambooEngine::set_slip_offering`.
     pub fn set_slip_offering(&mut self, margin: Option<f64>) {
+        self.engine.forget_slip_undo();
         self.engine.set_slip_offering(margin);
     }
 
@@ -720,6 +762,27 @@ impl Typing {
     /// it would show instead. None on any later key. Showing it changes nothing.
     pub fn slip_offer(&self) -> Option<(String, String)> {
         self.engine.slip_offer()
+    }
+
+    /// Whether a word that fixing leaves as typed, too close to call between the words it may be,
+    /// offers them; off by default. See `BambooEngine::set_slip_choosing`.
+    pub fn set_slip_choosing(&mut self, on: bool) {
+        self.engine.set_slip_choosing(on);
+    }
+
+    /// Right after the key that committed such a word, the words offered for it, best first: what
+    /// the field shows from that word to the cursor, and what it would show instead. Empty on any
+    /// later key. Showing them changes nothing.
+    pub fn slip_choices(&self) -> Vec<(String, String)> {
+        self.engine.slip_choices()
+    }
+
+    /// For a tap on choice `i`: makes it, and returns the same pair as `slip_choices` gave. If the
+    /// field ends with the old text, replace it with the new one; otherwise call `edit_dropped`.
+    pub fn take_slip_choice(&mut self, i: usize) -> Option<(String, String)> {
+        let taken = self.engine.take_slip_choice(i)?;
+        self.dropped = None;
+        Some(taken)
     }
 
     /// For a tap on the offer: makes the fix, and returns the same pair as `slip_offer`. If the

@@ -65,17 +65,13 @@ class LockedByTest(unittest.TestCase):
         def lock(**values):
             return locked_by("KeepAfter", values.get)
 
-        off = {"FixTypos": "False"}
-        self.assertEqual(
-            lock(**off, GuessDiacritics="False", LearnDiacritics="True"), "GuessDiacritics"
-        )
-        self.assertEqual(
-            lock(**off, GuessDiacritics="False", LearnDiacritics="False"), "GuessDiacritics"
-        )
-        self.assertEqual(
-            lock(**off, GuessDiacritics="True", LearnDiacritics="False"), "LearnDiacritics"
-        )
-        self.assertIsNone(lock(**off, GuessDiacritics="True", LearnDiacritics="True"))
+        off = {"FixTypos": "False", "GuessDiacritics": "False"}
+        self.assertEqual(lock(**off, LearnDiacritics="False"), "LearnDiacritics")
+        self.assertIsNone(lock(**off, LearnDiacritics="True"))
+
+    def test_learning_needs_no_guessing(self):
+        values = {"GuessDiacritics": "False", "FixTypos": "False"}
+        self.assertIsNone(locked_by("LearnDiacritics", values.get))
 
     def test_fixing_alone_unlocks_what_it_shares_with_guessing(self):
         values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "True"}

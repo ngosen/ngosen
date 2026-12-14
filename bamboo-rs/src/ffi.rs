@@ -287,6 +287,19 @@ pub unsafe extern "C" fn EngineRebuildFromText(engine: usize, text: *const c_cha
     handles::with_engine(engine, |e| e.rebuild_from_text(&text));
 }
 
+/// What the macro key `key`, made only of symbols, expands to, or null.
+///
+/// # Safety
+/// `key` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineSymbolMacro(engine: usize, key: *const c_char) -> *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let key = unsafe { string_from_c(key) };
+    handles::with_engine(engine, |e| e.symbol_macro_text(&key))
+        .flatten()
+        .map_or(std::ptr::null_mut(), |text| c_string(&text))
+}
+
 /// `EngineRebuildFromText` with text of the last commit, taken back to type on: Đoán dấu never
 /// learns a macro's text, even typed on.
 ///
@@ -853,6 +866,17 @@ pub extern "C" fn EngineSetAddingMarks(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.set_adding_marks(on != 0));
 }
 
+/// Whether Đoán dấu leaves every word as typed and only learns from them. `EngineSetDiacritics`
+/// turns it off, so it is set again after each.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetChangesNothing(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| {
+        if let Some(d) = e.diacritics_mut() {
+            d.set_changes_nothing(on != 0);
+        }
+    });
+}
+
 /// Whether Đoán dấu also fixes a word it knows to one that differs from it only in marks, once
 /// the word after it ends. Off until asked for.
 #[unsafe(no_mangle)]
@@ -933,7 +957,7 @@ pub unsafe extern "C" fn EngineGuessChanged(engine: usize, word: *const c_char) 
     handles::with_engine(engine, |e| e.guess_changed(&word));
 }
 
-/// Turns the suggestion box's words on or off for this engine's field; needs Đoán dấu set.
+/// Turns the suggestion box's words on or off for this engine's field; needs Đoán dấu or typo fixing set.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetSuggesting(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.set_suggesting(on != 0));
@@ -977,6 +1001,54 @@ pub extern "C" fn EngineUndoFix(engine: usize) -> *mut c_char {
     handles::with_engine(engine, |e| e.undo_fix().map(|w| c_string(&w)))
         .flatten()
         .unwrap_or(std::ptr::null_mut())
+}
+
+/// Whether keys typed across a Space may move back to their word: only where the front end can
+/// check the words before the cursor in time to replace them.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetMovesSlippedKeys(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.space_slip.off = on == 0);
+}
+
+/// Whether a tone key, `w` or a final consonant typed right after a Space may go back to the word
+/// before it at once; the change then comes with no commit, for the front end to apply at once.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetSpaceSlipAtOnce(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| e.space_slip.at_once = on != 0);
+}
+
+/// Whether the last key moved a key typed across a Space, with the change still to pull: with no
+/// commit, a key moved at once.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSpaceSlipMoved(engine: usize) -> u8 {
+    handles::with_engine(engine, |e| u8::from(e.space_slip_moved())).unwrap_or(0)
+}
+
+/// For Backspace right after a key that moved a key typed across a Space back to its word: what
+/// the field shows from the first word moved to the cursor, for the front end to check before
+/// `EngineUndoSpaceSlip`; null when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSpaceSlipShown(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| {
+        e.space_slip_shown().map(|t| c_string(&e.encode_text(t)))
+    })
+    .flatten()
+    .unwrap_or(std::ptr::null_mut())
+}
+
+/// For Backspace right after a key that moved a key typed across a Space back to its word: puts
+/// the words back as typed, in the format of `EnginePullChanges`: the field ends with the old
+/// text and should end with the new one, then shows the preedit. Empty when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineUndoSpaceSlip(engine: usize) -> *mut c_char {
+    handles::with_engine(engine, |e| {
+        let text = e.undo_space_slip().map_or_else(String::new, |(old, new)| {
+            let (old, new) = (e.encode_text(&old), e.encode_text(&new));
+            format!("{}\t{old}{new}", old.len())
+        });
+        c_string(&text)
+    })
+    .unwrap_or(std::ptr::null_mut())
 }
 
 /// For Backspace right after the key that committed a word which made Đoán dấu fix the word

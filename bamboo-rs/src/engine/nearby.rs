@@ -316,6 +316,16 @@ fn touched_slips(keys: &str, taps: &[Option<Vec<(u8, f64)>>]) -> Vec<(String, Sl
     out
 }
 
+/// The one place where `near` has another key than `typed`, when that is all that differs.
+fn swapped_at(typed: &[u8], near: &[u8]) -> Option<usize> {
+    if typed.len() != near.len() {
+        return None;
+    }
+    let mut differ = (0..typed.len()).filter(|&i| typed[i] != near[i]);
+    let at = differ.next()?;
+    differ.next().is_none().then_some(at)
+}
+
 /// The key strings with two neighbouring keys put back in order, a key two places off put back,
 /// or one key left out. A key typed twice keeps both: `less` is no slip.
 fn swapped_or_stray(keys: &str) -> Vec<(String, Slip)> {
@@ -497,7 +507,7 @@ pub(crate) fn keys_changed(keys: &str, table: &Table) -> Vec<(String, Slip)> {
 impl BambooEngine {
     /// An engine that types as this one does, with no macros and no Đoán dấu: it shows only what
     /// the keys themselves type.
-    fn typing_alone(&self) -> BambooEngine {
+    pub(super) fn typing_alone(&self) -> BambooEngine {
         let method = self.preeditor.input_method();
         let dictionary = Arc::clone(&self.dictionary);
         let mut alone = BambooEngine::new(method.clone(), dictionary, Arc::default());
@@ -513,7 +523,7 @@ impl BambooEngine {
 
     /// The word in the field once `keys` and a space are typed, lowercase, or None when they
     /// leave anything but one word there.
-    fn word_typed(&mut self, keys: &str) -> Option<String> {
+    pub(super) fn word_typed(&mut self, keys: &str) -> Option<String> {
         self.reset();
         for key in keys.chars().chain([' ']) {
             self.process_key_event(key as u32, 0);
@@ -638,6 +648,13 @@ impl BambooEngine {
             slip.mends = slip.touched && slips.iter().any(|(k, s)| k == keys && s.mends);
         }
         slips.retain(|(near, _)| touched.iter().all(|(t, _)| t != near));
+        // A touch names every key the finger could have meant: a neighbour on the rows it did not
+        // reach was not meant (`faan` with `f` beside `d` is no tân).
+        if self.taps.len() == keys.len() {
+            slips.retain(|(near, _)| {
+                swapped_at(keys.as_bytes(), near.as_bytes()).is_none_or(|i| self.taps[i].is_none())
+            });
+        }
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
         self.words_of(slips)
@@ -655,6 +672,106 @@ impl BambooEngine {
             .filter(|(_, slip)| slip.touched && slip.cost <= EASY - SLIP_TOUCH_ODDS.ln())
             .collect();
         self.words_of(near)
+    }
+
+    /// The dictionary word the keys of the word type with one key swapped for another its touch
+    /// may have meant, the likeliest touch first. A key that ends a kept word asks before splitting it: `y`
+    /// tapped beside `t` in `ngojy` is more likely ngọt than ngọ then y.
+    pub(crate) fn touched_whole_word(&self) -> Option<String> {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        if keys.len() != self.taps.len() {
+            return None;
+        }
+        let mut best: Option<(f64, String)> = None;
+        for (i, near) in self.taps.iter().enumerate() {
+            for &(key, odds) in near.iter().flatten() {
+                let meant = key as char;
+                if odds < MIN_TOUCH_ODDS
+                    || meant.eq_ignore_ascii_case(&keys[i])
+                    || best.as_ref().is_some_and(|(most, _)| odds <= *most)
+                {
+                    continue;
+                }
+                let mut swapped = keys.clone();
+                swapped[i] = match keys[i].is_uppercase() {
+                    true => meant.to_ascii_uppercase(),
+                    false => meant,
+                };
+                let typed = self.typed_alone(swapped);
+                let text = typed.get_processed_str(OutputOptions::NONE);
+                let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
+                if whole
+                    && typed.is_vietnamese_word()
+                    && self.dictionary.contains(&text.to_lowercase())
+                {
+                    best = Some((odds, text));
+                }
+            }
+        }
+        best.map(|(_, word)| word)
+    }
+
+    /// The dictionary word the keys of the word type with one key swapped for the tone key beside
+    /// it, when exactly one such word exists: `a` typed for the `s` beside it in `huowang` is
+    /// hướng, not huơ then ang. Only a key after the kept word, `kept_keys`, with more keys after
+    /// it counts, and only while the kept word has no tone: a last key (`dduowjcd`, `nhuwg`) is a
+    /// stray one.
+    pub(crate) fn tone_key_whole_word(&self, kept_keys: usize, toned: bool) -> Option<String> {
+        if toned {
+            return None;
+        }
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let tones = self.preeditor.input_method().tone_keys();
+        // A tone key typed after the kept word already marks it; the slip would be a second one.
+        let tail = &keys[kept_keys.min(keys.len())..];
+        if tail.iter().any(|c| tones.contains(&c.to_ascii_lowercase())) {
+            return None;
+        }
+        // A touch that names the tone key says how likely it was; one too unlikely for
+        // `touched_whole_word` rules it out. A touch that leaves it out keeps the rows' guess.
+        let ruled_out = |i: usize, tone: u8| {
+            (self.taps.len() == keys.len())
+                && (self.taps[i].iter().flatten())
+                    .any(|&(k, odds)| k == tone && odds < MIN_TOUCH_ODDS)
+        };
+        let mut found: Option<String> = None;
+        for (i, &key) in keys.iter().enumerate() {
+            if i < kept_keys || i + 1 == keys.len() || !key.is_ascii_alphabetic() {
+                continue;
+            }
+            let lower = key.to_ascii_lowercase() as u8;
+            for &tone in tones {
+                let Ok(tone) = u8::try_from(tone) else {
+                    continue;
+                };
+                if tone == lower
+                    || !tone.is_ascii_lowercase()
+                    || !near(lower, tone)
+                    || ruled_out(i, tone)
+                {
+                    continue;
+                }
+                let mut swapped = keys.clone();
+                swapped[i] = match key.is_uppercase() {
+                    true => tone.to_ascii_uppercase() as char,
+                    false => tone as char,
+                };
+                let typed = self.typed_alone(swapped);
+                let text = typed.get_processed_str(OutputOptions::NONE);
+                let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
+                if !(whole
+                    && typed.is_vietnamese_word()
+                    && self.dictionary.contains(&text.to_lowercase()))
+                {
+                    continue;
+                }
+                match &found {
+                    Some(other) if *other != text => return None,
+                    _ => found = Some(text),
+                }
+            }
+        }
+        found
     }
 
     /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that
@@ -676,6 +793,36 @@ impl BambooEngine {
                 words.push(far);
             }
         }
+        words
+    }
+
+    /// The words a key beside one typed would have typed where that key's touch did not reach the
+    /// other: `words_near` leaves them out, as the touch says another key was meant, but a finger
+    /// aimed at one key can land squarely on its neighbour (`dudownc` for được). Offered only.
+    pub(crate) fn unreached_words_near(&self, keys: &str) -> Vec<WordNear> {
+        let keys = keys.to_ascii_lowercase();
+        if self.taps.len() != keys.len() || self.english_words.contains(&keys) {
+            return Vec::new();
+        }
+        let slips = (one_slip_away(&keys, self.fix_marks).into_iter())
+            .filter(|(near, _)| {
+                swapped_at(keys.as_bytes(), near.as_bytes()).is_some_and(|i| self.taps[i].is_some())
+            })
+            .collect();
+        self.words_of(slips)
+    }
+
+    /// The words keys swapped from `keys` would have typed, when `keys` start no Vietnamese
+    /// syllable and are no English or kept word: for a word the table knows though no Vietnamese
+    /// word is spelled so (`cso`, có with its tone key typed early), which the fixing of unknown
+    /// words never weighs.
+    pub(crate) fn unspelled_words_near(&self, keys: &str) -> Vec<WordNear> {
+        let keys = keys.to_ascii_lowercase();
+        if keys.is_empty() || !self.starts_no_word(&keys) {
+            return Vec::new();
+        }
+        let mut words = self.words_near(&keys);
+        words.retain(|w| w.slip.swapped);
         words
     }
 
@@ -724,7 +871,10 @@ impl BambooEngine {
         let mut alone = self.typing_alone();
         let mut words: BTreeMap<String, Slip> = BTreeMap::new();
         for (keys, slip) in slips {
-            if let Some(word) = alone.word_typed(&keys) {
+            // Keys that took marks away (z, a tone key typed twice) ask for the word bare; read
+            // as a word without marks it would stand for every spelling of it.
+            let bare = |word: &String| without_diacritics(word) == *word && *word != keys;
+            if let Some(word) = alone.word_typed(&keys).filter(|w| !bare(w)) {
                 let least = words.entry(word).or_insert(slip);
                 *least = least.cheaper(slip);
             }

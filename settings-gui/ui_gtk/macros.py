@@ -18,7 +18,9 @@ SWITCHES = {
     "EnableMacroInOffMode": N_("Macro in Off Mode"),
 }
 FORMAT_TITLES = {"TimeFormat": N_("Time Format:"), "DateFormat": N_("Date Format:")}
-INVALID_KEY = N_("Macro keys cannot contain spaces or special characters.")
+INVALID_KEY = N_(
+    "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
+)
 
 
 class MacroPage:

@@ -571,7 +571,7 @@ namespace fcitx {
 
     std::pair<std::string, std::string> NgoSenEngine::diacriticsStatus() const {
         if (!diacritics_)
-            return {options_.usesDiacritics() ? "missing" : "off", ""};
+            return {options_.opensDiacritics() ? "missing" : "off", ""};
         const ngosen::UniqueCPtr<char> problem(DiacriticsProblem(diacritics_.handle()));
         return {"loaded", problem ? problem.get() : ""};
     }
@@ -790,7 +790,7 @@ namespace fcitx {
 
     // Opened once and kept when turned off: the table is read whole, and a field may still hold it.
     void NgoSenEngine::openDiacritics(bool evenIfOff) {
-        if (diacritics_ || (!options_.usesDiacritics() && !evenIfOff))
+        if (diacritics_ || (!options_.opensDiacritics() && !evenIfOff))
             return;
         const auto      dir = userDataDir();
         std::error_code error;
@@ -844,7 +844,7 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.16: You can now import macro files from Unikey, EVKey, or ibus-bamboo and save files all three can open. "
+                _("Version 1.17: a space pressed one key too early or too late is put right, and a macro can be symbols such as >= for ≥. "
                   "See What's new for more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
@@ -869,16 +869,26 @@ namespace fcitx {
                 return false;
             }
             constexpr int32_t neverExpire = 0;
-            const bool        guessing    = options_.guessDiacritics;
+            std::string       title, body;
+            if (options_.guessDiacritics) {
+                title = _("Đoán dấu adds marks as you type");
+                body  = _("Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space "
+                          "gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what "
+                          "it learned, forget it or turn it off on the Word guessing page.");
+            } else if (options_.fixTypos) {
+                title = _("Ngó Sen fixes slipped keys as you type");
+                body  = _("Words with a slipped key are fixed and keep the marks you typed. In most apps, Backspace right after the space "
+                          "gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what "
+                          "it learned, forget it or turn it off on the Word guessing page.");
+            } else {
+                title = _("Ngó Sen learns the words you type");
+                body  = _("It keeps the words you type with marks on this computer and changes none of them, so that adding marks and "
+                          "fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the Word "
+                          "guessing page.");
+            }
             addon->call<INotifications::sendNotification>(
-                "fcitx", 0, "fcitx-ngosen", guessing ? _("Đoán dấu adds marks as you type") : _("Ngó Sen fixes slipped keys as you type"),
-                guessing ? _("Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space "
-                             "gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what "
-                             "it learned, forget it or turn it off on the Word guessing page.") :
-                           _("Words with a slipped key are fixed and keep the marks you typed. In most apps, Backspace right after the space "
-                             "gives back what you typed. To fix better, it keeps the words you type with marks on this computer. See what "
-                             "it learned, forget it or turn it off on the Word guessing page."),
-                std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "guessing"}); }, [](uint32_t) {});
+                "fcitx", 0, "fcitx-ngosen", title, body, std::vector<std::string>{"open", _("Show")}, neverExpire,
+                [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "guessing"}); }, [](uint32_t) {});
             // Marked only once sent, so a session without notifications tries again next time.
             config_.learningAnnounced.setValue(true);
             saveConfig();
@@ -2257,7 +2267,7 @@ namespace fcitx {
             {"Sen", {NgoSenMode::Sen, _("Sen"), getShortcut(*config_.shortcutSen), *config_.showModeSen}},
             {"Preedit", {NgoSenMode::Preedit, _("Preedit"), getShortcut(*config_.shortcutPreedit), *config_.showModePreedit}},
             {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, false, true}},
-            // Hidden while Đoán dấu is off: the words come from it.
+            // Hidden while Đoán dấu and typo fixing are off: the words come from their dictionary.
             {"Suggest",
              {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && (*config_.guessDiacritics || *config_.fixTypos), false,
               false, false, true}},

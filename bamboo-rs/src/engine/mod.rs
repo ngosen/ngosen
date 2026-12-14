@@ -34,6 +34,7 @@ mod nearby;
 mod offered;
 mod packed;
 mod recency;
+mod space_slip;
 mod suggest;
 mod teencode;
 
@@ -402,6 +403,7 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    pub(crate) space_slip: space_slip::SpaceSlip,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
@@ -511,6 +513,8 @@ pub struct BambooEngine {
     slip_margin: Option<f64>,
     /// The margin the word after one left as typed offers that fix by.
     slip_offer_margin: Option<f64>,
+    /// Whether a slip that fixing leaves as typed offers the words it may be.
+    slip_choosing: bool,
     /// Whether the suggestion box is on, kept for a Đoán dấu set after it.
     suggesting: bool,
     adds_marks: bool,
@@ -521,7 +525,7 @@ pub struct BambooEngine {
     /// The word typed and the forget count when the box showed them, for a pick to check.
     suggested_for: (String, u64),
     /// What was typed before the last pick, for the next key only: Backspace brings it back.
-    picked_from: Option<String>,
+    picked_from: Option<(String, Option<String>)>,
     /// The word the last pick ended, with its learning epoch and where it stood toward a
     /// correction before and after the pick, put back with the pick.
     pick_replaced: Option<PickReplaced>,
@@ -561,6 +565,7 @@ impl BambooEngine {
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
+            space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
             next_tap: None,
             tap_keys: String::new(),
@@ -616,6 +621,7 @@ impl BambooEngine {
             wide_fixing: false,
             slip_margin: None,
             slip_offer_margin: None,
+            slip_choosing: false,
             suggesting: false,
             adds_marks: true,
             phrase_words: 0,
@@ -643,6 +649,17 @@ impl BambooEngine {
             }
         }
         text
+    }
+
+    /// What a macro key made only of symbols, as `>=` for ≥, expands to. The frontend replaces
+    /// such a key once typed, since symbols end the word before the engine can look it up.
+    pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
+        let symbols = !key.is_empty() && key.chars().all(|c| c.is_ascii_punctuation());
+        let text = self
+            .macro_table
+            .get(key)
+            .filter(|_| self.macro_enabled && symbols)?;
+        Some(self.encode_text(&self.expand_macro(key, text)))
     }
 
     fn is_own_macro(&self, word: &str) -> bool {
@@ -831,7 +848,31 @@ impl BambooEngine {
             && !(self.dd_free_style && vn_seq.contains('đ'))
             && has_any_vietnamese_rune(vn_seq)
             && !self.dictionary.starts_word(vn_seq)
+            && !self.learned().is_some_and(|d| d.learned_new_starts(vn_seq))
             && self.keys_compose_word()
+    }
+
+    /// Whether the dictionary holds `syllable`, or typing taught it: slang picked from the box
+    /// (`nhịnh`) is spelled with its marks from then on.
+    fn knows_syllable(&self, syllable: &str) -> bool {
+        self.dictionary.contains(syllable)
+            || self.learned().is_some_and(|d| d.learned_new(syllable))
+    }
+
+    /// What typing taught, kept out of a private field, so a password is typed as its keys.
+    /// Keys that spell a listed English word or the user's own macro stay as typed whatever
+    /// typing taught.
+    fn learned(&self) -> Option<&Diacritics> {
+        let raw = self.raw_text();
+        // Digits the input method types no mark with sit outside the word, as in `2pins2`.
+        let method = self.preeditor.input_method();
+        let mark_keys = method.keys();
+        let keys = raw.trim_matches(|c: char| c.is_ascii_digit() && !mark_keys.contains(&c));
+        let as_typed =
+            || self.english_words.contains(&keys.to_lowercase()) || self.is_own_macro(&raw);
+        self.diacritics
+            .as_deref()
+            .filter(|_| !self.private_field && !as_typed())
     }
 
     fn get_processed_string(&self, options: OutputOptions) -> String {
@@ -1007,6 +1048,22 @@ impl BambooEngine {
         self.syllable_must_fallback(&self.preeditor)
     }
 
+    /// The syllable the keys compose by the spelling rules when only the dictionary keeps it as
+    /// keys (`nhinhj` for nhịnh, which the dictionary lacks): the box offers it for the user to
+    /// choose. None for keys that spell a listed English or kept word.
+    pub(crate) fn rule_spelling(&self) -> Option<String> {
+        if !self.spell_check_with_dicts || self.kept.is_some() || !self.must_fallback_to_english() {
+            return None;
+        }
+        let keys = self.raw_text().to_lowercase();
+        if self.english_words.contains(&keys) || self.keep_guard.contains(&keys) {
+            return None;
+        }
+        let composed = self.preeditor.get_processed_str(OutputOptions::FULL_TEXT);
+        (self.preeditor.is_vietnamese_word() && has_any_vietnamese_rune(&composed))
+            .then(|| self.encode_text(&composed))
+    }
+
     fn syllable_must_fallback(&self, syllable: &Engine) -> bool {
         let vn_seq = syllable.get_processed_str(OutputOptions::LOWER_CASE);
         if vn_seq.is_empty() {
@@ -1016,7 +1073,7 @@ impl BambooEngine {
             return false;
         }
         if self.spell_check_with_dicts {
-            return !self.dictionary.contains(&vn_seq);
+            return !self.knows_syllable(&vn_seq);
         }
         !syllable.is_vietnamese_word()
     }
@@ -1111,8 +1168,7 @@ impl BambooEngine {
     /// Unlike `syllable_must_fallback`, a word with đ is checked too.
     fn is_known_word(&self, word: &Engine) -> bool {
         if self.spell_check_with_dicts {
-            self.dictionary
-                .contains(&word.get_processed_str(OutputOptions::LOWER_CASE))
+            self.knows_syllable(&word.get_processed_str(OutputOptions::LOWER_CASE))
         } else {
             word.is_vietnamese_word()
         }
@@ -1454,7 +1510,7 @@ impl BambooEngine {
         (String::new(), true)
     }
 
-    fn encode_text(&self, text: &str) -> String {
+    pub(crate) fn encode_text(&self, text: &str) -> String {
         encode(&self.output_charset, text)
     }
 
@@ -1526,6 +1582,13 @@ impl BambooEngine {
         let picked = std::mem::take(&mut self.commits_pick);
         let correction = std::mem::take(&mut self.commits_correction);
         let kept = self.taken_back.take();
+        let slip_keys = self.raw_text();
+        let keys_typed = typed
+            && !written
+            && !picked
+            && !correction
+            && !self.erase_seen
+            && self.reopened_word.is_none();
         // Backspace emptying the reopened word commits nothing; the word typed next replaces it.
         let reopened = if s.is_empty() {
             None
@@ -1576,6 +1639,7 @@ impl BambooEngine {
             d.set_wide(self.wide_fixing && method.name == "Telex");
             d.set_slip_margin(self.slip_margin);
             d.set_slip_offer_margin(self.slip_offer_margin);
+            d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref());
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
@@ -1624,14 +1688,20 @@ impl BambooEngine {
                 } else {
                     self.raw_text()
                 };
+                let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
                 if self.slip_margin.is_some() && typed {
-                    let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
                     d.set_slip_near(self.touched_words_near(letters));
+                }
+                if typed {
+                    d.set_unreached_near(self.unreached_words_near(letters));
+                    d.set_unspelled_near(self.unspelled_words_near(letters));
                 }
                 d.committed(&s, &keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);
         }
+        let keys_typed = keys_typed && !self.made_by_rule(s.trim_end());
+        self.note_committed(&s, &slip_keys, keys_typed);
         self.commit_text = s;
         self.committed_now = true;
         self.forget_taps();
@@ -1902,9 +1972,14 @@ impl BambooEngine {
         self.slip_offerable = false;
         self.revertable = false;
         self.committed_now = false;
+        self.settle_slip();
+        if key_val == KEY_BACKSPACE {
+            self.forget_committed();
+        }
         // Backspace only shows again the start of the word it erases into.
         let opens = self.opens_word();
-        let used = self.handle_key_event(key_val, state);
+        let moved = self.move_slipped_key(key_val, state);
+        let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -1918,6 +1993,13 @@ impl BambooEngine {
             fixing && (self.diacritics.as_ref()).is_some_and(|d| d.can_undo_earlier());
         self.slip_offerable = fixing;
         self.revertable = fixing;
+        if moved.is_some() {
+            // Backspace puts the moved key back first.
+            self.fix_undoable = false;
+            self.earlier_fix_undoable = false;
+            self.slip_offerable = false;
+            self.revertable = false;
+        }
         used
     }
 
@@ -1991,6 +2073,7 @@ impl BambooEngine {
                     d.ended_at_key(Self::types_on(key_val, state));
                 }
             }
+            self.forget_committed();
             return false;
         }
         if key_val == KEY_BACKSPACE {
@@ -2159,6 +2242,7 @@ impl BambooEngine {
 
     /// Ends the run, learning it as the end of a sentence would, and guesses nothing from now.
     pub fn remove_diacritics(&mut self) {
+        self.forget_slips();
         self.fix_undoable = false;
         self.earlier_fix_undoable = false;
         self.slip_offerable = false;
@@ -2208,6 +2292,40 @@ impl BambooEngine {
             return None;
         }
         let (old, new) = self.diacritics.as_ref()?.slip_offer()?;
+        Some((self.encode_text(&old), self.encode_text(&new)))
+    }
+
+    /// Whether a word that fixing leaves as typed because the words it may be score too close
+    /// (`nuwaz`: z is beside x for `nữa` and s for `nứa`) offers them; off by default. The word
+    /// is never changed unasked: `slip_choices` holds them for the front end to show,
+    /// `take_slip_choice` makes one. A change applies from the next word committed.
+    pub fn set_slip_choosing(&mut self, on: bool) {
+        self.slip_choosing = on;
+    }
+
+    /// Right after a key that committed a word `set_slip_choosing` offers words for: for each,
+    /// best first, what the field shows from that word to the cursor (`nuwaz `) and what it
+    /// should show instead (`nữa `). Empty on any later key, or in a private field.
+    pub fn slip_choices(&self) -> Vec<(String, String)> {
+        if !self.slip_offerable || self.private_field {
+            return Vec::new();
+        }
+        let Some(d) = self.diacritics.as_ref() else {
+            return Vec::new();
+        };
+        (d.slip_choices().into_iter())
+            .map(|(old, new)| (self.encode_text(&old), self.encode_text(&new)))
+            .collect()
+    }
+
+    /// Makes choice `i` of `slip_choices`, for a tap on it: replace its old text with the new.
+    /// None, changing nothing, where `slip_choices` has no choice `i`.
+    pub fn take_slip_choice(&mut self, i: usize) -> Option<(String, String)> {
+        if !self.slip_offerable || self.private_field {
+            return None;
+        }
+        let (old, new) = self.diacritics_mut()?.take_slip_choice(i)?;
+        self.slip_offerable = false;
         Some((self.encode_text(&old), self.encode_text(&new)))
     }
 
@@ -2268,6 +2386,9 @@ impl BambooEngine {
 
     /// The front end dropped a change before the field showed it.
     pub fn edit_dropped(&mut self) {
+        if self.slip_not_shown() {
+            return;
+        }
         if let Some(d) = self.diacritics_mut() {
             d.edit_dropped();
         }
@@ -2291,6 +2412,7 @@ impl BambooEngine {
         self.set_adding_marks(guessing.adds_marks);
         if let Some(d) = self.diacritics_mut() {
             d.set_plain_meant(guessing.plain_words_meant);
+            d.set_first_marked(guessing.first_word_marked);
             d.set_next_always(guessing.next_words_always);
             d.set_space_settles(guessing.space_settles);
             d.set_changes_nothing(guessing.changes_nothing);
@@ -2379,6 +2501,10 @@ impl BambooEngine {
         self.earlier_fix_undoable &= !private;
         self.slip_offerable &= !private;
         self.revertable &= !private;
+        if private {
+            // Putting a move back would bring back the field as it was before it turned private.
+            self.forget_slips();
+        }
         if private && !self.private_field {
             if let Some(d) = self.diacritics_mut() {
                 d.drop_run();
@@ -2400,11 +2526,12 @@ impl BambooEngine {
     /// second instead.
     /// Whether `pull_field_change` holds a change the field does not show yet.
     pub(crate) fn has_field_change(&self) -> bool {
-        self.diacritics.as_ref().is_some_and(|d| d.has_changes())
+        self.has_slip_change() || self.diacritics.as_ref().is_some_and(|d| d.has_changes())
     }
 
     pub fn pull_field_change(&mut self) -> Option<(String, String)> {
-        let (old, new) = self.diacritics_mut()?.pull_field_change()?;
+        let guessed = self.diacritics_mut().and_then(|d| d.pull_field_change());
+        let (old, new) = self.take_slip_change(guessed)?;
         Some((self.encode_text(&old), self.encode_text(&new)))
     }
 
@@ -2465,6 +2592,7 @@ impl BambooEngine {
         self.picked_from = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
+        self.forget_slips();
         if let Some(d) = self.diacritics_mut() {
             d.reset();
         }
@@ -2535,7 +2663,8 @@ impl BambooEngine {
         !tail.is_empty() && tail.iter().all(|&c| c == last)
     }
 
-    /// What a key that ends the word turns a kept word into: two words when the keys after it type one
+    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
+    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
@@ -2547,7 +2676,15 @@ impl BambooEngine {
         {
             return None;
         }
+        if let Some(word) = self.touched_whole_word() {
+            return Some(word);
+        }
         if let Some(word) = self.shorthand_word(kept) {
+            return Some(word);
+        }
+        if let Some(word) =
+            self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
+        {
             return Some(word);
         }
         if !self.repeats_last_key(kept)
@@ -2587,6 +2724,7 @@ impl BambooEngine {
     /// Takes back text of the last commit to type on, as Backspace right after it does: a
     /// macro's text stays the macro's.
     pub fn reopen_committed(&mut self, text: &str) {
+        self.forget_slips();
         let (from_macro, from_abbreviation) =
             (self.last_commit_macro, self.last_commit_abbreviation);
         let expanded = !text.is_empty() && self.expanded_from == text;
@@ -2644,6 +2782,7 @@ impl BambooEngine {
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {
+        self.forget_slips();
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
         if self.taken_back.as_deref() != Some(text) {

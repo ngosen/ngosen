@@ -113,7 +113,8 @@ inputs.ngosen.url = "git+file:///home/ten-ban/ngosen";
 
 Flake chỉ thấy các tệp git đang theo dõi, nên tệp mới phải `git add` trước khi dựng. Đang sửa mã mà
 muốn dựng lại nhanh thì chạy `nix develop` để mở shell có đủ công cụ, rồi dựng và chạy test như mục
-Chạy bộ kiểm bên dưới.
+Chạy bộ kiểm bên dưới. Khi chạy `cmake` trong shell đó, thêm `-DNGOSEN_PYTHON="$(command -v python3)"` để
+các lệnh như `ngosen-check` chạy bằng Python của shell, nơi có sẵn `dbus` và Qt, thay vì `/usr/bin/python3`.
 
 ## Chạy bộ kiểm
 

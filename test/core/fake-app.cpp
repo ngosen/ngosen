@@ -374,6 +374,12 @@ namespace ngosen::test {
         }
         if (++commits_ == quirks_.dropsCommitNumber)
             return;
+        if (quirks_.resetsAfterCommit)
+            later(1, [this] {
+                // NgoSenEngine::reset ignores a reset while a word is open.
+                if (state_ && state_->isEmptyHistory())
+                    state_->appReset();
+            });
         const uint64_t nowUs = monotonicUs();
         if (updateDueAt_ > nowUs && updateDueAt_ - nowUs <= CrossingUs)
             return;

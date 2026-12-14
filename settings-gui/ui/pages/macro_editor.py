@@ -721,7 +721,9 @@ class MacroEditorPage(BaseEditorPage):
             bg_color = QColor(Qt.red)
             bg_color.setAlpha(60)
             icon = QIcon.fromTheme("dialog-warning")
-            tooltip = _("Macro keys cannot contain spaces or special characters.")
+            tooltip = _(
+                "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
+            )
 
         for col in range(self.table.columnCount()):
             item = self.table.item(row, col)
@@ -787,7 +789,11 @@ class MacroEditorPage(BaseEditorPage):
         # Validation feedback for input field
         if is_invalid:
             self.input_key.setStyleSheet("color: red;")
-            self.input_key.setToolTip(_("Macro keys cannot contain spaces or special characters."))
+            self.input_key.setToolTip(
+                _(
+                    "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
+                )
+            )
         else:
             self.input_key.setStyleSheet("")
             self.input_key.setToolTip("")

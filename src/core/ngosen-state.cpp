@@ -61,11 +61,14 @@ namespace ngosen {
             const uintptr_t engine = NewCustomEngine(charArray.data(), engine_->dictionary(), engine_->macroTable());
             EngineSetEnglishWords(engine, engine_->englishWords());
             EngineSetKeepGuard(engine, engine_->keepWords());
+            EngineSetMovesSlippedKeys(engine, 0);
             return engine;
         }
         const uintptr_t engine = NewEngine(engine_->options().inputMethod.data(), engine_->dictionary(), engine_->macroTable());
         EngineSetEnglishWords(engine, engine_->englishWords());
         EngineSetKeepGuard(engine, engine_->keepWords());
+        // Keys move across a Space only where a key just typed is handled, which applies the change.
+        EngineSetMovesSlippedKeys(engine, 0);
         return engine;
     }
 
@@ -101,6 +104,7 @@ namespace ngosen {
         EngineSetFixing(bambooEngine_.handle(), o.fixTypos ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         EngineSetWideFixing(bambooEngine_.handle(), o.wideFixing ? 1 : 0);
         EngineSetAddingMarks(bambooEngine_.handle(), o.guessDiacritics ? 1 : 0);
+        EngineSetChangesNothing(bambooEngine_.handle(), o.usesDiacritics() ? 0 : 1);
         // The revert key is a tap of Ctrl, so another lock key leaves it off. 1 puts back every
         // changed word of the sentence.
         EngineSetRevertScope(bambooEngine_.handle(), o.lockWordKey == ngosen::LockWordKey::Ctrl ? 1 : 0);
@@ -136,7 +140,8 @@ namespace ngosen {
         const bool givesBack = mode() != ngosen::Mode::Preedit || field.surroundingText;
         const bool mayExpand = mode() != ngosen::Mode::Off && !field.hidesText() && !hiddenInput_ && !inAddressBar() && givesBack;
         const bool forPeople = mayExpand && !isCommandLine() && !inEditorTerminal();
-        EngineSetCorrecting(bambooEngine_.handle(), forPeople ? 1 : 0);
+        // A correction learned is applied as a fix, so learning alone keeps none.
+        EngineSetCorrecting(bambooEngine_.handle(), forPeople && engine_->options().usesDiacritics() ? 1 : 0);
         // Some people chat in a terminal. Only one whose pty is read shows when it asks for a password, and
         // only Sen can take an expansion back there.
         const ngosen::Options& o       = engine_->options();
@@ -222,7 +227,8 @@ namespace ngosen {
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
         if (ngosen::key::isBackspace(currentSym) &&
-            (takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) || reopenWordInPreedit(keyEvent)))
+            (undoSpaceSlipInPreedit(keyEvent) || takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) ||
+             reopenWordInPreedit(keyEvent)))
             return;
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
@@ -241,7 +247,12 @@ namespace ngosen {
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(true, currentSym) ? 1 : 0);
         if (startsWord)
             dropSelectedGuesses(beforeKey, currentSym == ngosen::key::Delete || currentSym == ngosen::key::KP_Delete);
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && movesSpaceSlipAtOnce() ? 1 : 0);
         const bool engineTook = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), 0);
+        const bool movedBack = startsWord && engineTook && moveSpaceSlipAtOnce(keyEvent, true);
         if (engineTook)
             keyEvent.accept();
         if (auto pulled = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()))) {
@@ -270,7 +281,7 @@ namespace ngosen {
         host_->refreshPreedit();
         host_->refreshPanel();
         // A word the user's own Preedit mode starts, not one Sen shows in a preedit.
-        if (startsWord && realMode == ngosen::Mode::Preedit && currentSym == keyEvent.sym())
+        if (startsWord && !movedBack && realMode == ngosen::Mode::Preedit && currentSym == keyEvent.sym())
             noteRetoneKey(currentSym, keyEvent.states(), host_->keyText(currentSym), beforeKey);
         // Escape has committed the word; the letters typed next are Vim commands.
         if (!typesText(keyEvent, currentSym))
@@ -463,8 +474,8 @@ namespace ngosen {
 
         if (ngosen::key::isBackspace(currentSym) || currentSym == ngosen::key::Return) {
             if (ngosen::key::isBackspace(currentSym)) {
-                if (takeBackPickInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) || restoreDroppedWord(keyEvent) ||
-                    replaceKeysShownAsTyped(keyEvent))
+                if (undoSpaceSlipInField(keyEvent) || takeBackPickInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) ||
+                    restoreDroppedWord(keyEvent) || replaceKeysShownAsTyped(keyEvent))
                     return;
                 dropLetterForBackspace();
             } else {
@@ -496,13 +507,19 @@ namespace ngosen {
             EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWord(false, currentSym) ? 1 : 0);
         if (startsWord && host_->field().surroundingText)
             dropSelectedGuesses(host_->surrounding());
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), fieldShowsWordsBefore() ? 1 : 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), startsWord && canSendBackspaces() && movesSpaceSlipAtOnce() ? 1 : 0);
         bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
+        EngineSetMovesSlippedKeys(bambooEngine_.handle(), 0);
+        EngineSetSpaceSlipAtOnce(bambooEngine_.handle(), 0);
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {
             commitWord(keyEvent, currentSym, keyUtf8, commitF.get());
             return;
         }
+        if (startsWord && processed && moveSpaceSlipAtOnce(keyEvent, false))
+            return;
         if (startsWord && currentSym == keyEvent.sym())
             noteRetoneKey(currentSym, keyEvent.states(), keyUtf8);
 
@@ -1190,6 +1207,8 @@ namespace ngosen {
             return;
         if (handleKeyDuringReplacement(keyEvent, currentSym) || passesKeyWhileCursorPast(keyEvent, currentSym))
             return;
+        if (handleSymbolMacro(keyEvent, currentSym))
+            return;
         // Before the doubled keys, so -- stays as typed in a path.
         // The shell line still sees the key, so /usr/bin/vim starts Vim mode.
         if ((realMode == ngosen::Mode::Sen || realMode == ngosen::Mode::Preedit) && handleRawWordKey(keyEvent, currentSym)) {
@@ -1372,6 +1391,7 @@ namespace ngosen {
         if (g_mouse_clicked.load(std::memory_order_acquire) && !is_deleting_.load(std::memory_order_acquire)) {
             g_mouse_clicked.store(false, std::memory_order_release);
             clearAllBuffers();
+            symbolRun_.clear();
             const Field field = host_->field();
             if ((marksEachField() || ngosen::namesNoApp(field)) && (!keepsOnlyCommits() || host_->surrounding().text() != xtermText_))
                 resetLetterCheckOnFieldChange();
@@ -1688,6 +1708,7 @@ namespace ngosen {
             if (isHyphenKey && !keyEvent.hasModifier()) {
                 if (isPrevHyphen_) {
                     keyEvent.accept();
+                    symbolRun_.clear();
                     handleDoubleHyphenReplacement();
                     isPrevHyphen_ = false;
                     return true;
@@ -1698,6 +1719,72 @@ namespace ngosen {
             }
         }
         return false;
+    }
+
+    // A macro key made of symbols, as >= for ≥, is replaced once Space ends it, as -- is by a dash:
+    // each symbol ends the word before the engine could look the key up.
+    bool TypingState::handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        if (keyEvent.isRelease() || keyEvent.isModifier())
+            return false;
+        const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
+        const std::string run  = symbolRun_;
+        noteSymbolRunKey(currentSym, text);
+        if (text != " " || run.empty() || !replacesSymbolMacro(run))
+            return false;
+        for (size_t at = 0; at < run.size(); ++at) {
+            const ngosen::UniqueCPtr<char> expansion(EngineSymbolMacro(bambooEngine_.handle(), run.c_str() + at));
+            if (!expansion || *expansion.get() == 0)
+                continue;
+            keyEvent.accept();
+            dropGuessRun();
+            performReplacement(oldPreBuffer_, run.substr(at), spelledAtWordEnd(expansion.get()) + " ");
+            NGOSEN_INFO("Commit: symbol macro");
+            isPrevSpace_  = true;
+            isPrevHyphen_ = false;
+            // The punctuation that would start a sentence is gone.
+            isPrevPunctuation_ = false;
+            shouldCapitalize_  = false;
+            return true;
+        }
+        return false;
+    }
+
+    // Replayed keys go through here too, so a letter replayed between symbols still ends their run.
+    void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
+        const bool symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
+        // A slash may begin a path or a command, which keeps what follows as typed.
+        const bool slash = text == "/" && engine_->options().rawWordAfterSlash;
+        if (symbol && !slash && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty()))
+            symbolRun_ += text;
+        else
+            symbolRun_.clear();
+        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab;
+    }
+
+    // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
+    // is not in the app yet. Only a field that reports its text can show that the run is still right
+    // before the cursor at a word start, after clicks, replayed keys and focus moves.
+    bool TypingState::replacesSymbolMacro(const std::string& run) {
+        if (!engine_->options().enableMacro || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert) ||
+            !canSendBackspaces())
+            return false;
+        const Field field = host_->field();
+        if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
+            return false;
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        if (preedit && *preedit.get() != 0)
+            return false;
+        if (!field.surroundingText)
+            return false;
+        const Surrounding s = host_->surrounding();
+        if (!s.isValid() || s.cursor() != s.anchor())
+            return false;
+        const std::string before = textBeforeCursor(s);
+        if (!isEndsWith(before, run))
+            return false;
+        // Browsers report a space before the cursor as U+00A0.
+        const std::string ahead = before.substr(0, before.size() - run.size());
+        return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");
     }
 
     void TypingState::reset(bool isFocusOut) {
@@ -1805,6 +1892,9 @@ namespace ngosen {
 
     void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
+        // The field shows whether the run is still there; Firefox resets after each commit.
+        if (isFocusOut)
+            symbolRun_.clear();
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
         lockedWord_.reset();

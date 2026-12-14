@@ -98,6 +98,35 @@ fn guesses_marks_for_the_word_just_ended() {
 }
 
 #[test]
+fn the_first_word_gets_marks_where_asked() {
+    let dir = TempDir::new("first-marked");
+    let store = open(&dir.learned());
+    for (first_word_marked, toi, khong) in [
+        (false, "toi đi học ", "Khong biết "),
+        (true, "tôi đi học ", "Không biết "),
+    ] {
+        let typed = |keys| {
+            let mut t = guessing(&store);
+            t.set_guessing(Guessing {
+                first_word_marked,
+                ..marking()
+            });
+            field(&mut t, keys)
+        };
+        assert_eq!(
+            typed("toi di hoc "),
+            toi,
+            "first word marked: {first_word_marked}"
+        );
+        assert_eq!(
+            typed("Khong biet "),
+            khong,
+            "first word marked: {first_word_marked}"
+        );
+    }
+}
+
+#[test]
 fn never_changes_a_word_before_the_last() {
     let dir = TempDir::new("reach");
     let store = open(&dir.learned());
@@ -955,6 +984,197 @@ fn suggesting(store: &Store) -> Typing {
     t
 }
 
+#[test]
+fn a_syllable_the_dictionary_lacks_is_offered_and_learned_once_picked() {
+    let dir = TempDir::new("rule-spelling");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = String::new();
+    // nhịnh breaks no spelling rule, but the dictionary lacks it: the field shows the keys.
+    for c in "nhinhj".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "nhinhj");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("nhịnh"));
+    pick_into(&mut t, &mut text, "nhịnh");
+    assert_eq!(text, "nhịnh ");
+    // Picked once, it is typed as it is spelled once the sentence ends and is learned.
+    assert_eq!(field(&mut t, "ddaay. nhinhj "), "đây. nhịnh ");
+    // Keys that spell a listed English word are not offered as a syllable.
+    let mut t = suggesting(&store);
+    for c in "her".chars() {
+        t.key(key_of(c));
+    }
+    assert!(!t.suggestions().contains(&"hẻ".to_string()));
+}
+
+#[test]
+fn a_syllable_shown_while_typed_but_kept_as_keys_at_space_is_offered() {
+    let dir = TempDir::new("rule-spelling-shown");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = String::new();
+    // xợ shows while typed, but Space would put back the keys, as the dictionary lacks it.
+    for c in "xowj".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "xợ");
+    assert_eq!(t.suggestions().first().map(String::as_str), Some("xợ"));
+    pick_into(&mut t, &mut text, "xợ");
+    assert_eq!(text, "xợ ");
+    // A syllable the dictionary holds is not offered as the word already shown.
+    let mut t = suggesting(&store);
+    for c in "cuar".chars() {
+        t.key(key_of(c));
+    }
+    assert_eq!(t.preedit(), "của");
+    assert!(!t.suggestions().contains(&"của".to_string()));
+}
+
+/// A store that learned `nhịnh` from the box.
+fn learned_nhinh(store: &Store) {
+    store.set_learning(true);
+    let mut t = suggesting(store);
+    let mut text = field(&mut t, "nhinhj");
+    pick_into(&mut t, &mut text, "nhịnh");
+    field(&mut t, "ddaay. ");
+    assert_eq!(
+        field(&mut suggesting(store), "ddaay. nhinhj "),
+        "đây. nhịnh "
+    );
+}
+
+#[test]
+fn a_learned_syllable_stays_out_of_a_private_field() {
+    let dir = TempDir::new("rule-private");
+    let store = open(&dir.learned());
+    learned_nhinh(&store);
+    let mut t = telex();
+    t.set_private();
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "ddaay. nhinhj "), "đây. nhinhj ");
+}
+
+#[test]
+fn a_syllable_the_dictionary_lacks_is_not_offered_with_the_box_off() {
+    let dir = TempDir::new("rule-box-off");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    field(&mut t, "nhinhj");
+    assert_eq!(t.suggestions(), Vec::<String>::new());
+    assert!(!t.pick(0));
+}
+
+#[test]
+fn backspace_after_picking_a_syllable_brings_back_its_keys() {
+    let dir = TempDir::new("rule-take-back");
+    let store = open(&dir.learned());
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "nhinhj");
+    pick_into(&mut t, &mut text, "nhịnh");
+    assert_eq!(t.take_back_pick().as_deref(), Some("nhịnh "));
+    assert_eq!(t.preedit(), "nhinhj");
+    assert_eq!(field(&mut t, " "), "nhinhj ");
+    // The keys still compose: a tone key typed after the take-back changes the tone.
+    let mut text = field(&mut t, "nhinhj");
+    pick_into(&mut t, &mut text, "nhịnh");
+    t.take_back_pick();
+    assert_eq!(field(&mut t, "s "), "nhính ");
+}
+
+#[test]
+fn a_learned_syllable_leaves_an_english_word_as_typed() {
+    let dir = TempDir::new("rule-english");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "pisn");
+    pick_into(&mut t, &mut text, "pín");
+    field(&mut t, "ddaay. ");
+    let mut t = telex();
+    t.set_store(Some(&store));
+    assert_eq!(field(&mut t, "insert pins "), "insert pins ");
+    assert_eq!(field(&mut t, "pins2 "), "pins2 ");
+    assert_eq!(field(&mut t, "2pins "), "2pins ");
+}
+
+#[test]
+fn a_learned_syllable_typed_with_a_vni_tone_digit_keeps_its_tone() {
+    let dir = TempDir::new("rule-vni");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let vni = || {
+        let mut t = typing(Settings {
+            input_method: "VNI".to_string(),
+            ..Settings::default()
+        });
+        t.set_guessing(marking());
+        t.set_store(Some(&store));
+        t.set_suggesting(true);
+        t
+    };
+    let mut t = vni();
+    let mut text = field(&mut t, "bin3");
+    pick_into(&mut t, &mut text, "bỉn");
+    field(&mut t, "d9a6y. ");
+    assert_eq!(field(&mut vni(), "d9a6y. bin3 "), "đây. bỉn ");
+}
+
+#[test]
+fn a_learned_syllable_leaves_a_macro_to_expand() {
+    let dir = TempDir::new("rule-macro");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "choest");
+    pick_into(&mut t, &mut text, "choét");
+    field(&mut t, "ddaay. ");
+    let mut t = suggesting(&store);
+    t.set_macros(Some(&Macros::new([("choets", "chói lọi")], true)));
+    assert_eq!(field(&mut t, "ddaay. choets "), "đây. chói lọi ");
+}
+
+#[test]
+fn a_picked_syllable_the_table_knows_is_learned_too() {
+    let dir = TempDir::new("rule-in-table");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "choets");
+    pick_into(&mut t, &mut text, "choét");
+    field(&mut t, "ddaay. ");
+    assert_eq!(
+        field(&mut suggesting(&store), "ddaay. choets "),
+        "đây. choét "
+    );
+}
+
+#[test]
+fn a_learned_syllable_is_typed_in_the_old_tone_place_too() {
+    let dir = TempDir::new("rule-old-tone");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let old = || {
+        let mut t = typing(Settings {
+            modern_tone_place: false,
+            ..Settings::default()
+        });
+        t.set_guessing(marking());
+        t.set_store(Some(&store));
+        t.set_suggesting(true);
+        t
+    };
+    let mut t = old();
+    let mut text = field(&mut t, "choer");
+    let offered = t.suggestions();
+    let word = offered.first().cloned().unwrap_or_default();
+    pick_into(&mut t, &mut text, &word);
+    field(&mut t, "ddaay. ");
+    assert_eq!(field(&mut old(), "ddaay. choer "), format!("đây. {word} "));
+}
+
 /// Picks `word` from the box, as the front end does, into `text`.
 fn pick_into(t: &mut Typing, text: &mut String, word: &str) {
     let i = t.suggestions().iter().position(|w| w == word);
@@ -982,6 +1202,17 @@ fn offers_words_and_picks_one() {
     assert_eq!((text.as_str(), t.preedit()), ("toi học tiếng việt ", ""));
     assert!(!t.pick(usize::MAX));
     peek_matches(&mut t, key_of('a'));
+}
+
+#[test]
+fn a_rare_foreign_word_is_not_offered_for_a_vietnamese_one() {
+    let dir = TempDir::new("no-lama");
+    let store = open(&dir.learned());
+    for keys in ["lam", "toi lam"] {
+        let mut t = suggesting(&store);
+        field(&mut t, keys);
+        assert!(!t.suggestions().contains(&"lama".to_string()), "{keys}");
+    }
 }
 
 #[test]
@@ -1383,6 +1614,17 @@ fn a_tap_near_the_key_meant_lets_its_slip_be_fixed() {
     assert_eq!(erased, "anh đón em nhé. ");
     let erased = type_tapping(&store, "anh dfonsx⌫ em nhes. ", Some(('f', 'd', 0.9)));
     assert_eq!(erased, "anh đón em nhé. ");
+}
+
+#[test]
+fn a_touch_rules_out_the_neighbours_it_did_not_reach() {
+    let dir = TempDir::new("tap-rivals");
+    let store = open(&dir.learned());
+    // Beside d, the f of `faan` cannot have been meant as t or v: tân and vân are no rivals.
+    assert_eq!(type_tapping(&store, "faan ", Some(('f', 'd', 0.9))), "dân ");
+    assert_eq!(type_tapping(&store, "Faan ", Some(('F', 'd', 0.9))), "Dân ");
+    // Without a touch the rows guess, and tân stays as likely a start as dân.
+    assert_eq!(type_tapping(&store, "faan ", None), "faan ");
 }
 
 #[test]
@@ -1951,6 +2193,24 @@ fn a_near_touch_fix_keeps_the_marks_its_keys_type_without_added_marks() {
         type_touching(&mut t, "nghe iong ", &[(5, 'o', 1.0)]),
         "nghe ông "
     );
+}
+
+#[test]
+fn a_typo_fixed_by_a_touch_keeps_the_mark_its_keys_type_without_added_marks() {
+    let dir = TempDir::new("typo-touch-no-marks");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        adds_marks: false,
+        ..marking()
+    });
+    // The e touched near r: urng types ủng, its hỏi typed by r.
+    assert_eq!(
+        type_touching(&mut t, "ddooi ueng ", &[(7, 'r', 0.9)]),
+        "đôi ủng "
+    );
+    // A fix whose marks no key typed still comes without them.
+    assert_eq!(type_touching(&mut t, "xem phmi ", &[]), "xem phim ");
 }
 
 /// Types `keys` with slip fixing on at margin 4 and offers at `offering`, the key at `at` touched

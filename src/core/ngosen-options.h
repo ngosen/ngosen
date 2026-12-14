@@ -97,12 +97,16 @@ namespace ngosen {
         int  waitSurroundingShortMs     = 40;
         int  waitSurroundingProbeEvery  = 4;
 
-        // Fixing reads Đoán dấu's table too, so either one loads it.
         bool learnsWords() const {
-            return usesDiacritics() && learnDiacritics;
+            return learnDiacritics;
         }
+        // Whether Đoán dấu's table may change a word: fixing reads it too.
         bool usesDiacritics() const {
             return guessDiacritics || fixTypos;
+        }
+        // Learning alone needs the table as well, though it changes no word.
+        bool opensDiacritics() const {
+            return usesDiacritics() || learnDiacritics;
         }
     };
 

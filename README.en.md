@@ -54,8 +54,8 @@ Qt version on KDE Plasma:
   `cười`). The key shown picks that emoji, Backspace right after takes it back, Esc keeps the text. Left
   alone for 4 seconds, the list goes away. A new install starts with the built-in keywords off: turn words
   on, or "Bật hết" for one emoji, on the Emoji page.
-- Word suggestions: need Đoán dấu (adding marks to words typed without them), and are off until turned on
-  for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
+- Word suggestions: need Đoán dấu (adding marks to words typed without them) or "Sửa chữ gõ sai" (Fix mistyped
+  words) on, and are off until turned on for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
   up to five words it may become, going by the words before it. A sentence's first word typed without marks,
   which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`), and the name it
   starts when the next word is nearly sure (`viet` offers `Việt Nam`); a pick is learned. After a word with a
@@ -147,8 +147,9 @@ See [CHANGELOG.md](CHANGELOG.md) for details of each version.
 
 ### What word guessing learns
 
-While Đoán dấu or Fix mistyped words is on, Ngó Sen learns from what you type. Learning is on by default,
-and the first time it learns, a desktop notification says so once.
+Ngó Sen learns from what you type, even with both Đoán dấu and Fix mistyped words off; it then changes no
+word and only learns, so guesses fit better once you turn them on. Learning is on by default, and the first
+time it learns, a desktop notification says so once.
 
 - What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
   put back as typed with Backspace as many times as set (twice by default) after a wrong guess (the count
@@ -172,7 +173,7 @@ and the first time it learns, a desktop notification says so once.
 - Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
   not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
   (below) are learned in a terminal with the slip fix switch on the "Gõ tắt" page instead. Nothing in Off
-  mode, with both Đoán dấu and Fix mistyped words off, or with learning off.
+  mode or with learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
   when there is something new and when fcitx5 quits. Nothing is sent anywhere.
 - Used lately: so the suggestion box can offer the words you used lately first, Ngó Sen also notes when

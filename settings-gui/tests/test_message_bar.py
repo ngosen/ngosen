@@ -148,6 +148,15 @@ class StaysPutTest(WindowCase):
             self.assertEqual([on_screen(widget) for widget in controls_of(page)], before, page)
 
 
+class TextTest(WindowCase):
+    def test_a_message_shows_markup_as_typed(self):
+        label = self.window.message_bar.label
+        self.window._show_message("Key <br> kept.", keep=True)
+        tagged = label.sizeHint().height()
+        self.window._show_message("Key br kept.", keep=True)
+        self.assertEqual(tagged, label.sizeHint().height())
+
+
 class PlaceTest(WindowCase):
     def test_it_sits_at_the_bottom_of_the_pages_through_a_resize(self):
         self.window._show_message("Saved.", undo=True)

@@ -20,7 +20,7 @@ const PHRASES: usize = 4;
 const WHOLE_FIRST: f64 = 0.2;
 
 impl BambooEngine {
-    /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu.
+    /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu or typo fixing.
     pub fn set_suggesting(&mut self, on: bool) {
         self.suggesting = on;
         self.suggested.clear();
@@ -43,7 +43,23 @@ impl BambooEngine {
     pub fn suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
-        if self.private_field || self.output_charset != "Unicode" || self.preedit_text != typed {
+        if self.private_field || self.output_charset != "Unicode" {
+            return Vec::new();
+        }
+        // A syllable only the dictionary rejects, slang it lacks, is offered for the user to choose:
+        // whether the field shows its keys (`nhinhj`) or shows it until Space puts the keys back (`cụa`).
+        let spelled = (self.diacritics.is_some() && self.suggesting)
+            .then(|| self.rule_spelling())
+            .flatten();
+        if let Some(spelled) = spelled
+            .as_ref()
+            .filter(|_| self.preedit_text == self.raw_text())
+        {
+            self.suggested_for = (typed, self.diacritics.as_ref().map_or(0, |d| d.forgets()));
+            self.suggested = vec![spelled.clone()];
+            return self.suggested.clone();
+        }
+        if self.preedit_text != typed {
             return Vec::new();
         }
         let keys = self.raw_text().to_lowercase();
@@ -65,6 +81,11 @@ impl BambooEngine {
                 }
             }
         }
+        if let Some(spelled) = spelled {
+            self.suggested.retain(|w| *w != spelled);
+            self.suggested.insert(0, spelled);
+            self.suggested.truncate(SUGGESTIONS);
+        }
         self.suggested.clone()
     }
 
@@ -76,6 +97,8 @@ impl BambooEngine {
             return false;
         };
         let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        // A syllable the dictionary lacks shows its keys, and shows them again when taken back.
+        let keys_shown = (self.preedit_text != typed).then(|| self.preedit_text.clone());
         self.suggested.clear();
         // A list shown for another word, before a forget, or before the field turned private.
         let (shown_for, forgets) = &self.suggested_for;
@@ -87,6 +110,7 @@ impl BambooEngine {
         self.earlier_fix_undoable = false;
         self.slip_offerable = false;
         self.revertable = false;
+        self.forget_slip_undo();
         self.preeditor.reset();
         self.commits_macro = true;
         self.commits_abbreviation = true;
@@ -97,7 +121,7 @@ impl BambooEngine {
             Some((w.clone(), self.reopened_since, d.typed_over_state(w)))
         });
         self.commit_preedit_and_reset(format!("{word} "));
-        self.picked_from = Some(typed);
+        self.picked_from = Some((typed, keys_shown));
         self.pick_replaced = before.and_then(|(word, since, before)| {
             let d = self.diacritics.as_ref()?;
             let (after, picked_at) = (d.typed_over_state(&word), d.learning_epoch());
@@ -138,10 +162,14 @@ impl BambooEngine {
     /// what was typed before it. Returns what the field shows from the picked word to the cursor,
     /// for the front end to replace with the reopened word. None on any later key.
     pub fn take_back_pick(&mut self) -> Option<String> {
-        let typed = self.picked_from.take()?;
+        let (typed, keys_shown) = self.picked_from.take()?;
         let replaced = self.pick_replaced.take();
         let shown = self.diacritics_mut()?.take_back_pick()?;
         self.rebuild_preedit(&typed);
+        if let Some(keys) = keys_shown {
+            self.retype_keys(&keys, false);
+            self.preedit_text = keys;
+        }
         // The word typed instead of the pick replaces the reopened word as the pick would have.
         if let Some(r) = replaced {
             if let Some(d) = self.diacritics.as_ref()

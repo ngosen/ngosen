@@ -305,11 +305,19 @@ impl BambooEngine {
         if plain.commit_text.is_empty() || expanded(&plain) {
             return None;
         }
-        // The word before comes back as its keys type it alone, not as a macro.
-        let as_alone = self.typing_alone().word_typed(&before)?;
-        let (mut back, word_before, commit, used) =
-            self.retyped(&Some(before), &keys, key_val, state)?;
-        if expanded(&back) || word_before.trim_end().to_lowercase() != as_alone {
+        // The word before comes back as its keys type it alone, not as a macro, checked on a
+        // trial so nothing is learned from a replay that is dropped.
+        let as_alone = cased(&self.typing_alone().word_typed(&before)?, &before) + " ";
+        let before = Some(before);
+        let dry = Dry::enter();
+        let (trial, trial_before, trial_commit, _) =
+            self.retyped(&before, &keys, key_val, state)?;
+        drop(dry);
+        if expanded(&trial) || trial_before != as_alone {
+            return None;
+        }
+        let (mut back, word_before, commit, used) = self.retyped(&before, &keys, key_val, state)?;
+        if (&word_before, &commit) != (&trial_before, &trial_commit) {
             return None;
         }
         let as_typed = plain.commit_text;

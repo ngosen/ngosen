@@ -502,7 +502,29 @@ fn a_word_given_its_key_back_comes_back_as_typed() {
     let mut t = fixing(&store);
     let mut text = String::new();
     type_all(&mut t, &mut text, "hieeu r");
-    t.set_macros(Some(&Macros::new([("hiêu", "CUSTOM")], false)));
+    t.set_macros(Some(&Macros::new([("hiêu", "HIEEU")], false)));
     type_all(&mut t, &mut text, "ooi ");
-    assert!(!text.contains("CUSTOM"), "{text}");
+    assert_eq!(text, "hiểu ôi ");
+}
+
+#[test]
+fn a_dropped_give_back_learns_nothing() {
+    let dir = TempDir::new("slip-give-back-dry");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "tooi hieeu r");
+    t.set_macros(Some(&Macros::new([("hiêu", "CUSTOM.")], false)));
+    type_all(&mut t, &mut text, "ooi.");
+    let count = |w: &str| {
+        store
+            .0
+            .dictionary
+            .lock()
+            .unwrap()
+            .snapshot()
+            .learned_count(w)
+    };
+    assert_eq!(count("tôi"), 1);
 }

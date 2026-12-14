@@ -55,6 +55,12 @@ mod options_tests;
 #[cfg(test)]
 mod tests;
 
+// Counts of costly steps, so tests can catch work repeated for each key or Space.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static SHOWN_BY_RULES_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub const LOCK_MASK: u32 = 1 << 1;
 pub const CONTROL_MASK: u32 = 1 << 2;
 pub const MOD1_MASK: u32 = 1 << 3;
@@ -362,6 +368,24 @@ struct KeptWord {
     shown: String,
     // How many keys typed it; the keys after these show as typed.
     keys: usize,
+}
+
+/// The text after a key, whether the key ends the word, and the word as the rules show it when
+/// that was worked out on the way, so it need not be worked out again.
+struct KeyText {
+    text: String,
+    ends_word: bool,
+    composed: Option<String>,
+}
+
+impl From<(String, bool)> for KeyText {
+    fn from((text, ends_word): (String, bool)) -> Self {
+        KeyText {
+            text,
+            ends_word,
+            composed: None,
+        }
+    }
 }
 
 /// What the rules read about the word being composed, worked out once for one look at it. Keys
@@ -975,6 +999,8 @@ impl BambooEngine {
 
     /// The word as the rules show it, whatever the words before it.
     fn shown_by_rules(&self) -> String {
+        #[cfg(test)]
+        SHOWN_BY_RULES_RUNS.with(|n| n.set(n.get() + 1));
         if let Some(kept) = &self.kept {
             let tail: String = self.raw_text().chars().skip(kept.keys).collect();
             return format!("{}{tail}", kept.shown);
@@ -1363,17 +1389,26 @@ impl BambooEngine {
     }
 
     /// A key that ends the syllable, such as a digit, keeps a non-Vietnamese syllable as typed.
-    fn restore_syllable_before(&mut self, key: char) {
-        if !self.preeditor.can_process_key(key)
-            && self.should_fallback_to_english(true, &self.word_facts())
-        {
+    /// Returns whether it did.
+    fn restore_syllable_before(&mut self, key: char) -> bool {
+        let restores = !self.preeditor.can_process_key(key)
+            && self.should_fallback_to_english(true, &self.word_facts());
+        if restores {
             self.preeditor
                 .restore_last_word_as(LastWordForm::RawKeystrokes);
         }
+        restores
     }
 
-    fn composing_key_text(&mut self, mut key: char, state: u32, old_text: &str) -> (String, bool) {
-        self.restore_syllable_before(key);
+    /// `shown` is the word as it shows before `key`, when the caller already has it.
+    fn composing_key_text(
+        &mut self,
+        mut key: char,
+        state: u32,
+        old_text: &str,
+        shown: Option<&str>,
+    ) -> KeyText {
+        let restored = self.restore_syllable_before(key);
         if state & LOCK_MASK != 0 {
             key = self.to_upper(key);
         }
@@ -1388,7 +1423,10 @@ impl BambooEngine {
                 .chars()
                 .any(|c| c.eq_ignore_ascii_case(&key));
         let tones = if repeated { self.tone_count() } else { 0 };
-        let shown_before = self.get_preedit_string();
+        let shown_before = match shown {
+            Some(shown) if !restored => shown.to_owned(),
+            _ => self.get_preedit_string(),
+        };
         // A doubled key that undid a mark, as the third o of booo does, left fewer letters than
         // keys; showing all the keys again would bring the dropped letter back.
         let undid_mark = shown_before != self.raw_text() && !has_any_vietnamese_rune(&shown_before);
@@ -1402,9 +1440,19 @@ impl BambooEngine {
             self.preeditor.process_key(key, Mode::English);
         }
         if in_key_list(self.preeditor.input_method().appending_keys(), key) {
-            return self.appending_key_text(key, old_text);
+            return self.appending_key_text(key, old_text).into();
         }
-        (self.get_preedit_string(), false)
+        let composed = self.shown_by_rules();
+        let text = if self.keys_by_context {
+            self.raw_text()
+        } else {
+            composed.clone()
+        };
+        KeyText {
+            text,
+            ends_word: false,
+            composed: Some(composed),
+        }
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
@@ -1498,16 +1546,22 @@ impl BambooEngine {
     }
 
     /// The text after `key_val`, and whether it ends the word.
-    fn get_commit_text(&mut self, key_val: u32, state: u32, old_text: &str) -> (String, bool) {
+    fn get_commit_text(
+        &mut self,
+        key_val: u32,
+        state: u32,
+        old_text: &str,
+        shown: Option<&str>,
+    ) -> KeyText {
         let key = key_char(key_val);
         let can_process = self.preeditor.can_process_key(key);
         if can_process || (self.macro_enabled && key.is_ascii_digit()) {
-            return self.composing_key_text(key, state, old_text);
+            return self.composing_key_text(key, state, old_text, shown);
         }
         if is_word_break_symbol(key) {
-            return self.word_break_text(key, old_text);
+            return self.word_break_text(key, old_text).into();
         }
-        (String::new(), true)
+        (String::new(), true).into()
     }
 
     pub(crate) fn encode_text(&self, text: &str) -> String {
@@ -2085,13 +2139,20 @@ impl BambooEngine {
         let tab_macro = (key_val == KEY_TAB)
             .then(|| self.get_macro_text())
             .flatten();
+        // Clearing a set flag can change how the word shows.
+        let shows_as_before = !self.keep_marks_until_next_key && !self.keep_keys_until_next_key;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         if key_val == KEY_TAB {
             return self.tab(old_text, tab_macro);
         }
-        let (mut new_text, is_word_break) = self.get_commit_text(key_val, state, &old_text);
-        if is_word_break {
+        let shown = shows_as_before.then_some(old_text.as_str());
+        let KeyText {
+            text: mut new_text,
+            ends_word,
+            mut composed,
+        } = self.get_commit_text(key_val, state, &old_text, shown);
+        if ends_word {
             self.commit_preedit_and_reset(new_text);
             return true;
         }
@@ -2101,13 +2162,15 @@ impl BambooEngine {
                 keys: old_keys.chars().count(),
             });
             new_text = self.get_preedit_string();
+            composed = None;
         }
+        let composed = composed.unwrap_or_else(|| self.shown_by_rules());
         // The text above was read while the keys still showed as typed.
         let showed_keys = self.keys_by_context;
-        if self.shows_keys_by_context() {
+        if self.shows_keys_by_context(&composed) {
             new_text = self.raw_text();
         } else if showed_keys {
-            new_text = self.get_preedit_string();
+            new_text = composed;
         }
         self.update_preedit(&new_text);
         true
@@ -2115,26 +2178,26 @@ impl BambooEngine {
 
     /// Asks Đoán dấu whether the words before make the keys typed so far sure enough to show as
     /// typed; once they show, they stay until the composed word is as sure.
-    fn shows_keys_by_context(&mut self) -> bool {
+    /// `composed` is the word as the rules show it now.
+    fn shows_keys_by_context(&mut self, composed: &str) -> bool {
         let keys = self.raw_text();
-        let composed = self.shown_by_rules();
         let english = self.english_words.contains(&keys.to_lowercase());
         // Keys held as typed for an English word they no longer spell are judged afresh when they
         // compose a word with marks, so `is` does not keep `ist` from becoming ít.
         let recheck = self.keys_by_context
             && self.keys_by_english
             && !english
-            && has_any_vietnamese_rune(&composed);
+            && has_any_vietnamese_rune(composed);
         let showing = self.keys_by_context && !recheck;
         // Telex undoes a doubled tone or mark key, here one the keys shown never had, so the
         // composed word would lose a letter the user sees typed: `kiss` would become kis.
         let lower: Vec<char> = keys.to_lowercase().chars().collect();
         let doubled = lower.windows(2).any(|pair| pair[0] == pair[1]);
-        let undone = showing && doubled && !has_any_vietnamese_rune(&composed);
+        let undone = showing && doubled && !has_any_vietnamese_rune(composed);
         self.keys_by_context = !self.private_field
             && (undone
                 || (self.diacritics.as_ref())
-                    .is_some_and(|d| d.shows_keys(&composed, &keys, showing, english)))
+                    .is_some_and(|d| d.shows_keys(composed, &keys, showing, english)))
             && self.teencode_word().is_none()
             && self.elongated_word().is_none_or(|word| word != composed);
         if !showing {

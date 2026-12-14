@@ -113,3 +113,18 @@ fn type_on(t: &mut Typing, text: &mut String, keys: &str) {
         type_key(t, text, key_of(c));
     }
 }
+
+#[test]
+fn a_letter_key_works_out_the_shown_word_twice() {
+    use crate::engine::SHOWN_BY_RULES_RUNS;
+    let dir = TempDir::new("fixing-shown-twice");
+    let store = open(&dir.learned());
+    let mut t = with(&store, Guessing::default());
+    let mut text = field(&mut t, "em ");
+    // Once before the key and once after it; the slip search types each slip the same way.
+    for c in "localhost".chars() {
+        SHOWN_BY_RULES_RUNS.with(|n| n.set(0));
+        type_key(&mut t, &mut text, key_of(c));
+        assert_eq!(SHOWN_BY_RULES_RUNS.with(|n| n.get()), 2, "key {c}");
+    }
+}

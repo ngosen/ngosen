@@ -1065,6 +1065,29 @@ fn a_learned_syllable_leaves_an_english_word_as_typed() {
     t.set_store(Some(&store));
     assert_eq!(field(&mut t, "insert pins "), "insert pins ");
     assert_eq!(field(&mut t, "pins2 "), "pins2 ");
+    assert_eq!(field(&mut t, "2pins "), "2pins ");
+}
+
+#[test]
+fn a_learned_syllable_typed_with_a_vni_tone_digit_keeps_its_tone() {
+    let dir = TempDir::new("rule-vni");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let vni = || {
+        let mut t = typing(Settings {
+            input_method: "VNI".to_string(),
+            ..Settings::default()
+        });
+        t.set_guessing(marking());
+        t.set_store(Some(&store));
+        t.set_suggesting(true);
+        t
+    };
+    let mut t = vni();
+    let mut text = field(&mut t, "bin3");
+    pick_into(&mut t, &mut text, "bỉn");
+    field(&mut t, "d9a6y. ");
+    assert_eq!(field(&mut vni(), "d9a6y. bin3 "), "đây. bỉn ");
 }
 
 #[test]

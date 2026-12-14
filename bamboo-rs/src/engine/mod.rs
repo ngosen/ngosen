@@ -853,7 +853,10 @@ impl BambooEngine {
     /// typing taught.
     fn learned(&self) -> Option<&Diacritics> {
         let raw = self.raw_text();
-        let keys = raw.trim_end_matches(|c: char| c.is_ascii_digit());
+        // Digits the input method types no mark with sit outside the word, as in `2pins2`.
+        let method = self.preeditor.input_method();
+        let mark_keys = method.keys();
+        let keys = raw.trim_matches(|c: char| c.is_ascii_digit() && !mark_keys.contains(&c));
         let as_typed =
             || self.english_words.contains(&keys.to_lowercase()) || self.is_own_macro(&raw);
         self.diacritics

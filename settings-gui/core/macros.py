@@ -36,17 +36,17 @@ EXAMPLES = {
 }
 
 
-# Symbols the engine keeps at the start of a macro key, as in `>=` for ≥ or `@gm`; after a letter
-# or digit a symbol ends the word. A hyphen first is left to the double-hyphen dash. In macro files
-# a colon parts key from text, and a line beginning with # or ; is a comment.
+# Symbols the engine holds for a macro key made of them, as `>=` for ≥; next to a letter or digit
+# a symbol ends the word. A hyphen first is left to the double-hyphen dash. In macro files a colon
+# parts key from text, and a line beginning with # or ; is a comment.
 KEY_SYMBOLS = frozenset(",;.\"'!?<>=+-*/\\_~`@#$%^&(){}[]|")
 
 
 def is_invalid_key(key):
     if not key:
         return False
-    word = key.lstrip("".join(KEY_SYMBOLS))
-    return key.startswith(("#", ";", "-")) or not (word == "" or word.isalnum())
+    symbols = all(c in KEY_SYMBOLS for c in key)
+    return key.startswith(("#", ";", "-")) or not (key.isalnum() or symbols)
 
 
 def merge_keys(entries):

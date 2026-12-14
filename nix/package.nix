@@ -63,6 +63,7 @@ stdenv.mkDerivation {
   cmakeFlags = [
     (lib.cmakeBool "BUILD_TESTING" true)
     (lib.cmakeBool "NGOSEN_BYTECOMPILE_PYTHON" false)
+    (lib.cmakeFeature "NGOSEN_PYTHON" "${pythonEnv}/bin/python3")
   ];
 
   doCheck = true;

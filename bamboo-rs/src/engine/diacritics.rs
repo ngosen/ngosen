@@ -781,6 +781,9 @@ pub struct Diacritics {
     slip_offer_margin: Option<f64>,
     /// The words a near touch would have typed in place of the word being committed.
     slip_near: Vec<WordNear>,
+    /// Words keys swapped from the next word's would have typed, when those keys spell no
+    /// Vietnamese word: the table may still know them.
+    unspelled_near: Vec<WordNear>,
     /// Whether a slip left as typed offers the words it may be.
     choosing: bool,
     /// Those words for the last word committed, best first, and where that word is in the run.
@@ -1129,6 +1132,7 @@ impl Diacritics {
             slip_margin: None,
             slip_offer_margin: None,
             slip_near: Vec::new(),
+            unspelled_near: Vec::new(),
             choosing: false,
             choices: Vec::new(),
             choice_at: 0,
@@ -1221,6 +1225,11 @@ impl Diacritics {
     /// The words a near touch would have typed in place of the next word committed.
     pub(crate) fn set_slip_near(&mut self, words: Vec<WordNear>) {
         self.slip_near = words;
+    }
+
+    /// The words keys swapped from the next word's would have typed, when those spell no word.
+    pub(crate) fn set_unspelled_near(&mut self, words: Vec<WordNear>) {
+        self.unspelled_near = words;
     }
 
     /// The table to search for syllables several keys away, while wide fixing is on.
@@ -2515,6 +2524,12 @@ impl Diacritics {
             .filter(|_| keys.is_some() && near.is_some() && !slip_near.is_empty())
             .filter(|_| self.fix_margin.is_some() && !slipped && !mark_key_apart)
             .filter(|_| !run.learned_only(word));
+        // A word the table knows from keys no Vietnamese word starts with is weighed against
+        // the words a swap of its keys types, as a slip into a known word is.
+        let unspelled = std::mem::take(&mut self.unspelled_near);
+        let unspelled_margin = (self.fix_margin)
+            .filter(|_| keys.is_some() && near.is_some() && !unspelled.is_empty())
+            .filter(|_| !slipped && !mark_key_apart && !run.learned_only(word));
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
         let mut unsure = None;
@@ -2553,6 +2568,18 @@ impl Diacritics {
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
             _ if slipped && mark_key_apart => run.push_as_typed(word),
+            _ if unspelled_margin.is_some() => {
+                let nearby: Vec<Nearby> = (unspelled.iter())
+                    .map(|w| Nearby {
+                        word: &w.word,
+                        cost: w.slip.cost,
+                        keep_bonus: 0.0,
+                        later_bonus: 0.0,
+                    })
+                    .collect();
+                run.push_misspelled(word, raw, &nearby, unspelled_margin.unwrap_or_default());
+                near_marks = run.last_fix() == run.len().checked_sub(1);
+            }
             _ if slip_margin.is_some() => {
                 let nearby: Vec<Nearby> = (slip_near.iter())
                     .map(|w| Nearby {

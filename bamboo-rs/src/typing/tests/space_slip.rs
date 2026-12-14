@@ -85,6 +85,25 @@ fn a_key_is_shared_only_when_the_next_word_reads_better_with_it() {
 }
 
 #[test]
+fn a_valid_next_word_keeps_its_letter_without_a_clear_win() {
+    let dir = TempDir::new("slip-share-tie");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "truowc suts bongs "), "trước sút bóng ");
+    assert_eq!(typed_with(&store, "truowc sau "), "trước sau ");
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc suts bongs ");
+    assert_eq!(text, "trước sút bóng ");
+}
+
+#[test]
+fn a_backspace_inside_the_next_word_keeps_the_key_to_share() {
+    let dir = TempDir::new("slip-share-bs");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "hieeu rooik⌫f "), "hiểu rồi ");
+}
+
+#[test]
 fn a_shared_word_the_field_did_not_take_is_not_learned() {
     let dir = TempDir::new("slip-share-learn");
     let store = open(&dir.learned());

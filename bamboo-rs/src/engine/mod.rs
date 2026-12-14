@@ -849,12 +849,16 @@ impl BambooEngine {
     }
 
     /// What typing taught, kept out of a private field, so a password is typed as its keys.
-    /// Keys that spell a listed English word stay as typed whatever typing taught.
+    /// Keys that spell a listed English word or the user's own macro stay as typed whatever
+    /// typing taught.
     fn learned(&self) -> Option<&Diacritics> {
-        let english = || self.english_words.contains(&self.raw_text().to_lowercase());
+        let raw = self.raw_text();
+        let keys = raw.trim_end_matches(|c: char| c.is_ascii_digit());
+        let as_typed =
+            || self.english_words.contains(&keys.to_lowercase()) || self.is_own_macro(&raw);
         self.diacritics
             .as_deref()
-            .filter(|_| !self.private_field && !english())
+            .filter(|_| !self.private_field && !as_typed())
     }
 
     fn get_processed_string(&self, options: OutputOptions) -> String {

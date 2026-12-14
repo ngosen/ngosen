@@ -1064,6 +1064,21 @@ fn a_learned_syllable_leaves_an_english_word_as_typed() {
     let mut t = telex();
     t.set_store(Some(&store));
     assert_eq!(field(&mut t, "insert pins "), "insert pins ");
+    assert_eq!(field(&mut t, "pins2 "), "pins2 ");
+}
+
+#[test]
+fn a_learned_syllable_leaves_a_macro_to_expand() {
+    let dir = TempDir::new("rule-macro");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = suggesting(&store);
+    let mut text = field(&mut t, "choest");
+    pick_into(&mut t, &mut text, "choét");
+    field(&mut t, "ddaay. ");
+    let mut t = suggesting(&store);
+    t.set_macros(Some(&Macros::new([("choets", "chói lọi")], true)));
+    assert_eq!(field(&mut t, "ddaay. choets "), "đây. chói lọi ");
 }
 
 #[test]

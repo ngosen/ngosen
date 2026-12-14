@@ -2576,8 +2576,8 @@ impl Diacritics {
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
         if let Some((words, at)) = unsure {
-            // A forget while they are weighed leaves them stale at once.
-            self.choices_forgets = self.learning.forgets();
+            // Stamped with the forget count the run was built at: a forget since leaves them stale.
+            self.choices_forgets = self.run_forgets;
             self.choices = self.choices_for(word, &words);
             self.choice_at = at;
         }

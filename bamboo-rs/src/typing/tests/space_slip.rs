@@ -449,3 +449,88 @@ fn a_dropped_move_keeps_moves_turned_off_since() {
     type_all(&mut t, &mut text, "ddi truowc s");
     assert_eq!((text.as_str(), t.preedit()), ("truowc sddi truowc ", "s"));
 }
+
+#[test]
+fn a_word_that_only_lacks_a_mark_keeps_its_first_key() {
+    let dir = TempDir::new("slip-unmarked");
+    let store = open(&dir.learned());
+    // Both words stay as typed, as with no move.
+    assert_eq!(typed_with(&store, "hieeu rooi "), "hieeu rooi ");
+    assert_eq!(typed_with(&store, "hieeu rooik⌫ "), "hieeu rooi ");
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu rooi ");
+    assert_eq!(text, "hieeu rooi ");
+}
+
+#[test]
+fn a_word_with_a_tone_still_gives_its_first_key_back() {
+    let dir = TempDir::new("slip-toned");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "vieej cowr nhaf "), "việc ở nhà ");
+    // sem could be sém and sy sỹ, but the words the move leaves read better.
+    for (keys, want) in [
+        ("ddi truowc sem ", "đi trước em "),
+        ("beenhj vieenj quooc sy ", "bệnh viện quốc y "),
+    ] {
+        assert_eq!(typed_with(&store, keys), want);
+        let mut t = moving_as_words_end(&store);
+        let mut text = String::new();
+        type_all(&mut t, &mut text, keys);
+        assert_eq!(text, want);
+    }
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "vieecjh ay ");
+    assert_eq!(text, "việc hay ");
+}
+
+#[test]
+fn a_word_given_its_key_back_keeps_macros_and_digits() {
+    let dir = TempDir::new("slip-give-back");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_macros(Some(&Macros::new([("ôi", "CUSTOM")], false)));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu rooi ");
+    assert_eq!(text, "hiểu CUSTOM ");
+    let mut t = fixing(&store);
+    t.set_macros(Some(&Macros::new([("zzz", "Z")], false)));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu rooi1⌫f ");
+    assert_eq!(text, "hiểu rồi ");
+}
+
+#[test]
+fn a_word_given_its_key_back_comes_back_as_typed() {
+    let dir = TempDir::new("slip-give-back-macro");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu r");
+    t.set_macros(Some(&Macros::new([("hiêu", "HIEEU")], false)));
+    type_all(&mut t, &mut text, "ooi ");
+    assert_eq!(text, "hiểu ôi ");
+}
+
+#[test]
+fn a_dropped_give_back_learns_nothing() {
+    let dir = TempDir::new("slip-give-back-dry");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "tooi hieeu r");
+    t.set_macros(Some(&Macros::new([("hiêu", "CUSTOM.")], false)));
+    type_all(&mut t, &mut text, "ooi.");
+    let count = |w: &str| {
+        store
+            .0
+            .dictionary
+            .lock()
+            .unwrap()
+            .snapshot()
+            .learned_count(w)
+    };
+    assert_eq!(count("tôi"), 1);
+}

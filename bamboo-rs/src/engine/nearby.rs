@@ -711,6 +711,69 @@ impl BambooEngine {
         best.map(|(_, word)| word)
     }
 
+    /// The dictionary word the keys of the word type with one key swapped for the tone key beside
+    /// it, when exactly one such word exists: `a` typed for the `s` beside it in `huowang` is
+    /// hướng, not huơ then ang. Only a key after the kept word, `kept_keys`, with more keys after
+    /// it counts, and only while the kept word has no tone: a last key (`dduowjcd`, `nhuwg`) is a
+    /// stray one.
+    pub(crate) fn tone_key_whole_word(&self, kept_keys: usize, toned: bool) -> Option<String> {
+        if toned {
+            return None;
+        }
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let tones = self.preeditor.input_method().tone_keys();
+        // A tone key typed after the kept word already marks it; the slip would be a second one.
+        let tail = &keys[kept_keys.min(keys.len())..];
+        if tail.iter().any(|c| tones.contains(&c.to_ascii_lowercase())) {
+            return None;
+        }
+        // A touch that names the tone key says how likely it was; one too unlikely for
+        // `touched_whole_word` rules it out. A touch that leaves it out keeps the rows' guess.
+        let ruled_out = |i: usize, tone: u8| {
+            (self.taps.len() == keys.len())
+                && (self.taps[i].iter().flatten())
+                    .any(|&(k, odds)| k == tone && odds < MIN_TOUCH_ODDS)
+        };
+        let mut found: Option<String> = None;
+        for (i, &key) in keys.iter().enumerate() {
+            if i < kept_keys || i + 1 == keys.len() || !key.is_ascii_alphabetic() {
+                continue;
+            }
+            let lower = key.to_ascii_lowercase() as u8;
+            for &tone in tones {
+                let Ok(tone) = u8::try_from(tone) else {
+                    continue;
+                };
+                if tone == lower
+                    || !tone.is_ascii_lowercase()
+                    || !near(lower, tone)
+                    || ruled_out(i, tone)
+                {
+                    continue;
+                }
+                let mut swapped = keys.clone();
+                swapped[i] = match key.is_uppercase() {
+                    true => tone.to_ascii_uppercase() as char,
+                    false => tone as char,
+                };
+                let typed = self.typed_alone(swapped);
+                let text = typed.get_processed_str(OutputOptions::NONE);
+                let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
+                if !(whole
+                    && typed.is_vietnamese_word()
+                    && self.dictionary.contains(&text.to_lowercase()))
+                {
+                    continue;
+                }
+                match &found {
+                    Some(other) if *other != text => return None,
+                    _ => found = Some(text),
+                }
+            }
+        }
+        found
+    }
+
     /// The words `words_near` gives, and with a table for wide fixing, the syllables it knows that
     /// keys two or three slips away would have typed.
     pub(crate) fn words_near_wide(&self, keys: &str, table: Option<&Table>) -> Vec<WordNear> {

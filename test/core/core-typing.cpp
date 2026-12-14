@@ -307,6 +307,7 @@ namespace {
         int                                              fixStrength = 0;
         bool                                             guess       = true;
         std::optional<bool>                              fix;                          // fixing typos; follows guess when unset
+        bool                                             learn                = true;  // learning the words typed
         bool                                             wide                 = false; // fixing words two or three keys off
         bool                                             freeMarking          = true;  // a mark key may come anywhere in the word
         bool                                             ddFree               = true;  // dd gives đ outside Vietnamese words
@@ -338,6 +339,7 @@ namespace {
         resources.mutableOptions().guessDiacritics          = run.guess;
         resources.mutableOptions().fixTypos                 = run.fix.value_or(run.guess);
         resources.mutableOptions().wideFixing               = run.wide;
+        resources.mutableOptions().learnDiacritics          = run.learn;
         resources.mutableOptions().freeMarking              = run.freeMarking;
         resources.mutableOptions().ddFreeStyle              = run.ddFree;
         resources.mutableOptions().enableMacro              = run.macrosOn;
@@ -521,6 +523,17 @@ namespace {
             check(text == "người ", "Fixing typos alone keeps the marks the keys typed" + name, text);
             text = typeGuessingInApp(reports, mode, "toi go phmi \b ", {.guess = false, .fix = true});
             check(text == "toi go phmi ", "Fixing typos alone: Backspace right after a fix brings back what was typed" + name, text);
+            bool learnedAlone = false;
+            text              = typeGuessingInApp(reports, mode, "tooi gox phmi ddi. ", {.guess = false, .fix = false, .learned = &learnedAlone});
+            check(text == "tôi gõ phmi đi. ", "Learning alone changes no word" + name, text);
+            check(learnedAlone, "Learning alone learns the words typed with marks" + name, "nothing");
+            typeGuessingInApp(reports, mode, "tooi gox ddi. ", {.guess = false, .fix = false, .learn = false, .learned = &learnedAlone});
+            check(!learnedAlone, "With guessing and learning off nothing is learned" + name, "learned");
+            // The shipped table takes gas for the English word; Telex alone gives gá.
+            text = typeGuessingInApp(reports, mode, "gas ", {.guess = false, .fix = false, .learned = &learnedAlone, .shippedTable = true});
+            check(text == "gá ", "Learning alone keeps a word as Telex made it" + name, text);
+            text = typeGuessingInApp(reports, mode, "cvaif \b\b\b\b\b\bcais cvaif \b\b\b\b\b\bcais cvaif ", {.guess = false, .fix = false, .learned = &learnedAlone});
+            check(text == "cái cái cvaif ", "Learning alone corrects no word typed over" + name, text);
             text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.wide = true, .shippedTable = true});
             check(text == "hôm nay là thứ ", "Đoán dấu: wide fixing fixes a word with two keys slipped" + name, text);
             text = typeGuessingInApp(reports, mode, "hoom nay laf rhyws ", {.shippedTable = true});
@@ -1203,7 +1216,7 @@ namespace {
     }
 
     // \b in typed is Backspace.
-    std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zaayj ") {
+    std::string typedWithTeencode(bool on, const Field& field = makeField("wayland", true), const std::string& typed = "zuwowngf ") {
         realMode = ngosen::Mode::Sen;
         realtextLen.store(0);
         FakeLoop            loop;
@@ -1239,9 +1252,9 @@ namespace {
 
     void testTeencodePerApp() {
         std::string text = typedWithTeencode(true);
-        check(text == "zậy ", "teencode on for the app keeps zậy", text);
+        check(text == "zường ", "teencode on for the app keeps zường", text);
         text = typedWithTeencode(false);
-        check(text == "zaayj ", "teencode off restores the keys", text);
+        check(text == "zuwowngf ", "teencode off restores the keys", text);
     }
 
     // A word that follows the spelling rules but is in no dictionary still goes back to its keys (#112).

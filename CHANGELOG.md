@@ -13,6 +13,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thêm
 
 - Gõ `xinhj` ra "xịnh" ngay từ lần đầu, không còn trả về phím như trước khi chữ chat này vào từ điển. (#1377)
+- Từ điển thêm 135 chữ hay gặp khi chat, trước đây gõ ra nguyên phím: kiểu nói (`gòi`, `chời`, `hèng`, `mềnh`,
+  `ngừi`, `moá`), teencode (`zị`, `zậy`, `pạn`, `kím`) và vài chữ lóng (`sịp`, `zú`, `chừi`).
+  ([#1376](https://github.com/ngosen/ngosen/pull/1376))
 - Sửa chữ gõ sai sửa được dấu cách bấm lệch một phím khi gõ Telex: bấm cách sớm làm phím dấu lọt sang chữ sau
   (`truowc sddi` thành "trước đi", `nguoif wddi` thành "người đi"), bấm trễ làm phím đầu của chữ sau dính vào chữ
   trước (`lamfv ieecj` thành "làm việc"). Chữ đổi khi gõ xong chữ sau, và chỉ khi dời phím làm cả hai thành chữ; gõ
@@ -22,6 +25,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   X11 và GNOME cũng vậy. Bấm Backspace ngay sau đó thì phím về chỗ đã gõ. (#1365)
 - Chữ trước dấu cách còn thiếu dấu mà chữ đầu của chữ sau là phím dấu hoặc phụ âm cuối thì cả hai chữ đều được:
   `hieeu rooif` thành "hiểu rồi", `truowc sao` thành "trước sao", không còn "hiểu ồi" hay "trước ao". (#1368)
+
+### Thay đổi
+
+- Công tắc **Học từ chữ bạn gõ** nay chạy riêng: tắt cả Đoán dấu lẫn Sửa chữ gõ sai thì Ngó Sen vẫn học chữ có
+  dấu bạn gõ, chỉ không đổi chữ nào và không tự thay chữ đã học. Ai chưa từng nhận thông báo học chữ sẽ được báo
+  một lần khi bắt đầu học; muốn thôi thì tắt công tắc này ở trang Đoán chữ. (#1375)
 
 ### Sửa
 

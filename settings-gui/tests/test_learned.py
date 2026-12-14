@@ -227,7 +227,7 @@ class GuessingPageTest(unittest.TestCase):
         self.assertTrue(shown(names[0]))
 
     def test_buttons_work_with_guessing_off(self):
-        self.assertFalse(shown(self.page.control_for("LearnDiacritics")))
+        self.assertTrue(shown(self.page.control_for("LearnDiacritics")))
         self.assertTrue(shown(self.button("View")))
         self.assertTrue(self.button("View").isEnabled())
         self.assertTrue(self.button("Forget all…").isEnabled())

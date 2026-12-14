@@ -853,6 +853,17 @@ pub extern "C" fn EngineSetAddingMarks(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.set_adding_marks(on != 0));
 }
 
+/// Whether Đoán dấu leaves every word as typed and only learns from them. `EngineSetDiacritics`
+/// turns it off, so it is set again after each.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineSetChangesNothing(engine: usize, on: u8) {
+    handles::with_engine(engine, |e| {
+        if let Some(d) = e.diacritics_mut() {
+            d.set_changes_nothing(on != 0);
+        }
+    });
+}
+
 /// Whether Đoán dấu also fixes a word it knows to one that differs from it only in marks, once
 /// the word after it ends. Off until asked for.
 #[unsafe(no_mangle)]

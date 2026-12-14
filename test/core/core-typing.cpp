@@ -1337,6 +1337,57 @@ namespace {
         check(text == "12 34 >=", "symbol macro: a click in a field that reports no text ends the run", text);
         text = typedSymbolKeys(noReport, ">= /dd ", {}, std::string::npos, 0, {30, 30, 300});
         check(text == "≥ /dd ", "symbol macro: its Space ends a word before a slash path", text);
+        // A shared IBus context moves to the next field with no focus-out.
+        {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, false);
+            for (const char c : std::string(">=")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            state.activate(ngosen::Mode::Sen, true);
+            loop.pump(100);
+            app->type(' ');
+            loop.pump(300);
+            check(app->text() == ">= ", "symbol macro: a field change ends the run", app->text());
+        }
+        {
+            FakeResources resources;
+            resources.mutableOptions().outputCharset = "Unicode tổ hợp";
+            resources.mutableOptions().enableMacro   = true;
+            resources.setMacros({{"vn", "Việt"}, {">=", "Việt"}});
+            const std::vector<uint32_t> keys{'v', 'n', ' ', '>', '=', ' '};
+            const std::string           text = ngosen::test::typeInApp(resources, makeField("dbus", true, "firefox"), {}, keys, std::vector<int>(keys.size(), 50));
+            const std::string           word = text.substr(0, text.find(' '));
+            check(word != "Việt" && text == word + " " + word + " ", "symbol macro: its text comes in the output charset as a word macro's", text);
+        }
+        {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("dbus", true, "firefox"), ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            app->focusNewFieldWith("x\u00a0", 30);
+            loop.pump(100);
+            for (const char c : std::string(">= ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            loop.pump(300);
+            check(app->text() == "x\u00a0≥ ", "symbol macro: a no-break space before it is a word start", app->text());
+        }
         Field password    = makeField("wayland", false);
         password.password = true;
         text              = typedSymbolKeys(password, ">= ");

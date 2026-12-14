@@ -65,6 +65,7 @@ namespace ngosen {
             lastBounceAt_ = now;
         } else {
             clearAllBuffers();
+            symbolRun_.clear();
             fieldBounces_         = 0;
             redrawBounces_        = 0;
             lastKeyLeftText_      = false;

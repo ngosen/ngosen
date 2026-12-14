@@ -1737,7 +1737,7 @@ namespace ngosen {
                 continue;
             keyEvent.accept();
             dropGuessRun();
-            performReplacement(oldPreBuffer_, run.substr(at), std::string(expansion.get()) + " ");
+            performReplacement(oldPreBuffer_, run.substr(at), spelledAtWordEnd(expansion.get()) + " ");
             NGOSEN_INFO("Commit: symbol macro");
             afterWordEnd_ = true;
             isPrevSpace_  = true;
@@ -1777,7 +1777,11 @@ namespace ngosen {
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;
         const std::string before = textBeforeCursor(s);
-        return isEndsWith(before, run) && (before.size() == run.size() || std::isspace(static_cast<unsigned char>(before[before.size() - run.size() - 1])) != 0);
+        if (!isEndsWith(before, run))
+            return false;
+        // Browsers report a space before the cursor as U+00A0.
+        const std::string ahead = before.substr(0, before.size() - run.size());
+        return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");
     }
 
     void TypingState::reset(bool isFocusOut) {

@@ -330,13 +330,10 @@ impl BambooEngine {
         if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
             return None;
         }
+        // A word typed right keeps its letters: only the word after it could tell `đất trung du`
+        // from `đất rung lên`.
         let (before, after) = if self.known(&self.preedit_text) || self.word_of(&keys).is_some() {
-            let shared = self.shared_split(&last, &keys)?;
-            let word_before = self.word_of(shared.0.as_deref()?)?;
-            match self.slip_split(&last, &keys) {
-                Some(moved) if !self.reads_better(&word_before, &keys, &moved.1) => moved,
-                _ => shared,
-            }
+            self.shared_split(&last, &keys)?
         } else {
             self.slip_split(&last, &keys)?
         };

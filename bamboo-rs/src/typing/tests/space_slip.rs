@@ -80,8 +80,8 @@ fn a_key_is_shared_only_when_the_next_word_reads_better_with_it() {
     assert_eq!(typed_with(&store, "ddaas trung leen "), "đất rung lên ");
     let mut t = moving_as_words_end(&store);
     let mut text = String::new();
-    type_all(&mut t, &mut text, "ddaas trung leen ");
-    assert_eq!(text, "đất rung lên ");
+    type_all(&mut t, &mut text, "ddaas trung du ");
+    assert_eq!(text, "đất trung du ");
 }
 
 #[test]

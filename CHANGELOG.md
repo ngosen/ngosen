@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Gõ tắt nay đặt được bằng ký hiệu trên bàn phím, như `>=` thành "≥", `+-` thành "±", `!=` thành "≠", cả khi thêm từ tệp. Ký hiệu chỉ chờ ghép gõ tắt khi bạn có gõ tắt bắt đầu bằng nó; gõ `a>=b` liền chữ vẫn giữ nguyên. ([#1384](https://github.com/ngosen/ngosen/pull/1384))
+- Gõ tắt nay đặt được bằng ký hiệu trên bàn phím, như `>=` thành "≥", `+-` thành "±", `!=` thành "≠", cả khi thêm từ tệp. Gõ tắt ký hiệu chỉ đổi khi đứng đầu chữ và có dấu cách ngay sau; gõ `a>=b` liền chữ hoặc gõ trong terminal vẫn giữ nguyên. ([#1384](https://github.com/ngosen/ngosen/pull/1384))
 - Gõ `xinhj` ra "xịnh" ngay từ lần đầu, không còn trả về phím như trước khi chữ chat này vào từ điển. (#1377)
 - Từ điển thêm 135 chữ hay gặp khi chat, trước đây gõ ra nguyên phím: kiểu nói (`gòi`, `chời`, `hèng`, `mềnh`,
   `ngừi`, `moá`), teencode (`zị`, `zậy`, `pạn`, `kím`) và vài chữ lóng (`sịp`, `zú`, `chừi`).

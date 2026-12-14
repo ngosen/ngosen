@@ -722,7 +722,7 @@ class MacroEditorPage(BaseEditorPage):
             bg_color.setAlpha(60)
             icon = QIcon.fromTheme("dialog-warning")
             tooltip = _(
-                "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with #, ; or -."
+                "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
             )
 
         for col in range(self.table.columnCount()):
@@ -791,7 +791,7 @@ class MacroEditorPage(BaseEditorPage):
             self.input_key.setStyleSheet("color: red;")
             self.input_key.setToolTip(
                 _(
-                    "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with #, ; or -."
+                    "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
                 )
             )
         else:

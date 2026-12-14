@@ -95,9 +95,9 @@ class MacroTableTest(unittest.TestCase):
         self.assertFalse(table.is_modified_from_default())
 
     def test_keys_hold_letters_digits_and_keyboard_symbols(self):
-        for key in ("vn2", "", ">=", "+-", "!=", "(>=)", "đt"):
+        for key in ("vn2", "", ">=", "+-", "!=", "->", "đt"):
             self.assertFalse(macros.is_invalid_key(key), key)
-        for key in ("v n", "a:b", "≥", "a\tb", "#todo", ";;", "->", "a>b", "vn.com", "@gm"):
+        for key in ("v n", "a:b", "≥", "a\tb", "#todo", ";;", "a>b", "vn.com", "@gm"):
             self.assertTrue(macros.is_invalid_key(key), key)
 
 

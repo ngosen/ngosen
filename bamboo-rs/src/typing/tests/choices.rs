@@ -168,3 +168,29 @@ fn keys_that_start_no_word_are_fixed_though_the_table_knows_them() {
     // A word in capitals may be an acronym.
     assert_eq!(field(&mut choosing(&store), "CSO "), "CSO ");
 }
+
+#[test]
+fn a_key_beside_one_the_touch_did_not_reach_is_offered_not_made() {
+    let dir = TempDir::new("choices-unreached");
+    let store = open(&dir.learned());
+    let mut t = choosing(&store);
+    let mut text = field(&mut t, "thaays ");
+    // n touched at its edge toward m and b: j is out of the touch's reach, yet được was meant.
+    for c in "dudownc ".chars() {
+        match c {
+            'n' => t.key_tapped(key_of(c), &[('m', 0.4), ('b', 0.2)]),
+            _ => t.key(key_of(c)),
+        };
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    }
+    assert_eq!(
+        text, "thấy dudownc ",
+        "the touch says n: never made unasked"
+    );
+    let words: Vec<String> = t.slip_choices().into_iter().map(|(_, new)| new).collect();
+    assert!(words.contains(&"được ".to_string()), "{words:?}");
+}

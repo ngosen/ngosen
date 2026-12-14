@@ -796,6 +796,22 @@ impl BambooEngine {
         words
     }
 
+    /// The words a key beside one typed would have typed where that key's touch did not reach the
+    /// other: `words_near` leaves them out, as the touch says another key was meant, but a finger
+    /// aimed at one key can land squarely on its neighbour (`dudownc` for được). Offered only.
+    pub(crate) fn unreached_words_near(&self, keys: &str) -> Vec<WordNear> {
+        let keys = keys.to_ascii_lowercase();
+        if self.taps.len() != keys.len() || self.english_words.contains(&keys) {
+            return Vec::new();
+        }
+        let slips = (one_slip_away(&keys, self.fix_marks).into_iter())
+            .filter(|(near, _)| {
+                swapped_at(keys.as_bytes(), near.as_bytes()).is_some_and(|i| self.taps[i].is_some())
+            })
+            .collect();
+        self.words_of(slips)
+    }
+
     /// The words keys swapped from `keys` would have typed, when `keys` start no Vietnamese
     /// syllable and are no English or kept word: for a word the table knows though no Vietnamese
     /// word is spelled so (`cso`, có with its tone key typed early), which the fixing of unknown

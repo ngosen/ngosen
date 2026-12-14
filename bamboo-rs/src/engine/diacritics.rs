@@ -784,6 +784,8 @@ pub struct Diacritics {
     /// Words keys swapped from the next word's would have typed, when those keys spell no
     /// Vietnamese word: the table may still know them.
     unspelled_near: Vec<WordNear>,
+    /// Words a key beside one typed would have typed where its touch did not reach: offered only.
+    unreached_near: Vec<WordNear>,
     /// Whether a slip left as typed offers the words it may be.
     choosing: bool,
     /// Those words for the last word committed, best first, and where that word is in the run.
@@ -1133,6 +1135,7 @@ impl Diacritics {
             slip_offer_margin: None,
             slip_near: Vec::new(),
             unspelled_near: Vec::new(),
+            unreached_near: Vec::new(),
             choosing: false,
             choices: Vec::new(),
             choice_at: 0,
@@ -1230,6 +1233,11 @@ impl Diacritics {
     /// The words keys swapped from the next word's would have typed, when those spell no word.
     pub(crate) fn set_unspelled_near(&mut self, words: Vec<WordNear>) {
         self.unspelled_near = words;
+    }
+
+    /// The words keys beside the next word's would have typed where their touches did not reach.
+    pub(crate) fn set_unreached_near(&mut self, words: Vec<WordNear>) {
+        self.unreached_near = words;
     }
 
     /// The table to search for syllables several keys away, while wide fixing is on.
@@ -2527,6 +2535,7 @@ impl Diacritics {
         // A word the table knows from keys no Vietnamese word starts with is weighed against
         // the words a swap of its keys types, as a slip into a known word is.
         let unspelled = std::mem::take(&mut self.unspelled_near);
+        let unreached = std::mem::take(&mut self.unreached_near);
         let unspelled_margin = (self.fix_margin)
             .filter(|_| keys.is_some() && near.is_some() && !unspelled.is_empty())
             .filter(|_| !slipped && !mark_key_apart && !run.learned_only(word));
@@ -2563,7 +2572,13 @@ impl Diacritics {
                             })
                         });
                 if self.choosing && run.last_fix() != run.len().checked_sub(1) {
-                    unsure = Some((words, run.len() - 1));
+                    let mut offered = words;
+                    for far in unreached {
+                        if !offered.iter().any(|w| w.word == far.word) {
+                            offered.push(far);
+                        }
+                    }
+                    unsure = Some((offered, run.len() - 1));
                 }
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.

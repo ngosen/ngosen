@@ -1693,6 +1693,7 @@ impl BambooEngine {
                     d.set_slip_near(self.touched_words_near(letters));
                 }
                 if typed {
+                    d.set_unreached_near(self.unreached_words_near(letters));
                     d.set_unspelled_near(self.unspelled_words_near(letters));
                 }
                 d.committed(&s, &keys, typed, &near, marks);

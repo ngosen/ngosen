@@ -35,6 +35,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trên điện thoại, chạm hẳn vào phím bên cạnh phím định bấm, như `dudownc` (n thay cho j), nay đưa `được` lên
+  thanh gợi ý thay vì không gợi ý gì; chữ vẫn không bị tự đổi.
 - Chữ gõ phím dấu sớm mà bảng sửa lỗi lại coi là chữ có thật, như `cso`, nay được sửa thành `có` (cả `Cso` đầu câu
   thành `Có`); chữ tiếng Anh như `bro` và chữ viết hoa toàn bộ như `CSO` vẫn giữ nguyên.
 - Trong Hylki trên GNOME (IBus), gõ `ddaafu` nay ra `đầu` ngay cả khi chữ ký bên dưới con trỏ có chữ `d`. (ngosen/ibus-ngosen#248)

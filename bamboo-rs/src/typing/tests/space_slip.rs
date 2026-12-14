@@ -455,14 +455,11 @@ fn a_word_that_only_lacks_a_mark_keeps_its_first_key() {
     let dir = TempDir::new("slip-unmarked");
     let store = open(&dir.learned());
     // Both words stay as typed, as with no move.
-    for keys in ["hieeu rooi "] {
-        assert_eq!(typed_with(&store, keys), keys);
-        let mut t = fixing(&store);
-        t.engine.space_slip.at_once = false;
-        let mut text = String::new();
-        type_all(&mut t, &mut text, keys);
-        assert_eq!(text, keys);
-    }
+    assert_eq!(typed_with(&store, "hieeu rooi "), "hieeu rooi ");
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu rooi ");
+    assert_eq!(text, "hieeu rooi ");
 }
 
 #[test]

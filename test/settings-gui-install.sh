@@ -14,6 +14,9 @@ gui=$(find "$dest" -type d -path '*/fcitx5-ngosen/settings-gui' | head -1)
     echo "settings-gui not installed" >&2
     exit 1
 }
+# The commands must run with the Python CMake was told to use, else the system one.
+want=$(sed -n 's/^NGOSEN_PYTHON:FILEPATH=//p' "$build/CMakeCache.txt")
+[ -z "$want" ] && [ -x /usr/bin/python3 ] && want=/usr/bin/python3
 fail=0
 for f in "$src"/settings-gui/*.py; do
     name=$(basename "$f")
@@ -33,11 +36,10 @@ for cmd in fcitx5-ngosen-settings ngosen-check ngosen-save-log ngosen-toggle; do
     # Run with a named Python, not the first python3 in PATH, which may lack python-dbus.
     python=$(sed -n 's/^exec "\([^"]*\)" "[^"]*".*/\1/p' "$launcher")
     script=$(sed -n 's/^exec "[^"]*" "\([^"]*\)".*/\1/p' "$launcher")
-    case $python in */python*) ;; *) python= ;; esac
-    [ -n "$python" ] && [ -x "$python" ] || {
-        echo "bin/$cmd runs no Python: ${python:-none}" >&2
+    if [ -n "$want" ] && [ "$python" != "$want" ] || [ ! -x "$python" ]; then
+        echo "bin/$cmd runs ${python:-no Python}, not ${want:-an executable Python}" >&2
         fail=1
-    }
+    fi
     [ -f "$dest$script" ] || {
         echo "bin/$cmd runs a missing script: ${script:-none}" >&2
         fail=1

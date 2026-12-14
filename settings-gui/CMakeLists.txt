@@ -2,12 +2,15 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 # The commands run with the system Python, which the distribution's python-dbus and Qt or GTK
 # bindings are built for, not whichever python3 comes first in PATH (#1360).
-if(EXISTS /usr/bin/python3)
-    set(NGOSEN_PYTHON_DEFAULT /usr/bin/python3)
+set(NGOSEN_PYTHON "" CACHE FILEPATH
+    "Python the installed commands run with; empty for /usr/bin/python3, or the one CMake finds")
+if(NGOSEN_PYTHON)
+    set(NGOSEN_RUN_PYTHON "${NGOSEN_PYTHON}")
+elseif(EXISTS /usr/bin/python3)
+    set(NGOSEN_RUN_PYTHON /usr/bin/python3)
 else()
-    set(NGOSEN_PYTHON_DEFAULT "${Python3_EXECUTABLE}")
+    set(NGOSEN_RUN_PYTHON "${Python3_EXECUTABLE}")
 endif()
-set(NGOSEN_PYTHON "${NGOSEN_PYTHON_DEFAULT}" CACHE FILEPATH "Python the installed commands run with")
 
 set(SETTINGS_GUI_INSTALL_DIR "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/settings-gui")
 set(SETTINGS_GUI_FULL_PATH "${CMAKE_INSTALL_FULL_DATADIR}/${PROJECT_NAME}/settings-gui")
@@ -41,7 +44,7 @@ set(LAUNCHER_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/fcitx5-ngosen-settings")
 
 file(WRITE "${LAUNCHER_SCRIPT}"
 "#!/bin/sh
-exec \"${NGOSEN_PYTHON}\" \"${SETTINGS_GUI_FULL_PATH}/main.py\" \"$@\"
+exec \"${NGOSEN_RUN_PYTHON}\" \"${SETTINGS_GUI_FULL_PATH}/main.py\" \"$@\"
 ")
 
 install(PROGRAMS "${LAUNCHER_SCRIPT}"
@@ -51,7 +54,7 @@ set(SAVE_LOG_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/ngosen-save-log")
 
 file(WRITE "${SAVE_LOG_SCRIPT}"
 "#!/bin/sh
-exec \"${NGOSEN_PYTHON}\" \"${SETTINGS_GUI_FULL_PATH}/save_log.py\" \"$@\"
+exec \"${NGOSEN_RUN_PYTHON}\" \"${SETTINGS_GUI_FULL_PATH}/save_log.py\" \"$@\"
 ")
 
 install(PROGRAMS "${SAVE_LOG_SCRIPT}"
@@ -61,7 +64,7 @@ set(CHECK_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/ngosen-check")
 
 file(WRITE "${CHECK_SCRIPT}"
 "#!/bin/sh
-exec \"${NGOSEN_PYTHON}\" \"${SETTINGS_GUI_FULL_PATH}/check.py\" \"$@\"
+exec \"${NGOSEN_RUN_PYTHON}\" \"${SETTINGS_GUI_FULL_PATH}/check.py\" \"$@\"
 ")
 
 install(PROGRAMS "${CHECK_SCRIPT}"
@@ -71,7 +74,7 @@ set(TOGGLE_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/ngosen-toggle")
 
 file(WRITE "${TOGGLE_SCRIPT}"
 "#!/bin/sh
-exec \"${NGOSEN_PYTHON}\" \"${SETTINGS_GUI_FULL_PATH}/toggle.py\" \"$@\"
+exec \"${NGOSEN_RUN_PYTHON}\" \"${SETTINGS_GUI_FULL_PATH}/toggle.py\" \"$@\"
 ")
 
 install(PROGRAMS "${TOGGLE_SCRIPT}"

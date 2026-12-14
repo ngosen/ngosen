@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.16.0
+Version:        1.17.0
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Mon Dec 14 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.17.0-1
+- Typo correction now fixes a space pressed one key early or late when typing Telex: truowc sddi gives trước đi, lamfv ieecj gives làm việc, and Backspace right after puts both words back (#1363, #1365, #1368, #1378). A macro key can be keyboard symbols, such as >= for ≥; it is replaced when typed at the start of a word and followed by Space, in fields that report their text (#1384, #1385). The dictionary adds 135 common chat words (#1376), xịnh (#1377) and duẩn (#1380). The Learn from what you type switch works on its own, with tone prediction and typo correction both off (#1375). Typo fixes: a mark key typed early in a known word, as cso for có (#1387); a key next to the mark key, as huowang for hướng (#1381); syllables the dictionary lacks, such as choét, are offered in the suggestion bar (#1362, #1364); marks typed by the keys are kept when fixing a slip (#1361); on a phone, a key that lands fully on its neighbour offers the word in the suggestion bar, as dudownc for được (#1388). In Hylki on GNOME (IBus), ddaafu gives đầu (#1386). In Firefox, typing two keys at once in Sen mode no longer garbles the word (#1366). The command line tools and the settings window run on the system Python, so another Python first in PATH no longer breaks them (#1382).
+
 * Sun Dec 13 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.16.0-1
 - The Macros page can import macro files from Unikey, EVKey, and ibus-bamboo and save files all three can open. Imports keep your existing expansions unless you choose “Use the File's Text”. Undo restores the previous list (#1321). The Macros page now lists built-in chat shortcuts alongside your own macros and lets you enable or disable each shortcut. There are 13 new chat shortcuts (#1315, #1316). Backspace immediately after a space still restores what you typed. The shortcut remains enabled for next time (#1313). Typing a shortcut in lowercase preserves the capitalization of its saved expansion (#1340). An experimental Telex option can correct words with two or three keystrokes that hit neighboring keys. It is off by default and can be enabled on the Word guessing page (#1328, #1335, #1344). Word suggestions work again when tone prediction is off and typo correction is on (#1331). With the chat shortcut đky disabled, typing ddky in Telex now produces đky (#1334). Periods and commas can trigger typo correction and word splitting. Enter can do the same in Preedit mode and in supported fields in Gõ Sen mode (#1322, #1327). In Gõ Sen mode, expanding a shortcut before Enter in LibreOffice Calc no longer moves down two cells. SDL games on X11 now receive Enter when a shortcut would otherwise need to erase the typed text to expand (#1324). On GNOME Wayland, switching away from the Froala editor in Chrome no longer leaves all text underlined in the next app (#1318).
 

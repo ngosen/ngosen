@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.17.0-1] — 14/12/2026
+Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).
+Tải ở [ngosen-1.17.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.17.0-1).
+
 ### Thêm
 
 - Gõ tắt nay đặt được bằng ký hiệu trên bàn phím, như `>=` thành "≥", `+-` thành "±", `!=` thành "≠", cả khi thêm từ tệp. Gõ tắt ký hiệu đổi khi đứng đầu chữ và có dấu cách ngay sau, ở những app Ngó Sen đọc được chữ trong ô (hầu hết app); gõ `a>=b` liền chữ, gõ trong terminal hay ô mật khẩu vẫn giữ nguyên. ([#1384](https://github.com/ngosen/ngosen/pull/1384))

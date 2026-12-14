@@ -12,6 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Gõ `xinhj` ra "xịnh" ngay từ lần đầu, không còn trả về phím như trước khi chữ chat này vào từ điển. (#1377)
 - Sửa chữ gõ sai sửa được dấu cách bấm lệch một phím khi gõ Telex: bấm cách sớm làm phím dấu lọt sang chữ sau
   (`truowc sddi` thành "trước đi", `nguoif wddi` thành "người đi"), bấm trễ làm phím đầu của chữ sau dính vào chữ
   trước (`lamfv ieecj` thành "làm việc"). Chữ đổi khi gõ xong chữ sau, và chỉ khi dời phím làm cả hai thành chữ; gõ

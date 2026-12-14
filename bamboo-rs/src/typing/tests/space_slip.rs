@@ -74,6 +74,34 @@ fn a_key_that_starts_a_word_is_shared_with_the_word_left_wrong() {
 }
 
 #[test]
+fn a_key_is_shared_only_when_the_next_word_reads_better_with_it() {
+    let dir = TempDir::new("slip-share-weigh");
+    let store = open(&dir.learned());
+    assert_eq!(typed_with(&store, "ddaas trung leen "), "đất rung lên ");
+    let mut t = moving_as_words_end(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "ddaas trung leen ");
+    assert_eq!(text, "đất rung lên ");
+}
+
+#[test]
+fn a_shared_word_the_field_did_not_take_is_not_learned() {
+    let dir = TempDir::new("slip-share-learn");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = fixing(&store);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "hieeu rooif");
+    t.key(Key::Char('.'));
+    text += &t.take_commit();
+    assert!(t.take_change().is_some());
+    t.edit_dropped();
+    store.save_and_wait().unwrap();
+    let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
+    assert!(!kept.contains("rồi"), "{kept:?}");
+}
+
+#[test]
 fn backspace_after_a_shared_key_leaves_it_to_the_word_before() {
     let dir = TempDir::new("slip-share-undo");
     let store = open(&dir.learned());

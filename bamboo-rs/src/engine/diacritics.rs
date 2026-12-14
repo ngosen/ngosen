@@ -1624,6 +1624,20 @@ impl Diacritics {
         shows_keys_at(share, keys, showing)
     }
 
+    /// How likely `word` is after the words the run shows, with `before` in place of the last:
+    /// for two words that could follow the same one.
+    pub(crate) fn weight_after(&self, before: &str, word: &str) -> f64 {
+        let dictionary = lock(&self.dictionary);
+        let growths = self
+            .growths
+            .get_or_init(|| shared_completer(dictionary.table()));
+        let shown = self.shown_before();
+        let mut context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        context.pop();
+        context.push(before);
+        growths.exact_word_weight(dictionary.table(), None, &context, word)
+    }
+
     /// How likely each key tried is after the words the run shows, by the words it grows into or
     /// the word it ends, with what was learned when `learned` says so; 0 for None. All are weighed
     /// on one snapshot, so they compare. All are 0 when Space ends a bare word Đoán dấu may mark,

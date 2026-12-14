@@ -257,6 +257,12 @@ impl BambooEngine {
         }
         let word = self.word_of(&keys)?;
         let typed_before = self.last_shown()?;
+        // The word typed after the key stays as typed when the lists keep it apart.
+        if self.listed_apart(&keys[1..])
+            || !self.reads_better(typed_before.trim_end(), &keys, &keys[1..])
+        {
+            return None;
+        }
         let dry = Dry::enter();
         let mut plain = self.clone();
         plain.space_slip.busy = true;
@@ -268,16 +274,16 @@ impl BambooEngine {
         let mut shared = self.clone();
         shared.space_slip.busy = true;
         shared.drop_word_being_typed();
+        // Not learned until the field shows it.
+        shared.diacritics_mut()?.not_sure_of_next(1);
         for c in keys.chars() {
             shared.handle_key_event(c as u32, 0);
         }
         let used = shared.handle_key_event(key_val, state);
         let commit = shared.commit_text.clone();
-        if commit
-            .trim_end_matches(|c: char| !c.is_alphabetic())
-            .to_lowercase()
-            != word
-        {
+        let shared_word = commit.trim_end_matches(|c: char| !c.is_alphabetic());
+        let expanded = shared.last_commit_macro || shared.last_commit_abbreviation;
+        if expanded || shared_word.to_lowercase() != word {
             return None;
         }
         let as_typed = plain.commit_text;
@@ -312,7 +318,12 @@ impl BambooEngine {
             return None;
         }
         let (before, after) = if self.known(&self.preedit_text) || self.word_of(&keys).is_some() {
-            self.shared_split(&last, &keys)?
+            let shared = self.shared_split(&last, &keys)?;
+            let word_before = self.word_of(shared.0.as_deref()?)?;
+            match self.slip_split(&last, &keys) {
+                Some(moved) if !self.reads_better(&word_before, &keys, &moved.1) => moved,
+                _ => shared,
+            }
         } else {
             self.slip_split(&last, &keys)?
         };
@@ -437,6 +448,19 @@ impl BambooEngine {
         });
         let fit = fits.next()?;
         fits.next().is_none().then_some(fit)
+    }
+
+    /// Whether the word `keys` type reads better after `before` than the one `rest` types alone,
+    /// when that is a word too.
+    fn reads_better(&self, before: &str, keys: &str, rest: &str) -> bool {
+        let (Some(word), Some(d)) = (self.word_of(keys), self.diacritics.as_ref()) else {
+            return false;
+        };
+        let Some(alone) = self.word_of(rest) else {
+            return true;
+        };
+        let before = before.to_lowercase();
+        d.weight_after(&before, &word) > d.weight_after(&before, &alone)
     }
 
     /// `truowc sau `: the word before was left wrong and takes the first key of the word after

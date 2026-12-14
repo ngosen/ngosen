@@ -985,6 +985,17 @@ fn offers_words_and_picks_one() {
 }
 
 #[test]
+fn a_rare_foreign_word_is_not_offered_for_a_vietnamese_one() {
+    let dir = TempDir::new("no-lama");
+    let store = open(&dir.learned());
+    for keys in ["lam", "toi lam"] {
+        let mut t = suggesting(&store);
+        field(&mut t, keys);
+        assert!(!t.suggestions().contains(&"lama".to_string()), "{keys}");
+    }
+}
+
+#[test]
 fn backspace_right_after_a_pick_brings_back_what_was_typed() {
     let dir = TempDir::new("take-back");
     let store = open(&dir.learned());

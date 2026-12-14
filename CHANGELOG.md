@@ -34,6 +34,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Gõ `duaanr` ra "duẩn" (như Lê Duẩn), không còn trả về phím vì từ điển thiếu chữ này. ([#1380](https://github.com/ngosen/ngosen/pull/1380))
 - Chạm nhầm phím cạnh phím dấu giữa chữ, như `huowang` (a thay cho s), nay ra `hướng` thay vì tách thành `huơ ang`
   ([#1381](https://github.com/ngosen/ngosen/pull/1381)).
 - Chữ từ điển chưa có mà lúc gõ vẫn hiện đủ dấu rồi trả về phím khi bấm cách, như `cụa`, `hơm`, nay cũng được đưa lên

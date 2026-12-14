@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Từ điển thêm 135 chữ hay gặp khi chat, trước đây gõ ra nguyên phím: kiểu nói (`gòi`, `chời`, `hèng`, `mềnh`,
+  `ngừi`, `moá`), teencode (`zị`, `zậy`, `pạn`, `kím`) và vài chữ lóng (`sịp`, `zú`, `chừi`).
+  ([#1376](https://github.com/ngosen/ngosen/pull/1376))
 - Sửa chữ gõ sai sửa được dấu cách bấm lệch một phím khi gõ Telex: bấm cách sớm làm phím dấu lọt sang chữ sau
   (`truowc sddi` thành "trước đi", `nguoif wddi` thành "người đi"), bấm trễ làm phím đầu của chữ sau dính vào chữ
   trước (`lamfv ieecj` thành "làm việc"). Chữ đổi khi gõ xong chữ sau, và chỉ khi dời phím làm cả hai thành chữ; gõ

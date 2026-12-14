@@ -2130,7 +2130,7 @@ fn test_teencode_leaves_english_loanwords_and_tangles() {
 #[test]
 fn test_teencode_off_shows_the_keys() {
     let mut e = teencode_engine(false);
-    for keys in ["zaayj", "fair", "was", "nhuwgx"] {
+    for keys in ["zuwowngf", "fair", "was", "nhuwgx"] {
         assert_eq!(commit_of(&mut e, keys), format!("{keys} "), "{keys}");
     }
 }
@@ -5608,7 +5608,7 @@ fn a_learned_slip_that_is_no_syllable_stays_out_of_the_box() {
 
 #[test]
 fn a_learned_syllable_the_list_lacks_is_offered() {
-    for (keys, word, start) in [("zaayj", "zậy", "za"), ("toej", "toẹ", "to")] {
+    for (keys, word, start) in [("zuwowngf", "zường", "zư"), ("toej", "toẹ", "to")] {
         let dictionary = real_dictionary();
         let shown = |dictionary: &_| box_after(dictionary, start).contains(&word.to_string());
         learn_by_typing(

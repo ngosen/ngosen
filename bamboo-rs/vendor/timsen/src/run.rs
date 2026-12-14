@@ -326,6 +326,31 @@ impl<'t> Run<'t> {
         nearby: &[Nearby<'_>],
         margin: f64,
     ) -> Option<Fix> {
+        self.push_slip_cased(syllable, raw, nearby, margin, false)
+    }
+
+    /// [`Run::push_slip`] for a word the table knows though its keys spell no word of the
+    /// language, such as `cso` for `có` with the tone key typed early. A capital that starts it
+    /// marks no name, as a keyboard capitalizes the first word: `Cso` is fixed to `Có`. A word in
+    /// capitals, or with one inside, is still left as typed.
+    pub fn push_misspelled(
+        &mut self,
+        syllable: &str,
+        raw: Option<&str>,
+        nearby: &[Nearby<'_>],
+        margin: f64,
+    ) -> Option<Fix> {
+        self.push_slip_cased(syllable, raw, nearby, margin, true)
+    }
+
+    fn push_slip_cased(
+        &mut self,
+        syllable: &str,
+        raw: Option<&str>,
+        nearby: &[Nearby<'_>],
+        margin: f64,
+        capital_first: bool,
+    ) -> Option<Fix> {
         match raw {
             Some(raw) => self.push_either(syllable, raw),
             None => self.push(syllable),
@@ -333,7 +358,9 @@ impl<'t> Run<'t> {
         let at = self.shown.len() - 1;
         if self.fix_margin.is_none()
             || self.fixed[at].is_some()
-            || syllable.chars().any(char::is_uppercase)
+            || (syllable.chars())
+                .skip(usize::from(capital_first))
+                .any(char::is_uppercase)
         {
             return None;
         }
@@ -699,6 +726,12 @@ impl<'t> Run<'t> {
         &self.shown
     }
 
+    /// The words carried from the run before as context, which `shown` leaves out: empty for a
+    /// run that `Run::new` started.
+    pub fn context(&self) -> &[String] {
+        &self.context
+    }
+
     /// The change that brings the field to the best guess, or `None` when it already shows it.
     /// `ended` says whether the run is over, as for [`Typing::finish`].
     pub fn change(&self, ended: bool, reach: Reach, style: ToneStyle) -> Option<Change> {
@@ -1022,6 +1055,8 @@ mod tests {
             run.push(w);
         }
         let next = run.next(Typing::new(&t));
+        assert_eq!(next.context(), ["co", "go"]);
+        assert!(run.context().is_empty());
         let mut guessed = Typing::new(&t);
         guessed.push("co");
         guessed.push("go");
@@ -1884,6 +1919,32 @@ mod tests {
         type_words(&mut run, &["cái"], Reach::LastWord);
         assert_eq!(type_slip(&mut run, "Bạn", &[("bàn", 1.0)], 4.0), None);
         assert_eq!(run.shown(), strings(&["cái", "Bạn"]), "may be a name");
+    }
+
+    #[test]
+    fn a_misspelled_word_with_a_capital_first_is_fixed_in_its_case() {
+        let t = table();
+        let misspelled = |word: &str| {
+            let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+            type_words(&mut run, &["cái"], Reach::LastWord);
+            let nearby = [Nearby {
+                word: "bàn",
+                cost: 1.0,
+                keep_bonus: 0.0,
+                later_bonus: 0.0,
+            }];
+            run.push_misspelled(word, None, &nearby, 4.0);
+            if let Some(c) = run.change(false, Reach::LastWord, ToneStyle::New) {
+                assert!(run.apply(&c));
+            }
+            run.shown()[1].clone()
+        };
+        // Keys that spell no word mark no name: a keyboard capitalized the first.
+        assert_eq!(misspelled("Bạn"), "Bàn");
+        assert_eq!(misspelled("bạn"), "bàn");
+        // Capitals throughout or inside the word are still left as typed.
+        assert_eq!(misspelled("BẠN"), "BẠN");
+        assert_eq!(misspelled("bẠn"), "bẠn");
     }
 
     #[test]

@@ -147,8 +147,9 @@ See [CHANGELOG.md](CHANGELOG.md) for details of each version.
 
 ### What word guessing learns
 
-While Đoán dấu or Fix mistyped words is on, Ngó Sen learns from what you type. Learning is on by default,
-and the first time it learns, a desktop notification says so once.
+Ngó Sen learns from what you type, even with both Đoán dấu and Fix mistyped words off; it then changes no
+word and only learns, so guesses fit better once you turn them on. Learning is on by default, and the first
+time it learns, a desktop notification says so once.
 
 - What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
   put back as typed with Backspace as many times as set (twice by default) after a wrong guess (the count
@@ -172,7 +173,7 @@ and the first time it learns, a desktop notification says so once.
 - Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
   not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
   (below) are learned in a terminal with the slip fix switch on the "Gõ tắt" page instead. Nothing in Off
-  mode, with both Đoán dấu and Fix mistyped words off, or with learning off.
+  mode or with learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
   when there is something new and when fcitx5 quits. Nothing is sent anywhere.
 - Used lately: so the suggestion box can offer the words you used lately first, Ngó Sen also notes when

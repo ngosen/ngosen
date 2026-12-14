@@ -10,12 +10,44 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thêm
+
+- Gõ tắt nay đặt được bằng ký hiệu trên bàn phím, như `>=` thành "≥", `+-` thành "±", `!=` thành "≠", cả khi thêm từ tệp. Gõ tắt ký hiệu đổi khi đứng đầu chữ và có dấu cách ngay sau, ở những app Ngó Sen đọc được chữ trong ô (hầu hết app); gõ `a>=b` liền chữ, gõ trong terminal hay ô mật khẩu vẫn giữ nguyên. ([#1384](https://github.com/ngosen/ngosen/pull/1384))
+- Gõ `xinhj` ra "xịnh" ngay từ lần đầu, không còn trả về phím như trước khi chữ chat này vào từ điển. (#1377)
+- Từ điển thêm 135 chữ hay gặp khi chat, trước đây gõ ra nguyên phím: kiểu nói (`gòi`, `chời`, `hèng`, `mềnh`,
+  `ngừi`, `moá`), teencode (`zị`, `zậy`, `pạn`, `kím`) và vài chữ lóng (`sịp`, `zú`, `chừi`).
+  ([#1376](https://github.com/ngosen/ngosen/pull/1376))
+- Sửa chữ gõ sai sửa được dấu cách bấm lệch một phím khi gõ Telex: bấm cách sớm làm phím dấu lọt sang chữ sau
+  (`truowc sddi` thành "trước đi", `nguoif wddi` thành "người đi"), bấm trễ làm phím đầu của chữ sau dính vào chữ
+  trước (`lamfv ieecj` thành "làm việc"). Chữ đổi khi gõ xong chữ sau, và chỉ khi dời phím làm cả hai thành chữ; gõ
+  không dấu như `biet sao` vẫn giữ nguyên. Bấm Backspace ngay sau đó thì cả hai chữ về như đã gõ. (#1363)
+- Trên Wayland, phím dấu hoặc phụ âm cuối gõ ngay sau dấu cách giờ về chữ trước liền, không chờ chữ sau:
+  `dduowc j` thành "được ". Phím mở đầu một chữ Viết tắt chat (s, c, m, n, t với bảng có sẵn) vẫn chờ chữ sau,
+  X11 và GNOME cũng vậy. Bấm Backspace ngay sau đó thì phím về chỗ đã gõ. (#1365)
+- Chữ trước dấu cách còn thiếu dấu mà chữ đầu của chữ sau là phím dấu hoặc phụ âm cuối thì cả hai chữ đều được:
+  `hieeu rooif` thành "hiểu rồi", `truowc sao` thành "trước sao", không còn "hiểu ồi" hay "trước ao". (#1368)
+
+### Thay đổi
+
+- Công tắc **Học từ chữ bạn gõ** nay chạy riêng: tắt cả Đoán dấu lẫn Sửa chữ gõ sai thì Ngó Sen vẫn học chữ có
+  dấu bạn gõ, chỉ không đổi chữ nào và không tự thay chữ đã học. Ai chưa từng nhận thông báo học chữ sẽ được báo
+  một lần khi bắt đầu học; muốn thôi thì tắt công tắc này ở trang Đoán chữ. (#1375)
+
 ### Sửa
 
+- Trên điện thoại, chạm hẳn vào phím bên cạnh phím định bấm, như `dudownc` (n thay cho j), nay đưa `được` lên
+  thanh gợi ý thay vì không gợi ý gì; chữ vẫn không bị tự đổi.
+- Chữ gõ phím dấu sớm mà bảng sửa lỗi lại coi là chữ có thật, như `cso`, nay được sửa thành `có` (cả `Cso` đầu câu
+  thành `Có`); chữ tiếng Anh như `bro` và chữ viết hoa toàn bộ như `CSO` vẫn giữ nguyên.
+- Trong Hylki trên GNOME (IBus), gõ `ddaafu` nay ra `đầu` ngay cả khi chữ ký bên dưới con trỏ có chữ `d`. (ngosen/ibus-ngosen#248)
+- `ngosen-check`, `ngosen-save-log`, `ngosen-toggle` và cửa sổ cài đặt nay chạy bằng Python của hệ thống, không còn lỗi `No module named 'dbus'` khi máy có Python khác (như của Homebrew) đứng trước trong `PATH`. ([#1382](https://github.com/ngosen/ngosen/pull/1382))
+- Gõ `duaanr` ra "duẩn" (như Lê Duẩn), không còn trả về phím vì từ điển thiếu chữ này. ([#1380](https://github.com/ngosen/ngosen/pull/1380))
+- Chạm nhầm phím cạnh phím dấu giữa chữ, như `huowang` (a thay cho s), nay ra `hướng` thay vì tách thành `huơ ang`
+  ([#1381](https://github.com/ngosen/ngosen/pull/1381)).
 - Chữ từ điển chưa có mà lúc gõ vẫn hiện đủ dấu rồi trả về phím khi bấm cách, như `cụa`, `hơm`, nay cũng được đưa lên
   thanh gợi ý để chọn ([#1364](https://github.com/ngosen/ngosen/pull/1364)).
-- Chữ đúng luật ghép vần mà từ điển chưa có, như `xịnh`, nay gõ được: ô chữ vẫn giữ `xinhj`, thanh gợi ý đưa ra
-  `xịnh`; chọn một lần thì bàn phím nhớ và lần sau tự thêm dấu
+- Chữ đúng luật ghép vần mà từ điển chưa có, như `choét`, nay gõ được: ô chữ vẫn giữ `choets`, thanh gợi ý đưa ra
+  `choét`; chọn một lần thì bàn phím nhớ và lần sau tự thêm dấu
   ([#1362](https://github.com/ngosen/ngosen/pull/1362)).
 - Khi Đoán dấu không thêm dấu, chữ gõ lệch được sửa giữ lại dấu mà chính các phím gõ ra: `ueng` chạm sát `r` thành
   `ủng` (không còn ra `ung`), `khoong` gõ lệch thành `không` thay vì `khong`
@@ -28,6 +60,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   ([#1357](https://github.com/ngosen/ngosen/pull/1357)).
 - README và trang Gợi ý chữ trong cửa sổ cài đặt ghi đúng là Gợi ý chữ chạy khi bật Đoán dấu hoặc Sửa chữ gõ sai,
   thay vì chỉ ghi "cần bật Đoán dấu". (#1353)
+- Gõ Sen trong Firefox không còn làm hỏng chữ khi bấm dồn hai phím: ở khung trả lời của voz.vn, gõ `bieenr` nhanh
+  từng ra `bển n` thay vì `biển`. Firefox có thể xoá chữ trước khi phím vừa gõ tới ô, nên Ngó Sen nay dùng Backspace
+  thay vì xoá theo bản chữ Firefox báo trễ. (#1366)
 
 ## [1.16.0-1] — 13/12/2026
 Thêm và lưu gõ tắt qua tệp dùng chung với Unikey, EVKey và ibus-bamboo (#1321), gộp chữ viết tắt khi chat vào bảng Gõ tắt (#1315), thêm 13 chữ viết tắt khi chat (#1316), giữ chữ hoa đã lưu khi gõ tắt bằng chữ thường (#1340), sửa chữ khi gõ dấu câu (#1322) và khôi phục gợi ý chữ khi tắt Đoán dấu nhưng vẫn bật Sửa chữ gõ sai (#1331).

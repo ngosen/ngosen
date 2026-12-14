@@ -630,6 +630,11 @@ namespace ngosen {
         }
     }
 
+    bool TypingState::isAddressBar(const Surrounding& s) const {
+        const Field field = host_->field();
+        return field.url || (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(s));
+    }
+
     // A plain word after the cursor must keep the split, so the tail needs what only an address holds.
     bool TypingState::cursorIsBeforeAutofill(const Surrounding& s) {
         return textAfterCursorLooksLikeUrl(s) && s.text().find_first_of("./:", textBeforeCursor(s).size()) != std::string::npos;
@@ -779,7 +784,7 @@ namespace ngosen {
             fails.emplace_back("Backspace in this word");
         if (surroundingUntrusted())
             fails.emplace_back("marked untrusted");
-        if (field.url || (ngosen::hidesAddressBarFlag(field) && textAfterCursorLooksLikeUrl(surrounding)))
+        if (isAddressBar(surrounding))
             fails.emplace_back("address bar");
         // A field the deletion empties can leave focus before the commit lands, and fcitx5 drops commits
         // without focus (Zed, #93); the backspace path waits for focus to come back.
@@ -868,6 +873,9 @@ namespace ngosen {
             return false;
         // A copy one key late still shows this word before the cursor (ngosen/ibus-ngosen#248).
         if (wordStateShownBy(s, 0) >= 0)
+            return false;
+        // Before any report has shown this word, a copy one key behind its first letter ends where it starts.
+        if (wordStatesKept_ && reportedWordState_ < 0 && !endsInWordChar(before))
             return false;
         const std::string prefix = oldPreBuffer_.substr(0, oldPreBuffer_.size() - deletedPart.size());
         return countSurroundingDeletion(before, prefix, deletedPart, earlierWordsBeforeReplacement()).match == SurroundingDeletion::Match::None;
@@ -1025,7 +1033,9 @@ namespace ngosen {
                     notePath("surrounding", "the field reports this word");
                     return true;
                 }
-                if (sinceFocus_.lastPath == "surrounding" && ngosen::takesDeletionOnStaleCopy(host_->field()) && onlyStaleCopy(fails)) {
+                // A copy may lag our own deletion, but not a letter the deletion could overtake.
+                const bool letterUnshown = passedLetter_ && !passedLetter_->shown && ngosen::deletionOvertakesPassedKey(host_->field());
+                if (sinceFocus_.lastPath == "surrounding" && ngosen::takesDeletionOnStaleCopy(host_->field()) && onlyStaleCopy(fails) && !letterUnshown) {
                     NGOSEN_INFO("Delete through the surrounding text again though the copy lags: " + joined(fails));
                     notePath("surrounding", "again though the copy lags: " + joined(fails));
                     return true;

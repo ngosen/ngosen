@@ -240,6 +240,19 @@ impl<'t> Personal<'t> {
         Some(self.rebuilt(|ids, c| (!ids.contains(&gone)).then_some(c), other))
     }
 
+    /// How many times `word` was learned alone, whether the table has it or not.
+    pub fn learned_count(&self, word: &str) -> u64 {
+        let word = tone::stored_spelling(word);
+        let mut offered = self
+            .table
+            .options(&tone::strip(&word))
+            .into_iter()
+            .flatten();
+        (offered.find(|&id| self.table.word(id) == word))
+            .or_else(|| self.new_id(&word))
+            .map_or(0, |id| self.learned(id))
+    }
+
     /// The learned words the table lacks, with how many times each was learned, by spelling.
     pub fn new_words(&self) -> Vec<(&str, u64)> {
         let mut words: Vec<(&str, u64)> = (self.new_words.iter())
@@ -714,6 +727,21 @@ mod tests {
     fn learn(p: &mut Personal, text: &str) {
         let run: Vec<Option<&str>> = text.split(' ').map(Some).collect();
         p.learn(&run);
+    }
+
+    #[test]
+    fn counts_a_learned_word_the_table_has_or_lacks() {
+        let t = table();
+        let mut p = Personal::new(&t);
+        assert!(p.knows("gõ"), "a word the table has");
+        assert_eq!(p.learned_count("gõ"), 0);
+        learn(&mut p, "gõ");
+        learn(&mut p, "gõ sen");
+        assert_eq!(p.learned_count("gõ"), 2);
+        learn(&mut p, "ngó sen");
+        assert_eq!(p.learned_count("ngó"), 1);
+        learn(&mut p, "hoà");
+        assert_eq!(p.learned_count("hòa"), 1, "in either tone place");
     }
 
     #[test]

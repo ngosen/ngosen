@@ -50,6 +50,8 @@ class MessageBar(QFrame):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 6, 6, 6)
         self.label = MessageLabel()
+        # Messages quote what users typed, such as a macro key `<br>`.
+        self.label.setTextFormat(Qt.PlainText)
         layout.addWidget(self.label, 1)
         self.action_button = QPushButton()
         self.action_button.clicked.connect(lambda: self._action and self._action())

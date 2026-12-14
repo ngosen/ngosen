@@ -589,6 +589,14 @@ msgid "Đoán dấu adds marks as you type"
 msgstr "Đoán dấu thêm dấu khi bạn gõ"
 
 #: src/ngosen-engine.cpp
+msgid "Ngó Sen learns the words you type"
+msgstr "Ngó Sen học những chữ bạn gõ"
+
+#: src/ngosen-engine.cpp
+msgid "It keeps the words you type with marks on this computer and changes none of them, so that adding marks and fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the Word guessing page."
+msgstr "Ngó Sen lưu những chữ có dấu bạn gõ, ngay trên máy này, và không đổi chữ nào. Nhờ vậy khi bạn bật Đoán dấu hay Sửa chữ gõ sai, Ngó Sen đoán đúng hơn. Xem những gì đã học, quên hết hoặc tắt ở trang Đoán chữ."
+
+#: src/ngosen-engine.cpp
 msgid "Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Word guessing page."
 msgstr "Chữ gõ không dấu được thêm dấu, chữ gõ trượt phím được sửa. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ. Để đoán đúng hơn, Đoán dấu lưu những chữ có dấu bạn gõ, ngay trên máy này. Xem những gì đã học, quên hết hoặc tắt ở trang Đoán chữ."
 
@@ -1047,8 +1055,8 @@ msgstr "Chuyển xuống"
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "Macro keys cannot contain spaces or special characters."
-msgstr "Cảnh báo: từ gõ tắt không được chứa phím cách hoặc ký tự đặc biệt."
+msgid "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
+msgstr "Từ gõ tắt hoặc chỉ gồm chữ và số, hoặc chỉ gồm ký hiệu như >=, không có dấu cách hay dấu hai chấm. Không bắt đầu bằng # hoặc ;."
 
 #: settings-gui/ui/pages/mode_manager.py:120
 #: settings-gui/ui/pages/mode_manager.py:133
@@ -1813,10 +1821,12 @@ msgstr "Thêm dấu cho chữ gõ không dấu: toi di hoc ra toi đi học, tô
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid ""
 "Words you type with marks are kept on this computer so guesses fit how you "
-"write. Never in password fields, and never sent anywhere."
+"write, even while adding marks and fixing typos are off. Never in password "
+"fields, and never sent anywhere."
 msgstr ""
-"Chữ có dấu bạn gõ được lưu trên máy này để đoán hợp cách bạn viết. "
-"Không học ô mật khẩu, không gửi đi đâu."
+"Chữ có dấu bạn gõ được lưu trên máy này để đoán hợp cách bạn viết, kể cả "
+"khi đang tắt Đoán dấu và Sửa chữ gõ sai. Không học ô mật khẩu, không gửi đi "
+"đâu."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
@@ -3049,8 +3059,8 @@ msgid "Words are kept in lower case with marks placed the new way, so View can l
 msgstr "Chữ được lưu ở dạng chữ thường và đặt dấu kiểu mới, nên khi Xem có thể khác chữ bạn gõ."
 
 #: settings-gui/core/learned.py
-msgid "Never in password or private fields, nor in a terminal when Ngó Sen can tell it hides what you type, which it judges from signs and can miss. Nothing in Off mode, with both Đoán dấu and Fix mistyped words off, or with learning off; turning learning off stops it at once."
-msgstr "Không học trong ô mật khẩu hay ô báo là riêng tư, và trong terminal khi Ngó Sen nhận ra terminal đang giấu chữ (đoán theo dấu hiệu nên có thể sót). Không học ở chế độ Off, khi tắt cả Đoán dấu lẫn Sửa chữ gõ sai, hoặc khi tắt học; tắt học có hiệu lực ngay."
+msgid "Never in password or private fields, nor in a terminal when Ngó Sen can tell it hides what you type, which it judges from signs and can miss. Nothing in Off mode or with learning off; turning learning off stops it at once."
+msgstr "Không học trong ô mật khẩu hay ô báo là riêng tư, và trong terminal khi Ngó Sen nhận ra terminal đang giấu chữ (đoán theo dấu hiệu nên có thể sót). Không học ở chế độ Off hoặc khi tắt học; tắt học có hiệu lực ngay."
 
 #: settings-gui/core/learned.py
 msgid "Kept in {} as plain text only you can read, saved every 5 minutes when there is something new and when fcitx5 quits. Nothing is sent anywhere."
@@ -3413,16 +3423,16 @@ msgid "Added what the file holds."
 msgstr "Đã thêm những gì có trong tệp."
 
 #: settings-gui/core/learned.py
-msgid "Turn on Đoán dấu or Fix mistyped words, then add them again."
-msgstr "Bật Đoán dấu hoặc Sửa chữ gõ sai rồi thêm lại."
+msgid "Turn on learning, then add them again."
+msgstr "Bật Học từ chữ bạn gõ rồi thêm lại."
 
 #: settings-gui/core/learned.py
-msgid "Turn on Đoán dấu or Fix mistyped words to see the new words."
-msgstr "Bật Đoán dấu hoặc Sửa chữ gõ sai để xem chữ mới."
+msgid "Turn on learning to see the new words."
+msgstr "Bật Học từ chữ bạn gõ để xem chữ mới."
 
 #: settings-gui/core/learned.py
-msgid "Turn on Đoán dấu or Fix mistyped words first."
-msgstr "Hãy bật Đoán dấu hoặc Sửa chữ gõ sai trước."
+msgid "Turn on learning first."
+msgstr "Hãy bật Học từ chữ bạn gõ trước."
 
 #: settings-gui/core/learned.py
 msgid "Saved what Đoán dấu learned to {}."

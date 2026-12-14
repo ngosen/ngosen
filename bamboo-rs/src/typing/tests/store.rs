@@ -1040,7 +1040,10 @@ fn learned_nhinh(store: &Store) {
     let mut text = field(&mut t, "nhinhj");
     pick_into(&mut t, &mut text, "nhịnh");
     field(&mut t, "ddaay. ");
-    assert_eq!(field(&mut suggesting(store), "ddaay. nhinhj "), "đây. nhịnh ");
+    assert_eq!(
+        field(&mut suggesting(store), "ddaay. nhinhj "),
+        "đây. nhịnh "
+    );
 }
 
 #[test]

@@ -17,6 +17,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   thời gian xử lý dấu cách sau `vscode` giảm từ 5,8 ms xuống 2,1 ms, sau `localhost` từ 7,8 ms xuống 5,5 ms và sau chữ
   gõ sai `phmi` từ 1,7 ms xuống 0,7 ms. Chữ Việt và chữ tiếng Anh thông dụng gõ đúng vẫn nhanh như trước.
   Chữ nào cũng ra như cũ. (#1392)
+- Bấm dấu cách sau chữ tiếng Anh dài từ 9 chữ cái trở lên mà Ngó Sen giữ nguyên như bạn gõ, chẳng hạn `offishnesses`,
+  nay nhanh hơn nhiều. Đo riêng trên lõi gõ, thời gian xử lý dấu cách giảm từ 9,5 ms xuống 0,08 ms với chữ 9 chữ cái,
+  từ 16,3 ms xuống 0,09 ms với chữ 12 chữ cái, và từ 27,1 ms xuống 0,11 ms với `offishnesses`. Chữ nào cũng ra như cũ.
+  (#1395)
 
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).

@@ -109,7 +109,8 @@ Qt version on KDE Plasma:
   row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
   (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
   prose, such as `có thể thay đổi`, the box waits for one more word of the line.
-  Cứu chữ also needs Đoán dấu to offer marks for words typed without them.
+  Cứu chữ offers marks for words typed without them (`di hoc` → `đi học`) with Đoán dấu off too, as long as
+  Fix mistyped words or Learning is on; it only offers them, and `Tab` or `Esc` keeps what was typed.
 - "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
   Word guessing page, above the three levels of "Sửa mạnh tay đến đâu" (How boldly to fix). If you had turned
   Đoán dấu off before upgrading, the new switch starts off too. With only Fix mistyped words on, a fix keeps

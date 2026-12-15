@@ -1592,8 +1592,8 @@ impl BambooEngine {
         }
     }
 
-    /// Text typed without marks with the marks Đoán dấu gives it, in the output charset, for Cứu
-    /// chữ to offer. `None` without Đoán dấu, in a private field, or when no word changes.
+    /// Text typed without marks with the marks Đoán dấu's table gives it, in the output charset, for
+    /// Cứu chữ to offer. `None` without the table, in a private field, or when no word changes.
     pub fn restore_text(&self, text: &str) -> Option<String> {
         if self.private_field {
             return None;

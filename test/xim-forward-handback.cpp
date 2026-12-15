@@ -133,12 +133,7 @@ namespace {
 
     // Without a hand-back the commit still waits the full time, long enough for one on its way.
     bool waitWithoutHandBack(Harness& h) {
-        // Space restores the invalid "tiê" to "tiee ", itself a replacement to finish first.
-        const size_t restoresBefore = h.context.commits().size();
-        if (!h.type(FcitxKey_space, true))
-            return false;
-        h.pumpUntil([&] { return h.context.commits().size() > restoresBefore; }, nowUs() + 500000);
-        if (!h.type(FcitxKey_a, false))
+        if (!h.type(FcitxKey_space, true) || !h.type(FcitxKey_a, false))
             return false;
         const size_t commitsBefore = h.context.commits().size();
         // libuv dates a new timer from the loop's last run, and a real key arrives inside one.

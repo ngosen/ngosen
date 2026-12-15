@@ -372,24 +372,39 @@ namespace {
         return true;
     }
 
-    // A busy client sends the next key before our backspaces have gone out; it must wait for them.
+    // A busy client sends the next key before our backspaces have gone out; they and the commit go out before it.
     bool forwardsBeforeTheNextKey(Harness& h, const std::string& program) {
         const std::string where   = "xim " + program + ": ";
         auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
         if (!h.typeTieE(*context))
             return false;
-        fcitx::KeyEvent next(context.get(), fcitx::Key(FcitxKey_n), false, 0);
-        h.engine.keyEvent(h.entry, next);
-        h.pumpUntil([&] { return !context->forwarded().empty() && !context->commits().empty(); }, nowUs() + 500000);
-        pumpEventLoop(h.testInstance.instance, 5);
-        if (joinSent(*context) != "[BackSpace][BackSpace up]ên" && joinSent(*context) != "[BackSpace][BackSpace up]ê|n") {
-            reportFailure(where + "forward the backspace before the next key", "[BackSpace][BackSpace up]ên", joinSent(*context));
+        if (!h.key(*context, fcitx::Key(FcitxKey_n), false, false))
+            return false;
+        if (joinSent(*context) != "[BackSpace][BackSpace up]ê") {
+            reportFailure(where + "forward the backspace and commit before the next key", "[BackSpace][BackSpace up]ê", joinSent(*context));
             return false;
         }
         return true;
     }
 
-    // A shortcut cannot wait in the queue, which keeps no modifiers: the backspaces go out first and it reaches the app.
+    // Focus left before the backspaces went out: they still go to that field, but the commit waits as before,
+    // since the deletion flag is shared with the next field.
+    bool waitsAfterFocusOut(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + ": ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
+        if (!h.typeTieE(*context))
+            return false;
+        fcitx::InputContextEvent out(context.get(), fcitx::EventType::InputContextFocusOut);
+        h.engine.deactivate(h.entry, out);
+        h.pumpUntil([&] { return !context->forwarded().empty(); }, nowUs() + 500000);
+        if (joinSent(*context) != "[BackSpace][BackSpace up]") {
+            reportFailure(where + "forward without committing after focus out", "[BackSpace][BackSpace up]", joinSent(*context));
+            return false;
+        }
+        return true;
+    }
+
+    // A shortcut reaches the app with its modifiers, after the backspaces and the commit.
     bool sendsBackspacesBeforeAShortcut(Harness& h, const std::string& program) {
         const std::string where   = "xim " + program + ": ";
         auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
@@ -474,7 +489,7 @@ int main() {
     // GPUI apps: rusty-teams and Zed.
     if (!commitsRightBehindForwardedKeys(h, "teams") || !commitsRightBehindForwardedKeys(h, "zed-editor"))
         return 1;
-    if (!forwardsBeforeTheNextKey(h, "teams") || !sendsBackspacesBeforeAShortcut(h, "teams"))
+    if (!forwardsBeforeTheNextKey(h, "teams") || !sendsBackspacesBeforeAShortcut(h, "teams") || !waitsAfterFocusOut(h, "teams"))
         return 1;
     // Fields inside a web page have no autocompletion, and Google Sheets moves the text under a Shift+Left selection.
     if (!keepsForwarding(h, "microsoft-edge", "dbus", chromeCaps))

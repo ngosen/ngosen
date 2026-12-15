@@ -662,6 +662,7 @@ namespace ngosen {
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;
         int                            xim_pending_backspaces_  = 0;
+        bool                           xim_commit_with_forward_ = false;
         bool                           backspacesForUnseenWord_ = false;
         bool                           unseenWordShown_         = false;
 

@@ -1653,15 +1653,9 @@ namespace ngosen {
     bool TypingState::handleKeyDuringTimedWait(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
             return false;
-        // Committing before our backspaces go out would leave the old letters in place. A replayed key
-        // loses its modifiers and Backspace its own handling, so those send the backspaces first instead.
-        if (xim_backspaces_pending_) {
-            const bool shortcut = (keyEvent.states() & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U;
-            if (!shortcut && !ngosen::key::isBackspace(currentSym) && buffered_keys_.size() < MAX_BUFFERED_KEYS) {
-                buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code(), .actsOnField = actsOnField(keyEvent, currentSym)});
-                keyEvent.accept();
-                return true;
-            }
+        // A GPUI app takes the backspaces and the commit in order even inside its request for this key, and the
+        // key is then handled as typed; ending the wait first would drop the backspaces.
+        if (xim_backspaces_pending_ && xim_commit_with_forward_) {
             sendPendingXimBackspaces();
             if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
                 return false;

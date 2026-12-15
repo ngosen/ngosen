@@ -307,8 +307,6 @@ namespace ngosen {
             return;
         }
         backspacesToUndeclaredAt_ = 0;
-        // Backspaces still due belong to this edit; sent later they would hit the next one.
-        xim_backspaces_pending_ = false;
         noteWaitOutcome(reason);
         logReplaceEnd(reason);
         if (backspaceCheck_ && backspaceCheck_->stage == BackspaceCheck::Stage::Deleting) {
@@ -1736,9 +1734,10 @@ namespace ngosen {
             // We are inside the client's synchronous XIM request for the key that triggered this
             // replacement. Keys forwarded now reach the client before its reply, and libX11 may
             // hand them back to us unprocessed. Forward them once the reply has gone out.
-            xim_backspaces_pending_ = true;
-            xim_pending_backspaces_ = count;
-            xim_forward_timer_      = host_->startTimer(ngosen::monotonicUs(), 0, [this](ngosen::Timer&) {
+            xim_backspaces_pending_  = true;
+            xim_pending_backspaces_  = count;
+            xim_commit_with_forward_ = ngosen::commitsWithForwardedKeys(host_->field());
+            xim_forward_timer_       = host_->startTimer(ngosen::monotonicUs(), 0, [this](ngosen::Timer&) {
                 sendPendingXimBackspaces();
                 return false;
             });
@@ -1766,7 +1765,7 @@ namespace ngosen {
             return;
         forwardBackspaces(xim_pending_backspaces_);
         // Waiting would let the app draw the word without its letter first.
-        if (ngosen::commitsWithForwardedKeys(host_->field()) && surr_wait_.pending)
+        if (xim_commit_with_forward_ && surr_wait_.pending)
             finishReplacement("immediate", false);
     }
 

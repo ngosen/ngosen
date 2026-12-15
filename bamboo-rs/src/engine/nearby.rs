@@ -8,6 +8,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use bamboo_core::{Engine, Mode, OutputOptions};
 use timsen::{Nearby, Table};
@@ -191,7 +192,89 @@ pub struct WordNear {
 /// `words_near` for the keys of the word being committed, kept so the steps of one commit that
 /// ask about the same keys type their slips once.
 #[derive(Default)]
-pub(crate) struct NearOnce(RefCell<Option<(String, Vec<WordNear>)>>);
+pub(crate) struct NearOnce {
+    done: RefCell<Option<(String, Vec<WordNear>)>>,
+    ahead: RefCell<Option<SlipsAhead>>,
+}
+
+impl NearOnce {
+    /// Starting from the search `prepare_slips` got through before the commit.
+    pub(crate) fn with_ahead(ahead: Option<SlipsAhead>) -> NearOnce {
+        NearOnce {
+            done: RefCell::default(),
+            ahead: RefCell::new(ahead),
+        }
+    }
+}
+
+/// What the slip search reads besides the keys and their taps: a search begun under other
+/// settings or lists is not the one the commit would make.
+#[derive(Clone, PartialEq)]
+struct SearchInputs {
+    config: bamboo_core::Config,
+    lists: [usize; 3],
+    flags: [bool; 5],
+}
+
+/// `words_near` for the word being typed, run a few slips at a time before the key that ends it.
+#[derive(Clone)]
+pub(crate) struct SlipsAhead {
+    keys: String,
+    taps: Vec<Option<Vec<(u8, f64)>>>,
+    inputs: SearchInputs,
+    slips: std::vec::IntoIter<(String, Slip)>,
+    alone: Box<BambooEngine>,
+    words: BTreeMap<String, Slip>,
+}
+
+impl SlipsAhead {
+    fn serves(&self, engine: &BambooEngine, keys: &str) -> bool {
+        self.keys == keys && self.taps == engine.taps && self.inputs == engine.search_inputs()
+    }
+
+    /// Types the next slip; false when none was left.
+    fn step(&mut self) -> bool {
+        let Some((keys, slip)) = self.slips.next() else {
+            return false;
+        };
+        type_slip(&mut self.alone, &mut self.words, &keys, slip);
+        true
+    }
+
+    fn finish(mut self) -> Vec<WordNear> {
+        while self.step() {}
+        words_near_of(self.words)
+    }
+}
+
+/// The search ahead belongs to the engine that typed its keys: a clone trying keys starts without.
+#[derive(Default)]
+pub(crate) struct AheadSlot(pub(crate) Option<SlipsAhead>);
+
+impl Clone for AheadSlot {
+    fn clone(&self) -> AheadSlot {
+        AheadSlot(None)
+    }
+}
+
+/// Types `keys` and keeps the word they make, at the cheapest slip found for it.
+fn type_slip(alone: &mut BambooEngine, words: &mut BTreeMap<String, Slip>, keys: &str, slip: Slip) {
+    #[cfg(test)]
+    super::SLIPS_TYPED.with(|n| n.set(n.get() + 1));
+    // Keys that took marks away (z, a tone key typed twice) ask for the word bare; read as a word
+    // without marks it would stand for every spelling of it.
+    let bare = |word: &String| without_diacritics(word) == *word && *word != keys;
+    if let Some(word) = alone.word_typed(keys).filter(|w| !bare(w)) {
+        let least = words.entry(word).or_insert(slip);
+        *least = least.cheaper(slip);
+    }
+}
+
+fn words_near_of(words: BTreeMap<String, Slip>) -> Vec<WordNear> {
+    (words.into_iter())
+        .map(|(word, slip)| WordNear { word, slip })
+        .collect()
+}
 
 /// The keys that add a mark to the letters typed before them: a tone, or w for a horn or breve.
 const MARK_KEYS: &[u8] = b"sfrxjw";
@@ -634,14 +717,69 @@ impl BambooEngine {
     /// `words_near`, shared through `once`: taps and settings stay put until the commit ends.
     pub(crate) fn words_near_once(&self, keys: &str, once: &NearOnce) -> Vec<WordNear> {
         let keys = keys.to_ascii_lowercase();
-        if let Some((done, words)) = once.0.borrow().as_ref()
+        if let Some((done, words)) = once.done.borrow().as_ref()
             && *done == keys
         {
             return words.clone();
         }
-        let words = self.words_near(&keys);
-        *once.0.borrow_mut() = Some((keys, words.clone()));
+        let ahead = once.ahead.borrow_mut().take_if(|a| a.serves(self, &keys));
+        let words = match ahead {
+            Some(ahead) => ahead.finish(),
+            None => self.words_near(&keys),
+        };
+        *once.done.borrow_mut() = Some((keys, words.clone()));
         words
+    }
+
+    /// The lists go by address: the search's own engine holds them, so no other list can take one
+    /// while it lives.
+    fn search_inputs(&self) -> SearchInputs {
+        let at = |list: *const ()| list as usize;
+        SearchInputs {
+            config: self.preeditor.config(),
+            lists: [
+                at(Arc::as_ptr(&self.dictionary).cast()),
+                at(Arc::as_ptr(&self.english_words).cast()),
+                at(Arc::as_ptr(&self.keep_guard).cast()),
+            ],
+            flags: [
+                self.fix_marks,
+                self.auto_non_vn_restore,
+                self.dd_free_style,
+                self.spell_check_with_dicts,
+                self.teencode,
+            ],
+        }
+    }
+
+    /// Searches, for about `budget`, the slips the key ending the word being typed would search,
+    /// so that key finds them done. True once nothing is left to search for the keys typed.
+    pub fn prepare_slips(&mut self, budget: Duration) -> bool {
+        let keys = self.raw_text();
+        let keys = keys.trim_end_matches(|c: char| !c.is_ascii_alphabetic());
+        let keys = keys.to_ascii_lowercase();
+        let word = self.get_preedit_string().to_lowercase();
+        let searched = (self.diacritics.as_ref()).is_some_and(|d| d.may_search_slips(&word, &keys));
+        if self.private_field || !searched || keys.is_empty() {
+            self.slips_ahead = AheadSlot::default();
+            return true;
+        }
+        let deadline = Instant::now() + budget;
+        let mut ahead = match self.slips_ahead.0.take().filter(|a| a.serves(self, &keys)) {
+            Some(ahead) => ahead,
+            None => SlipsAhead {
+                slips: self.slips_near(&keys).into_iter(),
+                taps: self.taps.clone(),
+                inputs: self.search_inputs(),
+                alone: Box::new(self.typing_alone()),
+                words: BTreeMap::new(),
+                keys,
+            },
+        };
+        while ahead.step() && Instant::now() < deadline {}
+        let done = ahead.slips.len() == 0;
+        self.slips_ahead = AheadSlot(Some(ahead));
+        done
     }
 
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest
@@ -650,16 +788,20 @@ impl BambooEngine {
     pub(crate) fn words_near(&self, keys: &str) -> Vec<WordNear> {
         #[cfg(test)]
         super::WORDS_NEAR_RUNS.with(|n| n.set(n.get() + 1));
-        let keys = keys.to_ascii_lowercase();
-        let mut slips = if self.english_words.contains(&keys) {
+        self.words_of(self.slips_near(&keys.to_ascii_lowercase()))
+    }
+
+    /// The keys `words_near` types for `keys`, lowercase, with the slip each stands for.
+    fn slips_near(&self, keys: &str) -> Vec<(String, Slip)> {
+        let mut slips = if self.english_words.contains(keys) {
             Vec::new()
         } else {
-            one_slip_away(&keys, self.fix_marks)
+            one_slip_away(keys, self.fix_marks)
         };
         // Where a touch says how likely a key was, the keyboard rows only guessed.
-        let mut touched = touched_slips(&keys, &self.taps);
+        let mut touched = touched_slips(keys, &self.taps);
         // Only keys with touches pay for reading how they start.
-        if !touched.is_empty() && self.starts_no_word(&keys) {
+        if !touched.is_empty() && self.starts_no_word(keys) {
             for (_, slip) in &mut touched {
                 slip.no_onset = slip.touched;
             }
@@ -678,7 +820,7 @@ impl BambooEngine {
         }
         // A key the touch rules out is no slip at all.
         slips.extend(touched.into_iter().filter(|(_, s)| s.cost.is_finite()));
-        self.words_of(slips)
+        slips
     }
 
     /// The words that a key a touch nearly hit would have typed in place of `keys`, for fixing a
@@ -897,17 +1039,9 @@ impl BambooEngine {
         let mut alone = self.typing_alone();
         let mut words: BTreeMap<String, Slip> = BTreeMap::new();
         for (keys, slip) in slips {
-            // Keys that took marks away (z, a tone key typed twice) ask for the word bare; read
-            // as a word without marks it would stand for every spelling of it.
-            let bare = |word: &String| without_diacritics(word) == *word && *word != keys;
-            if let Some(word) = alone.word_typed(&keys).filter(|w| !bare(w)) {
-                let least = words.entry(word).or_insert(slip);
-                *least = least.cheaper(slip);
-            }
+            type_slip(&mut alone, &mut words, &keys, slip);
         }
-        (words.into_iter())
-            .map(|(word, slip)| WordNear { word, slip })
-            .collect()
+        words_near_of(words)
     }
 }
 

@@ -1444,6 +1444,16 @@ impl Diacritics {
         self.fix_margin.is_some() && !self.changes_nothing
     }
 
+    /// Whether committing `word`, typed as the plain letters `keys`, may search the slips of the
+    /// keys: only a word the table knows by neither reading can be a slip.
+    pub(crate) fn may_search_slips(&self, word: &str, keys: &str) -> bool {
+        let run = Run::new(lock(&self.dictionary).typing(), RAW_CONFIDENCE);
+        let run = self.fixing(run, self.margin());
+        self.fixes()
+            && run.may_fix(word)
+            && (keys == word || !has_any_vietnamese_rune(word) || run.may_fix(keys))
+    }
+
     /// Takes the last word committed out of the run, for the engine to commit another in its
     /// place. False, changing nothing, when anything but its Space follows it.
     pub(crate) fn drop_last_word(&mut self) -> bool {

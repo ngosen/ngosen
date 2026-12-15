@@ -1313,7 +1313,7 @@ namespace ngosen::test {
             insert(utf8::decode(*turnCommit_));
         }
         if (std::exchange(clearsPreeditAtTurnEnd_, false))
-            clearPreedit();
+            dropPreedit();
         if (oneTurnEdit)
             cursorPastBy_ = utf8::decode(*turnCommit_).size();
         turnDeleteBytes_.reset();

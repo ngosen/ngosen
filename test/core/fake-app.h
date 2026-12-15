@@ -524,9 +524,11 @@ namespace ngosen::test {
         int                           lateCommitTurn_ = 0;
         bool                          showsOnNextKey_ = false;
 
+        // A preedit cleared but not sent to the app yet.
+        bool preeditCleared_ = false;
+
         // With keepsOnlyCommits: the composition xterm.js tracks, and a preedit that has not started one yet.
         bool           composing_ = false;
-        bool           preeditCleared_ = false;
         std::u32string lastCommit_;
         std::u32string heldLetters_;
         void           holdLetters(const std::u32string& text);

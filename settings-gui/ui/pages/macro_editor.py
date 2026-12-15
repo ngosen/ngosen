@@ -770,10 +770,11 @@ class MacroEditorPage(BaseEditorPage):
         self.update_button_states()
 
     def on_add(self):
+        # Enter in the text box comes here too, past the checks that disable the button.
+        if not self.btn_add.isEnabled():
+            return
         key = self.input_key.text().strip()
         val = self.input_val.text().strip()
-        if not key or not val:
-            return
 
         self.upsert_row(key, val)
         self.input_key.clear()

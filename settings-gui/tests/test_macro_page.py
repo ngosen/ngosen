@@ -185,6 +185,21 @@ class FileTest(unittest.TestCase):
         self.page.import_from(self.file("hn:Hà Nội\nđ.t:điện thoại\n"))
         self.assertIn("2", self.messages[-1][0].split("macro:")[-1])
 
+    def enter(self, key, value):
+        self.page.input_key.setText(key)
+        self.page.input_val.setText(value)
+        self.page.input_val.returnPressed.emit()
+
+    def test_enter_adds_what_the_add_button_would(self):
+        self.enter("g.h", "GitHub")
+        self.assertIsNotNone(self.page._find_row_by_key("g.h"))
+
+    def test_enter_adds_no_key_the_add_button_refuses(self):
+        # A colon splits the key when an exported list is imported again.
+        for key in ("đ.t", "g:h", "#todo"):
+            self.enter(key, "text")
+            self.assertIsNone(self.page._find_row_by_key(key), key)
+
     def test_the_add_button_follows_a_key_the_file_added(self):
         self.page.input_key.setText("kq")
         self.page.import_from(self.file("kq:kết quả\n"))

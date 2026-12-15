@@ -1776,7 +1776,7 @@ namespace ngosen {
 
     // The start of the text after the cursor: an app that reports a window of the text moves its far end.
     static std::string textJustAfter(const std::string& after) {
-        size_t end = std::min<size_t>(after.find('\n'), 16);
+        size_t end = std::min<size_t>(after.find('\n'), 256);
         while (end > 0 && end < after.size() && (static_cast<unsigned char>(after[end]) & 0xC0) == 0x80)
             --end;
         return after.substr(0, end);
@@ -1793,12 +1793,12 @@ namespace ngosen {
         const bool symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
         // A slash may begin a path or a command, which keeps what follows as typed.
         const bool        slash  = text == "/" && engine_->options().rawWordAfterSlash;
-        const Surrounding s      = host_->surrounding();
+        const Surrounding s      = symbol ? host_->surrounding() : Surrounding();
         const std::string before = plainSpaces(textBeforeCursor(s));
-        // An editor that closes brackets moves past its own ) instead of typing another; a report
-        // behind the keys typed cannot show whether one is there.
-        const bool closing   = text.size() == 1 && std::string_view(")]}>\"'`").find(text[0]) != std::string_view::npos;
-        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || !isEndsWith(before, symbolRun_));
+        // An editor that closes brackets moves past its own ) instead of typing another; an empty
+        // report cannot show whether one is there.
+        const bool closing   = text.size() == 1 && std::string_view(")]}\"'`").find(text[0]) != std::string_view::npos;
+        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || s.text().empty());
         if (symbol && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_ = afterBackspace_;

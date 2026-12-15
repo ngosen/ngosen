@@ -1406,8 +1406,14 @@ namespace {
         check(text == "0 deletes", "symbol macro: a line report from a line clicked to after Backspace", text);
         text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|"}, {')', "( :)|"}, {' ', ""}});
         check(text == "0 deletes", "symbol macro: a bracket gone from the report after Backspace", text);
-        text = symbolKeysWithReports("a x|bcdefghijklmnopqrstu", {{bs, "a |bcdefghijklmnopqrst"}, {'>', "a >|bcdefghijklmnopqrs"}, {'=', "a >=|bcdefghijklmnopqr"}, {' ', ""}});
+        const std::string longLine(300, 'b');
+        text = symbolKeysWithReports("a x|" + longLine, {{bs, "a |" + longLine.substr(1)}, {'>', "a >|" + longLine.substr(2)}, {'=', "a >=|" + longLine.substr(3)}, {' ', ""}});
         check(text == "≥ ", "symbol macro: a report clipped at its far end after Backspace", text);
+        text = symbolKeysWithReports("a x| // shared header first",
+                                     {{bs, "a | // shared header first"}, {'>', "a >| // shared header first"}, {'=', "a >=| // shared header second"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a line report from a line with the same start after Backspace", text);
+        text = symbolKeysWithReports("a|", {{' ', "a |"}, {':', ""}, {')', "a :)|"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing mark typed before a late report shows the key before it", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

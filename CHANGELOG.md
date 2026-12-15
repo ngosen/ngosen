@@ -24,6 +24,15 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   `hypostatizes` 0,33 ms thay vì 16,2 ms, sau `localhost` 0,40 ms thay vì 6,1 ms. Chưa đo trong app thật. Chữ nào cũng
   ra như cũ. (#1398)
 
+### Sửa
+
+- Trước đây, nhiều chữ tiếng Anh trong danh sách giữ nguyên mất một chữ cái khi bấm dấu cách (`cassis` ra `casis`,
+  `ruffianisms` ra `rufianisms`), vì Telex hiểu phím dấu `s`, `r` hay `f` gõ lần hai trong chữ là bỏ dấu.
+  Nay khoảng 1.200 chữ trong danh sách cũng được giữ nguyên như `boss` và `class` trước giờ.
+  Gõ `iss` nay ra `iss` (trước đây ra `is`). Muốn gõ `is`, gõ `i`, chạm nhanh `Ctrl` rồi gõ `s`; `us` cũng gõ
+  theo cách đó. Phím thêm dấu thanh vẫn như cũ, gõ `bas` vẫn ra `bá`. Khi bật Sửa chữ gõ sai, vài chữ hiếm như
+  `coss` vẫn có thể bị sửa thành chữ Việt (`có`). (#1401)
+
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).
 Tải ở [ngosen-1.17.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.17.0-1).

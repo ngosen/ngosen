@@ -81,9 +81,10 @@ int main() {
     config.setValueByPath("ModeOrder", "Sen,Preedit,Emoji,Off,Default");
     config.setValueByPath("ShowModeDefault", "True");
     config.setValueByPath("ShortcutDefault", "r");
-    // The word suggestions switch joins the menu only with Đoán dấu or fixing on, checked further down.
+    // The word suggestions switch joins the menu only with Đoán dấu, fixing or learning on, checked further down.
     config.setValueByPath("GuessDiacritics", "False");
     config.setValueByPath("FixTypos", "False");
+    config.setValueByPath("LearnDiacritics", "False");
     engine.setConfig(config);
 
     auto context = std::make_unique<TestInputContext>(&testInstance.instance, "gedit");
@@ -237,6 +238,13 @@ int main() {
     };
     {
         fcitx::RawConfig guess;
+        guess.setValueByPath("LearnDiacritics", "True");
+        engine.setConfig(guess);
+        press(engine, entry, *context, FcitxKey_grave);
+        list = menu(*context);
+        check(list && list->totalSize() == 8, "with learning alone the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
+        press(engine, entry, *context, FcitxKey_Escape);
+        guess.setValueByPath("LearnDiacritics", "False");
         guess.setValueByPath("FixTypos", "True");
         engine.setConfig(guess);
         press(engine, entry, *context, FcitxKey_grave);

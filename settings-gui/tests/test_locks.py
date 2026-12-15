@@ -79,6 +79,13 @@ class LockedByTest(unittest.TestCase):
             self.assertIsNone(locked_by(key, values.get), key)
         self.assertEqual(locked_by("GuessSayings", values.get), "GuessDiacritics")
 
+    def test_learning_alone_unlocks_phrases(self):
+        off = {"GuessDiacritics": "False", "FixTypos": "False"}
+        self.assertIsNone(locked_by("WordPhrases", {**off, "LearnDiacritics": "True"}.get))
+        self.assertEqual(
+            locked_by("WordPhrases", {**off, "LearnDiacritics": "False"}.get), "GuessDiacritics"
+        )
+
     def test_no_chain_comes_back_to_where_it_started(self):
         for key in DEPENDS:
             seen = [key]

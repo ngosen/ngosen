@@ -373,11 +373,13 @@ namespace {
     }
 
     // A busy client sends the next key before our backspaces have gone out; they and the commit go out before it.
-    bool forwardsBeforeTheNextKey(Harness& h, const std::string& program) {
-        const std::string where   = "xim " + program + ": ";
+    bool forwardsBeforeTheNextKey(Harness& h, const std::string& program, bool bounce = false) {
+        const std::string where   = "xim " + program + (bounce ? " after a focus bounce: " : ": ");
         auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
         if (!h.typeTieE(*context))
             return false;
+        if (bounce)
+            h.bounceFocus(*context);
         if (!h.key(*context, fcitx::Key(FcitxKey_n), false, false))
             return false;
         if (joinSent(*context) != "[BackSpace][BackSpace up]ê") {
@@ -487,9 +489,9 @@ int main() {
     if (!takesBackAHandedBackBackSpace(h) || !waitsForALateHandBackOnce(h))
         return 1;
     // GPUI apps: rusty-teams and Zed.
-    if (!commitsRightBehindForwardedKeys(h, "teams") || !commitsRightBehindForwardedKeys(h, "zed-editor"))
+    if (!commitsRightBehindForwardedKeys(h, "teams") || !commitsRightBehindForwardedKeys(h, "zed-editor") || !commitsRightBehindForwardedKeys(h, ".zed-editor-wrapped"))
         return 1;
-    if (!forwardsBeforeTheNextKey(h, "teams") || !sendsBackspacesBeforeAShortcut(h, "teams") || !waitsAfterFocusOut(h, "teams"))
+    if (!forwardsBeforeTheNextKey(h, "teams") || !sendsBackspacesBeforeAShortcut(h, "teams") || !waitsAfterFocusOut(h, "teams") || !forwardsBeforeTheNextKey(h, "teams", true))
         return 1;
     // Fields inside a web page have no autocompletion, and Google Sheets moves the text under a Shift+Left selection.
     if (!keepsForwarding(h, "microsoft-edge", "dbus", chromeCaps))

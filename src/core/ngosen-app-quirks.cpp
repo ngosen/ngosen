@@ -117,9 +117,9 @@ namespace ngosen {
     }
 
     bool commitsWithForwardedKeys(const Field& field) {
-        // XIM reports nothing that sets GPUI apart; these are its programs.
+        // XIM reports nothing that sets GPUI apart; these are its programs, Zed also as Nixpkgs wraps it.
         const std::string name = appName(field);
-        return field.frontend == "xim" && (name == "zed-editor" || name == "teams");
+        return field.frontend == "xim" && (name == "zed-editor" || name == ".zed-editor-wrapped" || name == "teams");
     }
 
     bool takesSentKeyEvents(const Field& field) {

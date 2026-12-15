@@ -1654,8 +1654,9 @@ namespace ngosen {
         if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
             return false;
         // A GPUI app takes the backspaces and the commit in order even inside its request for this key, and the
-        // key is then handled as typed; ending the wait first would drop the backspaces.
-        if (xim_backspaces_pending_ && xim_commit_with_forward_) {
+        // key is then handled as typed; ending the wait first would drop the backspaces. A key means the field has focus.
+        if (xim_backspaces_pending_ && ngosen::commitsWithForwardedKeys(host_->field())) {
+            xim_commit_with_forward_ = true;
             sendPendingXimBackspaces();
             if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
                 return false;

@@ -1871,7 +1871,7 @@ msgid "Đoán dấu adds marks to words typed without them and learns from what 
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "With Đoán dấu or Fix mistyped words on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
+msgid "With Đoán dấu, Fix mistyped words or Learning on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2423,7 +2423,7 @@ msgid "Set a mode menu key and a word suggestions key on the Keys page to turn w
 msgstr ""
 
 #: settings-gui/core/suggest_apps.py
-msgid "With Đoán dấu or typo fixing on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py

@@ -506,7 +506,8 @@ int main() {
     if (!takesBackAHandedBackBackSpace(h) || !waitsForALateHandBackOnce(h))
         return 1;
     // GPUI apps: rusty-teams and Zed.
-    if (!commitsRightBehindForwardedKeys(h, "teams") || !commitsRightBehindForwardedKeys(h, "zed-editor") || !commitsRightBehindForwardedKeys(h, ".zed-editor-wrapped"))
+    if (!commitsRightBehindForwardedKeys(h, "teams") || !commitsRightBehindForwardedKeys(h, "zed-editor") || !commitsRightBehindForwardedKeys(h, ".zed-editor-wrapped") ||
+        !commitsRightBehindForwardedKeys(h, "zed"))
         return 1;
     if (!forwardsBeforeTheNextKey(h, "teams") || !sendsBackspacesBeforeAShortcut(h, "teams") || !waitsAfterFocusOut(h, "teams") || !forwardsBeforeTheNextKey(h, "teams", true))
         return 1;

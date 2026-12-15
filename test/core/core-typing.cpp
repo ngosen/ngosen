@@ -1313,7 +1313,12 @@ namespace {
                 app->moveCursor(clickTo);
                 loop.pump(100);
             }
-            app->type(static_cast<uint32_t>(keys[i]));
+            if (keys[i] == '\b')
+                app->type(ngosen::key::BackSpace);
+            else if (keys[i] == '\x17')
+                app->type(ngosen::key::BackSpace | ngosen::test::WithCtrl);
+            else
+                app->type(static_cast<uint32_t>(keys[i]));
             loop.pump(i < gapsMs.size() ? gapsMs[i] : 30);
         }
         loop.pump(500);
@@ -1326,6 +1331,10 @@ namespace {
         check(text == "12 34 >=", "symbol macro: a click away from the symbols leaves the text alone", text);
         text = typedSymbolKeys(wayland, ">=x >= ", {}, 6, 2);
         check(text == ">= x >=", "symbol macro: a click after other symbols ends the run", text);
+        text = typedSymbolKeys(wayland, "a >= \b\b>= ");
+        check(text == "a ≥ ", "symbol macro: typed again after Backspace deleted it", text);
+        text = typedSymbolKeys(wayland, "a >= \x17\x17>= ");
+        check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

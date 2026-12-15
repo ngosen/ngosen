@@ -1746,7 +1746,7 @@ namespace ngosen {
             return false;
         const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
         const std::string run  = symbolRun_;
-        noteSymbolRunKey(currentSym, text);
+        noteSymbolRunKey(text);
         if (text != " " || run.empty() || !replacesSymbolMacro(run))
             return false;
         for (size_t at = 0; at < run.size(); ++at) {
@@ -1768,15 +1768,16 @@ namespace ngosen {
     }
 
     // Replayed keys go through here too, so a letter replayed between symbols still ends their run.
-    void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
+    // Any key may start a run: Backspace, a click or Home can leave the cursor at a word start, and
+    // the field's text decides that once Space ends the run.
+    void TypingState::noteSymbolRunKey(const std::string& text) {
         const bool symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
         // A slash may begin a path or a command, which keeps what follows as typed.
         const bool slash = text == "/" && engine_->options().rawWordAfterSlash;
-        if (symbol && !slash && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty()))
+        if (symbol && !slash && !rawWord_)
             symbolRun_ += text;
         else
             symbolRun_.clear();
-        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab;
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word

@@ -217,6 +217,10 @@ fn breaks_onset(keys: &[u8], i: usize) -> bool {
 /// syllable takes more keys than this, even with one too many.
 const LONGEST: usize = 12;
 
+/// Slips of kept words longer than this are the costliest to type, and lead to no word the table
+/// offers; only a choice offered for the word may still use one.
+const KEPT_LONGEST_SEARCHED: usize = 8;
+
 fn place(key: u8) -> Option<(usize, f32)> {
     ROWS.iter().enumerate().find_map(|(row, (keys, shift))| {
         let i = keys.bytes().position(|k| k == key)?;
@@ -651,7 +655,10 @@ impl BambooEngine {
         #[cfg(test)]
         super::WORDS_NEAR_RUNS.with(|n| n.set(n.get() + 1));
         let keys = keys.to_ascii_lowercase();
-        let mut slips = if self.english_words.contains(&keys) {
+        let kept_long = !self.slip_choosing
+            && keys.len() > KEPT_LONGEST_SEARCHED
+            && self.keep_guard.contains(&keys);
+        let mut slips = if self.english_words.contains(&keys) || kept_long {
             Vec::new()
         } else {
             one_slip_away(&keys, self.fix_marks)
@@ -894,6 +901,8 @@ impl BambooEngine {
         if slips.is_empty() {
             return Vec::new();
         }
+        #[cfg(test)]
+        super::SLIPS_TYPED.with(|n| n.set(n.get() + slips.len()));
         let mut alone = self.typing_alone();
         let mut words: BTreeMap<String, Slip> = BTreeMap::new();
         for (keys, slip) in slips {

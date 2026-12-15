@@ -140,3 +140,38 @@ fn space_searches_slips_once() {
     type_key(&mut t, &mut text, key_of(' '));
     assert_eq!(WORDS_NEAR_RUNS.with(|n| n.get()), 1);
 }
+
+#[test]
+fn space_types_no_row_slips_of_a_long_kept_word() {
+    use crate::engine::SLIPS_TYPED;
+    let dir = TempDir::new("fixing-long-kept");
+    let store = open(&dir.learned());
+    let mut t = with(&store, Guessing::default());
+    let mut text = field(&mut t, "em offishnesses");
+    SLIPS_TYPED.with(|n| n.set(0));
+    type_key(&mut t, &mut text, key_of(' '));
+    assert_eq!(SLIPS_TYPED.with(|n| n.get()), 0);
+}
+
+#[test]
+fn a_short_kept_word_is_still_fixed() {
+    let dir = TempDir::new("fixing-short-kept");
+    let store = open(&dir.learned());
+    let fixed = typed_with(&store, Guessing::default(), "tooi ddang abos ");
+    assert_eq!(fixed, "tôi đang báo ");
+}
+
+#[test]
+fn a_touch_on_a_long_kept_word_is_still_weighed() {
+    use crate::engine::SLIPS_TYPED;
+    let dir = TempDir::new("fixing-long-kept-touch");
+    let store = open(&dir.learned());
+    let mut t = with(&store, Guessing::default());
+    for c in "offishnesses".chars() {
+        let near: &[(char, f64)] = if c == 'n' { &[('m', 0.5)] } else { &[] };
+        t.key_tapped(key_of(c), near);
+    }
+    SLIPS_TYPED.with(|n| n.set(0));
+    t.engine.words_near("offishnesses");
+    assert!(SLIPS_TYPED.with(|n| n.get()) >= 1);
+}

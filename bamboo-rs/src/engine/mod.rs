@@ -61,6 +61,7 @@ mod tests;
 thread_local! {
     pub(crate) static SHOWN_BY_RULES_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static WORDS_NEAR_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static SLIPS_TYPED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 pub const LOCK_MASK: u32 = 1 << 1;

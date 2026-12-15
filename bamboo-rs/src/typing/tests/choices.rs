@@ -194,3 +194,18 @@ fn a_key_beside_one_the_touch_did_not_reach_is_offered_not_made() {
     let words: Vec<String> = t.slip_choices().into_iter().map(|(_, new)| new).collect();
     assert!(words.contains(&"được ".to_string()), "{words:?}");
 }
+
+#[test]
+fn a_long_kept_word_still_offers_its_slips() {
+    let dir = TempDir::new("choices-long-kept");
+    let store = open(&dir.learned());
+    let mut t = telex();
+    t.set_store(Some(&store));
+    t.set_slip_choosing(true);
+    let (text, choices) = choices_after(&mut t, "mircosoft ");
+    assert_eq!(text, "mircosoft ");
+    assert!(
+        choices.iter().any(|(_, new)| new == "microsoft "),
+        "{choices:?}"
+    );
+}

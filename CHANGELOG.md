@@ -26,8 +26,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Trước đây, chữ tiếng Anh trong danh sách giữ nguyên mà có `s`, `r` hoặc `f` lặp liền nhau thì mất một chữ cái
-  khi bấm dấu cách (`cassis` ra `casis`, `ruffianisms` ra `rufianisms`) vì Telex hiểu gõ phím dấu lần hai là bỏ dấu.
+- Trước đây, nhiều chữ tiếng Anh trong danh sách giữ nguyên mất một chữ cái khi bấm dấu cách (`cassis` ra `casis`,
+  `ruffianisms` ra `rufianisms`), vì Telex hiểu phím dấu `s`, `r` hay `f` gõ lần hai trong chữ là bỏ dấu.
   Nay khoảng 1.200 chữ trong danh sách cũng được giữ nguyên như `boss` và `class` trước giờ.
   Gõ `iss` nay ra `iss` (trước đây ra `is`). Muốn gõ `is`, gõ `i`, chạm nhanh `Ctrl` rồi gõ `s`; `us` cũng gõ
   theo cách đó. Phím thêm dấu thanh vẫn như cũ, gõ `bas` vẫn ra `bá`. Khi bật Sửa chữ gõ sai, vài chữ hiếm như

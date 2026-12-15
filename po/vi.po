@@ -1055,8 +1055,8 @@ msgstr "Chuyển xuống"
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
-msgstr "Từ gõ tắt hoặc chỉ gồm chữ và số, hoặc chỉ gồm ký hiệu như >=, không có dấu cách hay dấu hai chấm. Không bắt đầu bằng # hoặc ;."
+msgid "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
+msgstr "Từ gõ tắt có thể chỉ gồm chữ và số, hoặc gồm ký hiệu trên bàn phím như >=. Có thể trộn ký hiệu với chữ không dấu và số, như g.h. Không dùng dấu cách hay dấu hai chấm. Không bắt đầu bằng # hoặc ;."
 
 #: settings-gui/ui/pages/mode_manager.py:120
 #: settings-gui/ui/pages/mode_manager.py:133
@@ -2114,12 +2114,12 @@ msgid "With Fix mistyped words on and Telex, a space pressed one key too early o
 msgstr "Khi bật Sửa chữ gõ sai và gõ Telex, Ngó Sen sửa dấu cách bấm sớm hoặc trễ một phím sau khi bạn gõ xong chữ sau. Gõ truowc sddi ra trước đi, gõ lamfv ieecj ra làm việc. Chữ gõ không dấu như biet sao vẫn giữ nguyên. Bấm Backspace ngay sau khi sửa để lấy lại cả hai chữ như lúc gõ."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Macros made of symbols"
-msgstr "Gõ tắt bằng ký hiệu"
+msgid "Macros with symbols"
+msgstr "Gõ tắt có ký hiệu"
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±. Type it at the start of a word and press Space. It works in apps that let Ngó Sen read the text in the field, which is most apps; terminals and password fields keep what you typed."
-msgstr "Ở trang Gõ tắt, bạn có thể đặt phím gõ tắt bằng ký hiệu trên bàn phím, như >= để gõ ≥ hoặc +- để gõ ±. Gõ ký hiệu ở đầu chữ rồi bấm Space. Gõ tắt bằng ký hiệu dùng được trong các app mà Ngó Sen đọc được chữ trong ô, tức hầu hết app. Trong terminal và ô mật khẩu, ký hiệu vẫn giữ nguyên như bạn gõ."
+msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. It works in apps that let Ngó Sen read the text in the field, which is most apps; terminals and password fields keep what you typed."
+msgstr "Ở trang Gõ tắt, bạn có thể đặt phím gõ tắt bằng ký hiệu trên bàn phím, như >= để gõ ≥ hoặc +- để gõ ±. Bạn cũng có thể trộn ký hiệu với chữ, như g.h để gõ GitHub. Gõ ở đầu chữ rồi bấm Space. Cách gõ tắt này dùng được ở những app mà Ngó Sen đọc được chữ trong ô, tức hầu hết app. Trong terminal và ô mật khẩu, cụm đó vẫn giữ nguyên như bạn gõ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Emoji at the end of a sentence"

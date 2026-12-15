@@ -389,7 +389,7 @@ class GtkMacroPageTest(unittest.TestCase):
 
     def test_skipped_lines_show_even_with_nothing_new(self):
         self.page.show_message = lambda text, undo: None
-        self.page.import_from(self.macro_file("kg:khô\n@gm:gmail.com\n"))
+        self.page.import_from(self.macro_file("kg:khô\nđ.t:điện thoại\n"))
         self.assertIn("2", self.page.details_row.get_title())
 
     def test_saving_a_file_waits_for_a_macro(self):

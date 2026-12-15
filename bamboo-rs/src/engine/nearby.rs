@@ -920,10 +920,24 @@ impl BambooEngine {
                     true => tone.to_ascii_uppercase() as char,
                     false => tone as char,
                 };
-                let typed = self.typed_alone(swapped);
+                // Each key after the tone key adds a letter: one that only marks the vowel again
+                // (`bowfow` is bờ) would be lost.
+                let mut typed = self.typed_alone(swapped[..=i].iter().copied());
+                let letters = |e: &Engine| {
+                    without_diacritics(&e.get_processed_str(OutputOptions::NONE))
+                        .chars()
+                        .count()
+                };
+                let mut adds = true;
+                for &later in &swapped[i + 1..] {
+                    let before = letters(&typed);
+                    typed.process_key(later, Mode::Vietnamese);
+                    adds &= letters(&typed) > before;
+                }
                 let text = typed.get_processed_str(OutputOptions::NONE);
                 let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
-                if !(whole
+                if !(adds
+                    && whole
                     && typed.is_vietnamese_word()
                     && self.dictionary.contains(&text.to_lowercase()))
                 {

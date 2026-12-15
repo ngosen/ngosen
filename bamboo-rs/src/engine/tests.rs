@@ -1999,6 +1999,14 @@ fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting
     assert_eq!(commit_dropping(&mut e, "coongty").0, "công ty ");
 }
 
+#[test]
+fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    // v beside f and m beside j: bowfow and cowjmno type bờ and cộm, dropping the keys after them.
+    assert_eq!(commit_dropping(&mut e, "bowvow").0, "bơ vơ ");
+    assert_eq!(commit_dropping(&mut e, "cowmno").0, "cơm no ");
+}
+
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {
     e.reset();
     type_keys(e, keys);

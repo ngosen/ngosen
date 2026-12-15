@@ -23,6 +23,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   dấu cách làm nốt như trước. Đo trên lõi gõ với app giả lập, dấu cách sau khi ngừng gõ 200 ms so với gõ liền: sau
   `hypostatizes` 0,33 ms thay vì 16,2 ms, sau `localhost` 0,40 ms thay vì 6,1 ms. Chưa đo trong app thật. Chữ nào cũng
   ra như cũ. (#1398)
+- Gợi ý chữ và gợi ý cụm từ nay dùng được cả khi tắt Đoán dấu lẫn Sửa chữ gõ sai, miễn là đang bật Học từ chữ bạn gõ
+  (mặc định bật). Trước đây tắt hai mục đó thì mục Gợi ý chữ biến khỏi menu, dù Ngó Sen vẫn đang học chữ bạn gõ.
+  (#1413)
 - Nay có thể đặt phím gõ tắt trộn ký hiệu với chữ không dấu và số, như `g.h` (ra `GitHub`), `l.a` (ra `L.A`) hay
   `c/o`. Gõ ở đầu chữ rồi bấm Space. Như gõ tắt bằng ký hiệu, cụm đó chỉ đổi ở app mà Ngó Sen đọc được chữ trong ô.
   Trong terminal và ô mật khẩu, cụm đó vẫn giữ nguyên như bạn gõ. Gõ bằng chữ hoa thì chữ bung ra cũng viết hoa như

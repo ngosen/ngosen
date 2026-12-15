@@ -681,10 +681,14 @@ impl BambooEngine {
         text
     }
 
-    /// What a macro key made only of symbols, as `>=` for ≥, expands to. The frontend replaces
-    /// such a key once typed, since symbols end the word before the engine can look it up.
+    /// What a macro key with symbols in it, as `>=` for ≥ or `g.h` for GitHub, expands to. The
+    /// frontend replaces such a key once typed, since symbols end the word before the engine can
+    /// look it up. Letters in it are ASCII, the keys as typed.
     pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
-        let symbols = !key.is_empty() && key.chars().all(|c| c.is_ascii_punctuation());
+        let symbols = key.chars().any(|c| c.is_ascii_punctuation())
+            && key
+                .chars()
+                .all(|c| c.is_ascii_punctuation() || c.is_ascii_alphanumeric());
         let text = self
             .macro_table
             .get(key)

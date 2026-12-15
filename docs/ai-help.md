@@ -132,8 +132,8 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
   it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) on the
   "Đoán chữ" (Word guessing) page. "Biết ca dao, tục ngữ và thơ xưa" (Know sayings and old verse) and the marks
-  Cứu chữ offers for words typed without them need it on. "Gợi ý chữ" (Word suggestions) needs Đoán dấu or "Sửa chữ
-  gõ sai" (Fix mistyped words) on.
+  Cứu chữ offers for words typed without them need it on. "Gợi ý chữ" (Word suggestions) needs Đoán dấu, "Sửa chữ
+  gõ sai" (Fix mistyped words) or "Học từ chữ bạn gõ" (Learn from what you type) on.
   In apps that report the field's text, Đoán dấu can add marks to an ordinary unmarked word only when it ends
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
   they meant `quá`.

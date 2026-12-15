@@ -600,6 +600,7 @@ namespace ngosen {
         // Each kind of wait a key can arrive in, in the order handleKeyDuringReplacement asks them.
         bool holdKeyDuringSplitEdit(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleKeyDuringTimedWait(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        void sendPendingXimBackspaces();
         bool handleKeyDuringCopyWait(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void finishSurroundingWaitOnBackspace(uint32_t currentSym);
         bool handleKeyDuringDeletion(ngosen::KeyPress& keyEvent, uint32_t currentSym);
@@ -660,6 +661,7 @@ namespace ngosen {
         SurroundingWait                surr_wait_;
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
         bool                           xim_backspaces_pending_  = false;
+        int                            xim_pending_backspaces_  = 0;
         bool                           backspacesForUnseenWord_ = false;
         bool                           unseenWordShown_         = false;
 

@@ -307,6 +307,8 @@ namespace ngosen {
             return;
         }
         backspacesToUndeclaredAt_ = 0;
+        // Backspaces still due belong to this edit; sent later they would hit the next one.
+        xim_backspaces_pending_ = false;
         noteWaitOutcome(reason);
         logReplaceEnd(reason);
         if (backspaceCheck_ && backspaceCheck_->stage == BackspaceCheck::Stage::Deleting) {
@@ -1735,14 +1737,9 @@ namespace ngosen {
             // replacement. Keys forwarded now reach the client before its reply, and libX11 may
             // hand them back to us unprocessed. Forward them once the reply has gone out.
             xim_backspaces_pending_ = true;
-            xim_forward_timer_      = host_->startTimer(ngosen::monotonicUs(), 0, [this, count](ngosen::Timer&) {
-                xim_backspaces_pending_ = false;
-                if (is_deleting_.load()) {
-                    forwardBackspaces(count);
-                    // Waiting would let the app draw the word without its letter first.
-                    if (ngosen::commitsWithForwardedKeys(host_->field()) && surr_wait_.pending)
-                        finishReplacement("immediate", false);
-                }
+            xim_pending_backspaces_ = count;
+            xim_forward_timer_      = host_->startTimer(ngosen::monotonicUs(), 0, [this](ngosen::Timer&) {
+                sendPendingXimBackspaces();
                 return false;
             });
         } else {
@@ -1759,6 +1756,18 @@ namespace ngosen {
         if (host_->field().frontend != "wayland" && surr_wait_.timerOnly && surr_wait_.timer) {
             deferTimedCommit(surr_wait_.startedAt + forwardWaitUs());
         }
+    }
+
+    void TypingState::sendPendingXimBackspaces() {
+        if (!xim_backspaces_pending_)
+            return;
+        xim_backspaces_pending_ = false;
+        if (!is_deleting_.load())
+            return;
+        forwardBackspaces(xim_pending_backspaces_);
+        // Waiting would let the app draw the word without its letter first.
+        if (ngosen::commitsWithForwardedKeys(host_->field()) && surr_wait_.pending)
+            finishReplacement("immediate", false);
     }
 
     void TypingState::replayBufferedKeys(std::string committed) {

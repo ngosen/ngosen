@@ -28,6 +28,13 @@ namespace {
         return out.empty() ? "(none)" : out;
     }
 
+    std::string joinSent(const TestInputContext& context) {
+        std::string out;
+        for (const auto& item : context.sent())
+            out += (out.empty() || item[0] == '[' || out.back() == ']' ? "" : "|") + item;
+        return out.empty() ? "(none)" : out;
+    }
+
     std::string joinCounts(const std::vector<int>& counts) {
         std::string out;
         for (int count : counts)
@@ -358,8 +365,8 @@ namespace {
             reportFailure(where + "forward the backspace", "[BackSpace down][BackSpace up]", std::to_string(forwarded.size()) + " keys");
             return false;
         }
-        if (context->commits() != std::vector<std::string>{"ê"}) {
-            reportFailure(where + "commit right behind the backspace", "['ê']", joinCommits(*context));
+        if (context->sent() != std::vector<std::string>{"[BackSpace]", "[BackSpace up]", "ê"}) {
+            reportFailure(where + "commit right behind the backspace", "[BackSpace][BackSpace up]ê", joinSent(*context));
             return false;
         }
         return true;
@@ -375,16 +382,23 @@ namespace {
         h.engine.keyEvent(h.entry, next);
         h.pumpUntil([&] { return !context->forwarded().empty() && !context->commits().empty(); }, nowUs() + 500000);
         pumpEventLoop(h.testInstance.instance, 5);
-        const auto& forwarded = context->forwarded();
-        if (forwarded.empty() || forwarded[0].key().sym() != FcitxKey_BackSpace) {
-            reportFailure(where + "forward the backspace before the next key", "[BackSpace down][BackSpace up]", std::to_string(forwarded.size()) + " keys");
+        if (joinSent(*context) != "[BackSpace][BackSpace up]ên" && joinSent(*context) != "[BackSpace][BackSpace up]ê|n") {
+            reportFailure(where + "forward the backspace before the next key", "[BackSpace][BackSpace up]ên", joinSent(*context));
             return false;
         }
-        std::string text;
-        for (const auto& commit : context->commits())
-            text += commit;
-        if (text != "ên") {
-            reportFailure(where + "type the next key after the commit", "ên", joinCommits(*context));
+        return true;
+    }
+
+    // A shortcut cannot wait in the queue, which keeps no modifiers: the backspaces go out first and it reaches the app.
+    bool sendsBackspacesBeforeAShortcut(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + ": ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
+        if (!h.typeTieE(*context))
+            return false;
+        if (!h.key(*context, fcitx::Key(FcitxKey_BackSpace, fcitx::KeyState::Ctrl), false, false))
+            return false;
+        if (joinSent(*context) != "[BackSpace][BackSpace up]ê") {
+            reportFailure(where + "forward the backspace and commit before Ctrl+BackSpace", "[BackSpace][BackSpace up]ê", joinSent(*context));
             return false;
         }
         return true;
@@ -460,7 +474,7 @@ int main() {
     // GPUI apps: rusty-teams and Zed.
     if (!commitsRightBehindForwardedKeys(h, "teams") || !commitsRightBehindForwardedKeys(h, "zed-editor"))
         return 1;
-    if (!forwardsBeforeTheNextKey(h, "teams"))
+    if (!forwardsBeforeTheNextKey(h, "teams") || !sendsBackspacesBeforeAShortcut(h, "teams"))
         return 1;
     // Fields inside a web page have no autocompletion, and Google Sheets moves the text under a Shift+Left selection.
     if (!keepsForwarding(h, "microsoft-edge", "dbus", chromeCaps))

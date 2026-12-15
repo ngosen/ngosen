@@ -1767,6 +1767,13 @@ namespace ngosen {
         return false;
     }
 
+    // Firefox reports a space before the cursor as U+00A0 until something follows it.
+    static std::string plainSpaces(std::string text) {
+        for (size_t at = text.find("\u00a0"); at != std::string::npos; at = text.find("\u00a0", at + 1))
+            text.replace(at, 2, " ");
+        return text;
+    }
+
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
@@ -1779,7 +1786,7 @@ namespace ngosen {
         // A slash may begin a path or a command, which keeps what follows as typed.
         const bool slash = text == "/" && engine_->options().rawWordAfterSlash;
         if (symbol && !slash && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
-            const std::string before = textBeforeCursor(host_->surrounding());
+            const std::string before = plainSpaces(textBeforeCursor(host_->surrounding()));
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_ = afterBackspace_;
                 symbolRunAhead_     = before;
@@ -1817,7 +1824,7 @@ namespace ngosen {
         if (!isEndsWith(before, run))
             return false;
         const std::string ahead = before.substr(0, before.size() - run.size());
-        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || ahead != symbolRunAhead_))
+        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_))
             return false;
         // Browsers report a space before the cursor as U+00A0.
         return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");

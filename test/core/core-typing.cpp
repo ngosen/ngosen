@@ -1363,6 +1363,13 @@ namespace {
         check(text == "a ≥ ", "symbol macro: typed again after Backspace deleted it", text);
         text = typedSymbolKeys(wayland, "a >= \x17\x17>= ");
         check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
+        text = typedSymbolKeys(wayland, "x\b>= ");
+        check(text == "≥ ", "symbol macro: typed at a field start after Backspace", text);
+        ngosen::test::AppQuirks nbsp;
+        nbsp.reportsTrailingNbsp = true;
+        nbsp.resetsAfterCommit   = true;
+        text                     = typedSymbolKeys(makeField("dbus", true, "firefox"), "a x\b>= ", nbsp);
+        check(text == "a ≥ ", "symbol macro: typed after Backspace where a space is reported as U+00A0", text);
         // A run after Backspace is replaced only if the report followed each of its keys.
         const uint32_t bs = ngosen::key::BackSpace;
         text              = symbolKeysWithReports("a ≥ |", {{bs, "a ≥|"}, {bs, "a |"}, {'>', "a >|"}, {'=', "a >=|"}, {' ', ""}});

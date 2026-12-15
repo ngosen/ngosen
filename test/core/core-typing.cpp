@@ -1414,6 +1414,8 @@ namespace {
         check(text == "0 deletes", "symbol macro: a line report from a line with the same start after Backspace", text);
         text = symbolKeysWithReports("a|", {{' ', "a |"}, {':', ""}, {')', "a :)|"}, {' ', ""}});
         check(text == "🙂 ", "symbol macro: a closing mark typed before a late report shows the key before it", text);
+        text = symbolKeysWithReports("x|>", {{' ', "x |>"}, {'>', "x >|"}, {'=', "x >=|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: an angle bracket the editor stepped over", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

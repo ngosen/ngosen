@@ -1795,10 +1795,10 @@ namespace ngosen {
         const bool        slash  = text == "/" && engine_->options().rawWordAfterSlash;
         const Surrounding s      = symbol ? host_->surrounding() : Surrounding();
         const std::string before = plainSpaces(textBeforeCursor(s));
-        // An editor that closes brackets moves past its own ) instead of typing another; an empty
-        // report cannot show whether one is there.
-        const bool closing   = text.size() == 1 && std::string_view(")]}\"'`").find(text[0]) != std::string_view::npos;
-        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || s.text().empty());
+        // An editor that closes brackets moves past its own ) instead of typing another; a report still
+        // empty after the run's first key cannot show whether one is there.
+        const bool closing   = text.size() == 1 && std::string_view(")]}>\"'`").find(text[0]) != std::string_view::npos;
+        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || (s.text().empty() && !symbolRun_.empty()));
         if (symbol && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_ = afterBackspace_;

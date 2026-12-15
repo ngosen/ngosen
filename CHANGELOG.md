@@ -61,6 +61,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   VS Code tự thêm, phím `)` có thể chỉ đưa con trỏ qua dấu `)` có sẵn. Bấm dấu cách lúc đó, Ngó Sen đổi gõ tắt
   và xoá luôn dấu ngoặc ấy. Nay nếu app báo có dấu ngoặc đóng hay dấu nháy ngay sau con trỏ, gõ đúng dấu đó thì
   gõ tắt giữ nguyên như đã gõ, không mất chữ nào. (#1409)
+- Trước đây, khi dùng Gõ Sen trong rusty-teams và Zed trên X11, mỗi lần thêm dấu, chữ cũ biến mất trước rồi chữ
+  có dấu mới hiện, nên thấy chậm và chớp (#1406). Preedit vẫn bình thường. Nay Ngó Sen gửi lệnh xoá và chữ mới
+  cùng lúc để hai app chỉ vẽ một lần. Chữ có dấu hiện nhanh ngang phím thường, hầu như hết chớp. Đo trên máy ảo
+  Ubuntu 24.04 (X11, vẽ bằng CPU nên chậm hơn máy thật), chữ có dấu trong ô chat rusty-teams hiện sau 98–127 ms
+  thay vì 154–192 ms. Màn hình chỉ đổi một lần ở 13/14 phím dấu trong rusty-teams và 14/14 trong Zed. Trên Wayland,
+  hai app này không đổi. (#1418)
 
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).

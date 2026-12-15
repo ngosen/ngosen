@@ -28,6 +28,13 @@ namespace {
         return out.empty() ? "(none)" : out;
     }
 
+    std::string joinSent(const TestInputContext& context) {
+        std::string out;
+        for (const auto& item : context.sent())
+            out += (out.empty() || item[0] == '[' || out.back() == ']' ? "" : "|") + item;
+        return out.empty() ? "(none)" : out;
+    }
+
     std::string joinCounts(const std::vector<int>& counts) {
         std::string out;
         for (int count : counts)
@@ -342,6 +349,95 @@ namespace {
         return true;
     }
 
+    // A commit sent after its backspaces arrives in the same frame, so the word does not blink empty (#1406).
+    bool commitsRightBehindForwardedKeys(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + ": ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
+        if (!h.typeTieE(*context))
+            return false;
+        h.pumpUntil([&] { return !context->forwarded().empty(); }, nowUs() + 500000);
+        if (!h.sent.empty()) {
+            reportFailure(where + "no XTEST key", "(none)", joinCounts(h.sent));
+            return false;
+        }
+        const auto& forwarded = context->forwarded();
+        if (forwarded.size() != 2 || forwarded[0].key().sym() != FcitxKey_BackSpace) {
+            reportFailure(where + "forward the backspace", "[BackSpace down][BackSpace up]", std::to_string(forwarded.size()) + " keys");
+            return false;
+        }
+        if (context->sent() != std::vector<std::string>{"[BackSpace]", "[BackSpace up]", "ê"}) {
+            reportFailure(where + "commit right behind the backspace", "[BackSpace][BackSpace up]ê", joinSent(*context));
+            return false;
+        }
+        return true;
+    }
+
+    // A busy client sends the next key before our backspaces have gone out; they and the commit go out before it.
+    bool forwardsBeforeTheNextKey(Harness& h, const std::string& program, bool bounce = false) {
+        const std::string where   = "xim " + program + (bounce ? " after a focus bounce: " : ": ");
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
+        if (!h.typeTieE(*context))
+            return false;
+        if (bounce)
+            h.bounceFocus(*context);
+        if (!h.key(*context, fcitx::Key(FcitxKey_n), false, false))
+            return false;
+        if (joinSent(*context) != "[BackSpace][BackSpace up]ê") {
+            reportFailure(where + "forward the backspace and commit before the next key", "[BackSpace][BackSpace up]ê", joinSent(*context));
+            return false;
+        }
+        return true;
+    }
+
+    // Focus left before the backspaces went out: they still go to that field, but the commit waits as before,
+    // since the deletion flag is shared with the next field.
+    bool waitsAfterFocusOut(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + ": ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
+        if (!h.typeTieE(*context))
+            return false;
+        fcitx::InputContextEvent out(context.get(), fcitx::EventType::InputContextFocusOut);
+        h.engine.deactivate(h.entry, out);
+        h.pumpUntil([&] { return !context->forwarded().empty(); }, nowUs() + 500000);
+        if (joinSent(*context) != "[BackSpace][BackSpace up]") {
+            reportFailure(where + "forward without committing after focus out", "[BackSpace][BackSpace up]", joinSent(*context));
+            return false;
+        }
+        return true;
+    }
+
+    // A shortcut reaches the app with its modifiers, after the backspaces and the commit.
+    bool sendsBackspacesBeforeAShortcut(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + ": ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
+        if (!h.typeTieE(*context))
+            return false;
+        if (!h.key(*context, fcitx::Key(FcitxKey_BackSpace, fcitx::KeyState::Ctrl), false, false))
+            return false;
+        if (joinSent(*context) != "[BackSpace][BackSpace up]ê") {
+            reportFailure(where + "forward the backspace and commit before Ctrl+BackSpace", "[BackSpace][BackSpace up]ê", joinSent(*context));
+            return false;
+        }
+        return true;
+    }
+
+    // Only our backspaces take the GPUI path; in Preedit the Enter that commits a word still goes straight to the app.
+    bool passesPreeditEnter(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + " in Preedit: ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{fcitx::CapabilityFlag::Preedit});
+        for (char c : std::string("tie")) {
+            if (!h.key(*context, fcitx::Key(static_cast<fcitx::KeySym>(c)), false, true))
+                return false;
+        }
+        if (!h.key(*context, fcitx::Key(FcitxKey_Return), false, false))
+            return false;
+        if (context->commits() != std::vector<std::string>{"tie"}) {
+            reportFailure(where + "commit the word", "['tie']", joinCommits(*context));
+            return false;
+        }
+        return true;
+    }
+
     bool erasesWithCommittedDel(Harness& h, const std::string& program, const std::string& frontend, fcitx::CapabilityFlags caps) {
         const std::string where   = frontend + " " + program + ": ";
         auto              context = h.open(program, frontend, caps);
@@ -409,6 +505,18 @@ int main() {
     // ibus-x11 names no program.
     if (!takesBackAHandedBackBackSpace(h) || !waitsForALateHandBackOnce(h))
         return 1;
+    // GPUI apps: rusty-teams and Zed.
+    if (!commitsRightBehindForwardedKeys(h, "teams") || !commitsRightBehindForwardedKeys(h, "zed-editor") || !commitsRightBehindForwardedKeys(h, ".zed-editor-wrapped") ||
+        !commitsRightBehindForwardedKeys(h, "zed"))
+        return 1;
+    if (!forwardsBeforeTheNextKey(h, "teams") || !sendsBackspacesBeforeAShortcut(h, "teams") || !waitsAfterFocusOut(h, "teams") || !forwardsBeforeTheNextKey(h, "teams", true))
+        return 1;
+    config.setValueByPath("Mode", "Preedit");
+    engine.setConfig(config);
+    if (!passesPreeditEnter(h, "teams"))
+        return 1;
+    config.setValueByPath("Mode", "Sen");
+    engine.setConfig(config);
     // Fields inside a web page have no autocompletion, and Google Sheets moves the text under a Shift+Left selection.
     if (!keepsForwarding(h, "microsoft-edge", "dbus", chromeCaps))
         return 1;

@@ -608,7 +608,11 @@ namespace ngosen {
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void noteSymbolRunKey(uint32_t sym, const std::string& text);
-        bool replacesSymbolMacro(const std::string& run);
+        bool replacesSymbolMacro(const std::string& run, const std::string& open);
+        // The word being typed shows in the preedit, not in the field.
+        bool opensInPreedit() const {
+            return mode() == ngosen::Mode::Preedit || preeditWord_;
+        }
         void dropLetterForBackspace();
 
         // Presses real keys through XTEST, for frontends that cannot forward them.

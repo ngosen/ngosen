@@ -1325,6 +1325,36 @@ namespace {
         return app->text();
     }
 
+    using MacroList = std::vector<std::pair<std::string, std::string>>;
+
+    std::string typedMacroKeys(const Field& field, const std::string& keys, const MacroList& macros, ngosen::Mode mode = ngosen::Mode::Sen, size_t clickAfter = std::string::npos,
+                               size_t clickTo = 0, const ngosen::test::AppQuirks& quirks = {}, bool guessing = false) {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro     = true;
+        resources.mutableOptions().guessDiacritics = guessing;
+        resources.mutableOptions().wideFixing      = guessing;
+        resources.setMacros(macros);
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (i == clickAfter) {
+                g_mouse_clicked.store(true);
+                app->moveCursor(clickTo);
+                loop.pump(100);
+            }
+            app->type(keys[i] == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(keys[i]));
+            loop.pump(30);
+        }
+        loop.pump(500);
+        return app->text();
+    }
+
     // Types keys into a field whose report the test sets, | marking the cursor; 5 ms after each key comes
     // the report given with it, none if empty. Returns the last commit, or the number of deletions.
     std::string symbolKeysWithReports(const std::string& start, const std::vector<std::pair<uint32_t, std::string>>& keys) {
@@ -1473,6 +1503,60 @@ namespace {
         check(text == ">= ", "symbol macro: a password field keeps the symbols", text);
         text = typedSymbolKeys(makeField("ibus", true, "SDL_App"), ">= ");
         check(text == ">= ", "symbol macro: a field that cannot delete keeps the symbols", text);
+    }
+
+    void testMixedMacro() {
+        const Field     wayland = makeField("wayland", true);
+        const MacroList macros{{"g.h", "GitHub"}, {"l.a", "L.A"}, {"a", "anh"}, {"c/o", "care of"}, {"dd.x", "X"}};
+        const auto      typed = [&](const std::string& keys) { return typedMacroKeys(wayland, keys, macros); };
+        std::string     text  = typed("g.h ");
+        check(text == "GitHub ", "mixed macro: letters and a dot", text);
+        text = typed("x g.h ");
+        check(text == "x GitHub ", "mixed macro: after a word", text);
+        text = typed("G.H ");
+        check(text == "GITHUB ", "mixed macro: a key in capitals gives capitals", text);
+        text = typed("l.a ");
+        check(text == "L.A ", "mixed macro: comes before a macro on its last letters", text);
+        text = typed("(g.h ");
+        check(text == "(GitHub ", "mixed macro: after an opening bracket", text);
+        text = typed("c/o ");
+        check(text == "care of ", "mixed macro: a slash inside the key", text);
+        text = typed("x\bg.h ");
+        check(text == "GitHub ", "mixed macro: at a field start after Backspace", text);
+        text = typedMacroKeys(wayland, "g.h ", macros, ngosen::Mode::Preedit);
+        check(text == "GitHub ", "mixed macro: in Preedit", text);
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            text = typedMacroKeys(wayland, "x (c) ", {{"(c)", "©"}}, mode);
+            check(text == "x © ", "mixed macro: ending in a closing bracket", text);
+        }
+        ngosen::test::AppQuirks firefox;
+        firefox.resetsAfterCommit = true;
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            text = typedMacroKeys(makeField("dbus", true, "firefox"), "a g.h ", macros, mode, std::string::npos, 0, firefox);
+            check(text == "anh GitHub ", "mixed macro: a field that resets after each commit", text);
+        }
+        text = typedMacroKeys(wayland, "g.h ", macros, ngosen::Mode::Sen, std::string::npos, 0, {}, true);
+        check(text == "GitHub ", "mixed macro: with diacritic guessing and wide fixing on", text);
+        text = typed("xg.h ");
+        check(text == "xg.h ", "mixed macro: not at a word start", text);
+        text = typedMacroKeys(wayland, "a.g.h ", {{"g.h", "GitHub"}});
+        check(text == "a.g.h ", "mixed macro: letters before the key", text);
+        text = typed("g.hx ");
+        check(text == "g.hx ", "mixed macro: a longer run is not the key", text);
+        text = typed("dd.x ");
+        check(text == "đ.x ", "mixed macro: text Telex changed is not the key", text);
+        text = typedMacroKeys(wayland, "g.hx  ", macros, ngosen::Mode::Sen, 5, 3);
+        check(text == "g.h x ", "mixed macro: a click back after it leaves it alone", text);
+        Field password    = makeField("wayland", true);
+        password.password = true;
+        text              = typedMacroKeys(password, "g.h ", macros);
+        check(text == "g.h ", "mixed macro: a password field keeps the key", text);
+        Field terminal    = makeField("wayland", true);
+        terminal.terminal = true;
+        text              = typedMacroKeys(terminal, "g.h ", macros);
+        check(text == "g.h ", "mixed macro: a terminal keeps the key", text);
+        text = typedMacroKeys(makeField("ibus", false), "g.h ", macros);
+        check(text == "g.h ", "mixed macro: a field that reports no text keeps the key", text);
     }
 
     void testDoubleHyphen() {
@@ -8439,6 +8523,7 @@ int main() {
     testHeldSpaceCountsForDoubleSpace();
     testDoubleHyphen();
     testSymbolMacro();
+    testMixedMacro();
     testHeldSpaceReopensWord();
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();

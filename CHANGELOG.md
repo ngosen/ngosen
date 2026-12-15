@@ -25,7 +25,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   ra như cũ. (#1398)
 - Gợi ý chữ và gợi ý cụm từ nay dùng được cả khi tắt Đoán dấu lẫn Sửa chữ gõ sai, miễn là đang bật Học từ chữ bạn gõ
   (mặc định bật). Trước đây tắt hai mục đó thì mục Gợi ý chữ biến khỏi menu, dù Ngó Sen vẫn đang học chữ bạn gõ.
-  (#PR)
+  (#1413)
 
 ### Sửa
 

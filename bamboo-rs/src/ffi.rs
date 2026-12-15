@@ -1017,6 +1017,13 @@ pub extern "C" fn EngineSetSpaceSlipAtOnce(engine: usize, on: u8) {
     handles::with_engine(engine, |e| e.space_slip.at_once = on != 0);
 }
 
+/// `Typing::prepare_slips` for `budget_us` microseconds: 1 once nothing is left to search.
+#[unsafe(no_mangle)]
+pub extern "C" fn EnginePrepareSlips(engine: usize, budget_us: u32) -> u8 {
+    let budget = std::time::Duration::from_micros(budget_us.into());
+    handles::with_engine(engine, |e| u8::from(e.prepare_slips(budget))).unwrap_or(1)
+}
+
 /// Whether the last key moved a key typed across a Space, with the change still to pull: with no
 /// commit, a key moved at once.
 #[unsafe(no_mangle)]

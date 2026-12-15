@@ -127,6 +127,7 @@ namespace ngosen {
 
     void TypingState::deactivate(bool isFocusOut) {
         lockedWord_.reset();
+        slip_search_timer_.reset();       // the word may be kept for a field that is now private
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
         flushPendingReplacement(); // commit pending text into the field we are leaving

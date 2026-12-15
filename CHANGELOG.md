@@ -40,6 +40,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   thì vẫn ra `>=`; ô vừa xoá trắng bằng Backspace cũng vậy. Nay gõ lại sau Backspace thì ra `≥` như lần đầu, nếu app
   kịp báo chữ trong ô sau mỗi phím. Như trước, ký hiệu chỉ đổi khi đứng đầu chữ, ở app Ngó Sen đọc được chữ trong
   ô. (#1405)
+- Trước đây, khi gõ tắt bằng ký hiệu có dấu `)` ở cuối (như `:)` ra emoji) trong cặp ngoặc do app như Kate hay
+  VS Code tự thêm, phím `)` có thể chỉ đưa con trỏ qua dấu `)` có sẵn. Bấm dấu cách lúc đó, Ngó Sen đổi gõ tắt
+  và xoá luôn dấu ngoặc ấy. Nay nếu app báo có dấu ngoặc đóng hay dấu nháy ngay sau con trỏ, gõ đúng dấu đó thì
+  gõ tắt giữ nguyên như đã gõ, không mất chữ nào. (#1409)
 
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).

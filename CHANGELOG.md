@@ -32,6 +32,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Gõ `iss` nay ra `iss` (trước đây ra `is`). Muốn gõ `is`, gõ `i`, chạm nhanh `Ctrl` rồi gõ `s`; `us` cũng gõ
   theo cách đó. Phím thêm dấu thanh vẫn như cũ, gõ `bas` vẫn ra `bá`. Khi bật Sửa chữ gõ sai, vài chữ hiếm như
   `coss` vẫn có thể bị sửa thành chữ Việt (`có`). (#1401)
+- Trước đây, gõ tắt bằng ký hiệu như `>=` ra `≥`, nhưng xoá `≥` bằng Backspace rồi gõ lại `>=` và bấm dấu cách
+  thì vẫn ra `>=`; ô vừa xoá trắng bằng Backspace cũng vậy. Nay gõ lại sau Backspace thì ra `≥` như lần đầu, nếu app
+  kịp báo chữ trong ô sau mỗi phím. Như trước, ký hiệu chỉ đổi khi đứng đầu chữ, ở app Ngó Sen đọc được chữ trong
+  ô. (#1405)
 
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).

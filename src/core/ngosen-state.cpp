@@ -295,7 +295,8 @@ namespace ngosen {
     }
 
     bool TypingState::forwardsEnterAfterCommit() const {
-        return ngosen::forwardsBackspaces(host_->field()) && !dropsForwardedKeys();
+        // GPUI apps take only our backspaces forwarded; their Enter passes through as before.
+        return ngosen::forwardsBackspaces(host_->field()) && !ngosen::commitsWithForwardedKeys(host_->field()) && !dropsForwardedKeys();
     }
 
     void TypingState::holdEnterAfterCommit(ngosen::KeyPress& keyEvent) {
@@ -778,6 +779,17 @@ namespace ngosen {
         oldPreBuffer_ = before;
     }
 
+    // Bytes in the last chars characters of text, or npos when it has fewer.
+    static size_t bytesOfLastChars(const std::string& text, size_t chars) {
+        const size_t length = ngosen::utf8::length(text);
+        if (length < chars)
+            return std::string::npos;
+        auto start = text.begin();
+        for (size_t i = 0; i < length - chars; ++i)
+            start = ngosen::utf8::nextChar(start, text.end());
+        return static_cast<size_t>(text.end() - start);
+    }
+
     bool TypingState::reopenWordInPreedit(ngosen::KeyPress& keyEvent) {
         std::string committed = std::move(lastWord_);
         std::string dropped   = std::move(droppedWord_);
@@ -791,14 +803,28 @@ namespace ngosen {
         if (committed.empty() || !s.isValid() || s.text().empty() || s.cursor() != s.anchor() || !ngosen::utf8::validate(committed) ||
             (reportedSinceCommit && !endsBeforeCursor(s, committed, false)))
             return false;
+        const std::string typed = committed;
         // Space split or shortened the word, so all of it goes back to what was typed.
         auto length = static_cast<int>(ngosen::utf8::length(committed));
         ngosen::utf8::eraseLastCodepoint(committed);
+        // A field whose last report already held the word counted the preedit as text (LibreOffice), so the
+        // deletion would be applied to a copy that lacks the space and has the cursor elsewhere.
+        if (!reportedSinceCommit && endsBeforeCursor(s, committed, false))
+            return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;
         if (word.empty())
             return false;
         if (dropped.empty())
             length = static_cast<int>(ngosen::utf8::length(word)) + 1;
+        // GNOME Shell turns the deletion into bytes on the copy it was last sent, which may predate the word.
+        // Firefox holds a space at the end as U+00A0 in the field as well as in its reports.
+        const std::string reported = textBeforeCursor(s);
+        std::string       inField  = typed;
+        if (isEndsWith(reported, "\u00a0") && isEndsWith(inField, " "))
+            inField.replace(inField.size() - 1, 1, "\u00a0");
+        if (!reportedSinceCommit && ngosen::keepsLastEditPerTurn(host_->field()) &&
+            bytesOfLastChars(reported, static_cast<size_t>(length)) != bytesOfLastChars(inField, static_cast<size_t>(length)))
+            return false;
         keyEvent.accept();
         deleteBeforeCursor(length);
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
@@ -1628,6 +1654,14 @@ namespace ngosen {
     bool TypingState::handleKeyDuringTimedWait(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
             return false;
+        // A GPUI app takes the backspaces and the commit in order even inside its request for this key, and the
+        // key is then handled as typed; ending the wait first would drop the backspaces. A key means the field has focus.
+        if (xim_backspaces_pending_ && ngosen::commitsWithForwardedKeys(host_->field())) {
+            xim_commit_with_forward_ = true;
+            sendPendingXimBackspaces();
+            if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
+                return false;
+        }
         // XTEST backspaces let through reach the client as XIM forwards too, and IBus's XIM server can get one back.
         const bool letThrough = ngosen::forwardsBackspaces(host_->field()) || std::string_view(replace_method_) == "system backspaces";
         if (ngosen::key::isBackspace(currentSym) && host_->field().frontend == "xim" && letThrough) {

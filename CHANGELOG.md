@@ -42,6 +42,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   từ lần thứ ba, Ngó Sen thôi chờ bản báo trong ô đó, dùng Backspace để xoá và đợi khoảng 40 ms. Nếu app báo
   đoạn chữ khác, Ngó Sen trở lại cách xử lý bình thường. Sang ô khác thì đếm lại từ đầu.
   Đã kiểm tra trên lõi gõ với app giả lập luôn báo cùng một đoạn chữ, chưa thử trong herdr-app. (#1419)
+- Ở kiểu gõ Gạch chân (preedit) trên GNOME (IBus), bấm Backspace ngay sau dấu cách từng làm `go ` thành `go go`
+  ở đầu ô trống trong Firefox và LibreOffice Writer. Giữa dòng trong Writer, `go go ` có thể thành `gogo` rồi dính
+  vào chữ gõ tiếp. GNOME Shell xoá theo nội dung app gửi lần cuối, có thể là nội dung cũ. Nay Ngó Sen chỉ mở lại chữ
+  dưới dạng gạch chân khi nội dung đó khớp với chữ vừa gõ. Nếu app chưa báo kịp, Backspace chỉ xoá dấu cách.
+  Đã thử cả hai app trên Ubuntu 26.04 (GNOME 50.1). (#1417)
 - Trước đây, ở trang Gõ tắt trong cửa sổ cài đặt Qt (KDE), bấm Enter trong ô Từ đầy đủ vẫn thêm được
   những phím gõ tắt mà nút Thêm từ chối, như `g:h`, `đ.t` hoặc phím bắt đầu bằng `#`. Xuất danh sách ra tệp rồi
   nhập lại thì mục `g:h` → `GitHub` thành `g` → `h:GitHub`. Nay Enter kiểm tra phím gõ tắt giống nút Thêm, như
@@ -64,6 +69,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   VS Code tự thêm, phím `)` có thể chỉ đưa con trỏ qua dấu `)` có sẵn. Bấm dấu cách lúc đó, Ngó Sen đổi gõ tắt
   và xoá luôn dấu ngoặc ấy. Nay nếu app báo có dấu ngoặc đóng hay dấu nháy ngay sau con trỏ, gõ đúng dấu đó thì
   gõ tắt giữ nguyên như đã gõ, không mất chữ nào. (#1409)
+- Trước đây, khi dùng Gõ Sen trong rusty-teams và Zed trên X11, mỗi lần thêm dấu, chữ cũ biến mất trước rồi chữ
+  có dấu mới hiện, nên thấy chậm và chớp (#1406). Preedit vẫn bình thường. Nay Ngó Sen gửi lệnh xoá và chữ mới
+  cùng lúc để hai app chỉ vẽ một lần. Chữ có dấu hiện nhanh ngang phím thường, hầu như hết chớp. Đo trên máy ảo
+  Ubuntu 24.04 (X11, vẽ bằng CPU nên chậm hơn máy thật), chữ có dấu trong ô chat rusty-teams hiện sau 98–127 ms
+  thay vì 154–192 ms. Màn hình chỉ đổi một lần ở 13/14 phím dấu trong rusty-teams và 14/14 trong Zed. Trên Wayland,
+  hai app này không đổi. (#1418)
 
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).

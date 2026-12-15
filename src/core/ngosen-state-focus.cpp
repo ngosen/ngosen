@@ -216,6 +216,8 @@ namespace ngosen {
     void TypingState::noteReplacementAtFocusOut() {
         if (mode() == ngosen::Mode::Sen && is_deleting_.load() && (expected_backspaces_ > 0 || overtype_.pending)) {
             deletionInterruptedAt_ = nowMs();
+            // The flag is shared with the next field, so a commit for this one waits for the usual end.
+            xim_commit_with_forward_ = false;
             NGOSEN_INFO("Replacement interrupted by focus out");
             // Draft.js leaves once per deleted character; an editor that leaves twice loses keys typed meanwhile.
             if (++editFocusOuts_ >= 2 * deletedChars_ && deletedChars_ > 0 && !sinceFocus_.leavesPerDeletion) {

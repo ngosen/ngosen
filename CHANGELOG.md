@@ -34,6 +34,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, ở chế độ Gõ Sen trong app herdr-app trên Hyprland, nếu bạn gõ nhanh lúc Ngó Sen đang sửa dấu
+  chữ trước, gõ `dduowjc` có thể ra `dduowjc` thay vì `được`. Phím `d` đầu đi cùng lần sửa dấu, rồi Ngó Sen
+  thấy chữ `d` sau con trỏ trong đoạn chữ cũ app báo và tưởng bạn vừa bấm chuột lùi về trước chữ. Nay Ngó Sen
+  chỉ coi đó là bấm chuột khi app đã báo đoạn chữ mới sau lần gõ gần nhất. Đã kiểm tra trên lõi gõ với app
+  giả lập luôn báo cùng một đoạn chữ, chưa thử trong herdr-app. (#1416)
 - Trước đây, ở trang Gõ tắt trong cửa sổ cài đặt Qt (KDE), bấm Enter trong ô Từ đầy đủ vẫn thêm được
   những phím gõ tắt mà nút Thêm từ chối, như `g:h`, `đ.t` hoặc phím bắt đầu bằng `#`. Xuất danh sách ra tệp rồi
   nhập lại thì mục `g:h` → `GitHub` thành `g` → `h:GitHub`. Nay Enter kiểm tra phím gõ tắt giống nút Thêm, như

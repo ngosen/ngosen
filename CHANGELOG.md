@@ -30,7 +30,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   khi bấm dấu cách (`cassis` ra `casis`, `ruffianisms` ra `rufianisms`) vì Telex hiểu gõ phím dấu lần hai là bỏ dấu.
   Nay khoảng 1.200 chữ trong danh sách cũng được giữ nguyên như `boss` và `class` trước giờ.
   Gõ `iss` nay ra `iss` (trước đây ra `is`). Muốn gõ `is`, gõ `i`, chạm nhanh `Ctrl` rồi gõ `s`; `us` và `of` cũng
-  gõ theo cách đó. Phím thêm dấu thanh vẫn như cũ, gõ `bas` vẫn ra `bá`. (#1401)
+  gõ theo cách đó. Phím thêm dấu thanh vẫn như cũ, gõ `bas` vẫn ra `bá`. Khi bật Sửa chữ gõ sai, vài chữ hiếm như
+  `coss` vẫn có thể bị sửa thành chữ Việt (`có`). (#1401)
 
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).

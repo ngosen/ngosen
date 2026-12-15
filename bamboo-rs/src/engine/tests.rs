@@ -1731,6 +1731,16 @@ fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
 }
 
 #[test]
+fn test_digits_typed_as_marks_stay_out_of_kept_words() {
+    let mut e = engine_keeping_words("VNI", &["ai", "cassis"]);
+    // 1 adds the tone and 0 takes it off, so no digit shows.
+    assert_eq!(commit_of(&mut e, "ai10"), "ai ");
+    let mut e = engine_keeping_words("Telex", &["cassis"]);
+    e.macro_enabled = true;
+    assert_eq!(commit_of(&mut e, "cassis2"), "cassis2 ");
+}
+
+#[test]
 fn test_key_breaking_a_word_keeps_it() {
     for (method, keys, kept) in [
         ("Telex", "dduowjcd", "đượcd"),

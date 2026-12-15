@@ -1320,8 +1320,14 @@ impl BambooEngine {
         if raw == shown {
             return false;
         }
-        // With macros on, a digit stays in the word instead of ending it.
-        let letters = raw.trim_end_matches(|c: char| c.is_ascii_digit());
+        // With macros on, a digit stays in the word instead of ending it; one VNI took as a mark
+        // does not show, so it stays in the keys.
+        let trimmed = raw.trim_end_matches(|c: char| c.is_ascii_digit());
+        let letters = if shown.ends_with(&raw[trimmed.len()..]) {
+            trimmed
+        } else {
+            raw.as_str()
+        };
         let lower = letters.to_ascii_lowercase();
         let listed = |words: &str| words.lines().any(|word| word == lower);
         // A kept word stays as typed even where Telex undoes it to a shorter word (`iss`, not is):

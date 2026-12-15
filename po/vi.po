@@ -3107,8 +3107,8 @@ msgid "Adds marks and fixes typos in terminals too. A terminal does not let Ngó
 msgstr "Thêm dấu và sửa chữ gõ sai cả trong terminal. Terminal không cho Ngó Sen đọc lại chữ đã gõ, nên ở đó chữ bị đổi sai nhiều hơn và Backspace không trả lại được chữ như đã gõ."
 
 #: settings-gui/core/catalog.py
-msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
-msgstr "Ca dao, tục ngữ và thơ gõ không dấu được đặt dấu theo một danh sách khoảng 43.000 câu, khi khớp từ bốn chữ liền nhau. Tốn thêm khoảng 8 MB bộ nhớ; tắt đi thì phần này vẫn bị giữ cho tới khi Ngó Sen khởi động lại."
+msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. With Đoán dấu off, they keep the marks you typed, and Word suggestions still offer the rest of a line typed with marks. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
+msgstr "Ca dao, tục ngữ và thơ gõ không dấu được đặt dấu theo một danh sách khoảng 43.000 câu, khi khớp từ bốn chữ liền nhau. Khi tắt Đoán dấu, câu giữ đúng dấu bạn gõ, còn Gợi ý chữ vẫn đưa phần còn lại của câu gõ có dấu. Tốn thêm khoảng 8 MB bộ nhớ; tắt đi thì phần này vẫn bị giữ cho tới khi Ngó Sen khởi động lại."
 
 #: settings-gui/core/catalog.py
 msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim, mọi mguoifw becomes mọi người. With Đoán dấu off, a word you typed without marks, such as mac, is given none. Backspace right after a fixed word puts it back as typed."

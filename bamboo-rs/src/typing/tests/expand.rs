@@ -512,14 +512,21 @@ fn a_kept_abbreviation_keeps_its_dd_only_as_a_whole_word() {
 }
 
 #[test]
-fn only_a_macro_key_of_symbols_is_looked_up_for_the_frontend() {
+fn only_a_macro_key_with_symbols_is_looked_up_for_the_frontend() {
     let mut t = telex();
     t.set_macros(Some(&Macros::new(
-        [(">=", "≥"), ("vn", "Việt Nam"), ("a>", "X")],
+        [
+            (">=", "≥"),
+            ("vn", "Việt Nam"),
+            ("a>", "X"),
+            ("đ.t", "Y"),
+            ("a b.", "Z"),
+        ],
         false,
     )));
     assert_eq!(t.engine.symbol_macro_text(">=").as_deref(), Some("≥"));
-    for key in ["vn", "a>", "<=", ""] {
+    assert_eq!(t.engine.symbol_macro_text("a>").as_deref(), Some("X"));
+    for key in ["vn", "<=", "", "đ.t", "a b."] {
         assert_eq!(t.engine.symbol_macro_text(key), None, "{key}");
     }
     // The frontend commits the text as is, so it comes in the output charset like a word's.
@@ -528,4 +535,13 @@ fn only_a_macro_key_of_symbols_is_looked_up_for_the_frontend() {
     assert_eq!(t.engine.symbol_macro_text("=>").as_deref(), Some("e^"));
     t.set_macros(None);
     assert_eq!(t.engine.symbol_macro_text(">="), None);
+}
+
+#[test]
+fn a_macro_key_with_symbols_follows_the_case_typed() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("g.h", "GitHub"), ("l.a", "la")], true)));
+    assert_eq!(t.engine.symbol_macro_text("g.h").as_deref(), Some("GitHub"));
+    assert_eq!(t.engine.symbol_macro_text("G.H").as_deref(), Some("GITHUB"));
+    assert_eq!(t.engine.symbol_macro_text("L.a").as_deref(), Some("La"));
 }

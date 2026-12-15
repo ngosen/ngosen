@@ -1739,23 +1739,53 @@ namespace ngosen {
         return false;
     }
 
-    // A macro key made of symbols, as >= for ≥, is replaced once Space ends it, as -- is by a dash:
-    // each symbol ends the word before the engine could look the key up.
+    static bool isKeySymbol(char c) {
+        return std::ispunct(static_cast<unsigned char>(c)) != 0;
+    }
+
+    static bool isKeyLetter(char c) {
+        return std::isalnum(static_cast<unsigned char>(c)) != 0;
+    }
+
+    // A macro key with symbols in it, as >= for ≥ or g.h for GitHub, is replaced once Space ends it, as
+    // -- is by a dash: each symbol ends the word before the engine could look the key up.
     bool TypingState::handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
         const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
         const std::string run  = symbolRun_;
         noteSymbolRunKey(currentSym, text);
-        if (text != " " || run.empty() || !replacesSymbolMacro(run))
+        if (text != " " || std::none_of(run.begin(), run.end(), isKeySymbol))
             return false;
-        for (size_t at = 0; at < run.size(); ++at) {
+        // The engine still holds the letters after the last symbol.
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        const std::string              open = preedit ? preedit.get() : "";
+        if (!replacesSymbolMacro(run, open))
+            return false;
+        // Symbols before the key stay as typed, as ( before >=; letters before it belong to it.
+        const size_t lastStart = std::min(run.size() - 1, static_cast<size_t>(std::find_if(run.begin(), run.end(), isKeyLetter) - run.begin()));
+        for (size_t at = 0; at <= lastStart; ++at) {
             const ngosen::UniqueCPtr<char> expansion(EngineSymbolMacro(bambooEngine_.handle(), run.c_str() + at));
             if (!expansion || *expansion.get() == 0)
                 continue;
+            std::string typed = run.substr(at);
+            // VIQR keeps marks typed before the key in its word, which then cannot be split from the key.
+            if (!isEndsWith(typed, open))
+                return false;
             keyEvent.accept();
             dropGuessRun();
-            performReplacement(oldPreBuffer_, run.substr(at), spelledAtWordEnd(expansion.get()) + " ");
+            if (!open.empty()) {
+                ResetEngine(bambooEngine_.handle());
+                oldPreBuffer_.clear();
+                lastWord_.clear();
+                hasHistory_ = false;
+                if (opensInPreedit()) {
+                    host_->clearPreedit();
+                    host_->refreshPreedit();
+                    typed.resize(typed.size() - open.size());
+                }
+            }
+            performReplacement(oldPreBuffer_, typed, spelledAtWordEnd(expansion.get()) + " ");
             NGOSEN_INFO("Commit: symbol macro");
             isPrevSpace_  = true;
             isPrevHyphen_ = false;
@@ -1782,6 +1812,13 @@ namespace ngosen {
         return after.substr(0, end);
     }
 
+    std::string TypingState::preeditShown() {
+        if (!opensInPreedit())
+            return "";
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit ? preedit.get() : "";
+    }
+
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
@@ -1790,16 +1827,20 @@ namespace ngosen {
             afterBackspace_    = false;
             return;
         }
-        const bool symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
-        // A slash may begin a path or a command, which keeps what follows as typed.
-        const bool        slash  = text == "/" && engine_->options().rawWordAfterSlash;
-        const Surrounding s      = symbol ? host_->surrounding() : Surrounding();
-        const std::string before = plainSpaces(textBeforeCursor(s));
+        const bool symbol = text.size() == 1 && isKeySymbol(text[0]);
+        const bool letter = text.size() == 1 && isKeyLetter(text[0]);
+        // A slash may begin a path or a command, which keeps what follows as typed; one after a letter is in a key, as c/o.
+        const bool slash = text == "/" && engine_->options().rawWordAfterSlash && std::none_of(symbolRun_.begin(), symbolRun_.end(), isKeyLetter);
+        // A letter needs the report only in a run Backspace begins or began.
+        const bool        reads = symbol || (letter && (symbolRun_.empty() ? afterBackspace_ : symbolRunAfterBksp_));
+        const Surrounding s     = reads ? host_->surrounding() : Surrounding();
+        // The word in the preedit is not in the report yet.
+        const std::string before = reads ? plainSpaces(textBeforeCursor(s)) + preeditShown() : "";
         // An editor that closes brackets moves past its own ) instead of typing another; a report still
         // empty after the run's first key cannot show whether one is there.
         const bool closing   = text.size() == 1 && std::string_view(")]}>\"'`").find(text[0]) != std::string_view::npos;
-        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || (s.text().empty() && !symbolRun_.empty()));
-        if (symbol && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
+        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || (before.empty() && !symbolRun_.empty()));
+        if ((symbol || letter) && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_ = afterBackspace_;
                 symbolRunAhead_     = before;
@@ -1819,22 +1860,19 @@ namespace ngosen {
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
     // is not in the app yet. Only a field that reports its text can show that the run is still right
     // before the cursor at a word start, after clicks, replayed keys and focus moves.
-    bool TypingState::replacesSymbolMacro(const std::string& run) {
+    bool TypingState::replacesSymbolMacro(const std::string& run, const std::string& open) {
         if (!engine_->options().enableMacro || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert) ||
             !canSendBackspaces())
             return false;
         const Field field = host_->field();
         if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
-        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        if (preedit && *preedit.get() != 0)
-            return false;
         if (!field.surroundingText)
             return false;
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;
-        const std::string before = textBeforeCursor(s);
+        const std::string before = textBeforeCursor(s) + (opensInPreedit() ? open : "");
         if (!isEndsWith(before, run))
             return false;
         const std::string ahead = before.substr(0, before.size() - run.size());

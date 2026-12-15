@@ -284,6 +284,7 @@ namespace ngosen::test {
     void FakeApp::showPreedit(const std::string& text, bool /*underline*/) {
         if (text.empty())
             return;
+        preeditCleared_ = false;
         ++sent_.preedits;
         shownPreedit_ = text;
         if (quirks_.erasesOnPreedit && eraseSelection())
@@ -302,6 +303,10 @@ namespace ngosen::test {
     }
 
     void FakeApp::clearPreedit() {
+        preeditCleared_ = true;
+    }
+
+    void FakeApp::dropPreedit() {
         // mutter sends the commit of a turn before its preedit.
         if (quirks_.keepsOnlyCommits && quirks_.keepsLastEditPerTurn && turnPending_) {
             clearsPreeditAtTurnEnd_ = true;
@@ -1308,7 +1313,7 @@ namespace ngosen::test {
             insert(utf8::decode(*turnCommit_));
         }
         if (std::exchange(clearsPreeditAtTurnEnd_, false))
-            clearPreedit();
+            dropPreedit();
         if (oneTurnEdit)
             cursorPastBy_ = utf8::decode(*turnCommit_).size();
         turnDeleteBytes_.reset();

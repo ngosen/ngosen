@@ -26,6 +26,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, gõ `g` trên thanh địa chỉ Helium thì trình duyệt tự điền `github.com` và bôi đen `ithub.com`.
+  Khi bạn bấm Enter để mở GitHub, Ngó Sen bung `g` thành `giờ`, khiến Helium tìm chữ `giờ` (#1404).
+  Nay nếu Ngó Sen đọc được chữ trong ô và app bôi đen gợi ý ngay sau chữ vừa gõ, bấm Enter sẽ giữ nguyên chữ
+  và chọn gợi ý. Ở ô không có gợi ý như ô chat, bấm Enter vẫn bung gõ tắt như trước. (#1407)
 - Trước đây, nhiều chữ tiếng Anh trong danh sách giữ nguyên mất một chữ cái khi bấm dấu cách (`cassis` ra `casis`,
   `ruffianisms` ra `rufianisms`), vì Telex hiểu phím dấu `s`, `r` hay `f` gõ lần hai trong chữ là bỏ dấu.
   Nay khoảng 1.200 chữ trong danh sách cũng được giữ nguyên như `boss` và `class` trước giờ.

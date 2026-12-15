@@ -233,9 +233,8 @@ namespace ngosen {
         int                      current_backspace_count_ = 0;
         std::string              pending_commit_string_;
         std::string              symbolRun_;
-        // Text reported before and after the cursor at the run's first key.
+        // Text reported before the cursor at the run's first key.
         std::string              symbolRunAhead_;
-        std::string              symbolRunBehind_;
         std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;

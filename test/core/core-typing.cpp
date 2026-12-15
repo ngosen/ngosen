@@ -1383,14 +1383,21 @@ namespace {
         check(text == "0 deletes", "symbol macro: a report that shows only the Backspace", text);
         text = symbolKeysWithReports("a > xx|", {{bs, "a > x|"}, {'>', "a > x>|"}, {'=', "a >=| x>"}, {' ', ""}});
         check(text == "0 deletes", "symbol macro: a click no one reported in the middle of the run", text);
-        text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|)"}, {')', "( :)|)"}, {' ', ""}});
-        check(text == "🙂 ", "symbol macro: a closing bracket typed before another after Backspace", text);
+        text = symbolKeysWithReports("( x|]", {{bs, "( |]"}, {':', "( :|]"}, {')', "( :)|]"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing bracket typed before another symbol after Backspace", text);
         text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|)"}, {')', "( :)|"}, {' ', ""}});
         check(text == "0 deletes", "symbol macro: a closing bracket the editor stepped over after Backspace", text);
-        text = symbolKeysWithReports("(x|)", {{' ', "(x |)"}, {':', "(x :|)"}, {')', "(x :)|)"}, {' ', ""}});
-        check(text == "🙂 ", "symbol macro: a closing bracket typed before another after Space", text);
+        text = symbolKeysWithReports("(x|]", {{' ', "(x |]"}, {':', "(x :|]"}, {')', "(x :)|]"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing bracket typed before another symbol after Space", text);
         text = symbolKeysWithReports("(x|)", {{' ', "(x |)"}, {':', "(x :|)"}, {')', "(x :)|"}, {' ', ""}});
         check(text == "0 deletes", "symbol macro: a closing bracket the editor stepped over after Space", text);
+        text = symbolKeysWithReports("(x|)", {{' ', "|"}, {':', "(x :|)"}, {')', "(x :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: an empty first report, then the editor steps over a bracket", text);
+        // Chromium reports a window of the text around the cursor, so its far end moves as keys are typed.
+        text = symbolKeysWithReports("x|abcdef", {{' ', "x |abcdef"}, {'>', "x >|abcde"}, {'=', "x >=|abcd"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: a report clipped at its far end", text);
+        text = symbolKeysWithReports("x|rest", {{' ', "|"}, {'>', "x >|rest"}, {'=', "x >=|rest"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: an empty report at its first key", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

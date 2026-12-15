@@ -195,7 +195,7 @@ class FileTest(unittest.TestCase):
         self.assertIsNotNone(self.page._find_row_by_key("g.h"))
 
     def test_enter_adds_no_key_the_add_button_refuses(self):
-        # A colon splits the key when the file is read back.
+        # A colon splits the key when an exported list is imported again.
         for key in ("đ.t", "g:h", "#todo"):
             self.enter(key, "text")
             self.assertIsNone(self.page._find_row_by_key(key), key)

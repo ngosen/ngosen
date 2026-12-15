@@ -35,9 +35,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Sửa
 
 - Trước đây, ở trang Gõ tắt trong cửa sổ cài đặt Qt (KDE), bấm Enter trong ô Từ đầy đủ vẫn thêm được
-  những phím gõ tắt mà nút Thêm từ chối, như `g:h`, `đ.t` hoặc phím bắt đầu bằng `#`. Khi lưu rồi đọc lại
-  tệp, mục `g:h` → `GitHub` bị đọc thành `g` → `h:GitHub`. Nay Enter kiểm tra phím gõ tắt giống nút Thêm,
-  như bản GTK (GNOME) trước giờ. (#1415)
+  những phím gõ tắt mà nút Thêm từ chối, như `g:h`, `đ.t` hoặc phím bắt đầu bằng `#`. Xuất danh sách ra tệp rồi
+  nhập lại thì mục `g:h` → `GitHub` thành `g` → `h:GitHub`. Nay Enter kiểm tra phím gõ tắt giống nút Thêm, như
+  bản GTK (GNOME) trước giờ. (#1415)
 - Trước đây, gõ `g` trên thanh địa chỉ Helium thì trình duyệt tự điền `github.com` và bôi đen `ithub.com`.
   Khi bạn bấm Enter để mở GitHub, Ngó Sen bung `g` thành `giờ`, khiến Helium tìm chữ `giờ` (#1404).
   Nay nếu Ngó Sen đọc được chữ trong ô và app bôi đen gợi ý ngay sau chữ vừa gõ, bấm Enter sẽ giữ nguyên chữ

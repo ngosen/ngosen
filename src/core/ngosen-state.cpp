@@ -1779,9 +1779,13 @@ namespace ngosen {
         // A slash may begin a path or a command, which keeps what follows as typed.
         const bool slash = text == "/" && engine_->options().rawWordAfterSlash;
         if (symbol && !slash && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
-            if (symbolRun_.empty())
+            const std::string before = textBeforeCursor(host_->surrounding());
+            if (symbolRun_.empty()) {
                 symbolRunAfterBksp_ = afterBackspace_;
-            symbolRunReport_ = textBeforeCursor(host_->surrounding());
+                symbolRunAhead_     = before;
+            }
+            // After Backspace only the report shows a word start, so it has to show each key in turn.
+            symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_;
             symbolRun_ += text;
         } else {
             symbolRun_.clear();
@@ -1812,10 +1816,9 @@ namespace ngosen {
         const std::string before = textBeforeCursor(s);
         if (!isEndsWith(before, run))
             return false;
-        // After Backspace only the report shows a word start, so it must have caught up with the last key.
-        if (symbolRunAfterBksp_ && before == symbolRunReport_)
-            return false;
         const std::string ahead = before.substr(0, before.size() - run.size());
+        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || ahead != symbolRunAhead_))
+            return false;
         // Browsers report a space before the cursor as U+00A0.
         return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");
     }

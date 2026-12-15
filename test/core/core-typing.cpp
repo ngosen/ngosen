@@ -1325,6 +1325,34 @@ namespace {
         return app->text();
     }
 
+    // Types keys into a field whose report the test sets, | marking the cursor; after each key comes
+    // the report given with it, none if empty. Returns the last commit, or the number of deletions.
+    std::string symbolKeysWithReports(const std::string& start, const std::vector<std::pair<uint32_t, std::string>>& keys) {
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro = true;
+        resources.setMacros({{">=", "≥"}});
+        realMode                  = ngosen::Mode::Sen;
+        auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland", true));
+        auto*               host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.activate(ngosen::Mode::Sen, false);
+        const auto report = [&](const std::string& text) {
+            const size_t at = text.find('|');
+            host->setSurrounding(text.substr(0, at) + text.substr(at + 1), static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, at))));
+            state.surroundingUpdated();
+        };
+        report(start);
+        for (const auto& [sym, reported] : keys) {
+            press(state, sym);
+            loop.pump(30);
+            if (!reported.empty())
+                report(reported);
+        }
+        loop.pump(500);
+        return host->commits().empty() ? std::to_string(host->deletes().size()) + " deletes" : host->commits().back();
+    }
+
     void testSymbolMacro() {
         const Field wayland = makeField("wayland", true);
         std::string text    = typedSymbolKeys(wayland, "1234 >= ", {}, 7, 2);
@@ -1335,26 +1363,18 @@ namespace {
         check(text == "a ≥ ", "symbol macro: typed again after Backspace deleted it", text);
         text = typedSymbolKeys(wayland, "a >= \x17\x17>= ");
         check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
-        for (const std::string reported : {"a >=", ">="}) {
-            FakeLoop      loop;
-            FakeResources resources;
-            resources.mutableOptions().enableMacro = true;
-            resources.setMacros({{">=", "≥"}});
-            realMode                  = ngosen::Mode::Sen;
-            auto                owned = std::make_unique<FakeHost>(loop, wayland);
-            auto*               host  = owned.get();
-            ngosen::TypingState state(&resources, std::move(owned));
-            state.activate(ngosen::Mode::Sen, false);
-            host->setSurrounding(reported, static_cast<unsigned int>(ngosen::utf8::length(reported)));
-            state.surroundingUpdated();
-            for (const uint32_t sym : {ngosen::key::BackSpace, static_cast<uint32_t>('>'), static_cast<uint32_t>('='), ngosen::key::space}) {
-                press(state, sym);
-                loop.pump(30);
-            }
-            loop.pump(500);
-            const std::string got = host->commits().empty() ? std::to_string(host->deletes().size()) + " deletes" : host->commits().back();
-            check(host->commits().empty() && host->deletes().empty(), "symbol macro: a report from before Backspace shows no word start in " + reported, got);
-        }
+        // A run after Backspace is replaced only if the report followed each of its keys.
+        const uint32_t bs = ngosen::key::BackSpace;
+        text              = symbolKeysWithReports("a ≥ |", {{bs, "a ≥|"}, {bs, "a |"}, {'>', "a >|"}, {'=', "a >=|"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: a report that follows each key after Backspace", text);
+        text = symbolKeysWithReports("a >=|", {{bs, ""}, {'>', ""}, {'=', ""}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report from before Backspace shows no word start", text);
+        text = symbolKeysWithReports(">=|", {{bs, ""}, {'>', ""}, {'=', ""}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report from before Backspace at a field start shows no word start", text);
+        text = symbolKeysWithReports("a >=x|", {{bs, ""}, {'>', ""}, {'=', "a >=|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report that shows only the Backspace", text);
+        text = symbolKeysWithReports("a > xx|", {{bs, "a > x|"}, {'>', "a > x>|"}, {'=', "a >=| x>"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a click no one reported in the middle of the run", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

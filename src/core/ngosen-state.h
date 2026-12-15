@@ -613,7 +613,9 @@ namespace ngosen {
         bool opensInPreedit() const {
             return mode() == ngosen::Mode::Preedit || preeditWord_;
         }
-        void dropLetterForBackspace();
+        // The word being typed when it is in the preedit, which the field does not report.
+        std::string preeditShown();
+        void        dropLetterForBackspace();
 
         // Presses real keys through XTEST, for frontends that cannot forward them.
         bool sendBackspaceKeys(int count) const;

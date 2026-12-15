@@ -1808,6 +1808,13 @@ namespace ngosen {
         return after.substr(0, end);
     }
 
+    std::string TypingState::preeditShown() {
+        if (!opensInPreedit())
+            return "";
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit ? preedit.get() : "";
+    }
+
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
@@ -1820,14 +1827,15 @@ namespace ngosen {
         const bool letter = text.size() == 1 && isKeyLetter(text[0]);
         // A slash may begin a path or a command, which keeps what follows as typed; one after a letter is in a key, as c/o.
         const bool slash = text == "/" && engine_->options().rawWordAfterSlash && std::none_of(symbolRun_.begin(), symbolRun_.end(), isKeyLetter);
-        // A letter inside a run needs the report only where Backspace began it.
-        const bool        reads  = symbol || (letter && (symbolRun_.empty() || symbolRunAfterBksp_));
-        const Surrounding s      = reads ? host_->surrounding() : Surrounding();
-        const std::string before = plainSpaces(textBeforeCursor(s));
+        // A letter needs the report only in a run Backspace begins or began.
+        const bool        reads = symbol || (letter && (symbolRun_.empty() ? afterBackspace_ : symbolRunAfterBksp_));
+        const Surrounding s     = reads ? host_->surrounding() : Surrounding();
+        // The word in the preedit is not in the report yet.
+        const std::string before = reads ? plainSpaces(textBeforeCursor(s)) + preeditShown() : "";
         // An editor that closes brackets moves past its own ) instead of typing another; a report still
         // empty after the run's first key cannot show whether one is there.
         const bool closing   = text.size() == 1 && std::string_view(")]}>\"'`").find(text[0]) != std::string_view::npos;
-        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || (s.text().empty() && !symbolRun_.empty()));
+        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || (before.empty() && !symbolRun_.empty()));
         if ((symbol || letter) && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_ = afterBackspace_;

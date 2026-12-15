@@ -1525,6 +1525,12 @@ namespace {
         check(text == "GitHub ", "mixed macro: at a field start after Backspace", text);
         text = typedMacroKeys(wayland, "g.h ", macros, ngosen::Mode::Preedit);
         check(text == "GitHub ", "mixed macro: in Preedit", text);
+        text = typedMacroKeys(wayland, "x\bg.h ", macros, ngosen::Mode::Preedit);
+        check(text == "GitHub ", "mixed macro: in Preedit after Backspace", text);
+        text = typedMacroKeys(wayland, "x\b(c) ", {{"(c)", "©"}}, ngosen::Mode::Preedit);
+        check(text == "© ", "mixed macro: ending in a bracket in Preedit after Backspace", text);
+        text = typedMacroKeys(wayland, "a> ", {{"a>", "arrow"}}, ngosen::Mode::Preedit);
+        check(text == "arrow ", "mixed macro: ending in a closing mark at a field start in Preedit", text);
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             text = typedMacroKeys(wayland, "x (c) ", {{"(c)", "©"}}, mode);
             check(text == "x © ", "mixed macro: ending in a closing bracket", text);

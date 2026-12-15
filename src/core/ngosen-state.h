@@ -796,6 +796,17 @@ namespace ngosen {
         int                        copyWaitsRunOut_         = 0;     ///< copy waits in a row that ran out in this field
         uint64_t                   unconfirmedBackspacesUs_ = 0;     ///< when backspaces went out that no report has shown yet, 0 if none
         static constexpr int       MaxCopyWaitsRunOut       = 2;
+        static constexpr int       MinIgnoredCommits        = 2;
+
+        // A field that reports one text whatever is typed is handled as one that reports nothing (#1410).
+        struct StillReport {
+            ngosen::Surrounding first;           ///< the first report since focus
+            uint64_t            commits = 0;     ///< commitCount_ at the last report
+            int                 ignored = 0;     ///< reports after our commits that still showed first
+            bool                moved   = false; ///< a report differed from first
+            bool                marked  = false;
+        };
+        StillReport stillReport_;
 
         struct PassedLetter {
             std::string text;
@@ -944,6 +955,7 @@ namespace ngosen {
 
         // Replaces deletedPart, the end of word, with addedPart. word is what the app shows of the word being edited.
         void performReplacement(const std::string& word, const std::string& deletedPart, const std::string& addedPart);
+        void noteStillReport();
         // Deletes through the surrounding text with no wait or check, for edits outside a replacement.
         void deleteBeforeCursor(size_t chars);
         // A deletion is out, or keys are held back right after an edit.

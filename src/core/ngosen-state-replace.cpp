@@ -868,6 +868,9 @@ namespace ngosen {
         const Surrounding s = copyAtCaret();
         if (!host_->field().surroundingText || !s.isValid() || s.cursor() != s.anchor() || oldPreBuffer_.empty())
             return false;
+        // Its old text after the cursor is no sign of a click (#1410).
+        if (stillReport_.marked)
+            return false;
         const std::string before = textBeforeCursor(s);
         if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)
             return false;
@@ -1096,7 +1099,7 @@ namespace ngosen {
     // app holds when keys come faster than the app reports. Other fields take backspaces in that case.
     TypingState::CopyWait TypingState::copyWaitNeed() const {
         const auto surrounding = host_->surrounding();
-        if (!surrounding.isValid())
+        if (!surrounding.isValid() || stillReport_.marked)
             return CopyWait::No;
         const auto deletion = countSurroundingDeletion(textBeforeCursor(surrounding), surr_wait_.prefix, surr_wait_.deleted, earlierWords_);
         // The deletion would go ahead of keys and commits the copy does not show yet. Backspaces gain

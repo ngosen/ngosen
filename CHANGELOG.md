@@ -34,11 +34,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Trước đây, ở chế độ Gõ Sen trong app herdr-app trên Hyprland, nếu bạn gõ nhanh lúc Ngó Sen đang sửa dấu
-  chữ trước, gõ `dduowjc` có thể ra `dduowjc` thay vì `được`. Phím `d` đầu đi cùng lần sửa dấu, rồi Ngó Sen
-  thấy chữ `d` sau con trỏ trong đoạn chữ cũ app báo và tưởng bạn vừa bấm chuột lùi về trước chữ. Nay nếu app
-  vẫn báo y nguyên như lúc Ngó Sen gõ ra lần gần nhất, Ngó Sen không coi đó là bấm chuột. Đã kiểm tra trên lõi gõ
-  với app giả lập luôn báo cùng một đoạn chữ, chưa thử trong herdr-app. (#1419)
+- Trước đây, ở chế độ Gõ Sen trong app herdr-app trên Hyprland, mỗi lần sửa dấu bạn phải chờ khoảng nửa giây.
+  Ngó Sen chờ app báo đoạn chữ mới, nhưng bạn gõ gì thì app cũng báo lại cùng một mẩu link cũ. Nếu bạn
+  gõ nhanh trong lúc chờ, `dduowjc` có thể ra `dduowjc` thay vì `được` vì Ngó Sen thấy chữ `d` sau con trỏ
+  trong đoạn chữ cũ và tưởng bạn vừa bấm chuột lùi về trước chữ. Nay nếu từ lúc bạn vào ô app chưa báo đoạn
+  chữ nào khác, Ngó Sen không coi đoạn chữ cũ đó là dấu hiệu bấm chuột. Hai lần sửa dấu đầu trong ô vẫn khựng;
+  từ lần thứ ba, Ngó Sen thôi chờ bản báo trong ô đó, dùng Backspace để xoá và đợi khoảng 40 ms. Nếu app báo
+  đoạn chữ khác, Ngó Sen trở lại cách xử lý bình thường. Sang ô khác thì đếm lại từ đầu.
+  Đã kiểm tra trên lõi gõ với app giả lập luôn báo cùng một đoạn chữ, chưa thử trong herdr-app. (#1419)
 - Trước đây, ở trang Gõ tắt trong cửa sổ cài đặt Qt (KDE), bấm Enter trong ô Từ đầy đủ vẫn thêm được
   những phím gõ tắt mà nút Thêm từ chối, như `g:h`, `đ.t` hoặc phím bắt đầu bằng `#`. Xuất danh sách ra tệp rồi
   nhập lại thì mục `g:h` → `GitHub` thành `g` → `h:GitHub`. Nay Enter kiểm tra phím gõ tắt giống nút Thêm, như

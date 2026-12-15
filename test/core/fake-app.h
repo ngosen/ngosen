@@ -211,7 +211,10 @@ namespace ngosen::test {
         // Presses and releases a key; the app inserts it when the input method lets it through.
         void        type(uint32_t sym);
         std::string text() const;
-        // Moves the cursor without an edit, as a click does.
+        // Ends frozenText: the next change is reported as it is.
+        void unfreeze() {
+            quirks_.frozenText.clear();
+        }
         // Moves the cursor to actual but reports text with the cursor at caret, as a report caught mid-edit.
         void replayClick(size_t actual, const std::string& text, size_t caret) {
             const bool hidden        = quirks_.hidesCursorMoves;
@@ -220,6 +223,7 @@ namespace ngosen::test {
             quirks_.hidesCursorMoves = hidden;
             reportMovedCursor(utf8::decode(text), caret);
         }
+        // Moves the cursor without an edit, as a click does.
         void moveCursor(size_t to);
         // Adds a copy of the text after the cursor and shows the cursor at its start, as VS Code's editor
         // on GNOME does for the first letter of a line.

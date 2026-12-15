@@ -699,8 +699,6 @@ namespace ngosen {
         unsigned int lastSurroundingAnchor_  = 0;
         bool         hasLastSurrounding_     = false;
         unsigned int unreportedCommitLength_ = 0;
-        // The report standing when our last commit went out.
-        ngosen::Surrounding reportAtCommit_;
         // Characters a surrounding deletion took that the app has not reported yet; its report can
         // come between the deletion and the commit that follows it.
         unsigned int unreportedDeleteLength_ = 0;
@@ -794,6 +792,7 @@ namespace ngosen {
         int                        copyWaitsRunOut_         = 0;     ///< copy waits in a row that ran out in this field
         uint64_t                   unconfirmedBackspacesUs_ = 0;     ///< when backspaces went out that no report has shown yet, 0 if none
         static constexpr int       MaxCopyWaitsRunOut       = 2;
+        static constexpr int       MinFixesOnSameText       = 2;
 
         struct PassedLetter {
             std::string text;
@@ -942,6 +941,7 @@ namespace ngosen {
 
         // Replaces deletedPart, the end of word, with addedPart. word is what the app shows of the word being edited.
         void performReplacement(const std::string& word, const std::string& deletedPart, const std::string& addedPart);
+        void noteReportAtFix();
         // Deletes through the surrounding text with no wait or check, for edits outside a replacement.
         void deleteBeforeCursor(size_t chars);
         // A deletion is out, or keys are held back right after an edit.
@@ -1199,6 +1199,14 @@ namespace ngosen {
             int                       erasedSinceReport = 0;     ///< backspaces sent since the last report, -1 after any other deletion
             int                       lettersHidden     = 0;     ///< reports that left out letters typed into the field
             bool                      letterShown       = false; ///< a report showed letters typed into the field
+
+            // A field that reports one text whatever is typed is taken for one that reports nothing (#1410).
+            ngosen::Surrounding reportAtFix;         ///< the report when the last replacement began
+            uint64_t            commitsAtFix    = 0; ///< commitCount_ then
+            int                 fixesOnSameText = 0; ///< replacements in a row that found that report again after our commits
+            ngosen::Surrounding firstReport;         ///< the first report after focus
+            bool                reportMoved = false; ///< a later report differed from it
+            bool                reportStill = false; ///< taken for such a field
 
             // A field whose first letters no report showed is taken for xterm.js until one does.
             bool        firstLettersHidden  = false;

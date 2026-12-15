@@ -114,7 +114,7 @@ namespace ngosen {
     bool TypingState::waitForDeletion(ngosen::KeyPress* event, int sleepTime) {
         // Some apps (Konsole) declare surrounding text but always send it empty, and xterm.js never shows
         // backspaces in its copy; nothing can match, so use the timed wait.
-        const bool emptySnapshot = host_->surrounding().text().empty() || surr_silent_ || keepsOnlyCommits();
+        const bool emptySnapshot = host_->surrounding().text().empty() || surr_silent_ || keepsOnlyCommits() || sinceFocus_.reportStill;
         const bool waitEvent     = engine_->options().waitSurroundingEvent;
         if (waitEvent && emptySnapshot) {
             NGOSEN_INFO(surr_silent_ ? "Surr wait skip: silent app" : "Surr wait skip: empty snapshot");
@@ -302,7 +302,7 @@ namespace ngosen {
         if (ngosen::surroundingTextLags(field))
             return ShellForwardWaitUs;
         // With no copy nothing reports the deletion, so only time keeps the commit clear of that update.
-        const bool noCopy = !sinceFocus_.seenText && !host_->surrounding().isValid();
+        const bool noCopy = (!sinceFocus_.seenText && !host_->surrounding().isValid()) || sinceFocus_.reportStill;
         return noCopy && ngosen::commitCanCrossStateUpdate(field) ? UpdateForwardWaitUs : ForwardWaitUs;
     }
 
@@ -385,6 +385,9 @@ namespace ngosen {
         const std::string report     = host_->field().hidesText() ? "hidden" : ngosen::describeSurrounding(host_->surrounding());
         sinceFocus_.reported         = sinceFocus_.reported || host_->surrounding().isValid();
         reportSinceEdit_             = true;
+        if (!sinceFocus_.firstReport.isValid())
+            sinceFocus_.firstReport = host_->surrounding();
+        sinceFocus_.reportMoved      = sinceFocus_.reportMoved || host_->surrounding() != sinceFocus_.firstReport;
         editShowsHalf_               = editHalfText_ && host_->surrounding().text() == *editHalfText_;
         if (host_->hasFocus() && host_->surrounding().isValid() && !host_->field().hidesText())
             checkLettersInReport(host_->surrounding());
@@ -917,7 +920,6 @@ namespace ngosen {
 
     void TypingState::countCommit(const std::string& text) {
         unreportedCommitLength_ += ngosen::utf8::length(text);
-        reportAtCommit_  = host_->surrounding();
         lastInputAtUs_   = ngosen::monotonicUs();
         lastKeyLeftText_ = false;
     }

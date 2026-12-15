@@ -901,12 +901,51 @@ namespace {
         return app->text();
     }
 
+    // The same retone in a field with an address, whose report of the click comes after the tone key.
+    std::string toneAfterUnreportedClick(const std::string& frontend) {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField(frontend, true);
+        field.program       = "firefox";
+        field.url           = true;
+        AppQuirks quirks;
+        quirks.textAfterCursor     = " àn";
+        quirks.reportsTextAtChange = true;
+        quirks.commitLagMs         = 120;
+        auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (const char c : std::string("xin an")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        app->type('f');
+        for (int waited = 0; waited < 610 && app->text() != "xin  àn"; ++waited)
+            loop.pump(1);
+        app->setReportDelay(850);
+        for (int waited = 0; waited < 620 && app->text() != "xin àn àn"; ++waited)
+            loop.pump(1);
+        loop.pump(125);
+        app->moveCursor(4);
+        loop.pump(1);
+        app->type('s');
+        loop.pump(1500);
+        return app->text();
+    }
+
     void testClickMidEditKeepsText() {
         for (const std::string frontend : {"fcitx4", "wayland_v2"}) {
             const std::string old = toneAfterClickMidEdit(frontend, "xin an àn");
             check(old == "xin sàn àn", "a click reported on the old text leaves the clicked word alone, " + frontend, old);
             const std::string cut = toneAfterClickMidEdit(frontend, "xin  àn");
             check(cut == "xin sàn àn", "a click reported without the commit leaves the clicked word alone, " + frontend, cut);
+            const std::string late = toneAfterUnreportedClick(frontend);
+            check(late == "xin sàn àn", "a click not reported yet in a field with an address leaves the clicked word alone, " + frontend, late);
         }
     }
 

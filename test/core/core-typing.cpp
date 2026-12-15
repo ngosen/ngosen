@@ -8480,29 +8480,98 @@ namespace {
         return run;
     }
 
-    // herdr-app on Hyprland reports the same old text after every key (#1410). A letter of it after the
-    // cursor is no sign of a click back before the word being typed.
-    void testFrozenReport() {
+    struct StillReportRun {
+        std::string text;
+        std::string log;
+    };
+
+    const std::string issue1410Keys = "ddang vieest tieengs vieejt thif tuwj duwng nos ko vieest dduowjc nuwax ";
+
+    // Types keys gapMs apart into herdr-app on Hyprland, the app behaving as quirks say;
+    // with unfreezeAt, its report follows the text again from that key on.
+    StillReportRun typeIssue1410(const ngosen::test::AppQuirks& quirks, size_t unfreezeAt = std::string::npos, const std::string& keys = issue1410Keys, int gapMs = 60) {
         realMode = ngosen::Mode::Sen;
         FakeLoop      loop;
         FakeResources resources;
         Field         field = makeField("wayland_v2", true, "herdr-app");
         field.preedit       = true;
-        ngosen::test::AppQuirks quirks;
-        quirks.frozenText         = "https://localhost:5000/admin/dois-tra/chi-tiet/123";
-        quirks.frozenCursor       = 23;
         auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         state.activate(ngosen::Mode::Sen, false);
         loop.pump(100);
-        for (const char key : std::string("ddang vieest tieengs vieejt thif tuwj duwng nos ko vieest dduowjc nuwax ")) {
-            app->type(static_cast<uint32_t>(key));
-            loop.pump(60);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (i == unfreezeAt)
+                app->unfreeze();
+            app->type(static_cast<uint32_t>(keys[i]));
+            loop.pump(gapMs);
         }
         loop.pump(1500);
-        check(app->text() == "đang viết tiếng việt thì tự dưng nó không viết được nữa ", "a field that reports one old text: words typed while a fix waits", app->text());
+        return {app->text(), resources.recorder().dump()};
+    }
+
+    size_t countLines(const std::string& log, const std::string& kind, const std::string& part) {
+        size_t count = 0;
+        for (size_t at = 0; at < log.size();) {
+            const size_t      end  = std::min(log.find('\n', at), log.size());
+            const std::string line = log.substr(at, end - at);
+            if (line.find("\t" + kind + "\t") != std::string::npos && line.find(part) != std::string::npos)
+                ++count;
+            at = end + 1;
+        }
+        return count;
+    }
+
+    // herdr-app on Hyprland reports the same old text after every key (#1410). A letter of it after the
+    // cursor is no sign of a click back before the word being typed, and waiting for it only delays.
+    void testFrozenReport() {
+        ngosen::test::AppQuirks frozen;
+        frozen.frozenText   = "https://localhost:5000/admin/dois-tra/chi-tiet/123";
+        frozen.frozenCursor = 23;
+        const auto run      = typeIssue1410(frozen);
+        check(run.text == "đang viết tiếng việt thì tự dưng nó không viết được nữa ", "a field that reports one old text: words typed while a fix waits", run.text);
+        const size_t edits = countLines(run.log, "edit", "");
+        const size_t waits = countLines(run.log, "edit", "wait=copy");
+        const size_t quick = countLines(run.log, "edit", "wait=none ended=timer after 40 ms");
+        check(countLines(run.log, "still", "same text") == 1 && edits > 4 && waits == 2 && quick == edits - 2,
+              "a field that reports one old text: only the first two fixes wait for it",
+              std::to_string(waits) + " waits, " + std::to_string(quick) + " quick of " + std::to_string(edits) + "\n" + run.log);
+        for (const int gapMs : {100, 150}) {
+            const auto early = typeIssue1410(frozen, std::string::npos, "ddi dduowjc dduowjc ", gapMs);
+            check(early.text == "đi được được ", "a field that reports one old text: the first words, " + std::to_string(gapMs) + " ms apart", early.text);
+        }
+        const auto back = typeIssue1410(frozen, 40);
+        check(countLines(back.log, "still", "changed") == 1, "a field that reports one old text: waits again once its report changes", back.log);
+
+        // Apps that report late or leave out a change still report the text in the end.
+        std::vector<std::pair<std::string, ngosen::test::AppQuirks>> late(6);
+        late[0].first                            = "old text until the next key";
+        late[0].second.repeatsOldTextAfterDelete = true;
+        late[1].first                            = "one change late";
+        late[1].second.staleReport               = true;
+        late[2].first                            = "nothing after a deletion";
+        late[2].second.reportsNothingAfterDelete = true;
+        late[3].first                            = "80 ms late";
+        late[3].second.reportDelayMs             = 80;
+        late[4].first                            = "busy after a deletion";
+        late[4].second.busyAfterDeletionMs       = 150;
+        late[5].first                            = "an empty field";
+        late[5].second.reportsEmptyText          = true;
+        for (const auto& [what, quirks] : late) {
+            const auto other = typeIssue1410(quirks);
+            check(countLines(other.log, "edit", "") > 4 && countLines(other.log, "still", "") == 0, "a field that reports " + what + " is not taken for one that never changes",
+                  other.log);
+        }
+        // Fields that repeat the text from before a deletion until a later key or a request.
+        std::vector<std::string> lines;
+        auto                     text = typedWithBackspaces(makeField("dbus", true, "someapp"), {.repeatsOldTextAfterDelete = true}, "vieetj nam tieesng tooi ", 400, lines);
+        check(countHaving(lines, "Report never changes") == 0, "a field that repeats old text until the next key is not taken for one that never changes",
+              text + " " + join(lines));
+        text = typedWithBackspaces(makeField("fcitx4", true, "firefox"),
+                                   {.repeatsOldTextAfterDelete = true, .keysBeforeNewReport = 99, .emptyCommitsBeforeReport = 1, .reportsOnlyWhenAsked = true},
+                                   "a tieengs vieetj nam tieengs vieetj ", 120, lines);
+        check(countHaving(lines, "Report never changes") == 0, "a field that reports only when asked is not taken for one that never changes", text + " " + join(lines));
     }
 
     void testHoldsWordAcrossReload() {

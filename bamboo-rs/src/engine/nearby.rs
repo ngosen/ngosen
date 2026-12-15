@@ -758,7 +758,9 @@ impl BambooEngine {
         let keys = keys.to_ascii_lowercase();
         // The rules' word, not the one shown: working that out reads the shorthand counts again.
         let word = self.get_processed_string(OutputOptions::LOWER_CASE);
-        let searched = (self.diacritics.as_ref()).is_some_and(|d| d.may_search_slips(&word, &keys));
+        // Space also searches keys that start no word, to offer the word their swap types.
+        let searched = (self.diacritics.as_ref())
+            .is_some_and(|d| d.may_search_slips(&word, &keys) || self.starts_no_word(&keys));
         if self.private_field || !searched || keys.is_empty() {
             self.slips_ahead = AheadSlot::default();
             return true;

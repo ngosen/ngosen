@@ -231,3 +231,13 @@ fn a_search_ahead_is_for_the_touches_it_saw() {
     };
     assert_eq!(retyped(true), retyped(false));
 }
+
+#[test]
+fn a_search_ahead_covers_keys_that_start_no_word() {
+    let (plain, typed) = space_after("em hmoong", Guessing::default(), |_| {});
+    assert!(typed > 0);
+    let (text, typed) = space_after("em hmoong", Guessing::default(), |t| {
+        assert!(t.prepare_slips(Duration::from_secs(10)));
+    });
+    assert_eq!((text, typed), (plain, 0));
+}

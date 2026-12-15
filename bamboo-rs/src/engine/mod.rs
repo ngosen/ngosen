@@ -1312,7 +1312,7 @@ impl BambooEngine {
             })
     }
 
-    fn lost_a_letter_of_english_word(&self, shown: &str) -> bool {
+    fn lost_a_letter_of_listed_word(&self, shown: &str) -> bool {
         if !self.auto_non_vn_restore || !shown.is_ascii() {
             return false;
         }
@@ -1324,7 +1324,9 @@ impl BambooEngine {
         let letters = raw.trim_end_matches(|c: char| c.is_ascii_digit());
         let lower = letters.to_ascii_lowercase();
         let listed = |words: &str| words.lines().any(|word| word == lower);
-        listed(ENGLISH_WORDS)
+        // A kept word stays as typed even where Telex undoes it to a shorter word (`iss`, not is):
+        // a Ctrl tap before the tone key types the shorter one.
+        (listed(ENGLISH_WORDS) || self.keep_guard.contains(&lower))
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))
     }
@@ -1349,7 +1351,7 @@ impl BambooEngine {
         if self.kept.is_some() {
             return shown;
         }
-        if self.lost_a_letter_of_english_word(&shown) {
+        if self.lost_a_letter_of_listed_word(&shown) {
             self.raw_text()
         } else {
             shown
@@ -1539,7 +1541,7 @@ impl BambooEngine {
                         && self.abbreviation_text(&word).is_some())
         };
         if (has_any_vietnamese_rune(old_text) && self.must_fallback_to_english() && !kept())
-            || self.lost_a_letter_of_english_word(old_text)
+            || self.lost_a_letter_of_listed_word(old_text)
         {
             self.preeditor
                 .restore_last_word_as(LastWordForm::RawKeystrokes);

@@ -1703,6 +1703,34 @@ fn commit_of(e: &mut BambooEngine, keys: &str) -> String {
 }
 
 #[test]
+fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
+    let kept = [
+        "cassis",
+        "ruffianisms",
+        "dissyllable",
+        "hests",
+        "iss",
+        "orff",
+        "bas",
+        "soms",
+    ];
+    let mut e = engine_keeping_words("Telex", &kept);
+    for keys in [
+        "cassis",
+        "ruffianisms",
+        "dissyllable",
+        "hests",
+        "iss",
+        "orff",
+    ] {
+        assert_eq!(commit_of(&mut e, keys), format!("{keys} "), "{keys}");
+    }
+    // A tone the keys type is Vietnamese typing, kept word or not.
+    assert_eq!(commit_of(&mut e, "bas"), "bá ");
+    assert_eq!(commit_of(&mut e, "soms"), "sóm ");
+}
+
+#[test]
 fn test_key_breaking_a_word_keeps_it() {
     for (method, keys, kept) in [
         ("Telex", "dduowjcd", "đượcd"),

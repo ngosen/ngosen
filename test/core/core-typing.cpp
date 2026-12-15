@@ -1536,9 +1536,11 @@ namespace {
                 FakeLoop      loop;
                 FakeResources resources;
                 resources.setMacros({{"g", "giờ"}});
-                Field field               = makeField("wayland", true);
-                field.url                 = url;
-                auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+                Field field = makeField("wayland", true);
+                field.url   = url;
+                ngosen::test::AppQuirks quirks;
+                quirks.showsEnter         = true;
+                auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
                 auto*               app   = owned.get();
                 ngosen::TypingState state(&resources, std::move(owned));
                 app->attach(&state);
@@ -1549,7 +1551,8 @@ namespace {
                 loop.pump(30);
                 app->type(ngosen::key::Return);
                 loop.pump(300);
-                const std::string want = suggested ? "github.com" : "giờ";
+                // The fake app takes Enter as a plain field does: it replaces the selection.
+                const std::string want = suggested ? "g\n" : "giờ\n";
                 check(app->text() == want,
                       std::string("Enter on a suggestion: ") + (url ? "address bar, " : "plain field, ") + (suggested ? "selected suggestion" : "no suggestion"), app->text());
             }

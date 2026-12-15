@@ -34,6 +34,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Tắt Đoán dấu nay chỉ tắt việc tự thêm dấu khi gõ. Cứu chữ vẫn gợi ý dấu cho chữ gõ không dấu (`di hoc` →
+  `đi học`, bấm Enter để nhận), và công tắc Biết ca dao, tục ngữ và thơ xưa vẫn hiện, miễn là bật Sửa chữ gõ sai
+  hoặc Học từ chữ bạn gõ (cả hai bật sẵn). Khi tắt Đoán dấu, ô gợi ý đưa phần còn lại của câu ca dao gõ có dấu.
+  Trong terminal, Cứu chữ không gợi ý dấu trừ khi bật Đoán cả trong terminal. (#1420)
 - Ở kiểu gõ Gạch chân (preedit) trên GNOME (IBus), bấm Backspace ngay sau dấu cách từng làm `go ` thành `go go`
   ở đầu ô trống trong Firefox và LibreOffice Writer. Giữa dòng trong Writer, `go go ` có thể thành `gogo` rồi dính
   vào chữ gõ tiếp. GNOME Shell xoá theo nội dung app gửi lần cuối, có thể là nội dung cũ. Nay Ngó Sen chỉ mở lại chữ

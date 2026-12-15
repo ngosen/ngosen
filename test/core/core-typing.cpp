@@ -4384,7 +4384,8 @@ namespace {
             std::string keys;
             bool        reopens;
         };
-        for (const auto& c : {ShellCase{"xin ", "ban ", true}, ShellCase{"a ", "go ", false}, ShellCase{"abcd xin ", "chaof ", false}, ShellCase{"go xin\u00a0", "chao ", true}}) {
+        for (const auto& c : {ShellCase{"xin ", "ban ", true}, ShellCase{"a ", "go ", false}, ShellCase{"abcd xin ", "chaof ", false}, ShellCase{"go xin\u00a0", "chao ", true},
+                              ShellCase{"go\u00a0", "go ", true}}) {
             // GNOME Shell converts the deletion to bytes on the copy it was last sent.
             FakeLoop            loop;
             FakeResources       resources;

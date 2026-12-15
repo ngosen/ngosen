@@ -778,14 +778,6 @@ namespace ngosen {
         oldPreBuffer_ = before;
     }
 
-    static std::string textBeforeCursor(const Surrounding& s) {
-        const std::string& t   = s.text();
-        auto               end = t.begin();
-        for (unsigned int i = 0; i < s.cursor() && end != t.end(); ++i)
-            end = ngosen::utf8::nextChar(end, t.end());
-        return std::string(t.begin(), end);
-    }
-
     // Bytes in the last chars characters of text, or npos when it has fewer.
     static size_t bytesOfLastChars(const std::string& text, size_t chars) {
         const size_t length = ngosen::utf8::length(text);

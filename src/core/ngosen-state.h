@@ -236,6 +236,7 @@ namespace ngosen {
         std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
+        bool                     symbolRunMayStart_     = true;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -600,7 +601,7 @@ namespace ngosen {
         void noteHeldKeyForDoubling(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
-        void noteSymbolRunKey(const std::string& text);
+        void noteSymbolRunKey(uint32_t sym, const std::string& text);
         bool replacesSymbolMacro(const std::string& run);
         void dropLetterForBackspace();
 

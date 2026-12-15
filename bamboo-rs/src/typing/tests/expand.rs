@@ -534,7 +534,7 @@ fn only_a_macro_key_with_symbols_is_looked_up_for_the_frontend() {
     t.engine.set_output_charset("VIQR".to_string());
     assert_eq!(t.symbol_macro_text("=>").as_deref(), Some("e^"));
     t.set_macros(None);
-    assert_eq!(t.symbol_macro_text(">="), None);
+    assert_eq!(t.symbol_macro_text("=>"), None);
 }
 
 #[test]

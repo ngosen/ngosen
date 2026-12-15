@@ -661,10 +661,10 @@ impl Typing {
         self.apply_expansions();
     }
 
-    /// The text of a macro key with symbols in it, as `>=` or `g.h`, which the frontend replaces
-    /// itself since symbols end the word. `key` is the keys as typed; the text comes in the output
-    /// charset with `$TIME` and `$DATE` filled in, and with capitalizing on, in the case typed:
-    /// `G.H` gives GITHUB, `g.h` GitHub.
+    /// The text of a macro key with symbols in it, as `>=` or `g.h`, for the frontend to put in
+    /// place of the keys once it has checked they are still there as typed. `key` is the keys as
+    /// typed; the text comes in the output charset with `$TIME` and `$DATE` filled in, and with
+    /// capitalizing on, in the case typed: `G.H` gives GITHUB, `g.h` GitHub.
     pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
         self.engine.symbol_macro_text(key)
     }

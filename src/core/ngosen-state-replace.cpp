@@ -866,8 +866,10 @@ namespace ngosen {
     // in a report that also carried our last edit, as Firefox's snap does.
     bool TypingState::copyShowsWordAfterCursor(const std::string& deletedPart) const {
         const Surrounding s = copyAtCaret();
-        // Only a copy that carries our last commit can show where the user clicked since.
-        if (!host_->field().surroundingText || !s.isValid() || s.cursor() != s.anchor() || oldPreBuffer_.empty() || unreportedCommitLength_ > 0)
+        if (!host_->field().surroundingText || !s.isValid() || s.cursor() != s.anchor() || oldPreBuffer_.empty())
+            return false;
+        // A report unchanged since our last commit shows no click, only an app that does not update it (#1410).
+        if (unreportedCommitLength_ > 0 && host_->surrounding() == reportAtCommit_)
             return false;
         const std::string before = textBeforeCursor(s);
         if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)

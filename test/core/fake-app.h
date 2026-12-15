@@ -212,6 +212,14 @@ namespace ngosen::test {
         void        type(uint32_t sym);
         std::string text() const;
         // Moves the cursor without an edit, as a click does.
+        // Moves the cursor to actual but reports text with the cursor at caret, as a report caught mid-edit.
+        void replayClick(size_t actual, const std::string& text, size_t caret) {
+            const bool hidden        = quirks_.hidesCursorMoves;
+            quirks_.hidesCursorMoves = true;
+            moveCursor(actual);
+            quirks_.hidesCursorMoves = hidden;
+            reportMovedCursor(utf8::decode(text), caret);
+        }
         void moveCursor(size_t to);
         // Adds a copy of the text after the cursor and shows the cursor at its start, as VS Code's editor
         // on GNOME does for the first letter of a line.

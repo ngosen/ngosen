@@ -30,11 +30,12 @@ FEATURES = [
     },
     {
         "version": "1.17",
-        "title": N_("Macros made of symbols"),
+        "title": N_("Macros with symbols"),
         "how": N_(
-            "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±. Type"
-            " it at the start of a word and press Space. It works in apps that let Ngó Sen read the text"
-            " in the field, which is most apps; terminals and password fields keep what you typed."
+            "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or"
+            " symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press"
+            " Space. It works in apps that let Ngó Sen read the text in the field, which is most apps;"
+            " terminals and password fields keep what you typed."
         ),
         "example": "",
         "target": ("page", "macros"),

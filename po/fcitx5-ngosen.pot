@@ -952,7 +952,7 @@ msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
+msgid "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
 msgstr ""
 
 #: settings-gui/ui/pages/mode_manager.py:120
@@ -1839,11 +1839,11 @@ msgid "With Fix mistyped words on and Telex, a space pressed one key too early o
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Macros made of symbols"
+msgid "Macros with symbols"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±. Type it at the start of a word and press Space. It works in apps that let Ngó Sen read the text in the field, which is most apps; terminals and password fields keep what you typed."
+msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. It works in apps that let Ngó Sen read the text in the field, which is most apps; terminals and password fields keep what you typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

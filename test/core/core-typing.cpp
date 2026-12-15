@@ -4359,6 +4359,48 @@ namespace {
             else
                 check(!taken && host->deletes().empty() && host->preedit().empty(), "preedit reopen: not after a newer report without the word", host->preedit());
         }
+        for (const std::string before : {"", "go "}) {
+            // LibreOffice reports the preedit as text, then nothing after the commit, so GNOME Shell would
+            // apply the deletion to a copy without the space.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (const char c : before)
+                press(state, static_cast<uint32_t>(c));
+            press(state, 'g');
+            press(state, 'o');
+            const std::string shown = before + "go";
+            host->setSurrounding(shown, static_cast<unsigned int>(shown.size()), static_cast<unsigned int>(shown.size()));
+            state.surroundingUpdated();
+            press(state, ' ');
+            const bool taken = press(state, ngosen::key::BackSpace);
+            check(!taken && host->deletes().empty() && host->preedit().empty(), "preedit reopen: not on a stale report that holds the preedit, after \"" + before + "\"",
+                  host->preedit() + " " + std::to_string(host->deletes().size()));
+        }
+        struct ShellCase {
+            std::string reported;
+            std::string keys;
+            bool        reopens;
+        };
+        for (const auto& c : {ShellCase{"xin ", "ban ", true}, ShellCase{"a ", "go ", false}, ShellCase{"abcd xin ", "chaof ", false}, ShellCase{"go xin\u00a0", "chao ", true},
+                              ShellCase{"go\u00a0", "go ", true}}) {
+            // GNOME Shell converts the deletion to bytes on the copy it was last sent.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "gnome-shell"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            const auto          chars = static_cast<unsigned int>(ngosen::utf8::length(c.reported));
+            host->setSurrounding(c.reported, chars, chars);
+            state.surroundingUpdated();
+            for (const char k : c.keys)
+                press(state, static_cast<uint32_t>(k));
+            const bool taken = press(state, ngosen::key::BackSpace);
+            check(taken == c.reopens && host->deletes().size() == (c.reopens ? 1U : 0U),
+                  "preedit reopen: through GNOME Shell on a report of \"" + c.reported + "\" after \"" + c.keys + "\"", host->preedit());
+        }
         const auto notReopened = [](const Field& field, const std::string& keys, const std::string& reported, const std::string& what, const std::string& charset,
                                     unsigned int anchor = ~0U) {
             FakeLoop      loop;

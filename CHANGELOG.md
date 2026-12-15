@@ -26,8 +26,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Nay có thể đặt phím gõ tắt trộn ký hiệu với chữ không dấu và số, như `g.h` (ra `GitHub`), `l.a` (ra `L.A`) hay
   `c/o`. Gõ ở đầu chữ rồi bấm Space. Như gõ tắt bằng ký hiệu, cụm đó chỉ đổi ở app mà Ngó Sen đọc được chữ trong ô.
   Trong terminal và ô mật khẩu, cụm đó vẫn giữ nguyên như bạn gõ. Gõ bằng chữ hoa thì chữ bung ra cũng viết hoa như
-  gõ tắt thường (`G.H` ra `GITHUB`). Nếu Telex đổi chữ khi gõ, như `dd` thành `đ`, cụm đó giữ nguyên như đã gõ.
-  (#1411, #1412)
+  gõ tắt thường (`G.H` ra `GITHUB`). Cụm có chữ bị Telex đổi khi gõ, như `dd` thành `đ`, thì không đổi thành gõ tắt.
+  Nếu phần chữ trước ký hiệu cũng là một gõ tắt (như `g`), gõ tắt đó đổi trước nên `g.h` không ra. (#1411, #1412)
 
 ### Sửa
 

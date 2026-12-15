@@ -408,11 +408,17 @@ namespace {
         check(off.shown[0] == "(none)", "none in an app where it is not turned on", off.shown[0]);
         off = type(keys("toi g", {TurnOff, Shown}));
         check(off.shown[0] == "(none)", "turning suggestions off hides the list", off.shown[0]);
-        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) {
+        auto learning = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) {
             res.mutableOptions().guessDiacritics = false;
             res.mutableOptions().fixTypos        = false;
         });
-        check(off.shown[0] == "(none)", "needs Đoán dấu or fixing", off.shown[0]);
+        check(learning.shown[0] != "(none)", "learning alone suggests", learning.shown[0]);
+        off = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) {
+            res.mutableOptions().guessDiacritics = false;
+            res.mutableOptions().fixTypos        = false;
+            res.mutableOptions().learnDiacritics = false;
+        });
+        check(off.shown[0] == "(none)", "needs Đoán dấu, fixing or learning", off.shown[0]);
         auto fixing = type(keys("toi g", {Shown}), Mode::Sen, makeField(), [](FakeResources& res) {
             res.mutableOptions().guessDiacritics = false;
             res.mutableOptions().fixTypos        = true;

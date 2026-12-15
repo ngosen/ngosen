@@ -20,7 +20,7 @@ const PHRASES: usize = 4;
 const WHOLE_FIRST: f64 = 0.2;
 
 impl BambooEngine {
-    /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu or typo fixing.
+    /// Turns the suggestion box's words on or off for this field. Needs Đoán dấu, typo fixing or learning.
     pub fn set_suggesting(&mut self, on: bool) {
         self.suggesting = on;
         self.suggested.clear();

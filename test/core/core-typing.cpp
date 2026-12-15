@@ -1398,6 +1398,16 @@ namespace {
         check(text == "≥ ", "symbol macro: a report clipped at its far end", text);
         text = symbolKeysWithReports("x|rest", {{' ', "|"}, {'>', "x >|rest"}, {'=', "x >=|rest"}, {' ', ""}});
         check(text == "≥ ", "symbol macro: an empty report at its first key", text);
+        text = symbolKeysWithReports("(x|)", {{' ', "(x |)"}, {':', "|"}, {')', "(x :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report behind the keys when the editor steps over a bracket", text);
+        text = symbolKeysWithReports("x|=rest", {{' ', "x |=rest"}, {'>', "x >|=rest"}, {'=', "x >=|=rest"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: typed before the same symbol, which no editor steps over", text);
+        text = symbolKeysWithReports("a x| first", {{bs, "a | first"}, {'>', "a >| first"}, {'=', "a >=| second"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a line report from a line clicked to after Backspace", text);
+        text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|"}, {')', "( :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a bracket gone from the report after Backspace", text);
+        text = symbolKeysWithReports("a x|bcdefghijklmnopqrstu", {{bs, "a |bcdefghijklmnopqrst"}, {'>', "a >|bcdefghijklmnopqrs"}, {'=', "a >=|bcdefghijklmnopqr"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: a report clipped at its far end after Backspace", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

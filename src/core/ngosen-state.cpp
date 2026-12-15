@@ -1774,6 +1774,14 @@ namespace ngosen {
         return text;
     }
 
+    // The start of the text after the cursor: an app that reports a window of the text moves its far end.
+    static std::string textJustAfter(const std::string& after) {
+        size_t end = std::min<size_t>(after.find('\n'), 16);
+        while (end > 0 && end < after.size() && (static_cast<unsigned char>(after[end]) & 0xC0) == 0x80)
+            --end;
+        return after.substr(0, end);
+    }
+
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
@@ -1784,14 +1792,18 @@ namespace ngosen {
         }
         const bool symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
         // A slash may begin a path or a command, which keeps what follows as typed.
-        const bool slash = text == "/" && engine_->options().rawWordAfterSlash;
-        // An editor that closes brackets moves past its own ) instead of typing another.
-        const bool stepsOver = symbol && isStartsWith(textAfterCursor(host_->surrounding()), text);
+        const bool        slash  = text == "/" && engine_->options().rawWordAfterSlash;
+        const Surrounding s      = host_->surrounding();
+        const std::string before = plainSpaces(textBeforeCursor(s));
+        // An editor that closes brackets moves past its own ) instead of typing another; a report
+        // behind the keys typed cannot show whether one is there.
+        const bool closing   = text.size() == 1 && std::string_view(")]}>\"'`").find(text[0]) != std::string_view::npos;
+        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || !isEndsWith(before, symbolRun_));
         if (symbol && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
-            const std::string before = plainSpaces(textBeforeCursor(host_->surrounding()));
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_ = afterBackspace_;
                 symbolRunAhead_     = before;
+                symbolRunBehind_    = textJustAfter(textAfterCursor(s));
             }
             // After Backspace only the report shows a word start, so it has to show each key in turn.
             symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_;
@@ -1826,7 +1838,8 @@ namespace ngosen {
         if (!isEndsWith(before, run))
             return false;
         const std::string ahead = before.substr(0, before.size() - run.size());
-        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_))
+        // A field that reports only the cursor's line may show another line with the same start.
+        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_ || textJustAfter(textAfterCursor(s)) != symbolRunBehind_))
             return false;
         // Browsers report a space before the cursor as U+00A0.
         return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");

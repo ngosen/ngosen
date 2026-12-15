@@ -25,7 +25,7 @@ use crate::text::{
     with_tone, without_diacritics, without_marks, without_tone_position, without_tones,
 };
 use crate::time_format::format_time;
-use nearby::NearOnce;
+use nearby::{AheadSlot, NearOnce};
 use packed::Packed;
 
 mod diacritics;
@@ -61,6 +61,7 @@ mod tests;
 thread_local! {
     pub(crate) static SHOWN_BY_RULES_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static WORDS_NEAR_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static SLIPS_TYPED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 pub const LOCK_MASK: u32 = 1 << 1;
@@ -433,6 +434,8 @@ pub struct BambooEngine {
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
+    /// The slip search `prepare_slips` has begun for the word being typed.
+    slips_ahead: AheadSlot,
     /// The touch of the key being typed, kept in `taps` once it is in the word.
     pub(crate) next_tap: Option<Vec<(u8, f64)>>,
     /// The keys `taps` follow, one each.
@@ -593,6 +596,7 @@ impl BambooEngine {
             drop_kept_tail: false,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
+            slips_ahead: AheadSlot::default(),
             next_tap: None,
             tap_keys: String::new(),
             dropped_word: String::new(),
@@ -1697,7 +1701,7 @@ impl BambooEngine {
             d.set_slip_offer_margin(self.slip_offer_margin);
             d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
-            let once = NearOnce::default();
+            let once = NearOnce::with_ahead(self.slips_ahead.0.take());
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref(), &once);
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());

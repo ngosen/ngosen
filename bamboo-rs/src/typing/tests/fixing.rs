@@ -4,6 +4,7 @@
 
 use super::store::{TempDir, field, marking, open, type_key};
 use super::*;
+use std::time::Duration;
 
 fn at(fixing: Fixing) -> Guessing {
     Guessing {
@@ -139,4 +140,104 @@ fn space_searches_slips_once() {
     WORDS_NEAR_RUNS.with(|n| n.set(0));
     type_key(&mut t, &mut text, key_of(' '));
     assert_eq!(WORDS_NEAR_RUNS.with(|n| n.get()), 1);
+}
+
+/// What Space gives after `keys`, and how many slips it typed, with `prepare` run between them.
+fn space_after(keys: &str, guessing: Guessing, prepare: impl Fn(&mut Typing)) -> (String, usize) {
+    use crate::engine::SLIPS_TYPED;
+    let dir = TempDir::new("fixing-ahead");
+    let store = open(&dir.learned());
+    let mut t = with(&store, guessing);
+    let mut text = field(&mut t, keys);
+    prepare(&mut t);
+    SLIPS_TYPED.with(|n| n.set(0));
+    type_key(&mut t, &mut text, key_of(' '));
+    (text, SLIPS_TYPED.with(|n| n.get()))
+}
+
+#[test]
+fn space_after_a_search_ahead_types_no_slips() {
+    let (plain, typed) = space_after("em localhost", Guessing::default(), |_| {});
+    assert!(typed > 0);
+    let (text, typed) = space_after("em localhost", Guessing::default(), |t| {
+        assert!(t.prepare_slips(Duration::from_secs(10)));
+    });
+    assert_eq!((text, typed), (plain, 0));
+}
+
+#[test]
+fn space_types_the_slips_a_search_ahead_left() {
+    let (plain, all) = space_after("em localhost", Guessing::default(), |_| {});
+    let (text, typed) = space_after("em localhost", Guessing::default(), |t| {
+        assert!(!t.prepare_slips(Duration::ZERO));
+    });
+    assert_eq!((text, typed), (plain, all - 1));
+}
+
+#[test]
+fn a_search_ahead_is_for_the_keys_it_saw() {
+    let (plain, all) = space_after("em localhost", Guessing::default(), |_| {});
+    let (text, typed) = space_after("em localhos", Guessing::default(), |t| {
+        assert!(t.prepare_slips(Duration::from_secs(10)));
+        t.key(key_of('t'));
+    });
+    assert_eq!((text, typed), (plain, all));
+}
+
+#[test]
+fn a_search_ahead_is_for_the_settings_it_saw() {
+    let marks = |t: &mut Typing| t.engine.set_fix_marks(true);
+    let (plain, all) = space_after("em localhost", Guessing::default(), marks);
+    let (text, typed) = space_after("em localhost", Guessing::default(), |t| {
+        assert!(t.prepare_slips(Duration::from_secs(10)));
+        marks(t);
+    });
+    assert_eq!((text, typed), (plain, all));
+}
+
+#[test]
+fn no_search_ahead_where_nothing_is_fixed() {
+    use crate::engine::SLIPS_TYPED;
+    let dir = TempDir::new("fixing-ahead-off");
+    let store = open(&dir.learned());
+    let mut t = with(&store, at(Fixing::Off));
+    field(&mut t, "em localhost");
+    SLIPS_TYPED.with(|n| n.set(0));
+    assert!(t.prepare_slips(Duration::from_secs(10)));
+    assert_eq!(SLIPS_TYPED.with(|n| n.get()), 0);
+}
+
+#[test]
+fn a_search_ahead_gives_the_fix_space_would() {
+    let (plain, _) = space_after("xem phmi", Guessing::default(), |_| {});
+    assert_ne!(plain, "xem phmi ");
+    let (text, typed) = space_after("xem phmi", Guessing::default(), |t| {
+        assert!(t.prepare_slips(Duration::from_secs(10)));
+    });
+    assert_eq!((text, typed), (plain, 0));
+}
+
+#[test]
+fn a_search_ahead_is_for_the_touches_it_saw() {
+    let retyped = |prepare: bool| {
+        space_after("xem phm", Guessing::default(), |t| {
+            t.key_tapped(key_of('i'), &[('o', 0.5)]);
+            if prepare {
+                assert!(t.prepare_slips(Duration::from_secs(10)));
+            }
+            t.key(Key::Backspace);
+            t.key(key_of('i'));
+        })
+    };
+    assert_eq!(retyped(true), retyped(false));
+}
+
+#[test]
+fn a_search_ahead_covers_keys_that_start_no_word() {
+    let (plain, typed) = space_after("em hmoong", Guessing::default(), |_| {});
+    assert!(typed > 0);
+    let (text, typed) = space_after("em hmoong", Guessing::default(), |t| {
+        assert!(t.prepare_slips(Duration::from_secs(10)));
+    });
+    assert_eq!((text, typed), (plain, 0));
 }

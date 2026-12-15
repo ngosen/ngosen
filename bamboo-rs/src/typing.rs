@@ -764,6 +764,13 @@ impl Typing {
         self.engine.slip_offer()
     }
 
+    /// Searches, for about `budget`, the slips that the key ending the word being typed would
+    /// search, so that key need not wait for them: call it while no key comes. True once nothing
+    /// is left to search; the next key may make more. Changes nothing typing gives.
+    pub fn prepare_slips(&mut self, budget: std::time::Duration) -> bool {
+        self.engine.prepare_slips(budget)
+    }
+
     /// Whether a word that fixing leaves as typed, too close to call between the words it may be,
     /// offers them; off by default. See `BambooEngine::set_slip_choosing`.
     pub fn set_slip_choosing(&mut self, on: bool) {

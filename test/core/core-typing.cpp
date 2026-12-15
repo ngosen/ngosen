@@ -1313,11 +1313,45 @@ namespace {
                 app->moveCursor(clickTo);
                 loop.pump(100);
             }
-            app->type(static_cast<uint32_t>(keys[i]));
+            if (keys[i] == '\b')
+                app->type(ngosen::key::BackSpace);
+            else if (keys[i] == '\x17')
+                app->type(ngosen::key::BackSpace | ngosen::test::WithCtrl);
+            else
+                app->type(static_cast<uint32_t>(keys[i]));
             loop.pump(i < gapsMs.size() ? gapsMs[i] : 30);
         }
         loop.pump(500);
         return app->text();
+    }
+
+    // Types keys into a field whose report the test sets, | marking the cursor; 5 ms after each key comes
+    // the report given with it, none if empty. Returns the last commit, or the number of deletions.
+    std::string symbolKeysWithReports(const std::string& start, const std::vector<std::pair<uint32_t, std::string>>& keys) {
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro = true;
+        resources.setMacros({{">=", "≥"}, {":)", "🙂"}});
+        realMode                  = ngosen::Mode::Sen;
+        auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland", true));
+        auto*               host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.activate(ngosen::Mode::Sen, false);
+        const auto report = [&](const std::string& text) {
+            const size_t at = text.find('|');
+            host->setSurrounding(text.substr(0, at) + text.substr(at + 1), static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, at))));
+            state.surroundingUpdated();
+        };
+        report(start);
+        for (const auto& [sym, reported] : keys) {
+            press(state, sym);
+            loop.pump(5);
+            if (!reported.empty())
+                report(reported);
+            loop.pump(25);
+        }
+        loop.pump(500);
+        return host->commits().empty() ? std::to_string(host->deletes().size()) + " deletes" : host->commits().back();
     }
 
     void testSymbolMacro() {
@@ -1326,6 +1360,33 @@ namespace {
         check(text == "12 34 >=", "symbol macro: a click away from the symbols leaves the text alone", text);
         text = typedSymbolKeys(wayland, ">=x >= ", {}, 6, 2);
         check(text == ">= x >=", "symbol macro: a click after other symbols ends the run", text);
+        text = typedSymbolKeys(wayland, "a >= \b\b>= ");
+        check(text == "a ≥ ", "symbol macro: typed again after Backspace deleted it", text);
+        text = typedSymbolKeys(wayland, "a >= \x17\x17>= ");
+        check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
+        text = typedSymbolKeys(wayland, "x\b>= ");
+        check(text == "≥ ", "symbol macro: typed at a field start after Backspace", text);
+        ngosen::test::AppQuirks nbsp;
+        nbsp.reportsTrailingNbsp = true;
+        nbsp.resetsAfterCommit   = true;
+        text                     = typedSymbolKeys(makeField("dbus", true, "firefox"), "a x\b>= ", nbsp);
+        check(text == "a ≥ ", "symbol macro: typed after Backspace where a space is reported as U+00A0", text);
+        // A run after Backspace is replaced only if the report followed each of its keys.
+        const uint32_t bs = ngosen::key::BackSpace;
+        text              = symbolKeysWithReports("a ≥ |", {{bs, "a ≥|"}, {bs, "a |"}, {'>', "a >|"}, {'=', "a >=|"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: a report that follows each key after Backspace", text);
+        text = symbolKeysWithReports("a >=|", {{bs, ""}, {'>', ""}, {'=', ""}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report from before Backspace shows no word start", text);
+        text = symbolKeysWithReports(">=|", {{bs, ""}, {'>', ""}, {'=', ""}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report from before Backspace at a field start shows no word start", text);
+        text = symbolKeysWithReports("a >=x|", {{bs, ""}, {'>', ""}, {'=', "a >=|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report that shows only the Backspace", text);
+        text = symbolKeysWithReports("a > xx|", {{bs, "a > x|"}, {'>', "a > x>|"}, {'=', "a >=| x>"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a click no one reported in the middle of the run", text);
+        text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|)"}, {')', "( :)|)"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing bracket typed before another after Backspace", text);
+        text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|)"}, {')', "( :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a closing bracket the editor stepped over after Backspace", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

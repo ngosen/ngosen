@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Khi tắt Đoán dấu, Gợi ý chữ hiểu các chữ phía trước gõ không dấu như có dấu, nên gợi ý không kém đi: `toi di`
+  rồi `h` gợi `học`, gõ `mot con sau lam` thì ô đưa `rầu nồi canh`. Chữ đã gõ trên màn hình giữ nguyên. Không cần
+  bật thêm gì. (#1425)
 - Bấm dấu cách sau chữ lạ như tên lệnh hay tên miền nay nhanh hơn. Sửa chữ gõ sai đã bỏ bớt bước thừa khi thử gõ lại
   chữ vừa gõ theo từng phím có thể đã bấm trượt (khoảng một trăm cách) để tìm chữ bạn định gõ. Đo riêng trên lõi gõ,
   thời gian xử lý dấu cách sau `vscode` giảm từ 5,8 ms xuống 2,1 ms, sau `localhost` từ 7,8 ms xuống 5,5 ms và sau chữ

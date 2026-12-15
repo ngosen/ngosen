@@ -1791,10 +1791,10 @@ namespace ngosen {
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_ = afterBackspace_;
                 symbolRunAhead_     = before;
-                symbolRunBehind_    = textAfterCursor(s);
+                symbolRunBehind_    = plainSpaces(textAfterCursor(s));
             }
             // After Backspace only the report shows a word start, so it has to show each key in turn.
-            symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_ && textAfterCursor(s) == symbolRunBehind_;
+            symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_ && plainSpaces(textAfterCursor(s)) == symbolRunBehind_;
             symbolRun_ += text;
         } else {
             symbolRun_.clear();
@@ -1827,7 +1827,9 @@ namespace ngosen {
             return false;
         const std::string ahead = before.substr(0, before.size() - run.size());
         // An editor that steps over its own closing bracket shows the run typed, but the bracket is gone after it.
-        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_ || textAfterCursor(s) != symbolRunBehind_))
+        if (plainSpaces(textAfterCursor(s)) != symbolRunBehind_)
+            return false;
+        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_))
             return false;
         // Browsers report a space before the cursor as U+00A0.
         return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");

@@ -1387,6 +1387,10 @@ namespace {
         check(text == "🙂 ", "symbol macro: a closing bracket typed before another after Backspace", text);
         text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|)"}, {')', "( :)|"}, {' ', ""}});
         check(text == "0 deletes", "symbol macro: a closing bracket the editor stepped over after Backspace", text);
+        text = symbolKeysWithReports("(x|)", {{' ', "(x |)"}, {':', "(x :|)"}, {')', "(x :)|)"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing bracket typed before another after Space", text);
+        text = symbolKeysWithReports("(x|)", {{' ', "(x |)"}, {':', "(x :|)"}, {')', "(x :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a closing bracket the editor stepped over after Space", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;
@@ -1395,6 +1399,8 @@ namespace {
         check(text == "a ≥ ", "symbol macro: a field that resets after each key still gets it", text);
         text = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox, std::string::npos, 0, {}, ngosen::Mode::Preedit);
         check(text == "a ≥ ", "symbol macro: a field that resets after each commit still gets it in Preedit", text);
+        text = typedSymbolKeys(makeField("dbus", true, "firefox"), "ab >= ", firefox, 2, 1);
+        check(text == "a ≥ b", "symbol macro: a field that resets after each key still gets it before other text", text);
         const Field noReport = makeField("ibus", false);
         text                 = typedSymbolKeys(noReport, ">= ");
         check(text == ">= ", "symbol macro: a field that reports no text keeps the symbols", text);

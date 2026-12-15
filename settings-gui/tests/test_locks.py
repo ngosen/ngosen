@@ -69,6 +69,14 @@ class LockedByTest(unittest.TestCase):
         self.assertEqual(lock(**off, LearnDiacritics="False"), "LearnDiacritics")
         self.assertIsNone(lock(**off, LearnDiacritics="True"))
 
+    def test_fixing_is_one_switch(self):
+        listed = [
+            key for groups in SETTINGS_MAP.values() for keys in groups.values() for key in keys
+        ]
+        for key in ("GuessFixStrength", "WideFixing"):
+            self.assertNotIn(key, listed)
+            self.assertNotIn(key, DEPENDS)
+
     def test_learning_needs_no_guessing(self):
         values = {"GuessDiacritics": "False", "FixTypos": "False"}
         self.assertIsNone(locked_by("LearnDiacritics", values.get))
@@ -134,12 +142,12 @@ class QtWindowLocksTest(unittest.TestCase):
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
 
     def test_a_switch_turned_off_elsewhere_sends_the_user_to_it(self):
-        window = self.window({"FixTypos": "True"})
+        window = self.window({"LearnDiacritics": "True"})
         window.show_page("typing")
-        window.dbus_handler.values["FixTypos"] = "False"
-        self.assertTrue(window.open_setting("GuessFixStrength"))
-        page = self.page_with(window, "GuessFixStrength")
-        self.assertIs(window.focusWidget(), page.control_for("FixTypos"))
+        window.dbus_handler.values["LearnDiacritics"] = "False"
+        self.assertTrue(window.open_setting("KeepAfter"))
+        page = self.page_with(window, "KeepAfter")
+        self.assertIs(window.focusWidget(), page.control_for("LearnDiacritics"))
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:

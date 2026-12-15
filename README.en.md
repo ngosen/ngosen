@@ -111,7 +111,10 @@ Qt version on KDE Plasma:
   prose, such as `có thể thay đổi`, the box waits for one more word of the line.
   Cứu chữ also needs Đoán dấu to offer marks for words typed without them.
 - "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
-  Word guessing page, above the three levels of "Sửa mạnh tay đến đâu" (How boldly to fix). If you had turned
+  Word guessing page. It is only on or off, and fixes as boldly as it can: a word with an extra key next to
+  the one meant (`chweir` gives `chửi`) and, with Telex, a word two or three keys off, as on phone keyboards
+  (`rhyws` gives `thứ`). Now and then it changes a word that was right (`env` to `ven`); in most apps, Backspace
+  right after the space gives it back. If you had turned
   Đoán dấu off before upgrading, the new switch starts off too. With only Fix mistyped words on, a fix keeps
   the marks you typed. `xem phmi` becomes `xem phim`, `tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes
   `mọi người` and `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,

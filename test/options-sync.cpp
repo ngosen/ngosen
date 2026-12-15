@@ -50,7 +50,6 @@ namespace {
         c.setValueByPath("DoubleHyphenToEmDash", "True");
         c.setValueByPath("RawWordAfterSlash", "False");
         c.setValueByPath("GuessDiacritics", "True");
-        c.setValueByPath("GuessFixStrength", "Strong");
         c.setValueByPath("GuessInTerminals", "True");
         c.setValueByPath("GuessSayings", "True");
         c.setValueByPath("ChatShorthandInTerminals", "True");
@@ -58,7 +57,6 @@ namespace {
         c.setValueByPath("KeepAfter", "Three times");
         c.setValueByPath("WordPhrases", "3 words (experimental)");
         c.setValueByPath("MessengerSelectOvertype", "False");
-        c.setValueByPath("WideFixing", "True");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
         c.setValueByPath("WaitSurroundingEvent", "False");
@@ -98,14 +96,12 @@ namespace {
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
-        check(step + ": GuessFixStrength", o.guessFixStrength == static_cast<int>(c.guessFixStrength.value()));
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
         check(step + ": GuessSayings", o.guessSayings == c.guessSayings.value());
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
         check(step + ": KeepAfter", o.keepAfter == static_cast<int>(c.keepAfter.value()));
         check(step + ": WordPhrases", o.phraseWords == (c.wordPhrases.value() == fcitx::WordPhrases::Off ? 0 : static_cast<int>(c.wordPhrases.value()) + 1));
         check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
-        check(step + ": WideFixing", o.wideFixing == c.wideFixing.value());
         check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
         check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
         check(step + ": WaitSurroundingEvent", o.waitSurroundingEvent == c.waitSurroundingEvent.value());
@@ -121,17 +117,18 @@ namespace {
         check(step + ": LockWordModifier", o.lockWordKey == want);
     }
 
-    // A hidden option is left out of the description, so the settings window could not show it.
-    void checkWideFixingShown(const fcitx::NgoSenEngine& engine) {
+    // Fixing is one switch: a config saved with the old level and wide fixing off still fixes at full strength.
+    void checkFixingHasOneSwitch(fcitx::NgoSenEngine& engine) {
         fcitx::RawConfig description;
         engine.config().dumpDescription(description);
-        const auto wide = description.get("ngosenConfig/WideFixing");
-        check("WideFixing is described", wide != nullptr);
-        if (!wide)
-            return;
-        const auto* type     = wide->valueByPath("Type");
-        const auto* fallback = wide->valueByPath("DefaultValue");
-        check("WideFixing is a switch, off by default", type && *type == "Boolean" && fallback && *fallback == "False");
+        check("no fixing level is described", description.get("ngosenConfig/GuessFixStrength") == nullptr);
+        check("no wide fixing switch is described", description.get("ngosenConfig/WideFixing") == nullptr);
+        fcitx::RawConfig saved;
+        saved.setValueByPath("GuessFixStrength", "Cautious");
+        saved.setValueByPath("WideFixing", "False");
+        engine.setConfig(saved);
+        check("an old saved level fixes strongly", engine.options().guessFixStrength == 2);
+        check("old saved wide fixing off fixes widely", engine.options().wideFixing);
     }
 
     // The settings window offers the choices the description lists.
@@ -210,7 +207,7 @@ int main() {
     checkMatches("defaults", engine);
     checkCoreDefaults(engine.options());
     checkKeepAfterChoices(engine);
-    checkWideFixingShown(engine);
+    checkFixingHasOneSwitch(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());

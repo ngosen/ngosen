@@ -407,6 +407,7 @@ namespace {
     void testGuessProbeLearnsNothing();
     void testGuessKeepsEnglishWords();
     void testGuessKeepsPlainWordsAmongMarkedOnes();
+    void testFixingDefaultsToTheStrongest();
 
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
@@ -791,6 +792,21 @@ namespace {
             const std::vector<uint32_t> keys(typed.begin(), typed.end());
             const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
             check(text == want, std::string("Đoán dấu: ") + typed + "gives " + want, text);
+        }
+    }
+
+    // Fixing has no level to choose: the defaults fix as boldly as it can, wide slips included.
+    void testFixingDefaultsToTheStrongest() {
+        FakeResources resources;
+        resources.mutableOptions().fixTypos         = true;
+        resources.mutableOptions().wideFixing       = ngosen::defaultOptions.wideFixing;
+        resources.mutableOptions().guessFixStrength = ngosen::defaultOptions.guessFixStrength;
+        resources.useShippedDiacritics();
+        const Field field = makeField("wayland", true);
+        for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{{"tooi chweir ", "tôi chửi "}, {"ngay rhyws ", "ngay thứ "}}) {
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
+            check(text == want, "default fixing: " + typed + "gives " + want, text);
         }
     }
 
@@ -8557,6 +8573,7 @@ int main() {
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();
     testGuessThroughFirefoxResets();
+    testFixingDefaultsToTheStrongest();
     testGuessKeepsPlainWordsAmongMarkedOnes();
     testRevertKey();
     testSenForwards("wayland", true);

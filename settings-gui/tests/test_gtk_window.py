@@ -1345,26 +1345,19 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(w.guessing.rows["GuessDiacritics"].get_active())
         self.assertEqual(fake.values, written)
 
-    def test_fixing_saved_outside_the_window_shows_its_strength(self):
-        fake = FakeDBusHandler({"GuessDiacritics": "True", "FixTypos": "False"})
+    def test_fixing_saved_outside_the_window_shows_what_it_unlocks(self):
+        fake = FakeDBusHandler({"GuessDiacritics": "False", "FixTypos": "False"})
         w = self.window(fake)
-        self.assertFalse(w.guessing.rows["GuessFixStrength"].get_visible())
+        self.assertFalse(w.guessing.rows["GuessInTerminals"].get_visible())
         fake.values["FixTypos"] = "True"
         w._refresh_statuses()
         self.assertTrue(w.guessing.rows["FixTypos"].get_active())
-        self.assertTrue(w.guessing.rows["GuessFixStrength"].get_visible())
+        self.assertTrue(w.guessing.rows["GuessInTerminals"].get_visible())
 
-    def test_wide_fixing_starts_off_and_shows_only_with_fixing(self):
-        fake = FakeDBusHandler({"GuessDiacritics": "True", "FixTypos": "False"})
-        w = self.window(fake)
-        row = w.guessing.rows["WideFixing"]
-        self.assertFalse(row.get_visible())
-        fake.values["FixTypos"] = "True"
-        w._refresh_statuses()
-        self.assertTrue(row.get_visible())
-        self.assertFalse(row.get_active())
-        row.set_active(True)
-        self.assertEqual(fake.values["WideFixing"], "True")
+    def test_fixing_is_one_switch(self):
+        w = self.window(FakeDBusHandler())
+        for key in ("GuessFixStrength", "WideFixing"):
+            self.assertNotIn(key, w.guessing.rows)
 
     def test_the_custom_note_needs_keys_as_in_the_qt_window(self):
         fake = FakeDBusHandler({"InputMethod": "Custom"})
@@ -1928,7 +1921,7 @@ class GtkSearchTest(unittest.TestCase):
         self.assertIs(self.window.get_focus(), self.window.convert.hotkey)
 
     def test_guessing_settings_open_on_their_own_page(self):
-        for key in ("GuessDiacritics", "GuessFixStrength"):
+        for key in ("GuessDiacritics", "FixTypos"):
             self.window.show_page("about")
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.stack.get_visible_child_name(), "guessing", key)

@@ -81,7 +81,7 @@ SETTINGS_MAP = {
     },
     SettingsCategory.GUESSING: {
         N_("Adding marks"): ["GuessDiacritics", "GuessSayings"],
-        N_("Fixing typos"): ["FixTypos", "GuessFixStrength", "WideFixing", "GuessInTerminals"],
+        N_("Fixing typos"): ["FixTypos", "GuessInTerminals"],
         LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
         SUGGESTIONS_GROUP: ["WordPhrases"],
         # Not in DEPENDS: it works with guessing off.
@@ -229,18 +229,11 @@ HINTS = {
     ),
     "FixTypos": N_(
         "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim,"
-        " mọi mguoifw becomes mọi người. With Đoán dấu off, a word you typed without marks, such as"
-        " mac, is given none. Backspace right after a fixed word puts it back as typed."
-    ),
-    "GuessFixStrength": N_(
-        "Stronger fixes more typos, and now and then changes a word that was right. A new level"
-        " applies from the next thing you type."
-    ),
-    "WideFixing": N_(
-        "An experiment, with Telex only. Also fixes a word with two or three keys slipped to a key"
-        " next to them, as phone keyboards do: rhyws becomes thứ, ffuwowhgf becomes trường. It may"
-        " change a short word it does not know, such as env to ven. In most apps, Backspace right"
-        " after a fixed word puts it back as typed."
+        " mọi mguoifw becomes mọi người. With Telex, a word with two or three keys slipped to a key"
+        " next to them is fixed too, as on phone keyboards: rhyws becomes thứ. Now and then it"
+        " changes a word that was right, such as env to ven. With Đoán dấu off, a word you typed"
+        " without marks, such as mac, is given none. Backspace right after a fixed word puts it back"
+        " as typed."
     ),
     "GuessInTerminals": N_(
         "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back"
@@ -355,8 +348,6 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
     "DdFreeStyle": ("AutoNonVnRestore", "True"),
-    "GuessFixStrength": ("FixTypos", "True"),
-    "WideFixing": ("FixTypos", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),

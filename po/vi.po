@@ -252,14 +252,6 @@ msgid "Fix mistyped words"
 msgstr "Sửa chữ gõ sai"
 
 #: src/ngosen-config.h
-msgid "Fix words two or three keys off too (experiment)"
-msgstr "Sửa cả chữ trượt 2–3 phím (thử nghiệm)"
-
-#: src/ngosen-config.h
-msgid "How boldly to fix"
-msgstr "Sửa mạnh tay đến đâu"
-
-#: src/ngosen-config.h
 msgid "Expand chat abbreviations"
 msgstr "Bung chữ viết tắt khi chat"
 
@@ -274,18 +266,6 @@ msgstr "Đoán cả trong terminal"
 #: src/ngosen-config.h
 msgid "Know sayings and old verse"
 msgstr "Biết ca dao, tục ngữ và thơ xưa"
-
-#: src/ngosen-config.h
-msgid "Cautious"
-msgstr "Thận trọng"
-
-#: src/ngosen-config.h
-msgid "Medium"
-msgstr "Vừa"
-
-#: src/ngosen-config.h
-msgid "Strong"
-msgstr "Mạnh"
 
 #: src/ngosen-config.h
 msgid "Phrase suggestions"
@@ -3111,16 +3091,8 @@ msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list
 msgstr "Ca dao, tục ngữ và thơ gõ không dấu được đặt dấu theo một danh sách khoảng 43.000 câu, khi khớp từ bốn chữ liền nhau. Tốn thêm khoảng 8 MB bộ nhớ; tắt đi thì phần này vẫn bị giữ cho tới khi Ngó Sen khởi động lại."
 
 #: settings-gui/core/catalog.py
-msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim, mọi mguoifw becomes mọi người. With Đoán dấu off, a word you typed without marks, such as mac, is given none. Backspace right after a fixed word puts it back as typed."
-msgstr "Sửa chữ gõ trượt phím, giữ đúng dấu bạn gõ: xem phmi ra xem phim, mọi mguoifw ra mọi người. Khi tắt Đoán dấu, chữ bạn gõ không dấu, như mac, không bị thêm dấu. Bấm Backspace ngay sau chữ bị sửa thì trả lại chữ như đã gõ."
-
-#: settings-gui/core/catalog.py
-msgid "Stronger fixes more typos, and now and then changes a word that was right. A new level applies from the next thing you type."
-msgstr "Mức mạnh hơn sửa được nhiều lỗi gõ hơn, nhưng thỉnh thoảng đổi cả chữ vốn đã đúng. Mức mới có hiệu lực từ chữ gõ tiếp theo."
-
-#: settings-gui/core/catalog.py
-msgid "An experiment, with Telex only. Also fixes a word with two or three keys slipped to a key next to them, as phone keyboards do: rhyws becomes thứ, ffuwowhgf becomes trường. It may change a short word it does not know, such as env to ven. In most apps, Backspace right after a fixed word puts it back as typed."
-msgstr "Thử nghiệm, chỉ với kiểu gõ Telex. Sửa cả chữ có hai, ba phím trượt sang phím bên cạnh, như bàn phím điện thoại: rhyws ra thứ, ffuwowhgf ra trường. Có thể đổi nhầm một chữ ngắn lạ, như env ra ven. Ở phần lớn app, bấm Backspace ngay sau chữ bị sửa thì trả lại chữ như đã gõ."
+msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim, mọi mguoifw becomes mọi người. With Telex, a word with two or three keys slipped to a key next to them is fixed too, as on phone keyboards: rhyws becomes thứ. Now and then it changes a word that was right, such as env to ven. With Đoán dấu off, a word you typed without marks, such as mac, is given none. Backspace right after a fixed word puts it back as typed."
+msgstr "Sửa chữ gõ trượt phím, giữ đúng dấu bạn gõ: xem phmi ra xem phim, mọi mguoifw ra mọi người. Với Telex, chữ gõ lệch hai ba phím sang phím bên cạnh cũng được sửa, như trên bàn phím điện thoại: rhyws ra thứ. Thỉnh thoảng nó đổi cả chữ đã đúng, như env thành ven. Khi tắt Đoán dấu, chữ bạn gõ không dấu, như mac, không bị thêm dấu. Bấm Backspace ngay sau chữ bị sửa thì trả lại chữ như đã gõ."
 
 #: settings-gui/core/catalog.py
 msgid "ko gives không, dc gives được. Backspace right after the space gives back what you typed. To keep one as typed, turn off Expand for it in the macro list."

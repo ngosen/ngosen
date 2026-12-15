@@ -149,8 +149,11 @@ Hoàn tác.
   gợi `thái sơn` và `ngất trời`); bốn chữ đi tiếp nhiều cách hơn thế thì không đưa gì. Sau vài cụm văn thường hay
   dùng như `có thể thay đổi`, ô chờ bạn gõ thêm một chữ của câu rồi mới đưa.
   Cứu chữ cũng cần bật Đoán dấu để gợi ý dấu cho chữ gõ không dấu.
-- **Sửa chữ gõ sai** bật sẵn. Công tắc nằm trong nhóm **Sửa lỗi gõ** ở trang **Đoán chữ**, ngay trên mục
-  **Sửa mạnh tay đến đâu**. Nếu bạn đã tắt Đoán dấu trước khi cập nhật, công tắc mới cũng tắt.
+- **Sửa chữ gõ sai** bật sẵn. Công tắc nằm trong nhóm **Sửa lỗi gõ** ở trang **Đoán chữ**; chỉ có bật hoặc tắt,
+  và khi bật thì sửa ở mức mạnh nhất: cả chữ thừa một phím cạnh bên (`chweir` ra `chửi`) và, với Telex, chữ gõ
+  lệch hai ba phím như trên bàn phím điện thoại (`rhyws` ra `thứ`). Thỉnh thoảng nó đổi cả chữ đã đúng (`env`
+  thành `ven`); ở đa số app, bấm Backspace ngay sau dấu cách để lấy lại. Nếu bạn đã tắt Đoán dấu trước khi cập nhật, công
+  tắc mới cũng tắt.
   Khi chỉ bật Sửa chữ gõ sai, Ngó Sen sửa chữ gõ trượt phím và giữ đúng dấu bạn gõ. Ví dụ, `xem phmi` ra
   `xem phim`, `tôi gõ phmis` ra `tôi gõ phím`, `mọi mguoifw` ra `mọi người` và `retne` ra `trên`. Chữ đầu câu gõ trượt phím cũng được sửa.
   Bật thêm Đoán dấu thì chữ được sửa cũng được thêm dấu như trước (`bàn phmi` ra `bàn phím`).

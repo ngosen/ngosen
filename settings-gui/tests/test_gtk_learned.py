@@ -61,8 +61,8 @@ class GtkLearnedTest(unittest.TestCase):
         self.assertTrue(self.page.learned_row.get_visible())
         self.assertEqual(self.page.learned_row.get_subtitle(), "Phrases learned: 4.")
 
-    def test_the_chosen_strength_is_shown_whole(self):
-        row = self.page.rows["GuessFixStrength"]
+    def test_the_chosen_choice_is_shown_whole(self):
+        row = self.page.rows["KeepAfter"]
 
         def shown(widget):
             # Labels on the row itself; the list it opens has its own.
@@ -75,7 +75,7 @@ class GtkLearnedTest(unittest.TestCase):
                 child = child.get_next_sibling()
             return labels
 
-        for index, name in enumerate(("Cautious", "Medium", "Strong")):
+        for index, name in enumerate(("Once", "Two times", "Three times")):
             row.set_selected(index)
             _settle()
             labels = [label for label in shown(row) if label.get_label() == name]

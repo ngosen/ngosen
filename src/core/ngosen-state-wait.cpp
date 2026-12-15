@@ -917,6 +917,7 @@ namespace ngosen {
 
     void TypingState::countCommit(const std::string& text) {
         unreportedCommitLength_ += ngosen::utf8::length(text);
+        reportAtCommit_  = host_->surrounding();
         lastInputAtUs_   = ngosen::monotonicUs();
         lastKeyLeftText_ = false;
     }

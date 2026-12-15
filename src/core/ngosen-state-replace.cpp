@@ -868,6 +868,9 @@ namespace ngosen {
         const Surrounding s = copyAtCaret();
         if (!host_->field().surroundingText || !s.isValid() || s.cursor() != s.anchor() || oldPreBuffer_.empty())
             return false;
+        // A report unchanged since our last commit shows no click, only an app that does not update it (#1410).
+        if (unreportedCommitLength_ > 0 && host_->surrounding() == reportAtCommit_)
+            return false;
         const std::string before = textBeforeCursor(s);
         if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)
             return false;

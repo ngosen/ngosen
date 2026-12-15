@@ -151,6 +151,8 @@ namespace ngosen::test {
         // CKEditor in Firefox on Plasma does.
         bool        showsDeletionWithCursorPast = false;
         std::string textAfterCursor; // text the field starts with, after the cursor
+        std::string frozenText;      // reports only this text, the cursor at frozenCursor, whatever is typed, as herdr-app on Hyprland does
+        unsigned    frozenCursor = 0;
         // Leaves focus and comes back reporting an empty field for a moment after each forwarded Backspace
         // and each edit, as the voz.vn composer does in Brave on Plasma Wayland.
         bool bouncesEmptyAfterEdit = false;
@@ -210,6 +212,14 @@ namespace ngosen::test {
         void        type(uint32_t sym);
         std::string text() const;
         // Moves the cursor without an edit, as a click does.
+        // Moves the cursor to actual but reports text with the cursor at caret, as a report caught mid-edit.
+        void replayClick(size_t actual, const std::string& text, size_t caret) {
+            const bool hidden        = quirks_.hidesCursorMoves;
+            quirks_.hidesCursorMoves = true;
+            moveCursor(actual);
+            quirks_.hidesCursorMoves = hidden;
+            reportMovedCursor(utf8::decode(text), caret);
+        }
         void moveCursor(size_t to);
         // Adds a copy of the text after the cursor and shows the cursor at its start, as VS Code's editor
         // on GNOME does for the first letter of a line.

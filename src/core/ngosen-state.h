@@ -699,6 +699,8 @@ namespace ngosen {
         unsigned int lastSurroundingAnchor_  = 0;
         bool         hasLastSurrounding_     = false;
         unsigned int unreportedCommitLength_ = 0;
+        // The report standing when our last commit went out.
+        ngosen::Surrounding reportAtCommit_;
         // Characters a surrounding deletion took that the app has not reported yet; its report can
         // come between the deletion and the commit that follows it.
         unsigned int unreportedDeleteLength_ = 0;

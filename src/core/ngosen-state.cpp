@@ -1767,16 +1767,39 @@ namespace ngosen {
         return false;
     }
 
-    // Replayed keys go through here too, so a letter replayed between symbols still ends their run.
+    // Firefox reports a space before the cursor as U+00A0 until something follows it.
+    static std::string plainSpaces(std::string text) {
+        for (size_t at = text.find("\u00a0"); at != std::string::npos; at = text.find("\u00a0", at + 1))
+            text.replace(at, 2, " ");
+        return text;
+    }
+
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
+        // Vim's normal mode takes symbols as commands, which the field never shows.
+        if (vimOn() && vimState_ != VimState::Insert) {
+            symbolRun_.clear();
+            symbolRunMayStart_ = false;
+            afterBackspace_    = false;
+            return;
+        }
         const bool symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
         // A slash may begin a path or a command, which keeps what follows as typed.
         const bool slash = text == "/" && engine_->options().rawWordAfterSlash;
-        if (symbol && !slash && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty()))
+        if (symbol && !slash && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
+            const std::string before = plainSpaces(textBeforeCursor(host_->surrounding()));
+            if (symbolRun_.empty()) {
+                symbolRunAfterBksp_ = afterBackspace_;
+                symbolRunAhead_     = before;
+            }
+            // After Backspace only the report shows a word start, so it has to show each key in turn.
+            symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_;
             symbolRun_ += text;
-        else
+        } else {
             symbolRun_.clear();
-        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab;
+        }
+        // Keys that move the cursor are left out: the field may still report where it was.
+        afterBackspace_    = ngosen::key::isBackspace(sym);
+        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab || afterBackspace_;
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
@@ -1800,8 +1823,10 @@ namespace ngosen {
         const std::string before = textBeforeCursor(s);
         if (!isEndsWith(before, run))
             return false;
-        // Browsers report a space before the cursor as U+00A0.
         const std::string ahead = before.substr(0, before.size() - run.size());
+        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_))
+            return false;
+        // Browsers report a space before the cursor as U+00A0.
         return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");
     }
 

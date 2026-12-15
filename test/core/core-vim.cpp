@@ -373,6 +373,38 @@ namespace {
         expect("Escape, c, Left, tieengs", vim, "tiếng");
     }
 
+    // Vim's ! filters lines; a macro key of symbols typed as a command must not be replaced.
+    void testSymbolMacroCommand() {
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro = true;
+        resources.setMacros({{"!", "¬"}});
+        realMode = ngosen::Mode::Sen;
+        Field field;
+        field.frontend            = "wayland";
+        field.surroundingText     = true;
+        auto                owned = std::make_unique<FakeHost>(loop, field);
+        auto*               host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.activate(ngosen::Mode::Sen, false);
+        state.setVimKeys(true);
+        host->setSurrounding("x !abc", 3);
+        state.surroundingUpdated();
+        // The reports move the cursor as typing ! would, so only the mode tells the command apart.
+        for (const uint32_t sym : {ngosen::key::Escape, ngosen::key::BackSpace, static_cast<uint32_t>('!'), ngosen::key::space}) {
+            FakeKey down(sym);
+            state.keyEvent(down);
+            FakeKey up(sym, true);
+            state.keyEvent(up);
+            loop.pump(20);
+            if (sym == ngosen::key::BackSpace || sym == '!') {
+                host->setSurrounding("x !abc", sym == '!' ? 3 : 2);
+                state.surroundingUpdated();
+            }
+        }
+        check(host->commits().empty(), "Escape, Backspace, ! and Space before a !: nothing is committed", host->commits().empty() ? "" : host->commits().back());
+    }
+
     // Preedit holds the letters it types; in normal mode it must hold none.
     void testPreedit() {
         for (const char* keys : {"i", "a", "ciw", "ddO", "jjkciw", "3wcw"}) {
@@ -573,6 +605,7 @@ int main() {
     testSlashWithRawWord();
     testNoCapitalInNormalMode();
     testArrowEndsPendingCommand();
+    testSymbolMacroCommand();
     testPreedit();
     testStartedFromShell();
     testQuit();

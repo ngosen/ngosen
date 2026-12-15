@@ -1735,6 +1735,9 @@ fn test_digits_typed_as_marks_stay_out_of_kept_words() {
     let mut e = engine_keeping_words("VNI", &["ai", "cassis"]);
     // 1 adds the tone and 0 takes it off, so no digit shows.
     assert_eq!(commit_of(&mut e, "ai10"), "ai ");
+    let mut e = engine_keeping_words("Telex + VNI", &["a21s"]);
+    assert_eq!(commit_of(&mut e, "a21s"), "as ");
+    assert_eq!(commit_of(&mut e, "a21s2"), "as2 ");
     let mut e = engine_keeping_words("Telex", &["cassis"]);
     e.macro_enabled = true;
     assert_eq!(commit_of(&mut e, "cassis2"), "cassis2 ");

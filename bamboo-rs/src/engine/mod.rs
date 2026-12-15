@@ -1320,18 +1320,16 @@ impl BambooEngine {
         if raw == shown {
             return false;
         }
-        // With macros on, a digit stays in the word instead of ending it; one VNI took as a mark
-        // does not show, so it stays in the keys.
-        let trimmed = raw.trim_end_matches(|c: char| c.is_ascii_digit());
-        let letters = if shown.ends_with(&raw[trimmed.len()..]) {
-            trimmed
-        } else {
-            raw.as_str()
-        };
+        // A digit VNI took as a mark is no letter Telex dropped.
+        let digits = |s: &str| s.chars().filter(char::is_ascii_digit).collect::<String>();
+        if digits(&raw) != digits(shown) {
+            return false;
+        }
+        // With macros on, a digit stays in the word instead of ending it.
+        let letters = raw.trim_end_matches(|c: char| c.is_ascii_digit());
         let lower = letters.to_ascii_lowercase();
         let listed = |words: &str| words.lines().any(|word| word == lower);
-        // A kept word stays as typed even where Telex undoes it to a shorter word (`iss`, not is):
-        // a Ctrl tap before the tone key types the shorter one.
+        // A kept word was meant as typed, though Telex reads its doubled key as an undone tone.
         (listed(ENGLISH_WORDS) || self.keep_guard.contains(&lower))
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))

@@ -1080,6 +1080,7 @@ namespace ngosen {
             const bool space = keyEvent.sym() == ngosen::key::space && !keyEvent.hasModifier();
             nextWordsKey_    = std::exchange(pickedByKey_, false) || space;
             updateWordOffer();
+            scheduleSlipSearch();
         }
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             keySinceReport_ = true;
@@ -1102,6 +1103,23 @@ namespace ngosen {
         const ngosen::Surrounding s = host_->surrounding();
         if (ngosen::utf8::length(s.text()) == s.cursor())
             realtextLen.store(s.cursor(), std::memory_order_release);
+    }
+
+    // The slip search Space makes after a word the table does not know runs while no key comes, a
+    // slice at a time, so that Space finds it done.
+    void TypingState::scheduleSlipSearch() {
+        constexpr uint64_t IdleUs  = 30000;
+        constexpr uint32_t SliceUs = 2000;
+        constexpr uint64_t GapUs   = 1000;
+        if (!bambooEngine_)
+            return;
+        slip_search_timer_ = host_->startTimer(ngosen::monotonicUs() + IdleUs, 0, [this](ngosen::Timer& timer) {
+            // The engine learns a field turned private only at the next key.
+            if (!bambooEngine_ || host_->field().hidesText() || hiddenInput_ || EnginePrepareSlips(bambooEngine_.handle(), SliceUs) != 0U)
+                return false;
+            timer.rearm(ngosen::monotonicUs() + GapUs);
+            return true;
+        });
     }
 
     ngosen::Mode TypingState::mode() const {

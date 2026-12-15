@@ -50,6 +50,10 @@ namespace fcitx {
     class NgoSenEngine;
 }
 
+namespace ngosen::test {
+    struct StateProbe;
+}
+
 namespace ngosen {
 
     // What convertSelection did, so the framework can tell the user.
@@ -195,6 +199,7 @@ namespace ngosen {
             return !oldPreBuffer_.empty();
         }
         friend class fcitx::NgoSenEngine;
+        friend struct ngosen::test::StateProbe;
 
         /**
          * @brief Commits text still waiting for the app before the input context loses focus.
@@ -492,6 +497,7 @@ namespace ngosen {
         std::optional<PreeditRetone>   preeditRetone_;
         std::optional<RetoneMove>      retoneMove_;
         std::unique_ptr<ngosen::Timer> retone_timer_;
+        std::unique_ptr<ngosen::Timer> slip_search_timer_;
         bool                           backspaceBeforeKey_ = false;  ///< the last key was a backspace that left no word being typed
         bool                           backspaceInWord_    = false;  ///< the user pressed Backspace in the word being typed
         std::optional<unsigned int>    backspaceUnshownAt_;          ///< furthest cursor reported since a Backspace no report has shown yet
@@ -1214,6 +1220,7 @@ namespace ngosen {
         std::string  echoText_;
         unsigned int echoCursor_ = 0;
         void         startEchoTimer(const ngosen::KeyPress& keyEvent);
+        void         scheduleSlipSearch();
         void         noteEcho(const Surrounding& report);
         void         checkLettersInReport(const Surrounding& report);
         void         notePassedLetter(const ngosen::KeyPress& keyEvent, uint64_t commitsBefore);

@@ -524,24 +524,24 @@ fn only_a_macro_key_with_symbols_is_looked_up_for_the_frontend() {
         ],
         false,
     )));
-    assert_eq!(t.engine.symbol_macro_text(">=").as_deref(), Some("≥"));
-    assert_eq!(t.engine.symbol_macro_text("a>").as_deref(), Some("X"));
+    assert_eq!(t.symbol_macro_text(">=").as_deref(), Some("≥"));
+    assert_eq!(t.symbol_macro_text("a>").as_deref(), Some("X"));
     for key in ["vn", "<=", "", "đ.t", "a b."] {
-        assert_eq!(t.engine.symbol_macro_text(key), None, "{key}");
+        assert_eq!(t.symbol_macro_text(key), None, "{key}");
     }
     // The frontend commits the text as is, so it comes in the output charset like a word's.
     t.set_macros(Some(&Macros::new([("=>", "ê")], false)));
     t.engine.set_output_charset("VIQR".to_string());
-    assert_eq!(t.engine.symbol_macro_text("=>").as_deref(), Some("e^"));
+    assert_eq!(t.symbol_macro_text("=>").as_deref(), Some("e^"));
     t.set_macros(None);
-    assert_eq!(t.engine.symbol_macro_text(">="), None);
+    assert_eq!(t.symbol_macro_text(">="), None);
 }
 
 #[test]
 fn a_macro_key_with_symbols_follows_the_case_typed() {
     let mut t = telex();
     t.set_macros(Some(&Macros::new([("g.h", "GitHub"), ("l.a", "la")], true)));
-    assert_eq!(t.engine.symbol_macro_text("g.h").as_deref(), Some("GitHub"));
-    assert_eq!(t.engine.symbol_macro_text("G.H").as_deref(), Some("GITHUB"));
-    assert_eq!(t.engine.symbol_macro_text("L.a").as_deref(), Some("La"));
+    assert_eq!(t.symbol_macro_text("g.h").as_deref(), Some("GitHub"));
+    assert_eq!(t.symbol_macro_text("G.H").as_deref(), Some("GITHUB"));
+    assert_eq!(t.symbol_macro_text("L.a").as_deref(), Some("La"));
 }

@@ -380,11 +380,11 @@ DEPENDS = {
     **{shortcut: (shown, "True") for shortcut, shown in MODE_SHORTCUT_TO_VISIBILITY.items()},
 }
 
-# A second setting that also makes one in DEPENDS count: fixing typos reads Đoán dấu's table, and
-# suggestions come from that table.
+# Other settings that also make one in DEPENDS count: fixing typos reads Đoán dấu's table, and
+# suggestions come from that table, which learning opens too.
 ALSO_DEPENDS = {
-    "GuessInTerminals": ("FixTypos", "True"),
-    "WordPhrases": ("FixTypos", "True"),
+    "GuessInTerminals": [("FixTypos", "True")],
+    "WordPhrases": [("FixTypos", "True"), ("LearnDiacritics", "True")],
 }
 
 # A second value that also makes a setting count, next to the one in DEPENDS.
@@ -442,9 +442,9 @@ def locked_by(key, value_of):
     controller, needed = DEPENDS.get(key, (None, None))
     if controller is None:
         return None
-    also, also_needed = ALSO_DEPENDS.get(key, (None, None))
-    if also is not None and not locked_by(also, value_of) and _holds(also, also_needed, value_of):
-        return None
+    for also, also_needed in ALSO_DEPENDS.get(key, ()):
+        if not locked_by(also, value_of) and _holds(also, also_needed, value_of):
+            return None
     # A controller locked itself cannot be changed, so what locks it comes first.
     return locked_by(controller, value_of) or (
         None if _holds(controller, needed, value_of) else controller

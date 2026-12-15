@@ -64,9 +64,12 @@ class GuessingPageTest(unittest.TestCase):
         window.save_pending()
         self.assertEqual(fake.values["WordPhrases"], "Off")
 
-    def test_phrase_suggestions_need_guessing_or_fixing(self):
-        self.open(FakeDBusHandler({"GuessDiacritics": "False", "FixTypos": "False"}))
+    def test_phrase_suggestions_need_guessing_fixing_or_learning(self):
+        off = {"GuessDiacritics": "False", "FixTypos": "False"}
+        self.open(FakeDBusHandler({**off, "LearnDiacritics": "False"}))
         self.assertFalse(shown(self.page.control_for("WordPhrases")))
+        self.open(FakeDBusHandler({**off, "LearnDiacritics": "True"}))
+        self.assertTrue(shown(self.page.control_for("WordPhrases")))
         self.open(FakeDBusHandler({"GuessDiacritics": "False", "FixTypos": "True"}))
         self.assertTrue(shown(self.page.control_for("WordPhrases")))
 

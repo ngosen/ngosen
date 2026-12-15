@@ -1527,6 +1527,38 @@ namespace {
         check(enters == 1, "macro Enter: an empty report from the next cell sends one Enter", std::to_string(enters) + " Enters");
     }
 
+    // Enter on a word the app completed takes the selected suggestion, so the word is not changed (#1404).
+    void testEnterKeepsSelectedSuggestion() {
+        for (const bool url : {true, false}) {
+            for (const bool suggested : {true, false}) {
+                realMode = ngosen::Mode::Sen;
+                realtextLen.store(0);
+                FakeLoop      loop;
+                FakeResources resources;
+                resources.setMacros({{"g", "giờ"}});
+                Field field = makeField("wayland", true);
+                field.url   = url;
+                ngosen::test::AppQuirks quirks;
+                quirks.showsEnter         = true;
+                auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+                auto*               app   = owned.get();
+                ngosen::TypingState state(&resources, std::move(owned));
+                app->attach(&state);
+                app->type('g');
+                loop.pump(30);
+                if (suggested)
+                    app->suggest("ithub.com", true);
+                loop.pump(30);
+                app->type(ngosen::key::Return);
+                loop.pump(300);
+                // The fake app takes Enter as a plain field does: it replaces the selection.
+                const std::string want = suggested ? "g\n" : "giờ\n";
+                check(app->text() == want,
+                      std::string("Enter on a suggestion: ") + (url ? "address bar, " : "plain field, ") + (suggested ? "selected suggestion" : "no suggestion"), app->text());
+            }
+        }
+    }
+
     // A macro typed right before Enter expands, and the Enter reaches the app after the expansion.
     void testMacroBeforeEnter() {
         struct Case {
@@ -8356,6 +8388,7 @@ int main() {
     testFieldEmptiedAfterEachKey();
     testMacroKeepsSpace();
     testMacroBeforeEnter();
+    testEnterKeepsSelectedSuggestion();
     testMacroEnterReachesAppOnce();
     testEnterDuringReplacement();
     testLockWord();

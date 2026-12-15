@@ -1328,7 +1328,8 @@ namespace {
     using MacroList = std::vector<std::pair<std::string, std::string>>;
 
     std::string typedMacroKeys(const Field& field, const std::string& keys, const MacroList& macros, ngosen::Mode mode = ngosen::Mode::Sen, size_t clickAfter = std::string::npos,
-                               size_t clickTo = 0, const ngosen::test::AppQuirks& quirks = {}, bool guessing = false) {
+                               size_t clickTo = 0, const ngosen::test::AppQuirks& quirks = {}, bool guessing = false, const std::string& inputMethod = "",
+                               std::string* preedit = nullptr) {
         realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
@@ -1336,6 +1337,8 @@ namespace {
         resources.mutableOptions().enableMacro     = true;
         resources.mutableOptions().guessDiacritics = guessing;
         resources.mutableOptions().wideFixing      = guessing;
+        if (!inputMethod.empty())
+            resources.mutableOptions().inputMethod = inputMethod;
         resources.setMacros(macros);
         auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
         auto*               app   = owned.get();
@@ -1352,6 +1355,8 @@ namespace {
             loop.pump(30);
         }
         loop.pump(500);
+        if (preedit)
+            *preedit = app->shownPreedit();
         return app->text();
     }
 
@@ -1525,6 +1530,11 @@ namespace {
         check(text == "GitHub ", "mixed macro: at a field start after Backspace", text);
         text = typedMacroKeys(wayland, "g.h ", macros, ngosen::Mode::Preedit);
         check(text == "GitHub ", "mixed macro: in Preedit", text);
+        std::string left;
+        text = typedMacroKeys(wayland, "g.h ", macros, ngosen::Mode::Preedit, std::string::npos, 0, {}, false, "", &left);
+        check(left.empty(), "mixed macro: no preedit left in Preedit", left);
+        text = typedMacroKeys(wayland, "'g.h ", macros, ngosen::Mode::Preedit, std::string::npos, 0, {}, false, "VIQR");
+        check(text == "'g.h ", "mixed macro: after a symbol VIQR keeps in the preedit", text);
         text = typedMacroKeys(wayland, "x\bg.h ", macros, ngosen::Mode::Preedit);
         check(text == "GitHub ", "mixed macro: in Preedit after Backspace", text);
         text = typedMacroKeys(wayland, "x\b(c) ", {{"(c)", "©"}}, ngosen::Mode::Preedit);

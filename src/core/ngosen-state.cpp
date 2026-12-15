@@ -1768,9 +1768,12 @@ namespace ngosen {
             const ngosen::UniqueCPtr<char> expansion(EngineSymbolMacro(bambooEngine_.handle(), run.c_str() + at));
             if (!expansion || *expansion.get() == 0)
                 continue;
+            std::string typed = run.substr(at);
+            // VIQR keeps marks typed before the key in its word, which then cannot be split from the key.
+            if (!isEndsWith(typed, open))
+                return false;
             keyEvent.accept();
             dropGuessRun();
-            std::string typed = run.substr(at);
             if (!open.empty()) {
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
@@ -1778,6 +1781,7 @@ namespace ngosen {
                 hasHistory_ = false;
                 if (opensInPreedit()) {
                     host_->clearPreedit();
+                    host_->refreshPreedit();
                     typed.resize(typed.size() - open.size());
                 }
             }

@@ -332,6 +332,7 @@ namespace ngosen::test {
 
         void showPreedit(const std::string& text, bool /*underline*/) override;
         void clearPreedit() override;
+        void dropPreedit();
         void showHint(const std::string& text) override {
             askedHint_ = text;
             if (hintLagMs_ > 0)
@@ -343,7 +344,11 @@ namespace ngosen::test {
         void resetPanel() override {
             hideCandidates();
         }
-        void refreshPreedit() override {}
+        // fcitx5 sends a cleared preedit to the app only on the next refresh.
+        void refreshPreedit() override {
+            if (std::exchange(preeditCleared_, false))
+                dropPreedit();
+        }
         void refreshPanel() override {}
 
         void showCandidates(const std::vector<std::string>& labels, int /*pageSize*/, std::function<void(size_t)> onPick, CandidateLayout layout) override {
@@ -521,6 +526,7 @@ namespace ngosen::test {
 
         // With keepsOnlyCommits: the composition xterm.js tracks, and a preedit that has not started one yet.
         bool           composing_ = false;
+        bool           preeditCleared_ = false;
         std::u32string lastCommit_;
         std::u32string heldLetters_;
         void           holdLetters(const std::u32string& text);

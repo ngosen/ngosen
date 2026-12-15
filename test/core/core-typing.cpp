@@ -1335,7 +1335,7 @@ namespace {
         check(text == "a ≥ ", "symbol macro: typed again after Backspace deleted it", text);
         text = typedSymbolKeys(wayland, "a >= \x17\x17>= ");
         check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
-        {
+        for (const std::string reported : {"a >=", ">="}) {
             FakeLoop      loop;
             FakeResources resources;
             resources.mutableOptions().enableMacro = true;
@@ -1345,14 +1345,15 @@ namespace {
             auto*               host  = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
             state.activate(ngosen::Mode::Sen, false);
-            host->setSurrounding("a >=", 4);
+            host->setSurrounding(reported, static_cast<unsigned int>(ngosen::utf8::length(reported)));
             state.surroundingUpdated();
             for (const uint32_t sym : {ngosen::key::BackSpace, static_cast<uint32_t>('>'), static_cast<uint32_t>('='), ngosen::key::space}) {
                 press(state, sym);
                 loop.pump(30);
             }
-            const std::string got = host->commits().empty() ? "" : host->commits().back();
-            check(host->commits().empty(), "symbol macro: a report from before Backspace shows no word start", got);
+            loop.pump(500);
+            const std::string got = host->commits().empty() ? std::to_string(host->deletes().size()) + " deletes" : host->commits().back();
+            check(host->commits().empty() && host->deletes().empty(), "symbol macro: a report from before Backspace shows no word start in " + reported, got);
         }
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);

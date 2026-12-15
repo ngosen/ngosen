@@ -233,11 +233,14 @@ namespace ngosen {
         int                      current_backspace_count_ = 0;
         std::string              pending_commit_string_;
         std::string              symbolRun_;
-        std::string              symbolRunAhead_; ///< text before the cursor when the run began
-        std::vector<KeyEntry>    buffered_keys_;  ///< Keystrokes buffered during replacement
+        // Text before the cursor when the run's last key came, to tell a stale report at Space.
+        std::string              symbolRunReport_;
+        std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
         bool                     symbolRunMayStart_     = true;
+        bool                     afterBackspace_        = false;
+        bool                     symbolRunAfterBksp_    = false;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC

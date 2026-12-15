@@ -1772,6 +1772,7 @@ namespace ngosen {
         if (vimOn() && vimState_ != VimState::Insert) {
             symbolRun_.clear();
             symbolRunMayStart_ = false;
+            afterBackspace_    = false;
             return;
         }
         const bool symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
@@ -1779,13 +1780,15 @@ namespace ngosen {
         const bool slash = text == "/" && engine_->options().rawWordAfterSlash;
         if (symbol && !slash && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty())
-                symbolRunAhead_ = textBeforeCursor(host_->surrounding());
+                symbolRunAfterBksp_ = afterBackspace_;
+            symbolRunReport_ = textBeforeCursor(host_->surrounding());
             symbolRun_ += text;
         } else {
             symbolRun_.clear();
         }
         // Keys that move the cursor are left out: the field may still report where it was.
-        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab || ngosen::key::isBackspace(sym);
+        afterBackspace_    = ngosen::key::isBackspace(sym);
+        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab || afterBackspace_;
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
@@ -1809,10 +1812,10 @@ namespace ngosen {
         const std::string before = textBeforeCursor(s);
         if (!isEndsWith(before, run))
             return false;
-        const std::string ahead = before.substr(0, before.size() - run.size());
-        // A report still showing the text from before the run, as after Backspace, is stale.
-        if (!isEndsWith(ahead, symbolRunAhead_) && !isEndsWith(symbolRunAhead_, ahead))
+        // After Backspace only the report shows a word start, so it must have caught up with the last key.
+        if (symbolRunAfterBksp_ && before == symbolRunReport_)
             return false;
+        const std::string ahead = before.substr(0, before.size() - run.size());
         // Browsers report a space before the cursor as U+00A0.
         return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");
     }

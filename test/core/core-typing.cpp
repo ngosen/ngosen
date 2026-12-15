@@ -1335,6 +1335,25 @@ namespace {
         check(text == "a ≥ ", "symbol macro: typed again after Backspace deleted it", text);
         text = typedSymbolKeys(wayland, "a >= \x17\x17>= ");
         check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
+        {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            realMode                  = ngosen::Mode::Sen;
+            auto                owned = std::make_unique<FakeHost>(loop, wayland);
+            auto*               host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            state.activate(ngosen::Mode::Sen, false);
+            host->setSurrounding("a >=", 4);
+            state.surroundingUpdated();
+            for (const uint32_t sym : {ngosen::key::BackSpace, static_cast<uint32_t>('>'), static_cast<uint32_t>('='), ngosen::key::space}) {
+                press(state, sym);
+                loop.pump(30);
+            }
+            const std::string got = host->commits().empty() ? "" : host->commits().back();
+            check(host->commits().empty(), "symbol macro: a report from before Backspace shows no word start", got);
+        }
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

@@ -34,6 +34,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Ở kiểu gõ Gạch chân (preedit) trên GNOME (IBus), bấm Backspace ngay sau dấu cách từng làm `go ` thành `go go`
+  ở đầu ô trống trong Firefox và LibreOffice Writer. Giữa dòng trong Writer, `go go ` có thể thành `gogo` rồi dính
+  vào chữ gõ tiếp. GNOME Shell xoá theo nội dung app gửi lần cuối, có thể là nội dung cũ. Nay Ngó Sen chỉ mở lại chữ
+  dưới dạng gạch chân khi nội dung đó khớp với chữ vừa gõ. Nếu app chưa báo kịp, Backspace chỉ xoá dấu cách.
+  Đã thử cả hai app trên Ubuntu 26.04 (GNOME 50.1). (#PRNUM)
 - Trước đây, gõ `g` trên thanh địa chỉ Helium thì trình duyệt tự điền `github.com` và bôi đen `ithub.com`.
   Khi bạn bấm Enter để mở GitHub, Ngó Sen bung `g` thành `giờ`, khiến Helium tìm chữ `giờ` (#1404).
   Nay nếu Ngó Sen đọc được chữ trong ô và app bôi đen gợi ý ngay sau chữ vừa gõ, bấm Enter sẽ giữ nguyên chữ

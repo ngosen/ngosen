@@ -778,6 +778,25 @@ namespace ngosen {
         oldPreBuffer_ = before;
     }
 
+    static std::string textBeforeCursor(const Surrounding& s) {
+        const std::string& t   = s.text();
+        auto               end = t.begin();
+        for (unsigned int i = 0; i < s.cursor() && end != t.end(); ++i)
+            end = ngosen::utf8::nextChar(end, t.end());
+        return std::string(t.begin(), end);
+    }
+
+    // Bytes in the last chars characters of text, or npos when it has fewer.
+    static size_t bytesOfLastChars(const std::string& text, size_t chars) {
+        const size_t length = ngosen::utf8::length(text);
+        if (length < chars)
+            return std::string::npos;
+        auto start = text.begin();
+        for (size_t i = 0; i < length - chars; ++i)
+            start = ngosen::utf8::nextChar(start, text.end());
+        return static_cast<size_t>(text.end() - start);
+    }
+
     bool TypingState::reopenWordInPreedit(ngosen::KeyPress& keyEvent) {
         std::string committed = std::move(lastWord_);
         std::string dropped   = std::move(droppedWord_);
@@ -791,14 +810,28 @@ namespace ngosen {
         if (committed.empty() || !s.isValid() || s.text().empty() || s.cursor() != s.anchor() || !ngosen::utf8::validate(committed) ||
             (reportedSinceCommit && !endsBeforeCursor(s, committed, false)))
             return false;
+        const std::string typed = committed;
         // Space split or shortened the word, so all of it goes back to what was typed.
         auto length = static_cast<int>(ngosen::utf8::length(committed));
         ngosen::utf8::eraseLastCodepoint(committed);
+        // A field whose last report already held the word counted the preedit as text (LibreOffice), so the
+        // deletion would be applied to a copy that lacks the space and has the cursor elsewhere.
+        if (!reportedSinceCommit && endsBeforeCursor(s, committed, false))
+            return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;
         if (word.empty())
             return false;
         if (dropped.empty())
             length = static_cast<int>(ngosen::utf8::length(word)) + 1;
+        // GNOME Shell turns the deletion into bytes on the copy it was last sent, which may predate the word.
+        // Firefox holds a space at the end as U+00A0 in the field as well as in its reports.
+        const std::string reported = textBeforeCursor(s);
+        std::string       inField  = typed;
+        if (isEndsWith(reported, "\u00a0") && isEndsWith(inField, " "))
+            inField.replace(inField.size() - 1, 1, "\u00a0");
+        if (!reportedSinceCommit && ngosen::keepsLastEditPerTurn(host_->field()) &&
+            bytesOfLastChars(reported, static_cast<size_t>(length)) != bytesOfLastChars(inField, static_cast<size_t>(length)))
+            return false;
         keyEvent.accept();
         deleteBeforeCursor(length);
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());

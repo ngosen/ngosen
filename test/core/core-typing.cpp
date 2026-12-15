@@ -8480,6 +8480,31 @@ namespace {
         return run;
     }
 
+    // herdr-app on Hyprland reports the same old text after every key (#1410). A letter of it after the
+    // cursor is no sign of a click back before the word being typed.
+    void testFrozenReport() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField("wayland_v2", true, "herdr-app");
+        field.preedit       = true;
+        ngosen::test::AppQuirks quirks;
+        quirks.frozenText         = "https://localhost:5000/admin/dois-tra/chi-tiet/123";
+        quirks.frozenCursor       = 23;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        loop.pump(100);
+        for (const char key : std::string("ddang vieest tieengs vieejt thif tuwj duwng nos ko vieest dduowjc nuwax ")) {
+            app->type(static_cast<uint32_t>(key));
+            loop.pump(60);
+        }
+        loop.pump(1500);
+        check(app->text() == "đang viết tiếng việt thì tự dưng nó không viết được nữa ", "a field that reports one old text: words typed while a fix waits", app->text());
+    }
+
     void testHoldsWordAcrossReload() {
         const auto sen = typeAcrossReload(ngosen::Mode::Sen, "vie", Reload::Guarded, "etj ");
         check(sen.heldBeforeReload, "holdsWord: sen word in progress", sen.text);
@@ -8540,6 +8565,7 @@ int main() {
     testDoubleHyphen();
     testSymbolMacro();
     testMixedMacro();
+    testFrozenReport();
     testHeldSpaceReopensWord();
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();

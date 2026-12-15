@@ -151,6 +151,8 @@ namespace ngosen::test {
         // CKEditor in Firefox on Plasma does.
         bool        showsDeletionWithCursorPast = false;
         std::string textAfterCursor; // text the field starts with, after the cursor
+        std::string frozenText;      // reports only this text, the cursor at frozenCursor, whatever is typed, as herdr-app on Hyprland does
+        unsigned    frozenCursor = 0;
         // Leaves focus and comes back reporting an empty field for a moment after each forwarded Backspace
         // and each edit, as the voz.vn composer does in Brave on Plasma Wayland.
         bool bouncesEmptyAfterEdit = false;

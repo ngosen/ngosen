@@ -342,6 +342,54 @@ namespace {
         return true;
     }
 
+    // A commit sent after its backspaces arrives in the same frame, so the word does not blink empty (#1406).
+    bool commitsRightBehindForwardedKeys(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + ": ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
+        if (!h.typeTieE(*context))
+            return false;
+        h.pumpUntil([&] { return !context->forwarded().empty(); }, nowUs() + 500000);
+        if (!h.sent.empty()) {
+            reportFailure(where + "no XTEST key", "(none)", joinCounts(h.sent));
+            return false;
+        }
+        const auto& forwarded = context->forwarded();
+        if (forwarded.size() != 2 || forwarded[0].key().sym() != FcitxKey_BackSpace) {
+            reportFailure(where + "forward the backspace", "[BackSpace down][BackSpace up]", std::to_string(forwarded.size()) + " keys");
+            return false;
+        }
+        if (context->commits() != std::vector<std::string>{"ê"}) {
+            reportFailure(where + "commit right behind the backspace", "['ê']", joinCommits(*context));
+            return false;
+        }
+        return true;
+    }
+
+    // A busy client sends the next key before our backspaces have gone out; it must wait for them.
+    bool forwardsBeforeTheNextKey(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + ": ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{});
+        if (!h.typeTieE(*context))
+            return false;
+        fcitx::KeyEvent next(context.get(), fcitx::Key(FcitxKey_n), false, 0);
+        h.engine.keyEvent(h.entry, next);
+        h.pumpUntil([&] { return !context->forwarded().empty() && !context->commits().empty(); }, nowUs() + 500000);
+        pumpEventLoop(h.testInstance.instance, 5);
+        const auto& forwarded = context->forwarded();
+        if (forwarded.empty() || forwarded[0].key().sym() != FcitxKey_BackSpace) {
+            reportFailure(where + "forward the backspace before the next key", "[BackSpace down][BackSpace up]", std::to_string(forwarded.size()) + " keys");
+            return false;
+        }
+        std::string text;
+        for (const auto& commit : context->commits())
+            text += commit;
+        if (text != "ên") {
+            reportFailure(where + "type the next key after the commit", "ên", joinCommits(*context));
+            return false;
+        }
+        return true;
+    }
+
     bool erasesWithCommittedDel(Harness& h, const std::string& program, const std::string& frontend, fcitx::CapabilityFlags caps) {
         const std::string where   = frontend + " " + program + ": ";
         auto              context = h.open(program, frontend, caps);
@@ -408,6 +456,11 @@ int main() {
         return 1;
     // ibus-x11 names no program.
     if (!takesBackAHandedBackBackSpace(h) || !waitsForALateHandBackOnce(h))
+        return 1;
+    // GPUI apps: rusty-teams and Zed.
+    if (!commitsRightBehindForwardedKeys(h, "teams") || !commitsRightBehindForwardedKeys(h, "zed-editor"))
+        return 1;
+    if (!forwardsBeforeTheNextKey(h, "teams"))
         return 1;
     // Fields inside a web page have no autocompletion, and Google Sheets moves the text under a Shift+Left selection.
     if (!keepsForwarding(h, "microsoft-edge", "dbus", chromeCaps))

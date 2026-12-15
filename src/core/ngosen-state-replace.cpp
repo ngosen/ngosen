@@ -1734,9 +1734,14 @@ namespace ngosen {
             // We are inside the client's synchronous XIM request for the key that triggered this
             // replacement. Keys forwarded now reach the client before its reply, and libX11 may
             // hand them back to us unprocessed. Forward them once the reply has gone out.
-            xim_forward_timer_ = host_->startTimer(ngosen::monotonicUs(), 0, [this, count](ngosen::Timer&) {
+            xim_backspaces_pending_ = true;
+            xim_forward_timer_      = host_->startTimer(ngosen::monotonicUs(), 0, [this, count](ngosen::Timer&) {
+                xim_backspaces_pending_ = false;
                 if (is_deleting_.load()) {
                     forwardBackspaces(count);
+                    // Waiting would let the app draw the word without its letter first.
+                    if (ngosen::commitsWithForwardedKeys(host_->field()) && surr_wait_.pending)
+                        finishReplacement("immediate", false);
                 }
                 return false;
             });

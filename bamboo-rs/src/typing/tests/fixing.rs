@@ -206,3 +206,28 @@ fn no_search_ahead_where_nothing_is_fixed() {
     assert!(t.prepare_slips(Duration::from_secs(10)));
     assert_eq!(SLIPS_TYPED.with(|n| n.get()), 0);
 }
+
+#[test]
+fn a_search_ahead_gives_the_fix_space_would() {
+    let (plain, _) = space_after("xem phmi", Guessing::default(), |_| {});
+    assert_ne!(plain, "xem phmi ");
+    let (text, typed) = space_after("xem phmi", Guessing::default(), |t| {
+        assert!(t.prepare_slips(Duration::from_secs(10)));
+    });
+    assert_eq!((text, typed), (plain, 0));
+}
+
+#[test]
+fn a_search_ahead_is_for_the_touches_it_saw() {
+    let retyped = |prepare: bool| {
+        space_after("xem phm", Guessing::default(), |t| {
+            t.key_tapped(key_of('i'), &[('o', 0.5)]);
+            if prepare {
+                assert!(t.prepare_slips(Duration::from_secs(10)));
+            }
+            t.key(Key::Backspace);
+            t.key(key_of('i'));
+        })
+    };
+    assert_eq!(retyped(true), retyped(false));
+}

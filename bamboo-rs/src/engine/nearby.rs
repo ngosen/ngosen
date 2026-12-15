@@ -232,7 +232,6 @@ impl SlipsAhead {
         self.keys == keys && self.taps == engine.taps && self.inputs == engine.search_inputs()
     }
 
-    /// Types the next slip; false when none was left.
     fn step(&mut self) -> bool {
         let Some((keys, slip)) = self.slips.next() else {
             return false;
@@ -257,7 +256,6 @@ impl Clone for AheadSlot {
     }
 }
 
-/// Types `keys` and keeps the word they make, at the cheapest slip found for it.
 fn type_slip(alone: &mut BambooEngine, words: &mut BTreeMap<String, Slip>, keys: &str, slip: Slip) {
     #[cfg(test)]
     super::SLIPS_TYPED.with(|n| n.set(n.get() + 1));
@@ -758,13 +756,14 @@ impl BambooEngine {
         let keys = self.raw_text();
         let keys = keys.trim_end_matches(|c: char| !c.is_ascii_alphabetic());
         let keys = keys.to_ascii_lowercase();
-        let word = self.get_preedit_string().to_lowercase();
+        // The rules' word, not the one shown: working that out reads the shorthand counts again.
+        let word = self.get_processed_string(OutputOptions::LOWER_CASE);
         let searched = (self.diacritics.as_ref()).is_some_and(|d| d.may_search_slips(&word, &keys));
         if self.private_field || !searched || keys.is_empty() {
             self.slips_ahead = AheadSlot::default();
             return true;
         }
-        let deadline = Instant::now() + budget;
+        let deadline = Instant::now().checked_add(budget);
         let mut ahead = match self.slips_ahead.0.take().filter(|a| a.serves(self, &keys)) {
             Some(ahead) => ahead,
             None => SlipsAhead {
@@ -776,7 +775,7 @@ impl BambooEngine {
                 keys,
             },
         };
-        while ahead.step() && Instant::now() < deadline {}
+        while ahead.step() && deadline.is_none_or(|d| Instant::now() < d) {}
         let done = ahead.slips.len() == 0;
         self.slips_ahead = AheadSlot(Some(ahead));
         done

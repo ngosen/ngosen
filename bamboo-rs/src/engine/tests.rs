@@ -2002,9 +2002,19 @@ fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting
 #[test]
 fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     let mut e = engine_keeping_words("Telex", &["axit"]);
-    // v beside f and m beside j: bowfow and cowjmno type bờ and cộm, dropping the keys after them.
+    // v beside f and n beside j: in bowfow and cowmjo a later o turns ơ into ô, so bờ and cộm
+    // would drop keys.
     assert_eq!(commit_dropping(&mut e, "bowvow").0, "bơ vơ ");
     assert_eq!(commit_dropping(&mut e, "cowmno").0, "cơm no ");
+    assert_eq!(commit_tapping(&mut e, "bowvow", ('v', b'f', 0.5)), "bơ vơ ");
+    assert_eq!(
+        commit_tapping(&mut e, "cowmno", ('n', b'j', 0.5)),
+        "cơm no "
+    );
+    // A key after the tone key that marks a letter with none loses nothing.
+    assert_eq!(commit_dropping(&mut e, "buwdowc").0, "bước ");
+    assert_eq!(commit_dropping(&mut e, "daaucd").0, "đầu ");
+    assert_eq!(commit_dropping(&mut e, "ddaeta").0, "đất ");
 }
 
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {

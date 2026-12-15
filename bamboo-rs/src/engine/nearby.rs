@@ -838,6 +838,33 @@ impl BambooEngine {
         self.words_of(near)
     }
 
+    /// `keys` typed with the key at `swapped` changed, unless a key after it changes or takes away
+    /// a mark already shown: `bowfow` is bờ, as o turns ơ into ô and w turns it back, so two keys
+    /// would be lost. A key after it may add a letter or mark a letter that had no mark.
+    fn typed_keeping_keys(&self, keys: Vec<char>, swapped: usize) -> Option<Engine> {
+        let shape = |e: &Engine| -> Vec<char> {
+            crate::text::without_tones(&e.get_processed_str(OutputOptions::NONE))
+                .0
+                .chars()
+                .collect()
+        };
+        let mut typed = self.typed_alone(keys[..=swapped].iter().copied());
+        for &later in &keys[swapped + 1..] {
+            let before = shape(&typed);
+            typed.process_key(later, Mode::Vietnamese);
+            let after = shape(&typed);
+            let marks_only = after.len() == before.len()
+                && before.iter().zip(&after).all(|(&b, &a)| {
+                    let plain = |c: char| without_diacritics(&c.to_string());
+                    b == a || (plain(b) == b.to_string() && plain(a) == b.to_string())
+                });
+            if after.len() <= before.len() && !marks_only {
+                return None;
+            }
+        }
+        Some(typed)
+    }
+
     /// The dictionary word the keys of the word type with one key swapped for another its touch
     /// may have meant, the likeliest touch first. A key that ends a kept word asks before splitting it: `y`
     /// tapped beside `t` in `ngojy` is more likely ngọt than ngọ then y.
@@ -861,7 +888,9 @@ impl BambooEngine {
                     true => meant.to_ascii_uppercase(),
                     false => meant,
                 };
-                let typed = self.typed_alone(swapped);
+                let Some(typed) = self.typed_keeping_keys(swapped, i) else {
+                    continue;
+                };
                 let text = typed.get_processed_str(OutputOptions::NONE);
                 let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
                 if whole
@@ -920,24 +949,12 @@ impl BambooEngine {
                     true => tone.to_ascii_uppercase() as char,
                     false => tone as char,
                 };
-                // Each key after the tone key adds a letter: one that only marks the vowel again
-                // (`bowfow` is bờ) would be lost.
-                let mut typed = self.typed_alone(swapped[..=i].iter().copied());
-                let letters = |e: &Engine| {
-                    without_diacritics(&e.get_processed_str(OutputOptions::NONE))
-                        .chars()
-                        .count()
+                let Some(typed) = self.typed_keeping_keys(swapped, i) else {
+                    continue;
                 };
-                let mut adds = true;
-                for &later in &swapped[i + 1..] {
-                    let before = letters(&typed);
-                    typed.process_key(later, Mode::Vietnamese);
-                    adds &= letters(&typed) > before;
-                }
                 let text = typed.get_processed_str(OutputOptions::NONE);
                 let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
-                if !(adds
-                    && whole
+                if !(whole
                     && typed.is_vietnamese_word()
                     && self.dictionary.contains(&text.to_lowercase()))
                 {

@@ -421,6 +421,23 @@ namespace {
         return true;
     }
 
+    // Only our backspaces take the GPUI path; in Preedit the Enter that commits a word still goes straight to the app.
+    bool passesPreeditEnter(Harness& h, const std::string& program) {
+        const std::string where   = "xim " + program + " in Preedit: ";
+        auto              context = h.open(program, "xim", fcitx::CapabilityFlags{fcitx::CapabilityFlag::Preedit});
+        for (char c : std::string("tie")) {
+            if (!h.key(*context, fcitx::Key(static_cast<fcitx::KeySym>(c)), false, true))
+                return false;
+        }
+        if (!h.key(*context, fcitx::Key(FcitxKey_Return), false, false))
+            return false;
+        if (context->commits() != std::vector<std::string>{"tie"}) {
+            reportFailure(where + "commit the word", "['tie']", joinCommits(*context));
+            return false;
+        }
+        return true;
+    }
+
     bool erasesWithCommittedDel(Harness& h, const std::string& program, const std::string& frontend, fcitx::CapabilityFlags caps) {
         const std::string where   = frontend + " " + program + ": ";
         auto              context = h.open(program, frontend, caps);
@@ -493,6 +510,12 @@ int main() {
         return 1;
     if (!forwardsBeforeTheNextKey(h, "teams") || !sendsBackspacesBeforeAShortcut(h, "teams") || !waitsAfterFocusOut(h, "teams") || !forwardsBeforeTheNextKey(h, "teams", true))
         return 1;
+    config.setValueByPath("Mode", "Preedit");
+    engine.setConfig(config);
+    if (!passesPreeditEnter(h, "teams"))
+        return 1;
+    config.setValueByPath("Mode", "Sen");
+    engine.setConfig(config);
     // Fields inside a web page have no autocompletion, and Google Sheets moves the text under a Shift+Left selection.
     if (!keepsForwarding(h, "microsoft-edge", "dbus", chromeCaps))
         return 1;

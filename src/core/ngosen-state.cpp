@@ -295,7 +295,8 @@ namespace ngosen {
     }
 
     bool TypingState::forwardsEnterAfterCommit() const {
-        return ngosen::forwardsBackspaces(host_->field()) && !dropsForwardedKeys();
+        // GPUI apps take only our backspaces forwarded; their Enter passes through as before.
+        return ngosen::forwardsBackspaces(host_->field()) && !ngosen::commitsWithForwardedKeys(host_->field()) && !dropsForwardedKeys();
     }
 
     void TypingState::holdEnterAfterCommit(ngosen::KeyPress& keyEvent) {

@@ -486,27 +486,8 @@ namespace ngosen {
         editFocusOuts_           = 0;
     }
 
-    // A report that our commits never change only tells where the field stood, so waiting for it only delays.
-    void TypingState::noteReportAtFix() {
-        FieldHistory&     field  = sinceFocus_;
-        const Surrounding report = host_->surrounding();
-        // An app that reports late or an empty field has its own waits.
-        const bool same       = report.isValid() && !report.text().empty() && report == field.reportAtFix && commitCount_ > field.commitsAtFix && !field.reportMoved;
-        field.fixesOnSameText = same ? field.fixesOnSameText + 1 : 0;
-        field.reportAtFix     = report;
-        field.commitsAtFix    = commitCount_;
-        const bool still      = field.fixesOnSameText >= MinFixesOnSameText;
-        if (field.reportStill == still)
-            return;
-        field.reportStill = !field.reportStill;
-        NGOSEN_INFO(field.reportStill ? "Report never changes: edit without waiting for it" : "Report changes again: wait for it");
-        engine_->recorder().add(
-            "still", field.reportStill ? "the app reports the same text after every edit; from now edit without waiting for it" : "the report changed; wait for it again");
-    }
-
     void TypingState::performReplacement(const std::string& word, const std::string& deletedPart, const std::string& addedPart) {
         NGOSEN_INFO("Perform replacement: " + logged(deletedPart) + " -> " + logged(addedPart)); //NOLINT
-        noteReportAtFix();
         checkFirstLetters();
         beginReplacement(deletedPart, addedPart);
         recordSendSnapshot(word, deletedPart);
@@ -803,8 +784,6 @@ namespace ngosen {
             fails.emplace_back("Backspace in this word");
         if (surroundingUntrusted())
             fails.emplace_back("marked untrusted");
-        if (sinceFocus_.reportStill)
-            fails.emplace_back("report never changes");
         if (isAddressBar(surrounding))
             fails.emplace_back("address bar");
         // A field the deletion empties can leave focus before the commit lands, and fcitx5 drops commits
@@ -889,8 +868,8 @@ namespace ngosen {
         const Surrounding s = copyAtCaret();
         if (!host_->field().surroundingText || !s.isValid() || s.cursor() != s.anchor() || oldPreBuffer_.empty())
             return false;
-        // A field that has reported the same text since focus, despite our commits, shows no click (#1410).
-        if (unreportedCommitLength_ > 0 && !sinceFocus_.reportMoved)
+        // Its old text after the cursor is no sign of a click (#1410).
+        if (stillReport_.marked)
             return false;
         const std::string before = textBeforeCursor(s);
         if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)
@@ -1120,7 +1099,7 @@ namespace ngosen {
     // app holds when keys come faster than the app reports. Other fields take backspaces in that case.
     TypingState::CopyWait TypingState::copyWaitNeed() const {
         const auto surrounding = host_->surrounding();
-        if (!surrounding.isValid() || sinceFocus_.reportStill)
+        if (!surrounding.isValid() || stillReport_.marked)
             return CopyWait::No;
         const auto deletion = countSurroundingDeletion(textBeforeCursor(surrounding), surr_wait_.prefix, surr_wait_.deleted, earlierWords_);
         // The deletion would go ahead of keys and commits the copy does not show yet. Backspaces gain

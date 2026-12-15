@@ -215,6 +215,10 @@ namespace ngosen::test {
         void unfreeze() {
             quirks_.frozenText.clear();
         }
+        void freeze(const std::string& text, unsigned cursor) {
+            quirks_.frozenText   = text;
+            quirks_.frozenCursor = cursor;
+        }
         // Moves the cursor to actual but reports text with the cursor at caret, as a report caught mid-edit.
         void replayClick(size_t actual, const std::string& text, size_t caret) {
             const bool hidden        = quirks_.hidesCursorMoves;

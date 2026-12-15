@@ -35,13 +35,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Sửa
 
 - Trước đây, ở chế độ Gõ Sen trong app herdr-app trên Hyprland, mỗi lần sửa dấu bạn phải chờ khoảng nửa giây.
-  Ngó Sen chờ app báo đoạn chữ mới, nhưng bạn gõ gì thì app cũng báo lại cùng một mẩu link cũ. Nếu bạn
-  gõ nhanh trong lúc chờ, `dduowjc` có thể ra `dduowjc` thay vì `được` vì Ngó Sen thấy chữ `d` sau con trỏ
-  trong đoạn chữ cũ và tưởng bạn vừa bấm chuột lùi về trước chữ. Nay nếu từ lúc bạn vào ô app chưa báo đoạn
-  chữ nào khác, Ngó Sen không coi đoạn chữ cũ đó là dấu hiệu bấm chuột. Hai lần sửa dấu đầu trong ô vẫn khựng;
-  từ lần thứ ba, Ngó Sen thôi chờ bản báo trong ô đó, dùng Backspace để xoá và đợi khoảng 40 ms. Nếu app báo
-  đoạn chữ khác, Ngó Sen trở lại cách xử lý bình thường. Sang ô khác thì đếm lại từ đầu.
-  Đã kiểm tra trên lõi gõ với app giả lập luôn báo cùng một đoạn chữ, chưa thử trong herdr-app. (#1419)
+  Bạn gõ gì thì app cũng báo lại cùng một mẩu link có sẵn lúc vào ô, nên Ngó Sen chờ chữ mới mãi không thấy. Gõ
+  nhanh trong lúc chờ, `dduowjc` có thể ra `dduowjc` thay vì `được`, vì Ngó Sen thấy chữ `d` sau con trỏ trong
+  đoạn chữ cũ và tưởng bạn vừa bấm chuột lùi về trước chữ. Nay sau hai lần app báo lại y nguyên đoạn cũ dù Ngó
+  Sen đã gõ chữ ra, Ngó Sen coi ô đó như ô không báo chữ: thôi chờ, xoá bằng Backspace rồi đợi khoảng 40 ms, và
+  không coi đoạn chữ cũ là dấu hiệu bấm chuột. Vì vậy một hai lần sửa dấu đầu trong ô vẫn khựng, và gõ rất nhanh
+  ở chữ thứ hai trong ô vẫn có thể ra chữ thô. Nếu app báo đoạn chữ khác, Ngó Sen trở lại cách xử lý bình thường.
+  Vào lại ô thì đếm lại từ đầu. Đã kiểm tra trên lõi gõ với app giả lập luôn báo cùng một đoạn chữ, chưa thử
+  trong herdr-app. (#1419)
 - Ở kiểu gõ Gạch chân (preedit) trên GNOME (IBus), bấm Backspace ngay sau dấu cách từng làm `go ` thành `go go`
   ở đầu ô trống trong Firefox và LibreOffice Writer. Giữa dòng trong Writer, `go go ` có thể thành `gogo` rồi dính
   vào chữ gõ tiếp. GNOME Shell xoá theo nội dung app gửi lần cuối, có thể là nội dung cũ. Nay Ngó Sen chỉ mở lại chữ

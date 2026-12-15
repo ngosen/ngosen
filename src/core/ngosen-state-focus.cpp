@@ -35,6 +35,8 @@ namespace ngosen {
         const bool        resume = bounce && deletionInterruptedAt_ > 0 && is_deleting_.load();
         deletionInterruptedAt_   = 0;
         echoKeyAtUs_             = 0; // a report of another field would end it
+        if (isFocusIn)
+            stillReport_ = {}; // a quick switch to another field looks like a bounce
         if (!resume)
             dropWaitsAfterFocusMove();
         // A page may move focus into its text field after the user selected text elsewhere on it.

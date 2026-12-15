@@ -114,7 +114,7 @@ namespace ngosen {
     bool TypingState::waitForDeletion(ngosen::KeyPress* event, int sleepTime) {
         // Some apps (Konsole) declare surrounding text but always send it empty, and xterm.js never shows
         // backspaces in its copy; nothing can match, so use the timed wait.
-        const bool emptySnapshot = host_->surrounding().text().empty() || surr_silent_ || keepsOnlyCommits() || sinceFocus_.reportStill;
+        const bool emptySnapshot = host_->surrounding().text().empty() || surr_silent_ || keepsOnlyCommits() || stillReport_.marked;
         const bool waitEvent     = engine_->options().waitSurroundingEvent;
         if (waitEvent && emptySnapshot) {
             NGOSEN_INFO(surr_silent_ ? "Surr wait skip: silent app" : "Surr wait skip: empty snapshot");
@@ -302,7 +302,7 @@ namespace ngosen {
         if (ngosen::surroundingTextLags(field))
             return ShellForwardWaitUs;
         // With no copy nothing reports the deletion, so only time keeps the commit clear of that update.
-        const bool noCopy = (!sinceFocus_.seenText && !host_->surrounding().isValid()) || sinceFocus_.reportStill;
+        const bool noCopy = (!sinceFocus_.seenText && !host_->surrounding().isValid()) || stillReport_.marked;
         return noCopy && ngosen::commitCanCrossStateUpdate(field) ? UpdateForwardWaitUs : ForwardWaitUs;
     }
 
@@ -377,6 +377,28 @@ namespace ngosen {
         }
     }
 
+    // A report that our commits never change only tells where the field stood, so waiting for it only delays.
+    void TypingState::noteStillReport() {
+        StillReport&      still  = stillReport_;
+        const Surrounding report = host_->surrounding();
+        if (!report.isValid())
+            return;
+        if (!still.first.isValid())
+            still.first = report;
+        else if (!(report == still.first))
+            still.moved = true;
+        else if (commitCount_ > still.commits)
+            ++still.ignored;
+        still.commits = commitCount_;
+        // An empty field has its own waits.
+        const bool marked = !still.moved && !report.text().empty() && still.ignored >= MinIgnoredCommits;
+        if (marked == still.marked)
+            return;
+        still.marked = marked;
+        NGOSEN_INFO(marked ? "Report never changes: edit without waiting for it" : "Report changed: wait for it again");
+        engine_->recorder().add("still", marked ? "the app reports the same text after our commits; edit without waiting for it" : "the report changed; wait for it again");
+    }
+
     void TypingState::surroundingUpdated() {
         notePassedLetterReport();
         // A wait that starts while this report is handled sees only the next report.
@@ -385,10 +407,8 @@ namespace ngosen {
         const std::string report     = host_->field().hidesText() ? "hidden" : ngosen::describeSurrounding(host_->surrounding());
         sinceFocus_.reported         = sinceFocus_.reported || host_->surrounding().isValid();
         reportSinceEdit_             = true;
-        if (!sinceFocus_.firstReport.isValid())
-            sinceFocus_.firstReport = host_->surrounding();
-        sinceFocus_.reportMoved      = sinceFocus_.reportMoved || host_->surrounding() != sinceFocus_.firstReport;
         editShowsHalf_               = editHalfText_ && host_->surrounding().text() == *editHalfText_;
+        noteStillReport();
         if (host_->hasFocus() && host_->surrounding().isValid() && !host_->field().hidesText())
             checkLettersInReport(host_->surrounding());
         if (ngosen::keepsLastEditPerTurn(host_->field())) {

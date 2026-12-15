@@ -8529,19 +8529,24 @@ namespace {
 
     const std::string issue1410Keys = "ddang vieest tieengs vieejt thif tuwj duwng nos ko vieest dduowjc nuwax ";
 
-    // Types keys gapMs apart into herdr-app on Hyprland, the app behaving as quirks say;
-    // with unfreezeAt, its report follows the text again from that key on.
-    StillReportRun typeIssue1410(const ngosen::test::AppQuirks& quirks, size_t unfreezeAt = std::string::npos, const std::string& keys = issue1410Keys, int gapMs = 60) {
+    // Types keys gapMs apart into herdr-app on Hyprland, the app behaving as quirks say and reporting
+    // reportsAtFocus times before the first key; with unfreezeAt, its report follows the text again from that key on.
+    StillReportRun typeIssue1410(const ngosen::test::AppQuirks& quirks, size_t unfreezeAt = std::string::npos, const std::string& keys = issue1410Keys, int gapMs = 60,
+                                 int reportsAtFocus = 0) {
         realMode = ngosen::Mode::Sen;
         FakeLoop      loop;
         FakeResources resources;
-        Field         field = makeField("wayland_v2", true, "herdr-app");
-        field.preedit       = true;
+        Field         field       = makeField("wayland_v2", true, "herdr-app");
+        field.preedit             = true;
         auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         state.activate(ngosen::Mode::Sen, false);
+        for (int i = 0; i < reportsAtFocus; ++i) {
+            app->moveCursor(0);
+            loop.pump(1);
+        }
         loop.pump(100);
         for (size_t i = 0; i < keys.size(); ++i) {
             if (i == unfreezeAt)
@@ -8565,6 +8570,41 @@ namespace {
         return count;
     }
 
+    // Types in herdr-app, then in another field, then in herdr-app again; returns the typing log.
+    std::string typeBackInFrozenField() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField("wayland_v2", true, "herdr-app");
+        field.preedit       = true;
+        ngosen::test::AppQuirks quirks;
+        quirks.frozenText         = "https://localhost:5000/admin/dois-tra/chi-tiet/123";
+        quirks.frozenCursor       = 23;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        loop.pump(100);
+        const auto type = [&](const std::string& keys) {
+            for (const char key : keys) {
+                app->type(static_cast<uint32_t>(key));
+                loop.pump(60);
+            }
+            loop.pump(1500);
+        };
+        type("ddang vieest tieengs vieejt ");
+        app->unfreeze();
+        app->focusNewFieldWith("B ", 300);
+        loop.pump(400);
+        type("thif tuwj ");
+        app->freeze(quirks.frozenText, quirks.frozenCursor);
+        app->focusNewFieldWith("", 300);
+        loop.pump(400);
+        type("duwng nos ko vieest dduowjc nuwax ");
+        return resources.recorder().dump();
+    }
+
     // herdr-app on Hyprland reports the same old text after every key (#1410). A letter of it after the
     // cursor is no sign of a click back before the word being typed, and waiting for it only delays.
     void testFrozenReport() {
@@ -8579,10 +8619,11 @@ namespace {
         check(countLines(run.log, "still", "same text") == 1 && edits > 4 && waits == 2 && quick == edits - 2,
               "a field that reports one old text: only the first two fixes wait for it",
               std::to_string(waits) + " waits, " + std::to_string(quick) + " quick of " + std::to_string(edits) + "\n" + run.log);
-        for (const int gapMs : {100, 150}) {
-            const auto early = typeIssue1410(frozen, std::string::npos, "ddi dduowjc dduowjc ", gapMs);
-            check(early.text == "đi được được ", "a field that reports one old text: the first words, " + std::to_string(gapMs) + " ms apart", early.text);
-        }
+        // Two reports after our commits tell that apart from a late one, so the second word may still go raw.
+        const auto early = typeIssue1410(frozen, std::string::npos, "ddi dduowjc dduowjc ", 100);
+        check(early.text == "đi được được ", "a field that reports one old text: the first words", early.text);
+        const std::string returned = typeBackInFrozenField();
+        check(countLines(returned, "still", "same text") == 2, "a field that reports one old text: found again after another field", returned);
         const auto back = typeIssue1410(frozen, 40);
         check(countLines(back.log, "still", "changed") == 1, "a field that reports one old text: waits again once its report changes", back.log);
 
@@ -8605,6 +8646,13 @@ namespace {
             check(countLines(other.log, "edit", "") > 4 && countLines(other.log, "still", "") == 0, "a field that reports " + what + " is not taken for one that never changes",
                   other.log);
         }
+        ngosen::test::AppQuirks repeated;
+        repeated.textAfterCursor = " end";
+        repeated.reportDelayMs   = 80;
+        const auto atFocus       = typeIssue1410(repeated, std::string::npos, issue1410Keys, 60, 3);
+        check(countLines(atFocus.log, "edit", "") > 4 && countLines(atFocus.log, "still", "") == 0,
+              "a field that reports three times at focus, then late, is not taken for one that never changes", atFocus.log);
+
         // Fields that repeat the text from before a deletion until a later key or a request.
         std::vector<std::string> lines;
         auto                     text = typedWithBackspaces(makeField("dbus", true, "someapp"), {.repeatsOldTextAfterDelete = true}, "vieetj nam tieesng tooi ", 400, lines);

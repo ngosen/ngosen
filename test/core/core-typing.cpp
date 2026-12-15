@@ -1325,13 +1325,13 @@ namespace {
         return app->text();
     }
 
-    // Types keys into a field whose report the test sets, | marking the cursor; after each key comes
+    // Types keys into a field whose report the test sets, | marking the cursor; 5 ms after each key comes
     // the report given with it, none if empty. Returns the last commit, or the number of deletions.
     std::string symbolKeysWithReports(const std::string& start, const std::vector<std::pair<uint32_t, std::string>>& keys) {
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().enableMacro = true;
-        resources.setMacros({{">=", "≥"}});
+        resources.setMacros({{">=", "≥"}, {":)", "🙂"}});
         realMode                  = ngosen::Mode::Sen;
         auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland", true));
         auto*               host  = owned.get();
@@ -1345,9 +1345,10 @@ namespace {
         report(start);
         for (const auto& [sym, reported] : keys) {
             press(state, sym);
-            loop.pump(30);
+            loop.pump(5);
             if (!reported.empty())
                 report(reported);
+            loop.pump(25);
         }
         loop.pump(500);
         return host->commits().empty() ? std::to_string(host->deletes().size()) + " deletes" : host->commits().back();
@@ -1382,6 +1383,10 @@ namespace {
         check(text == "0 deletes", "symbol macro: a report that shows only the Backspace", text);
         text = symbolKeysWithReports("a > xx|", {{bs, "a > x|"}, {'>', "a > x>|"}, {'=', "a >=| x>"}, {' ', ""}});
         check(text == "0 deletes", "symbol macro: a click no one reported in the middle of the run", text);
+        text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|)"}, {')', "( :)|)"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing bracket typed before another after Backspace", text);
+        text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|)"}, {')', "( :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a closing bracket the editor stepped over after Backspace", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;

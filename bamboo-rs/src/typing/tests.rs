@@ -754,6 +754,44 @@ fn the_output_charset_encodes_what_is_typed() {
         assert_eq!(typed(&mut t, "ddoongf "), dong, "{charset}");
         assert_eq!(super::is_charset(charset), charset != "nonsense");
     }
+    // Only the names listed; the engine would read these aliases yet type Unicode.
+    for alias in ["TCVN3", "vni", "unicode", "viqr"] {
+        assert!(!super::is_charset(alias), "{alias}");
+    }
+}
+
+#[test]
+fn a_legacy_charset_takes_nothing_back_from_the_field() {
+    for (charset, dong) in [("TCVN3 (ABC)", "®ång"), ("VNI Windows", "ñoàng")] {
+        let settings = Settings {
+            output_charset: charset.to_string(),
+            ..Settings::default()
+        };
+        // The field holds the legacy text, which the engine would read as Unicode.
+        let mut t = typing(settings.clone());
+        typed(&mut t, "dduowcjd");
+        t.set_drop_kept_tail(true);
+        typed(&mut t, " ");
+        assert_eq!(t.take_back_shown(), None, "{charset}");
+        assert_eq!(t.take_back_word(), None, "{charset}");
+        let mut t = typing(settings.clone());
+        t.set_moving_slipped_keys(true);
+        t.set_moving_keys_at_once(true);
+        typed(&mut t, "truowc s");
+        t.take_change();
+        assert_eq!(t.undo_space_slip(), None, "{charset}");
+        for word in [dong, "đồng"] {
+            let mut t = typing(settings.clone());
+            t.rebuild(word);
+            assert_eq!(t.preedit(), "", "{charset} {word}");
+            t.reopen_committed(word);
+            assert_eq!(t.preedit(), "", "{charset} {word}");
+        }
+        // Plain letters read the same in every charset.
+        let mut t = typing(settings);
+        t.rebuild("dong");
+        assert_eq!(t.preedit(), "dong", "{charset}");
+    }
 }
 
 #[test]

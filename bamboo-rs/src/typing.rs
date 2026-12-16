@@ -43,7 +43,8 @@ pub fn charset_names() -> Vec<String> {
 
 /// Whether `name` is one of [`charset_names`].
 pub fn is_charset(name: &str) -> bool {
-    name.parse::<bamboo_core::Charset>().is_ok()
+    // The engine also reads aliases such as `TCVN3`, then types Unicode with corrections off.
+    bamboo_core::advanced::charset_names().any(|listed| listed == name)
 }
 
 /// Converts `text` between two charsets named as in [`charset_names`], changing the letter case
@@ -128,8 +129,8 @@ pub struct Settings {
     /// `wịndows`); the Linux "Restore keys for non-Vietnamese words".
     pub restore_non_vietnamese: bool,
     /// The charset of the text given to the field, one of [`charset_names`]. Another name types
-    /// Unicode. Other than Unicode, what needs the text read back (undo, slip and earlier fixes)
-    /// is off, as on Linux.
+    /// Unicode. Other than Unicode, what reads the field's text back is off, as on Linux: the
+    /// take-backs give None, and `rebuild` and `reopen_committed` take only plain letters.
     pub output_charset: String,
 }
 
@@ -557,6 +558,7 @@ impl Typing {
     /// the cursor (`việt `): replace it with `preedit`, or call `reset` if the field no longer ends
     /// with it. None on any later key, or while `take_change` still holds a change.
     pub fn take_back_pick(&mut self) -> Option<String> {
+        self.reads_field()?;
         let shown = self.engine.take_back_pick()?;
         self.dropped = None;
         Some(shown)
@@ -567,6 +569,7 @@ impl Typing {
     /// (`đi `): replace it with `preedit`. Committed again unchanged, the word stays as typed. None
     /// on any later key, or while `take_change` still holds a change.
     pub fn undo_fix(&mut self) -> Option<String> {
+        self.reads_field()?;
         let shown = self.engine.undo_fix()?;
         self.dropped = None;
         Some(shown)
@@ -594,6 +597,7 @@ impl Typing {
     /// as typed. Returns what the field shows and what to show instead: replace the first with the
     /// second, then show `preedit`. Put back once, the words stay as typed. None on any later key.
     pub fn undo_space_slip(&mut self) -> Option<(String, String)> {
+        self.reads_field()?;
         let change = self.engine.undo_space_slip()?;
         self.dropped = None;
         Some(change)
@@ -615,6 +619,7 @@ impl Typing {
     /// What `take_back_word` would return, changing nothing: check that the field still ends
     /// with it first, as taking an abbreviation back counts toward keeping it as typed.
     pub fn take_back_shown(&self) -> Option<&str> {
+        self.reads_field()?;
         // The change was made for the field as the commit left it.
         if self.engine.has_field_change() {
             return None;
@@ -667,6 +672,9 @@ impl Typing {
     /// of a word being typed, as after Backspace inside it, the sentence Đoán dấu guesses goes on;
     /// with none, `word` was taken back from the field and the sentence ends.
     pub fn rebuild(&mut self, word: &str) {
+        if !self.reads(word) {
+            return self.reset();
+        }
         self.engine.rebuild_from_text(word);
         self.set_at_word_start(false);
         self.dropped = None;
@@ -675,9 +683,22 @@ impl Typing {
     /// Takes back the word the last commit ended with, without the Space or punctuation after it,
     /// to type on, as Backspace into a finished word does. The preedit may differ as in `rebuild`.
     pub fn reopen_committed(&mut self, word: &str) {
+        if !self.reads(word) {
+            return self.reset();
+        }
         self.engine.reopen_committed(word);
         self.set_at_word_start(false);
         self.dropped = None;
+    }
+
+    /// Some when the field's text reads as Unicode, which a legacy charset's does not.
+    fn reads_field(&self) -> Option<()> {
+        (self.engine.output_charset == "Unicode").then_some(())
+    }
+
+    /// Whether `text` from the field reads as Unicode: plain letters do in every charset.
+    fn reads(&self, text: &str) -> bool {
+        self.reads_field().is_some() || text.chars().all(|c| c.is_ascii_alphabetic())
     }
 
     /// A password or other private field: nothing typed here is remembered or guessed, and Space

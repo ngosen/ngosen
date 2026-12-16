@@ -782,7 +782,8 @@ impl Typing {
     }
 
     /// Whether a word that fixing leaves as typed, too close to call between the words it may be,
-    /// offers them; off by default. See `BambooEngine::set_slip_choosing`.
+    /// offers them, and makes the only word one may be; off by default. See
+    /// `BambooEngine::set_slip_choosing`.
     pub fn set_slip_choosing(&mut self, on: bool) {
         self.engine.set_slip_choosing(on);
     }

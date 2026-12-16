@@ -2382,9 +2382,11 @@ impl BambooEngine {
     }
 
     /// Whether a word that fixing leaves as typed because the words it may be score too close
-    /// (`nuwaz`: z is beside x for `nữa` and s for `nứa`) offers them; off by default. The word
-    /// is never changed unasked: `slip_choices` holds them for the front end to show,
-    /// `take_slip_choice` makes one. A change applies from the next word committed.
+    /// (`nuwaz`: z is beside x for `nữa` and s for `nứa`) offers them; off by default. Such a
+    /// word is not changed unasked: `slip_choices` holds them for the front end to show,
+    /// `take_slip_choice` makes one. A slip only one word may be (`chuwie`, e for the r beside
+    /// it, is only `chửi`) leaves nothing to choose, so that word is made, as a fix Backspace
+    /// takes back. A change applies from the next word committed.
     pub fn set_slip_choosing(&mut self, on: bool) {
         self.slip_choosing = on;
     }

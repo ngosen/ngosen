@@ -219,6 +219,10 @@ const CHOICE_FLOOR: f64 = FIX_MARGIN;
 /// The words a suggestion strip has room for.
 const MAX_CHOICES: usize = 3;
 
+/// How far the only word a slip may be is raised over keeping the slip, so that it is made: far
+/// above any margin, as a tap on it would make it.
+const ONLY_CHOICE_BONUS: f64 = 100.0;
+
 /// How far a fix must beat keeping a syllable nothing knows under wide fixing. The next best word
 /// still needs the full margin, so near ties among real words stay as typed.
 const WIDE_KEEP_MARGIN: f64 = 0.0;
@@ -1885,8 +1889,6 @@ impl Diacritics {
     /// `CHOICE_GAP` below the best, when keeping the slip beats the best by no more than
     /// `CHOICE_FLOOR`. The last words of the field are their context.
     fn choices_for(&self, typed: &str, words: &[WordNear]) -> Vec<String> {
-        let nearby = weighed(words, self.run_margin, self.wide);
-        let mut typing = lock(&self.dictionary).typing();
         // The run's words before it, as for a fix: a sentence end leaves none.
         let before: Vec<&String> = (self.run.iter())
             .flat_map(|run| {
@@ -1895,6 +1897,30 @@ impl Diacritics {
                     .chain(&run.shown()[..run.len().saturating_sub(1)])
             })
             .collect();
+        let choosing = Choosing {
+            dictionary: &self.dictionary,
+            margin: self.run_margin,
+            wide: self.wide,
+            style: self.style,
+        };
+        choosing.choices(&before, typed, words)
+    }
+}
+
+/// What weighing the words a slip may be reads from the engine, apart from the run, so that a
+/// word may be weighed while the run takes it.
+struct Choosing<'a> {
+    dictionary: &'a Mutex<Dictionary>,
+    margin: Option<f64>,
+    wide: bool,
+    style: ToneStyle,
+}
+
+impl Choosing<'_> {
+    /// `Diacritics::choices_for`, after the words `before`.
+    fn choices(&self, before: &[&String], typed: &str, words: &[WordNear]) -> Vec<String> {
+        let nearby = weighed(words, self.margin, self.wide);
+        let mut typing = lock(self.dictionary).typing();
         for word in &before[before.len().saturating_sub(2)..] {
             typing.push(word);
         }
@@ -1941,7 +1967,9 @@ impl Diacritics {
             })
             .collect()
     }
+}
 
+impl Diacritics {
     /// Makes the fix `slip_offer` returns, which the user picked: the word stays as picked.
     /// Returns what `slip_offer` returned, for the front end to apply.
     pub fn take_slip_offer(&mut self) -> Option<Replacement> {
@@ -2574,7 +2602,48 @@ impl Diacritics {
             }
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
-                run.push_nearby(word, &weighed(&words, self.run_margin, self.wide));
+                let mut offered = words.clone();
+                for far in unreached {
+                    if !offered.iter().any(|w| w.word == far.word) {
+                        offered.push(far);
+                    }
+                }
+                // With choosing on, the only word a slip may be is made: there is nothing to
+                // choose. One past the touch's reach is still only offered: the touch says no.
+                // A word the spelling list holds (gòi, written so in chats) was meant.
+                let listed = self.spelling.contains(&word.to_lowercase());
+                let only = (self.choosing && !listed)
+                    .then(|| {
+                        let before: Vec<&String> =
+                            run.context().iter().chain(run.shown()).collect();
+                        let choosing = Choosing {
+                            dictionary: &self.dictionary,
+                            margin: self.run_margin,
+                            wide: self.wide,
+                            style: self.style,
+                        };
+                        choosing.choices(&before, word, &offered)
+                    })
+                    .and_then(|choices| match <[String; 1]>::try_from(choices) {
+                        Ok([only]) => Some(only),
+                        Err(_) => None,
+                    })
+                    .filter(|only| {
+                        let spelled = stored_spelling(only);
+                        words.iter().any(|w| stored_spelling(&w.word) == spelled)
+                    });
+                match &only {
+                    Some(only) => run.push_nearby(
+                        word,
+                        &[Nearby {
+                            word: only,
+                            cost: 0.0,
+                            keep_bonus: ONLY_CHOICE_BONUS,
+                            later_bonus: ONLY_CHOICE_BONUS,
+                        }],
+                    ),
+                    None => run.push_nearby(word, &weighed(&words, self.run_margin, self.wide)),
+                }
                 // A fix to a word whose marks the keys near the ones typed typed keeps them, even
                 // where Đoán dấu adds none (`ueng` touched near r is ủng, its hỏi typed by r).
                 near_marks = run.last_fix() == run.len().checked_sub(1)
@@ -2587,12 +2656,6 @@ impl Diacritics {
                             })
                         });
                 if self.choosing && run.last_fix() != run.len().checked_sub(1) {
-                    let mut offered = words;
-                    for far in unreached {
-                        if !offered.iter().any(|w| w.word == far.word) {
-                            offered.push(far);
-                        }
-                    }
                     unsure = Some((offered, run.len() - 1));
                 }
             }

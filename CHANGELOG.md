@@ -39,8 +39,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
-- Trước đây, từ bản 1.17.0, gõ `bowvow` rồi bấm Space thì ra `bờ` thay vì `bơ vơ`, còn `cowmno` ra `cộm` thay
-  vì `cơm no`. Cả hai đều mất hai chữ cái. Bản 1.17.0 bắt đầu coi phím cạnh phím dấu thanh (`v` cạnh `f`, `n`
+- Trước đây, từ bản 1.17.0, ở ô mà Ngó Sen xoá được chữ bằng Backspace, gõ `bowvow` rồi bấm Space thì ra `bờ`
+  thay vì `bơ vơ`, còn `cowmno` ra `cộm` thay vì `cơm no`. Cả hai đều mất hai chữ cái. Bản 1.17.0 bắt đầu coi phím cạnh phím dấu thanh (`v` cạnh `f`, `n`
   cạnh `j`) là phím dấu bấm trượt nếu sửa như vậy ra được một chữ, như `huowang` ra `hướng`. Trong hai trường hợp
   trên, phím `o` gõ sau không thêm chữ cái mà đổi dấu đã có trên nguyên âm (`ơ` thành `ô`) nên chữ cái biến mất.
   Nay Ngó Sen chỉ sửa theo cách đó khi mỗi phím gõ sau đều thêm một chữ cái và không đổi chữ đã có, nên `bowvow`

@@ -2020,6 +2020,8 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     assert_eq!(commit_dropping(&mut e, "ddanva").0, "đan va ");
     // o touched for i would turn tồ into tòo, taking off the circumflex typed before it.
     assert_eq!(commit_tapping(&mut e, "toofing", ('i', b'o', 0.5)), "tồi ");
+    // z touched for a would take the grave of mè off.
+    assert_eq!(commit_tapping(&mut e, "mefan", ('a', b'z', 0.5)), "mè an ");
 }
 
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {

@@ -2179,6 +2179,7 @@ anglophils
 anglophobia
 anglophobias
 anglophobic
+angosen
 angriness
 angrinesses
 anguilliform
@@ -2755,6 +2756,7 @@ apiculturist
 apiculturists
 apis
 apivorous
+apk
 aplacental
 aplanatic
 aplanospore
@@ -5257,12 +5259,14 @@ bharals
 bhindi
 bhindis
 bht
+bhxh
 bia
 biafra
 biafran
 biafrans
 bialies
 bialy
+bian
 biarritz
 biassed
 biassing
@@ -6659,6 +6663,7 @@ bsds
 bse
 bss
 btl
+btrfs
 btry
 btw
 bubal
@@ -8182,6 +8187,7 @@ cayrangimplant
 cayugas
 cbc
 cbs
+cccd
 ccd
 cctv
 ccu
@@ -8525,6 +8531,7 @@ chandlery
 changai
 changan
 changeful
+changelog
 changwon
 chansley
 chansung
@@ -9525,6 +9532,7 @@ civilizers
 civism
 civisms
 cjd
+cjk
 clabber
 clabbered
 clabbering
@@ -9799,6 +9807,7 @@ clypeuses
 clyster
 clysters
 cml
+cmnd
 cmos
 cmoses
 cnd
@@ -10560,6 +10569,7 @@ confects
 conferer
 conferva
 confervas
+config
 configurational
 configurationally
 configurationism
@@ -11928,6 +11938,7 @@ ctenidium
 ctenoid
 ctenophore
 ctenophores
+ctrl
 cts
 cuaroa
 cuasotinhoc
@@ -12957,6 +12968,7 @@ deepfreeze
 deepfreezes
 deepfroze
 deepfrozen
+deepin
 deepmind
 deerflies
 deerfly
@@ -13765,6 +13777,7 @@ deutschmark
 deutschmarks
 deutzia
 deutzias
+dev
 deva
 devaluate
 devaluated
@@ -14724,6 +14737,7 @@ distributaries
 distributary
 distributee
 distributees
+distro
 distrustfulness
 distrustfulnesses
 disulfide
@@ -17734,6 +17748,7 @@ evite
 evited
 evites
 eviting
+evkey
 evocable
 evocativeness
 evocativenesses
@@ -18466,8 +18481,10 @@ fayalite
 fayalites
 fayer
 fayest
+fb
 fbi
 fcc
+fcitx
 fco
 fd
 fda
@@ -19068,6 +19085,7 @@ flatling
 flatlings
 flatpack
 flatpacks
+flatpak
 flattener
 flatteners
 flattie
@@ -21626,6 +21644,7 @@ goyish
 goys
 gp
 gpa
+gpl
 gpo
 gprs
 gps
@@ -22011,6 +22030,7 @@ gs
 gsa
 gsm
 gte
+gtk
 gu
 guacharo
 guacharoes
@@ -24597,6 +24617,7 @@ ibert
 ible
 ibm
 ibos
+ibus
 ic
 ical
 icao
@@ -24711,6 +24732,7 @@ idioplasms
 idiotism
 idiotisms
 idiotropic
+idm
 ido
 idocrase
 idocrases
@@ -24871,6 +24893,7 @@ ilocano
 ilocanos
 ils
 im
+imac
 imaginativeness
 imaginativenesses
 imagings
@@ -27604,6 +27627,7 @@ kazachok
 kazachoks
 kazak
 kazaks
+kde
 ke2mat
 kea
 kean
@@ -27939,6 +27963,7 @@ kino
 kinos
 kinross
 kins
+kiotviet
 kiowas
 kirghizes
 kirigami
@@ -28122,6 +28147,7 @@ koniology
 konoha
 konohamaru
 konoye
+konsole
 konya
 koodoo
 koodoos
@@ -28204,6 +28230,7 @@ krullers
 krummhorn
 krummhorns
 kshatriyas
+kubuntu
 kuchens
 kudo
 kudu
@@ -28304,6 +28331,7 @@ kônosuke
 l
 laager
 laagers
+labankey
 labarum
 labarums
 labdanum
@@ -29218,6 +29246,7 @@ librating
 libration
 librations
 libratory
+libre
 libreoffice
 libriform
 libriums
@@ -29883,6 +29912,7 @@ lps
 ls
 lsat
 lsd
+lts
 luanne
 lubeck
 lublin
@@ -33375,6 +33405,7 @@ mw
 mwanza
 mwave
 mwc17
+mwg
 mwois
 myalgia
 myalgias
@@ -34096,6 +34127,7 @@ ngoisao
 ngoisao22
 ngomonghung
 ngos
+ngosen
 ngultrum
 ngultrums
 nguyen6495
@@ -34238,6 +34270,7 @@ niobous
 nipa
 nipas
 nipissing
+niri
 niro
 nirodha
 nirvanas
@@ -34735,6 +34768,7 @@ notecase
 notecases
 noteworthier
 noteworthiest
+noto
 notochord
 notochords
 notogea
@@ -35509,9 +35543,11 @@ opaline
 opec
 openai
 openhandedly
+openkey
 openmouthed
 openoffice
 opensea
+opensource
 operabilities
 operability
 operably
@@ -41811,6 +41847,7 @@ readapting
 readapts
 reade
 readjourn
+readme
 readmittance
 readmittances
 readoption
@@ -42096,6 +42133,7 @@ redd
 redded
 reddishness
 reddishnesses
+reddit
 redds
 rede
 reded
@@ -45122,6 +45160,7 @@ selfheals
 selfhoods
 selfness
 selfnesses
+selinux
 seljuks
 selsyn
 selsyns
@@ -47455,6 +47494,7 @@ sris
 sro
 ss
 ssa
+ssd
 sse
 ssm
 ssn
@@ -48507,6 +48547,7 @@ sudd
 sudds
 sudeten
 sudetens
+sudo
 sudokus
 sudor
 sudoriferous
@@ -50805,6 +50846,7 @@ tlc
 tlingits
 tmeses
 tmesis
+tmux
 tnt
 toadeater
 toadeaters
@@ -51082,6 +51124,7 @@ totoshop
 totsuko
 tottery
 totty
+touchbar
 touchhole
 touchholes
 touchwood
@@ -51882,6 +51925,7 @@ tsarevitches
 tsarevna
 tsarevnas
 tsaritsyn
+tsf
 tshombe
 tsimshians
 tsinan
@@ -52811,6 +52855,7 @@ uniformizing
 uniformness
 uniformnesses
 unijugate
+unikey
 unilingual
 uniliteral
 unillustrated
@@ -54263,6 +54308,7 @@ viers
 vietjet
 vietjetair
 vietsense
+viettel
 viewier
 viewiest
 viewless
@@ -54503,6 +54549,9 @@ vj
 vjs
 vladikavkaz
 vltava
+vn
+vng
+vni
 vo2max
 voa
 voc
@@ -54636,9 +54685,12 @@ vower
 vowers
 vowifi
 voyeuristically
+voz
 vp
+vps
 vraisemblance
 vraisemblances
+vscode
 vso
 vtol
 vuillard
@@ -55485,6 +55537,8 @@ wowsers
 wp
 wpc
 wpcs
+wpf
+wps
 wrac
 wraf
 wraithlike
@@ -55502,6 +55556,7 @@ writhen
 wryneck
 wrynecks
 ws
+wsl
 wsw
 wto
 wulfenite
@@ -55567,6 +55622,7 @@ xenolith
 xenoliths
 xenomorphic
 xenophanes
+xeon
 xerarch
 xerces
 xerces2
@@ -55588,6 +55644,7 @@ xeroseres
 xeroses
 xerosis
 xesi
+xfce
 xhosas
 xiamen
 xians
@@ -55830,6 +55887,7 @@ zairean
 zaireans
 zaires
 zairians
+zalo
 zama
 zambesi
 zamia

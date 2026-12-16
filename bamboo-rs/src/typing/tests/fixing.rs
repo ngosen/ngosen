@@ -483,3 +483,43 @@ fn a_learned_correction_leaves_a_chat_word() {
     type_over(&mut t, "ohim", "phims");
     assert_eq!(typed(&mut t, "ohim "), "phím ");
 }
+
+/// The Android keyboard's settings at `fixing`.
+fn android(fixing: Fixing) -> Guessing {
+    Guessing {
+        plain_words_meant: true,
+        first_word_marked: true,
+        next_words_always: true,
+        space_settles: true,
+        adds_marks: false,
+        ..at(fixing)
+    }
+}
+
+#[test]
+fn software_names_typed_right_stay() {
+    let dir = TempDir::new("software-names");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for fixing in [Fixing::Cautious, Fixing::Strong] {
+        for before in ["", "roi "] {
+            for (keys, want) in [
+                ("ngosen ", "ngosen "),
+                ("ibus ", "ibus "),
+                ("kde ", "kde "),
+                ("kk ", "kk "),
+                ("phmi ", "phim "),
+                ("khoongg ", "không "),
+            ] {
+                let mut t = with(&store, android(fixing));
+                t.set_wide_fixing(true);
+                t.set_slip_fixing(Some(4.0));
+                let got = tapped(&mut t, &format!("{before}{keys}"), None);
+                if got[before.len()..] != *want {
+                    wrong.push(format!("{fixing:?} {before:?}{keys:?}: {got:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

@@ -12,6 +12,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, từ bản 1.17.1, Sửa chữ gõ sai mặc định sửa rộng hơn (#1421). Khi bấm Space sau một chữ chỉ thiếu dấu
+  thanh như `hieeu` (`hiêu`), Ngó Sen tự đoán dấu dù đã tắt Đoán dấu. Gõ `hieeu rooi` ra `hiệu rooi`. Nếu bấm phím dấu
+  hỏi `r` trượt sang sau Space, `hieeu rooif` ra `hiệu rồi` thay vì `hiểu rồi`. Nay khi tắt Đoán dấu, Sửa chữ gõ sai
+  chỉ sửa lỗi gõ và giữ nguyên chữ chỉ thiếu dấu thanh. Phím dấu bấm trượt sau Space vẫn thêm dấu cho chữ trước, nên
+  `hieeu rooif` lại ra `hiểu rồi`. Đã thử trên lõi gõ và app giả lập. (#1437)
 - Trước đây, từ bản 1.17.0, khi bật Sửa chữ gõ sai, gõ `cooAn` rồi bấm Space ra `cốn` thay vì `cô An` như bản 1.16.0.
   Ở ô mà Ngó Sen xoá được chữ bằng Backspace, Ngó Sen coi chữ `A` là phím dấu bấm trượt vì `a` nằm cạnh `s`. Nay chữ
   hoa đứng ngay sau chữ thường, mở đầu một chữ tách riêng được, được coi là đầu tên riêng, không đoán là phím dấu

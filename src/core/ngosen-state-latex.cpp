@@ -23,8 +23,15 @@ namespace ngosen {
             return text.size() == 1 && (std::isalnum(static_cast<unsigned char>(text[0])) != 0 || text == "{" || text == "}");
         }
 
+        // Browsers report a space before the cursor as U+00A0, and French text puts U+202F before : and ».
         bool endsWord(const std::string& text) {
-            return !text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0;
+            if (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0)
+                return true;
+            for (const char* space : {"\u00a0", "\u2007", "\u202f", "\u3000"}) {
+                if (isEndsWith(text, space))
+                    return true;
+            }
+            return false;
         }
     } // namespace
 
@@ -82,8 +89,7 @@ namespace ngosen {
         if (!field.surroundingText || keySinceReport_ || !s.isValid() || s.cursor() != s.anchor())
             return latexAfterBreak_;
         const std::string before = textBeforeCursor(s);
-        // Firefox reports a space before the cursor as U+00A0.
-        return before.empty() || endsWord(before) || isEndsWith(before, " ");
+        return before.empty() || endsWord(before);
     }
 
     void TypingState::passLatexKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
@@ -119,7 +125,7 @@ namespace ngosen {
         if (closingDollar && isStartsWith(textAfterCursor(s), "$"))
             return false;
         const std::string ahead = before.substr(0, before.size() - run.size());
-        return ahead.empty() || endsWord(ahead) || isEndsWith(ahead, " ");
+        return ahead.empty() || endsWord(ahead);
     }
 
     bool TypingState::replaceLatex(ngosen::KeyPress& keyEvent, const std::string& run, const std::string& command, const std::string& tail) {

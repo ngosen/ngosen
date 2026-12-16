@@ -54,6 +54,7 @@ namespace {
         std::function<void(FakeResources&)>       resources       = {};
         std::function<void(ngosen::TypingState&)> state           = {};
         size_t                                    moveTo          = 0;
+        std::string                               before          = {}; // already in the field, as if pasted
     };
 
     std::string typed(const std::string& keys, const Setup& setup = {}) {
@@ -76,6 +77,10 @@ namespace {
         state.setLatexOn(setup.latex);
         if (setup.state)
             setup.state(state);
+        if (!setup.before.empty()) {
+            app->pageInserts(setup.before, "");
+            loop.pump(20);
+        }
         for (const char c : keys) {
             if (c == Click) {
                 g_mouse_clicked.store(true);
@@ -131,6 +136,7 @@ namespace {
                    r.mutableOptions().enableMacro       = false;
                    r.mutableOptions().rawWordAfterSlash = false;
                }});
+        expect("after a narrow no-break space", "\\vee ", "x\u202f∨ ", {.before = "x\u202f"});
         expect("after a sentence end with capitals on", "a. \\alpha ", "a. α ", {.resources = [](FakeResources& r) { r.mutableOptions().autoCapitalizeAfterPunctuation = true; }});
     }
 

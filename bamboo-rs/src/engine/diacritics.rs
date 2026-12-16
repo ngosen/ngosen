@@ -1017,6 +1017,12 @@ pub(crate) fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]
     })
 }
 
+/// Whether `new` only adds a tone to word `k`, whose keys composed a syllable with none.
+fn adds_only_a_tone(toneless: &[(usize, String)], k: usize, new: &str) -> bool {
+    (toneless.iter())
+        .any(|(at, composed)| *at == k && only_adds_tone(composed, &new.to_lowercase()))
+}
+
 /// `change` without the marks typing did not give: a word whose letters stay keeps what the field
 /// shows, and a fix of a word typed with no mark key comes without marks (`phmi` to `phim`).
 fn with_typed_marks(
@@ -1376,8 +1382,14 @@ impl Diacritics {
             && (self.run.as_ref()).is_some_and(|run| {
                 let last = run.len().checked_sub(1);
                 last.is_some_and(|k| {
-                    run.last_fix() == Some(k)
-                        || run.shown().get(k) != self.typed.get(k) && !self.can_undo_earlier()
+                    // A fix that only added a tone never reached the field.
+                    let held = |k| {
+                        (self.toneless.iter()).any(|(at, _)| *at == k)
+                            && run.shown().get(k) == self.typed.get(k)
+                    };
+                    !held(k)
+                        && (run.last_fix() == Some(k)
+                            || run.shown().get(k) != self.typed.get(k) && !self.can_undo_earlier())
                 })
             })
     }
@@ -2441,10 +2453,7 @@ impl Diacritics {
         }
         let marked = |k| self.typed_marks.contains(&k);
         if !self.adds_marks {
-            let lacks_tone = |k, new: &str| {
-                (self.toneless.iter())
-                    .any(|(at, composed)| *at == k && only_adds_tone(composed, &new.to_lowercase()))
-            };
+            let lacks_tone = |k, new: &str| adds_only_a_tone(&self.toneless, k, new);
             change = change.and_then(|c| with_typed_marks(c, marked, lacks_tone));
         }
         // Only a word's own end may give it marks: later words leave a word typed plain as it is.

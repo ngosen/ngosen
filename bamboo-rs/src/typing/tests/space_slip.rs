@@ -480,6 +480,11 @@ fn wide_fixing_leaves_a_word_that_only_lacks_its_tone() {
     // A word in a later sentence is its own: a tone typed in it is still fixed.
     assert_eq!(wide("hieeuk "), "hiệu ");
     assert_eq!(wide("hieeu. hieeuk "), "hieeu. hiệu ");
+    // Backspace has no fix to take back.
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    type_all(&mut t, &mut String::new(), "hieeu ");
+    assert_eq!(t.undo_fix(), None);
     // A touch that names the tone key fixes the word.
     let mut t = fixing(&store);
     t.set_wide_fixing(true);

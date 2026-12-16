@@ -464,6 +464,22 @@ fn a_word_that_only_lacks_a_mark_keeps_its_first_key() {
 }
 
 #[test]
+fn wide_fixing_leaves_a_word_that_only_lacks_its_tone() {
+    // Guessing hiệu would leave no tone for the r that comes after the Space.
+    let dir = TempDir::new("slip-unmarked-wide");
+    let store = open(&dir.learned());
+    let wide = |keys: &str| {
+        let mut t = fixing(&store);
+        t.set_wide_fixing(true);
+        let mut text = String::new();
+        type_all(&mut t, &mut text, keys);
+        text
+    };
+    assert_eq!(wide("hieeu rooi "), "hieeu rooi ");
+    assert_eq!(wide("hieeu rooif "), "hiểu rồi ");
+}
+
+#[test]
 fn a_word_with_a_tone_still_gives_its_first_key_back() {
     let dir = TempDir::new("slip-toned");
     let store = open(&dir.learned());

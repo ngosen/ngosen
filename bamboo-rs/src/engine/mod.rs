@@ -1649,6 +1649,17 @@ impl BambooEngine {
         .then_some(composed)
     }
 
+    /// What the keys typed compose, in small letters, when that is a syllable with no tone.
+    fn composed_toneless(&self) -> Option<String> {
+        let keys = self.raw_text();
+        let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let composed =
+            (self.typed_alone(letters.chars())).get_processed_str(OutputOptions::LOWER_CASE);
+        (crate::syllable::is_syllable(&composed)
+            && crate::text::split_tones(&composed).1.is_empty())
+        .then_some(composed)
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
@@ -1738,6 +1749,7 @@ impl BambooEngine {
                     d.not_typed_over(&reopened);
                 }
             }
+            d.set_typed_toneless(typed.then(|| self.composed_toneless()).flatten());
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {

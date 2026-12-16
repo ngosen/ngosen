@@ -2024,6 +2024,13 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     assert_eq!(commit_tapping(&mut e, "mefan", ('a', b'z', 0.5)), "mè an ");
 }
 
+#[test]
+fn test_a_touched_key_leaves_the_keys_after_it_doing_what_they_did() {
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    // l touched for the first o of ooanh: the second o, which made ô, would add a letter.
+    assert_eq!(commit_tapping(&mut e, "ooanh", ('o', b'l', 0.5)), "ô anh ");
+}
+
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {
     e.reset();
     type_keys(e, keys);

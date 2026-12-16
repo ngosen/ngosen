@@ -842,12 +842,29 @@ impl BambooEngine {
     /// already shown or a key after it adds no letter or changes one: in `bowfow` o turns ơ into ô and w turns it back, so bờ would lose keys.
     /// Whether a key that only marks fixes a mark or starts a letter (`ddovo` is đo vo, `ddaeta` is
     /// đất) the keys cannot tell. A letter it adds may mark one before it, as n horns the u of huớ.
-    fn typed_keeping_keys(&self, keys: Vec<char>, swapped: usize) -> Option<Engine> {
+    fn typed_keeping_keys(
+        &self,
+        typed_keys: &[char],
+        keys: Vec<char>,
+        swapped: usize,
+    ) -> Option<Engine> {
         let shape =
             |e: &Engine| crate::text::split_tones(&e.get_processed_str(OutputOptions::NONE));
         let plain = |c: char| without_diacritics(&c.to_string());
+        // Each key after the swapped one adds a letter only where it added one as typed: in
+        // ooanh with l for the first o, the second o would add a letter where it made ô.
+        let mut as_typed = self.typed_alone(typed_keys[..=swapped].iter().copied());
+        let mut added = Vec::with_capacity(typed_keys.len());
+        for &key in &typed_keys[swapped + 1..] {
+            let before = shape(&as_typed).0.chars().count();
+            as_typed.process_key(key, Mode::Vietnamese);
+            added.push(shape(&as_typed).0.chars().count() > before);
+        }
         let mut typed = self.typed_alone(keys[..swapped].iter().copied());
         for (at, &key) in keys.iter().enumerate().skip(swapped) {
+            if at > swapped && !added[at - swapped - 1] {
+                return None;
+            }
             let (before, tones) = shape(&typed);
             typed.process_key(key, Mode::Vietnamese);
             let (after, tones_after) = shape(&typed);
@@ -890,7 +907,7 @@ impl BambooEngine {
                     true => meant.to_ascii_uppercase(),
                     false => meant,
                 };
-                let Some(typed) = self.typed_keeping_keys(swapped, i) else {
+                let Some(typed) = self.typed_keeping_keys(&keys, swapped, i) else {
                     continue;
                 };
                 let text = typed.get_processed_str(OutputOptions::NONE);
@@ -951,7 +968,7 @@ impl BambooEngine {
                     true => tone.to_ascii_uppercase() as char,
                     false => tone as char,
                 };
-                let Some(typed) = self.typed_keeping_keys(swapped, i) else {
+                let Some(typed) = self.typed_keeping_keys(&keys, swapped, i) else {
                     continue;
                 };
                 let text = typed.get_processed_str(OutputOptions::NONE);

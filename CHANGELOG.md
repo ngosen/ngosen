@@ -18,7 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   nữa; `tooAt` vẫn ra `tốt`, `hUOWANG` (bật Caps Lock sau chữ đầu) vẫn ra `hƯỚNG`. Chỉ mới thử trên lõi gõ. (#1431)
 - Trước đây, khi Nhập tự động (menu Công cụ) trong LibreOffice Calc gợi ý từ trong cột, ví dụ A1 có `Total` và bạn gõ
   `Too` ở A2, kết quả là `Too` hoặc `Toô` thay vì `Tô`, và sau đó mọi từ gõ trong Calc đều mất dấu. LibreOffice chỉ báo
-  cho bộ gõ phần gợi ý đang được chọn. Nay Ngó Sen xóa phần gợi ý trước rồi sửa từ đã gõ. Đã thử trên Calc với KDE
+  cho bộ gõ phần gợi ý đang được chọn. Nay Ngó Sen xoá phần gợi ý trước rồi sửa từ đã gõ. Đã thử trên Calc với KDE
   Plasma (Wayland) và GNOME (Wayland), chưa thử trên Writer. (#1439)
 
 ## [1.17.1-1] — 16/12/2026

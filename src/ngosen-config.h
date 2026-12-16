@@ -131,15 +131,6 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiPlacement, N_("After the word"), N_("Instead of the word"));
 
-    // How sure Đoán dấu must be before it fixes a syllable typed wrong.
-    enum class FixStrength : std::uint8_t {
-        Cautious = 0,
-        Medium   = 1,
-        Strong   = 2,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(FixStrength, N_("Cautious"), N_("Medium"), N_("Strong"));
-
     // How often a word must be put back before Đoán dấu keeps it as typed.
     enum class KeepAfter : std::uint8_t {
         Once       = 0,
@@ -409,14 +400,11 @@ namespace fcitx {
         Option<bool>       rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};
         Option<bool>       guessDiacritics{this, "GuessDiacritics", _("Add marks to words typed without them"), ngosen::defaultOptions.guessDiacritics};
         Option<bool>       fixTypos{this, "FixTypos", _("Fix mistyped words"), ngosen::defaultOptions.fixTypos};
-        Option<bool>       wideFixing{this, "WideFixing", _("Fix words two or three keys off too (experiment)"), ngosen::defaultOptions.wideFixing};
-        OptionWithAnnotation<FixStrength, FixStrengthI18NAnnotation> guessFixStrength{this, "GuessFixStrength", _("How boldly to fix"),
-                                                                                      static_cast<FixStrength>(ngosen::defaultOptions.guessFixStrength)};
-        Option<bool>                                             guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
-        Option<bool>                                             guessSayings{this, "GuessSayings", _("Know sayings and old verse"), ngosen::defaultOptions.guessSayings};
-        Option<bool>                                             learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
-        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation> keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
-                                                                           static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
+        Option<bool>       guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
+        Option<bool>       guessSayings{this, "GuessSayings", _("Know sayings and old verse"), ngosen::defaultOptions.guessSayings};
+        Option<bool>       learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
+        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation>     keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
+                                                                               static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
         OptionWithAnnotation<WordPhrases, WordPhrasesI18NAnnotation> wordPhrases{this, "WordPhrases", _("Phrase suggestions"), WordPhrases::TwoWords};
         Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
         Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};

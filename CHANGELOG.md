@@ -12,6 +12,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Sửa chữ gõ sai nay chỉ còn một công tắc bật hoặc tắt. Mục **Sửa mạnh tay đến đâu** và công tắc thử nghiệm
+  Sửa rộng đã bỏ: khi bật, Ngó Sen luôn sửa ở mức mạnh nhất, kể cả chữ thừa một phím cạnh bên (`tooi chweir` ra
+  `tôi chửi`) và, với Telex, chữ gõ lệch hai ba phím (`ngay rhyws` ra `ngay thứ`). Mức đã chọn trước đây không còn
+  tác dụng. Đo trên 113 chữ tiếng Anh, chữ kỹ thuật và tên app gõ sau `xem` trong ô giả lập, chữ bị đổi nhầm thêm
+  chỉ có `env` thành `ven`; ở đa số app, bấm Backspace ngay sau dấu cách để lấy lại. (#1421)
 - Khi bật Đoán dấu và tắt Sửa chữ gõ sai, bấm Space sau chữ như `vscode` hay `shopee` nay nhanh hơn. Trước đây,
   Ngó Sen thử đảo chỗ các phím trong chữ để tìm chữ bạn định gõ, rồi bỏ kết quả vì Sửa chữ gõ sai đang tắt. Nay bỏ
   qua bước đó. Đo trên lõi gõ (bản build release, lấy trung vị của 5 lần chạy), thời gian xử lý Space sau `vscode`

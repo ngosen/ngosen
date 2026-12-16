@@ -140,7 +140,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
   they meant `quá`.
 - `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
-  "Sửa lỗi gõ" (Fixing typos) on the same page, above "Sửa mạnh tay đến đâu" (How boldly to fix). If the user
+  "Sửa lỗi gõ" (Fixing typos) on the same page; it is only on or off, with no level to choose. If the user
   had turned Đoán dấu off before upgrading, the new switch starts off too. With only the new switch on, fixes
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back

@@ -94,13 +94,6 @@ GuessDiacritics=False
 # Fix mistyped words
 FixTypos=True
 
-# Fix words two or three keys off too (experiment)
-WideFixing=False
-
-# How boldly to fix
-# Values: Cautious | Medium | Strong
-GuessFixStrength=Cautious
-
 # Guess in terminals too
 GuessInTerminals=False
 

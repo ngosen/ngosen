@@ -46,6 +46,8 @@ struct Committed {
     typed: bool,
     /// Put back as typed after a move, so it keeps its keys.
     kept: bool,
+    /// Begun by a key Backspace put back, so it stays as typed.
+    begun_by_key_put_back: bool,
 }
 
 #[derive(Clone)]
@@ -116,7 +118,9 @@ impl BambooEngine {
             text: text.to_string(),
             keys: keys.to_string(),
             typed,
-            kept: false,
+            // A word begun by a key put back takes no key from the next one either.
+            kept: self.starts_with_key_put_back(),
+            begun_by_key_put_back: self.starts_with_key_put_back(),
         });
         self.space_slip.taken = None;
         self.space_slip.key_put_back = None;
@@ -140,6 +144,17 @@ impl BambooEngine {
         self.space_slip.key_put_back = None;
     }
 
+    /// The key put back that began `text`, when it is the last commit's word.
+    pub(super) fn word_put_back(&self, text: &str) -> Option<char> {
+        let last = self.space_slip.last.as_ref()?;
+        let word = last.text.trim_end_matches(|c: char| !c.is_alphanumeric());
+        (last.begun_by_key_put_back && word == text).then(|| text.chars().next())?
+    }
+
+    pub(super) fn set_key_put_back(&mut self, key: Option<char>) {
+        self.space_slip.key_put_back = key;
+    }
+
     /// Whether the word typed now starts with the key Backspace put back after it moved at once.
     pub(super) fn starts_with_key_put_back(&self) -> bool {
         let keys = self.raw_text();
@@ -150,11 +165,23 @@ impl BambooEngine {
         })
     }
 
-    /// Keeps the key put back while the word it starts is rebuilt.
-    pub(super) fn forget_slips_but_key_put_back(&mut self) {
-        let key = self.space_slip.key_put_back.take();
+    /// Keeps the key put back while the word it starts is emptied, for its keys to be typed again.
+    pub(super) fn forget_slips_but_key_put_back(&mut self, text: &str) {
+        let key = (text.is_empty() && self.starts_with_key_put_back())
+            .then_some(self.space_slip.key_put_back)
+            .flatten();
         self.forget_slips();
         self.space_slip.key_put_back = key;
+    }
+
+    /// The key put back holds only for the word it starts: any other key starting a word ends it.
+    pub(super) fn drop_key_put_back_unless_first(&mut self, key_val: u32) {
+        let key = key_char(key_val);
+        let first = |put_back: &char| key.eq_ignore_ascii_case(put_back);
+        if self.preedit_text.is_empty() && !self.space_slip.key_put_back.as_ref().is_some_and(first)
+        {
+            self.space_slip.key_put_back = None;
+        }
     }
 
     /// A macro of the user's own or a chat abbreviation may begin with `key`, which waits for

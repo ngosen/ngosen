@@ -2536,6 +2536,9 @@ impl Diacritics {
         near: Option<(WordsNear, Option<MarksNear>)>,
     ) {
         let (near, marks) = near.unzip();
+        let leave = std::mem::take(&mut self.leave_next_typed);
+        // The words after a word left as typed read it as typed.
+        let as_typed = as_typed || leave;
         if self.over {
             self.set_aside_guesses();
             self.forget_run();
@@ -2733,7 +2736,7 @@ impl Diacritics {
         {
             self.toneless.push((self.typed.len(), composed));
         }
-        if std::mem::take(&mut self.leave_next_typed) {
+        if leave {
             self.left_typed.push(self.typed.len());
         }
         if self.unsure_next > 0 {

@@ -2062,6 +2062,7 @@ impl BambooEngine {
 
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
+        self.drop_key_put_back_unless_first(key_val);
         if key_val != KEY_BACKSPACE {
             self.erasing = None;
         }
@@ -2855,6 +2856,7 @@ impl BambooEngine {
     /// Takes back text of the last commit to type on, as Backspace right after it does: a
     /// macro's text stays the macro's.
     pub fn reopen_committed(&mut self, text: &str) {
+        let put_back = self.word_put_back(text);
         self.forget_slips();
         let (from_macro, from_abbreviation) =
             (self.last_commit_macro, self.last_commit_abbreviation);
@@ -2883,6 +2885,8 @@ impl BambooEngine {
             }
         }
         self.rebuild_from_text(text);
+        // A word begun by a key put back stays as typed when reopened.
+        self.set_key_put_back(put_back);
         if let Some(d) = self.diacritics_mut() {
             d.reopen_settled();
         }
@@ -2914,7 +2918,7 @@ impl BambooEngine {
 
     pub fn rebuild_from_text(&mut self, text: &str) {
         // Backspace may replay the keys of a word begun by a key put back.
-        self.forget_slips_but_key_put_back();
+        self.forget_slips_but_key_put_back(text);
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
         if self.taken_back.as_deref() != Some(text) {

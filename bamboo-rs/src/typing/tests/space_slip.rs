@@ -205,6 +205,62 @@ fn a_word_started_by_a_key_put_back_stays_under_wide_fixing() {
     let mut text = put_s_back(&mut t);
     type_all(&mut t, &mut text, "oos may ");
     assert_eq!(text, "truowc số may ");
+    // Nor does a fix kept from the field lead the next word's guess.
+    let mut t = fixing(&store);
+    t.set_guessing(super::store::marking());
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi cho ");
+    assert_eq!(text, "truowc sddi cho ");
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_stays_when_reopened() {
+    let dir = TempDir::new("slip-undo-reopen");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi ");
+    // Backspace deletes the Space and opens the word again.
+    text.truncate(text.len() - "sddi ".len());
+    t.reopen_committed("sddi");
+    type_all(&mut t, &mut text, " ");
+    assert_eq!(text, "truowc sddi ");
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_takes_no_key_after_its_space() {
+    let dir = TempDir::new("slip-undo-no-move");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "awc s");
+    assert_eq!((text.as_str(), t.preedit()), ("truowc sawc ", "s"));
+}
+
+#[test]
+fn a_key_put_back_holds_only_for_the_word_it_starts() {
+    let dir = TempDir::new("slip-undo-other-word");
+    let store = open(&dir.learned());
+    let fresh = || {
+        let mut t = fixing(&store);
+        t.set_wide_fixing(true);
+        let text = put_s_back(&mut t);
+        (t, text)
+    };
+    // The field rebuilds another word.
+    let (mut t, mut text) = fresh();
+    t.rebuild("sd");
+    type_all(&mut t, &mut text, "di ");
+    assert_eq!(text, "truowc đi ");
+    // Or the word is emptied and Enter ends it before the next.
+    let (mut t, mut text) = fresh();
+    t.rebuild("");
+    t.key(Key::Enter);
+    text += &t.take_commit();
+    type_all(&mut t, &mut text, "sddi ");
+    assert_eq!(text, "truowc đi ");
 }
 
 #[test]

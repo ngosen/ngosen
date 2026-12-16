@@ -102,6 +102,7 @@ class TestInputContext final : public fcitx::InputContext {
     // Called by the engine when text is committed to the client application.
     void commitStringImpl(const std::string& text) override {
         commits_.push_back(text);
+        sent_.push_back(text);
     }
 
     // Called when the engine requests surrounding text deletion (e.g. backspacing
@@ -114,6 +115,7 @@ class TestInputContext final : public fcitx::InputContext {
     // back to the client application (passthrough mode).
     void forwardKeyImpl(const fcitx::ForwardKeyEvent& event) override {
         forwarded_.push_back(event);
+        sent_.push_back("[" + event.key().toString() + (event.isRelease() ? " up]" : "]"));
     }
 
     // Called when inline preedit text or server candidate window changes.
@@ -137,12 +139,17 @@ class TestInputContext final : public fcitx::InputContext {
     const auto& forwarded() const {
         return forwarded_;
     }
+    // Commits and forwarded keys in the order the client got them.
+    const std::vector<std::string>& sent() const {
+        return sent_;
+    }
 
   private:
     std::string                               frontend_;
     std::vector<std::string>                  commits_;
     std::vector<std::pair<int, unsigned int>> deletes_;
     std::vector<fcitx::ForwardKeyEvent>       forwarded_;
+    std::vector<std::string>                  sent_;
     unsigned int                              preeditUpdates_ = 0;
 };
 

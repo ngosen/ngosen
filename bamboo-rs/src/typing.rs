@@ -661,6 +661,14 @@ impl Typing {
         self.apply_expansions();
     }
 
+    /// The text of a macro key with symbols in it, as `>=` or `g.h`, for the frontend to put in
+    /// place of the keys once it has checked they are still there as typed. `key` is the keys as
+    /// typed; the text comes in the output charset with `$TIME` and `$DATE` filled in, and with
+    /// capitalizing on, in the case typed: `G.H` gives GITHUB, `g.h` GitHub.
+    pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
+        self.engine.symbol_macro_text(key)
+    }
+
     /// Expands the chat abbreviations of `shorthand` here; None stops it, as the Linux addon does
     /// in a terminal.
     pub fn set_shorthand(&mut self, shorthand: Option<&ChatShorthand>) {

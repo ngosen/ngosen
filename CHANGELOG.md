@@ -17,6 +17,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, khi bật Sửa chữ gõ sai ở mức Mạnh tay hoặc Thận trọng, Ngó Sen có thể đổi cả tên phần mềm gõ đúng thành
+  chữ Việt, như `ngosen` ra `ngón`, `ibus` ra `búi`, `kde` ra `ke`, và đổi tiếng cười `kk` khi chat thành `k`. Lỗi này
+  thấy rõ nhất trên bàn phím Android. Nay Ngó Sen giữ nguyên thêm 53 tên phần mềm, hãng và giấy tờ hay gõ (như `zalo`,
+  `viettel`, `cccd`, `bhxh`, `unikey`, `ibus`, `fcitx`, `kde`, `flatpak`, `kiotviet`) và chữ chat `kk`. Gõ trượt đúng
+  các phím ấy thì không còn được sửa thành chữ Việt, như `ibus` khi định gõ `búi`. Chữ gõ lỗi ngoài danh sách vẫn được
+  sửa, như `phmi` ra `phim`. Đã thử trên lõi gõ, cả đường gõ máy tính và bàn phím Android. (#1457)
 - Trước đây, khi bật Sửa chữ gõ sai, Ngó Sen có thể đổi cả chữ bạn gõ đúng khi chat, như `ddm` ra `đem`, `vcl` ra
   `vl`, `miaj` ra `mại`. Lỗi này đã có trước khi sửa rộng thành mặc định ở bản 1.17.1 (#1421). Nay Ngó Sen giữ nguyên
   chữ chat trong danh sách, kể cả khi bật Đoán dấu, nên ba chữ trên lần lượt ra `đm`, `vcl` và `mịa`. Chữ gõ lỗi ngoài

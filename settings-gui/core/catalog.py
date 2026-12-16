@@ -64,26 +64,21 @@ PAGE_TITLES = {SettingsCategory.GUESSING: N_("Word guessing")}
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
         TYPING_GROUP: ["Mode", "InputMethod", "OutputCharset"],
-        # The switch others depend on comes first.
-        N_("Fixing words"): [
-            "AutoNonVnRestore",
-            "DdFreeStyle",
-        ],
+        N_("Fixing words"): ["AutoNonVnRestore"],
         N_("Tone marks"): ["ModernStyle", "FreeMarking", "BackspaceRemovesTone"],
         TYPING_KEYS: ["W2U", "BracketTransform", "LockWordModifier"],
         N_("Quick typing"): [
             "DoubleSpaceToPeriod",
             "DoubleHyphenToEmDash",
             "AutoCapitalizeAfterPunctuation",
-            "CapitalizeStartOfText",
             "RawWordAfterSlash",
         ],
     },
     SettingsCategory.GUESSING: {
         N_("Adding marks"): ["GuessDiacritics", "GuessSayings"],
-        N_("Fixing typos"): ["FixTypos", "GuessFixStrength", "WideFixing", "GuessInTerminals"],
-        LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
-        SUGGESTIONS_GROUP: ["WordPhrases"],
+        N_("Fixing typos"): ["FixTypos", "GuessInTerminals"],
+        LEARNING_GROUP: ["LearnDiacritics"],
+        SUGGESTIONS_GROUP: ["PhraseSuggestions"],
         # Not in DEPENDS: it works with guessing off.
         N_("Cứu dấu"): ["RetoneSelection"],
     },
@@ -91,8 +86,6 @@ SETTINGS_MAP = {
         EMOJI_GROUP: [
             "EmojiSuggestions",
             "EmojiOfferAt",
-            "EmojiPickKeys",
-            "EmojiShown",
             "EmojiPlacement",
             "EmojiBuiltinWords",
             "YahooEmoticons",
@@ -167,7 +160,6 @@ HINTS = {
         "Unicode tổ hợp sends tone marks apart from their letters, which terminals and many apps "
         "handle badly. Cứu dấu works only with Unicode."
     ),
-    "DdFreeStyle": N_("dd and Space stays đ instead of going back to dd."),
     "ModernStyle": N_("hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."),
     "W2U": N_(
         "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. uw always gives ư."
@@ -177,9 +169,8 @@ HINTS = {
     ),
     "DoubleSpaceToPeriod": N_("ban and Space twice gives “ban. ”."),
     "DoubleHyphenToEmDash": N_("a--b → a—b."),
-    "AutoCapitalizeAfterPunctuation": N_("ban. tooi → ban. Tôi. The same after Enter."),
-    "CapitalizeStartOfText": N_(
-        "xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+    "AutoCapitalizeAfterPunctuation": N_(
+        "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
     ),
     "RetoneSelection": N_(
         "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. In Gõ Sen, select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
@@ -189,11 +180,6 @@ HINTS = {
         " right after to take it back. Esc keeps the word. haha and :) are replaced. Only where the"
         " hint is known to show."
     ),
-    "EmojiPickKeys": N_(
-        "Each emoji shows its key; the ones after those take 1, 2, 3. With one emoji, ; and Tab"
-        " both pick it. Tab numbers them: Tab, then a digit, as with VNI, whose digits add marks."
-    ),
-    "EmojiShown": N_("A keyword has at most 5 emoji."),
     "EmojiBuiltinWords": N_(
         "Off: only the words you turn on below offer emoji. Click a word to turn it on, or Turn all"
         " on for every word of that emoji."
@@ -229,18 +215,11 @@ HINTS = {
     ),
     "FixTypos": N_(
         "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim,"
-        " mọi mguoifw becomes mọi người. With Đoán dấu off, a word you typed without marks, such as"
-        " mac, is given none. Backspace right after a fixed word puts it back as typed."
-    ),
-    "GuessFixStrength": N_(
-        "Stronger fixes more typos, and now and then changes a word that was right. A new level"
-        " applies from the next thing you type."
-    ),
-    "WideFixing": N_(
-        "An experiment, with Telex only. Also fixes a word with two or three keys slipped to a key"
-        " next to them, as phone keyboards do: rhyws becomes thứ, ffuwowhgf becomes trường. It may"
-        " change a short word it does not know, such as env to ven. In most apps, Backspace right"
-        " after a fixed word puts it back as typed."
+        " mọi mguoifw becomes mọi người. With Telex, a word with two or three keys slipped to a key"
+        " next to them is fixed too, as on phone keyboards: rhyws becomes thứ. Now and then it"
+        " changes a word that was right, such as env to ven. With Đoán dấu off, a word you typed"
+        " without marks, such as mac, is given none. Backspace right after a fixed word puts it back"
+        " as typed."
     ),
     "GuessInTerminals": N_(
         "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back"
@@ -253,17 +232,14 @@ HINTS = {
         " and Word suggestions still offer the rest of a line typed with marks. Uses about 8 MB"
         " more memory, which stays taken until Ngó Sen restarts even after you turn this off."
     ),
-    "KeepAfter": N_(
-        "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
-    ),
-    "WordPhrases": N_(
-        "Also offers the word being typed with the words that often follow it, such as công ty"
-        " for cong. With 3 words, a third word comes only when it is likely."
+    "PhraseSuggestions": N_(
+        "Also offers the word being typed with the word that often follows it, such as công ty"
+        " for cong."
     ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write, even"
-        " while adding marks and fixing typos are off. Never in password fields, and never sent"
-        " anywhere."
+        " while adding marks and fixing typos are off. A word you put back twice, with Backspace"
+        " or Ctrl, is then typed as it was. Never in password fields, and never sent anywhere."
     ),
     "RawWordAfterSlash": N_(
         "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
@@ -355,14 +331,10 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
-    "DdFreeStyle": ("AutoNonVnRestore", "True"),
-    "GuessFixStrength": ("FixTypos", "True"),
-    "WideFixing": ("FixTypos", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
-    "KeepAfter": ("LearnDiacritics", "True"),
-    "WordPhrases": ("GuessDiacritics", "True"),
+    "PhraseSuggestions": ("GuessDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),
@@ -372,8 +344,6 @@ DEPENDS = {
     "TimeFormat": ("EnableMacro", "True"),
     "YahooEmoticons": ("EmojiBuiltinWords", "True"),
     "EmojiBuiltinWords": ("EmojiSuggestions", "True"),
-    "EmojiPickKeys": ("EmojiSuggestions", "True"),
-    "EmojiShown": ("EmojiSuggestions", "True"),
     "EmojiPlacement": ("EmojiSuggestions", "True"),
     "EmojiOfferAt": ("EmojiSuggestions", "True"),
     "EnglishEmojiKeywords": ("EmojiBuiltinWords", "True"),
@@ -386,7 +356,7 @@ DEPENDS = {
 ALSO_DEPENDS = {
     "GuessInTerminals": [("FixTypos", "True")],
     "GuessSayings": [("FixTypos", "True"), ("LearnDiacritics", "True")],
-    "WordPhrases": [("FixTypos", "True"), ("LearnDiacritics", "True")],
+    "PhraseSuggestions": [("FixTypos", "True"), ("LearnDiacritics", "True")],
 }
 
 # A second value that also makes a setting count, next to the one in DEPENDS.
@@ -396,21 +366,11 @@ TRAY_LETTERS = {
     "vi / en": ("fcitx-ngosen-text-vi", "fcitx-ngosen-text-en"),
 }
 
-# The EmojiPickKeys value where Tab numbers the list and a digit picks.
-EMOJI_TAB_NUMBERS = "Tab numbers them, then a digit"
-_EMOJI_KEYS = {
-    "; the first, Tab the second": (";", "Tab"),
-    "Tab the first, ; the second": ("Tab", ";"),
-    "; the first": (";",),
-    "Tab the first": ("Tab",),
-}
 
-
-def emoji_pick_example(value, emoji):
-    """The offer as it shows with the keys chosen, and the key that then picks the second emoji."""
-    keys = _EMOJI_KEYS.get(value, _EMOJI_KEYS["; the first, Tab the second"])
-    labels = [*keys, *(f"{i}." for i in range(1, len(emoji) - len(keys) + 1))]
-    return "  ".join(f"{k} {e}" for k, e in zip(labels, emoji)), labels[1].rstrip(".")
+def emoji_offer_example(emoji):
+    """The offer as it shows next to the cursor: ; and Tab pick the first two, digits the rest."""
+    labels = [";", "Tab", *(f"{i}." for i in range(1, len(emoji) - 1))]
+    return "  ".join(f"{k} {e}" for k, e in zip(labels, emoji))
 
 
 TRAY_IMAGE_KEYS = {"TrayImageVietnamese": "vi", "TrayImageEnglish": "en"}

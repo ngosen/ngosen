@@ -112,6 +112,17 @@ int main() {
         check("the restore entry keeps that name after a click", restore->shortText(&context) == std::string(mark) + "Auto Restore Invalid Words");
     }
 
+    // Auto capitalize is one switch, not a submenu of two.
+    auto* capitalize = entryNamed(context, "ngosen-autocapitalize");
+    check("the capitalize entry is a switch", capitalize && capitalize->menu() == nullptr);
+    if (capitalize) {
+        const bool before = engine.config().autoCapitalizeAfterPunctuation.value();
+        capitalize->activate(&context);
+        check("a click turns Auto capitalize over", engine.config().autoCapitalizeAfterPunctuation.value() != before);
+        check("a click marks the new state", capitalize->shortText(&context) == std::string(before ? "✖ " : "✔ ") + "Auto Capitalize");
+        capitalize->activate(&context);
+    }
+
     // Kimpanel sends an entry as "key:text:icon:..." and splits it on every colon.
     bool colonFree = true;
     for (auto* action : context.statusArea().actions(fcitx::StatusGroup::InputMethod)) {

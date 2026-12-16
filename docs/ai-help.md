@@ -122,8 +122,8 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - `oà`, `uý` instead of `òa`, `úy`: "Bỏ dấu kiểu mới (oà, uý)" in the settings window.
 - `--` becomes `—`: "Hai gạch nối thành gạch dài" in the settings window.
 - No emoji since updating to 1.14.1: suggestions are now off until turned on for an app with `` ` `` then `w`.
-  Each emoji shows the key that picks it (`; 😂 Tab 🤣 1. 😄`); a number picks only where one is shown. With VNI, or to
-  number them after `Tab` as before, change "Phím chọn emoji" on the "Emoji" page. (The IBus edition still suggests
+  Each emoji shows the key that picks it (`; 😂 Tab 🤣 1. 😄`); a number picks only where one is shown. With VNI,
+  `;` and `Tab` pick the first two and a number picks nothing; click the others in the list. (The IBus edition still suggests
   emoji by default and picks with a number, after `Tab` with VNI.)
 - No emoji on a new install: "Từ khoá có sẵn" starts off. Turn words on on the "Emoji" page, one at a time or with
   "Bật hết" for an emoji, or turn "Từ khoá có sẵn" on.
@@ -140,7 +140,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
   they meant `quá`.
 - `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
-  "Sửa lỗi gõ" (Fixing typos) on the same page, above "Sửa mạnh tay đến đâu" (How boldly to fix). If the user
+  "Sửa lỗi gõ" (Fixing typos) on the same page; it is only on or off, with no level to choose. If the user
   had turned Đoán dấu off before upgrading, the new switch starts off too. With only the new switch on, fixes
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back

@@ -15,6 +15,22 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Khi tắt Đoán dấu, Gợi ý chữ hiểu các chữ phía trước gõ không dấu như có dấu, nên gợi ý không kém đi: `toi di`
   rồi `h` gợi `học`, gõ `mot con sau lam` thì ô đưa `rầu nồi canh`. Chữ đã gõ trên màn hình giữ nguyên. Không cần
   bật thêm gì. (#1425)
+- Trang Emoji bỏ hai mục **Phím chọn emoji** và **Số emoji hiện ra**: `;` chọn emoji đầu, Tab chọn emoji thứ hai,
+  phím số chọn các emoji sau, mỗi từ hiện tối đa năm emoji. Cách bấm Tab rồi bấm số không còn. Gõ VNI thì phím số
+  dùng để bỏ dấu nên không chọn emoji; `;` và Tab vẫn chọn được hai emoji đầu, các emoji sau bấm chuột trong danh
+  sách. (#1427)
+- Trang **Đoán chữ** bớt hai lựa chọn: chữ bạn trả về hai lần thì từ đó giữ nguyên như đã gõ, không còn
+  chọn số lần; **Gợi ý cụm chữ** thành ô bật/tắt (bật sẵn, gợi cụm 2 chữ). Ai đã tắt gợi ý cụm thì vẫn
+  tắt. (#1428)
+- Trang Gõ chữ gọn hơn: hai công tắc viết hoa gộp thành **Tự viết hoa đầu câu và đầu dòng**, viết hoa cả sau `. ! ?`,
+  Enter lẫn chữ đầu ô trống hay đầu dòng. Trên menu khay, Tự viết hoa thành một ô bật tắt thay cho menu con hai ô. Ai
+  đang bật riêng viết hoa đầu văn bản thì sau khi cập nhật vẫn được viết hoa. Mục **Vẫn gõ dd ra đ khi tự khôi phục**
+  đã bỏ: Tự khôi phục luôn giữ `đ` như mặc định trước đây. (#1426)
+- Sửa chữ gõ sai nay chỉ còn một công tắc bật hoặc tắt. Mục **Sửa mạnh tay đến đâu** và công tắc thử nghiệm
+  Sửa rộng đã bỏ: khi bật, Ngó Sen luôn sửa ở mức mạnh nhất, kể cả chữ thừa một phím cạnh bên (`tooi chweir` ra
+  `tôi chửi`) và, với Telex, chữ gõ lệch hai ba phím (`ngay rhyws` ra `ngay thứ`). Mức đã chọn trước đây không còn
+  tác dụng. Đo trên 113 chữ tiếng Anh, chữ kỹ thuật và tên app gõ sau `xem` trong ô giả lập, chữ bị đổi nhầm thêm
+  chỉ có `env` thành `ven`; ở đa số app, bấm Backspace ngay sau dấu cách để lấy lại. (#1421)
 - Khi bật Đoán dấu và tắt Sửa chữ gõ sai, bấm Space sau chữ như `vscode` hay `shopee` nay nhanh hơn. Trước đây,
   Ngó Sen thử đảo chỗ các phím trong chữ để tìm chữ bạn định gõ, rồi bỏ kết quả vì Sửa chữ gõ sai đang tắt. Nay bỏ
   qua bước đó. Đo trên lõi gõ (bản build release, lấy trung vị của 5 lần chạy), thời gian xử lý Space sau `vscode`

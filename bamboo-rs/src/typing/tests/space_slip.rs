@@ -190,6 +190,11 @@ fn a_word_started_by_a_key_put_back_stays_under_wide_fixing() {
     assert_eq!(text, "truowc sddi phim ");
     type_all(&mut t, &mut text, "sddi ");
     assert_eq!(text, "truowc sddi phim đi ");
+    // Its key holds nothing after the word it began: a space slipped there moves back.
+    let mut t = fixing(&store);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi sawc s");
+    assert_eq!((text.as_str(), t.preedit()), ("truowc sddi sắc ", ""));
     // A front end that replays the keys left to Backspace one rebuilds the word they start.
     let mut t = fixing(&store);
     t.set_wide_fixing(true);
@@ -737,4 +742,22 @@ fn a_dropped_give_back_learns_nothing() {
             .learned_count(w)
     };
     assert_eq!(count("tôi"), 1);
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_is_learned_as_typed() {
+    let dir = TempDir::new("slip-undo-now-learned");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    for _ in 0..10 {
+        let mut t = fixing(&store);
+        t.set_wide_fixing(true);
+        let mut text = put_s_back(&mut t);
+        type_all(&mut t, &mut text, "alumi toio yeue banj. ");
+        assert_eq!(text, "truowc salumi tôi yêu bạn. ");
+    }
+    let mut saved = Vec::new();
+    store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+    let saved = String::from_utf8(saved).unwrap();
+    assert!(saved.lines().any(|l| l.ends_with("\tsalumi")), "{saved}");
 }

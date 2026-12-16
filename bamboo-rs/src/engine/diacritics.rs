@@ -2536,8 +2536,6 @@ impl Diacritics {
     ) {
         let (near, marks) = near.unzip();
         let leave = std::mem::take(&mut self.leave_next_typed);
-        // The words after a word left as typed read it as typed.
-        let as_typed = as_typed || leave;
         if self.over {
             self.set_aside_guesses();
             self.forget_run();
@@ -2637,7 +2635,10 @@ impl Diacritics {
         let mut near_marks = false;
         let mut unsure = None;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
-            _ if as_typed || meant_plain || kept || self.changes_nothing => run.push_as_typed(word),
+            // The words after a word left as typed read it as typed; it still counts as typed plain.
+            _ if as_typed || leave || meant_plain || kept || self.changes_nothing => {
+                run.push_as_typed(word)
+            }
             _ if on_keys.is_some() => run.push_either_keys(on_keys.unwrap_or(word), word),
             _ if marks_near.is_some() => {
                 let words = marks_near.unwrap_or_default();

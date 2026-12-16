@@ -19,7 +19,7 @@ def toggle_hint(menu_keys, suggest_key, lock_key=None):
         )
     # A tap of the lock key closes the list; Esc does too, but the app also acts on Esc.
     if lock_key in ("Shift", "Ctrl", "Alt"):
-        semicolon = _("To type ; itself, tap {key} first.").format(key=lock_key)
+        semicolon = _("To type ; right after a word, tap {key} first.").format(key=lock_key)
     else:
         semicolon = _("To type ; itself, press Esc first.")
     return _(

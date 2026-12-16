@@ -1621,7 +1621,7 @@ msgid "Tap Ctrl alone to keep the word as typed: tunx, Ctrl, Space keeps tũn."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "With the word list showing, tap Ctrl first to type ; itself."
+msgid "With the word list showing, tap Ctrl first to type ; right after a word."
 msgstr ""
 
 #: settings-gui/ui/whats_new_content.py
@@ -2343,7 +2343,7 @@ msgid "Set a mode menu key and a word suggestions key on the Keys page to turn w
 msgstr ""
 
 #: settings-gui/core/suggest_apps.py
-msgid "To type ; itself, tap {key} first."
+msgid "To type ; right after a word, tap {key} first."
 msgstr ""
 
 #: settings-gui/core/suggest_apps.py

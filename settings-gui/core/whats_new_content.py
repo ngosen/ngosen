@@ -410,7 +410,7 @@ TIPS = [
         "target": ("page", "macros"),
     },
     {
-        "text": N_("With the word list showing, tap Ctrl first to type ; itself."),
+        "text": N_("With the word list showing, tap Ctrl first to type ; right after a word."),
         "target": ("setting", "PhraseSuggestions"),
     },
     {

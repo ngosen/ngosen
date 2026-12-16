@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import os
+import tempfile
 import time
 import unittest
 from unittest import mock
@@ -187,9 +188,9 @@ class TypingPageTest(unittest.TestCase):
         self.assertEqual(form_of(shown(1.4, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
 
 
-class ShortcutsPageTest(unittest.TestCase):
+class ModesPageTest(unittest.TestCase):
     def test_mode_keys_fit_in_the_list(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.SHORTCUTS)
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
         page.resize(800, 600)
         page.show()
         for _ in range(3):
@@ -200,20 +201,56 @@ class ShortcutsPageTest(unittest.TestCase):
                 corner = button.mapTo(view, button.rect().bottomRight())
                 self.assertLessEqual(corner.x(), view.width())
 
+    def modes_page(self, values=None, sub_configs=None):
+        with tempfile.TemporaryDirectory() as config:
+            os.makedirs(os.path.join(config, "fcitx5", "conf"))
+            with open(os.path.join(config, "fcitx5", "conf", "ngosen-vim-apps.conf"), "w") as f:
+                f.write("code\n")
+            with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
+                fake = FakeDBusHandler(values=values, sub_configs=sub_configs)
+                return fake, DynamicSettingsPage(fake, category=SettingsCategory.MODES)
+
+    def test_each_switch_says_which_apps_have_it(self):
+        _fake, page = self.modes_page(sub_configs={"emoji_apps": [{"App": "zalo"}]})
+        status = {mode: label.text() for mode, label in page._mode_status.items()}
+        self.assertEqual(status["Emoji"], "On in zalo")
+        self.assertEqual(status["Vim"], "On in code")
+        self.assertEqual(status["Latex"], "Not on in any app.")
+        self.assertNotIn("Sen", status)
+
+    def test_a_switch_the_menu_leaves_out_says_why_and_opens_the_setting(self):
+        fake, page = self.modes_page(
+            values={"EmojiSuggestions": "False", "AutoNonVnRestore": "True", "FixTypos": "True"}
+        )
+        page.show()
+        shown = {m: (n.isVisibleTo(page), t.text()) for m, (n, t) in page._mode_notes.items()}
+        self.assertEqual(
+            shown["Emoji"], (True, "Not in the mode menu while Show emoji suggestions is off.")
+        )
+        self.assertEqual(shown["Teencode"], (False, ""))
+        self.assertEqual(shown["Suggest"], (False, ""))
+        window = mock.Mock()
+        with mock.patch.object(page, "window", return_value=window):
+            page._open_hidden_setting("Emoji")
+        window.open_setting.assert_called_once_with("EmojiSuggestions")
+        fake.values["EmojiSuggestions"] = "True"
+        page.refresh_status()
+        self.assertFalse(page._mode_notes["Emoji"][0].isVisibleTo(page))
+
     def test_a_tall_window_keeps_the_hints_at_their_height(self):
         # A maximized window has room to spare, which went into the hints under the mode list.
         window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
         window.resize(1000, 1700)
         window.show()
-        keys = [r for r in range(window.sidebar.count()) if window.sidebar.item(r).text() == "Keys"]
-        window.sidebar.setCurrentRow(keys[0])
+        window.show_page("modes")
         for _ in range(30):
             app.processEvents()
-        modes = [w for w in window.findChildren(QListWidget, "ModeList") if w.isVisible()]
-        self.assertEqual(len(modes), 2)
-        card = modes[0].parentWidget()
-        for label in [x for x in card.findChildren(QLabel) if x.parentWidget() is card]:
-            self.assertLessEqual(label.height(), label.heightForWidth(label.width()) + 4)
+        lists = [w for w in window.findChildren(QListWidget, "ModeList") if w.isVisible()]
+        self.assertEqual(len(lists), 2)
+        for modes in lists:
+            card = modes.parentWidget()
+            for label in [x for x in card.findChildren(QLabel) if x.parentWidget() is card]:
+                self.assertLessEqual(label.height(), label.heightForWidth(label.width()) + 4)
 
 
 def wait_until(condition, seconds=5):
@@ -468,6 +505,7 @@ class HintTest(unittest.TestCase):
             SettingsCategory.TYPING,
             SettingsCategory.GUESSING,
             SettingsCategory.SHORTCUTS,
+            SettingsCategory.MODES,
             SettingsCategory.APPEARANCE,
         ):
             page = DynamicSettingsPage(FakeDBusHandler(), category=category)
@@ -487,13 +525,13 @@ class HintTest(unittest.TestCase):
                 self.assertTrue(catalog.get(text), text)
 
     def test_mode_keys_say_when_they_work(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.SHORTCUTS)
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
         shown = {label.text() for label in page.findChildren(QLabel)}
         self.assertIn(HINTS["ModeOrder"], shown)
 
     def mode_lists(self, values=None):
         handler = FakeDBusHandler(values=values)
-        page = DynamicSettingsPage(handler, category=SettingsCategory.SHORTCUTS)
+        page = DynamicSettingsPage(handler, category=SettingsCategory.MODES)
         return handler, page, page.findChildren(QListWidget, "ModeList")
 
     def test_each_mode_group_has_its_own_list(self):

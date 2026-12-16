@@ -10,7 +10,7 @@ from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
 class DuplicateShortcutTest(unittest.TestCase):
     def setUp(self):
-        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.SHORTCUTS)
+        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
         self.page.resize(700, 900)
         self.page.show()
         app.processEvents()
@@ -55,7 +55,7 @@ class DuplicateShortcutTest(unittest.TestCase):
 
 class RowWidthTest(unittest.TestCase):
     def setUp(self):
-        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.SHORTCUTS)
+        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
         self.page.resize(600, 900)
         self.page.show()
         app.processEvents()

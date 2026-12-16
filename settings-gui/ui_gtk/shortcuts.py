@@ -1,13 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Shortcuts page: the switch key, the mode keys and the order of the mode menu."""
+"""The Shortcuts and Modes pages: the switch key, the mode keys and the order of the mode menu."""
 
 from core.catalog import (
     HINTS,
     MODE_KEY_TO_INTERNAL_NAME,
+    MODE_LIST_HELP,
+    MODE_LIST_HINTS,
+    MODE_LISTS,
     MODE_SHORTCUT_TO_VISIBILITY,
-    MODE_SWITCHING,
+    MODE_SWITCHES,
     SETTINGS_MAP,
     SettingsCategory,
     mode_group,
@@ -16,6 +19,7 @@ from core.catalog import (
 from gi.repository import Adw, Gdk, GLib, GObject, Gtk
 from i18n import _
 
+from core import mode_page
 from ui_gtk.hotkey_button import HotkeyButton
 from ui_gtk.status_row import older_fcitx_group
 
@@ -23,25 +27,45 @@ from ui_gtk.status_row import older_fcitx_group
 class ShortcutsPage:
     """on_change(key, value) saves each change at once; other_methods says fcitx5 has more."""
 
-    def __init__(self, model, on_change, other_methods=False):
+    def __init__(
+        self,
+        model,
+        on_change,
+        other_methods=False,
+        category=SettingsCategory.SHORTCUTS,
+        dbus=None,
+        open_setting=None,
+    ):
         self.model = model
         self.on_change = on_change
+        self.dbus = dbus
+        self.open_setting = open_setting or (lambda _key: False)
         self.hotkeys = {}
-        self.page = Adw.PreferencesPage(
-            title=_("Shortcuts"), icon_name="preferences-desktop-keyboard-shortcuts-symbolic"
-        )
-        older, self.older_note = older_fcitx_group(model, SettingsCategory.SHORTCUTS)
+        self.mode_lists = []
+        self.mode_rows = {}
+        self.mode_checks = {}
+        self.mode_keys = {}
+        self.mode_status = {}
+        self.mode_notes = {}
+        if category == SettingsCategory.MODES:
+            title, icon = _("Modes"), "view-list-symbolic"
+        else:
+            title, icon = _("Shortcuts"), "preferences-desktop-keyboard-shortcuts-symbolic"
+        self.page = Adw.PreferencesPage(title=title, icon_name=icon)
+        older, self.older_note = older_fcitx_group(model, category)
         self.page.add(older)
-        groups = SETTINGS_MAP[SettingsCategory.SHORTCUTS]
-        for title, keys in groups.items():
-            if title != MODE_SWITCHING:
-                self.page.add(self._hotkeys(keys, other_methods))
-        self.page.add(self._modes())
-        self.show_conflicts()
+        for group_title, keys in SETTINGS_MAP[category].items():
+            if group_title in MODE_LISTS:
+                self.page.add(self._modes(group_title, MODE_LISTS[group_title]))
+            else:
+                # The Shortcuts tab needs no group title; the Modes page names its keys.
+                shown = _(group_title) if category == SettingsCategory.MODES else None
+                self.page.add(self._hotkeys(keys, other_methods, shown))
+        self._fill_modes()
+        self.refresh_status()
 
-    def _hotkeys(self, keys, other_methods):
-        # Untitled: the tab above already says Shortcuts.
-        group = Adw.PreferencesGroup()
+    def _hotkeys(self, keys, other_methods, title=None):
+        group = Adw.PreferencesGroup(title=title) if title else Adw.PreferencesGroup()
         for key in keys:
             item = self.model.metadata.get(key)
             if not item:
@@ -133,43 +157,70 @@ class ShortcutsPage:
         self.hotkeys[key].set_active(False)
         self._record(key, "")
 
-    def _modes(self):
-        group = Adw.PreferencesGroup(
-            title=_(MODE_SWITCHING),
-            description=_(
-                "Drag the handle on the left to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
-            ),
-        )
-        self.modes = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        self.mode_rows = {}
-        self.mode_checks = {}
-        self.mode_keys = {}
-        group.add(self.modes)
-        hint = Gtk.Label(
-            label=_(HINTS["ModeOrder"]),
-            wrap=True,
-            xalign=0,
-            margin_top=12,
-            css_classes=["dim-label"],
-        )
-        group.add(hint)
-        self._fill_modes()
+    def _modes(self, title, names):
+        group = Adw.PreferencesGroup(title=_(title), description=_(MODE_LIST_HINTS[title]))
+        modes = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        modes.names = names
+        self.mode_lists.append(modes)
+        group.add(modes)
+        for mode in names:
+            if mode_page.hidden_note(mode, {}) is not None:
+                group.add(self._hidden_note(mode))
+        if names == MODE_SWITCHES:
+            help_text = Gtk.Label(
+                label=_(MODE_LIST_HELP),
+                wrap=True,
+                xalign=0,
+                margin_top=12,
+                css_classes=["dim-label"],
+            )
+            group.add(help_text)
         return group
+
+    def _hidden_note(self, mode):
+        # A row would join the group's own list, above the modes it is about.
+        note = Gtk.Box(spacing=12, margin_top=12, visible=False)
+        note.text = Gtk.Label(wrap=True, xalign=0, hexpand=True, css_classes=["dim-label"])
+        button = Gtk.Button(label=_("Open setting"), valign=Gtk.Align.CENTER)
+        button.connect("clicked", lambda _b: self._open_hidden_setting(mode))
+        note.append(note.text)
+        note.append(button)
+        self.mode_notes[mode] = note
+        return note
+
+    def _open_hidden_setting(self, mode):
+        found = mode_page.hidden_note(mode, self.model.current)
+        if found:
+            self.open_setting(found[1])
+
+    def refresh_status(self):
+        """Says which apps have each switch on, and why a switch is missing from the menu."""
+        if self.dbus is not None and self.mode_lists:
+            self.mode_status = mode_page.switch_apps(self.dbus)
+        keys = {name: key for key, name in MODE_KEY_TO_INTERNAL_NAME.items()}
+        for mode, note in self.mode_notes.items():
+            found = mode_page.hidden_note(mode, self.model.current)
+            title = _(self.model.metadata.get(keys[mode], (None, None, mode))[2])
+            note.text.set_label(f"{title}: {found[0]}" if found else "")
+            note.set_visible(found is not None)
+        self.show_conflicts()
 
     def order(self):
         # The addon renames old mode names before it hands the config out.
         return mode_order(self.model.current.get("ModeOrder", ""))
 
     def _fill_modes(self):
-        self.modes.remove_all()
         self.mode_rows.clear()
         self.mode_checks.clear()
         self.mode_keys.clear()
         keys = {name: key for key, name in MODE_KEY_TO_INTERNAL_NAME.items()}
-        for name in self.order():
-            key = keys.get(name)
-            if key and key in self.model.metadata:
-                self.modes.append(self._mode_row(key, name))
+        order = self.order()
+        for modes in self.mode_lists:
+            modes.remove_all()
+            for name in [n for n in order if n in modes.names]:
+                key = keys.get(name)
+                if key and key in self.model.metadata:
+                    modes.append(self._mode_row(key, name))
         self._apply_locks()
 
     def _mode_row(self, key, name):
@@ -190,6 +241,7 @@ class ShortcutsPage:
         row.add_suffix(button)
         self.mode_keys[key] = button
         row.setting_key = key
+        row.mode = name
 
         source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
         source.connect("prepare", lambda *_a: Gdk.ContentProvider.new_for_value(name))
@@ -229,7 +281,7 @@ class ShortcutsPage:
         }
         for key, row in self.mode_rows.items():
             message = conflicts.get(key)
-            row.set_subtitle(message or "")
+            row.set_subtitle(message or self.mode_status.get(row.mode, ""))
             if message:
                 row.add_css_class("error")
             else:

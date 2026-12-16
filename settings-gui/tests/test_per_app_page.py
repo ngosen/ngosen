@@ -100,16 +100,15 @@ class CoreTest(PerAppTestCase):
         self.assertEqual(per_app_page.apps_on_text(["gtk3-im:kate"]), "On in kate")
 
     def test_the_empty_text_names_the_mode_menu_key(self):
-        self.assertIn("Keys page", per_app_page.empty_text({}))
+        self.assertIn("Modes page", per_app_page.empty_text({}))
         self.assertIn("Ctrl+`", per_app_page.empty_text({"ModeMenuKey": {"0": "Control+grave"}}))
 
 
 class QtPageTest(PerAppTestCase):
     def window(self, fake):
         window = NgoSenSettingsWindow(dbus_handler=fake)
-        window.show_page("per-app")
+        page = window.show_page("per-app")
         self.addCleanup(window.close)
-        page = window.content_stack.currentWidget()
         return window, page
 
     def button(self, page, name):

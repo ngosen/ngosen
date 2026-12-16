@@ -87,10 +87,11 @@ class GtkPerAppPageTest(unittest.TestCase):
         )
         button.emit("clicked")
 
-    def test_the_page_sits_after_keys(self):
+    def test_the_page_is_a_tab_of_modes_after_keys(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         names = [name for name, _title, _icon in w.pages]
-        self.assertEqual(names[names.index("keys") + 1], "per-app")
+        self.assertEqual(names[names.index("keys") + 1], "modes")
+        self.assertEqual(w.tab_parents["per-app"], "modes")
 
     def test_lists_each_app_with_what_it_has(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))

@@ -12,7 +12,7 @@ def toggle_hint(menu_keys, teencode_key):
     """How to turn teencode on for one app, with the keys the user set (ModeMenuKey, ShortcutTeencode)."""
     menu = menu_key(menu_keys)
     if not menu or not teencode_key:
-        return _("Set a mode menu key and a teencode key on the Keys page to turn teencode on.")
+        return _("Set a mode menu key and a teencode key on the Modes page to turn teencode on.")
     return _(
         "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the"
         " app you are typing in, press {menu} then {key} to turn it on or off for that app."

@@ -299,7 +299,6 @@ bet188
 betsoft
 bextugiep
 bhxh
-bian
 bifrost
 bijuu
 birih
@@ -2244,7 +2243,6 @@ vorwerk
 voska
 vostro
 vowifi
-voz
 vps
 vscode
 vusta
@@ -2254,12 +2252,10 @@ vơia
 vơid
 vơis
 wpf
-wps
 wsl
 xayaburi
 xayah
 xenforo
-xeon
 xerces
 xerces2
 xeronine

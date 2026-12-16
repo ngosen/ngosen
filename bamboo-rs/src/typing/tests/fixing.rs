@@ -515,9 +515,35 @@ fn software_names_typed_right_stay() {
                 t.set_wide_fixing(true);
                 t.set_slip_fixing(Some(4.0));
                 let got = tapped(&mut t, &format!("{before}{keys}"), None);
-                if got[before.len()..] != *want {
+                if got != format!("{before}{want}") {
                     wrong.push(format!("{fixing:?} {before:?}{keys:?}: {got:?}"));
                 }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Keys the keep list would hold if it took these spellings, though they are slips in common
+/// Vietnamese words and no one was seen typing them as names.
+#[test]
+fn slips_spelling_a_name_in_vietnamese_words_still_fix() {
+    let dir = TempDir::new("software-names-slips");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for fixing in [Fixing::Cautious, Fixing::Strong] {
+        for (keys, near, want) in [
+            ("thowif bian ddos ", Some(('b', 'g')), "thời gian đó "),
+            ("hocj voz thuaatj ", Some(('z', 'x')), "học võ thuật "),
+            ("ddo wps suaats ", Some(('w', 'a')), "đo áp suất "),
+            ("troongf xeon canh ", None, "trồng xen canh "),
+        ] {
+            let mut t = with(&store, android(fixing));
+            t.set_wide_fixing(true);
+            t.set_slip_fixing(Some(4.0));
+            let got = tapped(&mut t, keys, near);
+            if got != want {
+                wrong.push(format!("{fixing:?} {keys:?}: {got:?}"));
             }
         }
     }

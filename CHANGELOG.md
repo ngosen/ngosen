@@ -19,7 +19,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   Bấm Backspace ngay sau Space đưa chữ về có gạch chân để sửa, kể cả chữ đầu dòng, và giữ nguyên phần văn bản phía
   trước. Gõ như trên ra `chào`. Đã thử trên máy ảo Ubuntu 26.04 (GNOME 50) với `go`, `xin chao`, `go go` và
   `xin dduowngf` (gõ thêm `s` sau Backspace ra `xin đướng`), mỗi trường hợp 3 lần: Writer đưa về 12/12 chữ; bản 1.9.1
-  đưa về 0/6 với `go` và `xin chao`. (#PR)
+  đưa về 0/6 với `go` và `xin chao`. (#1450)
 - Trước đây, từ bản 1.17.1 (#1417), khi dùng chế độ Gạch chân (Preedit) của bản IBus trên GNOME, bấm Backspace ngay sau
   Space trong Firefox chỉ xoá dấu cách. Gõ `chao`, bấm Space rồi Backspace và gõ `f` ra `chaof`. Lỗi xảy ra với mọi chữ
   trong ô Firefox vừa xoá hết nội dung. GNOME dùng bản văn bản gần nhất app gửi để xoá, còn Firefox gõ xong một chữ

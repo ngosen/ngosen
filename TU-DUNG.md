@@ -48,15 +48,21 @@ Trên Gentoo, các gói tương ứng là:
 
 ```bash
 sudo emerge --ask --noreplace dev-build/cmake kde-frameworks/extra-cmake-modules dev-lang/rust dev-vcs/git \
-    app-i18n/fcitx app-i18n/fcitx-gtk app-i18n/fcitx-qt app-i18n/fcitx-configtool \
+    app-i18n/fcitx app-i18n/fcitx-gtk app-i18n/fcitx-qt \
     x11-themes/hicolor-icon-theme dev-python/dbus-python gnome-base/librsvg x11-libs/libxcb
 
-# Qt (dev-python/pyqt6 cần USE svg)
-sudo emerge --ask --noreplace dev-python/qtpy dev-python/pyqt6
+# Cửa sổ chọn bộ gõ, chỉ amd64 có bản ổn định
+sudo emerge --ask --noreplace app-i18n/fcitx-configtool
+
+# Qt
+sudo emerge --ask --noreplace dev-python/qtpy dev-python/pyqt6 dev-qt/qtsvg:6
 
 # GTK
 sudo emerge --ask --noreplace dev-python/pygobject gui-libs/libadwaita
 ```
+
+`app-i18n/fcitx` mặc định tắt USE `wayland`. Dùng Wayland thì bật nó, rồi chạy
+`sudo emerge --ask --changed-use app-i18n/fcitx` nếu đã cài fcitx5.
 
 **3. Tải mã và dựng.** Phải cài vào `/usr`, vì fcitx5 tìm bộ gõ ở đó.
 
@@ -68,7 +74,9 @@ cmake --build build -j8
 sudo cmake --install build
 ```
 
-Trên Fedora, openSUSE và Gentoo dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
+Trên Fedora và openSUSE dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
+Trên Gentoo dùng `-DCMAKE_INSTALL_LIBDIR="$(pkg-config --variable=libdir Fcitx5Core)"`, tức thư mục
+fcitx5 tìm addon (`/usr/lib64` trên amd64).
 Trên Debian và Ubuntu, bạn bỏ hẳn `-DCMAKE_INSTALL_LIBDIR=...`.
 CMake tự chọn thư mục multiarch như `/usr/lib/x86_64-linux-gnu`, nơi fcitx5 tìm addon.
 Nếu bạn đã chạy `cmake` với thư mục `build` này, hãy thêm `-U CMAKE_INSTALL_LIBDIR`

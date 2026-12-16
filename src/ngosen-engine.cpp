@@ -145,7 +145,7 @@ namespace fcitx {
             }
             std::vector<std::string> migrated;
             for (auto name : stringutils::split(*order, ",")) {
-                if (name == "Uinput" || name == "Smooth" || name == "SuperSmooth" || name == "Minecraft" || name == "SurroundingText") {
+                if (name == "Uinput" || name == "Smooth" || name == "SuperSmooth" || name == "Minecraft" || name == "SurroundingText" || name == "UinputSurrText") {
                     name = "Sen";
                 }
                 migrated.push_back(std::move(name));

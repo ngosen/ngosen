@@ -272,34 +272,6 @@ msgid "Phrase suggestions"
 msgstr "Gợi ý cụm chữ"
 
 #: src/ngosen-config.h
-msgid "Keep a word as typed once put back"
-msgstr "Giữ chữ như đã gõ khi trả về"
-
-#: src/ngosen-config.h
-msgid "Off"
-msgstr "Tắt"
-
-#: src/ngosen-config.h
-msgid "Once"
-msgstr "Một lần"
-
-#: src/ngosen-config.h
-msgid "Two times"
-msgstr "Hai lần"
-
-#: src/ngosen-config.h
-msgid "Three times"
-msgstr "Ba lần"
-
-#: src/ngosen-config.h
-msgid "2 words"
-msgstr "2 chữ"
-
-#: src/ngosen-config.h
-msgid "3 words (experimental)"
-msgstr "3 chữ (thử nghiệm)"
-
-#: src/ngosen-config.h
 msgid "Learn from what you type"
 msgstr "Học từ chữ bạn gõ"
 
@@ -1778,16 +1750,6 @@ msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học,
 msgstr "Thêm dấu cho chữ gõ không dấu: toi di hoc ra toi đi học, tôi khong biet ra tôi không biết. Nó cũng đổi cả chữ bạn cố ý gõ không dấu, như mac, nên được tắt sẵn. Câu đã có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: tôi thay pin vẫn là thay. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu. Chạm Ctrl ngay sau dấu cách thì các chữ đã đổi trong câu trở về như lúc gõ; chạm lần nữa để lấy lại chữ máy đổi. Câu gõ không dấu thì chỉ chữ bị sửa mới trở về; không có chữ nào bị sửa thì dấu máy thêm trở về. Chỉ chạy khi phím giữ chữ như đã gõ là Ctrl."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid ""
-"Words you type with marks are kept on this computer so guesses fit how you "
-"write, even while adding marks and fixing typos are off. Never in password "
-"fields, and never sent anywhere."
-msgstr ""
-"Chữ có dấu bạn gõ được lưu trên máy này để đoán hợp cách bạn viết, kể cả "
-"khi đang tắt Đoán dấu và Sửa chữ gõ sai. Không học ô mật khẩu, không gửi đi "
-"đâu."
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
 msgstr "/cost và /usr/share giữ nguyên như đã gõ khi ở đầu dòng hoặc sau dấu cách, để lệnh chat và đường dẫn file chạy đúng. và/hoặc và @tên vẫn có dấu."
 
@@ -3105,18 +3067,6 @@ msgstr "Bấm Backspace ngay sau một chữ viết tắt khi chat thì lấy l�
 msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
 msgstr "Ngó Sen vừa bung một chữ viết tắt khi chat. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Xem danh sách hoặc tắt ở trang Gõ tắt."
 
-#: settings-gui/core/catalog.py
-msgid ""
-"Also offers the word being typed with the words that often follow it, such as "
-"công ty for cong. With 3 words, a third word comes only when it is likely."
-msgstr ""
-"Đưa thêm chữ đang gõ kèm những chữ hay đi sau nó, như công ty khi gõ cong. "
-"Chọn 3 chữ thì chữ thứ ba chỉ hiện khi khá chắc."
-
-#: settings-gui/core/catalog.py
-msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
-msgstr "Một chữ được trả về chừng ấy lần, bằng Backspace hay Ctrl, thì từ đó giữ nguyên như đã gõ."
-
 #: settings-gui/ui/main_window.py
 msgid "Per app"
 msgstr "Theo từng app"
@@ -3708,3 +3658,11 @@ msgstr "Tệp gõ tắt"
 #: settings-gui/ui_gtk/macros.py
 msgid "Bring or take your macros"
 msgstr "Mang gõ tắt sang hoặc đem đi"
+
+#: settings-gui/core/catalog.py
+msgid "Words you type with marks are kept on this computer so guesses fit how you write, even while adding marks and fixing typos are off. A word you put back twice, with Backspace or Ctrl, is then typed as it was. Never in password fields, and never sent anywhere."
+msgstr "Chữ có dấu bạn gõ được lưu trên máy này để đoán hợp cách bạn viết, kể cả khi đang tắt Đoán dấu và Sửa chữ gõ sai. Chữ bạn trả về hai lần, bằng Backspace hay Ctrl, thì từ đó giữ nguyên như đã gõ. Không học ô mật khẩu, không gửi đi đâu."
+
+#: settings-gui/core/catalog.py
+msgid "Also offers the word being typed with the word that often follows it, such as công ty for cong."
+msgstr "Đưa thêm chữ đang gõ kèm chữ hay đi sau nó, như công ty khi gõ cong."

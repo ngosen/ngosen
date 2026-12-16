@@ -111,10 +111,9 @@ Hoàn tác.
   để bỏ dấu (như phím số với VNI) thì không chọn chữ. Bấm chuột vào chữ cũng lấy được. Muốn gõ số liền sau chữ
   khi khung đang hiện thì nhấp phím chốt chữ (mặc định là `Ctrl`) rồi gõ số. Lỡ chọn bằng số thì Backspace
   trả lại chữ đã gõ, và phím số gõ ra số cho tới hết chữ đó. Ở trang **Đoán chữ** trong cửa sổ cài đặt, mục **Gợi ý cụm chữ**
-  (mặc định **2 chữ**) cho khung đưa thêm tối đa bốn cụm ngay sau ô đầu (ô đầu vẫn là chữ đơn) (Tab lấy cụm đầu; không có chữ nào khác thì
+  (bật sẵn) cho khung đưa thêm tối đa bốn cụm ngay sau ô đầu (ô đầu vẫn là chữ đơn) (Tab lấy cụm đầu; không có chữ nào khác thì
   cụm đứng ô đầu): chữ đang gõ kèm chữ hay đi sau nó
-  (`cong` gợi `công ty`, `cộng hoà`; `troi` gợi `trời ơi`, `trời đất`). Chọn **3 chữ (thử nghiệm)** thì cụm có
-  thêm chữ thứ ba khi chữ đó khá chắc. Cụm không hiện khi chữ đang gõ là chữ tắt của bạn (Tab vẫn bung chữ tắt), chỉ hiện từ chữ cái thứ hai, và ở đầu câu gõ không dấu thì chữ đầu
+  (`cong` gợi `công ty`, `cộng hoà`; `troi` gợi `trời ơi`, `trời đất`). Cụm không hiện khi chữ đang gõ là chữ tắt của bạn (Tab vẫn bung chữ tắt), chỉ hiện từ chữ cái thứ hai, và ở đầu câu gõ không dấu thì chữ đầu
   không được tính làm ngữ cảnh. Chữ chọn có
   sẵn dấu cách: gõ `.` `,` `!` `?` `)` ngay sau thì dấu câu thế chỗ dấu cách, bấm Space ngay sau thì không thêm
   dấu cách thứ hai. Backspace ngay sau khi chọn trả lại đúng chữ đã gõ; Esc đóng khung tới hết chữ. Khung không
@@ -204,7 +203,7 @@ Ngó Sen học từ chữ bạn gõ, kể cả khi tắt cả Đoán dấu lẫn
 để đoán sát hơn lúc bạn bật lại. Việc học bật sẵn; lần đầu học, Ngó Sen báo một lần bằng thông báo của desktop.
 
 - **Học gì:** chữ có dấu mà Ngó Sen đã đưa vào ô, gồm chữ bạn tự gõ có dấu và chữ bạn bấm Backspace trả lại
-  như đã gõ đủ số lần đã chọn (mặc định hai lần) sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
+  như đã gõ hai lần sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
   có dấu hay không, trừ khi bấm Backspace ngay sau khi chọn. Chữ máy tự thêm dấu chỉ được học khi bạn để nguyên tới hết đợt
   gõ kế tiếp. Không học chữ bung ra từ gõ tắt.
 - **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng `gemini`, được học sau ba

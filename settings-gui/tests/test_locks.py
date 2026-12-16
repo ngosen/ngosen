@@ -63,11 +63,11 @@ class LockedByTest(unittest.TestCase):
 
     def test_a_lock_follows_the_chain_to_what_can_be_changed(self):
         def lock(**values):
-            return locked_by("KeepAfter", values.get)
+            return locked_by("YahooEmoticons", values.get)
 
-        off = {"FixTypos": "False", "GuessDiacritics": "False"}
-        self.assertEqual(lock(**off, LearnDiacritics="False"), "LearnDiacritics")
-        self.assertIsNone(lock(**off, LearnDiacritics="True"))
+        on = {"EmojiSuggestions": "True"}
+        self.assertEqual(lock(**on, EmojiBuiltinWords="False"), "EmojiBuiltinWords")
+        self.assertIsNone(lock(**on, EmojiBuiltinWords="True"))
 
     def test_fixing_is_one_switch(self):
         listed = [
@@ -83,15 +83,20 @@ class LockedByTest(unittest.TestCase):
 
     def test_fixing_alone_unlocks_what_it_shares_with_guessing(self):
         values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "True"}
-        for key in ("LearnDiacritics", "GuessInTerminals", "KeepAfter", "WordPhrases"):
+        for key in ("LearnDiacritics", "GuessInTerminals", "PhraseSuggestions"):
             self.assertIsNone(locked_by(key, values.get), key)
         self.assertEqual(locked_by("GuessSayings", values.get), "GuessDiacritics")
 
+    def test_fixing_alone_unlocks_phrases(self):
+        values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "False"}
+        self.assertIsNone(locked_by("PhraseSuggestions", values.get))
+
     def test_learning_alone_unlocks_phrases(self):
         off = {"GuessDiacritics": "False", "FixTypos": "False"}
-        self.assertIsNone(locked_by("WordPhrases", {**off, "LearnDiacritics": "True"}.get))
+        self.assertIsNone(locked_by("PhraseSuggestions", {**off, "LearnDiacritics": "True"}.get))
         self.assertEqual(
-            locked_by("WordPhrases", {**off, "LearnDiacritics": "False"}.get), "GuessDiacritics"
+            locked_by("PhraseSuggestions", {**off, "LearnDiacritics": "False"}.get),
+            "GuessDiacritics",
         )
 
     def test_no_chain_comes_back_to_where_it_started(self):
@@ -142,12 +147,12 @@ class QtWindowLocksTest(unittest.TestCase):
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
 
     def test_a_switch_turned_off_elsewhere_sends_the_user_to_it(self):
-        window = self.window({"LearnDiacritics": "True"})
+        window = self.window({"EmojiSuggestions": "True", "EmojiBuiltinWords": "True"})
         window.show_page("typing")
-        window.dbus_handler.values["LearnDiacritics"] = "False"
-        self.assertTrue(window.open_setting("KeepAfter"))
-        page = self.page_with(window, "KeepAfter")
-        self.assertIs(window.focusWidget(), page.control_for("LearnDiacritics"))
+        window.dbus_handler.values["EmojiBuiltinWords"] = "False"
+        self.assertTrue(window.open_setting("YahooEmoticons"))
+        page = self.page_with(window, "YahooEmoticons")
+        self.assertIs(window.focusWidget(), page.control_for("EmojiBuiltinWords"))
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:

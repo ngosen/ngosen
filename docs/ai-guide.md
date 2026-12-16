@@ -91,19 +91,21 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
   key twice: `thiss` gives `this`. Words starting with `/` stay as typed (`/cost`, `cd /usr/share`).
 - **Phím chốt chữ** (Key to keep the word as typed): tap `Ctrl` alone to keep the word as shown, with no
   restore or macro: `tunx`, `Ctrl` gives `tũn`. In Gõ Sen mode each further tap swaps the word between its
-  marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Vẫn gõ dd ra đ khi tự khôi
-  phục" keeps `đ` when Space would restore `dd`.
+  marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Tự khôi phục từ gõ sai" always
+  keeps `đ` from `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
   gives back the word as it showed before Space (`đượcd`, `côngty`).
 - **Sửa chữ gõ sai** (Fix mistyped words) on the "Đoán chữ" (Word guessing) page leaves correctly typed
-  English words in its list, such as `scar`, `bite` and `going` alone. Under "Sửa mạnh tay đến đâu" (How
-  boldly to fix), "Mạnh" (Strong) can fix a slip with an extra neighboring key, such as `chweir` for `chửi`.
+  English words in its list, such as `scar`, `bite` and `going` alone. It is only on or off and fixes at its
+  strongest: a slip with an extra neighboring key, such as `chweir` for `chửi`, and with Telex a word two or
+  three keys off, such as `rhyws` for `thứ`. Now and then it changes a right word, such as `env` to `ven`.
   With VNI, an unknown word typed with mark digits, such as `mguoi72`, is kept as typed.
 - **Cứu chữ:** typed `tieengs vieetj` with Vietnamese off? Switch Vietnamese on and it becomes `tiếng việt`.
   `Tab` or `Esc` gives back what was typed. It retypes at once when every word changes; when some word
   would stay as typed (`abc tieengs`), it only offers: "Cứu chữ: Enter để đổi, Tab hoặc Esc để giữ nguyên"
-  shows and `Enter` retypes it. Text that would not change at all (`hello world`) gets nothing. Nothing is kept
-  from password fields.
+  shows and `Enter` retypes it. Words with no Telex key (`toi go phim`) are only offered marks, with Đoán dấu,
+  Fix mistyped words or Learning on, and not in a terminal unless "Đoán cả trong terminal" is on. Text that
+  would not change at all (`hello world`) gets nothing. Nothing is kept from password fields.
 - **Cứu dấu:** select a word and type a tone key to add, change or remove its mark: `nhanh` + `s` gives
   `nhánh`. The same key again gives back the letter. In Sen, clicking right after the word is enough. It
   needs the Unicode charset. To add missing marks across a sentence in Sen, select two or more words on one line
@@ -135,7 +137,7 @@ Off until turned on for an app with `w` in the `` ` `` menu. With "Gợi ý emoj
 default), the emoji of words like `cười`, `con mèo` or `haha` show while the sentence is typed, and after
 `. ! ?` or a short pause the emoji show with their keys (`; 😂 Tab 🤣 1. 😄 …` for `cười`) next to the cursor (in Preedit, finish the word first); with "Sau mỗi từ" they show after each such word.
 The key shown picks that emoji at once; `Backspace` right after takes it back with the `;` or number; `Esc` keeps the text.
-"Phím chọn emoji" swaps `;` and `Tab`, keeps one of them, or goes back to `Tab` numbering the emoji then a number (for VNI, whose numbers add marks).
+With VNI, whose numbers add marks, `;` and `Tab` still pick the first two emoji and a number picks nothing; click the others in the list (where emoji show in the field itself, only the first two can be picked).
 Left alone for 4 seconds, the list hides. A new install starts with "Từ khoá có sẵn" off, so no word offers an
 emoji until turned on on the "Emoji" page (one word at a time, or "Bật hết" for an emoji); updates keep it on. The "Emoji" page also sets where the emoji goes, Yahoo
 Messenger codes like `=))`, English keywords and the user's own words, which "Xuất…" and "Nhập…" share. Its
@@ -184,7 +186,7 @@ này dùng bản …" on that page has a button to switch.
 
 Besides switching Vietnamese on and off, the Ngó Sen tray menu switches "Kiểu gõ" between Telex and VNI,
 picks the "Bảng mã", and turns "Gõ tắt", "Gõ tắt chữ hoa", "Tự khôi phục từ gõ sai" and "Từ điển tuỳ chỉnh"
-on and off; its "Tự viết hoa" submenu has "Sau dấu . ! ? và Enter" and "Đầu văn bản, đầu dòng". It also opens
+on and off, and turns "Tự viết hoa" (after . ! ? and Enter, and at the start of the text or a line) on and off. It also opens
 "Cài đặt" and saves the typing log ("Lưu nhật ký gõ").
 
 ## Commands

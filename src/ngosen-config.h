@@ -131,38 +131,11 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiPlacement, N_("After the word"), N_("Instead of the word"));
 
-    // How sure Đoán dấu must be before it fixes a syllable typed wrong.
-    enum class FixStrength : std::uint8_t {
-        Cautious = 0,
-        Medium   = 1,
-        Strong   = 2,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(FixStrength, N_("Cautious"), N_("Medium"), N_("Strong"));
-
-    // How often a word must be put back before Đoán dấu keeps it as typed.
-    enum class KeepAfter : std::uint8_t {
-        Once       = 0,
-        TwoTimes   = 1,
-        ThreeTimes = 2,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Two times"), N_("Three times"));
-
-    // How many times a word is put back before it is kept as typed, for a KeepAfter choice.
+    // How many times a word is put back before it is kept as typed, for ngosen::Options::keepAfter.
     inline std::uint8_t timesToKeep(int keepAfter) {
         static constexpr std::uint8_t times[] = {1, 2, 3};
         return times[std::clamp(keepAfter, 0, 2)];
     }
-
-    // The most words of a phrase the suggestion box offers beside single words.
-    enum class WordPhrases : std::uint8_t {
-        Off,
-        TwoWords,
-        ThreeWords,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(WordPhrases, N_("Off"), N_("2 words"), N_("3 words (experimental)"));
 
     enum class EmojiOfferAt : std::uint8_t {
         EachWord,
@@ -170,28 +143,6 @@ namespace fcitx {
     };
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiOfferAt, N_("After each word"), N_("At the end of a sentence"));
-
-    // In the order of ngosen::EmojiPickKeys.
-    enum class EmojiPickKeys : std::uint8_t {
-        SemicolonThenTab,
-        TabThenSemicolon,
-        Semicolon,
-        Tab,
-        TabOpensList,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiPickKeys, N_("; the first, Tab the second"), N_("Tab the first, ; the second"), N_("; the first"), N_("Tab the first"),
-                                     N_("Tab numbers them, then a digit"));
-
-    enum class EmojiShown : std::uint8_t {
-        One,
-        Two,
-        Three,
-        Four,
-        Five,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiShown, N_("1"), N_("2"), N_("3"), N_("4"), N_("5"));
 
     enum class UiLanguage : std::uint8_t {
         Vietnamese,
@@ -399,38 +350,29 @@ namespace fcitx {
         Option<bool> chatShorthandInTerminals{this, "ChatShorthandInTerminals", _("Also in terminals, with slip fixes"), ngosen::defaultOptions.chatShorthandInTerminals};
         OptionWithAnnotation<LockWordModifier, LockWordModifierI18NAnnotation> lockWordModifier{this, "LockWordModifier", _("Key to Keep the Word as Typed"),
                                                                                                 static_cast<LockWordModifier>(ngosen::defaultOptions.lockWordKey)};
-        Option<bool> autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Auto capitalize after sentence-ending punctuation (. ! ? Enter)"),
-                                                    ngosen::defaultOptions.autoCapitalizeAfterPunctuation};
-        Option<bool> capitalizeStartOfText{this, "CapitalizeStartOfText", _("Capitalize the first letter of the text or of a line"), ngosen::defaultOptions.capitalizeStartOfText};
-        Option<bool> doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
-        Option<bool> doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
+        Option<bool>       autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence or line"),
+                                                          ngosen::defaultOptions.autoCapitalizeAfterPunctuation};
+        Option<bool>       doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
+        Option<bool>       doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
         HiddenOption<bool> retypeAfterSwitch{this, "RetypeAfterSwitch", _("Retype text typed before switching on"), ngosen::defaultOptions.retypeAfterSwitch};
         Option<bool>       retoneSelection{this, "RetoneSelection", _("Change the tone of a selected word"), ngosen::defaultOptions.retoneSelection};
         Option<bool>       rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};
         Option<bool>       guessDiacritics{this, "GuessDiacritics", _("Add marks to words typed without them"), ngosen::defaultOptions.guessDiacritics};
         Option<bool>       fixTypos{this, "FixTypos", _("Fix mistyped words"), ngosen::defaultOptions.fixTypos};
-        Option<bool>       wideFixing{this, "WideFixing", _("Fix words two or three keys off too (experiment)"), ngosen::defaultOptions.wideFixing};
-        OptionWithAnnotation<FixStrength, FixStrengthI18NAnnotation> guessFixStrength{this, "GuessFixStrength", _("How boldly to fix"),
-                                                                                      static_cast<FixStrength>(ngosen::defaultOptions.guessFixStrength)};
-        Option<bool>                                             guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
-        Option<bool>                                             guessSayings{this, "GuessSayings", _("Know sayings and old verse"), ngosen::defaultOptions.guessSayings};
-        Option<bool>                                             learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
-        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation> keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
-                                                                           static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
-        OptionWithAnnotation<WordPhrases, WordPhrasesI18NAnnotation> wordPhrases{this, "WordPhrases", _("Phrase suggestions"), WordPhrases::TwoWords};
-        Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
-        Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
+        Option<bool>       guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
+        Option<bool>       guessSayings{this, "GuessSayings", _("Know sayings and old verse"), ngosen::defaultOptions.guessSayings};
+        Option<bool>       learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
+        Option<bool>       phraseSuggestions{this, "PhraseSuggestions", _("Phrase suggestions"), true};
+        Option<bool>       emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
+        Option<bool>       yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
         // Off for new installs; the upgrade writes it on for those who had the keywords.
         Option<bool> emojiBuiltinWords{this, "EmojiBuiltinWords", _("Built-in keywords"), false};
         Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};
         OptionWithAnnotation<EmojiPlacement, EmojiPlacementI18NAnnotation> emojiPlacement{this, "EmojiPlacement", _("Put a picked emoji"), EmojiPlacement::AfterWord};
         OptionWithAnnotation<EmojiOfferAt, EmojiOfferAtI18NAnnotation>     emojiOfferAt{this, "EmojiOfferAt", _("Offer emoji"), EmojiOfferAt::SentenceEnd};
-        OptionWithAnnotation<EmojiPickKeys, EmojiPickKeysI18NAnnotation>   emojiPickKeys{this, "EmojiPickKeys", _("Keys to pick an emoji"), EmojiPickKeys::SemicolonThenTab};
-        OptionWithAnnotation<EmojiShown, EmojiShownI18NAnnotation>         emojiShown{this, "EmojiShown", _("Most emoji shown"), EmojiShown::Five};
         Option<bool> autoNonVnRestore{this, "AutoNonVnRestore", _("Auto Restore Invalid Words"), ngosen::defaultOptions.autoNonVnRestore};
         Option<bool> modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
         Option<bool> freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};
-        Option<bool> ddFreeStyle{this, "DdFreeStyle", _("Allow dd To Produce đ When Auto Restore Invalid Words Is On"), ngosen::defaultOptions.ddFreeStyle};
         Option<bool> backspaceRemovesTone{this, "BackspaceRemovesTone", _("Backspace Removes the Tone Mark"), ngosen::defaultOptions.backspaceRemovesTone};
         // Timing for deleting through the app. Hidden from the config window; tests and bug reports
         // still set them in ngosen.conf.

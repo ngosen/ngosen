@@ -10,8 +10,43 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- Trước đây, từ bản 1.17.0, khi bật Sửa chữ gõ sai, gõ `cooAn` rồi bấm Space ra `cốn` thay vì `cô An` như bản 1.16.0.
+  Ở ô mà Ngó Sen xoá được chữ bằng Backspace, Ngó Sen coi chữ `A` là phím dấu bấm trượt vì `a` nằm cạnh `s`. Nay chữ
+  hoa đứng ngay sau chữ thường, mở đầu một chữ tách riêng được, được coi là đầu tên riêng, không đoán là phím dấu
+  nữa; `tooAt` vẫn ra `tốt`, `hUOWANG` (bật Caps Lock sau chữ đầu) vẫn ra `hƯỚNG`. Chỉ mới thử trên lõi gõ. (#1431)
+
+## [1.17.1-1] — 16/12/2026
+Cửa sổ cài đặt gọn hơn ở các mục Sửa chữ gõ sai, Gõ chữ, Emoji và Đoán chữ (#1421, #1426, #1427, #1428). Tắt Đoán dấu vẫn dùng được Cứu chữ và gợi ý ca dao khi bật Sửa chữ gõ sai hoặc Học từ chữ bạn gõ (#1420). Gợi ý chữ hiểu cả chữ gõ không dấu và chạy được khi chỉ bật Học từ chữ bạn gõ (#1425, #1413). Sửa hai lỗi từ bản 1.17.0 khiến `bowvow` mất chữ và `huowang` bị sửa cả ở nơi Đoán dấu không chạy (#1423, #1430). Dấu cách xử lý nhanh hơn sau chữ lạ, Telex giữ đủ chữ cái trong các từ tiếng Anh như `cassis`, và Gõ tắt nhận thêm phím trộn chữ, số với ký hiệu (#1424, #1392, #1398, #1401, #1411, #1412). Sửa lỗi Gõ tắt khi thêm mục bằng Enter trên Qt, chọn gợi ý của app, gõ lại sau Backspace hoặc gõ cạnh dấu ngoặc tự đóng (#1415, #1407, #1405, #1409). Sửa lỗi Backspace trong preedit trên GNOME và lỗi sửa dấu trong Gõ Sen với herdr-app trên Hyprland, rusty-teams và Zed trên X11 (#1417, #1419, #1418).
+Tải ở [ngosen-1.17.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.17.1-1).
+
 ### Thay đổi
 
+- Khi tắt Đoán dấu, Gợi ý chữ hiểu các chữ phía trước gõ không dấu như có dấu, nên gợi ý không kém đi: `toi di`
+  rồi `h` gợi `học`, gõ `mot con sau lam` thì ô đưa `rầu nồi canh`. Chữ đã gõ trên màn hình giữ nguyên. Không cần
+  bật thêm gì. (#1425)
+- Trang Emoji bỏ hai mục **Phím chọn emoji** và **Số emoji hiện ra**: `;` chọn emoji đầu, Tab chọn emoji thứ hai,
+  phím số chọn các emoji sau, mỗi từ hiện tối đa năm emoji. Cách bấm Tab rồi bấm số không còn. Gõ VNI thì phím số
+  dùng để bỏ dấu nên không chọn emoji; `;` và Tab vẫn chọn được hai emoji đầu, các emoji sau bấm chuột trong danh
+  sách. (#1427)
+- Trang **Đoán chữ** bớt hai lựa chọn: chữ bạn trả về hai lần thì từ đó giữ nguyên như đã gõ, không còn
+  chọn số lần; **Gợi ý cụm chữ** thành ô bật/tắt (bật sẵn, gợi cụm 2 chữ). Ai đã tắt gợi ý cụm thì vẫn
+  tắt. (#1428)
+- Trang Gõ chữ gọn hơn: hai công tắc viết hoa gộp thành **Tự viết hoa đầu câu và đầu dòng**, viết hoa cả sau `. ! ?`,
+  Enter lẫn chữ đầu ô trống hay đầu dòng. Trên menu khay, Tự viết hoa thành một ô bật tắt thay cho menu con hai ô. Ai
+  đang bật riêng viết hoa đầu văn bản thì sau khi cập nhật vẫn được viết hoa. Mục **Vẫn gõ dd ra đ khi tự khôi phục**
+  đã bỏ: Tự khôi phục luôn giữ `đ` như mặc định trước đây. (#1426)
+- Sửa chữ gõ sai nay chỉ còn một công tắc bật hoặc tắt. Mục **Sửa mạnh tay đến đâu** và công tắc thử nghiệm
+  Sửa rộng đã bỏ: khi bật, Ngó Sen luôn sửa ở mức mạnh nhất, kể cả chữ thừa một phím cạnh bên (`tooi chweir` ra
+  `tôi chửi`) và, với Telex, chữ gõ lệch hai ba phím (`ngay rhyws` ra `ngay thứ`). Mức đã chọn trước đây không còn
+  tác dụng. Đo trên 113 chữ tiếng Anh, chữ kỹ thuật và tên app gõ sau `xem` trong ô giả lập, chữ bị đổi nhầm thêm
+  chỉ có `env` thành `ven`; ở đa số app, bấm Backspace ngay sau dấu cách để lấy lại. (#1421)
+- Khi bật Đoán dấu và tắt Sửa chữ gõ sai, bấm Space sau chữ như `vscode` hay `shopee` nay nhanh hơn. Trước đây,
+  Ngó Sen thử đảo chỗ các phím trong chữ để tìm chữ bạn định gõ, rồi bỏ kết quả vì Sửa chữ gõ sai đang tắt. Nay bỏ
+  qua bước đó. Đo trên lõi gõ (bản build release, lấy trung vị của 5 lần chạy), thời gian xử lý Space sau `vscode`
+  giảm từ 1,8 ms xuống 0,016 ms, sau `shopee` từ 2,0 ms xuống 0,026 ms. Khi bật Sửa chữ gõ sai, Ngó Sen vẫn xử lý
+  như trước. Chữ nào cũng ra như cũ. (#1424)
 - Bấm dấu cách sau chữ lạ như tên lệnh hay tên miền nay nhanh hơn. Sửa chữ gõ sai đã bỏ bớt bước thừa khi thử gõ lại
   chữ vừa gõ theo từng phím có thể đã bấm trượt (khoảng một trăm cách) để tìm chữ bạn định gõ. Đo riêng trên lõi gõ,
   thời gian xử lý dấu cách sau `vscode` giảm từ 5,8 ms xuống 2,1 ms, sau `localhost` từ 7,8 ms xuống 5,5 ms và sau chữ
@@ -26,15 +61,72 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Gợi ý chữ và gợi ý cụm từ nay dùng được cả khi tắt Đoán dấu lẫn Sửa chữ gõ sai, miễn là đang bật Học từ chữ bạn gõ
   (mặc định bật). Trước đây tắt hai mục đó thì mục Gợi ý chữ biến khỏi menu, dù Ngó Sen vẫn đang học chữ bạn gõ.
   (#1413)
+- Nay có thể đặt phím gõ tắt trộn ký hiệu với chữ không dấu và số, như `g.h` (ra `GitHub`), `l.a` (ra `L.A`) hay
+  `c/o`. Gõ ở đầu chữ rồi bấm Space. Như gõ tắt bằng ký hiệu, cụm đó chỉ đổi ở app mà Ngó Sen đọc được chữ trong ô.
+  Trong terminal và ô mật khẩu, cụm đó vẫn giữ nguyên như bạn gõ. Gõ bằng chữ hoa thì chữ bung ra cũng viết hoa như
+  gõ tắt thường (`G.H` ra `GITHUB`). Cụm có chữ bị Telex đổi khi gõ, như `dd` thành `đ`, thì không đổi thành gõ tắt.
+  Nếu phần chữ trước ký hiệu cũng là một gõ tắt (như `g`), gõ tắt đó đổi trước nên `g.h` không ra. (#1411, #1412)
 
 ### Sửa
 
+- Trước đây, từ bản 1.17.0, dù đã tắt Sửa chữ gõ sai, gõ `huowang` rồi bấm Space vẫn ra `hướng` thay vì `huơ ang`
+  như bản 1.16.0. Ở ô mà Ngó Sen xoá được chữ bằng Backspace, Ngó Sen vẫn coi phím cạnh phím dấu thanh là phím dấu
+  bấm trượt và sửa chữ, kể cả ở nơi Đoán dấu không chạy. Nay Ngó Sen chỉ sửa theo cách này ở nơi Đoán dấu sửa chữ
+  gõ sai. Chỉ mới thử trên lõi gõ và app giả lập. (#1430)
+- Tắt Đoán dấu nay chỉ tắt việc tự thêm dấu khi gõ. Cứu chữ vẫn gợi ý dấu cho chữ gõ không dấu (`di hoc` →
+  `đi học`, bấm Enter để nhận), và công tắc Biết ca dao, tục ngữ và thơ xưa vẫn hiện, miễn là bật Sửa chữ gõ sai
+  hoặc Học từ chữ bạn gõ (cả hai bật sẵn). Khi tắt Đoán dấu, ô gợi ý đưa phần còn lại của câu ca dao gõ có dấu.
+  Trong terminal, Cứu chữ không gợi ý dấu trừ khi bật Đoán cả trong terminal. (#1420)
+- Trước đây, từ bản 1.17.0, ở ô mà Ngó Sen xoá được chữ bằng Backspace, gõ `bowvow` rồi bấm Space thì ra `bờ` thay vì
+  `bơ vơ`, còn `cowmno` ra `cộm` thay vì `cơm no`. Cả hai đều mất hai chữ cái. Bản 1.17.0 bắt đầu coi phím cạnh phím dấu
+  thanh (`v` cạnh `f`, `n` cạnh `j`) là phím dấu bấm trượt nếu sửa như vậy ra được một chữ, như `huowang` ra `hướng`.
+  Trong hai trường hợp trên, phím `o` gõ sau không thêm chữ cái mà đổi dấu đã có trên nguyên âm (`ơ` thành `ô`) nên chữ
+  cái biến mất. Nay Ngó Sen chỉ sửa theo cách đó khi mỗi phím gõ sau đều thêm một chữ cái và không đổi chữ đã có, nên
+  `bowvow` lại ra `bơ vơ`, `taamtw` ra `tâm tư` và `ddovo` ra `đo vo`. `huowang` vẫn ra `hướng`. Đổi lại, khi một phím
+  gõ sau chỉ thêm hay đổi dấu, như `buwdowc` (ý là `bước`) hay `ddaeta` (ý là `đất`), Ngó Sen không sửa nữa mà xử lý như
+  bản 1.16.0, vì từ dãy phím không biết được phím đó là dấu hay chữ mới. Đã thử trên lõi gõ, chưa thử trong app. (#1423)
+- Trước đây, ở chế độ Gõ Sen trong app herdr-app trên Hyprland, mỗi lần sửa dấu bạn phải chờ khoảng nửa giây.
+  Bạn gõ gì thì app cũng báo lại cùng một mẩu link có sẵn lúc vào ô, nên Ngó Sen chờ chữ mới mãi không thấy. Gõ
+  nhanh trong lúc chờ, `dduowjc` có thể ra `dduowjc` thay vì `được`, vì Ngó Sen thấy chữ `d` sau con trỏ trong
+  đoạn chữ cũ và tưởng bạn vừa bấm chuột lùi về trước chữ. Nay sau hai lần app báo lại y nguyên đoạn cũ dù Ngó
+  Sen đã gõ chữ ra, Ngó Sen coi ô đó như ô không báo chữ: thôi chờ, xoá bằng Backspace rồi đợi khoảng 40 ms, và
+  không coi đoạn chữ cũ là dấu hiệu bấm chuột. Vì vậy một hai lần sửa dấu đầu trong ô vẫn khựng, và gõ rất nhanh
+  ở chữ thứ hai trong ô vẫn có thể ra chữ thô. Nếu app báo đoạn chữ khác, Ngó Sen trở lại cách xử lý bình thường.
+  Vào lại ô thì đếm lại từ đầu. Đã kiểm tra trên lõi gõ với app giả lập luôn báo cùng một đoạn chữ, chưa thử
+  trong herdr-app. (#1419)
+- Ở kiểu gõ Gạch chân (preedit) trên GNOME (IBus), bấm Backspace ngay sau dấu cách từng làm `go ` thành `go go`
+  ở đầu ô trống trong Firefox và LibreOffice Writer. Giữa dòng trong Writer, `go go ` có thể thành `gogo` rồi dính
+  vào chữ gõ tiếp. GNOME Shell xoá theo nội dung app gửi lần cuối, có thể là nội dung cũ. Nay Ngó Sen chỉ mở lại chữ
+  dưới dạng gạch chân khi nội dung đó khớp với chữ vừa gõ. Nếu app chưa báo kịp, Backspace chỉ xoá dấu cách.
+  Đã thử cả hai app trên Ubuntu 26.04 (GNOME 50.1). (#1417)
+- Trước đây, ở trang Gõ tắt trong cửa sổ cài đặt Qt (KDE), bấm Enter trong ô Từ đầy đủ vẫn thêm được
+  những phím gõ tắt mà nút Thêm từ chối, như `g:h`, `đ.t` hoặc phím bắt đầu bằng `#`. Xuất danh sách ra tệp rồi
+  nhập lại thì mục `g:h` → `GitHub` thành `g` → `h:GitHub`. Nay Enter kiểm tra phím gõ tắt giống nút Thêm, như
+  bản GTK (GNOME) trước giờ. (#1415)
+- Trước đây, gõ `g` trên thanh địa chỉ Helium thì trình duyệt tự điền `github.com` và bôi đen `ithub.com`.
+  Khi bạn bấm Enter để mở GitHub, Ngó Sen bung `g` thành `giờ`, khiến Helium tìm chữ `giờ` (#1404).
+  Nay nếu Ngó Sen đọc được chữ trong ô và app bôi đen gợi ý ngay sau chữ vừa gõ, bấm Enter sẽ giữ nguyên chữ
+  và chọn gợi ý. Ở ô không có gợi ý như ô chat, bấm Enter vẫn bung gõ tắt như trước. (#1407)
 - Trước đây, nhiều chữ tiếng Anh trong danh sách giữ nguyên mất một chữ cái khi bấm dấu cách (`cassis` ra `casis`,
   `ruffianisms` ra `rufianisms`), vì Telex hiểu phím dấu `s`, `r` hay `f` gõ lần hai trong chữ là bỏ dấu.
   Nay khoảng 1.200 chữ trong danh sách cũng được giữ nguyên như `boss` và `class` trước giờ.
   Gõ `iss` nay ra `iss` (trước đây ra `is`). Muốn gõ `is`, gõ `i`, chạm nhanh `Ctrl` rồi gõ `s`; `us` cũng gõ
   theo cách đó. Phím thêm dấu thanh vẫn như cũ, gõ `bas` vẫn ra `bá`. Khi bật Sửa chữ gõ sai, vài chữ hiếm như
   `coss` vẫn có thể bị sửa thành chữ Việt (`có`). (#1401)
+- Trước đây, gõ tắt bằng ký hiệu như `>=` ra `≥`, nhưng xoá `≥` bằng Backspace rồi gõ lại `>=` và bấm dấu cách
+  thì vẫn ra `>=`; ô vừa xoá trắng bằng Backspace cũng vậy. Nay gõ lại sau Backspace thì ra `≥` như lần đầu, nếu app
+  kịp báo chữ trong ô sau mỗi phím. Như trước, ký hiệu chỉ đổi khi đứng đầu chữ, ở app Ngó Sen đọc được chữ trong
+  ô. (#1405)
+- Trước đây, khi gõ tắt bằng ký hiệu có dấu `)` ở cuối (như `:)` ra emoji) trong cặp ngoặc do app như Kate hay
+  VS Code tự thêm, phím `)` có thể chỉ đưa con trỏ qua dấu `)` có sẵn. Bấm dấu cách lúc đó, Ngó Sen đổi gõ tắt
+  và xoá luôn dấu ngoặc ấy. Nay nếu app báo có dấu ngoặc đóng hay dấu nháy ngay sau con trỏ, gõ đúng dấu đó thì
+  gõ tắt giữ nguyên như đã gõ, không mất chữ nào. (#1409)
+- Trước đây, khi dùng Gõ Sen trong rusty-teams và Zed trên X11, mỗi lần thêm dấu, chữ cũ biến mất trước rồi chữ
+  có dấu mới hiện, nên thấy chậm và chớp (#1406). Preedit vẫn bình thường. Nay Ngó Sen gửi lệnh xoá và chữ mới
+  cùng lúc để hai app chỉ vẽ một lần. Chữ có dấu hiện nhanh ngang phím thường, hầu như hết chớp. Đo trên máy ảo
+  Ubuntu 24.04 (X11, vẽ bằng CPU nên chậm hơn máy thật), chữ có dấu trong ô chat rusty-teams hiện sau 98–127 ms
+  thay vì 154–192 ms. Màn hình chỉ đổi một lần ở 13/14 phím dấu trong rusty-teams và 14/14 trong Zed. Trên Wayland,
+  hai app này không đổi. (#1418)
 
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).

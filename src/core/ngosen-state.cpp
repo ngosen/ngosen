@@ -97,11 +97,13 @@ namespace ngosen {
             EngineSetDiacritics(bambooEngine_.handle(), wanted);
             diacritics_ = wanted;
         }
+        const ngosen::Options& o = engine_->options();
+        // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
+        // the engine fixes some typos alone.
+        const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
+        EngineSetFixing(bambooEngine_.handle(), fixes ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         if (diacritics_ == 0)
             return;
-        const ngosen::Options& o = engine_->options();
-        // The margin a fix must win by: 4, 3 or 2 from cautious to strong.
-        EngineSetFixing(bambooEngine_.handle(), o.fixTypos ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         EngineSetWideFixing(bambooEngine_.handle(), o.wideFixing ? 1 : 0);
         EngineSetAddingMarks(bambooEngine_.handle(), o.guessDiacritics ? 1 : 0);
         EngineSetChangesNothing(bambooEngine_.handle(), o.usesDiacritics() ? 0 : 1);
@@ -295,7 +297,8 @@ namespace ngosen {
     }
 
     bool TypingState::forwardsEnterAfterCommit() const {
-        return ngosen::forwardsBackspaces(host_->field()) && !dropsForwardedKeys();
+        // GPUI apps take only our backspaces forwarded; their Enter passes through as before.
+        return ngosen::forwardsBackspaces(host_->field()) && !ngosen::commitsWithForwardedKeys(host_->field()) && !dropsForwardedKeys();
     }
 
     void TypingState::holdEnterAfterCommit(ngosen::KeyPress& keyEvent) {
@@ -778,6 +781,17 @@ namespace ngosen {
         oldPreBuffer_ = before;
     }
 
+    // Bytes in the last chars characters of text, or npos when it has fewer.
+    static size_t bytesOfLastChars(const std::string& text, size_t chars) {
+        const size_t length = ngosen::utf8::length(text);
+        if (length < chars)
+            return std::string::npos;
+        auto start = text.begin();
+        for (size_t i = 0; i < length - chars; ++i)
+            start = ngosen::utf8::nextChar(start, text.end());
+        return static_cast<size_t>(text.end() - start);
+    }
+
     bool TypingState::reopenWordInPreedit(ngosen::KeyPress& keyEvent) {
         std::string committed = std::move(lastWord_);
         std::string dropped   = std::move(droppedWord_);
@@ -791,14 +805,28 @@ namespace ngosen {
         if (committed.empty() || !s.isValid() || s.text().empty() || s.cursor() != s.anchor() || !ngosen::utf8::validate(committed) ||
             (reportedSinceCommit && !endsBeforeCursor(s, committed, false)))
             return false;
+        const std::string typed = committed;
         // Space split or shortened the word, so all of it goes back to what was typed.
         auto length = static_cast<int>(ngosen::utf8::length(committed));
         ngosen::utf8::eraseLastCodepoint(committed);
+        // A field whose last report already held the word counted the preedit as text (LibreOffice), so the
+        // deletion would be applied to a copy that lacks the space and has the cursor elsewhere.
+        if (!reportedSinceCommit && endsBeforeCursor(s, committed, false))
+            return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;
         if (word.empty())
             return false;
         if (dropped.empty())
             length = static_cast<int>(ngosen::utf8::length(word)) + 1;
+        // GNOME Shell turns the deletion into bytes on the copy it was last sent, which may predate the word.
+        // Firefox holds a space at the end as U+00A0 in the field as well as in its reports.
+        const std::string reported = textBeforeCursor(s);
+        std::string       inField  = typed;
+        if (isEndsWith(reported, "\u00a0") && isEndsWith(inField, " "))
+            inField.replace(inField.size() - 1, 1, "\u00a0");
+        if (!reportedSinceCommit && ngosen::keepsLastEditPerTurn(host_->field()) &&
+            bytesOfLastChars(reported, static_cast<size_t>(length)) != bytesOfLastChars(inField, static_cast<size_t>(length)))
+            return false;
         keyEvent.accept();
         deleteBeforeCursor(length);
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
@@ -1628,6 +1656,14 @@ namespace ngosen {
     bool TypingState::handleKeyDuringTimedWait(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
             return false;
+        // A GPUI app takes the backspaces and the commit in order even inside its request for this key, and the
+        // key is then handled as typed; ending the wait first would drop the backspaces. A key means the field has focus.
+        if (xim_backspaces_pending_ && ngosen::commitsWithForwardedKeys(host_->field())) {
+            xim_commit_with_forward_ = true;
+            sendPendingXimBackspaces();
+            if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
+                return false;
+        }
         // XTEST backspaces let through reach the client as XIM forwards too, and IBus's XIM server can get one back.
         const bool letThrough = ngosen::forwardsBackspaces(host_->field()) || std::string_view(replace_method_) == "system backspaces";
         if (ngosen::key::isBackspace(currentSym) && host_->field().frontend == "xim" && letThrough) {
@@ -1739,23 +1775,53 @@ namespace ngosen {
         return false;
     }
 
-    // A macro key made of symbols, as >= for ≥, is replaced once Space ends it, as -- is by a dash:
-    // each symbol ends the word before the engine could look the key up.
+    static bool isKeySymbol(char c) {
+        return std::ispunct(static_cast<unsigned char>(c)) != 0;
+    }
+
+    static bool isKeyLetter(char c) {
+        return std::isalnum(static_cast<unsigned char>(c)) != 0;
+    }
+
+    // A macro key with symbols in it, as >= for ≥ or g.h for GitHub, is replaced once Space ends it, as
+    // -- is by a dash: each symbol ends the word before the engine could look the key up.
     bool TypingState::handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
         const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
         const std::string run  = symbolRun_;
         noteSymbolRunKey(currentSym, text);
-        if (text != " " || run.empty() || !replacesSymbolMacro(run))
+        if (text != " " || std::none_of(run.begin(), run.end(), isKeySymbol))
             return false;
-        for (size_t at = 0; at < run.size(); ++at) {
+        // The engine still holds the letters after the last symbol.
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        const std::string              open = preedit ? preedit.get() : "";
+        if (!replacesSymbolMacro(run, open))
+            return false;
+        // Symbols before the key stay as typed, as ( before >=; letters before it belong to it.
+        const size_t lastStart = std::min(run.size() - 1, static_cast<size_t>(std::find_if(run.begin(), run.end(), isKeyLetter) - run.begin()));
+        for (size_t at = 0; at <= lastStart; ++at) {
             const ngosen::UniqueCPtr<char> expansion(EngineSymbolMacro(bambooEngine_.handle(), run.c_str() + at));
             if (!expansion || *expansion.get() == 0)
                 continue;
+            std::string typed = run.substr(at);
+            // VIQR keeps marks typed before the key in its word, which then cannot be split from the key.
+            if (!isEndsWith(typed, open))
+                return false;
             keyEvent.accept();
             dropGuessRun();
-            performReplacement(oldPreBuffer_, run.substr(at), spelledAtWordEnd(expansion.get()) + " ");
+            if (!open.empty()) {
+                ResetEngine(bambooEngine_.handle());
+                oldPreBuffer_.clear();
+                lastWord_.clear();
+                hasHistory_ = false;
+                if (opensInPreedit()) {
+                    host_->clearPreedit();
+                    host_->refreshPreedit();
+                    typed.resize(typed.size() - open.size());
+                }
+            }
+            performReplacement(oldPreBuffer_, typed, spelledAtWordEnd(expansion.get()) + " ");
             NGOSEN_INFO("Commit: symbol macro");
             isPrevSpace_  = true;
             isPrevHyphen_ = false;
@@ -1767,41 +1833,89 @@ namespace ngosen {
         return false;
     }
 
-    // Replayed keys go through here too, so a letter replayed between symbols still ends their run.
+    // Firefox reports a space before the cursor as U+00A0 until something follows it.
+    static std::string plainSpaces(std::string text) {
+        for (size_t at = text.find("\u00a0"); at != std::string::npos; at = text.find("\u00a0", at + 1))
+            text.replace(at, 2, " ");
+        return text;
+    }
+
+    // The start of the text after the cursor: an app that reports a window of the text moves its far end.
+    static std::string textJustAfter(const std::string& after) {
+        size_t end = std::min<size_t>(after.find('\n'), 256);
+        while (end > 0 && end < after.size() && (static_cast<unsigned char>(after[end]) & 0xC0) == 0x80)
+            --end;
+        return after.substr(0, end);
+    }
+
+    std::string TypingState::preeditShown() {
+        if (!opensInPreedit())
+            return "";
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit ? preedit.get() : "";
+    }
+
     void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
-        const bool symbol = text.size() == 1 && std::ispunct(static_cast<unsigned char>(text[0])) != 0;
-        // A slash may begin a path or a command, which keeps what follows as typed.
-        const bool slash = text == "/" && engine_->options().rawWordAfterSlash;
-        if (symbol && !slash && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty()))
-            symbolRun_ += text;
-        else
+        // Vim's normal mode takes symbols as commands, which the field never shows.
+        if (vimOn() && vimState_ != VimState::Insert) {
             symbolRun_.clear();
-        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab;
+            symbolRunMayStart_ = false;
+            afterBackspace_    = false;
+            return;
+        }
+        const bool symbol = text.size() == 1 && isKeySymbol(text[0]);
+        const bool letter = text.size() == 1 && isKeyLetter(text[0]);
+        // A slash may begin a path or a command, which keeps what follows as typed; one after a letter is in a key, as c/o.
+        const bool slash = text == "/" && engine_->options().rawWordAfterSlash && std::none_of(symbolRun_.begin(), symbolRun_.end(), isKeyLetter);
+        // A letter needs the report only in a run Backspace begins or began.
+        const bool        reads = symbol || (letter && (symbolRun_.empty() ? afterBackspace_ : symbolRunAfterBksp_));
+        const Surrounding s     = reads ? host_->surrounding() : Surrounding();
+        // The word in the preedit is not in the report yet.
+        const std::string before = reads ? plainSpaces(textBeforeCursor(s)) + preeditShown() : "";
+        // An editor that closes brackets moves past its own ) instead of typing another; a report still
+        // empty after the run's first key cannot show whether one is there.
+        const bool closing   = text.size() == 1 && std::string_view(")]}>\"'`").find(text[0]) != std::string_view::npos;
+        const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || (before.empty() && !symbolRun_.empty()));
+        if ((symbol || letter) && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
+            if (symbolRun_.empty()) {
+                symbolRunAfterBksp_ = afterBackspace_;
+                symbolRunAhead_     = before;
+                symbolRunBehind_    = textJustAfter(textAfterCursor(s));
+            }
+            // After Backspace only the report shows a word start, so it has to show each key in turn.
+            symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_;
+            symbolRun_ += text;
+        } else {
+            symbolRun_.clear();
+        }
+        // Keys that move the cursor are left out: the field may still report where it was.
+        afterBackspace_    = ngosen::key::isBackspace(sym);
+        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab || afterBackspace_;
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
     // is not in the app yet. Only a field that reports its text can show that the run is still right
     // before the cursor at a word start, after clicks, replayed keys and focus moves.
-    bool TypingState::replacesSymbolMacro(const std::string& run) {
+    bool TypingState::replacesSymbolMacro(const std::string& run, const std::string& open) {
         if (!engine_->options().enableMacro || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert) ||
             !canSendBackspaces())
             return false;
         const Field field = host_->field();
         if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
-        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-        if (preedit && *preedit.get() != 0)
-            return false;
         if (!field.surroundingText)
             return false;
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;
-        const std::string before = textBeforeCursor(s);
+        const std::string before = textBeforeCursor(s) + (opensInPreedit() ? open : "");
         if (!isEndsWith(before, run))
             return false;
-        // Browsers report a space before the cursor as U+00A0.
         const std::string ahead = before.substr(0, before.size() - run.size());
+        // A field that reports only the cursor's line may show another line with the same start.
+        if (symbolRunAfterBksp_ && (!symbolRunTracked_ || plainSpaces(ahead) != symbolRunAhead_ || textJustAfter(textAfterCursor(s)) != symbolRunBehind_))
+            return false;
+        // Browsers report a space before the cursor as U+00A0.
         return ahead.empty() || std::isspace(static_cast<unsigned char>(ahead.back())) != 0 || isEndsWith(ahead, "\u00a0");
     }
 

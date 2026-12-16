@@ -51,9 +51,8 @@ class GtkSuggestAppsTest(unittest.TestCase):
         self.assertFalse(line.row.get_activatable())
 
     def test_phrase_suggestions_are_above_the_apps(self):
-        row = self.page.rows["WordPhrases"]
-        self.assertEqual(row.values, ["Off", "2 words", "3 words (experimental)"])
-        self.assertEqual(row.values[row.get_selected()], "2 words")
+        row = self.page.rows["PhraseSuggestions"]
+        self.assertTrue(row.get_active())
         inside = list(_children(self.page.suggest.group))
         self.assertLess(inside.index(row), inside.index(self.page.suggest.list))
 

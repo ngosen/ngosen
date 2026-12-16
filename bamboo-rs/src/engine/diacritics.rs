@@ -46,6 +46,10 @@ const UNSURE: f64 = 0.99;
 /// test alone stays test, while cais rest still gives cái rét.
 const ENGLISH_SHARE: f64 = 0.5;
 
+/// How many of the run's last words the box reads with marks: it looks back two, and the rest
+/// steer their reading.
+const READ_BACK: usize = 6;
+
 /// How likely the first word after a space must be for the box to show before a letter: below
 /// it the box mostly offers words the user did not mean.
 const NEXT_SURE: f64 = 0.2;
@@ -1526,8 +1530,8 @@ impl Diacritics {
             return Vec::new();
         };
         let learned = lock(&self.dictionary).snapshot();
-        let shown = self.shown_before();
-        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let read = self.read_with_marks(self.shown_before(), style);
+        let context: Vec<&str> = read.iter().map(String::as_str).collect();
         let recency = self.learning.recency();
         let lift = |word: &str| recency.lift(word);
         completer.complete_boosted(&learned, &context, typed, keys, n, style, &lift)
@@ -1551,8 +1555,8 @@ impl Diacritics {
             let dictionary = lock(&self.dictionary);
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
         };
-        let shown = self.shown_before();
-        let mut context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let read = self.read_with_marks(self.shown_before(), style);
+        let mut context: Vec<&str> = read.iter().map(String::as_str).collect();
         // A first word left plain on purpose leads the table to runs it saw typed without marks.
         if self.starts_bare && context.first().is_some_and(|w| without_diacritics(w) == *w) {
             context.remove(0);
@@ -1593,7 +1597,8 @@ impl Diacritics {
             return Vec::new();
         }
         let shown = self.run.as_ref().map_or(&[][..], Run::shown);
-        let context: Vec<&str> = shown.iter().map(String::as_str).collect();
+        let read = self.read_with_marks(shown, style);
+        let context: Vec<&str> = read.iter().map(String::as_str).collect();
         let (learned, table) = {
             let dictionary = lock(&self.dictionary);
             (dictionary.snapshot(), Arc::clone(dictionary.table()))
@@ -2835,6 +2840,44 @@ impl Diacritics {
         self.reopened = None;
         self.tail = None;
         self.later_fix = false;
+    }
+
+    /// `shown`, the run's words, as the box reads them. With adding marks off the field keeps
+    /// words typed plain, so the box reads its last few with the marks the table gives them. A
+    /// run's lone first word stays plain, as Đoán dấu leaves it.
+    fn read_with_marks(&self, shown: &[String], style: ToneStyle) -> Vec<String> {
+        let mut read = shown.to_vec();
+        let from = read.len().saturating_sub(READ_BACK);
+        let any_plain = read[from..].iter().any(|w| without_diacritics(w) == *w);
+        if self.adds_marks && !self.changes_nothing || !any_plain || read.len() < 2 {
+            return read;
+        }
+        let words: Vec<&str> = shown[from..].iter().map(String::as_str).collect();
+        let personal = lock(&self.dictionary).snapshot();
+        let restored = personal.restore(&words, style);
+        for (k, new) in (from..).zip(restored) {
+            let word = &read[k];
+            let plain = without_diacritics(word) == *word;
+            let marks_only = without_diacritics(&new).to_lowercase() == word.to_lowercase();
+            if plain && marks_only && !self.read_as_shown(k, word) {
+                read[k] = new;
+            }
+        }
+        read
+    }
+
+    /// Whether the box reads the run's word at `k` as shown: it was picked, put back as typed
+    /// often enough to stay so, or left plain after a word the user typed with marks.
+    fn read_as_shown(&self, k: usize, word: &str) -> bool {
+        let typed_marks = |(i, w): (usize, &String)| {
+            without_diacritics(w) != *w
+                && !self.from_macro.contains(&i)
+                && !self.picked.contains(&i)
+        };
+        let marked_before = self.typed.iter().enumerate().take(k).any(typed_marks);
+        self.picked.contains(&k)
+            || self.learning.keeps_as_typed(word)
+            || self.is_plain_word(word) && (marked_before || self.plain_meant)
     }
 
     /// The words the run shows before the one being typed, if they still count.

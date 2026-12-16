@@ -24,7 +24,7 @@ class LoadTest(unittest.TestCase):
 
     def test_a_backup_loads(self):
         data = {
-            "config": {"DdFreeStyle": "True"},
+            "config": {"ModernStyle": "True"},
             "macros": [{"Key": "kg", "Value": "khô"}],
             "dictionary": "hello\n",
         }
@@ -46,7 +46,7 @@ class LoadTest(unittest.TestCase):
     def test_switches_and_numbers_written_by_hand_load_as_fcitx5_text(self):
         data = {
             "config": {
-                "DdFreeStyle": False,
+                "ModernStyle": False,
                 "WaitSurroundingTimeoutMs": 5,
                 "ToggleKey": {"0": "Control+space"},
             },
@@ -56,7 +56,7 @@ class LoadTest(unittest.TestCase):
         self.assertEqual(
             loaded["config"],
             {
-                "DdFreeStyle": "False",
+                "ModernStyle": "False",
                 "WaitSurroundingTimeoutMs": "5",
                 "ToggleKey": {"0": "Control+space"},
             },
@@ -142,7 +142,7 @@ class RoundTripTest(unittest.TestCase):
 
     def test_an_older_backup_keeps_the_built_in_emoji_words(self):
         target = fake_fcitx.FakeDBusHandler()
-        self.assertTrue(backup.apply(target, {"config": {"DdFreeStyle": "False"}}))
+        self.assertTrue(backup.apply(target, {"config": {"ModernStyle": "False"}}))
         self.assertEqual(target.values["EmojiBuiltinWords"], "True")
         self.assertTrue(backup.apply(target, {"config": {"EmojiBuiltinWords": "False"}}))
         self.assertEqual(target.values["EmojiBuiltinWords"], "False")
@@ -160,9 +160,9 @@ class RoundTripTest(unittest.TestCase):
     def test_a_backup_does_not_bring_back_a_notice_already_shown(self):
         for mark in ("LearningAnnounced", "ChatShorthandAnnounced"):
             target = fake_fcitx.FakeDBusHandler({mark: "True"})
-            data = {"config": {"DdFreeStyle": "False", mark: "False"}}
+            data = {"config": {"ModernStyle": "False", mark: "False"}}
             self.assertTrue(backup.apply(target, data))
-            self.assertEqual(target.values["DdFreeStyle"], "False")
+            self.assertEqual(target.values["ModernStyle"], "False")
             self.assertEqual(target.values[mark], "True", mark)
 
     def test_an_older_backup_brings_its_rules_back_without_todays_switches(self):

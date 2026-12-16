@@ -195,31 +195,21 @@ namespace {
         check("an account added in the configtool starts without them", value(ngosen::newAccountSettings("1.15.2"), "EmojiBuiltinWords") == "<missing>");
     }
 
-    void testKeepAfterFitsTheNewChoices() {
-        const std::pair<const char*, const char*> cases[] = {{"Three times", "Two times"}, {"Five times", "Three times"}, {"Never", "Three times"}, {"Once", "Once"}};
-        for (const auto& [before, after] : cases) {
-            auto saved = parse(std::string("SettingsVersion=3\nKeepAfter=") + before + "\n");
-            check(std::string("settings from version 3 are upgraded: ") + before, ngosen::upgradeSettings(saved, true));
-            check(std::string("KeepAfter ") + before + " becomes " + after, value(saved, "KeepAfter") == after);
+    void testPhrasesTurnedOffStayOff() {
+        auto off = parse("SettingsVersion=6\nWordPhrases=Off\n");
+        check("settings from version 6 are upgraded", ngosen::upgradeSettings(off, true));
+        check("phrases turned off stay off", value(off, "PhraseSuggestions") == "False");
+
+        for (const char* on : {"2 words", "3 words (experimental)"}) {
+            auto saved = parse(std::string("SettingsVersion=6\nWordPhrases=") + on + "\n");
+            ngosen::upgradeSettings(saved, true);
+            check(std::string("phrases of ") + on + " stay on", value(saved, "PhraseSuggestions") == "True");
         }
 
-        auto absent = parse("SettingsVersion=3\n");
-        ngosen::upgradeSettings(absent, true);
-        check("a KeepAfter never saved stays unsaved", value(absent, "KeepAfter") == "<missing>");
-
-        auto current = parse("SettingsVersion=4\nKeepAfter=Three times\n");
-        ngosen::upgradeSettings(current, true);
-        check("Three times chosen after the upgrade stays", value(current, "KeepAfter") == "Three times");
-
-        // Settings the user never saved come from a system-wide file written for the current choices.
-        auto fresh = parse("KeepAfter=Three times\n");
-        ngosen::upgradeSettings(fresh, false);
-        check("a fresh install keeps the KeepAfter it reads", value(fresh, "KeepAfter") == "Three times");
-        for (const char* removed : {"Five times", "Never"}) {
-            auto system = parse(std::string("KeepAfter=") + removed + "\n");
-            ngosen::upgradeSettings(system, false);
-            check(std::string("a system-wide ") + removed + " becomes Three times", value(system, "KeepAfter") == "Three times");
-        }
+        // A system-wide file may carry both; the new switch is the one written for this version.
+        auto both = parse("SettingsVersion=6\nWordPhrases=Off\nPhraseSuggestions=True\n");
+        ngosen::upgradeSettings(both, true);
+        check("a written switch wins over the old length", value(both, "PhraseSuggestions") == "True");
     }
 
     void testGuessingTurnedOffOnUpgrade() {
@@ -242,6 +232,20 @@ namespace {
         fcitx::RawConfig fresh;
         ngosen::upgradeSettings(fresh, false);
         check("a fresh install keeps the built-in default", value(fresh, "GuessDiacritics") == "<missing>");
+    }
+
+    void testCapitalizeStartJoinsAutoCapitalize() {
+        auto start = parse("SettingsVersion=5\nCapitalizeStartOfText=True\n");
+        check("settings from version 5 are upgraded", ngosen::upgradeSettings(start, true));
+        check("capitalizing the start keeps Auto capitalize on", value(start, "AutoCapitalizeAfterPunctuation") == "True");
+
+        auto off = parse("SettingsVersion=5\nCapitalizeStartOfText=False\n");
+        ngosen::upgradeSettings(off, true);
+        check("without it Auto capitalize stays as it was", value(off, "AutoCapitalizeAfterPunctuation") == "<missing>");
+
+        auto current = parse("SettingsVersion=6\nCapitalizeStartOfText=True\nAutoCapitalizeAfterPunctuation=False\n");
+        ngosen::upgradeSettings(current, true);
+        check("Auto capitalize turned off after the upgrade stays off", value(current, "AutoCapitalizeAfterPunctuation") == "False");
     }
 
     void testReleaseAnnouncedOnce() {
@@ -339,8 +343,9 @@ int main() {
     testUpgradeTurnsRetypeOn();
     testNewInstallTypesVietnamese();
     testEmojiKeywordsKeptOnUpgrade();
-    testKeepAfterFitsTheNewChoices();
+    testPhrasesTurnedOffStayOff();
     testGuessingTurnedOffOnUpgrade();
+    testCapitalizeStartJoinsAutoCapitalize();
     testReleaseAnnouncedOnce();
     testCopyFiles();
     testProcessesNamed();

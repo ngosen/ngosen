@@ -36,17 +36,21 @@ EXAMPLES = {
 }
 
 
-# A key of symbols, as `>=` for ≥, is replaced once typed at a word start; the engine never mixes
-# symbols into a word. In macro files a colon parts key from text, and a line beginning with # or ;
-# is a comment.
+# A key with symbols, as `>=` for ≥ or `g.h` for GitHub, is replaced once typed at a word start, as
+# the engine ends a word at each symbol; its letters are the plain keys typed. In macro files a colon
+# parts key from text, and a line beginning with # or ; is a comment.
 KEY_SYMBOLS = frozenset(",;.\"'!?<>=+-*/\\_~`@#$%^&(){}[]|")
 
 
 def is_invalid_key(key):
     if not key:
         return False
-    symbols = all(c in KEY_SYMBOLS for c in key)
-    return key.startswith(("#", ";")) or not (key.isalnum() or symbols)
+    if key.startswith(("#", ";")):
+        return True
+    if key.isalnum():
+        return False
+    typed = all(c in KEY_SYMBOLS or (c.isascii() and c.isalnum()) for c in key)
+    return not (typed and any(c in KEY_SYMBOLS for c in key))
 
 
 def merge_keys(entries):

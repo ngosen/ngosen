@@ -57,14 +57,14 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(found.entries, [{"Key": "gio", "Value": "giờ: $TIME"}])
 
     def test_reports_the_lines_it_cannot_use(self):
-        text = "# ibus-bamboo comment\nbt:biết\nno colon here\n@gm:gmail.com\nx:\n\nkq:kết quả\n"
+        text = "# ibus-bamboo comment\nbt:biết\nno colon here\nđ.t:điện thoại\nx:\n\nkq:kết quả\n"
         found = macro_file.read(self.file(text.encode()))
         self.assertEqual([e["Key"] for e in found.entries], ["bt", "kq"])
         self.assertEqual(found.skipped, [3, 4, 5])
 
     def test_reads_keys_with_symbols(self):
-        found = macro_file.parse(">=:≥\n+-:±\nv n:x\n")
-        self.assertEqual(found.entries, [{"Key": ">=", "Value": "≥"}, {"Key": "+-", "Value": "±"}])
+        found = macro_file.parse(">=:≥\n+-:±\nv n:x\n@gm:gmail.com\n")
+        self.assertEqual([e["Key"] for e in found.entries], [">=", "+-", "@gm"])
         self.assertEqual(found.skipped, [3])
 
     def test_only_the_first_line_is_a_header(self):

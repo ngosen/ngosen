@@ -11,7 +11,7 @@ from qtpy.QtWidgets import QCheckBox, QLabel, QMessageBox, QPushButton
 from support import FakeDBusHandler, app
 from ui.main_window import NgoSenSettingsWindow
 
-DD_FREE_STYLE = "Allow dd To Produce đ When Auto Restore Invalid Words Is On"
+MODERN_STYLE = "Use oà, uý (Instead Of òa, úy)"
 
 
 class FcitxDown(FakeDBusHandler):
@@ -51,55 +51,55 @@ class AutosaveTest(unittest.TestCase):
         return next(cb for cb in window.findChildren(QCheckBox) if cb.text() == text)
 
     def test_change_is_saved_without_a_button(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "True"})
+        fake = FakeDBusHandler({"ModernStyle": "True"})
         window = self.open_window(fake, "Typing")
-        self.checkbox(window, DD_FREE_STYLE).click()
+        self.checkbox(window, MODERN_STYLE).click()
         window.save_pending()
-        self.assertEqual(fake.values["DdFreeStyle"], "False")
+        self.assertEqual(fake.values["ModernStyle"], "False")
         self.assertTrue(window.message_bar.isVisible())
-        self.assertIn(DD_FREE_STYLE, window.message_label.text())
+        self.assertIn(MODERN_STYLE, window.message_label.text())
         self.assertTrue(window.btn_undo.isVisible())
 
     def test_change_is_saved_after_a_pause(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "True"})
+        fake = FakeDBusHandler({"ModernStyle": "True"})
         window = self.open_window(fake, "Typing")
-        self.checkbox(window, DD_FREE_STYLE).click()
-        self.assertEqual(fake.values["DdFreeStyle"], "True")
+        self.checkbox(window, MODERN_STYLE).click()
+        self.assertEqual(fake.values["ModernStyle"], "True")
         loop = QEventLoop()
         QTimer.singleShot(1000, loop.quit)
         loop.exec()
-        self.assertEqual(fake.values["DdFreeStyle"], "False")
+        self.assertEqual(fake.values["ModernStyle"], "False")
 
     def test_undo_puts_the_setting_back(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "True"})
+        fake = FakeDBusHandler({"ModernStyle": "True"})
         window = self.open_window(fake, "Typing")
-        self.checkbox(window, DD_FREE_STYLE).click()
+        self.checkbox(window, MODERN_STYLE).click()
         window.save_pending()
         window.btn_undo.click()
-        self.assertEqual(fake.values["DdFreeStyle"], "True")
-        self.assertTrue(self.checkbox(window, DD_FREE_STYLE).isChecked())
+        self.assertEqual(fake.values["ModernStyle"], "True")
+        self.assertTrue(self.checkbox(window, MODERN_STYLE).isChecked())
         self.assertFalse(window.btn_undo.isVisible())
 
     def test_undo_keeps_what_fcitx5_remembered_since_the_window_opened(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "True"})
+        fake = FakeDBusHandler({"ModernStyle": "True"})
         window = self.open_window(fake, "Typing")
         fake.sub_configs["app_rules"] = [{"App": "kate", "Mode": "3"}]
-        self.checkbox(window, DD_FREE_STYLE).click()
+        self.checkbox(window, MODERN_STYLE).click()
         window.save_pending()
         window.btn_undo.click()
-        self.assertEqual(fake.values["DdFreeStyle"], "True")
+        self.assertEqual(fake.values["ModernStyle"], "True")
         self.assertEqual(fake.sub_configs["app_rules"], [{"App": "kate", "Mode": "3"}])
 
     def test_undo_does_not_bring_back_a_notice_already_shown(self):
         marks = ("LearningAnnounced", "ChatShorthandAnnounced")
-        fake = FakeDBusHandler({"DdFreeStyle": "True", **dict.fromkeys(marks, "False")})
+        fake = FakeDBusHandler({"ModernStyle": "True", **dict.fromkeys(marks, "False")})
         window = self.open_window(fake, "Typing")
-        self.checkbox(window, DD_FREE_STYLE).click()
+        self.checkbox(window, MODERN_STYLE).click()
         window.save_pending()
         # fcitx5 showed both notices after the save.
         fake.values.update(dict.fromkeys(marks, "True"))
         window.btn_undo.click()
-        self.assertEqual(fake.values["DdFreeStyle"], "True")
+        self.assertEqual(fake.values["ModernStyle"], "True")
         self.assertEqual([fake.values[mark] for mark in marks], ["True", "True"])
 
     def test_undo_after_restoring_a_backup_keeps_what_fcitx5_remembered(self):
@@ -154,15 +154,15 @@ class AutosaveTest(unittest.TestCase):
         os.makedirs(os.path.dirname(dict_path))
         with open(dict_path, "wb") as f:
             f.write(b"an\n\xff\n")
-        fake = FakeDBusHandler({"DdFreeStyle": "True"})
+        fake = FakeDBusHandler({"ModernStyle": "True"})
         with mock.patch.object(QMessageBox, "warning") as warning:
             window = self.open_window(fake, "Typing")
             app.processEvents()
-            self.checkbox(window, DD_FREE_STYLE).click()
+            self.checkbox(window, MODERN_STYLE).click()
             window.save_pending()
             window.btn_undo.click()
         warning.assert_called()
-        self.assertEqual(fake.values["DdFreeStyle"], "True")
+        self.assertEqual(fake.values["ModernStyle"], "True")
         with open(dict_path, "rb") as f:
             self.assertEqual(f.read(), b"an\n\xff\n")
 
@@ -171,32 +171,32 @@ class AutosaveTest(unittest.TestCase):
         os.makedirs(os.path.dirname(dict_path))
         with open(dict_path, "w", encoding="utf-8") as f:
             f.write("an\nanh\n")
-        fake = FakeDBusHandler({"DdFreeStyle": "True", "EnableDictionary": "True"})
+        fake = FakeDBusHandler({"ModernStyle": "True", "EnableDictionary": "True"})
         # Its first tab shows; the dictionary tab behind it is built but never shown.
         window = self.open_window(fake, "Macros & Dictionary")
         window.sidebar.setCurrentRow(0)
-        self.checkbox(window, DD_FREE_STYLE).click()
+        self.checkbox(window, MODERN_STYLE).click()
         window.save_pending()
-        self.assertIn(DD_FREE_STYLE, window.message_label.text())
+        self.assertIn(MODERN_STYLE, window.message_label.text())
         self.assertEqual(fake.values["EnableDictionary"], "True")
         with open(dict_path, encoding="utf-8") as f:
             self.assertEqual(f.read(), "an\nanh\n")
 
     def test_failed_save_shows_what_fcitx5_kept(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "True"})
+        fake = FakeDBusHandler({"ModernStyle": "True"})
         fake.set_config = lambda values: False
         window = self.open_window(fake, "Typing")
-        self.checkbox(window, DD_FREE_STYLE).click()
+        self.checkbox(window, MODERN_STYLE).click()
         window.save_pending()
         self.assertIn("fcitx5", window.message_label.text())
-        self.assertTrue(self.checkbox(window, DD_FREE_STYLE).isChecked())
+        self.assertTrue(self.checkbox(window, MODERN_STYLE).isChecked())
 
     def test_closing_saves_a_pending_change(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "True"})
+        fake = FakeDBusHandler({"ModernStyle": "True"})
         window = self.open_window(fake, "Typing")
-        self.checkbox(window, DD_FREE_STYLE).click()
+        self.checkbox(window, MODERN_STYLE).click()
         window.close()
-        self.assertEqual(fake.values["DdFreeStyle"], "False")
+        self.assertEqual(fake.values["ModernStyle"], "False")
 
     def test_no_ok_apply_or_cancel(self):
         window = self.open_window(FakeDBusHandler())

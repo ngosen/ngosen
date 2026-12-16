@@ -430,6 +430,8 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
+    fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
@@ -594,6 +596,7 @@ impl BambooEngine {
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
+            fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
@@ -681,10 +684,14 @@ impl BambooEngine {
         text
     }
 
-    /// What a macro key made only of symbols, as `>=` for ≥, expands to. The frontend replaces
-    /// such a key once typed, since symbols end the word before the engine can look it up.
+    /// What a macro key with symbols in it, as `>=` for ≥ or `g.h` for GitHub, expands to. The
+    /// frontend replaces such a key once typed, since symbols end the word before the engine can
+    /// look it up. Letters in it are ASCII, the keys as typed.
     pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
-        let symbols = !key.is_empty() && key.chars().all(|c| c.is_ascii_punctuation());
+        let symbols = key.chars().any(|c| c.is_ascii_punctuation())
+            && key
+                .chars()
+                .all(|c| c.is_ascii_punctuation() || c.is_ascii_alphanumeric());
         let text = self
             .macro_table
             .get(key)
@@ -1588,8 +1595,8 @@ impl BambooEngine {
         }
     }
 
-    /// Text typed without marks with the marks Đoán dấu gives it, in the output charset, for Cứu
-    /// chữ to offer. `None` without Đoán dấu, in a private field, or when no word changes.
+    /// Text typed without marks with the marks Đoán dấu's table gives it, in the output charset, for
+    /// Cứu chữ to offer. `None` without the table, in a private field, or when no word changes.
     pub fn restore_text(&self, text: &str) -> Option<String> {
         if self.private_field {
             return None;
@@ -1761,6 +1768,9 @@ impl BambooEngine {
                 }
                 if typed {
                     d.set_unreached_near(self.unreached_words_near(letters));
+                }
+                // Only a fix weighs them, and the search types every swap of the keys.
+                if typed && d.fixes() {
                     d.set_unspelled_near(self.unspelled_words_near(letters, &once));
                 }
                 d.committed(&s, &keys, typed, &near, marks);
@@ -2428,6 +2438,7 @@ impl BambooEngine {
     /// from now, or None for no fixing. A smaller margin fixes more typos and changes more right
     /// words.
     pub fn set_fixing(&mut self, margin: Option<f64>) {
+        self.fixing_typos = margin.is_some();
         if let Some(d) = self.diacritics_mut() {
             d.set_fixing(margin);
         }
@@ -2486,6 +2497,7 @@ impl BambooEngine {
     /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
     pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
         self.set_adding_marks(guessing.adds_marks);
+        self.fixing_typos = guessing.fixing.margin().is_some() && !guessing.changes_nothing;
         if let Some(d) = self.diacritics_mut() {
             d.set_plain_meant(guessing.plain_words_meant);
             d.set_first_marked(guessing.first_word_marked);
@@ -2743,6 +2755,11 @@ impl BambooEngine {
     /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
+    /// Whether typos are fixed here: as the Đoán dấu store says, or as set until one is attached.
+    fn fixes_typos(&self) -> bool {
+        (self.diacritics.as_ref()).map_or(self.fixing_typos, |d| d.fixes())
+    }
+
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
@@ -2758,14 +2775,24 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
-        if let Some(word) =
-            self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
+        let tail = (!self.repeats_last_key(kept))
+            .then(|| self.tail_word(kept))
+            .flatten();
+        // A word with a capital after a small letter starts a name (`cooAn`), whatever case the
+        // keys that shaped that letter were.
+        let name_follows = kept.shown.chars().last().is_some_and(char::is_lowercase)
+            && (tail.as_deref()).is_some_and(|word| word.starts_with(char::is_uppercase));
+        // Reading a key as the one beside it is a typo fix: none while fixing is off.
+        if self.fixes_typos()
+            && let Some(word) = self.tone_key_whole_word(
+                kept.keys,
+                crate::text::without_tones(shown).1 > 0,
+                name_follows,
+            )
         {
             return Some(word);
         }
-        if !self.repeats_last_key(kept)
-            && let Some(word) = self.tail_word(kept)
-        {
+        if let Some(word) = tail {
             return Some(format!("{} {word}", kept.shown));
         }
         let keys = self.preeditor.input_method().keys();

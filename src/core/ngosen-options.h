@@ -46,7 +46,7 @@ namespace ngosen {
         std::string                timeFormat                     = "%H:%M";
         std::string                dateFormat                     = "%d/%m/%Y";
         bool                       autoNonVnRestore               = true;
-        bool                       ddFreeStyle                    = true;
+        bool                       ddFreeStyle                    = true; // users get no choice, tests pin one
         bool                       backspaceRemovesTone           = false;
         bool                       enableMacro                    = true;
         bool                       enableMacroInOffMode           = false;
@@ -55,7 +55,7 @@ namespace ngosen {
         bool                       chatShorthandInTerminals       = false;
         LockWordKey                lockWordKey                    = LockWordKey::Ctrl;
         bool                       autoCapitalizeAfterPunctuation = false;
-        bool                       capitalizeStartOfText          = false;
+        bool                       capitalizeStartOfText          = false; // follows autoCapitalizeAfterPunctuation
         bool                       doubleSpaceToPeriod            = false;
         bool                       doubleHyphenToEmDash           = false;
         bool                       retypeAfterSwitch              = true;
@@ -63,12 +63,12 @@ namespace ngosen {
         bool                       rawWordAfterSlash              = true;
         bool                       guessDiacritics                = false;
         bool                       fixTypos                       = true;
-        bool                       wideFixing                     = false;
-        int                        guessFixStrength               = 0; // FixStrength: cautious, medium, strong
+        bool                       wideFixing                     = true;
+        int                        guessFixStrength               = 2; // 0 cautious to 2 strong; users get no choice, tests pin one
         bool                       guessInTerminals               = false;
         bool                       guessSayings                   = false;
         bool                       learnDiacritics                = true;
-        int                        keepAfter                      = 1; // KeepAfter: once, two, three times
+        int                        keepAfter                      = 1; // once, two or three times; users get two
         int                        wordSuggestions                = 5; // words in the suggestion box
         int                        phraseWords                    = 2; // most words of a phrase in the box; under 2 offers none
         bool                       emojiSuggestions               = true;
@@ -76,9 +76,9 @@ namespace ngosen {
         bool                       englishEmojiKeywords           = true;
         bool                       emojiReplacesWord              = false;
         bool                       emojiAtSentenceEnd             = false;
-        bool                       emojiBuiltinWords              = true; // the keywords Ngó Sen ships, beside the user's own
-        int                        emojiShown                     = 5;
-        EmojiPickKeys              emojiPickKeys                  = EmojiPickKeys::SemicolonThenTab;
+        bool                       emojiBuiltinWords              = true;                            // the keywords Ngó Sen ships, beside the user's own
+        int                        emojiShown                     = 5;                               // users get no choice, tests pin one
+        EmojiPickKeys              emojiPickKeys                  = EmojiPickKeys::SemicolonThenTab; // users get no choice, tests pin one
         std::vector<EmojiWordEdit> emojiWordEdits;
 
         // The conversion hotkey: charsets as named by GetCharsetNames, and ConvertText's letter case.

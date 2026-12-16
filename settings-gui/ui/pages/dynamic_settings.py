@@ -473,7 +473,8 @@ class DynamicSettingsPage(QWidget):
                 if group == LEARNING_GROUP:
                     self.form.addRow(_("Learned") + ":", self._learned_section())
                 if group == SUGGESTIONS_GROUP:
-                    self.form.addRow(_(group) + ":", self._suggest_section())
+                    # The phrase switch above already carries the group name when fcitx5 has it.
+                    self.form.addRow(group_label, self._suggest_section())
 
             if self.category == SettingsCategory.TYPING:
                 self.form.addRow(self._separator())

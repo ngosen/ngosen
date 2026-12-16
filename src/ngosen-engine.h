@@ -324,9 +324,6 @@ namespace fcitx {
         std::unique_ptr<SimpleAction>               macroAction_;
         std::unique_ptr<SimpleAction>               capitalizeMacroAction_;
         std::unique_ptr<SimpleAction>               autoCapitalizeAction_;
-        std::unique_ptr<Menu>                       autoCapitalizeMenu_;
-        std::unique_ptr<SimpleAction>               capitalizeSentencesAction_;
-        std::unique_ptr<SimpleAction>               capitalizeStartAction_;
         std::unique_ptr<SimpleAction>               autoNonVnRestoreAction_;
         std::unique_ptr<SimpleAction>               enableDictionaryAction_;
         std::unique_ptr<SimpleAction>               vietnameseAction_;

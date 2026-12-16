@@ -408,6 +408,20 @@ namespace {
     void testGuessKeepsEnglishWords();
     void testGuessKeepsPlainWordsAmongMarkedOnes();
 
+    // A key read as the tone key beside it is a typo fix, made with or without the Đoán dấu store.
+    void testToneKeySlipFollowsFixing() {
+        const Field editor = makeField("wayland", true);
+        const Field xterm  = makeField("xim", false, "xterm");
+        std::string text   = typeGuessingInApp(editor, ngosen::Mode::Sen, "huowang ", {.guess = false, .fix = true, .shippedTable = true});
+        check(text == "hướng ", "Tone key slip: read while fixing typos", text);
+        text = typeGuessingInApp(editor, ngosen::Mode::Sen, "huowang ", {.guess = false, .fix = false, .learn = false, .shippedTable = true});
+        check(text == "huơ ang ", "Tone key slip: not read with Đoán dấu all off", text);
+        text = typeGuessingInApp(xterm, ngosen::Mode::Sen, "huowang ", {.quirks = {.erasesOnDel = true}, .guess = false, .fix = true, .shippedTable = true});
+        check(text == "huơ ang ", "Tone key slip: not read in a terminal Đoán dấu leaves alone", text);
+        text = typeGuessingInApp(xterm, ngosen::Mode::Sen, "huowang ", {.quirks = {.erasesOnDel = true}, .guess = false, .fix = true, .inTerminals = true, .shippedTable = true});
+        check(text == "hướng ", "Tone key slip: read in a terminal when asked to", text);
+    }
+
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
         std::string text    = typeGuessing(reports, "toi go phim ");
@@ -8696,6 +8710,7 @@ int main() {
     testLogHidesPasswords();
     testCapitalizeStartOfText();
     testDiacriticGuess();
+    testToneKeySlipFollowsFixing();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();
     testGuessThroughFirefoxResets();

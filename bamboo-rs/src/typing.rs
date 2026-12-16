@@ -5,6 +5,7 @@
 //! The typing engine for programs that take the crate as Rust, such as a touch keyboard: the
 //! rules the C interface applies, without handles or file descriptors.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use bamboo_core::{Config, ToneStyle};
@@ -38,6 +39,11 @@ pub fn charset_names() -> Vec<String> {
         .collect();
     names[1..].sort();
     names
+}
+
+/// Whether `name` is one of [`charset_names`].
+pub fn is_charset(name: &str) -> bool {
+    name.parse::<bamboo_core::Charset>().is_ok()
 }
 
 /// Converts `text` between two charsets named as in [`charset_names`], changing the letter case
@@ -78,6 +84,21 @@ impl Lists {
             keep: Arc::new(words_of(keep).collect()),
         }
     }
+
+    /// The same lists with the built-in Vietnamese spelling list plus the words of `add` and less
+    /// those of `remove`, one per line. Each call starts again from the built-in list, so a newer
+    /// one still arrives with a release; the other lists are shared, not built again.
+    pub fn with_dictionary_edits(&self, add: &str, remove: &str) -> Lists {
+        let removed: HashSet<String> = words_of(remove).collect();
+        let dictionary = (words_of(LISTED_WORDS).chain(words_of(add)))
+            .filter(|word| !removed.contains(word))
+            .collect();
+        Lists {
+            dictionary: Arc::new(dictionary),
+            english: Arc::clone(&self.english),
+            keep: Arc::clone(&self.keep),
+        }
+    }
 }
 
 /// Lines as the C interface reads a word file, so both build the same lists.
@@ -103,6 +124,13 @@ pub struct Settings {
     pub brackets: BracketMode,
     /// A word that starts with `/`, such as `/dd` or a path, goes to the app as typed.
     pub raw_after_slash: bool,
+    /// A word no Vietnamese spelling allows goes back to the keys typed (`windows`, not
+    /// `wịndows`); the Linux "Restore keys for non-Vietnamese words".
+    pub restore_non_vietnamese: bool,
+    /// The charset of the text given to the field, one of [`charset_names`]. Another name types
+    /// Unicode. Other than Unicode, what needs the text read back (undo, slip and earlier fixes)
+    /// is off, as on Linux.
+    pub output_charset: String,
 }
 
 impl Default for Settings {
@@ -114,6 +142,8 @@ impl Default for Settings {
             w2u: W2uMode::NonStart,
             brackets: BracketMode::Disabled,
             raw_after_slash: false,
+            restore_non_vietnamese: true,
+            output_charset: "Unicode".to_string(),
         }
     }
 }
@@ -241,6 +271,12 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.teencode = settings.teencode;
+    engine.auto_non_vn_restore = settings.restore_non_vietnamese;
+    let charset = match is_charset(&settings.output_charset) {
+        true => settings.output_charset.clone(),
+        false => "Unicode".to_string(),
+    };
+    engine.set_output_charset(charset);
     // Macros are on by default on Linux; with no table that only keeps digits in the word.
     engine.macro_enabled = true;
     engine.auto_capitalize_macro = true;

@@ -726,3 +726,54 @@ fn a_name_syllable_in_the_dictionary_keeps_its_marks() {
 fn chat_slang_in_the_dictionary_keeps_its_marks() {
     assert_eq!(typed(&mut telex(), "xinhj "), "xịnh ");
 }
+
+#[test]
+fn restoring_non_vietnamese_words_can_be_off() {
+    for (restore, windows) in [(true, "windows "), (false, "windớ ")] {
+        let mut t = typing(Settings {
+            restore_non_vietnamese: restore,
+            ..Settings::default()
+        });
+        assert_eq!(typed(&mut t, "windows "), windows, "restore {restore}");
+        assert_eq!(typed(&mut t, "tieengs "), "tiếng ", "restore {restore}");
+    }
+}
+
+#[test]
+fn the_output_charset_encodes_what_is_typed() {
+    for (charset, dong) in [
+        ("Unicode", "đồng "),
+        ("TCVN3 (ABC)", "®ång "),
+        ("VNI Windows", "ñoàng "),
+        ("nonsense", "đồng "),
+    ] {
+        let mut t = typing(Settings {
+            output_charset: charset.to_string(),
+            ..Settings::default()
+        });
+        assert_eq!(typed(&mut t, "ddoongf "), dong, "{charset}");
+        assert_eq!(super::is_charset(charset), charset != "nonsense");
+    }
+}
+
+#[test]
+fn dictionary_edits_add_and_remove_words() {
+    let lists = Lists::new(ENGLISH, KEEP);
+    let typed_with = |lists: &Lists, keys: &str| {
+        let mut t = Typing::new(&Settings::default(), lists);
+        typed(&mut t, keys)
+    };
+    // A syllable the spelling rules allow but no listed word starts with (#613).
+    let added = lists.with_dictionary_edits("ROÉ\r\n", "");
+    assert_eq!(typed_with(&lists, "rose "), "rose ");
+    assert_eq!(typed_with(&added, "rose "), "roé ");
+    let removed = lists.with_dictionary_edits("", "tôi");
+    assert_eq!(typed_with(&lists, "tooi "), "tôi ");
+    assert_eq!(typed_with(&removed, "tooi "), "tooi ");
+    // Edits start again from the built-in list and share the other lists.
+    assert_eq!(
+        typed_with(&added.with_dictionary_edits("", ""), "rose "),
+        "rose "
+    );
+    assert!(Arc::ptr_eq(&lists.english, &added.english) && Arc::ptr_eq(&lists.keep, &added.keep));
+}

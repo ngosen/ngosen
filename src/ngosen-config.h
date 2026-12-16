@@ -131,29 +131,11 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiPlacement, N_("After the word"), N_("Instead of the word"));
 
-    // How often a word must be put back before Đoán dấu keeps it as typed.
-    enum class KeepAfter : std::uint8_t {
-        Once       = 0,
-        TwoTimes   = 1,
-        ThreeTimes = 2,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeepAfter, N_("Once"), N_("Two times"), N_("Three times"));
-
-    // How many times a word is put back before it is kept as typed, for a KeepAfter choice.
+    // How many times a word is put back before it is kept as typed, for ngosen::Options::keepAfter.
     inline std::uint8_t timesToKeep(int keepAfter) {
         static constexpr std::uint8_t times[] = {1, 2, 3};
         return times[std::clamp(keepAfter, 0, 2)];
     }
-
-    // The most words of a phrase the suggestion box offers beside single words.
-    enum class WordPhrases : std::uint8_t {
-        Off,
-        TwoWords,
-        ThreeWords,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(WordPhrases, N_("Off"), N_("2 words"), N_("3 words (experimental)"));
 
     enum class EmojiOfferAt : std::uint8_t {
         EachWord,
@@ -380,11 +362,9 @@ namespace fcitx {
         Option<bool>       guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
         Option<bool>       guessSayings{this, "GuessSayings", _("Know sayings and old verse"), ngosen::defaultOptions.guessSayings};
         Option<bool>       learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
-        OptionWithAnnotation<KeepAfter, KeepAfterI18NAnnotation>     keepAfter{this, "KeepAfter", _("Keep a word as typed once put back"),
-                                                                               static_cast<KeepAfter>(ngosen::defaultOptions.keepAfter)};
-        OptionWithAnnotation<WordPhrases, WordPhrasesI18NAnnotation> wordPhrases{this, "WordPhrases", _("Phrase suggestions"), WordPhrases::TwoWords};
-        Option<bool> emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
-        Option<bool> yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
+        Option<bool>       phraseSuggestions{this, "PhraseSuggestions", _("Phrase suggestions"), true};
+        Option<bool>       emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
+        Option<bool>       yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
         // Off for new installs; the upgrade writes it on for those who had the keywords.
         Option<bool> emojiBuiltinWords{this, "EmojiBuiltinWords", _("Built-in keywords"), false};
         Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};

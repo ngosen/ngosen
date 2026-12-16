@@ -215,34 +215,6 @@ msgid "Phrase suggestions"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Keep a word as typed once put back"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Off"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Once"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Two times"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Three times"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "2 words"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "3 words (experimental)"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "Learn from what you type"
 msgstr ""
 
@@ -1550,13 +1522,6 @@ msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học,
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid ""
-"Words you type with marks are kept on this computer so guesses fit how you "
-"write, even while adding marks and fixing typos are off. Never in password "
-"fields, and never sent anywhere."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
 msgstr ""
 
@@ -2625,16 +2590,6 @@ msgstr ""
 msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
 msgstr ""
 
-#: settings-gui/core/catalog.py
-msgid ""
-"Also offers the word being typed with the words that often follow it, such as "
-"công ty for cong. With 3 words, a third word comes only when it is likely."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
-msgstr ""
-
 #: settings-gui/core/system_check.py
 msgid "GNOME tells Ngó Sen about mouse clicks"
 msgstr ""
@@ -3217,4 +3172,12 @@ msgstr ""
 
 #: settings-gui/ui_gtk/macros.py
 msgid "Bring or take your macros"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Words you type with marks are kept on this computer so guesses fit how you write, even while adding marks and fixing typos are off. A word you put back twice, with Backspace or Ctrl, is then typed as it was. Never in password fields, and never sent anywhere."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Also offers the word being typed with the word that often follows it, such as công ty for cong."
 msgstr ""

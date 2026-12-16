@@ -45,8 +45,8 @@ namespace ngosen {
     // Returns whether `settings` changed.
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved);
 
-    // KeepAfter choices since removed take the highest left. Returns whether `settings` changed.
-    bool moveRemovedKeepAfter(fcitx::RawConfig& settings);
+    // The old choice of phrase length sets the phrase switch, unless the switch is written too.
+    void keepPhrasesOff(fcitx::RawConfig& settings);
 
     // A saved start-of-text switch turns Auto capitalize on, which now covers it.
     void mergeCapitalizeStart(fcitx::RawConfig& settings);

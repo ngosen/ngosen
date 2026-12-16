@@ -377,24 +377,6 @@
     {}
    ],
    [
-    "KeepAfter",
-    "Enum",
-    "Keep a word as typed once put back",
-    "Two times",
-    {
-     "EnumI18n": {
-      "0": "Once",
-      "1": "Two times",
-      "2": "Three times"
-     },
-     "Enum": {
-      "0": "Once",
-      "1": "Two times",
-      "2": "Three times"
-     }
-    }
-   ],
-   [
     "RawWordAfterSlash",
     "Boolean",
     "Type a word that starts with / as is",
@@ -402,22 +384,11 @@
     {}
    ],
    [
-    "WordPhrases",
-    "Enum",
+    "PhraseSuggestions",
+    "Boolean",
     "Phrase suggestions",
-    "2 words",
-    {
-     "EnumI18n": {
-      "0": "Off",
-      "1": "2 words",
-      "2": "3 words (experimental)"
-     },
-     "Enum": {
-      "0": "Off",
-      "1": "2 words",
-      "2": "3 words (experimental)"
-     }
-    }
+    "True",
+    {}
    ],
    [
     "EmojiSuggestions",

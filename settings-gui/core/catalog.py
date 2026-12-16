@@ -77,8 +77,8 @@ SETTINGS_MAP = {
     SettingsCategory.GUESSING: {
         N_("Adding marks"): ["GuessDiacritics", "GuessSayings"],
         N_("Fixing typos"): ["FixTypos", "GuessInTerminals"],
-        LEARNING_GROUP: ["LearnDiacritics", "KeepAfter"],
-        SUGGESTIONS_GROUP: ["WordPhrases"],
+        LEARNING_GROUP: ["LearnDiacritics"],
+        SUGGESTIONS_GROUP: ["PhraseSuggestions"],
         # Not in DEPENDS: it works with guessing off.
         N_("Cứu dấu"): ["RetoneSelection"],
     },
@@ -232,17 +232,14 @@ HINTS = {
         " and Word suggestions still offer the rest of a line typed with marks. Uses about 8 MB"
         " more memory, which stays taken until Ngó Sen restarts even after you turn this off."
     ),
-    "KeepAfter": N_(
-        "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
-    ),
-    "WordPhrases": N_(
-        "Also offers the word being typed with the words that often follow it, such as công ty"
-        " for cong. With 3 words, a third word comes only when it is likely."
+    "PhraseSuggestions": N_(
+        "Also offers the word being typed with the word that often follows it, such as công ty"
+        " for cong."
     ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write, even"
-        " while adding marks and fixing typos are off. Never in password fields, and never sent"
-        " anywhere."
+        " while adding marks and fixing typos are off. A word you put back twice, with Backspace"
+        " or Ctrl, is then typed as it was. Never in password fields, and never sent anywhere."
     ),
     "RawWordAfterSlash": N_(
         "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
@@ -337,8 +334,7 @@ DEPENDS = {
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
-    "KeepAfter": ("LearnDiacritics", "True"),
-    "WordPhrases": ("GuessDiacritics", "True"),
+    "PhraseSuggestions": ("GuessDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),
@@ -360,7 +356,7 @@ DEPENDS = {
 ALSO_DEPENDS = {
     "GuessInTerminals": [("FixTypos", "True")],
     "GuessSayings": [("FixTypos", "True"), ("LearnDiacritics", "True")],
-    "WordPhrases": [("FixTypos", "True"), ("LearnDiacritics", "True")],
+    "PhraseSuggestions": [("FixTypos", "True"), ("LearnDiacritics", "True")],
 }
 
 # A second value that also makes a setting count, next to the one in DEPENDS.

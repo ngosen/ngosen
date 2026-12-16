@@ -308,14 +308,6 @@ namespace fcitx {
             return program.empty() || program == "wayland" || program == "x11" || program == "gnome-shell";
         }
 
-        int phraseWords(WordPhrases phrases) {
-            switch (phrases) {
-                case WordPhrases::TwoWords: return 2;
-                case WordPhrases::ThreeWords: return 3;
-                default: return 0;
-            }
-        }
-
         std::string contextRuleName(InputContext* ic) {
             std::ostringstream oss;
             oss << "ctx_" << static_cast<const void*>(ic);
@@ -978,7 +970,7 @@ namespace fcitx {
     void NgoSenEngine::setConfig(const RawConfig& config) {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
-        ngosen::moveRemovedKeepAfter(migrated);
+        ngosen::keepPhrasesOff(migrated);
         ngosen::mergeCapitalizeStart(migrated);
         // A settings window that read the marks before a notice went out writes the old ones back.
         const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
@@ -1027,8 +1019,7 @@ namespace fcitx {
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.guessSayings                   = config_.guessSayings.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
-        o.keepAfter                      = static_cast<int>(config_.keepAfter.value());
-        o.phraseWords                    = phraseWords(config_.wordPhrases.value());
+        o.phraseWords                    = config_.phraseSuggestions.value() ? 2 : 0;
         o.emojiSuggestions               = config_.emojiSuggestions.value();
         o.yahooEmoticons                 = config_.yahooEmoticons.value();
         o.englishEmojiKeywords           = config_.englishEmojiKeywords.value();

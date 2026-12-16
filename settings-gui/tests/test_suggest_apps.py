@@ -6,14 +6,13 @@ import unittest
 # isort: off
 from support import FakeDBusHandler, app, shown
 from qtpy.QtCore import QPoint
+from qtpy.QtWidgets import QCheckBox, QLabel
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import DynamicSettingsPage
 
 from core.suggest_apps import toggle_hint
 
 # isort: on
-
-PHRASES = ["Off", "2 words", "3 words (experimental)"]
 
 
 class SuggestHintTest(unittest.TestCase):
@@ -53,32 +52,37 @@ class GuessingPageTest(unittest.TestCase):
         window = NgoSenSettingsWindow(dbus_handler=fake)
         self.addCleanup(window.close)
         window._build_all_pages()
-        combo = next(
-            p.control_for("WordPhrases")
+        switch = next(
+            p.control_for("PhraseSuggestions")
             for p in window._pages
-            if isinstance(p, DynamicSettingsPage) and p.control_for("WordPhrases")
+            if isinstance(p, DynamicSettingsPage) and p.control_for("PhraseSuggestions")
         )
-        self.assertEqual(combo.currentData(), "2 words")
-        self.assertEqual([combo.itemData(i) for i in range(combo.count())], PHRASES)
-        combo.setCurrentIndex(0)
+        self.assertIsInstance(switch, QCheckBox)
+        self.assertTrue(switch.isChecked())
+        switch.click()
         window.save_pending()
-        self.assertEqual(fake.values["WordPhrases"], "Off")
+        self.assertEqual(fake.values["PhraseSuggestions"], "False")
 
     def test_phrase_suggestions_need_guessing_fixing_or_learning(self):
         off = {"GuessDiacritics": "False", "FixTypos": "False"}
         self.open(FakeDBusHandler({**off, "LearnDiacritics": "False"}))
-        self.assertFalse(shown(self.page.control_for("WordPhrases")))
+        self.assertFalse(shown(self.page.control_for("PhraseSuggestions")))
         self.open(FakeDBusHandler({**off, "LearnDiacritics": "True"}))
-        self.assertTrue(shown(self.page.control_for("WordPhrases")))
+        self.assertTrue(shown(self.page.control_for("PhraseSuggestions")))
         self.open(FakeDBusHandler({"GuessDiacritics": "False", "FixTypos": "True"}))
-        self.assertTrue(shown(self.page.control_for("WordPhrases")))
+        self.assertTrue(shown(self.page.control_for("PhraseSuggestions")))
+
+    def test_the_group_is_named_once(self):
+        self.open(FakeDBusHandler({"GuessDiacritics": "True"}))
+        names = [label.text() for label in self.page.findChildren(QLabel)]
+        self.assertEqual(names.count("Word suggestions:"), 1)
 
     def test_the_apps_are_listed_under_phrases_and_learned_under_learning(self):
         self.open(FakeDBusHandler({"GuessDiacritics": "True"}))
         shown = [
-            self.page.control_for("KeepAfter"),
+            self.page.control_for("LearnDiacritics"),
             self.page._view_button,
-            self.page.control_for("WordPhrases"),
+            self.page.control_for("PhraseSuggestions"),
             self.page._suggest,
         ]
         tops = [widget.mapTo(self.page, QPoint(0, 0)).y() for widget in shown]

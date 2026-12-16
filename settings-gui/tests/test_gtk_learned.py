@@ -62,7 +62,7 @@ class GtkLearnedTest(unittest.TestCase):
         self.assertEqual(self.page.learned_row.get_subtitle(), "Phrases learned: 4.")
 
     def test_the_chosen_choice_is_shown_whole(self):
-        row = self.page.rows["KeepAfter"]
+        row = self.window.emoji.rows["EmojiOfferAt"]
 
         def shown(widget):
             # Labels on the row itself; the list it opens has its own.
@@ -75,7 +75,7 @@ class GtkLearnedTest(unittest.TestCase):
                 child = child.get_next_sibling()
             return labels
 
-        for index, name in enumerate(("Once", "Two times", "Three times")):
+        for index, name in enumerate(("After each word", "At the end of a sentence")):
             row.set_selected(index)
             _settle()
             labels = [label for label in shown(row) if label.get_label() == name]

@@ -21,6 +21,7 @@ from core.catalog import (
     MODE_KEY_TO_INTERNAL_NAME,
     MODE_SHORTCUT_KEYS,
     MODE_SHORTCUT_TO_VISIBILITY,
+    MODE_SWITCHES,
     MODE_SWITCHING,
     PAGE_TITLES,
     SETTINGS_MAP,
@@ -31,6 +32,7 @@ from core.catalog import (
     TRAY_KEYS,
     TRAY_MENU,
     TYPING_EXAMPLES,
+    TYPING_STYLES,
     SettingsCategory,
     menu_entry_count,
     mode_order,
@@ -242,45 +244,6 @@ class TipLine(QToolButton):
         # elidedText rounds differently from horizontalAdvance, so it can cut a tip that fits exactly.
         fits = metrics.horizontalAdvance(self._text) <= room
         self.setText(self._text if fits else metrics.elidedText(self._text, Qt.ElideRight, room))
-
-
-class ModeList(QListWidget):
-    """The mode menu order; a mode is dropped only among its own group, as the engine lists them."""
-
-    def dragMoveEvent(self, event):
-        super().dragMoveEvent(event)
-        if not self.drop_allowed(_event_point(event)):
-            event.ignore()
-
-    def dropEvent(self, event):
-        if not self.drop_allowed(_event_point(event)):
-            event.ignore()
-            return
-        super().dropEvent(event)
-
-    def drop_allowed(self, point):
-        moved = self.currentItem()
-        if moved is None:
-            return False
-        # Rows take no drop onto themselves, so a drop lands above or below the row's middle.
-        target = self.itemAt(point)
-        row = self.count()
-        if target is not None:
-            row = self.row(target) + (point.y() >= self.visualItemRect(target).center().y())
-        order = [self.item(i).data(Qt.UserRole) for i in range(self.count())]
-        return self.keeps_groups(order, moved.data(Qt.UserRole), row)
-
-    @staticmethod
-    def keeps_groups(order, moved, row):
-        """Whether moving `moved` in front of the row at `row` keeps each group together."""
-        moved_to = row - (row > order.index(moved))
-        rest = [name for name in order if name != moved]
-        rest.insert(moved_to, moved)
-        return mode_order(",".join(rest)) == rest
-
-
-def _event_point(event):
-    return event.position().toPoint() if hasattr(event, "position") else event.pos()
 
 
 class CardWidget(QFrame):
@@ -1322,13 +1285,22 @@ class DynamicSettingsPage(QWidget):
         warning.setPalette(palette)
 
     def _render_mode_list(self, label):
-        from qtpy.QtWidgets import QListWidgetItem
-
         card = CardWidget()
         card.main_layout.setContentsMargins(0, 0, 0, 0)
         card.content_layout.setSpacing(4)
+        # The addon renames old mode names before it hands the config out.
+        order = mode_order(self.current_values.get("ModeOrder", ""))
+        # Each group has a list of its own, so a row cannot be dropped among the other group.
+        for names in (TYPING_STYLES, MODE_SWITCHES):
+            list_widget = self._mode_list([name for name in order if name in names])
+            card.content_layout.addWidget(list_widget)
+        self._mode_list_hints(card, label)
 
-        list_widget = ModeList()
+    def _mode_list(self, names):
+        from qtpy.QtWidgets import QListWidgetItem
+
+        list_widget = QListWidget()
+        list_widget.setObjectName("ModeList")
         list_widget.setDragDropMode(QAbstractItemView.InternalMove)
         list_widget.setResizeMode(QListWidget.Adjust)
         list_widget.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -1338,13 +1310,10 @@ class DynamicSettingsPage(QWidget):
         list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         list_widget.viewport().setAutoFillBackground(False)
 
-        # The addon renames old mode names before it hands the config out.
-        order = mode_order(self.current_values.get("ModeOrder", ""))
-
         # Map internal name back to shortcut key
         internal_to_key = {v: k for k, v in MODE_KEY_TO_INTERNAL_NAME.items()}
 
-        for name in order:
+        for name in names:
             key = internal_to_key.get(name)
             if not key:
                 continue
@@ -1385,14 +1354,14 @@ class DynamicSettingsPage(QWidget):
 
             # Store internal name in the item's data for reordering
             list_item.setData(Qt.UserRole, name)
-            list_item.setFlags(list_item.flags() & ~Qt.ItemIsDropEnabled)
 
         self._fit_mode_rows(list_widget)
         list_widget.viewport().installEventFilter(self)
         self.list_widgets.append(list_widget)
-        list_widget.model().rowsMoved.connect(lambda *args: self._update_mode_order(list_widget))
+        list_widget.model().rowsMoved.connect(lambda *args: self._update_mode_order())
+        return list_widget
 
-        card.content_layout.addWidget(list_widget)
+    def _mode_list_hints(self, card, label):
         instructions = QLabel(
             _(
                 "Drag the handle on the left to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
@@ -1422,13 +1391,10 @@ class DynamicSettingsPage(QWidget):
             total_height += height
         list_widget.setFixedHeight(total_height + 2 * list_widget.frameWidth())
 
-    def _update_mode_order(self, list_widget):
-        new_order = []
-        for i in range(list_widget.count()):
-            item = list_widget.item(i)
-            new_order.append(item.data(Qt.UserRole))
-
-        self.update_config("ModeOrder", ",".join(new_order))
+    def _update_mode_order(self):
+        lists = self.findChildren(QListWidget, "ModeList")
+        shown = [lw.item(i).data(Qt.UserRole) for lw in lists for i in range(lw.count())]
+        self.update_config("ModeOrder", ",".join(mode_order(",".join(shown))))
 
     def _validate_mode_shortcuts(self):
         """Check for duplicate shortcuts among enabled modes."""

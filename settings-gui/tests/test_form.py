@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
-from qtpy.QtCore import QEvent, QPoint, Qt
+from qtpy.QtCore import QEvent, QModelIndex, Qt
 from qtpy.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -28,7 +28,6 @@ from ui.pages.dynamic_settings import (
     NARROW_WIDTH,
     SETTINGS_MAP,
     DynamicSettingsPage,
-    ModeList,
     SettingsCategory,
 )
 
@@ -195,9 +194,11 @@ class ShortcutsPageTest(unittest.TestCase):
         page.show()
         for _ in range(3):
             app.processEvents()
-        view = page.findChild(QListWidget).viewport()
-        for button in page.findChildren(SingleKeyCaptureWidget):
-            self.assertLessEqual(button.mapTo(view, button.rect().bottomRight()).x(), view.width())
+        for modes in page.findChildren(QListWidget, "ModeList"):
+            view = modes.viewport()
+            for button in modes.findChildren(SingleKeyCaptureWidget):
+                corner = button.mapTo(view, button.rect().bottomRight())
+                self.assertLessEqual(corner.x(), view.width())
 
     def test_a_tall_window_keeps_the_hints_at_their_height(self):
         # A maximized window has room to spare, which went into the hints under the mode list.
@@ -208,7 +209,8 @@ class ShortcutsPageTest(unittest.TestCase):
         window.sidebar.setCurrentRow(keys[0])
         for _ in range(30):
             app.processEvents()
-        modes = [w for w in window.findChildren(QListWidget) if w.isVisible() and w.count() == 8]
+        modes = [w for w in window.findChildren(QListWidget, "ModeList") if w.isVisible()]
+        self.assertEqual(len(modes), 2)
         card = modes[0].parentWidget()
         for label in [x for x in card.findChildren(QLabel) if x.parentWidget() is card]:
             self.assertLessEqual(label.height(), label.heightForWidth(label.width()) + 4)
@@ -489,37 +491,25 @@ class HintTest(unittest.TestCase):
         shown = {label.text() for label in page.findChildren(QLabel)}
         self.assertIn(HINTS["ModeOrder"], shown)
 
-    def test_mode_list_shows_typing_styles_first(self):
-        handler = FakeDBusHandler(values={"ModeOrder": "Emoji,Sen,Vim,Off,Preedit"})
+    def mode_lists(self, values=None):
+        handler = FakeDBusHandler(values=values)
         page = DynamicSettingsPage(handler, category=SettingsCategory.SHORTCUTS)
-        (modes,) = page.findChildren(ModeList)
-        shown = [modes.item(i).data(Qt.UserRole) for i in range(modes.count())]
+        return handler, page, page.findChildren(QListWidget, "ModeList")
+
+    def test_each_mode_group_has_its_own_list(self):
+        _handler, _page, lists = self.mode_lists({"ModeOrder": "Emoji,Sen,Vim,Off,Preedit"})
+        shown = [[lw.item(i).data(Qt.UserRole) for i in range(lw.count())] for lw in lists]
         self.assertEqual(
-            shown, ["Sen", "Off", "Preedit", "Emoji", "Vim", "Suggest", "Teencode", "Latex"]
+            shown, [["Sen", "Off", "Preedit"], ["Emoji", "Vim", "Suggest", "Teencode", "Latex"]]
         )
 
-    def test_a_mode_drops_only_in_its_group(self):
-        order = ["Sen", "Preedit", "Off", "Emoji", "Suggest", "Teencode", "Vim", "Latex"]
-        # A row lands in front of the row at that place, so 3 is between Off and Emoji.
-        self.assertTrue(ModeList.keeps_groups(order, "Sen", 3))
-        self.assertTrue(ModeList.keeps_groups(order, "Latex", 3))
-        self.assertTrue(ModeList.keeps_groups(order, "Off", 0))
-        self.assertFalse(ModeList.keeps_groups(order, "Sen", 4))
-        self.assertFalse(ModeList.keeps_groups(order, "Emoji", 2))
-        self.assertFalse(ModeList.keeps_groups(order, "Vim", 2))
-
-    def test_a_drop_at_the_group_edge_is_allowed(self):
-        handler = FakeDBusHandler()
-        page = DynamicSettingsPage(handler, category=SettingsCategory.SHORTCUTS)
-        (modes,) = page.findChildren(ModeList)
-        page.show()
-        app.processEvents()
-        emoji = modes.visualItemRect(modes.item(3))
-        # Just inside the top edge of Emoji: Sen goes after Off.
-        modes.setCurrentRow(0)
-        self.assertTrue(modes.drop_allowed(QPoint(emoji.center().x(), emoji.top() + 2)))
-        # Just inside the bottom edge of Emoji: Sen would go among the switches.
-        self.assertFalse(modes.drop_allowed(QPoint(emoji.center().x(), emoji.bottom() - 2)))
+    def test_moving_a_switch_saves_both_lists(self):
+        handler, page, (styles, switches) = self.mode_lists()
+        self.assertTrue(switches.model().moveRow(QModelIndex(), 4, QModelIndex(), 0))
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            handler.values["ModeOrder"], "Sen,Preedit,Off,Latex,Emoji,Suggest,Teencode,Vim"
+        )
 
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

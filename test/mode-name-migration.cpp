@@ -121,6 +121,15 @@ int main() {
         fcitx::NgoSenEngine upgradedEngine(&upgraded.instance);
         check("a saved former default loads with Off among the typing styles", *upgradedEngine.config().modeOrder == "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex");
     }
+    {
+        std::ofstream file(confFile, std::ios::trunc);
+        file << "ModeOrder=Preedit,UinputSurrText,Off\n";
+    }
+    {
+        TestInstance        upgraded;
+        fcitx::NgoSenEngine upgradedEngine(&upgraded.instance);
+        check("a saved UinputSurrText loads as Sen in place", *upgradedEngine.config().modeOrder == "Preedit,Sen,Off,Emoji,Suggest,Teencode,Vim,Latex");
+    }
 
     // The macro skip key became the lock key; its old default, Disabled, becomes the new default.
     for (const auto& [skip, want] : {std::pair{"Disabled", fcitx::LockWordModifier::Ctrl}, {"Shift", fcitx::LockWordModifier::Shift}, {"Alt", fcitx::LockWordModifier::Alt}}) {

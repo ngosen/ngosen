@@ -4447,6 +4447,44 @@ namespace {
             check(taken == c.reopens && host->deletes().size() == (c.reopens ? 1U : 0U),
                   "preedit reopen: through GNOME Shell on a report of \"" + c.reported + "\" after \"" + c.keys + "\"", host->preedit());
         }
+        for (const bool reportsFirst : {false, true}) {
+            // Firefox stays silent after a commit until asked, so the copy would predate the word at Backspace.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "gnome-shell"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding("a ", 2, 2);
+            state.surroundingUpdated();
+            for (const char k : std::string("go "))
+                press(state, static_cast<uint32_t>(k));
+            if (reportsFirst) {
+                host->setSurrounding("a go ", 5, 5);
+                state.surroundingUpdated();
+            }
+            loop.pump(100);
+            const bool asked = join(host->commits()) == "['go ']['']";
+            check(asked != reportsFirst, std::string("preedit reopen: asks for a report after the word ") + (reportsFirst ? "only while the field is silent" : "it may reopen"),
+                  join(host->commits()));
+            host->setSurrounding("a go ", 5, 5);
+            state.surroundingUpdated();
+            const bool taken = press(state, ngosen::key::BackSpace);
+            check(taken && host->preedit() == "go", "preedit reopen: Backspace reopens the word once the field reported it", host->preedit());
+        }
+        {
+            // A word begun before the request would lose its preedit to the empty commit.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "gnome-shell"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding("a ", 2, 2);
+            state.surroundingUpdated();
+            for (const char k : std::string("go x"))
+                press(state, static_cast<uint32_t>(k));
+            loop.pump(100);
+            check(join(host->commits()) == "['go ']", "preedit reopen: no report asked once the next word started", join(host->commits()));
+        }
         const auto notReopened = [](const Field& field, const std::string& keys, const std::string& reported, const std::string& what, const std::string& charset,
                                     unsigned int anchor = ~0U) {
             FakeLoop      loop;

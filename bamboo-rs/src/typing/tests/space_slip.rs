@@ -165,6 +165,66 @@ fn backspace_right_after_the_key_goes_back_puts_both_back() {
     assert_eq!(text, "truowc sddi ");
 }
 
+/// Types `truowc s`, which moves the `s` back at once, and puts it back with Backspace.
+fn put_s_back(t: &mut Typing) -> String {
+    let mut text = String::new();
+    type_all(t, &mut text, "truowc s");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    text.truncate(text.len() - old.len());
+    text + &new
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_stays_under_wide_fixing() {
+    let dir = TempDir::new("slip-undo-now-wide");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+    // Backspace has no fix to take back.
+    assert_eq!(t.undo_fix(), None);
+    // The next word is fixed again.
+    type_all(&mut t, &mut text, "phmi ");
+    assert_eq!(text, "truowc sddi phim ");
+    type_all(&mut t, &mut text, "sddi ");
+    assert_eq!(text, "truowc sddi phim đi ");
+    // A front end that replays the keys left to Backspace one rebuilds the word they start.
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddix");
+    t.rebuild("");
+    type_all(&mut t, &mut text, "sddi ");
+    assert_eq!(text, "truowc sddi ");
+    // A word that marks itself keeps them, and the words after it read it as typed.
+    let mut t = fixing(&store);
+    t.set_guessing(super::store::marking());
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "oos may ");
+    assert_eq!(text, "truowc số may ");
+}
+
+#[test]
+fn a_correction_learned_leaves_a_word_started_by_a_key_put_back() {
+    let dir = TempDir::new("slip-undo-correction");
+    let store = super::corrections::learning(&dir);
+    let mut t = super::corrections::correcting(&store);
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    for _ in 0..2 {
+        super::corrections::type_over(&mut t, "sddi", "ddi");
+    }
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "sddi ");
+    assert_eq!(text, "đi ");
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+}
+
 /// A field whose front end applies a change only with a commit, as the Linux addon until it
 /// moves keys at once.
 fn moving_as_words_end(store: &Store) -> Typing {

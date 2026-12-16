@@ -33,6 +33,8 @@ pub(crate) struct SpaceSlip {
     /// The key typed after the Space that went back to the word before at once, which may still
     /// start the word typed now, with the keys of that word before it.
     taken: Option<(char, String)>,
+    /// The key Backspace put back after it moved at once: the word it starts stays as typed.
+    key_put_back: Option<char>,
 }
 
 #[derive(Clone)]
@@ -117,6 +119,7 @@ impl BambooEngine {
             kept: false,
         });
         self.space_slip.taken = None;
+        self.space_slip.key_put_back = None;
     }
 
     /// The keys typed next no longer go on from the last commit.
@@ -134,6 +137,24 @@ impl BambooEngine {
         self.space_slip.change = None;
         self.space_slip.undo = None;
         self.space_slip.taken = None;
+        self.space_slip.key_put_back = None;
+    }
+
+    /// Whether the word typed now starts with the key Backspace put back after it moved at once.
+    pub(super) fn starts_with_key_put_back(&self) -> bool {
+        let keys = self.raw_text();
+        (self.space_slip.key_put_back).is_some_and(|key| {
+            keys.chars()
+                .next()
+                .is_some_and(|c| c.eq_ignore_ascii_case(&key))
+        })
+    }
+
+    /// Keeps the key put back while the word it starts is rebuilt.
+    pub(super) fn forget_slips_but_key_put_back(&mut self) {
+        let key = self.space_slip.key_put_back.take();
+        self.forget_slips();
+        self.space_slip.key_put_back = key;
     }
 
     /// A macro of the user's own or a chat abbreviation may begin with `key`, which waits for
@@ -690,6 +711,7 @@ impl BambooEngine {
             back.process_key_event(undo.key, undo.state);
         }
         back.space_slip.busy = false;
+        back.space_slip.key_put_back = undo.at_once.then(|| key_char(undo.key));
         // Guesses from here on would change the words put back.
         if let Some(d) = back.diacritics_mut() {
             d.drop_run();

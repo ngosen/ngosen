@@ -432,6 +432,13 @@ namespace {
         check(text == "hieeu rooi ", "Wide fixing: a word that only lacks its tone stays", text);
     }
 
+    // Backspace right after a key moved at once puts it back, and the word it starts stays as typed.
+    void testPutBackWordStaysUnderWideFixing() {
+        const Field editor = makeField("wayland", true);
+        std::string text   = typeGuessingInApp(editor, ngosen::Mode::Sen, "truowc s\bddi ", {.guess = false, .fix = true, .wide = true, .shippedTable = true});
+        check(text == "truowc sddi ", "Wide fixing: a word begun by a key put back stays as typed", text);
+    }
+
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
         std::string text    = typeGuessing(reports, "toi go phim ");
@@ -8736,6 +8743,7 @@ int main() {
     testCapitalizeStartOfText();
     testDiacriticGuess();
     testWideFixingLeavesToneless();
+    testPutBackWordStaysUnderWideFixing();
     testToneKeySlipFollowsFixing();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

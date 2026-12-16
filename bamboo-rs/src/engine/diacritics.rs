@@ -701,6 +701,10 @@ pub struct Diacritics {
     toneless: Vec<(usize, String)>,
     /// What the keys of the next word pushed compose, when it has no tone.
     next_toneless: Option<String>,
+    /// Where in `typed` the words to leave as typed are: begun by a key Backspace put back.
+    left_typed: Vec<usize>,
+    /// The next word pushed is left as typed.
+    leave_next_typed: bool,
     /// How many words of the run came before the last commit's: their own end is past, so no
     /// change gives them marks.
     own_ends: usize,
@@ -1017,6 +1021,29 @@ pub(crate) fn keys_type_marks(keys: &str, rule_keys: &[char], tone_keys: &[char]
     })
 }
 
+/// `change` with the words `keep` names left as they are.
+fn keeping(change: Change, keep: impl Fn(usize) -> bool) -> Option<Change> {
+    let Change {
+        first,
+        old,
+        mut new,
+    } = change;
+    for (k, (old, new)) in old.iter().zip(&mut new).enumerate() {
+        if keep(first + k) {
+            new.clone_from(old);
+        }
+    }
+    let same = |(old, new): &(&String, &String)| old == new;
+    let head = old.iter().zip(&new).take_while(same).count();
+    let tail = old.iter().zip(&new).rev().take_while(same).count();
+    let end = old.len().checked_sub(tail).filter(|&end| end > head)?;
+    Some(Change {
+        first: first + head,
+        old: old[head..end].to_vec(),
+        new: new[head..end].to_vec(),
+    })
+}
+
 /// Whether `new` only adds a tone to word `k`, whose keys composed a syllable with none.
 fn adds_only_a_tone(toneless: &[(usize, String)], k: usize, new: &str) -> bool {
     (toneless.iter())
@@ -1112,6 +1139,8 @@ impl Diacritics {
             typed_marks: Vec::new(),
             toneless: Vec::new(),
             next_toneless: None,
+            left_typed: Vec::new(),
+            leave_next_typed: false,
             own_ends: 0,
             rule_keys: Vec::new(),
             tone_keys: Vec::new(),
@@ -1261,6 +1290,11 @@ impl Diacritics {
     /// that, as no tone was typed (`hieeu` stays, not hiệu).
     pub(crate) fn set_typed_toneless(&mut self, composed: Option<String>) {
         self.next_toneless = composed;
+    }
+
+    /// Whether the word about to be committed is left as typed: no fix or guess changes it.
+    pub(crate) fn set_leaving_next_typed(&mut self, leave: bool) {
+        self.leave_next_typed = leave;
     }
 
     /// The words keys beside the next word's would have typed where their touches did not reach.
@@ -1526,6 +1560,7 @@ impl Diacritics {
         self.plain.retain(|&k| k < self.typed.len());
         self.typed_marks.retain(|&k| k < self.typed.len());
         self.toneless.retain(|&(k, _)| k < self.typed.len());
+        self.left_typed.retain(|&k| k < self.typed.len());
         self.own_ends = self.own_ends.min(self.typed.len());
         self.words -= 1;
         self.field.pop();
@@ -1833,9 +1868,10 @@ impl Diacritics {
             })
     }
 
-    /// Whether the fix of word `k` only added a tone and so never reached the field.
+    /// Whether the fix of word `k` was held back, as it only added a tone or the word is left as
+    /// typed, and so never reached the field.
     fn fix_held_back(&self, k: usize) -> bool {
-        (self.toneless.iter()).any(|(at, _)| *at == k)
+        ((self.toneless.iter()).any(|(at, _)| *at == k) || self.left_typed.contains(&k))
             && (self.run.as_ref()).is_some_and(|run| run.shown().get(k) == self.typed.get(k))
     }
 
@@ -2455,6 +2491,9 @@ impl Diacritics {
             }
             change = change.and_then(|c| unmarked_first(c, typed));
         }
+        if !self.left_typed.is_empty() {
+            change = change.and_then(|c| keeping(c, |k| self.left_typed.contains(&k)));
+        }
         let marked = |k| self.typed_marks.contains(&k);
         if !self.adds_marks {
             let lacks_tone = |k, new: &str| adds_only_a_tone(&self.toneless, k, new);
@@ -2519,6 +2558,7 @@ impl Diacritics {
             self.typed.clear();
             self.typed_marks.clear();
             self.toneless.clear();
+            self.left_typed.clear();
             self.own_ends = 0;
             self.undone.clear();
             self.held.clear();
@@ -2692,6 +2732,9 @@ impl Diacritics {
             && !near_marks
         {
             self.toneless.push((self.typed.len(), composed));
+        }
+        if std::mem::take(&mut self.leave_next_typed) {
+            self.left_typed.push(self.typed.len());
         }
         if self.unsure_next > 0 {
             self.unsure_next -= 1;
@@ -2868,6 +2911,7 @@ impl Diacritics {
         self.typed.clear();
         self.typed_marks.clear();
         self.toneless.clear();
+        self.left_typed.clear();
         self.own_ends = 0;
         self.undone.clear();
         self.held.clear();

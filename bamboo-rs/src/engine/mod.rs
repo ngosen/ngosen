@@ -1476,14 +1476,16 @@ impl BambooEngine {
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
-        let correction = (key == ' ')
+        // A word begun by a key put back stays as typed.
+        let fixes = key == ' ' && !self.starts_with_key_put_back();
+        let correction = fixes
             .then(|| {
                 (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
             })
             .flatten()
             .map(|text| (text, Expansion::Correction));
         let slip = || {
-            (key == ' ')
+            fixes
                 .then(|| self.shell_fix(old_text))
                 .flatten()
                 .map(|text| (text, Expansion::Slip))
@@ -1673,6 +1675,7 @@ impl BambooEngine {
         let correction = std::mem::take(&mut self.commits_correction);
         let kept = self.taken_back.take();
         let slip_keys = self.raw_text();
+        let put_back = self.starts_with_key_put_back();
         let keys_typed = typed
             && !written
             && !picked
@@ -1762,6 +1765,7 @@ impl BambooEngine {
                     .then(|| self.composed_toneless())
                     .flatten(),
             );
+            d.set_leaving_next_typed(typed && !written && !picked && put_back);
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
@@ -2909,7 +2913,8 @@ impl BambooEngine {
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {
-        self.forget_slips();
+        // Backspace may replay the keys of a word begun by a key put back.
+        self.forget_slips_but_key_put_back();
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
         if self.taken_back.as_deref() != Some(text) {

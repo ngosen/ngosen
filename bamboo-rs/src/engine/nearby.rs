@@ -838,10 +838,10 @@ impl BambooEngine {
         self.words_of(near)
     }
 
-    /// `keys` typed with the key at `swapped` changed, unless a key after it changes or takes away a
-    /// letter or mark already shown: in `bowfow` o turns ơ into ô and w turns it back, so bờ would
-    /// lose keys. Whether such a key fixes a mark or starts a letter (`taamtw` is tâm tư) the keys
-    /// cannot tell, so only keys that add letters or mark a bare one are taken.
+    /// `keys` typed with the key at `swapped` changed, unless a key after it adds no letter or changes
+    /// one already shown: in `bowfow` o turns ơ into ô and w turns it back, so bờ would lose keys.
+    /// Whether a key that only marks fixes a mark or starts a letter (`ddovo` is đo vo, `ddaeta` is
+    /// đất) the keys cannot tell. A letter it adds may mark one before it, as n horns the u of huớ.
     fn typed_keeping_keys(&self, keys: Vec<char>, swapped: usize) -> Option<Engine> {
         let shape = |e: &Engine| -> Vec<char> {
             crate::text::without_tones(&e.get_processed_str(OutputOptions::NONE))
@@ -855,7 +855,7 @@ impl BambooEngine {
             typed.process_key(later, Mode::Vietnamese);
             let after = shape(&typed);
             let plain = |c: char| without_diacritics(&c.to_string());
-            let adds_only = after.len() >= before.len()
+            let adds_only = after.len() > before.len()
                 && (before.iter().zip(&after)).all(|(&b, &a)| {
                     b == a || (plain(b) == b.to_string() && plain(a) == b.to_string())
                 });

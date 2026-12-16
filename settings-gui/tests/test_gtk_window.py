@@ -899,10 +899,17 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.assertEqual(
             self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Emoji,Suggest,Teencode,Vim,Latex"
         )
-        self.page.move("Sen", "Emoji")
+        self.assertTrue(self.page.move("Emoji", "Teencode"))
         self.assertEqual(
-            self.dbus.values["ModeOrder"], "Off,Preedit,Emoji,Sen,Suggest,Teencode,Vim,Latex"
+            self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Suggest,Teencode,Emoji,Vim,Latex"
         )
+
+    def test_a_mode_stays_in_its_group(self):
+        # The engine lists typing styles before the switches, whatever order is saved.
+        before = self.dbus.values.get("ModeOrder")
+        self.assertFalse(self.page.move("Sen", "Emoji"))
+        self.assertFalse(self.page.move("Vim", "Off"))
+        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
 
     def test_show_page_opens_the_shortcuts_tab(self):
         self.window.show_page("keymap")
@@ -1230,7 +1237,7 @@ class GtkLocksTest(unittest.TestCase):
 
     def test_a_locked_mode_stays_locked_after_reordering(self):
         w = self.window({"ShowModeEmoji": "False"})
-        self.assertTrue(w.shortcuts.move("Emoji", "Sen"))
+        self.assertTrue(w.shortcuts.move("Emoji", "Vim"))
         self.assertFalse(w.shortcuts.mode_keys["ShortcutEmoji"].get_sensitive())
 
     def test_locks_follow_undo_and_the_defaults(self):

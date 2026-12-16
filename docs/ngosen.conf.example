@@ -244,7 +244,7 @@ ShortcutLatex=l
 EnableMacroInOffMode=False
 
 # Mode Order
-ModeOrder=Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex
+ModeOrder=Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex
 
 # Time Format ($TIME in macro)
 # Values: %H:%M | %H:%M:%S | %I:%M:%S %p | %I:%M %p | (empty)

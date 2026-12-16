@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
-from qtpy.QtCore import QEvent
+from qtpy.QtCore import QEvent, QModelIndex, Qt
 from qtpy.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -194,9 +194,11 @@ class ShortcutsPageTest(unittest.TestCase):
         page.show()
         for _ in range(3):
             app.processEvents()
-        view = page.findChild(QListWidget).viewport()
-        for button in page.findChildren(SingleKeyCaptureWidget):
-            self.assertLessEqual(button.mapTo(view, button.rect().bottomRight()).x(), view.width())
+        for modes in page.findChildren(QListWidget, "ModeList"):
+            view = modes.viewport()
+            for button in modes.findChildren(SingleKeyCaptureWidget):
+                corner = button.mapTo(view, button.rect().bottomRight())
+                self.assertLessEqual(corner.x(), view.width())
 
     def test_a_tall_window_keeps_the_hints_at_their_height(self):
         # A maximized window has room to spare, which went into the hints under the mode list.
@@ -207,7 +209,8 @@ class ShortcutsPageTest(unittest.TestCase):
         window.sidebar.setCurrentRow(keys[0])
         for _ in range(30):
             app.processEvents()
-        modes = [w for w in window.findChildren(QListWidget) if w.isVisible() and w.count() == 8]
+        modes = [w for w in window.findChildren(QListWidget, "ModeList") if w.isVisible()]
+        self.assertEqual(len(modes), 2)
         card = modes[0].parentWidget()
         for label in [x for x in card.findChildren(QLabel) if x.parentWidget() is card]:
             self.assertLessEqual(label.height(), label.heightForWidth(label.width()) + 4)
@@ -487,6 +490,38 @@ class HintTest(unittest.TestCase):
         page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.SHORTCUTS)
         shown = {label.text() for label in page.findChildren(QLabel)}
         self.assertIn(HINTS["ModeOrder"], shown)
+
+    def mode_lists(self, values=None):
+        handler = FakeDBusHandler(values=values)
+        page = DynamicSettingsPage(handler, category=SettingsCategory.SHORTCUTS)
+        return handler, page, page.findChildren(QListWidget, "ModeList")
+
+    def test_each_mode_group_has_its_own_list(self):
+        _handler, _page, lists = self.mode_lists({"ModeOrder": "Emoji,Sen,Vim,Off,Preedit"})
+        shown = [[lw.item(i).data(Qt.UserRole) for i in range(lw.count())] for lw in lists]
+        self.assertEqual(
+            shown, [["Sen", "Off", "Preedit"], ["Emoji", "Vim", "Suggest", "Teencode", "Latex"]]
+        )
+
+    def test_moving_a_switch_saves_both_lists(self):
+        handler, page, (styles, switches) = self.mode_lists()
+        self.assertTrue(switches.model().moveRow(QModelIndex(), 4, QModelIndex(), 0))
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            handler.values["ModeOrder"], "Sen,Preedit,Off,Latex,Emoji,Suggest,Teencode,Vim"
+        )
+
+    def test_a_move_right_after_a_reload_saves_the_new_lists(self):
+        handler, page, _lists = self.mode_lists()
+        handler.values["ModeOrder"] = "Preedit,Sen,Off,Vim,Emoji,Suggest,Teencode,Latex"
+        page.load_config()
+        # The old lists are only deleted once the event loop runs.
+        _styles, switches = page.list_widgets
+        self.assertTrue(switches.model().moveRow(QModelIndex(), 0, QModelIndex(), 5))
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            handler.values["ModeOrder"], "Preedit,Sen,Off,Emoji,Suggest,Teencode,Latex,Vim"
+        )
 
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

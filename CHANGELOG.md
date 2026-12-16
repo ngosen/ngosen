@@ -18,6 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Menu chế độ (mở bằng phím `` ` ``) nay luôn xếp ba chế độ gõ Sen, Preedit và OFF lên đầu, rồi mới đến các mục bật thêm theo từng app gồm Emoji, Gợi ý chữ, Teen code, Vim mode và Ký hiệu LaTeX. Trước đây OFF mặc định nằm giữa Teen code và Vim mode, nay đứng thứ ba, sau Sen và Preedit. Trong cửa sổ cài đặt (trang Phím, tab Phím tắt), chỉ kéo thả được trong cùng nhóm. Ngó Sen giữ nguyên mọi cài đặt, kể cả thứ tự đã chọn trong từng nhóm. (#1456)
 - Tuỳ chọn **Tự viết hoa đầu câu và đầu dòng** nay bật sẵn khi mới cài Ngó Sen. Ngó Sen viết hoa chữ đầu ô trống, chữ đầu sau Enter và chữ đầu sau dấu `.`, `!` hoặc `?` có dấu cách theo sau. Ai đang dùng Ngó Sen thì vẫn giữ thiết lập cũ (chưa từng bật thì vẫn tắt). Có thể tắt tạm bằng mục **Tự viết hoa** trong menu khay. (#1453)
 
 ### Sửa

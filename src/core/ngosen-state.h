@@ -1354,6 +1354,7 @@ namespace ngosen {
         static bool holdsOneMore(const LeftField& left, const Surrounding& s, const std::u32string& now);
         // Backspace right after a commit in Preedit: take the word back from the app as preedit.
         bool reopenWordInPreedit(ngosen::KeyPress& keyEvent);
+        void showReopenedWord(const std::string& word);
         bool rebuildable(const std::string& committed) const;
         // Apps erase a combining tone mark either alone or with its letter, so Sen mode types a
         // decomposed word precomposed and decomposes it once the word ends.

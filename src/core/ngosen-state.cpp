@@ -812,14 +812,22 @@ namespace ngosen {
         auto length = static_cast<int>(ngosen::utf8::length(committed));
         ngosen::utf8::eraseLastCodepoint(committed);
         // A field whose last report already held the word counted the preedit as text (LibreOffice), so the
-        // deletion would be applied to a copy that lacks the space and has the cursor elsewhere.
-        if (!reportedSinceCommit && endsBeforeCursor(s, committed, false))
+        // deletion would be applied to a copy that lacks the space and has the cursor before it.
+        const bool copyHoldsWord = !reportedSinceCommit && endsBeforeCursor(s, committed, false);
+        if (copyHoldsWord && (!dropped.empty() || !ngosen::keepsLastEditPerTurn(host_->field())))
             return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;
         if (word.empty())
             return false;
         if (dropped.empty())
             length = static_cast<int>(ngosen::utf8::length(word)) + 1;
+        // LibreOffice deletes from where that cursor stood back to its own, so the space goes with the word.
+        if (copyHoldsWord) {
+            keyEvent.accept();
+            deleteBeforeCursor(length - 1);
+            showReopenedWord(word);
+            return true;
+        }
         // GNOME Shell turns the deletion into bytes on the copy it was last sent, which may predate the word.
         // Firefox holds a space at the end as U+00A0 in the field as well as in its reports.
         const std::string reported = textBeforeCursor(s);
@@ -831,11 +839,15 @@ namespace ngosen {
             return false;
         keyEvent.accept();
         deleteBeforeCursor(length);
+        showReopenedWord(word);
+        return true;
+    }
+
+    void TypingState::showReopenedWord(const std::string& word) {
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         host_->showPreedit(preedit ? preedit.get() : "", false);
         host_->refreshPreedit();
-        return true;
     }
 
     void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit) {

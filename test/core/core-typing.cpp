@@ -4448,6 +4448,20 @@ namespace {
             check(taken && host->deletes().size() == 1 && host->deletes()[0] == std::make_pair(-length, static_cast<unsigned int>(length)) && host->preedit() == c.word,
                   "preedit reopen: through GNOME Shell on a copy that holds the preedit \"" + c.shown + "\"", host->preedit());
         }
+        {
+            // A silent field whose text before the word ends like the word never showed the preedit.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "gnome-shell"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding("ha", 2, 2);
+            state.surroundingUpdated();
+            for (const char k : std::string("ha "))
+                press(state, static_cast<uint32_t>(k));
+            const bool taken = press(state, ngosen::key::BackSpace);
+            check(!taken && host->deletes().empty(), "preedit reopen: not on a silent copy that only ends like the word", host->preedit());
+        }
         struct ShellCase {
             std::string reported;
             std::string keys;

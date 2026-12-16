@@ -232,6 +232,9 @@ namespace ngosen {
             (undoSpaceSlipInPreedit(keyEvent) || takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) ||
              reopenWordInPreedit(keyEvent)))
             return;
+        // Backspace reopening a word compares against this, so only a key that went on is a word's start.
+        if (startsWord)
+            wordStartReport_ = beforeKey;
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
             const std::string        shown   = preedit ? preedit.get() : "";
@@ -811,9 +814,9 @@ namespace ngosen {
         // Space split or shortened the word, so all of it goes back to what was typed.
         auto length = static_cast<int>(ngosen::utf8::length(committed));
         ngosen::utf8::eraseLastCodepoint(committed);
-        // A field whose last report already held the word counted the preedit as text (LibreOffice), so the
-        // deletion would be applied to a copy that lacks the space and has the cursor before it.
-        const bool copyHoldsWord = !reportedSinceCommit && endsBeforeCursor(s, committed, false);
+        // A field that reported while the word was in the preedit, and holds it, counted the preedit as text
+        // (LibreOffice), so the deletion would be applied to a copy that lacks the space and has the cursor before it.
+        const bool copyHoldsWord = !reportedSinceCommit && !(s == wordStartReport_) && endsBeforeCursor(s, committed, false);
         if (copyHoldsWord && (!dropped.empty() || !ngosen::keepsLastEditPerTurn(host_->field())))
             return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;

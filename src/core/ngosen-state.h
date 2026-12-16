@@ -224,6 +224,7 @@ namespace ngosen {
         std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
         uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
+        Surrounding              wordStartReport_;             ///< What the field reported before the preedit word's first key
         std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
         uint64_t                 lastWordAtFocusOutUs_    = 0; ///< lastWordAtUs_ at the same time

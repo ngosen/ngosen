@@ -323,6 +323,10 @@ fn chat_abbreviations_stay_where_they_do_not_expand() {
             ("ngta ", "ngta "),
             ("hnay ", "hnay "),
             ("khg ", "khg "),
+            ("onl ", "onl "),
+            ("ddh ", "đh "),
+            ("ktx ", "ktx "),
+            ("stk ", "stk "),
         ] {
             assert_eq!(
                 chat_typed(&store, fixing, false, "roi ", keys),

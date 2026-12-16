@@ -238,6 +238,9 @@ namespace ngosen {
             (undoSpaceSlipInPreedit(keyEvent) || takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) ||
              reopenWordInPreedit(keyEvent)))
             return;
+        // Backspace reopening a word compares against this, so only a key that went on is a word's start.
+        if (startsWord)
+            wordStartReport_ = beforeKey;
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
             const std::string        shown   = preedit ? preedit.get() : "";
@@ -271,8 +274,10 @@ namespace ngosen {
                 const std::string committed  = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
                 // A key the engine leaves to the app (Enter, Ctrl+A, Tab) acts after the word, so it is not the break to take back.
                 ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
-                if (engineTook && !keyEvent.hasModifier())
+                if (engineTook && !keyEvent.hasModifier()) {
                     rememberWord(committed, dropped.get());
+                    askReportForReopen();
+                }
                 if (ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier())
                     holdEnterAfterCommit(keyEvent);
             }
@@ -815,15 +820,23 @@ namespace ngosen {
         // Space split or shortened the word, so all of it goes back to what was typed.
         auto length = static_cast<int>(ngosen::utf8::length(committed));
         ngosen::utf8::eraseLastCodepoint(committed);
-        // A field whose last report already held the word counted the preedit as text (LibreOffice), so the
-        // deletion would be applied to a copy that lacks the space and has the cursor elsewhere.
-        if (!reportedSinceCommit && endsBeforeCursor(s, committed, false))
+        // A field that reported while the word was in the preedit, and holds it, counted the preedit as text
+        // (LibreOffice), so the deletion would be applied to a copy that lacks the space and has the cursor before it.
+        const bool copyHoldsWord = !reportedSinceCommit && !(s == wordStartReport_) && endsBeforeCursor(s, committed, false);
+        if (copyHoldsWord && (!dropped.empty() || !ngosen::keepsLastEditPerTurn(host_->field())))
             return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;
         if (word.empty())
             return false;
         if (dropped.empty())
             length = static_cast<int>(ngosen::utf8::length(word)) + 1;
+        // LibreOffice deletes from where that cursor stood back to its own, so the space goes with the word.
+        if (copyHoldsWord) {
+            keyEvent.accept();
+            deleteBeforeCursor(length - 1);
+            showReopenedWord(word);
+            return true;
+        }
         // GNOME Shell turns the deletion into bytes on the copy it was last sent, which may predate the word.
         // Firefox holds a space at the end as U+00A0 in the field as well as in its reports.
         const std::string reported = textBeforeCursor(s);
@@ -835,11 +848,15 @@ namespace ngosen {
             return false;
         keyEvent.accept();
         deleteBeforeCursor(length);
+        showReopenedWord(word);
+        return true;
+    }
+
+    void TypingState::showReopenedWord(const std::string& word) {
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         host_->showPreedit(preedit ? preedit.get() : "", false);
         host_->refreshPreedit();
-        return true;
     }
 
     void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit) {
@@ -889,6 +906,24 @@ namespace ngosen {
         droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
         lastWordAtUs_   = ngosen::monotonicUs();
         lastWordReport_ = host_->surrounding();
+    }
+
+    // GNOME Shell deletes on the copy it was last sent, so Backspace can reopen the word only once the
+    // field has reported it. GTK reports when a commit arrives, and an empty one changes nothing.
+    void TypingState::askReportForReopen() {
+        if (lastWord_.empty() || !host_->field().surroundingText || !lastWordReport_.isValid() || !ngosen::keepsLastEditPerTurn(host_->field()) || keepsOnlyCommits())
+            return;
+        // mutter keeps one commit per turn, so asking before the word has come out could replace it.
+        replaceTimer(reopenAsk_, host_->startTimer(ngosen::monotonicUs() + EditOutWaitUs, 1000, [this](ngosen::Timer&) {
+            const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+            // An edit still on its way could share the turn and lose its commit to this one.
+            const bool editOpen = editInFlight() || (!reportSinceEdit_ && ngosen::monotonicUs() < editSentAtUs_ + EditOutWaitUs);
+            if (lastWord_.empty() || !host_->hasFocus() || !(host_->surrounding() == lastWordReport_) || (preedit && *preedit.get() != 0) || editOpen)
+                return false;
+            sendOwnCommit("");
+            NGOSEN_INFO("Ask the app for a report");
+            return false;
+        }));
     }
 
     bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {

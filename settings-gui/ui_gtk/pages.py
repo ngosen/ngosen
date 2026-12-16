@@ -369,7 +369,9 @@ class GuessingPage(SettingsPage):
                 SuggestApps(self.model.dbus).read,
                 _(title),
                 lambda: suggest_hint(
-                    self.value_of("ModeMenuKey"), self.value_of("ShortcutSuggest")
+                    self.value_of("ModeMenuKey"),
+                    self.value_of("ShortcutSuggest"),
+                    self.value_of("LockWordModifier"),
                 ),
                 group,
             )

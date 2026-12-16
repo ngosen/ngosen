@@ -20,6 +20,11 @@ class SuggestHintTest(unittest.TestCase):
         self.assertIn("then g", toggle_hint({"0": "grave"}, "g"))
         self.assertIn("Keys page", toggle_hint({}, "g"))
 
+    def test_the_hint_says_how_to_type_a_semicolon(self):
+        self.assertIn("tap Shift first", toggle_hint({"0": "grave"}, "g", "Shift"))
+        self.assertIn("press Esc first", toggle_hint({"0": "grave"}, "g", "Disabled"))
+        self.assertNotIn("{semicolon}", toggle_hint({"0": "grave"}, "g", "Ctrl"))
+
 
 class GuessingPageTest(unittest.TestCase):
     def open(self, fake):

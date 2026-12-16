@@ -235,3 +235,30 @@ fn a_pick_taken_back_after_a_forget_brings_no_count_back() {
     type_over(&mut t, "ohim", "phim");
     assert_eq!(typed(&mut t, "ohim "), "ohim ");
 }
+
+#[test]
+fn an_unknown_charset_name_types_unicode_and_keeps_corrections() {
+    // An alias the engine reads, as well as a name it does not.
+    for name in ["nonsense", "TCVN3", "unicode"] {
+        unknown_charset_keeps_corrections(name);
+    }
+}
+
+fn unknown_charset_keeps_corrections(name: &str) {
+    let dir = TempDir::new("corrected-unknown-charset");
+    let store = learning(&dir);
+    let mut t = Typing::new(
+        &Settings {
+            output_charset: name.to_string(),
+            ..Settings::default()
+        },
+        &Lists::new(super::ENGLISH, super::KEEP),
+    );
+    t.set_guessing(marking());
+    t.set_store(Some(&store));
+    t.set_suggesting(true);
+    t.set_correcting(true);
+    type_over(&mut t, "ohim", "phims");
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "phím ", "{name}");
+}

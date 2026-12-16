@@ -84,7 +84,7 @@ pub fn vowel_count(word: &str) -> usize {
 }
 
 /// The word in lower case without its tones, and its tones as digits in order.
-fn split_tones(word: &str) -> (String, String) {
+pub(crate) fn split_tones(word: &str) -> (String, String) {
     let mut letters = String::with_capacity(word.len());
     let mut tones = String::new();
     for c in word.chars() {

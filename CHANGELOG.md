@@ -43,6 +43,14 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   `đi học`, bấm Enter để nhận), và công tắc Biết ca dao, tục ngữ và thơ xưa vẫn hiện, miễn là bật Sửa chữ gõ sai
   hoặc Học từ chữ bạn gõ (cả hai bật sẵn). Khi tắt Đoán dấu, ô gợi ý đưa phần còn lại của câu ca dao gõ có dấu.
   Trong terminal, Cứu chữ không gợi ý dấu trừ khi bật Đoán cả trong terminal. (#1420)
+- Trước đây, từ bản 1.17.0, ở ô mà Ngó Sen xoá được chữ bằng Backspace, gõ `bowvow` rồi bấm Space thì ra `bờ` thay vì
+  `bơ vơ`, còn `cowmno` ra `cộm` thay vì `cơm no`. Cả hai đều mất hai chữ cái. Bản 1.17.0 bắt đầu coi phím cạnh phím dấu
+  thanh (`v` cạnh `f`, `n` cạnh `j`) là phím dấu bấm trượt nếu sửa như vậy ra được một chữ, như `huowang` ra `hướng`.
+  Trong hai trường hợp trên, phím `o` gõ sau không thêm chữ cái mà đổi dấu đã có trên nguyên âm (`ơ` thành `ô`) nên chữ
+  cái biến mất. Nay Ngó Sen chỉ sửa theo cách đó khi mỗi phím gõ sau đều thêm một chữ cái và không đổi chữ đã có, nên
+  `bowvow` lại ra `bơ vơ`, `taamtw` ra `tâm tư` và `ddovo` ra `đo vo`. `huowang` vẫn ra `hướng`. Đổi lại, khi một phím
+  gõ sau chỉ thêm hay đổi dấu, như `buwdowc` (ý là `bước`) hay `ddaeta` (ý là `đất`), Ngó Sen không sửa nữa mà xử lý như
+  bản 1.16.0, vì từ dãy phím không biết được phím đó là dấu hay chữ mới. Đã thử trên lõi gõ, chưa thử trong app. (#1423)
 - Trước đây, ở chế độ Gõ Sen trong app herdr-app trên Hyprland, mỗi lần sửa dấu bạn phải chờ khoảng nửa giây.
   Bạn gõ gì thì app cũng báo lại cùng một mẩu link có sẵn lúc vào ô, nên Ngó Sen chờ chữ mới mãi không thấy. Gõ
   nhanh trong lúc chờ, `dduowjc` có thể ra `dduowjc` thay vì `được`, vì Ngó Sen thấy chữ `d` sau con trỏ trong

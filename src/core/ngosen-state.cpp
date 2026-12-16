@@ -295,7 +295,8 @@ namespace ngosen {
     }
 
     bool TypingState::forwardsEnterAfterCommit() const {
-        return ngosen::forwardsBackspaces(host_->field()) && !dropsForwardedKeys();
+        // GPUI apps take only our backspaces forwarded; their Enter passes through as before.
+        return ngosen::forwardsBackspaces(host_->field()) && !ngosen::commitsWithForwardedKeys(host_->field()) && !dropsForwardedKeys();
     }
 
     void TypingState::holdEnterAfterCommit(ngosen::KeyPress& keyEvent) {
@@ -1653,6 +1654,14 @@ namespace ngosen {
     bool TypingState::handleKeyDuringTimedWait(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
             return false;
+        // A GPUI app takes the backspaces and the commit in order even inside its request for this key, and the
+        // key is then handled as typed; ending the wait first would drop the backspaces. A key means the field has focus.
+        if (xim_backspaces_pending_ && ngosen::commitsWithForwardedKeys(host_->field())) {
+            xim_commit_with_forward_ = true;
+            sendPendingXimBackspaces();
+            if (!is_deleting_.load(std::memory_order_acquire) || !surr_wait_.timerOnly)
+                return false;
+        }
         // XTEST backspaces let through reach the client as XIM forwards too, and IBus's XIM server can get one back.
         const bool letThrough = ngosen::forwardsBackspaces(host_->field()) || std::string_view(replace_method_) == "system backspaces";
         if (ngosen::key::isBackspace(currentSym) && host_->field().frontend == "xim" && letThrough) {

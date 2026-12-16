@@ -98,7 +98,7 @@ namespace ngosen {
             // A forwarded key that reaches a client inside one of its own XIM requests comes back to us
             // and lands after the commit (WordCraft); XTEST keys queue in order like typed ones. LibreOffice's
             // X11 interface keeps only one of several forwarded keys, but takes the ones GNOME Shell presses.
-            return !xtestAvailable() && !takesSentKeyEvents(field) && !field.shellPressesKeys;
+            return commitsWithForwardedKeys(field) || (!xtestAvailable() && !takesSentKeyEvents(field) && !field.shellPressesKeys);
         }
         if (field.frontend == "ibus") {
             // SDL takes only commits and preedit from the IM.
@@ -114,6 +114,12 @@ namespace ngosen {
             return field.formattedPreedit || field.surroundingText;
         }
         return false;
+    }
+
+    bool commitsWithForwardedKeys(const Field& field) {
+        // XIM reports nothing that sets GPUI apart; these are its programs, Zed also as Nixpkgs wraps it and as built from source.
+        const std::string name = appName(field);
+        return field.frontend == "xim" && (name == "zed-editor" || name == ".zed-editor-wrapped" || name == "zed" || name == "teams");
     }
 
     bool takesSentKeyEvents(const Field& field) {

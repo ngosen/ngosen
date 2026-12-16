@@ -870,6 +870,156 @@ namespace {
         check(shortWord == "á an" || shortWord == "as an", "a click after a word equal to the open word's start leaves the text alone", shortWord);
     }
 
+    // Retones "an" to "àn" before " àn" in Firefox's snap, clicks before the first "àn" and types s. The
+    // click's report is caught mid-edit: old text with the cursor moved back, or the deletion without the commit.
+    std::string toneAfterClickMidEdit(const std::string& frontend, const std::string& report) {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField(frontend, true);
+        field.program       = "firefox";
+        AppQuirks quirks;
+        quirks.textAfterCursor          = " àn";
+        quirks.dropsSurroundingOnDelete = true;
+        auto                owned       = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app         = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (const char c : std::string("xin an")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        app->type('f');
+        loop.pump(700);
+        app->replayClick(4, report, 4);
+        loop.pump(1);
+        app->type('s');
+        loop.pump(1500);
+        return app->text();
+    }
+
+    // The same retone in a field with an address, whose report of the click comes after the tone key.
+    std::string toneAfterUnreportedClick(const std::string& frontend) {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField(frontend, true);
+        field.program       = "firefox";
+        field.url           = true;
+        AppQuirks quirks;
+        quirks.textAfterCursor     = " àn";
+        quirks.reportsTextAtChange = true;
+        quirks.commitLagMs         = 120;
+        auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (const char c : std::string("xin an")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(150);
+        }
+        app->type('f');
+        for (int waited = 0; waited < 610 && app->text() != "xin  àn"; ++waited)
+            loop.pump(1);
+        app->setReportDelay(850);
+        for (int waited = 0; waited < 620 && app->text() != "xin àn àn"; ++waited)
+            loop.pump(1);
+        loop.pump(125);
+        app->moveCursor(4);
+        loop.pump(1);
+        app->type('s');
+        loop.pump(1500);
+        return app->text();
+    }
+
+    // A field whose reports stop after focus: a click whose report repeats the one at focus is still a click.
+    std::string toneAfterClickReportedAsAtFocus(const std::string& frontend) {
+        realMode = Mode::Sen;
+        realtextLen.store(0);
+        g_mouse_clicked.store(false);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField(frontend, true);
+        field.program       = "someapp";
+        AppQuirks quirks;
+        quirks.textAfterCursor     = "xin àn";
+        quirks.reportsTextAtChange = true;
+        auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->moveCursor(3);
+        loop.pump(1);
+        state.activate(Mode::Sen, true);
+        app->moveCursor(3);
+        loop.pump(1);
+        app->setReportDelay(50000);
+        for (const char c : std::string(" anf")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(700);
+        }
+        app->replayClick(4, "xin àn", 3);
+        loop.pump(1);
+        app->type('s');
+        loop.pump(1500);
+        return app->text();
+    }
+
+    // A field that reports at focus and then not until later, with backspaces landing 80 ms late.
+    std::string typeWhileReportsStop() {
+        realMode = Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField("wayland_v2", true);
+        field.program       = "someapp";
+        AppQuirks quirks;
+        quirks.textAfterCursor     = " field";
+        quirks.reportsTextAtChange = true;
+        quirks.backspaceLagMs      = 80;
+        auto                owned  = std::make_unique<FakeApp>(loop, field, quirks);
+        FakeApp*            app    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->moveCursor(0);
+        loop.pump(1);
+        state.activate(Mode::Sen, true);
+        app->moveCursor(0);
+        loop.pump(1);
+        app->setReportDelay(50000);
+        for (const char c : std::string("viets viets viet")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(700);
+        }
+        app->setReportDelay(0);
+        app->type('s');
+        loop.pump(1100);
+        app->type(' ');
+        loop.pump(700);
+        return app->text();
+    }
+
+    void testClickMidEditKeepsText() {
+        const std::string stopped = typeWhileReportsStop();
+        check(stopped == "viết viết viết  field", "a field that stops reporting is not edited as one whose report never changes", stopped);
+        for (const std::string frontend : {"fcitx4", "wayland_v2"}) {
+            const std::string old = toneAfterClickMidEdit(frontend, "xin an àn");
+            check(old == "xin sàn àn", "a click reported on the old text leaves the clicked word alone, " + frontend, old);
+            const std::string cut = toneAfterClickMidEdit(frontend, "xin  àn");
+            check(cut == "xin sàn àn", "a click reported without the commit leaves the clicked word alone, " + frontend, cut);
+            const std::string late = toneAfterUnreportedClick(frontend);
+            check(late == "xin sàn àn", "a click not reported yet in a field with an address leaves the clicked word alone, " + frontend, late);
+            const std::string atFocus = toneAfterClickReportedAsAtFocus(frontend);
+            check(atFocus == "xin sàn àn", "a click reported as the field was at focus leaves the clicked word alone, " + frontend, atFocus);
+        }
+    }
+
     // Types two lines in Firefox's snap, clicks at the end of the first and types a tone key. Firefox reports
     // only the line the cursor is on, so after the click its copy holds nothing of the word typed last.
     std::string toneAfterClickOnAnotherLine(const std::string& frontend, const std::string& secondLine, const std::string& report) {
@@ -1347,6 +1497,7 @@ int main() {
     testToneAtCursor();
     testToneAfterBackspace();
     testClickKeepsText();
+    testClickMidEditKeepsText();
     testClickIntoAnotherField();
     testClickOnAnotherLine();
     testPageReplacesWord();

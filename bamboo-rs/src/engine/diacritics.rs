@@ -1251,13 +1251,13 @@ impl Diacritics {
         self.unspelled_near = words;
     }
 
-    /// The words keys beside the next word's would have typed where their touches did not reach.
     /// What the keys of the word about to be committed compose, if it has no tone: a fix keeps
     /// that, as no tone was typed (`hieeu` stays, not hiệu).
     pub(crate) fn set_typed_toneless(&mut self, composed: Option<String>) {
         self.next_toneless = composed;
     }
 
+    /// The words keys beside the next word's would have typed where their touches did not reach.
     pub(crate) fn set_unreached_near(&mut self, words: Vec<WordNear>) {
         self.unreached_near = words;
     }
@@ -2674,7 +2674,10 @@ impl Diacritics {
         if marked {
             self.typed_marks.push(self.typed.len());
         }
-        if let Some(composed) = self.next_toneless.take() {
+        // A fix the keys near the ones typed made brings its tone from those keys.
+        if let Some(composed) = self.next_toneless.take()
+            && !near_marks
+        {
             self.toneless.push((self.typed.len(), composed));
         }
         if self.unsure_next > 0 {
@@ -2851,6 +2854,7 @@ impl Diacritics {
         self.over = false;
         self.typed.clear();
         self.typed_marks.clear();
+        self.toneless.clear();
         self.own_ends = 0;
         self.undone.clear();
         self.held.clear();

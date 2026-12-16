@@ -477,6 +477,26 @@ fn wide_fixing_leaves_a_word_that_only_lacks_its_tone() {
     };
     assert_eq!(wide("hieeu rooi "), "hieeu rooi ");
     assert_eq!(wide("hieeu rooif "), "hiểu rồi ");
+    // A word in a later sentence is its own: a tone typed in it is still fixed.
+    assert_eq!(wide("hieeuk "), "hiệu ");
+    assert_eq!(wide("hieeu. hieeuk "), "hieeu. hiệu ");
+    // A touch that names the tone key fixes the word.
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = String::new();
+    for (i, c) in "hieue ".chars().enumerate() {
+        t.set_drop_kept_tail(true);
+        match i {
+            4 => t.key_tapped(key_of(c), &[('r', 0.5)]),
+            _ => t.key(key_of(c)),
+        };
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    }
+    assert_eq!(text, "hiểu ");
 }
 
 #[test]

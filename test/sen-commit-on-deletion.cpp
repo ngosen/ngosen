@@ -51,6 +51,8 @@ int main() {
     config.setValueByPath("Mode", "Sen");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
+    // Typed text starts each field, which a new install would capitalize.
+    config.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
     config.setValueByPath("WaitSurroundingEvent", "True");
     // Covers the delete-then-commit fallback, not the default select-and-overtype path.
     config.setValueByPath("MessengerSelectOvertype", "False");

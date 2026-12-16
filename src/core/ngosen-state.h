@@ -224,6 +224,7 @@ namespace ngosen {
         std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
         uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
+        Surrounding              wordStartReport_;             ///< What the field reported before the preedit word's first key
         std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
         uint64_t                 lastWordAtFocusOutUs_    = 0; ///< lastWordAtUs_ at the same time
@@ -1354,6 +1355,7 @@ namespace ngosen {
         static bool holdsOneMore(const LeftField& left, const Surrounding& s, const std::u32string& now);
         // Backspace right after a commit in Preedit: take the word back from the app as preedit.
         bool reopenWordInPreedit(ngosen::KeyPress& keyEvent);
+        void showReopenedWord(const std::string& word);
         bool rebuildable(const std::string& committed) const;
         // Apps erase a combining tone mark either alone or with its letter, so Sen mode types a
         // decomposed word precomposed and decomposes it once the word ends.

@@ -4434,6 +4434,43 @@ namespace {
             check(!taken && host->deletes().empty() && host->preedit().empty(), "preedit reopen: not on a stale report that holds the preedit, after \"" + before + "\"",
                   host->preedit() + " " + std::to_string(host->deletes().size()));
         }
+        struct StaleCase {
+            std::string keys;
+            std::string shown;
+            std::string word;
+        };
+        for (const auto& c : {StaleCase{"go", "go", "go"}, StaleCase{"xin go", "xin go", "go"}, StaleCase{"xin dduowngf", "xin đường", "đường"}}) {
+            // LibreOffice deletes from the copy's cursor, before the space, to its own, so asking for the word takes both.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "gnome-shell"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (const char k : c.keys)
+                press(state, static_cast<uint32_t>(k));
+            const auto chars = static_cast<unsigned int>(ngosen::utf8::length(c.shown));
+            host->setSurrounding(c.shown, chars, chars);
+            state.surroundingUpdated();
+            press(state, ' ');
+            const bool taken  = press(state, ngosen::key::BackSpace);
+            const int  length = static_cast<int>(ngosen::utf8::length(c.word));
+            check(taken && host->deletes().size() == 1 && host->deletes()[0] == std::make_pair(-length, static_cast<unsigned int>(length)) && host->preedit() == c.word,
+                  "preedit reopen: through GNOME Shell on a copy that holds the preedit \"" + c.shown + "\"", host->preedit());
+        }
+        {
+            // A silent field whose text before the word ends like the word never showed the preedit.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "gnome-shell"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            host->setSurrounding("ha", 2, 2);
+            state.surroundingUpdated();
+            for (const char k : std::string("ha "))
+                press(state, static_cast<uint32_t>(k));
+            const bool taken = press(state, ngosen::key::BackSpace);
+            check(!taken && host->deletes().empty(), "preedit reopen: not on a silent copy that only ends like the word", host->preedit());
+        }
         struct ShellCase {
             std::string reported;
             std::string keys;

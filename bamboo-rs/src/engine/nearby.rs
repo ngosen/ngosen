@@ -934,6 +934,10 @@ impl BambooEngine {
             if i < kept_keys || i + 1 == keys.len() || !key.is_ascii_alphabetic() {
                 continue;
             }
+            // A capital after a small letter starts a name (`cooAn`), not a tone.
+            if key.is_ascii_uppercase() && keys[..i].iter().any(|c| c.is_lowercase()) {
+                continue;
+            }
             let lower = key.to_ascii_lowercase() as u8;
             for &tone in tones {
                 let Ok(tone) = u8::try_from(tone) else {

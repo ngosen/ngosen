@@ -252,3 +252,156 @@ fn a_search_ahead_covers_keys_that_start_no_word() {
     });
     assert_eq!((text, typed), (plain, 0));
 }
+
+/// What `keys` give after `before` with wide fixing at `fixing`, and slip fixing when `slips`.
+fn chat_typed(store: &Store, fixing: Fixing, slips: bool, before: &str, keys: &str) -> String {
+    let mut t = with(store, at(fixing));
+    t.set_wide_fixing(true);
+    if slips {
+        t.set_slip_fixing(Some(2.0));
+    }
+    let text = field(&mut t, &format!("{before}{keys}"));
+    text[before.len()..].to_string()
+}
+
+#[test]
+fn chat_words_typed_right_stay_at_every_level() {
+    let dir = TempDir::new("chat-words");
+    let store = open(&dir.learned());
+    for fixing in [Fixing::Cautious, Fixing::Strong] {
+        for before in ["", "roi "] {
+            for slips in [false, true] {
+                for (keys, want) in [
+                    ("ddm ", "đm "),
+                    ("Ddm ", "Đm "),
+                    ("cmn ", "cmn "),
+                    ("vcl ", "vcl "),
+                    ("onl ", "onl "),
+                    ("miaj ", "mịa "),
+                    ("meenhf ", "mềnh "),
+                    ("uwi ", "ưi "),
+                ] {
+                    let got = chat_typed(&store, fixing, slips, before, keys);
+                    assert_eq!(got, want, "{fixing:?} after {before:?}, slips {slips}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn chat_words_are_offered_nothing_in_their_place() {
+    let dir = TempDir::new("chat-words-offers");
+    let store = open(&dir.learned());
+    let mut t = with(&store, at(Fixing::Strong));
+    t.set_wide_fixing(true);
+    t.set_slip_fixing(Some(2.0));
+    t.set_slip_offering(Some(2.0));
+    t.set_slip_choosing(true);
+    assert_eq!(field(&mut t, "roi onl "), "roi onl ");
+    assert_eq!((t.slip_offer(), t.slip_choices()), (None, vec![]));
+}
+
+#[test]
+fn words_outside_the_chat_list_are_still_fixed() {
+    let dir = TempDir::new("chat-words-others");
+    let store = open(&dir.learned());
+    for fixing in [Fixing::Cautious, Fixing::Strong] {
+        assert_eq!(chat_typed(&store, fixing, false, "xem ", "phmi "), "phim ");
+        assert_eq!(chat_typed(&store, fixing, false, "", "hieeuk "), "hiệu ");
+    }
+}
+
+#[test]
+fn chat_abbreviations_stay_where_they_do_not_expand() {
+    let dir = TempDir::new("chat-abbreviations");
+    let store = open(&dir.learned());
+    let shorthand = ChatShorthand::open(None);
+    for fixing in [Fixing::Cautious, Fixing::Strong] {
+        for (keys, want) in [
+            ("nta ", "nta "),
+            ("ngta ", "ngta "),
+            ("hnay ", "hnay "),
+            ("khg ", "khg "),
+        ] {
+            assert_eq!(
+                chat_typed(&store, fixing, false, "roi ", keys),
+                want,
+                "{fixing:?}"
+            );
+        }
+        let mut t = with(&store, at(fixing));
+        t.set_wide_fixing(true);
+        t.set_shorthand(Some(&shorthand));
+        assert_eq!(field(&mut t, "roi nta "), "roi người ta ");
+    }
+}
+
+/// Telex keys for `word`: letters with their marks, then the tone key.
+fn telex_keys(word: &str) -> String {
+    let (mut keys, mut tone) = (String::new(), None);
+    for c in word.chars() {
+        let base = crate::text::without_diacritics(&c.to_string());
+        let toneless = crate::text::without_tones(&c.to_string()).0;
+        if base != c.to_string() || toneless != c.to_string() {
+            tone = tone.or(match c {
+                'á' | 'ấ' | 'ắ' | 'é' | 'ế' | 'í' | 'ó' | 'ố' | 'ớ' | 'ú' | 'ứ' | 'ý' => {
+                    Some('s')
+                }
+                'à' | 'ầ' | 'ằ' | 'è' | 'ề' | 'ì' | 'ò' | 'ồ' | 'ờ' | 'ù' | 'ừ' | 'ỳ' => {
+                    Some('f')
+                }
+                'ả' | 'ẩ' | 'ẳ' | 'ẻ' | 'ể' | 'ỉ' | 'ỏ' | 'ổ' | 'ở' | 'ủ' | 'ử' | 'ỷ' => {
+                    Some('r')
+                }
+                'ã' | 'ẫ' | 'ẵ' | 'ẽ' | 'ễ' | 'ĩ' | 'õ' | 'ỗ' | 'ỡ' | 'ũ' | 'ữ' | 'ỹ' => {
+                    Some('x')
+                }
+                'ạ' | 'ậ' | 'ặ' | 'ẹ' | 'ệ' | 'ị' | 'ọ' | 'ộ' | 'ợ' | 'ụ' | 'ự' | 'ỵ' => {
+                    Some('j')
+                }
+                _ => None,
+            });
+        }
+        keys += &base;
+        let mark = match toneless.chars().next() {
+            Some('đ') => "d",
+            Some('â') => "a",
+            Some('ê') => "e",
+            Some('ô') => "o",
+            Some('ă' | 'ơ' | 'ư') => "w",
+            _ => "",
+        };
+        keys += mark;
+    }
+    keys.extend(tone);
+    keys
+}
+
+#[test]
+fn every_chat_word_shown_stays_at_its_space() {
+    let dir = TempDir::new("chat-words-all");
+    let store = open(&dir.learned());
+    let (mut shown, mut changed) = (0, Vec::new());
+    for word in include_str!("../../../../data/chat-words.txt").lines() {
+        let keys = telex_keys(word);
+        // The list holds alike at every level.
+        for fixing in [Fixing::Strong] {
+            let mut t = with(&store, at(fixing));
+            t.set_wide_fixing(true);
+            t.set_slip_fixing(Some(2.0));
+            let mut text = field(&mut t, &format!("roi {keys}"));
+            // Telex shows some of them only as their keys (`ahs`), or marks another vowel.
+            if t.preedit() != word {
+                continue;
+            }
+            shown += 1;
+            text += &field(&mut t, " ");
+            if text != format!("roi {word} ") {
+                changed.push(format!("{keys} -> {text:?} ({fixing:?})"));
+            }
+        }
+    }
+    assert!(shown > 150, "{shown}");
+    assert!(changed.is_empty(), "{changed:#?}");
+}

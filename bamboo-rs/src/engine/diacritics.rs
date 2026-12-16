@@ -2577,7 +2577,7 @@ impl Diacritics {
             self.starts_bare = !self.first_marked;
         }
         let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
-        let kept = self.learning.keeps_as_typed(word);
+        let kept = self.learning.keeps_as_typed(word) || crate::chat_words::holds(word);
         let mark_key_apart = keys.is_some_and(|k| self.has_mark_key_apart(k));
         let run = match self.run.take() {
             Some(run) => run,

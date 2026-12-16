@@ -1553,7 +1553,11 @@ impl BambooEngine {
                     || self.taken_back.as_deref() == Some(word.as_str())
                         && self.abbreviation_text(&word).is_some())
         };
-        if (has_any_vietnamese_rune(old_text) && self.must_fallback_to_english() && !kept())
+        let chat_word = || crate::chat_words::holds(old_text);
+        if (has_any_vietnamese_rune(old_text)
+            && self.must_fallback_to_english()
+            && !kept()
+            && !chat_word())
             || self.lost_a_letter_of_listed_word(old_text)
         {
             self.preeditor

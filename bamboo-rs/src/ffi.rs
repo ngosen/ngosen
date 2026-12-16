@@ -300,6 +300,17 @@ pub unsafe extern "C" fn EngineSymbolMacro(engine: usize, key: *const c_char) ->
         .map_or(std::ptr::null_mut(), |text| c_string(&text))
 }
 
+/// The Unicode symbol the LaTeX command `command` stands for, as `\alpha` for α, or null.
+///
+/// # Safety
+/// `command` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn LatexSymbol(command: *const c_char) -> *mut c_char {
+    // SAFETY: the caller passes a valid C string or null.
+    let command = unsafe { string_from_c(command) };
+    crate::latex::latex_symbol(&command).map_or(std::ptr::null_mut(), |text| c_string(&text))
+}
+
 /// `EngineRebuildFromText` with text of the last commit, taken back to type on: Đoán dấu never
 /// learns a macro's text, even typed on.
 ///

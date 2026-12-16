@@ -1253,7 +1253,7 @@ namespace ngosen {
             return;
         if (handleKeyDuringReplacement(keyEvent, currentSym) || passesKeyWhileCursorPast(keyEvent, currentSym))
             return;
-        if (handleSymbolMacro(keyEvent, currentSym))
+        if (handleLatexKey(keyEvent, currentSym) || handleSymbolMacro(keyEvent, currentSym))
             return;
         // Before the doubled keys, so -- stays as typed in a path.
         // The shell line still sees the key, so /usr/bin/vim starts Vim mode.
@@ -1445,7 +1445,9 @@ namespace ngosen {
             clickBeforeKey_ = true;
             slashWord_      = false;
             afterWordEnd_   = false;
-            selectedAll_    = false;
+            latexRun_.clear();
+            latexAfterBreak_ = false;
+            selectedAll_     = false;
         }
     }
 
@@ -2063,7 +2065,9 @@ namespace ngosen {
         if (isFocusOut) {
             keySinceReport_ = false;
             // A chat box is usually empty when it gets focus.
-            afterWordEnd_    = true;
+            afterWordEnd_ = true;
+            latexRun_.clear();
+            latexAfterBreak_ = true;
             typedSinceFocus_ = false;
         }
         // GTK resets the context when Enter inserts a new line; the sentence started there still capitalizes.

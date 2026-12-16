@@ -2015,9 +2015,8 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     assert_eq!(commit_dropping(&mut e, "buwdowc").0, "bước ");
     assert_eq!(commit_dropping(&mut e, "daaucd").0, "đầu ");
     assert_eq!(commit_dropping(&mut e, "ddaeta").0, "đất ");
-    // Nor does a mark key that changes a mark, as in boofw.
-    assert_eq!(commit_dropping(&mut e, "boovw").0, "bờ ");
-    assert_eq!(commit_tapping(&mut e, "aaksw", ('k', b'm', 0.5)), "ắm ");
+    // w after t read as f would turn tầm into tằm, though tw alone is tư.
+    assert_eq!(commit_dropping(&mut e, "taamtw").0, "tâm tư ");
 }
 
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {

@@ -43,9 +43,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   vì `cơm no`. Cả hai đều mất hai chữ cái. Bản 1.17.0 bắt đầu coi phím cạnh phím dấu thanh (`v` cạnh `f`, `n`
   cạnh `j`) là phím dấu bấm trượt nếu sửa như vậy ra được một chữ, như `huowang` ra `hướng`. Trong hai trường hợp
   trên, phím `o` gõ sau không thêm chữ cái mà đổi dấu đã có trên nguyên âm (`ơ` thành `ô`) nên chữ cái biến mất.
-  Nay khi một phím nguyên âm gõ sau làm vậy, Ngó Sen không sửa theo cách đó mà xử lý như trước bản 1.17.0, nên
-  `bowvow` lại ra `bơ vơ`. Các trường hợp khác vẫn sửa được: `huowang` vẫn ra `hướng`, `buwdowc` ra `bước`. Đã thử
-  trên lõi gõ, chưa thử trong app. (#1423)
+  Nay Ngó Sen chỉ sửa theo cách đó khi mỗi phím gõ sau thêm một chữ cái hoặc thêm dấu cho chữ chưa có dấu, nên
+  `bowvow` lại ra `bơ vơ` và `taamtw` ra `tâm tư`. `huowang` vẫn ra `hướng`, `buwdowc` ra `bước`. Đổi lại, vài cách
+  gõ vừa bấm trượt vừa tự sửa dấu, như `bowvong` (ý là `bồng`), không còn được sửa như ở bản 1.17.0. Đã thử trên
+  lõi gõ, chưa thử trong app. (#1423)
 - Trước đây, ở chế độ Gõ Sen trong app herdr-app trên Hyprland, mỗi lần sửa dấu bạn phải chờ khoảng nửa giây.
   Bạn gõ gì thì app cũng báo lại cùng một mẩu link có sẵn lúc vào ô, nên Ngó Sen chờ chữ mới mãi không thấy. Gõ
   nhanh trong lúc chờ, `dduowjc` có thể ra `dduowjc` thay vì `được`, vì Ngó Sen thấy chữ `d` sau con trỏ trong

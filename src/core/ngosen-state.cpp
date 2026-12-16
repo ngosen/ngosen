@@ -265,8 +265,10 @@ namespace ngosen {
                 const std::string committed  = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
                 // A key the engine leaves to the app (Enter, Ctrl+A, Tab) acts after the word, so it is not the break to take back.
                 ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
-                if (engineTook && !keyEvent.hasModifier())
+                if (engineTook && !keyEvent.hasModifier()) {
                     rememberWord(committed, dropped.get());
+                    askReportForReopen();
+                }
                 if (ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier())
                     holdEnterAfterCommit(keyEvent);
             }
@@ -883,6 +885,24 @@ namespace ngosen {
         droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
         lastWordAtUs_   = ngosen::monotonicUs();
         lastWordReport_ = host_->surrounding();
+    }
+
+    // GNOME Shell deletes on the copy it was last sent, so Backspace can reopen the word only once the
+    // field has reported it. GTK reports when a commit arrives, and an empty one changes nothing.
+    void TypingState::askReportForReopen() {
+        if (lastWord_.empty() || !host_->field().surroundingText || !lastWordReport_.isValid() || !ngosen::keepsLastEditPerTurn(host_->field()) || keepsOnlyCommits())
+            return;
+        // mutter keeps one commit per turn, so asking before the word has come out could replace it.
+        replaceTimer(reopenAsk_, host_->startTimer(ngosen::monotonicUs() + EditOutWaitUs, 1000, [this](ngosen::Timer&) {
+            const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+            // An edit still on its way could share the turn and lose its commit to this one.
+            const bool editOpen = editInFlight() || (!reportSinceEdit_ && ngosen::monotonicUs() < editSentAtUs_ + EditOutWaitUs);
+            if (lastWord_.empty() || !host_->hasFocus() || !(host_->surrounding() == lastWordReport_) || (preedit && *preedit.get() != 0) || editOpen)
+                return false;
+            sendOwnCommit("");
+            NGOSEN_INFO("Ask the app for a report");
+            return false;
+        }));
     }
 
     bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {

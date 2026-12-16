@@ -1402,6 +1402,9 @@ namespace ngosen {
         std::string undoSpaceFix(std::string& deletedPart, std::string& addedPart);
         // The word just committed, with what it was before Space fixed it, for a Backspace right after.
         void rememberWord(const std::string& committed, const char* dropped);
+        // GNOME Shell deletes on its copy of the field, which must hold the word before Backspace reopens it.
+        void                           askReportForReopen();
+        std::unique_ptr<ngosen::Timer> reopenAsk_;
         // The word is still open: bring the app's text in line with the new preedit.
         void replaceFromPreedit(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8);
 

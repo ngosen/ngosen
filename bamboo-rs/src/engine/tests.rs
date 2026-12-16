@@ -1999,6 +1999,31 @@ fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting
     assert_eq!(commit_dropping(&mut e, "coongty").0, "công ty ");
 }
 
+#[test]
+fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    // v beside f and n beside j: in bowfow and cowmjo a later o turns ơ into ô, so bờ and cộm
+    // would drop keys.
+    assert_eq!(commit_dropping(&mut e, "bowvow").0, "bơ vơ ");
+    assert_eq!(commit_dropping(&mut e, "cowmno").0, "cơm no ");
+    assert_eq!(commit_tapping(&mut e, "bowvow", ('v', b'f', 0.5)), "bơ vơ ");
+    assert_eq!(
+        commit_tapping(&mut e, "cowmno", ('n', b'j', 0.5)),
+        "cơm no "
+    );
+    // w after t read as f would turn tầm into tằm, though tw alone is tư.
+    assert_eq!(commit_dropping(&mut e, "taamtw").0, "tâm tư ");
+    // o after toof adds a letter but takes the circumflex off: tòo.
+    assert_eq!(commit_dropping(&mut e, "toovong").0, "tô vong ");
+    // o after ddof adds no letter: it marks the o as typing ddoo would.
+    assert_eq!(commit_dropping(&mut e, "ddovo").0, "đo vo ");
+    assert_eq!(commit_dropping(&mut e, "ddanva").0, "đan va ");
+    // o touched for i would turn tồ into tòo, taking off the circumflex typed before it.
+    assert_eq!(commit_tapping(&mut e, "toofing", ('i', b'o', 0.5)), "tồi ");
+    // z touched for a would take the grave of mè off.
+    assert_eq!(commit_tapping(&mut e, "mefan", ('a', b'z', 0.5)), "mè an ");
+}
+
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {
     e.reset();
     type_keys(e, keys);

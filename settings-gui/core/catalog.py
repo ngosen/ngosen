@@ -177,8 +177,8 @@ HINTS = {
     ),
     "EmojiSuggestions": N_(
         "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace"
-        " right after to take it back. Esc keeps the word. haha and :) are replaced. Only where the"
-        " hint is known to show."
+        " right after to take it back. Esc keeps the word, so ; can be typed. haha and :) are"
+        " replaced. Only where the hint is known to show."
     ),
     "EmojiBuiltinWords": N_(
         "Off: only the words you turn on below offer emoji. Click a word to turn it on, or Turn all"

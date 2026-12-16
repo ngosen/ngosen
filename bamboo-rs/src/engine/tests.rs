@@ -2017,6 +2017,8 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     assert_eq!(commit_dropping(&mut e, "ddaeta").0, "đất ");
     // w after t read as f would turn tầm into tằm, though tw alone is tư.
     assert_eq!(commit_dropping(&mut e, "taamtw").0, "tâm tư ");
+    // o after toof adds a letter but takes the circumflex off: tòo.
+    assert_eq!(commit_dropping(&mut e, "toovong").0, "tô vong ");
 }
 
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {

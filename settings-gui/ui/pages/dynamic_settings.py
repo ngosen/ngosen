@@ -1392,8 +1392,10 @@ class DynamicSettingsPage(QWidget):
         list_widget.setFixedHeight(total_height + 2 * list_widget.frameWidth())
 
     def _update_mode_order(self):
-        lists = self.findChildren(QListWidget, "ModeList")
-        shown = [lw.item(i).data(Qt.UserRole) for lw in lists for i in range(lw.count())]
+        # A reload leaves the old lists alive until the event loop deletes them.
+        shown = [
+            lw.item(i).data(Qt.UserRole) for lw in self.list_widgets for i in range(lw.count())
+        ]
         self.update_config("ModeOrder", ",".join(mode_order(",".join(shown))))
 
     def _validate_mode_shortcuts(self):

@@ -511,6 +511,18 @@ class HintTest(unittest.TestCase):
             handler.values["ModeOrder"], "Sen,Preedit,Off,Latex,Emoji,Suggest,Teencode,Vim"
         )
 
+    def test_a_move_right_after_a_reload_saves_the_new_lists(self):
+        handler, page, _lists = self.mode_lists()
+        handler.values["ModeOrder"] = "Preedit,Sen,Off,Vim,Emoji,Suggest,Teencode,Latex"
+        page.load_config()
+        # The old lists are only deleted once the event loop runs.
+        _styles, switches = page.list_widgets
+        self.assertTrue(switches.model().moveRow(QModelIndex(), 0, QModelIndex(), 5))
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            handler.values["ModeOrder"], "Preedit,Sen,Off,Emoji,Suggest,Teencode,Latex,Vim"
+        )
+
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()
         for key, text in HINTS.items():

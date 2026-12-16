@@ -35,6 +35,14 @@ class DuplicateShortcutTest(unittest.TestCase):
         self.assertEqual(len(self.warnings()), 2)
         self.assert_rows_fit()
 
+    def test_both_lists_grow_when_the_groups_share_a_key(self):
+        self.page.update_config("ShortcutEmoji", "1")
+        app.processEvents()
+        self.assertEqual(len(self.warnings()), 2)
+        for rows in self.page.findChildren(QListWidget, "ModeList"):
+            self.rows = rows
+            self.assert_rows_fit()
+
     def test_rows_shrink_back_when_fixed(self):
         self.page.update_config("ShortcutOff", "1")
         self.page.update_config("ShortcutOff", "e")

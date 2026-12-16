@@ -224,6 +224,7 @@ impl BambooEngine {
         let lower_after_first = last.keys.chars().skip(1).all(|c| !c.is_uppercase());
         last.typed
             && !last.kept
+            && !crate::chat_words::holds(last.text.trim_end())
             && !last.keys.is_empty()
             && last.keys.chars().all(|c| c.is_ascii_alphabetic())
             && lower_after_first
@@ -469,7 +470,10 @@ impl BambooEngine {
             return None;
         }
         let keys = self.raw_text();
-        if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
+        if !keys.chars().all(|c| c.is_ascii_lowercase())
+            || self.listed_apart(&keys)
+            || crate::chat_words::holds(&self.preedit_text)
+        {
             return None;
         }
         // A word typed right keeps its letters: only the word after it could tell `đất trung du`

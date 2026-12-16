@@ -403,3 +403,79 @@ fn every_chat_word_shows_and_stays_at_its_space() {
     assert!(unshown.is_empty(), "{unshown:#?}");
     assert!(changed.is_empty(), "{changed:#?}");
 }
+
+/// Types `keys` as the Android keyboard does: each key a tap, the one on `key` also near
+/// `near`, and a key that ends the word dropping stray keys.
+fn tapped(t: &mut Typing, keys: &str, near: Option<(char, char)>) -> String {
+    let mut text = String::new();
+    for c in keys.chars() {
+        // The engine clears this after every key.
+        t.set_drop_kept_tail(" .,".contains(c));
+        let near: Vec<(char, f64)> = (near.filter(|&(key, _)| key == c))
+            .map(|(_, meant)| vec![(meant, 0.95)])
+            .unwrap_or_default();
+        if !t.key_tapped(key_of(c), &near) {
+            text.push(c);
+        }
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    }
+    text
+}
+
+#[test]
+fn a_chat_word_keeps_the_tail_a_word_end_would_drop() {
+    let dir = TempDir::new("chat-words-tail");
+    let store = open(&dir.learned());
+    // As the Android keyboard sets it.
+    let guessing = Guessing {
+        plain_words_meant: true,
+        first_word_marked: true,
+        next_words_always: true,
+        space_settles: true,
+        adds_marks: false,
+        ..at(Fixing::Strong)
+    };
+    for near in [None, Some(('g', 'n'))] {
+        let mut t = with(&store, guessing);
+        t.set_wide_fixing(true);
+        t.set_slip_fixing(Some(2.0));
+        assert_eq!(tapped(&mut t, "ddag ", near), "đag ", "{near:?}");
+    }
+}
+
+#[test]
+fn keys_move_neither_into_nor_out_of_a_chat_word() {
+    let dir = TempDir::new("chat-words-moves");
+    let store = open(&dir.learned());
+    for (keys, at_once, want) in [
+        ("ddeeus roi ", true, "đếu roi "),
+        ("muwf nafy ", true, "mừ này "),
+        ("ddi truowc sddt ", true, "đi trước sđt "),
+        ("ddi truowc sddt ", false, "đi trước sđt "),
+    ] {
+        let mut t = with(&store, at(Fixing::Strong));
+        t.set_wide_fixing(true);
+        t.set_moving_slipped_keys(true);
+        t.set_moving_keys_at_once(at_once);
+        assert_eq!(field(&mut t, keys), want, "at once: {at_once}");
+    }
+}
+
+#[test]
+fn a_learned_correction_leaves_a_chat_word() {
+    use super::corrections::{correcting, learning, type_over};
+    let dir = TempDir::new("chat-words-corrected");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    type_over(&mut t, "ddm", "ddem");
+    type_over(&mut t, "ddm", "ddem");
+    assert_eq!(typed(&mut t, "ddm "), "đm ");
+    // The control: a word off the list learns the same way.
+    type_over(&mut t, "ohim", "phims");
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "phím ");
+}

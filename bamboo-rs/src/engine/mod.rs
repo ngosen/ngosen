@@ -1476,8 +1476,9 @@ impl BambooEngine {
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
-        // A word begun by a key put back stays as typed.
-        let fixes = key == ' ' && !self.starts_with_key_put_back();
+        // A word begun by a key put back stays as typed, as does a word of chat.
+        let fixes =
+            key == ' ' && !self.starts_with_key_put_back() && !crate::chat_words::holds(old_text);
         let correction = fixes
             .then(|| {
                 (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
@@ -2798,6 +2799,7 @@ impl BambooEngine {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
             || self.keep_guard.contains(&shown.to_lowercase())
+            || crate::chat_words::holds(shown)
             || self.kept_spelling(shown)
             || self.has_stretched_tail(kept, shown)
         {

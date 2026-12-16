@@ -1394,11 +1394,19 @@ impl Diacritics {
         selection_pieces(text, |words| {
             (personal.restore_selection(words, style).into_iter())
                 .zip(words)
-                .map(|(s, typed)| Piece::Word {
-                    typed: (*typed).to_string(),
-                    shown: s.shown,
-                    sure: s.sure,
-                    choices: s.choices,
+                .map(|(s, typed)| match crate::chat_words::holds(typed) {
+                    true => Piece::Word {
+                        typed: (*typed).to_string(),
+                        shown: (*typed).to_string(),
+                        sure: true,
+                        choices: Vec::new(),
+                    },
+                    false => Piece::Word {
+                        typed: (*typed).to_string(),
+                        shown: s.shown,
+                        sure: s.sure,
+                        choices: s.choices,
+                    },
                 })
                 .collect()
         })

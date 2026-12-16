@@ -564,15 +564,20 @@ namespace fcitx {
         void showAppModeMenu(InputContext* ic);
 
         // One line of the mode menu, before the menu drops hidden modes.
+        enum class MenuSwitch {
+            None,
+            Vim,
+            Emoji,
+            Teencode,
+            Suggest
+        };
         struct ModeMenuItem {
             NgoSenMode  mode;
             std::string label;
             KeySym      key;
             bool        visible;
-            bool        vim      = false; // the Vim mode switch rather than a typing mode
-            bool        emoji    = false; // the emoji suggestions switch
-            bool        teencode = false; // the teencode switch
-            bool        suggest  = false; // the word suggestions switch
+            // A switch for the app rather than a typing mode.
+            MenuSwitch  toggles = MenuSwitch::None;
         };
         // Every mode in the configured order, then the ones the order leaves out.
         std::vector<ModeMenuItem> modeMenuItems();

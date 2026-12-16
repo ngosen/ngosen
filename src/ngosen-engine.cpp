@@ -2242,14 +2242,14 @@ namespace fcitx {
         std::unordered_map<std::string, ModeMenuItem> modeMap = {
             {"Sen", {NgoSenMode::Sen, _("Sen"), getShortcut(*config_.shortcutSen), *config_.showModeSen}},
             {"Preedit", {NgoSenMode::Preedit, _("Preedit"), getShortcut(*config_.shortcutPreedit), *config_.showModePreedit}},
-            {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, false, true}},
+            {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, MenuSwitch::Emoji}},
             // Hidden while Đoán dấu, typo fixing and learning are all off: the words come from their dictionary.
             {"Suggest",
-             {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && options_.opensDiacritics(), false, false, false, true}},
+             {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && options_.opensDiacritics(), MenuSwitch::Suggest}},
             // Teencode only changes which words restore to their keys.
-            {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, false, false, true}},
+            {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, MenuSwitch::Teencode}},
             {"Off", {NgoSenMode::Off, _("OFF"), getShortcut(*config_.shortcutOff), *config_.showModeOff}},
-            {"Vim", {NgoSenMode::Sen, _("Vim mode"), getShortcut(*config_.shortcutVim), *config_.showModeVim, true}}};
+            {"Vim", {NgoSenMode::Sen, _("Vim mode"), getShortcut(*config_.shortcutVim), *config_.showModeVim, MenuSwitch::Vim}}};
 
         std::vector<ModeMenuItem> allModes;
         auto                      order = stringutils::split(*config_.modeOrder, ",");
@@ -2305,19 +2305,19 @@ namespace fcitx {
             if (!info.visible)
                 continue;
             const bool hasShortcut = info.key != FcitxKey_None && info.key != FcitxKey_VoidSymbol;
-            if (info.vim) {
+            if (info.toggles == MenuSwitch::Vim) {
                 appendSwitch(info, vimMenuKey_, vimModeFor(currentConfigureApp_) ? _("Vim mode: on") : _("Vim mode: off"), &NgoSenEngine::toggleVimMode);
                 continue;
             }
-            if (info.emoji) {
+            if (info.toggles == MenuSwitch::Emoji) {
                 appendSwitch(info, emojiMenuKey_, emojiOnFor(currentConfigureApp_) ? _("Emoji suggestions: on") : _("Emoji suggestions: off"), &NgoSenEngine::toggleEmoji);
                 continue;
             }
-            if (info.teencode) {
+            if (info.toggles == MenuSwitch::Teencode) {
                 appendSwitch(info, teencodeMenuKey_, teencodeOnFor(currentConfigureApp_) ? _("Teencode: on") : _("Teencode: off"), &NgoSenEngine::toggleTeencode);
                 continue;
             }
-            if (info.suggest) {
+            if (info.toggles == MenuSwitch::Suggest) {
                 appendSwitch(info, suggestMenuKey_, suggestOnFor(currentConfigureApp_) ? _("Word suggestions: on") : _("Word suggestions: off"), &NgoSenEngine::toggleSuggest);
                 continue;
             }

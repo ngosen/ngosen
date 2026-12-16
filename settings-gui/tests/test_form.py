@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
-from qtpy.QtCore import QEvent
+from qtpy.QtCore import QEvent, Qt
 from qtpy.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -28,6 +28,7 @@ from ui.pages.dynamic_settings import (
     NARROW_WIDTH,
     SETTINGS_MAP,
     DynamicSettingsPage,
+    ModeList,
     SettingsCategory,
 )
 
@@ -487,6 +488,21 @@ class HintTest(unittest.TestCase):
         page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.SHORTCUTS)
         shown = {label.text() for label in page.findChildren(QLabel)}
         self.assertIn(HINTS["ModeOrder"], shown)
+
+    def test_mode_list_shows_typing_styles_first(self):
+        handler = FakeDBusHandler(values={"ModeOrder": "Emoji,Sen,Vim,Off,Preedit"})
+        page = DynamicSettingsPage(handler, category=SettingsCategory.SHORTCUTS)
+        (modes,) = page.findChildren(ModeList)
+        shown = [modes.item(i).data(Qt.UserRole) for i in range(modes.count())]
+        self.assertEqual(
+            shown, ["Sen", "Off", "Preedit", "Emoji", "Vim", "Suggest", "Teencode", "Latex"]
+        )
+
+    def test_a_mode_drops_only_in_its_group(self):
+        self.assertTrue(ModeList.accepts("Off", "Sen"))
+        self.assertTrue(ModeList.accepts("Latex", "Emoji"))
+        self.assertFalse(ModeList.accepts("Sen", "Emoji"))
+        self.assertFalse(ModeList.accepts("Vim", "Off"))
 
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

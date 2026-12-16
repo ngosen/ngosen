@@ -33,6 +33,8 @@ from core.catalog import (
     TYPING_EXAMPLES,
     SettingsCategory,
     menu_entry_count,
+    mode_group,
+    mode_order,
     shown_mode,
 )
 from core.corrections import Corrections
@@ -59,6 +61,7 @@ from qtpy.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QListWidget,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
@@ -240,6 +243,23 @@ class TipLine(QToolButton):
         # elidedText rounds differently from horizontalAdvance, so it can cut a tip that fits exactly.
         fits = metrics.horizontalAdvance(self._text) <= room
         self.setText(self._text if fits else metrics.elidedText(self._text, Qt.ElideRight, room))
+
+
+class ModeList(QListWidget):
+    """The mode menu order; a mode is dropped only among its own group, as the engine lists them."""
+
+    def dropEvent(self, event):
+        moved = self.currentItem()
+        point = event.position().toPoint() if hasattr(event, "position") else event.pos()
+        target = self.itemAt(point) or self.item(self.count() - 1)
+        if moved and target and not self.accepts(moved.data(Qt.UserRole), target.data(Qt.UserRole)):
+            event.ignore()
+            return
+        super().dropEvent(event)
+
+    @staticmethod
+    def accepts(moved, onto):
+        return mode_group(moved) == mode_group(onto)
 
 
 class CardWidget(QFrame):
@@ -1281,13 +1301,13 @@ class DynamicSettingsPage(QWidget):
         warning.setPalette(palette)
 
     def _render_mode_list(self, label):
-        from qtpy.QtWidgets import QAbstractItemView, QListWidget, QListWidgetItem
+        from qtpy.QtWidgets import QListWidgetItem
 
         card = CardWidget()
         card.main_layout.setContentsMargins(0, 0, 0, 0)
         card.content_layout.setSpacing(4)
 
-        list_widget = QListWidget()
+        list_widget = ModeList()
         list_widget.setDragDropMode(QAbstractItemView.InternalMove)
         list_widget.setResizeMode(QListWidget.Adjust)
         list_widget.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -1297,19 +1317,8 @@ class DynamicSettingsPage(QWidget):
         list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         list_widget.viewport().setAutoFillBackground(False)
 
-        # Get current order from config
-        order_str = self.current_values.get(
-            "ModeOrder",
-            "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex",
-        )
         # The addon renames old mode names before it hands the config out.
-        order = list(dict.fromkeys(order_str.split(",")))
-
-        # Ensure all modes are present
-        all_internal_names = list(MODE_KEY_TO_INTERNAL_NAME.values())
-        for name in all_internal_names:
-            if name not in order:
-                order.append(name)
+        order = mode_order(self.current_values.get("ModeOrder", ""))
 
         # Map internal name back to shortcut key
         internal_to_key = {v: k for k, v in MODE_KEY_TO_INTERNAL_NAME.items()}

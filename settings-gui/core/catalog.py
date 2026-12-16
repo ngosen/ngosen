@@ -311,21 +311,35 @@ MODE_SHORTCUT_TO_VISIBILITY = {
 }
 
 
+# An app picks one typing style; the switches are turned on for an app alongside it.
+TYPING_STYLES = ("Sen", "Preedit", "Off")
+MODE_SWITCHES = ("Emoji", "Suggest", "Teencode", "Vim", "Latex")
+
+
+def mode_group(name):
+    return TYPING_STYLES if name in TYPING_STYLES else MODE_SWITCHES
+
+
 def mode_order(saved):
-    """The mode menu order as the window shows it: known modes only, missing ones at the end."""
-    known = list(MODE_KEY_TO_INTERNAL_NAME.values())
-    # An order saved before a mode was dropped still names it.
-    order = [n for n in dict.fromkeys(str(saved).split(",")) if n in known]
-    return order + [n for n in known if n not in order]
+    """The mode menu order as the engine shows it: typing styles first, then the switches.
+
+    Each group keeps the saved order; a mode missing from it goes last in its group, and names no
+    longer known are left out.
+    """
+    saved = list(dict.fromkeys(str(saved).split(",")))
+    order = []
+    for group in (TYPING_STYLES, MODE_SWITCHES):
+        order += [n for n in saved if n in group] + [n for n in group if n not in saved]
+    return order
 
 
 MODE_KEY_TO_INTERNAL_NAME = {
     "ShortcutSen": "Sen",
     "ShortcutPreedit": "Preedit",
+    "ShortcutOff": "Off",
     "ShortcutEmoji": "Emoji",
     "ShortcutSuggest": "Suggest",
     "ShortcutTeencode": "Teencode",
-    "ShortcutOff": "Off",
     "ShortcutVim": "Vim",
     "ShortcutLatex": "Latex",
 }

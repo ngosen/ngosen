@@ -10,6 +10,7 @@ from core.catalog import (
     MODE_SWITCHING,
     SETTINGS_MAP,
     SettingsCategory,
+    mode_group,
     mode_order,
 )
 from gi.repository import Adw, Gdk, GLib, GObject, Gtk
@@ -17,8 +18,6 @@ from i18n import _
 
 from ui_gtk.hotkey_button import HotkeyButton
 from ui_gtk.status_row import older_fcitx_group
-
-DEFAULT_ORDER = "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex"
 
 
 class ShortcutsPage:
@@ -159,7 +158,7 @@ class ShortcutsPage:
 
     def order(self):
         # The addon renames old mode names before it hands the config out.
-        return mode_order(self.model.current.get("ModeOrder", DEFAULT_ORDER))
+        return mode_order(self.model.current.get("ModeOrder", ""))
 
     def _fill_modes(self):
         self.modes.remove_all()
@@ -205,6 +204,9 @@ class ShortcutsPage:
         """Puts mode name where onto is, as a drop does."""
         order = self.order()
         if name == onto or name not in order or onto not in order:
+            return False
+        # The engine lists typing styles before the switches, so a drop across them would not stick.
+        if mode_group(name) != mode_group(onto):
             return False
         # Dragged down it lands below the row, dragged up above it.
         below = order.index(onto) > order.index(name)

@@ -5109,6 +5109,195 @@ namespace {
         check(app->text() == "êvie", "quirk: a deletion out of range is dropped", app->text());
     }
 
+    // LibreOffice reports only a selected completion, so the word before it has to be shown again first.
+    // GTK reports no anchor, so there the completion looks like text after the cursor.
+    // LibreOffice's GTK 3 window, which keeps forwarded keys in order.
+    Field libreOfficeGtkField() {
+        Field field            = makeField("dbus", true, "soffice");
+        field.keyEventOrderFix = true;
+        return field;
+    }
+
+    void testCompletionReportedAsSelectionOnly() {
+        for (const bool gtk : {false, true})
+            for (const std::string completion : {"Total", "To do"}) {
+                const Field             calc = gtk ? libreOfficeGtkField() : makeField("wayland", true, "libreoffice-calc");
+                ngosen::test::AppQuirks quirks;
+                quirks.completesTo          = {completion};
+                quirks.reportsOnlySelection = true;
+                quirks.reportsTextAtChange  = true;
+                quirks.hidesSelectionEnd    = gtk;
+                const auto        keys      = keysOf("Too laam ");
+                const std::string text      = ngosen::test::typeInApp(calc, quirks, keys, std::vector<int>(keys.size(), 100));
+                check(text == "Tô lâm ", std::string(gtk ? "GTK" : "Qt") + ": edit the word under the completion \"" + completion + "\"", text);
+            }
+    }
+
+    // LibreOffice runs a Backspace late; the edit waits for the completion to go.
+    void testCompletionTakenAwayLate() {
+        for (const bool gtk : {false, true}) {
+            const Field             calc = gtk ? libreOfficeGtkField() : makeField("wayland", true, "libreoffice-calc");
+            ngosen::test::AppQuirks quirks;
+            quirks.completesTo          = {"To do"};
+            quirks.reportsOnlySelection = true;
+            quirks.reportsTextAtChange  = true;
+            quirks.hidesSelectionEnd    = gtk;
+            quirks.backspaceLagMs       = 250;
+            const auto        keys      = keysOf("Too laam ");
+            std::vector<int>  gaps(keys.size(), 30);
+            const std::string text = ngosen::test::typeInApp(calc, quirks, keys, gaps);
+            check(text == "Tô lâm ", std::string(gtk ? "GTK" : "Qt") + ": a completion taken away late", text);
+        }
+    }
+
+    // A late report of the shorter completion is no click on another cell.
+    void testCompletionReportedLate() {
+        ngosen::test::AppQuirks quirks;
+        quirks.completesTo          = {"Total"};
+        quirks.reportsOnlySelection = true;
+        quirks.reportsTextAtChange  = true;
+        quirks.hidesSelectionEnd    = true;
+        quirks.reportDelayMs        = 100;
+        const auto keys             = keysOf("Too laam ");
+        for (const int toneGap : {120, 40}) {
+            std::vector<int> gaps(keys.size(), 120);
+            gaps[1]                = toneGap;
+            const std::string text = ngosen::test::typeInApp(libreOfficeGtkField(), quirks, keys, gaps);
+            check(text == "Tô lâm ", "GTK: a completion reported late, tone key " + std::to_string(toneGap) + " ms on", text);
+        }
+        // AutoInput picks another word as the letters go.
+        quirks.completesTo     = {"Total", "Table"};
+        const auto        more = keysOf("Taan laam ");
+        const std::string text = ngosen::test::typeInApp(libreOfficeGtkField(), quirks, more, std::vector<int>(more.size(), 120));
+        check(text == "Tân lâm ", "GTK: a completion that changes word", text);
+    }
+
+    // A completion that stays leaves the word as typed, and later words still get their marks.
+    void testCompletionThatStays() {
+        ngosen::test::AppQuirks quirks;
+        quirks.completesTo          = {"To do"};
+        quirks.reportsOnlySelection = true;
+        quirks.reportsTextAtChange  = true;
+        quirks.dropsForwardedKeys   = true;
+        const auto        keys      = keysOf("Too vieetj nam ");
+        const std::string text      = ngosen::test::typeInApp(makeField("wayland", true, "libreoffice-calc"), quirks, keys, std::vector<int>(keys.size(), 100));
+        check(text == "Too việt nam ", "a completion that stays", text);
+    }
+
+    // A field that stops reporting while the completion goes still gets the key.
+    void testCompletionFieldStopsReporting() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        FakeResources           resources;
+        ngosen::test::AppQuirks quirks;
+        quirks.completesTo          = {"Total"};
+        quirks.reportsOnlySelection = true;
+        quirks.reportsTextAtChange  = true;
+        quirks.dropsForwardedKeys   = true;
+        auto                owned   = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-calc"), quirks);
+        auto*               app     = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (char c : std::string("Too")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(100);
+        }
+        app->reportNoText();
+        loop.pump(1000);
+        check(isStartsWith(app->text(), "Too"), "a field that stops reporting while the completion goes", app->text());
+    }
+
+    // A Space ends the word even when the edit it starts gives up.
+    void testCompletionThatStaysAtSpace() {
+        FakeResources resources;
+        resources.setMacros({{"ko", "không"}});
+        ngosen::test::AppQuirks quirks;
+        quirks.completesTo          = {"koala"};
+        quirks.reportsOnlySelection = true;
+        quirks.reportsTextAtChange  = true;
+        quirks.hidesSelectionEnd    = true;
+        quirks.dropsForwardedKeys   = true;
+        const auto        keys      = keysOf("ko as ");
+        const std::string text      = ngosen::test::typeInApp(resources, libreOfficeGtkField(), quirks, keys, std::vector<int>(keys.size(), 120));
+        check(text == "ko á ", "a completion that stays at a Space", text);
+    }
+
+    // Over GTK an old report of text after the cursor is no completion.
+    void testOldReportIsNoCompletion() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        FakeResources           resources;
+        ngosen::test::AppQuirks quirks;
+        quirks.hidesSelectionEnd  = true;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, libreOfficeGtkField(), quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (char c : std::string("Existing text")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(50);
+        }
+        app->moveCursor(0);
+        loop.pump(200);
+        app->freeze("Existing text", 0);
+        for (char c : std::string("tans")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(100);
+        }
+        loop.pump(3000);
+        check(app->text() == "tánExisting text", "an old GTK report of the text after the cursor", app->text());
+    }
+
+    // The same word earlier in a Writer paragraph stays as it is.
+    void testSelectionAfterSameWord() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        FakeResources           resources;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportsOnlySelection = true;
+        quirks.reportsTextAtChange  = true;
+        auto                owned   = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+        auto*               app     = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (char c : std::string("ToX To")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(50);
+        }
+        app->select(2, 6);
+        loop.pump(50);
+        app->type('o');
+        loop.pump(1000);
+        check(isStartsWith(app->text(), "To") && !isStartsWith(app->text(), "Tô"), "a selection after the same word", app->text());
+    }
+
+    // A selection made with the mouse comes with no letter, so it is no completion and nothing outside it changes.
+    void testMouseSelectionIsNoCompletion() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop                loop;
+        FakeResources           resources;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportsOnlySelection = true;
+        quirks.reportsTextAtChange  = true;
+        auto                owned   = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "libreoffice-writer"), quirks);
+        auto*               app     = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (char c : std::string("Title To")) {
+            app->type(static_cast<uint32_t>(c));
+            loop.pump(50);
+        }
+        app->select(5, 2);
+        loop.pump(50);
+        app->type('o');
+        loop.pump(1000);
+        check(isStartsWith(app->text(), "Ti") && isEndsWith(app->text(), " To"), "a mouse selection is no completion", app->text());
+    }
+
     void testSuggestion() {
         for (const bool selected : {true, false}) {
             realMode = ngosen::Mode::Sen;
@@ -8880,6 +9069,15 @@ int main() {
     testModifierTapKeepsWord();
     testSurroundingQuirksBreakText();
     testSuggestion();
+    testCompletionReportedAsSelectionOnly();
+    testCompletionTakenAwayLate();
+    testMouseSelectionIsNoCompletion();
+    testCompletionThatStays();
+    testCompletionThatStaysAtSpace();
+    testCompletionFieldStopsReporting();
+    testOldReportIsNoCompletion();
+    testSelectionAfterSameWord();
+    testCompletionReportedLate();
     testPathCheck();
     testSurroundingCheck();
     testSurroundingFallback();

@@ -145,6 +145,9 @@ namespace ngosen {
     // the text and a deletion through it both skip.
     bool buffersTypedLetters(const Field& field);
 
+    // LibreOffice reports a selection as the whole surrounding text, the cursor at its start.
+    bool reportsSelectionAlone(const Field& field);
+
     // LibreOffice Calc over Wayland text-input tells the input method nothing when another cell is
     // selected; it reports the field only when a key reaches it, a lone Shift included.
     bool reportsFieldOnlyOnKey(const Field& field);

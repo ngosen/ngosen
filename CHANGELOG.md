@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.17.1-1] — 16/12/2026
+Cửa sổ cài đặt gọn hơn ở các mục Sửa chữ gõ sai, Gõ chữ, Emoji và Đoán chữ (#1421, #1426, #1427, #1428). Tắt Đoán dấu vẫn dùng được Cứu chữ và gợi ý ca dao khi bật Sửa chữ gõ sai hoặc Học từ chữ bạn gõ (#1420). Gợi ý chữ hiểu cả chữ gõ không dấu và chạy được khi chỉ bật Học từ chữ bạn gõ (#1425, #1413). Sửa hai lỗi từ bản 1.17.0 khiến `bowvow` mất chữ và `huowang` bị sửa cả ở nơi Đoán dấu không chạy (#1423, #1430). Dấu cách xử lý nhanh hơn sau chữ lạ, Telex giữ đủ chữ cái trong các từ tiếng Anh như `cassis`, và Gõ tắt nhận thêm phím trộn chữ, số với ký hiệu (#1424, #1392, #1398, #1401, #1411, #1412). Sửa lỗi Gõ tắt khi thêm mục bằng Enter trên Qt, chọn gợi ý của app, gõ lại sau Backspace hoặc gõ cạnh dấu ngoặc tự đóng (#1415, #1407, #1405, #1409). Sửa lỗi Backspace trong preedit trên GNOME và lỗi sửa dấu trong Gõ Sen với herdr-app trên Hyprland, rusty-teams và Zed trên X11 (#1417, #1419, #1418).
+Tải ở [ngosen-1.17.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.17.1-1).
+
 ### Thay đổi
 
 - Khi tắt Đoán dấu, Gợi ý chữ hiểu các chữ phía trước gõ không dấu như có dấu, nên gợi ý không kém đi: `toi di`

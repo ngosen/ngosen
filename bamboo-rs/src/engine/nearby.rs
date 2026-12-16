@@ -838,9 +838,9 @@ impl BambooEngine {
         self.words_of(near)
     }
 
-    /// `keys` typed with the key at `swapped` changed, unless a key after it changes or takes away
-    /// a mark already shown: `bowfow` is bờ, as o turns ơ into ô and w turns it back, so two keys
-    /// would be lost. A key after it may add a letter or mark a letter that had no mark.
+    /// `keys` typed with the key at `swapped` changed, unless a vowel key after it changes or takes
+    /// away a mark already shown instead of adding a letter: in `bowfow` o turns ơ into ô, so bờ
+    /// would lose keys. A mark key may change a mark (`boofw` is bờ), as typing does.
     fn typed_keeping_keys(&self, keys: Vec<char>, swapped: usize) -> Option<Engine> {
         let shape = |e: &Engine| -> Vec<char> {
             crate::text::without_tones(&e.get_processed_str(OutputOptions::NONE))
@@ -858,7 +858,8 @@ impl BambooEngine {
                     let plain = |c: char| without_diacritics(&c.to_string());
                     b == a || (plain(b) == b.to_string() && plain(a) == b.to_string())
                 });
-            if after.len() <= before.len() && !marks_only {
+            let vowel = "aeiouy".contains(later.to_ascii_lowercase());
+            if after.len() <= before.len() && !marks_only && vowel {
                 return None;
             }
         }

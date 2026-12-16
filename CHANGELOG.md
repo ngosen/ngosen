@@ -14,8 +14,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Thêm **Ký hiệu LaTeX**, bật riêng cho từng app trong menu `` ` `` (bấm phím `` ` `` rồi bấm `l`), tắt sẵn để giữ nguyên `\alpha` trong app dùng để viết mã LaTeX. Khi bật, gõ `\alpha` rồi bấm Space ra `α`, `$\leq$` ra `≤`, `\mathcal{H}` ra `ℋ`, `\tilde{G}` ra `G̃`, có phân biệt hoa thường (`\Gamma` ra `Γ`), và chỉ đổi ở ô mà Ngó Sen đọc được chữ (phần lớn app), còn terminal và ô mật khẩu giữ nguyên chữ gõ. Trong cửa sổ cài đặt, trang **Theo từng app** liệt kê app đã bật và trang **Có gì mới & mẹo** có mục này (mới thử trên lõi gõ và bằng test tự động, chưa thử trong app thật). (Lõi #1449, menu #1451, đề xuất ở #1445)
 
+### Thay đổi
+
+- Tuỳ chọn **Tự viết hoa đầu câu và đầu dòng** nay bật sẵn khi mới cài Ngó Sen. Ngó Sen viết hoa chữ đầu ô trống, chữ đầu sau Enter và chữ đầu sau dấu `.`, `!` hoặc `?` có dấu cách theo sau. Ai đang dùng Ngó Sen thì vẫn giữ thiết lập cũ (chưa từng bật thì vẫn tắt). Có thể tắt tạm bằng mục **Tự viết hoa** trong menu khay. (#1453)
+
 ### Sửa
 
+- Khi bật **Tự viết hoa đầu câu và đầu dòng**, Ngó Sen từng viết hoa lệnh gõ trong terminal sau Enter hoặc sau dấu chấm và dấu cách. Gõ `ls`, bấm Enter rồi gõ `cd` thì ra `Cd`, khiến lệnh không chạy. Nay Ngó Sen giữ nguyên chữ gõ trong terminal. Chỉ mới thử trên lõi gõ với app giả lập GNOME Terminal, Konsole và kitty, chưa thử trên máy thật. (#1453)
 - Trước đây, từ bản 1.17.0, khi bật Sửa chữ gõ sai, gõ `cooAn` rồi bấm Space ra `cốn` thay vì `cô An` như bản 1.16.0.
   Ở ô mà Ngó Sen xoá được chữ bằng Backspace, Ngó Sen coi chữ `A` là phím dấu bấm trượt vì `a` nằm cạnh `s`. Nay chữ
   hoa đứng ngay sau chữ thường, mở đầu một chữ tách riêng được, được coi là đầu tên riêng, không đoán là phím dấu

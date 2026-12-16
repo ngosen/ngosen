@@ -212,6 +212,20 @@ namespace {
         check("a written switch wins over the old length", value(both, "PhraseSuggestions") == "True");
     }
 
+    void testCapitalsKeptOffOnUpgrade() {
+        auto saved = parse("SettingsVersion=8\n");
+        check("settings from version 8 are upgraded", ngosen::upgradeSettings(saved, true));
+        check("a user who never chose keeps capitals off", value(saved, "AutoCapitalizeAfterPunctuation") == "False");
+
+        auto chosen = parse("SettingsVersion=8\nAutoCapitalizeAfterPunctuation=True\n");
+        ngosen::upgradeSettings(chosen, true);
+        check("a user who turned capitals on keeps them", value(chosen, "AutoCapitalizeAfterPunctuation") == "True");
+
+        auto fresh = parse("");
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install gets the default capitals", value(fresh, "AutoCapitalizeAfterPunctuation") == "<missing>");
+    }
+
     void testMenuKeyLKeptOnUpgrade() {
         auto taken = parse("SettingsVersion=7\nShortcutPreedit=l\n");
         check("settings from version 7 are upgraded", ngosen::upgradeSettings(taken, true));
@@ -252,7 +266,7 @@ namespace {
 
         auto off = parse("SettingsVersion=5\nCapitalizeStartOfText=False\n");
         ngosen::upgradeSettings(off, true);
-        check("without it Auto capitalize stays as it was", value(off, "AutoCapitalizeAfterPunctuation") == "<missing>");
+        check("without it Auto capitalize stays off", value(off, "AutoCapitalizeAfterPunctuation") == "False");
 
         auto current = parse("SettingsVersion=6\nCapitalizeStartOfText=True\nAutoCapitalizeAfterPunctuation=False\n");
         ngosen::upgradeSettings(current, true);
@@ -357,6 +371,7 @@ int main() {
     testPhrasesTurnedOffStayOff();
     testGuessingTurnedOffOnUpgrade();
     testMenuKeyLKeptOnUpgrade();
+    testCapitalsKeptOffOnUpgrade();
     testCapitalizeStartJoinsAutoCapitalize();
     testReleaseAnnouncedOnce();
     testCopyFiles();

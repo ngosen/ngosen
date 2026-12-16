@@ -130,6 +130,8 @@ int main() {
     config.setValueByPath("Mode", "Sen");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
+    // Typed text starts each field, which a new install would capitalize.
+    config.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
     config.setValueByPath("WaitSurroundingEvent", "True");
     // Left at its default on purpose: the "\n\n" snapshot below looks like a Facebook composer, whose
     // Shift+Left overtype needs real key presses and must not run on these frontends.

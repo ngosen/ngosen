@@ -51,6 +51,8 @@ int main() {
     config.setValueByPath("Mode", "Sen");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
+    // Typed text starts each field, which a new install would capitalize.
+    config.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
     config.setValueByPath("WaitSurroundingEvent", "True");
     // Both timers far away, so only the report can end the wait in time.
     config.setValueByPath("WaitSurroundingMinPerKeyMs", "1000");

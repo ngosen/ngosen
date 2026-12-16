@@ -179,12 +179,13 @@ namespace {
     }
 
     // GTK apps reset the input context when Enter inserts a new line; resetAfter says after which key.
-    std::string typeWithAutoCapitalize(const std::vector<uint32_t>& keys, size_t resetAfter = SIZE_MAX, bool focusOut = false, bool appCommits = false) {
+    std::string typeWithAutoCapitalize(const std::vector<uint32_t>& keys, size_t resetAfter = SIZE_MAX, bool focusOut = false, bool appCommits = false,
+                                       const std::string& program = {}) {
         realMode = ngosen::Mode::Preedit;
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().autoCapitalizeAfterPunctuation = true;
-        auto                owned                                 = std::make_unique<FakeHost>(loop, makeField("wayland", true));
+        auto                owned                                 = std::make_unique<FakeHost>(loop, makeField("wayland", true, program));
         FakeHost*           host                                  = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         for (size_t i = 0; i < keys.size(); ++i) {
@@ -213,6 +214,8 @@ namespace {
         check(appResets == "banTôi", "auto-capitalize: an app that commits by itself keeps the sentence start on reset", appResets);
         const std::string appLeaves = typeWithAutoCapitalize(enterKeys, 3, true, true);
         check(appLeaves == "bantôi", "auto-capitalize: an app that commits by itself forgets it on focus out", appLeaves);
+        const std::string shell = typeWithAutoCapitalize({'l', 's', Return, 'c', 'd', period, space, 'g', 'i', 't'}, SIZE_MAX, false, false, "org.kde.konsole");
+        check(shell == "lscd. git", "auto-capitalize: commands in a terminal stay as typed", shell);
     }
 
     // Types "viee" in Preedit, ends it the way named, then types "a"; returns what was committed and the preedit left.
@@ -317,6 +320,7 @@ namespace {
         bool                                             shorthandInTerminals = false;
         bool                                             hidesInput           = false; // a terminal asks for a password
         bool                                             holdsTerminal        = false; // the app was found to hold an xterm.js terminal
+        bool                                             capitals             = false; // capitals at the start of a sentence or line
         bool                                             macrosWhileOff       = false;
         std::vector<std::pair<std::string, std::string>> macros;
         std::string                                      keptIn; // the file that counts the chat abbreviations taken back
@@ -336,21 +340,23 @@ namespace {
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
-        resources.mutableOptions().guessDiacritics          = run.guess;
-        resources.mutableOptions().fixTypos                 = run.fix.value_or(run.guess);
-        resources.mutableOptions().wideFixing               = run.wide;
-        resources.mutableOptions().learnDiacritics          = run.learn;
-        resources.mutableOptions().freeMarking              = run.freeMarking;
-        resources.mutableOptions().ddFreeStyle              = run.ddFree;
-        resources.mutableOptions().enableMacro              = run.macrosOn;
-        resources.mutableOptions().doubleSpaceToPeriod      = run.doubleSpace;
-        resources.mutableOptions().guessFixStrength         = run.fixStrength;
-        resources.mutableOptions().guessInTerminals         = run.inTerminals;
-        resources.mutableOptions().chatShorthand            = run.shorthand;
-        resources.mutableOptions().chatShorthandInTerminals = run.shorthandInTerminals;
-        resources.terminalHidesInput                        = run.hidesInput;
-        resources.mutableOptions().enableMacroInOffMode     = run.macrosWhileOff;
-        resources.mutableOptions().lockWordKey              = run.lockKey;
+        resources.mutableOptions().guessDiacritics                = run.guess;
+        resources.mutableOptions().fixTypos                       = run.fix.value_or(run.guess);
+        resources.mutableOptions().wideFixing                     = run.wide;
+        resources.mutableOptions().learnDiacritics                = run.learn;
+        resources.mutableOptions().freeMarking                    = run.freeMarking;
+        resources.mutableOptions().ddFreeStyle                    = run.ddFree;
+        resources.mutableOptions().enableMacro                    = run.macrosOn;
+        resources.mutableOptions().doubleSpaceToPeriod            = run.doubleSpace;
+        resources.mutableOptions().guessFixStrength               = run.fixStrength;
+        resources.mutableOptions().guessInTerminals               = run.inTerminals;
+        resources.mutableOptions().chatShorthand                  = run.shorthand;
+        resources.mutableOptions().chatShorthandInTerminals       = run.shorthandInTerminals;
+        resources.terminalHidesInput                              = run.hidesInput;
+        resources.mutableOptions().enableMacroInOffMode           = run.macrosWhileOff;
+        resources.mutableOptions().lockWordKey                    = run.lockKey;
+        resources.mutableOptions().autoCapitalizeAfterPunctuation = run.capitals;
+        resources.mutableOptions().capitalizeStartOfText          = run.capitals;
         if (!run.charset.empty())
             resources.mutableOptions().outputCharset = run.charset;
         if (!run.macros.empty())
@@ -2191,6 +2197,15 @@ namespace {
         check(askedTo == "là ko dc ", "chat shorthand: still off in an editor's terminal when asked to", askedTo);
         const std::string text = typeGuessingInApp(reports, ngosen::Mode::Off, "e ko ", {.shorthand = true, .macrosWhileOff = true, .macros = {{"e", "em"}}});
         check(text == "em ko ", "chat shorthand: off while Vietnamese is off, where the user's macros still expand", text);
+    }
+
+    // Such an app's field counts as a terminal until a typed letter shows in it, so the first word stays as typed.
+    void testAutoCapitalizeByField() {
+        const std::string editorTerminal =
+            typeGuessingInApp(makeField("wayland", true, "code"), ngosen::Mode::Sen, "ls\ncd ", {.quirks = {.keepsOnlyCommits = true}, .capitals = true});
+        check(editorTerminal == "lscd ", "auto-capitalize: commands in an editor's terminal stay as typed", editorTerminal);
+        const std::string chatBox = typeGuessingInApp(makeField("wayland", true, "hyper"), ngosen::Mode::Sen, "xin. chao ", {.holdsTerminal = true, .capitals = true});
+        check(chatBox == "xin. Chao ", "auto-capitalize: a text field of an app that once showed a terminal still gets capitals", chatBox);
     }
 
     // TikTok's comment box in Chrome under GNOME applies our backspaces late and loses a commit that
@@ -8722,6 +8737,7 @@ int main() {
     testPreeditTelex();
     testPreeditEnterAfterCommit();
     testAutoCapitalize();
+    testAutoCapitalizeByField();
     testResetAfterAppCommit();
     testLogHidesPasswords();
     testCapitalizeStartOfText();

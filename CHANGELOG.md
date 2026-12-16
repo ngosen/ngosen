@@ -12,6 +12,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, từ bản 1.17.1, Sửa chữ gõ sai mặc định sửa rộng hơn, nên bấm Space sau `truowc` có thể đã ra `trước`.
+  Bình thường, gõ `truowc s` thì Ngó Sen đưa phím dấu `s` về chữ trước Space. Nếu chữ đã được sửa thành `trước`, phím
+  `s` lại nằm chờ ở đầu chữ kế tiếp, như khi gõ `ddi truowc s`. Nay Ngó Sen nhận ngay phím `s` đó cho chữ trước, giống
+  như khi tắt sửa rộng. Bấm Backspace ngay sau đó thì lấy lại được chữ `s`, còn gõ tiếp thành `truowc sao` thì vẫn ra
+  `trước sao`. Đã thử trên lõi gõ. (#1440)
 - Trước đây, từ bản 1.17.1, Sửa chữ gõ sai mặc định sửa rộng hơn (#1421). Khi bấm Space sau một chữ chỉ thiếu dấu
   thanh như `hieeu` (`hiêu`), Ngó Sen tự đoán dấu dù đã tắt Đoán dấu. Gõ `hieeu rooi` ra `hiệu rooi`. Nếu bấm phím dấu
   hỏi `r` trượt sang sau Space, `hieeu rooif` ra `hiệu rồi` thay vì `hiểu rồi`. Nay khi tắt Đoán dấu, Sửa chữ gõ sai

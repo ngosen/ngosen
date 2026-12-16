@@ -18,7 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   chỉ gửi lại văn bản khi được hỏi, nên bản 1.17.1 bỏ qua bước đưa chữ về để tránh xoá nhầm. Nay sau mỗi chữ, Ngó Sen
   hỏi lại văn bản từ Firefox. Bấm Backspace ngay sau Space đưa chữ về có gạch chân để sửa, nên gõ như trên ra `chào`.
   Đã thử trên máy ảo Ubuntu 26.04 (GNOME 50), Firefox đưa về 6/6 chữ (trước đó 0/6). LibreOffice Writer bỏ qua yêu cầu
-  gửi lại văn bản nên lỗi đưa chữ về vẫn còn. (#PR)
+  gửi lại văn bản nên lỗi đưa chữ về vẫn còn. (#1447)
 - Trước đây, từ bản 1.17.1, Sửa chữ gõ sai mặc định sửa rộng hơn nên vẫn sửa chữ bạn gõ tiếp sau khi bấm Backspace để
   hoàn tác. Chẳng hạn, gõ `truowc`, bấm Space rồi gõ `s`, Ngó Sen dời `s` về chữ trước để ra `trước`. Bấm Backspace
   ngay lúc đó trả `s` về sau Space và khôi phục `truowc`, nhưng gõ tiếp `ddi` lại ra `truowc đi`. Nay gõ như vậy ra

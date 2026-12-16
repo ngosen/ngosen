@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
-from qtpy.QtCore import QEvent, Qt
+from qtpy.QtCore import QEvent, QPoint, Qt
 from qtpy.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -499,10 +499,27 @@ class HintTest(unittest.TestCase):
         )
 
     def test_a_mode_drops_only_in_its_group(self):
-        self.assertTrue(ModeList.accepts("Off", "Sen"))
-        self.assertTrue(ModeList.accepts("Latex", "Emoji"))
-        self.assertFalse(ModeList.accepts("Sen", "Emoji"))
-        self.assertFalse(ModeList.accepts("Vim", "Off"))
+        order = ["Sen", "Preedit", "Off", "Emoji", "Suggest", "Teencode", "Vim", "Latex"]
+        # A row lands in front of the row at that place, so 3 is between Off and Emoji.
+        self.assertTrue(ModeList.keeps_groups(order, "Sen", 3))
+        self.assertTrue(ModeList.keeps_groups(order, "Latex", 3))
+        self.assertTrue(ModeList.keeps_groups(order, "Off", 0))
+        self.assertFalse(ModeList.keeps_groups(order, "Sen", 4))
+        self.assertFalse(ModeList.keeps_groups(order, "Emoji", 2))
+        self.assertFalse(ModeList.keeps_groups(order, "Vim", 2))
+
+    def test_a_drop_at_the_group_edge_is_allowed(self):
+        handler = FakeDBusHandler()
+        page = DynamicSettingsPage(handler, category=SettingsCategory.SHORTCUTS)
+        (modes,) = page.findChildren(ModeList)
+        page.show()
+        app.processEvents()
+        emoji = modes.visualItemRect(modes.item(3))
+        # Just inside the top edge of Emoji: Sen goes after Off.
+        modes.setCurrentRow(0)
+        self.assertTrue(modes.drop_allowed(QPoint(emoji.center().x(), emoji.top() + 2)))
+        # Just inside the bottom edge of Emoji: Sen would go among the switches.
+        self.assertFalse(modes.drop_allowed(QPoint(emoji.center().x(), emoji.bottom() - 2)))
 
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

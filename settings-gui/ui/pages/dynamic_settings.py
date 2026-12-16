@@ -33,7 +33,6 @@ from core.catalog import (
     TYPING_EXAMPLES,
     SettingsCategory,
     menu_entry_count,
-    mode_group,
     mode_order,
     shown_mode,
 )
@@ -248,18 +247,40 @@ class TipLine(QToolButton):
 class ModeList(QListWidget):
     """The mode menu order; a mode is dropped only among its own group, as the engine lists them."""
 
+    def dragMoveEvent(self, event):
+        super().dragMoveEvent(event)
+        if not self.drop_allowed(_event_point(event)):
+            event.ignore()
+
     def dropEvent(self, event):
-        moved = self.currentItem()
-        point = event.position().toPoint() if hasattr(event, "position") else event.pos()
-        target = self.itemAt(point) or self.item(self.count() - 1)
-        if moved and target and not self.accepts(moved.data(Qt.UserRole), target.data(Qt.UserRole)):
+        if not self.drop_allowed(_event_point(event)):
             event.ignore()
             return
         super().dropEvent(event)
 
+    def drop_allowed(self, point):
+        moved = self.currentItem()
+        if moved is None:
+            return False
+        # Rows take no drop onto themselves, so a drop lands above or below the row's middle.
+        target = self.itemAt(point)
+        row = self.count()
+        if target is not None:
+            row = self.row(target) + (point.y() >= self.visualItemRect(target).center().y())
+        order = [self.item(i).data(Qt.UserRole) for i in range(self.count())]
+        return self.keeps_groups(order, moved.data(Qt.UserRole), row)
+
     @staticmethod
-    def accepts(moved, onto):
-        return mode_group(moved) == mode_group(onto)
+    def keeps_groups(order, moved, row):
+        """Whether moving `moved` in front of the row at `row` keeps each group together."""
+        moved_to = row - (row > order.index(moved))
+        rest = [name for name in order if name != moved]
+        rest.insert(moved_to, moved)
+        return mode_order(",".join(rest)) == rest
+
+
+def _event_point(event):
+    return event.position().toPoint() if hasattr(event, "position") else event.pos()
 
 
 class CardWidget(QFrame):
@@ -1364,6 +1385,7 @@ class DynamicSettingsPage(QWidget):
 
             # Store internal name in the item's data for reordering
             list_item.setData(Qt.UserRole, name)
+            list_item.setFlags(list_item.flags() & ~Qt.ItemIsDropEnabled)
 
         self._fit_mode_rows(list_widget)
         list_widget.viewport().installEventFilter(self)

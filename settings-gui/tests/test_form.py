@@ -16,6 +16,7 @@ from qtpy.QtWidgets import (
     QLineEdit,
     QListWidget,
     QMessageBox,
+    QStyle,
 )
 from support import FakeDBusHandler, app
 from ui import toolkit_switch
@@ -24,6 +25,7 @@ from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import (
     HINTS,
     MENU_ENTRIES,
+    NARROW_WIDTH,
     SETTINGS_MAP,
     DynamicSettingsPage,
     SettingsCategory,
@@ -77,7 +79,8 @@ class TypingPageTest(unittest.TestCase):
         self.assertIn("Typing windows still gives windows.", hints)
 
     def test_hints_take_one_line(self):
-        self.page.resize(760, 900)
+        # Wide enough for these hints beside the labels with any font.
+        self.page.resize(1000, 900)
         self.page.show()
         app.processEvents()
         hints = [
@@ -165,19 +168,23 @@ class TypingPageTest(unittest.TestCase):
         self.page._update_wrap_policy()
 
     def test_labels_go_above_fields_when_larger_text_does_not_fit(self):
-        def wraps(scale):
+        def shown(scale, width):
             page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
             self.addCleanup(page.close)
             font = page.font()
             font.setPointSizeF(font.pointSizeF() * scale)
             page.setFont(font)
-            page.resize(680, 600)
+            page.resize(width, 600)
             page.show()
             app.processEvents()
-            return form_of(page).rowWrapPolicy() == QFormLayout.WrapAllRows
+            return page
 
-        self.assertFalse(wraps(1.0))
-        self.assertTrue(wraps(1.4))
+        # Just room for normal text, since how wide it is depends on the font.
+        wide = shown(1.0, 1600)
+        scroll_bar = wide.style().pixelMetric(QStyle.PM_ScrollBarExtent)
+        width = max(NARROW_WIDTH, wide._side_by_side_width + scroll_bar) + 10
+        self.assertEqual(form_of(shown(1.0, width)).rowWrapPolicy(), QFormLayout.DontWrapRows)
+        self.assertEqual(form_of(shown(1.4, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
 
 
 class ShortcutsPageTest(unittest.TestCase):

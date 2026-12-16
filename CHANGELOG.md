@@ -12,6 +12,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Trang Emoji bỏ hai mục **Phím chọn emoji** và **Số emoji hiện ra**: `;` chọn emoji đầu, Tab chọn emoji thứ hai,
+  phím số chọn các emoji sau, mỗi từ hiện tối đa năm emoji. Cách bấm Tab rồi bấm số không còn. Gõ VNI thì phím số
+  dùng để bỏ dấu nên không chọn emoji; `;` và Tab vẫn chọn được hai emoji đầu, các emoji sau bấm chuột trong danh
+  sách. (#1427)
 - Trang Gõ chữ gọn hơn: hai công tắc viết hoa gộp thành **Tự viết hoa đầu câu và đầu dòng**, viết hoa cả sau `. ! ?`,
   Enter lẫn chữ đầu ô trống hay đầu dòng. Trên menu khay, Tự viết hoa thành một ô bật tắt thay cho menu con hai ô. Ai
   đang bật riêng viết hoa đầu văn bản thì sau khi cập nhật vẫn được viết hoa. Mục **Vẫn gõ dd ra đ khi tự khôi phục**

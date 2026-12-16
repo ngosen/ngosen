@@ -96,7 +96,9 @@ def app_lines(handler, config_dir):
         except sub_tables.ReadFailed:
             rows[table] = []
             failed.add(table)
-    found = per_app.build(rows, per_app.read_vim_apps(config_dir))
+    found = per_app.build(
+        rows, per_app.read_vim_apps(config_dir), per_app.read_latex_apps(config_dir)
+    )
 
     def names(table, show):
         if table in failed:
@@ -118,6 +120,7 @@ def app_lines(handler, config_dir):
         ("Teencode on", per_app.TEENCODE, lambda a, _v: a),
         ("Word suggestions on", per_app.SUGGEST, lambda a, _v: a),
         ("Vim mode on", per_app.VIM, lambda a, _v: a),
+        ("LaTeX symbols on", per_app.LATEX, lambda a, _v: a),
     ]
     return ["[Per app]"] + [f"{name}: {names(table, show)}" for name, table, show in lists]
 

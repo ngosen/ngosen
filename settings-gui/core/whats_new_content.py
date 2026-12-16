@@ -17,6 +17,18 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.18",
+        "title": N_("LaTeX symbols"),
+        "how": N_(
+            "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press"
+            " Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
+            " \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep"
+            " what you type. It works in apps that let Ngó Sen read the text in the field."
+        ),
+        "example": "\\alpha → α",
+        "target": ("setting", "ShortcutLatex"),
+    },
+    {
         "version": "1.17",
         "title": N_("A space slipped by one key"),
         "how": N_(

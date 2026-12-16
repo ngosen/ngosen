@@ -732,6 +732,20 @@
     {}
    ],
    [
+    "ShowModeLatex",
+    "Boolean",
+    "Show LaTeX symbols",
+    "True",
+    {}
+   ],
+   [
+    "ShortcutLatex",
+    "String",
+    "Shortcut for LaTeX symbols",
+    "l",
+    {}
+   ],
+   [
     "EnableMacroInOffMode",
     "Boolean",
     "Allow Macro in Off Mode",
@@ -749,7 +763,7 @@
     "ModeOrder",
     "String",
     "Mode Order",
-    "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim",
+    "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex",
     {}
    ],
    [

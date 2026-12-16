@@ -428,6 +428,21 @@ msgstr "Vim mode: bật"
 msgid "Vim mode: off"
 msgstr "Vim mode: tắt"
 
+msgid "Show LaTeX symbols"
+msgstr "Hiển thị Ký hiệu LaTeX"
+
+msgid "Shortcut for LaTeX symbols"
+msgstr "Phím tắt cho Ký hiệu LaTeX"
+
+msgid "LaTeX symbols"
+msgstr "Ký hiệu LaTeX"
+
+msgid "LaTeX symbols: on"
+msgstr "Ký hiệu LaTeX: bật"
+
+msgid "LaTeX symbols: off"
+msgstr "Ký hiệu LaTeX: tắt"
+
 #: src/ngosen-config.h:265
 msgid "Allow Macro in Off Mode"
 msgstr "Cho phép gõ tắt trong chế độ \"Tắt\""
@@ -1947,8 +1962,8 @@ msgid "Menu"
 msgstr "Menu"
 
 #: settings-gui/core/defaults.py
-msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app, except Vim mode, are cleared too. You can undo this right after."
-msgstr "Gõ tắt, từ đã thêm vào từ điển, phím tự đặt, từ gợi ý emoji và những gì đã nhớ cho từng app, trừ Vim mode, cũng bị xoá. Có thể hoàn tác ngay sau đó."
+msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can undo this right after."
+msgstr "Gõ tắt, từ đã thêm vào từ điển, phím tự đặt, từ gợi ý emoji và những gì đã nhớ cho từng app, trừ Vim mode và Ký hiệu LaTeX, cũng bị xoá. Có thể hoàn tác ngay sau đó."
 
 #: settings-gui/core/defaults.py
 msgid "The key that switches between Vietnamese and English goes back to Ctrl+Shift."

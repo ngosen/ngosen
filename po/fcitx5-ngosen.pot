@@ -375,6 +375,21 @@ msgstr ""
 msgid "Vim mode: off"
 msgstr ""
 
+msgid "Show LaTeX symbols"
+msgstr ""
+
+msgid "Shortcut for LaTeX symbols"
+msgstr ""
+
+msgid "LaTeX symbols"
+msgstr ""
+
+msgid "LaTeX symbols: on"
+msgstr ""
+
+msgid "LaTeX symbols: off"
+msgstr ""
+
 #: src/ngosen-config.h:265
 msgid "Allow Macro in Off Mode"
 msgstr ""
@@ -1675,7 +1690,7 @@ msgid "Menu"
 msgstr ""
 
 #: settings-gui/core/defaults.py
-msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app, except Vim mode, are cleared too. You can undo this right after."
+msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can undo this right after."
 msgstr ""
 
 #: settings-gui/core/defaults.py

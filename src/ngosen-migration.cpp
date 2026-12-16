@@ -175,6 +175,18 @@ namespace ngosen {
             settings.setValueByPath("PhraseSuggestions", *phrases == "Off" ? "False" : "True");
     }
 
+    // The LaTeX item came with l as its key; a menu item the user already gave l keeps it.
+    static void keepMenuKeyL(fcitx::RawConfig& settings) {
+        if (settings.valueByPath("ShortcutLatex") != nullptr)
+            return;
+        for (const char* key : {"ShortcutSen", "ShortcutPreedit", "ShortcutEmoji", "ShortcutSuggest", "ShortcutTeencode", "ShortcutOff", "ShortcutVim"}) {
+            if (const auto* value = settings.valueByPath(key); value != nullptr && *value == "l") {
+                settings.setValueByPath("ShortcutLatex", "");
+                return;
+            }
+        }
+    }
+
     // Đoán dấu changed words people meant as typed too often to stay on by default. Fixing, which
     // came with it, stays as it was: off only for those who had turned Đoán dấu off.
     static void turnGuessingOff(fcitx::RawConfig& settings) {
@@ -192,7 +204,7 @@ namespace ngosen {
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 7;
+        constexpr int Version = 8;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -216,6 +228,8 @@ namespace ngosen {
             mergeCapitalizeStart(settings);
         if (from < 7)
             keepPhrasesOff(settings);
+        if (saved && from < 8)
+            keepMenuKeyL(settings);
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

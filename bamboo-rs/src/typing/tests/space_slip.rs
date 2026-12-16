@@ -60,6 +60,11 @@ fn after_a_kept_word(store: &Store, keys: &str) -> (Typing, String) {
 fn a_tone_key_a_fix_already_gave_goes_back_at_once() {
     let dir = TempDir::new("slip-fixed-tone");
     let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "ddi truowc s");
+    assert_eq!((text.as_str(), t.preedit()), ("đi trước ", ""));
     let (mut t, text) = after_a_kept_word(&store, "ddi truowc s");
     assert_eq!((text.as_str(), t.preedit()), ("nguoif đi trước ", ""));
     // Backspace right after puts it back.

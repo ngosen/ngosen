@@ -224,8 +224,8 @@ msgid "Key to Keep the Word as Typed"
 msgstr "Phím chốt chữ"
 
 #: src/ngosen-config.h:236
-msgid "Auto capitalize after sentence-ending punctuation (. ! ? Enter)"
-msgstr "Tự viết hoa đầu câu"
+msgid "Capitalize the start of a sentence or line"
+msgstr "Tự viết hoa đầu câu và đầu dòng"
 
 #: src/ngosen-config.h:237
 msgid "Double Space to Period"
@@ -379,10 +379,6 @@ msgstr "Gõ tự do"
 msgid "Backspace Removes the Tone Mark"
 msgstr "Backspace xoá dấu thanh"
 
-#: src/ngosen-config.h:242
-msgid "Allow dd To Produce đ When Auto Restore Invalid Words Is On"
-msgstr "Vẫn gõ dd ra đ khi tự khôi phục"
-
 #: src/ngosen-engine.cpp
 msgid "Teencode"
 msgstr "Teencode"
@@ -530,15 +526,6 @@ msgstr "Tự động khôi phục với từ không phải tiếng Việt"
 
 msgid "Auto Capitalize"
 msgstr "Tự viết hoa"
-
-msgid "After . ! ? and Enter"
-msgstr "Sau dấu . ! ? và Enter"
-
-msgid "Start of text or line"
-msgstr "Đầu văn bản, đầu dòng"
-
-msgid "Capitalize the first letter of the text or of a line"
-msgstr "Tự viết hoa chữ đầu văn bản và đầu dòng"
 
 #: src/ngosen-engine.cpp:252
 msgid "Settings"
@@ -1753,10 +1740,6 @@ msgid "Keep Unicode unless an old document or app needs another one, such as TCV
 msgstr "Cứ để Unicode, trừ khi văn bản hay app cũ cần bảng mã khác như TCVN3 (ABC). Unicode tổ hợp gửi dấu thanh tách khỏi chữ, nên terminal và nhiều app hiện sai. Cứu dấu chỉ chạy với Unicode."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "dd and Space stays đ instead of going back to dd."
-msgstr "Gõ dd rồi dấu cách vẫn ra đ, không bị trả về dd."
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."
 msgstr "hoà, khoẻ, thuý, tuỳ. Tắt: hòa, khỏe, thúy, tùy."
 
@@ -1777,12 +1760,8 @@ msgid "a--b → a—b."
 msgstr "a--b → a—b."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "ban. tooi → ban. Tôi. The same after Enter."
-msgstr "ban. tooi → ban. Tôi. Sau Enter cũng vậy."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
-msgstr "xin → Xin ở ô trống hoặc đầu dòng mới. Không áp dụng ở thanh địa chỉ và vài app; trên GNOME 47 trở lên, Chrome và app tương tự chưa viết hoa ở ô trống."
+msgid "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgstr "ban. tooi → ban. Tôi, và xin → Xin ở ô trống hoặc đầu dòng mới. Không áp dụng ở thanh địa chỉ và vài app; trên GNOME 47 trở lên, Chrome và app tương tự chưa viết hoa ở ô trống."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Typed tieengs vieetj before switching on? Switch on and it becomes tiếng việt. Tab or Esc gives back what you typed."

@@ -244,6 +244,20 @@ namespace {
         check("a fresh install keeps the built-in default", value(fresh, "GuessDiacritics") == "<missing>");
     }
 
+    void testCapitalizeStartJoinsAutoCapitalize() {
+        auto start = parse("SettingsVersion=5\nCapitalizeStartOfText=True\n");
+        check("settings from version 5 are upgraded", ngosen::upgradeSettings(start, true));
+        check("capitalizing the start keeps Auto capitalize on", value(start, "AutoCapitalizeAfterPunctuation") == "True");
+
+        auto off = parse("SettingsVersion=5\nCapitalizeStartOfText=False\n");
+        ngosen::upgradeSettings(off, true);
+        check("without it Auto capitalize stays as it was", value(off, "AutoCapitalizeAfterPunctuation") == "<missing>");
+
+        auto current = parse("SettingsVersion=6\nCapitalizeStartOfText=True\nAutoCapitalizeAfterPunctuation=False\n");
+        ngosen::upgradeSettings(current, true);
+        check("Auto capitalize turned off after the upgrade stays off", value(current, "AutoCapitalizeAfterPunctuation") == "False");
+    }
+
     void testReleaseAnnouncedOnce() {
         auto upgraded = parse("SettingsVersion=1\n");
         check("an upgrade to a feature release is announced", ngosen::releaseToAnnounce(upgraded, true, "1.7.0") == "1.7");
@@ -341,6 +355,7 @@ int main() {
     testEmojiKeywordsKeptOnUpgrade();
     testKeepAfterFitsTheNewChoices();
     testGuessingTurnedOffOnUpgrade();
+    testCapitalizeStartJoinsAutoCapitalize();
     testReleaseAnnouncedOnce();
     testCopyFiles();
     testProcessesNamed();

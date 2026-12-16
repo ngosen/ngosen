@@ -117,18 +117,18 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         self.assertTrue(window.btn_reset.isEnabled())
 
     def test_nothing_is_written_without_a_way_back(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "False"})
+        fake = FakeDBusHandler({"FreeMarking": "False"})
         window = self.window(fake)
         with mock.patch("ui.main_window.settings_snapshot.take", return_value=None):
             self.reset(window)
-        self.assertEqual(fake.values["DdFreeStyle"], "False")
+        self.assertEqual(fake.values["FreeMarking"], "False")
 
     def test_pages_keep_their_controls_when_fcitx5_stops_answering(self):
         fake = FakeDBusHandler()
         window = self.window(fake)
         window.show()
         window._build_all_pages()
-        control = control_of(window, "DdFreeStyle")
+        control = control_of(window, "FreeMarking")
         errors = []
         fake.get_config = lambda: {}
         with mock.patch("sys.excepthook", lambda *e: errors.append(e)):
@@ -140,7 +140,7 @@ class QtRestoreDefaultsTest(unittest.TestCase):
                 window.resize(window.width() + 7, window.height())
                 app.processEvents()
         self.assertEqual(errors, [])
-        self.assertIs(control_of(window, "DdFreeStyle"), control)
+        self.assertIs(control_of(window, "FreeMarking"), control)
 
     def test_the_emoji_page_is_not_drawn_twice_after_a_failed_reload(self):
         from ui.pages.emoji_page import EmojiPage
@@ -163,29 +163,29 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         page.refresh_status()
 
     def test_a_change_that_could_not_be_saved_stops_the_reset(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "False", "ModernStyle": "False"})
+        fake = FakeDBusHandler({"FreeMarking": "False", "ModernStyle": "False"})
         window = self.window(fake)
         control_of(window, "ModernStyle").setChecked(True)
         fake.set_config = lambda values: False
         self.reset(window)
-        self.assertEqual(fake.values["DdFreeStyle"], "False")
+        self.assertEqual(fake.values["FreeMarking"], "False")
         self.assertIn("Could not save", window.message_label.text())
 
     def test_a_partial_reset_keeps_undo(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "False"})
+        fake = FakeDBusHandler({"FreeMarking": "False"})
         window = self.window(fake)
 
         def part_of_it(dbus):
-            dbus.set_config({"DdFreeStyle": "True"})
+            dbus.set_config({"FreeMarking": "True"})
             return False
 
         with mock.patch("core.defaults.restore", side_effect=part_of_it):
             self.reset(window)
         self.assertIn("Could not restore every default", window.message_label.text())
-        self.assertTrue(control_of(window, "DdFreeStyle").isChecked())
+        self.assertTrue(control_of(window, "FreeMarking").isChecked())
         self.assertIsNotNone(window._undo_to)
         window.undo()
-        self.assertEqual(fake.values["DdFreeStyle"], "False")
+        self.assertEqual(fake.values["FreeMarking"], "False")
 
 
 if __name__ == "__main__":

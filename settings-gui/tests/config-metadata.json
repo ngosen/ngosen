@@ -316,14 +316,7 @@
    [
     "AutoCapitalizeAfterPunctuation",
     "Boolean",
-    "Auto capitalize after sentence-ending punctuation (. ! ? Enter)",
-    "False",
-    {}
-   ],
-   [
-    "CapitalizeStartOfText",
-    "Boolean",
-    "Capitalize the first letter of the text or of a line",
+    "Capitalize the start of a sentence or line",
     "False",
     {}
    ],
@@ -548,13 +541,6 @@
     "FreeMarking",
     "Boolean",
     "Allow Type With More Freedom",
-    "True",
-    {}
-   ],
-   [
-    "DdFreeStyle",
-    "Boolean",
-    "Allow dd To Produce đ When Auto Restore Invalid Words Is On",
     "True",
     {}
    ],

@@ -46,7 +46,7 @@ namespace ngosen {
         std::string                timeFormat                     = "%H:%M";
         std::string                dateFormat                     = "%d/%m/%Y";
         bool                       autoNonVnRestore               = true;
-        bool                       ddFreeStyle                    = true;
+        bool                       ddFreeStyle                    = true; // users get no choice, tests pin one
         bool                       backspaceRemovesTone           = false;
         bool                       enableMacro                    = true;
         bool                       enableMacroInOffMode           = false;
@@ -55,7 +55,7 @@ namespace ngosen {
         bool                       chatShorthandInTerminals       = false;
         LockWordKey                lockWordKey                    = LockWordKey::Ctrl;
         bool                       autoCapitalizeAfterPunctuation = false;
-        bool                       capitalizeStartOfText          = false;
+        bool                       capitalizeStartOfText          = false; // follows autoCapitalizeAfterPunctuation
         bool                       doubleSpaceToPeriod            = false;
         bool                       doubleHyphenToEmDash           = false;
         bool                       retypeAfterSwitch              = true;

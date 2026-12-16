@@ -38,7 +38,6 @@ namespace {
         c.setValueByPath("TimeFormat", "%H:%M:%S");
         c.setValueByPath("DateFormat", "%Y-%m-%d");
         c.setValueByPath("AutoNonVnRestore", "False");
-        c.setValueByPath("DdFreeStyle", "False");
         c.setValueByPath("BackspaceRemovesTone", "True");
         c.setValueByPath("EnableMacro", "False");
         c.setValueByPath("EnableMacroInOffMode", "True");
@@ -83,7 +82,6 @@ namespace {
         check(step + ": TimeFormat", o.timeFormat == c.timeFormat.value());
         check(step + ": DateFormat", o.dateFormat == c.dateFormat.value());
         check(step + ": AutoNonVnRestore", o.autoNonVnRestore == c.autoNonVnRestore.value());
-        check(step + ": DdFreeStyle", o.ddFreeStyle == c.ddFreeStyle.value());
         check(step + ": BackspaceRemovesTone", o.backspaceRemovesTone == c.backspaceRemovesTone.value());
         check(step + ": EnableMacro", o.enableMacro == c.enableMacro.value());
         check(step + ": EnableMacroInOffMode", o.enableMacroInOffMode == c.enableMacroInOffMode.value());
@@ -91,7 +89,7 @@ namespace {
         check(step + ": ChatShorthand", o.chatShorthand == c.chatShorthand.value());
         check(step + ": ChatShorthandInTerminals", o.chatShorthandInTerminals == c.chatShorthandInTerminals.value());
         check(step + ": AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation == c.autoCapitalizeAfterPunctuation.value());
-        check(step + ": CapitalizeStartOfText", o.capitalizeStartOfText == c.capitalizeStartOfText.value());
+        check(step + ": CapitalizeStartOfText", o.capitalizeStartOfText == c.autoCapitalizeAfterPunctuation.value());
         check(step + ": DoubleSpaceToPeriod", o.doubleSpaceToPeriod == c.doubleSpaceToPeriod.value());
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
@@ -129,6 +127,20 @@ namespace {
         engine.setConfig(saved);
         check("an old saved level fixes strongly", engine.options().guessFixStrength == 2);
         check("old saved wide fixing off fixes widely", engine.options().wideFixing);
+    }
+
+    void checkMergedPairsHaveOneSwitch(fcitx::NgoSenEngine& engine) {
+        fcitx::RawConfig description;
+        engine.config().dumpDescription(description);
+        check("no separate start-of-text switch is described", description.get("ngosenConfig/CapitalizeStartOfText") == nullptr);
+        check("no dd switch is described", description.get("ngosenConfig/DdFreeStyle") == nullptr);
+        fcitx::RawConfig saved;
+        saved.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
+        saved.setValueByPath("CapitalizeStartOfText", "False");
+        saved.setValueByPath("DdFreeStyle", "False");
+        engine.setConfig(saved);
+        check("Auto capitalize covers the start of the text", engine.options().capitalizeStartOfText);
+        check("an old saved dd switch off still types đ", engine.options().ddFreeStyle);
     }
 
     // The settings window offers the choices the description lists.
@@ -208,6 +220,7 @@ int main() {
     checkCoreDefaults(engine.options());
     checkKeepAfterChoices(engine);
     checkFixingHasOneSwitch(engine);
+    checkMergedPairsHaveOneSwitch(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());
@@ -226,7 +239,12 @@ int main() {
     older.setValueByPath("SettingsVersion", "3");
     engine.setConfig(older);
     check("a removed choice written live becomes Three times", engine.config().keepAfter.value() == fcitx::KeepAfter::ThreeTimes);
-    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 5);
+    fcitx::RawConfig startOnly;
+    startOnly.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
+    startOnly.setValueByPath("CapitalizeStartOfText", "True");
+    engine.setConfig(startOnly);
+    check("a restored start-of-text switch turns Auto capitalize on", engine.config().autoCapitalizeAfterPunctuation.value());
+    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 6);
 
     TestInputContext context(&testInstance.instance);
     auto&            ui    = testInstance.instance.userInterfaceManager();

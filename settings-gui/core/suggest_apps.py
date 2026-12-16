@@ -17,7 +17,8 @@ def toggle_hint(menu_keys, suggest_key, lock_key=None):
             "Set a mode menu key and a word suggestions key on the Keys page to turn word"
             " suggestions on."
         )
-    # A tap of the lock key closes the list; Esc does too, but the app also acts on Esc.
+    # A tap of the lock key closes the list of a word being typed; between words it puts back
+    # changed words instead. Esc closes either list, but the app also acts on Esc.
     if lock_key in ("Shift", "Ctrl", "Alt"):
         semicolon = _("To type ; right after a word, tap {key} first.").format(key=lock_key)
     else:

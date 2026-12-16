@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Emoji page: its settings, the apps that offer no emoji, and the words of every emoji."""
 
-from core.catalog import EMOJI_GROUP, EMOJI_TAB_NUMBERS, SettingsCategory, emoji_pick_example
+from core.catalog import EMOJI_GROUP, SettingsCategory, emoji_offer_example
 from core.emoji_table import GROUPS
 from core.emoji_words import export_words, read_failed_text, read_shared, toggle_hint
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk
@@ -139,18 +139,6 @@ def _wrap_insert_before(box, child, sibling, index):
         box.insert_child_after(child, sibling.get_prev_sibling())
 
 
-def _offer():
-    """The candidate list as it pops up next to the cursor."""
-    candidates = "  ".join(f"<b>{i}</b>\u00a0{e}" for i, e in enumerate(EXAMPLE_CANDIDATES, 1))
-    numbers = f"1–{len(EXAMPLE_CANDIDATES)}: "
-    offer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-    offer.append(_small(numbers + _("pick, or arrows then Enter, Esc: keep the word")))
-    offer.append(
-        Gtk.Label(label=candidates, use_markup=True, xalign=0, wrap=True, max_width_chars=16)
-    )
-    return offer
-
-
 def _steps(spec):
     """Captioned fields showing what the user types, in order."""
     # Side by side, or one under another on a narrow window.
@@ -231,15 +219,10 @@ class EmojiPage(SettingsPage):
         self.example.set_visible(self.value("EmojiSuggestions").lower() == "true")
         replaced = self.value("EmojiPlacement") == "Instead of the word"
         kept = EXAMPLE_TEXT[:1] if replaced else EXAMPLE_TEXT
-        for picked in self.picked:
-            picked.set_text(" ".join((*kept, EXAMPLE_CANDIDATES[1])))
+        self.picked.set_text(" ".join((*kept, EXAMPLE_CANDIDATES[1])))
         sentence = self.value("EmojiOfferAt") == "At the end of a sentence"
-        numbered = self.value("EmojiPickKeys") == EMOJI_TAB_NUMBERS
-        for (at_end, listed), steps in self.steps.items():
-            steps.set_visible(at_end == sentence and listed == numbered)
-        offer, _key = emoji_pick_example(self.value("EmojiPickKeys"), EXAMPLE_CANDIDATES[:3])
-        for label in self.keyed:
-            label.set_label(offer)
+        for at_end, steps in self.steps.items():
+            steps.set_visible(at_end == sentence)
         english = self.value("EnglishEmojiKeywords").lower() == "true"
         builtin = self.value("EmojiBuiltinWords").lower() != "false"
         if (english, builtin) != (self.words.english, self.words.builtin):
@@ -250,67 +233,35 @@ class EmojiPage(SettingsPage):
 
     def _example(self):
         """What typing does, as the steps of the timing the user picked."""
-        self.picked = [
-            Gtk.Label(xalign=0, wrap=True, max_width_chars=16, css_classes=["typed"])
-            for _i in range(2)
-        ]
+        self.picked = Gtk.Label(xalign=0, wrap=True, max_width_chars=16, css_classes=["typed"])
         typed = " ".join(EXAMPLE_TEXT)
-        self.keyed = [Gtk.Label() for _i in range(2)]
+        offer = emoji_offer_example(EXAMPLE_CANDIDATES[:3])
         press = _("2. Press the key of {}").format(EXAMPLE_CANDIDATES[1])
+        sentence = typed + "."
         self.steps = {
-            (False, True): _steps(
+            False: _steps(
                 (
-                    (
-                        _("1. Type a word"),
-                        typed,
-                        Gtk.Label(label=f"Tab: {EXAMPLE_CANDIDATES[0]} …"),
-                    ),
-                    (_("2. Press Tab"), typed, _offer()),
-                    (_("3. Press 2"), self.picked[0], None),
+                    (_("1. Type a word"), typed, Gtk.Label(label=offer)),
+                    (press, self.picked, None),
                 )
             ),
-            (False, False): _steps(
+            True: _steps(
                 (
-                    (_("1. Type a word"), typed, self.keyed[0]),
-                    (press, self.picked[1], None),
+                    (_("1. End a sentence"), sentence, Gtk.Label(label=offer)),
+                    (
+                        press,
+                        Gtk.Label(
+                            label=f"{sentence} {EXAMPLE_CANDIDATES[1]}",
+                            xalign=0,
+                            wrap=True,
+                            max_width_chars=16,
+                            css_classes=["typed"],
+                        ),
+                        None,
+                    ),
                 )
             ),
         }
-        sentence = typed + "."
-        picked = Gtk.Label(
-            label=f"{sentence} {EXAMPLE_CANDIDATES[1]}",
-            xalign=0,
-            wrap=True,
-            max_width_chars=16,
-            css_classes=["typed"],
-        )
-        self.steps[(True, True)] = _steps(
-            (
-                (
-                    _("1. End a sentence"),
-                    sentence,
-                    Gtk.Label(label=f"Tab: {EXAMPLE_CANDIDATES[0]} …"),
-                ),
-                (_("2. Press Tab"), sentence, _offer()),
-                (_("3. Press 2"), picked, None),
-            )
-        )
-        self.steps[(True, False)] = _steps(
-            (
-                (_("1. End a sentence"), sentence, self.keyed[1]),
-                (
-                    press,
-                    Gtk.Label(
-                        label=f"{sentence} {EXAMPLE_CANDIDATES[1]}",
-                        xalign=0,
-                        wrap=True,
-                        max_width_chars=16,
-                        css_classes=["typed"],
-                    ),
-                    None,
-                ),
-            )
-        )
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         for steps in self.steps.values():
             box.append(steps)

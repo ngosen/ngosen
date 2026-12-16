@@ -136,7 +136,7 @@ Off until turned on for an app with `w` in the `` ` `` menu. With "Gợi ý emoj
 default), the emoji of words like `cười`, `con mèo` or `haha` show while the sentence is typed, and after
 `. ! ?` or a short pause the emoji show with their keys (`; 😂 Tab 🤣 1. 😄 …` for `cười`) next to the cursor (in Preedit, finish the word first); with "Sau mỗi từ" they show after each such word.
 The key shown picks that emoji at once; `Backspace` right after takes it back with the `;` or number; `Esc` keeps the text.
-"Phím chọn emoji" swaps `;` and `Tab`, keeps one of them, or goes back to `Tab` numbering the emoji then a number (for VNI, whose numbers add marks).
+With VNI, whose numbers add marks, `;` and `Tab` still pick the first two emoji and a number picks nothing; click the others in the list (where emoji show in the field itself, only the first two can be picked).
 Left alone for 4 seconds, the list hides. A new install starts with "Từ khoá có sẵn" off, so no word offers an
 emoji until turned on on the "Emoji" page (one word at a time, or "Bật hết" for an emoji); updates keep it on. The "Emoji" page also sets where the emoji goes, Yahoo
 Messenger codes like `=))`, English keywords and the user's own words, which "Xuất…" and "Nhập…" share. Its

@@ -128,14 +128,6 @@ EmojiPlacement="After the word"
 # Values: After each word | At the end of a sentence
 EmojiOfferAt="At the end of a sentence"
 
-# Keys to pick an emoji
-# Values: ; the first, Tab the second | Tab the first, ; the second | ; the first | Tab the first | Tab numbers them, then a digit
-EmojiPickKeys="; the first, Tab the second"
-
-# Most emoji shown
-# Values: 1 | 2 | 3 | 4 | 5
-EmojiShown=5
-
 # Auto Restore Invalid Words
 AutoNonVnRestore=True
 

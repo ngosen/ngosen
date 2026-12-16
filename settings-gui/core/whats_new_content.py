@@ -104,8 +104,8 @@ FEATURES = [
         "title": N_("Emoji in the apps you choose"),
         "how": N_(
             "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. "
-            "Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as "
-            "usual. Left alone for 4 seconds, the list hides."
+            "; picks the first emoji, Tab the second and a number the rest. Left alone for 4 seconds, "
+            "the list hides."
         ),
         "example": "",
         "target": ("page", "emoji"),
@@ -160,8 +160,8 @@ FEATURES = [
         "version": "1.13",
         "title": N_("Emoji at the end of a sentence"),
         "how": N_(
-            "Emoji now wait for the end of a sentence: type . ! ? or pause, then press Tab and a "
-            "number to pick one. On GNOME without the Input Method Panel extension they "
+            "Emoji now wait for the end of a sentence: type . ! ? or pause, then press the key "
+            "shown beside one. On GNOME without the Input Method Panel extension they "
             "show right in the field. English words such as cat or thumbs up count too, and the Emoji "
             "page can export and import your words."
         ),
@@ -203,9 +203,8 @@ FEATURES = [
         "version": "1.12",
         "title": N_("Emoji while typing"),
         "how": N_(
-            "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press Tab "
-            "to number them, then 1 to 5 to pick one; Tab, Space or Enter takes the first. The "
-            "Emoji page lists every emoji with its words, which you can change."
+            "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press the "
+            "key shown beside one to pick it. The Emoji page lists every emoji with its words, which you can change."
         ),
         "example": "",
         "target": ("page", "emoji"),

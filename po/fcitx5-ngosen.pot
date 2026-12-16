@@ -1810,7 +1810,7 @@ msgid "Emoji in the apps you choose"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as usual. Left alone for 4 seconds, the list hides."
+msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. ; picks the first emoji, Tab the second and a number the rest. Left alone for 4 seconds, the list hides."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1878,7 +1878,7 @@ msgid "Emoji at the end of a sentence"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Emoji now wait for the end of a sentence: type . ! ? or pause, then press Tab and a number to pick one. On GNOME without the Input Method Panel extension they show right in the field. English words such as cat or thumbs up count too, and the Emoji page can export and import your words."
+msgid "Emoji now wait for the end of a sentence: type . ! ? or pause, then press the key shown beside one. On GNOME without the Input Method Panel extension they show right in the field. English words such as cat or thumbs up count too, and the Emoji page can export and import your words."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1910,7 +1910,7 @@ msgid "Emoji while typing"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press Tab to number them, then 1 to 5 to pick one; Tab, Space or Enter takes the first. The Emoji page lists every emoji with its words, which you can change."
+msgid "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press the key shown beside one to pick it. The Emoji page lists every emoji with its words, which you can change."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2334,14 +2334,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "1. Type a word"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "2. Press Tab"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "3. Press 2"
 msgstr ""
 
 #: settings-gui/ui_gtk/emoji.py
@@ -2821,42 +2813,6 @@ msgstr ""
 
 #: src/ngosen-config.h
 msgid "Built-in keywords"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Keys to pick an emoji"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Most emoji shown"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "; the first, Tab the second"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Tab the first, ; the second"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "; the first"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Tab the first"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Tab numbers them, then a digit"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Each emoji shows its key; the ones after those take 1, 2, 3. With one emoji, ; and Tab both pick it. Tab numbers them: Tab, then a digit, as with VNI, whose digits add marks."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "A keyword has at most 5 emoji."
 msgstr ""
 
 #: settings-gui/core/catalog.py

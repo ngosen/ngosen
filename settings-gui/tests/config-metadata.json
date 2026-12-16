@@ -480,50 +480,6 @@
     }
    ],
    [
-    "EmojiPickKeys",
-    "Enum",
-    "Keys to pick an emoji",
-    "; the first, Tab the second",
-    {
-     "EnumI18n": {
-      "0": "; the first, Tab the second",
-      "1": "Tab the first, ; the second",
-      "2": "; the first",
-      "3": "Tab the first",
-      "4": "Tab numbers them, then a digit"
-     },
-     "Enum": {
-      "0": "; the first, Tab the second",
-      "1": "Tab the first, ; the second",
-      "2": "; the first",
-      "3": "Tab the first",
-      "4": "Tab numbers them, then a digit"
-     }
-    }
-   ],
-   [
-    "EmojiShown",
-    "Enum",
-    "Most emoji shown",
-    "5",
-    {
-     "EnumI18n": {
-      "0": "1",
-      "1": "2",
-      "2": "3",
-      "3": "4",
-      "4": "5"
-     },
-     "Enum": {
-      "0": "1",
-      "1": "2",
-      "2": "3",
-      "3": "4",
-      "4": "5"
-     }
-    }
-   ],
-   [
     "AutoNonVnRestore",
     "Boolean",
     "Auto Restore Invalid Words",

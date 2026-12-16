@@ -1868,10 +1868,9 @@ impl Diacritics {
             })
     }
 
-    /// Whether the fix of word `k` was held back, as it only added a tone or the word is left as
-    /// typed, and so never reached the field.
+    /// Whether the fix of word `k` only added a tone and so never reached the field.
     fn fix_held_back(&self, k: usize) -> bool {
-        ((self.toneless.iter()).any(|(at, _)| *at == k) || self.left_typed.contains(&k))
+        (self.toneless.iter()).any(|(at, _)| *at == k)
             && (self.run.as_ref()).is_some_and(|run| run.shown().get(k) == self.typed.get(k))
     }
 

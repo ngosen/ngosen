@@ -151,10 +151,6 @@ impl BambooEngine {
         (last.begun_by_key_put_back && word == text).then(|| text.chars().next())?
     }
 
-    pub(super) fn set_key_put_back(&mut self, key: Option<char>) {
-        self.space_slip.key_put_back = key;
-    }
-
     /// Whether the word typed now starts with the key Backspace put back after it moved at once.
     pub(super) fn starts_with_key_put_back(&self) -> bool {
         let keys = self.raw_text();
@@ -165,19 +161,26 @@ impl BambooEngine {
         })
     }
 
-    /// Keeps the key put back while the word it starts is emptied, for its keys to be typed again.
-    pub(super) fn forget_slips_but_key_put_back(&mut self, text: &str) {
-        let key = (text.is_empty() && self.starts_with_key_put_back())
-            .then_some(self.space_slip.key_put_back)
-            .flatten();
-        self.forget_slips();
-        self.space_slip.key_put_back = key;
+    /// The key put back, when `text` rebuilds the word it starts: emptied for its keys to be
+    /// typed again, or cut short by Backspace.
+    pub(super) fn key_put_back_kept_by(&self, text: &str) -> Option<char> {
+        let plain = |t: &str| crate::text::without_diacritics(&t.to_lowercase());
+        let same_word = text.is_empty() || plain(&self.preedit_text).starts_with(&plain(text));
+        self.space_slip
+            .key_put_back
+            .filter(|_| same_word && self.starts_with_key_put_back())
+    }
+
+    /// Holds the word rebuilt now as one begun by a key put back: its first key stands for it.
+    pub(super) fn hold_rebuilt_word(&mut self, key: Option<char>) {
+        self.space_slip.key_put_back = key.map(|key| self.raw_text().chars().next().unwrap_or(key));
     }
 
     /// The key put back holds only for the word it starts: any other key starting a word ends it.
-    pub(super) fn drop_key_put_back_unless_first(&mut self, key_val: u32) {
+    pub(super) fn drop_key_put_back_unless_first(&mut self, key_val: u32, state: u32) {
         let key = key_char(key_val);
-        let first = |put_back: &char| key.eq_ignore_ascii_case(put_back);
+        let first =
+            |put_back: &char| Self::is_valid_state(state) && key.eq_ignore_ascii_case(put_back);
         if self.preedit_text.is_empty() && !self.space_slip.key_put_back.as_ref().is_some_and(first)
         {
             self.space_slip.key_put_back = None;

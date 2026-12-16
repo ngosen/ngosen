@@ -230,6 +230,40 @@ fn a_word_started_by_a_key_put_back_stays_when_reopened() {
 }
 
 #[test]
+fn a_word_started_by_a_key_put_back_stays_when_rebuilt() {
+    let dir = TempDir::new("slip-undo-rebuilt");
+    let store = open(&dir.learned());
+    // Backspace that the front end applies by rebuilding the word.
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddix");
+    t.rebuild("sddi");
+    type_all(&mut t, &mut text, " ");
+    assert_eq!(text, "truowc sddi ");
+    // A key shown as another letter, as `w` for ư.
+    let mut t = typing(Settings {
+        w2u: W2uMode::Everywhere,
+        ..Settings::default()
+    });
+    t.set_store(Some(&store));
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    t.set_guessing(super::store::marking());
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "nguoif w");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    text.truncate(text.len() - old.len());
+    text += &new;
+    type_all(&mut t, &mut text, "n ");
+    assert_eq!(text, "nguoif ưn ");
+    text.truncate(text.len() - "ưn ".len());
+    t.reopen_committed("ưn");
+    type_all(&mut t, &mut text, " ");
+    assert_eq!(text, "nguoif ưn ");
+}
+
+#[test]
 fn a_word_started_by_a_key_put_back_takes_no_key_after_its_space() {
     let dir = TempDir::new("slip-undo-no-move");
     let store = open(&dir.learned());
@@ -261,6 +295,19 @@ fn a_key_put_back_holds_only_for_the_word_it_starts() {
     text += &t.take_commit();
     type_all(&mut t, &mut text, "sddi ");
     assert_eq!(text, "truowc đi ");
+    // Or a key the front end keeps, a shortcut or Enter it handles itself, comes first.
+    for kept_key in [true, false] {
+        let (mut t, mut text) = fresh();
+        t.rebuild("");
+        if kept_key {
+            t.engine.typed_on();
+        } else {
+            t.engine
+                .process_key_event('s' as u32, crate::engine::CONTROL_MASK);
+        }
+        type_all(&mut t, &mut text, "sddi ");
+        assert_eq!(text, "truowc đi ", "typed on: {kept_key}");
+    }
 }
 
 #[test]

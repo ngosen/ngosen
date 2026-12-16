@@ -5413,6 +5413,83 @@ fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
 }
 
 #[test]
+fn with_adding_marks_off_the_box_reads_plain_words_with_their_marks() {
+    let dictionary = sayings_dictionary(false);
+    // Fixing on, then learning alone, where no word changes.
+    for learning_only in [false, true] {
+        let mut e = suggesting_on(&dictionary);
+        e.set_adding_marks(false);
+        if learning_only {
+            e.set_fixing(None);
+            e.diacritics_mut().unwrap().set_changes_nothing(true);
+        }
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("toi", ' '), ("di", ' ')]);
+        type_keys(&mut e, "h");
+        assert_eq!(field, ["toi", "di"], "learning only: {learning_only}");
+        let offered = e.suggestions();
+        assert!(
+            offered.iter().any(|w| w == "học"),
+            "learning only: {learning_only}: {offered:?}"
+        );
+    }
+}
+
+fn offered_marks_off(
+    dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>,
+    words: &[(&str, char)],
+    keys: &str,
+) -> Vec<String> {
+    let mut e = suggesting_on(dictionary);
+    e.set_adding_marks(false);
+    type_into(&mut e, &mut Vec::new(), words);
+    type_keys(&mut e, keys);
+    e.suggestions()
+}
+
+#[test]
+fn with_adding_marks_off_a_lone_first_word_stays_plain_for_phrases() {
+    let mut e = suggesting_on(&sayings_dictionary(false));
+    e.set_adding_marks(false);
+    e.set_phrase_words(2);
+    type_into(&mut e, &mut Vec::new(), &[("toi", ' ')]);
+    type_keys(&mut e, "kh");
+    let words = e.suggestions();
+    assert!(words.contains(&"không có".to_string()), "{words:?}");
+}
+
+#[test]
+fn with_adding_marks_off_a_picked_word_is_read_as_picked() {
+    let dictionary = sayings_dictionary(false);
+    let mut e = suggesting_on(&dictionary);
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("cho", ' ')]);
+    type_keys(&mut e, "na");
+    let at = e.suggestions().iter().position(|w| w == "nam");
+    assert!(e.pick(at.expect("nam is offered")));
+    commit_into(&mut e, &mut field);
+    assert_eq!(field, ["cho", "nam"]);
+    let marked = offered_marks_off(&dictionary, &[("cho", ' '), ("nawm", ' ')], "");
+    assert_ne!(e.suggestions(), marked);
+}
+
+#[test]
+fn with_adding_marks_off_a_saying_typed_plain_is_offered() {
+    let dictionary = sayings_dictionary(true);
+    let mut e = suggesting_on(&dictionary);
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    let typed = [("mot", ' '), ("con", ' '), ("sau", ' '), ("lam", ' ')];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["mot", "con", "sau", "lam"]);
+    assert_eq!(
+        e.suggestions().first().map(String::as_str),
+        Some("rầu nồi canh")
+    );
+}
+
+#[test]
 fn a_saying_typed_with_marks_is_offered_with_adding_marks_off() {
     let mut e = suggesting_on(&sayings_dictionary(true));
     e.set_adding_marks(false);

@@ -59,7 +59,9 @@ Qt version on KDE Plasma:
   up to five words it may become, going by the words before it. A sentence's first word typed without marks,
   which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`), and the name it
   starts when the next word is nearly sure (`viet` offers `Việt Nam`); a pick is learned. After a word with a
-  capital, a word that makes a name with it is offered with one too (`Việt`, then `Nam`). Right after a word
+  capital, a word that makes a name with it is offered with one too (`Việt`, then `Nam`). With Đoán dấu off,
+  the list reads the words before typed without marks as if they had them, so `toi di` then `h` still offers
+  `học`, while the field keeps them as typed. Right after a word
   and a space (or a pick), when the words that usually follow are likely enough, the list shows them before
   any letter is typed: `;` or Tab takes one, Esc hides the list, and typing on changes it to the word being
   typed. It does not show after a full stop. While typing, `;` takes the highlighted first word, Tab the

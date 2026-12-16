@@ -104,6 +104,8 @@ Hoàn tác.
   trước. Chữ đầu câu gõ không dấu thì Đoán dấu để nguyên, nên khung mời luôn bản có dấu của nó (`viet` ra
   `Việt`, `toi` ra `tôi`), kèm cả tên riêng nó mở đầu khi chữ sau gần như chắc (`viet` ra `Việt Nam`); chọn thì
   Ngó Sen nhớ. Sau một chữ viết hoa, chữ gợi ý ghép với nó thành tên riêng cũng được viết hoa (`Việt` rồi `Nam`).
+  Khi tắt Đoán dấu, khung vẫn hiểu các chữ phía trước gõ không dấu như có dấu, nên gợi ý không kém đi
+  (`toi di` rồi `h` gợi `học`), còn chữ đã gõ trên màn hình giữ nguyên.
   Vừa gõ xong một chữ và dấu cách (hoặc vừa chọn một chữ), nếu chữ
   hay đi sau khá chắc thì khung hiện luôn những chữ đó trước khi gõ chữ cái nào: `;` hoặc Tab lấy, Esc ẩn, gõ tiếp
   thì khung đổi theo chữ đang gõ. Sau dấu chấm không có khung này. `;` lấy chữ đầu đang được tô sáng, Tab lấy chữ thứ hai, `1` `2` `3` lấy chữ thứ ba, tư, năm. Phím số

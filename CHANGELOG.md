@@ -12,6 +12,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Khi tắt Đoán dấu, Gợi ý chữ hiểu các chữ phía trước gõ không dấu như có dấu, nên gợi ý không kém đi: `toi di`
+  rồi `h` gợi `học`, gõ `mot con sau lam` thì ô đưa `rầu nồi canh`. Chữ đã gõ trên màn hình giữ nguyên. Không cần
+  bật thêm gì. (#1425)
 - Trang Emoji bỏ hai mục **Phím chọn emoji** và **Số emoji hiện ra**: `;` chọn emoji đầu, Tab chọn emoji thứ hai,
   phím số chọn các emoji sau, mỗi từ hiện tối đa năm emoji. Cách bấm Tab rồi bấm số không còn. Gõ VNI thì phím số
   dùng để bỏ dấu nên không chọn emoji; `;` và Tab vẫn chọn được hai emoji đầu, các emoji sau bấm chuột trong danh

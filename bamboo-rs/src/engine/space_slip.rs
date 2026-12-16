@@ -223,7 +223,9 @@ impl BambooEngine {
         if !self.space_slip.at_once || !KEYS_THAT_GO_BACK.contains(key) || self.starts_macro(key) {
             return None;
         }
-        let last = self.slipped_word()?;
+        let Some(last) = self.slipped_word() else {
+            return self.take_key_a_fix_typed(key_val);
+        };
         let keys = format!("{}{key}", last.keys);
         let word = cased(&self.word_of(&keys)?, &keys) + " ";
         let typed_before = self.last_shown()?;
@@ -245,6 +247,39 @@ impl BambooEngine {
             state: 0,
             shown: word,
             typed_before,
+            by_backspace: true,
+            at_once: true,
+        });
+        *self = moved;
+        Some(true)
+    }
+
+    /// `truowc s` where Đoán dấu already fixed truowc to trước: the tone key typed what the fix
+    /// shows, so it goes back at once with nothing to change.
+    fn take_key_a_fix_typed(&mut self, key_val: u32) -> Option<bool> {
+        let key = key_char(key_val);
+        if !self.preeditor.input_method().tone_keys().contains(&key) {
+            return None;
+        }
+        let last = self.space_slip.last.as_ref()?;
+        let shown = self.last_shown()?;
+        let keys = format!("{}{key}", last.keys);
+        let one_word = diacritics::words_of(&last.text).len() == 1;
+        if !one_word
+            || !self.typed_with_marks(last)
+            || shown.trim_end() == last.text.trim_end()
+            || shown != cased(&self.word_of(&keys)?, &keys) + " "
+        {
+            return None;
+        }
+        let mut moved = self.clone();
+        moved.space_slip.taken = Some((key, last.keys.clone()));
+        moved.space_slip.undo = Some(Undo {
+            before: Arc::new(self.clone()),
+            key: key_val,
+            state: 0,
+            shown: shown.clone(),
+            typed_before: shown,
             by_backspace: true,
             at_once: true,
         });

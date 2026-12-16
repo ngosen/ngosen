@@ -41,6 +41,38 @@ fn a_tone_key_after_the_space_goes_back_at_once() {
     assert_eq!(text, "trước đi ");
 }
 
+/// `nguoif` and a Space that keeps it, as Shift+Space does, then `keys`, with wide fixing: the
+/// words before fix `truowc` to trước at its Space.
+fn after_a_kept_word(store: &Store, keys: &str) -> (Typing, String) {
+    let mut t = fixing(store);
+    t.set_wide_fixing(true);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "nguoif");
+    t.set_moving_slipped_keys(false);
+    t.set_drop_kept_tail(false);
+    type_key(&mut t, &mut text, Key::Char(' '));
+    t.set_moving_slipped_keys(true);
+    type_all(&mut t, &mut text, keys);
+    (t, text)
+}
+
+#[test]
+fn a_tone_key_a_fix_already_gave_goes_back_at_once() {
+    let dir = TempDir::new("slip-fixed-tone");
+    let store = open(&dir.learned());
+    let (mut t, text) = after_a_kept_word(&store, "ddi truowc s");
+    assert_eq!((text.as_str(), t.preedit()), ("nguoif đi trước ", ""));
+    // Backspace right after puts it back.
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    assert_eq!(
+        (old.as_str(), new.as_str(), t.preedit()),
+        ("trước ", "trước ", "s")
+    );
+    // A key that also starts the next word is shared with it.
+    let (_, text) = after_a_kept_word(&store, "ddi truowc sao ");
+    assert_eq!(text, "nguoif đi trước sao ");
+}
+
 #[test]
 fn a_final_consonant_after_the_space_goes_back_at_once() {
     let dir = TempDir::new("slip-final");

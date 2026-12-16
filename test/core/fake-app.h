@@ -149,10 +149,12 @@ namespace ngosen::test {
         int showsCommitAfterMs = 0;
         // With movesCursorBeforeText, shows the deletion first with the cursor still past the commit, as
         // CKEditor in Firefox on Plasma does.
-        bool        showsDeletionWithCursorPast = false;
-        std::string textAfterCursor; // text the field starts with, after the cursor
-        std::string frozenText;      // reports only this text, the cursor at frozenCursor, whatever is typed, as herdr-app on Hyprland does
-        unsigned    frozenCursor = 0;
+        bool                     showsDeletionWithCursorPast = false;
+        std::string              textAfterCursor; // text the field starts with, after the cursor
+        std::string              frozenText;      // reports only this text, the cursor at frozenCursor, whatever is typed, as herdr-app on Hyprland does
+        unsigned                 frozenCursor = 0;
+        std::vector<std::string> completesTo;                  // selects the rest of the first of these words the text starts, as LibreOffice Calc's AutoInput does
+        bool                     reportsOnlySelection = false; // reports a selection alone with the cursor at its start, and finds deletions out of range then, as LibreOffice does
         // Leaves focus and comes back reporting an empty field for a moment after each forwarded Backspace
         // and each edit, as the voz.vn composer does in Brave on Plasma Wayland.
         bool bouncesEmptyAfterEdit = false;
@@ -237,6 +239,8 @@ namespace ngosen::test {
         // Leaves focus for ms and takes it back, as WPS does when it opens a window on a double click.
         void leaveFocus(int ms);
         void bounceReportingEmpty(int ms);
+        // Sends one report without text, as a field that stops declaring it does.
+        void reportNoText();
         // Commits the preedit itself and resets, as an IBus client does with a preedit sent to be committed;
         // this models xterm.js only.
         void resetCommittingPreedit();
@@ -425,12 +429,14 @@ namespace ngosen::test {
         int                                 highlighted_      = 0;
         int                                 candidatesHidden_ = 0;
         bool                                reportsEmptyOnce_ = false;
+        bool                                reportsNoText_    = false;
         bool                                inRow_            = false;
         std::function<void(size_t)>         onPick_;
         void                                insert(const std::u32string& text, bool typed = false);
         void                                noteTypedKey();
         void                                goSilentAfterDelete();
         bool                                eraseSelection();
+        void                                completeWord();
         void                                eraseBefore(size_t count);
         size_t                              backspaceSpan() const;
         void                                eraseAround(int offset, unsigned int size);

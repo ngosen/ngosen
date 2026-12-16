@@ -312,6 +312,12 @@ namespace ngosen {
         return appName(field) == "soffice" && !countsDeletionOnCopy(field);
     }
 
+    bool reportsSelectionAlone(const Field& field) {
+        // Its text engine does so to let input methods reconvert a selection; no flag shows it.
+        const std::string program = appName(field);
+        return program == "soffice" || isStartsWith(program, "libreoffice");
+    }
+
     bool reportsFieldOnlyOnKey(const Field& field) {
         // Nothing Calc reports sets it apart from a text field that keeps its text.
         return field.frontend == "wayland" && appName(field) == "libreoffice-calc";

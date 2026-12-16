@@ -859,7 +859,12 @@ namespace ngosen {
             bool                           pending = false;
             Surrounding                    copy;
         };
-        TailClear tail_clear_;
+        TailClear   tail_clear_;
+        bool        completion_cleared_ = false; ///< a Backspace was sent to take a completion shown as a selection
+        Surrounding completion_report_;          ///< a completion shown as a selection in the first report after a letter
+        KeyEntry    replacement_key_{};          ///< the key that started the replacement under way
+        void        keepWordUnderCompletion();
+        bool        completesLetter(const Surrounding& s) const;
 
         /**
          * @brief Checks if autofill is certain for surrounding text.
@@ -987,6 +992,8 @@ namespace ngosen {
         void runOvertype(const ReplaceRequest& request);
         bool delUsable(const ReplaceRequest& request);
         void runDel(const ReplaceRequest& request);
+        bool completionClearUsable(const ReplaceRequest& request);
+        void runCompletionClear(const ReplaceRequest& request);
         bool surroundingUsable(const ReplaceRequest& request);
         void runSurrounding(const ReplaceRequest& request);
         bool forwardedBackspacesUsable(const ReplaceRequest& request);

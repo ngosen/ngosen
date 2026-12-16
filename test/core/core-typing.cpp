@@ -4485,6 +4485,18 @@ namespace {
             loop.pump(100);
             check(join(host->commits()) == "['go ']", "preedit reopen: no report asked once the next word started", join(host->commits()));
         }
+        {
+            // Without a report to delete on, no word reopens, so asking would only send the app noise.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", false, "gnome-shell"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (const char k : std::string("go "))
+                press(state, static_cast<uint32_t>(k));
+            loop.pump(100);
+            check(join(host->commits()) == "['go ']", "preedit reopen: no report asked of a field that reports no text", join(host->commits()));
+        }
         const auto notReopened = [](const Field& field, const std::string& keys, const std::string& reported, const std::string& what, const std::string& charset,
                                     unsigned int anchor = ~0U) {
             FakeLoop      loop;

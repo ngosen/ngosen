@@ -890,12 +890,14 @@ namespace ngosen {
     // GNOME Shell deletes on the copy it was last sent, so Backspace can reopen the word only once the
     // field has reported it. GTK reports when a commit arrives, and an empty one changes nothing.
     void TypingState::askReportForReopen() {
-        if (lastWord_.empty() || !ngosen::keepsLastEditPerTurn(host_->field()) || keepsOnlyCommits())
+        if (lastWord_.empty() || !host_->field().surroundingText || !lastWordReport_.isValid() || !ngosen::keepsLastEditPerTurn(host_->field()) || keepsOnlyCommits())
             return;
         // mutter keeps one commit per turn, so asking before the word has come out could replace it.
         replaceTimer(reopenAsk_, host_->startTimer(ngosen::monotonicUs() + EditOutWaitUs, 1000, [this](ngosen::Timer&) {
             const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
-            if (lastWord_.empty() || !host_->hasFocus() || !(host_->surrounding() == lastWordReport_) || (preedit && *preedit.get() != 0))
+            // An edit still on its way could share the turn and lose its commit to this one.
+            const bool editOpen = editInFlight() || (!reportSinceEdit_ && ngosen::monotonicUs() < editSentAtUs_ + EditOutWaitUs);
+            if (lastWord_.empty() || !host_->hasFocus() || !(host_->surrounding() == lastWordReport_) || (preedit && *preedit.get() != 0) || editOpen)
                 return false;
             sendOwnCommit("");
             NGOSEN_INFO("Ask the app for a report");

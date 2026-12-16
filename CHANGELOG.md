@@ -21,6 +21,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   `tôi chửi`) và, với Telex, chữ gõ lệch hai ba phím (`ngay rhyws` ra `ngay thứ`). Mức đã chọn trước đây không còn
   tác dụng. Đo trên 113 chữ tiếng Anh, chữ kỹ thuật và tên app gõ sau `xem` trong ô giả lập, chữ bị đổi nhầm thêm
   chỉ có `env` thành `ven`; ở đa số app, bấm Backspace ngay sau dấu cách để lấy lại. (#1421)
+- Khi bật Đoán dấu và tắt Sửa chữ gõ sai, bấm Space sau chữ như `vscode` hay `shopee` nay nhanh hơn. Trước đây,
+  Ngó Sen thử đảo chỗ các phím trong chữ để tìm chữ bạn định gõ, rồi bỏ kết quả vì Sửa chữ gõ sai đang tắt. Nay bỏ
+  qua bước đó. Đo trên lõi gõ (bản build release, lấy trung vị của 5 lần chạy), thời gian xử lý Space sau `vscode`
+  giảm từ 1,8 ms xuống 0,016 ms, sau `shopee` từ 2,0 ms xuống 0,026 ms. Khi bật Sửa chữ gõ sai, Ngó Sen vẫn xử lý
+  như trước. Chữ nào cũng ra như cũ. (#1424)
 - Bấm dấu cách sau chữ lạ như tên lệnh hay tên miền nay nhanh hơn. Sửa chữ gõ sai đã bỏ bớt bước thừa khi thử gõ lại
   chữ vừa gõ theo từng phím có thể đã bấm trượt (khoảng một trăm cách) để tìm chữ bạn định gõ. Đo riêng trên lõi gõ,
   thời gian xử lý dấu cách sau `vscode` giảm từ 5,8 ms xuống 2,1 ms, sau `localhost` từ 7,8 ms xuống 5,5 ms và sau chữ
@@ -43,6 +48,15 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, ở chế độ Gõ Sen trong app herdr-app trên Hyprland, mỗi lần sửa dấu bạn phải chờ khoảng nửa giây.
+  Bạn gõ gì thì app cũng báo lại cùng một mẩu link có sẵn lúc vào ô, nên Ngó Sen chờ chữ mới mãi không thấy. Gõ
+  nhanh trong lúc chờ, `dduowjc` có thể ra `dduowjc` thay vì `được`, vì Ngó Sen thấy chữ `d` sau con trỏ trong
+  đoạn chữ cũ và tưởng bạn vừa bấm chuột lùi về trước chữ. Nay sau hai lần app báo lại y nguyên đoạn cũ dù Ngó
+  Sen đã gõ chữ ra, Ngó Sen coi ô đó như ô không báo chữ: thôi chờ, xoá bằng Backspace rồi đợi khoảng 40 ms, và
+  không coi đoạn chữ cũ là dấu hiệu bấm chuột. Vì vậy một hai lần sửa dấu đầu trong ô vẫn khựng, và gõ rất nhanh
+  ở chữ thứ hai trong ô vẫn có thể ra chữ thô. Nếu app báo đoạn chữ khác, Ngó Sen trở lại cách xử lý bình thường.
+  Vào lại ô thì đếm lại từ đầu. Đã kiểm tra trên lõi gõ với app giả lập luôn báo cùng một đoạn chữ, chưa thử
+  trong herdr-app. (#1419)
 - Ở kiểu gõ Gạch chân (preedit) trên GNOME (IBus), bấm Backspace ngay sau dấu cách từng làm `go ` thành `go go`
   ở đầu ô trống trong Firefox và LibreOffice Writer. Giữa dòng trong Writer, `go go ` có thể thành `gogo` rồi dính
   vào chữ gõ tiếp. GNOME Shell xoá theo nội dung app gửi lần cuối, có thể là nội dung cũ. Nay Ngó Sen chỉ mở lại chữ
@@ -70,6 +84,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
   VS Code tự thêm, phím `)` có thể chỉ đưa con trỏ qua dấu `)` có sẵn. Bấm dấu cách lúc đó, Ngó Sen đổi gõ tắt
   và xoá luôn dấu ngoặc ấy. Nay nếu app báo có dấu ngoặc đóng hay dấu nháy ngay sau con trỏ, gõ đúng dấu đó thì
   gõ tắt giữ nguyên như đã gõ, không mất chữ nào. (#1409)
+- Trước đây, khi dùng Gõ Sen trong rusty-teams và Zed trên X11, mỗi lần thêm dấu, chữ cũ biến mất trước rồi chữ
+  có dấu mới hiện, nên thấy chậm và chớp (#1406). Preedit vẫn bình thường. Nay Ngó Sen gửi lệnh xoá và chữ mới
+  cùng lúc để hai app chỉ vẽ một lần. Chữ có dấu hiện nhanh ngang phím thường, hầu như hết chớp. Đo trên máy ảo
+  Ubuntu 24.04 (X11, vẽ bằng CPU nên chậm hơn máy thật), chữ có dấu trong ô chat rusty-teams hiện sau 98–127 ms
+  thay vì 154–192 ms. Màn hình chỉ đổi một lần ở 13/14 phím dấu trong rusty-teams và 14/14 trong Zed. Trên Wayland,
+  hai app này không đổi. (#1418)
 
 ## [1.17.0-1] — 14/12/2026
 Sửa chữ gõ sai đưa dấu cách về đúng chỗ khi bấm sớm hoặc trễ một phím lúc gõ Telex, như `truowc sddi` ra `trước đi` và `lamfv ieecj` ra `làm việc` (#1363, #1365, #1368). Gõ tắt dùng được ký hiệu trên bàn phím, như `>=` ra `≥`, kể cả khi thêm từ tệp (#1384). Từ điển thêm 135 chữ hay gặp khi chat, như `gòi`, `chời` và `zậy` (#1376).

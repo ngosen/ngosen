@@ -889,6 +889,8 @@ namespace ngosen::test {
             return {};
         if (quirks_.reportsEmptyText || reportsEmptyOnce_)
             return Surrounding("", 0, 0);
+        if (!quirks_.frozenText.empty())
+            return Surrounding(quirks_.frozenText, quirks_.frozenCursor, quirks_.frozenCursor);
         if (quirks_.keepsOnlyCommits && !text_.empty() && text_.back() == U' ') {
             // WebKitGTK reports a space at the end as a no-break space.
             std::u32string shown = text_;

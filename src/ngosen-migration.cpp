@@ -168,20 +168,11 @@ namespace ngosen {
         return changed;
     }
 
-    // Removed choices take the highest left wherever they were written. Old fcitx5 saved the default
-    // Three times too, so only the user's own file moves it to the new default.
-    bool moveRemovedKeepAfter(fcitx::RawConfig& settings) {
-        const auto* stored = settings.valueByPath("KeepAfter");
-        if (stored == nullptr || (*stored != "Five times" && *stored != "Never"))
-            return false;
-        settings.setValueByPath("KeepAfter", "Three times");
-        return true;
-    }
-
-    static void upgradeKeepAfter(fcitx::RawConfig& settings, bool saved) {
-        const auto* stored = settings.valueByPath("KeepAfter");
-        if (!moveRemovedKeepAfter(settings) && saved && stored != nullptr && *stored == "Three times")
-            settings.setValueByPath("KeepAfter", "Two times");
+    // A phrase length written before the switch existed sets it; a written switch wins.
+    void keepPhrasesOff(fcitx::RawConfig& settings) {
+        const auto* phrases = settings.valueByPath("WordPhrases");
+        if (phrases != nullptr && settings.valueByPath("PhraseSuggestions") == nullptr)
+            settings.setValueByPath("PhraseSuggestions", *phrases == "Off" ? "False" : "True");
     }
 
     // Đoán dấu changed words people meant as typed too often to stay on by default. Fixing, which
@@ -193,8 +184,15 @@ namespace ngosen {
         settings.setValueByPath("GuessDiacritics", "False");
     }
 
+    // Capitalizing the start of the text became part of Auto capitalize; those who had it keep it.
+    void mergeCapitalizeStart(fcitx::RawConfig& settings) {
+        const auto* start = settings.valueByPath("CapitalizeStartOfText");
+        if (start != nullptr && *start == "True")
+            settings.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
+    }
+
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 5;
+        constexpr int Version = 7;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -212,10 +210,12 @@ namespace ngosen {
         // New installs start without the built-in emoji keywords; users who had them keep them.
         if (saved && from < 3 && settings.valueByPath("EmojiBuiltinWords") == nullptr)
             settings.setValueByPath("EmojiBuiltinWords", "True");
-        if (from < 4)
-            upgradeKeepAfter(settings, saved);
         if (saved && from < 5)
             turnGuessingOff(settings);
+        if (from < 6)
+            mergeCapitalizeStart(settings);
+        if (from < 7)
+            keepPhrasesOff(settings);
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

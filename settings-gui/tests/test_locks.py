@@ -29,9 +29,9 @@ class LockedByTest(unittest.TestCase):
 
     def test_locked_only_while_the_controller_holds_another_value(self):
         self.assertEqual(
-            locked_by("DdFreeStyle", {"AutoNonVnRestore": "False"}.get), "AutoNonVnRestore"
+            locked_by("EmojiBuiltinWords", {"EmojiSuggestions": "False"}.get), "EmojiSuggestions"
         )
-        self.assertIsNone(locked_by("DdFreeStyle", {"AutoNonVnRestore": "True"}.get))
+        self.assertIsNone(locked_by("EmojiBuiltinWords", {"EmojiSuggestions": "True"}.get))
         self.assertEqual(
             locked_by("IconTheme", {"TrayIconKind": "Colour icon"}.get), "TrayIconKind"
         )
@@ -44,7 +44,7 @@ class LockedByTest(unittest.TestCase):
         self.assertIsNone(locked_by("TimeFormat", {"EnableMacro": True}.get))
 
     def test_a_controller_fcitx5_does_not_report_locks_nothing(self):
-        self.assertIsNone(locked_by("DdFreeStyle", {}.get))
+        self.assertIsNone(locked_by("EmojiBuiltinWords", {}.get))
 
     def test_every_key_is_a_setting_fcitx5_reports(self):
         model = SettingsModel(FakeDBusHandler())
@@ -63,11 +63,19 @@ class LockedByTest(unittest.TestCase):
 
     def test_a_lock_follows_the_chain_to_what_can_be_changed(self):
         def lock(**values):
-            return locked_by("KeepAfter", values.get)
+            return locked_by("YahooEmoticons", values.get)
 
-        off = {"FixTypos": "False", "GuessDiacritics": "False"}
-        self.assertEqual(lock(**off, LearnDiacritics="False"), "LearnDiacritics")
-        self.assertIsNone(lock(**off, LearnDiacritics="True"))
+        on = {"EmojiSuggestions": "True"}
+        self.assertEqual(lock(**on, EmojiBuiltinWords="False"), "EmojiBuiltinWords")
+        self.assertIsNone(lock(**on, EmojiBuiltinWords="True"))
+
+    def test_fixing_is_one_switch(self):
+        listed = [
+            key for groups in SETTINGS_MAP.values() for keys in groups.values() for key in keys
+        ]
+        for key in ("GuessFixStrength", "WideFixing"):
+            self.assertNotIn(key, listed)
+            self.assertNotIn(key, DEPENDS)
 
     def test_learning_needs_no_guessing(self):
         values = {"GuessDiacritics": "False", "FixTypos": "False"}
@@ -75,9 +83,26 @@ class LockedByTest(unittest.TestCase):
 
     def test_fixing_alone_unlocks_what_it_shares_with_guessing(self):
         values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "True"}
-        for key in ("LearnDiacritics", "GuessInTerminals", "KeepAfter", "WordPhrases"):
+        for key in (
+            "LearnDiacritics",
+            "GuessInTerminals",
+            "PhraseSuggestions",
+            "GuessSayings",
+        ):
             self.assertIsNone(locked_by(key, values.get), key)
-        self.assertEqual(locked_by("GuessSayings", values.get), "GuessDiacritics")
+
+    def test_fixing_without_learning_unlocks_suggestions(self):
+        values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "False"}
+        for key in ("GuessInTerminals", "PhraseSuggestions", "GuessSayings"):
+            self.assertIsNone(locked_by(key, values.get), key)
+
+    def test_learning_alone_unlocks_suggestions(self):
+        off = {"GuessDiacritics": "False", "FixTypos": "False"}
+        for key in ("PhraseSuggestions", "GuessSayings"):
+            self.assertIsNone(locked_by(key, {**off, "LearnDiacritics": "True"}.get), key)
+            self.assertEqual(
+                locked_by(key, {**off, "LearnDiacritics": "False"}.get), "GuessDiacritics"
+            )
 
     def test_no_chain_comes_back_to_where_it_started(self):
         for key in DEPENDS:
@@ -127,12 +152,12 @@ class QtWindowLocksTest(unittest.TestCase):
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
 
     def test_a_switch_turned_off_elsewhere_sends_the_user_to_it(self):
-        window = self.window({"FixTypos": "True"})
+        window = self.window({"EmojiSuggestions": "True", "EmojiBuiltinWords": "True"})
         window.show_page("typing")
-        window.dbus_handler.values["FixTypos"] = "False"
-        self.assertTrue(window.open_setting("GuessFixStrength"))
-        page = self.page_with(window, "GuessFixStrength")
-        self.assertIs(window.focusWidget(), page.control_for("FixTypos"))
+        window.dbus_handler.values["EmojiBuiltinWords"] = "False"
+        self.assertTrue(window.open_setting("YahooEmoticons"))
+        page = self.page_with(window, "YahooEmoticons")
+        self.assertIs(window.focusWidget(), page.control_for("EmojiBuiltinWords"))
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
@@ -196,14 +221,15 @@ class QtWindowLocksTest(unittest.TestCase):
 
 class QtPageLocksTest(unittest.TestCase):
     def test_a_controller_locks_and_unlocks_at_once(self):
-        fake = FakeDBusHandler({"AutoNonVnRestore": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
-        controller, dd = page.control_for("AutoNonVnRestore"), page.control_for("DdFreeStyle")
-        self.assertTrue(shown(dd))
+        fake = FakeDBusHandler({"EmojiSuggestions": "True"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.EMOJI)
+        controller = page.control_for("EmojiSuggestions")
+        locked = page.control_for("EmojiBuiltinWords")
+        self.assertTrue(shown(locked))
         controller.setChecked(False)
-        self.assertFalse(shown(dd))
+        self.assertFalse(shown(locked))
         controller.setChecked(True)
-        self.assertTrue(shown(dd))
+        self.assertTrue(shown(locked))
 
     def test_turning_a_switch_on_does_not_move_it(self):
         page = DynamicSettingsPage(
@@ -238,9 +264,11 @@ class QtPageLocksTest(unittest.TestCase):
         narrow_width = mock.patch("ui.pages.dynamic_settings.NARROW_WIDTH", 0)
         narrow_width.start()
         self.addCleanup(narrow_width.stop)
-        # The example of Tab numbering the list is the widest row that hides with the switch.
-        values = {"EmojiSuggestions": "False", "EmojiPickKeys": "Tab numbers them, then a digit"}
-        page = EmojiPage(FakeDBusHandler(values))
+        # A long example makes the row the switch hides the widest on the page.
+        many = mock.patch("ui.pages.emoji_page.EXAMPLE_EMOJI", ("😂", "🤣", "😄") * 3)
+        many.start()
+        self.addCleanup(many.stop)
+        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
         page.resize(1100, 900)
         page.show()
         self.addCleanup(page.close)
@@ -310,20 +338,20 @@ class QtPageLocksTest(unittest.TestCase):
         return page
 
     def test_a_locked_setting_keeps_its_value(self):
-        fake = FakeDBusHandler({"AutoNonVnRestore": "True", "DdFreeStyle": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
-        page.control_for("AutoNonVnRestore").setChecked(False)
-        self.assertTrue(page.control_for("DdFreeStyle").isChecked())
-        self.assertNotIn("DdFreeStyle", page.modified_values)
+        fake = FakeDBusHandler({"EmojiSuggestions": "True", "EmojiBuiltinWords": "True"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.EMOJI)
+        page.control_for("EmojiSuggestions").setChecked(False)
+        self.assertTrue(page.control_for("EmojiBuiltinWords").isChecked())
+        self.assertNotIn("EmojiBuiltinWords", page.modified_values)
 
     def test_locks_follow_a_reload_and_the_defaults(self):
-        fake = FakeDBusHandler({"AutoNonVnRestore": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
-        self.assertFalse(shown(page.control_for("DdFreeStyle")))
+        fake = FakeDBusHandler({"EmojiSuggestions": "False"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.EMOJI)
+        self.assertFalse(shown(page.control_for("EmojiBuiltinWords")))
         page.restore_defaults()
-        self.assertTrue(shown(page.control_for("DdFreeStyle")))
+        self.assertTrue(shown(page.control_for("EmojiBuiltinWords")))
         page.load_data()
-        self.assertFalse(shown(page.control_for("DdFreeStyle")))
+        self.assertFalse(shown(page.control_for("EmojiBuiltinWords")))
 
     def test_a_mode_key_and_its_label_lock_with_the_mode(self):
         fake = FakeDBusHandler({"ShowModeEmoji": "True"})

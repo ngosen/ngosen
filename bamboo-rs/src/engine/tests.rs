@@ -1703,6 +1703,47 @@ fn commit_of(e: &mut BambooEngine, keys: &str) -> String {
 }
 
 #[test]
+fn test_kept_words_telex_drops_a_letter_from_stay_as_typed() {
+    let kept = [
+        "cassis",
+        "ruffianisms",
+        "dissyllable",
+        "hests",
+        "iss",
+        "orff",
+        "bas",
+        "soms",
+    ];
+    let mut e = engine_keeping_words("Telex", &kept);
+    for keys in [
+        "cassis",
+        "ruffianisms",
+        "dissyllable",
+        "hests",
+        "iss",
+        "orff",
+    ] {
+        assert_eq!(commit_of(&mut e, keys), format!("{keys} "), "{keys}");
+    }
+    // A tone the keys type is Vietnamese typing, kept word or not.
+    assert_eq!(commit_of(&mut e, "bas"), "bá ");
+    assert_eq!(commit_of(&mut e, "soms"), "sóm ");
+}
+
+#[test]
+fn test_digits_typed_as_marks_stay_out_of_kept_words() {
+    let mut e = engine_keeping_words("VNI", &["ai", "cassis"]);
+    // 1 adds the tone and 0 takes it off, so no digit shows.
+    assert_eq!(commit_of(&mut e, "ai10"), "ai ");
+    let mut e = engine_keeping_words("Telex + VNI", &["a21s"]);
+    assert_eq!(commit_of(&mut e, "a21s"), "as ");
+    assert_eq!(commit_of(&mut e, "a21s2"), "as2 ");
+    let mut e = engine_keeping_words("Telex", &["cassis"]);
+    e.macro_enabled = true;
+    assert_eq!(commit_of(&mut e, "cassis2"), "cassis2 ");
+}
+
+#[test]
 fn test_key_breaking_a_word_keeps_it() {
     for (method, keys, kept) in [
         ("Telex", "dduowjcd", "đượcd"),
@@ -1940,7 +1981,7 @@ fn test_a_touch_that_makes_the_whole_word_comes_before_splitting_it() {
 
 #[test]
 fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting_it() {
-    let mut e = engine_keeping_words("Telex", &["axit"]);
+    let mut e = fixing_keeping_words(&["axit"]);
     // `a` beside `s`: hướng was meant, not huơ then ang.
     assert_eq!(commit_dropping(&mut e, "huowang").0, "hướng ");
     // A touch in the middle of a, naming no other key, leaves the rows' guess.
@@ -1956,6 +1997,50 @@ fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting
     // Neither t nor y is a tone key, so the split stands without a touch.
     assert_eq!(commit_dropping(&mut e, "ngojy").0, "ngọ y ");
     assert_eq!(commit_dropping(&mut e, "coongty").0, "công ty ");
+}
+
+#[test]
+fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
+    let mut e = fixing_keeping_words(&["axit"]);
+    // v beside f and n beside j: in bowfow and cowmjo a later o turns ơ into ô, so bờ and cộm
+    // would drop keys.
+    assert_eq!(commit_dropping(&mut e, "bowvow").0, "bơ vơ ");
+    assert_eq!(commit_dropping(&mut e, "cowmno").0, "cơm no ");
+    assert_eq!(commit_tapping(&mut e, "bowvow", ('v', b'f', 0.5)), "bơ vơ ");
+    assert_eq!(
+        commit_tapping(&mut e, "cowmno", ('n', b'j', 0.5)),
+        "cơm no "
+    );
+    // w after t read as f would turn tầm into tằm, though tw alone is tư.
+    assert_eq!(commit_dropping(&mut e, "taamtw").0, "tâm tư ");
+    // o after toof adds a letter but takes the circumflex off: tòo.
+    assert_eq!(commit_dropping(&mut e, "toovong").0, "tô vong ");
+    // o after ddof adds no letter: it marks the o as typing ddoo would.
+    assert_eq!(commit_dropping(&mut e, "ddovo").0, "đo vo ");
+    assert_eq!(commit_dropping(&mut e, "ddanva").0, "đan va ");
+    // o touched for i would turn tồ into tòo, taking off the circumflex typed before it.
+    assert_eq!(commit_tapping(&mut e, "toofing", ('i', b'o', 0.5)), "tồi ");
+    // z touched for a would take the grave of mè off.
+    assert_eq!(commit_tapping(&mut e, "mefan", ('a', b'z', 0.5)), "mè an ");
+}
+
+/// A Telex engine whose Đoán dấu fixes typos, as by default, with `guard` kept as typed.
+fn fixing_keeping_words(guard: &[&str]) -> BambooEngine {
+    let mut e = engine_keeping_words("Telex", guard);
+    e.set_diacritics(shared_dictionary(), learning_on());
+    e
+}
+
+#[test]
+fn test_a_key_beside_a_tone_key_is_not_read_as_it_while_fixing_is_off() {
+    let mut e = fixing_keeping_words(&["axit"]);
+    e.set_fixing(None);
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "huơ ang ");
+    // Before the store is attached, as set.
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "hướng ");
+    e.set_fixing(None);
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "huơ ang ");
 }
 
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {
@@ -5324,6 +5409,97 @@ fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
     assert!(
         !e.suggestions().iter().any(|w| w.contains(' ')),
         "no saying with the list off"
+    );
+}
+
+#[test]
+fn with_adding_marks_off_the_box_reads_plain_words_with_their_marks() {
+    let dictionary = sayings_dictionary(false);
+    // Fixing on, then learning alone, where no word changes.
+    for learning_only in [false, true] {
+        let mut e = suggesting_on(&dictionary);
+        e.set_adding_marks(false);
+        if learning_only {
+            e.set_fixing(None);
+            e.diacritics_mut().unwrap().set_changes_nothing(true);
+        }
+        let mut field = Vec::new();
+        type_into(&mut e, &mut field, &[("toi", ' '), ("di", ' ')]);
+        type_keys(&mut e, "h");
+        assert_eq!(field, ["toi", "di"], "learning only: {learning_only}");
+        let offered = e.suggestions();
+        assert!(
+            offered.iter().any(|w| w == "học"),
+            "learning only: {learning_only}: {offered:?}"
+        );
+    }
+}
+
+fn offered_marks_off(
+    dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>,
+    words: &[(&str, char)],
+    keys: &str,
+) -> Vec<String> {
+    let mut e = suggesting_on(dictionary);
+    e.set_adding_marks(false);
+    type_into(&mut e, &mut Vec::new(), words);
+    type_keys(&mut e, keys);
+    e.suggestions()
+}
+
+#[test]
+fn with_adding_marks_off_a_lone_first_word_stays_plain_for_phrases() {
+    let mut e = suggesting_on(&sayings_dictionary(false));
+    e.set_adding_marks(false);
+    e.set_phrase_words(2);
+    type_into(&mut e, &mut Vec::new(), &[("toi", ' ')]);
+    type_keys(&mut e, "kh");
+    let words = e.suggestions();
+    assert!(words.contains(&"không có".to_string()), "{words:?}");
+}
+
+#[test]
+fn with_adding_marks_off_a_picked_word_is_read_as_picked() {
+    let dictionary = sayings_dictionary(false);
+    let mut e = suggesting_on(&dictionary);
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("cho", ' ')]);
+    type_keys(&mut e, "na");
+    let at = e.suggestions().iter().position(|w| w == "nam");
+    assert!(e.pick(at.expect("nam is offered")));
+    commit_into(&mut e, &mut field);
+    assert_eq!(field, ["cho", "nam"]);
+    let marked = offered_marks_off(&dictionary, &[("cho", ' '), ("nawm", ' ')], "");
+    assert_ne!(e.suggestions(), marked);
+}
+
+#[test]
+fn with_adding_marks_off_a_saying_typed_plain_is_offered() {
+    let dictionary = sayings_dictionary(true);
+    let mut e = suggesting_on(&dictionary);
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    let typed = [("mot", ' '), ("con", ' '), ("sau", ' '), ("lam", ' ')];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["mot", "con", "sau", "lam"]);
+    assert_eq!(
+        e.suggestions().first().map(String::as_str),
+        Some("rầu nồi canh")
+    );
+}
+
+#[test]
+fn a_saying_typed_with_marks_is_offered_with_adding_marks_off() {
+    let mut e = suggesting_on(&sayings_dictionary(true));
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    let typed = [("mootj", ' '), ("con", ' '), ("saau", ' '), ("lafm", ' ')];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["một", "con", "sâu", "làm"]);
+    assert_eq!(
+        e.suggestions().first().map(String::as_str),
+        Some("rầu nồi canh")
     );
 }
 

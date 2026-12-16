@@ -25,6 +25,7 @@ use crate::text::{
     with_tone, without_diacritics, without_marks, without_tone_position, without_tones,
 };
 use crate::time_format::format_time;
+use nearby::{AheadSlot, NearOnce};
 use packed::Packed;
 
 mod diacritics;
@@ -54,6 +55,14 @@ pub(crate) use offered::LISTED as LISTED_WORDS;
 mod options_tests;
 #[cfg(test)]
 mod tests;
+
+// Counts of costly steps, so tests can catch work repeated for each key or Space.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static SHOWN_BY_RULES_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static WORDS_NEAR_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static SLIPS_TYPED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 pub const LOCK_MASK: u32 = 1 << 1;
 pub const CONTROL_MASK: u32 = 1 << 2;
@@ -364,6 +373,24 @@ struct KeptWord {
     keys: usize,
 }
 
+/// The text after a key, whether the key ends the word, and the word as the rules show it when
+/// that was worked out on the way, so it need not be worked out again.
+struct KeyText {
+    text: String,
+    ends_word: bool,
+    composed: Option<String>,
+}
+
+impl From<(String, bool)> for KeyText {
+    fn from((text, ends_word): (String, bool)) -> Self {
+        KeyText {
+            text,
+            ends_word,
+            composed: None,
+        }
+    }
+}
+
 /// What the rules read about the word being composed, worked out once for one look at it. Keys
 /// change the word, so it lives only until the next key is processed.
 struct WordFacts<'a> {
@@ -403,10 +430,14 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
+    fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
     pub(crate) taps: Vec<Option<Vec<(u8, f64)>>>,
+    /// The slip search `prepare_slips` has begun for the word being typed.
+    slips_ahead: AheadSlot,
     /// The touch of the key being typed, kept in `taps` once it is in the word.
     pub(crate) next_tap: Option<Vec<(u8, f64)>>,
     /// The keys `taps` follow, one each.
@@ -565,8 +596,10 @@ impl BambooEngine {
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
+            fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
+            slips_ahead: AheadSlot::default(),
             next_tap: None,
             tap_keys: String::new(),
             dropped_word: String::new(),
@@ -651,10 +684,14 @@ impl BambooEngine {
         text
     }
 
-    /// What a macro key made only of symbols, as `>=` for ≥, expands to. The frontend replaces
-    /// such a key once typed, since symbols end the word before the engine can look it up.
+    /// What a macro key with symbols in it, as `>=` for ≥ or `g.h` for GitHub, expands to. The
+    /// frontend replaces such a key once typed, since symbols end the word before the engine can
+    /// look it up. Letters in it are ASCII, the keys as typed.
     pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
-        let symbols = !key.is_empty() && key.chars().all(|c| c.is_ascii_punctuation());
+        let symbols = key.chars().any(|c| c.is_ascii_punctuation())
+            && key
+                .chars()
+                .all(|c| c.is_ascii_punctuation() || c.is_ascii_alphanumeric());
         let text = self
             .macro_table
             .get(key)
@@ -975,6 +1012,8 @@ impl BambooEngine {
 
     /// The word as the rules show it, whatever the words before it.
     fn shown_by_rules(&self) -> String {
+        #[cfg(test)]
+        SHOWN_BY_RULES_RUNS.with(|n| n.set(n.get() + 1));
         if let Some(kept) = &self.kept {
             let tail: String = self.raw_text().chars().skip(kept.keys).collect();
             return format!("{}{tail}", kept.shown);
@@ -1280,7 +1319,7 @@ impl BambooEngine {
             })
     }
 
-    fn lost_a_letter_of_english_word(&self, shown: &str) -> bool {
+    fn lost_a_letter_of_listed_word(&self, shown: &str) -> bool {
         if !self.auto_non_vn_restore || !shown.is_ascii() {
             return false;
         }
@@ -1288,11 +1327,17 @@ impl BambooEngine {
         if raw == shown {
             return false;
         }
+        // A digit VNI took as a mark is no letter Telex dropped.
+        let digits = |s: &str| s.chars().filter(char::is_ascii_digit).collect::<String>();
+        if digits(&raw) != digits(shown) {
+            return false;
+        }
         // With macros on, a digit stays in the word instead of ending it.
         let letters = raw.trim_end_matches(|c: char| c.is_ascii_digit());
         let lower = letters.to_ascii_lowercase();
         let listed = |words: &str| words.lines().any(|word| word == lower);
-        listed(ENGLISH_WORDS)
+        // A kept word was meant as typed, though Telex reads its doubled key as an undone tone.
+        (listed(ENGLISH_WORDS) || self.keep_guard.contains(&lower))
             && !(letters.starts_with(|c: char| c.is_ascii_uppercase())
                 && listed(WORDS_SHORTER_WHEN_CAPITALIZED))
     }
@@ -1317,7 +1362,7 @@ impl BambooEngine {
         if self.kept.is_some() {
             return shown;
         }
-        if self.lost_a_letter_of_english_word(&shown) {
+        if self.lost_a_letter_of_listed_word(&shown) {
             self.raw_text()
         } else {
             shown
@@ -1363,17 +1408,26 @@ impl BambooEngine {
     }
 
     /// A key that ends the syllable, such as a digit, keeps a non-Vietnamese syllable as typed.
-    fn restore_syllable_before(&mut self, key: char) {
-        if !self.preeditor.can_process_key(key)
-            && self.should_fallback_to_english(true, &self.word_facts())
-        {
+    /// Returns whether it did.
+    fn restore_syllable_before(&mut self, key: char) -> bool {
+        let restores = !self.preeditor.can_process_key(key)
+            && self.should_fallback_to_english(true, &self.word_facts());
+        if restores {
             self.preeditor
                 .restore_last_word_as(LastWordForm::RawKeystrokes);
         }
+        restores
     }
 
-    fn composing_key_text(&mut self, mut key: char, state: u32, old_text: &str) -> (String, bool) {
-        self.restore_syllable_before(key);
+    /// `shown` is the word as it shows before `key`, when the caller already has it.
+    fn composing_key_text(
+        &mut self,
+        mut key: char,
+        state: u32,
+        old_text: &str,
+        shown: Option<&str>,
+    ) -> KeyText {
+        let restored = self.restore_syllable_before(key);
         if state & LOCK_MASK != 0 {
             key = self.to_upper(key);
         }
@@ -1388,7 +1442,10 @@ impl BambooEngine {
                 .chars()
                 .any(|c| c.eq_ignore_ascii_case(&key));
         let tones = if repeated { self.tone_count() } else { 0 };
-        let shown_before = self.get_preedit_string();
+        let shown_before = match shown {
+            Some(shown) if !restored => shown.to_owned(),
+            _ => self.get_preedit_string(),
+        };
         // A doubled key that undid a mark, as the third o of booo does, left fewer letters than
         // keys; showing all the keys again would bring the dropped letter back.
         let undid_mark = shown_before != self.raw_text() && !has_any_vietnamese_rune(&shown_before);
@@ -1402,9 +1459,19 @@ impl BambooEngine {
             self.preeditor.process_key(key, Mode::English);
         }
         if in_key_list(self.preeditor.input_method().appending_keys(), key) {
-            return self.appending_key_text(key, old_text);
+            return self.appending_key_text(key, old_text).into();
         }
-        (self.get_preedit_string(), false)
+        let composed = self.shown_by_rules();
+        let text = if self.keys_by_context {
+            self.raw_text()
+        } else {
+            composed.clone()
+        };
+        KeyText {
+            text,
+            ends_word: false,
+            composed: Some(composed),
+        }
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
@@ -1485,7 +1552,7 @@ impl BambooEngine {
                         && self.abbreviation_text(&word).is_some())
         };
         if (has_any_vietnamese_rune(old_text) && self.must_fallback_to_english() && !kept())
-            || self.lost_a_letter_of_english_word(old_text)
+            || self.lost_a_letter_of_listed_word(old_text)
         {
             self.preeditor
                 .restore_last_word_as(LastWordForm::RawKeystrokes);
@@ -1498,16 +1565,22 @@ impl BambooEngine {
     }
 
     /// The text after `key_val`, and whether it ends the word.
-    fn get_commit_text(&mut self, key_val: u32, state: u32, old_text: &str) -> (String, bool) {
+    fn get_commit_text(
+        &mut self,
+        key_val: u32,
+        state: u32,
+        old_text: &str,
+        shown: Option<&str>,
+    ) -> KeyText {
         let key = key_char(key_val);
         let can_process = self.preeditor.can_process_key(key);
         if can_process || (self.macro_enabled && key.is_ascii_digit()) {
-            return self.composing_key_text(key, state, old_text);
+            return self.composing_key_text(key, state, old_text, shown);
         }
         if is_word_break_symbol(key) {
-            return self.word_break_text(key, old_text);
+            return self.word_break_text(key, old_text).into();
         }
-        (String::new(), true)
+        (String::new(), true).into()
     }
 
     pub(crate) fn encode_text(&self, text: &str) -> String {
@@ -1522,8 +1595,8 @@ impl BambooEngine {
         }
     }
 
-    /// Text typed without marks with the marks Đoán dấu gives it, in the output charset, for Cứu
-    /// chữ to offer. `None` without Đoán dấu, in a private field, or when no word changes.
+    /// Text typed without marks with the marks Đoán dấu's table gives it, in the output charset, for
+    /// Cứu chữ to offer. `None` without the table, in a private field, or when no word changes.
     pub fn restore_text(&self, text: &str) -> Option<String> {
         if self.private_field {
             return None;
@@ -1641,7 +1714,8 @@ impl BambooEngine {
             d.set_slip_offer_margin(self.slip_offer_margin);
             d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
-            let near = |keys: &str| self.words_near_wide(keys, table.as_deref());
+            let once = NearOnce::with_ahead(self.slips_ahead.0.take());
+            let near = |keys: &str| self.words_near_wide(keys, table.as_deref(), &once);
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
             if let Some(reopened) =
@@ -1694,7 +1768,10 @@ impl BambooEngine {
                 }
                 if typed {
                     d.set_unreached_near(self.unreached_words_near(letters));
-                    d.set_unspelled_near(self.unspelled_words_near(letters));
+                }
+                // Only a fix weighs them, and the search types every swap of the keys.
+                if typed && d.fixes() {
+                    d.set_unspelled_near(self.unspelled_words_near(letters, &once));
                 }
                 d.committed(&s, &keys, typed, &near, marks);
             }
@@ -2085,13 +2162,20 @@ impl BambooEngine {
         let tab_macro = (key_val == KEY_TAB)
             .then(|| self.get_macro_text())
             .flatten();
+        // Clearing a set flag can change how the word shows.
+        let shows_as_before = !self.keep_marks_until_next_key && !self.keep_keys_until_next_key;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         if key_val == KEY_TAB {
             return self.tab(old_text, tab_macro);
         }
-        let (mut new_text, is_word_break) = self.get_commit_text(key_val, state, &old_text);
-        if is_word_break {
+        let shown = shows_as_before.then_some(old_text.as_str());
+        let KeyText {
+            text: mut new_text,
+            ends_word,
+            mut composed,
+        } = self.get_commit_text(key_val, state, &old_text, shown);
+        if ends_word {
             self.commit_preedit_and_reset(new_text);
             return true;
         }
@@ -2101,13 +2185,15 @@ impl BambooEngine {
                 keys: old_keys.chars().count(),
             });
             new_text = self.get_preedit_string();
+            composed = None;
         }
+        let composed = composed.unwrap_or_else(|| self.shown_by_rules());
         // The text above was read while the keys still showed as typed.
         let showed_keys = self.keys_by_context;
-        if self.shows_keys_by_context() {
+        if self.shows_keys_by_context(&composed) {
             new_text = self.raw_text();
         } else if showed_keys {
-            new_text = self.get_preedit_string();
+            new_text = composed;
         }
         self.update_preedit(&new_text);
         true
@@ -2115,26 +2201,26 @@ impl BambooEngine {
 
     /// Asks Đoán dấu whether the words before make the keys typed so far sure enough to show as
     /// typed; once they show, they stay until the composed word is as sure.
-    fn shows_keys_by_context(&mut self) -> bool {
+    /// `composed` is the word as the rules show it now.
+    fn shows_keys_by_context(&mut self, composed: &str) -> bool {
         let keys = self.raw_text();
-        let composed = self.shown_by_rules();
         let english = self.english_words.contains(&keys.to_lowercase());
         // Keys held as typed for an English word they no longer spell are judged afresh when they
         // compose a word with marks, so `is` does not keep `ist` from becoming ít.
         let recheck = self.keys_by_context
             && self.keys_by_english
             && !english
-            && has_any_vietnamese_rune(&composed);
+            && has_any_vietnamese_rune(composed);
         let showing = self.keys_by_context && !recheck;
         // Telex undoes a doubled tone or mark key, here one the keys shown never had, so the
         // composed word would lose a letter the user sees typed: `kiss` would become kis.
         let lower: Vec<char> = keys.to_lowercase().chars().collect();
         let doubled = lower.windows(2).any(|pair| pair[0] == pair[1]);
-        let undone = showing && doubled && !has_any_vietnamese_rune(&composed);
+        let undone = showing && doubled && !has_any_vietnamese_rune(composed);
         self.keys_by_context = !self.private_field
             && (undone
                 || (self.diacritics.as_ref())
-                    .is_some_and(|d| d.shows_keys(&composed, &keys, showing, english)))
+                    .is_some_and(|d| d.shows_keys(composed, &keys, showing, english)))
             && self.teencode_word().is_none()
             && self.elongated_word().is_none_or(|word| word != composed);
         if !showing {
@@ -2352,6 +2438,7 @@ impl BambooEngine {
     /// from now, or None for no fixing. A smaller margin fixes more typos and changes more right
     /// words.
     pub fn set_fixing(&mut self, margin: Option<f64>) {
+        self.fixing_typos = margin.is_some();
         if let Some(d) = self.diacritics_mut() {
             d.set_fixing(margin);
         }
@@ -2410,6 +2497,7 @@ impl BambooEngine {
     /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
     pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
         self.set_adding_marks(guessing.adds_marks);
+        self.fixing_typos = guessing.fixing.margin().is_some() && !guessing.changes_nothing;
         if let Some(d) = self.diacritics_mut() {
             d.set_plain_meant(guessing.plain_words_meant);
             d.set_first_marked(guessing.first_word_marked);
@@ -2667,6 +2755,11 @@ impl BambooEngine {
     /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
+    /// Whether typos are fixed here: as the Đoán dấu store says, or as set until one is attached.
+    fn fixes_typos(&self) -> bool {
+        (self.diacritics.as_ref()).map_or(self.fixing_typos, |d| d.fixes())
+    }
+
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
@@ -2682,8 +2775,10 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
-        if let Some(word) =
-            self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
+        // Reading a key as the one beside it is a typo fix: none while fixing is off.
+        if self.fixes_typos()
+            && let Some(word) =
+                self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
         {
             return Some(word);
         }

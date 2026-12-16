@@ -99,11 +99,13 @@ Hoàn tác.
   bấm phím của emoji nào là chèn emoji đó, Backspace ngay sau thì lấy lại, Esc giữ nguyên chữ. Để yên 4 giây
   thì danh sách tự ẩn. Cài mới thì từ khoá có sẵn đang tắt: bật từng từ, hoặc **Bật hết** cho một emoji, ở trang
   Emoji.
-- **Gợi ý chữ khi gõ:** cần bật Đoán dấu hoặc Sửa chữ gõ sai; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
+- **Gợi ý chữ khi gõ:** cần bật Đoán dấu, Sửa chữ gõ sai hoặc Học từ chữ bạn gõ; tắt sẵn, bật cho từng app bằng **Gợi ý chữ (g)** trong menu `` ` ``.
   Đang gõ một chữ thì khung nhỏ dưới con trỏ hiện một hàng có tối đa năm gợi ý cho chữ đó, dựa vào các chữ đứng
   trước. Chữ đầu câu gõ không dấu thì Đoán dấu để nguyên, nên khung mời luôn bản có dấu của nó (`viet` ra
   `Việt`, `toi` ra `tôi`), kèm cả tên riêng nó mở đầu khi chữ sau gần như chắc (`viet` ra `Việt Nam`); chọn thì
   Ngó Sen nhớ. Sau một chữ viết hoa, chữ gợi ý ghép với nó thành tên riêng cũng được viết hoa (`Việt` rồi `Nam`).
+  Khi tắt Đoán dấu, khung vẫn hiểu các chữ phía trước gõ không dấu như có dấu, nên gợi ý không kém đi
+  (`toi di` rồi `h` gợi `học`), còn chữ đã gõ trên màn hình giữ nguyên.
   Vừa gõ xong một chữ và dấu cách (hoặc vừa chọn một chữ), nếu chữ
   hay đi sau khá chắc thì khung hiện luôn những chữ đó trước khi gõ chữ cái nào: `;` hoặc Tab lấy, Esc ẩn, gõ tiếp
   thì khung đổi theo chữ đang gõ. Sau dấu chấm không có khung này. `;` lấy chữ đầu đang được tô sáng, Tab lấy chữ thứ hai, `1` `2` `3` lấy chữ thứ ba, tư, năm. Phím số
@@ -111,10 +113,9 @@ Hoàn tác.
   để bỏ dấu (như phím số với VNI) thì không chọn chữ. Bấm chuột vào chữ cũng lấy được. Muốn gõ số liền sau chữ
   khi khung đang hiện thì nhấp phím chốt chữ (mặc định là `Ctrl`) rồi gõ số. Lỡ chọn bằng số thì Backspace
   trả lại chữ đã gõ, và phím số gõ ra số cho tới hết chữ đó. Ở trang **Đoán chữ** trong cửa sổ cài đặt, mục **Gợi ý cụm chữ**
-  (mặc định **2 chữ**) cho khung đưa thêm tối đa bốn cụm ngay sau ô đầu (ô đầu vẫn là chữ đơn) (Tab lấy cụm đầu; không có chữ nào khác thì
+  (bật sẵn) cho khung đưa thêm tối đa bốn cụm ngay sau ô đầu (ô đầu vẫn là chữ đơn) (Tab lấy cụm đầu; không có chữ nào khác thì
   cụm đứng ô đầu): chữ đang gõ kèm chữ hay đi sau nó
-  (`cong` gợi `công ty`, `cộng hoà`; `troi` gợi `trời ơi`, `trời đất`). Chọn **3 chữ (thử nghiệm)** thì cụm có
-  thêm chữ thứ ba khi chữ đó khá chắc. Cụm không hiện khi chữ đang gõ là chữ tắt của bạn (Tab vẫn bung chữ tắt), chỉ hiện từ chữ cái thứ hai, và ở đầu câu gõ không dấu thì chữ đầu
+  (`cong` gợi `công ty`, `cộng hoà`; `troi` gợi `trời ơi`, `trời đất`). Cụm không hiện khi chữ đang gõ là chữ tắt của bạn (Tab vẫn bung chữ tắt), chỉ hiện từ chữ cái thứ hai, và ở đầu câu gõ không dấu thì chữ đầu
   không được tính làm ngữ cảnh. Chữ chọn có
   sẵn dấu cách: gõ `.` `,` `!` `?` `)` ngay sau thì dấu câu thế chỗ dấu cách, bấm Space ngay sau thì không thêm
   dấu cách thứ hai. Backspace ngay sau khi chọn trả lại đúng chữ đã gõ; Esc đóng khung tới hết chữ. Khung không
@@ -148,9 +149,15 @@ Hoàn tác.
   (`mot con sau lam` gợi `rầu nồi canh`). Câu có dị bản thì ô đưa đủ các bản, tối đa ba (`cong cha nhu nui`
   gợi `thái sơn` và `ngất trời`); bốn chữ đi tiếp nhiều cách hơn thế thì không đưa gì. Sau vài cụm văn thường hay
   dùng như `có thể thay đổi`, ô chờ bạn gõ thêm một chữ của câu rồi mới đưa.
-  Cứu chữ cũng cần bật Đoán dấu để gợi ý dấu cho chữ gõ không dấu.
-- **Sửa chữ gõ sai** bật sẵn. Công tắc nằm trong nhóm **Sửa lỗi gõ** ở trang **Đoán chữ**, ngay trên mục
-  **Sửa mạnh tay đến đâu**. Nếu bạn đã tắt Đoán dấu trước khi cập nhật, công tắc mới cũng tắt.
+  Công tắc ca dao vẫn dùng được khi tắt Đoán dấu, miễn là bật Sửa chữ gõ sai hoặc Học từ chữ bạn gõ: khi đó câu
+  giữ đúng dấu bạn gõ, còn ô gợi ý vẫn đưa phần còn lại của câu gõ có dấu (`một con sâu làm` gợi `rầu nồi canh`).
+  Cứu chữ gợi ý dấu cho chữ gõ không dấu (`di hoc` → `đi học`) cả khi tắt Đoán dấu, miễn là bật một trong hai
+  mục ấy; đó chỉ là lời mời, bấm `Tab` hoặc `Esc` thì giữ chữ đã gõ.
+- **Sửa chữ gõ sai** bật sẵn. Công tắc nằm trong nhóm **Sửa lỗi gõ** ở trang **Đoán chữ**; chỉ có bật hoặc tắt,
+  và khi bật thì sửa ở mức mạnh nhất: cả chữ thừa một phím cạnh bên (`chweir` ra `chửi`) và, với Telex, chữ gõ
+  lệch hai ba phím như trên bàn phím điện thoại (`rhyws` ra `thứ`). Thỉnh thoảng nó đổi cả chữ đã đúng (`env`
+  thành `ven`); ở đa số app, bấm Backspace ngay sau dấu cách để lấy lại. Nếu bạn đã tắt Đoán dấu trước khi cập nhật, công
+  tắc mới cũng tắt.
   Khi chỉ bật Sửa chữ gõ sai, Ngó Sen sửa chữ gõ trượt phím và giữ đúng dấu bạn gõ. Ví dụ, `xem phmi` ra
   `xem phim`, `tôi gõ phmis` ra `tôi gõ phím`, `mọi mguoifw` ra `mọi người` và `retne` ra `trên`. Chữ đầu câu gõ trượt phím cũng được sửa.
   Bật thêm Đoán dấu thì chữ được sửa cũng được thêm dấu như trước (`bàn phmi` ra `bàn phím`).
@@ -201,7 +208,7 @@ Ngó Sen học từ chữ bạn gõ, kể cả khi tắt cả Đoán dấu lẫn
 để đoán sát hơn lúc bạn bật lại. Việc học bật sẵn; lần đầu học, Ngó Sen báo một lần bằng thông báo của desktop.
 
 - **Học gì:** chữ có dấu mà Ngó Sen đã đưa vào ô, gồm chữ bạn tự gõ có dấu và chữ bạn bấm Backspace trả lại
-  như đã gõ đủ số lần đã chọn (mặc định hai lần) sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
+  như đã gõ hai lần sau khi đoán sai (số lần chỉ đếm trong bộ nhớ), và chữ bạn chọn từ khung **Gợi ý chữ**,
   có dấu hay không, trừ khi bấm Backspace ngay sau khi chọn. Chữ máy tự thêm dấu chỉ được học khi bạn để nguyên tới hết đợt
   gõ kế tiếp. Không học chữ bung ra từ gõ tắt.
 - **Chữ không dấu gõ cố ý:** chữ không dấu mà Ngó Sen chưa biết, như tên riêng `gemini`, được học sau ba

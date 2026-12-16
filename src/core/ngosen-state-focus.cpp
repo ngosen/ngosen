@@ -35,6 +35,8 @@ namespace ngosen {
         const bool        resume = bounce && deletionInterruptedAt_ > 0 && is_deleting_.load();
         deletionInterruptedAt_   = 0;
         echoKeyAtUs_             = 0; // a report of another field would end it
+        if (isFocusIn)
+            stillReport_ = {}; // a quick switch to another field looks like a bounce
         if (!resume)
             dropWaitsAfterFocusMove();
         // A page may move focus into its text field after the user selected text elsewhere on it.
@@ -127,6 +129,7 @@ namespace ngosen {
 
     void TypingState::deactivate(bool isFocusOut) {
         lockedWord_.reset();
+        slip_search_timer_.reset();       // the word may be kept for a field that is now private
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
         flushPendingReplacement(); // commit pending text into the field we are leaving
@@ -215,6 +218,8 @@ namespace ngosen {
     void TypingState::noteReplacementAtFocusOut() {
         if (mode() == ngosen::Mode::Sen && is_deleting_.load() && (expected_backspaces_ > 0 || overtype_.pending)) {
             deletionInterruptedAt_ = nowMs();
+            // The flag is shared with the next field, so a commit for this one waits for the usual end.
+            xim_commit_with_forward_ = false;
             NGOSEN_INFO("Replacement interrupted by focus out");
             // Draft.js leaves once per deleted character; an editor that leaves twice loses keys typed meanwhile.
             if (++editFocusOuts_ >= 2 * deletedChars_ && deletedChars_ > 0 && !sinceFocus_.leavesPerDeletion) {

@@ -868,6 +868,9 @@ namespace ngosen {
         const Surrounding s = copyAtCaret();
         if (!host_->field().surroundingText || !s.isValid() || s.cursor() != s.anchor() || oldPreBuffer_.empty())
             return false;
+        // Its old text after the cursor is no sign of a click (#1410).
+        if (stillReport_.marked)
+            return false;
         const std::string before = textBeforeCursor(s);
         if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)
             return false;
@@ -1096,7 +1099,7 @@ namespace ngosen {
     // app holds when keys come faster than the app reports. Other fields take backspaces in that case.
     TypingState::CopyWait TypingState::copyWaitNeed() const {
         const auto surrounding = host_->surrounding();
-        if (!surrounding.isValid())
+        if (!surrounding.isValid() || stillReport_.marked)
             return CopyWait::No;
         const auto deletion = countSurroundingDeletion(textBeforeCursor(surrounding), surr_wait_.prefix, surr_wait_.deleted, earlierWords_);
         // The deletion would go ahead of keys and commits the copy does not show yet. Backspaces gain
@@ -1734,10 +1737,11 @@ namespace ngosen {
             // We are inside the client's synchronous XIM request for the key that triggered this
             // replacement. Keys forwarded now reach the client before its reply, and libX11 may
             // hand them back to us unprocessed. Forward them once the reply has gone out.
-            xim_forward_timer_ = host_->startTimer(ngosen::monotonicUs(), 0, [this, count](ngosen::Timer&) {
-                if (is_deleting_.load()) {
-                    forwardBackspaces(count);
-                }
+            xim_backspaces_pending_  = true;
+            xim_pending_backspaces_  = count;
+            xim_commit_with_forward_ = ngosen::commitsWithForwardedKeys(host_->field());
+            xim_forward_timer_       = host_->startTimer(ngosen::monotonicUs(), 0, [this](ngosen::Timer&) {
+                sendPendingXimBackspaces();
                 return false;
             });
         } else {
@@ -1754,6 +1758,18 @@ namespace ngosen {
         if (host_->field().frontend != "wayland" && surr_wait_.timerOnly && surr_wait_.timer) {
             deferTimedCommit(surr_wait_.startedAt + forwardWaitUs());
         }
+    }
+
+    void TypingState::sendPendingXimBackspaces() {
+        if (!xim_backspaces_pending_)
+            return;
+        xim_backspaces_pending_ = false;
+        if (!is_deleting_.load())
+            return;
+        forwardBackspaces(xim_pending_backspaces_);
+        // Waiting would let the app draw the word without its letter first.
+        if (xim_commit_with_forward_ && surr_wait_.pending)
+            finishReplacement("immediate", false);
     }
 
     void TypingState::replayBufferedKeys(std::string committed) {

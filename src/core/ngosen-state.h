@@ -50,6 +50,10 @@ namespace fcitx {
     class NgoSenEngine;
 }
 
+namespace ngosen::test {
+    struct StateProbe;
+}
+
 namespace ngosen {
 
     // What convertSelection did, so the framework can tell the user.
@@ -195,6 +199,7 @@ namespace ngosen {
             return !oldPreBuffer_.empty();
         }
         friend class fcitx::NgoSenEngine;
+        friend struct ngosen::test::StateProbe;
 
         /**
          * @brief Commits text still waiting for the app before the input context loses focus.
@@ -228,10 +233,16 @@ namespace ngosen {
         int                      current_backspace_count_ = 0;
         std::string              pending_commit_string_;
         std::string              symbolRun_;
+        // Text reported around the cursor at the run's first key.
+        std::string              symbolRunAhead_;
+        std::string              symbolRunBehind_;
         std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
         bool                     symbolRunMayStart_     = true;
+        bool                     afterBackspace_        = false;
+        bool                     symbolRunAfterBksp_    = false;
+        bool                     symbolRunTracked_      = false;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -492,6 +503,7 @@ namespace ngosen {
         std::optional<PreeditRetone>   preeditRetone_;
         std::optional<RetoneMove>      retoneMove_;
         std::unique_ptr<ngosen::Timer> retone_timer_;
+        std::unique_ptr<ngosen::Timer> slip_search_timer_;
         bool                           backspaceBeforeKey_ = false;  ///< the last key was a backspace that left no word being typed
         bool                           backspaceInWord_    = false;  ///< the user pressed Backspace in the word being typed
         std::optional<unsigned int>    backspaceUnshownAt_;          ///< furthest cursor reported since a Backspace no report has shown yet
@@ -588,6 +600,7 @@ namespace ngosen {
         // Each kind of wait a key can arrive in, in the order handleKeyDuringReplacement asks them.
         bool holdKeyDuringSplitEdit(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleKeyDuringTimedWait(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        void sendPendingXimBackspaces();
         bool handleKeyDuringCopyWait(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void finishSurroundingWaitOnBackspace(uint32_t currentSym);
         bool handleKeyDuringDeletion(ngosen::KeyPress& keyEvent, uint32_t currentSym);
@@ -596,8 +609,14 @@ namespace ngosen {
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         void noteSymbolRunKey(uint32_t sym, const std::string& text);
-        bool replacesSymbolMacro(const std::string& run);
-        void dropLetterForBackspace();
+        bool replacesSymbolMacro(const std::string& run, const std::string& open);
+        // The word being typed shows in the preedit, not in the field.
+        bool opensInPreedit() const {
+            return mode() == ngosen::Mode::Preedit || preeditWord_;
+        }
+        // The word being typed when it is in the preedit, which the field does not report.
+        std::string preeditShown();
+        void        dropLetterForBackspace();
 
         // Presses real keys through XTEST, for frontends that cannot forward them.
         bool sendBackspaceKeys(int count) const;
@@ -641,6 +660,9 @@ namespace ngosen {
         };
         SurroundingWait                surr_wait_;
         std::unique_ptr<ngosen::Timer> xim_forward_timer_; ///< forwards after the XIM sync reply
+        bool                           xim_backspaces_pending_  = false;
+        int                            xim_pending_backspaces_  = 0;
+        bool                           xim_commit_with_forward_ = false;
         bool                           backspacesForUnseenWord_ = false;
         bool                           unseenWordShown_         = false;
 
@@ -774,6 +796,17 @@ namespace ngosen {
         int                        copyWaitsRunOut_         = 0;     ///< copy waits in a row that ran out in this field
         uint64_t                   unconfirmedBackspacesUs_ = 0;     ///< when backspaces went out that no report has shown yet, 0 if none
         static constexpr int       MaxCopyWaitsRunOut       = 2;
+        static constexpr int       MinIgnoredCommits        = 2;
+
+        // A field that reports one text whatever is typed is handled as one that reports nothing (#1410).
+        struct StillReport {
+            ngosen::Surrounding first;           ///< the first report since focus
+            uint64_t            commits = 0;     ///< commitCount_ at the last report
+            int                 ignored = 0;     ///< reports after our commits that still showed first
+            bool                moved   = false; ///< a report differed from first
+            bool                marked  = false;
+        };
+        StillReport stillReport_;
 
         struct PassedLetter {
             std::string text;
@@ -878,6 +911,7 @@ namespace ngosen {
 
         // Enter after a word the engine changes at its end, such as a macro, reaches the app once the new text is in the field.
         bool            finishWordBeforeEnter(ngosen::KeyPress& keyEvent);
+        bool            suggestsAfterWord() const;
         void            sendEnterAfterReplacement();
         bool            enter_after_replacement_ = false;
         ngosen::EditKey enter_after_key_         = ngosen::EditKey::Return;
@@ -921,6 +955,7 @@ namespace ngosen {
 
         // Replaces deletedPart, the end of word, with addedPart. word is what the app shows of the word being edited.
         void performReplacement(const std::string& word, const std::string& deletedPart, const std::string& addedPart);
+        void noteStillReport();
         // Deletes through the surrounding text with no wait or check, for edits outside a replacement.
         void deleteBeforeCursor(size_t chars);
         // A deletion is out, or keys are held back right after an edit.
@@ -1214,6 +1249,7 @@ namespace ngosen {
         std::string  echoText_;
         unsigned int echoCursor_ = 0;
         void         startEchoTimer(const ngosen::KeyPress& keyEvent);
+        void         scheduleSlipSearch();
         void         noteEcho(const Surrounding& report);
         void         checkLettersInReport(const Surrounding& report);
         void         notePassedLetter(const ngosen::KeyPress& keyEvent, uint64_t commitsBefore);

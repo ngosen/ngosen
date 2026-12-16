@@ -17,6 +17,7 @@
 #include "ngosen-utf8.h"
 #include "ngosen-xtest.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 
@@ -46,8 +47,18 @@ namespace ngosen {
         NGOSEN_INFO("Commit: — (em-dash)");
     }
 
+    // A selection that starts where the word ends is the app's suggestion, such as an address bar completing a URL.
+    bool TypingState::suggestsAfterWord() const {
+        const Surrounding s = host_->surrounding();
+        if (!s.isValid() || s.cursor() == s.anchor())
+            return false;
+        const unsigned int from = std::min(s.cursor(), s.anchor());
+        return isEndsWith(textBeforeCursor(Surrounding(s.text(), from, from)), oldPreBuffer_);
+    }
+
     bool TypingState::finishWordBeforeEnter(ngosen::KeyPress& keyEvent) {
-        if (oldPreBuffer_.empty())
+        // Enter takes the suggestion, which any change to the word would erase (#1404).
+        if (oldPreBuffer_.empty() || suggestsAfterWord())
             return false;
         EngineSetDropKeptTail(bambooEngine_.handle(), mayFixKeptWordBeforeEnter() ? 1 : 0);
         EngineProcessKeyEvent(bambooEngine_.handle(), ngosen::key::Return, keyEvent.states());

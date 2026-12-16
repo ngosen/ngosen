@@ -38,7 +38,6 @@ namespace {
         c.setValueByPath("TimeFormat", "%H:%M:%S");
         c.setValueByPath("DateFormat", "%Y-%m-%d");
         c.setValueByPath("AutoNonVnRestore", "False");
-        c.setValueByPath("DdFreeStyle", "False");
         c.setValueByPath("BackspaceRemovesTone", "True");
         c.setValueByPath("EnableMacro", "False");
         c.setValueByPath("EnableMacroInOffMode", "True");
@@ -50,15 +49,12 @@ namespace {
         c.setValueByPath("DoubleHyphenToEmDash", "True");
         c.setValueByPath("RawWordAfterSlash", "False");
         c.setValueByPath("GuessDiacritics", "True");
-        c.setValueByPath("GuessFixStrength", "Strong");
         c.setValueByPath("GuessInTerminals", "True");
         c.setValueByPath("GuessSayings", "True");
         c.setValueByPath("ChatShorthandInTerminals", "True");
         c.setValueByPath("LearnDiacritics", "False");
-        c.setValueByPath("KeepAfter", "Three times");
-        c.setValueByPath("WordPhrases", "3 words (experimental)");
+        c.setValueByPath("PhraseSuggestions", "False");
         c.setValueByPath("MessengerSelectOvertype", "False");
-        c.setValueByPath("WideFixing", "True");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
         c.setValueByPath("WaitSurroundingEvent", "False");
@@ -85,7 +81,6 @@ namespace {
         check(step + ": TimeFormat", o.timeFormat == c.timeFormat.value());
         check(step + ": DateFormat", o.dateFormat == c.dateFormat.value());
         check(step + ": AutoNonVnRestore", o.autoNonVnRestore == c.autoNonVnRestore.value());
-        check(step + ": DdFreeStyle", o.ddFreeStyle == c.ddFreeStyle.value());
         check(step + ": BackspaceRemovesTone", o.backspaceRemovesTone == c.backspaceRemovesTone.value());
         check(step + ": EnableMacro", o.enableMacro == c.enableMacro.value());
         check(step + ": EnableMacroInOffMode", o.enableMacroInOffMode == c.enableMacroInOffMode.value());
@@ -93,19 +88,16 @@ namespace {
         check(step + ": ChatShorthand", o.chatShorthand == c.chatShorthand.value());
         check(step + ": ChatShorthandInTerminals", o.chatShorthandInTerminals == c.chatShorthandInTerminals.value());
         check(step + ": AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation == c.autoCapitalizeAfterPunctuation.value());
-        check(step + ": CapitalizeStartOfText", o.capitalizeStartOfText == c.capitalizeStartOfText.value());
+        check(step + ": CapitalizeStartOfText", o.capitalizeStartOfText == c.autoCapitalizeAfterPunctuation.value());
         check(step + ": DoubleSpaceToPeriod", o.doubleSpaceToPeriod == c.doubleSpaceToPeriod.value());
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
-        check(step + ": GuessFixStrength", o.guessFixStrength == static_cast<int>(c.guessFixStrength.value()));
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
         check(step + ": GuessSayings", o.guessSayings == c.guessSayings.value());
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
-        check(step + ": KeepAfter", o.keepAfter == static_cast<int>(c.keepAfter.value()));
-        check(step + ": WordPhrases", o.phraseWords == (c.wordPhrases.value() == fcitx::WordPhrases::Off ? 0 : static_cast<int>(c.wordPhrases.value()) + 1));
+        check(step + ": PhraseSuggestions", o.phraseWords == (c.phraseSuggestions.value() ? 2 : 0));
         check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
-        check(step + ": WideFixing", o.wideFixing == c.wideFixing.value());
         check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
         check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
         check(step + ": WaitSurroundingEvent", o.waitSurroundingEvent == c.waitSurroundingEvent.value());
@@ -121,35 +113,59 @@ namespace {
         check(step + ": LockWordModifier", o.lockWordKey == want);
     }
 
-    // A hidden option is left out of the description, so the settings window could not show it.
-    void checkWideFixingShown(const fcitx::NgoSenEngine& engine) {
+    // Fixing is one switch: a config saved with the old level and wide fixing off still fixes at full strength.
+    void checkFixingHasOneSwitch(fcitx::NgoSenEngine& engine) {
         fcitx::RawConfig description;
         engine.config().dumpDescription(description);
-        const auto wide = description.get("ngosenConfig/WideFixing");
-        check("WideFixing is described", wide != nullptr);
-        if (!wide)
-            return;
-        const auto* type     = wide->valueByPath("Type");
-        const auto* fallback = wide->valueByPath("DefaultValue");
-        check("WideFixing is a switch, off by default", type && *type == "Boolean" && fallback && *fallback == "False");
+        check("no fixing level is described", description.get("ngosenConfig/GuessFixStrength") == nullptr);
+        check("no wide fixing switch is described", description.get("ngosenConfig/WideFixing") == nullptr);
+        fcitx::RawConfig saved;
+        saved.setValueByPath("GuessFixStrength", "Cautious");
+        saved.setValueByPath("WideFixing", "False");
+        engine.setConfig(saved);
+        check("an old saved level fixes strongly", engine.options().guessFixStrength == 2);
+        check("old saved wide fixing off fixes widely", engine.options().wideFixing);
     }
 
-    // The settings window offers the choices the description lists.
-    void checkKeepAfterChoices(const fcitx::NgoSenEngine& engine) {
+    void checkMergedPairsHaveOneSwitch(fcitx::NgoSenEngine& engine) {
         fcitx::RawConfig description;
         engine.config().dumpDescription(description);
-        const auto keepAfter = description.get("ngosenConfig/KeepAfter");
-        check("KeepAfter is described", keepAfter != nullptr);
-        if (!keepAfter)
-            return;
-        const auto field = [&](const std::string& path) {
-            const auto* v = keepAfter->valueByPath(path);
-            return v ? *v : std::string("<missing>");
-        };
-        check("KeepAfter offers Once, Two times and Three times",
-              field("Enum/0") == "Once" && field("Enum/1") == "Two times" && field("Enum/2") == "Three times" && field("Enum/3") == "<missing>");
-        check("KeepAfter defaults to Two times", field("DefaultValue") == "Two times");
-        check("each KeepAfter choice keeps a word after its own count", fcitx::timesToKeep(0) == 1 && fcitx::timesToKeep(1) == 2 && fcitx::timesToKeep(2) == 3);
+        check("no separate start-of-text switch is described", description.get("ngosenConfig/CapitalizeStartOfText") == nullptr);
+        check("no dd switch is described", description.get("ngosenConfig/DdFreeStyle") == nullptr);
+        fcitx::RawConfig saved;
+        saved.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
+        saved.setValueByPath("CapitalizeStartOfText", "False");
+        saved.setValueByPath("DdFreeStyle", "False");
+        engine.setConfig(saved);
+        check("Auto capitalize covers the start of the text", engine.options().capitalizeStartOfText);
+        check("an old saved dd switch off still types đ", engine.options().ddFreeStyle);
+    }
+
+    void checkEmojiKeysAreFixed(fcitx::NgoSenEngine& engine) {
+        fcitx::RawConfig description;
+        engine.config().dumpDescription(description);
+        check("no emoji key choice is described", description.get("ngosenConfig/EmojiPickKeys") == nullptr);
+        check("no emoji count is described", description.get("ngosenConfig/EmojiShown") == nullptr);
+        fcitx::RawConfig saved;
+        saved.setValueByPath("EmojiPickKeys", "Tab numbers them, then a digit");
+        saved.setValueByPath("EmojiShown", "2");
+        engine.setConfig(saved);
+        check("an old saved key choice picks with ; and Tab", engine.options().emojiPickKeys == ngosen::EmojiPickKeys::SemicolonThenTab);
+        check("an old saved count shows five emoji", engine.options().emojiShown == 5);
+    }
+
+    void checkLearningAndPhrasesHaveNoLevels(fcitx::NgoSenEngine& engine) {
+        fcitx::RawConfig description;
+        engine.config().dumpDescription(description);
+        check("no keep-as-typed count is described", description.get("ngosenConfig/KeepAfter") == nullptr);
+        check("no phrase length is described", description.get("ngosenConfig/WordPhrases") == nullptr);
+        check("phrase suggestions are one switch", description.get("ngosenConfig/PhraseSuggestions") != nullptr);
+        fcitx::RawConfig saved;
+        saved.setValueByPath("KeepAfter", "Three times");
+        saved.setValueByPath("WordPhrases", "3 words (experimental)");
+        engine.setConfig(saved);
+        check("a word is kept as typed after two put-backs", fcitx::timesToKeep(engine.options().keepAfter) == 2);
+        check("an old saved phrase length offers two words", engine.options().phraseWords == 2);
     }
 
     // A fresh engine must start from the core's defaults, which other frontends use as they are.
@@ -209,27 +225,34 @@ int main() {
     fcitx::NgoSenEngine engine(&testInstance.instance);
     checkMatches("defaults", engine);
     checkCoreDefaults(engine.options());
-    checkKeepAfterChoices(engine);
-    checkWideFixingShown(engine);
+    checkLearningAndPhrasesHaveNoLevels(engine);
+    checkFixingHasOneSwitch(engine);
+    checkMergedPairsHaveOneSwitch(engine);
+    checkEmojiKeysAreFixed(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());
-    check("KeepAfter is set away from its default", engine.options().keepAfter != ngosen::defaultOptions.keepAfter);
     check("the changed values took effect",
           engine.config().inputMethod.value() == "VNI" && engine.config().waitSurroundingTimeoutMs.value() == 222 &&
-              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().phraseWords == 3);
+              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().phraseWords == 0);
     checkMatches("settings window", engine);
 
-    fcitx::RawConfig once;
-    once.setValueByPath("KeepAfter", "Once");
-    engine.setConfig(once);
     // A backup or a settings window from before the update writes values it knew then.
     fcitx::RawConfig older;
-    older.setValueByPath("KeepAfter", "Never");
+    older.setValueByPath("WordPhrases", "Off");
     older.setValueByPath("SettingsVersion", "3");
     engine.setConfig(older);
-    check("a removed choice written live becomes Three times", engine.config().keepAfter.value() == fcitx::KeepAfter::ThreeTimes);
-    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 5);
+    check("phrases turned off in an old window stay off", !engine.config().phraseSuggestions.value());
+    fcitx::RawConfig olderOn;
+    olderOn.setValueByPath("WordPhrases", "2 words");
+    engine.setConfig(olderOn);
+    check("phrases turned on in an old window come back", engine.config().phraseSuggestions.value());
+    fcitx::RawConfig startOnly;
+    startOnly.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
+    startOnly.setValueByPath("CapitalizeStartOfText", "True");
+    engine.setConfig(startOnly);
+    check("a restored start-of-text switch turns Auto capitalize on", engine.config().autoCapitalizeAfterPunctuation.value());
+    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 7);
 
     TestInputContext context(&testInstance.instance);
     auto&            ui    = testInstance.instance.userInterfaceManager();

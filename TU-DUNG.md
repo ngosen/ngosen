@@ -44,6 +44,20 @@ sudo pacman -S --needed python-qtpy python-pyqt6 qt6-svg
 sudo pacman -S --needed python-gobject libadwaita
 ```
 
+Trên Gentoo, các gói tương ứng là:
+
+```bash
+sudo emerge --ask --noreplace dev-build/cmake kde-frameworks/extra-cmake-modules dev-lang/rust dev-vcs/git \
+    app-i18n/fcitx app-i18n/fcitx-gtk app-i18n/fcitx-qt app-i18n/fcitx-configtool \
+    x11-themes/hicolor-icon-theme dev-python/dbus-python gnome-base/librsvg x11-libs/libxcb
+
+# Qt (dev-python/pyqt6 cần USE svg)
+sudo emerge --ask --noreplace dev-python/qtpy dev-python/pyqt6
+
+# GTK
+sudo emerge --ask --noreplace dev-python/pygobject gui-libs/libadwaita
+```
+
 **3. Tải mã và dựng.** Phải cài vào `/usr`, vì fcitx5 tìm bộ gõ ở đó.
 
 ```
@@ -54,7 +68,7 @@ cmake --build build -j8
 sudo cmake --install build
 ```
 
-Trên Fedora và openSUSE dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
+Trên Fedora, openSUSE và Gentoo dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
 Trên Debian và Ubuntu, bạn bỏ hẳn `-DCMAKE_INSTALL_LIBDIR=...`.
 CMake tự chọn thư mục multiarch như `/usr/lib/x86_64-linux-gnu`, nơi fcitx5 tìm addon.
 Nếu bạn đã chạy `cmake` với thư mục `build` này, hãy thêm `-U CMAKE_INSTALL_LIBDIR`

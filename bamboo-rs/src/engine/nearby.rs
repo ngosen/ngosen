@@ -911,7 +911,13 @@ impl BambooEngine {
     /// hướng, not huơ then ang. Only a key after the kept word, `kept_keys`, with more keys after
     /// it counts, and only while the kept word has no tone: a last key (`dduowjcd`, `nhuwg`) is a
     /// stray one.
-    pub(crate) fn tone_key_whole_word(&self, kept_keys: usize, toned: bool) -> Option<String> {
+    /// `name_follows` says the keys after the kept word make a word that starts a name.
+    pub(crate) fn tone_key_whole_word(
+        &self,
+        kept_keys: usize,
+        toned: bool,
+        name_follows: bool,
+    ) -> Option<String> {
         if toned {
             return None;
         }
@@ -932,6 +938,10 @@ impl BambooEngine {
         let mut found: Option<String> = None;
         for (i, &key) in keys.iter().enumerate() {
             if i < kept_keys || i + 1 == keys.len() || !key.is_ascii_alphabetic() {
+                continue;
+            }
+            // The key that starts a name is no tone.
+            if name_follows && i == kept_keys {
                 continue;
             }
             let lower = key.to_ascii_lowercase() as u8;

@@ -2032,6 +2032,18 @@ fn fixing_keeping_words(guard: &[&str]) -> BambooEngine {
 }
 
 #[test]
+fn test_a_capital_right_after_a_small_letter_is_not_read_as_a_tone_key() {
+    let mut e = fixing_keeping_words(&["axit"]);
+    assert_eq!(commit_dropping(&mut e, "cooAn").0, "cô An ");
+    assert_eq!(commit_dropping(&mut e, "Huowang").0, "Hướng ");
+    // Caps Lock on after the first letter.
+    assert_eq!(commit_dropping(&mut e, "hUOWANG").0, "hƯỚNG ");
+    assert_eq!(commit_dropping(&mut e, "hUOwANG").0, "hƯỚNG ");
+    // `At` is no word to split off.
+    assert_eq!(commit_dropping(&mut e, "tooAt").0, "tốt ");
+}
+
+#[test]
 fn test_a_key_beside_a_tone_key_is_not_read_as_it_while_fixing_is_off() {
     let mut e = fixing_keeping_words(&["axit"]);
     e.set_fixing(None);

@@ -2775,16 +2775,24 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
+        let tail = (!self.repeats_last_key(kept))
+            .then(|| self.tail_word(kept))
+            .flatten();
+        // A word with a capital after a small letter starts a name (`cooAn`), whatever case the
+        // keys that shaped that letter were.
+        let name_follows = kept.shown.chars().last().is_some_and(char::is_lowercase)
+            && (tail.as_deref()).is_some_and(|word| word.starts_with(char::is_uppercase));
         // Reading a key as the one beside it is a typo fix: none while fixing is off.
         if self.fixes_typos()
-            && let Some(word) =
-                self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
+            && let Some(word) = self.tone_key_whole_word(
+                kept.keys,
+                crate::text::without_tones(shown).1 > 0,
+                name_follows,
+            )
         {
             return Some(word);
         }
-        if !self.repeats_last_key(kept)
-            && let Some(word) = self.tail_word(kept)
-        {
+        if let Some(word) = tail {
             return Some(format!("{} {word}", kept.shown));
         }
         let keys = self.preeditor.input_method().keys();

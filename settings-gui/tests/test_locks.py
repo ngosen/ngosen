@@ -355,7 +355,7 @@ class QtPageLocksTest(unittest.TestCase):
 
     def test_a_mode_key_and_its_label_lock_with_the_mode(self):
         fake = FakeDBusHandler({"ShowModeEmoji": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.SHORTCUTS)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
         page.control_for("ShowModeEmoji").setChecked(False)
         self.assertFalse(page.control_for("ShortcutEmoji").isEnabled())
         self.assertFalse(page.shortcut_labels["ShortcutEmoji"].isEnabled())
@@ -363,7 +363,7 @@ class QtPageLocksTest(unittest.TestCase):
 
     def test_the_mode_keys_wait_for_a_reload_after_an_outside_change(self):
         fake = FakeDBusHandler({"ShowModeEmoji": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.SHORTCUTS)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
         self.addCleanup(page.close)
         fake.values["ShowModeEmoji"] = "True"
         page.refresh_status()
@@ -372,7 +372,7 @@ class QtPageLocksTest(unittest.TestCase):
 
     def test_hiding_a_mode_ends_its_key_conflict(self):
         fake = FakeDBusHandler({"ShortcutPreedit": "w", "ShortcutEmoji": "w"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.SHORTCUTS)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
         self.assertTrue(page.has_validation_errors())
         page.control_for("ShowModeEmoji").setChecked(False)
         self.assertFalse(page.has_validation_errors())

@@ -277,7 +277,7 @@ SettingsToolkit=Auto
 [ModeMenuKey]
 0=grave
 
-# Cycle Mode Hotkey
+# Next Typing Style Hotkey
 [CycleModeKey]
 # 0=
 

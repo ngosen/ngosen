@@ -118,7 +118,7 @@
    [
     "CycleModeKey",
     "List|Key",
-    "Cycle Mode Hotkey",
+    "Next Typing Style Hotkey",
     "",
     {
      "ListConstrain": {

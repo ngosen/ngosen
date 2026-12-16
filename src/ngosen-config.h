@@ -329,7 +329,8 @@ namespace fcitx {
         // The last feature release (X.Y) whose "What's new" notification was shown.
         HiddenOption<std::string> announcedVersion{this, "AnnouncedVersion", _("Announced Version"), ""}; KeyListOption modeMenuKey{
             this, "ModeMenuKey", _("Mode Menu Hotkey"), {Key("grave")}, KeyListConstrain({KeyConstrainFlag::AllowModifierLess, KeyConstrainFlag::AllowModifierOnly})};
-        KeyListOption cycleModeKey{this, "CycleModeKey", _("Cycle Mode Hotkey"), {}, KeyListConstrain({KeyConstrainFlag::AllowModifierLess, KeyConstrainFlag::AllowModifierOnly})};
+        KeyListOption cycleModeKey{
+            this, "CycleModeKey", _("Next Typing Style Hotkey"), {}, KeyListConstrain({KeyConstrainFlag::AllowModifierLess, KeyConstrainFlag::AllowModifierOnly})};
         // No default: every key worth taking is already used by some app.
         KeyListOption                                           convertKey{this, "ConvertKey", _("Convert Selected Text Hotkey"), {}, KeyListConstrain()};
         OptionWithAnnotation<std::string, StringListAnnotation> convertFrom{

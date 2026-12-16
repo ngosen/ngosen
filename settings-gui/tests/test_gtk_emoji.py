@@ -153,7 +153,8 @@ class GtkEmojiPageTest(unittest.TestCase):
     def test_the_apps_line_shows_them_on_the_per_app_page(self):
         self.assertEqual(self.page.apps.row.get_title(), "On in firefox")
         self.page.apps.row.emit("activated")
-        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "modes")
+        self.assertEqual(self.window.tabs["per-app"].get_visible_child_name(), "per-app")
 
     def test_the_filters_change_the_count(self):
         def count():

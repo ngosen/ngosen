@@ -11,6 +11,7 @@ from core.catalog import (
     CONVERT_CHARSETS,
     DEPENDS,
     GROUPS_WITH_NAME_LINE,
+    HIDDEN_FROM_MENU,
     HINTS,
     LANGUAGE_NAMES,
     LEARNING_GROUP,
@@ -19,10 +20,12 @@ from core.catalog import (
     MODE_BUTTON_ORDER,
     MODE_HINTS,
     MODE_KEY_TO_INTERNAL_NAME,
+    MODE_LIST_HELP,
+    MODE_LIST_HINTS,
+    MODE_LISTS,
     MODE_SHORTCUT_KEYS,
     MODE_SHORTCUT_TO_VISIBILITY,
     MODE_SWITCHES,
-    MODE_SWITCHING,
     PAGE_TITLES,
     SETTINGS_MAP,
     SUGGESTIONS_GROUP,
@@ -32,7 +35,6 @@ from core.catalog import (
     TRAY_KEYS,
     TRAY_MENU,
     TYPING_EXAMPLES,
-    TYPING_STYLES,
     SettingsCategory,
     menu_entry_count,
     mode_order,
@@ -76,7 +78,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import convert, page_status, per_app_page, tray_image
+from core import convert, mode_page, page_status, per_app_page, tray_image
 from ui import brand
 from ui.components import (
     HotkeyEditorWidget,
@@ -295,6 +297,8 @@ class DynamicSettingsPage(QWidget):
         self._suggest = None
         self._learned = None
         self._following = False
+        self._mode_status = {}
+        self._mode_notes = {}
 
         self._setup_ui()
         self.load_config()
@@ -381,6 +385,8 @@ class DynamicSettingsPage(QWidget):
             self.shortcut_labels.clear()
             self.shortcut_warning_labels.clear()
             self.list_widgets.clear()
+            self._mode_status = {}
+            self._mode_notes = {}
             self._controls.clear()
             self._fields.clear()
             self._hidden_rows = []
@@ -433,8 +439,10 @@ class DynamicSettingsPage(QWidget):
             for index, (group, keys) in enumerate(SETTINGS_MAP.get(self.category, {}).items()):
                 if index:
                     self.form.addRow(self._separator())
-                if group == MODE_SWITCHING:
-                    self._render_mode_list(_(group) + ":")
+                if group in MODE_LISTS:
+                    self._render_mode_list(
+                        _(group) + ":", MODE_LISTS[group], MODE_LIST_HINTS[group]
+                    )
                     continue
                 group_label = _(group) + ":"
                 name_line = None
@@ -847,6 +855,7 @@ class DynamicSettingsPage(QWidget):
 
     def refresh_status(self):
         """Shows the notes that depend on what fcitx5 holds, without rebuilding the page."""
+        self._show_mode_status()
         if self._learned is not None:
             self._show_learned()
         sections = [s for s in (self._teencode, self._suggest) if s is not None]
@@ -1256,8 +1265,22 @@ class DynamicSettingsPage(QWidget):
         row_layout.addWidget(cb)
 
         label_widget = QLabel(_(label))
-        row_layout.addWidget(label_widget)
-        row_layout.addStretch()
+        mode = MODE_KEY_TO_INTERNAL_NAME[key]
+        if mode in mode_page.SWITCH_TABLES:
+            # Under the name, so long app names wrap instead of being cut off.
+            text = QVBoxLayout()
+            text.setSpacing(0)
+            text.addWidget(label_widget)
+            status = mute(HintLabel(""))
+            status.setTextFormat(Qt.PlainText)
+            # App names are the user's own, not settings to find.
+            status.searchable = False
+            text.addWidget(status)
+            self._mode_status[mode] = status
+            row_layout.addLayout(text, 1)
+        else:
+            row_layout.addWidget(label_widget)
+            row_layout.addStretch()
 
         capture_btn = SingleKeyCaptureWidget(val)
         capture_btn.setFixedWidth(100)
@@ -1267,6 +1290,8 @@ class DynamicSettingsPage(QWidget):
         row_layout.addWidget(capture_btn)
 
         wrapper.addLayout(row_layout)
+        if mode in HIDDEN_FROM_MENU:
+            wrapper.addWidget(self._hidden_note(mode))
 
         warning = QLabel()
         warning.setObjectName("ShortcutWarning")
@@ -1284,22 +1309,53 @@ class DynamicSettingsPage(QWidget):
         palette.setColor(QPalette.WindowText, QColor(brand.pick(warning, brand.ERROR_BORDER)))
         warning.setPalette(palette)
 
-    def _render_mode_list(self, label):
+    def _hidden_note(self, mode):
+        note = QWidget()
+        line = QHBoxLayout(note)
+        line.setContentsMargins(0, 0, 0, 0)
+        text = mute(HintLabel(""))
+        text.searchable = False
+        button = QPushButton(_("Open setting"))
+        button.clicked.connect(lambda _c=False, m=mode: self._open_hidden_setting(m))
+        line.addWidget(text, 1)
+        line.addWidget(button)
+        note.hide()
+        self._mode_notes[mode] = (note, text)
+        return note
+
+    def _open_hidden_setting(self, mode):
+        found = mode_page.hidden_note(mode, self._fresh_values())
+        window = self.window()
+        if found and hasattr(window, "open_setting"):
+            window.open_setting(found[1])
+
+    def _fresh_values(self):
+        # Those settings live on other pages, which save without telling this one.
+        return (self.dbus.get_config() or {}).get("values") or self.current_values
+
+    def _show_mode_status(self):
+        if not self._mode_status and not self._mode_notes:
+            return
+        apps = mode_page.switch_apps(self.dbus)
+        for mode, label in self._mode_status.items():
+            label.setText(apps.get(mode, ""))
+        values = self._fresh_values()
+        for mode, (note, text) in self._mode_notes.items():
+            found = mode_page.hidden_note(mode, values)
+            text.setText(found[0] if found else "")
+            note.setVisible(found is not None)
+        for list_widget in self.list_widgets:
+            self._fit_mode_rows(list_widget)
+
+    def _render_mode_list(self, label, names, hint):
+        from qtpy.QtWidgets import QListWidgetItem
+
         card = CardWidget()
         card.main_layout.setContentsMargins(0, 0, 0, 0)
         card.content_layout.setSpacing(4)
-        # The addon renames old mode names before it hands the config out.
-        order = mode_order(self.current_values.get("ModeOrder", ""))
-        # Each group has a list of its own, so a row cannot be dropped among the other group.
-        for names in (TYPING_STYLES, MODE_SWITCHES):
-            list_widget = self._mode_list([name for name in order if name in names])
-            card.content_layout.addWidget(list_widget)
-        self._mode_list_hints(card, label)
-
-    def _mode_list(self, names):
-        from qtpy.QtWidgets import QListWidgetItem
 
         list_widget = QListWidget()
+        # Each group has a list of its own, so a row cannot be dropped among the other group.
         list_widget.setObjectName("ModeList")
         list_widget.setDragDropMode(QAbstractItemView.InternalMove)
         list_widget.setResizeMode(QListWidget.Adjust)
@@ -1310,10 +1366,13 @@ class DynamicSettingsPage(QWidget):
         list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         list_widget.viewport().setAutoFillBackground(False)
 
+        # The addon renames old mode names before it hands the config out.
+        order = [n for n in mode_order(self.current_values.get("ModeOrder", "")) if n in names]
+
         # Map internal name back to shortcut key
         internal_to_key = {v: k for k, v in MODE_KEY_TO_INTERNAL_NAME.items()}
 
-        for name in names:
+        for name in order:
             key = internal_to_key.get(name)
             if not key:
                 continue
@@ -1359,22 +1418,17 @@ class DynamicSettingsPage(QWidget):
         list_widget.viewport().installEventFilter(self)
         self.list_widgets.append(list_widget)
         list_widget.model().rowsMoved.connect(lambda *args: self._update_mode_order())
-        return list_widget
 
-    def _mode_list_hints(self, card, label):
-        instructions = QLabel(
-            _(
-                "Drag the handle on the left to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
-            )
-        )
-        instructions.setWordWrap(True)
-        mute(instructions)
-        card.content_layout.addWidget(instructions)
-        keys_hint = HintLabel(_(HINTS["ModeOrder"]))
-        mute(keys_hint)
-        card.content_layout.addWidget(keys_hint)
-        # Room a tall window gives this row goes below the hints, not into them.
-        card.content_layout.addStretch()
+        card.content_layout.addWidget(list_widget)
+        group_hint = mute(HintLabel(_(hint)))
+        card.content_layout.addWidget(group_hint)
+        if names == MODE_SWITCHES:
+            instructions = mute(HintLabel(_(MODE_LIST_HELP)))
+            card.content_layout.addWidget(instructions)
+            # Room a tall window gives this row goes below the hints, not into them.
+            card.content_layout.addStretch()
+        else:
+            card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
         self.form.addRow(label, card)
 
     @staticmethod

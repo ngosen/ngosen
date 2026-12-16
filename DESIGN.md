@@ -61,8 +61,14 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 - Window: sidebar list on the left, page on the right. Below about 620px wide the form labels go
   above their fields.
 - Sidebar: the wordmark, a search field, then ten pages with a small line icon each:
-  Gõ chữ, Đoán chữ, Gõ tắt & Từ điển, Emoji, Phím, Theo từng app, Giao diện, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
+  Gõ chữ, Đoán chữ, Gõ tắt & Từ điển, Emoji, Phím, Chế độ, Giao diện, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
+- Chế độ: two tabs. The first holds the mode menu key and the next-typing-style key, then the
+  mode menu in two lists, each its own card: Cách gõ (Sen, Preedit, OFF; an app picks one) and Bật
+  thêm (emoji, word suggestions, teencode, Vim mode, LaTeX; each on for an app by itself). A row
+  can be dragged only within its list, since the engine always lists Cách gõ first. Each Bật thêm
+  row says which apps have it on; one the engine leaves out of the menu says why, with a Mở cài
+  đặt button to that setting. The second tab is Theo từng app.
 - Theo từng app: every app that has something of its own, read from fcitx5: its own mode, the
   language the switch key remembered (only when the switch is per app), Emoji, Teencode and word
   suggestions, each with a button that takes it off with Undo, and Vim mode shown without one.
@@ -87,7 +93,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 - A setting that does nothing because of a switch next to it is hidden, keeping its value
   (`DEPENDS` in `core/catalog.py`), and comes back right under that switch when it is turned on.
   Search still finds it, and it and "Mở cài đặt" land on that switch. The exception is a mode's key
-  on Phím tắt: it stays in the list, disabled, so the list keeps its order and shape. Lists the user
+  on Chế độ: it stays in the list, disabled, so the list keeps its order and shape. Lists the user
   writes (macros, dictionary, keymap) stay editable, so they can be filled before being turned on.
 - Bottom bar: Đưa về mặc định… on the left; Sao lưu… and Khôi phục… on the right. Only on pages with
   settings: Có gì mới, Kiểm tra máy and Giới thiệu have nothing there to reset or back up.

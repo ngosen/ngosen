@@ -37,7 +37,8 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.assertTrue(line.row.get_focusable())
         # What Enter or Space on the focused row does.
         line.row.activate()
-        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "modes")
+        self.assertEqual(self.window.tabs["per-app"].get_visible_child_name(), "per-app")
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
         self.dbus.sub_configs["teencode_apps"].append({"App": "zalo"})
@@ -54,7 +55,8 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.assertTrue(line.row.get_focusable())
         self.assertEqual(line.row.get_tooltip_text(), window._("View on the Per app page"))
         line.row.activate()
-        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "modes")
+        self.assertEqual(self.window.tabs["per-app"].get_visible_child_name(), "per-app")
         self.dbus.sub_configs["teencode_apps"] = []
         self.page.refresh_status()
         self.assertFalse(line.row.get_activatable())

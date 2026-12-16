@@ -508,6 +508,11 @@ fn software_names_typed_right_stay() {
                 ("ibus ", "ibus "),
                 ("kde ", "kde "),
                 ("kk ", "kk "),
+                ("lts ", "lts "),
+                ("niri ", "niri "),
+                ("noto ", "noto "),
+                ("tsf ", "tsf "),
+                ("vni ", "vni "),
                 ("phmi ", "phim "),
                 ("khoongg ", "không "),
             ] {
@@ -516,7 +521,11 @@ fn software_names_typed_right_stay() {
                 t.set_slip_fixing(Some(4.0));
                 let got = tapped(&mut t, &format!("{before}{keys}"), None);
                 if got != format!("{before}{want}") {
-                    wrong.push(format!("{fixing:?} {before:?}{keys:?}: {got:?}"));
+                    wrong.push(format!("Android {fixing:?} {before:?}{keys:?}: {got:?}"));
+                }
+                let got = chat_typed(&store, fixing, true, before, keys);
+                if got != want {
+                    wrong.push(format!("desktop {fixing:?} {before:?}{keys:?}: {got:?}"));
                 }
             }
         }
@@ -525,7 +534,7 @@ fn software_names_typed_right_stay() {
 }
 
 /// Keys the keep list would hold if it took these spellings, though they are slips in common
-/// Vietnamese words and no one was seen typing them as names.
+/// Vietnamese words and fixing left them alone when typed as names.
 #[test]
 fn slips_spelling_a_name_in_vietnamese_words_still_fix() {
     let dir = TempDir::new("software-names-slips");
@@ -537,6 +546,7 @@ fn slips_spelling_a_name_in_vietnamese_words_still_fix() {
             ("hocj voz thuaatj ", Some(('z', 'x')), "học võ thuật "),
             ("ddo wps suaats ", Some(('w', 'a')), "đo áp suất "),
             ("troongf xeon canh ", None, "trồng xen canh "),
+            ("ddooij tmux baor hieemr ", None, "đội mũ bảo hiểm "),
         ] {
             let mut t = with(&store, android(fixing));
             t.set_wide_fixing(true);

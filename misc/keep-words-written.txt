@@ -2021,7 +2021,6 @@ tistory
 tixiai
 tixt
 tiêngs
-tmux
 tofaco
 toi3uon
 tomoaki

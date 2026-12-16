@@ -2765,8 +2765,10 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
-        if let Some(word) =
-            self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
+        // Reading a key as the one beside it is a typo fix: none while fixing is off.
+        if (self.diacritics.as_ref()).is_some_and(|d| d.fixes())
+            && let Some(word) =
+                self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
         {
             return Some(word);
         }

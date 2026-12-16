@@ -146,6 +146,56 @@ fn type_toi_di(t: &mut Typing, dropped: bool) {
 }
 
 #[test]
+fn a_legacy_charset_puts_no_guess_back() {
+    let dir = TempDir::new("runs-legacy-undo");
+    let store = open(&dir.learned());
+    let settings = Settings {
+        output_charset: "TCVN3 (ABC)".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+    t.set_guessing(super::store::marking());
+    t.set_store(Some(&store));
+    assert_eq!(typed(&mut t, "toi di "), "toi di ");
+    assert_eq!(t.take_change(), Some(("di ".into(), "®i ".into())));
+    t.end_word();
+    assert_eq!(t.undo_fix(), None);
+
+    let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+    t.set_store(Some(&store));
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    assert_eq!(typed(&mut t, "truowc s"), "truowc ");
+    assert!(t.take_change().is_some());
+    assert_eq!(t.undo_space_slip(), None);
+}
+
+#[test]
+fn an_empty_rebuild_keeps_the_sentence_in_every_charset() {
+    let dir = TempDir::new("runs-empty-rebuild");
+    let store = open(&dir.learned());
+    for (charset, hoc) in [
+        ("Unicode", "học "),
+        ("VIQR", "ho.c "),
+        ("TCVN3 (ABC)", "häc "),
+    ] {
+        let settings = Settings {
+            output_charset: charset.to_string(),
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+        t.set_guessing(super::store::marking());
+        t.set_store(Some(&store));
+        typed(&mut t, "toi ddi h");
+        // As the Windows front end replays keys after Backspace.
+        t.rebuild("");
+        typed(&mut t, "hoc ");
+        let guessed = t.take_change().map(|(_, new)| new);
+        assert_eq!(guessed.as_deref(), Some(hoc), "{charset}");
+    }
+}
+
+#[test]
 fn a_dropped_edit_cannot_be_undone() {
     let dir = TempDir::new("runs-dropped-undo");
     let store = open(&dir.learned());

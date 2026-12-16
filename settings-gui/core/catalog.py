@@ -354,7 +354,7 @@ MODE_LIST_HELP = N_(
 HIDDEN_FROM_MENU = {
     "Emoji": (
         ("EmojiSuggestions",),
-        N_("Not in the mode menu while Show emoji suggestions is off."),
+        N_("Not in the mode menu while Suggest emoji while typing is off."),
     ),
     "Suggest": (
         ("GuessDiacritics", "FixTypos", "LearnDiacritics"),

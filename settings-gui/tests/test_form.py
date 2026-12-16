@@ -218,6 +218,20 @@ class ModesPageTest(unittest.TestCase):
         self.assertEqual(status["Latex"], "Not on in any app.")
         self.assertNotIn("Sen", status)
 
+    def test_long_app_names_fit_a_narrow_window(self):
+        apps = [{"App": f"org.example.LongApplicationName{n}"} for n in range(3)]
+        _fake, page = self.modes_page(sub_configs={"emoji_apps": apps})
+        page.resize(750, 900)
+        page.show()
+        for _ in range(5):
+            app.processEvents()
+        status = page._mode_status["Emoji"]
+        self.assertIn("LongApplicationName2", status.text())
+        needed = status.fontMetrics().boundingRect(
+            0, 0, status.width(), 10000, Qt.TextWordWrap, status.text()
+        )
+        self.assertLessEqual(needed.height(), status.height())
+
     def test_a_switch_the_menu_leaves_out_says_why_and_opens_the_setting(self):
         fake, page = self.modes_page(
             values={"EmojiSuggestions": "False", "AutoNonVnRestore": "True", "FixTypos": "True"}
@@ -225,7 +239,7 @@ class ModesPageTest(unittest.TestCase):
         page.show()
         shown = {m: (n.isVisibleTo(page), t.text()) for m, (n, t) in page._mode_notes.items()}
         self.assertEqual(
-            shown["Emoji"], (True, "Not in the mode menu while Show emoji suggestions is off.")
+            shown["Emoji"], (True, "Not in the mode menu while Suggest emoji while typing is off.")
         )
         self.assertEqual(shown["Teencode"], (False, ""))
         self.assertEqual(shown["Suggest"], (False, ""))

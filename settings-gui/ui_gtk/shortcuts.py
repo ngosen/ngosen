@@ -188,8 +188,14 @@ class ShortcutsPage:
         self.mode_notes[mode] = note
         return note
 
+    def _saved_values(self):
+        # A change that failed to save is still in the model, but not in the engine's menu.
+        if self.dbus is None:
+            return self.model.current
+        return (self.dbus.get_config() or {}).get("values") or self.model.current
+
     def _open_hidden_setting(self, mode):
-        found = mode_page.hidden_note(mode, self.model.current)
+        found = mode_page.hidden_note(mode, self._saved_values())
         if found:
             self.open_setting(found[1])
 
@@ -198,8 +204,9 @@ class ShortcutsPage:
         if self.dbus is not None and self.mode_lists:
             self.mode_status = mode_page.switch_apps(self.dbus)
         keys = {name: key for key, name in MODE_KEY_TO_INTERNAL_NAME.items()}
+        values = self._saved_values()
         for mode, note in self.mode_notes.items():
-            found = mode_page.hidden_note(mode, self.model.current)
+            found = mode_page.hidden_note(mode, values)
             title = _(self.model.metadata.get(keys[mode], (None, None, mode))[2])
             note.text.set_label(f"{title}: {found[0]}" if found else "")
             note.set_visible(found is not None)

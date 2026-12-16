@@ -62,6 +62,7 @@ class PerAppPage(QWidget):
         self.title.setFocusPolicy(Qt.TabFocus)
         layout.addWidget(self.title)
         self.hint = mute(HintLabel(""))
+        self.hint.setFocusPolicy(Qt.TabFocus)
         layout.addWidget(self.hint)
         self.lines = Lines()
         self.lines.setMaximumWidth(620)
@@ -174,7 +175,11 @@ class PerAppPage(QWidget):
                 return buttons[min(button_index, len(buttons) - 1)][2]
         later = [b for buttons in self._buttons[app_index:] for b in buttons]
         earlier = [b for buttons in self._buttons[:app_index] for b in buttons]
-        return later[0][2] if later else earlier[-1][2] if earlier else self.title
+        return later[0][2] if later else earlier[-1][2] if earlier else self._landing()
+
+    def _landing(self):
+        # In a tab the title is hidden, and focus on a hidden widget falls to the bottom bar.
+        return self.hint if self.title.isHidden() else self.title
 
     def _give_focus(self, widget):
         widget.setFocus(Qt.OtherFocusReason)
@@ -183,7 +188,7 @@ class PerAppPage(QWidget):
         QTimer.singleShot(0, lambda: self._reveal(widget))
 
     def _reveal(self, widget):
-        live = [b for buttons in self._buttons for _k, _t, b in buttons] + [self.title]
+        live = [b for buttons in self._buttons for _k, _t, b in buttons] + [self._landing()]
         if any(widget is b for b in live) and self.window().focusWidget() is widget:
             self.scroll.ensureWidgetVisible(widget)
 

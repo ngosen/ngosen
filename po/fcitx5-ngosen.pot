@@ -3230,7 +3230,7 @@ msgid "Each one is turned on for an app on its own; an app can have several."
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Not in the mode menu while Show emoji suggestions is off."
+msgid "Not in the mode menu while Suggest emoji while typing is off."
 msgstr ""
 
 #: settings-gui/core/catalog.py

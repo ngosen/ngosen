@@ -305,6 +305,18 @@ class QtPageTest(PerAppTestCase):
             self.button(page, "Forget the language of kitty").click()
         self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off emoji in kitty")
 
+    def test_removing_the_last_entry_keeps_focus_on_the_tab(self):
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
+        os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
+        window, page = self.window(fake)
+        window.show()
+        QApplication.setActiveWindow(window)
+        settle()
+        self.button(page, "Turn off teencode in zalo").setFocus()
+        self.button(page, "Turn off teencode in zalo").click()
+        settle()
+        self.assertIs(QApplication.focusWidget(), page.hint)
+
     def test_tab_reaches_the_list_before_the_bottom_bar_after_a_remove(self):
         fake = FakeDBusHandler(sub_configs=tables())
         window, page = self.window(fake)

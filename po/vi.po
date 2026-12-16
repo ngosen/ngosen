@@ -3715,8 +3715,8 @@ msgid "Each one is turned on for an app on its own; an app can have several."
 msgstr "Mỗi mục được bật riêng cho từng app; một app có thể bật nhiều mục."
 
 #: settings-gui/core/catalog.py
-msgid "Not in the mode menu while Show emoji suggestions is off."
-msgstr "Không có trong menu chế độ khi Hiển thị Gợi ý emoji đang tắt."
+msgid "Not in the mode menu while Suggest emoji while typing is off."
+msgstr "Không có trong menu chế độ khi Gợi ý emoji khi gõ đang tắt."
 
 #: settings-gui/core/catalog.py
 msgid "Not in the mode menu while adding marks, fixing mistyped words and learning are all off."

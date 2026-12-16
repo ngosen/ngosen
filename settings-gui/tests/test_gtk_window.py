@@ -926,12 +926,16 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.assertTrue(notes["Emoji"].get_visible())
         self.assertEqual(
             notes["Emoji"].text.get_label(),
-            "Shortcut for emoji suggestions: Not in the mode menu while Show emoji suggestions is off.",
+            "Shortcut for emoji suggestions: Not in the mode menu while Suggest emoji while typing is off.",
         )
         self.assertFalse(notes["Teencode"].get_visible())
         button = next(b for b in _children(notes["Emoji"]) if isinstance(b, Gtk.Button))
         button.emit("clicked")
         self.assertIs(w.get_focus(), w.emoji.control_for("EmojiSuggestions"))
+        # Not saved yet: the engine still leaves Emoji out of the menu.
+        w.model.current["EmojiSuggestions"] = "True"
+        w.modes.refresh_status()
+        self.assertTrue(notes["Emoji"].get_visible())
         w.get_focus().set_active(True)
         w.show_page("modes")
         self.assertFalse(notes["Emoji"].get_visible())

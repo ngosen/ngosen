@@ -1265,16 +1265,22 @@ class DynamicSettingsPage(QWidget):
         row_layout.addWidget(cb)
 
         label_widget = QLabel(_(label))
-        row_layout.addWidget(label_widget)
-        row_layout.addStretch()
-
         mode = MODE_KEY_TO_INTERNAL_NAME[key]
         if mode in mode_page.SWITCH_TABLES:
-            status = mute(QLabel())
+            # Under the name, so long app names wrap instead of being cut off.
+            text = QVBoxLayout()
+            text.setSpacing(0)
+            text.addWidget(label_widget)
+            status = mute(HintLabel(""))
+            status.setTextFormat(Qt.PlainText)
             # App names are the user's own, not settings to find.
             status.searchable = False
-            row_layout.addWidget(status)
+            text.addWidget(status)
             self._mode_status[mode] = status
+            row_layout.addLayout(text, 1)
+        else:
+            row_layout.addWidget(label_widget)
+            row_layout.addStretch()
 
         capture_btn = SingleKeyCaptureWidget(val)
         capture_btn.setFixedWidth(100)

@@ -1485,6 +1485,9 @@ namespace ngosen {
         // A capital is another Vim command: j moves down, J joins lines.
         if (vimOn() && vimState_ != VimState::Insert)
             return currentSym;
+        // A shell command such as cd would not run as Cd.
+        if (isCommandLine())
+            return currentSym;
         // Ignore auto-capitalize side-effects if we're processing automated replacement backspaces
         if (is_deleting_.load(std::memory_order_acquire) && ngosen::key::isBackspace(currentSym))
             return currentSym;

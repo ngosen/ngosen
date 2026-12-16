@@ -179,12 +179,13 @@ namespace {
     }
 
     // GTK apps reset the input context when Enter inserts a new line; resetAfter says after which key.
-    std::string typeWithAutoCapitalize(const std::vector<uint32_t>& keys, size_t resetAfter = SIZE_MAX, bool focusOut = false, bool appCommits = false) {
+    std::string typeWithAutoCapitalize(const std::vector<uint32_t>& keys, size_t resetAfter = SIZE_MAX, bool focusOut = false, bool appCommits = false,
+                                       const std::string& program = {}) {
         realMode = ngosen::Mode::Preedit;
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().autoCapitalizeAfterPunctuation = true;
-        auto                owned                                 = std::make_unique<FakeHost>(loop, makeField("wayland", true));
+        auto                owned                                 = std::make_unique<FakeHost>(loop, makeField("wayland", true, program));
         FakeHost*           host                                  = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         for (size_t i = 0; i < keys.size(); ++i) {
@@ -213,6 +214,8 @@ namespace {
         check(appResets == "banTôi", "auto-capitalize: an app that commits by itself keeps the sentence start on reset", appResets);
         const std::string appLeaves = typeWithAutoCapitalize(enterKeys, 3, true, true);
         check(appLeaves == "bantôi", "auto-capitalize: an app that commits by itself forgets it on focus out", appLeaves);
+        const std::string shell = typeWithAutoCapitalize({'l', 's', Return, 'c', 'd', period, space, 'g', 'i', 't'}, SIZE_MAX, false, false, "org.kde.konsole");
+        check(shell == "lscd. git", "auto-capitalize: commands in a terminal stay as typed", shell);
     }
 
     // Types "viee" in Preedit, ends it the way named, then types "a"; returns what was committed and the preedit left.

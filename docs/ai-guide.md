@@ -103,8 +103,9 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
 - **Cứu chữ:** typed `tieengs vieetj` with Vietnamese off? Switch Vietnamese on and it becomes `tiếng việt`.
   `Tab` or `Esc` gives back what was typed. It retypes at once when every word changes; when some word
   would stay as typed (`abc tieengs`), it only offers: "Cứu chữ: Enter để đổi, Tab hoặc Esc để giữ nguyên"
-  shows and `Enter` retypes it. Text that would not change at all (`hello world`) gets nothing. Nothing is kept
-  from password fields.
+  shows and `Enter` retypes it. Words with no Telex key (`toi go phim`) are only offered marks, with Đoán dấu,
+  Fix mistyped words or Learning on, and not in a terminal unless "Đoán cả trong terminal" is on. Text that
+  would not change at all (`hello world`) gets nothing. Nothing is kept from password fields.
 - **Cứu dấu:** select a word and type a tone key to add, change or remove its mark: `nhanh` + `s` gives
   `nhánh`. The same key again gives back the letter. In Sen, clicking right after the word is enough. It
   needs the Unicode charset. To add missing marks across a sentence in Sen, select two or more words on one line

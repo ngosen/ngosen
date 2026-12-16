@@ -54,8 +54,8 @@ Qt version on KDE Plasma:
   `cười`). The key shown picks that emoji, Backspace right after takes it back, Esc keeps the text. Left
   alone for 4 seconds, the list goes away. A new install starts with the built-in keywords off: turn words
   on, or "Bật hết" for one emoji, on the Emoji page.
-- Word suggestions: need Đoán dấu (adding marks to words typed without them) or "Sửa chữ gõ sai" (Fix mistyped
-  words) on, and are off until turned on for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
+- Word suggestions: need Đoán dấu (adding marks to words typed without them), "Sửa chữ gõ sai" (Fix mistyped
+  words) or "Học từ chữ bạn gõ" (Learn from what you type) on, and are off until turned on for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
   up to five words it may become, going by the words before it. A sentence's first word typed without marks,
   which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`), and the name it
   starts when the next word is nearly sure (`viet` offers `Việt Nam`); a pick is learned. After a word with a
@@ -109,7 +109,11 @@ Qt version on KDE Plasma:
   row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
   (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
   prose, such as `có thể thay đổi`, the box waits for one more word of the line.
-  Cứu chữ also needs Đoán dấu to offer marks for words typed without them.
+  The sayings switch works with Đoán dấu off too, as long as Fix mistyped words or Learning is on: a line
+  then keeps the marks typed, and the box still offers the rest of a line typed with marks (`một con sâu làm`
+  offers `rầu nồi canh`).
+  Cứu chữ offers marks for words typed without them (`di hoc` → `đi học`) with Đoán dấu off too, as long as
+  Fix mistyped words or Learning is on; it only offers them, and `Tab` or `Esc` keeps what was typed.
 - "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
   Word guessing page. It is only on or off, and fixes as boldly as it can: a word with an extra key next to
   the one meant (`chweir` gives `chửi`) and, with Telex, a word two or three keys off, as on phone keyboards

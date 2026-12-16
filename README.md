@@ -148,7 +148,10 @@ Hoàn tác.
   (`mot con sau lam` gợi `rầu nồi canh`). Câu có dị bản thì ô đưa đủ các bản, tối đa ba (`cong cha nhu nui`
   gợi `thái sơn` và `ngất trời`); bốn chữ đi tiếp nhiều cách hơn thế thì không đưa gì. Sau vài cụm văn thường hay
   dùng như `có thể thay đổi`, ô chờ bạn gõ thêm một chữ của câu rồi mới đưa.
-  Cứu chữ cũng cần bật Đoán dấu để gợi ý dấu cho chữ gõ không dấu.
+  Công tắc ca dao vẫn dùng được khi tắt Đoán dấu, miễn là bật Sửa chữ gõ sai hoặc Học từ chữ bạn gõ: khi đó câu
+  giữ đúng dấu bạn gõ, còn ô gợi ý vẫn đưa phần còn lại của câu gõ có dấu (`một con sâu làm` gợi `rầu nồi canh`).
+  Cứu chữ gợi ý dấu cho chữ gõ không dấu (`di hoc` → `đi học`) cả khi tắt Đoán dấu, miễn là bật một trong hai
+  mục ấy; đó chỉ là lời mời, bấm `Tab` hoặc `Esc` thì giữ chữ đã gõ.
 - **Sửa chữ gõ sai** bật sẵn. Công tắc nằm trong nhóm **Sửa lỗi gõ** ở trang **Đoán chữ**; chỉ có bật hoặc tắt,
   và khi bật thì sửa ở mức mạnh nhất: cả chữ thừa một phím cạnh bên (`chweir` ra `chửi`) và, với Telex, chữ gõ
   lệch hai ba phím như trên bàn phím điện thoại (`rhyws` ra `thứ`). Thỉnh thoảng nó đổi cả chữ đã đúng (`env`

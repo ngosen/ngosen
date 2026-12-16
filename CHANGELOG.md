@@ -12,6 +12,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Khi bật Đoán dấu và tắt Sửa chữ gõ sai, bấm Space sau chữ như `vscode` hay `shopee` nay nhanh hơn. Trước đây,
+  Ngó Sen thử đảo chỗ các phím trong chữ để tìm chữ bạn định gõ, rồi bỏ kết quả vì Sửa chữ gõ sai đang tắt. Nay bỏ
+  qua bước đó. Đo trên lõi gõ (bản build release, lấy trung vị của 5 lần chạy), thời gian xử lý Space sau `vscode`
+  giảm từ 1,8 ms xuống 0,016 ms, sau `shopee` từ 2,0 ms xuống 0,026 ms. Khi bật Sửa chữ gõ sai, Ngó Sen vẫn xử lý
+  như trước. Chữ nào cũng ra như cũ. (#1424)
 - Bấm dấu cách sau chữ lạ như tên lệnh hay tên miền nay nhanh hơn. Sửa chữ gõ sai đã bỏ bớt bước thừa khi thử gõ lại
   chữ vừa gõ theo từng phím có thể đã bấm trượt (khoảng một trăm cách) để tìm chữ bạn định gõ. Đo riêng trên lõi gõ,
   thời gian xử lý dấu cách sau `vscode` giảm từ 5,8 ms xuống 2,1 ms, sau `localhost` từ 7,8 ms xuống 5,5 ms và sau chữ

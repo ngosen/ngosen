@@ -60,7 +60,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Trước đây, từ bản 1.17.0, khi bật Sửa chữ gõ sai, gõ `cooAn` rồi bấm Space ra `cốn` thay vì `cô An` như bản 1.16.0.
   Ở ô mà Ngó Sen xoá được chữ bằng Backspace, Ngó Sen coi chữ `A` là phím dấu bấm trượt vì `a` nằm cạnh `s`. Nay chữ
-  hoa đứng sau chữ thường được giữ để bắt đầu tên riêng, nên `cooAn` lại ra `cô An`. Chỉ mới thử trên lõi gõ. (#1431)
+  hoa đứng ngay sau chữ thường được coi là đầu tên riêng, không đoán là phím dấu nữa. Chỉ mới thử trên lõi gõ. (#1431)
 - Trước đây, từ bản 1.17.0, dù đã tắt Sửa chữ gõ sai, gõ `huowang` rồi bấm Space vẫn ra `hướng` thay vì `huơ ang`
   như bản 1.16.0. Ở ô mà Ngó Sen xoá được chữ bằng Backspace, Ngó Sen vẫn coi phím cạnh phím dấu thanh là phím dấu
   bấm trượt và sửa chữ, kể cả ở nơi Đoán dấu không chạy. Nay Ngó Sen chỉ sửa theo cách này ở nơi Đoán dấu sửa chữ

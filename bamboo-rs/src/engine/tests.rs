@@ -2032,10 +2032,12 @@ fn fixing_keeping_words(guard: &[&str]) -> BambooEngine {
 }
 
 #[test]
-fn test_a_capital_after_small_letters_is_not_read_as_a_tone_key() {
+fn test_a_capital_right_after_a_small_letter_is_not_read_as_a_tone_key() {
     let mut e = fixing_keeping_words(&["axit"]);
     assert_eq!(commit_dropping(&mut e, "cooAn").0, "cô An ");
     assert_eq!(commit_dropping(&mut e, "Huowang").0, "Hướng ");
+    // Caps Lock on after the first letter.
+    assert_eq!(commit_dropping(&mut e, "hUOWANG").0, "hƯỚNG ");
 }
 
 #[test]

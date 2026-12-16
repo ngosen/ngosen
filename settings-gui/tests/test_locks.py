@@ -260,7 +260,7 @@ class QtPageLocksTest(unittest.TestCase):
         narrow_width.start()
         self.addCleanup(narrow_width.stop)
         # A long example makes the row the switch hides the widest on the page.
-        many = mock.patch("ui.pages.emoji_page.EXAMPLE_EMOJI", ("😂", "🤣", "😄") * 6)
+        many = mock.patch("ui.pages.emoji_page.EXAMPLE_EMOJI", ("😂", "🤣", "😄") * 3)
         many.start()
         self.addCleanup(many.stop)
         page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))

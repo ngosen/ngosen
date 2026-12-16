@@ -407,6 +407,21 @@ namespace {
     void testGuessProbeLearnsNothing();
     void testGuessKeepsEnglishWords();
     void testGuessKeepsPlainWordsAmongMarkedOnes();
+    void testFixingDefaultsToTheStrongest();
+
+    // A key read as the tone key beside it is a typo fix, made with or without the Đoán dấu store.
+    void testToneKeySlipFollowsFixing() {
+        const Field editor = makeField("wayland", true);
+        const Field xterm  = makeField("xim", false, "xterm");
+        std::string text   = typeGuessingInApp(editor, ngosen::Mode::Sen, "huowang ", {.guess = false, .fix = true, .shippedTable = true});
+        check(text == "hướng ", "Tone key slip: read while fixing typos", text);
+        text = typeGuessingInApp(editor, ngosen::Mode::Sen, "huowang ", {.guess = false, .fix = false, .learn = false, .shippedTable = true});
+        check(text == "huơ ang ", "Tone key slip: not read with Đoán dấu all off", text);
+        text = typeGuessingInApp(xterm, ngosen::Mode::Sen, "huowang ", {.quirks = {.erasesOnDel = true}, .guess = false, .fix = true, .shippedTable = true});
+        check(text == "huơ ang ", "Tone key slip: not read in a terminal Đoán dấu leaves alone", text);
+        text = typeGuessingInApp(xterm, ngosen::Mode::Sen, "huowang ", {.quirks = {.erasesOnDel = true}, .guess = false, .fix = true, .inTerminals = true, .shippedTable = true});
+        check(text == "hướng ", "Tone key slip: read in a terminal when asked to", text);
+    }
 
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
@@ -791,6 +806,21 @@ namespace {
             const std::vector<uint32_t> keys(typed.begin(), typed.end());
             const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
             check(text == want, std::string("Đoán dấu: ") + typed + "gives " + want, text);
+        }
+    }
+
+    // Fixing has no level to choose: the defaults fix as boldly as it can, wide slips included.
+    void testFixingDefaultsToTheStrongest() {
+        FakeResources resources;
+        resources.mutableOptions().fixTypos         = true;
+        resources.mutableOptions().wideFixing       = ngosen::defaultOptions.wideFixing;
+        resources.mutableOptions().guessFixStrength = ngosen::defaultOptions.guessFixStrength;
+        resources.useShippedDiacritics();
+        const Field field = makeField("wayland", true);
+        for (const auto& [typed, want] : std::vector<std::pair<std::string, std::string>>{{"tooi chweir ", "tôi chửi "}, {"ngay rhyws ", "ngay thứ "}}) {
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            const std::string           text = ngosen::test::typeInApp(resources, field, {}, keys, std::vector<int>(keys.size(), 20));
+            check(text == want, "default fixing: " + typed + "gives " + want, text);
         }
     }
 
@@ -1313,11 +1343,80 @@ namespace {
                 app->moveCursor(clickTo);
                 loop.pump(100);
             }
-            app->type(static_cast<uint32_t>(keys[i]));
+            if (keys[i] == '\b')
+                app->type(ngosen::key::BackSpace);
+            else if (keys[i] == '\x17')
+                app->type(ngosen::key::BackSpace | ngosen::test::WithCtrl);
+            else
+                app->type(static_cast<uint32_t>(keys[i]));
             loop.pump(i < gapsMs.size() ? gapsMs[i] : 30);
         }
         loop.pump(500);
         return app->text();
+    }
+
+    using MacroList = std::vector<std::pair<std::string, std::string>>;
+
+    std::string typedMacroKeys(const Field& field, const std::string& keys, const MacroList& macros, ngosen::Mode mode = ngosen::Mode::Sen, size_t clickAfter = std::string::npos,
+                               size_t clickTo = 0, const ngosen::test::AppQuirks& quirks = {}, bool guessing = false, const std::string& inputMethod = "",
+                               std::string* preedit = nullptr) {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro     = true;
+        resources.mutableOptions().guessDiacritics = guessing;
+        resources.mutableOptions().wideFixing      = guessing;
+        if (!inputMethod.empty())
+            resources.mutableOptions().inputMethod = inputMethod;
+        resources.setMacros(macros);
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (i == clickAfter) {
+                g_mouse_clicked.store(true);
+                app->moveCursor(clickTo);
+                loop.pump(100);
+            }
+            app->type(keys[i] == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(keys[i]));
+            loop.pump(30);
+        }
+        loop.pump(500);
+        if (preedit)
+            *preedit = app->shownPreedit();
+        return app->text();
+    }
+
+    // Types keys into a field whose report the test sets, | marking the cursor; 5 ms after each key comes
+    // the report given with it, none if empty. Returns the last commit, or the number of deletions.
+    std::string symbolKeysWithReports(const std::string& start, const std::vector<std::pair<uint32_t, std::string>>& keys) {
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().enableMacro = true;
+        resources.setMacros({{">=", "≥"}, {":)", "🙂"}});
+        realMode                  = ngosen::Mode::Sen;
+        auto                owned = std::make_unique<FakeHost>(loop, makeField("wayland", true));
+        auto*               host  = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.activate(ngosen::Mode::Sen, false);
+        const auto report = [&](const std::string& text) {
+            const size_t at = text.find('|');
+            host->setSurrounding(text.substr(0, at) + text.substr(at + 1), static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, at))));
+            state.surroundingUpdated();
+        };
+        report(start);
+        for (const auto& [sym, reported] : keys) {
+            press(state, sym);
+            loop.pump(5);
+            if (!reported.empty())
+                report(reported);
+            loop.pump(25);
+        }
+        loop.pump(500);
+        return host->commits().empty() ? std::to_string(host->deletes().size()) + " deletes" : host->commits().back();
     }
 
     void testSymbolMacro() {
@@ -1326,6 +1425,62 @@ namespace {
         check(text == "12 34 >=", "symbol macro: a click away from the symbols leaves the text alone", text);
         text = typedSymbolKeys(wayland, ">=x >= ", {}, 6, 2);
         check(text == ">= x >=", "symbol macro: a click after other symbols ends the run", text);
+        text = typedSymbolKeys(wayland, "a >= \b\b>= ");
+        check(text == "a ≥ ", "symbol macro: typed again after Backspace deleted it", text);
+        text = typedSymbolKeys(wayland, "a >= \x17\x17>= ");
+        check(text == "a ≥ ", "symbol macro: typed again after Ctrl+Backspace deleted it", text);
+        text = typedSymbolKeys(wayland, "x\b>= ");
+        check(text == "≥ ", "symbol macro: typed at a field start after Backspace", text);
+        ngosen::test::AppQuirks nbsp;
+        nbsp.reportsTrailingNbsp = true;
+        nbsp.resetsAfterCommit   = true;
+        text                     = typedSymbolKeys(makeField("dbus", true, "firefox"), "a x\b>= ", nbsp);
+        check(text == "a ≥ ", "symbol macro: typed after Backspace where a space is reported as U+00A0", text);
+        // A run after Backspace is replaced only if the report followed each of its keys.
+        const uint32_t bs = ngosen::key::BackSpace;
+        text              = symbolKeysWithReports("a ≥ |", {{bs, "a ≥|"}, {bs, "a |"}, {'>', "a >|"}, {'=', "a >=|"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: a report that follows each key after Backspace", text);
+        text = symbolKeysWithReports("a >=|", {{bs, ""}, {'>', ""}, {'=', ""}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report from before Backspace shows no word start", text);
+        text = symbolKeysWithReports(">=|", {{bs, ""}, {'>', ""}, {'=', ""}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report from before Backspace at a field start shows no word start", text);
+        text = symbolKeysWithReports("a >=x|", {{bs, ""}, {'>', ""}, {'=', "a >=|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report that shows only the Backspace", text);
+        text = symbolKeysWithReports("a > xx|", {{bs, "a > x|"}, {'>', "a > x>|"}, {'=', "a >=| x>"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a click no one reported in the middle of the run", text);
+        text = symbolKeysWithReports("( x|]", {{bs, "( |]"}, {':', "( :|]"}, {')', "( :)|]"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing bracket typed before another symbol after Backspace", text);
+        text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|)"}, {')', "( :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a closing bracket the editor stepped over after Backspace", text);
+        text = symbolKeysWithReports("(x|]", {{' ', "(x |]"}, {':', "(x :|]"}, {')', "(x :)|]"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing bracket typed before another symbol after Space", text);
+        text = symbolKeysWithReports("(x|)", {{' ', "(x |)"}, {':', "(x :|)"}, {')', "(x :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a closing bracket the editor stepped over after Space", text);
+        text = symbolKeysWithReports("(x|)", {{' ', "|"}, {':', "(x :|)"}, {')', "(x :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: an empty first report, then the editor steps over a bracket", text);
+        // Chromium reports a window of the text around the cursor, so its far end moves as keys are typed.
+        text = symbolKeysWithReports("x|abcdef", {{' ', "x |abcdef"}, {'>', "x >|abcde"}, {'=', "x >=|abcd"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: a report clipped at its far end", text);
+        text = symbolKeysWithReports("x|rest", {{' ', "|"}, {'>', "x >|rest"}, {'=', "x >=|rest"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: an empty report at its first key", text);
+        text = symbolKeysWithReports("(x|)", {{' ', "(x |)"}, {':', "|"}, {')', "(x :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a report behind the keys when the editor steps over a bracket", text);
+        text = symbolKeysWithReports("x|=rest", {{' ', "x |=rest"}, {'>', "x >|=rest"}, {'=', "x >=|=rest"}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: typed before the same symbol, which no editor steps over", text);
+        text = symbolKeysWithReports("a x| first", {{bs, "a | first"}, {'>', "a >| first"}, {'=', "a >=| second"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a line report from a line clicked to after Backspace", text);
+        text = symbolKeysWithReports("( x|)", {{bs, "( |)"}, {':', "( :|"}, {')', "( :)|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a bracket gone from the report after Backspace", text);
+        const std::string longLine(300, 'b');
+        text = symbolKeysWithReports("a x|" + longLine, {{bs, "a |" + longLine.substr(1)}, {'>', "a >|" + longLine.substr(2)}, {'=', "a >=|" + longLine.substr(3)}, {' ', ""}});
+        check(text == "≥ ", "symbol macro: a report clipped at its far end after Backspace", text);
+        text = symbolKeysWithReports("a x| // shared header first",
+                                     {{bs, "a | // shared header first"}, {'>', "a >| // shared header first"}, {'=', "a >=| // shared header second"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: a line report from a line with the same start after Backspace", text);
+        text = symbolKeysWithReports("a|", {{' ', "a |"}, {':', ""}, {')', "a :)|"}, {' ', ""}});
+        check(text == "🙂 ", "symbol macro: a closing mark typed before a late report shows the key before it", text);
+        text = symbolKeysWithReports("x|>", {{' ', "x |>"}, {'>', "x >|"}, {'=', "x >=|"}, {' ', ""}});
+        check(text == "0 deletes", "symbol macro: an angle bracket the editor stepped over", text);
         text = typedSymbolKeys(wayland, "/>= ");
         check(text == "/>= ", "symbol macro: a path after a slash keeps its symbols", text);
         ngosen::test::AppQuirks firefox;
@@ -1334,6 +1489,8 @@ namespace {
         check(text == "a ≥ ", "symbol macro: a field that resets after each key still gets it", text);
         text = typedSymbolKeys(makeField("dbus", true, "firefox"), "a >= ", firefox, std::string::npos, 0, {}, ngosen::Mode::Preedit);
         check(text == "a ≥ ", "symbol macro: a field that resets after each commit still gets it in Preedit", text);
+        text = typedSymbolKeys(makeField("dbus", true, "firefox"), "ab >= ", firefox, 2, 1);
+        check(text == "a ≥ b", "symbol macro: a field that resets after each key still gets it before other text", text);
         const Field noReport = makeField("ibus", false);
         text                 = typedSymbolKeys(noReport, ">= ");
         check(text == ">= ", "symbol macro: a field that reports no text keeps the symbols", text);
@@ -1381,6 +1538,71 @@ namespace {
         check(text == ">= ", "symbol macro: a password field keeps the symbols", text);
         text = typedSymbolKeys(makeField("ibus", true, "SDL_App"), ">= ");
         check(text == ">= ", "symbol macro: a field that cannot delete keeps the symbols", text);
+    }
+
+    void testMixedMacro() {
+        const Field     wayland = makeField("wayland", true);
+        const MacroList macros{{"g.h", "GitHub"}, {"l.a", "L.A"}, {"a", "anh"}, {"c/o", "care of"}, {"dd.x", "X"}};
+        const auto      typed = [&](const std::string& keys) { return typedMacroKeys(wayland, keys, macros); };
+        std::string     text  = typed("g.h ");
+        check(text == "GitHub ", "mixed macro: letters and a dot", text);
+        text = typed("x g.h ");
+        check(text == "x GitHub ", "mixed macro: after a word", text);
+        text = typed("G.H ");
+        check(text == "GITHUB ", "mixed macro: a key in capitals gives capitals", text);
+        text = typed("l.a ");
+        check(text == "L.A ", "mixed macro: comes before a macro on its last letters", text);
+        text = typed("(g.h ");
+        check(text == "(GitHub ", "mixed macro: after an opening bracket", text);
+        text = typed("c/o ");
+        check(text == "care of ", "mixed macro: a slash inside the key", text);
+        text = typed("x\bg.h ");
+        check(text == "GitHub ", "mixed macro: at a field start after Backspace", text);
+        text = typedMacroKeys(wayland, "g.h ", macros, ngosen::Mode::Preedit);
+        check(text == "GitHub ", "mixed macro: in Preedit", text);
+        std::string left;
+        text = typedMacroKeys(wayland, "g.h ", macros, ngosen::Mode::Preedit, std::string::npos, 0, {}, false, "", &left);
+        check(left.empty(), "mixed macro: no preedit left in Preedit", left);
+        text = typedMacroKeys(wayland, "'g.h ", macros, ngosen::Mode::Preedit, std::string::npos, 0, {}, false, "VIQR");
+        check(text == "'g.h ", "mixed macro: after a symbol VIQR keeps in the preedit", text);
+        text = typedMacroKeys(wayland, "x\bg.h ", macros, ngosen::Mode::Preedit);
+        check(text == "GitHub ", "mixed macro: in Preedit after Backspace", text);
+        text = typedMacroKeys(wayland, "x\b(c) ", {{"(c)", "©"}}, ngosen::Mode::Preedit);
+        check(text == "© ", "mixed macro: ending in a bracket in Preedit after Backspace", text);
+        text = typedMacroKeys(wayland, "a> ", {{"a>", "arrow"}}, ngosen::Mode::Preedit);
+        check(text == "arrow ", "mixed macro: ending in a closing mark at a field start in Preedit", text);
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            text = typedMacroKeys(wayland, "x (c) ", {{"(c)", "©"}}, mode);
+            check(text == "x © ", "mixed macro: ending in a closing bracket", text);
+        }
+        ngosen::test::AppQuirks firefox;
+        firefox.resetsAfterCommit = true;
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            text = typedMacroKeys(makeField("dbus", true, "firefox"), "a g.h ", macros, mode, std::string::npos, 0, firefox);
+            check(text == "anh GitHub ", "mixed macro: a field that resets after each commit", text);
+        }
+        text = typedMacroKeys(wayland, "g.h ", macros, ngosen::Mode::Sen, std::string::npos, 0, {}, true);
+        check(text == "GitHub ", "mixed macro: with diacritic guessing and wide fixing on", text);
+        text = typed("xg.h ");
+        check(text == "xg.h ", "mixed macro: not at a word start", text);
+        text = typedMacroKeys(wayland, "a.g.h ", {{"g.h", "GitHub"}});
+        check(text == "a.g.h ", "mixed macro: letters before the key", text);
+        text = typed("g.hx ");
+        check(text == "g.hx ", "mixed macro: a longer run is not the key", text);
+        text = typed("dd.x ");
+        check(text == "đ.x ", "mixed macro: text Telex changed is not the key", text);
+        text = typedMacroKeys(wayland, "g.hx  ", macros, ngosen::Mode::Sen, 5, 3);
+        check(text == "g.h x ", "mixed macro: a click back after it leaves it alone", text);
+        Field password    = makeField("wayland", true);
+        password.password = true;
+        text              = typedMacroKeys(password, "g.h ", macros);
+        check(text == "g.h ", "mixed macro: a password field keeps the key", text);
+        Field terminal    = makeField("wayland", true);
+        terminal.terminal = true;
+        text              = typedMacroKeys(terminal, "g.h ", macros);
+        check(text == "g.h ", "mixed macro: a terminal keeps the key", text);
+        text = typedMacroKeys(makeField("ibus", false), "g.h ", macros);
+        check(text == "g.h ", "mixed macro: a field that reports no text keeps the key", text);
     }
 
     void testDoubleHyphen() {
@@ -1525,6 +1747,38 @@ namespace {
         for (const auto& key : host->forwarded())
             enters += key.key == ngosen::EditKey::Return && !key.release;
         check(enters == 1, "macro Enter: an empty report from the next cell sends one Enter", std::to_string(enters) + " Enters");
+    }
+
+    // Enter on a word the app completed takes the selected suggestion, so the word is not changed (#1404).
+    void testEnterKeepsSelectedSuggestion() {
+        for (const bool url : {true, false}) {
+            for (const bool suggested : {true, false}) {
+                realMode = ngosen::Mode::Sen;
+                realtextLen.store(0);
+                FakeLoop      loop;
+                FakeResources resources;
+                resources.setMacros({{"g", "giờ"}});
+                Field field = makeField("wayland", true);
+                field.url   = url;
+                ngosen::test::AppQuirks quirks;
+                quirks.showsEnter         = true;
+                auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+                auto*               app   = owned.get();
+                ngosen::TypingState state(&resources, std::move(owned));
+                app->attach(&state);
+                app->type('g');
+                loop.pump(30);
+                if (suggested)
+                    app->suggest("ithub.com", true);
+                loop.pump(30);
+                app->type(ngosen::key::Return);
+                loop.pump(300);
+                // The fake app takes Enter as a plain field does: it replaces the selection.
+                const std::string want = suggested ? "g\n" : "giờ\n";
+                check(app->text() == want,
+                      std::string("Enter on a suggestion: ") + (url ? "address bar, " : "plain field, ") + (suggested ? "selected suggestion" : "no suggestion"), app->text());
+            }
+        }
     }
 
     // A macro typed right before Enter expands, and the Enter reaches the app after the expansion.
@@ -4134,6 +4388,48 @@ namespace {
                       "preedit reopen: a report still from before the commit", host->preedit() + " " + std::to_string(host->deletes().size()));
             else
                 check(!taken && host->deletes().empty() && host->preedit().empty(), "preedit reopen: not after a newer report without the word", host->preedit());
+        }
+        for (const std::string before : {"", "go "}) {
+            // LibreOffice reports the preedit as text, then nothing after the commit, so GNOME Shell would
+            // apply the deletion to a copy without the space.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            for (const char c : before)
+                press(state, static_cast<uint32_t>(c));
+            press(state, 'g');
+            press(state, 'o');
+            const std::string shown = before + "go";
+            host->setSurrounding(shown, static_cast<unsigned int>(shown.size()), static_cast<unsigned int>(shown.size()));
+            state.surroundingUpdated();
+            press(state, ' ');
+            const bool taken = press(state, ngosen::key::BackSpace);
+            check(!taken && host->deletes().empty() && host->preedit().empty(), "preedit reopen: not on a stale report that holds the preedit, after \"" + before + "\"",
+                  host->preedit() + " " + std::to_string(host->deletes().size()));
+        }
+        struct ShellCase {
+            std::string reported;
+            std::string keys;
+            bool        reopens;
+        };
+        for (const auto& c : {ShellCase{"xin ", "ban ", true}, ShellCase{"a ", "go ", false}, ShellCase{"abcd xin ", "chaof ", false}, ShellCase{"go xin\u00a0", "chao ", true},
+                              ShellCase{"go\u00a0", "go ", true}}) {
+            // GNOME Shell converts the deletion to bytes on the copy it was last sent.
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<FakeHost>(loop, makeField("ibus", true, "gnome-shell"));
+            FakeHost*           host  = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            const auto          chars = static_cast<unsigned int>(ngosen::utf8::length(c.reported));
+            host->setSurrounding(c.reported, chars, chars);
+            state.surroundingUpdated();
+            for (const char k : c.keys)
+                press(state, static_cast<uint32_t>(k));
+            const bool taken = press(state, ngosen::key::BackSpace);
+            check(taken == c.reopens && host->deletes().size() == (c.reopens ? 1U : 0U),
+                  "preedit reopen: through GNOME Shell on a report of \"" + c.reported + "\" after \"" + c.keys + "\"", host->preedit());
         }
         const auto notReopened = [](const Field& field, const std::string& keys, const std::string& reported, const std::string& what, const std::string& charset,
                                     unsigned int anchor = ~0U) {
@@ -8256,6 +8552,148 @@ namespace {
         return run;
     }
 
+    struct StillReportRun {
+        std::string text;
+        std::string log;
+    };
+
+    const std::string issue1410Keys = "ddang vieest tieengs vieejt thif tuwj duwng nos ko vieest dduowjc nuwax ";
+
+    // Types keys gapMs apart into herdr-app on Hyprland, the app behaving as quirks say and reporting
+    // reportsAtFocus times before the first key; with unfreezeAt, its report follows the text again from that key on.
+    StillReportRun typeIssue1410(const ngosen::test::AppQuirks& quirks, size_t unfreezeAt = std::string::npos, const std::string& keys = issue1410Keys, int gapMs = 60,
+                                 int reportsAtFocus = 0) {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field       = makeField("wayland_v2", true, "herdr-app");
+        field.preedit             = true;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        for (int i = 0; i < reportsAtFocus; ++i) {
+            app->moveCursor(0);
+            loop.pump(1);
+        }
+        loop.pump(100);
+        for (size_t i = 0; i < keys.size(); ++i) {
+            if (i == unfreezeAt)
+                app->unfreeze();
+            app->type(static_cast<uint32_t>(keys[i]));
+            loop.pump(gapMs);
+        }
+        loop.pump(1500);
+        return {app->text(), resources.recorder().dump()};
+    }
+
+    size_t countLines(const std::string& log, const std::string& kind, const std::string& part) {
+        size_t count = 0;
+        for (size_t at = 0; at < log.size();) {
+            const size_t      end  = std::min(log.find('\n', at), log.size());
+            const std::string line = log.substr(at, end - at);
+            if (line.find("\t" + kind + "\t") != std::string::npos && line.find(part) != std::string::npos)
+                ++count;
+            at = end + 1;
+        }
+        return count;
+    }
+
+    // Types in herdr-app, then in another field, then in herdr-app again; returns the typing log.
+    std::string typeBackInFrozenField() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop      loop;
+        FakeResources resources;
+        Field         field = makeField("wayland_v2", true, "herdr-app");
+        field.preedit       = true;
+        ngosen::test::AppQuirks quirks;
+        quirks.frozenText         = "https://localhost:5000/admin/dois-tra/chi-tiet/123";
+        quirks.frozenCursor       = 23;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        loop.pump(100);
+        const auto type = [&](const std::string& keys) {
+            for (const char key : keys) {
+                app->type(static_cast<uint32_t>(key));
+                loop.pump(60);
+            }
+            loop.pump(1500);
+        };
+        type("ddang vieest tieengs vieejt ");
+        app->unfreeze();
+        app->focusNewFieldWith("B ", 300);
+        loop.pump(400);
+        type("thif tuwj ");
+        app->freeze(quirks.frozenText, quirks.frozenCursor);
+        app->focusNewFieldWith("", 300);
+        loop.pump(400);
+        type("duwng nos ko vieest dduowjc nuwax ");
+        return resources.recorder().dump();
+    }
+
+    // herdr-app on Hyprland reports the same old text after every key (#1410). A letter of it after the
+    // cursor is no sign of a click back before the word being typed, and waiting for it only delays.
+    void testFrozenReport() {
+        ngosen::test::AppQuirks frozen;
+        frozen.frozenText   = "https://localhost:5000/admin/dois-tra/chi-tiet/123";
+        frozen.frozenCursor = 23;
+        const auto run      = typeIssue1410(frozen);
+        check(run.text == "đang viết tiếng việt thì tự dưng nó không viết được nữa ", "a field that reports one old text: words typed while a fix waits", run.text);
+        const size_t edits = countLines(run.log, "edit", "");
+        const size_t waits = countLines(run.log, "edit", "wait=copy");
+        const size_t quick = countLines(run.log, "edit", "wait=none ended=timer after 40 ms");
+        check(countLines(run.log, "still", "same text") == 1 && edits > 4 && waits == 2 && quick == edits - 2,
+              "a field that reports one old text: only the first two fixes wait for it",
+              std::to_string(waits) + " waits, " + std::to_string(quick) + " quick of " + std::to_string(edits) + "\n" + run.log);
+        // Two reports after our commits tell that apart from a late one, so the second word may still go raw.
+        const auto early = typeIssue1410(frozen, std::string::npos, "ddi dduowjc dduowjc ", 100);
+        check(early.text == "đi được được ", "a field that reports one old text: the first words", early.text);
+        const std::string returned = typeBackInFrozenField();
+        check(countLines(returned, "still", "same text") == 2, "a field that reports one old text: found again after another field", returned);
+        const auto back = typeIssue1410(frozen, 40);
+        check(countLines(back.log, "still", "changed") == 1, "a field that reports one old text: waits again once its report changes", back.log);
+
+        // Apps that report late or leave out a change still report the text in the end.
+        std::vector<std::pair<std::string, ngosen::test::AppQuirks>> late(6);
+        late[0].first                            = "old text until the next key";
+        late[0].second.repeatsOldTextAfterDelete = true;
+        late[1].first                            = "one change late";
+        late[1].second.staleReport               = true;
+        late[2].first                            = "nothing after a deletion";
+        late[2].second.reportsNothingAfterDelete = true;
+        late[3].first                            = "80 ms late";
+        late[3].second.reportDelayMs             = 80;
+        late[4].first                            = "busy after a deletion";
+        late[4].second.busyAfterDeletionMs       = 150;
+        late[5].first                            = "an empty field";
+        late[5].second.reportsEmptyText          = true;
+        for (const auto& [what, quirks] : late) {
+            const auto other = typeIssue1410(quirks);
+            check(countLines(other.log, "edit", "") > 4 && countLines(other.log, "still", "") == 0, "a field that reports " + what + " is not taken for one that never changes",
+                  other.log);
+        }
+        ngosen::test::AppQuirks repeated;
+        repeated.textAfterCursor = " end";
+        repeated.reportDelayMs   = 80;
+        const auto atFocus       = typeIssue1410(repeated, std::string::npos, issue1410Keys, 60, 3);
+        check(countLines(atFocus.log, "edit", "") > 4 && countLines(atFocus.log, "still", "") == 0,
+              "a field that reports three times at focus, then late, is not taken for one that never changes", atFocus.log);
+
+        // Fields that repeat the text from before a deletion until a later key or a request.
+        std::vector<std::string> lines;
+        auto                     text = typedWithBackspaces(makeField("dbus", true, "someapp"), {.repeatsOldTextAfterDelete = true}, "vieetj nam tieesng tooi ", 400, lines);
+        check(countHaving(lines, "Report never changes") == 0, "a field that repeats old text until the next key is not taken for one that never changes",
+              text + " " + join(lines));
+        text = typedWithBackspaces(makeField("fcitx4", true, "firefox"),
+                                   {.repeatsOldTextAfterDelete = true, .keysBeforeNewReport = 99, .emptyCommitsBeforeReport = 1, .reportsOnlyWhenAsked = true},
+                                   "a tieengs vieetj nam tieengs vieetj ", 120, lines);
+        check(countHaving(lines, "Report never changes") == 0, "a field that reports only when asked is not taken for one that never changes", text + " " + join(lines));
+    }
+
     void testHoldsWordAcrossReload() {
         const auto sen = typeAcrossReload(ngosen::Mode::Sen, "vie", Reload::Guarded, "etj ");
         check(sen.heldBeforeReload, "holdsWord: sen word in progress", sen.text);
@@ -8288,9 +8726,11 @@ int main() {
     testLogHidesPasswords();
     testCapitalizeStartOfText();
     testDiacriticGuess();
+    testToneKeySlipFollowsFixing();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();
     testGuessThroughFirefoxResets();
+    testFixingDefaultsToTheStrongest();
     testGuessKeepsPlainWordsAmongMarkedOnes();
     testRevertKey();
     testSenForwards("wayland", true);
@@ -8315,6 +8755,8 @@ int main() {
     testHeldSpaceCountsForDoubleSpace();
     testDoubleHyphen();
     testSymbolMacro();
+    testMixedMacro();
+    testFrozenReport();
     testHeldSpaceReopensWord();
     testCommitAfterEditorRedraw();
     testCommitWaitsForEditorRefocus();
@@ -8356,6 +8798,7 @@ int main() {
     testFieldEmptiedAfterEachKey();
     testMacroKeepsSpace();
     testMacroBeforeEnter();
+    testEnterKeepsSelectedSuggestion();
     testMacroEnterReachesAppOnce();
     testEnterDuringReplacement();
     testLockWord();

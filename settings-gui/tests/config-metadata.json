@@ -316,14 +316,7 @@
    [
     "AutoCapitalizeAfterPunctuation",
     "Boolean",
-    "Auto capitalize after sentence-ending punctuation (. ! ? Enter)",
-    "False",
-    {}
-   ],
-   [
-    "CapitalizeStartOfText",
-    "Boolean",
-    "Capitalize the first letter of the text or of a line",
+    "Capitalize the start of a sentence or line",
     "False",
     {}
    ],
@@ -363,31 +356,6 @@
     {}
    ],
    [
-    "WideFixing",
-    "Boolean",
-    "Fix words two or three keys off too (experiment)",
-    "False",
-    {}
-   ],
-   [
-    "GuessFixStrength",
-    "Enum",
-    "How boldly to fix",
-    "Cautious",
-    {
-     "EnumI18n": {
-      "0": "Cautious",
-      "1": "Medium",
-      "2": "Strong"
-     },
-     "Enum": {
-      "0": "Cautious",
-      "1": "Medium",
-      "2": "Strong"
-     }
-    }
-   ],
-   [
     "GuessInTerminals",
     "Boolean",
     "Guess in terminals too",
@@ -409,24 +377,6 @@
     {}
    ],
    [
-    "KeepAfter",
-    "Enum",
-    "Keep a word as typed once put back",
-    "Two times",
-    {
-     "EnumI18n": {
-      "0": "Once",
-      "1": "Two times",
-      "2": "Three times"
-     },
-     "Enum": {
-      "0": "Once",
-      "1": "Two times",
-      "2": "Three times"
-     }
-    }
-   ],
-   [
     "RawWordAfterSlash",
     "Boolean",
     "Type a word that starts with / as is",
@@ -434,22 +384,11 @@
     {}
    ],
    [
-    "WordPhrases",
-    "Enum",
+    "PhraseSuggestions",
+    "Boolean",
     "Phrase suggestions",
-    "2 words",
-    {
-     "EnumI18n": {
-      "0": "Off",
-      "1": "2 words",
-      "2": "3 words (experimental)"
-     },
-     "Enum": {
-      "0": "Off",
-      "1": "2 words",
-      "2": "3 words (experimental)"
-     }
-    }
+    "True",
+    {}
    ],
    [
     "EmojiSuggestions",
@@ -512,50 +451,6 @@
     }
    ],
    [
-    "EmojiPickKeys",
-    "Enum",
-    "Keys to pick an emoji",
-    "; the first, Tab the second",
-    {
-     "EnumI18n": {
-      "0": "; the first, Tab the second",
-      "1": "Tab the first, ; the second",
-      "2": "; the first",
-      "3": "Tab the first",
-      "4": "Tab numbers them, then a digit"
-     },
-     "Enum": {
-      "0": "; the first, Tab the second",
-      "1": "Tab the first, ; the second",
-      "2": "; the first",
-      "3": "Tab the first",
-      "4": "Tab numbers them, then a digit"
-     }
-    }
-   ],
-   [
-    "EmojiShown",
-    "Enum",
-    "Most emoji shown",
-    "5",
-    {
-     "EnumI18n": {
-      "0": "1",
-      "1": "2",
-      "2": "3",
-      "3": "4",
-      "4": "5"
-     },
-     "Enum": {
-      "0": "1",
-      "1": "2",
-      "2": "3",
-      "3": "4",
-      "4": "5"
-     }
-    }
-   ],
-   [
     "AutoNonVnRestore",
     "Boolean",
     "Auto Restore Invalid Words",
@@ -573,13 +468,6 @@
     "FreeMarking",
     "Boolean",
     "Allow Type With More Freedom",
-    "True",
-    {}
-   ],
-   [
-    "DdFreeStyle",
-    "Boolean",
-    "Allow dd To Produce đ When Auto Restore Invalid Words Is On",
     "True",
     {}
    ],

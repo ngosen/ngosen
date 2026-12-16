@@ -37,10 +37,8 @@ class SearchTest(unittest.TestCase):
         self.window.open_search_result(box.item(row))
 
     def test_finds_a_setting_and_names_its_page(self):
-        self.window.search_field.setText("produce")
-        self.assertIn(
-            "Allow dd To Produce đ When Auto Restore Invalid Words Is On — Typing", self.results()
-        )
+        self.window.search_field.setText("instead of")
+        self.assertIn("Use oà, uý (Instead Of òa, úy) — Typing", self.results())
         self.assertTrue(self.window.search_results.isVisible())
         self.assertFalse(self.window.sidebar.isVisible())
 
@@ -71,7 +69,7 @@ class SearchTest(unittest.TestCase):
             self.assertIsInstance(self.window.focusWidget(), widget_type, key)
 
     def test_guessing_settings_open_on_their_own_page(self):
-        for key in ("GuessDiacritics", "GuessFixStrength"):
+        for key in ("GuessDiacritics", "FixTypos"):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing", key)
 

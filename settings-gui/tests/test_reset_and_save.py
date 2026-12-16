@@ -25,16 +25,12 @@ def checkbox(page, text):
 
 class ResetTest(unittest.TestCase):
     def test_reset_shows_and_saves_defaults(self):
-        fake = FakeDBusHandler({"DdFreeStyle": "False"})
+        fake = FakeDBusHandler({"ModernStyle": "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
         page.restore_defaults()
-        self.assertTrue(
-            checkbox(
-                page, "Allow dd To Produce đ When Auto Restore Invalid Words Is On"
-            ).isChecked()
-        )
+        self.assertTrue(checkbox(page, "Use oà, uý (Instead Of òa, úy)").isChecked())
         self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["DdFreeStyle"], "True")
+        self.assertEqual(fake.values["ModernStyle"], "True")
 
     def test_reset_covers_a_switch_changed_outside_the_window(self):
         fake = FakeDBusHandler({"EnableMacro": "True", "EnableDictionary": "False"})
@@ -80,7 +76,7 @@ class ResetTest(unittest.TestCase):
 
     def test_reset_covers_pages_not_opened(self):
         fake = FakeDBusHandler(
-            {"DdFreeStyle": "False"},
+            {"ModernStyle": "False"},
             {
                 "app_rules": [{"App": "firefox", "Mode": "5"}],
                 "ngosen-macro": [{"Key": "kg", "Value": "khô gà"}],
@@ -90,7 +86,7 @@ class ResetTest(unittest.TestCase):
         with mock.patch("ui.main_window.confirm", return_value=True):
             window.on_restore_defaults()
         window.save_pending()
-        self.assertEqual(fake.values["DdFreeStyle"], "True")
+        self.assertEqual(fake.values["ModernStyle"], "True")
         self.assertEqual(fake.sub_configs["app_rules"], [])
         self.assertEqual(fake.sub_configs["ngosen-macro"], [])
 

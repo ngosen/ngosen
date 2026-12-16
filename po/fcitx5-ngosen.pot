@@ -167,7 +167,7 @@ msgid "Key to Keep the Word as Typed"
 msgstr ""
 
 #: src/ngosen-config.h:236
-msgid "Auto capitalize after sentence-ending punctuation (. ! ? Enter)"
+msgid "Capitalize the start of a sentence or line"
 msgstr ""
 
 #: src/ngosen-config.h:237
@@ -195,14 +195,6 @@ msgid "Fix mistyped words"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Fix words two or three keys off too (experiment)"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "How boldly to fix"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "Expand chat abbreviations"
 msgstr ""
 
@@ -219,47 +211,7 @@ msgid "Know sayings and old verse"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Cautious"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Medium"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Strong"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "Phrase suggestions"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Keep a word as typed once put back"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Off"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Once"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Two times"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Three times"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "2 words"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "3 words (experimental)"
 msgstr ""
 
 #: src/ngosen-config.h
@@ -340,10 +292,6 @@ msgstr ""
 
 #: src/ngosen-config.h
 msgid "Backspace Removes the Tone Mark"
-msgstr ""
-
-#: src/ngosen-config.h:242
-msgid "Allow dd To Produce đ When Auto Restore Invalid Words Is On"
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -464,15 +412,6 @@ msgid "Auto Non-VN Restore"
 msgstr ""
 
 msgid "Auto Capitalize"
-msgstr ""
-
-msgid "After . ! ? and Enter"
-msgstr ""
-
-msgid "Start of text or line"
-msgstr ""
-
-msgid "Capitalize the first letter of the text or of a line"
 msgstr ""
 
 #: src/ngosen-engine.cpp:252
@@ -952,7 +891,7 @@ msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py:429
 #: settings-gui/ui/pages/macro_editor.py:474
-msgid "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
+msgid "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
 msgstr ""
 
 #: settings-gui/ui/pages/mode_manager.py:120
@@ -1546,10 +1485,6 @@ msgid "Keep Unicode unless an old document or app needs another one, such as TCV
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "dd and Space stays đ instead of going back to dd."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."
 msgstr ""
 
@@ -1570,11 +1505,7 @@ msgid "a--b → a—b."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "ban. tooi → ban. Tôi. The same after Enter."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgid "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1588,13 +1519,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết. It also changes words meant without marks, such as mac, so it is off by default. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid ""
-"Words you type with marks are kept on this computer so guesses fit how you "
-"write, even while adding marks and fixing typos are off. Never in password "
-"fields, and never sent anywhere."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1839,11 +1763,11 @@ msgid "With Fix mistyped words on and Telex, a space pressed one key too early o
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Macros made of symbols"
+msgid "Macros with symbols"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±. Type it at the start of a word and press Space. It works in apps that let Ngó Sen read the text in the field, which is most apps; terminals and password fields keep what you typed."
+msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. It works in apps that let Ngó Sen read the text in the field, which is most apps; terminals and password fields keep what you typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1851,7 +1775,7 @@ msgid "Emoji in the apps you choose"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as usual. Left alone for 4 seconds, the list hides."
+msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. ; picks the first emoji, Tab the second and a number the rest. Left alone for 4 seconds, the list hides."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1871,7 +1795,7 @@ msgid "Đoán dấu adds marks to words typed without them and learns from what 
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "With Đoán dấu or Fix mistyped words on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
+msgid "With Đoán dấu, Fix mistyped words or Learning on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1919,7 +1843,7 @@ msgid "Emoji at the end of a sentence"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Emoji now wait for the end of a sentence: type . ! ? or pause, then press Tab and a number to pick one. On GNOME without the Input Method Panel extension they show right in the field. English words such as cat or thumbs up count too, and the Emoji page can export and import your words."
+msgid "Emoji now wait for the end of a sentence: type . ! ? or pause, then press the key shown beside one. On GNOME without the Input Method Panel extension they show right in the field. English words such as cat or thumbs up count too, and the Emoji page can export and import your words."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1951,7 +1875,7 @@ msgid "Emoji while typing"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press Tab to number them, then 1 to 5 to pick one; Tab, Space or Enter takes the first. The Emoji page lists every emoji with its words, which you can change."
+msgid "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press the key shown beside one to pick it. The Emoji page lists every emoji with its words, which you can change."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2377,14 +2301,6 @@ msgstr ""
 msgid "1. Type a word"
 msgstr ""
 
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "2. Press Tab"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "3. Press 2"
-msgstr ""
-
 #: settings-gui/ui_gtk/emoji.py
 msgid "1. End a sentence"
 msgstr ""
@@ -2423,7 +2339,7 @@ msgid "Set a mode menu key and a word suggestions key on the Keys page to turn w
 msgstr ""
 
 #: settings-gui/core/suggest_apps.py
-msgid "With Đoán dấu or typo fixing on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
@@ -2627,19 +2543,11 @@ msgid "Adds marks and fixes typos in terminals too. A terminal does not let Ngó
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
+msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. With Đoán dấu off, they keep the marks you typed, and Word suggestions still offer the rest of a line typed with marks. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim, mọi mguoifw becomes mọi người. With Đoán dấu off, a word you typed without marks, such as mac, is given none. Backspace right after a fixed word puts it back as typed."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Stronger fixes more typos, and now and then changes a word that was right. A new level applies from the next thing you type."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "An experiment, with Telex only. Also fixes a word with two or three keys slipped to a key next to them, as phone keyboards do: rhyws becomes thứ, ffuwowhgf becomes trường. It may change a short word it does not know, such as env to ven. In most apps, Backspace right after a fixed word puts it back as typed."
+msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim, mọi mguoifw becomes mọi người. With Telex, a word with two or three keys slipped to a key next to them is fixed too, as on phone keyboards: rhyws becomes thứ. Now and then it changes a word that was right, such as env to ven. With Đoán dấu off, a word you typed without marks, such as mac, is given none. Backspace right after a fixed word puts it back as typed."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -2680,16 +2588,6 @@ msgstr ""
 
 #: src/ngosen-engine.cpp
 msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid ""
-"Also offers the word being typed with the words that often follow it, such as "
-"công ty for cong. With 3 words, a third word comes only when it is likely."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "A word put back this many times, with Backspace or Ctrl, is typed as it was from then on."
 msgstr ""
 
 #: settings-gui/core/system_check.py
@@ -2870,42 +2768,6 @@ msgstr ""
 
 #: src/ngosen-config.h
 msgid "Built-in keywords"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Keys to pick an emoji"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Most emoji shown"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "; the first, Tab the second"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Tab the first, ; the second"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "; the first"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Tab the first"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Tab numbers them, then a digit"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Each emoji shows its key; the ones after those take 1, 2, 3. With one emoji, ; and Tab both pick it. Tab numbers them: Tab, then a digit, as with VNI, whose digits add marks."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "A keyword has at most 5 emoji."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -3310,4 +3172,12 @@ msgstr ""
 
 #: settings-gui/ui_gtk/macros.py
 msgid "Bring or take your macros"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Words you type with marks are kept on this computer so guesses fit how you write, even while adding marks and fixing typos are off. A word you put back twice, with Backspace or Ctrl, is then typed as it was. Never in password fields, and never sent anywhere."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Also offers the word being typed with the word that often follows it, such as công ty for cong."
 msgstr ""

@@ -54,22 +54,23 @@ Qt version on KDE Plasma:
   `cười`). The key shown picks that emoji, Backspace right after takes it back, Esc keeps the text. Left
   alone for 4 seconds, the list goes away. A new install starts with the built-in keywords off: turn words
   on, or "Bật hết" for one emoji, on the Emoji page.
-- Word suggestions: need Đoán dấu (adding marks to words typed without them) or "Sửa chữ gõ sai" (Fix mistyped
-  words) on, and are off until turned on for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
+- Word suggestions: need Đoán dấu (adding marks to words typed without them), "Sửa chữ gõ sai" (Fix mistyped
+  words) or "Học từ chữ bạn gõ" (Learn from what you type) on, and are off until turned on for an app with "Gợi ý chữ" (g). While a word is being typed, a small list under the cursor shows a row of
   up to five words it may become, going by the words before it. A sentence's first word typed without marks,
   which Đoán dấu leaves plain, also gets its spellings with marks (`viet` offers `Việt`), and the name it
   starts when the next word is nearly sure (`viet` offers `Việt Nam`); a pick is learned. After a word with a
-  capital, a word that makes a name with it is offered with one too (`Việt`, then `Nam`). Right after a word
+  capital, a word that makes a name with it is offered with one too (`Việt`, then `Nam`). With Đoán dấu off,
+  the list reads the words before typed without marks as if they had them, so `toi di` then `h` still offers
+  `học`, while the field keeps them as typed. Right after a word
   and a space (or a pick), when the words that usually follow are likely enough, the list shows them before
   any letter is typed: `;` or Tab takes one, Esc hides the list, and typing on changes it to the word being
   typed. It does not show after a full stop. While typing, `;` takes the highlighted first word, Tab the
   second, and 1, 2 and 3 the third to fifth. Digits pick only once two letters are typed, so `x2` and `t5` stay
   as typed. A key the input method types marks with, such as a digit in VNI, picks nothing. A click takes any
   word. To type a digit right after a word while the list shows, tap the word lock key (Ctrl by default) first. After Backspace takes back a pick made with a digit, digits type until the word ends. On the
-  "Đoán chữ" (Word guessing) settings page, "Gợi ý cụm chữ" (Phrase suggestions, 2 words by default) adds up to four
+  "Đoán chữ" (Word guessing) settings page, "Gợi ý cụm chữ" (Phrase suggestions, on by default) adds up to four
   phrases right after the first word (which stays a single word), where Tab takes the first (with no other word, a phrase takes the first row): the word being typed with a word that often follows
-  it (`cong` offers `công ty`, `cộng hoà`; `troi` offers `trời ơi`, `trời đất`). "3 chữ (thử nghiệm)" (3 words,
-  experimental) adds a third word when it is likely. Phrases do not show for a word that is one of your macros (Tab still expands it), show from the second letter
+  it (`cong` offers `công ty`, `cộng hoà`; `troi` offers `trời ơi`, `trời đất`). Phrases do not show for a word that is one of your macros (Tab still expands it), show from the second letter
   on, and a sentence's
   first word left without marks does not count as context. The word comes
   with a space: `.` `,` `!` `?` `)` typed right after take the place of that space, and Space right after adds no second one.
@@ -109,9 +110,16 @@ Qt version on KDE Plasma:
   row are typed (`mot con sau lam` offers `rầu nồi canh`). A line with variants offers each, up to three
   (`cong cha nhu nui` offers `thái sơn` and `ngất trời`); four words that go on more ways offer none. After a few runs common in
   prose, such as `có thể thay đổi`, the box waits for one more word of the line.
-  Cứu chữ also needs Đoán dấu to offer marks for words typed without them.
+  The sayings switch works with Đoán dấu off too, as long as Fix mistyped words or Learning is on: a line
+  then keeps the marks typed, and the box still offers the rest of a line typed with marks (`một con sâu làm`
+  offers `rầu nồi canh`).
+  Cứu chữ offers marks for words typed without them (`di hoc` → `đi học`) with Đoán dấu off too, as long as
+  Fix mistyped words or Learning is on; it only offers them, and `Tab` or `Esc` keeps what was typed.
 - "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
-  Word guessing page, above the three levels of "Sửa mạnh tay đến đâu" (How boldly to fix). If you had turned
+  Word guessing page. It is only on or off, and fixes as boldly as it can: a word with an extra key next to
+  the one meant (`chweir` gives `chửi`) and, with Telex, a word two or three keys off, as on phone keyboards
+  (`rhyws` gives `thứ`). Now and then it changes a word that was right (`env` to `ven`); in most apps, Backspace
+  right after the space gives it back. If you had turned
   Đoán dấu off before upgrading, the new switch starts off too. With only Fix mistyped words on, a fix keeps
   the marks you typed. `xem phmi` becomes `xem phim`, `tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes
   `mọi người` and `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
@@ -152,7 +160,7 @@ word and only learns, so guesses fit better once you turn them on. Learning is o
 time it learns, a desktop notification says so once.
 
 - What: words with marks that Ngó Sen put into a field, both words you typed with marks and words you
-  put back as typed with Backspace as many times as set (twice by default) after a wrong guess (the count
+  put back as typed with Backspace twice after a wrong guess (the count
   is kept in memory only), and words you pick from the suggestion box, with marks or without, unless
   Backspace right after takes the pick back. Words it marked itself only once you leave them so through
   the next run. Not text from macros.

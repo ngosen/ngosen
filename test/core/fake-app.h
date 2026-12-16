@@ -151,6 +151,8 @@ namespace ngosen::test {
         // CKEditor in Firefox on Plasma does.
         bool        showsDeletionWithCursorPast = false;
         std::string textAfterCursor; // text the field starts with, after the cursor
+        std::string frozenText;      // reports only this text, the cursor at frozenCursor, whatever is typed, as herdr-app on Hyprland does
+        unsigned    frozenCursor = 0;
         // Leaves focus and comes back reporting an empty field for a moment after each forwarded Backspace
         // and each edit, as the voz.vn composer does in Brave on Plasma Wayland.
         bool bouncesEmptyAfterEdit = false;
@@ -209,6 +211,22 @@ namespace ngosen::test {
         // Presses and releases a key; the app inserts it when the input method lets it through.
         void        type(uint32_t sym);
         std::string text() const;
+        // Ends frozenText: the next change is reported as it is.
+        void unfreeze() {
+            quirks_.frozenText.clear();
+        }
+        void freeze(const std::string& text, unsigned cursor) {
+            quirks_.frozenText   = text;
+            quirks_.frozenCursor = cursor;
+        }
+        // Moves the cursor to actual but reports text with the cursor at caret, as a report caught mid-edit.
+        void replayClick(size_t actual, const std::string& text, size_t caret) {
+            const bool hidden        = quirks_.hidesCursorMoves;
+            quirks_.hidesCursorMoves = true;
+            moveCursor(actual);
+            quirks_.hidesCursorMoves = hidden;
+            reportMovedCursor(utf8::decode(text), caret);
+        }
         // Moves the cursor without an edit, as a click does.
         void moveCursor(size_t to);
         // Adds a copy of the text after the cursor and shows the cursor at its start, as VS Code's editor
@@ -332,6 +350,7 @@ namespace ngosen::test {
 
         void showPreedit(const std::string& text, bool /*underline*/) override;
         void clearPreedit() override;
+        void dropPreedit();
         void showHint(const std::string& text) override {
             askedHint_ = text;
             if (hintLagMs_ > 0)
@@ -343,7 +362,11 @@ namespace ngosen::test {
         void resetPanel() override {
             hideCandidates();
         }
-        void refreshPreedit() override {}
+        // fcitx5 sends a cleared preedit to the app only on the next refresh.
+        void refreshPreedit() override {
+            if (std::exchange(preeditCleared_, false))
+                dropPreedit();
+        }
         void refreshPanel() override {}
 
         void showCandidates(const std::vector<std::string>& labels, int /*pageSize*/, std::function<void(size_t)> onPick, CandidateLayout layout) override {
@@ -518,6 +541,9 @@ namespace ngosen::test {
         std::optional<std::u32string> lateCommit_;
         int                           lateCommitTurn_ = 0;
         bool                          showsOnNextKey_ = false;
+
+        // A preedit cleared but not sent to the app yet.
+        bool preeditCleared_ = false;
 
         // With keepsOnlyCommits: the composition xterm.js tracks, and a preedit that has not started one yet.
         bool           composing_ = false;

@@ -284,6 +284,7 @@ namespace ngosen::test {
     void FakeApp::showPreedit(const std::string& text, bool /*underline*/) {
         if (text.empty())
             return;
+        preeditCleared_ = false;
         ++sent_.preedits;
         shownPreedit_ = text;
         if (quirks_.erasesOnPreedit && eraseSelection())
@@ -302,6 +303,10 @@ namespace ngosen::test {
     }
 
     void FakeApp::clearPreedit() {
+        preeditCleared_ = true;
+    }
+
+    void FakeApp::dropPreedit() {
         // mutter sends the commit of a turn before its preedit.
         if (quirks_.keepsOnlyCommits && quirks_.keepsLastEditPerTurn && turnPending_) {
             clearsPreeditAtTurnEnd_ = true;
@@ -884,6 +889,8 @@ namespace ngosen::test {
             return {};
         if (quirks_.reportsEmptyText || reportsEmptyOnce_)
             return Surrounding("", 0, 0);
+        if (!quirks_.frozenText.empty())
+            return Surrounding(quirks_.frozenText, quirks_.frozenCursor, quirks_.frozenCursor);
         if (quirks_.keepsOnlyCommits && !text_.empty() && text_.back() == U' ') {
             // WebKitGTK reports a space at the end as a no-break space.
             std::u32string shown = text_;
@@ -1308,7 +1315,7 @@ namespace ngosen::test {
             insert(utf8::decode(*turnCommit_));
         }
         if (std::exchange(clearsPreeditAtTurnEnd_, false))
-            clearPreedit();
+            dropPreedit();
         if (oneTurnEdit)
             cursorPastBy_ = utf8::decode(*turnCommit_).size();
         turnDeleteBytes_.reset();

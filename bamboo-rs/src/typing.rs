@@ -166,13 +166,14 @@ pub struct Guessing {
     /// that only adds or moves marks: mistyped syllables are still fixed as `fixing` allows, with
     /// no marks when their keys typed none (`xem phmi` to `xem phim`) and the fixed word's marks
     /// when they did (`tooi gox phmis` to `tôi gõ phím`), and a word may still go back to its keys
-    /// (`tét` to `test`). Fixing needs a store, which still learns the words typed with marks
+    /// (`tét` to `test`). Fixing syllables needs a store, which still learns the words typed with marks
     /// when its learning is on. With `changes_nothing`, nothing changes either way.
     /// `set_suggesting` and `set_correcting` stay separate switches; the Linux addon offers
     /// suggestions with this off only while typo fixing is on.
     pub adds_marks: bool,
     /// How boldly mistyped syllables are fixed. `Fixing::Off` fixes none and leaves `adds_marks`
-    /// as it is, as the Linux addon's two switches do.
+    /// as it is, as the Linux addon's two switches do. It also decides, with or without a store,
+    /// whether Space may read a key as the tone key beside it (`huowang` to `hướng`).
     pub fixing: Fixing,
 }
 
@@ -661,6 +662,14 @@ impl Typing {
         self.apply_expansions();
     }
 
+    /// The text of a macro key with symbols in it, as `>=` or `g.h`, for the frontend to put in
+    /// place of the keys once it has checked they are still there as typed. `key` is the keys as
+    /// typed; the text comes in the output charset with `$TIME` and `$DATE` filled in, and with
+    /// capitalizing on, in the case typed: `G.H` gives GITHUB, `g.h` GitHub.
+    pub fn symbol_macro_text(&self, key: &str) -> Option<String> {
+        self.engine.symbol_macro_text(key)
+    }
+
     /// Expands the chat abbreviations of `shorthand` here; None stops it, as the Linux addon does
     /// in a terminal.
     pub fn set_shorthand(&mut self, shorthand: Option<&ChatShorthand>) {
@@ -684,7 +693,8 @@ impl Typing {
 
     /// Lets Đoán dấu fix mistyped words here as `Guessing::fixing` allows and, with
     /// `Guessing::adds_marks`, give marks to the words typed without them, with `store`'s table
-    /// and what it learned; None stops both. Only the last word typed changes, when Space,
+    /// and what it learned; None stops both, though not the tone key reading `Guessing::fixing`
+    /// allows without a store. Only the last word typed changes, when Space,
     /// punctuation or Enter follows it, even after its Space; words before it never do, so a typo
     /// only the next word would show stays. Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {

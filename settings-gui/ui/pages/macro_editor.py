@@ -722,7 +722,7 @@ class MacroEditorPage(BaseEditorPage):
             bg_color.setAlpha(60)
             icon = QIcon.fromTheme("dialog-warning")
             tooltip = _(
-                "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
+                "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
             )
 
         for col in range(self.table.columnCount()):
@@ -770,10 +770,11 @@ class MacroEditorPage(BaseEditorPage):
         self.update_button_states()
 
     def on_add(self):
+        # Enter in the text box comes here too, past the checks that disable the button.
+        if not self.btn_add.isEnabled():
+            return
         key = self.input_key.text().strip()
         val = self.input_val.text().strip()
-        if not key or not val:
-            return
 
         self.upsert_row(key, val)
         self.input_key.clear()
@@ -791,7 +792,7 @@ class MacroEditorPage(BaseEditorPage):
             self.input_key.setStyleSheet("color: red;")
             self.input_key.setToolTip(
                 _(
-                    "A macro key is either letters and digits or keyboard symbols such as >=, with no spaces or colons. It cannot begin with # or ;."
+                    "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
                 )
             )
         else:

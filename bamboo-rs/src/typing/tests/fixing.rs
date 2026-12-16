@@ -208,6 +208,17 @@ fn no_search_ahead_where_nothing_is_fixed() {
 }
 
 #[test]
+fn space_types_no_slips_where_nothing_is_fixed() {
+    let guessing = Guessing {
+        adds_marks: true,
+        ..at(Fixing::Off)
+    };
+    for keys in ["em vscode", "em localhost"] {
+        assert_eq!(space_after(keys, guessing, |_| {}).1, 0, "{keys}");
+    }
+}
+
+#[test]
 fn a_search_ahead_gives_the_fix_space_would() {
     let (plain, _) = space_after("xem phmi", Guessing::default(), |_| {});
     assert_ne!(plain, "xem phmi ");

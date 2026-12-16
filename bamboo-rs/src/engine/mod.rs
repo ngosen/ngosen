@@ -1765,6 +1765,9 @@ impl BambooEngine {
                 }
                 if typed {
                     d.set_unreached_near(self.unreached_words_near(letters));
+                }
+                // Only a fix weighs them, and the search types every swap of the keys.
+                if typed && d.fixes() {
                     d.set_unspelled_near(self.unspelled_words_near(letters, &once));
                 }
                 d.committed(&s, &keys, typed, &near, marks);

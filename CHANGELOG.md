@@ -39,6 +39,9 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, từ bản 1.17.0, dù đã tắt Sửa chữ gõ sai, gõ `huowang` rồi bấm Space vẫn ra `hướng` thay vì `huơ ang`
+  như bản 1.16.0. Ở ô mà Ngó Sen xoá được chữ bằng Backspace, Ngó Sen vẫn coi phím cạnh phím dấu thanh là phím dấu
+  bấm trượt và sửa chữ. Nay Ngó Sen chỉ sửa theo cách này khi bật Sửa chữ gõ sai. Chỉ mới thử trên lõi gõ. (#1430)
 - Tắt Đoán dấu nay chỉ tắt việc tự thêm dấu khi gõ. Cứu chữ vẫn gợi ý dấu cho chữ gõ không dấu (`di hoc` →
   `đi học`, bấm Enter để nhận), và công tắc Biết ca dao, tục ngữ và thơ xưa vẫn hiện, miễn là bật Sửa chữ gõ sai
   hoặc Học từ chữ bạn gõ (cả hai bật sẵn). Khi tắt Đoán dấu, ô gợi ý đưa phần còn lại của câu ca dao gõ có dấu.

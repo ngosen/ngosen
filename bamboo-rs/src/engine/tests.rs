@@ -7731,3 +7731,16 @@ fn a_copy_shares_the_guessing_state_until_it_writes() {
     copy.process_key_event(' ' as u32, 0);
     assert!(!shared(&e, &copy), "a word end writes to the copy's own");
 }
+
+#[test]
+fn a_fix_held_back_for_lacking_only_a_tone_offers_no_undo() {
+    let dictionary = real_dictionary();
+    let mut e = engine_on(&dictionary);
+    e.set_adding_marks(false);
+    e.set_fixing(Some(2.0));
+    e.set_whole_run(true);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("vuaw", ' '), ("roi", ' ')]);
+    assert_eq!(field, ["vưa", "roi"]);
+    assert_eq!(e.earlier_fix_shown(), None);
+}

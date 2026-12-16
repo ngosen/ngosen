@@ -1649,6 +1649,23 @@ impl BambooEngine {
         .then_some(composed)
     }
 
+    /// What the keys typed compose, in small letters, when that is a syllable with no tone.
+    fn composed_toneless(&self) -> Option<String> {
+        let keys = self.raw_text();
+        let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let typed = self.typed_alone(letters.chars());
+        let composed = typed.get_processed_str(OutputOptions::LOWER_CASE);
+        // After a digit the engine reads only the last syllable; the whole word must be one.
+        let whole = typed
+            .get_processed_str(OutputOptions::FULL_TEXT)
+            .to_lowercase()
+            == composed;
+        (whole
+            && crate::syllable::is_syllable(&composed)
+            && crate::text::split_tones(&composed).1.is_empty())
+        .then_some(composed)
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
@@ -1738,6 +1755,13 @@ impl BambooEngine {
                     d.not_typed_over(&reopened);
                 }
             }
+            // The keys compose only the last syllable of a commit of several words.
+            let one_word = diacritics::words_of(&s).len() == 1;
+            d.set_typed_toneless(
+                (typed && one_word)
+                    .then(|| self.composed_toneless())
+                    .flatten(),
+            );
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {

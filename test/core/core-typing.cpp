@@ -423,6 +423,15 @@ namespace {
         check(text == "hướng ", "Tone key slip: read in a terminal when asked to", text);
     }
 
+    // Wide fixing leaves a word that only lacks its tone, so a tone key typed after the Space still marks it.
+    void testWideFixingLeavesToneless() {
+        const Field editor = makeField("wayland", true);
+        std::string text   = typeGuessingInApp(editor, ngosen::Mode::Sen, "hieeu rooif ", {.guess = false, .fix = true, .wide = true, .shippedTable = true});
+        check(text == "hiểu rồi ", "Wide fixing: a tone typed after the Space still marks the word", text);
+        text = typeGuessingInApp(editor, ngosen::Mode::Sen, "hieeu rooi ", {.guess = false, .fix = true, .wide = true, .shippedTable = true});
+        check(text == "hieeu rooi ", "Wide fixing: a word that only lacks its tone stays", text);
+    }
+
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
         std::string text    = typeGuessing(reports, "toi go phim ");
@@ -8726,6 +8735,7 @@ int main() {
     testLogHidesPasswords();
     testCapitalizeStartOfText();
     testDiacriticGuess();
+    testWideFixingLeavesToneless();
     testToneKeySlipFollowsFixing();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();

@@ -49,7 +49,7 @@ from core.suggest_apps import SuggestApps
 from core.suggest_apps import toggle_hint as suggest_hint
 from core.teencode_apps import TeencodeApps, toggle_hint
 from i18n import _
-from qtpy.QtCore import QCoreApplication, QEvent, QSize, Qt, QTimer
+from qtpy.QtCore import QCoreApplication, QEvent, QModelIndex, QSize, Qt, QTimer
 from qtpy.QtGui import QColor, QFontDatabase, QIcon, QPalette, QPixmap
 from qtpy.QtWidgets import (
     QWIDGETSIZE_MAX,
@@ -578,12 +578,34 @@ class DynamicSettingsPage(QWidget):
         self._update_wrap_policy()
 
     def eventFilter(self, watched, event):
+        if event.type() == QEvent.KeyPress and self._moves_a_mode(watched, event):
+            return True
         # The list keeps each row's width from when the row was laid out, so a resized window cuts off the key buttons.
         if event.type() == QEvent.Resize:
             for list_widget in self.list_widgets:
                 if list_widget.viewport() is watched:
                     self._fit_mode_rows(list_widget)
         return super().eventFilter(watched, event)
+
+    def _moves_a_mode(self, watched, event):
+        """Alt+Up and Alt+Down move the mode whose checkbox or key button has focus."""
+        mode = watched.property("modeName")
+        steps = {Qt.Key_Up: -1, Qt.Key_Down: 1}
+        if not mode or event.modifiers() != Qt.AltModifier or event.key() not in steps:
+            return False
+        # A key button waiting for a key takes Alt+Up as the key.
+        if isinstance(watched, SingleKeyCaptureWidget) and watched.isChecked():
+            return False
+        for list_widget in self.list_widgets:
+            names = [list_widget.item(i).data(Qt.UserRole) for i in range(list_widget.count())]
+            if mode in names:
+                row = names.index(mode)
+                to = row + steps[event.key()]
+                if 0 <= to < len(names):
+                    # moveRow inserts before the destination, so a step down skips one more row.
+                    list_widget.model().moveRow(QModelIndex(), row, QModelIndex(), to + (to > row))
+                    watched.setFocus(Qt.OtherFocusReason)
+        return True
 
     def _measure_shown_page(self):
         self._update_wrap_policy()
@@ -1288,6 +1310,9 @@ class DynamicSettingsPage(QWidget):
         label_widget.setBuddy(capture_btn)
         capture_btn.textChanged.connect(lambda text, k=key: self.update_config(k, text))
         row_layout.addWidget(capture_btn)
+        for control in (cb, capture_btn):
+            control.setProperty("modeName", mode)
+            control.installEventFilter(self)
 
         wrapper.addLayout(row_layout)
         if mode in HIDDEN_FROM_MENU:

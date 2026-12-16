@@ -47,6 +47,8 @@ class ShortcutsPage:
         self.mode_keys = {}
         self.mode_status = {}
         self.mode_notes = {}
+        self._menu = None
+        self._refocus = None
         if category == SettingsCategory.MODES:
             title, icon = _("Modes"), "view-list-symbolic"
         else:
@@ -217,6 +219,8 @@ class ShortcutsPage:
         return mode_order(self.model.current.get("ModeOrder", ""))
 
     def _fill_modes(self):
+        if self._menu is not None and self._menu.get_parent() is not None:
+            self._menu.unparent()
         self.mode_rows.clear()
         self.mode_checks.clear()
         self.mode_keys.clear()
@@ -256,8 +260,75 @@ class ShortcutsPage:
         target = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
         target.connect("drop", lambda _t, value, _x, _y: self.move(value, name))
         row.add_controller(target)
+        row.keys = Gtk.EventControllerKey()
+        row.keys.connect(
+            "key-pressed", lambda _c, keyval, _code, state: self._on_key(name, keyval, state)
+        )
+        row.add_controller(row.keys)
+        click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
+        click.connect("pressed", lambda *_a: self.row_menu(name).popup())
+        row.add_controller(click)
         self.mode_rows[key] = row
         return row
+
+    def _on_key(self, name, keyval, state):
+        # A key button waiting for a key keeps it in its own capture phase, so it never gets here.
+        if state & Gdk.ModifierType.ALT_MASK and keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
+            self.step(name, -1 if keyval == Gdk.KEY_Up else 1)
+            return True
+        if keyval == Gdk.KEY_Menu or (
+            keyval == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK
+        ):
+            self.row_menu(name).popup()
+            return True
+        return False
+
+    def _group_of(self, name):
+        return [n for n in self.order() if mode_group(n) == mode_group(name)]
+
+    def row_menu(self, name):
+        """Move up and Move down for a mode, the keyboard's way to what a drag does."""
+        if self._menu is None:
+            self._menu = Gtk.Popover()
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            self._menu.up = Gtk.Button(label=_("Move up"), css_classes=["flat"])
+            self._menu.down = Gtk.Button(label=_("Move down"), css_classes=["flat"])
+            self._menu.up.connect("clicked", lambda _b: self._menu_step(-1))
+            self._menu.down.connect("clicked", lambda _b: self._menu_step(1))
+            box.append(self._menu.up)
+            box.append(self._menu.down)
+            self._menu.set_child(box)
+        if self._menu.get_parent() is not None:
+            self._menu.unparent()
+        key = {n: k for k, n in MODE_KEY_TO_INTERNAL_NAME.items()}[name]
+        self._menu.set_parent(self.mode_rows[key])
+        self._menu.mode = name
+        group = self._group_of(name)
+        self._menu.up.set_sensitive(group.index(name) > 0)
+        self._menu.down.set_sensitive(group.index(name) < len(group) - 1)
+        return self._menu
+
+    def _menu_step(self, step):
+        self._menu.popdown()
+        self.step(self._menu.mode, step)
+
+    def step(self, name, step):
+        """Moves a mode one place up or down within its group, keeping the focus on it."""
+        group = self._group_of(name)
+        to = group.index(name) + step
+        if not 0 <= to < len(group):
+            return False
+        key = {n: k for k, n in MODE_KEY_TO_INTERNAL_NAME.items()}[name]
+        root = self.page.get_root()
+        focus = root.get_focus() if root else None
+        visible_key = MODE_SHORTCUT_TO_VISIBILITY[key]
+        if focus is self.mode_checks.get(visible_key):
+            self._refocus = lambda: self.mode_checks[visible_key]
+        elif focus is self.mode_keys.get(key):
+            self._refocus = lambda: self.mode_keys[key]
+        else:
+            self._refocus = lambda: self.mode_rows[key]
+        return self.move(name, group[to])
 
     def move(self, name, onto):
         """Puts mode name where onto is, as a drop does."""
@@ -279,6 +350,9 @@ class ShortcutsPage:
     def _rebuild_modes(self):
         self._fill_modes()
         self.show_conflicts()
+        if self._refocus is not None:
+            self._refocus().grab_focus()
+            self._refocus = None
         return GLib.SOURCE_REMOVE
 
     def show_conflicts(self):

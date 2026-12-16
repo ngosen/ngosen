@@ -12,7 +12,7 @@ from urllib.parse import unquote
 # isort: off
 import window_display
 from chat_sample import ChatEngine
-from core.catalog import MENU_ENTRIES
+from core.catalog import MENU_ENTRIES, MODE_KEY_TO_INTERNAL_NAME
 from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
 
@@ -939,6 +939,42 @@ class GtkShortcutsPageTest(unittest.TestCase):
         w.get_focus().set_active(True)
         w.show_page("modes")
         self.assertFalse(notes["Emoji"].get_visible())
+
+    def press(self, name, keyval):
+        row = self.modes.mode_rows[{v: k for k, v in MODE_KEY_TO_INTERNAL_NAME.items()}[name]]
+        handled = row.keys.emit("key-pressed", keyval, 0, Gdk.ModifierType.ALT_MASK)
+        while GLib.MainContext.default().iteration(False):
+            pass
+        return handled
+
+    def test_alt_arrows_move_a_mode_and_keep_focus(self):
+        self.window.present()
+        self.modes.mode_checks["ShowModeEmoji"].grab_focus()
+        self.assertTrue(self.press("Emoji", Gdk.KEY_Down))
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Emoji,Teencode,Vim,Latex"
+        )
+        self.assertIs(self.window.get_focus(), self.modes.mode_checks["ShowModeEmoji"])
+        self.assertTrue(self.press("Emoji", Gdk.KEY_Up))
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex"
+        )
+
+    def test_alt_down_stops_at_the_end_of_its_group(self):
+        before = self.dbus.values.get("ModeOrder")
+        self.press("Off", Gdk.KEY_Down)
+        self.press("Emoji", Gdk.KEY_Up)
+        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
+
+    def test_the_row_menu_moves_a_mode(self):
+        self.assertFalse(self.modes.row_menu("Latex").down.get_sensitive())
+        self.assertFalse(self.modes.row_menu("Emoji").up.get_sensitive())
+        self.modes.row_menu("Vim").down.emit("clicked")
+        while GLib.MainContext.default().iteration(False):
+            pass
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Latex,Vim"
+        )
 
     def test_show_page_opens_the_shortcuts_tab(self):
         self.window.show_page("keymap")

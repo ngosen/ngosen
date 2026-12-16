@@ -880,12 +880,8 @@ msgid "Failed to load configuration."
 msgstr "Tải cấu hình thất bại."
 
 #: settings-gui/ui/pages/dynamic_settings.py:255
-msgid ""
-"Drag the handle on the left to reorder modes in the menu. Use checkboxes to "
-"toggle visibility, and click the buttons to reassign shortcuts."
-msgstr ""
-"Kéo thả biểu tượng bên trái để sắp xếp thứ tự chế độ trong menu. Đánh dấu để "
-"bật/tắt hiển thị, và nhấn vào các nút để gán lại phím tắt."
+msgid "Drag the handle on the left, or press Alt+Up or Alt+Down, to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
+msgstr "Kéo thả biểu tượng bên trái, hoặc bấm Alt+↑ hay Alt+↓, để sắp xếp thứ tự chế độ trong menu. Đánh dấu để bật/tắt hiển thị, và nhấn vào các nút để gán lại phím tắt."
 
 #: settings-gui/ui/pages/dynamic_settings.py:287
 msgid "No interface settings available yet."
@@ -3725,3 +3721,11 @@ msgstr "Không có trong menu chế độ khi Đoán dấu, Sửa chữ gõ sai 
 #: settings-gui/core/catalog.py
 msgid "Not in the mode menu while Auto Restore Invalid Words is off."
 msgstr "Không có trong menu chế độ khi Tự khôi phục từ gõ sai đang tắt."
+
+#: settings-gui/ui_gtk/shortcuts.py
+msgid "Move up"
+msgstr "Lên trên"
+
+#: settings-gui/ui_gtk/shortcuts.py
+msgid "Move down"
+msgstr "Xuống dưới"

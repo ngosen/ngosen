@@ -9,7 +9,9 @@ from unittest import mock
 
 from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
 from qtpy.QtCore import QEvent, QModelIndex, Qt
+from qtpy.QtTest import QTest
 from qtpy.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QFormLayout,
@@ -250,6 +252,54 @@ class ModesPageTest(unittest.TestCase):
         fake.values["EmojiSuggestions"] = "True"
         page.refresh_status()
         self.assertFalse(page._mode_notes["Emoji"][0].isVisibleTo(page))
+
+    default_order = ["Sen", "Preedit", "Off", "Emoji", "Suggest", "Teencode", "Vim", "Latex"]
+
+    @staticmethod
+    def shown_order(page):
+        return [lw.item(i).data(Qt.UserRole) for lw in page.list_widgets for i in range(lw.count())]
+
+    def keyboard_page(self):
+        fake = FakeDBusHandler()
+        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
+        page.show()
+        page.activateWindow()
+        QApplication.setActiveWindow(page)
+        app.processEvents()
+        self.addCleanup(page.close)
+        return fake, page
+
+    def test_alt_arrows_move_a_mode_and_keep_focus(self):
+        fake, page = self.keyboard_page()
+        shown = page._controls["ShowModeEmoji"]
+        shown.setFocus()
+        QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            fake.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Emoji,Teencode,Vim,Latex"
+        )
+        self.assertIs(QApplication.focusWidget(), shown)
+        key = page._controls["ShortcutEmoji"]
+        key.setFocus()
+        QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
+        QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            fake.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex"
+        )
+        self.assertIs(QApplication.focusWidget(), key)
+
+    def test_alt_down_stops_at_the_end_of_its_group(self):
+        _fake, page = self.keyboard_page()
+        QTest.keyClick(page._controls["ShowModeOff"], Qt.Key_Down, Qt.AltModifier)
+        self.assertEqual(self.shown_order(page), self.default_order)
+
+    def test_alt_down_while_recording_a_key_moves_nothing(self):
+        _fake, page = self.keyboard_page()
+        key = page._controls["ShortcutEmoji"]
+        key.setChecked(True)
+        QTest.keyClick(key, Qt.Key_Down, Qt.AltModifier)
+        self.assertEqual(self.shown_order(page), self.default_order)
 
     def test_a_tall_window_keeps_the_hints_at_their_height(self):
         # A maximized window has room to spare, which went into the hints under the mode list.

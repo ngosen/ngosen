@@ -51,7 +51,7 @@ sudo emerge --ask --noreplace dev-build/cmake kde-frameworks/extra-cmake-modules
     app-i18n/fcitx app-i18n/fcitx-gtk app-i18n/fcitx-qt \
     x11-themes/hicolor-icon-theme dev-python/dbus-python gnome-base/librsvg x11-libs/libxcb
 
-# Cửa sổ chọn bộ gõ, chỉ amd64 có bản ổn định
+# Cửa sổ chọn bộ gõ
 sudo emerge --ask --noreplace app-i18n/fcitx-configtool
 
 # Qt
@@ -61,8 +61,9 @@ sudo emerge --ask --noreplace dev-python/qtpy dev-python/pyqt6 dev-qt/qtsvg:6
 sudo emerge --ask --noreplace dev-python/pygobject gui-libs/libadwaita
 ```
 
-`app-i18n/fcitx` mặc định tắt USE `wayland`. Dùng Wayland thì bật nó, rồi chạy
-`sudo emerge --ask --changed-use app-i18n/fcitx` nếu đã cài fcitx5.
+Dùng Wayland thì `app-i18n/fcitx` cần USE `wayland`. Profile desktop đã bật sẵn; nếu máy bạn tắt nó,
+bật lại trong `package.use` trước khi chạy `emerge`. Ngoài amd64, `fcitx-configtool`, `fcitx-gtk` và
+`fcitx-qt` có thể chỉ có bản testing, cần thêm vào `package.accept_keywords`.
 
 **3. Tải mã và dựng.** Phải cài vào `/usr`, vì fcitx5 tìm bộ gõ ở đó.
 

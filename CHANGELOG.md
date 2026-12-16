@@ -12,6 +12,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, khi bật Sửa chữ gõ sai, Ngó Sen có thể đổi cả chữ bạn gõ đúng khi chat, như `ddm` ra `đem`, `onl` ra
+  `lon`, `miaj` ra `mại`. Lỗi này đã có trước khi sửa rộng thành mặc định ở bản 1.17.1 (#1421). Nay Ngó Sen giữ nguyên
+  chữ chat trong danh sách, kể cả khi bật Đoán dấu, nên ba chữ trên lần lượt ra `đm`, `onl` và `mịa`. Chữ gõ lỗi ngoài
+  danh sách vẫn được sửa, như `xem phmi` ra `xem phim`. Khi bật Bung chữ viết tắt khi chat ở trang Gõ tắt, `nta` vẫn
+  ra `người ta`; khi tắt thì giữ `nta`. Đã thử trên lõi gõ và app giả lập. (#1446)
 - Trước đây, từ bản 1.17.1, Sửa chữ gõ sai mặc định sửa rộng hơn nên vẫn sửa chữ bạn gõ tiếp sau khi bấm Backspace để
   hoàn tác. Chẳng hạn, gõ `truowc`, bấm Space rồi gõ `s`, Ngó Sen dời `s` về chữ trước để ra `trước`. Bấm Backspace
   ngay lúc đó trả `s` về sau Space và khôi phục `truowc`, nhưng gõ tiếp `ddi` lại ra `truowc đi`. Nay gõ như vậy ra

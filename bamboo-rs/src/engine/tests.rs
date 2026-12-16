@@ -2109,7 +2109,7 @@ fn test_space_reads_g_as_ng() {
         ("Nhuwg", "Nhưng ", "Nhưg"),
         ("khoog", "không ", "khôg"),
         ("cuxg", "cũng ", "cũg"),
-        ("ddag", "đang ", "đag"),
+        ("ddoog", "đông ", "đôg"),
         ("ddugs", "đúng ", "đugs"),
         ("nhuwgx", "những ", "nhưgx"),
         ("gieefgs", "giếng ", "giềgs"),
@@ -4332,6 +4332,24 @@ fn a_selection_keeps_what_lies_between_its_words() {
         })
         .collect();
     assert_eq!(kept, [", ", "  ", "! 12 "]);
+}
+
+#[test]
+fn a_selection_leaves_its_chat_words_as_they_are() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/diacritics.timsen");
+    let table = timsen::Table::open(path).unwrap();
+    let dictionary = Arc::new(std::sync::Mutex::new(timsen::Dictionary::new(Arc::new(
+        table,
+    ))));
+    let e = engine_on(&dictionary);
+    let pieces = e.restore_selection("tôi huông rồi").unwrap();
+    let text: String = pieces.iter().map(diacritics::Piece::text).collect();
+    assert_eq!(text, "tôi huông rồi");
+    let huong = pieces.iter().find(|p| p.text() == "huông");
+    assert!(
+        matches!(huong, Some(diacritics::Piece::Word { choices, .. }) if choices.is_empty()),
+        "{huong:?}"
+    );
 }
 
 #[test]
@@ -7730,4 +7748,17 @@ fn a_copy_shares_the_guessing_state_until_it_writes() {
     );
     copy.process_key_event(' ' as u32, 0);
     assert!(!shared(&e, &copy), "a word end writes to the copy's own");
+}
+
+#[test]
+fn a_fix_held_back_for_lacking_only_a_tone_offers_no_undo() {
+    let dictionary = real_dictionary();
+    let mut e = engine_on(&dictionary);
+    e.set_adding_marks(false);
+    e.set_fixing(Some(2.0));
+    e.set_whole_run(true);
+    let mut field = Vec::new();
+    type_into(&mut e, &mut field, &[("vuaw", ' '), ("roi", ' ')]);
+    assert_eq!(field, ["vưa", "roi"]);
+    assert_eq!(e.earlier_fix_shown(), None);
 }

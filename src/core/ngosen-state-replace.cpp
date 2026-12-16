@@ -74,6 +74,12 @@ namespace ngosen {
             }
         }
 
+        // LibreOffice reports a selection in place of the text around it, the cursor at its start. GTK
+        // passes on no anchor, so there it looks like text after a cursor at the start.
+        bool showsSelectionAlone(const ngosen::Surrounding& s) {
+            return s.isValid() && s.cursor() == 0 && !s.text().empty() && (s.anchor() == 0 || s.anchor() == ngosen::utf8::length(s.text()));
+        }
+
         // A selection running on to the end of the text starts at the cursor, as an autocompletion does.
         bool selectsToTheEnd(const ngosen::Surrounding& s) {
             return s.isValid() && s.anchor() > s.cursor() && s.anchor() == ngosen::utf8::length(s.text());
@@ -488,6 +494,8 @@ namespace ngosen {
 
     void TypingState::performReplacement(const std::string& word, const std::string& deletedPart, const std::string& addedPart) {
         NGOSEN_INFO("Perform replacement: " + logged(deletedPart) + " -> " + logged(addedPart)); //NOLINT
+        completion_cleared_ = false;
+        replacement_key_    = live_key_ ? *live_key_ : replayed_key_;
         checkFirstLetters();
         beginReplacement(deletedPart, addedPart);
         recordSendSnapshot(word, deletedPart);
@@ -537,6 +545,43 @@ namespace ngosen {
 
     void TypingState::runDel(const ReplaceRequest& /*request*/) {
         replaceThroughCommittedDel();
+    }
+
+    // Calc's AutoInput selects the rest of a word from its column, and LibreOffice then reports only that
+    // selection, so the word cannot be edited through the text. A Backspace takes the completion alone.
+    bool TypingState::completionClearUsable(const ReplaceRequest& request) {
+        const Field field = host_->field();
+        return !completion_cleared_ && field.surroundingText && !field.sendsNoKeys && !dropsForwardedKeys() && !oldPreBuffer_.empty() && completion_report_.isValid() &&
+            request.copy == completion_report_;
+    }
+
+    // AutoInput shows its completion in the first report after a letter; a selection made with the mouse, or
+    // an older report of the text after the cursor, comes with no letter.
+    bool TypingState::completesLetter(const Surrounding& s) const {
+        return ngosen::reportsSelectionAlone(host_->field()) && showsSelectionAlone(s) && keySinceReport_ && !(s == reportAtKey_) && passedLetter_ &&
+            passedLetter_->key == keyCount_;
+    }
+
+    void TypingState::runCompletionClear(const ReplaceRequest& request) {
+        completion_cleared_ = true;
+        engine_->recorder().add("clear completion", "");
+        NGOSEN_INFO("Take the selected completion away before the edit");
+        forwardTap(ngosen::EditKey::BackSpace);
+        startKeyReportWait(request.deleted, request.added, true);
+        key_report_.key = replacement_key_;
+    }
+
+    void TypingState::keepWordUnderCompletion() {
+        // A Space or a mark ends the word it would have edited, so the next word is typed as usual.
+        if (belongsToRawWord(replacement_key_.sym, replacement_key_.state)) {
+            keepWordRaw("the copy never showed it after the completion went");
+        } else {
+            ResetEngine(bambooEngine_.handle());
+            hasHistory_ = false;
+            oldPreBuffer_.clear();
+        }
+        pending_commit_string_ = host_->keyText(replacement_key_.sym);
+        finishReplacement("completion stayed", false);
     }
 
     // Also logs a change of path, so it runs only once the ways before it were turned down.
@@ -589,11 +634,17 @@ namespace ngosen {
             {"overtype xtest", &TypingState::overtypeXTestUsable, &TypingState::runOvertypeXTest},
             {"overtype", &TypingState::overtypeUsable, &TypingState::runOvertype},
             {"del", &TypingState::delUsable, &TypingState::runDel},
+            {"clear completion", &TypingState::completionClearUsable, &TypingState::runCompletionClear},
             {"surrounding", &TypingState::surroundingUsable, &TypingState::runSurrounding},
             {"forwarded backspaces", &TypingState::forwardedBackspacesUsable, &TypingState::runForwardedBackspaces},
         };
         const ReplaceRequest request{.deleted = deletedPart, .added = addedPart, .copy = host_->surrounding()};
         backspacesForUnseenWord_ = false;
+        // Without the word in the copy, an edit could take letters next to it, or a late Backspace one after it.
+        if (completion_cleared_ && !copyWaitDone()) {
+            keepWordUnderCompletion();
+            return;
+        }
         if (backspaceCheck_) {
             backspace_check_timer_.reset();
             closeBackspaceCheck(true);
@@ -1102,6 +1153,11 @@ namespace ngosen {
         if (!surrounding.isValid() || stillReport_.marked)
             return CopyWait::No;
         const auto deletion = countSurroundingDeletion(textBeforeCursor(surrounding), surr_wait_.prefix, surr_wait_.deleted, earlierWords_);
+        // The word stays out of the copy until the completion is taken away, and must be back in it after.
+        if (completion_cleared_)
+            return deletion.match == SurroundingDeletion::Match::Fresh ? CopyWait::Fits : CopyWait::Yes;
+        if (completion_report_.isValid() && surrounding == completion_report_ && !oldPreBuffer_.empty())
+            return CopyWait::No;
         // The deletion would go ahead of keys and commits the copy does not show yet. Backspaces gain
         // nothing from waiting.
         if (ngosen::appliesDeletionsEarly(host_->field()) && sinceFocus_.seenText && !surroundingUntrusted())

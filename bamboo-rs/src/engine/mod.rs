@@ -1476,14 +1476,17 @@ impl BambooEngine {
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
-        let correction = (key == ' ')
+        // A word begun by a key put back stays as typed, as does a word of chat.
+        let fixes =
+            key == ' ' && !self.starts_with_key_put_back() && !crate::chat_words::holds(old_text);
+        let correction = fixes
             .then(|| {
                 (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
             })
             .flatten()
             .map(|text| (text, Expansion::Correction));
         let slip = || {
-            (key == ' ')
+            fixes
                 .then(|| self.shell_fix(old_text))
                 .flatten()
                 .map(|text| (text, Expansion::Slip))
@@ -1551,7 +1554,11 @@ impl BambooEngine {
                     || self.taken_back.as_deref() == Some(word.as_str())
                         && self.abbreviation_text(&word).is_some())
         };
-        if (has_any_vietnamese_rune(old_text) && self.must_fallback_to_english() && !kept())
+        let chat_word = || crate::chat_words::holds(old_text);
+        if (has_any_vietnamese_rune(old_text)
+            && self.must_fallback_to_english()
+            && !kept()
+            && !chat_word())
             || self.lost_a_letter_of_listed_word(old_text)
         {
             self.preeditor
@@ -1649,6 +1656,23 @@ impl BambooEngine {
         .then_some(composed)
     }
 
+    /// What the keys typed compose, in small letters, when that is a syllable with no tone.
+    fn composed_toneless(&self) -> Option<String> {
+        let keys = self.raw_text();
+        let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
+        let typed = self.typed_alone(letters.chars());
+        let composed = typed.get_processed_str(OutputOptions::LOWER_CASE);
+        // After a digit the engine reads only the last syllable; the whole word must be one.
+        let whole = typed
+            .get_processed_str(OutputOptions::FULL_TEXT)
+            .to_lowercase()
+            == composed;
+        (whole
+            && crate::syllable::is_syllable(&composed)
+            && crate::text::split_tones(&composed).1.is_empty())
+        .then_some(composed)
+    }
+
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
         let typed = !std::mem::take(&mut self.commits_macro);
         let written = std::mem::take(&mut self.commits_abbreviation);
@@ -1656,6 +1680,7 @@ impl BambooEngine {
         let correction = std::mem::take(&mut self.commits_correction);
         let kept = self.taken_back.take();
         let slip_keys = self.raw_text();
+        let put_back = self.starts_with_key_put_back();
         let keys_typed = typed
             && !written
             && !picked
@@ -1738,6 +1763,14 @@ impl BambooEngine {
                     d.not_typed_over(&reopened);
                 }
             }
+            // The keys compose only the last syllable of a commit of several words.
+            let one_word = diacritics::words_of(&s).len() == 1;
+            d.set_typed_toneless(
+                (typed && one_word)
+                    .then(|| self.composed_toneless())
+                    .flatten(),
+            );
+            d.set_leaving_next_typed(typed && !written && !picked && put_back);
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
@@ -2034,6 +2067,7 @@ impl BambooEngine {
 
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
+        self.drop_key_put_back_unless_first(key_val, state);
         if key_val != KEY_BACKSPACE {
             self.erasing = None;
         }
@@ -2450,6 +2484,7 @@ impl BambooEngine {
     /// after a space does.
     pub fn typed_on(&mut self) {
         self.picked_from = None;
+        self.hold_rebuilt_word(None);
         if !self.private_field
             && let Some(d) = self.diacritics_mut()
         {
@@ -2766,6 +2801,7 @@ impl BambooEngine {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
             || self.keep_guard.contains(&shown.to_lowercase())
+            || crate::chat_words::holds(shown)
             || self.kept_spelling(shown)
             || self.has_stretched_tail(kept, shown)
         {
@@ -2829,6 +2865,7 @@ impl BambooEngine {
     /// Takes back text of the last commit to type on, as Backspace right after it does: a
     /// macro's text stays the macro's.
     pub fn reopen_committed(&mut self, text: &str) {
+        let put_back = self.word_put_back(text);
         self.forget_slips();
         let (from_macro, from_abbreviation) =
             (self.last_commit_macro, self.last_commit_abbreviation);
@@ -2857,6 +2894,8 @@ impl BambooEngine {
             }
         }
         self.rebuild_from_text(text);
+        // A word begun by a key put back stays as typed when reopened.
+        self.hold_rebuilt_word(put_back);
         if let Some(d) = self.diacritics_mut() {
             d.reopen_settled();
         }
@@ -2887,6 +2926,8 @@ impl BambooEngine {
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {
+        // Backspace may rebuild a word begun by a key put back.
+        let put_back = self.key_put_back_kept_by(text);
         self.forget_slips();
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
@@ -2911,6 +2952,7 @@ impl BambooEngine {
             self.reopened_word = None;
         }
         self.word_may_start(opens);
+        self.hold_rebuilt_word(put_back);
     }
 
     /// Whether a letter would begin a word: Đoán dấu splits words at digits as well.

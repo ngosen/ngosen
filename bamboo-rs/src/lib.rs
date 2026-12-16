@@ -8,6 +8,7 @@
 // The C interface is for fcitx5 and IBus on Linux; other platforms take the crate as Rust.
 #![cfg_attr(not(unix), allow(dead_code, unused_imports))]
 
+mod chat_words;
 mod convert;
 mod dry;
 mod engine;

@@ -229,6 +229,7 @@ namespace ngosen {
         std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
         uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
+        Surrounding              wordStartReport_;             ///< What the field reported before the preedit word's first key
         std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
         uint64_t                 lastWordAtFocusOutUs_    = 0; ///< lastWordAtUs_ at the same time
@@ -874,7 +875,12 @@ namespace ngosen {
             bool                           pending = false;
             Surrounding                    copy;
         };
-        TailClear tail_clear_;
+        TailClear   tail_clear_;
+        bool        completion_cleared_ = false; ///< a Backspace was sent to take a completion shown as a selection
+        Surrounding completion_report_;          ///< a completion shown as a selection in the first report after a letter
+        KeyEntry    replacement_key_{};          ///< the key that started the replacement under way
+        void        keepWordUnderCompletion();
+        bool        completesLetter(const Surrounding& s) const;
 
         /**
          * @brief Checks if autofill is certain for surrounding text.
@@ -1002,6 +1008,8 @@ namespace ngosen {
         void runOvertype(const ReplaceRequest& request);
         bool delUsable(const ReplaceRequest& request);
         void runDel(const ReplaceRequest& request);
+        bool completionClearUsable(const ReplaceRequest& request);
+        void runCompletionClear(const ReplaceRequest& request);
         bool surroundingUsable(const ReplaceRequest& request);
         void runSurrounding(const ReplaceRequest& request);
         bool forwardedBackspacesUsable(const ReplaceRequest& request);
@@ -1363,6 +1371,7 @@ namespace ngosen {
         static bool holdsOneMore(const LeftField& left, const Surrounding& s, const std::u32string& now);
         // Backspace right after a commit in Preedit: take the word back from the app as preedit.
         bool reopenWordInPreedit(ngosen::KeyPress& keyEvent);
+        void showReopenedWord(const std::string& word);
         bool rebuildable(const std::string& committed) const;
         // Apps erase a combining tone mark either alone or with its letter, so Sen mode types a
         // decomposed word precomposed and decomposes it once the word ends.
@@ -1411,6 +1420,9 @@ namespace ngosen {
         std::string undoSpaceFix(std::string& deletedPart, std::string& addedPart);
         // The word just committed, with what it was before Space fixed it, for a Backspace right after.
         void rememberWord(const std::string& committed, const char* dropped);
+        // GNOME Shell deletes on its copy of the field, which must hold the word before Backspace reopens it.
+        void                           askReportForReopen();
+        std::unique_ptr<ngosen::Timer> reopenAsk_;
         // The word is still open: bring the app's text in line with the new preedit.
         void replaceFromPreedit(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8);
 

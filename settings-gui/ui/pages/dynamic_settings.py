@@ -619,10 +619,10 @@ class DynamicSettingsPage(QWidget):
         self._fields[key] = wrapper
         return wrapper
 
-    def _menu_hint(self, toggle_hint, key):
-        """toggle_hint for the mode menu key and key, from values or else this page's settings."""
+    def _menu_hint(self, toggle_hint, *keys):
+        """toggle_hint for the mode menu key and keys, from values or else this page's settings."""
         return lambda values: toggle_hint(
-            *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", key))
+            *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", *keys))
         )
 
     def _teencode_section(self):
@@ -633,7 +633,8 @@ class DynamicSettingsPage(QWidget):
 
     def _suggest_section(self):
         self._suggest = AppsOnLine(
-            SuggestApps(self.dbus).read, self._menu_hint(suggest_hint, "ShortcutSuggest")
+            SuggestApps(self.dbus).read,
+            self._menu_hint(suggest_hint, "ShortcutSuggest", "LockWordModifier"),
         )
         return self._suggest
 

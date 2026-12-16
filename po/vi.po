@@ -428,6 +428,21 @@ msgstr "Vim mode: bật"
 msgid "Vim mode: off"
 msgstr "Vim mode: tắt"
 
+msgid "Show LaTeX symbols"
+msgstr "Hiển thị Ký hiệu LaTeX"
+
+msgid "Shortcut for LaTeX symbols"
+msgstr "Phím tắt cho Ký hiệu LaTeX"
+
+msgid "LaTeX symbols"
+msgstr "Ký hiệu LaTeX"
+
+msgid "LaTeX symbols: on"
+msgstr "Ký hiệu LaTeX: bật"
+
+msgid "LaTeX symbols: off"
+msgstr "Ký hiệu LaTeX: tắt"
+
 #: src/ngosen-config.h:265
 msgid "Allow Macro in Off Mode"
 msgstr "Cho phép gõ tắt trong chế độ \"Tắt\""

@@ -102,6 +102,7 @@ SETTINGS_MAP = {
             "ShortcutTeencode",
             "ShortcutOff",
             "ShortcutVim",
+            "ShortcutLatex",
         ],
     },
     SettingsCategory.CONVERT: {
@@ -306,6 +307,7 @@ MODE_SHORTCUT_TO_VISIBILITY = {
     "ShortcutTeencode": "ShowModeTeencode",
     "ShortcutOff": "ShowModeOff",
     "ShortcutVim": "ShowModeVim",
+    "ShortcutLatex": "ShowModeLatex",
 }
 
 
@@ -325,6 +327,7 @@ MODE_KEY_TO_INTERNAL_NAME = {
     "ShortcutTeencode": "Teencode",
     "ShortcutOff": "Off",
     "ShortcutVim": "Vim",
+    "ShortcutLatex": "Latex",
 }
 
 MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())

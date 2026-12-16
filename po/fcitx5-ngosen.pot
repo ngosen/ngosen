@@ -375,6 +375,21 @@ msgstr ""
 msgid "Vim mode: off"
 msgstr ""
 
+msgid "Show LaTeX symbols"
+msgstr ""
+
+msgid "Shortcut for LaTeX symbols"
+msgstr ""
+
+msgid "LaTeX symbols"
+msgstr ""
+
+msgid "LaTeX symbols: on"
+msgstr ""
+
+msgid "LaTeX symbols: off"
+msgstr ""
+
 #: src/ngosen-config.h:265
 msgid "Allow Macro in Off Mode"
 msgstr ""

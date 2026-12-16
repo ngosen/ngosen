@@ -422,10 +422,11 @@ namespace fcitx {
         Option<bool>                                                                            showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), true};
         Option<std::string> shortcutTeencode{this, "ShortcutTeencode", _("Shortcut for teencode"), "t"}; Option<bool> showModeOff{this, "ShowModeOff", _("Show OFF"), true};
         Option<std::string> shortcutOff{this, "ShortcutOff", _("Shortcut for OFF"), "e"}; Option<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), true};
-        Option<std::string>                                                                            shortcutVim{this, "ShortcutVim", _("Shortcut for Vim mode"), "v"};
+        Option<std::string> shortcutVim{this, "ShortcutVim", _("Shortcut for Vim mode"), "v"}; Option<bool> showModeLatex{this, "ShowModeLatex", _("Show LaTeX symbols"), true};
+        Option<std::string> shortcutLatex{this, "ShortcutLatex", _("Shortcut for LaTeX symbols"), "l"};
         Option<bool>        enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
 
-        Option<std::string> modeOrder{this, "ModeOrder", _("Mode Order"), "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim"};
+        Option<std::string> modeOrder{this, "ModeOrder", _("Mode Order"), "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex"};
 
         OptionWithAnnotation<std::string, TimeFormatAnnotation> timeFormat{
             this, "TimeFormat", _("Time Format ($TIME in macro)"), ngosen::defaultOptions.timeFormat, {}, {}, TimeFormatAnnotation()};

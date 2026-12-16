@@ -378,6 +378,7 @@ namespace fcitx {
                 teencodeApps_.erase(appName);
                 suggestApps_.erase(appName);
                 vimApps_.erase(appName);
+                latexApps_.erase(appName);
             }
         });
 
@@ -484,6 +485,8 @@ namespace fcitx {
         loadAppRules();
         vimAppsPath_ = configDir + "/ngosen-vim-apps.conf";
         loadVimApps();
+        latexAppsPath_ = configDir + "/ngosen-latex-apps.conf";
+        loadLatexApps();
         webTerminalAppsPath_ = configDir + "/ngosen-web-terminal-apps.conf";
         loadWebTerminalApps();
         emojiAppsPath_ = configDir + "/ngosen-emoji-apps.conf";
@@ -748,6 +751,7 @@ namespace fcitx {
             ShorthandKeepIn(chatShorthand_.handle(), keptShorthandFile().c_str());
         loadAppRules();
         loadVimApps();
+        loadLatexApps();
         loadWebTerminalApps();
         loadEmojiApps();
         loadTeencodeApps();
@@ -1226,6 +1230,7 @@ namespace fcitx {
 
         activeContext_ = ic;
         stateFor(ic)->setVimKeys(vimModeFor(appName));
+        stateFor(ic)->setLatexOn(latexOnFor(appName));
         stateFor(ic)->setEmojiOn(emojiOnFor(appName));
         stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
         stateFor(ic)->setSuggestOn(suggestOnFor(appName));
@@ -1357,6 +1362,8 @@ namespace fcitx {
             toggleTeencode(ic);
         } else if (suggestMenuKey_ != FcitxKey_None && keySym == suggestMenuKey_) {
             toggleSuggest(ic);
+        } else if (latexMenuKey_ != FcitxKey_None && keySym == latexMenuKey_) {
+            toggleLatex(ic);
         } else if (auto it = modeMenuMapping_.find(keySym); it != modeMenuMapping_.end()) {
             NGOSEN_INFO("Selected mode: " + ngosen::ModeI18NAnnotation::toString(it->second));
             pickMenuMode(ic, it->second);
@@ -1558,6 +1565,7 @@ namespace fcitx {
             state->setEngine();
             state->setEmojiOn(emojiOnFor(getProgramName(ic)));
             state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
+            state->setLatexOn(latexOnFor(getProgramName(ic)));
             state->setSuggestOn(suggestOnFor(getProgramName(ic)));
             if (ic->hasFocus()) {
                 // Re-resolve the focused window's rule; setEngine() must not
@@ -1860,6 +1868,33 @@ namespace fcitx {
     void NgoSenEngine::saveVimApps() const {
         std::lock_guard<std::mutex> lock(appRulesMutex_);
         writeAppList(vimAppsPath_, "# Apps where Ngó Sen follows Vim's normal-mode keys, one per line", vimApps_);
+    }
+
+    bool NgoSenEngine::latexOnFor(const std::string& appName) const {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        return listsApp(latexApps_, appName);
+    }
+
+    void NgoSenEngine::loadLatexApps() {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        readAppList(latexAppsPath_, latexApps_);
+    }
+
+    void NgoSenEngine::saveLatexApps() const {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        writeAppList(latexAppsPath_, "# Apps where Ngó Sen turns LaTeX commands into symbols, one per line", latexApps_);
+    }
+
+    // Off by default: \alpha must stay as typed where people write LaTeX itself.
+    void NgoSenEngine::toggleLatex(InputContext* ic) {
+        bool on = false;
+        {
+            std::lock_guard<std::mutex> lock(appRulesMutex_);
+            on = flipApp(latexApps_, currentConfigureApp_);
+        }
+        saveLatexApps();
+        stateFor(ic)->setLatexOn(on);
+        closeModeMenuPanel(ic, true);
     }
 
     void NgoSenEngine::loadWebTerminalApps() {
@@ -2249,7 +2284,8 @@ namespace fcitx {
             // Teencode only changes which words restore to their keys.
             {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, MenuSwitch::Teencode}},
             {"Off", {NgoSenMode::Off, _("OFF"), getShortcut(*config_.shortcutOff), *config_.showModeOff}},
-            {"Vim", {NgoSenMode::Sen, _("Vim mode"), getShortcut(*config_.shortcutVim), *config_.showModeVim, MenuSwitch::Vim}}};
+            {"Vim", {NgoSenMode::Sen, _("Vim mode"), getShortcut(*config_.shortcutVim), *config_.showModeVim, MenuSwitch::Vim}},
+            {"Latex", {NgoSenMode::Sen, _("LaTeX symbols"), getShortcut(*config_.shortcutLatex), *config_.showModeLatex, MenuSwitch::Latex}}};
 
         std::vector<ModeMenuItem> allModes;
         auto                      order = stringutils::split(*config_.modeOrder, ",");
@@ -2289,6 +2325,7 @@ namespace fcitx {
         vimMenuKey_      = FcitxKey_None;
         emojiMenuKey_    = FcitxKey_None;
         teencodeMenuKey_ = FcitxKey_None;
+        latexMenuKey_    = FcitxKey_None;
         suggestMenuKey_  = FcitxKey_None;
 
         // A switch for the app keeps the typing mode; its key flips it.
@@ -2315,6 +2352,10 @@ namespace fcitx {
             }
             if (info.toggles == MenuSwitch::Teencode) {
                 appendSwitch(info, teencodeMenuKey_, teencodeOnFor(currentConfigureApp_) ? _("Teencode: on") : _("Teencode: off"), &NgoSenEngine::toggleTeencode);
+                continue;
+            }
+            if (info.toggles == MenuSwitch::Latex) {
+                appendSwitch(info, latexMenuKey_, latexOnFor(currentConfigureApp_) ? _("LaTeX symbols: on") : _("LaTeX symbols: off"), &NgoSenEngine::toggleLatex);
                 continue;
             }
             if (info.toggles == MenuSwitch::Suggest) {
@@ -2606,6 +2647,7 @@ namespace fcitx {
                 stateFor(ic)->setEmojiOn(emojiOnFor(appName));
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
                 stateFor(ic)->setSuggestOn(suggestOnFor(appName));
+                stateFor(ic)->setLatexOn(latexOnFor(appName));
             }
             applyAppMode(ic, appName);
             return true;

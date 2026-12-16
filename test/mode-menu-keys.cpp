@@ -94,14 +94,15 @@ int main() {
     fcitx::InputContextEvent focus(context.get(), fcitx::EventType::InputContextFocusIn);
     engine.activate(entry, focus);
 
-    // Sen, Preedit, the emoji switch, Off, then the teencode and Vim mode switches (missing from the saved order, so last,
+    // Sen, Preedit, the emoji switch, Off, then the teencode, Vim mode and LaTeX switches (missing from the saved order, so last,
     // in the default order), and "type `".
     press(engine, entry, *context, FcitxKey_grave);
     auto list = menu(*context);
-    check(list && list->totalSize() == 7, "menu opens with seven items", list ? std::to_string(list->totalSize()) : "no menu");
+    check(list && list->totalSize() == 8, "menu opens with eight items", list ? std::to_string(list->totalSize()) : "no menu");
     check(list && label(*list, 2) == "   [w] Emoji suggestions: off", "the emoji switch starts off", list ? label(*list, 2) : "no menu");
     check(list && label(*list, 4) == "   [t] Teencode: off", "the teencode switch starts off", list ? label(*list, 4) : "no menu");
     check(list && label(*list, 5) == "   [v] Vim mode: off", "the Vim mode switch starts off", list ? label(*list, 5) : "no menu");
+    check(list && label(*list, 6) == "   [l] LaTeX symbols: off", "the LaTeX switch starts off", list ? label(*list, 6) : "no menu");
     // gedit has no rule of its own, so it follows the global Preedit.
     check(list && list->globalCursorIndex() == 1, "the app's mode is highlighted", list ? std::to_string(list->globalCursorIndex()) : "no menu");
     press(engine, entry, *context, FcitxKey_Down);
@@ -157,6 +158,29 @@ int main() {
     press(engine, entry, *context, FcitxKey_v);
     check(vimApps().empty(), "v again turns Vim mode off", vimApps());
 
+    // l switches LaTeX symbols for the app and keeps the typing mode; the choice is saved for gedit.
+    const auto latexApps = [] {
+        std::ifstream file(std::filesystem::temp_directory_path() / "fcitx5-ngosen-mode-menu-keys/config/fcitx5/conf/ngosen-latex-apps.conf");
+        std::string   line;
+        std::string   apps;
+        while (std::getline(file, line)) {
+            if (!line.empty() && line[0] != '#')
+                apps += line + ";";
+        }
+        return apps;
+    };
+    press(engine, entry, *context, FcitxKey_grave);
+    press(engine, entry, *context, FcitxKey_l);
+    check(!menu(*context), "l closes the menu", "menu still open");
+    check(realMode.load() == ngosen::Mode::Preedit, "l keeps the typing mode", modeName(realMode.load()));
+    check(latexApps() == "gedit;", "l saves LaTeX symbols for gedit", latexApps());
+    check(context->commits().size() == 1, "l types nothing", std::to_string(context->commits().size()) + " commits");
+    press(engine, entry, *context, FcitxKey_grave);
+    list = menu(*context);
+    check(list && label(*list, 6) == "   [l] LaTeX symbols: on", "the menu shows LaTeX symbols on", list ? label(*list, 6) : "no menu");
+    press(engine, entry, *context, FcitxKey_l);
+    check(latexApps().empty(), "l again turns LaTeX symbols off", latexApps());
+
     // w turns emoji suggestions on for the app and keeps the typing mode.
     const auto emojiApps = [] {
         std::ifstream file(std::filesystem::temp_directory_path() / "fcitx5-ngosen-mode-menu-keys/config/fcitx5/conf/ngosen-emoji-apps.conf");
@@ -185,7 +209,7 @@ int main() {
         engine.setConfig(off);
         press(engine, entry, *context, FcitxKey_grave);
         list = menu(*context);
-        check(list && list->totalSize() == 6, "with emoji off everywhere the switch leaves the menu", list ? std::to_string(list->totalSize()) : "no menu");
+        check(list && list->totalSize() == 7, "with emoji off everywhere the switch leaves the menu", list ? std::to_string(list->totalSize()) : "no menu");
         press(engine, entry, *context, FcitxKey_Escape);
         off.setValueByPath("EmojiSuggestions", "True");
         engine.setConfig(off);
@@ -219,7 +243,7 @@ int main() {
         engine.setConfig(off);
         press(engine, entry, *context, FcitxKey_grave);
         list = menu(*context);
-        check(list && list->totalSize() == 6, "without auto restore the teencode switch leaves the menu", list ? std::to_string(list->totalSize()) : "no menu");
+        check(list && list->totalSize() == 7, "without auto restore the teencode switch leaves the menu", list ? std::to_string(list->totalSize()) : "no menu");
         press(engine, entry, *context, FcitxKey_Escape);
         off.setValueByPath("AutoNonVnRestore", "True");
         engine.setConfig(off);
@@ -242,21 +266,21 @@ int main() {
         engine.setConfig(guess);
         press(engine, entry, *context, FcitxKey_grave);
         list = menu(*context);
-        check(list && list->totalSize() == 8, "with learning alone the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
+        check(list && list->totalSize() == 9, "with learning alone the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
         press(engine, entry, *context, FcitxKey_Escape);
         guess.setValueByPath("LearnDiacritics", "False");
         guess.setValueByPath("FixTypos", "True");
         engine.setConfig(guess);
         press(engine, entry, *context, FcitxKey_grave);
         list = menu(*context);
-        check(list && list->totalSize() == 8, "with fixing alone the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
+        check(list && list->totalSize() == 9, "with fixing alone the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
         press(engine, entry, *context, FcitxKey_Escape);
         guess.setValueByPath("FixTypos", "False");
         guess.setValueByPath("GuessDiacritics", "True");
         engine.setConfig(guess);
         press(engine, entry, *context, FcitxKey_grave);
         list = menu(*context);
-        check(list && list->totalSize() == 8, "with Đoán dấu on the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
+        check(list && list->totalSize() == 9, "with Đoán dấu on the word suggestions switch joins the menu", list ? std::to_string(list->totalSize()) : "no menu");
         check(list && label(*list, 4) == "   [g] Word suggestions: off", "the word suggestions switch starts off", list ? label(*list, 4) : "no menu");
         press(engine, entry, *context, FcitxKey_g);
         check(!menu(*context), "g closes the menu", "menu still open");

@@ -9,9 +9,9 @@ from i18n import _
 
 from core import per_app, sub_tables
 from core.app_list import menu_key
-from core.per_app import EMOJI, LANGUAGE, MODE, SUGGEST, TEENCODE, VIM
+from core.per_app import EMOJI, LANGUAGE, LATEX, MODE, SUGGEST, TEENCODE, VIM
 
-ORDER = (MODE, LANGUAGE, EMOJI, TEENCODE, SUGGEST, VIM)
+ORDER = (MODE, LANGUAGE, EMOJI, TEENCODE, SUGGEST, VIM, LATEX)
 
 
 def _titles():
@@ -22,6 +22,7 @@ def _titles():
         TEENCODE: _("Teencode"),
         SUGGEST: _("Word suggestions"),
         VIM: _("Vim mode"),
+        LATEX: _("LaTeX symbols"),
     }
 
 
@@ -48,8 +49,8 @@ class Item:
         else:
             # The engine matches one way, so each spelling says what it gets.
             self.value = ", ".join(f"{_value_text(table, v)} ({name})" for name, v in shown)
-        # Vim mode lives in a file the engine owns, so the window only shows it.
-        self.removable = table != VIM
+        # Vim mode and LaTeX symbols live in files the engine owns, so the window only shows them.
+        self.removable = table not in (VIM, LATEX)
 
     @property
     def button(self):

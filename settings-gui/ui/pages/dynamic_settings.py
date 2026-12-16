@@ -1299,7 +1299,7 @@ class DynamicSettingsPage(QWidget):
         # Get current order from config
         order_str = self.current_values.get(
             "ModeOrder",
-            "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim",
+            "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex",
         )
         # The addon renames old mode names before it hands the config out.
         order = list(dict.fromkeys(order_str.split(",")))

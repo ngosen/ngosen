@@ -18,6 +18,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Logo của cửa sổ cài đặt (và trong menu ứng dụng) nay giống icon màu trên khay: chữ V gọn, hai đầu ngó ửng hồng nhẹ, thay cho logo chi tiết cũ có vân và rễ. (#1458)
 - Tuỳ chọn **Tự viết hoa đầu câu và đầu dòng** nay bật sẵn khi mới cài Ngó Sen. Ngó Sen viết hoa chữ đầu ô trống, chữ đầu sau Enter và chữ đầu sau dấu `.`, `!` hoặc `?` có dấu cách theo sau. Ai đang dùng Ngó Sen thì vẫn giữ thiết lập cũ (chưa từng bật thì vẫn tắt). Có thể tắt tạm bằng mục **Tự viết hoa** trong menu khay. (#1453)
 
 ### Sửa

@@ -136,6 +136,11 @@ namespace ngosen {
         }
         // The user turned word suggestions on or off for the app (the g key in the mode menu).
         void setSuggestOn(bool on);
+        // The user turned LaTeX symbols on or off for the app (#1445): \alpha and $\alpha$ give α.
+        void setLatexOn(bool on);
+        bool latexOn() const {
+            return latexOn_;
+        }
 
         // The field gained focus and its app rule asks for targetMode. Returns true for a focus
         // bounce: focus left and came back so soon that the word being typed is kept.
@@ -551,6 +556,16 @@ namespace ngosen {
         bool selectedAll_     = false; ///< the last key was Ctrl+A
         bool handleRawWordKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool atRawWordStart() const;
+
+        // LaTeX commands (#1445).
+        bool        latexOn_ = false;
+        std::string latexRun_;               ///< the \command or $\command typed so far; its keys reached the app as typed
+        bool        latexAfterBreak_ = true; ///< the last key ended a word, for fields that do not report their text
+        bool        handleLatexKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool        atLatexStart();
+        void        passLatexKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool        replacesLatex(const std::string& run, bool closingDollar);
+        bool        replaceLatex(ngosen::KeyPress& keyEvent, const std::string& run, const std::string& command, const std::string& tail);
 
         // XIM, IBus and D-Bus clients queue forwarded keys, and XIM may hand one back; without a
         // surrounding text report the commit waits this long for them.

@@ -15,6 +15,7 @@ mod engine;
 mod ffi;
 #[cfg(unix)]
 mod handles;
+mod latex;
 mod learned;
 mod macro_table;
 mod shorthand;

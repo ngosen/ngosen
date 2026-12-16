@@ -94,6 +94,8 @@ namespace ngosen {
                 // A new field starts a word even without a focus-out reset, which a reopened browser never sends.
                 afterWordEnd_    = true;
                 typedSinceFocus_ = false;
+                latexRun_.clear();
+                latexAfterBreak_ = true;
             }
         }
 

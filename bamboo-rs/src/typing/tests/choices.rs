@@ -194,3 +194,26 @@ fn a_key_beside_one_the_touch_did_not_reach_is_offered_not_made() {
     let words: Vec<String> = t.slip_choices().into_iter().map(|(_, new)| new).collect();
     assert!(words.contains(&"được ".to_string()), "{words:?}");
 }
+
+#[test]
+fn a_slip_only_one_word_may_be_is_made() {
+    let dir = TempDir::new("choices-only-one");
+    let store = open(&dir.learned());
+    // chuwie spells no word, and chửi, e typed for the r beside it, is the only word it may be.
+    let (text, choices) = choices_after(&mut choosing(&store), "chuwie ");
+    assert_eq!((text.as_str(), choices.len()), ("chửi ", 0));
+    assert_eq!(field(&mut choosing(&store), "j chuwie "), "j chửi ");
+    // gòi, which people write in chats, is in the spelling list: it is meant, not a slip of giò.
+    assert_eq!(field(&mut choosing(&store), "goif "), "gòi ");
+    // Without choosing, nothing offers words either, so it stays as typed.
+    let mut off = choosing(&store);
+    off.set_slip_choosing(false);
+    assert_eq!(field(&mut off, "chuwie "), "chuwie ");
+    // Backspace takes the word back as typed.
+    let mut t = choosing(&store);
+    let mut text = field(&mut t, "chuwie ");
+    let shown = t.undo_fix().expect("a fix to put back");
+    text.truncate(text.len() - shown.len());
+    type_key(&mut t, &mut text, key_of(' '));
+    assert_eq!(text, "chuwie ", "committed again unchanged, it stays");
+}

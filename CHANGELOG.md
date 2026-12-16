@@ -39,6 +39,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Tắt Đoán dấu nay chỉ tắt việc tự thêm dấu khi gõ. Cứu chữ vẫn gợi ý dấu cho chữ gõ không dấu (`di hoc` →
+  `đi học`, bấm Enter để nhận), và công tắc Biết ca dao, tục ngữ và thơ xưa vẫn hiện, miễn là bật Sửa chữ gõ sai
+  hoặc Học từ chữ bạn gõ (cả hai bật sẵn). Khi tắt Đoán dấu, ô gợi ý đưa phần còn lại của câu ca dao gõ có dấu.
+  Trong terminal, Cứu chữ không gợi ý dấu trừ khi bật Đoán cả trong terminal. (#1420)
 - Trước đây, từ bản 1.17.0, ở ô mà Ngó Sen xoá được chữ bằng Backspace, gõ `bowvow` rồi bấm Space thì ra `bờ` thay vì
   `bơ vơ`, còn `cowmno` ra `cộm` thay vì `cơm no`. Cả hai đều mất hai chữ cái. Bản 1.17.0 bắt đầu coi phím cạnh phím dấu
   thanh (`v` cạnh `f`, `n` cạnh `j`) là phím dấu bấm trượt nếu sửa như vậy ra được một chữ, như `huowang` ra `hướng`.

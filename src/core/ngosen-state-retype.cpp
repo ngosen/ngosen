@@ -95,11 +95,15 @@ namespace ngosen {
         return out;
     }
 
-    // Words with no Telex key in them can still take marks from Đoán dấu. Telex leaves each word
-    // alone, so the result is only offered, never applied at once.
+    // Words with no Telex key in them can still take marks from Đoán dấu's table. Telex leaves
+    // each word alone, so the result is only offered, never applied at once, and needs no
+    // switch that adds marks while typing.
     std::string TypingState::guessMarks(const std::string& typed) {
         const uintptr_t diacritics = engine_->diacritics();
-        if (diacritics == 0 || !engine_->options().guessDiacritics || host_->field().hidesText() || !guessesHere())
+        if (diacritics == 0 || host_->field().hidesText() || !guessesHere())
+            return typed;
+        // Enter would take the offer instead of running the command.
+        if (isCommandLine() && !engine_->options().guessInTerminals)
             return typed;
         CGoObject engine(newBambooEngine());
         setOption(engine.handle());

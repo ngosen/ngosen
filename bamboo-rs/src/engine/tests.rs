@@ -5394,6 +5394,20 @@ fn after_the_first_words_of_a_saying_the_box_offers_the_rest_of_it() {
 }
 
 #[test]
+fn a_saying_typed_with_marks_is_offered_with_adding_marks_off() {
+    let mut e = suggesting_on(&sayings_dictionary(true));
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    let typed = [("mootj", ' '), ("con", ' '), ("saau", ' '), ("lafm", ' ')];
+    type_into(&mut e, &mut field, &typed);
+    assert_eq!(field, ["một", "con", "sâu", "làm"]);
+    assert_eq!(
+        e.suggestions().first().map(String::as_str),
+        Some("rầu nồi canh")
+    );
+}
+
+#[test]
 fn a_saying_is_not_offered_after_words_common_in_prose_but_one_word_on() {
     let dictionary = sayings_dictionary(true);
     let offered = |typed: &[(&str, char)]| {

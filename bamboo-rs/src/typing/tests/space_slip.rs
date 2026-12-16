@@ -165,6 +165,24 @@ fn backspace_right_after_the_key_goes_back_puts_both_back() {
     assert_eq!(text, "truowc sddi ");
 }
 
+#[test]
+fn a_word_started_by_a_key_put_back_stays_under_wide_fixing() {
+    let dir = TempDir::new("slip-undo-now-wide");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "truowc s");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    text.truncate(text.len() - old.len());
+    text += &new;
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+    // The next word is guessed again.
+    type_all(&mut t, &mut text, "phmi ");
+    assert_eq!(text, "truowc sddi phim ");
+}
+
 /// A field whose front end applies a change only with a commit, as the Linux addon until it
 /// moves keys at once.
 fn moving_as_words_end(store: &Store) -> Typing {

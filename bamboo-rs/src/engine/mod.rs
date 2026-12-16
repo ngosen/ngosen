@@ -1740,7 +1740,7 @@ impl BambooEngine {
             }
             if picked {
                 d.committed_as_picked(&s);
-            } else if written || self.shorthand.keeps(word) {
+            } else if written || self.shorthand.keeps(word) || self.space_slip.put_back {
                 d.committed_as_written(&s);
             } else if self.keys_by_context
                 && typed

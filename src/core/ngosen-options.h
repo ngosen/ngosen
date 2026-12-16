@@ -76,9 +76,9 @@ namespace ngosen {
         bool                       englishEmojiKeywords           = true;
         bool                       emojiReplacesWord              = false;
         bool                       emojiAtSentenceEnd             = false;
-        bool                       emojiBuiltinWords              = true; // the keywords Ngó Sen ships, beside the user's own
-        int                        emojiShown                     = 5;
-        EmojiPickKeys              emojiPickKeys                  = EmojiPickKeys::SemicolonThenTab;
+        bool                       emojiBuiltinWords              = true;                            // the keywords Ngó Sen ships, beside the user's own
+        int                        emojiShown                     = 5;                               // users get no choice, tests pin one
+        EmojiPickKeys              emojiPickKeys                  = EmojiPickKeys::SemicolonThenTab; // users get no choice, tests pin one
         std::vector<EmojiWordEdit> emojiWordEdits;
 
         // The conversion hotkey: charsets as named by GetCharsetNames, and ConvertText's letter case.

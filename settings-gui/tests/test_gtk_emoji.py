@@ -202,23 +202,20 @@ class GtkEmojiPageTest(unittest.TestCase):
 
     def test_the_example_follows_the_settings(self):
         self.assertTrue(self.page.example.get_visible())
-        texts = lambda: [p.get_text() for p in self.page.picked]  # noqa: E731
-        self.assertEqual(texts(), ["Hôm nay cười 🤣"] * 2)
+        texts = lambda: self.page.picked.get_text()  # noqa: E731
+        self.assertEqual(texts(), "Hôm nay cười 🤣")
         placement = self.page.rows["EmojiPlacement"]
         placement.set_selected(placement.values.index("Instead of the word"))
-        self.assertEqual(texts(), ["Hôm nay 🤣"] * 2)
+        self.assertEqual(texts(), "Hôm nay 🤣")
         self.page.rows["EmojiSuggestions"].set_active(False)
         self.assertFalse(self.page.example.get_visible())
 
     def test_the_example_shows_the_steps_of_the_offer_timing(self):
         timing = self.page.rows["EmojiOfferAt"]
-        keys = self.page.rows["EmojiPickKeys"]
-        for numbered in (False, True):
-            keys.set_selected(numbered * (len(keys.values) - 1))
-            for value, sentence in (("At the end of a sentence", True), ("After each word", False)):
-                timing.set_selected(timing.values.index(value))
-                shown = [k for k, steps in self.page.steps.items() if steps.get_visible()]
-                self.assertEqual(shown, [(sentence, numbered)], value)
+        for value, sentence in (("At the end of a sentence", True), ("After each word", False)):
+            timing.set_selected(timing.values.index(value))
+            shown = [k for k, steps in self.page.steps.items() if steps.get_visible()]
+            self.assertEqual(shown, [sentence], value)
 
     def test_a_new_install_starts_with_every_word_off(self):
         page = self.open(FakeDBusHandler(sub_configs=ON_APPS)).emoji

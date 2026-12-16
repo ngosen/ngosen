@@ -10,8 +10,8 @@ from unittest import mock
 from support import FakeDBusHandler, app
 from qtpy.QtCore import QCoreApplication, QEvent
 from qtpy.QtWidgets import QLabel
-from ui.components import KeyCap
 from ui.main_window import NgoSenSettingsWindow
+from ui.components import KeyCap
 from ui.pages.emoji_page import EmojiPage
 
 from core.emoji_table import EMOJI, GROUPS
@@ -21,8 +21,6 @@ from core.emoji_table import EMOJI, GROUPS
 SETTINGS = (
     "EmojiSuggestions",
     "EmojiOfferAt",
-    "EmojiPickKeys",
-    "EmojiShown",
     "EmojiPlacement",
     "EmojiBuiltinWords",
     "YahooEmoticons",
@@ -127,29 +125,14 @@ class EmojiPageTest(unittest.TestCase):
         self.assertFalse(any(c.isChecked() for c in row.chips))
         self.assertFalse(self.saved_words())
 
-    def test_the_example_shows_the_keys_picked(self):
-        page = self.open(FakeDBusHandler({"EmojiOfferAt": "After each word"}))
-        self.assertTrue(page._steps[(False, False)].isVisibleTo(page))
-        page = self.open(
-            FakeDBusHandler(
-                {
-                    "EmojiOfferAt": "After each word",
-                    "EmojiPickKeys": "Tab numbers them, then a digit",
-                }
-            )
-        )
-        self.assertTrue(page._steps[(False, True)].isVisibleTo(page))
-        self.assertFalse(page._steps[(False, False)].isVisibleTo(page))
-
-    def test_the_example_teaches_the_keys_chosen(self):
-        for value, offer, key in (
-            ("; the first, Tab the second", "; 😂  Tab 🤣  1. 😄", "Tab"),
-            ("Tab the first, ; the second", "Tab 😂  ; 🤣  1. 😄", ";"),
-            ("; the first", "; 😂  1. 🤣  2. 😄", "1"),
-        ):
-            page = self.open(FakeDBusHandler({"EmojiPickKeys": value}))
-            self.assertEqual(page._offer_pills[0].text(), offer, value)
-            self.assertEqual(page._pick_keys[0].findChild(KeyCap).text(), key, value)
+    def test_the_example_shows_the_keys_that_pick(self):
+        page = self.open()
+        steps = page._steps[False]
+        texts = [label.text() for label in steps.findChildren(QLabel)]
+        self.assertIn("; 😂  Tab 🤣  1. 😄", texts)
+        # The key it tells you to press is the one that picks the emoji it then shows.
+        self.assertEqual([key.text() for key in steps.findChildren(KeyCap)], ["Tab"])
+        self.assertIn("cười 🤣", texts)
 
     def test_the_page_opens_by_name_after_macros(self):
         self.assertIsInstance(self.open(), EmojiPage)
@@ -159,8 +142,8 @@ class EmojiPageTest(unittest.TestCase):
     def test_the_example_shows_the_steps_of_the_offer_timing(self):
         for value, sentence in (("At the end of a sentence", True), ("After each word", False)):
             page = self.open(FakeDBusHandler({"EmojiOfferAt": value}))
-            self.assertEqual(page._steps[(True, False)].isVisible(), sentence, value)
-            self.assertEqual(page._steps[(False, False)].isVisible(), not sentence, value)
+            self.assertEqual(page._steps[True].isVisible(), sentence, value)
+            self.assertEqual(page._steps[False].isVisible(), not sentence, value)
 
     def test_clicking_a_word_saves_it_off(self):
         self.open()

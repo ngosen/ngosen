@@ -7,8 +7,7 @@ import os
 from bisect import bisect_left, bisect_right
 from itertools import accumulate
 
-from core.catalog import EMOJI_TAB_NUMBERS as TAB_NUMBERS
-from core.catalog import SettingsCategory, emoji_pick_example
+from core.catalog import SettingsCategory, emoji_offer_example
 from core.emoji_table import GROUPS
 from core.emoji_words import (
     EmojiWords,
@@ -564,14 +563,8 @@ class EmojiPage(DynamicSettingsPage):
             on = str(self.model.value_of("EmojiSuggestions")).lower() == "true"
             self._show_row(self._example, on)
             sentence = self.model.value_of("EmojiOfferAt") == "At the end of a sentence"
-            numbered = self.model.value_of("EmojiPickKeys") == TAB_NUMBERS
-            for (at_end, listed), steps in self._steps.items():
-                steps.setVisible(at_end == sentence and listed == numbered)
-            offer, key = emoji_pick_example(self.model.value_of("EmojiPickKeys"), EXAMPLE_EMOJI)
-            for label in self._offer_pills:
-                label.setText(offer)
-            for pill in self._pick_keys:
-                pill.findChild(KeyCap).setText(key)
+            for at_end, steps in self._steps.items():
+                steps.setVisible(at_end == sentence)
         english = str(self.model.value_of("EnglishEmojiKeywords")).lower() == "true"
         builtin = str(self.model.value_of("EmojiBuiltinWords")).lower() != "false"
         if (english, builtin) != (self.words.english, self.words.builtin):
@@ -585,16 +578,10 @@ class EmojiPage(DynamicSettingsPage):
         layout = QVBoxLayout(example)
         layout.setContentsMargins(0, 0, 0, 0)
         self._steps = {}
-        self._offer_pills = []
-        self._pick_keys = []
+        offer = emoji_offer_example(EXAMPLE_EMOJI)
         for at_end, typed in ((False, "cười"), (True, "cười.")):
-            self._offer_pills.append(_pill(""))
-            self._pick_keys.append(_key_pill("Tab"))
-            self._steps[(at_end, False)] = _steps(
-                [_pill(typed), self._offer_pills[-1], self._pick_keys[-1], _pill(typed + " 🤣")]
-            )
-            self._steps[(at_end, True)] = _steps(
-                [_pill(typed), _pill("Tab: 😂 …"), _keys_pill("Tab"), _pill(typed + " 🤣")]
+            self._steps[at_end] = _steps(
+                [_pill(typed), _pill(offer), _key_pill("Tab"), _pill(typed + " 🤣")]
             )
         for steps in self._steps.values():
             layout.addWidget(steps)
@@ -890,19 +877,6 @@ def _key_pill(key):
     layout = QHBoxLayout(pill)
     layout.setContentsMargins(6, 2, 6, 2)
     layout.addWidget(KeyCap(key))
-    return pill
-
-
-def _keys_pill(key=None):
-    pill = _step_frame(QFrame())
-    layout = QHBoxLayout(pill)
-    layout.setContentsMargins(6, 2, 8, 2)
-    layout.setSpacing(6)
-    if key:
-        layout.addWidget(KeyCap(key))
-    choices = QLabel("1😂 2🤣 3😄 4😆 5😁")
-    choices.searchable = False
-    layout.addWidget(choices)
     return pill
 
 

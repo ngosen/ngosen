@@ -2085,8 +2085,8 @@ msgid "Emoji at the end of a sentence"
 msgstr "Gợi ý emoji ở cuối câu"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Emoji now wait for the end of a sentence: type . ! ? or pause, then press Tab and a number to pick one. On GNOME without the Input Method Panel extension they show right in the field. English words such as cat or thumbs up count too, and the Emoji page can export and import your words."
-msgstr "Emoji nay chờ tới cuối câu: gõ . ! ? hoặc dừng tay, rồi bấm Tab và bấm số để chọn. Trên GNOME không có extension Input Method Panel, gợi ý hiện ngay trong ô. Từ tiếng Anh như cat hay thumbs up cũng có emoji, và trang Emoji xuất, nhập được từ gợi ý của bạn."
+msgid "Emoji now wait for the end of a sentence: type . ! ? or pause, then press the key shown beside one. On GNOME without the Input Method Panel extension they show right in the field. English words such as cat or thumbs up count too, and the Emoji page can export and import your words."
+msgstr "Emoji nay chờ tới cuối câu: gõ . ! ? hoặc dừng tay, rồi bấm phím ghi cạnh emoji muốn chọn. Trên GNOME không có extension Input Method Panel, gợi ý hiện ngay trong ô. Từ tiếng Anh như cat hay thumbs up cũng có emoji, và trang Emoji xuất, nhập được từ gợi ý của bạn."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Drawn-out letters"
@@ -2117,8 +2117,8 @@ msgid "Emoji while typing"
 msgstr "Gợi ý emoji khi gõ"
 
 #: settings-gui/core/whats_new_content.py
-msgid "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press Tab to number them, then 1 to 5 to pick one; Tab, Space or Enter takes the first. The Emoji page lists every emoji with its words, which you can change."
-msgstr "Gõ xong một từ như cười, con mèo hay haha là emoji hiện cạnh con trỏ. Bấm Tab để đánh số, rồi bấm 1 đến 5 để chọn; Tab, Space hoặc Enter lấy emoji đầu. Trang Emoji liệt kê mọi emoji kèm từ gợi ý, và bạn đổi được các từ đó."
+msgid "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press the key shown beside one to pick it. The Emoji page lists every emoji with its words, which you can change."
+msgstr "Gõ xong một từ như cười, con mèo hay haha là emoji hiện cạnh con trỏ. Bấm phím ghi cạnh emoji muốn chọn. Trang Emoji liệt kê mọi emoji kèm từ gợi ý, và bạn đổi được các từ đó."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Check my machine opens by itself"
@@ -2165,8 +2165,8 @@ msgid "Emoji in the apps you choose"
 msgstr "Emoji trong app bạn chọn"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. Press Tab to number the emoji, then a number to pick one; before Tab, numbers type as usual. Left alone for 4 seconds, the list hides."
-msgstr "Gợi ý emoji mặc định tắt, muốn bật cho app nào thì bấm ` rồi w trong app đó. Bấm Tab để đánh số emoji, rồi bấm số để chọn; trước khi bấm Tab, phím số gõ như thường. Không thao tác trong 4 giây thì danh sách ẩn đi."
+msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. ; picks the first emoji, Tab the second and a number the rest. Left alone for 4 seconds, the list hides."
+msgstr "Gợi ý emoji mặc định tắt, muốn bật cho app nào thì bấm ` rồi w trong app đó. ; chọn emoji đầu, Tab chọn emoji thứ hai, phím số chọn các emoji sau. Không thao tác trong 4 giây thì danh sách ẩn đi."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Import and export macros"
@@ -2816,14 +2816,6 @@ msgstr "Không có emoji nào khớp"
 msgid "1. Type a word"
 msgstr "1. Gõ một từ"
 
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "2. Press Tab"
-msgstr "2. Bấm Tab"
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "3. Press 2"
-msgstr "3. Bấm 2"
-
 #: settings-gui/ui_gtk/emoji.py
 msgid "1. End a sentence"
 msgstr "1. Kết thúc câu"
@@ -3296,42 +3288,6 @@ msgstr "Chữ được thay"
 #: src/ngosen-config.h
 msgid "Built-in keywords"
 msgstr "Từ khoá có sẵn"
-
-#: src/ngosen-config.h
-msgid "Keys to pick an emoji"
-msgstr "Phím chọn emoji"
-
-#: src/ngosen-config.h
-msgid "Most emoji shown"
-msgstr "Số emoji hiện ra"
-
-#: src/ngosen-config.h
-msgid "; the first, Tab the second"
-msgstr "; chọn emoji đầu, Tab emoji thứ hai"
-
-#: src/ngosen-config.h
-msgid "Tab the first, ; the second"
-msgstr "Tab chọn emoji đầu, ; emoji thứ hai"
-
-#: src/ngosen-config.h
-msgid "; the first"
-msgstr "Chỉ ; (chọn emoji đầu)"
-
-#: src/ngosen-config.h
-msgid "Tab the first"
-msgstr "Chỉ Tab (chọn emoji đầu)"
-
-#: src/ngosen-config.h
-msgid "Tab numbers them, then a digit"
-msgstr "Tab mở danh sách, rồi bấm số"
-
-#: settings-gui/core/catalog.py
-msgid "Each emoji shows its key; the ones after those take 1, 2, 3. With one emoji, ; and Tab both pick it. Tab numbers them: Tab, then a digit, as with VNI, whose digits add marks."
-msgstr "Mỗi emoji hiện kèm phím của nó; các emoji sau đó chọn bằng 1, 2, 3. Chỉ có một emoji thì ; hay Tab đều chọn nó. Tab mở danh sách: bấm Tab rồi bấm số, hợp với VNI vì VNI dùng số để bỏ dấu."
-
-#: settings-gui/core/catalog.py
-msgid "A keyword has at most 5 emoji."
-msgstr "Mỗi từ khoá có tối đa 5 emoji."
 
 #: settings-gui/core/catalog.py
 msgid "Off: only the words you turn on below offer emoji. Click a word to turn it on, or Turn all on for every word of that emoji."

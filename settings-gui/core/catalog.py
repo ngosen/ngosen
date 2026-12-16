@@ -86,8 +86,6 @@ SETTINGS_MAP = {
         EMOJI_GROUP: [
             "EmojiSuggestions",
             "EmojiOfferAt",
-            "EmojiPickKeys",
-            "EmojiShown",
             "EmojiPlacement",
             "EmojiBuiltinWords",
             "YahooEmoticons",
@@ -182,11 +180,6 @@ HINTS = {
         " right after to take it back. Esc keeps the word. haha and :) are replaced. Only where the"
         " hint is known to show."
     ),
-    "EmojiPickKeys": N_(
-        "Each emoji shows its key; the ones after those take 1, 2, 3. With one emoji, ; and Tab"
-        " both pick it. Tab numbers them: Tab, then a digit, as with VNI, whose digits add marks."
-    ),
-    "EmojiShown": N_("A keyword has at most 5 emoji."),
     "EmojiBuiltinWords": N_(
         "Off: only the words you turn on below offer emoji. Click a word to turn it on, or Turn all"
         " on for every word of that emoji."
@@ -355,8 +348,6 @@ DEPENDS = {
     "TimeFormat": ("EnableMacro", "True"),
     "YahooEmoticons": ("EmojiBuiltinWords", "True"),
     "EmojiBuiltinWords": ("EmojiSuggestions", "True"),
-    "EmojiPickKeys": ("EmojiSuggestions", "True"),
-    "EmojiShown": ("EmojiSuggestions", "True"),
     "EmojiPlacement": ("EmojiSuggestions", "True"),
     "EmojiOfferAt": ("EmojiSuggestions", "True"),
     "EnglishEmojiKeywords": ("EmojiBuiltinWords", "True"),
@@ -379,21 +370,11 @@ TRAY_LETTERS = {
     "vi / en": ("fcitx-ngosen-text-vi", "fcitx-ngosen-text-en"),
 }
 
-# The EmojiPickKeys value where Tab numbers the list and a digit picks.
-EMOJI_TAB_NUMBERS = "Tab numbers them, then a digit"
-_EMOJI_KEYS = {
-    "; the first, Tab the second": (";", "Tab"),
-    "Tab the first, ; the second": ("Tab", ";"),
-    "; the first": (";",),
-    "Tab the first": ("Tab",),
-}
 
-
-def emoji_pick_example(value, emoji):
-    """The offer as it shows with the keys chosen, and the key that then picks the second emoji."""
-    keys = _EMOJI_KEYS.get(value, _EMOJI_KEYS["; the first, Tab the second"])
-    labels = [*keys, *(f"{i}." for i in range(1, len(emoji) - len(keys) + 1))]
-    return "  ".join(f"{k} {e}" for k, e in zip(labels, emoji)), labels[1].rstrip(".")
+def emoji_offer_example(emoji):
+    """The offer as it shows next to the cursor: ; and Tab pick the first two, digits the rest."""
+    labels = [";", "Tab", *(f"{i}." for i in range(1, len(emoji) - 1))]
+    return "  ".join(f"{k} {e}" for k, e in zip(labels, emoji))
 
 
 TRAY_IMAGE_KEYS = {"TrayImageVietnamese": "vi", "TrayImageEnglish": "en"}

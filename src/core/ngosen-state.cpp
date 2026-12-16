@@ -97,11 +97,13 @@ namespace ngosen {
             EngineSetDiacritics(bambooEngine_.handle(), wanted);
             diacritics_ = wanted;
         }
+        const ngosen::Options& o = engine_->options();
+        // The margin a fix must win by: 4, 3 or 2 from cautious to strong. Set without a store too, as
+        // the engine fixes some typos alone.
+        const bool fixes = o.fixTypos && mode() != ngosen::Mode::Off && guessesHere();
+        EngineSetFixing(bambooEngine_.handle(), fixes ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         if (diacritics_ == 0)
             return;
-        const ngosen::Options& o = engine_->options();
-        // The margin a fix must win by: 4, 3 or 2 from cautious to strong.
-        EngineSetFixing(bambooEngine_.handle(), o.fixTypos ? static_cast<uint8_t>(4 - std::clamp(o.guessFixStrength, 0, 2)) : 0);
         EngineSetWideFixing(bambooEngine_.handle(), o.wideFixing ? 1 : 0);
         EngineSetAddingMarks(bambooEngine_.handle(), o.guessDiacritics ? 1 : 0);
         EngineSetChangesNothing(bambooEngine_.handle(), o.usesDiacritics() ? 0 : 1);

@@ -430,6 +430,8 @@ pub struct BambooEngine {
     retyping_kept: bool,
     /// Set for the next key only, where Backspace can bring the dropped keys back.
     pub(crate) drop_kept_tail: bool,
+    /// Whether typos are fixed, as set, for when no Đoán dấu store is attached yet.
+    fixing_typos: bool,
     pub(crate) space_slip: space_slip::SpaceSlip,
     /// For each key of the word, the other keys its touch may have meant, each with how likely it
     /// is against the key taken; None for a key typed without a touch.
@@ -594,6 +596,7 @@ impl BambooEngine {
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
+            fixing_typos: true,
             space_slip: space_slip::SpaceSlip::default(),
             taps: Vec::new(),
             slips_ahead: AheadSlot::default(),
@@ -2435,6 +2438,7 @@ impl BambooEngine {
     /// from now, or None for no fixing. A smaller margin fixes more typos and changes more right
     /// words.
     pub fn set_fixing(&mut self, margin: Option<f64>) {
+        self.fixing_typos = margin.is_some();
         if let Some(d) = self.diacritics_mut() {
             d.set_fixing(margin);
         }
@@ -2493,6 +2497,7 @@ impl BambooEngine {
     /// How Đoán dấu guesses; see [`crate::typing::Guessing`].
     pub fn set_guessing(&mut self, guessing: crate::typing::Guessing) {
         self.set_adding_marks(guessing.adds_marks);
+        self.fixing_typos = guessing.fixing.margin().is_some() && !guessing.changes_nothing;
         if let Some(d) = self.diacritics_mut() {
             d.set_plain_meant(guessing.plain_words_meant);
             d.set_first_marked(guessing.first_word_marked);
@@ -2750,6 +2755,11 @@ impl BambooEngine {
     /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
     /// (`côngty`), else the word without them. A digit stays unless the input method uses it
     /// (VNI): in Telex it is rarely typed by mistake.
+    /// Whether typos are fixed here: as the Đoán dấu store says, or as set until one is attached.
+    fn fixes_typos(&self) -> bool {
+        (self.diacritics.as_ref()).map_or(self.fixing_typos, |d| d.fixes())
+    }
+
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
@@ -2765,8 +2775,10 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
-        if let Some(word) =
-            self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
+        // Reading a key as the one beside it is a typo fix: none while fixing is off.
+        if self.fixes_typos()
+            && let Some(word) =
+                self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
         {
             return Some(word);
         }

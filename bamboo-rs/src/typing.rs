@@ -166,13 +166,14 @@ pub struct Guessing {
     /// that only adds or moves marks: mistyped syllables are still fixed as `fixing` allows, with
     /// no marks when their keys typed none (`xem phmi` to `xem phim`) and the fixed word's marks
     /// when they did (`tooi gox phmis` to `tôi gõ phím`), and a word may still go back to its keys
-    /// (`tét` to `test`). Fixing needs a store, which still learns the words typed with marks
+    /// (`tét` to `test`). Fixing syllables needs a store, which still learns the words typed with marks
     /// when its learning is on. With `changes_nothing`, nothing changes either way.
     /// `set_suggesting` and `set_correcting` stay separate switches; the Linux addon offers
     /// suggestions with this off only while typo fixing is on.
     pub adds_marks: bool,
     /// How boldly mistyped syllables are fixed. `Fixing::Off` fixes none and leaves `adds_marks`
-    /// as it is, as the Linux addon's two switches do.
+    /// as it is, as the Linux addon's two switches do. It also decides, with or without a store,
+    /// whether Space may read a key as the tone key beside it (`huowang` to `hướng`).
     pub fixing: Fixing,
 }
 
@@ -692,7 +693,8 @@ impl Typing {
 
     /// Lets Đoán dấu fix mistyped words here as `Guessing::fixing` allows and, with
     /// `Guessing::adds_marks`, give marks to the words typed without them, with `store`'s table
-    /// and what it learned; None stops both. Only the last word typed changes, when Space,
+    /// and what it learned; None stops both, though not the tone key reading `Guessing::fixing`
+    /// allows without a store. Only the last word typed changes, when Space,
     /// punctuation or Enter follows it, even after its Space; words before it never do, so a typo
     /// only the next word would show stays. Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {

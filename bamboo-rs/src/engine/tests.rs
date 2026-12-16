@@ -1981,7 +1981,7 @@ fn test_a_touch_that_makes_the_whole_word_comes_before_splitting_it() {
 
 #[test]
 fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting_it() {
-    let mut e = engine_keeping_words("Telex", &["axit"]);
+    let mut e = fixing_keeping_words(&["axit"]);
     // `a` beside `s`: hướng was meant, not huơ then ang.
     assert_eq!(commit_dropping(&mut e, "huowang").0, "hướng ");
     // A touch in the middle of a, naming no other key, leaves the rows' guess.
@@ -2001,7 +2001,7 @@ fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting
 
 #[test]
 fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
-    let mut e = engine_keeping_words("Telex", &["axit"]);
+    let mut e = fixing_keeping_words(&["axit"]);
     // v beside f and n beside j: in bowfow and cowmjo a later o turns ơ into ô, so bờ and cộm
     // would drop keys.
     assert_eq!(commit_dropping(&mut e, "bowvow").0, "bơ vơ ");
@@ -2022,6 +2022,25 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     assert_eq!(commit_tapping(&mut e, "toofing", ('i', b'o', 0.5)), "tồi ");
     // z touched for a would take the grave of mè off.
     assert_eq!(commit_tapping(&mut e, "mefan", ('a', b'z', 0.5)), "mè an ");
+}
+
+/// A Telex engine whose Đoán dấu fixes typos, as by default, with `guard` kept as typed.
+fn fixing_keeping_words(guard: &[&str]) -> BambooEngine {
+    let mut e = engine_keeping_words("Telex", guard);
+    e.set_diacritics(shared_dictionary(), learning_on());
+    e
+}
+
+#[test]
+fn test_a_key_beside_a_tone_key_is_not_read_as_it_while_fixing_is_off() {
+    let mut e = fixing_keeping_words(&["axit"]);
+    e.set_fixing(None);
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "huơ ang ");
+    // Before the store is attached, as set.
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "hướng ");
+    e.set_fixing(None);
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "huơ ang ");
 }
 
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {

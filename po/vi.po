@@ -2147,8 +2147,8 @@ msgid "Đoán dấu adds marks to words typed without them and learns from what 
 msgstr "Đoán dấu thêm dấu cho chữ gõ không dấu và học từ chữ bạn gõ. Đoán dấu được tắt sẵn, vì nó đổi cả chữ bạn cố ý gõ không dấu; bật ở trang Đoán chữ. Sửa chữ gõ trượt phím, như xem phmi ra xem phim, được bật sẵn và có công tắc riêng ở đó. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ."
 
 #: settings-gui/core/whats_new_content.py
-msgid "With Đoán dấu or Fix mistyped words on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
-msgstr "Khi bật Đoán dấu hoặc Sửa chữ gõ sai, bấm ` rồi g trong một app để thấy tối đa năm gợi ý cho chữ đang gõ, và chữ hay đi sau ngay khi gõ dấu cách. ; lấy chữ đầu, Tab lấy chữ thứ hai. Bật Biết ca dao, tục ngữ và thơ xưa thì gõ xong bốn chữ của một câu là khung đưa phần còn lại."
+msgid "With Đoán dấu, Fix mistyped words or Learning on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
+msgstr "Khi bật Đoán dấu, Sửa chữ gõ sai hoặc Học từ chữ bạn gõ, bấm ` rồi g trong một app để thấy tối đa năm gợi ý cho chữ đang gõ, và chữ hay đi sau ngay khi gõ dấu cách. ; lấy chữ đầu, Tab lấy chữ thứ hai. Bật Biết ca dao, tục ngữ và thơ xưa thì gõ xong bốn chữ của một câu là khung đưa phần còn lại."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros on the Macros page, where you can turn each one off."
@@ -2816,8 +2816,8 @@ msgid "Set a mode menu key and a word suggestions key on the Keys page to turn w
 msgstr "Đặt phím mở menu chế độ và phím Gợi ý chữ ở trang Phím để bật Gợi ý chữ."
 
 #: settings-gui/core/suggest_apps.py
-msgid "With Đoán dấu or typo fixing on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
-msgstr "Khi bật Đoán dấu hoặc Sửa chữ gõ sai, khung nhỏ dưới con trỏ hiện các chữ mà chữ đang gõ có thể thành. Phím ; lấy chữ đầu, Tab lấy chữ thứ hai. Ở app đang gõ, bấm {menu} rồi {key} để bật hay tắt Gợi ý chữ cho riêng app đó."
+msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgstr "Khi bật Đoán dấu, Sửa chữ gõ sai hoặc Học từ chữ bạn gõ, khung nhỏ dưới con trỏ hiện các chữ mà chữ đang gõ có thể thành. Phím ; lấy chữ đầu, Tab lấy chữ thứ hai. Ở app đang gõ, bấm {menu} rồi {key} để bật hay tắt Gợi ý chữ cho riêng app đó."
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "Export…"
@@ -3020,8 +3020,8 @@ msgid "Adds marks and fixes typos in terminals too. A terminal does not let Ngó
 msgstr "Thêm dấu và sửa chữ gõ sai cả trong terminal. Terminal không cho Ngó Sen đọc lại chữ đã gõ, nên ở đó chữ bị đổi sai nhiều hơn và Backspace không trả lại được chữ như đã gõ."
 
 #: settings-gui/core/catalog.py
-msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
-msgstr "Ca dao, tục ngữ và thơ gõ không dấu được đặt dấu theo một danh sách khoảng 43.000 câu, khi khớp từ bốn chữ liền nhau. Tốn thêm khoảng 8 MB bộ nhớ; tắt đi thì phần này vẫn bị giữ cho tới khi Ngó Sen khởi động lại."
+msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. With Đoán dấu off, they keep the marks you typed, and Word suggestions still offer the rest of a line typed with marks. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
+msgstr "Ca dao, tục ngữ và thơ gõ không dấu được đặt dấu theo một danh sách khoảng 43.000 câu, khi khớp từ bốn chữ liền nhau. Khi tắt Đoán dấu, câu giữ đúng dấu bạn gõ, còn Gợi ý chữ vẫn đưa phần còn lại của câu gõ có dấu. Tốn thêm khoảng 8 MB bộ nhớ; tắt đi thì phần này vẫn bị giữ cho tới khi Ngó Sen khởi động lại."
 
 #: settings-gui/core/catalog.py
 msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim, mọi mguoifw becomes mọi người. With Telex, a word with two or three keys slipped to a key next to them is fixed too, as on phone keyboards: rhyws becomes thứ. Now and then it changes a word that was right, such as env to ven. With Đoán dấu off, a word you typed without marks, such as mac, is given none. Backspace right after a fixed word puts it back as typed."

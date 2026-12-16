@@ -228,8 +228,9 @@ HINTS = {
     ),
     "GuessSayings": N_(
         "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000"
-        " lines once four words in a row match. Uses about 8 MB more memory, which stays taken"
-        " until Ngó Sen restarts even after you turn this off."
+        " lines once four words in a row match. With Đoán dấu off, they keep the marks you typed,"
+        " and Word suggestions still offer the rest of a line typed with marks. Uses about 8 MB"
+        " more memory, which stays taken until Ngó Sen restarts even after you turn this off."
     ),
     "PhraseSuggestions": N_(
         "Also offers the word being typed with the word that often follows it, such as công ty"
@@ -351,9 +352,10 @@ DEPENDS = {
 }
 
 # Other settings that also make one in DEPENDS count: fixing typos reads Đoán dấu's table, and
-# suggestions come from that table, which learning opens too.
+# suggestions, sayings among them, come from that table, which learning opens too.
 ALSO_DEPENDS = {
     "GuessInTerminals": [("FixTypos", "True")],
+    "GuessSayings": [("FixTypos", "True"), ("LearnDiacritics", "True")],
     "PhraseSuggestions": [("FixTypos", "True"), ("LearnDiacritics", "True")],
 }
 

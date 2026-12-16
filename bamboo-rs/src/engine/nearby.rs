@@ -838,6 +838,35 @@ impl BambooEngine {
         self.words_of(near)
     }
 
+    /// `keys` typed with the key at `swapped` changed, unless that key changes a letter or tone
+    /// already shown or a key after it adds no letter or changes one: in `bowfow` o turns ơ into ô and w turns it back, so bờ would lose keys.
+    /// Whether a key that only marks fixes a mark or starts a letter (`ddovo` is đo vo, `ddaeta` is
+    /// đất) the keys cannot tell. A letter it adds may mark one before it, as n horns the u of huớ.
+    fn typed_keeping_keys(&self, keys: Vec<char>, swapped: usize) -> Option<Engine> {
+        let shape =
+            |e: &Engine| crate::text::split_tones(&e.get_processed_str(OutputOptions::NONE));
+        let plain = |c: char| without_diacritics(&c.to_string());
+        let mut typed = self.typed_alone(keys[..swapped].iter().copied());
+        for (at, &key) in keys.iter().enumerate().skip(swapped) {
+            let (before, tones) = shape(&typed);
+            typed.process_key(key, Mode::Vietnamese);
+            let (after, tones_after) = shape(&typed);
+            let (before, after): (Vec<char>, Vec<char>) =
+                (before.chars().collect(), after.chars().collect());
+            // The swapped key may only mark, as a tone key does; the keys after it add letters.
+            let grows =
+                after.len() > before.len() || (at == swapped && after.len() == before.len());
+            let keeps = (before.iter().zip(&after))
+                .all(|(&b, &a)| b == a || (plain(b) == b.to_string() && plain(a) == b.to_string()));
+            // A tone may be added, but one already shown stays.
+            let keeps_tone = tones.is_empty() || tones_after == tones;
+            if !(grows && keeps && keeps_tone) {
+                return None;
+            }
+        }
+        Some(typed)
+    }
+
     /// The dictionary word the keys of the word type with one key swapped for another its touch
     /// may have meant, the likeliest touch first. A key that ends a kept word asks before splitting it: `y`
     /// tapped beside `t` in `ngojy` is more likely ngọt than ngọ then y.
@@ -861,7 +890,9 @@ impl BambooEngine {
                     true => meant.to_ascii_uppercase(),
                     false => meant,
                 };
-                let typed = self.typed_alone(swapped);
+                let Some(typed) = self.typed_keeping_keys(swapped, i) else {
+                    continue;
+                };
                 let text = typed.get_processed_str(OutputOptions::NONE);
                 let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
                 if whole
@@ -920,7 +951,9 @@ impl BambooEngine {
                     true => tone.to_ascii_uppercase() as char,
                     false => tone as char,
                 };
-                let typed = self.typed_alone(swapped);
+                let Some(typed) = self.typed_keeping_keys(swapped, i) else {
+                    continue;
+                };
                 let text = typed.get_processed_str(OutputOptions::NONE);
                 let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
                 if !(whole

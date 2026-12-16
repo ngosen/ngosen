@@ -83,21 +83,26 @@ class LockedByTest(unittest.TestCase):
 
     def test_fixing_alone_unlocks_what_it_shares_with_guessing(self):
         values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "True"}
-        for key in ("LearnDiacritics", "GuessInTerminals", "PhraseSuggestions"):
+        for key in (
+            "LearnDiacritics",
+            "GuessInTerminals",
+            "PhraseSuggestions",
+            "GuessSayings",
+        ):
             self.assertIsNone(locked_by(key, values.get), key)
-        self.assertEqual(locked_by("GuessSayings", values.get), "GuessDiacritics")
 
-    def test_fixing_alone_unlocks_phrases(self):
+    def test_fixing_without_learning_unlocks_suggestions(self):
         values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "False"}
-        self.assertIsNone(locked_by("PhraseSuggestions", values.get))
+        for key in ("GuessInTerminals", "PhraseSuggestions", "GuessSayings"):
+            self.assertIsNone(locked_by(key, values.get), key)
 
-    def test_learning_alone_unlocks_phrases(self):
+    def test_learning_alone_unlocks_suggestions(self):
         off = {"GuessDiacritics": "False", "FixTypos": "False"}
-        self.assertIsNone(locked_by("PhraseSuggestions", {**off, "LearnDiacritics": "True"}.get))
-        self.assertEqual(
-            locked_by("PhraseSuggestions", {**off, "LearnDiacritics": "False"}.get),
-            "GuessDiacritics",
-        )
+        for key in ("PhraseSuggestions", "GuessSayings"):
+            self.assertIsNone(locked_by(key, {**off, "LearnDiacritics": "True"}.get), key)
+            self.assertEqual(
+                locked_by(key, {**off, "LearnDiacritics": "False"}.get), "GuessDiacritics"
+            )
 
     def test_no_chain_comes_back_to_where_it_started(self):
         for key in DEPENDS:

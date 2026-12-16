@@ -697,11 +697,12 @@ impl Typing {
     }
 
     /// Whether `text` from the field reads as Unicode: plain letters do in every charset but
-    /// VIQR, which writes `đang` as `ddang`.
+    /// VIQR, which writes `đang` as `ddang`, and no text does in all.
     fn reads(&self, text: &str) -> bool {
+        let plain = text.chars().all(|c| c.is_ascii_alphabetic());
         self.reads_field().is_some()
-            || (self.engine.output_charset != "VIQR"
-                && text.chars().all(|c| c.is_ascii_alphabetic()))
+            || text.is_empty()
+            || (plain && self.engine.output_charset != "VIQR")
     }
 
     /// A password or other private field: nothing typed here is remembered or guessed, and Space

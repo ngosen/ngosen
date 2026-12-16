@@ -171,6 +171,31 @@ fn a_legacy_charset_puts_no_guess_back() {
 }
 
 #[test]
+fn an_empty_rebuild_keeps_the_sentence_in_every_charset() {
+    let dir = TempDir::new("runs-empty-rebuild");
+    let store = open(&dir.learned());
+    for (charset, hoc) in [
+        ("Unicode", "học "),
+        ("VIQR", "ho.c "),
+        ("TCVN3 (ABC)", "häc "),
+    ] {
+        let settings = Settings {
+            output_charset: charset.to_string(),
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&settings, &Lists::new(ENGLISH, KEEP));
+        t.set_guessing(super::store::marking());
+        t.set_store(Some(&store));
+        typed(&mut t, "toi ddi h");
+        // As the Windows front end replays keys after Backspace.
+        t.rebuild("");
+        typed(&mut t, "hoc ");
+        let guessed = t.take_change().map(|(_, new)| new);
+        assert_eq!(guessed.as_deref(), Some(hoc), "{charset}");
+    }
+}
+
+#[test]
 fn a_dropped_edit_cannot_be_undone() {
     let dir = TempDir::new("runs-dropped-undo");
     let store = open(&dir.learned());

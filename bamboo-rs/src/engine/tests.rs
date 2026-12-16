@@ -2018,6 +2018,8 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     // o after ddof adds no letter: it marks the o as typing ddoo would.
     assert_eq!(commit_dropping(&mut e, "ddovo").0, "đo vo ");
     assert_eq!(commit_dropping(&mut e, "ddanva").0, "đan va ");
+    // o touched for i would turn tồ into tòo, taking off the circumflex typed before it.
+    assert_eq!(commit_tapping(&mut e, "toofing", ('i', b'o', 0.5)), "tồi ");
 }
 
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {

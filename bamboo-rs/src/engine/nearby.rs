@@ -838,8 +838,8 @@ impl BambooEngine {
         self.words_of(near)
     }
 
-    /// `keys` typed with the key at `swapped` changed, unless a key after it adds no letter or changes
-    /// one already shown: in `bowfow` o turns ơ into ô and w turns it back, so bờ would lose keys.
+    /// `keys` typed with the key at `swapped` changed, unless that key changes a letter already shown
+    /// or a key after it adds no letter or changes one: in `bowfow` o turns ơ into ô and w turns it back, so bờ would lose keys.
     /// Whether a key that only marks fixes a mark or starts a letter (`ddovo` is đo vo, `ddaeta` is
     /// đất) the keys cannot tell. A letter it adds may mark one before it, as n horns the u of huớ.
     fn typed_keeping_keys(&self, keys: Vec<char>, swapped: usize) -> Option<Engine> {
@@ -849,17 +849,18 @@ impl BambooEngine {
                 .chars()
                 .collect()
         };
-        let mut typed = self.typed_alone(keys[..=swapped].iter().copied());
-        for &later in &keys[swapped + 1..] {
+        let plain = |c: char| without_diacritics(&c.to_string());
+        let mut typed = self.typed_alone(keys[..swapped].iter().copied());
+        for (at, &key) in keys.iter().enumerate().skip(swapped) {
             let before = shape(&typed);
-            typed.process_key(later, Mode::Vietnamese);
+            typed.process_key(key, Mode::Vietnamese);
             let after = shape(&typed);
-            let plain = |c: char| without_diacritics(&c.to_string());
-            let adds_only = after.len() > before.len()
-                && (before.iter().zip(&after)).all(|(&b, &a)| {
-                    b == a || (plain(b) == b.to_string() && plain(a) == b.to_string())
-                });
-            if !adds_only {
+            // The swapped key may only mark, as a tone key does; the keys after it add letters.
+            let grows =
+                after.len() > before.len() || (at == swapped && after.len() == before.len());
+            let keeps = (before.iter().zip(&after))
+                .all(|(&b, &a)| b == a || (plain(b) == b.to_string() && plain(a) == b.to_string()));
+            if !(grows && keeps) {
                 return None;
             }
         }

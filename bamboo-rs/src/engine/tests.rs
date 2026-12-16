@@ -2036,6 +2036,11 @@ fn test_a_key_beside_a_tone_key_is_not_read_as_it_while_fixing_is_off() {
     let mut e = fixing_keeping_words(&["axit"]);
     e.set_fixing(None);
     assert_eq!(commit_dropping(&mut e, "huowang").0, "huơ ang ");
+    // Before the store is attached, as set.
+    let mut e = engine_keeping_words("Telex", &["axit"]);
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "hướng ");
+    e.set_fixing(None);
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "huơ ang ");
 }
 
 fn commit_dropping(e: &mut BambooEngine, keys: &str) -> (String, String) {

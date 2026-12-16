@@ -91,8 +91,8 @@ the menu key and the order of the items are set on the "Phím" (Keys) page, tab 
   key twice: `thiss` gives `this`. Words starting with `/` stay as typed (`/cost`, `cd /usr/share`).
 - **Phím chốt chữ** (Key to keep the word as typed): tap `Ctrl` alone to keep the word as shown, with no
   restore or macro: `tunx`, `Ctrl` gives `tũn`. In Gõ Sen mode each further tap swaps the word between its
-  marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Vẫn gõ dd ra đ khi tự khôi
-  phục" keeps `đ` when Space would restore `dd`.
+  marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Tự khôi phục từ gõ sai" always
+  keeps `đ` from `dd`.
 - **Extra keys:** `dduowjcd` + Space gives `được`, `coongty` + Space gives `công ty`. Backspace right after
   gives back the word as it showed before Space (`đượcd`, `côngty`).
 - **Sửa chữ gõ sai** (Fix mistyped words) on the "Đoán chữ" (Word guessing) page leaves correctly typed
@@ -186,7 +186,7 @@ này dùng bản …" on that page has a button to switch.
 
 Besides switching Vietnamese on and off, the Ngó Sen tray menu switches "Kiểu gõ" between Telex and VNI,
 picks the "Bảng mã", and turns "Gõ tắt", "Gõ tắt chữ hoa", "Tự khôi phục từ gõ sai" and "Từ điển tuỳ chỉnh"
-on and off; its "Tự viết hoa" submenu has "Sau dấu . ! ? và Enter" and "Đầu văn bản, đầu dòng". It also opens
+on and off, and turns "Tự viết hoa" (after . ! ? and Enter, and at the start of the text or a line) on and off. It also opens
 "Cài đặt" and saves the typing log ("Lưu nhật ký gõ").
 
 ## Commands

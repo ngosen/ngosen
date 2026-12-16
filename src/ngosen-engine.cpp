@@ -430,17 +430,8 @@ namespace fcitx {
         initToggleAction(macroAction_, config_.enableMacro, "ngosen-macro", "document-edit", _("Macro"), N_("Macro"), uiManager);
         initToggleAction(capitalizeMacroAction_, config_.capitalizeMacro, "ngosen-capitalizemacro", menuIconName("format-text-uppercase", "ngosen-capitalize-macro"),
                          _("Capitalize Macro"), N_("Capitalize Macro"), uiManager);
-        autoCapitalizeAction_ = std::make_unique<SimpleAction>();
-        autoCapitalizeAction_->setShortText(_("Auto Capitalize"));
-        autoCapitalizeAction_->setIcon(menuIconName("format-text-capitalize", "ngosen-auto-capitalize"));
-        uiManager.registerAction("ngosen-autocapitalize", autoCapitalizeAction_.get());
-        autoCapitalizeMenu_ = std::make_unique<Menu>();
-        autoCapitalizeAction_->setMenu(autoCapitalizeMenu_.get());
-        initToggleAction(capitalizeSentencesAction_, config_.autoCapitalizeAfterPunctuation, "ngosen-capitalize-sentences", "", _("After . ! ? and Enter"),
-                         N_("After . ! ? and Enter"), uiManager);
-        initToggleAction(capitalizeStartAction_, config_.capitalizeStartOfText, "ngosen-capitalize-start", "", _("Start of text or line"), N_("Start of text or line"), uiManager);
-        autoCapitalizeMenu_->addAction(capitalizeSentencesAction_.get());
-        autoCapitalizeMenu_->addAction(capitalizeStartAction_.get());
+        initToggleAction(autoCapitalizeAction_, config_.autoCapitalizeAfterPunctuation, "ngosen-autocapitalize", menuIconName("format-text-capitalize", "ngosen-auto-capitalize"),
+                         _("Auto Capitalize"), N_("Auto Capitalize"), uiManager);
         initToggleAction(autoNonVnRestoreAction_, config_.autoNonVnRestore, "ngosen-autonvnrestore", "edit-undo", _("Auto Restore Invalid Words"), N_("Auto Restore Invalid Words"),
                          uiManager);
         initToggleAction(enableDictionaryAction_, config_.enableDictionary, "ngosen-dictionary", "accessories-dictionary", _("Custom Dictionary"), N_("Custom Dictionary"),
@@ -988,6 +979,7 @@ namespace fcitx {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
         ngosen::moveRemovedKeepAfter(migrated);
+        ngosen::mergeCapitalizeStart(migrated);
         // A settings window that read the marks before a notice went out writes the old ones back.
         const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
         // A restored backup carries the version it was made at; the upgrades must not run again.
@@ -1017,7 +1009,6 @@ namespace fcitx {
         o.timeFormat                     = config_.timeFormat.value();
         o.dateFormat                     = config_.dateFormat.value();
         o.autoNonVnRestore               = config_.autoNonVnRestore.value();
-        o.ddFreeStyle                    = config_.ddFreeStyle.value();
         o.backspaceRemovesTone           = config_.backspaceRemovesTone.value();
         o.enableMacro                    = config_.enableMacro.value();
         o.enableMacroInOffMode           = config_.enableMacroInOffMode.value();
@@ -1025,7 +1016,7 @@ namespace fcitx {
         o.chatShorthand                  = config_.chatShorthand.value();
         o.chatShorthandInTerminals       = config_.chatShorthandInTerminals.value();
         o.autoCapitalizeAfterPunctuation = config_.autoCapitalizeAfterPunctuation.value();
-        o.capitalizeStartOfText          = config_.capitalizeStartOfText.value();
+        o.capitalizeStartOfText          = config_.autoCapitalizeAfterPunctuation.value();
         o.doubleSpaceToPeriod            = config_.doubleSpaceToPeriod.value();
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
         o.retypeAfterSwitch              = config_.retypeAfterSwitch.value();
@@ -1108,11 +1099,9 @@ namespace fcitx {
         updateCharsetAction(nullptr);
         updateAction(nullptr, macroAction_, config_.enableMacro, _("Macro"));
         updateAction(nullptr, capitalizeMacroAction_, config_.capitalizeMacro, _("Capitalize Macro"));
-        updateAction(nullptr, capitalizeSentencesAction_, config_.autoCapitalizeAfterPunctuation, _("After . ! ? and Enter"));
-        updateAction(nullptr, capitalizeStartAction_, config_.capitalizeStartOfText, _("Start of text or line"));
+        updateAction(nullptr, autoCapitalizeAction_, config_.autoCapitalizeAfterPunctuation, _("Auto Capitalize"));
         updateAction(nullptr, autoNonVnRestoreAction_, config_.autoNonVnRestore, _("Auto Restore Invalid Words"));
         updateAction(nullptr, enableDictionaryAction_, config_.enableDictionary, _("Custom Dictionary"));
-        autoCapitalizeAction_->setShortText(_("Auto Capitalize"));
         settingsAction_->setShortText(_("Settings"));
         saveLogAction_->setShortText(_("Save typing log"));
         if (!factory_.registered())

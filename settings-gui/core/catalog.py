@@ -64,18 +64,13 @@ PAGE_TITLES = {SettingsCategory.GUESSING: N_("Word guessing")}
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
         TYPING_GROUP: ["Mode", "InputMethod", "OutputCharset"],
-        # The switch others depend on comes first.
-        N_("Fixing words"): [
-            "AutoNonVnRestore",
-            "DdFreeStyle",
-        ],
+        N_("Fixing words"): ["AutoNonVnRestore"],
         N_("Tone marks"): ["ModernStyle", "FreeMarking", "BackspaceRemovesTone"],
         TYPING_KEYS: ["W2U", "BracketTransform", "LockWordModifier"],
         N_("Quick typing"): [
             "DoubleSpaceToPeriod",
             "DoubleHyphenToEmDash",
             "AutoCapitalizeAfterPunctuation",
-            "CapitalizeStartOfText",
             "RawWordAfterSlash",
         ],
     },
@@ -167,7 +162,6 @@ HINTS = {
         "Unicode tổ hợp sends tone marks apart from their letters, which terminals and many apps "
         "handle badly. Cứu dấu works only with Unicode."
     ),
-    "DdFreeStyle": N_("dd and Space stays đ instead of going back to dd."),
     "ModernStyle": N_("hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."),
     "W2U": N_(
         "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. uw always gives ư."
@@ -177,9 +171,8 @@ HINTS = {
     ),
     "DoubleSpaceToPeriod": N_("ban and Space twice gives “ban. ”."),
     "DoubleHyphenToEmDash": N_("a--b → a—b."),
-    "AutoCapitalizeAfterPunctuation": N_("ban. tooi → ban. Tôi. The same after Enter."),
-    "CapitalizeStartOfText": N_(
-        "xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+    "AutoCapitalizeAfterPunctuation": N_(
+        "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
     ),
     "RetoneSelection": N_(
         "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. In Gõ Sen, select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
@@ -348,7 +341,6 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
-    "DdFreeStyle": ("AutoNonVnRestore", "True"),
     "GuessInTerminals": ("GuessDiacritics", "True"),
     "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),

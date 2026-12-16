@@ -12,6 +12,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
+- Trang Gõ chữ gọn hơn: hai công tắc viết hoa gộp thành **Tự viết hoa đầu câu và đầu dòng**, viết hoa cả sau `. ! ?`,
+  Enter lẫn chữ đầu ô trống hay đầu dòng. Trên menu khay, Tự viết hoa thành một ô bật tắt thay cho menu con hai ô. Ai
+  đang bật riêng viết hoa đầu văn bản thì sau khi cập nhật vẫn được viết hoa. Mục **Vẫn gõ dd ra đ khi tự khôi phục**
+  đã bỏ: Tự khôi phục luôn giữ `đ` như mặc định trước đây. (#1426)
 - Sửa chữ gõ sai nay chỉ còn một công tắc bật hoặc tắt. Mục **Sửa mạnh tay đến đâu** và công tắc thử nghiệm
   Sửa rộng đã bỏ: khi bật, Ngó Sen luôn sửa ở mức mạnh nhất, kể cả chữ thừa một phím cạnh bên (`tooi chweir` ra
   `tôi chửi`) và, với Telex, chữ gõ lệch hai ba phím (`ngay rhyws` ra `ngay thứ`). Mức đã chọn trước đây không còn

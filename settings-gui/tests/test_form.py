@@ -16,6 +16,7 @@ from qtpy.QtWidgets import (
     QLineEdit,
     QListWidget,
     QMessageBox,
+    QStyle,
 )
 from support import FakeDBusHandler, app
 from ui import toolkit_switch
@@ -24,6 +25,7 @@ from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import (
     HINTS,
     MENU_ENTRIES,
+    NARROW_WIDTH,
     SETTINGS_MAP,
     DynamicSettingsPage,
     SettingsCategory,
@@ -69,10 +71,6 @@ class TypingPageTest(unittest.TestCase):
             ],
         )
 
-    def test_auto_restore_comes_before_what_depends_on_it(self):
-        shown = list(self.page._controls)
-        self.assertLess(shown.index("AutoNonVnRestore"), shown.index("DdFreeStyle"))
-
     def test_hint_sits_under_its_setting(self):
         cb = next(
             c for c in self.page.findChildren(QCheckBox) if c.text() == "Auto Restore Invalid Words"
@@ -81,7 +79,8 @@ class TypingPageTest(unittest.TestCase):
         self.assertIn("Typing windows still gives windows.", hints)
 
     def test_hints_take_one_line(self):
-        self.page.resize(760, 900)
+        # Wide enough for these hints beside the labels with any font.
+        self.page.resize(1000, 900)
         self.page.show()
         app.processEvents()
         hints = [
@@ -169,13 +168,23 @@ class TypingPageTest(unittest.TestCase):
         self.page._update_wrap_policy()
 
     def test_labels_go_above_fields_when_larger_text_does_not_fit(self):
-        font = self.page.font()
-        font.setPointSizeF(font.pointSizeF() * 1.4)
-        self.page.setFont(font)
-        self.page.resize(760, 600)
-        self.page.show()
-        app.processEvents()
-        self.assertEqual(form_of(self.page).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        def shown(scale, width):
+            page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
+            self.addCleanup(page.close)
+            font = page.font()
+            font.setPointSizeF(font.pointSizeF() * scale)
+            page.setFont(font)
+            page.resize(width, 600)
+            page.show()
+            app.processEvents()
+            return page
+
+        # Just room for normal text, since how wide it is depends on the font.
+        wide = shown(1.0, 1600)
+        scroll_bar = wide.style().pixelMetric(QStyle.PM_ScrollBarExtent)
+        width = max(NARROW_WIDTH, wide._side_by_side_width + scroll_bar) + 10
+        self.assertEqual(form_of(shown(1.0, width)).rowWrapPolicy(), QFormLayout.DontWrapRows)
+        self.assertEqual(form_of(shown(1.4, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
 
 
 class ShortcutsPageTest(unittest.TestCase):

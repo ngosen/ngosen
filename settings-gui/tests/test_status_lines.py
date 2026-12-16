@@ -258,27 +258,26 @@ class TypingPageTest(unittest.TestCase):
         written.update(AutoNonVnRestore="False", OutputCharset="VIQR")
         page.refresh_status()
         self.assertFalse(page.control_for("AutoNonVnRestore").isChecked())
-        self.assertFalse(shown(page.control_for("DdFreeStyle")))
         self.assertEqual(page.control_for("OutputCharset").currentData(), "VIQR")
         self.assertFalse(page.modified_values)
         self.assertEqual(fake.values, written)
 
     def test_a_choice_waiting_to_be_saved_is_not_overwritten(self):
-        fake = FakeDBusHandler({"OutputCharset": "Unicode", "DdFreeStyle": "True"})
+        fake = FakeDBusHandler({"OutputCharset": "Unicode", "ModernStyle": "True"})
         page = self.page(fake)
         page.control_for("OutputCharset").setCurrentIndex(
             page.control_for("OutputCharset").findData("VIQR")
         )
-        fake.values["DdFreeStyle"] = "False"
+        fake.values["ModernStyle"] = "False"
         page.refresh_status()
         self.assertEqual(page.control_for("OutputCharset").currentData(), "VIQR")
-        self.assertTrue(page.control_for("DdFreeStyle").isChecked())
+        self.assertTrue(page.control_for("ModernStyle").isChecked())
 
     def test_refreshing_keeps_the_page_widgets(self):
         page = self.page(FakeDBusHandler())
-        control = page.control_for("DdFreeStyle")
+        control = page.control_for("ModernStyle")
         page.refresh_status()
-        self.assertIs(page.control_for("DdFreeStyle"), control)
+        self.assertIs(page.control_for("ModernStyle"), control)
 
 
 class WindowStatusTest(unittest.TestCase):

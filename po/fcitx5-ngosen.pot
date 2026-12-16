@@ -167,7 +167,7 @@ msgid "Key to Keep the Word as Typed"
 msgstr ""
 
 #: src/ngosen-config.h:236
-msgid "Auto capitalize after sentence-ending punctuation (. ! ? Enter)"
+msgid "Capitalize the start of a sentence or line"
 msgstr ""
 
 #: src/ngosen-config.h:237
@@ -322,10 +322,6 @@ msgstr ""
 msgid "Backspace Removes the Tone Mark"
 msgstr ""
 
-#: src/ngosen-config.h:242
-msgid "Allow dd To Produce đ When Auto Restore Invalid Words Is On"
-msgstr ""
-
 #: src/ngosen-engine.cpp
 msgid "Teencode"
 msgstr ""
@@ -444,15 +440,6 @@ msgid "Auto Non-VN Restore"
 msgstr ""
 
 msgid "Auto Capitalize"
-msgstr ""
-
-msgid "After . ! ? and Enter"
-msgstr ""
-
-msgid "Start of text or line"
-msgstr ""
-
-msgid "Capitalize the first letter of the text or of a line"
 msgstr ""
 
 #: src/ngosen-engine.cpp:252
@@ -1526,10 +1513,6 @@ msgid "Keep Unicode unless an old document or app needs another one, such as TCV
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "dd and Space stays đ instead of going back to dd."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."
 msgstr ""
 
@@ -1550,11 +1533,7 @@ msgid "a--b → a—b."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "ban. tooi → ban. Tôi. The same after Enter."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
+msgid "ban. tooi → ban. Tôi, and xin → Xin in an empty field or on a new line. Not in address bars or some apps; on GNOME 47 and later, Chrome and similar apps skip an empty field."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py

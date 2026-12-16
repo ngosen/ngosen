@@ -1770,8 +1770,8 @@ msgid "At the end of a sentence: the emoji of the sentence show while you type. 
 msgstr "Cuối câu: emoji của câu hiện suốt lúc gõ. Sau dấu . ! ? hoặc khi dừng tay một chút, bấm phím của emoji muốn chọn; emoji thêm vào chỗ con trỏ. Esc ẩn chúng tới hết câu. Sau mỗi từ: danh sách hiện ngay khi gõ xong một từ khoá."
 
 #: settings-gui/core/catalog.py
-msgid "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace right after to take it back. Esc keeps the word. haha and :) are replaced. Only where the hint is known to show."
-msgstr "Gõ cười là hiện ; 😂 Tab 🤣 … cạnh con trỏ; bấm phím của emoji nào là chèn emoji đó, bấm Backspace ngay sau để lấy lại. Esc giữ nguyên chữ. haha và :) được thay bằng emoji. Chỉ hiện ở nơi chắc chắn vẽ được gợi ý."
+msgid "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace right after to take it back. Esc keeps the word, so ; can be typed. haha and :) are replaced. Only where the hint is known to show."
+msgstr "Gõ cười là hiện ; 😂 Tab 🤣 … cạnh con trỏ; bấm phím của emoji nào là chèn emoji đó, bấm Backspace ngay sau để lấy lại. Esc giữ nguyên chữ, sau đó gõ được dấu ;. haha và :) được thay bằng emoji. Chỉ hiện ở nơi chắc chắn vẽ được gợi ý."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual."
@@ -1891,6 +1891,10 @@ msgstr "Cài mới dùng Ctrl+Shift, cài từ trước giữ Ctrl+Space; Ngó S
 #: settings-gui/ui/whats_new_content.py
 msgid "Tap Ctrl alone to keep the word as typed: tunx, Ctrl, Space keeps tũn."
 msgstr "Nhấp thả Ctrl để chốt chữ như đã gõ: tunx, Ctrl, Space giữ tũn."
+
+#: settings-gui/core/whats_new_content.py
+msgid "With the word list showing, tap Ctrl first to type ; right after a word."
+msgstr "Khung gợi ý đang hiện mà muốn gõ dấu ; ngay sau chữ thì nhấp thả Ctrl trước."
 
 #: settings-gui/ui/whats_new_content.py
 msgid "A macro ko → không also types Không when you type Ko."
@@ -2816,8 +2820,16 @@ msgid "Set a mode menu key and a word suggestions key on the Keys page to turn w
 msgstr "Đặt phím mở menu chế độ và phím Gợi ý chữ ở trang Phím để bật Gợi ý chữ."
 
 #: settings-gui/core/suggest_apps.py
-msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
-msgstr "Khi bật Đoán dấu, Sửa chữ gõ sai hoặc Học từ chữ bạn gõ, khung nhỏ dưới con trỏ hiện các chữ mà chữ đang gõ có thể thành. Phím ; lấy chữ đầu, Tab lấy chữ thứ hai. Ở app đang gõ, bấm {menu} rồi {key} để bật hay tắt Gợi ý chữ cho riêng app đó."
+msgid "To type ; right after a word, tap {key} first."
+msgstr "Muốn gõ dấu ; ngay sau chữ thì nhấp thả {key} trước."
+
+#: settings-gui/core/suggest_apps.py
+msgid "To type ; itself, press Esc first."
+msgstr "Muốn gõ dấu ; thì bấm Esc trước."
+
+#: settings-gui/core/suggest_apps.py
+msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. {semicolon} In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgstr "Khi bật Đoán dấu, Sửa chữ gõ sai hoặc Học từ chữ bạn gõ, khung nhỏ dưới con trỏ hiện các chữ mà chữ đang gõ có thể thành. Phím ; lấy chữ đầu, Tab lấy chữ thứ hai. {semicolon} Ở app đang gõ, bấm {menu} rồi {key} để bật hay tắt Gợi ý chữ cho riêng app đó."
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "Export…"

@@ -410,6 +410,10 @@ TIPS = [
         "target": ("page", "macros"),
     },
     {
+        "text": N_("With the word list showing, tap Ctrl first to type ; itself."),
+        "target": ("setting", "PhraseSuggestions"),
+    },
+    {
         "text": N_("Typing wrong in some app? The Check my machine page says why."),
         "target": ("page", "check"),
     },

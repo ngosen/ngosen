@@ -1542,7 +1542,7 @@ msgid "At the end of a sentence: the emoji of the sentence show while you type. 
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace right after to take it back. Esc keeps the word. haha and :) are replaced. Only where the hint is known to show."
+msgid "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace right after to take it back. Esc keeps the word, so ; can be typed. haha and :) are replaced. Only where the hint is known to show."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1618,6 +1618,10 @@ msgstr ""
 
 #: settings-gui/ui/whats_new_content.py
 msgid "Tap Ctrl alone to keep the word as typed: tunx, Ctrl, Space keeps tũn."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "With the word list showing, tap Ctrl first to type ; itself."
 msgstr ""
 
 #: settings-gui/ui/whats_new_content.py
@@ -2339,7 +2343,15 @@ msgid "Set a mode menu key and a word suggestions key on the Keys page to turn w
 msgstr ""
 
 #: settings-gui/core/suggest_apps.py
-msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgid "To type ; itself, tap {key} first."
+msgstr ""
+
+#: settings-gui/core/suggest_apps.py
+msgid "To type ; itself, press Esc first."
+msgstr ""
+
+#: settings-gui/core/suggest_apps.py
+msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. {semicolon} In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py

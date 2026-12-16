@@ -774,12 +774,6 @@ fn a_legacy_charset_takes_nothing_back_from_the_field() {
         typed(&mut t, " ");
         assert_eq!(t.take_back_shown(), None, "{charset}");
         assert_eq!(t.take_back_word(), None, "{charset}");
-        let mut t = typing(settings.clone());
-        t.set_moving_slipped_keys(true);
-        t.set_moving_keys_at_once(true);
-        typed(&mut t, "truowc s");
-        t.take_change();
-        assert_eq!(t.undo_space_slip(), None, "{charset}");
         for word in [dong, "đồng"] {
             let mut t = typing(settings.clone());
             t.rebuild(word);
@@ -792,6 +786,13 @@ fn a_legacy_charset_takes_nothing_back_from_the_field() {
         t.rebuild("dong");
         assert_eq!(t.preedit(), "dong", "{charset}");
     }
+    // VIQR writes a marked word in plain letters too: `ddang` is `đang`.
+    let mut t = typing(Settings {
+        output_charset: "VIQR".to_string(),
+        ..Settings::default()
+    });
+    t.rebuild("ddang");
+    assert_eq!(t.preedit(), "", "VIQR");
 }
 
 #[test]

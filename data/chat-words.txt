@@ -1,8 +1,3 @@
-áh
-àh
-ạh
-àk
-ạk
 bíc
 boà
 bủi
@@ -17,7 +12,6 @@ cíu
 cmn
 cmnr
 coá
-cóa
 cụa
 cừi
 culi
@@ -74,7 +68,6 @@ moá
 moà
 moè
 moẹ
-mọe
 mợt
 mừ
 mừn
@@ -97,7 +90,6 @@ pèo
 pẹt
 pị
 pùn
-qá
 quãi
 quạo
 quơi

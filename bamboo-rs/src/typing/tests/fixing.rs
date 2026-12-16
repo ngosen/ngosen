@@ -379,29 +379,27 @@ fn telex_keys(word: &str) -> String {
 }
 
 #[test]
-fn every_chat_word_shown_stays_at_its_space() {
+fn every_chat_word_shows_and_stays_at_its_space() {
     let dir = TempDir::new("chat-words-all");
     let store = open(&dir.learned());
-    let (mut shown, mut changed) = (0, Vec::new());
+    let (mut unshown, mut changed) = (Vec::new(), Vec::new());
     for word in include_str!("../../../../data/chat-words.txt").lines() {
         let keys = telex_keys(word);
         // The list holds alike at every level.
-        for fixing in [Fixing::Strong] {
-            let mut t = with(&store, at(fixing));
-            t.set_wide_fixing(true);
-            t.set_slip_fixing(Some(2.0));
-            let mut text = field(&mut t, &format!("roi {keys}"));
-            // Telex shows some of them only as their keys (`ahs`), or marks another vowel.
-            if t.preedit() != word {
-                continue;
-            }
-            shown += 1;
-            text += &field(&mut t, " ");
-            if text != format!("roi {word} ") {
-                changed.push(format!("{keys} -> {text:?} ({fixing:?})"));
-            }
+        let mut t = with(&store, at(Fixing::Strong));
+        t.set_wide_fixing(true);
+        t.set_slip_fixing(Some(2.0));
+        let mut text = field(&mut t, &format!("roi {keys}"));
+        if t.preedit() != word {
+            unshown.push(format!("{keys} shows {:?}", t.preedit()));
+            continue;
+        }
+        text += &field(&mut t, " ");
+        if text != format!("roi {word} ") {
+            changed.push(format!("{keys} -> {text:?}"));
         }
     }
-    assert!(shown > 150, "{shown}");
+    // A word Telex never shows would be listed for nothing.
+    assert!(unshown.is_empty(), "{unshown:#?}");
     assert!(changed.is_empty(), "{changed:#?}");
 }

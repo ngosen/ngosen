@@ -2038,6 +2038,8 @@ fn test_a_capital_right_after_a_small_letter_is_not_read_as_a_tone_key() {
     assert_eq!(commit_dropping(&mut e, "Huowang").0, "Hướng ");
     // Caps Lock on after the first letter.
     assert_eq!(commit_dropping(&mut e, "hUOWANG").0, "hƯỚNG ");
+    // `At` is no word to split off.
+    assert_eq!(commit_dropping(&mut e, "tooAt").0, "tốt ");
 }
 
 #[test]

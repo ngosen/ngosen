@@ -2775,16 +2775,20 @@ impl BambooEngine {
         if let Some(word) = self.shorthand_word(kept) {
             return Some(word);
         }
+        let tail = (!self.repeats_last_key(kept))
+            .then(|| self.tail_word(kept))
+            .flatten();
         // Reading a key as the one beside it is a typo fix: none while fixing is off.
         if self.fixes_typos()
-            && let Some(word) =
-                self.tone_key_whole_word(kept.keys, crate::text::without_tones(shown).1 > 0)
+            && let Some(word) = self.tone_key_whole_word(
+                kept.keys,
+                crate::text::without_tones(shown).1 > 0,
+                tail.is_some(),
+            )
         {
             return Some(word);
         }
-        if !self.repeats_last_key(kept)
-            && let Some(word) = self.tail_word(kept)
-        {
+        if let Some(word) = tail {
             return Some(format!("{} {word}", kept.shown));
         }
         let keys = self.preeditor.input_method().keys();

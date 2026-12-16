@@ -911,7 +911,13 @@ impl BambooEngine {
     /// hướng, not huơ then ang. Only a key after the kept word, `kept_keys`, with more keys after
     /// it counts, and only while the kept word has no tone: a last key (`dduowjcd`, `nhuwg`) is a
     /// stray one.
-    pub(crate) fn tone_key_whole_word(&self, kept_keys: usize, toned: bool) -> Option<String> {
+    /// `tail_splits` says the keys after the kept word make a word of their own.
+    pub(crate) fn tone_key_whole_word(
+        &self,
+        kept_keys: usize,
+        toned: bool,
+        tail_splits: bool,
+    ) -> Option<String> {
         if toned {
             return None;
         }
@@ -934,8 +940,14 @@ impl BambooEngine {
             if i < kept_keys || i + 1 == keys.len() || !key.is_ascii_alphabetic() {
                 continue;
             }
-            // A capital right after a small letter starts a name (`cooAn`), not a tone.
-            if key.is_ascii_uppercase() && i > 0 && keys[i - 1].is_lowercase() {
+            // A capital right after a small letter starting a tail that is a word starts a name
+            // (`cooAn`), not a tone.
+            if tail_splits
+                && i == kept_keys
+                && key.is_ascii_uppercase()
+                && i.checked_sub(1)
+                    .is_some_and(|before| keys[before].is_lowercase())
+            {
                 continue;
             }
             let lower = key.to_ascii_lowercase() as u8;

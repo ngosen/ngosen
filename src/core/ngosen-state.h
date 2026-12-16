@@ -1275,6 +1275,7 @@ namespace ngosen {
         bool         isCommandLine() const;
         bool         mayBeCommandLine() const;
         bool         inEditorTerminal() const;
+        bool         typesCommands() const;
         void         checkFirstLetters();
         void         resetLetterCheckOnFieldChange();
         std::string  xtermText_; ///< surrounding text last reported while keepsOnlyCommits() held

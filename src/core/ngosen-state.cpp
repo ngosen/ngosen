@@ -129,6 +129,12 @@ namespace ngosen {
         return ngosen::isElectronCodeEditor(host_->field()) && !sinceFocus_.letterShown && sinceFocus_.lettersHidden > 0;
     }
 
+    // An app that once showed a terminal has chat boxes too, so its field counts until a typed letter shows in it.
+    bool TypingState::typesCommands() const {
+        const Field field = host_->field();
+        return field.terminal || ngosen::runsShellOnPty(field) || (marksEachField() && !sinceFocus_.letterShown);
+    }
+
     // Before a field has shown how it behaves, an editor that holds a terminal counts as one throughout.
     bool TypingState::mayBeCommandLine() const {
         return isCommandLine() || marksEachField();
@@ -1486,7 +1492,7 @@ namespace ngosen {
         if (vimOn() && vimState_ != VimState::Insert)
             return currentSym;
         // A shell command such as cd would not run as Cd.
-        if (isCommandLine())
+        if (typesCommands())
             return currentSym;
         // Ignore auto-capitalize side-effects if we're processing automated replacement backspaces
         if (is_deleting_.load(std::memory_order_acquire) && ngosen::key::isBackspace(currentSym))

@@ -12,6 +12,11 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, khi bật Sửa chữ gõ sai, Ngó Sen có thể đổi cả chữ bạn gõ đúng khi chat, như `ddm` ra `đem`, `vcl` ra
+  `vl`, `miaj` ra `mại`. Lỗi này đã có trước khi sửa rộng thành mặc định ở bản 1.17.1 (#1421). Nay Ngó Sen giữ nguyên
+  chữ chat trong danh sách, kể cả khi bật Đoán dấu, nên ba chữ trên lần lượt ra `đm`, `vcl` và `mịa`. Chữ gõ lỗi ngoài
+  danh sách vẫn được sửa, như `xem phmi` ra `xem phim`. Khi bật Bung chữ viết tắt khi chat ở trang Gõ tắt, `nta` vẫn
+  ra `người ta`; khi tắt thì giữ `nta`. Đã thử trên lõi gõ và app giả lập. (#1446)
 - Trước đây, từ bản 1.17.1 (#1417), khi dùng chế độ Gạch chân (Preedit) của bản IBus trên GNOME, bấm Backspace ngay sau
   Space trong Firefox chỉ xoá dấu cách. Gõ `chao`, bấm Space rồi Backspace và gõ `f` ra `chaof`. Lỗi xảy ra với mọi chữ
   trong ô Firefox vừa xoá hết nội dung. GNOME dùng bản văn bản gần nhất app gửi để xoá, còn Firefox gõ xong một chữ

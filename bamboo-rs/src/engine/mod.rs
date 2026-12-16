@@ -1476,8 +1476,9 @@ impl BambooEngine {
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
-        // A word begun by a key put back stays as typed.
-        let fixes = key == ' ' && !self.starts_with_key_put_back();
+        // A word begun by a key put back stays as typed, as does a word of chat.
+        let fixes =
+            key == ' ' && !self.starts_with_key_put_back() && !crate::chat_words::holds(old_text);
         let correction = fixes
             .then(|| {
                 (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
@@ -1553,7 +1554,11 @@ impl BambooEngine {
                     || self.taken_back.as_deref() == Some(word.as_str())
                         && self.abbreviation_text(&word).is_some())
         };
-        if (has_any_vietnamese_rune(old_text) && self.must_fallback_to_english() && !kept())
+        let chat_word = || crate::chat_words::holds(old_text);
+        if (has_any_vietnamese_rune(old_text)
+            && self.must_fallback_to_english()
+            && !kept()
+            && !chat_word())
             || self.lost_a_letter_of_listed_word(old_text)
         {
             self.preeditor
@@ -2794,6 +2799,7 @@ impl BambooEngine {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
             || self.keep_guard.contains(&shown.to_lowercase())
+            || crate::chat_words::holds(shown)
             || self.kept_spelling(shown)
             || self.has_stretched_tail(kept, shown)
         {

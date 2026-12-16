@@ -439,6 +439,15 @@ namespace {
         check(text == "truowc sddi ", "Wide fixing: a word begun by a key put back stays as typed", text);
     }
 
+    // Words of chat that no word list knows stay as typed, even with wide fixing at its strongest.
+    void testChatWordsStay() {
+        const Field editor = makeField("wayland", true);
+        std::string text   = typeGuessingInApp(editor, ngosen::Mode::Sen, "roi ddm onl miaj ", {.fixStrength = 2, .guess = false, .fix = true, .wide = true, .shippedTable = true});
+        check(text == "roi đm onl mịa ", "Chat words: wide fixing leaves them as typed", text);
+        text = typeGuessingInApp(editor, ngosen::Mode::Sen, "roi nta ", {.fixStrength = 2, .guess = false, .fix = true, .wide = true, .shippedTable = true});
+        check(text == "roi nta ", "Chat words: an abbreviation left unexpanded stays", text);
+    }
+
     void testDiacriticGuess() {
         const Field reports = makeField("wayland", true);
         std::string text    = typeGuessing(reports, "toi go phim ");
@@ -8981,6 +8990,7 @@ int main() {
     testLogHidesPasswords();
     testCapitalizeStartOfText();
     testDiacriticGuess();
+    testChatWordsStay();
     testWideFixingLeavesToneless();
     testPutBackWordStaysUnderWideFixing();
     testToneKeySlipFollowsFixing();

@@ -212,6 +212,17 @@ namespace {
         check("a written switch wins over the old length", value(both, "PhraseSuggestions") == "True");
     }
 
+    void testMenuKeyLKeptOnUpgrade() {
+        auto taken = parse("SettingsVersion=7\nShortcutPreedit=l\n");
+        check("settings from version 7 are upgraded", ngosen::upgradeSettings(taken, true));
+        check("a menu item given l keeps it", value(taken, "ShortcutPreedit") == "l");
+        check("LaTeX symbols get no key when l is taken", value(taken, "ShortcutLatex").empty());
+
+        auto free = parse("SettingsVersion=7\nShortcutPreedit=q\n");
+        ngosen::upgradeSettings(free, true);
+        check("LaTeX symbols keep l when it is free", value(free, "ShortcutLatex") == "<missing>");
+    }
+
     void testGuessingTurnedOffOnUpgrade() {
         // A newer fcitx5 leaves a default out of the file, so a missing key had Đoán dấu on.
         for (const char* before : {"SettingsVersion=4\n", "SettingsVersion=4\nGuessDiacritics=True\n"}) {
@@ -345,6 +356,7 @@ int main() {
     testEmojiKeywordsKeptOnUpgrade();
     testPhrasesTurnedOffStayOff();
     testGuessingTurnedOffOnUpgrade();
+    testMenuKeyLKeptOnUpgrade();
     testCapitalizeStartJoinsAutoCapitalize();
     testReleaseAnnouncedOnce();
     testCopyFiles();

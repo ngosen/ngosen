@@ -504,6 +504,20 @@ int main() {
         engine.setConfig(ctrlGrave);
     }
 
+    // A plain hotkey that is also the LaTeX key is typed with another key, so l still switches LaTeX.
+    {
+        fcitx::RawConfig plainL;
+        plainL.setValueByPath("ModeMenuKey/0", "l");
+        engine.setConfig(plainL);
+        press(engine, entry, *notes, FcitxKey_l);
+        auto              plainMenu = menu(*notes);
+        const std::string last      = plainMenu ? label(*plainMenu, plainMenu->totalSize() - 1) : "no menu";
+        check(last == "[f] Type l", "the hotkey l is typed with f when l is the LaTeX key", last);
+        press(engine, entry, *notes, FcitxKey_Escape);
+        plainL.setValueByPath("ModeMenuKey/0", "grave");
+        engine.setConfig(plainL);
+    }
+
     // The notice of a mode change must not clear a menu opened while it shows.
     press(engine, entry, *notes, FcitxKey_grave);
     press(engine, entry, *notes, FcitxKey_q);

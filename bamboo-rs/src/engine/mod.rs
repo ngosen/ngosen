@@ -1476,14 +1476,16 @@ impl BambooEngine {
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
-        let correction = (key == ' ')
+        // A word begun by a key put back stays as typed.
+        let fixes = key == ' ' && !self.starts_with_key_put_back();
+        let correction = fixes
             .then(|| {
                 (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
             })
             .flatten()
             .map(|text| (text, Expansion::Correction));
         let slip = || {
-            (key == ' ')
+            fixes
                 .then(|| self.shell_fix(old_text))
                 .flatten()
                 .map(|text| (text, Expansion::Slip))
@@ -1673,6 +1675,7 @@ impl BambooEngine {
         let correction = std::mem::take(&mut self.commits_correction);
         let kept = self.taken_back.take();
         let slip_keys = self.raw_text();
+        let put_back = self.starts_with_key_put_back();
         let keys_typed = typed
             && !written
             && !picked
@@ -1762,6 +1765,7 @@ impl BambooEngine {
                     .then(|| self.composed_toneless())
                     .flatten(),
             );
+            d.set_leaving_next_typed(typed && !written && !picked && put_back);
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
@@ -2058,6 +2062,7 @@ impl BambooEngine {
 
     /// Returns whether the key was used; the caller forwards it to the app otherwise.
     pub fn process_key_event(&mut self, key_val: u32, state: u32) -> bool {
+        self.drop_key_put_back_unless_first(key_val, state);
         if key_val != KEY_BACKSPACE {
             self.erasing = None;
         }
@@ -2472,6 +2477,7 @@ impl BambooEngine {
     /// after a space does.
     pub fn typed_on(&mut self) {
         self.picked_from = None;
+        self.hold_rebuilt_word(None);
         if !self.private_field
             && let Some(d) = self.diacritics_mut()
         {
@@ -2851,6 +2857,7 @@ impl BambooEngine {
     /// Takes back text of the last commit to type on, as Backspace right after it does: a
     /// macro's text stays the macro's.
     pub fn reopen_committed(&mut self, text: &str) {
+        let put_back = self.word_put_back(text);
         self.forget_slips();
         let (from_macro, from_abbreviation) =
             (self.last_commit_macro, self.last_commit_abbreviation);
@@ -2879,6 +2886,8 @@ impl BambooEngine {
             }
         }
         self.rebuild_from_text(text);
+        // A word begun by a key put back stays as typed when reopened.
+        self.hold_rebuilt_word(put_back);
         if let Some(d) = self.diacritics_mut() {
             d.reopen_settled();
         }
@@ -2909,6 +2918,8 @@ impl BambooEngine {
     }
 
     pub fn rebuild_from_text(&mut self, text: &str) {
+        // Backspace may rebuild a word begun by a key put back.
+        let put_back = self.key_put_back_kept_by(text);
         self.forget_slips();
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
@@ -2933,6 +2944,7 @@ impl BambooEngine {
             self.reopened_word = None;
         }
         self.word_may_start(opens);
+        self.hold_rebuilt_word(put_back);
     }
 
     /// Whether a letter would begin a word: Đoán dấu splits words at digits as well.

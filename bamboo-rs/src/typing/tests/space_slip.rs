@@ -165,6 +165,174 @@ fn backspace_right_after_the_key_goes_back_puts_both_back() {
     assert_eq!(text, "truowc sddi ");
 }
 
+/// Types `truowc s`, which moves the `s` back at once, and puts it back with Backspace.
+fn put_s_back(t: &mut Typing) -> String {
+    let mut text = String::new();
+    type_all(t, &mut text, "truowc s");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    text.truncate(text.len() - old.len());
+    text + &new
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_stays_under_wide_fixing() {
+    let dir = TempDir::new("slip-undo-now-wide");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+    // Backspace has no fix to take back.
+    assert_eq!(t.undo_fix(), None);
+    // The next word is fixed again.
+    type_all(&mut t, &mut text, "phmi ");
+    assert_eq!(text, "truowc sddi phim ");
+    type_all(&mut t, &mut text, "sddi ");
+    assert_eq!(text, "truowc sddi phim đi ");
+    // Its key holds nothing after the word it began: a space slipped there moves back.
+    let mut t = fixing(&store);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi sawc s");
+    assert_eq!((text.as_str(), t.preedit()), ("truowc sddi sắc ", ""));
+    // A front end that replays the keys left to Backspace one rebuilds the word they start.
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddix");
+    t.rebuild("");
+    type_all(&mut t, &mut text, "sddi ");
+    assert_eq!(text, "truowc sddi ");
+    // A word that marks itself keeps them, and the words after it read it as typed.
+    let mut t = fixing(&store);
+    t.set_guessing(super::store::marking());
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "oos may ");
+    assert_eq!(text, "truowc số may ");
+    // Nor does a fix kept from the field lead the next word's guess.
+    let mut t = fixing(&store);
+    t.set_guessing(super::store::marking());
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi cho ");
+    assert_eq!(text, "truowc sddi cho ");
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_stays_when_reopened() {
+    let dir = TempDir::new("slip-undo-reopen");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi ");
+    // Backspace deletes the Space and opens the word again.
+    text.truncate(text.len() - "sddi ".len());
+    t.reopen_committed("sddi");
+    type_all(&mut t, &mut text, " ");
+    assert_eq!(text, "truowc sddi ");
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_stays_when_rebuilt() {
+    let dir = TempDir::new("slip-undo-rebuilt");
+    let store = open(&dir.learned());
+    // Backspace that the front end applies by rebuilding the word.
+    let mut t = fixing(&store);
+    t.set_wide_fixing(true);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddix");
+    t.rebuild("sddi");
+    type_all(&mut t, &mut text, " ");
+    assert_eq!(text, "truowc sddi ");
+    // A key shown as another letter, as `w` for ư.
+    let mut t = typing(Settings {
+        w2u: W2uMode::Everywhere,
+        ..Settings::default()
+    });
+    t.set_store(Some(&store));
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    t.set_guessing(super::store::marking());
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "nguoif w");
+    let (old, new) = t.undo_space_slip().expect("an undo");
+    text.truncate(text.len() - old.len());
+    text += &new;
+    type_all(&mut t, &mut text, "n ");
+    assert_eq!(text, "nguoif ưn ");
+    text.truncate(text.len() - "ưn ".len());
+    t.reopen_committed("ưn");
+    type_all(&mut t, &mut text, " ");
+    assert_eq!(text, "nguoif ưn ");
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_takes_no_key_after_its_space() {
+    let dir = TempDir::new("slip-undo-no-move");
+    let store = open(&dir.learned());
+    let mut t = fixing(&store);
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "awc s");
+    assert_eq!((text.as_str(), t.preedit()), ("truowc sawc ", "s"));
+}
+
+#[test]
+fn a_key_put_back_holds_only_for_the_word_it_starts() {
+    let dir = TempDir::new("slip-undo-other-word");
+    let store = open(&dir.learned());
+    let fresh = || {
+        let mut t = fixing(&store);
+        t.set_wide_fixing(true);
+        let text = put_s_back(&mut t);
+        (t, text)
+    };
+    // The field rebuilds another word.
+    let (mut t, mut text) = fresh();
+    t.rebuild("sd");
+    type_all(&mut t, &mut text, "di ");
+    assert_eq!(text, "truowc đi ");
+    // Or the word is emptied and Enter ends it before the next.
+    let (mut t, mut text) = fresh();
+    t.rebuild("");
+    t.key(Key::Enter);
+    text += &t.take_commit();
+    type_all(&mut t, &mut text, "sddi ");
+    assert_eq!(text, "truowc đi ");
+    // Or a key the front end keeps, a shortcut or Enter it handles itself, comes first.
+    for kept_key in [true, false] {
+        let (mut t, mut text) = fresh();
+        t.rebuild("");
+        if kept_key {
+            t.engine.typed_on();
+        } else {
+            t.engine
+                .process_key_event('s' as u32, crate::engine::CONTROL_MASK);
+        }
+        type_all(&mut t, &mut text, "sddi ");
+        assert_eq!(text, "truowc đi ", "typed on: {kept_key}");
+    }
+}
+
+#[test]
+fn a_correction_learned_leaves_a_word_started_by_a_key_put_back() {
+    let dir = TempDir::new("slip-undo-correction");
+    let store = super::corrections::learning(&dir);
+    let mut t = super::corrections::correcting(&store);
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    for _ in 0..2 {
+        super::corrections::type_over(&mut t, "sddi", "ddi");
+    }
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "sddi ");
+    assert_eq!(text, "đi ");
+    let mut text = put_s_back(&mut t);
+    type_all(&mut t, &mut text, "ddi ");
+    assert_eq!(text, "truowc sddi ");
+}
+
 /// A field whose front end applies a change only with a commit, as the Linux addon until it
 /// moves keys at once.
 fn moving_as_words_end(store: &Store) -> Typing {
@@ -574,4 +742,22 @@ fn a_dropped_give_back_learns_nothing() {
             .learned_count(w)
     };
     assert_eq!(count("tôi"), 1);
+}
+
+#[test]
+fn a_word_started_by_a_key_put_back_is_learned_as_typed() {
+    let dir = TempDir::new("slip-undo-now-learned");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    for _ in 0..10 {
+        let mut t = fixing(&store);
+        t.set_wide_fixing(true);
+        let mut text = put_s_back(&mut t);
+        type_all(&mut t, &mut text, "alumi toio yeue banj. ");
+        assert_eq!(text, "truowc salumi tôi yêu bạn. ");
+    }
+    let mut saved = Vec::new();
+    store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+    let saved = String::from_utf8(saved).unwrap();
+    assert!(saved.lines().any(|l| l.ends_with("\tsalumi")), "{saved}");
 }

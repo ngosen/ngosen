@@ -1382,12 +1382,7 @@ impl Diacritics {
             && (self.run.as_ref()).is_some_and(|run| {
                 let last = run.len().checked_sub(1);
                 last.is_some_and(|k| {
-                    // A fix that only added a tone never reached the field.
-                    let held = |k| {
-                        (self.toneless.iter()).any(|(at, _)| *at == k)
-                            && run.shown().get(k) == self.typed.get(k)
-                    };
-                    !held(k)
+                    !self.fix_held_back(k)
                         && (run.last_fix() == Some(k)
                             || run.shown().get(k) != self.typed.get(k) && !self.can_undo_earlier())
                 })
@@ -1832,7 +1827,16 @@ impl Diacritics {
         self.later_fix
             && self.tail.is_some()
             && self.reach == Reach::Run
-            && (self.run.as_ref()).is_some_and(|run| run.last_fix() == run.len().checked_sub(2))
+            && (self.run.as_ref()).is_some_and(|run| {
+                let k = run.len().checked_sub(2);
+                run.last_fix() == k && k.is_some_and(|k| !self.fix_held_back(k))
+            })
+    }
+
+    /// Whether the fix of word `k` only added a tone and so never reached the field.
+    fn fix_held_back(&self, k: usize) -> bool {
+        (self.toneless.iter()).any(|(at, _)| *at == k)
+            && (self.run.as_ref()).is_some_and(|run| run.shown().get(k) == self.typed.get(k))
     }
 
     /// The fix the last word committed offers for the word before it, once nothing follows the key

@@ -303,6 +303,10 @@ namespace ngosen {
         return field.frontend == "ibus";
     }
 
+    bool reportsDeletionsWithNextKey(const Field& field) {
+        return field.frontend == "dbus" && isFirefoxFamily(appName(field));
+    }
+
     bool countsDeletionOnCopy(const Field& field) {
         return field.frontend == "ibus" || field.frontend == "wayland" || field.frontend == "wayland_v2";
     }

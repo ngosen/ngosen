@@ -235,3 +235,48 @@ fn a_pick_taken_back_after_a_forget_brings_no_count_back() {
     type_over(&mut t, "ohim", "phim");
     assert_eq!(typed(&mut t, "ohim "), "ohim ");
 }
+
+#[test]
+fn an_unknown_charset_name_types_unicode_and_keeps_corrections() {
+    // An alias the engine reads, as well as a name it does not.
+    for name in ["nonsense", "TCVN3", "unicode"] {
+        unknown_charset_keeps_corrections(name);
+    }
+}
+
+fn unknown_charset_keeps_corrections(name: &str) {
+    let dir = TempDir::new("corrected-unknown-charset");
+    let store = learning(&dir);
+    let mut t = Typing::new(
+        &Settings {
+            output_charset: name.to_string(),
+            ..Settings::default()
+        },
+        &Lists::new(super::ENGLISH, super::KEEP),
+    );
+    t.set_guessing(marking());
+    t.set_store(Some(&store));
+    t.set_suggesting(true);
+    t.set_correcting(true);
+    type_over(&mut t, "ohim", "phims");
+    type_over(&mut t, "ohim", "phims");
+    assert_eq!(typed(&mut t, "ohim "), "phím ", "{name}");
+}
+
+#[test]
+fn a_settings_page_lists_corrections_and_stops_one_while_learning_is_frozen() {
+    let dir = TempDir::new("manage-corrections");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    for _ in 0..2 {
+        type_over(&mut t, "ohim", "phims");
+    }
+    assert_eq!(
+        store.corrections(),
+        [("ohim".to_string(), "phím".to_string())]
+    );
+    store.set_learning_mode(LearningMode::Frozen);
+    store.drop_correction("ohim").unwrap();
+    assert!(store.corrections().is_empty());
+    assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}

@@ -33,6 +33,8 @@ pub(crate) struct SpaceSlip {
     /// The key typed after the Space that went back to the word before at once, which may still
     /// start the word typed now, with the keys of that word before it.
     taken: Option<(char, String)>,
+    /// The key Backspace put back after it moved at once: the word it starts stays as typed.
+    key_put_back: Option<char>,
 }
 
 #[derive(Clone)]
@@ -44,6 +46,8 @@ struct Committed {
     typed: bool,
     /// Put back as typed after a move, so it keeps its keys.
     kept: bool,
+    /// Begun by a key Backspace put back, so it stays as typed.
+    begun_by_key_put_back: bool,
 }
 
 #[derive(Clone)]
@@ -114,9 +118,12 @@ impl BambooEngine {
             text: text.to_string(),
             keys: keys.to_string(),
             typed,
-            kept: false,
+            // A word begun by a key put back takes no key from the next one either.
+            kept: self.starts_with_key_put_back(),
+            begun_by_key_put_back: self.starts_with_key_put_back(),
         });
         self.space_slip.taken = None;
+        self.space_slip.key_put_back = None;
     }
 
     /// The keys typed next no longer go on from the last commit.
@@ -134,6 +141,50 @@ impl BambooEngine {
         self.space_slip.change = None;
         self.space_slip.undo = None;
         self.space_slip.taken = None;
+        self.space_slip.key_put_back = None;
+    }
+
+    /// The key put back that began `text`, when it is the last commit's word.
+    pub(super) fn word_put_back(&self, text: &str) -> Option<char> {
+        let last = self.space_slip.last.as_ref()?;
+        let word = last.text.trim_end_matches(|c: char| !c.is_alphanumeric());
+        (last.begun_by_key_put_back && word == text).then(|| text.chars().next())?
+    }
+
+    /// Whether the word typed now starts with the key Backspace put back after it moved at once.
+    pub(super) fn starts_with_key_put_back(&self) -> bool {
+        let keys = self.raw_text();
+        (self.space_slip.key_put_back).is_some_and(|key| {
+            keys.chars()
+                .next()
+                .is_some_and(|c| c.eq_ignore_ascii_case(&key))
+        })
+    }
+
+    /// The key put back, when `text` rebuilds the word it starts: emptied for its keys to be
+    /// typed again, or cut short by Backspace.
+    pub(super) fn key_put_back_kept_by(&self, text: &str) -> Option<char> {
+        let plain = |t: &str| crate::text::without_diacritics(&t.to_lowercase());
+        let same_word = text.is_empty() || plain(&self.preedit_text).starts_with(&plain(text));
+        self.space_slip
+            .key_put_back
+            .filter(|_| same_word && self.starts_with_key_put_back())
+    }
+
+    /// Holds the word rebuilt now as one begun by a key put back: its first key stands for it.
+    pub(super) fn hold_rebuilt_word(&mut self, key: Option<char>) {
+        self.space_slip.key_put_back = key.map(|key| self.raw_text().chars().next().unwrap_or(key));
+    }
+
+    /// The key put back holds only for the word it starts: any other key starting a word ends it.
+    pub(super) fn drop_key_put_back_unless_first(&mut self, key_val: u32, state: u32) {
+        let key = key_char(key_val);
+        let first =
+            |put_back: &char| Self::is_valid_state(state) && key.eq_ignore_ascii_case(put_back);
+        if self.preedit_text.is_empty() && !self.space_slip.key_put_back.as_ref().is_some_and(first)
+        {
+            self.space_slip.key_put_back = None;
+        }
     }
 
     /// A macro of the user's own or a chat abbreviation may begin with `key`, which waits for
@@ -173,6 +224,7 @@ impl BambooEngine {
         let lower_after_first = last.keys.chars().skip(1).all(|c| !c.is_uppercase());
         last.typed
             && !last.kept
+            && !crate::chat_words::holds(last.text.trim_end())
             && !last.keys.is_empty()
             && last.keys.chars().all(|c| c.is_ascii_alphabetic())
             && lower_after_first
@@ -418,7 +470,10 @@ impl BambooEngine {
             return None;
         }
         let keys = self.raw_text();
-        if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
+        if !keys.chars().all(|c| c.is_ascii_lowercase())
+            || self.listed_apart(&keys)
+            || crate::chat_words::holds(&self.preedit_text)
+        {
             return None;
         }
         // A word typed right keeps its letters: only the word after it could tell `đất trung du`
@@ -690,6 +745,7 @@ impl BambooEngine {
             back.process_key_event(undo.key, undo.state);
         }
         back.space_slip.busy = false;
+        back.space_slip.key_put_back = undo.at_once.then(|| key_char(undo.key));
         // Guesses from here on would change the words put back.
         if let Some(d) = back.diacritics_mut() {
             d.drop_run();

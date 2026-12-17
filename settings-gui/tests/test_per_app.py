@@ -12,7 +12,7 @@ import unittest
 # isort: off
 from fake_fcitx import FakeDBusHandler
 from core import per_app, sub_tables
-from core.per_app import EMOJI, LANGUAGE, MODE, SUGGEST, TEENCODE, VIM
+from core.per_app import EMOJI, LANGUAGE, LATEX, MODE, SUGGEST, TEENCODE, VIM
 
 # isort: on
 
@@ -36,6 +36,12 @@ class ReadTest(unittest.TestCase):
     def vim(self, *apps):
         os.makedirs(os.path.join(self.config, "fcitx5", "conf"), exist_ok=True)
         path = os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf")
+        with open(path, "w") as f:
+            f.write("# header\n" + "".join(f"{a}\n" for a in apps))
+
+    def latex(self, *apps):
+        os.makedirs(os.path.join(self.config, "fcitx5", "conf"), exist_ok=True)
+        path = os.path.join(self.config, "fcitx5", "conf", "ngosen-latex-apps.conf")
         with open(path, "w") as f:
             f.write("# header\n" + "".join(f"{a}\n" for a in apps))
 
@@ -85,6 +91,13 @@ class ReadTest(unittest.TestCase):
         found = self.read(emoji_apps=[{"App": "foo"}])
         self.assertEqual(found.app("kate").shown(VIM), [(None, True)])
         self.assertEqual(found.app("foo").shown(VIM), [("foo.desktop", True)])
+
+    def test_latex_symbols_come_from_their_file(self):
+        self.latex("obsidian", "ctx_0x1")
+        found = self.read()
+        self.assertEqual([a.name for a in found.apps], ["obsidian"])
+        self.assertEqual(found.app("obsidian").shown(LATEX), [(None, True)])
+        self.assertEqual(found.app("obsidian").shown(VIM), [])
 
     def test_a_table_the_running_ngosen_lacks_is_absent_not_empty(self):
         dbus = FakeDBusHandler(absent_tables=(SUGGEST,))

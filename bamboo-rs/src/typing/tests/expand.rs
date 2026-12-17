@@ -200,6 +200,26 @@ fn a_word_typed_again_after_a_take_back_is_emptied_drops_its_tail() {
 }
 
 #[test]
+fn campus_and_banking_abbreviations_expand_only_when_on() {
+    let shorthand = ChatShorthand::open(None);
+    for (keys, on, off) in [
+        ("onl ", "online ", "onl "),
+        ("Onl ", "Online ", "Onl "),
+        ("ddh ", "đại học ", "đh "),
+        ("Ddh ", "Đại học ", "Đh "),
+        // All capitals is a name or a heading, as `ĐH` in `ĐH Bách khoa`.
+        ("DDH ", "ĐH ", "ĐH "),
+        ("ktx ", "ký túc xá ", "ktx "),
+        ("stk ", "số tài khoản ", "stk "),
+    ] {
+        let mut t = telex();
+        t.set_shorthand(Some(&shorthand));
+        assert_eq!(typed(&mut t, keys), on, "on");
+        assert_eq!(typed(&mut telex(), keys), off, "off");
+    }
+}
+
+#[test]
 fn an_abbreviation_taken_back_stays_held_when_the_same_word_is_rebuilt() {
     let shorthand = ChatShorthand::open(None);
     let mut t = telex();

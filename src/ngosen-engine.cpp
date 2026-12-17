@@ -118,6 +118,25 @@ namespace fcitx {
                 name == "Surrounding Text" || name == "Emoji Picker";
         }
 
+        // The modes an app picks one of come first, then the switches an app turns on alongside them; each
+        // group keeps the user's order, a mode missing from it goes last in its group, and unknown names are dropped.
+        std::string groupedModeOrder(const std::string& saved) {
+            static const std::vector<std::vector<std::string>> groups = {{"Sen", "Preedit", "Off"}, {"Emoji", "Suggest", "Teencode", "Vim", "Latex"}};
+            const auto                                         order  = stringutils::split(saved, ",");
+            std::vector<std::string>                           grouped;
+            for (const auto& group : groups) {
+                for (const auto& name : order) {
+                    if (std::find(group.begin(), group.end(), name) != group.end() && std::find(grouped.begin(), grouped.end(), name) == grouped.end())
+                        grouped.push_back(name);
+                }
+                for (const auto& name : group) {
+                    if (std::find(grouped.begin(), grouped.end(), name) == grouped.end())
+                        grouped.push_back(name);
+                }
+            }
+            return stringutils::join(grouped, ",");
+        }
+
         // Keeping several former names would show Sen several times in the mode menu.
         void migrateLegacyModeOrder(RawConfig& config) {
             const auto* order = config.valueByPath("ModeOrder");
@@ -126,14 +145,12 @@ namespace fcitx {
             }
             std::vector<std::string> migrated;
             for (auto name : stringutils::split(*order, ",")) {
-                if (name == "Uinput" || name == "Smooth" || name == "SuperSmooth" || name == "Minecraft" || name == "SurroundingText") {
+                if (name == "Uinput" || name == "Smooth" || name == "SuperSmooth" || name == "Minecraft" || name == "SurroundingText" || name == "UinputSurrText") {
                     name = "Sen";
                 }
-                if (std::find(migrated.begin(), migrated.end(), name) == migrated.end()) {
-                    migrated.push_back(std::move(name));
-                }
+                migrated.push_back(std::move(name));
             }
-            config.setValueByPath("ModeOrder", stringutils::join(migrated, ","));
+            config.setValueByPath("ModeOrder", groupedModeOrder(stringutils::join(migrated, ",")));
         }
 
         void moveOption(RawConfig& config, const std::string& from, const std::string& to) {
@@ -191,7 +208,8 @@ namespace fcitx {
     // to FcitxKey_f.
     static bool isAppModeMenuReservedKey(KeySym sym, const ngosenConfig& config) {
         if (sym == Key(*config.shortcutSen).sym() || sym == Key(*config.shortcutPreedit).sym() || sym == Key(*config.shortcutEmoji).sym() ||
-            sym == Key(*config.shortcutTeencode).sym() || sym == Key(*config.shortcutSuggest).sym() || sym == Key(*config.shortcutOff).sym()) {
+            sym == Key(*config.shortcutTeencode).sym() || sym == Key(*config.shortcutSuggest).sym() || sym == Key(*config.shortcutOff).sym() ||
+            sym == Key(*config.shortcutLatex).sym()) {
             return true;
         }
 
@@ -378,6 +396,7 @@ namespace fcitx {
                 teencodeApps_.erase(appName);
                 suggestApps_.erase(appName);
                 vimApps_.erase(appName);
+                latexApps_.erase(appName);
             }
         });
 
@@ -484,6 +503,8 @@ namespace fcitx {
         loadAppRules();
         vimAppsPath_ = configDir + "/ngosen-vim-apps.conf";
         loadVimApps();
+        latexAppsPath_ = configDir + "/ngosen-latex-apps.conf";
+        loadLatexApps();
         webTerminalAppsPath_ = configDir + "/ngosen-web-terminal-apps.conf";
         loadWebTerminalApps();
         emojiAppsPath_ = configDir + "/ngosen-emoji-apps.conf";
@@ -748,6 +769,7 @@ namespace fcitx {
             ShorthandKeepIn(chatShorthand_.handle(), keptShorthandFile().c_str());
         loadAppRules();
         loadVimApps();
+        loadLatexApps();
         loadWebTerminalApps();
         loadEmojiApps();
         loadTeencodeApps();
@@ -827,7 +849,7 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.17: a space pressed one key too early or too late is put right, and a macro can be symbols such as >= for ≥. "
+                _("Version 1.18: an orange tray dot shows when you type in an old charset, and LaTeX symbols can be turned on per app. "
                   "See What's new for more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
@@ -1226,6 +1248,7 @@ namespace fcitx {
 
         activeContext_ = ic;
         stateFor(ic)->setVimKeys(vimModeFor(appName));
+        stateFor(ic)->setLatexOn(latexOnFor(appName));
         stateFor(ic)->setEmojiOn(emojiOnFor(appName));
         stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
         stateFor(ic)->setSuggestOn(suggestOnFor(appName));
@@ -1357,6 +1380,8 @@ namespace fcitx {
             toggleTeencode(ic);
         } else if (suggestMenuKey_ != FcitxKey_None && keySym == suggestMenuKey_) {
             toggleSuggest(ic);
+        } else if (latexMenuKey_ != FcitxKey_None && keySym == latexMenuKey_) {
+            toggleLatex(ic);
         } else if (auto it = modeMenuMapping_.find(keySym); it != modeMenuMapping_.end()) {
             NGOSEN_INFO("Selected mode: " + ngosen::ModeI18NAnnotation::toString(it->second));
             pickMenuMode(ic, it->second);
@@ -1534,6 +1559,8 @@ namespace fcitx {
         if (isModeMenuOpen(event.inputContext()))
             closeModeMenuPanel(event.inputContext(), false);
         auto* state = stateFor(event.inputContext());
+        // Even a reset that keeps the open word may follow a cursor move.
+        state->forgetTypedBreak();
         if (!state->isEmptyHistory() && event.type() != EventType::InputContextFocusOut) {
             return;
         }
@@ -1558,6 +1585,7 @@ namespace fcitx {
             state->setEngine();
             state->setEmojiOn(emojiOnFor(getProgramName(ic)));
             state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
+            state->setLatexOn(latexOnFor(getProgramName(ic)));
             state->setSuggestOn(suggestOnFor(getProgramName(ic)));
             if (ic->hasFocus()) {
                 // Re-resolve the focused window's rule; setEngine() must not
@@ -1860,6 +1888,33 @@ namespace fcitx {
     void NgoSenEngine::saveVimApps() const {
         std::lock_guard<std::mutex> lock(appRulesMutex_);
         writeAppList(vimAppsPath_, "# Apps where Ngó Sen follows Vim's normal-mode keys, one per line", vimApps_);
+    }
+
+    bool NgoSenEngine::latexOnFor(const std::string& appName) const {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        return listsApp(latexApps_, appName);
+    }
+
+    void NgoSenEngine::loadLatexApps() {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        readAppList(latexAppsPath_, latexApps_);
+    }
+
+    void NgoSenEngine::saveLatexApps() const {
+        std::lock_guard<std::mutex> lock(appRulesMutex_);
+        writeAppList(latexAppsPath_, "# Apps where Ngó Sen turns LaTeX commands into symbols, one per line", latexApps_);
+    }
+
+    // Off by default: \alpha must stay as typed where people write LaTeX itself.
+    void NgoSenEngine::toggleLatex(InputContext* ic) {
+        bool on = false;
+        {
+            std::lock_guard<std::mutex> lock(appRulesMutex_);
+            on = flipApp(latexApps_, currentConfigureApp_);
+        }
+        saveLatexApps();
+        stateFor(ic)->setLatexOn(on);
+        closeModeMenuPanel(ic, true);
     }
 
     void NgoSenEngine::loadWebTerminalApps() {
@@ -2242,29 +2297,19 @@ namespace fcitx {
         std::unordered_map<std::string, ModeMenuItem> modeMap = {
             {"Sen", {NgoSenMode::Sen, _("Sen"), getShortcut(*config_.shortcutSen), *config_.showModeSen}},
             {"Preedit", {NgoSenMode::Preedit, _("Preedit"), getShortcut(*config_.shortcutPreedit), *config_.showModePreedit}},
-            {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, false, true}},
+            {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, MenuSwitch::Emoji}},
             // Hidden while Đoán dấu, typo fixing and learning are all off: the words come from their dictionary.
             {"Suggest",
-             {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && options_.opensDiacritics(), false, false, false, true}},
+             {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && options_.opensDiacritics(), MenuSwitch::Suggest}},
             // Teencode only changes which words restore to their keys.
-            {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, false, false, true}},
+            {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, MenuSwitch::Teencode}},
             {"Off", {NgoSenMode::Off, _("OFF"), getShortcut(*config_.shortcutOff), *config_.showModeOff}},
-            {"Vim", {NgoSenMode::Sen, _("Vim mode"), getShortcut(*config_.shortcutVim), *config_.showModeVim, true}}};
+            {"Vim", {NgoSenMode::Sen, _("Vim mode"), getShortcut(*config_.shortcutVim), *config_.showModeVim, MenuSwitch::Vim}},
+            {"Latex", {NgoSenMode::Sen, _("LaTeX symbols"), getShortcut(*config_.shortcutLatex), *config_.showModeLatex, MenuSwitch::Latex}}};
 
         std::vector<ModeMenuItem> allModes;
-        auto                      order = stringutils::split(*config_.modeOrder, ",");
-        for (const auto& name : order) {
-            auto it = modeMap.find(name);
-            if (it != modeMap.end()) {
-                allModes.push_back(it->second);
-            }
-        }
-
-        // Modes a saved order leaves out go last, in the default order, so the menu keeps one layout.
-        for (const auto& name : stringutils::split(config_.modeOrder.defaultValue(), ",")) {
-            if (std::find(order.begin(), order.end(), name) == order.end())
-                allModes.push_back(modeMap.at(name));
-        }
+        for (const auto& name : stringutils::split(groupedModeOrder(*config_.modeOrder), ","))
+            allModes.push_back(modeMap.at(name));
         return allModes;
     }
 
@@ -2289,6 +2334,7 @@ namespace fcitx {
         vimMenuKey_      = FcitxKey_None;
         emojiMenuKey_    = FcitxKey_None;
         teencodeMenuKey_ = FcitxKey_None;
+        latexMenuKey_    = FcitxKey_None;
         suggestMenuKey_  = FcitxKey_None;
 
         // A switch for the app keeps the typing mode; its key flips it.
@@ -2305,19 +2351,23 @@ namespace fcitx {
             if (!info.visible)
                 continue;
             const bool hasShortcut = info.key != FcitxKey_None && info.key != FcitxKey_VoidSymbol;
-            if (info.vim) {
+            if (info.toggles == MenuSwitch::Vim) {
                 appendSwitch(info, vimMenuKey_, vimModeFor(currentConfigureApp_) ? _("Vim mode: on") : _("Vim mode: off"), &NgoSenEngine::toggleVimMode);
                 continue;
             }
-            if (info.emoji) {
+            if (info.toggles == MenuSwitch::Emoji) {
                 appendSwitch(info, emojiMenuKey_, emojiOnFor(currentConfigureApp_) ? _("Emoji suggestions: on") : _("Emoji suggestions: off"), &NgoSenEngine::toggleEmoji);
                 continue;
             }
-            if (info.teencode) {
+            if (info.toggles == MenuSwitch::Teencode) {
                 appendSwitch(info, teencodeMenuKey_, teencodeOnFor(currentConfigureApp_) ? _("Teencode: on") : _("Teencode: off"), &NgoSenEngine::toggleTeencode);
                 continue;
             }
-            if (info.suggest) {
+            if (info.toggles == MenuSwitch::Latex) {
+                appendSwitch(info, latexMenuKey_, latexOnFor(currentConfigureApp_) ? _("LaTeX symbols: on") : _("LaTeX symbols: off"), &NgoSenEngine::toggleLatex);
+                continue;
+            }
+            if (info.toggles == MenuSwitch::Suggest) {
                 appendSwitch(info, suggestMenuKey_, suggestOnFor(currentConfigureApp_) ? _("Word suggestions: on") : _("Word suggestions: off"), &NgoSenEngine::toggleSuggest);
                 continue;
             }
@@ -2516,7 +2566,9 @@ namespace fcitx {
             if (!custom.empty())
                 return custom;
         }
-        const std::string baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
+        std::string baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
+        if (vietnamese && charsetMarksTray(*config_.outputCharset))
+            baseIconName = trayMarkedIconName(baseIconName);
 
         // Only the colour icon has a tile; V / E is the plain form of the same icon.
         auto style = TrayIconStyle::Tile;
@@ -2606,6 +2658,7 @@ namespace fcitx {
                 stateFor(ic)->setEmojiOn(emojiOnFor(appName));
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
                 stateFor(ic)->setSuggestOn(suggestOnFor(appName));
+                stateFor(ic)->setLatexOn(latexOnFor(appName));
             }
             applyAppMode(ic, appName);
             return true;

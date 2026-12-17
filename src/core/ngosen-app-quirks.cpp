@@ -303,6 +303,10 @@ namespace ngosen {
         return field.frontend == "ibus";
     }
 
+    bool reportsDeletionsWithNextKey(const Field& field) {
+        return field.frontend == "dbus" && isFirefoxFamily(appName(field));
+    }
+
     bool countsDeletionOnCopy(const Field& field) {
         return field.frontend == "ibus" || field.frontend == "wayland" || field.frontend == "wayland_v2";
     }
@@ -310,6 +314,12 @@ namespace ngosen {
     bool buffersTypedLetters(const Field& field) {
         // Frontends that count a deletion on their own copy already wait for it to catch up.
         return appName(field) == "soffice" && !countsDeletionOnCopy(field);
+    }
+
+    bool reportsSelectionAlone(const Field& field) {
+        // Its text engine does so to let input methods reconvert a selection; no flag shows it.
+        const std::string program = appName(field);
+        return program == "soffice" || isStartsWith(program, "libreoffice");
     }
 
     bool reportsFieldOnlyOnKey(const Field& field) {

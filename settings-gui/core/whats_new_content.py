@@ -17,6 +17,52 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.18",
+        "title": N_("Ngó Sen for Windows"),
+        "how": N_(
+            "Ngó Sen now runs on Windows 10 (1903 or later) and Windows 11, 64-bit, with the same typing"
+            " core as here. It types through the Text Services Framework, the input method system built"
+            " into Windows. Download it at ngosen.github.io/ngo-sen-cho-windows."
+        ),
+        "example": "",
+        "target": None,
+        "link": (N_("Open the Windows page"), "https://ngosen.github.io/ngo-sen-cho-windows/"),
+    },
+    {
+        "version": "1.18",
+        "title": N_("Orange tray dot"),
+        "how": N_(
+            "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a small orange dot at the"
+            " bottom right of the tray icon. English mode and decomposed Unicode use the usual icon. If"
+            " you chose a custom tray icon, the tray shows your image."
+        ),
+        "example": "",
+        "target": ("setting", "TrayIconKind"),
+    },
+    {
+        "version": "1.18",
+        "title": N_("The Modes page"),
+        "how": N_(
+            "Open Modes in Settings to find shortcuts, typing modes, and extras you can turn on per app."
+            " Typing modes come first in the ` menu. Focus a mode or extra’s switch or key button and"
+            " press Alt+↑ or Alt+↓ to move it within its list."
+        ),
+        "example": "",
+        "target": ("setting", "ModeMenuKey"),
+    },
+    {
+        "version": "1.18",
+        "title": N_("LaTeX symbols"),
+        "how": N_(
+            "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press"
+            " Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
+            " \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep"
+            " what you type. It works in apps that let Ngó Sen read the text in the field."
+        ),
+        "example": "\\alpha → α",
+        "target": ("setting", "ShortcutLatex"),
+    },
+    {
         "version": "1.17",
         "title": N_("A space slipped by one key"),
         "how": N_(
@@ -34,8 +80,8 @@ FEATURES = [
         "how": N_(
             "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or"
             " symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press"
-            " Space. It works in apps that let Ngó Sen read the text in the field, which is most apps;"
-            " terminals and password fields keep what you typed."
+            " Space. In apps that do not let Ngó Sen read the text in the field, type a Space or Enter right"
+            " before it. Terminals and password fields keep what you typed."
         ),
         "example": "",
         "target": ("page", "macros"),
@@ -396,7 +442,7 @@ TIPS = [
     },
     {
         "text": N_(
-            "A capital letter after . ! ? and Enter. Off by default; the tray menu's Auto "
+            "A capital letter after . ! ? and Enter. On for new installs; the tray menu's Auto "
             "Capitalize pauses it."
         ),
         "target": ("setting", "AutoCapitalizeAfterPunctuation"),
@@ -408,6 +454,10 @@ TIPS = [
     {
         "text": N_("$DATE and $TIME in a macro type today's date and time: hn → Hôm nay $DATE."),
         "target": ("page", "macros"),
+    },
+    {
+        "text": N_("With the word list showing, tap Ctrl first to type ; right after a word."),
+        "target": ("setting", "PhraseSuggestions"),
     },
     {
         "text": N_("Typing wrong in some app? The Check my machine page says why."),

@@ -54,8 +54,8 @@ def warning(model):
     """What a reset does beyond the settings the user can see on the pages."""
     cleared = _(
         "Macros, words added to the dictionary, custom keys, emoji words and what is"
-        " remembered for each app, except Vim mode, are cleared too. You can undo this right"
-        " after."
+        " remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can"
+        " undo this right after."
     )
     kept = _(
         "What Đoán dấu learned is kept, and so is whether it learns; Forget all on the Word"

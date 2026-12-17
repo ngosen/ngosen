@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What each app has of its own: a mode, the language the switch key left, Emoji, Teencode, word
-suggestions and Vim mode, read the way the engine reads them."""
+suggestions, Vim mode and LaTeX symbols, read the way the engine reads them."""
 
 import os
 from dataclasses import dataclass, field
@@ -16,6 +16,7 @@ TEENCODE = "teencode_apps"
 SUGGEST = "suggest_apps"
 TABLES = {MODE: "Rules", LANGUAGE: "Switches", EMOJI: "Apps", TEENCODE: "Apps", SUGGEST: "Apps"}
 VIM = "vim"
+LATEX = "latex"
 
 SUFFIX = ".desktop"
 
@@ -105,10 +106,10 @@ class PerApp:
 def read(dbus, config_dir):
     """Everything each app has of its own. Raises sub_tables.ReadFailed when a table cannot be read."""
     rows = {table: sub_tables.read(dbus, table, root) for table, root in TABLES.items()}
-    return build(rows, read_vim_apps(config_dir))
+    return build(rows, read_vim_apps(config_dir), read_latex_apps(config_dir))
 
 
-def build(rows, vim_apps):
+def build(rows, vim_apps, latex_apps=()):
     """PerApp from each table's rows, None for a table the running Ngó Sen lacks."""
     groups = {}
     for table, found in rows.items():
@@ -119,9 +120,10 @@ def build(rows, vim_apps):
             if _named(app):
                 values = groups.setdefault(bare_name(app), {}).setdefault(table, {})
                 values.setdefault(app, _value(table, row))
-    for app in vim_apps:
-        if _named(app):
-            groups.setdefault(bare_name(app), {}).setdefault(VIM, {})[app] = True
+    for table, listed in ((VIM, vim_apps), (LATEX, latex_apps)):
+        for app in listed:
+            if _named(app):
+                groups.setdefault(bare_name(app), {}).setdefault(table, {})[app] = True
     apps = [App(_title(bare, values), values) for bare, values in groups.items()]
     absent = {table for table, found in rows.items() if found is None}
     return PerApp(sorted(apps, key=lambda a: a.name.casefold()), absent, rows)
@@ -143,7 +145,16 @@ def remove(dbus, table, app):
 
 def read_vim_apps(config_dir):
     """The apps in Vim mode. The window only shows them: the engine owns the file."""
-    path = os.path.join(config_dir, "fcitx5", "conf", "ngosen-vim-apps.conf")
+    return _read_app_file(config_dir, "ngosen-vim-apps.conf")
+
+
+def read_latex_apps(config_dir):
+    """The apps with LaTeX symbols on. The window only shows them: the engine owns the file."""
+    return _read_app_file(config_dir, "ngosen-latex-apps.conf")
+
+
+def _read_app_file(config_dir, name):
+    path = os.path.join(config_dir, "fcitx5", "conf", name)
     try:
         # The engine reads the file as bytes, so one bad line does not hide the others.
         with open(path, encoding="utf-8", errors="replace") as f:

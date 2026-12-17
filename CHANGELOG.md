@@ -10,6 +10,94 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.18.0-1] — 17/12/2026
+Biểu tượng khay có chấm cam khi gõ tiếng Việt bằng bảng mã cũ (#1462). Thêm Ký hiệu LaTeX bật theo từng app và bốn chữ viết tắt khi chat (#1449, #1451, #1445, #1452). Cửa sổ cài đặt có logo mới, trang Chế độ gom các phím tắt và mục bật theo app, còn menu chế độ đưa Gõ Sen, Gạch chân và Tắt lên đầu. Hai nhóm trong trang Chế độ xếp lại được bằng bàn phím (#1458, #1456, #1459, #1461). Tự viết hoa bật sẵn khi mới cài và giữ nguyên lệnh trong terminal (#1453). Gõ tắt có ký hiệu dùng lại được sau Space hoặc Enter trong một số app, và nút đặt phím trên Qt hiện đủ lời nhắc (#1465, #1463). Sửa chữ gõ sai giữ thêm tên và chữ chat, giữ chữ vừa hoàn tác, xử lý đúng chữ thiếu dấu khi tắt Đoán dấu và giữ tên riêng như `cô An` (#1457, #1446, #1441, #1437, #1431). Sửa lỗi Backspace sau Space khi dùng Gạch chân trong LibreOffice Writer và Firefox trên GNOME (IBus), cùng lỗi mất dấu khi LibreOffice Calc hiện gợi ý Nhập tự động (#1450, #1447, #1439). Firefox ESR trên X11 không còn làm Ngó Sen ngừng thêm dấu sau vài chữ (#1467).
+Tải ở [ngosen-1.18.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.18.0-1).
+
+### Thêm
+
+- Khi gõ tiếng Việt bằng bảng mã cũ như TCVN3, VNI, biểu tượng Ngó Sen trên khay có thêm một chấm cam nhỏ ở góc dưới
+  bên phải, giống bản Windows. Ai quên đổi lại bảng mã sẽ thấy ngay trước khi gõ chữ lỗi vào Zalo hay Facebook. Khay
+  hiện biểu tượng thường ở chế độ tiếng Anh và với bảng mã Unicode tổ hợp. Nếu đã chọn ảnh biểu tượng riêng, khay
+  hiện ảnh đó. (#1462)
+- Thêm **Ký hiệu LaTeX**, bật riêng cho từng app trong menu `` ` `` (bấm phím `` ` `` rồi bấm `l`), tắt sẵn để giữ nguyên `\alpha` trong app dùng để viết mã LaTeX. Khi bật, gõ `\alpha` rồi bấm Space ra `α`, `$\leq$` ra `≤`, `\mathcal{H}` ra `ℋ`, `\tilde{G}` ra `G̃`, có phân biệt hoa thường (`\Gamma` ra `Γ`), và chỉ đổi ở ô mà Ngó Sen đọc được chữ (phần lớn app), còn terminal và ô mật khẩu giữ nguyên chữ gõ. Trong cửa sổ cài đặt, trang **Theo từng app** liệt kê app đã bật và trang **Có gì mới & mẹo** có mục này (mới thử trên lõi gõ và bằng test tự động, chưa thử trong app thật). (Lõi #1449, menu #1451, đề xuất ở #1445)
+- Bung chữ viết tắt khi chat có thêm 4 chữ: onl (online), đh (đại học, gõ ddh bằng Telex), ktx (ký túc xá) và stk (số
+  tài khoản). Các chữ này chỉ bung khi bật tính năng, còn ĐH viết hoa luôn giữ nguyên. (#1452)
+
+### Thay đổi
+
+- Bàn phím Android sửa được nhiều chữ gõ trượt sang phím bên cạnh hơn, kể cả khi chữ gõ ra vẫn là chữ có thật. Ví dụ "vậy thù có" nay thành "vậy thì có" khi ngón chạm lệch về phía phím i, không cần chạm sát mép như trước. Trên bộ chạm giả lập khoảng 200.000 chữ, số chữ gõ trượt được sửa tăng khoảng một phần tư (461 lên 573), còn số chữ đúng bị đổi nhầm tăng từ 2 lên 3. Bản máy tính không đổi vì không gửi vị trí chạm. (#1470)
+- Logo của cửa sổ cài đặt (và trong menu ứng dụng) nay giống icon màu trên khay: chữ V gọn, hai đầu ngó ửng hồng nhẹ, thay cho logo chi tiết cũ có vân và rễ. (#1458)
+- Menu chế độ (mở bằng phím `` ` ``) nay luôn xếp ba chế độ gõ Sen, Preedit và OFF lên đầu, rồi mới đến các mục bật thêm theo từng app gồm Emoji, Gợi ý chữ, Teen code, Vim mode và Ký hiệu LaTeX. Trước đây OFF mặc định nằm giữa Teen code và Vim mode, nay đứng thứ ba, sau Sen và Preedit. Trong cửa sổ cài đặt (trang Chế độ, tab Chế độ), chỉ kéo thả được trong cùng nhóm. Ngó Sen giữ nguyên mọi cài đặt, kể cả thứ tự đã chọn trong từng nhóm. (#1456)
+- Trong cửa sổ cài đặt, trang Chế độ thay chỗ trang Theo từng app ở cột bên trái. Tab Chế độ có mục Phím tắt menu chế độ gõ và Phím chuyển sang cách gõ kế tiếp (trước đây là Phím tắt chuyển nhanh chế độ). Bên dưới là hai danh sách, Cách gõ (Gõ Sen, Gạch chân, Tắt) và Bật thêm theo app (Gợi ý emoji, Gợi ý chữ, Teencode, Vim mode, Ký hiệu LaTeX). Mỗi mục trong Bật thêm theo app cho biết app nào đã bật mục đó. Nếu một mục vắng trong menu `` ` `` vì tuỳ chọn tương ứng đang tắt, mục đó ghi rõ tên tuỳ chọn và có nút Mở cài đặt. Theo từng app nay là tab thứ hai của trang này. Mới kiểm tra bằng test tự động và ảnh chụp màn hình, chưa thử trên desktop thật. (#1459)
+- Trong cửa sổ cài đặt, ở tab Chế độ của trang Chế độ, hai danh sách Cách gõ và Bật thêm theo app nay xếp lại được bằng bàn phím. Khi focus ở ô bật/tắt hoặc nút đặt phím của một chế độ, bấm Alt+↑ hoặc Alt+↓ để dời chế độ đó một vị trí trong cùng danh sách. Focus vẫn ở ô hoặc nút đó. Trong cửa sổ GTK, bấm chuột phải hoặc bấm phím Menu trên một hàng sẽ hiện hai mục “Lên trên” và “Xuống dưới”. Trước đây chỉ kéo thả được bằng chuột. Mới kiểm tra bằng test tự động, chưa thử trên desktop thật. (#1461)
+- Tuỳ chọn **Tự viết hoa đầu câu và đầu dòng** nay bật sẵn khi mới cài Ngó Sen. Ngó Sen viết hoa chữ đầu ô trống, chữ đầu sau Enter và chữ đầu sau dấu `.`, `!` hoặc `?` có dấu cách theo sau. Ai đang dùng Ngó Sen thì vẫn giữ thiết lập cũ (chưa từng bật thì vẫn tắt). Có thể tắt tạm bằng mục **Tự viết hoa** trong menu khay. (#1453)
+
+### Sửa
+
+- Khi bật **Tự viết hoa đầu câu và đầu dòng**, Ngó Sen từng viết hoa lệnh gõ trong terminal sau Enter hoặc sau dấu chấm và dấu cách. Gõ `ls`, bấm Enter rồi gõ `cd` thì ra `Cd`, khiến lệnh không chạy. Nay Ngó Sen giữ nguyên chữ gõ trong terminal. Chỉ mới thử trên lõi gõ với app giả lập GNOME Terminal, Konsole và kitty, chưa thử trên máy thật. (#1453)
+- Trước đây, gõ vài chữ có dấu trong Firefox ESR trên X11 có thể làm Ngó Sen ngừng thêm dấu (`tooi` vẫn ra `tooi`),
+  hoặc chuyển sang xoá bằng Backspace trong cả Firefox. Chuyển sang tiếng Anh rồi quay lại cũng không hết lỗi, phải
+  khởi động lại fcitx5. Sau khi xoá, Firefox tạm ngừng báo nội dung ô và chỉ gửi lại cùng phím kế tiếp. Ba lần báo trễ
+  liên tiếp khiến Ngó Sen tưởng Firefox không trả lời, dù cả ba lần đều xoá đúng. Nay gõ `tooi` vẫn ra `tôi` khi Firefox
+  báo trễ. Báo trễ chỉ ảnh hưởng đến cách xoá trong ô đang gõ. Sang ô khác, Ngó Sen lại thay chữ tại chỗ. Nếu Firefox
+  thực sự bỏ sót một lần xoá, Ngó Sen vẫn dùng Backspace trong cả Firefox. Đã chạy test lõi gõ, có phát lại ca người
+  dùng báo. Chưa thử bản sửa trên Firefox thật. (#1467)
+- Trước đây, ở bản 1.17.1, Ngó Sen giữ nguyên chữ bạn gõ khi dùng gõ tắt có ký hiệu (như `g.h` ra `GitHub` hay `>=` ra
+  `≥`) trong các app không cho Ngó Sen đọc chữ trong ô, như VS Code, teams-for-linux, Sublime Text và Zed (người dùng
+  báo ở #1397). Nay trong các app đó, Ngó Sen thay chữ khi bạn gõ tắt có ký hiệu ngay sau Space hoặc Enter vừa bấm
+  trong cùng ô, rồi bấm Space. Ngó Sen vẫn giữ nguyên chữ bạn gõ ở đầu ô, ngay sau Backspace hoặc Tab, hay khi bạn vừa
+  bấm chuột hoặc chuyển ô. Nếu con trỏ dời chỗ mà Ngó Sen không nhận được phím hay cú bấm chuột làm nó di chuyển, lần
+  bấm Space sau đó có thể xoá nhầm vài chữ ở chỗ mới, giống khi Ngó Sen sửa dấu trong các app này. Khi sửa tệp code
+  trong app như VS Code, nếu editor chèn gợi ý đang hiện lúc bạn gõ dấu chấm trong chữ gõ tắt như `g.h`, lần bấm Space
+  sau đó có thể xoá mất một hai chữ cuối của gợi ý (như `getComputedStyle` thành `getComputedStylGitHub`), còn gõ tắt
+  toàn ký hiệu như `>=` vẫn bung bình thường. Nếu gặp, bạn báo lại nhé. (#1465)
+- Trước đây, lỗi chỉ xảy ra ở cửa sổ cài đặt Qt khi bấm nút đặt phím cho một chế độ gõ. Nút quá hẹp nên dòng “[ Nhấn phím... ]” bị cắt mất một phần. Nay nút tự rộng ra để hiện đủ lời nhắc theo ngôn ngữ đang dùng. (#1463)
+- Trước đây, khi bật Sửa chữ gõ sai ở mức Mạnh tay hoặc Thận trọng, Ngó Sen có thể đổi cả tên phần mềm gõ đúng thành
+  chữ Việt, như `ngosen` ra `ngón`, `ibus` ra `búi`, `kde` ra `ke`, và đổi tiếng cười `kk` khi chat thành `k`. Lỗi này
+  thấy rõ nhất trên bàn phím Android. Nay Ngó Sen giữ nguyên thêm 53 tên phần mềm, hãng và giấy tờ hay gõ (như `zalo`,
+  `viettel`, `cccd`, `bhxh`, `unikey`, `ibus`, `fcitx`, `kde`, `flatpak`, `kiotviet`) và chữ chat `kk`. Gõ trượt đúng
+  các phím ấy thì không còn được sửa thành chữ Việt, như `ibus` khi định gõ `búi`. Chữ gõ lỗi ngoài danh sách vẫn được
+  sửa, như `phmi` ra `phim`. Đã thử trên lõi gõ, cả đường gõ máy tính và bàn phím Android. (#1457)
+- Trước đây, khi bật Sửa chữ gõ sai, Ngó Sen có thể đổi cả chữ bạn gõ đúng khi chat, như `ddm` ra `đem`, `vcl` ra
+  `vl`, `miaj` ra `mại`. Lỗi này đã có trước khi sửa rộng thành mặc định ở bản 1.17.1 (#1421). Nay Ngó Sen giữ nguyên
+  chữ chat trong danh sách, kể cả khi bật Đoán dấu, nên ba chữ trên lần lượt ra `đm`, `vcl` và `mịa`. Chữ gõ lỗi ngoài
+  danh sách vẫn được sửa, như `xem phmi` ra `xem phim`. Khi bật Bung chữ viết tắt khi chat ở trang Gõ tắt, `nta` vẫn
+  ra `người ta`; khi tắt thì giữ `nta`. Đã thử trên lõi gõ và app giả lập. (#1446)
+- Trước đây, từ bản 1.17.1 (#1417), khi dùng chế độ Gạch chân (Preedit) của bản IBus trên GNOME, bấm Backspace ngay sau
+  Space trong LibreOffice Writer chỉ xoá dấu cách. Gõ `chao`, bấm Space rồi Backspace và gõ `f` ra `chaof`. Ở bản 1.9.0,
+  gõ `go go`, bấm Space rồi Backspace có thể ra `gogo`. Writer gõ xong một chữ không gửi lại văn bản, nên GNOME dùng
+  bản cũ còn thiếu dấu cách để xoá và Writer xoá thừa một ký tự. Nay Ngó Sen yêu cầu xoá đúng số ký tự theo bản cũ đó.
+  Bấm Backspace ngay sau Space đưa chữ về có gạch chân để sửa, kể cả chữ đầu dòng, và giữ nguyên phần văn bản phía
+  trước. Gõ như trên ra `chào`. Đã thử trên máy ảo Ubuntu 26.04 (GNOME 50) với `go`, `xin chao`, `go go` và
+  `xin dduowngf` (gõ thêm `s` sau Backspace ra `xin đướng`), mỗi trường hợp 3 lần: Writer đưa về 12/12 chữ; bản 1.9.1
+  đưa về 0/6 với `go` và `xin chao`. (#1450)
+- Trước đây, từ bản 1.17.1 (#1417), khi dùng chế độ Gạch chân (Preedit) của bản IBus trên GNOME, bấm Backspace ngay sau
+  Space trong Firefox chỉ xoá dấu cách. Gõ `chao`, bấm Space rồi Backspace và gõ `f` ra `chaof`. Lỗi xảy ra với mọi chữ
+  trong ô Firefox vừa xoá hết nội dung. GNOME dùng bản văn bản gần nhất app gửi để xoá, còn Firefox gõ xong một chữ
+  chỉ gửi lại văn bản khi được hỏi, nên bản 1.17.1 bỏ qua bước đưa chữ về để tránh xoá nhầm. Nay sau mỗi chữ, Ngó Sen
+  hỏi lại văn bản từ Firefox. Bấm Backspace ngay sau Space đưa chữ về có gạch chân để sửa, nên gõ như trên ra `chào`.
+  Đã thử trên máy ảo Ubuntu 26.04 (GNOME 50), Firefox đưa về 6/6 chữ (trước đó 0/6). LibreOffice Writer bỏ qua yêu cầu
+  gửi lại văn bản nên lỗi đưa chữ về vẫn còn. (#1447)
+- Trước đây, từ bản 1.17.1, Sửa chữ gõ sai mặc định sửa rộng hơn nên vẫn sửa chữ bạn gõ tiếp sau khi bấm Backspace để
+  hoàn tác. Chẳng hạn, gõ `truowc`, bấm Space rồi gõ `s`, Ngó Sen dời `s` về chữ trước để ra `trước`. Bấm Backspace
+  ngay lúc đó trả `s` về sau Space và khôi phục `truowc`, nhưng gõ tiếp `ddi` lại ra `truowc đi`. Nay gõ như vậy ra
+  `truowc sddi`. Ngó Sen giữ nguyên chữ bắt đầu bằng phím vừa trả về và sửa chữ kế tiếp như thường. Đã thử trên lõi gõ
+  và app giả lập. (#1441)
+- Trước đây, từ bản 1.17.1, Sửa chữ gõ sai mặc định sửa rộng hơn (#1421). Khi bấm Space sau một chữ chỉ thiếu dấu
+  thanh như `hieeu` (`hiêu`), Ngó Sen tự đoán dấu dù đã tắt Đoán dấu. Gõ `hieeu rooi` ra `hiệu rooi`. Nếu bấm phím dấu
+  hỏi `r` trượt sang sau Space, `hieeu rooif` ra `hiệu rồi` thay vì `hiểu rồi`. Nay khi tắt Đoán dấu, Sửa chữ gõ sai
+  chỉ sửa lỗi gõ và giữ nguyên chữ chỉ thiếu dấu thanh. Phím dấu bấm trượt sau Space vẫn thêm dấu cho chữ trước, nên
+  `hieeu rooif` lại ra `hiểu rồi`. Đã thử trên lõi gõ và app giả lập. (#1437)
+- Trước đây, từ bản 1.17.0, khi bật Sửa chữ gõ sai, gõ `cooAn` rồi bấm Space ra `cốn` thay vì `cô An` như bản 1.16.0.
+  Ở ô mà Ngó Sen xoá được chữ bằng Backspace, Ngó Sen coi chữ `A` là phím dấu bấm trượt vì `a` nằm cạnh `s`. Nay chữ
+  hoa đứng ngay sau chữ thường, mở đầu một chữ tách riêng được, được coi là đầu tên riêng, không đoán là phím dấu
+  nữa; `tooAt` vẫn ra `tốt`, `hUOWANG` (bật Caps Lock sau chữ đầu) vẫn ra `hƯỚNG`. Chỉ mới thử trên lõi gõ. (#1431)
+- Trước đây, khi Nhập tự động (menu Công cụ) trong LibreOffice Calc gợi ý từ trong cột, ví dụ A1 có `Total` và bạn gõ
+  `Too` ở A2, kết quả là `Too` hoặc `Toô` thay vì `Tô`, và sau đó mọi từ gõ trong Calc đều mất dấu. LibreOffice chỉ báo
+  cho bộ gõ phần gợi ý đang được chọn. Nay Ngó Sen xoá phần gợi ý trước rồi sửa từ đã gõ. Đã thử trên Calc với KDE
+  Plasma (Wayland) và GNOME (Wayland), chưa thử trên Writer. (#1439)
+
 ## [1.17.1-1] — 16/12/2026
 Cửa sổ cài đặt gọn hơn ở các mục Sửa chữ gõ sai, Gõ chữ, Emoji và Đoán chữ (#1421, #1426, #1427, #1428). Tắt Đoán dấu vẫn dùng được Cứu chữ và gợi ý ca dao khi bật Sửa chữ gõ sai hoặc Học từ chữ bạn gõ (#1420). Gợi ý chữ hiểu cả chữ gõ không dấu và chạy được khi chỉ bật Học từ chữ bạn gõ (#1425, #1413). Sửa hai lỗi từ bản 1.17.0 khiến `bowvow` mất chữ và `huowang` bị sửa cả ở nơi Đoán dấu không chạy (#1423, #1430). Dấu cách xử lý nhanh hơn sau chữ lạ, Telex giữ đủ chữ cái trong các từ tiếng Anh như `cassis`, và Gõ tắt nhận thêm phím trộn chữ, số với ký hiệu (#1424, #1392, #1398, #1401, #1411, #1412). Sửa lỗi Gõ tắt khi thêm mục bằng Enter trên Qt, chọn gợi ý của app, gõ lại sau Backspace hoặc gõ cạnh dấu ngoặc tự đóng (#1415, #1407, #1405, #1409). Sửa lỗi Backspace trong preedit trên GNOME và lỗi sửa dấu trong Gõ Sen với herdr-app trên Hyprland, rusty-teams và Zed trên X11 (#1417, #1419, #1418).
 Tải ở [ngosen-1.17.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.17.1-1).

@@ -135,6 +135,16 @@ namespace fcitx {
     std::string trayTextIconName(bool vietnamese);
 
     /**
+     * @brief Whether the tray marks an output charset: any but the two that write Unicode text.
+     */
+    bool charsetMarksTray(const std::string& charset);
+
+    /**
+     * @brief Base name of the marked tray icon: "fcitx-ngosen-legacy" for "fcitx-ngosen".
+     */
+    std::string trayMarkedIconName(const std::string& baseIconName);
+
+    /**
      * @brief What to send the tray for a custom image: its path, or its file name without the
      * extension where the tray wants a name. Empty when the image cannot be read.
      */

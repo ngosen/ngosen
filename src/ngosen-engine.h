@@ -342,6 +342,7 @@ namespace fcitx {
         std::unordered_map<std::string, bool>       ctxSwitches_;
         std::string                                 appRulesPath_;
         std::string                                 vimAppsPath_;
+        std::string                                 latexAppsPath_;
         std::string                                 webTerminalAppsPath_;
         std::string                                 emojiAppsPath_;
         std::string                                 teencodeAppsPath_;
@@ -392,6 +393,8 @@ namespace fcitx {
         KeySym                                 teencodeMenuKey_ = FcitxKey_None;
         std::unordered_set<std::string>        suggestApps_; ///< Apps where the user turned word suggestions on
         KeySym                                 suggestMenuKey_ = FcitxKey_None;
+        std::unordered_set<std::string>        latexApps_; ///< Apps where the user turned LaTeX symbols on
+        KeySym                                 latexMenuKey_ = FcitxKey_None;
         // A Wayland click reaches the IM only as a surrounding text update.
         std::unique_ptr<HandlerTableEntry<EventHandler>> cursorJumpWatcher_;
         std::unique_ptr<HandlerTableEntry<EventHandler>> commitWatcher_;
@@ -506,6 +509,10 @@ namespace fcitx {
         void                       loadWebTerminalApps();
         void                       webTerminalAppsChanged() override;
         void                       toggleVimMode(InputContext* ic);
+        bool                       latexOnFor(const std::string& appName) const;
+        void                       loadLatexApps();
+        void                       saveLatexApps() const;
+        void                       toggleLatex(InputContext* ic);
         bool                       emojiOnFor(const std::string& appName) const;
         void                       loadEmojiApps();
         void                       enlargePanelFont();
@@ -564,15 +571,21 @@ namespace fcitx {
         void showAppModeMenu(InputContext* ic);
 
         // One line of the mode menu, before the menu drops hidden modes.
+        enum class MenuSwitch {
+            None,
+            Vim,
+            Emoji,
+            Teencode,
+            Suggest,
+            Latex
+        };
         struct ModeMenuItem {
             NgoSenMode  mode;
             std::string label;
             KeySym      key;
             bool        visible;
-            bool        vim      = false; // the Vim mode switch rather than a typing mode
-            bool        emoji    = false; // the emoji suggestions switch
-            bool        teencode = false; // the teencode switch
-            bool        suggest  = false; // the word suggestions switch
+            // A switch for the app rather than a typing mode.
+            MenuSwitch toggles = MenuSwitch::None;
         };
         // Every mode in the configured order, then the ones the order leaves out.
         std::vector<ModeMenuItem> modeMenuItems();

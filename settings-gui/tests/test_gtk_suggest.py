@@ -36,7 +36,8 @@ class GtkSuggestAppsTest(unittest.TestCase):
         self.assertEqual(line.row.get_title(), "On in kate")
         self.assertTrue(line.row.get_activatable())
         line.row.emit("activated")
-        self.assertEqual(self.window.stack.get_visible_child_name(), "per-app")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "modes")
+        self.assertEqual(self.window.tabs["per-app"].get_visible_child_name(), "per-app")
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
         self.dbus.sub_configs["suggest_apps"].append({"App": "zalo"})

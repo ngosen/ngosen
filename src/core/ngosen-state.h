@@ -136,6 +136,11 @@ namespace ngosen {
         }
         // The user turned word suggestions on or off for the app (the g key in the mode menu).
         void setSuggestOn(bool on);
+        // The user turned LaTeX symbols on or off for the app (#1445): \alpha and $\alpha$ give α.
+        void setLatexOn(bool on);
+        bool latexOn() const {
+            return latexOn_;
+        }
 
         // The field gained focus and its app rule asks for targetMode. Returns true for a focus
         // bounce: focus left and came back so soon that the word being typed is kept.
@@ -194,6 +199,11 @@ namespace ngosen {
          * @return True if no history.
          */
         bool isEmptyHistory() const;
+        // Something no key shows may have changed the field, so a symbol run there cannot be counted by its keys.
+        void forgetTypedBreak() {
+            typedWordBreak_      = false;
+            symbolRunAfterBreak_ = false;
+        }
         // A word is still open, so setEngine() now would lose it.
         bool holdsWord() const {
             return !oldPreBuffer_.empty();
@@ -224,25 +234,30 @@ namespace ngosen {
         std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
         uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
+        Surrounding              wordStartReport_;             ///< What the field reported before the preedit word's first key
         std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
-        uint64_t                 lastWordAtFocusOutUs_    = 0; ///< lastWordAtUs_ at the same time
-        bool                     hasHistory_              = false;
-        bool                     preeditWord_             = false; ///< Sen is on, but this word goes into the preedit
-        int                      expected_backspaces_     = 0;     ///< backspaces the key paths still send; XTEST adds one that comes back
+        uint64_t                 lastWordAtFocusOutUs_ = 0;    ///< lastWordAtUs_ at the same time
+        bool                     hasHistory_           = false;
+        bool                     preeditWord_          = false; ///< Sen is on, but this word goes into the preedit
+        std::string              wordModeNote_;                 ///< why the word switched, logged after the key's field line
+        int                      expected_backspaces_     = 0;  ///< backspaces the key paths still send; XTEST adds one that comes back
         int                      current_backspace_count_ = 0;
         std::string              pending_commit_string_;
         std::string              symbolRun_;
         // Text reported around the cursor at the run's first key.
         std::string              symbolRunAhead_;
         std::string              symbolRunBehind_;
-        std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
+        std::string              symbolRunShown_; ///< words the run's symbols ended, as committed
+        std::vector<KeyEntry>    buffered_keys_;  ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
         bool                     symbolRunMayStart_     = true;
         bool                     afterBackspace_        = false;
         bool                     symbolRunAfterBksp_    = false;
         bool                     symbolRunTracked_      = false;
+        bool                     typedWordBreak_        = false; ///< the last key was Space or Enter, and nothing moved the cursor since
+        bool                     symbolRunAfterBreak_   = false;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -552,6 +567,16 @@ namespace ngosen {
         bool handleRawWordKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool atRawWordStart() const;
 
+        // LaTeX commands (#1445).
+        bool        latexOn_ = false;
+        std::string latexRun_;               ///< the \command or $\command typed so far; its keys reached the app as typed
+        bool        latexAfterBreak_ = true; ///< the last key ended a word, for fields that do not report their text
+        bool        handleLatexKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool        atLatexStart();
+        void        passLatexKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
+        bool        replacesLatex(const std::string& run, bool closingDollar);
+        bool        replaceLatex(ngosen::KeyPress& keyEvent, const std::string& run, const std::string& command, const std::string& tail);
+
         // XIM, IBus and D-Bus clients queue forwarded keys, and XIM may hand one back; without a
         // surrounding text report the commit waits this long for them.
         static constexpr uint64_t ForwardWaitUs = 15000;
@@ -608,7 +633,7 @@ namespace ngosen {
         void noteHeldKeyForDoubling(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
-        void noteSymbolRunKey(uint32_t sym, const std::string& text);
+        void noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut);
         bool replacesSymbolMacro(const std::string& run, const std::string& open);
         // The word being typed shows in the preedit, not in the field.
         bool opensInPreedit() const {
@@ -859,7 +884,12 @@ namespace ngosen {
             bool                           pending = false;
             Surrounding                    copy;
         };
-        TailClear tail_clear_;
+        TailClear   tail_clear_;
+        bool        completion_cleared_ = false; ///< a Backspace was sent to take a completion shown as a selection
+        Surrounding completion_report_;          ///< a completion shown as a selection in the first report after a letter
+        KeyEntry    replacement_key_{};          ///< the key that started the replacement under way
+        void        keepWordUnderCompletion();
+        bool        completesLetter(const Surrounding& s) const;
 
         /**
          * @brief Checks if autofill is certain for surrounding text.
@@ -987,6 +1017,8 @@ namespace ngosen {
         void runOvertype(const ReplaceRequest& request);
         bool delUsable(const ReplaceRequest& request);
         void runDel(const ReplaceRequest& request);
+        bool completionClearUsable(const ReplaceRequest& request);
+        void runCompletionClear(const ReplaceRequest& request);
         bool surroundingUsable(const ReplaceRequest& request);
         void runSurrounding(const ReplaceRequest& request);
         bool forwardedBackspacesUsable(const ReplaceRequest& request);
@@ -1035,6 +1067,7 @@ namespace ngosen {
             uint64_t    keysAtSend    = 0;
             uint64_t    commitsAtSend = 0;
             uint64_t    sentAtUs      = 0;
+            bool        onlyWay       = false; ///< surrounding text was the field's only way to delete then
         };
         bool               checkWaitsForLaterKey() const;
         void               openSurroundingCheck(const Surrounding& sent, const std::string& retype);
@@ -1043,7 +1076,7 @@ namespace ngosen {
         SurroundingVerdict judgeOpenCheck(const Surrounding& report) const;
         void               closeSurroundingCheck(SurroundingVerdict verdict, const Surrounding* report, bool beforeNext = false);
         void               fixDroppedDeletion(const SurroundingCheck& check, const Surrounding& report);
-        void               markSurroundingUntrusted(const std::string& why, bool dropped = false);
+        void               markSurroundingUntrusted(const std::string& why, bool dropped = false, bool unanswered = false);
         // The field takes no keys or applies them out of order, so surrounding text is its only way to delete.
         bool deletesOnlyThroughSurrounding() const;
         void askForReportAfterEdit();
@@ -1092,6 +1125,7 @@ namespace ngosen {
         uint64_t                        keysAtLastSurrounding_  = 0;            ///< keyCount_ at the last report checkCursorJump saw
         std::optional<uint64_t>         cellStartedAtKey_       = std::nullopt; ///< keyCount_ when an empty report started a word with the key
         int                             surrUnanswered_         = 0;            ///< checks in a row left unanswered in this field
+        bool                            onlyWayAtDelete_        = false;        ///< read when the path is chosen: Firefox then stops declaring its text
         static constexpr int            MinAnswersForPlainCount = 2;
         uint64_t                        commitCount_            = 0;
         Surrounding                     lastReport_;
@@ -1260,6 +1294,7 @@ namespace ngosen {
         bool         isCommandLine() const;
         bool         mayBeCommandLine() const;
         bool         inEditorTerminal() const;
+        bool         typesCommands() const;
         void         checkFirstLetters();
         void         resetLetterCheckOnFieldChange();
         std::string  xtermText_; ///< surrounding text last reported while keepsOnlyCommits() held
@@ -1347,6 +1382,7 @@ namespace ngosen {
         static bool holdsOneMore(const LeftField& left, const Surrounding& s, const std::u32string& now);
         // Backspace right after a commit in Preedit: take the word back from the app as preedit.
         bool reopenWordInPreedit(ngosen::KeyPress& keyEvent);
+        void showReopenedWord(const std::string& word);
         bool rebuildable(const std::string& committed) const;
         // Apps erase a combining tone mark either alone or with its letter, so Sen mode types a
         // decomposed word precomposed and decomposes it once the word ends.
@@ -1395,6 +1431,9 @@ namespace ngosen {
         std::string undoSpaceFix(std::string& deletedPart, std::string& addedPart);
         // The word just committed, with what it was before Space fixed it, for a Backspace right after.
         void rememberWord(const std::string& committed, const char* dropped);
+        // GNOME Shell deletes on its copy of the field, which must hold the word before Backspace reopens it.
+        void                           askReportForReopen();
+        std::unique_ptr<ngosen::Timer> reopenAsk_;
         // The word is still open: bring the app's text in line with the new preedit.
         void replaceFromPreedit(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8);
 

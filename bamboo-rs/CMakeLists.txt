@@ -16,7 +16,8 @@ set(NGOSEN_BAMBOO_LIB "${NGOSEN_CARGO_TARGET_DIR}/${NGOSEN_CARGO_PROFILE_DIR}/li
 
 file(GLOB_RECURSE NGOSEN_BAMBOO_SRCS src/*.rs src/*.txt)
 list(APPEND NGOSEN_BAMBOO_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/../data/dictionaries/vietnamese.cm.dict"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../data/chat-shorthand.tsv")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../data/chat-shorthand.tsv"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../data/chat-words.txt")
 
 # Cargo reads the vendored-sources config from the working directory, not the manifest's.
 add_custom_command(OUTPUT "${NGOSEN_BAMBOO_LIB}"

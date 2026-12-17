@@ -1937,10 +1937,11 @@ namespace ngosen {
             symbolRun_.clear();
         }
         // Keys that move the cursor are left out: the field may still report where it was.
-        afterBackspace_ = ngosen::key::isBackspace(sym);
+        afterBackspace_    = ngosen::key::isBackspace(sym);
+        const bool enter   = sym == ngosen::key::Return || sym == ngosen::key::KP_Enter;
+        symbolRunMayStart_ = text == " " || enter || sym == ngosen::key::Tab || afterBackspace_;
         // Ctrl+Enter and the like may send a message or do nothing in the field.
-        typedWordBreak_    = text == " " || (!shortcut && (sym == ngosen::key::Return || sym == ngosen::key::KP_Enter));
-        symbolRunMayStart_ = typedWordBreak_ || sym == ngosen::key::Tab || afterBackspace_;
+        typedWordBreak_ = text == " " || (enter && !shortcut);
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
@@ -1986,7 +1987,10 @@ namespace ngosen {
     }
 
     void TypingState::appReset() {
-        const bool keep = keepsWordOnAppReset();
+        // The app may have moved the cursor; a field that reports no text cannot show where to.
+        typedWordBreak_      = false;
+        symbolRunAfterBreak_ = false;
+        const bool keep      = keepsWordOnAppReset();
         fieldAtKeptReset_.reset();
         if (keep)
             fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());

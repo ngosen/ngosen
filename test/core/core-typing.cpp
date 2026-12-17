@@ -1756,6 +1756,30 @@ namespace {
             loop.pump(300);
             check(app->text() == "x  >=", "symbol macro: a field that reports no text, another input method moved the cursor", app->text());
         }
+        {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            state.activate(ngosen::Mode::Sen, false);
+            for (const char c : std::string("xyz >=")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            app->moveCursor(1);
+            state.appReset();
+            loop.pump(30);
+            app->type(' ');
+            loop.pump(300);
+            check(app->text() == "x yz >=", "symbol macro: a field that reports no text, the app moved the cursor and reset", app->text());
+        }
+        text = typedMacroKeys(wayland, "x\n>= ", {{">=", "≥"}}, ngosen::Mode::Sen, std::string::npos, 0, showsEnter);
+        check(text == "x\n≥ ", "symbol macro: after Ctrl+Enter in a field that reports it", text);
         text = typedMacroKeys(noReport, "x )= ", {{")=", "X"}});
         check(text == "x )= ", "symbol macro: a field that reports no text, starting with a closing mark", text);
     }

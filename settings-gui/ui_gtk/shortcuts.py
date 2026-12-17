@@ -325,8 +325,15 @@ class ShortcutsPage:
 
     def _on_menu_closed(self, menu):
         opener, menu.opener = menu.opener, None
-        if opener is not None and opener.get_root() is not None:
+        if opener is not None:
+            # Newer GTK puts the focus on the popover's parent after "closed" runs.
+            GLib.idle_add(self._refocus_opener, opener)
+
+    @staticmethod
+    def _refocus_opener(opener):
+        if opener.get_root() is not None:
             opener.grab_focus()
+        return GLib.SOURCE_REMOVE
 
     def _menu_step(self, step):
         opener, self._menu.opener = self._menu.opener, None

@@ -243,6 +243,12 @@ class HotkeyCaptureWidget(QPushButton):
 class SingleKeyCaptureWidget(HotkeyCaptureWidget):
     """A version of HotkeyCaptureWidget that only captures a single key (no modifiers)."""
 
+    def fit_width(self, least):
+        """Fixes the width so the translated recording prompt is never cut off."""
+        prompt = emphasize(QLabel(_("[ Press Key... ]")))
+        margins = self.main_layout.contentsMargins()
+        self.setFixedWidth(max(least, prompt.sizeHint().width() + margins.left() + margins.right()))
+
     def _update_display(self):
         self._clear_layout()
 

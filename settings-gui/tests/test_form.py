@@ -488,6 +488,19 @@ class HintTest(unittest.TestCase):
         shown = {label.text() for label in page.findChildren(QLabel)}
         self.assertIn(HINTS["ModeOrder"], shown)
 
+    def test_the_key_button_fits_its_recording_label(self):
+        catalog = vietnamese_catalog()
+        with mock.patch("ui.components._", lambda text: catalog.get(text) or text):
+            page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.SHORTCUTS)
+            page.show()
+            self.addCleanup(page.close)
+            key = page._controls["ShortcutEmoji"]
+            key.setChecked(True)
+            app.processEvents()
+        label = next(label for label in key.findChildren(QLabel) if label.text().startswith("["))
+        self.assertEqual(label.text(), "[ Nhấn phím... ]")
+        self.assertGreaterEqual(label.width(), label.sizeHint().width())
+
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()
         for key, text in HINTS.items():

@@ -391,6 +391,22 @@ fn corrections_are_listed_by_the_word_typed() {
 }
 
 #[test]
+fn a_correction_deleted_from_the_settings_goes_while_learning_is_frozen() {
+    // Android freezes learning after any field that may not learn, such as a password.
+    let dir = TempDir::new("corrections-delete-frozen");
+    let first = store(&dir.0);
+    learn_two_corrections(&first);
+    assert!(first.save(true));
+    first.learning.set_mode(crate::typing::LearningMode::Frozen);
+    first.drop_correction("cvais").unwrap();
+    assert_eq!(first.learning.correction("cvais"), None);
+    let again = store(&dir.0);
+    load_corrections(&again.learning, &again.path);
+    assert_eq!(again.learning.correction("cvais"), None);
+    assert_eq!(again.learning.correction("baon").as_deref(), Some("bạn"));
+}
+
+#[test]
 fn a_correction_deleted_from_the_settings_is_gone_from_the_file_at_once() {
     let dir = TempDir::new("corrections-delete");
     let first = store(&dir.0);

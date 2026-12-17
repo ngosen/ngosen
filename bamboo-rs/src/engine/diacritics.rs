@@ -565,7 +565,16 @@ impl Learning {
     }
 
     pub(crate) fn drop_correction(&self, typed: &str) {
-        if is_dry() || self.frozen.load(Ordering::SeqCst) {
+        if self.frozen.load(Ordering::SeqCst) {
+            return;
+        }
+        self.drop_correction_asked(typed);
+    }
+
+    /// Stops correcting `typed` because the user asked to, in the settings: unlike Backspace in a
+    /// field, it is not learning, so it goes while learning is frozen too.
+    pub(crate) fn drop_correction_asked(&self, typed: &str) {
+        if is_dry() {
             return;
         }
         let mut lists = self.lists();

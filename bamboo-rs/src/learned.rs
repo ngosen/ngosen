@@ -313,11 +313,11 @@ impl DiacriticsStore {
         let _saving = self.join_save();
         let typed = typed.to_lowercase();
         let corrects = || (self.learning.corrections_list().iter()).any(|(t, _)| *t == typed);
-        self.learning.drop_correction(&typed);
+        self.learning.drop_correction_asked(&typed);
         let mut saved = self.sync(Pass::Lists, &SyncJob::sync);
         // Taken in again from the files when the save caught up with a forget elsewhere.
         if corrects() {
-            self.learning.drop_correction(&typed);
+            self.learning.drop_correction_asked(&typed);
             saved = self.sync(Pass::Lists, &SyncJob::sync);
         }
         saved.map(|_| ())

@@ -5,7 +5,8 @@
  */
 // TypingState: LaTeX commands typed for their symbol (#1445), in apps where the user turned it on.
 // The keys of a command reach the app as typed, so Telex never changes them; Space after \alpha or
-// the closing $ of $\alpha$ replaces the command once the field shows it right before the cursor.
+// the closing $ of $\alpha$ replaces the command once the field shows it right before the cursor,
+// or, in a field that does not report its text, when \alpha came right after a typed Space.
 #include "ngosen-app-quirks.h"
 #include "ngosen-keysym.h"
 #include "ngosen-log.h"
@@ -53,6 +54,8 @@ namespace ngosen {
         }
         if (latexRun_.empty() || latexRun_ == "$") {
             if (text == "\\" && (latexRun_ == "$" ? openWord().empty() : atLatexStart())) {
+                // After $ this is false: an editor may have closed the $, which only a report would show.
+                latexRunAfterTypedBreak_ = typedWordBreak_;
                 latexRun_ += text;
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
@@ -106,15 +109,19 @@ namespace ngosen {
         }
     }
 
-    // As for symbol macros: only a field that reports its text can show that the command is still
-    // right before the cursor at a word start, after clicks, replayed keys and focus moves.
+    // As for symbol macros: a field that reports its text shows that the command is still right before
+    // the cursor at a word start, after clicks, replayed keys and focus moves. One that does not is
+    // trusted only when the command came right after a typed Space or Enter, as its keys then reached
+    // the app as typed.
     bool TypingState::replacesLatex(const std::string& run, bool closingDollar) {
         const Field field = host_->field();
-        if (!canSendBackspaces() || !field.surroundingText || field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
+        if (!canSendBackspaces() || field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
         // The legacy charsets have no math symbols.
         if (engine_->options().outputCharset != "Unicode")
             return false;
+        if (!field.surroundingText)
+            return latexRunAfterTypedBreak_;
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;

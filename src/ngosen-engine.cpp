@@ -2564,7 +2564,9 @@ namespace fcitx {
             if (!custom.empty())
                 return custom;
         }
-        const std::string baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
+        std::string baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
+        if (vietnamese && charsetMarksTray(*config_.outputCharset))
+            baseIconName = trayMarkedIconName(baseIconName);
 
         // Only the colour icon has a tile; V / E is the plain form of the same icon.
         auto style = TrayIconStyle::Tile;

@@ -90,6 +90,79 @@ foreach(ICON ${NGOSEN_TILE_ICONS})
     ngosen_status_pngs(${ICON}-large ${OUT})
 endforeach()
 
+# An orange dot on the Vietnamese icons while the output charset is not Unicode (TCVN3, VNI…),
+# so text that would come out garbled is noticed before typing. Drawn as on Windows: a dot in
+# the corner of the 32-unit icon, ringed in the colour under it.
+set(NGOSEN_LEGACY_DOT "cx=\"26.2\" cy=\"26.2\" r=\"4.4\" fill=\"#f59e0b\" stroke-width=\"1.4\"")
+set(NGOSEN_LEGACY_DIR "${CMAKE_CURRENT_BINARY_DIR}/icons/legacy")
+
+# The tile is drawn on 0..32 inside a wider viewBox; any other icon has the dot mapped onto its
+# whole viewBox.
+function(ngosen_legacy_icon SOURCE RING TILE OUT)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SOURCE})
+    file(READ ${SOURCE} SVG)
+    set(DOT "<circle ${NGOSEN_LEGACY_DOT} stroke=\"${RING}\"/>")
+    if(NOT TILE)
+        if(NOT SVG MATCHES "viewBox=\"(-?[0-9]+) (-?[0-9]+) ([0-9]+) ([0-9]+)\"")
+            message(FATAL_ERROR "${SOURCE}: expected a whole-number viewBox")
+        endif()
+        set(DOT "<g transform=\"translate(${CMAKE_MATCH_1} ${CMAKE_MATCH_2}) scale(${CMAKE_MATCH_3}) scale(0.03125)\">${DOT}</g>")
+    endif()
+    string(REPLACE "</svg>" "${DOT}</svg>" SVG "${SVG}")
+    file(WRITE ${OUT} "${SVG}")
+endfunction()
+
+# Each Vietnamese icon, its ring and its marked name: the "-legacy" goes after the base name, so
+# the engine adds the style suffix to it as to the plain name.
+set(NGOSEN_LEGACY_ICONS
+    "fcitx-ngosen|#1c6b5f|TRUE|fcitx-ngosen-legacy"
+    "fcitx-ngosen-default|#202020|FALSE|fcitx-ngosen-legacy-default"
+    "fcitx-ngosen-default-black|#1f1f1f|FALSE|fcitx-ngosen-legacy-default-black"
+    "fcitx-ngosen-text-vi-default|#202020|FALSE|fcitx-ngosen-text-vi-legacy-default"
+    "fcitx-ngosen-text-vi-default-black|#1f1f1f|FALSE|fcitx-ngosen-text-vi-legacy-default-black")
+foreach(ENTRY ${NGOSEN_LEGACY_ICONS})
+    string(REPLACE "|" ";" ENTRY "${ENTRY}")
+    list(GET ENTRY 0 ICON)
+    list(GET ENTRY 1 RING)
+    list(GET ENTRY 2 TILE)
+    list(GET ENTRY 3 NAME)
+
+    set(OUT "${NGOSEN_LEGACY_DIR}/hicolor/${NAME}.svg")
+    ngosen_legacy_icon("${CMAKE_CURRENT_SOURCE_DIR}/icons/hicolor/scalable/apps/${ICON}.svg" ${RING} ${TILE} ${OUT})
+    install(FILES ${OUT} DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
+    install(FILES ${OUT} DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/status")
+    ngosen_status_pngs(${NAME} ${OUT})
+
+    set(SCALE 1.3)
+    if(ICON MATCHES "-text-")
+        set(SCALE 1.1)
+    endif()
+    set(GNOME "${NGOSEN_LEGACY_DIR}/gnome/${NAME}-gnome.svg")
+    ngosen_scaled_icon(${OUT} ${SCALE} ${GNOME})
+    install(FILES ${GNOME} DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/status")
+
+    if(TILE)
+        set(LARGE "${NGOSEN_LEGACY_DIR}/large/${NAME}-large.svg")
+        ngosen_scaled_icon(${OUT} 1.25 ${LARGE})
+        install(FILES ${LARGE} DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/status")
+        install(FILES ${LARGE} DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
+        foreach(THEME breeze breeze-dark)
+            foreach(SIZE 22 24)
+                install(FILES ${LARGE} DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/${THEME}/status/${SIZE}")
+            endforeach()
+        endforeach()
+        ngosen_status_pngs(${NAME}-large ${LARGE})
+    endif()
+
+    foreach(THEME breeze breeze-dark)
+        foreach(SIZE 22 24)
+            set(BREEZE "${NGOSEN_LEGACY_DIR}/${THEME}/${SIZE}/${NAME}.svg")
+            ngosen_legacy_icon("${CMAKE_CURRENT_SOURCE_DIR}/icons/${THEME}/status/${SIZE}/${ICON}.svg" ${RING} ${TILE} ${BREEZE})
+            install(FILES ${BREEZE} DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/${THEME}/status/${SIZE}")
+        endforeach()
+    endforeach()
+endforeach()
+
 add_custom_target(ngosen_icons ALL DEPENDS ${NGOSEN_PNG_OUTPUTS})
 
 install(FILES dictionaries/vietnamese.cm.dict english-common.txt keep-words.txt chat-shorthand.tsv diacritics.timsen diacritics.timsen.license diacritics.names diacritics.names.license diacritics.sayings diacritics.sayings.license DESTINATION "${FCITX_INSTALL_PKGDATADIR}/ngosen")

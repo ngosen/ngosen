@@ -15,6 +15,7 @@
 #include <fstream>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <unistd.h>
 
@@ -176,6 +177,35 @@ int main() {
             const auto name = fcitx::trayIconName(fcitx::trayTextIconName(vietnamese), style, true, false);
             check("X3 text_icon_shipped", std::filesystem::exists(std::filesystem::path(NGOSEN_SOURCE_ICON_DIR) / (name + ".svg")), name.c_str());
         }
+    }
+    check("C1 unicode_unmarked", !fcitx::charsetMarksTray("Unicode"), "Unicode marked");
+    check("C2 combining_unmarked", !fcitx::charsetMarksTray("Unicode tổ hợp"), "combining Unicode marked");
+    check("C3 tcvn3_marked", fcitx::charsetMarksTray("TCVN3 (ABC)"), "TCVN3 not marked");
+    check("C4 vni_marked", fcitx::charsetMarksTray("VNI Windows"), "VNI not marked");
+    check("C5 marked_name", fcitx::trayMarkedIconName("fcitx-ngosen") == "fcitx-ngosen-legacy", "marked tile misnamed");
+    {
+        // Every name the engine can send for a marked icon is built.
+        const std::filesystem::path        legacy(NGOSEN_LEGACY_ICON_DIR);
+        std::vector<std::filesystem::path> built;
+        const auto                         tile = fcitx::trayMarkedIconName("fcitx-ngosen");
+        for (const bool large : {false, true}) {
+            const auto name = fcitx::trayIconName(tile, TrayIconStyle::Tile, large, false);
+            built.push_back(legacy / (large ? "large" : "hicolor") / (name + ".svg"));
+        }
+        for (const auto& base : {tile, fcitx::trayMarkedIconName(fcitx::trayTextIconName(true))}) {
+            for (const auto style : {TrayIconStyle::Tile, TrayIconStyle::PlainWhite, TrayIconStyle::PlainBlack}) {
+                if (style == TrayIconStyle::Tile && base != tile)
+                    continue;
+                const auto name = fcitx::trayIconName(base, style, false, true);
+                built.push_back(legacy / "hicolor" / (name + ".svg"));
+                built.push_back(legacy / "gnome" / (fcitx::trayIconNames(name, base, "GNOME").front() + ".svg"));
+                for (const char* theme : {"breeze", "breeze-dark"})
+                    for (const char* size : {"22", "24"})
+                        built.push_back(legacy / theme / size / (name + ".svg"));
+            }
+        }
+        for (const auto& path : built)
+            check("C6 marked_icon_built", std::filesystem::exists(path), path.c_str());
     }
     const auto image = root / "home/.local/share/icons/hicolor/256x256/apps/ngosen-tray-vi-1a2b.png";
     writeFile(image, "png");

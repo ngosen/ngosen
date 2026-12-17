@@ -1059,7 +1059,7 @@ namespace ngosen {
         SurroundingVerdict judgeOpenCheck(const Surrounding& report) const;
         void               closeSurroundingCheck(SurroundingVerdict verdict, const Surrounding* report, bool beforeNext = false);
         void               fixDroppedDeletion(const SurroundingCheck& check, const Surrounding& report);
-        void               markSurroundingUntrusted(const std::string& why, bool dropped = false);
+        void               markSurroundingUntrusted(const std::string& why, bool dropped = false, bool unanswered = false);
         // The field takes no keys or applies them out of order, so surrounding text is its only way to delete.
         bool deletesOnlyThroughSurrounding() const;
         void askForReportAfterEdit();

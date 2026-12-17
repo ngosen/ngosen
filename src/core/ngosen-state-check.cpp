@@ -60,7 +60,7 @@ namespace ngosen {
         const Field field     = host_->field();
         const bool  appMarked = engine_->surroundingUntrusted(field.frontend, field.program);
         if (!marksFieldOnly())
-            return appMarked ? "app" : nullptr;
+            return appMarked ? "app" : sinceFocus_.untrusted ? "field" : nullptr;
         if (appMarked && keepsDropForSharedName())
             return "app";
         return sinceFocus_.untrusted ? "field" : nullptr;
@@ -78,13 +78,15 @@ namespace ngosen {
         return (canSendBackspaces() || host_->field().surroundingText) && !stopsReplacing() && !rawWord_;
     }
 
-    void TypingState::markSurroundingUntrusted(const std::string& why, bool dropped) {
+    void TypingState::markSurroundingUntrusted(const std::string& why, bool dropped, bool unanswered) {
         const Field field = host_->field();
         if (appMarkedUntrusted())
             return;
-        if (marksFieldOnly())
+        // Checks that only went unanswered in a field that answers late say nothing about its next field.
+        const bool fieldOnly = marksFieldOnly() || (unanswered && ngosen::reportsDeletionsWithNextKey(field));
+        if (fieldOnly)
             sinceFocus_.untrusted = true;
-        if (!marksFieldOnly() || (dropped && keepsDropForSharedName()))
+        if (!fieldOnly || (dropped && keepsDropForSharedName()))
             engine_->markSurroundingUntrusted(field.frontend, field.program);
         const char*       next  = !deletesOnlyThroughSurrounding() ? "delete with backspaces" : field.preeditFallback ? "type words in the preedit" : "type keys as they are";
         const std::string until = std::string(untrustedScope()) == "app" ? " in this app until fcitx5 restarts" : " until another field takes focus";
@@ -204,7 +206,7 @@ namespace ngosen {
         } else if (verdict == SurroundingVerdict::WrongEarlierPart && !onlyWay) {
             markSurroundingUntrusted("the text before a commit changed");
         } else if (!sinceFocus_.checkAnswered && surrUnanswered_ >= UnansweredLimit && !onlyWay && !checkWaitsForLaterKey() && !answersLate) {
-            markSurroundingUntrusted(std::to_string(surrUnanswered_) + " deletions in a row went unanswered");
+            markSurroundingUntrusted(std::to_string(surrUnanswered_) + " deletions in a row went unanswered", false, true);
         }
     }
 

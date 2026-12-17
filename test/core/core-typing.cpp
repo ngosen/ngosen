@@ -7539,6 +7539,30 @@ namespace {
         check(next.text == "tiếng việt ", "libreoffice: a dropped deletion in one document keeps Vietnamese in the next", next.text);
     }
 
+    // Firefox ESR over fcitx5-gtk on X11 reports a deletion only with the next key, so its checks go
+    // unanswered at a steady pace (#1467). That says nothing about its next field; a dropped deletion does.
+    void testFirefoxDbusUnansweredMarksOneField() {
+        Field firefox            = makeField("dbus", true, "firefox-esr");
+        firefox.keyEventOrderFix = true;
+        const auto words         = keysOf("vieetj nam tieesng tooi ");
+        const auto gaps          = std::vector<int>(words.size(), 220);
+        {
+            FakeResources resources;
+            ngosen::test::typeInAppTraced(resources, firefox, {.repeatsOldTextAfterDelete = true}, words, gaps);
+            const std::string log = resources.recorder().dump();
+            check(has(log, "went unanswered") && has(log, "until another field takes focus"), "firefox dbus: unanswered checks mark only the field", log);
+            const auto next = ngosen::test::typeInAppTraced(resources, firefox, {.repeatsOldTextAfterDelete = true}, words, gaps);
+            check(next.text == "việt nam tiếng tôi " && next.sent.surroundingDeletes > 0, "firefox dbus: the next field deletes through its text again",
+                  next.text + " " + std::to_string(next.sent.surroundingDeletes));
+        }
+        {
+            FakeResources resources;
+            ngosen::test::typeInAppTraced(resources, firefox, {.ignoresSurroundingDel = true}, words, gaps);
+            const std::string log = resources.recorder().dump();
+            check(has(log, "the app dropped a deletion") && has(log, "in this app until fcitx5 restarts"), "firefox dbus: a dropped deletion still marks the app", log);
+        }
+    }
+
     // A user's typing log comes without the fcitx5 log, so it says itself why keys went out raw (#1227).
     void testTypingLogNamesWhyKeysGoRaw() {
         const ngosen::test::AppQuirks dropsAll{.dropsForwardedKeys = true, .ignoresSurroundingDel = true};
@@ -9323,6 +9347,7 @@ int main() {
     testSnapFirefoxReportingLate();
     testFirefoxDeletionOvertakesLetter();
     testLibreOfficeDropMarksOneDocument();
+    testFirefoxDbusUnansweredMarksOneField();
     testTypingLogNamesWhyKeysGoRaw();
     testLibreOfficeBufferedLetters();
     testFirefoxResetAfterSpaceFix();

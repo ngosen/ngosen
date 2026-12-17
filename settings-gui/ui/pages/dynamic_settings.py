@@ -1312,7 +1312,7 @@ class DynamicSettingsPage(QWidget):
             row_layout.addStretch()
 
         capture_btn = SingleKeyCaptureWidget(val)
-        capture_btn.setFixedWidth(100)
+        capture_btn.fit_width(100)
         self._controls[key] = capture_btn
         label_widget.setBuddy(capture_btn)
         capture_btn.textChanged.connect(lambda text, k=key: self.update_config(k, text))

@@ -611,6 +611,8 @@ namespace ngosen {
     }
 
     void TypingState::insertEmoji(size_t index, uint32_t key) {
+        // A click on the panel picks too, with no key the symbol run sees.
+        forgetTypedBreak();
         EmojiOffer offer = std::move(*emojiOffer_);
         dropEmojiOffer();
         // A take-back types the key again, unless it types nothing seen, as Tab and Enter.

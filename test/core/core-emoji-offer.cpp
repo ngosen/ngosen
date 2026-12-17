@@ -429,6 +429,13 @@ namespace {
             res.setMacros({{"hahaha!", "X"}});
         });
         check(r.text.find('X') == std::string::npos, "a symbol macro is not replaced after a pick where the field reports no text", r.text);
+        const auto clicked = type(keysOf("x hahaha!") + std::vector<uint32_t>{Hint, Pick, ' '}, Mode::Sen, noReport, [](FakeResources& res) {
+            res.mutableOptions().emojiAtSentenceEnd = true;
+            res.mutableOptions().enableMacro        = true;
+            res.setMacros({{"hahaha!", "X"}});
+        });
+        check(clicked.text.find("😂") != std::string::npos && clicked.text.find('X') == std::string::npos,
+              "a symbol macro is not replaced after a click on the panel where the field reports no text", clicked.text);
     }
 
     // Backspace right after a pick puts back what was there, with the ; or digit that picked it.

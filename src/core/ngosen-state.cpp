@@ -896,7 +896,7 @@ namespace ngosen {
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
-        if (!symbolRun_.empty())
+        if (!symbolRun_.empty() && !host_->field().hidesText())
             symbolRunShown_ += committed;
         lastWord_       = rebuildable(committed) ? committed : std::string();
         droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
@@ -2080,8 +2080,10 @@ namespace ngosen {
         echoKeyAtUs_ = 0;
         forgetTypedBreak();
         // The field shows whether the run is still there; Firefox resets after each commit.
-        if (isFocusOut)
+        if (isFocusOut) {
             symbolRun_.clear();
+            symbolRunShown_.clear();
+        }
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
         lockedWord_.reset();

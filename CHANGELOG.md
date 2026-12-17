@@ -17,6 +17,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, gõ vài chữ có dấu trong Firefox ESR trên X11 có thể làm Ngó Sen ngừng thêm dấu (`tooi` vẫn ra `tooi`),
+  hoặc chuyển sang xoá bằng Backspace trong cả Firefox. Chuyển sang tiếng Anh rồi quay lại cũng không hết lỗi, phải
+  khởi động lại fcitx5. Sau khi xoá, Firefox tạm ngừng báo nội dung ô và chỉ gửi lại cùng phím kế tiếp. Ba lần báo trễ
+  liên tiếp khiến Ngó Sen tưởng Firefox không trả lời, dù cả ba lần đều xoá đúng. Nay gõ `tooi` vẫn ra `tôi` khi Firefox
+  báo trễ. Báo trễ chỉ ảnh hưởng đến cách xoá trong ô đang gõ. Sang ô khác, Ngó Sen lại thay chữ tại chỗ. Nếu Firefox
+  thực sự bỏ sót một lần xoá, Ngó Sen vẫn dùng Backspace trong cả Firefox. Đã chạy test lõi gõ, có phát lại ca người
+  dùng báo. Chưa thử bản sửa trên Firefox thật. (#1467)
 - Trước đây, ở bản 1.17.1, Ngó Sen giữ nguyên chữ bạn gõ khi dùng gõ tắt có ký hiệu (như `g.h` ra `GitHub` hay `>=` ra
   `≥`) trong các app không cho Ngó Sen đọc chữ trong ô, như VS Code, teams-for-linux, Sublime Text và Zed (người dùng
   báo ở #1397). Nay trong các app đó, Ngó Sen thay chữ khi bạn gõ tắt có ký hiệu ngay sau Space hoặc Enter vừa bấm

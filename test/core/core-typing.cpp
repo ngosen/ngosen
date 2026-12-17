@@ -33,6 +33,20 @@
 #include <unistd.h>
 
 using ngosen::Field;
+namespace ngosen::test {
+    // Reaches the mark directly: an unanswered mark followed by a check that sees a dropped deletion is
+    // too rare an order to type into a fake app.
+    struct StateProbe {
+        static void mark(TypingState& state, const std::string& why, bool dropped, bool unanswered) {
+            state.markSurroundingUntrusted(why, dropped, unanswered);
+        }
+        static std::string scope(const TypingState& state) {
+            const char* scope = state.untrustedScope();
+            return scope != nullptr ? scope : "";
+        }
+    };
+} // namespace ngosen::test
+
 using ngosen::test::FakeHost;
 using ngosen::test::FakeKey;
 using ngosen::test::FakeLoop;
@@ -7539,6 +7553,92 @@ namespace {
         check(next.text == "tiếng việt ", "libreoffice: a dropped deletion in one document keeps Vietnamese in the next", next.text);
     }
 
+    // Firefox ESR over fcitx5-gtk on X11 reports a deletion only with the next key, so its checks go
+    // unanswered at a steady pace (#1467). That says nothing about its next field; a dropped deletion does.
+    void testFirefoxDbusUnansweredMarksOneField() {
+        Field firefox            = makeField("dbus", true, "firefox-esr");
+        firefox.keyEventOrderFix = true;
+        const auto words         = keysOf("vieetj nam tieesng tooi ");
+        const auto gaps          = std::vector<int>(words.size(), 220);
+        {
+            FakeResources resources;
+            ngosen::test::typeInAppTraced(resources, firefox, {.repeatsOldTextAfterDelete = true}, words, gaps);
+            const std::string log = resources.recorder().dump();
+            check(has(log, "went unanswered") && has(log, "until another field takes focus"), "firefox dbus: unanswered checks mark only the field", log);
+            const auto next = ngosen::test::typeInAppTraced(resources, firefox, {.repeatsOldTextAfterDelete = true}, words, gaps);
+            check(next.text == "việt nam tiếng tôi " && next.sent.surroundingDeletes > 0, "firefox dbus: the next field deletes through its text again",
+                  next.text + " " + std::to_string(next.sent.surroundingDeletes));
+        }
+        {
+            FakeResources resources;
+            ngosen::test::typeInAppTraced(resources, firefox, {.ignoresSurroundingDel = true}, words, gaps);
+            const std::string log = resources.recorder().dump();
+            check(has(log, "the app dropped a deletion") && has(log, "in this app until fcitx5 restarts"), "firefox dbus: a dropped deletion still marks the app", log);
+        }
+    }
+
+    // Firefox ESR on a Debian 13 desktop reaches fcitx5 over D-Bus with no app name and without the key
+    // order flag, so surrounding text is its only way to delete. It stops declaring its text for a moment
+    // after each deletion and reports the deletion only with the next key (#1467): late answers there
+    // must not mark it, or later words lose their tones until fcitx5 restarts.
+    void testOnlySurroundingFieldIgnoresLateAnswers() {
+        const Field   field = makeField("dbus", true, "");
+        const auto    keys  = keysOf("Tieeps tucj cho tooi ");
+        FakeResources resources;
+        const auto    run =
+            ngosen::test::typeInAppTraced(resources, field, {.repeatsOldTextAfterDelete = true, .dropsSurroundingOnDelete = true}, keys, std::vector<int>(keys.size(), 250));
+        const std::string log = resources.recorder().dump();
+        check(run.text == "Tiếp tục cho tôi " && !has(log, "\tuntrusted\t"), "nameless D-Bus field: late answers keep the tones", run.text + "\n" + log);
+        // A tone key right after a deletion finds the field still declaring no text, and the deletion goes
+        // through it all the same.
+        // On X11 Ngó Sen can still press backspaces through XTEST then, so it keeps replacing.
+        setXTestSenderForTest([](int) { return true; });
+        const auto    toneKeys = keysOf("vieejt vieejt vieejt tooi ");
+        FakeResources toneResources;
+        const auto    tone = ngosen::test::typeInAppTraced(toneResources, field, {.repeatsOldTextAfterDelete = true, .dropsSurroundingOnDelete = true}, toneKeys,
+                                                           std::vector<int>(toneKeys.size(), 250));
+        setXTestSenderForTest({});
+        const std::string toneLog = toneResources.recorder().dump();
+        check(tone.text == "việt việt việt tôi " && !has(toneLog, "\tuntrusted\t"), "nameless D-Bus field: a tone right after another keeps the tones", tone.text + "\n" + toneLog);
+    }
+
+    // The field mark of Firefox over D-Bus stays with that field: a dropped deletion still marks the app,
+    // and a quick switch to another app does not carry it along.
+    void testFirefoxDbusFieldMarkScope() {
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        Field firefox            = makeField("dbus", true, "firefox-esr");
+        firefox.keyEventOrderFix = true;
+        {
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, firefox, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            ngosen::test::StateProbe::mark(state, "3 deletions in a row went unanswered", false, true);
+            const bool fieldFirst = ngosen::test::StateProbe::scope(state) == "field";
+            ngosen::test::StateProbe::mark(state, "the app dropped a deletion", true, false);
+            check(fieldFirst && ngosen::test::StateProbe::scope(state) == "app", "firefox dbus: a dropped deletion after an unanswered mark marks the app",
+                  ngosen::test::StateProbe::scope(state));
+        }
+        {
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, firefox, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            ngosen::test::StateProbe::mark(state, "3 deletions in a row went unanswered", false, true);
+            Field editor            = makeField("dbus", true, "gedit");
+            editor.keyEventOrderFix = true;
+            app->switchToApp(editor, {}, 30);
+            loop.pump(100);
+            check(ngosen::test::StateProbe::scope(state).empty(), "firefox dbus: its field mark does not follow a quick switch to another app",
+                  ngosen::test::StateProbe::scope(state));
+        }
+    }
+
     // A user's typing log comes without the fcitx5 log, so it says itself why keys went out raw (#1227).
     void testTypingLogNamesWhyKeysGoRaw() {
         const ngosen::test::AppQuirks dropsAll{.dropsForwardedKeys = true, .ignoresSurroundingDel = true};
@@ -9323,6 +9423,9 @@ int main() {
     testSnapFirefoxReportingLate();
     testFirefoxDeletionOvertakesLetter();
     testLibreOfficeDropMarksOneDocument();
+    testFirefoxDbusUnansweredMarksOneField();
+    testFirefoxDbusFieldMarkScope();
+    testOnlySurroundingFieldIgnoresLateAnswers();
     testTypingLogNamesWhyKeysGoRaw();
     testLibreOfficeBufferedLetters();
     testFirefoxResetAfterSpaceFix();

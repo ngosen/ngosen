@@ -1051,6 +1051,7 @@ namespace ngosen {
             uint64_t    keysAtSend    = 0;
             uint64_t    commitsAtSend = 0;
             uint64_t    sentAtUs      = 0;
+            bool        onlyWay       = false; ///< surrounding text was the field's only way to delete then
         };
         bool               checkWaitsForLaterKey() const;
         void               openSurroundingCheck(const Surrounding& sent, const std::string& retype);
@@ -1059,7 +1060,7 @@ namespace ngosen {
         SurroundingVerdict judgeOpenCheck(const Surrounding& report) const;
         void               closeSurroundingCheck(SurroundingVerdict verdict, const Surrounding* report, bool beforeNext = false);
         void               fixDroppedDeletion(const SurroundingCheck& check, const Surrounding& report);
-        void               markSurroundingUntrusted(const std::string& why, bool dropped = false);
+        void               markSurroundingUntrusted(const std::string& why, bool dropped = false, bool unanswered = false);
         // The field takes no keys or applies them out of order, so surrounding text is its only way to delete.
         bool deletesOnlyThroughSurrounding() const;
         void askForReportAfterEdit();
@@ -1108,6 +1109,7 @@ namespace ngosen {
         uint64_t                        keysAtLastSurrounding_  = 0;            ///< keyCount_ at the last report checkCursorJump saw
         std::optional<uint64_t>         cellStartedAtKey_       = std::nullopt; ///< keyCount_ when an empty report started a word with the key
         int                             surrUnanswered_         = 0;            ///< checks in a row left unanswered in this field
+        bool                            onlyWayAtDelete_        = false;        ///< read when the path is chosen: Firefox then stops declaring its text
         static constexpr int            MinAnswersForPlainCount = 2;
         uint64_t                        commitCount_            = 0;
         Surrounding                     lastReport_;

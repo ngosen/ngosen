@@ -968,6 +968,23 @@ class GtkShortcutsPageTest(unittest.TestCase):
         button.keys.emit("key-released", Gdk.KEY_Down, 116, alt)
         self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
 
+    def test_leaving_the_key_button_forgets_the_held_key(self):
+        button = self.modes.mode_keys["ShortcutEmoji"]
+        button.set_active(True)
+        alt = Gdk.ModifierType.ALT_MASK
+        button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt)
+        button.focus_watch.emit("leave")
+        self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
+
+    def test_a_rebuild_drops_the_menu_opener(self):
+        self.window.present()
+        self.modes.mode_checks["ShowModeEmoji"].grab_focus()
+        self.press("Emoji", Gdk.KEY_Menu, 0)
+        menu = self.modes.row_menu("Emoji")
+        self.modes._fill_modes()
+        self.assertIsNone(menu.opener)
+        self.assertIsNone(menu.get_parent())
+
     def test_ctrl_alt_down_moves_nothing(self):
         before = self.dbus.values.get("ModeOrder")
         both = Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.CONTROL_MASK

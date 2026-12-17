@@ -221,6 +221,9 @@ class ShortcutsPage:
 
     def _fill_modes(self):
         if self._menu is not None and self._menu.get_parent() is not None:
+            # Its opener is about to be destroyed, so closing must not focus it.
+            self._menu.opener = None
+            self._menu.popdown()
             self._menu.unparent()
         self.mode_rows.clear()
         self.mode_checks.clear()

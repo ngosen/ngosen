@@ -50,6 +50,10 @@ class HotkeyButton(Gtk.ToggleButton):
         self.keys.connect("key-pressed", self._on_press)
         self.keys.connect("key-released", self._on_release)
         self.add_controller(self.keys)
+        # A release that lands elsewhere must not leave the next press swallowed.
+        self.focus_watch = Gtk.EventControllerFocus()
+        self.focus_watch.connect("leave", lambda _c: setattr(self, "_held_code", None))
+        self.add_controller(self.focus_watch)
         self.connect("toggled", self._on_toggled)
         self._show()
 

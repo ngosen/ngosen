@@ -609,7 +609,9 @@ class DynamicSettingsPage(QWidget):
                     # moveRow inserts before the destination, so a step down skips one more row.
                     list_widget.model().moveRow(QModelIndex(), row, QModelIndex(), to + (to > row))
                     watched.setFocus(Qt.OtherFocusReason)
-                    QTimer.singleShot(0, lambda: self.scroll.ensureWidgetVisible(watched))
+                    # Rows are placed lazily; the scroll needs the moved row where it now is.
+                    list_widget.doItemsLayout()
+                    self.scroll.ensureWidgetVisible(watched)
         return True
 
     def _measure_shown_page(self):
@@ -1490,7 +1492,9 @@ class DynamicSettingsPage(QWidget):
             for i in range(list_widget.count()):
                 row = list_widget.itemWidget(list_widget.item(i))
                 if row is not None:
-                    controls += [c for c in row.findChildren(QWidget) if c.property("modeName")]
+                    controls += [
+                        c for c in row.findChildren(QWidget) if c.focusPolicy() & Qt.TabFocus
+                    ]
         for before, after in zip(controls, controls[1:]):
             QWidget.setTabOrder(before, after)
 

@@ -216,7 +216,8 @@ int main() {
                 const std::string svg((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
                 const auto        dot = svg.find("<circle cx=\"26.2\"");
                 // The group ngosen_scaled_icon wraps the icon in must close before the dot.
-                const auto grow   = svg.rfind("<g", svg.find(" scale(1."));
+                const auto scale  = svg.find(" scale(1.");
+                const auto grow   = scale == std::string::npos ? scale : svg.rfind("<g", scale);
                 auto       closed = std::string::npos;
                 int        depth  = 0;
                 for (auto at = grow; at != std::string::npos && closed == std::string::npos; at = svg.find('<', at + 1)) {

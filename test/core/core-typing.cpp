@@ -7589,6 +7589,17 @@ namespace {
             ngosen::test::typeInAppTraced(resources, field, {.repeatsOldTextAfterDelete = true, .dropsSurroundingOnDelete = true}, keys, std::vector<int>(keys.size(), 250));
         const std::string log = resources.recorder().dump();
         check(run.text == "Tiếp tục cho tôi " && !has(log, "\tuntrusted\t"), "nameless D-Bus field: late answers keep the tones", run.text + "\n" + log);
+        // A tone key right after a deletion finds the field still declaring no text, and the deletion goes
+        // through it all the same.
+        // On X11 Ngó Sen can still press backspaces through XTEST then, so it keeps replacing.
+        setXTestSenderForTest([](int) { return true; });
+        const auto    toneKeys = keysOf("vieejt vieejt vieejt tooi ");
+        FakeResources toneResources;
+        const auto    tone = ngosen::test::typeInAppTraced(toneResources, field, {.repeatsOldTextAfterDelete = true, .dropsSurroundingOnDelete = true}, toneKeys,
+                                                           std::vector<int>(toneKeys.size(), 250));
+        setXTestSenderForTest({});
+        const std::string toneLog = toneResources.recorder().dump();
+        check(tone.text == "việt việt việt tôi " && !has(toneLog, "\tuntrusted\t"), "nameless D-Bus field: a tone right after another keeps the tones", tone.text + "\n" + toneLog);
     }
 
     // The field mark of Firefox over D-Bus stays with that field: a dropped deletion still marks the app,

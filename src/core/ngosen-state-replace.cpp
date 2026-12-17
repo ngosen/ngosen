@@ -1077,6 +1077,7 @@ namespace ngosen {
         // Firefox takes the deletion in that state but can drop the commit, so a field that takes
         // backspaces gets them instead (#951).
         if (!host_->field().surroundingText && sinceFocus_.lastPath == "surrounding" && !ngosen::forwardsBackspaces(host_->field())) {
+            onlyWayAtDelete_ = !host_->field().preeditFallback;
             notePath("surrounding", "the field stopped declaring its text after our edit");
             return true;
         }

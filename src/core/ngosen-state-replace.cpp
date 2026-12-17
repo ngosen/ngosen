@@ -1064,6 +1064,7 @@ namespace ngosen {
     }
 
     bool TypingState::deletesThroughSurrounding(const ngosen::Surrounding& surrounding) {
+        onlyWayAtDelete_ = deletesOnlyThroughSurrounding() && !host_->field().preeditFallback;
         // The field there is a hidden copy of what xterm.js sent; backspaces reach the terminal.
         if (keepsOnlyCommits()) {
             notePath("backspaces", "the field keeps only commits");

@@ -7577,6 +7577,20 @@ namespace {
         }
     }
 
+    // Firefox ESR on a Debian 13 desktop reaches fcitx5 over D-Bus with no app name and without the key
+    // order flag, so surrounding text is its only way to delete. It stops declaring its text for a moment
+    // after each deletion and reports the deletion only with the next key (#1467): late answers there
+    // must not mark it, or later words lose their tones until fcitx5 restarts.
+    void testOnlySurroundingFieldIgnoresLateAnswers() {
+        const Field   field = makeField("dbus", true, "");
+        const auto    keys  = keysOf("Tieeps tucj cho tooi ");
+        FakeResources resources;
+        const auto    run =
+            ngosen::test::typeInAppTraced(resources, field, {.repeatsOldTextAfterDelete = true, .dropsSurroundingOnDelete = true}, keys, std::vector<int>(keys.size(), 250));
+        const std::string log = resources.recorder().dump();
+        check(run.text == "Tiếp tục cho tôi " && !has(log, "\tuntrusted\t"), "nameless D-Bus field: late answers keep the tones", run.text + "\n" + log);
+    }
+
     // The field mark of Firefox over D-Bus stays with that field: a dropped deletion still marks the app,
     // and a quick switch to another app does not carry it along.
     void testFirefoxDbusFieldMarkScope() {
@@ -9400,6 +9414,7 @@ int main() {
     testLibreOfficeDropMarksOneDocument();
     testFirefoxDbusUnansweredMarksOneField();
     testFirefoxDbusFieldMarkScope();
+    testOnlySurroundingFieldIgnoresLateAnswers();
     testTypingLogNamesWhyKeysGoRaw();
     testLibreOfficeBufferedLetters();
     testFirefoxResetAfterSpaceFix();

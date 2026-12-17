@@ -121,7 +121,8 @@ namespace ngosen {
                                                    .waitsForKey   = checkWaitsForLaterKey(),
                                                    .keysAtSend    = keyCount_,
                                                    .commitsAtSend = commitCount_,
-                                                   .sentAtUs      = monotonicUs()};
+                                                   .sentAtUs      = monotonicUs(),
+                                                   .onlyWay       = onlyWayAtDelete_};
         const bool waitsForKey  = surrCheck_->waitsForKey;
         const int  waitMs       = std::max(engine_->options().waitSurroundingTimeoutMs, waitsForKey ? LaterKeyCheckWaitMs : SurroundingCheckWaitMs);
         surr_check_timer_       = host_->startTimer(monotonicUs() + static_cast<uint64_t>(waitMs) * 1000ULL, waitsForKey ? 1000 : 0, [this](Timer&) {
@@ -200,7 +201,9 @@ namespace ngosen {
         }
         // Calc reports an empty field and GTK 4 an old copy as a matter of course, so with no other way
         // to delete only a dropped deletion is worth giving up on the field for.
-        const bool onlyWay = deletesOnlyThroughSurrounding() && !host_->field().preeditFallback;
+        // Firefox stops declaring its text for a moment after a deletion, which hides that the field has no
+        // other way to delete (#1467); the check remembers how it was when the deletion was chosen.
+        const bool onlyWay = check.onlyWay || (deletesOnlyThroughSurrounding() && !host_->field().preeditFallback);
         // Firefox's snap answers late while it is busy, and backspaces there can land after the next commit.
         const bool answersLate = ngosen::appliesDeletionsEarly(host_->field());
         if (dropped) {

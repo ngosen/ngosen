@@ -244,18 +244,30 @@ class SingleKeyCaptureWidget(HotkeyCaptureWidget):
     """A version of HotkeyCaptureWidget that only captures a single key (no modifiers)."""
 
     def fit_width(self, least):
-        """Fixes the width so the translated recording prompt is never cut off."""
-        prompt = emphasize(QLabel(_("[ Press Key... ]")))
-        margins = self.main_layout.contentsMargins()
-        self.setFixedWidth(max(least, prompt.sizeHint().width() + margins.left() + margins.right()))
+        """Keeps the button least wide, widening it only while the recording prompt needs more."""
+        self._least = least
+        self._update_display()
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.FontChange:
+            self._update_display()
+        super().changeEvent(event)
 
     def _update_display(self):
         self._clear_layout()
 
+        least = getattr(self, "_least", None)
+        if least is not None:
+            self.setFixedWidth(least)
         if self.isChecked():
             lbl = QLabel(_("[ Press Key... ]"))
             emphasize(lbl)
             self.main_layout.addWidget(lbl)
+            if least is not None:
+                # Measured in place, so the font the button inherits counts.
+                margins = self.main_layout.contentsMargins()
+                need = lbl.sizeHint().width() + margins.left() + margins.right()
+                self.setFixedWidth(max(least, need))
         elif not self.current_key:
             lbl = QLabel(_("Not set"))
             mute(lbl)

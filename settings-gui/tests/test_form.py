@@ -494,12 +494,18 @@ class HintTest(unittest.TestCase):
             page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.SHORTCUTS)
             page.show()
             self.addCleanup(page.close)
+            # A larger font chosen after the page is built must still fit.
+            font = page.font()
+            font.setPointSize(16)
+            page.setFont(font)
             key = page._controls["ShortcutEmoji"]
             key.setChecked(True)
             app.processEvents()
         label = next(label for label in key.findChildren(QLabel) if label.text().startswith("["))
         self.assertEqual(label.text(), "[ Nhấn phím... ]")
         self.assertGreaterEqual(label.width(), label.sizeHint().width())
+        key.setChecked(False)
+        self.assertEqual(key.width(), 100)
 
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

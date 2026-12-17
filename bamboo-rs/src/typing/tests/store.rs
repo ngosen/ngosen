@@ -2099,7 +2099,11 @@ fn a_known_word_is_fixed_only_for_a_touch_near_the_other_key() {
     let dir = TempDir::new("slip-odds");
     let store = open(&dir.learned());
     let typed = |odds| type_slipping(&store, "tooi ddanf awn ", &[(9, 'g', odds)], Some(4.0));
-    assert_eq!(typed(0.8), "tôi đàn ăn ", "an ordinary touch near the edge");
+    assert_eq!(
+        typed(0.75),
+        "tôi đàn ăn ",
+        "an ordinary touch near the edge"
+    );
     assert_eq!(typed(1.0), "tôi đang ăn ");
 }
 
@@ -2115,6 +2119,17 @@ fn a_known_word_with_a_capital_is_not_fixed_for_a_near_touch() {
 
 // A margin no context reaches: only a guard keeps the word.
 const ANY_MARGIN: f64 = -100.0;
+
+#[test]
+fn a_known_word_is_fixed_for_a_touch_well_toward_the_key_beside() {
+    let dir = TempDir::new("slip-gate");
+    let store = open(&dir.learned());
+    // thù after vậy, its u touched well toward i: the words around it want thì.
+    let typed = |odds| type_slipping(&store, "vaayj thuf cos ", &[(8, 'i', odds)], Some(4.0));
+    assert_eq!(typed(0.85), "vậy thì có ");
+    // A touch this far from i says too little.
+    assert_eq!(typed(0.75), "vậy thù có ");
+}
 
 #[test]
 fn a_known_word_spelling_an_english_word_is_not_fixed_for_a_near_touch() {

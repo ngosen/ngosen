@@ -18,6 +18,18 @@ from core.brand import AI_HELP_URL
 FEATURES = [
     {
         "version": "1.18",
+        "title": N_("Ngó Sen for Windows"),
+        "how": N_(
+            "Ngó Sen now runs on Windows 10 (1903 or later) and Windows 11, 64-bit, with the same typing"
+            " core as here. It types through the Text Services Framework, the input method system built"
+            " into Windows. Download it at ngosen.github.io/ngo-sen-cho-windows."
+        ),
+        "example": "",
+        "target": None,
+        "link": (N_("Open the Windows page"), "https://ngosen.github.io/ngo-sen-cho-windows/"),
+    },
+    {
+        "version": "1.18",
         "title": N_("Orange tray dot"),
         "how": N_(
             "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a small orange dot at the"

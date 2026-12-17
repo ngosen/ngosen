@@ -1772,6 +1772,18 @@ msgid "Check that fcitx5 is running."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
+msgid "Ngó Sen for Windows"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Ngó Sen now runs on Windows 10 (1903 or later) and Windows 11, 64-bit, with the same typing core as here. It types through the Text Services Framework, the input method system built into Windows. Download it at ngosen.github.io/ngo-sen-cho-windows."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Open the Windows page"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
 msgid "Orange tray dot"
 msgstr ""
 

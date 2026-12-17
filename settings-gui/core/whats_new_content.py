@@ -46,8 +46,8 @@ FEATURES = [
         "how": N_(
             "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or"
             " symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press"
-            " Space. It works in apps that let Ngó Sen read the text in the field, which is most apps;"
-            " terminals and password fields keep what you typed."
+            " Space. In apps that do not let Ngó Sen read the text in the field, type a Space or Enter right"
+            " before it. Terminals and password fields keep what you typed."
         ),
         "example": "",
         "target": ("page", "macros"),

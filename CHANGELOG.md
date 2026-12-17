@@ -17,6 +17,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, lỗi chỉ xảy ra ở cửa sổ cài đặt Qt khi bấm nút đặt phím cho một chế độ gõ. Nút quá hẹp nên dòng “[ Nhấn phím... ]” bị cắt mất một phần. Nay nút tự rộng ra để hiện đủ lời nhắc theo ngôn ngữ đang dùng. (#1463)
 - Trước đây, khi bật Sửa chữ gõ sai ở mức Mạnh tay hoặc Thận trọng, Ngó Sen có thể đổi cả tên phần mềm gõ đúng thành
   chữ Việt, như `ngosen` ra `ngón`, `ibus` ra `búi`, `kde` ra `ke`, và đổi tiếng cười `kk` khi chat thành `k`. Lỗi này
   thấy rõ nhất trên bàn phím Android. Nay Ngó Sen giữ nguyên thêm 53 tên phần mềm, hãng và giấy tờ hay gõ (như `zalo`,

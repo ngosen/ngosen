@@ -12,6 +12,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Khi gõ tiếng Việt bằng bảng mã cũ như TCVN3, VNI, biểu tượng Ngó Sen trên khay có thêm một chấm cam nhỏ ở góc dưới
+  bên phải, giống bản Windows. Ai quên đổi lại bảng mã sẽ thấy ngay trước khi gõ chữ lỗi vào Zalo hay Facebook. Khay
+  hiện biểu tượng thường ở chế độ tiếng Anh và với bảng mã Unicode tổ hợp. Nếu đã chọn ảnh biểu tượng riêng, khay
+  hiện ảnh đó. (#1462)
 - Thêm **Ký hiệu LaTeX**, bật riêng cho từng app trong menu `` ` `` (bấm phím `` ` `` rồi bấm `l`), tắt sẵn để giữ nguyên `\alpha` trong app dùng để viết mã LaTeX. Khi bật, gõ `\alpha` rồi bấm Space ra `α`, `$\leq$` ra `≤`, `\mathcal{H}` ra `ℋ`, `\tilde{G}` ra `G̃`, có phân biệt hoa thường (`\Gamma` ra `Γ`), và chỉ đổi ở ô mà Ngó Sen đọc được chữ (phần lớn app), còn terminal và ô mật khẩu giữ nguyên chữ gõ. Trong cửa sổ cài đặt, trang **Theo từng app** liệt kê app đã bật và trang **Có gì mới & mẹo** có mục này (mới thử trên lõi gõ và bằng test tự động, chưa thử trong app thật). (Lõi #1449, menu #1451, đề xuất ở #1445)
 - Bung chữ viết tắt khi chat có thêm 4 chữ: onl (online), đh (đại học, gõ ddh bằng Telex), ktx (ký túc xá) và stk (số
   tài khoản). Các chữ này chỉ bung khi bật tính năng, còn ĐH viết hoa luôn giữ nguyên. (#1452)
@@ -19,11 +23,20 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thay đổi
 
 - Logo của cửa sổ cài đặt (và trong menu ứng dụng) nay giống icon màu trên khay: chữ V gọn, hai đầu ngó ửng hồng nhẹ, thay cho logo chi tiết cũ có vân và rễ. (#1458)
+- Menu chế độ (mở bằng phím `` ` ``) nay luôn xếp ba chế độ gõ Sen, Preedit và OFF lên đầu, rồi mới đến các mục bật thêm theo từng app gồm Emoji, Gợi ý chữ, Teen code, Vim mode và Ký hiệu LaTeX. Trước đây OFF mặc định nằm giữa Teen code và Vim mode, nay đứng thứ ba, sau Sen và Preedit. Trong cửa sổ cài đặt (trang Chế độ, tab Chế độ), chỉ kéo thả được trong cùng nhóm. Ngó Sen giữ nguyên mọi cài đặt, kể cả thứ tự đã chọn trong từng nhóm. (#1456)
+- Trong cửa sổ cài đặt, trang Chế độ thay chỗ trang Theo từng app ở cột bên trái. Tab Chế độ có mục Phím tắt menu chế độ gõ và Phím chuyển sang cách gõ kế tiếp (trước đây là Phím tắt chuyển nhanh chế độ). Bên dưới là hai danh sách, Cách gõ (Gõ Sen, Gạch chân, Tắt) và Bật thêm theo app (Gợi ý emoji, Gợi ý chữ, Teencode, Vim mode, Ký hiệu LaTeX). Mỗi mục trong Bật thêm theo app cho biết app nào đã bật mục đó. Nếu một mục vắng trong menu `` ` `` vì tuỳ chọn tương ứng đang tắt, mục đó ghi rõ tên tuỳ chọn và có nút Mở cài đặt. Theo từng app nay là tab thứ hai của trang này. Mới kiểm tra bằng test tự động và ảnh chụp màn hình, chưa thử trên desktop thật. (#1459)
+- Trong cửa sổ cài đặt, ở tab Chế độ của trang Chế độ, hai danh sách Cách gõ và Bật thêm theo app nay xếp lại được bằng bàn phím. Khi focus ở ô bật/tắt hoặc nút đặt phím của một chế độ, bấm Alt+↑ hoặc Alt+↓ để dời chế độ đó một vị trí trong cùng danh sách. Focus vẫn ở ô hoặc nút đó. Trong cửa sổ GTK, bấm chuột phải hoặc bấm phím Menu trên một hàng sẽ hiện hai mục “Lên trên” và “Xuống dưới”. Trước đây chỉ kéo thả được bằng chuột. Mới kiểm tra bằng test tự động, chưa thử trên desktop thật. (#1461)
 - Tuỳ chọn **Tự viết hoa đầu câu và đầu dòng** nay bật sẵn khi mới cài Ngó Sen. Ngó Sen viết hoa chữ đầu ô trống, chữ đầu sau Enter và chữ đầu sau dấu `.`, `!` hoặc `?` có dấu cách theo sau. Ai đang dùng Ngó Sen thì vẫn giữ thiết lập cũ (chưa từng bật thì vẫn tắt). Có thể tắt tạm bằng mục **Tự viết hoa** trong menu khay. (#1453)
 
 ### Sửa
 
 - Khi bật **Tự viết hoa đầu câu và đầu dòng**, Ngó Sen từng viết hoa lệnh gõ trong terminal sau Enter hoặc sau dấu chấm và dấu cách. Gõ `ls`, bấm Enter rồi gõ `cd` thì ra `Cd`, khiến lệnh không chạy. Nay Ngó Sen giữ nguyên chữ gõ trong terminal. Chỉ mới thử trên lõi gõ với app giả lập GNOME Terminal, Konsole và kitty, chưa thử trên máy thật. (#1453)
+- Trước đây, khi bật Sửa chữ gõ sai ở mức Mạnh tay hoặc Thận trọng, Ngó Sen có thể đổi cả tên phần mềm gõ đúng thành
+  chữ Việt, như `ngosen` ra `ngón`, `ibus` ra `búi`, `kde` ra `ke`, và đổi tiếng cười `kk` khi chat thành `k`. Lỗi này
+  thấy rõ nhất trên bàn phím Android. Nay Ngó Sen giữ nguyên thêm 53 tên phần mềm, hãng và giấy tờ hay gõ (như `zalo`,
+  `viettel`, `cccd`, `bhxh`, `unikey`, `ibus`, `fcitx`, `kde`, `flatpak`, `kiotviet`) và chữ chat `kk`. Gõ trượt đúng
+  các phím ấy thì không còn được sửa thành chữ Việt, như `ibus` khi định gõ `búi`. Chữ gõ lỗi ngoài danh sách vẫn được
+  sửa, như `phmi` ra `phim`. Đã thử trên lõi gõ, cả đường gõ máy tính và bàn phím Android. (#1457)
 - Trước đây, khi bật Sửa chữ gõ sai, Ngó Sen có thể đổi cả chữ bạn gõ đúng khi chat, như `ddm` ra `đem`, `vcl` ra
   `vl`, `miaj` ra `mại`. Lỗi này đã có trước khi sửa rộng thành mặc định ở bản 1.17.1 (#1421). Nay Ngó Sen giữ nguyên
   chữ chat trong danh sách, kể cả khi bật Đoán dấu, nên ba chữ trên lần lượt ra `đm`, `vcl` và `mịa`. Chữ gõ lỗi ngoài

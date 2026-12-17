@@ -12,7 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from core.brand import APP_ID  # noqa: E402
-from core.catalog import MODE_SHORTCUT_TO_VISIBILITY, locked_by  # noqa: E402
+from core.catalog import MODE_SHORTCUT_TO_VISIBILITY, SettingsCategory, locked_by  # noqa: E402
 from core.cli import parse_args  # noqa: E402
 from core.dbus_handler import NgoSenDBusHandler  # noqa: E402
 from core.dictionary import Dictionary  # noqa: E402
@@ -125,6 +125,7 @@ class Window(Adw.ApplicationWindow):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
         self.typing = self.macros = self.dictionary = self.keymap = self.shortcuts = None
+        self.modes = None
         self.appearance = self.convert = self.emoji = self.guessing = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
@@ -143,6 +144,13 @@ class Window(Adw.ApplicationWindow):
             self.convert = ConvertPage(self.model, self.save, self.dbus)
             others = [n for n in (self.dbus.input_method_names() or []) if n != "ngosen"]
             self.shortcuts = ShortcutsPage(self.model, self.save, bool(others))
+            self.modes = ShortcutsPage(
+                self.model,
+                self.save,
+                category=SettingsCategory.MODES,
+                dbus=self.dbus,
+                open_setting=self.open_setting,
+            )
             table = MacroTable(self.dbus)
             table.load()
             self.macros = MacroPage(table, self.save_with_undo, self.show_check_message)
@@ -184,7 +192,13 @@ class Window(Adw.ApplicationWindow):
                 ),
                 False,
             ),
-            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
+            (
+                "modes",
+                _("Modes"),
+                per_app.ICON,
+                self._tabs("modes", modes=self.modes, **{"per-app": self.per_app}),
+                False,
+            ),
             (
                 "appearance",
                 _("Appearance"),
@@ -234,6 +248,7 @@ class Window(Adw.ApplicationWindow):
             self.dictionary,
             self.keymap,
             self.emoji,
+            self.modes,
             self.per_app,
         ):
             if page:
@@ -524,6 +539,7 @@ class Window(Adw.ApplicationWindow):
             ("typing", self.typing),
             ("guessing", self.guessing),
             ("shortcuts", self.shortcuts),
+            ("modes", self.modes),
             ("convert", self.convert),
             ("appearance", self.appearance),
             ("macros", self.macros),

@@ -483,3 +483,79 @@ fn a_learned_correction_leaves_a_chat_word() {
     type_over(&mut t, "ohim", "phims");
     assert_eq!(typed(&mut t, "ohim "), "phím ");
 }
+
+/// The Android keyboard's settings at `fixing`.
+fn android(fixing: Fixing) -> Guessing {
+    Guessing {
+        plain_words_meant: true,
+        first_word_marked: true,
+        next_words_always: true,
+        space_settles: true,
+        adds_marks: false,
+        ..at(fixing)
+    }
+}
+
+#[test]
+fn software_names_typed_right_stay() {
+    let dir = TempDir::new("software-names");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for fixing in [Fixing::Cautious, Fixing::Strong] {
+        for before in ["", "roi "] {
+            for (keys, want) in [
+                ("ngosen ", "ngosen "),
+                ("ibus ", "ibus "),
+                ("kde ", "kde "),
+                ("kk ", "kk "),
+                ("lts ", "lts "),
+                ("niri ", "niri "),
+                ("noto ", "noto "),
+                ("tsf ", "tsf "),
+                ("vni ", "vni "),
+                ("phmi ", "phim "),
+                ("khoongg ", "không "),
+            ] {
+                let mut t = with(&store, android(fixing));
+                t.set_wide_fixing(true);
+                t.set_slip_fixing(Some(4.0));
+                let got = tapped(&mut t, &format!("{before}{keys}"), None);
+                if got != format!("{before}{want}") {
+                    wrong.push(format!("Android {fixing:?} {before:?}{keys:?}: {got:?}"));
+                }
+                let got = chat_typed(&store, fixing, true, before, keys);
+                if got != want {
+                    wrong.push(format!("desktop {fixing:?} {before:?}{keys:?}: {got:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Keys the keep list would hold if it took these spellings, though they are slips in common
+/// Vietnamese words and fixing left them alone when typed as names.
+#[test]
+fn slips_spelling_a_name_in_vietnamese_words_still_fix() {
+    let dir = TempDir::new("software-names-slips");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for fixing in [Fixing::Cautious, Fixing::Strong] {
+        for (keys, near, want) in [
+            ("thowif bian ddos ", Some(('b', 'g')), "thời gian đó "),
+            ("hocj voz thuaatj ", Some(('z', 'x')), "học võ thuật "),
+            ("ddo wps suaats ", Some(('w', 'a')), "đo áp suất "),
+            ("troongf xeon canh ", None, "trồng xen canh "),
+            ("ddooij tmux baor hieemr ", None, "đội mũ bảo hiểm "),
+        ] {
+            let mut t = with(&store, android(fixing));
+            t.set_wide_fixing(true);
+            t.set_slip_fixing(Some(4.0));
+            let got = tapped(&mut t, keys, near);
+            if got != want {
+                wrong.push(format!("{fixing:?} {keys:?}: {got:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

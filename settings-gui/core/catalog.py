@@ -12,6 +12,7 @@ class SettingsCategory(Enum):
     APPEARANCE = "appearance"
     TYPING = "typing"
     SHORTCUTS = "shortcuts"
+    MODES = "modes"
     CONVERT = "convert"
     EMOJI = "emoji"
     GUESSING = "guessing"
@@ -19,7 +20,9 @@ class SettingsCategory(Enum):
 
 TYPING_GROUP = N_("Typing")
 TYPING_KEYS = N_("Typing keys")
-MODE_SWITCHING = N_("Mode switching")
+MODE_MENU_GROUP = N_("Mode menu")
+TYPING_STYLES_GROUP = N_("Typing styles")
+MODE_SWITCHES_GROUP = N_("Per-app switches")
 TRAY_ICON = N_("Tray icon")
 TRAY_MENU = N_("Show in the tray menu")
 CONVERT_CHARSETS = N_("Charsets")
@@ -93,14 +96,15 @@ SETTINGS_MAP = {
         ],
     },
     SettingsCategory.SHORTCUTS: {
-        N_("Hotkeys"): ["ToggleKey", "ToggleScope", "ModeMenuKey", "CycleModeKey"],
-        MODE_SWITCHING: [
-            "ShortcutSen",
-            "ShortcutPreedit",
+        N_("Hotkeys"): ["ToggleKey", "ToggleScope"],
+    },
+    SettingsCategory.MODES: {
+        MODE_MENU_GROUP: ["ModeMenuKey", "CycleModeKey"],
+        TYPING_STYLES_GROUP: ["ShortcutSen", "ShortcutPreedit", "ShortcutOff"],
+        MODE_SWITCHES_GROUP: [
             "ShortcutEmoji",
             "ShortcutSuggest",
             "ShortcutTeencode",
-            "ShortcutOff",
             "ShortcutVim",
             "ShortcutLatex",
         ],
@@ -254,7 +258,7 @@ HINTS = {
     "ConvertFrom": N_("Old documents are often TCVN3."),
     "ConvertStripDiacritics": N_("Tiếng Việt becomes Tieng Viet."),
     "CycleModeKey": N_(
-        "Moves the app in use to the next mode in the list below, and remembers it for that app. "
+        "Moves the app in use to the next of the typing styles below, and remembers it for that app. "
         "With All apps, choosing Sen or Preedit while in English turns Vietnamese on for all apps."
     ),
     "ModeOrder": N_(
@@ -311,21 +315,67 @@ MODE_SHORTCUT_TO_VISIBILITY = {
 }
 
 
+# An app picks one typing style; the switches are turned on for an app alongside it.
+TYPING_STYLES = ("Sen", "Preedit", "Off")
+MODE_SWITCHES = ("Emoji", "Suggest", "Teencode", "Vim", "Latex")
+
+
+def mode_group(name):
+    return TYPING_STYLES if name in TYPING_STYLES else MODE_SWITCHES
+
+
 def mode_order(saved):
-    """The mode menu order as the window shows it: known modes only, missing ones at the end."""
-    known = list(MODE_KEY_TO_INTERNAL_NAME.values())
-    # An order saved before a mode was dropped still names it.
-    order = [n for n in dict.fromkeys(str(saved).split(",")) if n in known]
-    return order + [n for n in known if n not in order]
+    """The mode menu order as the engine shows it: typing styles first, then the switches.
+
+    Each group keeps the saved order; a mode missing from it goes last in its group, and names no
+    longer known are left out.
+    """
+    saved = list(dict.fromkeys(str(saved).split(",")))
+    order = []
+    for group in (TYPING_STYLES, MODE_SWITCHES):
+        order += [n for n in saved if n in group] + [n for n in group if n not in saved]
+    return order
+
+
+# The two lists on the Modes page, and the line under each.
+MODE_LISTS = {TYPING_STYLES_GROUP: TYPING_STYLES, MODE_SWITCHES_GROUP: MODE_SWITCHES}
+MODE_LIST_HINTS = {
+    TYPING_STYLES_GROUP: HINTS["ModeOrder"],
+    MODE_SWITCHES_GROUP: N_(
+        "Each one is turned on for an app on its own; an app can have several."
+    ),
+}
+
+MODE_LIST_HELP = N_(
+    "Drag the handle on the left, or press Alt+Up or Alt+Down, to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
+)
+
+# The engine leaves these switches out of the mode menu until one of the settings is on.
+HIDDEN_FROM_MENU = {
+    "Emoji": (
+        ("EmojiSuggestions",),
+        N_("Not in the mode menu while Suggest emoji while typing is off."),
+    ),
+    "Suggest": (
+        ("GuessDiacritics", "FixTypos", "LearnDiacritics"),
+        N_(
+            "Not in the mode menu while adding marks, fixing mistyped words and learning are all off."
+        ),
+    ),
+    "Teencode": (
+        ("AutoNonVnRestore",),
+        N_("Not in the mode menu while Auto Restore Invalid Words is off."),
+    ),
+}
 
 
 MODE_KEY_TO_INTERNAL_NAME = {
     "ShortcutSen": "Sen",
     "ShortcutPreedit": "Preedit",
+    "ShortcutOff": "Off",
     "ShortcutEmoji": "Emoji",
     "ShortcutSuggest": "Suggest",
     "ShortcutTeencode": "Teencode",
-    "ShortcutOff": "Off",
     "ShortcutVim": "Vim",
     "ShortcutLatex": "Latex",
 }

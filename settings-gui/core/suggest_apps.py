@@ -14,7 +14,7 @@ def toggle_hint(menu_keys, suggest_key, lock_key=None):
     menu = menu_key(menu_keys)
     if not menu or not suggest_key:
         return _(
-            "Set a mode menu key and a word suggestions key on the Keys page to turn word"
+            "Set a mode menu key and a word suggestions key on the Modes page to turn word"
             " suggestions on."
         )
     # A tap of the lock key closes the list of a word being typed; between words it puts back

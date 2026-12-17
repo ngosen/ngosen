@@ -118,7 +118,7 @@
    [
     "CycleModeKey",
     "List|Key",
-    "Cycle Mode Hotkey",
+    "Next Typing Style Hotkey",
     "",
     {
      "ListConstrain": {
@@ -763,7 +763,7 @@
     "ModeOrder",
     "String",
     "Mode Order",
-    "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex",
+    "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex",
     {}
    ],
    [

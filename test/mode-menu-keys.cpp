@@ -94,12 +94,13 @@ int main() {
     fcitx::InputContextEvent focus(context.get(), fcitx::EventType::InputContextFocusIn);
     engine.activate(entry, focus);
 
-    // Sen, Preedit, the emoji switch, Off, then the teencode, Vim mode and LaTeX switches (missing from the saved order, so last,
-    // in the default order), and "type `".
+    // The typing styles Sen, Preedit and Off, then the emoji switch and the teencode, Vim mode and LaTeX switches (missing
+    // from the saved order, so last in their group), and "type `".
     press(engine, entry, *context, FcitxKey_grave);
     auto list = menu(*context);
     check(list && list->totalSize() == 8, "menu opens with eight items", list ? std::to_string(list->totalSize()) : "no menu");
-    check(list && label(*list, 2) == "   [w] Emoji suggestions: off", "the emoji switch starts off", list ? label(*list, 2) : "no menu");
+    check(list && label(*list, 3) == "   [w] Emoji suggestions: off", "the emoji switch starts off", list ? label(*list, 3) : "no menu");
+    check(list && label(*list, 2) == "   [e] OFF", "Off follows the other typing styles", list ? label(*list, 2) : "no menu");
     check(list && label(*list, 4) == "   [t] Teencode: off", "the teencode switch starts off", list ? label(*list, 4) : "no menu");
     check(list && label(*list, 5) == "   [v] Vim mode: off", "the Vim mode switch starts off", list ? label(*list, 5) : "no menu");
     check(list && label(*list, 6) == "   [l] LaTeX symbols: off", "the LaTeX switch starts off", list ? label(*list, 6) : "no menu");
@@ -200,7 +201,7 @@ int main() {
     check(context->commits().size() == 1, "w types nothing", std::to_string(context->commits().size()) + " commits");
     press(engine, entry, *context, FcitxKey_grave);
     list = menu(*context);
-    check(list && label(*list, 2) == "   [w] Emoji suggestions: on", "the menu shows emoji on", list ? label(*list, 2) : "no menu");
+    check(list && label(*list, 3) == "   [w] Emoji suggestions: on", "the menu shows emoji on", list ? label(*list, 3) : "no menu");
     press(engine, entry, *context, FcitxKey_w);
     check(emojiApps().empty(), "w again turns emoji off", emojiApps());
     {
@@ -306,7 +307,7 @@ int main() {
     engine.reloadConfig();
     press(engine, entry, *unnamed, FcitxKey_grave);
     list = menu(*unnamed);
-    check(list && label(*list, 2) == "   [w] Emoji suggestions: on", "a reload keeps emoji on for a window without a name", list ? label(*list, 2) : "no menu");
+    check(list && label(*list, 3) == "   [w] Emoji suggestions: on", "a reload keeps emoji on for a window without a name", list ? label(*list, 3) : "no menu");
     press(engine, entry, *unnamed, FcitxKey_Escape);
     const void* closed = unnamed.get();
     unnamed->focusOut();
@@ -318,7 +319,7 @@ int main() {
         engine.activate(entry, reopenedFocus);
         press(engine, entry, *reopened, FcitxKey_grave);
         list = menu(*reopened);
-        check(list && label(*list, 2) == "   [w] Emoji suggestions: off", "a new window at a closed one's address starts with emoji off", list ? label(*list, 2) : "no menu");
+        check(list && label(*list, 3) == "   [w] Emoji suggestions: off", "a new window at a closed one's address starts with emoji off", list ? label(*list, 3) : "no menu");
         press(engine, entry, *reopened, FcitxKey_Escape);
     } else {
         std::cerr << "note: the new window got another address, so window was not checked\n";

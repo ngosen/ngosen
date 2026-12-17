@@ -118,6 +118,25 @@ namespace fcitx {
                 name == "Surrounding Text" || name == "Emoji Picker";
         }
 
+        // The modes an app picks one of come first, then the switches an app turns on alongside them; each
+        // group keeps the user's order, a mode missing from it goes last in its group, and unknown names are dropped.
+        std::string groupedModeOrder(const std::string& saved) {
+            static const std::vector<std::vector<std::string>> groups = {{"Sen", "Preedit", "Off"}, {"Emoji", "Suggest", "Teencode", "Vim", "Latex"}};
+            const auto                                         order  = stringutils::split(saved, ",");
+            std::vector<std::string>                           grouped;
+            for (const auto& group : groups) {
+                for (const auto& name : order) {
+                    if (std::find(group.begin(), group.end(), name) != group.end() && std::find(grouped.begin(), grouped.end(), name) == grouped.end())
+                        grouped.push_back(name);
+                }
+                for (const auto& name : group) {
+                    if (std::find(grouped.begin(), grouped.end(), name) == grouped.end())
+                        grouped.push_back(name);
+                }
+            }
+            return stringutils::join(grouped, ",");
+        }
+
         // Keeping several former names would show Sen several times in the mode menu.
         void migrateLegacyModeOrder(RawConfig& config) {
             const auto* order = config.valueByPath("ModeOrder");
@@ -126,14 +145,12 @@ namespace fcitx {
             }
             std::vector<std::string> migrated;
             for (auto name : stringutils::split(*order, ",")) {
-                if (name == "Uinput" || name == "Smooth" || name == "SuperSmooth" || name == "Minecraft" || name == "SurroundingText") {
+                if (name == "Uinput" || name == "Smooth" || name == "SuperSmooth" || name == "Minecraft" || name == "SurroundingText" || name == "UinputSurrText") {
                     name = "Sen";
                 }
-                if (std::find(migrated.begin(), migrated.end(), name) == migrated.end()) {
-                    migrated.push_back(std::move(name));
-                }
+                migrated.push_back(std::move(name));
             }
-            config.setValueByPath("ModeOrder", stringutils::join(migrated, ","));
+            config.setValueByPath("ModeOrder", groupedModeOrder(stringutils::join(migrated, ",")));
         }
 
         void moveOption(RawConfig& config, const std::string& from, const std::string& to) {
@@ -2289,19 +2306,8 @@ namespace fcitx {
             {"Latex", {NgoSenMode::Sen, _("LaTeX symbols"), getShortcut(*config_.shortcutLatex), *config_.showModeLatex, MenuSwitch::Latex}}};
 
         std::vector<ModeMenuItem> allModes;
-        auto                      order = stringutils::split(*config_.modeOrder, ",");
-        for (const auto& name : order) {
-            auto it = modeMap.find(name);
-            if (it != modeMap.end()) {
-                allModes.push_back(it->second);
-            }
-        }
-
-        // Modes a saved order leaves out go last, in the default order, so the menu keeps one layout.
-        for (const auto& name : stringutils::split(config_.modeOrder.defaultValue(), ",")) {
-            if (std::find(order.begin(), order.end(), name) == order.end())
-                allModes.push_back(modeMap.at(name));
-        }
+        for (const auto& name : stringutils::split(groupedModeOrder(*config_.modeOrder), ","))
+            allModes.push_back(modeMap.at(name));
         return allModes;
     }
 
@@ -2558,7 +2564,9 @@ namespace fcitx {
             if (!custom.empty())
                 return custom;
         }
-        const std::string baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
+        std::string baseIconName = kind == TrayIconKind::LanguageCode ? trayTextIconName(vietnamese) : (vietnamese ? "fcitx-ngosen" : "fcitx-ngosen-off");
+        if (vietnamese && charsetMarksTray(*config_.outputCharset))
+            baseIconName = trayMarkedIconName(baseIconName);
 
         // Only the colour icon has a tile; V / E is the plain form of the same icon.
         auto style = TrayIconStyle::Tile;

@@ -368,6 +368,11 @@ class NgoSenSettingsWindow(QMainWindow):
 
             return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.SHORTCUTS)
 
+        def create_modes():
+            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+
+            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.MODES)
+
         def create_per_app():
             from ui.pages.per_app import PerAppPage
 
@@ -435,10 +440,11 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["shortcuts", "keymap", "convert"],
         )
         self._add_page(
-            _("Per app"),
+            _("Modes"),
             ("view-list-details", "view-list-symbolic", "preferences-system-windows"),
-            (None, create_per_app),
-            names=["per-app"],
+            (_("Modes"), create_modes),
+            (_("Per app"), create_per_app),
+            names=["modes", "per-app"],
         )
         self._add_page(
             _("Appearance"),

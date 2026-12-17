@@ -72,7 +72,9 @@ app the choice is kept for: "App: <name>", or "cửa sổ này" (this window) wh
 Press the key, or move with the arrow keys or Tab and press Enter. Esc, a click, or 5 seconds without a key
 closes it; any other key closes it and is typed. The `t` and `w` items only show while "Tự khôi phục từ gõ
 sai" (Auto restore invalid words) and "Gợi ý emoji khi gõ" (Suggest emoji while typing) are on. The keys,
-the menu key and the order of the items are set on the "Phím" (Keys) page, tab "Phím tắt" (Shortcuts).
+the menu key and the order of the items are set on the "Chế độ" (Modes) page. Its two lists, "Cách gõ"
+(Typing styles: Sen, Preedit, OFF) and "Bật thêm theo app" (Per-app switches), keep their own order: the
+menu always lists the typing styles first.
 
 - In English mode `` ` `` types the character. In an app set to "Tắt", the switch key opens this menu while
   "Phím chuyển áp dụng cho" is "Mọi app" (All apps), so the user can pick Sen or Preedit again; where the menu
@@ -154,7 +156,7 @@ change case or remove marks. It does not work in terminals.
 
 Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-ngosen-settings`. Pages: "Gõ chữ"
 (Typing), "Đoán chữ" (Word guessing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Emoji", "Phím" (Keys: shortcuts,
-keymap and "Chuyển mã" (Convert)), "Theo từng app" (Per app), "Giao
+keymap and "Chuyển mã" (Convert)), "Chế độ" (Modes: the mode menu, and "Theo từng app" (Per app)), "Giao
 diện" (Appearance: language, tray icon, tray menu entries), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra
 máy" (Check my machine), "Giới thiệu" (About).
 

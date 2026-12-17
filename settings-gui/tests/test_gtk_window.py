@@ -12,7 +12,7 @@ from urllib.parse import unquote
 # isort: off
 import window_display
 from chat_sample import ChatEngine
-from core.catalog import MENU_ENTRIES
+from core.catalog import MENU_ENTRIES, MODE_KEY_TO_INTERNAL_NAME
 from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
 
@@ -836,6 +836,7 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.dbus = FakeDBusHandler({"ToggleKey": {"0": "Control+space"}})
         self.window = window.Window(None, self.dbus)
         self.page = self.window.shortcuts
+        self.modes = self.window.modes
 
     def test_a_recorded_toggle_key_saves_and_ctrl_shift_is_offered_back(self):
         self.page.hotkeys["ToggleKey"].emit("recorded", "F12")
@@ -856,12 +857,12 @@ class GtkShortcutsPageTest(unittest.TestCase):
 
     def test_a_new_menu_key_keeps_the_keys_after_it(self):
         dbus = FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "Control+space"}})
-        page = window.Window(None, dbus).shortcuts
+        page = window.Window(None, dbus).modes
         page.hotkeys["ModeMenuKey"].emit("recorded", "F12")
         self.assertEqual(dbus.values["ModeMenuKey"], {"0": "F12", "1": "Control+space"})
 
     def test_a_shared_mode_key_is_held_back_until_it_is_resolved(self):
-        rows = self.page.mode_rows
+        rows = self.modes.mode_rows
         key_of = {
             k: next(w for w in _children(r) if isinstance(w, HotkeyButton)) for k, r in rows.items()
         }
@@ -875,7 +876,7 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.assertFalse(rows["ShortcutPreedit"].has_css_class("error"))
 
     def test_hiding_a_mode_ends_its_conflict(self):
-        rows = self.page.mode_rows
+        rows = self.modes.mode_rows
         button = next(w for w in _children(rows["ShortcutPreedit"]) if isinstance(w, HotkeyButton))
         button.emit("recorded", "w")
         shown = next(w for w in _children(rows["ShortcutEmoji"]) if isinstance(w, Gtk.CheckButton))
@@ -886,7 +887,7 @@ class GtkShortcutsPageTest(unittest.TestCase):
     def test_other_settings_still_save_while_mode_keys_clash(self):
         button = next(
             w
-            for w in _children(self.page.mode_rows["ShortcutPreedit"])
+            for w in _children(self.modes.mode_rows["ShortcutPreedit"])
             if isinstance(w, HotkeyButton)
         )
         button.emit("recorded", "w")
@@ -895,13 +896,151 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.assertEqual(self.dbus.values["ShortcutPreedit"], "q")
 
     def test_dropping_a_mode_saves_the_order(self):
-        self.assertTrue(self.page.move("Off", "Sen"))
+        self.assertTrue(self.modes.move("Off", "Sen"))
         self.assertEqual(
             self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Emoji,Suggest,Teencode,Vim,Latex"
         )
-        self.page.move("Sen", "Emoji")
+        self.assertTrue(self.modes.move("Emoji", "Teencode"))
         self.assertEqual(
-            self.dbus.values["ModeOrder"], "Off,Preedit,Emoji,Sen,Suggest,Teencode,Vim,Latex"
+            self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Suggest,Teencode,Emoji,Vim,Latex"
+        )
+
+    def test_a_mode_stays_in_its_group(self):
+        # The engine lists typing styles before the switches, whatever order is saved.
+        before = self.dbus.values.get("ModeOrder")
+        self.assertFalse(self.modes.move("Sen", "Emoji"))
+        self.assertFalse(self.modes.move("Vim", "Off"))
+        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
+
+    def test_a_switch_row_says_which_apps_have_it(self):
+        dbus = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "zalo"}]})
+        rows = window.Window(None, dbus).modes.mode_rows
+        self.assertEqual(rows["ShortcutEmoji"].get_subtitle(), "On in zalo")
+        self.assertEqual(rows["ShortcutLatex"].get_subtitle(), "Not on in any app.")
+        self.assertEqual(rows["ShortcutSen"].get_subtitle(), "")
+
+    def test_a_switch_the_menu_leaves_out_says_why_and_opens_the_setting(self):
+        dbus = FakeDBusHandler({"EmojiSuggestions": "False", "AutoNonVnRestore": "True"})
+        w = window.Window(None, dbus)
+        notes = w.modes.mode_notes
+        self.assertTrue(notes["Emoji"].get_visible())
+        self.assertEqual(
+            notes["Emoji"].text.get_label(),
+            "Shortcut for emoji suggestions: Not in the mode menu while Suggest emoji while typing is off.",
+        )
+        self.assertFalse(notes["Teencode"].get_visible())
+        button = next(b for b in _children(notes["Emoji"]) if isinstance(b, Gtk.Button))
+        button.emit("clicked")
+        self.assertIs(w.get_focus(), w.emoji.control_for("EmojiSuggestions"))
+        # Not saved yet: the engine still leaves Emoji out of the menu.
+        w.model.current["EmojiSuggestions"] = "True"
+        w.modes.refresh_status()
+        self.assertTrue(notes["Emoji"].get_visible())
+        w.get_focus().set_active(True)
+        w.show_page("modes")
+        self.assertFalse(notes["Emoji"].get_visible())
+
+    def press(self, name, keyval, state=None, wait=True):
+        row = self.modes.mode_rows[{v: k for k, v in MODE_KEY_TO_INTERNAL_NAME.items()}[name]]
+        alt = Gdk.ModifierType.ALT_MASK
+        handled = row.keys.emit("key-pressed", keyval, 0, alt if state is None else state)
+        while wait and GLib.MainContext.default().iteration(False):
+            pass
+        return handled
+
+    def test_two_quick_moves_keep_focus(self):
+        self.window.present()
+        self.modes.mode_checks["ShowModeEmoji"].grab_focus()
+        self.press("Emoji", Gdk.KEY_Down, wait=False)
+        self.press("Emoji", Gdk.KEY_Down)
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Teencode,Emoji,Vim,Latex"
+        )
+        self.assertIs(self.window.get_focus(), self.modes.mode_checks["ShowModeEmoji"])
+
+    def test_a_held_arrow_after_recording_is_swallowed(self):
+        button = self.modes.mode_keys["ShortcutEmoji"]
+        button.set_active(True)
+        alt = Gdk.ModifierType.ALT_MASK
+        button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt)
+        self.assertEqual(button.key, "Down")
+        self.assertTrue(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
+        button.keys.emit("key-released", Gdk.KEY_Down, 116, alt)
+        self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
+
+    def test_leaving_the_key_button_forgets_the_held_key(self):
+        button = self.modes.mode_keys["ShortcutEmoji"]
+        button.set_active(True)
+        alt = Gdk.ModifierType.ALT_MASK
+        button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt)
+        button.focus_watch.emit("leave")
+        self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
+
+    def test_a_rebuild_drops_the_menu_opener(self):
+        self.window.present()
+        self.modes.mode_checks["ShowModeEmoji"].grab_focus()
+        self.press("Emoji", Gdk.KEY_Menu, 0)
+        menu = self.modes.row_menu("Emoji")
+        self.modes._fill_modes()
+        self.assertIsNone(menu.opener)
+        self.assertIsNone(menu.get_parent())
+
+    def test_ctrl_alt_down_moves_nothing(self):
+        before = self.dbus.values.get("ModeOrder")
+        both = Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.CONTROL_MASK
+        self.assertFalse(self.press("Emoji", Gdk.KEY_Down, both))
+        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
+
+    def test_closing_the_row_menu_gives_focus_back(self):
+        self.window.present()
+        check = self.modes.mode_checks["ShowModeEmoji"]
+        check.grab_focus()
+        self.press("Emoji", Gdk.KEY_Menu, 0)
+        self.modes.row_menu("Emoji").popdown()
+        settle(0.2)
+        self.assertIs(self.window.get_focus(), check)
+
+    def test_closing_the_row_menu_leaves_focus_moved_elsewhere(self):
+        self.window.present()
+        self.modes.mode_checks["ShowModeEmoji"].grab_focus()
+        self.press("Emoji", Gdk.KEY_Menu, 0)
+        self.modes.row_menu("Emoji").popdown()
+        other = self.modes.mode_checks["ShowModeVim"]
+        other.grab_focus()
+        settle(0.2)
+        self.assertIs(self.window.get_focus(), other)
+
+    def test_the_row_menu_only_counts_rows_on_screen(self):
+        del self.modes.mode_rows["ShortcutLatex"]
+        self.assertFalse(self.modes.row_menu("Vim").down.get_sensitive())
+
+    def test_alt_arrows_move_a_mode_and_keep_focus(self):
+        self.window.present()
+        self.modes.mode_checks["ShowModeEmoji"].grab_focus()
+        self.assertTrue(self.press("Emoji", Gdk.KEY_Down))
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Emoji,Teencode,Vim,Latex"
+        )
+        self.assertIs(self.window.get_focus(), self.modes.mode_checks["ShowModeEmoji"])
+        self.assertTrue(self.press("Emoji", Gdk.KEY_Up))
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex"
+        )
+
+    def test_alt_down_stops_at_the_end_of_its_group(self):
+        before = self.dbus.values.get("ModeOrder")
+        self.press("Off", Gdk.KEY_Down)
+        self.press("Emoji", Gdk.KEY_Up)
+        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
+
+    def test_the_row_menu_moves_a_mode(self):
+        self.assertFalse(self.modes.row_menu("Latex").down.get_sensitive())
+        self.assertFalse(self.modes.row_menu("Emoji").up.get_sensitive())
+        self.modes.row_menu("Vim").down.emit("clicked")
+        while GLib.MainContext.default().iteration(False):
+            pass
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Latex,Vim"
         )
 
     def test_show_page_opens_the_shortcuts_tab(self):
@@ -1168,14 +1307,14 @@ class GtkLocksTest(unittest.TestCase):
 
     @staticmethod
     def page_with(w, key):
-        pages = (w.typing, w.guessing, w.shortcuts, w.appearance, w.macros, w.emoji)
+        pages = (w.typing, w.guessing, w.shortcuts, w.modes, w.appearance, w.macros, w.emoji)
         return next(p for p in pages if p.control_for(key) is not None)
 
     @staticmethod
     def shown(w, page, key):
         """A mode key stays in place, greyed; any other locked row is hidden."""
-        if page is w.shortcuts:
-            return w.shortcuts.mode_keys[key].get_sensitive()
+        if page is w.modes:
+            return w.modes.mode_keys[key].get_sensitive()
         return page.control_for(key).get_visible()
 
     def test_every_locked_setting_is_out_of_the_way_and_opens_what_unlocks_it(self):
@@ -1222,7 +1361,7 @@ class GtkLocksTest(unittest.TestCase):
 
     def test_a_locked_mode_keeps_its_checkbox_and_row(self):
         w = self.window({"ShowModeEmoji": "True"})
-        page = w.shortcuts
+        page = w.modes
         page.mode_checks["ShowModeEmoji"].set_active(False)
         self.assertFalse(page.mode_keys["ShortcutEmoji"].get_sensitive())
         self.assertTrue(page.mode_checks["ShowModeEmoji"].get_sensitive())
@@ -1230,8 +1369,8 @@ class GtkLocksTest(unittest.TestCase):
 
     def test_a_locked_mode_stays_locked_after_reordering(self):
         w = self.window({"ShowModeEmoji": "False"})
-        self.assertTrue(w.shortcuts.move("Emoji", "Sen"))
-        self.assertFalse(w.shortcuts.mode_keys["ShortcutEmoji"].get_sensitive())
+        self.assertTrue(w.modes.move("Emoji", "Vim"))
+        self.assertFalse(w.modes.mode_keys["ShortcutEmoji"].get_sensitive())
 
     def test_locks_follow_undo_and_the_defaults(self):
         w = self.window({"EnableMacro": "True"})
@@ -1371,7 +1510,7 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(self.window(OlderFcitx()).convert.older_note.get_visible())
         self.assertFalse(self.window(FakeDBusHandler()).convert.older_note.get_visible())
         w = self.window(OlderFcitx(missing=("CycleModeKey",)))
-        self.assertTrue(w.shortcuts.older_note.get_visible())
+        self.assertTrue(w.modes.older_note.get_visible())
         self.assertFalse(w.convert.older_note.get_visible())
 
     def test_the_retone_note_follows_the_charset(self):
@@ -1985,7 +2124,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 # A setting locked by default sends the user to the one that unlocks it.
                 controls = [
                     p.control_for(key)
-                    for p in (w.typing, w.guessing, w.shortcuts, w.appearance, w.convert)
+                    for p in (w.typing, w.guessing, w.shortcuts, w.modes, w.appearance, w.convert)
                     for key in {name, unlocker(name)}
                 ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
@@ -2075,17 +2214,17 @@ class GtkWhatsNewPageTest(unittest.TestCase):
 
     def test_open_setting_shows_the_tab_and_focuses_the_row(self):
         self.assertTrue(self.window.open_setting("ModeMenuKey"))
-        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
-        self.assertEqual(self.window.tabs["shortcuts"].get_visible_child_name(), "shortcuts")
-        self.assertIs(self.window.get_focus(), self.window.shortcuts.hotkeys["ModeMenuKey"])
+        self.assertEqual(self.window.stack.get_visible_child_name(), "modes")
+        self.assertEqual(self.window.tabs["modes"].get_visible_child_name(), "modes")
+        self.assertIs(self.window.get_focus(), self.window.modes.hotkeys["ModeMenuKey"])
 
     def test_open_setting_reaches_the_macro_and_mode_settings(self):
         w = self.window
         for key, control, tab in (
             ("EnableMacro", w.macros.switches["EnableMacro"], "macros"),
             ("TimeFormat", w.macros.formats["TimeFormat"], "macros"),
-            ("ShowModeSen", w.shortcuts.mode_checks["ShowModeSen"], "shortcuts"),
-            ("ShortcutSen", w.shortcuts.mode_rows["ShortcutSen"], "shortcuts"),
+            ("ShowModeSen", w.modes.mode_checks["ShowModeSen"], "modes"),
+            ("ShortcutSen", w.modes.mode_rows["ShortcutSen"], "modes"),
         ):
             self.assertTrue(w.open_setting(key), key)
             self.assertEqual(w.tabs[tab].get_visible_child_name(), tab)

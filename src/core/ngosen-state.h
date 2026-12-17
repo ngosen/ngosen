@@ -237,7 +237,8 @@ namespace ngosen {
         // Text reported around the cursor at the run's first key.
         std::string              symbolRunAhead_;
         std::string              symbolRunBehind_;
-        std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
+        std::string              symbolRunShown_; ///< words the run's symbols ended, as committed
+        std::vector<KeyEntry>    buffered_keys_;  ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
         bool                     symbolRunMayStart_     = true;
@@ -611,7 +612,7 @@ namespace ngosen {
         void noteHeldKeyForDoubling(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
-        void noteSymbolRunKey(uint32_t sym, const std::string& text);
+        void noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut);
         bool replacesSymbolMacro(const std::string& run, const std::string& open);
         // The word being typed shows in the preedit, not in the field.
         bool opensInPreedit() const {

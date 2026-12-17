@@ -148,8 +148,9 @@ namespace ngosen {
         if (isFocusOut) {
             keepLastWordAtFocusOut();
             rememberLeftField();
-            keysAtFocusOut_ = keyCount_;
-            typedWordBreak_ = false;
+            keysAtFocusOut_      = keyCount_;
+            typedWordBreak_      = false;
+            symbolRunAfterBreak_ = false;
             commitNotSeen_.clear();
             overtype_.focusBounced          = overtype_.pending;
             field_keeps_focus_on_selection_ = false;

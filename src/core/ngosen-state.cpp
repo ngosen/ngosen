@@ -896,6 +896,8 @@ namespace ngosen {
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
+        if (!symbolRun_.empty())
+            symbolRunShown_ += committed;
         lastWord_       = rebuildable(committed) ? committed : std::string();
         droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
         lastWordAtUs_   = ngosen::monotonicUs();
@@ -1819,6 +1821,16 @@ namespace ngosen {
         return std::isalnum(static_cast<unsigned char>(c)) != 0;
     }
 
+    // Capitals the app or auto-capitalizing made keep the key count, so they still match the keys.
+    static std::string foldedLetters(const std::string& text) {
+        std::string letters;
+        for (const char c : text) {
+            if (!isKeySymbol(c) && std::isspace(static_cast<unsigned char>(c)) == 0)
+                letters += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        return letters;
+    }
+
     // A macro key with symbols in it, as >= for ≥ or g.h for GitHub, is replaced once Space ends it, as
     // -- is by a dash: each symbol ends the word before the engine could look the key up.
     bool TypingState::handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
@@ -1826,7 +1838,7 @@ namespace ngosen {
             return false;
         const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
         const std::string run  = symbolRun_;
-        noteSymbolRunKey(currentSym, text);
+        noteSymbolRunKey(currentSym, text, keyEvent.hasModifier());
         if (text != " " || std::none_of(run.begin(), run.end(), isKeySymbol))
             return false;
         // The engine still holds the letters after the last symbol.
@@ -1891,7 +1903,7 @@ namespace ngosen {
         return preedit ? preedit.get() : "";
     }
 
-    void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
+    void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut) {
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
             symbolRun_.clear();
@@ -1917,8 +1929,9 @@ namespace ngosen {
             if (symbolRun_.empty()) {
                 symbolRunAfterBksp_  = afterBackspace_;
                 symbolRunAfterBreak_ = typedWordBreak_;
-                symbolRunAhead_      = before;
-                symbolRunBehind_     = textJustAfter(textAfterCursor(s));
+                symbolRunShown_.clear();
+                symbolRunAhead_  = before;
+                symbolRunBehind_ = textJustAfter(textAfterCursor(s));
             }
             // After Backspace only the report shows a word start, so it has to show each key in turn.
             symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_;
@@ -1927,8 +1940,9 @@ namespace ngosen {
             symbolRun_.clear();
         }
         // Keys that move the cursor are left out: the field may still report where it was.
-        afterBackspace_    = ngosen::key::isBackspace(sym);
-        typedWordBreak_    = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter;
+        afterBackspace_ = ngosen::key::isBackspace(sym);
+        // Ctrl+Enter and the like may send a message or do nothing in the field.
+        typedWordBreak_    = text == " " || (!shortcut && (sym == ngosen::key::Return || sym == ngosen::key::KP_Enter));
         symbolRunMayStart_ = typedWordBreak_ || sym == ngosen::key::Tab || afterBackspace_;
     }
 
@@ -1943,8 +1957,9 @@ namespace ngosen {
         const Field field = host_->field();
         if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
+        // Deleting one character per key is right only if the words before each symbol went in as typed.
         if (!field.surroundingText)
-            return symbolRunAfterBreak_;
+            return symbolRunAfterBreak_ && !isCommandLine() && foldedLetters(symbolRunShown_ + open) == foldedLetters(run);
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;

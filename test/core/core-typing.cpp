@@ -1406,7 +1406,12 @@ namespace {
                 app->moveCursor(clickTo);
                 loop.pump(100);
             }
-            app->type(keys[i] == '\b' ? ngosen::key::BackSpace : keys[i] == '\r' ? ngosen::key::Return : static_cast<uint32_t>(keys[i]));
+            // \n stands for Ctrl+Enter.
+            const uint32_t sym = keys[i] == '\b' ? ngosen::key::BackSpace :
+                keys[i] == '\r'                  ? ngosen::key::Return :
+                keys[i] == '\n'                  ? ngosen::key::Return | ngosen::test::WithCtrl :
+                                                   static_cast<uint32_t>(keys[i]);
+            app->type(sym);
             loop.pump(30);
         }
         loop.pump(500);
@@ -1668,6 +1673,53 @@ namespace {
             }
             loop.pump(300);
             check(app->text() == "abg.h ", "mixed macro: a field that reports no text, after a focus move", app->text());
+        }
+        {
+            // Slow enough that no key waits for the change Telex makes.
+            const std::string           typed = "x dd.dd.x ";
+            const std::vector<uint32_t> keys(typed.begin(), typed.end());
+            FakeResources               resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{"dd.dd.x", "Y"}});
+            text = ngosen::test::typeInApp(resources, noReport, {}, keys, std::vector<int>(keys.size(), 150));
+            check(text == "x đ.đ.x ", "mixed macro: a field that reports no text, with letters Telex changed", text);
+        }
+        text = typedMacroKeys(noReport, "x g.h ", {{"g", "gờ"}, {"g.h", "GitHub"}});
+        check(text.find("GitHub") == std::string::npos && isStartsWith(text, "x "), "mixed macro: a field that reports no text, with a word macro before the symbol", text);
+        text = typedMacroKeys(noReport, "x\ng.h ", macros);
+        check(text == "xg.h ", "mixed macro: a field that reports no text, after Ctrl+Enter", text);
+        text = typedMacroKeys(makeField("xim", false, "xfce4-terminal"), "x >= ", {{">=", "≥"}});
+        check(text == "x >= ", "symbol macro: a terminal that reports no text and sets no flag", text);
+        {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros(macros);
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            state.activate(ngosen::Mode::Sen, false);
+            for (const char c : std::string("x g.h")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            app->focusNewFieldWith("ABCD", 30);
+            loop.pump(100);
+            app->type(' ');
+            loop.pump(300);
+            check(app->text() == "ABCD ", "mixed macro: a field that reports no text, focus moved inside the key", app->text());
+        }
+        {
+            const std::vector<uint32_t> keys{'x', ' ', '>', '=', ' ', 'x', 'g', '.', 'h', ' '};
+            std::vector<int>            gaps(keys.size(), 30);
+            gaps[4] = 1;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}, {"g.h", "GitHub"}});
+            text = ngosen::test::typeInApp(resources, noReport, {}, keys, gaps);
+            check(text == "x ≥ xg.h ", "mixed macro: a field that reports no text, a key replayed after a replacement", text);
         }
     }
 

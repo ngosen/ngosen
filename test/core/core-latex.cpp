@@ -189,8 +189,10 @@ namespace {
     void testVimNormalMode() {
         // In normal mode the keys are Vim's commands; none of them may be replaced.
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
-            const std::string got = typed(std::string(1, Escape) + "\\alpha ", {.mode = mode, .state = [](ngosen::TypingState& s) { s.setVimKeys(true); }});
-            check(got.find("α") == std::string::npos, std::string("Vim normal mode (") + modeName(mode) + ")", got);
+            for (const std::string keys : {"\\alpha ", " \\alpha "}) {
+                const std::string got = typed(std::string(1, Escape) + keys, {.mode = mode, .state = [](ngosen::TypingState& s) { s.setVimKeys(true); }});
+                check(got.find("α") == std::string::npos, std::string("Vim normal mode, ") + keys + "(" + modeName(mode) + ")", got);
+            }
         }
     }
 

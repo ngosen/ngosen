@@ -1406,7 +1406,7 @@ namespace {
                 app->moveCursor(clickTo);
                 loop.pump(100);
             }
-            app->type(keys[i] == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(keys[i]));
+            app->type(keys[i] == '\b' ? ngosen::key::BackSpace : keys[i] == '\r' ? ngosen::key::Return : static_cast<uint32_t>(keys[i]));
             loop.pump(30);
         }
         loop.pump(500);
@@ -1626,8 +1626,49 @@ namespace {
         terminal.terminal = true;
         text              = typedMacroKeys(terminal, "g.h ", macros);
         check(text == "g.h ", "mixed macro: a terminal keeps the key", text);
-        text = typedMacroKeys(makeField("ibus", false), "g.h ", macros);
-        check(text == "g.h ", "mixed macro: a field that reports no text keeps the key", text);
+        const Field noReport = makeField("ibus", false);
+        text                 = typedMacroKeys(noReport, "g.h ", macros);
+        check(text == "g.h ", "mixed macro: a field that reports no text keeps the key at its start", text);
+        text = typedMacroKeys(noReport, "x g.h ", macros);
+        check(text == "x GitHub ", "mixed macro: a field that reports no text, after a typed space", text);
+        text = typedMacroKeys(noReport, "x c/o ", macros);
+        check(text == "x care of ", "mixed macro: a field that reports no text, with a slash", text);
+        text = typedMacroKeys(noReport, "x >= ", {{">=", "≥"}});
+        check(text == "x ≥ ", "symbol macro: a field that reports no text, after a typed space", text);
+        text = typedMacroKeys(noReport, "x g.h ", macros, ngosen::Mode::Preedit);
+        check(text == "x GitHub ", "mixed macro: a field that reports no text, in Preedit", text);
+        ngosen::test::AppQuirks showsEnter;
+        showsEnter.showsEnter = true;
+        text                  = typedMacroKeys(noReport, "x\rg.h ", macros, ngosen::Mode::Sen, std::string::npos, 0, showsEnter);
+        check(text == "x\nGitHub ", "mixed macro: a field that reports no text, after Enter", text);
+        text = typedMacroKeys(noReport, "x g.h ", macros, ngosen::Mode::Sen, 2, 1);
+        check(text == "xg.h  ", "mixed macro: a field that reports no text, after a click", text);
+        text = typedMacroKeys(noReport, "x x\bg.h ", macros);
+        check(text == "x g.h ", "mixed macro: a field that reports no text, after Backspace", text);
+        {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros(macros);
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            state.activate(ngosen::Mode::Sen, false);
+            for (const char c : std::string("x ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            app->focusNewFieldWith("ab", 30);
+            loop.pump(100);
+            for (const char c : std::string("g.h ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            loop.pump(300);
+            check(app->text() == "abg.h ", "mixed macro: a field that reports no text, after a focus move", app->text());
+        }
     }
 
     void testDoubleHyphen() {

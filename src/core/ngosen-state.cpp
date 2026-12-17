@@ -1473,6 +1473,7 @@ namespace ngosen {
             g_mouse_clicked.store(false, std::memory_order_release);
             clearAllBuffers();
             symbolRun_.clear();
+            typedWordBreak_   = false;
             const Field field = host_->field();
             if ((marksEachField() || ngosen::namesNoApp(field)) && (!keepsOnlyCommits() || host_->surrounding().text() != xtermText_))
                 resetLetterCheckOnFieldChange();
@@ -1896,6 +1897,7 @@ namespace ngosen {
             symbolRun_.clear();
             symbolRunMayStart_ = false;
             afterBackspace_    = false;
+            typedWordBreak_    = false;
             return;
         }
         const bool symbol = text.size() == 1 && isKeySymbol(text[0]);
@@ -1913,9 +1915,10 @@ namespace ngosen {
         const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || (before.empty() && !symbolRun_.empty()));
         if ((symbol || letter) && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty()) {
-                symbolRunAfterBksp_ = afterBackspace_;
-                symbolRunAhead_     = before;
-                symbolRunBehind_    = textJustAfter(textAfterCursor(s));
+                symbolRunAfterBksp_  = afterBackspace_;
+                symbolRunAfterBreak_ = typedWordBreak_;
+                symbolRunAhead_      = before;
+                symbolRunBehind_     = textJustAfter(textAfterCursor(s));
             }
             // After Backspace only the report shows a word start, so it has to show each key in turn.
             symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_;
@@ -1925,12 +1928,14 @@ namespace ngosen {
         }
         // Keys that move the cursor are left out: the field may still report where it was.
         afterBackspace_    = ngosen::key::isBackspace(sym);
-        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab || afterBackspace_;
+        typedWordBreak_    = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter;
+        symbolRunMayStart_ = typedWordBreak_ || sym == ngosen::key::Tab || afterBackspace_;
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
-    // is not in the app yet. Only a field that reports its text can show that the run is still right
-    // before the cursor at a word start, after clicks, replayed keys and focus moves.
+    // is not in the app yet. A field that reports its text shows that the run is still right before the
+    // cursor at a word start; one that does not is trusted only right after a typed Space or Enter, as Sen
+    // trusts it when fixing a mark. Tab may take an editor's completion, so it does not count.
     bool TypingState::replacesSymbolMacro(const std::string& run, const std::string& open) {
         if (!engine_->options().enableMacro || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert) ||
             !canSendBackspaces())
@@ -1939,7 +1944,7 @@ namespace ngosen {
         if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
         if (!field.surroundingText)
-            return false;
+            return symbolRunAfterBreak_;
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;

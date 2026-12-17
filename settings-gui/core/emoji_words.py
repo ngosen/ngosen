@@ -89,7 +89,7 @@ def toggle_hint(menu_keys, emoji_key):
     menu = "+".join(pretty_format_hotkey_parts(keys[0])) if keys else ""
     if not menu or not emoji_key:
         return _(
-            "Set a mode menu key and an emoji key on the Keys page to turn suggestions on"
+            "Set a mode menu key and an emoji key on the Modes page to turn suggestions on"
             " for one app."
         )
     return _(

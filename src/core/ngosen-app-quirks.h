@@ -145,6 +145,9 @@ namespace ngosen {
     // the text and a deletion through it both skip.
     bool buffersTypedLetters(const Field& field);
 
+    // LibreOffice reports a selection as the whole surrounding text, the cursor at its start.
+    bool reportsSelectionAlone(const Field& field);
+
     // LibreOffice Calc over Wayland text-input tells the input method nothing when another cell is
     // selected; it reports the field only when a key reaches it, a lone Shift included.
     bool reportsFieldOnlyOnKey(const Field& field);
@@ -159,6 +162,10 @@ namespace ngosen {
     // An app behind IBus may show a replacement in its report only when a later key arrives, so a
     // report that does not come at once says nothing about the deletion.
     bool reportsReplacementsWithLaterKey(const Field& field);
+
+    // Firefox and its forks over fcitx5-gtk send their text after a deletion only with the next key
+    // (#1467), so a check there can go unanswered while the field keeps up.
+    bool reportsDeletionsWithNextKey(const Field& field);
 
     // Firefox and its forks on Wayland show a click only in the text they report afterwards, which can
     // come late or look like typing, so a tone key in Sen may change the word typed before the click.

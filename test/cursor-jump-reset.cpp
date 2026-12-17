@@ -240,6 +240,8 @@ int main() {
     config.setValueByPath("Mode", "Sen");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
+    // Typed text starts each field, which a new install would capitalize.
+    config.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
     config.setValueByPath("WaitSurroundingEvent", "True");
     engine.setConfig(config);
     fcitx::InputMethodEntry entry("ngosen", "Ngó Sen", "vi", "ngosen");

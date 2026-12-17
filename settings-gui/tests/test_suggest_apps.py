@@ -18,7 +18,12 @@ from core.suggest_apps import toggle_hint
 class SuggestHintTest(unittest.TestCase):
     def test_the_hint_names_the_keys(self):
         self.assertIn("then g", toggle_hint({"0": "grave"}, "g"))
-        self.assertIn("Keys page", toggle_hint({}, "g"))
+        self.assertIn("Modes page", toggle_hint({}, "g"))
+
+    def test_the_hint_says_how_to_type_a_semicolon(self):
+        self.assertIn("tap Shift first", toggle_hint({"0": "grave"}, "g", "Shift"))
+        self.assertIn("press Esc first", toggle_hint({"0": "grave"}, "g", "Disabled"))
+        self.assertNotIn("{semicolon}", toggle_hint({"0": "grave"}, "g", "Ctrl"))
 
 
 class GuessingPageTest(unittest.TestCase):
@@ -37,7 +42,7 @@ class GuessingPageTest(unittest.TestCase):
         per_app = self.window.show_page("per-app")
         self.window.show_page("guessing")
         line.view.click()
-        self.assertIs(self.window.content_stack.currentWidget(), per_app)
+        self.assertIs(self.window.content_stack.currentWidget().currentWidget(), per_app)
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
         self.open(FakeDBusHandler())

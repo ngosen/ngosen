@@ -268,6 +268,17 @@ namespace ngosen::test {
         changed();
     }
 
+    void FakeApp::completeWord() {
+        for (const auto& candidate : quirks_.completesTo) {
+            const std::u32string word = utf8::decode(candidate);
+            if (text_.empty() || cursor_ != text_.size() || text_.size() >= word.size() || word.compare(0, text_.size(), text_) != 0)
+                continue;
+            text_   = word;
+            anchor_ = word.size();
+            return;
+        }
+    }
+
     bool FakeApp::eraseSelection() {
         if (anchor_ == cursor_)
             return false;
@@ -579,6 +590,8 @@ namespace ngosen::test {
         }
         if (quirks_.ignoresSurroundingDel)
             goSilentAfterDelete();
+        if (quirks_.reportsOnlySelection && anchor_ != cursor_)
+            return;
         // A module whose copy of the text is empty finds every deletion out of range.
         if (quirks_.ignoresSurroundingDel || quirks_.reportsEmptyText || caretBackDue_ || caretOneBack_)
             return;
@@ -681,6 +694,12 @@ namespace ngosen::test {
     }
 
     // Chromium on Wayland resets the context after taking focus back and first reports an empty field.
+    void FakeApp::reportNoText() {
+        reportsNoText_ = true;
+        state_->surroundingUpdated();
+        reportsNoText_ = false;
+    }
+
     void FakeApp::bounceReportingEmpty(int ms) {
         focused_ = false;
         state_->deactivate(true);
@@ -885,12 +904,23 @@ namespace ngosen::test {
     }
 
     Surrounding FakeApp::wholeText() const {
-        if (!field().surroundingText || quirks_.neverSendsText)
+        if (!field().surroundingText || quirks_.neverSendsText || reportsNoText_)
             return {};
         if (quirks_.reportsEmptyText || reportsEmptyOnce_)
             return Surrounding("", 0, 0);
         if (!quirks_.frozenText.empty())
             return Surrounding(quirks_.frozenText, quirks_.frozenCursor, quirks_.frozenCursor);
+        if (quirks_.reportsOnlySelection) {
+            const bool            reported = quirks_.reportsTextAtChange;
+            const std::u32string& text     = reported ? reportedText_ : text_;
+            const size_t          cursor   = reported ? reportedCursor_ : cursor_;
+            const size_t          anchor   = reported ? reportedAnchor_ : anchor_;
+            if (anchor != cursor) {
+                const size_t from     = std::min(anchor, cursor);
+                const size_t selected = std::max(anchor, cursor) - from;
+                return Surrounding(encode(text.substr(from, selected)), 0, quirks_.hidesSelectionEnd ? 0 : static_cast<unsigned int>(selected));
+            }
+        }
         if (quirks_.keepsOnlyCommits && !text_.empty() && text_.back() == U' ') {
             // WebKitGTK reports a space at the end as a no-break space.
             std::u32string shown = text_;
@@ -996,6 +1026,7 @@ namespace ngosen::test {
             ++cursor_;
         }
         anchor_ = cursor_;
+        completeWord();
         changed();
         if (quirks_.leavesCaretOneBack) {
             caretBackDue_ = true;

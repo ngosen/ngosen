@@ -118,7 +118,7 @@
    [
     "CycleModeKey",
     "List|Key",
-    "Cycle Mode Hotkey",
+    "Next Typing Style Hotkey",
     "",
     {
      "ListConstrain": {
@@ -317,7 +317,7 @@
     "AutoCapitalizeAfterPunctuation",
     "Boolean",
     "Capitalize the start of a sentence or line",
-    "False",
+    "True",
     {}
    ],
    [
@@ -732,6 +732,20 @@
     {}
    ],
    [
+    "ShowModeLatex",
+    "Boolean",
+    "Show LaTeX symbols",
+    "True",
+    {}
+   ],
+   [
+    "ShortcutLatex",
+    "String",
+    "Shortcut for LaTeX symbols",
+    "l",
+    {}
+   ],
+   [
     "EnableMacroInOffMode",
     "Boolean",
     "Allow Macro in Off Mode",
@@ -749,7 +763,7 @@
     "ModeOrder",
     "String",
     "Mode Order",
-    "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim",
+    "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex",
     {}
    ],
    [

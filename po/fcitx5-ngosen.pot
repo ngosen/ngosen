@@ -115,7 +115,7 @@ msgid "Mode Menu Hotkey"
 msgstr ""
 
 #: src/ngosen-config.h:226
-msgid "Cycle Mode Hotkey"
+msgid "Next Typing Style Hotkey"
 msgstr ""
 
 #: src/ngosen-config.h:227
@@ -375,6 +375,21 @@ msgstr ""
 msgid "Vim mode: off"
 msgstr ""
 
+msgid "Show LaTeX symbols"
+msgstr ""
+
+msgid "Shortcut for LaTeX symbols"
+msgstr ""
+
+msgid "LaTeX symbols"
+msgstr ""
+
+msgid "LaTeX symbols: on"
+msgstr ""
+
+msgid "LaTeX symbols: off"
+msgstr ""
+
 #: src/ngosen-config.h:265
 msgid "Allow Macro in Off Mode"
 msgstr ""
@@ -423,7 +438,7 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.17: a space pressed one key too early or too late is put right, and a macro can be symbols such as >= for ≥. See What's new for more."
+msgid "Version 1.18: an orange tray dot shows when you type in an old charset, and LaTeX symbols can be turned on per app. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -766,9 +781,7 @@ msgid "Failed to load configuration."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py:255
-msgid ""
-"Drag the handle on the left to reorder modes in the menu. Use checkboxes to "
-"toggle visibility, and click the buttons to reassign shortcuts."
+msgid "Drag the handle on the left, or press Alt+Up or Alt+Down, to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py:287
@@ -1542,7 +1555,7 @@ msgid "At the end of a sentence: the emoji of the sentence show while you type. 
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace right after to take it back. Esc keeps the word. haha and :) are replaced. Only where the hint is known to show."
+msgid "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace right after to take it back. Esc keeps the word, so ; can be typed. haha and :) are replaced. Only where the hint is known to show."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1550,7 +1563,7 @@ msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnam
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Moves the app in use to the next mode in the list below, and remembers it for that app."
+msgid "Moves the app in use to the next of the typing styles below, and remembers it for that app. With All apps, choosing Sen or Preedit while in English turns Vietnamese on for all apps."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1620,6 +1633,10 @@ msgstr ""
 msgid "Tap Ctrl alone to keep the word as typed: tunx, Ctrl, Space keeps tũn."
 msgstr ""
 
+#: settings-gui/core/whats_new_content.py
+msgid "With the word list showing, tap Ctrl first to type ; right after a word."
+msgstr ""
+
 #: settings-gui/ui/whats_new_content.py
 msgid "A macro ko → không also types Không when you type Ko."
 msgstr ""
@@ -1637,7 +1654,7 @@ msgid "-- types an em dash (—). Off by default."
 msgstr ""
 
 #: settings-gui/ui/whats_new_content.py
-msgid "A capital letter after . ! ? and Enter. Off by default; the tray menu's Auto Capitalize pauses it."
+msgid "A capital letter after . ! ? and Enter. On for new installs; the tray menu's Auto Capitalize pauses it."
 msgstr ""
 
 #: settings-gui/ui/whats_new_content.py
@@ -1675,7 +1692,7 @@ msgid "Menu"
 msgstr ""
 
 #: settings-gui/core/defaults.py
-msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app, except Vim mode, are cleared too. You can undo this right after."
+msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can undo this right after."
 msgstr ""
 
 #: settings-gui/core/defaults.py
@@ -1755,6 +1772,38 @@ msgid "Check that fcitx5 is running."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
+msgid "Ngó Sen for Windows"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Ngó Sen now runs on Windows 10 (1903 or later) and Windows 11, 64-bit, with the same typing core as here. It types through the Text Services Framework, the input method system built into Windows. Download it at ngosen.github.io/ngo-sen-cho-windows."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Open the Windows page"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Orange tray dot"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a small orange dot at the bottom right of the tray icon. English mode and decomposed Unicode use the usual icon. If you chose a custom tray icon, the tray shows your image."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "The Modes page"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Open Modes in Settings to find shortcuts, typing modes, and extras you can turn on per app. Typing modes come first in the ` menu. Focus a mode or extra’s switch or key button and press Alt+↑ or Alt+↓ to move it within its list."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
 msgid "A space slipped by one key"
 msgstr ""
 
@@ -1767,7 +1816,7 @@ msgid "Macros with symbols"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. It works in apps that let Ngó Sen read the text in the field, which is most apps; terminals and password fields keep what you typed."
+msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. In apps that do not let Ngó Sen read the text in the field, type a Space or Enter right before it. Terminals and password fields keep what you typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2310,7 +2359,7 @@ msgid "2. Press 2"
 msgstr ""
 
 #: settings-gui/core/emoji_words.py
-msgid "Set a mode menu key and an emoji key on the Keys page to turn suggestions on for one app."
+msgid "Set a mode menu key and an emoji key on the Modes page to turn suggestions on for one app."
 msgstr ""
 
 #: settings-gui/core/emoji_words.py
@@ -2318,7 +2367,7 @@ msgid "Suggestions are off until you turn them on. In the app you are typing in,
 msgstr ""
 
 #: settings-gui/core/teencode_apps.py
-msgid "Set a mode menu key and a teencode key on the Keys page to turn teencode on."
+msgid "Set a mode menu key and a teencode key on the Modes page to turn teencode on."
 msgstr ""
 
 #: settings-gui/core/teencode_apps.py
@@ -2335,11 +2384,19 @@ msgid "Turn off"
 msgstr ""
 
 #: settings-gui/core/suggest_apps.py
-msgid "Set a mode menu key and a word suggestions key on the Keys page to turn word suggestions on."
+msgid "Set a mode menu key and a word suggestions key on the Modes page to turn word suggestions on."
 msgstr ""
 
 #: settings-gui/core/suggest_apps.py
-msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgid "To type ; right after a word, tap {key} first."
+msgstr ""
+
+#: settings-gui/core/suggest_apps.py
+msgid "To type ; itself, press Esc first."
+msgstr ""
+
+#: settings-gui/core/suggest_apps.py
+msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. {semicolon} In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
@@ -2691,7 +2748,7 @@ msgid "Turn off word suggestions in {}"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. Set a mode menu key on the Keys page, then press it in an app while typing Vietnamese to give that app its own mode or turn Emoji, Teencode or word suggestions on there."
+msgid "No app has anything of its own yet. Set a mode menu key on the Modes page, then press it in an app while typing Vietnamese to give that app its own mode or turn Emoji, Teencode or word suggestions on there."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
@@ -3180,4 +3237,44 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Also offers the word being typed with the word that often follows it, such as công ty for cong."
+msgstr ""
+
+#: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
+msgid "Modes"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Mode menu"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Typing styles"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Per-app switches"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Each one is turned on for an app on its own; an app can have several."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Not in the mode menu while Suggest emoji while typing is off."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Not in the mode menu while adding marks, fixing mistyped words and learning are all off."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Not in the mode menu while Auto Restore Invalid Words is off."
+msgstr ""
+
+#: settings-gui/ui_gtk/shortcuts.py
+msgid "Move up"
+msgstr ""
+
+#: settings-gui/ui_gtk/shortcuts.py
+msgid "Move down"
 msgstr ""

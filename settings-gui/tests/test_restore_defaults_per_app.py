@@ -39,7 +39,7 @@ class CoreDefaultsTest(unittest.TestCase):
         self.assertIn(("suggest_apps", "Apps"), written)
 
     def test_the_warning_says_vim_mode_stays(self):
-        self.assertIn("except Vim mode", defaults.warning(_model()))
+        self.assertIn("except Vim mode and LaTeX symbols", defaults.warning(_model()))
 
 
 def _model():

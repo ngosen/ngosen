@@ -23,7 +23,7 @@ ToggleScope="All apps"
 
 VietnameseOn=True
 
-SettingsVersion=7
+SettingsVersion=9
 
 LearningAnnounced=False
 
@@ -69,7 +69,7 @@ ChatShorthandInTerminals=False
 LockWordModifier=Ctrl
 
 # Capitalize the start of a sentence or line
-AutoCapitalizeAfterPunctuation=False
+AutoCapitalizeAfterPunctuation=True
 
 # Double Space to Period
 DoubleSpaceToPeriod=False
@@ -234,11 +234,17 @@ ShowModeVim=True
 # Shortcut for Vim mode
 ShortcutVim=v
 
+# Show LaTeX symbols
+ShowModeLatex=True
+
+# Shortcut for LaTeX symbols
+ShortcutLatex=l
+
 # Allow Macro in Off Mode
 EnableMacroInOffMode=False
 
 # Mode Order
-ModeOrder=Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim
+ModeOrder=Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex
 
 # Time Format ($TIME in macro)
 # Values: %H:%M | %H:%M:%S | %I:%M:%S %p | %I:%M %p | (empty)
@@ -271,7 +277,7 @@ SettingsToolkit=Auto
 [ModeMenuKey]
 0=grave
 
-# Cycle Mode Hotkey
+# Next Typing Style Hotkey
 [CycleModeKey]
 # 0=
 

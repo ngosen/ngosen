@@ -333,6 +333,14 @@ namespace fcitx {
         return vietnamese ? "fcitx-ngosen-text-vi" : "fcitx-ngosen-text-en";
     }
 
+    bool charsetMarksTray(const std::string& charset) {
+        return charset != "Unicode" && charset != "Unicode tổ hợp";
+    }
+
+    std::string trayMarkedIconName(const std::string& baseIconName) {
+        return baseIconName + "-legacy";
+    }
+
     std::string customTrayIcon(const std::string& imagePath, bool wantsName) {
         if (imagePath.empty() || access(imagePath.c_str(), R_OK) != 0)
             return {};

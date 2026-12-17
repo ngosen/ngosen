@@ -44,6 +44,27 @@ sudo pacman -S --needed python-qtpy python-pyqt6 qt6-svg
 sudo pacman -S --needed python-gobject libadwaita
 ```
 
+Trên Gentoo, các gói tương ứng là:
+
+```bash
+sudo emerge --ask --noreplace dev-build/cmake kde-frameworks/extra-cmake-modules dev-lang/rust dev-vcs/git \
+    app-i18n/fcitx app-i18n/fcitx-gtk app-i18n/fcitx-qt \
+    x11-themes/hicolor-icon-theme dev-python/dbus-python gnome-base/librsvg x11-libs/libxcb
+
+# Cửa sổ chọn bộ gõ
+sudo emerge --ask --noreplace app-i18n/fcitx-configtool
+
+# Qt
+sudo emerge --ask --noreplace dev-python/qtpy dev-python/pyqt6 dev-qt/qtsvg:6
+
+# GTK
+sudo emerge --ask --noreplace dev-python/pygobject gui-libs/libadwaita
+```
+
+Dùng Wayland thì `app-i18n/fcitx` cần USE `wayland`. Profile desktop đã bật sẵn; nếu máy bạn tắt nó,
+bật lại trong `package.use` trước khi chạy `emerge`. Ngoài amd64, `fcitx-configtool`, `fcitx-gtk` và
+`fcitx-qt` có thể chỉ có bản testing, cần thêm vào `package.accept_keywords`.
+
 **3. Tải mã và dựng.** Phải cài vào `/usr`, vì fcitx5 tìm bộ gõ ở đó.
 
 ```
@@ -55,6 +76,8 @@ sudo cmake --install build
 ```
 
 Trên Fedora và openSUSE dùng `-DCMAKE_INSTALL_LIBDIR=lib64` thay cho `/usr/lib`.
+Trên Gentoo dùng `-DCMAKE_INSTALL_LIBDIR="$(pkg-config --variable=libdir Fcitx5Core)"`, tức thư mục
+fcitx5 tìm addon (`/usr/lib64` trên amd64).
 Trên Debian và Ubuntu, bạn bỏ hẳn `-DCMAKE_INSTALL_LIBDIR=...`.
 CMake tự chọn thư mục multiarch như `/usr/lib/x86_64-linux-gnu`, nơi fcitx5 tìm addon.
 Nếu bạn đã chạy `cmake` với thư mục `build` này, hãy thêm `-U CMAKE_INSTALL_LIBDIR`

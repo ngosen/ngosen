@@ -17,6 +17,7 @@
 #include "ngosen-xtest.h"
 
 #include <algorithm>
+#include <cctype>
 #include <string>
 #include <string_view>
 
@@ -453,6 +454,10 @@ namespace ngosen {
         noteStrayReport();
         surr_silent_        = false;
         surr_silent_streak_ = 0;
+        if (completesLetter(host_->surrounding()))
+            completion_report_ = host_->surrounding();
+        else if (!(host_->surrounding() == completion_report_))
+            completion_report_ = Surrounding{};
         if (!(host_->surrounding() == reportAtKey_))
             keySinceReport_ = false;
         // A report with focus away may be another app's; the next report or the timer ends the wait.
@@ -516,8 +521,9 @@ namespace ngosen {
         const bool  waitsLonger = (((sinceFocus_.copyFitted || appFitted) && ngosen::reportsReplacementsWithLaterKey(field)) || ngosen::appliesDeletionsEarly(field) ||
                                    ngosen::buffersTypedLetters(field)) &&
             !sinceFocus_.longWaitRanOut;
-        copyWaitLong_             = untilCopyFits && waitsLonger;
-        const int      copyWaitMs = waitsLonger ? SlowCopyWaitMs : 2 * LaggingReportWaitMs;
+        copyWaitLong_ = untilCopyFits && waitsLonger;
+        // The Backspace that takes a completion away runs late in LibreOffice, like any Backspace there.
+        const int      copyWaitMs = waitsLonger || completion_cleared_ ? SlowCopyWaitMs : 2 * LaggingReportWaitMs;
         const uint64_t waitUs     = untilCopyFits ? static_cast<uint64_t>(copyWaitMs) * 1000ULL : KeyReportWaitUs;
         // LibreOffice lets the letters out whenever its queue runs dry, so keep asking until then.
         if (untilCopyFits && ngosen::buffersTypedLetters(field))
@@ -839,7 +845,7 @@ namespace ngosen {
         const bool firstLetterPending = passed_key_ && sinceInputUs < SuggestionStepUs && oldPreBuffer_ == host_->keyText(passed_key_->sym);
         // An editor replacing a selection can show an empty line after the empty field, before the letter (voz.vn).
         const bool letterNotShown = firstLetterPending && cellStartedAtKey_ == keyCount_ && s.text().find_first_not_of('\n') == std::string::npos;
-        const bool newField       = (hasLastSurrounding_ && !sameText && s.cursor() == 0 && s.anchor() == 0 && !oldPreBuffer_.empty() && !letterNotShown &&
+        const bool newField       = (hasLastSurrounding_ && !sameText && s.cursor() == 0 && s.anchor() == 0 && !oldPreBuffer_.empty() && !letterNotShown && !completesLetter(s) &&
                                      (unreportedCommitLength_ == 0 || textAfterCursorChanged(s)) && !reportTrailsFirstWord(s)) ||
             (lostWord && !letterNotShown);
         // With no key since our replacement only that replacement changes the field, so a report of another
@@ -935,6 +941,8 @@ namespace ngosen {
             --ownCommitsUnreported_;
             return;
         }
+        // Another addon wrote to the field, which no key of the symbol run shows.
+        forgetTypedBreak();
         countCommit(text);
     }
 

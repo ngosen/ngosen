@@ -2099,7 +2099,11 @@ fn a_known_word_is_fixed_only_for_a_touch_near_the_other_key() {
     let dir = TempDir::new("slip-odds");
     let store = open(&dir.learned());
     let typed = |odds| type_slipping(&store, "tooi ddanf awn ", &[(9, 'g', odds)], Some(4.0));
-    assert_eq!(typed(0.8), "tôi đàn ăn ", "an ordinary touch near the edge");
+    assert_eq!(
+        typed(0.75),
+        "tôi đàn ăn ",
+        "an ordinary touch near the edge"
+    );
     assert_eq!(typed(1.0), "tôi đang ăn ");
 }
 
@@ -2115,6 +2119,17 @@ fn a_known_word_with_a_capital_is_not_fixed_for_a_near_touch() {
 
 // A margin no context reaches: only a guard keeps the word.
 const ANY_MARGIN: f64 = -100.0;
+
+#[test]
+fn a_known_word_is_fixed_for_a_touch_well_toward_the_key_beside() {
+    let dir = TempDir::new("slip-gate");
+    let store = open(&dir.learned());
+    // thù after vậy, its u touched well toward i: the words around it want thì.
+    let typed = |odds| type_slipping(&store, "vaayj thuf cos ", &[(8, 'i', odds)], Some(4.0));
+    assert_eq!(typed(0.85), "vậy thì có ");
+    // A touch this far from i says too little.
+    assert_eq!(typed(0.75), "vậy thù có ");
+}
 
 #[test]
 fn a_known_word_spelling_an_english_word_is_not_fixed_for_a_near_touch() {
@@ -2312,4 +2327,41 @@ fn an_offer_lasts_for_the_next_key_only() {
     t.key(key_of('n'));
     assert_eq!(t.slip_offer(), None);
     assert_eq!(t.take_slip_offer(), None);
+}
+
+#[test]
+fn a_settings_page_lists_forgets_and_takes_in_new_words() {
+    let dir = TempDir::new("manage-new-words");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let backup = "timsen-personal 1\n1\t5\tzorvek\n1\t4\tquazzle\n2\t4\tzorvek\tquazzle\n";
+    store.take_in(backup).unwrap();
+    assert!(store.take_in("not a dictionary\n").is_err());
+    let mut words = store.new_words();
+    words.sort();
+    assert_eq!(
+        words,
+        [("quazzle".to_string(), 4), ("zorvek".to_string(), 5)]
+    );
+    assert_eq!(store.forget_word("zorvek"), Ok(true));
+    assert_eq!(store.forget_word("zorvek"), Ok(false), "forgotten already");
+    assert_eq!(store.new_words(), [("quazzle".to_string(), 4)]);
+    let reopened = open(&dir.learned());
+    assert_eq!(
+        reopened.new_words(),
+        [("quazzle".to_string(), 4)],
+        "written at once"
+    );
+}
+
+#[test]
+fn own_words_load_from_the_file_beside_and_outlast_a_forget() {
+    let dir = TempDir::new("manage-own-words");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nzorvek\n").unwrap();
+    store.load_mine().unwrap();
+    assert!(store.new_words().iter().any(|(w, _)| w == "zorvek"));
+    store.forget().unwrap();
+    assert!(store.new_words().iter().any(|(w, _)| w == "zorvek"));
 }

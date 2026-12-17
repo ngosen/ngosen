@@ -13,8 +13,10 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include <unistd.h>
 
@@ -175,6 +177,57 @@ int main() {
         for (const auto style : {TrayIconStyle::PlainWhite, TrayIconStyle::PlainBlack}) {
             const auto name = fcitx::trayIconName(fcitx::trayTextIconName(vietnamese), style, true, false);
             check("X3 text_icon_shipped", std::filesystem::exists(std::filesystem::path(NGOSEN_SOURCE_ICON_DIR) / (name + ".svg")), name.c_str());
+        }
+    }
+    check("C1 unicode_unmarked", !fcitx::charsetMarksTray("Unicode"), "Unicode marked");
+    check("C2 combining_unmarked", !fcitx::charsetMarksTray("Unicode tổ hợp"), "combining Unicode marked");
+    check("C3 tcvn3_marked", fcitx::charsetMarksTray("TCVN3 (ABC)"), "TCVN3 not marked");
+    check("C4 vni_marked", fcitx::charsetMarksTray("VNI Windows"), "VNI not marked");
+    check("C5 marked_name", fcitx::trayMarkedIconName("fcitx-ngosen") == "fcitx-ngosen-legacy", "marked tile misnamed");
+    {
+        // Every name the engine can send for a marked icon is built.
+        const std::filesystem::path        legacy(NGOSEN_LEGACY_ICON_DIR);
+        std::vector<std::filesystem::path> built;
+        const auto                         tile = fcitx::trayMarkedIconName("fcitx-ngosen");
+        for (const bool large : {false, true}) {
+            const auto name = fcitx::trayIconName(tile, TrayIconStyle::Tile, large, false);
+            built.push_back(legacy / (large ? "large" : "hicolor") / (name + ".svg"));
+        }
+        for (const auto& base : {tile, fcitx::trayMarkedIconName(fcitx::trayTextIconName(true))}) {
+            for (const auto style : {TrayIconStyle::Tile, TrayIconStyle::PlainWhite, TrayIconStyle::PlainBlack}) {
+                if (style == TrayIconStyle::Tile && base != tile)
+                    continue;
+                const auto name = fcitx::trayIconName(base, style, false, true);
+                built.push_back(legacy / "hicolor" / (name + ".svg"));
+                built.push_back(legacy / "gnome" / (fcitx::trayIconNames(name, base, "GNOME").front() + ".svg"));
+                for (const char* theme : {"breeze", "breeze-dark"})
+                    for (const char* size : {"22", "24"})
+                        built.push_back(legacy / theme / size / (name + ".svg"));
+            }
+        }
+        for (const auto& path : built)
+            check("C6 marked_icon_built", std::filesystem::exists(path), path.c_str());
+
+        // The GNOME copy grows the letter icons; the dot must go on after, or it runs past the edge.
+        for (const auto& base : {tile, fcitx::trayMarkedIconName(fcitx::trayTextIconName(true))}) {
+            for (const auto style : {TrayIconStyle::PlainWhite, TrayIconStyle::PlainBlack}) {
+                const auto        name = fcitx::trayIconNames(fcitx::trayIconName(base, style, false, true), base, "GNOME").front();
+                std::ifstream     file(legacy / "gnome" / (name + ".svg"));
+                const std::string svg((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+                const auto        dot = svg.find("<circle cx=\"26.2\"");
+                // The group ngosen_scaled_icon wraps the icon in must close before the dot.
+                const auto scale  = svg.find(" scale(1.");
+                const auto grow   = scale == std::string::npos ? scale : svg.rfind("<g", scale);
+                auto       closed = std::string::npos;
+                int        depth  = 0;
+                for (auto at = grow; at != std::string::npos && closed == std::string::npos; at = svg.find('<', at + 1)) {
+                    if (svg.compare(at, 3, "<g ") == 0 || svg.compare(at, 3, "<g>") == 0)
+                        ++depth;
+                    else if (svg.compare(at, 4, "</g>") == 0 && --depth == 0)
+                        closed = at;
+                }
+                check("C7 gnome_dot_not_grown", dot != std::string::npos && grow != std::string::npos && closed < dot, name.c_str());
+            }
         }
     }
     const auto image = root / "home/.local/share/icons/hicolor/256x256/apps/ngosen-tray-vi-1a2b.png";

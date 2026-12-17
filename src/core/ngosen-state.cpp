@@ -129,6 +129,12 @@ namespace ngosen {
         return ngosen::isElectronCodeEditor(host_->field()) && !sinceFocus_.letterShown && sinceFocus_.lettersHidden > 0;
     }
 
+    // An app that once showed a terminal has chat boxes too, so its field counts until a typed letter shows in it.
+    bool TypingState::typesCommands() const {
+        const Field field = host_->field();
+        return field.terminal || ngosen::runsShellOnPty(field) || (marksEachField() && !sinceFocus_.letterShown);
+    }
+
     // Before a field has shown how it behaves, an editor that holds a terminal counts as one throughout.
     bool TypingState::mayBeCommandLine() const {
         return isCommandLine() || marksEachField();
@@ -232,6 +238,9 @@ namespace ngosen {
             (undoSpaceSlipInPreedit(keyEvent) || takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) ||
              reopenWordInPreedit(keyEvent)))
             return;
+        // Backspace reopening a word compares against this, so only a key that went on is a word's start.
+        if (startsWord)
+            wordStartReport_ = beforeKey;
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
             const std::string        shown   = preedit ? preedit.get() : "";
@@ -265,8 +274,10 @@ namespace ngosen {
                 const std::string committed  = commitGuessInPreedit(pulled.get(), engineTook || holdsEnter);
                 // A key the engine leaves to the app (Enter, Ctrl+A, Tab) acts after the word, so it is not the break to take back.
                 ngosen::UniqueCPtr<char> dropped(EnginePullDroppedWord(bambooEngine_.handle()));
-                if (engineTook && !keyEvent.hasModifier())
+                if (engineTook && !keyEvent.hasModifier()) {
                     rememberWord(committed, dropped.get());
+                    askReportForReopen();
+                }
                 if (ngosen::key::isEnter(currentSym) && !engineTook && !keyEvent.hasModifier())
                     holdEnterAfterCommit(keyEvent);
             }
@@ -809,15 +820,23 @@ namespace ngosen {
         // Space split or shortened the word, so all of it goes back to what was typed.
         auto length = static_cast<int>(ngosen::utf8::length(committed));
         ngosen::utf8::eraseLastCodepoint(committed);
-        // A field whose last report already held the word counted the preedit as text (LibreOffice), so the
-        // deletion would be applied to a copy that lacks the space and has the cursor elsewhere.
-        if (!reportedSinceCommit && endsBeforeCursor(s, committed, false))
+        // A field that reported while the word was in the preedit, and holds it, counted the preedit as text
+        // (LibreOffice), so the deletion would be applied to a copy that lacks the space and has the cursor before it.
+        const bool copyHoldsWord = !reportedSinceCommit && !(s == wordStartReport_) && endsBeforeCursor(s, committed, false);
+        if (copyHoldsWord && (!dropped.empty() || !ngosen::keepsLastEditPerTurn(host_->field())))
             return false;
         const std::string word = dropped.empty() ? trailingWord(committed) : dropped;
         if (word.empty())
             return false;
         if (dropped.empty())
             length = static_cast<int>(ngosen::utf8::length(word)) + 1;
+        // LibreOffice deletes from where that cursor stood back to its own, so the space goes with the word.
+        if (copyHoldsWord) {
+            keyEvent.accept();
+            deleteBeforeCursor(length - 1);
+            showReopenedWord(word);
+            return true;
+        }
         // GNOME Shell turns the deletion into bytes on the copy it was last sent, which may predate the word.
         // Firefox holds a space at the end as U+00A0 in the field as well as in its reports.
         const std::string reported = textBeforeCursor(s);
@@ -829,11 +848,15 @@ namespace ngosen {
             return false;
         keyEvent.accept();
         deleteBeforeCursor(length);
+        showReopenedWord(word);
+        return true;
+    }
+
+    void TypingState::showReopenedWord(const std::string& word) {
         EngineReopenCommitted(bambooEngine_.handle(), word.c_str());
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         host_->showPreedit(preedit ? preedit.get() : "", false);
         host_->refreshPreedit();
-        return true;
     }
 
     void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit) {
@@ -879,10 +902,30 @@ namespace ngosen {
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
+        if (!symbolRun_.empty() && !host_->field().hidesText())
+            symbolRunShown_ += committed;
         lastWord_       = rebuildable(committed) ? committed : std::string();
         droppedWord_    = !lastWord_.empty() && dropped != nullptr ? dropped : "";
         lastWordAtUs_   = ngosen::monotonicUs();
         lastWordReport_ = host_->surrounding();
+    }
+
+    // GNOME Shell deletes on the copy it was last sent, so Backspace can reopen the word only once the
+    // field has reported it. GTK reports when a commit arrives, and an empty one changes nothing.
+    void TypingState::askReportForReopen() {
+        if (lastWord_.empty() || !host_->field().surroundingText || !lastWordReport_.isValid() || !ngosen::keepsLastEditPerTurn(host_->field()) || keepsOnlyCommits())
+            return;
+        // mutter keeps one commit per turn, so asking before the word has come out could replace it.
+        replaceTimer(reopenAsk_, host_->startTimer(ngosen::monotonicUs() + EditOutWaitUs, 1000, [this](ngosen::Timer&) {
+            const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+            // An edit still on its way could share the turn and lose its commit to this one.
+            const bool editOpen = editInFlight() || (!reportSinceEdit_ && ngosen::monotonicUs() < editSentAtUs_ + EditOutWaitUs);
+            if (lastWord_.empty() || !host_->hasFocus() || !(host_->surrounding() == lastWordReport_) || (preedit && *preedit.get() != 0) || editOpen)
+                return false;
+            sendOwnCommit("");
+            NGOSEN_INFO("Ask the app for a report");
+            return false;
+        }));
     }
 
     bool TypingState::mayFixKeptWord(bool inPreedit, uint32_t sym) const {
@@ -1191,7 +1234,9 @@ namespace ngosen {
             NGOSEN_INFO("Nothing can delete here, type the word in the preedit");
         else
             NGOSEN_INFO("Type the word in the preedit: " + why);
-        preeditWord_ = toPreedit;
+        // The field line then shows mode=Preedit while the user picked Sen.
+        wordModeNote_ = !toPreedit ? "field" : "preedit: " + (why.empty() ? std::string("nothing can delete here") : why);
+        preeditWord_  = toPreedit;
         ResetEngine(bambooEngine_.handle());
         hasHistory_ = false;
     }
@@ -1199,6 +1244,8 @@ namespace ngosen {
     void TypingState::handleKey(ngosen::KeyPress& keyEvent) {
         chooseWordMode(keyEvent);
         recordKey(keyEvent);
+        if (!wordModeNote_.empty())
+            engine_->recorder().add("word", std::exchange(wordModeNote_, {}));
         const bool pressedAgain = waitsForHeldKeyRelease(keyEvent);
         if (heldKeyIs(keyEvent.sym())) {
             const bool heldRelease = keyEvent.isRelease() && held_enter_release_;
@@ -1253,7 +1300,7 @@ namespace ngosen {
             return;
         if (handleKeyDuringReplacement(keyEvent, currentSym) || passesKeyWhileCursorPast(keyEvent, currentSym))
             return;
-        if (handleSymbolMacro(keyEvent, currentSym))
+        if (handleLatexKey(keyEvent, currentSym) || handleSymbolMacro(keyEvent, currentSym))
             return;
         // Before the doubled keys, so -- stays as typed in a path.
         // The shell line still sees the key, so /usr/bin/vim starts Vim mode.
@@ -1438,6 +1485,7 @@ namespace ngosen {
             g_mouse_clicked.store(false, std::memory_order_release);
             clearAllBuffers();
             symbolRun_.clear();
+            typedWordBreak_   = false;
             const Field field = host_->field();
             if ((marksEachField() || ngosen::namesNoApp(field)) && (!keepsOnlyCommits() || host_->surrounding().text() != xtermText_))
                 resetLetterCheckOnFieldChange();
@@ -1445,7 +1493,9 @@ namespace ngosen {
             clickBeforeKey_ = true;
             slashWord_      = false;
             afterWordEnd_   = false;
-            selectedAll_    = false;
+            latexRun_.clear();
+            latexAfterBreak_ = false;
+            selectedAll_     = false;
         }
     }
 
@@ -1482,6 +1532,9 @@ namespace ngosen {
             return currentSym;
         // A capital is another Vim command: j moves down, J joins lines.
         if (vimOn() && vimState_ != VimState::Insert)
+            return currentSym;
+        // A shell command such as cd would not run as Cd.
+        if (typesCommands())
             return currentSym;
         // Ignore auto-capitalize side-effects if we're processing automated replacement backspaces
         if (is_deleting_.load(std::memory_order_acquire) && ngosen::key::isBackspace(currentSym))
@@ -1783,6 +1836,13 @@ namespace ngosen {
         return std::isalnum(static_cast<unsigned char>(c)) != 0;
     }
 
+    // Capitals the app or auto-capitalizing made keep the key count, so they still match the keys.
+    static std::string folded(std::string text) {
+        for (char& c : text)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return text;
+    }
+
     // A macro key with symbols in it, as >= for ≥ or g.h for GitHub, is replaced once Space ends it, as
     // -- is by a dash: each symbol ends the word before the engine could look the key up.
     bool TypingState::handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
@@ -1790,7 +1850,7 @@ namespace ngosen {
             return false;
         const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
         const std::string run  = symbolRun_;
-        noteSymbolRunKey(currentSym, text);
+        noteSymbolRunKey(currentSym, text, keyEvent.hasModifier());
         if (text != " " || std::none_of(run.begin(), run.end(), isKeySymbol))
             return false;
         // The engine still holds the letters after the last symbol.
@@ -1855,12 +1915,13 @@ namespace ngosen {
         return preedit ? preedit.get() : "";
     }
 
-    void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text) {
+    void TypingState::noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut) {
         // Vim's normal mode takes symbols as commands, which the field never shows.
         if (vimOn() && vimState_ != VimState::Insert) {
             symbolRun_.clear();
             symbolRunMayStart_ = false;
             afterBackspace_    = false;
+            typedWordBreak_    = false;
             return;
         }
         const bool symbol = text.size() == 1 && isKeySymbol(text[0]);
@@ -1878,9 +1939,11 @@ namespace ngosen {
         const bool stepsOver = closing && (isStartsWith(textAfterCursor(s), text) || (before.empty() && !symbolRun_.empty()));
         if ((symbol || letter) && !slash && !stepsOver && !rawWord_ && (symbolRunMayStart_ || !symbolRun_.empty())) {
             if (symbolRun_.empty()) {
-                symbolRunAfterBksp_ = afterBackspace_;
-                symbolRunAhead_     = before;
-                symbolRunBehind_    = textJustAfter(textAfterCursor(s));
+                symbolRunAfterBksp_  = afterBackspace_;
+                symbolRunAfterBreak_ = typedWordBreak_;
+                symbolRunShown_.clear();
+                symbolRunAhead_  = before;
+                symbolRunBehind_ = textJustAfter(textAfterCursor(s));
             }
             // After Backspace only the report shows a word start, so it has to show each key in turn.
             symbolRunTracked_ = (symbolRun_.empty() || symbolRunTracked_) && before == symbolRunAhead_ + symbolRun_;
@@ -1890,12 +1953,16 @@ namespace ngosen {
         }
         // Keys that move the cursor are left out: the field may still report where it was.
         afterBackspace_    = ngosen::key::isBackspace(sym);
-        symbolRunMayStart_ = text == " " || sym == ngosen::key::Return || sym == ngosen::key::KP_Enter || sym == ngosen::key::Tab || afterBackspace_;
+        const bool enter   = sym == ngosen::key::Return || sym == ngosen::key::KP_Enter;
+        symbolRunMayStart_ = text == " " || enter || sym == ngosen::key::Tab || afterBackspace_;
+        // Ctrl+Enter and the like may send a message or do nothing in the field.
+        typedWordBreak_ = text == " " || (enter && !shortcut);
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word
-    // is not in the app yet. Only a field that reports its text can show that the run is still right
-    // before the cursor at a word start, after clicks, replayed keys and focus moves.
+    // is not in the app yet. A field that reports its text shows that the run is still right before the
+    // cursor at a word start; one that does not is trusted only right after a typed Space or Enter, as Sen
+    // trusts it when fixing a mark. Tab may take an editor's completion, so it does not count.
     bool TypingState::replacesSymbolMacro(const std::string& run, const std::string& open) {
         if (!engine_->options().enableMacro || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert) ||
             !canSendBackspaces())
@@ -1903,8 +1970,10 @@ namespace ngosen {
         const Field field = host_->field();
         if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
+        // Deleting one character per key is right only if the words before each symbol went in as typed,
+        // and if the first key was not a closing mark the editor may only have stepped over.
         if (!field.surroundingText)
-            return false;
+            return symbolRunAfterBreak_ && !isCommandLine() && std::string_view(")]}\"'`").find(run[0]) == std::string_view::npos && folded(run) == folded(symbolRunShown_ + open);
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;
@@ -2024,9 +2093,12 @@ namespace ngosen {
 
     void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
+        forgetTypedBreak();
         // The field shows whether the run is still there; Firefox resets after each commit.
-        if (isFocusOut)
+        if (isFocusOut) {
             symbolRun_.clear();
+            symbolRunShown_.clear();
+        }
         if (!keepOpenWord)
             fieldAtKeptReset_.reset();
         lockedWord_.reset();
@@ -2063,7 +2135,9 @@ namespace ngosen {
         if (isFocusOut) {
             keySinceReport_ = false;
             // A chat box is usually empty when it gets focus.
-            afterWordEnd_    = true;
+            afterWordEnd_ = true;
+            latexRun_.clear();
+            latexAfterBreak_ = true;
             typedSinceFocus_ = false;
         }
         // GTK resets the context when Enter inserts a new line; the sentence started there still capitalizes.

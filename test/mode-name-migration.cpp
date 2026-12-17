@@ -61,7 +61,7 @@ int main() {
     TestInstance        testInstance;
     fcitx::NgoSenEngine engine(&testInstance.instance);
     check("ngosen.conf with \"Uinput (Super Smooth)\" loads as Sen", engine.config().mode.value() == fcitx::NgoSenMode::Sen);
-    check("old ModeOrder lists Sen once", *engine.config().modeOrder == "Sen,Preedit,Emoji,Off,Default");
+    check("old ModeOrder lists Sen once, typing styles first", *engine.config().modeOrder == "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex");
     check("ShowModeUinput=False hides Sen", !*engine.config().showModeSen);
     check("ShortcutUinput=z becomes the Sen shortcut", *engine.config().shortcutSen == "z");
 
@@ -69,7 +69,28 @@ int main() {
         fcitx::RawConfig config;
         config.setValueByPath("ModeOrder", "Preedit,SuperSmooth,Off,Uinput,Smooth,SurroundingText");
         engine.setConfig(config);
-        check("setConfig ModeOrder merges former names into Sen", *engine.config().modeOrder == "Preedit,Sen,Off");
+        check("setConfig ModeOrder merges former names into Sen", *engine.config().modeOrder == "Preedit,Sen,Off,Emoji,Suggest,Teencode,Vim,Latex");
+    }
+    {
+        // Typing styles come before the per-app switches, each group keeping the order the user dragged.
+        fcitx::RawConfig config;
+        config.setValueByPath("ModeOrder", "Emoji,Sen,Vim,Off,Preedit");
+        engine.setConfig(config);
+        check("setConfig ModeOrder puts typing styles first", *engine.config().modeOrder == "Sen,Off,Preedit,Emoji,Vim,Suggest,Teencode,Latex");
+    }
+    {
+        // Older fcitx5 writes every default into the file, so the former default is still saved there.
+        fcitx::RawConfig config;
+        config.setValueByPath("ModeOrder", "Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex");
+        engine.setConfig(config);
+        check("the former default order moves Off up", *engine.config().modeOrder == "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex");
+    }
+    {
+        // fcitx5-lotus 3.6 listed Sen as UinputSurrText.
+        fcitx::RawConfig config;
+        config.setValueByPath("ModeOrder", "Preedit,UinputSurrText,Off");
+        engine.setConfig(config);
+        check("UinputSurrText becomes Sen in place", *engine.config().modeOrder == "Preedit,Sen,Off,Emoji,Suggest,Teencode,Vim,Latex");
     }
 
     // setConfig is the path the settings GUI and fcitx5-configtool use.
@@ -88,6 +109,26 @@ int main() {
         TestInstance        upgraded;
         fcitx::NgoSenEngine upgradedEngine(&upgraded.instance);
         check("ngosen.conf with \"Emoji Picker\" loads as Sen", upgradedEngine.config().mode.value() == fcitx::NgoSenMode::Sen);
+    }
+
+    {
+        // Older fcitx5 saved the former default order into the file.
+        std::ofstream file(confFile, std::ios::trunc);
+        file << "ModeOrder=Sen,Preedit,Emoji,Suggest,Teencode,Off,Vim,Latex\n";
+    }
+    {
+        TestInstance        upgraded;
+        fcitx::NgoSenEngine upgradedEngine(&upgraded.instance);
+        check("a saved former default loads with Off among the typing styles", *upgradedEngine.config().modeOrder == "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex");
+    }
+    {
+        std::ofstream file(confFile, std::ios::trunc);
+        file << "ModeOrder=Preedit,UinputSurrText,Off\n";
+    }
+    {
+        TestInstance        upgraded;
+        fcitx::NgoSenEngine upgradedEngine(&upgraded.instance);
+        check("a saved UinputSurrText loads as Sen in place", *upgradedEngine.config().modeOrder == "Preedit,Sen,Off,Emoji,Suggest,Teencode,Vim,Latex");
     }
 
     // The macro skip key became the lock key; its old default, Disabled, becomes the new default.

@@ -236,7 +236,7 @@ class EmojiPageTest(unittest.TestCase):
         per_app = self.window.show_page("per-app")
         self.window.show_page("emoji")
         self.page._apps.view.click()
-        self.assertIs(self.window.content_stack.currentWidget(), per_app)
+        self.assertIs(self.window.content_stack.currentWidget().currentWidget(), per_app)
 
     def test_export_then_import_on_another_machine(self):
         page = self.open()

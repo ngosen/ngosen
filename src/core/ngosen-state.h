@@ -194,6 +194,11 @@ namespace ngosen {
          * @return True if no history.
          */
         bool isEmptyHistory() const;
+        // Something no key shows may have changed the field, so a symbol run there cannot be counted by its keys.
+        void forgetTypedBreak() {
+            typedWordBreak_      = false;
+            symbolRunAfterBreak_ = false;
+        }
         // A word is still open, so setEngine() now would lose it.
         bool holdsWord() const {
             return !oldPreBuffer_.empty();
@@ -237,13 +242,16 @@ namespace ngosen {
         // Text reported around the cursor at the run's first key.
         std::string              symbolRunAhead_;
         std::string              symbolRunBehind_;
-        std::vector<KeyEntry>    buffered_keys_; ///< Keystrokes buffered during replacement
+        std::string              symbolRunShown_; ///< words the run's symbols ended, as committed
+        std::vector<KeyEntry>    buffered_keys_;  ///< Keystrokes buffered during replacement
         bool                     isPrevSpace_           = false;
         bool                     isPrevHyphen_          = false;
         bool                     symbolRunMayStart_     = true;
         bool                     afterBackspace_        = false;
         bool                     symbolRunAfterBksp_    = false;
         bool                     symbolRunTracked_      = false;
+        bool                     typedWordBreak_        = false; ///< the last key was Space or Enter, and nothing moved the cursor since
+        bool                     symbolRunAfterBreak_   = false;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;
         int64_t                  lastDeactivateTime_    = 0;     ///< ms on CLOCK_MONOTONIC
@@ -609,7 +617,7 @@ namespace ngosen {
         void noteHeldKeyForDoubling(const ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleDoubledKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool handleSymbolMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
-        void noteSymbolRunKey(uint32_t sym, const std::string& text);
+        void noteSymbolRunKey(uint32_t sym, const std::string& text, bool shortcut);
         bool replacesSymbolMacro(const std::string& run, const std::string& open);
         // The word being typed shows in the preedit, not in the field.
         bool opensInPreedit() const {

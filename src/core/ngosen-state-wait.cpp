@@ -941,6 +941,8 @@ namespace ngosen {
             --ownCommitsUnreported_;
             return;
         }
+        // Another addon wrote to the field, which no key of the symbol run shows.
+        forgetTypedBreak();
         countCommit(text);
     }
 

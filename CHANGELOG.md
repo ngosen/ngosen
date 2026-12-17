@@ -17,6 +17,15 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, ở bản 1.17.1, Ngó Sen giữ nguyên chữ bạn gõ khi dùng gõ tắt có ký hiệu (như `g.h` ra `GitHub` hay `>=` ra
+  `≥`) trong các app không cho Ngó Sen đọc chữ trong ô, như VS Code, teams-for-linux, Sublime Text và Zed (người dùng
+  báo ở #1397). Nay trong các app đó, Ngó Sen thay chữ khi bạn gõ tắt có ký hiệu ngay sau Space hoặc Enter vừa bấm
+  trong cùng ô, rồi bấm Space. Ngó Sen vẫn giữ nguyên chữ bạn gõ ở đầu ô, ngay sau Backspace hoặc Tab, hay khi bạn vừa
+  bấm chuột hoặc chuyển ô. Nếu con trỏ dời chỗ mà Ngó Sen không nhận được phím hay cú bấm chuột làm nó di chuyển, lần
+  bấm Space sau đó có thể xoá nhầm vài chữ ở chỗ mới, giống khi Ngó Sen sửa dấu trong các app này. Khi sửa tệp code
+  trong app như VS Code, nếu editor chèn gợi ý đang hiện lúc bạn gõ dấu chấm trong chữ gõ tắt như `g.h`, lần bấm Space
+  sau đó có thể xoá mất một hai chữ cuối của gợi ý (như `getComputedStyle` thành `getComputedStylGitHub`), còn gõ tắt
+  toàn ký hiệu như `>=` vẫn bung bình thường. Nếu gặp, bạn báo lại nhé. (#1465)
 - Trước đây, lỗi chỉ xảy ra ở cửa sổ cài đặt Qt khi bấm nút đặt phím cho một chế độ gõ. Nút quá hẹp nên dòng “[ Nhấn phím... ]” bị cắt mất một phần. Nay nút tự rộng ra để hiện đủ lời nhắc theo ngôn ngữ đang dùng. (#1463)
 - Trước đây, khi bật Sửa chữ gõ sai ở mức Mạnh tay hoặc Thận trọng, Ngó Sen có thể đổi cả tên phần mềm gõ đúng thành
   chữ Việt, như `ngosen` ra `ngón`, `ibus` ra `búi`, `kde` ra `ke`, và đổi tiếng cười `kk` khi chat thành `k`. Lỗi này

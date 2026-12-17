@@ -781,9 +781,7 @@ msgid "Failed to load configuration."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py:255
-msgid ""
-"Drag the handle on the left to reorder modes in the menu. Use checkboxes to "
-"toggle visibility, and click the buttons to reassign shortcuts."
+msgid "Drag the handle on the left, or press Alt+Up or Alt+Down, to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py:287
@@ -3239,4 +3237,12 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Not in the mode menu while Auto Restore Invalid Words is off."
+msgstr ""
+
+#: settings-gui/ui_gtk/shortcuts.py
+msgid "Move up"
+msgstr ""
+
+#: settings-gui/ui_gtk/shortcuts.py
+msgid "Move down"
 msgstr ""

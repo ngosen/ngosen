@@ -47,6 +47,9 @@ class ShortcutsPage:
         self.mode_keys = {}
         self.mode_status = {}
         self.mode_notes = {}
+        self._menu = None
+        self._refocus = None
+        self._rebuild_pending = False
         if category == SettingsCategory.MODES:
             title, icon = _("Modes"), "view-list-symbolic"
         else:
@@ -217,6 +220,11 @@ class ShortcutsPage:
         return mode_order(self.model.current.get("ModeOrder", ""))
 
     def _fill_modes(self):
+        if self._menu is not None and self._menu.get_parent() is not None:
+            # Its opener is about to be destroyed, so closing must not focus it.
+            self._menu.opener = None
+            self._menu.popdown()
+            self._menu.unparent()
         self.mode_rows.clear()
         self.mode_checks.clear()
         self.mode_keys.clear()
@@ -256,8 +264,100 @@ class ShortcutsPage:
         target = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
         target.connect("drop", lambda _t, value, _x, _y: self.move(value, name))
         row.add_controller(target)
+        row.keys = Gtk.EventControllerKey()
+        row.keys.connect(
+            "key-pressed", lambda _c, keyval, _code, state: self._on_key(name, keyval, state)
+        )
+        row.add_controller(row.keys)
+        click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
+        click.connect("pressed", lambda *_a: self.open_menu(name))
+        row.add_controller(click)
         self.mode_rows[key] = row
         return row
+
+    def _on_key(self, name, keyval, state):
+        # A key button waiting for a key keeps it in its own capture phase, so it never gets here.
+        state &= Gtk.accelerator_get_default_mod_mask()
+        if state == Gdk.ModifierType.ALT_MASK and keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
+            self.step(name, -1 if keyval == Gdk.KEY_Up else 1)
+            return True
+        if (keyval, state) in ((Gdk.KEY_Menu, 0), (Gdk.KEY_F10, Gdk.ModifierType.SHIFT_MASK)):
+            self.open_menu(name)
+            return True
+        return False
+
+    def _focus(self):
+        root = self.page.get_root()
+        return root.get_focus() if root else None
+
+    def _group_of(self, name):
+        shown = {MODE_KEY_TO_INTERNAL_NAME[key] for key in self.mode_rows}
+        return [n for n in self.order() if n in shown and mode_group(n) == mode_group(name)]
+
+    def open_menu(self, name):
+        menu = self.row_menu(name)
+        menu.opener = self._focus()
+        menu.popup()
+
+    def row_menu(self, name):
+        """Move up and Move down for a mode, the keyboard's way to what a drag does."""
+        if self._menu is None:
+            self._menu = Gtk.Popover()
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            self._menu.up = Gtk.Button(label=_("Move up"), css_classes=["flat"])
+            self._menu.down = Gtk.Button(label=_("Move down"), css_classes=["flat"])
+            self._menu.up.connect("clicked", lambda _b: self._menu_step(-1))
+            self._menu.down.connect("clicked", lambda _b: self._menu_step(1))
+            box.append(self._menu.up)
+            box.append(self._menu.down)
+            self._menu.set_child(box)
+            self._menu.opener = None
+            self._menu.connect("closed", self._on_menu_closed)
+        if self._menu.get_parent() is not None:
+            self._menu.unparent()
+        key = {n: k for k, n in MODE_KEY_TO_INTERNAL_NAME.items()}[name]
+        self._menu.set_parent(self.mode_rows[key])
+        self._menu.mode = name
+        group = self._group_of(name)
+        self._menu.up.set_sensitive(group.index(name) > 0)
+        self._menu.down.set_sensitive(group.index(name) < len(group) - 1)
+        return self._menu
+
+    def _on_menu_closed(self, menu):
+        opener, menu.opener = menu.opener, None
+        if opener is not None:
+            # Newer GTK puts the focus on the popover's parent after "closed" runs.
+            GLib.idle_add(self._refocus_opener, opener, menu, menu.get_parent())
+
+    def _refocus_opener(self, opener, menu, row):
+        focus = self._focus()
+        # Focus the user moved on to stays where it is.
+        left_behind = focus is None or focus is row or focus.is_ancestor(menu)
+        if left_behind and opener.get_root() is not None:
+            opener.grab_focus()
+        return GLib.SOURCE_REMOVE
+
+    def _menu_step(self, step):
+        opener, self._menu.opener = self._menu.opener, None
+        self._menu.popdown()
+        self.step(self._menu.mode, step, opener)
+
+    def step(self, name, step, focus=None):
+        """Moves a mode one place up or down within its group, keeping the focus on it."""
+        group = self._group_of(name)
+        to = group.index(name) + step
+        if not 0 <= to < len(group):
+            return False
+        key = {n: k for k, n in MODE_KEY_TO_INTERNAL_NAME.items()}[name]
+        focus = focus or self._focus()
+        visible_key = MODE_SHORTCUT_TO_VISIBILITY[key]
+        if focus is self.mode_checks.get(visible_key):
+            self._refocus = lambda: self.mode_checks[visible_key]
+        elif focus is self.mode_keys.get(key):
+            self._refocus = lambda: self.mode_keys[key]
+        else:
+            self._refocus = lambda: self.mode_rows[key]
+        return self.move(name, group[to])
 
     def move(self, name, onto):
         """Puts mode name where onto is, as a drop does."""
@@ -273,12 +373,18 @@ class ShortcutsPage:
         order.insert(order.index(onto) + below, name)
         self._changed("ModeOrder", ",".join(order))
         # The drop is still running on a row that rebuilding would destroy.
-        GLib.idle_add(self._rebuild_modes)
+        if not self._rebuild_pending:
+            self._rebuild_pending = True
+            GLib.idle_add(self._rebuild_modes)
         return True
 
     def _rebuild_modes(self):
+        self._rebuild_pending = False
         self._fill_modes()
         self.show_conflicts()
+        if self._refocus is not None:
+            self._refocus().grab_focus()
+            self._refocus = None
         return GLib.SOURCE_REMOVE
 
     def show_conflicts(self):

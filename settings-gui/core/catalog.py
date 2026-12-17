@@ -347,7 +347,7 @@ MODE_LIST_HINTS = {
 }
 
 MODE_LIST_HELP = N_(
-    "Drag the handle on the left to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
+    "Drag the handle on the left, or press Alt+Up or Alt+Down, to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
 )
 
 # The engine leaves these switches out of the mode menu until one of the settings is on.

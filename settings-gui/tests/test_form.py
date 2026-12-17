@@ -8,8 +8,11 @@ import unittest
 from unittest import mock
 
 from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
-from qtpy.QtCore import QEvent, QModelIndex, Qt
+from qtpy.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt
+from qtpy.QtGui import QKeyEvent
+from qtpy.QtTest import QTest
 from qtpy.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QFormLayout,
@@ -17,7 +20,9 @@ from qtpy.QtWidgets import (
     QLineEdit,
     QListWidget,
     QMessageBox,
+    QPushButton,
     QStyle,
+    QWidget,
 )
 from support import FakeDBusHandler, app
 from ui import toolkit_switch
@@ -250,6 +255,105 @@ class ModesPageTest(unittest.TestCase):
         fake.values["EmojiSuggestions"] = "True"
         page.refresh_status()
         self.assertFalse(page._mode_notes["Emoji"][0].isVisibleTo(page))
+
+    default_order = ["Sen", "Preedit", "Off", "Emoji", "Suggest", "Teencode", "Vim", "Latex"]
+
+    @staticmethod
+    def shown_order(page):
+        return [lw.item(i).data(Qt.UserRole) for lw in page.list_widgets for i in range(lw.count())]
+
+    def keyboard_page(self):
+        fake = FakeDBusHandler()
+        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
+        page.show()
+        page.activateWindow()
+        QApplication.setActiveWindow(page)
+        app.processEvents()
+        self.addCleanup(page.close)
+        return fake, page
+
+    def test_alt_arrows_move_a_mode_and_keep_focus(self):
+        fake, page = self.keyboard_page()
+        shown = page._controls["ShowModeEmoji"]
+        shown.setFocus()
+        QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            fake.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Emoji,Teencode,Vim,Latex"
+        )
+        self.assertIs(QApplication.focusWidget(), shown)
+        key = page._controls["ShortcutEmoji"]
+        key.setFocus()
+        QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
+        QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
+        self.assertTrue(page.save_data())
+        self.assertEqual(
+            fake.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex"
+        )
+        self.assertIs(QApplication.focusWidget(), key)
+
+    def test_alt_down_stops_at_the_end_of_its_group(self):
+        _fake, page = self.keyboard_page()
+        QTest.keyClick(page._controls["ShowModeOff"], Qt.Key_Down, Qt.AltModifier)
+        self.assertEqual(self.shown_order(page), self.default_order)
+
+    def test_alt_down_while_recording_a_key_moves_nothing(self):
+        _fake, page = self.keyboard_page()
+        key = page._controls["ShortcutEmoji"]
+        key.setChecked(True)
+        QTest.keyClick(key, Qt.Key_Down, Qt.AltModifier)
+        self.assertEqual(self.shown_order(page), self.default_order)
+
+    def test_a_held_arrow_after_recording_moves_nothing(self):
+        _fake, page = self.keyboard_page()
+        key = page._controls["ShortcutEmoji"]
+        key.setChecked(True)
+        QTest.keyPress(key, Qt.Key_Down, Qt.AltModifier)
+        self.assertEqual(key.current_key, "Down")
+        repeat = QKeyEvent(QEvent.KeyPress, Qt.Key_Down, Qt.AltModifier, "", True)
+        QApplication.sendEvent(key, repeat)
+        self.assertEqual(self.shown_order(page), self.default_order)
+
+    def test_a_moved_mode_is_scrolled_into_view(self):
+        _fake, page = self.keyboard_page()
+        page.resize(600, 395)
+        app.processEvents()
+        shown = page._controls["ShowModeEmoji"]
+        viewport = page.scroll.viewport()
+        # Emoji's checkbox sits on the bottom edge, so a step down leaves the view.
+        top = shown.mapTo(page.scroll.widget(), QPoint(0, 0)).y()
+        page.scroll.verticalScrollBar().setValue(top + shown.height() - viewport.height())
+        app.processEvents()
+        shown.setFocus()
+        QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
+        app.processEvents()
+        where = QRect(shown.mapTo(viewport, QPoint(0, 0)), shown.size())
+        self.assertTrue(viewport.rect().contains(where), where)
+
+    def test_tab_follows_the_new_order(self):
+        fake = FakeDBusHandler(values={"EmojiSuggestions": "False"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
+        page.show()
+        page.activateWindow()
+        QApplication.setActiveWindow(page)
+        app.processEvents()
+        self.addCleanup(page.close)
+        QTest.keyClick(page._controls["ShowModeEmoji"], Qt.Key_Down, Qt.AltModifier)
+        app.processEvents()
+        stops = [
+            control
+            for list_widget in page.list_widgets
+            for i in range(list_widget.count())
+            for control in list_widget.itemWidget(list_widget.item(i)).findChildren(QWidget)
+            if control.isVisibleTo(page) and control.focusPolicy() & Qt.TabFocus
+        ]
+        self.assertIn("Open setting", [c.text() for c in stops if isinstance(c, QPushButton)])
+        for key, step in ((Qt.Key_Tab, 1), (Qt.Key_Backtab, -1)):
+            walk = stops if step == 1 else stops[::-1]
+            walk[0].setFocus()
+            for expected in walk[1:]:
+                QTest.keyClick(QApplication.focusWidget(), key)
+                self.assertIs(QApplication.focusWidget(), expected)
 
     def test_a_tall_window_keeps_the_hints_at_their_height(self):
         # A maximized window has room to spare, which went into the hints under the mode list.

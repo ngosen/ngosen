@@ -12,6 +12,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
+- Khi gõ tiếng Việt bằng bảng mã cũ như TCVN3, VNI, biểu tượng Ngó Sen trên khay có thêm một chấm cam nhỏ ở góc dưới
+  bên phải, giống bản Windows. Ai quên đổi lại bảng mã sẽ thấy ngay trước khi gõ chữ lỗi vào Zalo hay Facebook. Khay
+  hiện biểu tượng thường ở chế độ tiếng Anh và với bảng mã Unicode tổ hợp. Nếu đã chọn ảnh biểu tượng riêng, khay
+  hiện ảnh đó. (#1462)
 - Thêm **Ký hiệu LaTeX**, bật riêng cho từng app trong menu `` ` `` (bấm phím `` ` `` rồi bấm `l`), tắt sẵn để giữ nguyên `\alpha` trong app dùng để viết mã LaTeX. Khi bật, gõ `\alpha` rồi bấm Space ra `α`, `$\leq$` ra `≤`, `\mathcal{H}` ra `ℋ`, `\tilde{G}` ra `G̃`, có phân biệt hoa thường (`\Gamma` ra `Γ`), và chỉ đổi ở ô mà Ngó Sen đọc được chữ (phần lớn app), còn terminal và ô mật khẩu giữ nguyên chữ gõ. Trong cửa sổ cài đặt, trang **Theo từng app** liệt kê app đã bật và trang **Có gì mới & mẹo** có mục này (mới thử trên lõi gõ và bằng test tự động, chưa thử trong app thật). (Lõi #1449, menu #1451, đề xuất ở #1445)
 - Bung chữ viết tắt khi chat có thêm 4 chữ: onl (online), đh (đại học, gõ ddh bằng Telex), ktx (ký túc xá) và stk (số
   tài khoản). Các chữ này chỉ bung khi bật tính năng, còn ĐH viết hoa luôn giữ nguyên. (#1452)

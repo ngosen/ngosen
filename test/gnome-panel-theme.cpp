@@ -214,13 +214,18 @@ int main() {
                 const auto        name = fcitx::trayIconNames(fcitx::trayIconName(base, style, false, true), base, "GNOME").front();
                 std::ifstream     file(legacy / "gnome" / (name + ".svg"));
                 const std::string svg((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-                const auto        dot   = svg.find("<circle cx=\"26.2\"");
-                int               depth = 0;
-                for (std::size_t at = svg.find("<g"); at < dot; at = svg.find("<g", at + 1))
-                    depth += svg.compare(at, 3, "<g ") == 0 || svg.compare(at, 3, "<g>") == 0;
-                for (std::size_t at = svg.find("</g>"); at < dot; at = svg.find("</g>", at + 1))
-                    depth -= 1;
-                check("C7 gnome_dot_not_grown", dot != std::string::npos && depth == 1, name.c_str());
+                const auto        dot = svg.find("<circle cx=\"26.2\"");
+                // The group ngosen_scaled_icon wraps the icon in must close before the dot.
+                const auto grow   = svg.rfind("<g", svg.find(" scale(1."));
+                auto       closed = std::string::npos;
+                int        depth  = 0;
+                for (auto at = grow; at != std::string::npos && closed == std::string::npos; at = svg.find('<', at + 1)) {
+                    if (svg.compare(at, 3, "<g ") == 0 || svg.compare(at, 3, "<g>") == 0)
+                        ++depth;
+                    else if (svg.compare(at, 4, "</g>") == 0 && --depth == 0)
+                        closed = at;
+                }
+                check("C7 gnome_dot_not_grown", dot != std::string::npos && grow != std::string::npos && closed < dot, name.c_str());
             }
         }
     }

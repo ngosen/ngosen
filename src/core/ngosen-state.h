@@ -232,10 +232,11 @@ namespace ngosen {
         Surrounding              wordStartReport_;             ///< What the field reported before the preedit word's first key
         std::string              lastWordAtFocusOut_;          ///< lastWord_ when focus left, given back if focus only bounced
         std::string              droppedWordAtFocusOut_;       ///< droppedWord_ at the same time
-        uint64_t                 lastWordAtFocusOutUs_    = 0; ///< lastWordAtUs_ at the same time
-        bool                     hasHistory_              = false;
-        bool                     preeditWord_             = false; ///< Sen is on, but this word goes into the preedit
-        int                      expected_backspaces_     = 0;     ///< backspaces the key paths still send; XTEST adds one that comes back
+        uint64_t                 lastWordAtFocusOutUs_ = 0;    ///< lastWordAtUs_ at the same time
+        bool                     hasHistory_           = false;
+        bool                     preeditWord_          = false; ///< Sen is on, but this word goes into the preedit
+        std::string              wordModeNote_;                 ///< why the word switched, logged after the key's field line
+        int                      expected_backspaces_     = 0;  ///< backspaces the key paths still send; XTEST adds one that comes back
         int                      current_backspace_count_ = 0;
         std::string              pending_commit_string_;
         std::string              symbolRun_;

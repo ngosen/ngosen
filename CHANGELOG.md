@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.18.0-1] — 17/12/2026
+Biểu tượng khay có chấm cam khi gõ tiếng Việt bằng bảng mã cũ (#1462). Thêm Ký hiệu LaTeX bật theo từng app và bốn chữ viết tắt khi chat (#1449, #1451, #1445, #1452). Cửa sổ cài đặt có logo mới, trang Chế độ gom các phím tắt và mục bật theo app, còn menu chế độ đưa Gõ Sen, Gạch chân và Tắt lên đầu. Hai nhóm trong trang Chế độ xếp lại được bằng bàn phím (#1458, #1456, #1459, #1461). Tự viết hoa bật sẵn khi mới cài và giữ nguyên lệnh trong terminal (#1453). Gõ tắt có ký hiệu dùng lại được sau Space hoặc Enter trong một số app, và nút đặt phím trên Qt hiện đủ lời nhắc (#1465, #1463). Sửa chữ gõ sai giữ thêm tên và chữ chat, giữ chữ vừa hoàn tác, xử lý đúng chữ thiếu dấu khi tắt Đoán dấu và giữ tên riêng như `cô An` (#1457, #1446, #1441, #1437, #1431). Sửa lỗi Backspace sau Space khi dùng Gạch chân trong LibreOffice Writer và Firefox trên GNOME (IBus), cùng lỗi mất dấu khi LibreOffice Calc hiện gợi ý Nhập tự động (#1450, #1447, #1439). Firefox ESR trên X11 không còn làm Ngó Sen ngừng thêm dấu sau vài chữ (#1467).
+Tải ở [ngosen-1.18.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.18.0-1).
+
 ### Thêm
 
 - Khi gõ tiếng Việt bằng bảng mã cũ như TCVN3, VNI, biểu tượng Ngó Sen trên khay có thêm một chấm cam nhỏ ở góc dưới
@@ -32,6 +36,13 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Sửa
 
 - Khi bật **Tự viết hoa đầu câu và đầu dòng**, Ngó Sen từng viết hoa lệnh gõ trong terminal sau Enter hoặc sau dấu chấm và dấu cách. Gõ `ls`, bấm Enter rồi gõ `cd` thì ra `Cd`, khiến lệnh không chạy. Nay Ngó Sen giữ nguyên chữ gõ trong terminal. Chỉ mới thử trên lõi gõ với app giả lập GNOME Terminal, Konsole và kitty, chưa thử trên máy thật. (#1453)
+- Trước đây, gõ vài chữ có dấu trong Firefox ESR trên X11 có thể làm Ngó Sen ngừng thêm dấu (`tooi` vẫn ra `tooi`),
+  hoặc chuyển sang xoá bằng Backspace trong cả Firefox. Chuyển sang tiếng Anh rồi quay lại cũng không hết lỗi, phải
+  khởi động lại fcitx5. Sau khi xoá, Firefox tạm ngừng báo nội dung ô và chỉ gửi lại cùng phím kế tiếp. Ba lần báo trễ
+  liên tiếp khiến Ngó Sen tưởng Firefox không trả lời, dù cả ba lần đều xoá đúng. Nay gõ `tooi` vẫn ra `tôi` khi Firefox
+  báo trễ. Báo trễ chỉ ảnh hưởng đến cách xoá trong ô đang gõ. Sang ô khác, Ngó Sen lại thay chữ tại chỗ. Nếu Firefox
+  thực sự bỏ sót một lần xoá, Ngó Sen vẫn dùng Backspace trong cả Firefox. Đã chạy test lõi gõ, có phát lại ca người
+  dùng báo. Chưa thử bản sửa trên Firefox thật. (#1467)
 - Trước đây, ở bản 1.17.1, Ngó Sen giữ nguyên chữ bạn gõ khi dùng gõ tắt có ký hiệu (như `g.h` ra `GitHub` hay `>=` ra
   `≥`) trong các app không cho Ngó Sen đọc chữ trong ô, như VS Code, teams-for-linux, Sublime Text và Zed (người dùng
   báo ở #1397). Nay trong các app đó, Ngó Sen thay chữ khi bạn gõ tắt có ký hiệu ngay sau Space hoặc Enter vừa bấm

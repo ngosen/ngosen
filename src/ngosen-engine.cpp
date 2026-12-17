@@ -849,7 +849,7 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.17: a space pressed one key too early or too late is put right, and a macro can be symbols such as >= for ≥. "
+                _("Version 1.18: an orange tray dot shows when you type in an old charset, and LaTeX symbols can be turned on per app. "
                   "See What's new for more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;

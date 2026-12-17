@@ -438,7 +438,7 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.17: a space pressed one key too early or too late is put right, and a macro can be symbols such as >= for ≥. See What's new for more."
+msgid "Version 1.18: an orange tray dot shows when you type in an old charset, and LaTeX symbols can be turned on per app. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -1769,6 +1769,38 @@ msgstr ""
 
 #: settings-gui/ui/toolkit_switch.py
 msgid "Check that fcitx5 is running."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Ngó Sen for Windows"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Ngó Sen now runs on Windows 10 (1903 or later) and Windows 11, 64-bit, with the same typing core as here. It types through the Text Services Framework, the input method system built into Windows. Download it at ngosen.github.io/ngo-sen-cho-windows."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Open the Windows page"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Orange tray dot"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a small orange dot at the bottom right of the tray icon. English mode and decomposed Unicode use the usual icon. If you chose a custom tray icon, the tray shows your image."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "The Modes page"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Open Modes in Settings to find shortcuts, typing modes, and extras you can turn on per app. Typing modes come first in the ` menu. Focus a mode or extra’s switch or key button and press Alt+↑ or Alt+↓ to move it within its list."
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

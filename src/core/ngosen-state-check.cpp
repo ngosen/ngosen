@@ -59,8 +59,9 @@ namespace ngosen {
     const char* TypingState::untrustedScope() const {
         const Field field     = host_->field();
         const bool  appMarked = engine_->surroundingUntrusted(field.frontend, field.program);
+        // A quick switch keeps the field history, so the mark from late answers counts only where they come late.
         if (!marksFieldOnly())
-            return appMarked ? "app" : nullptr;
+            return appMarked ? "app" : sinceFocus_.untrusted && ngosen::reportsDeletionsWithNextKey(field) ? "field" : nullptr;
         if (appMarked && keepsDropForSharedName())
             return "app";
         return sinceFocus_.untrusted ? "field" : nullptr;
@@ -78,13 +79,18 @@ namespace ngosen {
         return (canSendBackspaces() || host_->field().surroundingText) && !stopsReplacing() && !rawWord_;
     }
 
-    void TypingState::markSurroundingUntrusted(const std::string& why, bool dropped) {
+    void TypingState::markSurroundingUntrusted(const std::string& why, bool dropped, bool unanswered) {
         const Field field = host_->field();
-        if (appMarkedUntrusted())
+        const char* scope = untrustedScope();
+        // A dropped deletion turns a field mark from late answers into a mark for the app.
+        const bool upgrades = dropped && scope != nullptr && std::string(scope) == "field" && !marksFieldOnly();
+        if (scope != nullptr && !upgrades)
             return;
-        if (marksFieldOnly())
+        // Checks that only went unanswered in a field that answers late say nothing about its next field.
+        const bool fieldOnly = marksFieldOnly() || (unanswered && ngosen::reportsDeletionsWithNextKey(field));
+        if (fieldOnly)
             sinceFocus_.untrusted = true;
-        if (!marksFieldOnly() || (dropped && keepsDropForSharedName()))
+        if (!fieldOnly || (dropped && keepsDropForSharedName()))
             engine_->markSurroundingUntrusted(field.frontend, field.program);
         const char*       next  = !deletesOnlyThroughSurrounding() ? "delete with backspaces" : field.preeditFallback ? "type words in the preedit" : "type keys as they are";
         const std::string until = std::string(untrustedScope()) == "app" ? " in this app until fcitx5 restarts" : " until another field takes focus";
@@ -115,7 +121,8 @@ namespace ngosen {
                                                    .waitsForKey   = checkWaitsForLaterKey(),
                                                    .keysAtSend    = keyCount_,
                                                    .commitsAtSend = commitCount_,
-                                                   .sentAtUs      = monotonicUs()};
+                                                   .sentAtUs      = monotonicUs(),
+                                                   .onlyWay       = onlyWayAtDelete_};
         const bool waitsForKey  = surrCheck_->waitsForKey;
         const int  waitMs       = std::max(engine_->options().waitSurroundingTimeoutMs, waitsForKey ? LaterKeyCheckWaitMs : SurroundingCheckWaitMs);
         surr_check_timer_       = host_->startTimer(monotonicUs() + static_cast<uint64_t>(waitMs) * 1000ULL, waitsForKey ? 1000 : 0, [this](Timer&) {
@@ -195,6 +202,9 @@ namespace ngosen {
         // Calc reports an empty field and GTK 4 an old copy as a matter of course, so with no other way
         // to delete only a dropped deletion is worth giving up on the field for.
         const bool onlyWay = deletesOnlyThroughSurrounding() && !host_->field().preeditFallback;
+        // Firefox stops declaring its text for a moment after a deletion, which hides that the field has no
+        // other way to delete (#1467); the check remembers how it was when the deletion was chosen.
+        const bool onlyWayAtDelete = check.onlyWay || onlyWay;
         // Firefox's snap answers late while it is busy, and backspaces there can land after the next commit.
         const bool answersLate = ngosen::appliesDeletionsEarly(host_->field());
         if (dropped) {
@@ -203,8 +213,8 @@ namespace ngosen {
                 fixDroppedDeletion(check, *report);
         } else if (verdict == SurroundingVerdict::WrongEarlierPart && !onlyWay) {
             markSurroundingUntrusted("the text before a commit changed");
-        } else if (!sinceFocus_.checkAnswered && surrUnanswered_ >= UnansweredLimit && !onlyWay && !checkWaitsForLaterKey() && !answersLate) {
-            markSurroundingUntrusted(std::to_string(surrUnanswered_) + " deletions in a row went unanswered");
+        } else if (!sinceFocus_.checkAnswered && surrUnanswered_ >= UnansweredLimit && !onlyWayAtDelete && !checkWaitsForLaterKey() && !answersLate) {
+            markSurroundingUntrusted(std::to_string(surrUnanswered_) + " deletions in a row went unanswered", false, true);
         }
     }
 

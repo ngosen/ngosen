@@ -59,8 +59,9 @@ namespace ngosen {
     const char* TypingState::untrustedScope() const {
         const Field field     = host_->field();
         const bool  appMarked = engine_->surroundingUntrusted(field.frontend, field.program);
+        // A quick switch keeps the field history, so the mark from late answers counts only where they come late.
         if (!marksFieldOnly())
-            return appMarked ? "app" : sinceFocus_.untrusted ? "field" : nullptr;
+            return appMarked ? "app" : sinceFocus_.untrusted && ngosen::reportsDeletionsWithNextKey(field) ? "field" : nullptr;
         if (appMarked && keepsDropForSharedName())
             return "app";
         return sinceFocus_.untrusted ? "field" : nullptr;
@@ -80,7 +81,10 @@ namespace ngosen {
 
     void TypingState::markSurroundingUntrusted(const std::string& why, bool dropped, bool unanswered) {
         const Field field = host_->field();
-        if (appMarkedUntrusted())
+        const char* scope = untrustedScope();
+        // A dropped deletion turns a field mark from late answers into a mark for the app.
+        const bool upgrades = dropped && scope != nullptr && std::string(scope) == "field" && !marksFieldOnly();
+        if (scope != nullptr && !upgrades)
             return;
         // Checks that only went unanswered in a field that answers late say nothing about its next field.
         const bool fieldOnly = marksFieldOnly() || (unanswered && ngosen::reportsDeletionsWithNextKey(field));

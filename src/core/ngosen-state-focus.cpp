@@ -134,8 +134,7 @@ namespace ngosen {
         echoKeyAtUs_             = 0;
         flushPendingReplacement(); // commit pending text into the field we are leaving
         // Keys typed with another input method, which may move the cursor, never reach us.
-        typedWordBreak_      = false;
-        symbolRunAfterBreak_ = false;
+        forgetTypedBreak();
         if (isFocusOut && keys_wait_for_enter_) {
             keys_wait_for_enter_   = false;
             keys_after_focus_back_ = true;

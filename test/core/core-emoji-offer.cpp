@@ -419,6 +419,18 @@ namespace {
         check(r.text == "con mèo;", "sentence end: the preview takes no key", r.text);
     }
 
+    // A pick edits the field with a key the symbol macro run never sees.
+    void testSymbolMacroAfterPick() {
+        Field noReport           = makeField();
+        noReport.surroundingText = false;
+        const auto r             = type(keysOf("x hahaha!") + std::vector<uint32_t>{';', ' '}, Mode::Sen, noReport, [](FakeResources& res) {
+            res.mutableOptions().emojiAtSentenceEnd = true;
+            res.mutableOptions().enableMacro        = true;
+            res.setMacros({{"hahaha!", "X"}});
+        });
+        check(r.text.find('X') == std::string::npos, "a symbol macro is not replaced after a pick where the field reports no text", r.text);
+    }
+
     // Backspace right after a pick puts back what was there, with the ; or digit that picked it.
     void testTakeBack() {
         const auto word = keysOf("cuwowif");
@@ -793,6 +805,7 @@ int main() {
     pickKeys = ngosen::EmojiPickKeys::SemicolonThenTab;
     testPickAtOnce();
     testTakeBack();
+    testSymbolMacroAfterPick();
     testRelease();
     if (failures)
         std::cerr << failures << " failure(s)\n";

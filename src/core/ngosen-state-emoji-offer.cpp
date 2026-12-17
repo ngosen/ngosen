@@ -503,6 +503,8 @@ namespace ngosen {
 
     void TypingState::takeEmojiKey(ngosen::KeyPress& keyEvent) {
         keyEvent.accept();
+        // The symbol run never sees this key, and a pick edits the field.
+        forgetTypedBreak();
         emojiTookPress_ = true;
         emojiTakenSyms_.push_back(keyEvent.sym());
     }

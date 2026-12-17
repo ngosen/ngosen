@@ -194,6 +194,11 @@ namespace ngosen {
          * @return True if no history.
          */
         bool isEmptyHistory() const;
+        // Something no key shows may have changed the field, so a symbol run there cannot be counted by its keys.
+        void forgetTypedBreak() {
+            typedWordBreak_      = false;
+            symbolRunAfterBreak_ = false;
+        }
         // A word is still open, so setEngine() now would lose it.
         bool holdsWord() const {
             return !oldPreBuffer_.empty();

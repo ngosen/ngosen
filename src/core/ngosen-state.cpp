@@ -1987,10 +1987,7 @@ namespace ngosen {
     }
 
     void TypingState::appReset() {
-        // The app may have moved the cursor; a field that reports no text cannot show where to.
-        typedWordBreak_      = false;
-        symbolRunAfterBreak_ = false;
-        const bool keep      = keepsWordOnAppReset();
+        const bool keep = keepsWordOnAppReset();
         fieldAtKeptReset_.reset();
         if (keep)
             fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());
@@ -2081,6 +2078,7 @@ namespace ngosen {
 
     void TypingState::resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord, bool keepRun) {
         echoKeyAtUs_ = 0;
+        forgetTypedBreak();
         // The field shows whether the run is still there; Firefox resets after each commit.
         if (isFocusOut)
             symbolRun_.clear();

@@ -1778,6 +1778,33 @@ namespace {
             loop.pump(300);
             check(app->text() == "x yz >=", "symbol macro: a field that reports no text, the app moved the cursor and reset", app->text());
         }
+        for (const bool keepsWord : {true, false}) {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros(macros);
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            state.activate(ngosen::Mode::Sen, false);
+            for (const char c : std::string("xyz g.h")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            app->moveCursor(3);
+            // The frontend drops the trust on a reset that keeps the open word; the mode menu resets the state.
+            if (keepsWord)
+                state.forgetTypedBreak();
+            else
+                state.reset(false);
+            loop.pump(30);
+            app->type(' ');
+            loop.pump(300);
+            check(app->text() == "xyz  g.h", std::string("mixed macro: a field that reports no text, a reset ") + (keepsWord ? "that keeps the word" : "of the state"),
+                  app->text());
+        }
         text = typedMacroKeys(wayland, "x\n>= ", {{">=", "≥"}}, ngosen::Mode::Sen, std::string::npos, 0, showsEnter);
         check(text == "x\n≥ ", "symbol macro: after Ctrl+Enter in a field that reports it", text);
         text = typedMacroKeys(noReport, "x )= ", {{")=", "X"}});

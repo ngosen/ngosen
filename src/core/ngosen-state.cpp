@@ -1822,13 +1822,10 @@ namespace ngosen {
     }
 
     // Capitals the app or auto-capitalizing made keep the key count, so they still match the keys.
-    static std::string foldedLetters(const std::string& text) {
-        std::string letters;
-        for (const char c : text) {
-            if (!isKeySymbol(c) && std::isspace(static_cast<unsigned char>(c)) == 0)
-                letters += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        }
-        return letters;
+    static std::string folded(std::string text) {
+        for (char& c : text)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return text;
     }
 
     // A macro key with symbols in it, as >= for ≥ or g.h for GitHub, is replaced once Space ends it, as
@@ -1957,9 +1954,10 @@ namespace ngosen {
         const Field field = host_->field();
         if (field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
-        // Deleting one character per key is right only if the words before each symbol went in as typed.
+        // Deleting one character per key is right only if the words before each symbol went in as typed,
+        // and if the first key was not a closing mark the editor may only have stepped over.
         if (!field.surroundingText)
-            return symbolRunAfterBreak_ && !isCommandLine() && foldedLetters(symbolRunShown_ + open) == foldedLetters(run);
+            return symbolRunAfterBreak_ && !isCommandLine() && std::string_view(")]}\"'`").find(run[0]) == std::string_view::npos && folded(run) == folded(symbolRunShown_ + open);
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;

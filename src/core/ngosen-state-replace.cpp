@@ -1859,6 +1859,9 @@ namespace ngosen {
         }
         auto keys = std::move(buffered_keys_);
         buffered_keys_.clear();
+        // Replayed keys skip the symbol run, and a replayed Backspace may remove the Space it trusted.
+        typedWordBreak_      = false;
+        symbolRunAfterBreak_ = false;
         for (size_t i = 0; i < keys.size(); ++i) {
             if (replayKey(keys, i, out))
                 return;

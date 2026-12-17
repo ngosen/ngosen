@@ -1721,6 +1721,43 @@ namespace {
             text = ngosen::test::typeInApp(resources, noReport, {}, keys, gaps);
             check(text == "x ≥ xg.h ", "mixed macro: a field that reports no text, a key replayed after a replacement", text);
         }
+        {
+            const std::vector<uint32_t> keys{'x', ' ', '>', '=', ' ', ngosen::key::BackSpace, '>', '=', ' '};
+            std::vector<int>            gaps(keys.size(), 30);
+            gaps[4] = 1;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            text = ngosen::test::typeInApp(resources, noReport, {}, keys, gaps);
+            check(text == "x ≥>= ", "symbol macro: a field that reports no text, Backspace replayed after a replacement", text);
+        }
+        text = typedMacroKeys(noReport, "x g.h ", {{"g", "g!"}, {"g.h", "GitHub"}});
+        check(text.find("GitHub") == std::string::npos, "mixed macro: a field that reports no text, a word macro that adds a symbol", text);
+        {
+            FakeLoop      loop;
+            FakeResources resources;
+            resources.mutableOptions().enableMacro = true;
+            resources.setMacros({{">=", "≥"}});
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, noReport, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            realMode = ngosen::Mode::Sen;
+            state.activate(ngosen::Mode::Sen, false);
+            for (const char c : std::string("x >=")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(30);
+            }
+            state.deactivate(false);
+            app->moveCursor(1);
+            state.activate(ngosen::Mode::Sen, false);
+            loop.pump(30);
+            app->type(' ');
+            loop.pump(300);
+            check(app->text() == "x  >=", "symbol macro: a field that reports no text, another input method moved the cursor", app->text());
+        }
+        text = typedMacroKeys(noReport, "x )= ", {{")=", "X"}});
+        check(text == "x )= ", "symbol macro: a field that reports no text, starting with a closing mark", text);
     }
 
     void testDoubleHyphen() {

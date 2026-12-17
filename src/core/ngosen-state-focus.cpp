@@ -133,6 +133,9 @@ namespace ngosen {
         enter_after_replacement_ = false; // an Enter would land in the next field
         echoKeyAtUs_             = 0;
         flushPendingReplacement(); // commit pending text into the field we are leaving
+        // Keys typed with another input method, which may move the cursor, never reach us.
+        typedWordBreak_      = false;
+        symbolRunAfterBreak_ = false;
         if (isFocusOut && keys_wait_for_enter_) {
             keys_wait_for_enter_   = false;
             keys_after_focus_back_ = true;
@@ -148,9 +151,7 @@ namespace ngosen {
         if (isFocusOut) {
             keepLastWordAtFocusOut();
             rememberLeftField();
-            keysAtFocusOut_      = keyCount_;
-            typedWordBreak_      = false;
-            symbolRunAfterBreak_ = false;
+            keysAtFocusOut_ = keyCount_;
             commitNotSeen_.clear();
             overtype_.focusBounced          = overtype_.pending;
             field_keeps_focus_on_selection_ = false;

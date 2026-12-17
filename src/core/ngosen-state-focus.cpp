@@ -223,10 +223,13 @@ namespace ngosen {
             // The flag is shared with the next field, so a commit for this one waits for the usual end.
             xim_commit_with_forward_ = false;
             NGOSEN_INFO("Replacement interrupted by focus out");
+            ++editFocusOuts_;
+            engine_->recorder().add("focus", "out during edit (" + std::to_string(editFocusOuts_) + " for " + std::to_string(deletedChars_) + " deleted)");
             // Draft.js leaves once per deleted character; an editor that leaves twice loses keys typed meanwhile.
-            if (++editFocusOuts_ >= 2 * deletedChars_ && deletedChars_ > 0 && !sinceFocus_.leavesPerDeletion) {
+            if (editFocusOuts_ >= 2 * deletedChars_ && deletedChars_ > 0 && !sinceFocus_.leavesPerDeletion) {
                 sinceFocus_.leavesPerDeletion = true;
                 NGOSEN_INFO("Field leaves focus twice per deleted character");
+                engine_->recorder().add("focus", "leaves twice per deleted character");
             }
         } else {
             is_deleting_.store(false);

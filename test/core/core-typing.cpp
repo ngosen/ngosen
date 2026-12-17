@@ -5517,6 +5517,37 @@ namespace {
         }
     }
 
+    // In Sen a word typed in the preedit is logged as mode=Preedit, so the typing log must say why (#1471).
+    void testTypingLogNotesWhyWordsGoInPreedit() {
+        ngosen::test::AppQuirks quirks;
+        quirks.awayAfterDeletionMs   = 10;
+        quirks.leavesAfterDeletionMs = 5;
+        quirks.backBetweenLeavesMs   = 5;
+        quirks.leavesPerDeletedChar  = true;
+        for (const int times : {2, 1}) {
+            quirks.timesAwayAfterDeletion = times;
+            realMode                      = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "chromium"), quirks);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (const char c : std::string("tieengs dduwowngf nguwowif ")) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(120);
+            }
+            loop.pump(300);
+            const std::string log   = resources.recorder().dump();
+            const std::string label = times == 2 ? "typing log, editor leaving twice per deleted character" : "typing log, editor leaving once per deleted character";
+            check(app->text() == "tiếng đường người ", label + ": the words type right", app->text());
+            check(has(log, "\tfocus\tout during edit (1 for 1 deleted)\n"), label + ": notes a focus out during an edit", log);
+            check(has(log, "\tfocus\tleaves twice per deleted character\n") == (times == 2), label + ": notes the field leaving per deleted character", log);
+            check(has(log, "\tword\tpreedit: the field leaves focus during edits\n") == (times == 2), label + ": notes why words go in the preedit", log);
+        }
+    }
+
     // GNOME Shell's one IBus context serves every app, so the preedit an editor leaving focus per deleted
     // character gets must not follow the user into the next app, whether that switch looks like a bounce or not.
     void testPreeditForLeavingEditorStaysInItsApp() {
@@ -9082,6 +9113,7 @@ int main() {
     testCommitWaitsForEditorRefocus();
     testCommitWaitsForEditorToStay();
     testEditorLeavingTwicePerDeletionGetsPreedit();
+    testTypingLogNotesWhyWordsGoInPreedit();
     testPreeditForLeavingEditorStaysInItsApp();
     testDeletedLetterAlsoAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();

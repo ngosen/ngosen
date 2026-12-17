@@ -1232,6 +1232,8 @@ namespace ngosen {
             NGOSEN_INFO("Nothing can delete here, type the word in the preedit");
         else
             NGOSEN_INFO("Type the word in the preedit: " + why);
+        // The field line then shows mode=Preedit while the user picked Sen.
+        engine_->recorder().add("word", !toPreedit ? "field" : "preedit: " + (why.empty() ? std::string("nothing can delete here") : why));
         preeditWord_ = toPreedit;
         ResetEngine(bambooEngine_.handle());
         hasHistory_ = false;

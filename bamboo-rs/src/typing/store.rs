@@ -141,6 +141,45 @@ impl Store {
         self.0.reload_if_changed()
     }
 
+    /// The learned words the table lacks, such as names, with how many times each was learned,
+    /// for a settings page to list.
+    pub fn new_words(&self) -> Vec<(String, u64)> {
+        self.0.new_words()
+    }
+
+    /// Forgets a learned word the table lacks and every run of words holding it, and writes the
+    /// file at once, so neither a restart nor another process brings it back. Returns whether it
+    /// was learned; a word in the table is never forgotten this way.
+    pub fn forget_word(&self, word: &str) -> Result<bool, String> {
+        self.0.forget_word(word)
+    }
+
+    /// Takes in a dictionary saved to the file, as a backup holds it: each run of words at the
+    /// larger of its count here and there, then faded as learning does, so the least learned
+    /// new words may go. Writes the file at once; a text that does not load changes nothing.
+    pub fn take_in(&self, text: &str) -> Result<(), String> {
+        self.0.take_in(text)
+    }
+
+    /// Reads the user's own words from the file `my-words` beside the one learned into: they never
+    /// fade, and each phrase is learned as often as it takes to be offered. Call it once the store
+    /// opens and after each change to that file; a forget keeps them.
+    pub fn load_mine(&self) -> Result<(), String> {
+        self.0.load_mine()
+    }
+
+    /// The words typed over often enough to be corrected, each with the word it becomes, in
+    /// order.
+    pub fn corrections(&self) -> Vec<(String, String)> {
+        self.0.learning.corrections_list()
+    }
+
+    /// Stops correcting `typed` from now on, in every field and in the file, as a settings page
+    /// asks; it goes in every learning mode.
+    pub fn drop_correction(&self, typed: &str) -> Result<(), String> {
+        self.0.drop_correction(typed)
+    }
+
     /// Like [`Store::forget_files`], but fails when the directory of `path` is missing.
     pub fn forget_files_in_existing_dir(path: impl AsRef<std::path::Path>) -> Result<(), String> {
         crate::learned::remove_files_in_existing_dir(path.as_ref()).map_err(|e| e.to_string())

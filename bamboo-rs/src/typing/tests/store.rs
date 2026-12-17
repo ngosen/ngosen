@@ -2313,3 +2313,40 @@ fn an_offer_lasts_for_the_next_key_only() {
     assert_eq!(t.slip_offer(), None);
     assert_eq!(t.take_slip_offer(), None);
 }
+
+#[test]
+fn a_settings_page_lists_forgets_and_takes_in_new_words() {
+    let dir = TempDir::new("manage-new-words");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let backup = "timsen-personal 1\n1\t5\tzorvek\n1\t4\tquazzle\n2\t4\tzorvek\tquazzle\n";
+    store.take_in(backup).unwrap();
+    assert!(store.take_in("not a dictionary\n").is_err());
+    let mut words = store.new_words();
+    words.sort();
+    assert_eq!(
+        words,
+        [("quazzle".to_string(), 4), ("zorvek".to_string(), 5)]
+    );
+    assert_eq!(store.forget_word("zorvek"), Ok(true));
+    assert_eq!(store.forget_word("zorvek"), Ok(false), "forgotten already");
+    assert_eq!(store.new_words(), [("quazzle".to_string(), 4)]);
+    let reopened = open(&dir.learned());
+    assert_eq!(
+        reopened.new_words(),
+        [("quazzle".to_string(), 4)],
+        "written at once"
+    );
+}
+
+#[test]
+fn own_words_load_from_the_file_beside_and_outlast_a_forget() {
+    let dir = TempDir::new("manage-own-words");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nzorvek\n").unwrap();
+    store.load_mine().unwrap();
+    assert!(store.new_words().iter().any(|(w, _)| w == "zorvek"));
+    store.forget().unwrap();
+    assert!(store.new_words().iter().any(|(w, _)| w == "zorvek"));
+}

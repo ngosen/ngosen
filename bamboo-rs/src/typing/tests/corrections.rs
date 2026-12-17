@@ -262,3 +262,21 @@ fn unknown_charset_keeps_corrections(name: &str) {
     type_over(&mut t, "ohim", "phims");
     assert_eq!(typed(&mut t, "ohim "), "phím ", "{name}");
 }
+
+#[test]
+fn a_settings_page_lists_corrections_and_stops_one_while_learning_is_frozen() {
+    let dir = TempDir::new("manage-corrections");
+    let store = learning(&dir);
+    let mut t = correcting(&store);
+    for _ in 0..2 {
+        type_over(&mut t, "ohim", "phims");
+    }
+    assert_eq!(
+        store.corrections(),
+        [("ohim".to_string(), "phím".to_string())]
+    );
+    store.set_learning_mode(LearningMode::Frozen);
+    store.drop_correction("ohim").unwrap();
+    assert!(store.corrections().is_empty());
+    assert_eq!(typed(&mut t, "ohim "), "ohim ");
+}

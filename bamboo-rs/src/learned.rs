@@ -313,11 +313,11 @@ impl DiacriticsStore {
         let _saving = self.join_save();
         let typed = typed.to_lowercase();
         let corrects = || (self.learning.corrections_list().iter()).any(|(t, _)| *t == typed);
-        self.learning.drop_correction(&typed);
+        self.learning.drop_correction_asked(&typed);
         let mut saved = self.sync(Pass::Lists, &SyncJob::sync);
         // Taken in again from the files when the save caught up with a forget elsewhere.
         if corrects() {
-            self.learning.drop_correction(&typed);
+            self.learning.drop_correction_asked(&typed);
             saved = self.sync(Pass::Lists, &SyncJob::sync);
         }
         saved.map(|_| ())
@@ -373,10 +373,20 @@ impl DiacriticsStore {
         }
         lock(&self.dictionary).set_pinned(phrases.iter().flatten());
         *lock(&self.mine) = saved.clone();
-        if saved.is_empty() {
+        if saved.is_empty() || self.holds_already(&counts) {
             return Ok(());
         }
         self.take_in(&String::from_utf8_lossy(&saved))
+    }
+
+    /// Whether joining `counts` would leave what is learned as it is, so there is nothing to
+    /// write: loading the user's own words again at every start then costs no write.
+    fn holds_already(&self, counts: &timsen::Personal<'_>) -> bool {
+        let snapshot = lock(&self.dictionary).snapshot();
+        let (mut now, mut joined) = (Vec::new(), Vec::new());
+        snapshot.save(&mut now).is_ok()
+            && snapshot.joined(counts).save(&mut joined).is_ok()
+            && now == joined
     }
 
     /// Changes the dictionary on what the files hold now, under the lock other processes take,

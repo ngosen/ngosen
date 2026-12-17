@@ -1000,6 +1000,16 @@ class GtkShortcutsPageTest(unittest.TestCase):
         settle(0.2)
         self.assertIs(self.window.get_focus(), check)
 
+    def test_closing_the_row_menu_leaves_focus_moved_elsewhere(self):
+        self.window.present()
+        self.modes.mode_checks["ShowModeEmoji"].grab_focus()
+        self.press("Emoji", Gdk.KEY_Menu, 0)
+        self.modes.row_menu("Emoji").popdown()
+        other = self.modes.mode_checks["ShowModeVim"]
+        other.grab_focus()
+        settle(0.2)
+        self.assertIs(self.window.get_focus(), other)
+
     def test_the_row_menu_only_counts_rows_on_screen(self):
         del self.modes.mode_rows["ShortcutLatex"]
         self.assertFalse(self.modes.row_menu("Vim").down.get_sensitive())

@@ -18,6 +18,28 @@ from core.brand import AI_HELP_URL
 FEATURES = [
     {
         "version": "1.18",
+        "title": N_("Orange tray dot"),
+        "how": N_(
+            "Type Vietnamese with an older encoding such as TCVN3 or VNI to see a small orange dot at the"
+            " bottom right of the tray icon. English mode and decomposed Unicode use the usual icon. If"
+            " you chose a custom tray icon, the tray shows your image."
+        ),
+        "example": "",
+        "target": ("setting", "TrayIconKind"),
+    },
+    {
+        "version": "1.18",
+        "title": N_("The Modes page"),
+        "how": N_(
+            "Open Modes in Settings to find shortcuts, typing modes, and extras you can turn on per app."
+            " Typing modes come first in the ` menu. Focus a mode or extra’s switch or key button and"
+            " press Alt+↑ or Alt+↓ to move it within its list."
+        ),
+        "example": "",
+        "target": ("setting", "ModeMenuKey"),
+    },
+    {
+        "version": "1.18",
         "title": N_("LaTeX symbols"),
         "how": N_(
             "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press"

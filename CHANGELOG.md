@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.18.0-1] — 17/12/2026
+Biểu tượng khay có chấm cam khi gõ tiếng Việt bằng bảng mã cũ (#1462). Thêm Ký hiệu LaTeX bật theo từng app và bốn chữ viết tắt khi chat (#1449, #1451, #1445, #1452). Cửa sổ cài đặt có logo mới, trang Chế độ gom các phím tắt và mục bật theo app, còn menu chế độ đưa Gõ Sen, Gạch chân và Tắt lên đầu. Hai nhóm trong trang Chế độ xếp lại được bằng bàn phím (#1458, #1456, #1459, #1461). Tự viết hoa bật sẵn khi mới cài và giữ nguyên lệnh trong terminal (#1453). Gõ tắt có ký hiệu dùng lại được sau Space hoặc Enter trong một số app, và nút đặt phím trên Qt hiện đủ lời nhắc (#1465, #1463). Sửa chữ gõ sai giữ thêm tên và chữ chat, giữ chữ vừa hoàn tác, xử lý đúng chữ thiếu dấu khi tắt Đoán dấu và giữ tên riêng như `cô An` (#1457, #1446, #1441, #1437, #1431). Sửa lỗi Backspace sau Space khi dùng Gạch chân trong LibreOffice Writer và Firefox trên GNOME (IBus), cùng lỗi mất dấu khi LibreOffice Calc hiện gợi ý Nhập tự động (#1450, #1447, #1439).
+Tải ở [ngosen-1.18.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.18.0-1).
+
 ### Thêm
 
 - Khi gõ tiếng Việt bằng bảng mã cũ như TCVN3, VNI, biểu tượng Ngó Sen trên khay có thêm một chấm cam nhỏ ở góc dưới

@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <vector>
@@ -206,6 +207,22 @@ int main() {
         }
         for (const auto& path : built)
             check("C6 marked_icon_built", std::filesystem::exists(path), path.c_str());
+
+        // The GNOME copy grows the letter icons; the dot must go on after, or it runs past the edge.
+        for (const auto& base : {tile, fcitx::trayMarkedIconName(fcitx::trayTextIconName(true))}) {
+            for (const auto style : {TrayIconStyle::PlainWhite, TrayIconStyle::PlainBlack}) {
+                const auto        name = fcitx::trayIconNames(fcitx::trayIconName(base, style, false, true), base, "GNOME").front();
+                std::ifstream     file(legacy / "gnome" / (name + ".svg"));
+                const std::string svg((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+                const auto        dot   = svg.find("<circle cx=\"26.2\"");
+                int               depth = 0;
+                for (std::size_t at = svg.find("<g"); at < dot; at = svg.find("<g", at + 1))
+                    depth += svg.compare(at, 3, "<g ") == 0 || svg.compare(at, 3, "<g>") == 0;
+                for (std::size_t at = svg.find("</g>"); at < dot; at = svg.find("</g>", at + 1))
+                    depth -= 1;
+                check("C7 gnome_dot_not_grown", dot != std::string::npos && depth == 1, name.c_str());
+            }
+        }
     }
     const auto image = root / "home/.local/share/icons/hicolor/256x256/apps/ngosen-tray-vi-1a2b.png";
     writeFile(image, "png");

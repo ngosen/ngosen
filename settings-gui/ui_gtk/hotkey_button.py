@@ -43,12 +43,13 @@ class HotkeyButton(Gtk.ToggleButton):
         self.key = key
         self.single = single
         self.recorder = HotkeyRecorder()
+        self._held_code = None
         self.caps = Gtk.Box(spacing=4, halign=Gtk.Align.CENTER)
         self.set_child(self.caps)
-        keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
-        keys.connect("key-pressed", self._on_press)
-        keys.connect("key-released", self._on_release)
-        self.add_controller(keys)
+        self.keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        self.keys.connect("key-pressed", self._on_press)
+        self.keys.connect("key-released", self._on_release)
+        self.add_controller(self.keys)
         self.connect("toggled", self._on_toggled)
         self._show()
 
@@ -85,9 +86,10 @@ class HotkeyButton(Gtk.ToggleButton):
         self.set_active(False)
         self.emit("recorded", key)
 
-    def _on_press(self, _controller, keyval, _code, state):
+    def _on_press(self, _controller, keyval, code, state):
         if not self.get_active():
-            return False
+            # The key just recorded repeats while held; it is not meant for the page.
+            return code == self._held_code
         name = Gdk.keyval_name(keyval) or ""
         if name == "Escape":
             self.set_active(False)
@@ -102,10 +104,14 @@ class HotkeyButton(Gtk.ToggleButton):
             key = self.recorder.press_key(name, held)
             if key:
                 self._finish(key)
+        if not self.get_active():
+            self._held_code = code
         # Tab, Escape and Space would otherwise move focus or press the button.
         return True
 
-    def _on_release(self, _controller, keyval, _code, _state):
+    def _on_release(self, _controller, keyval, code, _state):
+        if code == self._held_code:
+            self._held_code = None
         name = Gdk.keyval_name(keyval) or ""
         if not self.get_active() or self.single or name not in MODIFIERS:
             return

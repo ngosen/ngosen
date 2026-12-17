@@ -940,12 +940,52 @@ class GtkShortcutsPageTest(unittest.TestCase):
         w.show_page("modes")
         self.assertFalse(notes["Emoji"].get_visible())
 
-    def press(self, name, keyval):
+    def press(self, name, keyval, state=None, wait=True):
         row = self.modes.mode_rows[{v: k for k, v in MODE_KEY_TO_INTERNAL_NAME.items()}[name]]
-        handled = row.keys.emit("key-pressed", keyval, 0, Gdk.ModifierType.ALT_MASK)
-        while GLib.MainContext.default().iteration(False):
+        alt = Gdk.ModifierType.ALT_MASK
+        handled = row.keys.emit("key-pressed", keyval, 0, alt if state is None else state)
+        while wait and GLib.MainContext.default().iteration(False):
             pass
         return handled
+
+    def test_two_quick_moves_keep_focus(self):
+        self.window.present()
+        self.modes.mode_checks["ShowModeEmoji"].grab_focus()
+        self.press("Emoji", Gdk.KEY_Down, wait=False)
+        self.press("Emoji", Gdk.KEY_Down)
+        self.assertEqual(
+            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Teencode,Emoji,Vim,Latex"
+        )
+        self.assertIs(self.window.get_focus(), self.modes.mode_checks["ShowModeEmoji"])
+
+    def test_a_held_arrow_after_recording_is_swallowed(self):
+        button = self.modes.mode_keys["ShortcutEmoji"]
+        button.set_active(True)
+        alt = Gdk.ModifierType.ALT_MASK
+        button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt)
+        self.assertEqual(button.key, "Down")
+        self.assertTrue(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
+        button.keys.emit("key-released", Gdk.KEY_Down, 116, alt)
+        self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
+
+    def test_ctrl_alt_down_moves_nothing(self):
+        before = self.dbus.values.get("ModeOrder")
+        both = Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.CONTROL_MASK
+        self.assertFalse(self.press("Emoji", Gdk.KEY_Down, both))
+        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
+
+    def test_closing_the_row_menu_gives_focus_back(self):
+        self.window.present()
+        check = self.modes.mode_checks["ShowModeEmoji"]
+        check.grab_focus()
+        self.press("Emoji", Gdk.KEY_Menu, 0)
+        self.modes.row_menu("Emoji").popdown()
+        settle(0.2)
+        self.assertIs(self.window.get_focus(), check)
+
+    def test_the_row_menu_only_counts_rows_on_screen(self):
+        del self.modes.mode_rows["ShortcutLatex"]
+        self.assertFalse(self.modes.row_menu("Vim").down.get_sensitive())
 
     def test_alt_arrows_move_a_mode_and_keep_focus(self):
         self.window.present()

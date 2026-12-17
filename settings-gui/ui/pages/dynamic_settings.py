@@ -593,9 +593,13 @@ class DynamicSettingsPage(QWidget):
         steps = {Qt.Key_Up: -1, Qt.Key_Down: 1}
         if not mode or event.modifiers() != Qt.AltModifier or event.key() not in steps:
             return False
-        # A key button waiting for a key takes Alt+Up as the key.
-        if isinstance(watched, SingleKeyCaptureWidget) and watched.isChecked():
-            return False
+        if isinstance(watched, SingleKeyCaptureWidget):
+            # A key button waiting for a key takes Alt+Up as the key.
+            if watched.isChecked():
+                return False
+            # The arrow just recorded may still be held down.
+            if event.isAutoRepeat():
+                return True
         for list_widget in self.list_widgets:
             names = [list_widget.item(i).data(Qt.UserRole) for i in range(list_widget.count())]
             if mode in names:
@@ -605,6 +609,7 @@ class DynamicSettingsPage(QWidget):
                     # moveRow inserts before the destination, so a step down skips one more row.
                     list_widget.model().moveRow(QModelIndex(), row, QModelIndex(), to + (to > row))
                     watched.setFocus(Qt.OtherFocusReason)
+                    QTimer.singleShot(0, lambda: self.scroll.ensureWidgetVisible(watched))
         return True
 
     def _measure_shown_page(self):
@@ -1476,6 +1481,18 @@ class DynamicSettingsPage(QWidget):
             lw.item(i).data(Qt.UserRole) for lw in self.list_widgets for i in range(lw.count())
         ]
         self.update_config("ModeOrder", ",".join(mode_order(",".join(shown))))
+        self._chain_mode_tabs()
+
+    def _chain_mode_tabs(self):
+        # Tab keeps the order the rows were built in unless told the new one.
+        controls = []
+        for list_widget in self.list_widgets:
+            for i in range(list_widget.count()):
+                row = list_widget.itemWidget(list_widget.item(i))
+                if row is not None:
+                    controls += [c for c in row.findChildren(QWidget) if c.property("modeName")]
+        for before, after in zip(controls, controls[1:]):
+            QWidget.setTabOrder(before, after)
 
     def _validate_mode_shortcuts(self):
         """Check for duplicate shortcuts among enabled modes."""

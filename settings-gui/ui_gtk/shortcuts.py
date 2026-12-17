@@ -49,6 +49,7 @@ class ShortcutsPage:
         self.mode_notes = {}
         self._menu = None
         self._refocus = None
+        self._rebuild_pending = False
         if category == SettingsCategory.MODES:
             title, icon = _("Modes"), "view-list-symbolic"
         else:
@@ -266,25 +267,34 @@ class ShortcutsPage:
         )
         row.add_controller(row.keys)
         click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
-        click.connect("pressed", lambda *_a: self.row_menu(name).popup())
+        click.connect("pressed", lambda *_a: self.open_menu(name))
         row.add_controller(click)
         self.mode_rows[key] = row
         return row
 
     def _on_key(self, name, keyval, state):
         # A key button waiting for a key keeps it in its own capture phase, so it never gets here.
-        if state & Gdk.ModifierType.ALT_MASK and keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
+        state &= Gtk.accelerator_get_default_mod_mask()
+        if state == Gdk.ModifierType.ALT_MASK and keyval in (Gdk.KEY_Up, Gdk.KEY_Down):
             self.step(name, -1 if keyval == Gdk.KEY_Up else 1)
             return True
-        if keyval == Gdk.KEY_Menu or (
-            keyval == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK
-        ):
-            self.row_menu(name).popup()
+        if (keyval, state) in ((Gdk.KEY_Menu, 0), (Gdk.KEY_F10, Gdk.ModifierType.SHIFT_MASK)):
+            self.open_menu(name)
             return True
         return False
 
+    def _focus(self):
+        root = self.page.get_root()
+        return root.get_focus() if root else None
+
     def _group_of(self, name):
-        return [n for n in self.order() if mode_group(n) == mode_group(name)]
+        shown = {MODE_KEY_TO_INTERNAL_NAME[key] for key in self.mode_rows}
+        return [n for n in self.order() if n in shown and mode_group(n) == mode_group(name)]
+
+    def open_menu(self, name):
+        menu = self.row_menu(name)
+        menu.opener = self._focus()
+        menu.popup()
 
     def row_menu(self, name):
         """Move up and Move down for a mode, the keyboard's way to what a drag does."""
@@ -298,6 +308,8 @@ class ShortcutsPage:
             box.append(self._menu.up)
             box.append(self._menu.down)
             self._menu.set_child(box)
+            self._menu.opener = None
+            self._menu.connect("closed", self._on_menu_closed)
         if self._menu.get_parent() is not None:
             self._menu.unparent()
         key = {n: k for k, n in MODE_KEY_TO_INTERNAL_NAME.items()}[name]
@@ -308,19 +320,24 @@ class ShortcutsPage:
         self._menu.down.set_sensitive(group.index(name) < len(group) - 1)
         return self._menu
 
-    def _menu_step(self, step):
-        self._menu.popdown()
-        self.step(self._menu.mode, step)
+    def _on_menu_closed(self, menu):
+        opener, menu.opener = menu.opener, None
+        if opener is not None and opener.get_root() is not None:
+            opener.grab_focus()
 
-    def step(self, name, step):
+    def _menu_step(self, step):
+        opener, self._menu.opener = self._menu.opener, None
+        self._menu.popdown()
+        self.step(self._menu.mode, step, opener)
+
+    def step(self, name, step, focus=None):
         """Moves a mode one place up or down within its group, keeping the focus on it."""
         group = self._group_of(name)
         to = group.index(name) + step
         if not 0 <= to < len(group):
             return False
         key = {n: k for k, n in MODE_KEY_TO_INTERNAL_NAME.items()}[name]
-        root = self.page.get_root()
-        focus = root.get_focus() if root else None
+        focus = focus or self._focus()
         visible_key = MODE_SHORTCUT_TO_VISIBILITY[key]
         if focus is self.mode_checks.get(visible_key):
             self._refocus = lambda: self.mode_checks[visible_key]
@@ -344,10 +361,13 @@ class ShortcutsPage:
         order.insert(order.index(onto) + below, name)
         self._changed("ModeOrder", ",".join(order))
         # The drop is still running on a row that rebuilding would destroy.
-        GLib.idle_add(self._rebuild_modes)
+        if not self._rebuild_pending:
+            self._rebuild_pending = True
+            GLib.idle_add(self._rebuild_modes)
         return True
 
     def _rebuild_modes(self):
+        self._rebuild_pending = False
         self._fill_modes()
         self.show_conflicts()
         if self._refocus is not None:

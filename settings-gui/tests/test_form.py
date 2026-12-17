@@ -9,6 +9,7 @@ from unittest import mock
 
 from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
 from qtpy.QtCore import QEvent, QModelIndex, Qt
+from qtpy.QtGui import QKeyEvent
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import (
     QApplication,
@@ -300,6 +301,35 @@ class ModesPageTest(unittest.TestCase):
         key.setChecked(True)
         QTest.keyClick(key, Qt.Key_Down, Qt.AltModifier)
         self.assertEqual(self.shown_order(page), self.default_order)
+
+    def test_a_held_arrow_after_recording_moves_nothing(self):
+        _fake, page = self.keyboard_page()
+        key = page._controls["ShortcutEmoji"]
+        key.setChecked(True)
+        QTest.keyPress(key, Qt.Key_Down, Qt.AltModifier)
+        self.assertEqual(key.current_key, "Down")
+        repeat = QKeyEvent(QEvent.KeyPress, Qt.Key_Down, Qt.AltModifier, "", True)
+        QApplication.sendEvent(key, repeat)
+        self.assertEqual(self.shown_order(page), self.default_order)
+
+    def test_a_moved_mode_is_scrolled_into_view(self):
+        _fake, page = self.keyboard_page()
+        shown = page._controls["ShowModeEmoji"]
+        with mock.patch.object(page.scroll, "ensureWidgetVisible") as reveal:
+            QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
+            app.processEvents()
+        reveal.assert_called_with(shown)
+
+    def test_tab_follows_the_new_order(self):
+        _fake, page = self.keyboard_page()
+        QTest.keyClick(page._controls["ShowModeEmoji"], Qt.Key_Down, Qt.AltModifier)
+        for start, expected in (
+            ("ShortcutSuggest", "ShowModeEmoji"),
+            ("ShortcutEmoji", "ShowModeTeencode"),
+        ):
+            page._controls[start].setFocus()
+            QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab)
+            self.assertIs(QApplication.focusWidget(), page._controls[expected])
 
     def test_a_tall_window_keeps_the_hints_at_their_height(self):
         # A maximized window has room to spare, which went into the hints under the mode list.

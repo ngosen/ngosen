@@ -1135,6 +1135,19 @@ fn the_users_own_words_are_offered_and_outlast_forgetting() {
 }
 
 #[test]
+fn own_words_learned_already_are_loaded_without_writing() {
+    // Android loads them each time its keyboard process starts, which is often.
+    let dir = TempDir::new("mine-no-write");
+    let s = store(&dir.0);
+    fs::write(mine_path(&s.path), "ngosen-my-words 1\nZorvek quazzle\n").unwrap();
+    s.load_mine().unwrap();
+    fs::remove_file(&s.path).unwrap();
+    s.load_mine().unwrap();
+    assert!(!s.path.exists(), "nothing new to write");
+    assert_eq!(new_words(&s), ["quazzle", "zorvek"]);
+}
+
+#[test]
 fn a_file_of_own_words_without_its_header_adds_nothing() {
     let dir = TempDir::new("mine-no-header");
     let s = store(&dir.0);

@@ -373,10 +373,20 @@ impl DiacriticsStore {
         }
         lock(&self.dictionary).set_pinned(phrases.iter().flatten());
         *lock(&self.mine) = saved.clone();
-        if saved.is_empty() {
+        if saved.is_empty() || self.holds_already(&counts) {
             return Ok(());
         }
         self.take_in(&String::from_utf8_lossy(&saved))
+    }
+
+    /// Whether joining `counts` would leave what is learned as it is, so there is nothing to
+    /// write: loading the user's own words again at every start then costs no write.
+    fn holds_already(&self, counts: &timsen::Personal<'_>) -> bool {
+        let snapshot = lock(&self.dictionary).snapshot();
+        let (mut now, mut joined) = (Vec::new(), Vec::new());
+        snapshot.save(&mut now).is_ok()
+            && snapshot.joined(counts).save(&mut joined).is_ok()
+            && now == joined
     }
 
     /// Changes the dictionary on what the files hold now, under the lock other processes take,

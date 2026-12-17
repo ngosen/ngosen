@@ -5542,7 +5542,7 @@ namespace {
             const std::string log   = resources.recorder().dump();
             const std::string label = times == 2 ? "typing log, editor leaving twice per deleted character" : "typing log, editor leaving once per deleted character";
             check(app->text() == "tiếng đường người ", label + ": the words type right", app->text());
-            check(has(log, "\tfocus\tout during edit (1 for 1 deleted)\n"), label + ": notes a focus out during an edit", log);
+            check(has(log, "\tedit\tinterrupted (1 for 1 deleted)\n"), label + ": notes an edit interrupted by focus out", log);
             check(has(log, "\tfocus\tleaves twice per deleted character\n") == (times == 2), label + ": notes the field leaving per deleted character", log);
             check(has(log, "\tword\tpreedit: the field leaves focus during edits\n") == (times == 2), label + ": notes why words go in the preedit", log);
         }

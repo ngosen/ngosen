@@ -224,7 +224,7 @@ namespace ngosen {
             xim_commit_with_forward_ = false;
             NGOSEN_INFO("Replacement interrupted by focus out");
             ++editFocusOuts_;
-            engine_->recorder().add("focus", "out during edit (" + std::to_string(editFocusOuts_) + " for " + std::to_string(deletedChars_) + " deleted)");
+            engine_->recorder().add("edit", "interrupted (" + std::to_string(editFocusOuts_) + " for " + std::to_string(deletedChars_) + " deleted)");
             // Draft.js leaves once per deleted character; an editor that leaves twice loses keys typed meanwhile.
             if (editFocusOuts_ >= 2 * deletedChars_ && deletedChars_ > 0 && !sinceFocus_.leavesPerDeletion) {
                 sinceFocus_.leavesPerDeletion = true;

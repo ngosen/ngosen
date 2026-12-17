@@ -1233,8 +1233,8 @@ namespace ngosen {
         else
             NGOSEN_INFO("Type the word in the preedit: " + why);
         // The field line then shows mode=Preedit while the user picked Sen.
-        engine_->recorder().add("word", !toPreedit ? "field" : "preedit: " + (why.empty() ? std::string("nothing can delete here") : why));
-        preeditWord_ = toPreedit;
+        wordModeNote_ = !toPreedit ? "field" : "preedit: " + (why.empty() ? std::string("nothing can delete here") : why);
+        preeditWord_  = toPreedit;
         ResetEngine(bambooEngine_.handle());
         hasHistory_ = false;
     }
@@ -1242,6 +1242,8 @@ namespace ngosen {
     void TypingState::handleKey(ngosen::KeyPress& keyEvent) {
         chooseWordMode(keyEvent);
         recordKey(keyEvent);
+        if (!wordModeNote_.empty())
+            engine_->recorder().add("word", std::exchange(wordModeNote_, {}));
         const bool pressedAgain = waitsForHeldKeyRelease(keyEvent);
         if (heldKeyIs(keyEvent.sym())) {
             const bool heldRelease = keyEvent.isRelease() && held_enter_release_;

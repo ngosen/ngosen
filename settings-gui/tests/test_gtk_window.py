@@ -1513,6 +1513,15 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(w.modes.older_note.get_visible())
         self.assertFalse(w.convert.older_note.get_visible())
 
+    def test_no_empty_frame_tops_a_page_when_fcitx5_is_current(self):
+        def group(page):
+            return page.older_note.get_ancestor(Adw.PreferencesGroup)
+
+        w = self.window(FakeDBusHandler())
+        for page in (w.typing, w.shortcuts, w.emoji):
+            self.assertFalse(group(page).get_visible())
+        self.assertTrue(group(self.window(OlderFcitx()).convert).get_visible())
+
     def test_the_retone_note_follows_the_charset(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
         w = self.window(fake)

@@ -57,10 +57,11 @@ const NO_ONSET_BONUS: f64 = 4.0;
 const MIN_TOUCH_ODDS: f64 = 0.02;
 
 /// The least odds of a touch, against the key it took, for a known word to be fixed to the word
-/// that key would have typed: a touch this near the other key's edge, outside about 85% of its own.
-/// Most touches outside the key chooser's core reach a neighbour at odds of 0.75 or more, so a
-/// lower bound fixes right words typed with an ordinary touch near an edge.
-const SLIP_TOUCH_ODDS: f64 = 0.932;
+/// that key would have typed. Most touches outside the key chooser's core reach a neighbour at
+/// odds of 0.75 or more, so a lower bound fixes right words typed with an ordinary touch near an
+/// edge. On the Android tap bench 0.8 rescued about a quarter more real-word slips than 0.932 for
+/// one or two more broken words in 200,000; 0.65 rescued about seven per broken word.
+const SLIP_TOUCH_ODDS: f64 = 0.8;
 
 /// How far the word a slip gives must beat keeping the keys typed on a command line, in timsen's
 /// units: the cautious fixing margin.

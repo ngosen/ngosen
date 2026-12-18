@@ -168,6 +168,8 @@ namespace ngosen::test {
         int dropsTypedTextNumber = 0;
         // Shows the nth text key it gets but keeps reporting the text before it for a while.
         int stallsTypedTextNumber = 0;
+        // Capitalizes the first word on Space and reports that before the Space, as LibreOffice Writer does.
+        bool capitalizesOnSpace = false;
     };
 
     // An app field that keeps its own text, so a test can compare what the user would see with what
@@ -429,6 +431,7 @@ namespace ngosen::test {
         int                                 highlighted_      = 0;
         int                                 candidatesHidden_ = 0;
         bool                                reportsEmptyOnce_ = false;
+        bool                                hidesSpace_       = false;
         bool                                reportsNoText_    = false;
         bool                                inRow_            = false;
         std::function<void(size_t)>         onPick_;

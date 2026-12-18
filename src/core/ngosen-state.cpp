@@ -1534,7 +1534,7 @@ namespace ngosen {
         if (vimOn() && vimState_ != VimState::Insert)
             return currentSym;
         // A shell command such as cd would not run as Cd.
-        if (typesCommands())
+        if (typesCommands() || host_->field().noAutoCapital)
             return currentSym;
         // Ignore auto-capitalize side-effects if we're processing automated replacement backspaces
         if (is_deleting_.load(std::memory_order_acquire) && ngosen::key::isBackspace(currentSym))
@@ -1957,6 +1957,7 @@ namespace ngosen {
         symbolRunMayStart_ = text == " " || enter || sym == ngosen::key::Tab || afterBackspace_;
         // Ctrl+Enter and the like may send a message or do nothing in the field.
         typedWordBreak_ = text == " " || (enter && !shortcut);
+        typedSpace_     = text == " ";
     }
 
     // Where -- stays as typed, as on a command line, so does >=. A symbol the engine keeps in its word

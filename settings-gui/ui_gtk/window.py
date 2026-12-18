@@ -30,6 +30,7 @@ from ui_gtk.appearance import AppearancePage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
 from ui_gtk.convert import ConvertPage  # noqa: E402
 from ui_gtk.dictionary import DictionaryPage  # noqa: E402
+from ui_gtk.entries import without_auto_capitals  # noqa: E402
 from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
@@ -454,6 +455,7 @@ class Window(Adw.ApplicationWindow):
         self.search_entry = Gtk.SearchEntry(
             placeholder_text=_("Search settings"), margin_start=8, margin_end=8, margin_bottom=6
         )
+        without_auto_capitals(self.search_entry)
         self.search_entry.connect("search-changed", self._on_search)
         self.search_entry.connect("activate", self._open_first_result)
         find = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)

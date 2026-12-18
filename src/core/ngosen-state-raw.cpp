@@ -27,11 +27,6 @@ namespace ngosen {
         bool leadsRawWord(char32_t c) {
             return c == '.' || c == '~' || c == '`' || c == '(' || c == '"' || c == '\'';
         }
-
-        bool selectsAll(const KeyPress& keyEvent) {
-            constexpr uint32_t held = modifier::Shift | modifier::Ctrl | modifier::Alt | modifier::Super;
-            return (keyEvent.states() & held) == modifier::Ctrl && (keyEvent.sym() == 'a' || keyEvent.sym() == 'A');
-        }
     } // namespace
 
     bool TypingState::atRawWordStart() const {
@@ -65,7 +60,7 @@ namespace ngosen {
         // Outside insert mode Vim reads the keys itself; its search may be Vietnamese.
         if (!engine_->options().rawWordAfterSlash || keyEvent.hasModifier() || (vimOn() && vimState_ != VimState::Insert)) {
             slashWord_   = false;
-            selectedAll_ = selectsAll(keyEvent);
+            selectedAll_ = key::selectsAll(keyEvent.sym(), keyEvent.states());
             return false;
         }
         if (slashWord_) {

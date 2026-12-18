@@ -25,7 +25,7 @@ from qtpy.QtWidgets import (
 )
 
 from core import keymap, page_status
-from ui.components import NoWheelComboBox
+from ui.components import NoWheelComboBox, without_auto_capitals
 from ui.confirm import confirm
 from ui.pages.base_editor import BaseEditorPage
 from ui.pages.dynamic_settings import CardWidget, read_failed_line
@@ -62,6 +62,7 @@ class KeymapEditorPage(BaseEditorPage):
         top_row.addStretch()
 
         self.search_input = QLineEdit()
+        without_auto_capitals(self.search_input)
         self.search_input.setPlaceholderText(_("Search keys..."))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setFixedWidth(200)
@@ -98,6 +99,7 @@ class KeymapEditorPage(BaseEditorPage):
         # Input Area
         input_layout = QHBoxLayout()
         self.input_key = QLineEdit()
+        without_auto_capitals(self.input_key)
         self.input_key.setPlaceholderText(_("Key (Example: s)"))
         self.input_key.setMaxLength(1)
         self.input_key.setClearButtonEnabled(True)

@@ -142,6 +142,7 @@ class GtkWindowTest(unittest.TestCase):
             with self.subTest(page=type(page).__name__, entry=entry):
                 hints = getattr(page, entry).get_delegate().get_input_hints()
                 self.assertTrue(hints & Gtk.InputHints.LOWERCASE)
+                self.assertTrue(hints & Gtk.InputHints.NO_SPELLCHECK)
 
     def test_a_combo_saves_the_value_not_the_label(self):
         row = self.window.typing.rows["InputMethod"]

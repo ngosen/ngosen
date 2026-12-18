@@ -397,7 +397,7 @@ int main() {
     vimKey.setValueByPath("ModeMenuKey/0", "v");
     engine.setConfig(vimKey);
     press(engine, entry, *writer, FcitxKey_v);
-    list = menu(*writer);
+    list                = menu(*writer);
     const auto typeItem = list ? label(*list, list->totalSize() - 1) : "no menu";
     check(typeItem == "[f] Type v", "a menu key shared with Vim mode is typed with f", typeItem);
     list.reset();

@@ -10,8 +10,8 @@
 
 namespace {
 
-    std::string typedAtStart(fcitx::Instance& instance, fcitx::NgoSenEngine& engine, fcitx::CapabilityFlags hint) {
-        auto context = std::make_unique<TestInputContext>(&instance, "gedit");
+    std::string typedAtStart(fcitx::Instance& instance, fcitx::NgoSenEngine& engine, const char* frontend, fcitx::CapabilityFlags hint) {
+        auto context = std::make_unique<TestInputContext>(&instance, "gedit", frontend);
         context->setCapabilityFlags(fcitx::CapabilityFlags{fcitx::CapabilityFlag::Preedit, fcitx::CapabilityFlag::SurroundingText} | hint);
         context->surroundingText().setText("", 0, 0);
         context->focusIn();
@@ -43,13 +43,22 @@ int main() {
 
     struct Case {
         const char*            name;
+        const char*            frontend;
         fcitx::CapabilityFlags hint;
         const char*            want;
     };
-    int failures = 0;
-    for (const Case& c :
-         {Case{"no hint", {}, "Kg"}, Case{"no automatic capitals", fcitx::CapabilityFlag::NoAutoUpperCase, "kg"}, Case{"lower case", fcitx::CapabilityFlag::Lowercase, "kg"}}) {
-        const std::string got = typedAtStart(testInstance.instance, engine, c.hint);
+    int                          failures  = 0;
+    const fcitx::CapabilityFlags lowercase = fcitx::CapabilityFlag::Lowercase;
+    const Case                   cases[]   = {
+        {"no hint", "dbus", {}, "Kg"},
+        {"no automatic capitals", "dbus", fcitx::CapabilityFlag::NoAutoUpperCase, "kg"},
+        {"lower case without spell checking", "dbus", lowercase | fcitx::CapabilityFlag::NoSpellCheck, "kg"},
+        {"a Qt WebEngine text box", "dbus", lowercase, "Kg"},
+        {"lower case over Wayland", "wayland_v2", lowercase, "kg"},
+        {"a Qt WebEngine text box over Wayland", "wayland_v2", lowercase | fcitx::CapabilityFlag::UppwercaseSentences, "Kg"},
+    };
+    for (const Case& c : cases) {
+        const std::string got = typedAtStart(testInstance.instance, engine, c.frontend, c.hint);
         if (got != c.want) {
             std::cerr << "FAIL: " << c.name << "\n  got: " << got << '\n';
             ++failures;

@@ -140,6 +140,7 @@ namespace {
         expect("one command after another", "\\alpha \\beta ", "α β ");
         // The field stays empty, so it reports nothing after the key.
         expect("after Delete in an empty field", std::string(1, Delete) + "\\alpha ", "α ");
+        expect("after Delete in a field that Delete has just emptied", std::string(1, MovesCursor) + Delete + Delete + "\\alpha ", "α ", {.before = "x"});
         AppQuirks nbsp;
         nbsp.reportsTrailingNbsp = true;
         expect("after a space reported as U+00A0", "x \\alpha ", "x α ", {.quirks = nbsp});

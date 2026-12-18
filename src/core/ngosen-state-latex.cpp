@@ -51,8 +51,9 @@ namespace ngosen {
             return false;
         const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
         // An empty field reports nothing after a key such as Delete, which leaves it empty.
-        const bool staysEmpty = latexAfterBreak_ && putsNoText(text) && host_->field().surroundingText && host_->surrounding().isValid() && host_->surrounding().text().empty();
-        const bool breaks     = text == " " || currentSym == ngosen::key::Return || currentSym == ngosen::key::KP_Enter || currentSym == ngosen::key::Tab || staysEmpty;
+        const bool staysEmpty =
+            (latexAfterBreak_ || !keySinceReport_) && putsNoText(text) && host_->field().surroundingText && host_->surrounding().isValid() && host_->surrounding().text().empty();
+        const bool breaks = text == " " || currentSym == ngosen::key::Return || currentSym == ngosen::key::KP_Enter || currentSym == ngosen::key::Tab || staysEmpty;
         // Vim's normal mode takes \ and $ as commands.
         if (!latexOn_ || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert)) {
             latexRun_.clear();

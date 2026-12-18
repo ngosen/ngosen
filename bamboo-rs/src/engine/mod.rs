@@ -1800,6 +1800,7 @@ impl BambooEngine {
                     d.set_slip_near(self.touched_words_near(letters));
                 }
                 if typed {
+                    d.set_chat_slip(self.chat_slip(letters));
                     d.set_unreached_near(self.unreached_words_near(letters));
                 }
                 // Only a fix weighs them, and the search types every swap of the keys.
@@ -2390,7 +2391,8 @@ impl BambooEngine {
     /// touch nearly on another key would have typed (`đàn` to `đang` after `tôi`), from the words
     /// before it; `None`, the default, for no such fix. It needs fixing on and touches from the
     /// front end, and leaves alone words with a capital, English and kept words, and words only
-    /// the personal dictionary knows.
+    /// the personal dictionary knows. A chat word may be the one meant too (`om` to `ok`), also
+    /// with a capital first; the word after it may put it back (`om sòm`).
     pub fn set_slip_fixing(&mut self, margin: Option<f64>) {
         self.slip_margin = margin;
     }
@@ -2420,7 +2422,8 @@ impl BambooEngine {
     /// word is not changed unasked: `slip_choices` holds them for the front end to show,
     /// `take_slip_choice` makes one. A slip only one word may be (`chuwie`, e for the r beside
     /// it, is only `chửi`) leaves nothing to choose, so that word is made, as a fix Backspace
-    /// takes back. A change applies from the next word committed.
+    /// takes back. A chat word that slip fixing left as another word (`om` for `ok`) is offered
+    /// too. A change applies from the next word committed.
     pub fn set_slip_choosing(&mut self, on: bool) {
         self.slip_choosing = on;
     }

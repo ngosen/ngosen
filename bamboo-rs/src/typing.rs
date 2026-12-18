@@ -757,7 +757,9 @@ impl Typing {
     /// and what it learned; None stops both, though not the tone key reading `Guessing::fixing`
     /// allows without a store. Only the last word typed changes, when Space,
     /// punctuation or Enter follows it, even after its Space; words before it never do, so a typo
-    /// only the next word would show stays. Read `take_change` after each key.
+    /// only the next word would show stays. One change reaches further: a word `set_slip_fixing`
+    /// made a chat word goes back when the next word goes with it as typed (`ok sòm ` to
+    /// `om sòm `). Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {
         // Setting it again, as a settings refresh may, must keep the sentence being guessed.
         let same = match (store, &self.store) {

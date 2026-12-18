@@ -829,6 +829,8 @@ pub struct Diacritics {
     chat_slip: Option<ChatSlip>,
     /// The next word without the stray key that ends it, made when no other fix is sure.
     without_stray_key: Option<String>,
+    /// Whether the words committed next may come from one word split in two.
+    split_word: bool,
     /// Words keys swapped from the next word's would have typed, when those keys spell no
     /// Vietnamese word: the table may still know them.
     unspelled_near: Vec<WordNear>,
@@ -1223,6 +1225,7 @@ impl Diacritics {
             slip_near: Vec::new(),
             chat_slip: None,
             without_stray_key: None,
+            split_word: false,
             unspelled_near: Vec::new(),
             unreached_near: Vec::new(),
             choosing: false,
@@ -1324,6 +1327,10 @@ impl Diacritics {
         self.chat_slip = slip;
     }
 
+    pub(crate) fn set_split_word(&mut self, on: bool) {
+        self.split_word = on;
+    }
+
     /// The next word committed without the stray key that ends it.
     pub(crate) fn set_without_stray_key(&mut self, word: Option<String>) {
         self.without_stray_key = word;
@@ -1374,7 +1381,7 @@ impl Diacritics {
         )
     }
 
-    /// Whether the table reads `second` after `first` by itself, ahead of any other word by `least`.
+    /// Whether the table reads `second` after `first` ahead of a word it does not know, by `least`.
     pub(crate) fn go_together(&self, first: &str, second: &str, least: f64) -> bool {
         let mut typing = lock(&self.dictionary).typing();
         typing.push(first);
@@ -2469,7 +2476,7 @@ impl Diacritics {
                 let taken_back = !open && reopened.as_ref().is_some_and(|(w, _)| w == word);
                 let on_keys = on_keys.filter(|_| keys.is_some() && !taken_back);
                 // With no keys of its own to show a slip, it was meant as it is.
-                let english = keys.is_none() && self.is_only_english(word);
+                let english = self.split_word && keys.is_none() && self.is_only_english(word);
                 let as_typed = written || taken_back || english;
                 self.push(word, keys, as_typed, on_keys, near);
                 if near.is_none() || taken_back && reopened.as_ref().is_some_and(|(_, m)| *m) {
@@ -2578,8 +2585,9 @@ impl Diacritics {
     }
 
     /// The word the front end took back is the last one with the keys its Space dropped: it reopens
-    /// as that word began.
+    /// as that word began. The words Space made of it were not meant, so none is learned.
     pub fn taken_back_with_tail(&mut self) {
+        (self.held).extend(self.own_ends.max(self.learned)..self.typed.len());
         if let Some(k) = self.typed.len().checked_sub(1) {
             self.reopened_since = Some(self.began_of(k));
         }

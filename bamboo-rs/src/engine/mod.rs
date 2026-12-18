@@ -1756,7 +1756,7 @@ impl BambooEngine {
             d.set_slip_offer_margin(self.slip_offer_margin);
             d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
-            let once = NearOnce::with_ahead(self.slips_ahead.0.take());
+            let once = NearOnce::with_ahead(self.slips_ahead.take());
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref(), &once);
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
@@ -1825,6 +1825,7 @@ impl BambooEngine {
                 if typed && d.fixes() {
                     d.set_unspelled_near(self.unspelled_words_near(letters, &once));
                 }
+                d.set_split_word(typed && self.kept.is_some());
                 d.committed(&s, &keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);
@@ -2815,8 +2816,9 @@ impl BambooEngine {
 
     /// What a key that ends the word turns a kept word into: the one word a near touch makes of
     /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
-    /// (`côngty`), else the word without the one key after it (`đượcd`), pressed once or more, else
-    /// two words split elsewhere (`duwjans`). A digit stays unless the input method uses it (VNI): in Telex it is rarely typed by mistake.
+    /// (`côngty`) or the keys split elsewhere (`duwjans`), else the word without the one key after
+    /// it (`đượcd`), pressed once or more. A digit stays unless the input method uses it (VNI): in
+    /// Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
         if self.keeps_tail(kept, shown) {
             return None;
@@ -2900,8 +2902,7 @@ impl BambooEngine {
         d.set_wide(self.wide_fixing && self.preeditor.input_method().name == "Telex");
         d.set_slip_choosing(self.slip_choosing);
         let table = d.wide_table();
-        let once = NearOnce::with_ahead(self.slips_ahead.0.clone());
-        let words = self.words_near_wide(&self.raw_text(), table.as_deref(), &once);
+        let words = self.words_near_wide_ahead(table.as_deref());
         let least = if d.would_fix(shown, &words) {
             SPLIT_MARGIN_OVER_FIX
         } else if (words.iter()).any(|near| self.dictionary.contains(&near.word.to_lowercase())) {

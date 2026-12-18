@@ -129,3 +129,53 @@ fn backspace_takes_a_split_back() {
     assert_eq!(t.take_back_word().as_deref(), Some("dự án "));
     assert_eq!(t.preedit(), "dựans");
 }
+
+#[test]
+fn a_split_taken_back_is_not_learned() {
+    let dir = TempDir::new("kept-tail-unlearned");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let learned = |keys: &str| {
+        let mut t = fixing_with_shipped_words(&store);
+        spaced(&mut t, "casi ");
+        spaced(&mut t, keys);
+        if keys.starts_with("du") {
+            assert!(t.take_back_word().is_some());
+        }
+        t.end_word();
+        t.reset();
+        let mut saved = Vec::new();
+        store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+        String::from_utf8(saved).unwrap()
+    };
+    let saved = learned("duwjans ");
+    assert!(saved.contains("cái"), "{saved}");
+    assert!(!saved.contains("dự") && !saved.contains("án"), "{saved}");
+    assert!(learned("boornhieemj ").contains("nhiệm"));
+}
+
+#[test]
+fn a_macro_of_several_words_still_gets_marks() {
+    let dir = TempDir::new("kept-tail-macro");
+    let store = open(&dir.learned());
+    let mut t = fixing_with_shipped_words(&store);
+    t.set_guessing(Guessing {
+        adds_marks: true,
+        fixing: Fixing::Strong,
+        ..Guessing::default()
+    });
+    t.set_macros(Some(&Macros::new([("qqq", "tôi đi hoc")], false)));
+    assert_eq!(spaced(&mut t, "qqq "), "tôi đi học ");
+}
+
+#[test]
+fn the_search_for_a_split_is_not_made_again_by_the_commit() {
+    use crate::engine::WORDS_NEAR_RUNS;
+    let dir = TempDir::new("kept-tail-once");
+    let store = open(&dir.learned());
+    let mut t = fixing_with_shipped_words(&store);
+    spaced(&mut t, "cawn cuws chuawcs");
+    WORDS_NEAR_RUNS.with(|n| n.set(0));
+    assert_eq!(spaced(&mut t, " "), "chưacs ");
+    assert_eq!(WORDS_NEAR_RUNS.with(|n| n.get()), 0);
+}

@@ -1986,9 +1986,14 @@ impl Diacritics {
             new: vec![word.clone()],
         };
         // Kept, it is guessed no more; applied, the run knows the field shows it.
-        run.keep(at, &word)?;
-        if !run.apply(&change) {
-            return None;
+        if run.keep(at, &word).is_some() {
+            if !run.apply(&change) {
+                return None;
+            }
+        } else {
+            // Kept as typed already: the word chosen, the last one, goes in anew in its place.
+            run.pop();
+            run.push_as_typed(&word);
         }
         let from = self.words - 1 - self.field_start;
         self.field[from].0 = word;
@@ -2754,6 +2759,7 @@ impl Diacritics {
             .filter(|_| !slipped && !mark_key_apart && !run.learned_only(word));
         let chat_slip = (self.chat_slip.take())
             .filter(|_| keys.is_some() && near.is_some() && on_keys.is_none())
+            .filter(|_| self.slip_margin.is_some() || self.choosing)
             .filter(|_| !(as_typed || leave || kept || self.changes_nothing))
             // Capitals past the first letter make a name or an abbreviation.
             .filter(|_| self.fix_margin.is_some() && !word.chars().skip(1).any(char::is_uppercase));
@@ -2766,8 +2772,13 @@ impl Diacritics {
             chat_word_margin(&self.dictionary, &before, word, slip.word, None)
                 .is_some_and(|margin| margin >= least)
         });
-        let chat_fix =
-            chat_slip.filter(|slip| slip.touched && chat_fits && self.slip_margin.is_some());
+        // The run's last word is out of the next word's reach, which may have to put it back.
+        let chat_fix = chat_slip.filter(|slip| {
+            slip.touched
+                && chat_fits
+                && self.slip_margin.is_some()
+                && run.len() + 1 < timsen::MAX_RUN
+        });
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
         let mut unsure = None;
@@ -2964,6 +2975,8 @@ impl Diacritics {
         };
         if run.apply(&change) {
             self.queue(change, self.words - 1);
+            // The field may refuse the change, and what is learned now would stay.
+            self.slip_close.push(at);
         }
     }
 

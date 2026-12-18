@@ -5,6 +5,7 @@
 //! Space typed one key early or late, so a key of one word lands in the next: `truowc sddi` for
 //! trước đi, `lamfv ieecj` for làm việc.
 
+use super::nearby::chat_word_slipped;
 use std::sync::Arc;
 
 use super::{BambooEngine, KEY_SPACE, diacritics, key_char};
@@ -87,6 +88,12 @@ fn compose(first: (String, String), then: (String, String)) -> Option<(String, S
     }
     let kept = new.strip_suffix(then_old.as_str())?;
     Some((old, kept.to_string() + &then_new))
+}
+
+/// Whether the first word of `old` is a chat word that `new` starts with the slip of.
+fn puts_chat_word_back(old: &str, new: &str) -> bool {
+    let first = |text: &str| text.split(' ').next().unwrap_or_default().to_lowercase();
+    chat_word_slipped(&first(new)).is_some_and(|meant| meant == first(old))
 }
 
 /// `word` with a capital first letter when `keys` begin with one.
@@ -665,6 +672,14 @@ impl BambooEngine {
         };
         // Backspace checks the words moved as the field will show them.
         if let Some(undo) = self.space_slip.undo.as_mut() {
+            // The moved key made the next word put a chat word back: undone, it is no reason to.
+            let earlier = (composed.0.strip_suffix(first.0.as_str()))
+                .filter(|earlier| puts_chat_word_back(earlier, &composed.1));
+            if let Some(earlier) = earlier {
+                undo.shown.clone_from(&composed.1);
+                undo.typed_before.insert_str(0, earlier);
+                return Some(composed);
+            }
             let starts = word_starts(&composed.1);
             if let Some(&at) = (starts.len().checked_sub(word_starts(&undo.shown).len()))
                 .and_then(|k| starts.get(k))

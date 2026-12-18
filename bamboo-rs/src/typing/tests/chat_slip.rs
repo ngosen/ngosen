@@ -181,3 +181,80 @@ fn putting_om_back_teaches_nothing_but_backspace_does() {
     }
     assert_eq!(tapping(&mut chatting(&store), "om ", &near).0, "om ");
 }
+
+#[test]
+fn an_offer_is_taken_where_plain_words_are_meant() {
+    let dir = TempDir::new("chat-slip-plain");
+    let store = open(&dir.learned());
+    let mut t = chatting(&store);
+    t.set_guessing(Guessing {
+        plain_words_meant: true,
+        ..marking()
+    });
+    let (_, offered) = tapping(&mut t, "duyeejt om ", &[('k', 0.5)]);
+    assert_eq!(offered, ["ok "]);
+    assert_eq!(t.take_slip_choice(0), Some(("om ".into(), "ok ".into())));
+    assert_eq!(tapping(&mut t, "nhes ", &[]).0, "nhé ");
+}
+
+#[test]
+fn undoing_a_moved_key_brings_ok_back_with_it() {
+    let dir = TempDir::new("chat-slip-moved");
+    let store = open(&dir.learned());
+    let mut t = chatting(&store);
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(true);
+    let (text, _) = tapping(&mut t, "om chawj t", &[('k', 1.0)]);
+    assert_eq!(text, "om chặt ");
+    let (old, new) = t.undo_space_slip().expect("a move to undo");
+    assert_eq!((old.as_str(), new.as_str()), ("om chặt ", "ok chawj "));
+}
+
+#[test]
+fn om_put_back_is_not_learned() {
+    let dir = TempDir::new("chat-slip-unlearned");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = chatting(&store);
+    t.set_guessing(Guessing {
+        plain_words_meant: true,
+        ..marking()
+    });
+    assert_eq!(tapping(&mut t, "om sofm. ", &[('k', 1.0)]).0, "om sòm. ");
+    let learned = learned_words(&store);
+    assert!(learned.contains("sòm"), "{learned}");
+    assert!(!learned.contains("om sòm"), "{learned}");
+}
+
+#[test]
+fn a_touch_keeps_nothing_from_learning_with_slips_left_alone() {
+    let dir = TempDir::new("chat-slip-neither");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = guessing(&store);
+    t.set_guessing(Guessing {
+        plain_words_meant: true,
+        ..marking()
+    });
+    assert_eq!(tapping(&mut t, "om sofm. ", &[('k', 1.0)]).0, "om sòm. ");
+    let learned = learned_words(&store);
+    assert!(learned.contains("om sòm"), "{learned}");
+}
+
+#[test]
+fn the_last_word_of_a_full_run_is_only_offered() {
+    let dir = TempDir::new("chat-slip-full");
+    let store = open(&dir.learned());
+    let words = |n: usize| "a ".repeat(n) + "xong om ";
+    for (before, fixed) in [(timsen::MAX_RUN - 3, true), (timsen::MAX_RUN - 2, false)] {
+        let (text, offered) = tapping(&mut chatting(&store), &words(before), &[('k', 1.0)]);
+        assert_eq!(text.ends_with(" ok "), fixed, "{before}");
+        assert_eq!(offered.is_empty(), fixed, "{before}: {offered:?}");
+    }
+}
+
+fn learned_words(store: &Store) -> String {
+    let mut saved = Vec::new();
+    store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
+    String::from_utf8(saved).unwrap().replace('\t', " ")
+}

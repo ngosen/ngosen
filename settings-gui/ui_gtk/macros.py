@@ -10,6 +10,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from i18n import N_, _
 
 from core import chat_shorthand, macro_file, macros, page_status
+from ui_gtk.entries import without_auto_capitals
 from ui_gtk.status_row import show_status, status_row
 
 SWITCHES = {
@@ -177,7 +178,9 @@ class MacroPage:
     def _editor(self):
         group = self.editor_group = Adw.PreferencesGroup()
         self.key_row = Adw.EntryRow(title=_("Abbreviation (e.g. kg)"))
+        without_auto_capitals(self.key_row)
         self.value_row = Adw.EntryRow(title=_("Full text (e.g. khô gà)"))
+        without_auto_capitals(self.value_row)
         self.value_row.add_css_class("typed-input")
         self.add_button = Gtk.Button(label=_("Add"), valign=Gtk.Align.CENTER)
         self.add_button.add_css_class("suggested-action")
@@ -192,6 +195,7 @@ class MacroPage:
     def _list(self):
         group = self.list_group = Adw.PreferencesGroup()
         self.search = Gtk.SearchEntry(placeholder_text=_("Search macros..."))
+        without_auto_capitals(self.search)
         self.search.connect("search-changed", lambda _s: self.list.invalidate_filter())
         group.set_header_suffix(self.search)
         group.add(self._filter_line())

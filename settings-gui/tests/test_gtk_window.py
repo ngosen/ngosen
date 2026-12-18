@@ -127,6 +127,22 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(self.dbus.values["ModernStyle"], str(row.get_active()))
         self.assertIsNotNone(self.window.toast)
 
+    def test_words_and_searches_ask_for_no_automatic_capitals(self):
+        w = self.window
+        for page, entry in (
+            (w.macros, "key_row"),
+            (w.macros, "value_row"),
+            (w.macros, "search"),
+            (w.dictionary, "word_row"),
+            (w.dictionary, "search"),
+            (w.keymap, "key_row"),
+            (w.keymap, "search"),
+            (w, "search_entry"),
+        ):
+            with self.subTest(page=type(page).__name__, entry=entry):
+                hints = getattr(page, entry).get_delegate().get_input_hints()
+                self.assertTrue(hints & Gtk.InputHints.LOWERCASE)
+
     def test_a_combo_saves_the_value_not_the_label(self):
         row = self.window.typing.rows["InputMethod"]
         row.set_selected(row.values.index("VNI"))

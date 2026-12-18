@@ -175,6 +175,7 @@ namespace ngosen {
         f.keyEventOrderFix = caps.test(fcitx::CapabilityFlag::KeyEventOrderFix);
         f.password         = caps.test(fcitx::CapabilityFlag::Password);
         f.sensitive        = caps.test(fcitx::CapabilityFlag::Sensitive);
+        f.noAutoCapital    = caps.testAny(fcitx::CapabilityFlags{fcitx::CapabilityFlag::NoAutoUpperCase, fcitx::CapabilityFlag::Lowercase});
         f.terminal         = caps.test(fcitx::CapabilityFlag::Terminal);
         f.caretWidth       = ic_->cursorRect().width();
         f.caretHeight      = ic_->cursorRect().height();

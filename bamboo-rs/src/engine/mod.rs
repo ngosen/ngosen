@@ -447,6 +447,8 @@ pub struct BambooEngine {
     pub(crate) dropped_word: String,
     /// The kept word the last Space dropped keys after, until the next key.
     tail_dropped_from: String,
+    /// The word being committed without its stray key, for when no typo fix of all its keys is sure.
+    without_stray_key: Option<String>,
     pub(crate) auto_non_vn_restore: bool,
     pub(crate) dd_free_style: bool,
     pub(crate) macro_enabled: bool,
@@ -604,6 +606,7 @@ impl BambooEngine {
             tap_keys: String::new(),
             dropped_word: String::new(),
             tail_dropped_from: String::new(),
+            without_stray_key: None,
             auto_non_vn_restore: true,
             dd_free_style: true,
             macro_enabled: false,
@@ -1523,6 +1526,8 @@ impl BambooEngine {
                     self.dropped_word = old_text.to_string();
                     self.tail_dropped_from = old_text.to_string();
                 }
+            } else if WORD_ENDS.contains(key) && !self.keeps_tail(kept, old_text) {
+                self.without_stray_key = self.word_without_stray_key(kept);
             }
             self.preeditor.process_key(key, Mode::English);
             return (format!("{shown}{key}"), true);
@@ -1801,6 +1806,7 @@ impl BambooEngine {
                 }
                 if typed {
                     d.set_chat_slip(self.chat_slip(letters));
+                    d.set_without_stray_key(self.without_stray_key.clone());
                     d.set_unreached_near(self.unreached_words_near(letters));
                 }
                 // Only a fix weighs them, and the search types every swap of the keys.
@@ -1822,6 +1828,7 @@ impl BambooEngine {
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
         self.kept = None;
+        self.without_stray_key = None;
     }
 
     pub(crate) fn update_preedit(&mut self, processed: &str) {
@@ -2451,6 +2458,8 @@ impl BambooEngine {
         }
         let (old, new) = self.diacritics_mut()?.take_slip_choice(i)?;
         self.slip_offerable = false;
+        // Backspace would take back the fix the choice replaced.
+        self.fix_undoable = false;
         Some((self.encode_text(&old), self.encode_text(&new)))
     }
 
@@ -2791,23 +2800,17 @@ impl BambooEngine {
         !tail.is_empty() && tail.iter().all(|&c| c == last)
     }
 
-    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
-    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
-    /// (`côngty`), else the word without them. A digit stays unless the input method uses it
-    /// (VNI): in Telex it is rarely typed by mistake.
     /// Whether typos are fixed here: as the Đoán dấu store says, or as set until one is attached.
     fn fixes_typos(&self) -> bool {
         (self.diacritics.as_ref()).map_or(self.fixing_typos, |d| d.fixes())
     }
 
+    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
+    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
+    /// (`côngty`), else the word without the one key after it (`đượcd`), pressed once or more. A
+    /// digit stays unless the input method uses it (VNI): in Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
-        if !self.drop_kept_tail
-            || self.taken_back.as_deref() == Some(shown)
-            || self.keep_guard.contains(&shown.to_lowercase())
-            || crate::chat_words::holds(shown)
-            || self.kept_spelling(shown)
-            || self.has_stretched_tail(kept, shown)
-        {
+        if self.keeps_tail(kept, shown) {
             return None;
         }
         if let Some(word) = self.touched_whole_word() {
@@ -2839,12 +2842,29 @@ impl BambooEngine {
         if let Some(word) = tail {
             return Some(format!("{} {word}", kept.shown));
         }
+        self.word_without_stray_key(kept)
+    }
+
+    /// Whether the keys after the kept word stay, as the user or a word list has them.
+    fn keeps_tail(&self, kept: &KeptWord, shown: &str) -> bool {
+        !self.drop_kept_tail
+            || self.taken_back.as_deref() == Some(shown)
+            || self.keep_guard.contains(&shown.to_lowercase())
+            || crate::chat_words::holds(shown)
+            || self.kept_spelling(shown)
+            || self.has_stretched_tail(kept, shown)
+    }
+
+    /// The kept word, when only one key pressed once or more follows it.
+    fn word_without_stray_key(&self, kept: &KeptWord) -> Option<String> {
+        let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
+        // Several keys hold more of the word than a stray one: the typo fix reads them all.
+        if tail.iter().any(|&c| c != tail[0]) {
+            return None;
+        }
         let keys = self.preeditor.input_method().keys();
-        let tail_is_keys = self
-            .raw_text()
-            .chars()
-            .skip(kept.keys)
-            .all(|c| c.is_alphabetic() || in_key_list(keys, c.to_ascii_lowercase()));
+        let tail_is_keys =
+            (tail.iter()).all(|c| c.is_alphabetic() || in_key_list(keys, c.to_ascii_lowercase()));
         tail_is_keys.then(|| kept.shown.clone())
     }
 

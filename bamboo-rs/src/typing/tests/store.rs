@@ -876,8 +876,8 @@ fn a_word_begun_before_a_forget_and_reopened_from_a_dropped_tail_is_not_learned(
     }
 }
 
-/// VNI types `dduowcjd` as `d9u7o7c5d2`: Space shortens it to `được`, and Backspace reopens it
-/// with a digit last, which begins no word.
+/// Space shortens the VNI `mi29` to `mì`, and Backspace reopens it with a digit last, which begins
+/// no word.
 fn vni_reopened_after_a_forget(store: &Store) -> Typing {
     let vni = Settings {
         input_method: "VNI".to_string(),
@@ -886,12 +886,12 @@ fn vni_reopened_after_a_forget(store: &Store) -> Typing {
     let mut t = Typing::new(&vni, &Lists::new(ENGLISH, KEEP));
     t.set_guessing(marking());
     t.set_store(Some(store));
-    field(&mut t, "d9u7o7c5d2");
+    field(&mut t, "mi29");
     store.forget().unwrap();
     t.set_drop_kept_tail(true);
-    assert_eq!(field(&mut t, " "), "được ");
+    assert_eq!(field(&mut t, " "), "mì ");
     assert!(t.take_back_word().is_some());
-    assert_eq!(t.preedit(), "đượcd2");
+    assert_eq!(t.preedit(), "mì9");
     t
 }
 
@@ -906,15 +906,14 @@ fn a_vni_word_reopened_with_a_digit_after_a_forget_is_not_learned() {
         if erased {
             // Backspace shows the letters of the same word again.
             type_key(&mut t, &mut text, Key::Backspace);
-            type_key(&mut t, &mut text, Key::Backspace);
-            assert_eq!(t.preedit(), "được");
+            assert_eq!(t.preedit(), "mì");
         }
         for c in ". ".chars() {
             type_key(&mut t, &mut text, key_of(c));
         }
         store.save_and_wait().unwrap();
         let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
-        assert!(!kept.contains("được"), "erased: {erased} {text:?} {kept:?}");
+        assert!(!kept.contains("mì"), "erased: {erased} {text:?} {kept:?}");
     }
 }
 

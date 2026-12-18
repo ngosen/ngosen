@@ -2019,7 +2019,10 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     assert_eq!(commit_dropping(&mut e, "ddovo").0, "đo vo ");
     assert_eq!(commit_dropping(&mut e, "ddanva").0, "đan va ");
     // o touched for i would turn tồ into tòo, taking off the circumflex typed before it.
-    assert_eq!(commit_tapping(&mut e, "toofing", ('i', b'o', 0.5)), "tồi ");
+    assert_eq!(
+        commit_tapping(&mut e, "toofing", ('i', b'o', 0.5)),
+        "tồing "
+    );
     // z touched for a would take the grave of mè off.
     assert_eq!(commit_tapping(&mut e, "mefan", ('a', b'z', 0.5)), "mè an ");
 }
@@ -2078,6 +2081,9 @@ fn test_space_drops_keys_after_a_kept_word() {
         ("coongTy", "công Ty ", "côngTy"),
         ("Leenin", "Lênin ", ""),
         ("axit", "axit ", ""),
+        // Several keys are the rest of a mistyped word, not stray ones.
+        ("khoodng", "khôdng ", ""),
+        ("choodngf", "chôdngf ", ""),
     ] {
         assert_eq!(
             commit_dropping(&mut e, keys),
@@ -2088,11 +2094,7 @@ fn test_space_drops_keys_after_a_kept_word() {
     let mut e = engine_keeping_words("VNI", &["bank"]);
     assert_eq!(commit_dropping(&mut e, "d9u7o7c5d").0, "được ");
     assert_eq!(commit_dropping(&mut e, "co6ngty1").0, "công tý ");
-    assert_eq!(
-        commit_dropping(&mut e, "d9u7o7c5d2").0,
-        "được ",
-        "VNI keys go"
-    );
+    assert_eq!(commit_dropping(&mut e, "mi29").0, "mì ", "VNI keys go");
     let mut e = engine_keeping_words("Telex", &["bank"]);
     assert_eq!(
         commit_dropping(&mut e, "dduowjcd2").0,

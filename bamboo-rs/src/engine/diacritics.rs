@@ -824,6 +824,8 @@ pub struct Diacritics {
     slip_near: Vec<WordNear>,
     /// The chat word the keys of the next word may have slipped from.
     chat_slip: Option<ChatSlip>,
+    /// The next word without the stray key that ends it, made when no other fix is sure.
+    without_stray_key: Option<String>,
     /// Words keys swapped from the next word's would have typed, when those keys spell no
     /// Vietnamese word: the table may still know them.
     unspelled_near: Vec<WordNear>,
@@ -1217,6 +1219,7 @@ impl Diacritics {
             slip_offer_margin: None,
             slip_near: Vec::new(),
             chat_slip: None,
+            without_stray_key: None,
             unspelled_near: Vec::new(),
             unreached_near: Vec::new(),
             choosing: false,
@@ -1316,6 +1319,11 @@ impl Diacritics {
     /// The chat word the keys of the next word committed may have slipped from.
     pub(crate) fn set_chat_slip(&mut self, slip: Option<ChatSlip>) {
         self.chat_slip = slip;
+    }
+
+    /// The next word committed without the stray key that ends it.
+    pub(crate) fn set_without_stray_key(&mut self, word: Option<String>) {
+        self.without_stray_key = word;
     }
 
     /// The words keys swapped from the next word's would have typed, when those spell no word.
@@ -2757,6 +2765,7 @@ impl Diacritics {
         let unspelled_margin = (self.fix_margin)
             .filter(|_| keys.is_some() && near.is_some() && !unspelled.is_empty())
             .filter(|_| !slipped && !mark_key_apart && !run.learned_only(word));
+        let without_stray_key = self.without_stray_key.take();
         let chat_slip = (self.chat_slip.take())
             .filter(|_| keys.is_some() && near.is_some() && on_keys.is_none())
             .filter(|_| self.slip_margin.is_some() || self.choosing)
@@ -2782,6 +2791,7 @@ impl Diacritics {
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
         let mut unsure = None;
+        let mut stray_key_dropped = false;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
             _ if chat_fix.is_some() => {
                 let nearby = chat_fix.map(|slip| chat_word_nearby(slip.word));
@@ -2836,16 +2846,16 @@ impl Diacritics {
                         let spelled = stored_spelling(only);
                         words.iter().any(|w| stored_spelling(&w.word) == spelled)
                     });
+                let sure = |word| Nearby {
+                    word,
+                    cost: 0.0,
+                    keep_bonus: ONLY_CHOICE_BONUS,
+                    later_bonus: ONLY_CHOICE_BONUS,
+                };
+                // Popping the word would lose what its end offers for the word before.
+                let unpushed = without_stray_key.is_some().then(|| run.clone());
                 match &only {
-                    Some(only) => run.push_nearby(
-                        word,
-                        &[Nearby {
-                            word: only,
-                            cost: 0.0,
-                            keep_bonus: ONLY_CHOICE_BONUS,
-                            later_bonus: ONLY_CHOICE_BONUS,
-                        }],
-                    ),
+                    Some(only) => run.push_nearby(word, &[sure(only)]),
                     None => run.push_nearby(word, &weighed(&words, self.run_margin, self.wide)),
                 }
                 // A fix to a word whose marks the keys near the ones typed typed keeps them, even
@@ -2861,6 +2871,13 @@ impl Diacritics {
                         });
                 if self.choosing && run.last_fix() != run.len().checked_sub(1) {
                     unsure = Some((offered, run.len() - 1));
+                }
+                if let Some((meant, unpushed)) = without_stray_key.as_ref().zip(unpushed)
+                    && run.last_fix() != run.len().checked_sub(1)
+                {
+                    *run = unpushed;
+                    run.push_nearby(word, &[sure(meant)]);
+                    stray_key_dropped = run.last_fix() == run.len().checked_sub(1);
                 }
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
@@ -2904,6 +2921,10 @@ impl Diacritics {
             // Stamped with the forget count the run was built at: a forget since leaves them stale.
             self.choices_forgets = self.run_forgets;
             self.choices = self.choices_for(word, &words);
+            if stray_key_dropped {
+                self.choices
+                    .retain(|w| Some(w) != without_stray_key.as_ref());
+            }
             self.choice_at = at;
         }
         if let Some(slip) = chat_slip.filter(|_| chat_fix.is_none()) {

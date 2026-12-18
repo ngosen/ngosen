@@ -87,12 +87,12 @@ namespace ngosen {
     bool TypingState::atLatexStart() {
         if (!openWord().empty())
             return false;
-        // Writer reports its autocorrection before the Space that set it off. An Enter may be kept out of a
-        // single-line field.
-        if (typedWordBreak_ && typedSpace_)
-            return true;
         const Field       field = host_->field();
         const Surrounding s     = host_->surrounding();
+        // Writer reports its autocorrection before the Space that set it off, the cursor where it was then.
+        // An Enter may be kept out of a single-line field.
+        if (typedWordBreak_ && typedSpace_ && s.isValid() && s.cursor() == reportAtKey_.cursor())
+            return true;
         if (!field.surroundingText || keySinceReport_ || !s.isValid() || s.cursor() != s.anchor())
             return latexAfterBreak_;
         const std::string before = textBeforeCursor(s);

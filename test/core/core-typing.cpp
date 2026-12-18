@@ -194,12 +194,14 @@ namespace {
 
     // GTK apps reset the input context when Enter inserts a new line; resetAfter says after which key.
     std::string typeWithAutoCapitalize(const std::vector<uint32_t>& keys, size_t resetAfter = SIZE_MAX, bool focusOut = false, bool appCommits = false,
-                                       const std::string& program = {}) {
+                                       const std::string& program = {}, bool noAutoCapital = false) {
         realMode = ngosen::Mode::Preedit;
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().autoCapitalizeAfterPunctuation = true;
-        auto                owned                                 = std::make_unique<FakeHost>(loop, makeField("wayland", true, program));
+        Field field                                               = makeField("wayland", true, program);
+        field.noAutoCapital                                       = noAutoCapital;
+        auto                owned                                 = std::make_unique<FakeHost>(loop, field);
         FakeHost*           host                                  = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         for (size_t i = 0; i < keys.size(); ++i) {
@@ -230,6 +232,8 @@ namespace {
         check(appLeaves == "bantôi", "auto-capitalize: an app that commits by itself forgets it on focus out", appLeaves);
         const std::string shell = typeWithAutoCapitalize({'l', 's', Return, 'c', 'd', period, space, 'g', 'i', 't'}, SIZE_MAX, false, false, "org.kde.konsole");
         check(shell == "lscd. git", "auto-capitalize: commands in a terminal stay as typed", shell);
+        const std::string refused = typeWithAutoCapitalize({'b', 'a', 'n', period, space, 't', 'o', 'o', 'i'}, SIZE_MAX, false, false, {}, true);
+        check(refused == "ban. tôi", "auto-capitalize: off after '. ' in a field that asks for no capitals", refused);
     }
 
     // Types "viee" in Preedit, ends it the way named, then types "a"; returns what was committed and the preedit left.
@@ -1003,6 +1007,10 @@ namespace {
         check(text == "xin", "start of text: a report still showing the field before the paste is not trusted", text);
         text = typeAfterKey(wayland, "", 'v', ngosen::modifier::Ctrl, "abc\n");
         check(text == "Xin", "start of text: once the app reports the paste, a new line is upper case", text);
+        Field abbreviation         = makeField("wayland", true);
+        abbreviation.noAutoCapital = true;
+        const std::string atStart  = typeAtStart(abbreviation, "", "kg");
+        check(atStart == "kg", "auto-capitalize: off at the start of a field that asks for no capitals", atStart);
     }
 
     void testSenForwards(const std::string& frontend, bool surroundingText) {

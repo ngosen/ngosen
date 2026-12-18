@@ -7,6 +7,7 @@ from gi.repository import Adw, Gtk
 from i18n import N_, _
 
 from core import page_status
+from ui_gtk.entries import without_auto_capitals
 from ui_gtk.status_row import show_status, status_row
 
 INVALID_WORD = N_("Warning: Dictionary words should not contain spaces.")
@@ -65,6 +66,7 @@ class DictionaryPage:
     def _editor(self):
         self.editor = Adw.PreferencesGroup()
         self.word_row = Adw.EntryRow(title=_("Word (e.g. khongdau)"))
+        without_auto_capitals(self.word_row)
         self.word_row.add_css_class("typed-input")
         self.add_button = Gtk.Button(label=_("Add"), valign=Gtk.Align.CENTER)
         self.add_button.add_css_class("suggested-action")
@@ -78,6 +80,7 @@ class DictionaryPage:
     def _list(self):
         self.list_group = Adw.PreferencesGroup()
         self.search = Gtk.SearchEntry(placeholder_text=_("Search words..."))
+        without_auto_capitals(self.search)
         self.search.connect(
             "search-changed", lambda _s: self.filter.changed(Gtk.FilterChange.DIFFERENT)
         )

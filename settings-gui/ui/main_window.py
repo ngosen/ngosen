@@ -37,6 +37,7 @@ from qtpy.QtWidgets import (
 
 from core import backup, check_reminder, defaults, settings_snapshot
 from ui import brand, search
+from ui.components import without_auto_capitals
 from ui.confirm import confirm
 from ui.message_bar import MessageBar
 
@@ -158,6 +159,7 @@ class NgoSenSettingsWindow(QMainWindow):
         layout.addSpacing(6)
 
         self.search_field = QLineEdit()
+        without_auto_capitals(self.search_field)
         self.search_field.setPlaceholderText(_("Search settings"))
         self.search_field.setClearButtonEnabled(True)
         self.search_field.textChanged.connect(self._on_search)

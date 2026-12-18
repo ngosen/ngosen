@@ -31,7 +31,7 @@ from qtpy.QtWidgets import (
 
 from core import chat_shorthand, macro_file, macros, page_status
 from ui import brand
-from ui.components import NoWheelComboBox
+from ui.components import NoWheelComboBox, without_auto_capitals
 from ui.pages.base_editor import BaseEditorPage
 from ui.pages.dynamic_settings import CardWidget, HintLabel, read_failed_line, with_hint_below
 from ui.typography import mute, page_title
@@ -87,6 +87,7 @@ class MacroEditorPage(BaseEditorPage):
             toggles_layout.addWidget(self._hinted[key])
 
         self.search_input = QLineEdit()
+        without_auto_capitals(self.search_input)
         self.search_input.setPlaceholderText(_("Search macros..."))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setMaximumWidth(200)
@@ -158,10 +159,12 @@ class MacroEditorPage(BaseEditorPage):
         # 1. Input Row (Top)
         input_layout = QHBoxLayout()
         self.input_key = QLineEdit()
+        without_auto_capitals(self.input_key)
         self.input_key.setPlaceholderText(_("Abbreviation (e.g. kg)"))
         self.input_key.setClearButtonEnabled(True)
 
         self.input_val = QLineEdit()
+        without_auto_capitals(self.input_val)
         self.input_val.setPlaceholderText(_("Full text (e.g. khô gà)"))
         self.input_val.setClearButtonEnabled(True)
         self.input_val.returnPressed.connect(self.on_add)

@@ -9,6 +9,7 @@ from core.emoji_words import export_words, read_failed_text, read_shared, toggle
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk
 from i18n import N_, _
 
+from ui_gtk.entries import without_auto_capitals
 from ui_gtk.pages import AppsOnGroup, SettingsPage
 
 ICON = "face-smile-symbolic"
@@ -299,6 +300,7 @@ class EmojiPage(SettingsPage):
         self.search = Gtk.SearchEntry(
             placeholder_text=_("Find an emoji or a word, e.g. tiền"), hexpand=True
         )
+        without_auto_capitals(self.search)
         self.search_handler = self.search.connect("search-changed", lambda _e: self.refilter())
         self.only_on = Gtk.ToggleButton(
             label=_("Only emoji with a word on"), css_classes=["emoji-filter"]
@@ -573,6 +575,7 @@ class _NewWord(Gtk.Box):
         self.entry = Gtk.Entry(
             placeholder_text=_("+ word"), width_chars=8, css_classes=["emoji-new-word"]
         )
+        without_auto_capitals(self.entry)
         self.entry.connect("changed", self._on_changed)
         self.entry.connect("activate", lambda _e: self.add())
         self.add_button = Gtk.Button(

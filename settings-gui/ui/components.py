@@ -41,6 +41,14 @@ MODIFIER_FLAGS = [
 ]
 
 
+def without_auto_capitals(line_edit):
+    """Asks the input method to leave the case as typed, so an abbreviation kg is not saved as Kg."""
+    line_edit.setInputMethodHints(
+        line_edit.inputMethodHints() | Qt.ImhNoAutoUppercase | Qt.ImhPreferLowercase
+    )
+    return line_edit
+
+
 class NoWheelComboBox(QComboBox):
     """Leaves the wheel to the page: scrolling past a box must not change a saved choice."""
 

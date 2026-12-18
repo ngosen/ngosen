@@ -25,6 +25,7 @@ from qtpy.QtWidgets import (
 )
 
 from core import learned
+from ui.components import without_auto_capitals
 from ui.typography import mute
 
 # More rows than this make the page slow to draw; the search finds the rest.
@@ -72,6 +73,7 @@ class LearnedWords(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self._new_words_line())
         self.search = QLineEdit()
+        without_auto_capitals(self.search)
         self.search.setPlaceholderText(_("Find a word"))
         self.search.setAccessibleName(_("Find a learned word"))
         self.search.textChanged.connect(lambda _text: self._fill())
@@ -101,6 +103,7 @@ class LearnedWords(QWidget):
         )
         add = QHBoxLayout()
         self.phrase = QLineEdit()
+        without_auto_capitals(self.phrase)
         self.phrase.setPlaceholderText(_("Add a word or phrase"))
         self.phrase.setAccessibleName(_("Add a word or phrase"))
         self.phrase.returnPressed.connect(self._add)

@@ -1534,7 +1534,7 @@ namespace ngosen {
         if (vimOn() && vimState_ != VimState::Insert)
             return currentSym;
         // A shell command such as cd would not run as Cd.
-        if (typesCommands())
+        if (typesCommands() || host_->field().noAutoCapital)
             return currentSym;
         // Ignore auto-capitalize side-effects if we're processing automated replacement backspaces
         if (is_deleting_.load(std::memory_order_acquire) && ngosen::key::isBackspace(currentSym))

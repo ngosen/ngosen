@@ -10,6 +10,12 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- Trước đây, khi bật **Tự viết hoa**, thêm gõ tắt `kg` trong cửa sổ cài đặt lại lưu thành `Kg`, khiến gõ `a kg` ra `A Khô gà`. Nay các ô nhập chữ và ô tìm kiếm trong cửa sổ cài đặt giữ nguyên chữ bạn gõ. Ngó Sen cũng không tự viết hoa ở ô của app khác khi app báo ô đó không muốn tự viết hoa. Gõ tắt đã lưu thành `Kg` không tự đổi lại. Cửa sổ cài đặt Qt chạy qua IBus vẫn có thể bị viết hoa. Đã test cửa sổ GTK trên Ubuntu 24.04 GNOME (X11), chưa test cửa sổ Qt, KDE và Wayland. (#1482)
+- Trước đây, khi bật **Ký hiệu LaTeX**, bấm Delete, Backspace hoặc Ctrl+A trong ô trống rồi gõ `\alpha` thì lệnh không đổi thành `α`. Nay lệnh đổi được ở những ô mà Ngó Sen đọc được chữ. Đã test trong Firefox trên Ubuntu 24.04 GNOME (X11). (#1482)
+- Trước đây, khi đặt phím mở menu chế độ là `v`, menu ghi `[v] Gõ v` nhưng bấm `v` lại bật Vim mode. Nay menu ghi `[f] Gõ v`, bấm `f` để gõ chữ `v`. (#1482)
+
 ## [1.18.1-1] — 18/12/2026
 Ký hiệu LaTeX dùng được trong VS Code và Obsidian sau Space hoặc Enter trong cùng ô (#1479). Sửa lỗi đổi ký hiệu LaTeX trong LibreOffice Writer (#1480). Bỏ khung trống có đường viền mờ ở đầu mỗi trang cài đặt GTK (#1477).
 Tải ở [ngosen-1.18.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.18.1-1).

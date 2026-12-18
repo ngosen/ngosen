@@ -12,6 +12,7 @@
 #include "ngosen-log.h"
 #include "ngosen-state.h"
 #include "ngosen-strings.h"
+#include "ngosen-utf8.h"
 
 #include <cctype>
 #include <string>
@@ -89,6 +90,11 @@ namespace ngosen {
             return false;
         const Field       field = host_->field();
         const Surrounding s     = host_->surrounding();
+        // Writer reports its autocorrection before the Space that set it off: same length, same cursor. An
+        // Enter may be kept out of a single-line field.
+        const bool beforeSpace = s.isValid() && s.cursor() == reportAtKey_.cursor() && ngosen::utf8::length(s.text()) == ngosen::utf8::length(reportAtKey_.text());
+        if (typedWordBreak_ && typedSpace_ && beforeSpace)
+            return true;
         if (!field.surroundingText || keySinceReport_ || !s.isValid() || s.cursor() != s.anchor())
             return latexAfterBreak_;
         const std::string before = textBeforeCursor(s);

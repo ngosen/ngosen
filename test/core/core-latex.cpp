@@ -102,7 +102,7 @@ namespace {
                 loop.pump(20);
                 continue;
             }
-            app->type(c == Escape ? ngosen::key::Escape : c == '\b' ? ngosen::key::BackSpace : static_cast<unsigned char>(c));
+            app->type(c == Escape ? ngosen::key::Escape : c == '\b' ? ngosen::key::BackSpace : c == '\r' ? ngosen::key::Return : static_cast<unsigned char>(c));
             loop.pump(20);
         }
         loop.pump(500);
@@ -163,6 +163,17 @@ namespace {
         AppQuirks stale;
         stale.staleReport = true;
         expect("a report one key behind at the closing dollar", "$\\alpha$", "$\\alpha$", {.quirks = stale});
+        AppQuirks writer;
+        writer.capitalizesOnSpace = true;
+        // In Preedit the word and its Space reach the field together, so no report comes between them.
+        const std::string writerGot = typed("ab \\alpha ", {.quirks = writer});
+        check(writerGot == "Ab α ", "a report that shows an autocorrection but not the Space yet (sen)", writerGot);
+        expect("a reported cursor move right after Space", std::string("abcd ") + MovesCursor + "\\tieengs ", "ab\\tiếng cd ", {.moveTo = 2});
+        expect("a reported cursor move back before the Space", std::string("abcd ") + MovesCursor + "\\tieengs ", "abcd\\tiếng  ", {.moveTo = 4});
+        // A single-line field keeps Enter out, so the word goes on; its report shows that.
+        const std::string afterEnter = typed("ab\r\\tieengs ", {.mode = Mode::Preedit});
+        check(afterEnter == "ab\\tiếng ", "Enter that the field keeps out (preedit)", afterEnter);
+        expect("a report that shows an autocorrection but not the Space yet, inside a word", "ab\\alpha ", "Ab\\alpha ", {.quirks = writer});
         // The text before the cursor no longer ends with the command, though a word starts at the right place.
         expect("the cursor moved away from the command", std::string("a bcdefg \\alpha") + MovesCursor + " ", "a bcdefg  \\alpha", {.moveTo = 8});
         expect("a click inside the command", std::string("\\alp") + Click + "ha ", "\\alpha ");

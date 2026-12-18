@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.18.1-1] — 18/12/2026
+Ký hiệu LaTeX dùng được trong VS Code và Obsidian sau Space hoặc Enter trong cùng ô (#1479). Sửa lỗi đổi ký hiệu LaTeX trong LibreOffice Writer (#1480). Bỏ khung trống có đường viền mờ ở đầu mỗi trang cài đặt GTK (#1477).
+Tải ở [ngosen-1.18.1-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.18.1-1).
+
 ### Sửa
 
 - Trước đây, trong cửa sổ cài đặt GTK (GNOME, Linux Mint…), mỗi trang cài đặt có một đường viền mờ của khung trống và một khoảng trống thừa phía trên dòng Mẹo. Nhóm chứa lời nhắc fcitx5 đang chạy bản Ngó Sen cũ hơn cửa sổ vẫn hiện dù lời nhắc đã ẩn. Nay cửa sổ ẩn cả nhóm khi không có lời nhắc. Gặp lỗi trên Ubuntu 26.04 (libadwaita trên GNOME 50), chưa test trên các bản GNOME cũ hơn. (#1477)

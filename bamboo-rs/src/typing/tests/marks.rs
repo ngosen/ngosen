@@ -121,3 +121,36 @@ fn rank_keys_without_added_marks_scores_space_as_a_kept_word() {
     assert_eq!(off, score(kept));
     assert!(off[0] > 0.0, "{off:?}");
 }
+
+#[test]
+fn an_english_word_among_english_keeps_no_marks() {
+    let dir = TempDir::new("marks-english");
+    let store = open(&dir.learned());
+    for keys in [
+        "hear it ",
+        "i don t want to hear it peter ",
+        "that ain t yours ",
+    ] {
+        assert_eq!(typed_with(&store, marking(), keys), keys);
+    }
+}
+
+#[test]
+fn a_vietnamese_word_that_spells_an_english_one_still_gets_marks() {
+    let dir = TempDir::new("marks-english-vietnamese");
+    let store = open(&dir.learned());
+    assert_eq!(
+        typed_with(&store, marking(), "toi it khi di "),
+        "toi ít khi đi "
+    );
+    // No chain: a word kept as typed does not keep the next one plain.
+    assert_eq!(
+        typed_with(&store, marking(), "chung ta tap hop tat ca o day "),
+        "chung ta tập hợp tất cả ở đây "
+    );
+    // Marks typed elsewhere: many leave a few words' marks to the keyboard.
+    assert_eq!(
+        typed_with(&store, marking(), "mootj nguowfi rat toots "),
+        "một người rất tốt "
+    );
+}

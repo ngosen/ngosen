@@ -223,6 +223,10 @@ const MAX_CHOICES: usize = 3;
 /// above any margin, as a tap on it would make it.
 const ONLY_CHOICE_BONUS: f64 = 100.0;
 
+/// What reading a listed English word typed without marks as typed loses against a word the table
+/// does not know. The words around it then decide: `it` after `hear` stays, after `toi` it is ít.
+const ENGLISH_AS_TYPED_COST: f64 = 6.0;
+
 /// How far a fix must beat keeping a syllable nothing knows under wide fixing. The next best word
 /// still needs the full margin, so near ties among real words stay as typed.
 const WIDE_KEEP_MARGIN: f64 = 0.0;
@@ -2571,6 +2575,18 @@ impl Diacritics {
         }
     }
 
+    /// Lets the run read a listed English word typed without marks as typed too, where marks are
+    /// added: one more reading for the words around it to weigh, not a rule.
+    fn or_as_typed(&self, typing: timsen::Typing<'static>) -> timsen::Typing<'static> {
+        if !self.adds_marks {
+            return typing;
+        }
+        let english = Arc::clone(&self.english);
+        typing.or_as_typed(Arc::new(move |_, word| {
+            english.contains(word).then_some(ENGLISH_AS_TYPED_COST)
+        }))
+    }
+
     fn push(
         &mut self,
         word: &str,
@@ -2593,7 +2609,7 @@ impl Diacritics {
             }
             self.learn(true);
             self.set_aside_guesses();
-            let typing = lock(&self.dictionary).typing();
+            let typing = self.or_as_typed(lock(&self.dictionary).typing());
             let next = self.run.take().map(|full| full.next(typing));
             self.run = next.map(|run| self.fixing(run, self.margin()));
             self.run_margin = self.margin();
@@ -2627,7 +2643,11 @@ impl Diacritics {
         let run = match self.run.take() {
             Some(run) => run,
             None => self.fixing(
-                Run::new(lock(&self.dictionary).typing(), RAW_CONFIDENCE).keeping_shown(true),
+                Run::new(
+                    self.or_as_typed(lock(&self.dictionary).typing()),
+                    RAW_CONFIDENCE,
+                )
+                .keeping_shown(true),
                 self.margin(),
             ),
         };

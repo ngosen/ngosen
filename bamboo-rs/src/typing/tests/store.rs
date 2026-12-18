@@ -1826,14 +1826,15 @@ fn keys_shown_as_a_kept_word_get_no_onset_bonus() {
 fn a_swap_to_the_same_word_keeps_the_touch_bonus() {
     let dir = TempDir::new("tap-no-onset-swap");
     let store = open(&dir.learned());
-    // `coowf` touched and `coswf` swapped both type cờ; the swap is the cheaper slip.
+    // `coowf` touched and `coswf` swapped both type cờ; the swap is the cheaper slip. `mau` is no
+    // English word, whose as-typed reading would weaken the context.
     let mut t = guessing(&store);
-    let mut text = field(&mut t, "sac c");
+    let mut text = field(&mut t, "mau c");
     t.key_tapped(key_of('s'), &[('o', 0.85)]);
     for c in "owf do ".chars() {
         type_key(&mut t, &mut text, key_of(c));
     }
-    assert_eq!(text, "sac cờ đỏ ");
+    assert_eq!(text, "mau cờ đỏ ");
 }
 
 #[test]
@@ -1991,14 +1992,15 @@ fn type_into_field(t: &mut Typing, text: &mut String, keys: &str) {
 
 #[test]
 fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
+    // `cham` is no English word, which a marked reading must beat.
     let dir = TempDir::new("undo-ends");
     let store = open(&dir.learned());
     for (keys, changed, shown, preedit, again) in [
-        ("anh chat1 ", "anh chặt1 ", "chặt1 ", "chat1", " "),
-        ("anh chat…", "anh chặt…", "chặt…", "chat", "…"),
-        ("anh chat1…", "anh chặt1…", "chặt1…", "chat1", "…"),
-        ("anh chat！", "anh chặt！", "chặt！", "chat", "！"),
-        ("anh chat😀", "anh chặt😀", "chặt😀", "chat", "😀"),
+        ("anh cham1 ", "anh chậm1 ", "chậm1 ", "cham1", " "),
+        ("anh cham…", "anh chậm…", "chậm…", "cham", "…"),
+        ("anh cham1…", "anh chậm1…", "chậm1…", "cham1", "…"),
+        ("anh cham！", "anh chậm！", "chậm！", "cham", "！"),
+        ("anh cham😀", "anh chậm😀", "chậm😀", "cham", "😀"),
     ] {
         let mut t = guessing(&store);
         let mut text = String::new();
@@ -2009,15 +2011,15 @@ fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
         assert_eq!(t.preedit(), preedit, "{keys:?}");
         type_into_field(&mut t, &mut text, again);
         assert!(
-            text.ends_with(&format!("chat{}", &keys[8..])),
+            text.ends_with(&format!("cham{}", &keys[8..])),
             "{keys:?}: {text:?}"
         );
     }
     // X keysyms in this range are no characters; 0x0aa9 is the em dash key.
     let mut t = guessing(&store);
     let mut text = String::new();
-    type_into_field(&mut t, &mut text, "anh chat\u{0aa9}");
-    assert_eq!(text, "anh chặt\u{0aa9}");
+    type_into_field(&mut t, &mut text, "anh cham\u{0aa9}");
+    assert_eq!(text, "anh chậm\u{0aa9}");
     assert_eq!(t.undo_fix(), None);
 }
 

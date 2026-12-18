@@ -1,6 +1,6 @@
 # Tự dựng Ngó Sen từ mã
 
-Cách nhanh hơn là cài gói dựng sẵn, xem mục [Cài](README.md#cài) trong README. Tệp này dành cho ai muốn
+Cách nhanh hơn là cài gói dựng sẵn, xem mục [Cài](README.md#cai-dat) trong README. Tệp này dành cho ai muốn
 tự dựng, hoặc dùng bản phân phối chưa có gói.
 
 Các bước dưới đây cho Arch và CachyOS. Bản phân phối khác thì cài các gói tương ứng, các bước còn lại
@@ -98,8 +98,8 @@ sudo systemctl daemon-reload
 và thêm Ngó Sen. Trên KDE Wayland: System Settings → Virtual Keyboard → chọn "Fcitx 5".
 
 Nếu máy không có `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ, bạn sửa profile
-theo mục [Thêm Ngó Sen vào danh sách bộ gõ bằng tay](README.md#them-bang-tay).
-Muốn chỉnh cài đặt Ngó Sen trong file config thì xem mục [Không cài cửa sổ cài đặt](README.md#khong-cua-so-cai-dat).
+theo mục [Thêm Ngó Sen vào danh sách bộ gõ bằng tay](#them-bang-tay).
+Muốn chỉnh cài đặt Ngó Sen trong file config thì xem mục [Không cài cửa sổ cài đặt](#khong-cua-so-cai-dat).
 
 **Cập nhật bản mới về sau:** trong thư mục `ngosen`, chạy `git pull`, lặp lại
 bước 3, rồi khởi động lại fcitx5:
@@ -148,3 +148,88 @@ cmake -B build-test -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build-test -j8
 unshare -Urn ctest --test-dir build-test
 ```
+
+<a id="khong-cua-so-cai-dat"></a>
+
+## Không cài cửa sổ cài đặt (headless, Sway, i3...)
+
+Cửa sổ cài đặt cần Qt hoặc GTK. Không muốn cài chúng thì thêm `--no-settings-window` vào lệnh cài một dòng:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ngosen/ngosen/main/install.sh | bash -s -- --no-settings-window
+```
+
+Lệnh vẫn cài các gói giúp app GTK, Qt gõ qua fcitx5, nên máy vẫn có thư viện Qt, GTK; thứ được bỏ là cửa sổ
+cài đặt và công cụ cấu hình của fcitx5. Cài từ repo hay AUR mà bỏ các gói gợi ý hay tuỳ chọn thì các bước
+[thiết lập sau khi cài](README.md#thiet-lap) thiếu `fcitx5-configtool` (và `im-config` trên Debian, Ubuntu X11); chạy lệnh cài một dòng
+với `--no-settings-window` một lần để nó làm các bước đó.
+
+Cài đặt nằm trong `~/.config/fcitx5/conf/ngosen.conf`, gõ tắt trong `ngosen-macro-table.conf` cạnh đó.
+[docs/ngosen.conf.example](docs/ngosen.conf.example) liệt kê mọi khoá kèm giá trị mặc định.
+`ngosen-check --settings` in từng mục kèm tên trong file và giá trị đang dùng. Sửa file xong thì chạy lệnh
+dưới để Ngó Sen đọc lại; không thì lần bật tắt tiếng Việt sau sẽ ghi đè chỗ vừa sửa:
+
+```bash
+dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen
+```
+
+<a id="them-bang-tay"></a>
+
+## Thêm Ngó Sen vào danh sách bộ gõ bằng tay
+
+Bạn sửa profile bằng tay nếu máy thiếu `fcitx5-configtool` hoặc lệnh này không mở được cửa sổ chọn bộ gõ.
+Gói `fcitx5` có sẵn lệnh này. Để mở cửa sổ, lệnh cần một trình chỉnh như `fcitx5-config-qt` hoặc
+`kde-config-fcitx5` trên KDE.
+
+Mở `~/.config/fcitx5/profile` (hoặc `$XDG_CONFIG_HOME/fcitx5/profile` nếu phiên đăng nhập đặt biến đó). fcitx5
+ghi lại profile khi thoát, nên bạn chạy các lệnh sau và đợi fcitx5 thoát hẳn rồi mới sửa.
+
+```sh
+pkill -x fcitx5
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5"
+```
+
+Nếu chưa có profile hoặc profile chỉ có một bàn phím (`Name=keyboard-us` chẳng hạn) và không có bộ gõ khác,
+dùng mẫu sau cho cả tệp. Điền layout bạn đang dùng vào `Default Layout` (`keyboard-fr` thì điền `fr`), nếu
+không fcitx5 sẽ đổi layout của máy.
+
+Ngó Sen tự chuyển Anh/Việt. Nếu bạn thêm Ngó Sen cạnh bàn phím sẵn có, Ngó Sen sẽ coi máy là bản nâng cấp và
+có thể đổi phím chuyển Anh/Việt.
+
+```ini
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=ngosen
+
+[Groups/0/Items/0]
+Name=ngosen
+Layout=
+
+[GroupOrder]
+0=Default
+```
+
+Nếu profile có bộ gõ khác như Mozc hoặc có hai bàn phím, lấy tên đầu tiên trong `[GroupOrder]`. Tìm
+`[Groups/G]` có `Name=` trùng tên đó (thường là `[Groups/0]`). Nếu group đó chưa có `Name=ngosen`, thêm
+`[Groups/G/Items/N]` với `Name=ngosen` và để trống `Layout=`. `N` là số mục kế tiếp trong group.
+Đặt `DefaultIM=ngosen` trong chính `[Groups/G]` đó.
+Nếu `ngosen` đã đứng đầu group, bạn giữ nguyên `DefaultIM` vì fcitx5 dành mục đầu cho lúc tắt bộ gõ.
+
+Bật lại bằng `fcitx5 -d`. Trên KDE Wayland, đăng xuất rồi đăng nhập lại. Nếu bạn vừa thêm Ngó Sen vào group
+có sẵn, fcitx5 khởi động ở bộ gõ đầu group.
+
+Bấm vào một terminal dùng fcitx5 rồi chạy `fcitx5-remote -n`. Lệnh in tên bộ gõ đang dùng (`ngosen` là
+Ngó Sen). Cách này dùng được cả khi bạn không có khay để xem biểu tượng bộ gõ.
+
+Nếu tên bộ gõ chưa là `ngosen`, bấm phím bật của fcitx5 (mặc định `Ctrl+Space`). fcitx5 sẽ chuyển sang
+Ngó Sen vì bạn đã đặt `DefaultIM=ngosen`. Nếu đang là `ngosen` thì đừng bấm, vì phím đó sẽ chuyển về bàn phím.
+
+Chạy `ngosen-check --settings` để xem phím chuyển Anh/Việt ở khoá `ToggleKey`. Cài mới dùng `Ctrl+Shift`.
+
+Nếu chưa gõ ra tiếng Việt, chạy `ngosen-check`. Lệnh này báo bước thiết lập còn thiếu, chẳng hạn app chưa được
+đặt biến môi trường để dùng fcitx5. Rồi bấm thử phím chuyển Anh/Việt vì Ngó Sen có thể đang ở tiếng Anh.
+Nếu `Name=ngosen` biến mất khỏi profile sau khi fcitx5 thoát hoặc log báo lỗi nạp `ngosen`, fcitx5 không nạp
+được addon. Chạy `fcitx5 -r` trong terminal để xem log. Trên KDE Wayland, xem log phiên đăng nhập, chẳng hạn
+bằng `journalctl --user -b`. Lỗi thường do cài vào prefix khác `/usr` hoặc sai thư mục lib. Xem lại
+bước 3 ở trên.

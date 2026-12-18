@@ -2881,15 +2881,18 @@ impl BambooEngine {
         let Some(d) = &self.diacritics else {
             return tail.map(|(first, second)| format!("{first} {second}"));
         };
-        let mut best: Option<(f64, String)> = None;
+        let mut best: Option<(f64, String, String)> = None;
         for (first, second) in tail.into_iter().chain(self.splits_elsewhere(kept)) {
             let margin = d.pair_margin(&first.to_lowercase(), &second.to_lowercase());
-            if best.as_ref().is_none_or(|(most, _)| margin > *most) {
-                best = Some((margin, format!("{first} {second}")));
+            if best.as_ref().is_none_or(|(most, ..)| margin > *most) {
+                best = Some((margin, first, second));
             }
         }
-        let (margin, words) = best?;
-        (margin >= self.least_split_margin(d, shown)).then_some(words)
+        let (margin, first, second) = best?;
+        let least = self.least_split_margin(d, shown);
+        // One plain letter is rather a key of the near word: `ddeeo` is no đê o.
+        let one_letter = second.len() == 1 && least.is_finite();
+        (margin >= least && !one_letter).then(|| format!("{first} {second}"))
     }
 
     /// The ways the keys type two dictionary words, the second perhaps an English one.

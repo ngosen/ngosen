@@ -110,6 +110,9 @@ fn a_slip_of_one_word_is_not_split_into_two() {
         ("thuwe ", "thư "),
         ("nhowe ", "nhơ "),
         ("tooie ", "tôi "),
+        // Đê o and chưa a go together in the table, but the one letter is a slip.
+        ("ddeeo ", "đê "),
+        ("chuawa ", "chưa "),
     ] {
         let typed = spaced(&mut fixing_with_shipped_words(&store), keys);
         assert_eq!(typed, text, "{keys}");

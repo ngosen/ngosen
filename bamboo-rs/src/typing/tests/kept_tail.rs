@@ -83,8 +83,9 @@ fn two_words_typed_without_a_space_are_split() {
         ("boornhieemj ", "bổ nhiệm "),
         ("nhafowr ", "nhà ở "),
         ("Duwjans ", "Dự án "),
-        // The typo fix would make thống, but thở nóng go together well.
-        ("mang howi thowrnongs ", "mang hơi thở nóng "),
+        // The typo fix would make lần and giả, but these words clearly go together.
+        ("lanfda ", "làn da "),
+        ("mua hosting giasrer ", "mua hosting giá rẻ "),
         // The table would fix trip alone to tri.
         ("cuartrip ", "của trip "),
     ] {
@@ -105,6 +106,10 @@ fn a_slip_of_one_word_is_not_split_into_two() {
         ("nuwowsc coots chwanh ", "nước cốt chanh "),
         // Not sure of chức here, and chu ắc hardly go together.
         ("cawn cuws chuawcs ", "căn cứ chưacs "),
+        // Thư e, nhơ e, tôi e.
+        ("thuwe ", "thư "),
+        ("nhowe ", "nhơ "),
+        ("tooie ", "tôi "),
     ] {
         let typed = spaced(&mut fixing_with_shipped_words(&store), keys);
         assert_eq!(typed, text, "{keys}");
@@ -112,12 +117,18 @@ fn a_slip_of_one_word_is_not_split_into_two() {
 }
 
 #[test]
-fn keys_that_split_in_two_ways_stay_as_typed() {
+fn of_several_splits_the_words_that_go_together_are_taken() {
     let dir = TempDir::new("kept-tail-two-ways");
     let store = open(&dir.learned());
-    // tướng tank or tương stank.
-    let typed = spaced(&mut fixing_with_shipped_words(&store), "tuwowngstank ");
-    assert_eq!(typed, "tướngtank ");
+    for (keys, text) in [
+        // Cống uất, cống ức, cánh ân.
+        ("coongsuaats ", "công suất "),
+        ("coongsuwcs ", "công sức "),
+        ("casnhaan ", "cá nhân "),
+    ] {
+        let typed = spaced(&mut fixing_with_shipped_words(&store), keys);
+        assert_eq!(typed, text, "{keys}");
+    }
 }
 
 #[test]

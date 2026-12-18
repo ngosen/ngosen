@@ -371,7 +371,7 @@ fn backspace_right_after_the_next_word_puts_both_back() {
     let mut text = String::new();
     type_all(&mut t, &mut text, "lamfv ieecj ");
     let (old, new) = t.undo_space_slip().expect("an undo");
-    assert_eq!((old.as_str(), new.as_str()), ("việc ", "v ieecj "));
+    assert_eq!((old.as_str(), new.as_str()), ("làm việc ", "làm ieecj "));
     type_all(&mut t, &mut text, "x");
     assert_eq!(t.undo_space_slip(), None, "after another key");
 }
@@ -444,7 +444,7 @@ fn a_macro_the_next_word_expands_stays() {
     t.set_macros(Some(&Macros::new([("ieecj", "X")], false)));
     let mut text = String::new();
     type_all(&mut t, &mut text, "lamfv ieecj ");
-    assert_eq!(text, "làm v X ");
+    assert_eq!(text, "làm X ");
 }
 
 #[test]

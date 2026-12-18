@@ -1381,12 +1381,13 @@ impl Diacritics {
         )
     }
 
-    /// Whether the table reads `second` after `first` ahead of a word it does not know, by `least`.
-    pub(crate) fn go_together(&self, first: &str, second: &str, least: f64) -> bool {
+    /// How far ahead of a word the table does not know it reads `second` after `first`.
+    pub(crate) fn pair_margin(&self, first: &str, second: &str) -> f64 {
         let mut typing = lock(&self.dictionary).typing();
         typing.push(first);
         typing.push(UNKNOWN_WORD);
-        (typing.fix_marks(1, false, &[plain_nearby(second)])).is_some_and(|fix| fix.margin >= least)
+        (typing.fix_marks(1, false, &[plain_nearby(second)]))
+            .map_or(f64::NEG_INFINITY, |fix| fix.margin)
     }
 
     /// Whether `word`, a word nothing knows, would be fixed to one of `words` if committed now.

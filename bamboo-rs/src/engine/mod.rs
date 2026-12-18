@@ -370,8 +370,10 @@ const MARKED_RIMES: [(&str, &str); 25] = [
 /// list too, and are as often what is left of a slip.
 const LEAST_GLUED_ENGLISH: usize = 4;
 
-/// How well two words must go together to be split where the typo fix would make one word.
-const SPLIT_MARGIN_OVER_FIX: f64 = 2.0;
+/// How well two words must go together to be split where the typo fix would make one word, and
+/// where it would not but some word is near.
+const SPLIT_MARGIN_OVER_FIX: f64 = 4.0;
+const SPLIT_MARGIN_OVER_NEAR: f64 = 2.0;
 
 /// Whether `keys` are one key, pressed once or more.
 fn has_one_key(keys: &[char]) -> bool {
@@ -2815,8 +2817,8 @@ impl BambooEngine {
     }
 
     /// What a key that ends the word turns a kept word into: the one word a near touch makes of
-    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
-    /// (`côngty`) or the keys split elsewhere (`duwjans`), else the word without the one key after
+    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys split into two
+    /// that go together (`côngty`, `duwjans`), else the word without the one key after
     /// it (`đượcd`), pressed once or more. A digit stays unless the input method uses it (VNI): in
     /// Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
@@ -2846,71 +2848,71 @@ impl BambooEngine {
         {
             return Some(word);
         }
-        if let Some(words) = self.glued_words(kept, shown) {
+        if let Some(name) = tail.as_ref().filter(|_| name_follows) {
+            return Some(format!("{} {name}", kept.shown));
+        }
+        if let Some(words) = self.split_words(kept, shown, tail) {
             return Some(words);
         }
         if self.slip_fixes_whole_word() {
             return None;
         }
-        if let Some(word) = tail {
-            return Some(format!("{} {word}", kept.shown));
-        }
         self.word_without_stray_key(kept)
     }
 
-    /// The two words the keys type one after the other, when they split into words in one way only
-    /// and they are no slip of one word: the j of `duwjans` goes to dự before án, though
-    /// the first word the keys make is dựa. `shown` is the word as the field shows it.
-    fn glued_words(&self, kept: &KeptWord, shown: &str) -> Option<String> {
-        let keys: Vec<char> = self.raw_text().chars().collect();
-        if !keys.iter().all(char::is_ascii_alphabetic) || has_one_key(&keys[kept.keys..]) {
-            return None;
-        }
-        let mut found = None;
-        for at in 1..keys.len() {
-            let (first, second) = keys.split_at(at);
-            let Some(first) = self.word_of_keys(first) else {
-                continue;
-            };
-            let Some(second) = (self.word_of_keys(second)).or_else(|| self.english_of_keys(second))
-            else {
-                continue;
-            };
-            // Two plain words may as well be a name or a word of another language.
-            if without_diacritics(&first) == first && without_diacritics(&second) == second {
-                continue;
+    /// The two words the keys type one after the other, the second on `tail` or begun elsewhere:
+    /// the j of `duwjans` goes to dự before án, though the first word the keys make is dựa. Of
+    /// several ways the one whose words go together best is taken. `shown` is the word as the
+    /// field shows it.
+    fn split_words(&self, kept: &KeptWord, shown: &str, tail: Option<String>) -> Option<String> {
+        let tail = tail.map(|word| (kept.shown.clone(), word));
+        let Some(d) = &self.diacritics else {
+            return tail.map(|(first, second)| format!("{first} {second}"));
+        };
+        let mut best: Option<(f64, String)> = None;
+        for (first, second) in tail.into_iter().chain(self.splits_elsewhere(kept)) {
+            let margin = d.pair_margin(&first.to_lowercase(), &second.to_lowercase());
+            if best.as_ref().is_none_or(|(most, _)| margin > *most) {
+                best = Some((margin, format!("{first} {second}")));
             }
-            let both = Some((first, second));
-            if found.is_some() && found != both {
-                return None;
-            }
-            found = both;
         }
-        let (first, second) = found?;
-        (!self.is_rather_one_word(shown, &first, &second)).then(|| format!("{first} {second}"))
+        let (margin, words) = best?;
+        (margin >= self.least_split_margin(d, shown)).then_some(words)
     }
 
-    /// Whether the keys shown as `shown` are rather one word with a slip than the words `first` and
-    /// `second`: some word is near and the two hardly go together (`chuawcs` is chức, not chu ắc).
-    /// Where the typo fix would make one word, the two have to go together well.
-    fn is_rather_one_word(&self, shown: &str, first: &str, second: &str) -> bool {
-        let Some(d) = &self.diacritics else {
-            return false;
+    /// The ways the keys type two dictionary words, the second perhaps an English one.
+    fn splits_elsewhere(&self, kept: &KeptWord) -> Vec<(String, String)> {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        if !keys.iter().all(char::is_ascii_alphabetic) || has_one_key(&keys[kept.keys..]) {
+            return Vec::new();
+        }
+        let split = |at: usize| {
+            let (first, second) = keys.split_at(at);
+            let first = self.word_of_keys(first)?;
+            let second = (self.word_of_keys(second)).or_else(|| self.english_of_keys(second))?;
+            // Two plain words may as well be a name or a word of another language.
+            let plain = |word: &String| without_diacritics(word) == *word;
+            (!plain(&first) || !plain(&second)).then_some((first, second))
         };
+        (1..keys.len()).filter_map(split).collect()
+    }
+
+    /// How well two words must go together for the keys shown as `shown` to be split into them
+    /// rather than be one word with a slip: `thuwe` is thử or thứ, not thư e.
+    fn least_split_margin(&self, d: &Diacritics, shown: &str) -> f64 {
         // A copy, so that asking changes nothing; the commit sets these on the one it uses.
-        let mut d = Diacritics::clone(d);
+        let mut d = d.clone();
         d.set_wide(self.wide_fixing && self.preeditor.input_method().name == "Telex");
         d.set_slip_choosing(self.slip_choosing);
         let table = d.wide_table();
         let words = self.words_near_wide_ahead(table.as_deref());
-        let least = if d.would_fix(shown, &words) {
+        if d.would_fix(shown, &words) {
             SPLIT_MARGIN_OVER_FIX
         } else if (words.iter()).any(|near| self.dictionary.contains(&near.word.to_lowercase())) {
-            0.0
+            SPLIT_MARGIN_OVER_NEAR
         } else {
-            return false;
-        };
-        !d.go_together(&first.to_lowercase(), &second.to_lowercase(), least)
+            f64::NEG_INFINITY
+        }
     }
 
     /// The dictionary word `keys` type as a word of their own.

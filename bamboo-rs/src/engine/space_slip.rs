@@ -600,7 +600,10 @@ impl BambooEngine {
                 && self
                     .word_of(before)
                     .is_some_and(|w| w == words[0].to_lowercase());
-            if slipped {
+            // Or the last key was dropped as a stray one, leaving the word the others type.
+            let key_dropped = words.len() == 1
+                && (self.word_of(before)).is_some_and(|w| w == words[0].to_lowercase());
+            if slipped || key_dropped {
                 moves.push((Some(before.to_string()), after));
             } else if tail_split {
                 moves.push((None, after));

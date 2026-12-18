@@ -163,6 +163,10 @@ namespace {
         AppQuirks stale;
         stale.staleReport = true;
         expect("a report one key behind at the closing dollar", "$\\alpha$", "$\\alpha$", {.quirks = stale});
+        AppQuirks writer;
+        writer.capitalizesOnSpace = true;
+        expect("a report that shows an autocorrection but not the Space yet", "ab \\alpha ", "Ab α ", {.quirks = writer});
+        expect("a report that shows an autocorrection but not the Space yet, inside a word", "ab\\alpha ", "Ab\\alpha ", {.quirks = writer});
         // The text before the cursor no longer ends with the command, though a word starts at the right place.
         expect("the cursor moved away from the command", std::string("a bcdefg \\alpha") + MovesCursor + " ", "a bcdefg  \\alpha", {.moveTo = 8});
         expect("a click inside the command", std::string("\\alp") + Click + "ha ", "\\alpha ");

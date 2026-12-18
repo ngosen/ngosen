@@ -87,6 +87,9 @@ namespace ngosen {
     bool TypingState::atLatexStart() {
         if (!openWord().empty())
             return false;
+        // Writer reports its autocorrection before the Space that set it off.
+        if (typedWordBreak_)
+            return true;
         const Field       field = host_->field();
         const Surrounding s     = host_->surrounding();
         if (!field.surroundingText || keySinceReport_ || !s.isValid() || s.cursor() != s.anchor())

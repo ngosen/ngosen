@@ -929,7 +929,7 @@ namespace ngosen::test {
         }
         if (silentAfterDelete_ || quirks_.reportsTextAtChange || showsMovedCursor_ || holdsUnreported_ || hidesEdit_)
             return Surrounding(encode(reportedText_), static_cast<unsigned int>(reportedCursor_), static_cast<unsigned int>(reportedAnchor_));
-        if (quirks_.staleReport)
+        if (quirks_.staleReport || hidesSpace_)
             return Surrounding(encode(previousText_), static_cast<unsigned int>(previousCursor_), static_cast<unsigned int>(previousCursor_));
         if (quirks_.hidesCursorMoves)
             return Surrounding(encode(text_), static_cast<unsigned int>(shownCursor_), static_cast<unsigned int>(shownAnchor_));
@@ -1028,6 +1028,11 @@ namespace ngosen::test {
         anchor_ = cursor_;
         completeWord();
         changed();
+        hidesSpace_ = quirks_.capitalizesOnSpace && !text.empty() && text.back() == U' ';
+        if (hidesSpace_ && !text_.empty() && text_[0] >= U'a' && text_[0] <= U'z') {
+            text_[0] -= U'a' - U'A';
+            previousText_[0] = text_[0];
+        }
         if (quirks_.leavesCaretOneBack) {
             caretBackDue_ = true;
             later(quirks_.caretBackAfterMs, [this, shown = text_] {
@@ -1210,6 +1215,7 @@ namespace ngosen::test {
     }
 
     void FakeApp::changed() {
+        hidesSpace_ = false;
         // A real change shows the field's own text again.
         if (quirks_.echoesCommitBehindMs > 0)
             showsMovedCursor_ = false;

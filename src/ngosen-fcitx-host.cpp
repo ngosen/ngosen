@@ -13,7 +13,6 @@
 #include "ngosen-keysym.h"
 #include "ngosen-monitor.h"
 #include "ngosen-program-name.h"
-#include "ngosen-strings.h"
 #include "ngosen-ui-text.h"
 #include "ngosen-xtest.h"
 
@@ -164,13 +163,16 @@ namespace ngosen {
         return {s.text(), s.cursor(), s.anchor()};
     }
 
-    // Qt WebEngine prefers lower case in every text box, which over Wayland comes with a wish for
-    // capitals; elsewhere only a field that also turns spell checking off, as for codes, means it.
     static bool asksForNoCapitals(const fcitx::CapabilityFlags& caps, const std::string& frontend) {
-        if (caps.test(fcitx::CapabilityFlag::NoAutoUpperCase))
+        using fcitx::CapabilityFlag;
+        if (caps.test(CapabilityFlag::NoAutoUpperCase))
             return true;
-        return caps.test(fcitx::CapabilityFlag::Lowercase) && !caps.test(fcitx::CapabilityFlag::UppwercaseSentences) &&
-            (caps.test(fcitx::CapabilityFlag::NoSpellCheck) || isStartsWith(frontend, "wayland"));
+        if (!caps.test(CapabilityFlag::Lowercase) || caps.testAny(fcitx::CapabilityFlags{CapabilityFlag::UppercaseWords, CapabilityFlag::UppwercaseSentences}))
+            return false;
+        // Qt WebEngine asks for lower case in every text box. Wayland adds the wish for capitals it leaves
+        // out here, so only a field that also turns spell checking off, as for codes, means it.
+        const bool fromQtOrGtkModule = frontend == "dbus" || frontend == "fcitx4";
+        return !fromQtOrGtkModule || caps.test(CapabilityFlag::NoSpellCheck);
     }
 
     Field FcitxHost::field() const {

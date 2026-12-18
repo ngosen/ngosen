@@ -55,7 +55,9 @@ int main() {
         {"lower case without spell checking", "dbus", lowercase | fcitx::CapabilityFlag::NoSpellCheck, "kg"},
         {"a Qt WebEngine text box", "dbus", lowercase, "Kg"},
         {"lower case over Wayland", "wayland_v2", lowercase, "kg"},
-        {"a Qt WebEngine text box over Wayland", "wayland_v2", lowercase | fcitx::CapabilityFlag::UppwercaseSentences, "Kg"},
+        {"lower case through GNOME Shell", "ibus", lowercase, "kg"},
+        {"a Qt WebEngine text box over Wayland", "wayland_v2", lowercase | fcitx::CapabilityFlag::UppercaseWords, "Kg"},
+        {"a Qt WebEngine text box through GNOME Shell", "ibus", lowercase | fcitx::CapabilityFlag::UppwercaseSentences, "Kg"},
     };
     for (const Case& c : cases) {
         const std::string got = typedAtStart(testInstance.instance, engine, c.frontend, c.hint);

@@ -392,6 +392,19 @@ int main() {
     press(engine, entry, *writer, FcitxKey_e);
     check(!hasRule(engine, "writer"), "a key after leaving picks nothing", "writer got a rule");
 
+    // A menu key that is also the Vim mode shortcut is typed with f, as for the other shortcuts.
+    fcitx::RawConfig vimKey;
+    vimKey.setValueByPath("ModeMenuKey/0", "v");
+    engine.setConfig(vimKey);
+    press(engine, entry, *writer, FcitxKey_v);
+    list = menu(*writer);
+    const auto typeItem = list ? label(*list, list->totalSize() - 1) : "no menu";
+    check(typeItem == "[f] Type v", "a menu key shared with Vim mode is typed with f", typeItem);
+    list.reset();
+    press(engine, entry, *writer, FcitxKey_Escape);
+    vimKey.setValueByPath("ModeMenuKey/0", "grave");
+    engine.setConfig(vimKey);
+
     // Keys that reach another field never pick for the app that opened the menu.
     auto reader = std::make_unique<TestInputContext>(&testInstance.instance, "reader");
     reader->focusIn();

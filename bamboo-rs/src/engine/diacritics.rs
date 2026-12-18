@@ -2907,12 +2907,14 @@ impl Diacritics {
             self.choice_at = at;
         }
         if let Some(slip) = chat_slip.filter(|_| chat_fix.is_none()) {
-            if self.choosing && (chat_fits || slip.touched) {
+            let offered = self.choosing && (chat_fits || slip.touched);
+            if offered {
                 self.choices_forgets = self.run_forgets;
                 self.choices = vec![in_case_of(word, slip.word)];
                 self.choice_at = last;
             }
-            if slip.touched {
+            // The user may yet say what was meant, after a full stop has learned the run.
+            if offered || slip.touched {
                 self.slip_close.push(self.typed.len());
             }
         }

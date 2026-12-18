@@ -258,3 +258,21 @@ fn learned_words(store: &Store) -> String {
     store.0.dictionary.lock().unwrap().save(&mut saved).unwrap();
     String::from_utf8(saved).unwrap().replace('\t', " ")
 }
+
+#[test]
+fn om_is_not_learned_while_ok_is_offered() {
+    let dir = TempDir::new("chat-slip-offered");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = chatting(&store);
+    t.set_guessing(Guessing {
+        plain_words_meant: true,
+        ..marking()
+    });
+    let (_, offered) = tapping(&mut t, "duyeejt om.", &[('k', 0.5)]);
+    assert_eq!(offered, ["ok."]);
+    assert_eq!(t.take_slip_choice(0), Some(("om.".into(), "ok.".into())));
+    let learned = learned_words(&store);
+    assert!(learned.contains("duyệt"), "{learned}");
+    assert!(!learned.contains("om"), "{learned}");
+}

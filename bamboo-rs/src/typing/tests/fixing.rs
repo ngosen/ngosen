@@ -560,8 +560,12 @@ fn slips_spelling_a_name_in_vietnamese_words_still_fix() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
-/// Types `keys` with the Android keyboard's settings: stray keys may be dropped at every Space.
 fn typed_dropping_stray_keys(store: &Store, keys: &str) -> String {
+    typing_dropping_stray_keys(store, keys).1
+}
+
+/// Types `keys` with the Android keyboard's settings: stray keys may be dropped at every Space.
+fn typing_dropping_stray_keys(store: &Store, keys: &str) -> (Typing, String) {
     let mut t = Typing::new(
         &Settings::default(),
         &Lists::new(super::ENGLISH, super::KEEP),
@@ -581,7 +585,7 @@ fn typed_dropping_stray_keys(store: &Store, keys: &str) -> String {
         t.set_drop_kept_tail(c == ' ');
         type_key(&mut t, &mut text, Key::Char(c));
     }
-    text
+    (t, text)
 }
 
 #[test]
@@ -611,7 +615,27 @@ fn a_stray_key_after_a_word_is_still_dropped() {
         ("tooi dduowcjd ", "tôi được "),
         ("tooi ddangg ", "tôi đang "),
         ("tooi muoonss ", "tôi muốn "),
+        // No word near all the keys is sure enough to be made instead.
+        ("ngaayd ", "ngây "),
+        ("Ngaayd ", "Ngây "),
+        ("choongd ", "chông "),
+        ("vowj choongd ", "vợ chồng "),
     ] {
         assert_eq!(typed_dropping_stray_keys(&store, keys), fixed, "{keys:?}");
     }
+}
+
+#[test]
+fn a_word_without_its_stray_key_still_offers_the_others() {
+    let dir = TempDir::new("kept-stray-offers");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    let (mut t, text) = typing_dropping_stray_keys(&store, "mook ");
+    assert_eq!(text, "mô ");
+    let offered = t.slip_choices();
+    let at = offered.iter().position(|(_, new)| new == "môi ");
+    let at = at.unwrap_or_else(|| panic!("{offered:?}"));
+    assert_eq!(t.take_slip_choice(at), Some(("mô ".into(), "môi ".into())));
+    type_key(&mut t, &mut String::new(), Key::Char('a'));
+    assert_eq!(t.take_change(), None);
 }

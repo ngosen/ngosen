@@ -559,3 +559,59 @@ fn slips_spelling_a_name_in_vietnamese_words_still_fix() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+/// Types `keys` with the Android keyboard's settings: stray keys may be dropped at every Space.
+fn typed_dropping_stray_keys(store: &Store, keys: &str) -> String {
+    let mut t = Typing::new(
+        &Settings::default(),
+        &Lists::new(super::ENGLISH, super::KEEP),
+    );
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..marking()
+    });
+    t.set_store(Some(store));
+    t.set_slip_fixing(Some(4.0));
+    t.set_slip_offering(Some(3.0));
+    t.set_slip_choosing(true);
+    t.set_wide_fixing(true);
+    let mut text = String::new();
+    for c in keys.chars() {
+        // The engine turns this off after every key.
+        t.set_drop_kept_tail(c == ' ');
+        type_key(&mut t, &mut text, Key::Char(c));
+    }
+    text
+}
+
+#[test]
+fn a_slip_of_the_whole_word_beats_dropping_its_last_keys() {
+    let dir = TempDir::new("kept-slip");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    for (keys, fixed) in [
+        ("tooi khoomg ", "tôi không "),
+        ("tooi khoobg ", "tôi không "),
+        ("tooi ddiowcj ", "tôi được "),
+        ("tooi giwets ", "tôi giết "),
+        ("tooi thwes ", "tôi thế "),
+        ("anh ngojy ", "anh ngọt "),
+        ("tooi thaaysy ", "tôi thấy "),
+    ] {
+        assert_eq!(typed_dropping_stray_keys(&store, keys), fixed, "{keys:?}");
+    }
+}
+
+#[test]
+fn a_stray_key_after_a_word_is_still_dropped() {
+    let dir = TempDir::new("kept-stray");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    for (keys, fixed) in [
+        ("tooi dduowcjd ", "tôi được "),
+        ("tooi ddangg ", "tôi đang "),
+        ("tooi muoonss ", "tôi muốn "),
+    ] {
+        assert_eq!(typed_dropping_stray_keys(&store, keys), fixed, "{keys:?}");
+    }
+}

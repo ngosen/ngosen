@@ -2833,6 +2833,9 @@ impl BambooEngine {
         {
             return Some(word);
         }
+        if self.slip_fixes_whole_word() {
+            return None;
+        }
         if let Some(word) = tail {
             return Some(format!("{} {word}", kept.shown));
         }
@@ -2843,6 +2846,20 @@ impl BambooEngine {
             .skip(kept.keys)
             .all(|c| c.is_alphabetic() || in_key_list(keys, c.to_ascii_lowercase()));
         tail_is_keys.then(|| kept.shown.clone())
+    }
+
+    /// Whether one slip of all the keys types a dictionary word, which slip fixing weighs against
+    /// the words around it: `khoomg` is không with n for m, not khôm and a stray g.
+    fn slip_fixes_whole_word(&self) -> bool {
+        if self.slip_margin.is_none() {
+            return false;
+        }
+        let keys = self.raw_text();
+        if !keys.chars().all(|c| c.is_ascii_alphabetic()) {
+            return false;
+        }
+        (self.words_near(&keys).iter())
+            .any(|near| self.dictionary.contains(&near.word.to_lowercase()))
     }
 
     /// Whether the last key started keeping a word, which sends the app nothing to rewrite.

@@ -169,6 +169,7 @@ namespace {
         const std::string writerGot = typed("ab \\alpha ", {.quirks = writer});
         check(writerGot == "Ab α ", "a report that shows an autocorrection but not the Space yet (sen)", writerGot);
         expect("a reported cursor move right after Space", std::string("abcd ") + MovesCursor + "\\tieengs ", "ab\\tiếng cd ", {.moveTo = 2});
+        expect("a reported cursor move back before the Space", std::string("abcd ") + MovesCursor + "\\tieengs ", "abcd\\tiếng  ", {.moveTo = 4});
         // A single-line field keeps Enter out, so the word goes on; its report shows that.
         const std::string afterEnter = typed("ab\r\\tieengs ", {.mode = Mode::Preedit});
         check(afterEnter == "ab\\tiếng ", "Enter that the field keeps out (preedit)", afterEnter);

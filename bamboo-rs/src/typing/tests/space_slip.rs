@@ -61,6 +61,20 @@ fn a_key_before_the_space_goes_on_once_the_next_word_ends() {
     let dir = TempDir::new("slip-late");
     let store = open(&dir.learned());
     assert_eq!(typed_with(&store, "lamfv ieecj "), "làm việc ");
+    assert_eq!(typed_with(&store, "lamfvv ieecj "), "làm việc ");
+    let mut t = fixing(&store);
+    t.set_slip_fixing(Some(4.0));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "lamfv ieecj ");
+    assert_eq!(text, "làm việc ", "with slip fixing");
+}
+
+#[test]
+fn a_key_that_marks_the_word_before_stays_with_it() {
+    let dir = TempDir::new("slip-mark-key");
+    let store = open(&dir.learned());
+    // The e after tienf marks tiền, so it does not begin eng.
+    assert_eq!(typed_with(&store, "tienfe ng "), "tiền ng ");
 }
 
 #[test]

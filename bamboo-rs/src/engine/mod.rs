@@ -463,6 +463,9 @@ pub struct BambooEngine {
     tail_dropped_from: String,
     /// The word being committed without its stray key, for when no typo fix of all its keys is sure.
     without_stray_key: Option<String>,
+    /// How many keys at the end of the word being committed are dropped as stray, where the field
+    /// shows the word without them.
+    stray_keys: usize,
     pub(crate) auto_non_vn_restore: bool,
     pub(crate) dd_free_style: bool,
     pub(crate) macro_enabled: bool,
@@ -621,6 +624,7 @@ impl BambooEngine {
             dropped_word: String::new(),
             tail_dropped_from: String::new(),
             without_stray_key: None,
+            stray_keys: 0,
             auto_non_vn_restore: true,
             dd_free_style: true,
             macro_enabled: false,
@@ -1529,11 +1533,15 @@ impl BambooEngine {
         }
         if let Some(kept) = &self.kept {
             let mut shown = old_text.to_string();
+            let after_kept = self.raw_text().chars().count().saturating_sub(kept.keys);
             if let Some(fixed) = WORD_ENDS
                 .contains(key)
                 .then(|| self.fixed_kept_word(kept, old_text))
                 .flatten()
             {
+                if fixed == kept.shown {
+                    self.stray_keys = after_kept;
+                }
                 shown = fixed;
                 // After punctuation Backspace takes that key, as it does after any word.
                 if key == ' ' {
@@ -1542,6 +1550,9 @@ impl BambooEngine {
                 }
             } else if WORD_ENDS.contains(key) && !self.keeps_tail(kept, old_text) {
                 self.without_stray_key = self.word_without_stray_key(kept);
+                if self.without_stray_key.is_some() {
+                    self.stray_keys = after_kept;
+                }
             }
             self.preeditor.process_key(key, Mode::English);
             return (format!("{shown}{key}"), true);
@@ -1844,6 +1855,7 @@ impl BambooEngine {
         self.keys_by_context = false;
         self.kept = None;
         self.without_stray_key = None;
+        self.stray_keys = 0;
     }
 
     pub(crate) fn update_preedit(&mut self, processed: &str) {

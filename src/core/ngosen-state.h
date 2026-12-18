@@ -201,8 +201,9 @@ namespace ngosen {
         bool isEmptyHistory() const;
         // Something no key shows may have changed the field, so a symbol run there cannot be counted by its keys.
         void forgetTypedBreak() {
-            typedWordBreak_      = false;
-            symbolRunAfterBreak_ = false;
+            typedWordBreak_          = false;
+            symbolRunAfterBreak_     = false;
+            latexRunAfterTypedBreak_ = false;
         }
         // A word is still open, so setEngine() now would lose it.
         bool holdsWord() const {
@@ -569,8 +570,9 @@ namespace ngosen {
 
         // LaTeX commands (#1445).
         bool        latexOn_ = false;
-        std::string latexRun_;               ///< the \command or $\command typed so far; its keys reached the app as typed
-        bool        latexAfterBreak_ = true; ///< the last key ended a word, for fields that do not report their text
+        std::string latexRun_;                        ///< the \command or $\command typed so far; its keys reached the app as typed
+        bool        latexAfterBreak_         = true;  ///< the last key ended a word, for fields that do not report their text
+        bool        latexRunAfterTypedBreak_ = false; ///< the run began right after a typed Space or Enter
         bool        handleLatexKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         bool        atLatexStart();
         void        passLatexKey(ngosen::KeyPress& keyEvent, uint32_t currentSym);

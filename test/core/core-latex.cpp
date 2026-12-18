@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // LaTeX commands typed for their symbol (#1445): \alpha then Space, or $\alpha$, in an app where the
-// user turned it on. The command's keys reach the app as typed; only a field that shows the command
-// right before the cursor gets it replaced.
+// user turned it on. The command's keys reach the app as typed; a field that shows the command right
+// before the cursor gets it replaced, and one that shows nothing only after a typed Space.
 #include "fake-app.h"
 #include "fake-engine.h"
 #include "fake-host.h"
@@ -43,6 +43,7 @@ namespace {
     constexpr char ClosesBrace  = '\x02'; // the editor adds a } after the cursor, as it does after {
     constexpr char ClosesDollar = '\x03'; // the editor adds a $ after the cursor
     constexpr char MovesCursor  = '\x04'; // the cursor moves to Setup::moveTo, reported but with no click
+    constexpr char AddonCommits = '\x05'; // another fcitx5 addon commits @, which no key shows
     constexpr char Escape       = '\x1b';
 
     struct Setup {
@@ -88,6 +89,11 @@ namespace {
             }
             if (c == MovesCursor) {
                 app->moveCursor(setup.moveTo);
+                loop.pump(20);
+                continue;
+            }
+            if (c == AddonCommits) {
+                app->commitText("@");
                 loop.pump(20);
                 continue;
             }
@@ -166,11 +172,27 @@ namespace {
         expect("a legacy charset", "\\alpha ", "\\alpha ", {.resources = [](FakeResources& r) { r.mutableOptions().outputCharset = "TCVN3 (ABC)"; }});
     }
 
+    // VS Code and Obsidian report no text, so only the keys typed since a Space show what the field holds.
+    void testUnreportedField() {
+        const Setup unreported = {.surroundingText = false};
+        expect("after a typed Space in a field that does not report text", "x \\alpha ", "x α ", unreported);
+        expect("one command after another in a field that does not report text", "x \\alpha \\beta ", "x α β ", unreported);
+        expect("at the start of a field that does not report text", "\\alpha ", "\\alpha ", unreported);
+        expect("after a click in a field that does not report text", std::string("x ") + Click + "\\alpha ", "x \\alpha ", unreported);
+        // The editor may have closed the $ itself, and nothing shows it.
+        expect("dollars in a field that does not report text", "x $\\alpha$", "x $\\alpha$", unreported);
+        expect("another addon's commit inside the command in a field that does not report text", std::string("x \\alp") + AddonCommits + "ha ", "x \\alp@ha ", unreported);
+        expect("Backspace inside the command in a field that does not report text", "x \\alphx\ba ", "x \\alpha ", unreported);
+        expect("a terminal that does not report text", "x \\alpha ", "x \\alpha ", {.surroundingText = false, .field = [](Field& f) { f.terminal = true; }});
+    }
+
     void testVimNormalMode() {
         // In normal mode the keys are Vim's commands; none of them may be replaced.
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
-            const std::string got = typed(std::string(1, Escape) + "\\alpha ", {.mode = mode, .state = [](ngosen::TypingState& s) { s.setVimKeys(true); }});
-            check(got.find("α") == std::string::npos, std::string("Vim normal mode (") + modeName(mode) + ")", got);
+            for (const std::string keys : {"\\alpha ", " \\alpha "}) {
+                const std::string got = typed(std::string(1, Escape) + keys, {.mode = mode, .state = [](ngosen::TypingState& s) { s.setVimKeys(true); }});
+                check(got.find("α") == std::string::npos, std::string("Vim normal mode, ") + keys + "(" + modeName(mode) + ")", got);
+            }
         }
     }
 
@@ -179,6 +201,7 @@ namespace {
 int main() {
     testReplaced();
     testTypedAsIs();
+    testUnreportedField();
     testVimNormalMode();
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";

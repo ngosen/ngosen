@@ -59,3 +59,73 @@ fn an_unclear_slip_stays_as_typed_and_is_offered() {
         "vợ khôdng "
     );
 }
+
+/// [`fixing`] with the English words the app ships.
+fn fixing_with_shipped_words(store: &Store) -> Typing {
+    let english = include_str!("../../../../data/english-common.txt");
+    let mut t = Typing::new(&Settings::default(), &Lists::new(english, KEEP));
+    t.set_guessing(Guessing {
+        adds_marks: false,
+        fixing: Fixing::Strong,
+        ..Guessing::default()
+    });
+    t.set_store(Some(store));
+    t.set_wide_fixing(true);
+    t
+}
+
+#[test]
+fn two_words_typed_without_a_space_are_split() {
+    let dir = TempDir::new("kept-tail-glued");
+    let store = open(&dir.learned());
+    for (keys, text) in [
+        ("duwjans ", "dự án "),
+        ("boornhieemj ", "bổ nhiệm "),
+        ("nhafowr ", "nhà ở "),
+        ("Duwjans ", "Dự án "),
+        // The typo fix would make thống, but thở nóng go together well.
+        ("mang howi thowrnongs ", "mang hơi thở nóng "),
+        // The table would fix trip alone to tri.
+        ("cuartrip ", "của trip "),
+    ] {
+        let typed = spaced(&mut fixing_with_shipped_words(&store), keys);
+        assert_eq!(typed, text, "{keys}");
+    }
+}
+
+#[test]
+fn a_slip_of_one_word_is_not_split_into_two() {
+    let dir = TempDir::new("kept-tail-one-word");
+    let store = open(&dir.learned());
+    for (keys, text) in [
+        // The typo fix makes these, though hu ình and te ọng are words too.
+        ("mootj thaan huifnh ", "một thân hình "),
+        ("sang teojng ", "sang trọng "),
+        // Chư anh go together a little, not enough to beat the fix.
+        ("nuwowsc coots chwanh ", "nước cốt chanh "),
+        // Not sure of chức here, and chu ắc hardly go together.
+        ("cawn cuws chuawcs ", "căn cứ chưacs "),
+    ] {
+        let typed = spaced(&mut fixing_with_shipped_words(&store), keys);
+        assert_eq!(typed, text, "{keys}");
+    }
+}
+
+#[test]
+fn keys_that_split_in_two_ways_stay_as_typed() {
+    let dir = TempDir::new("kept-tail-two-ways");
+    let store = open(&dir.learned());
+    // tướng tank or tương stank.
+    let typed = spaced(&mut fixing_with_shipped_words(&store), "tuwowngstank ");
+    assert_eq!(typed, "tướngtank ");
+}
+
+#[test]
+fn backspace_takes_a_split_back() {
+    let dir = TempDir::new("kept-tail-split-back");
+    let store = open(&dir.learned());
+    let mut t = fixing_with_shipped_words(&store);
+    assert_eq!(spaced(&mut t, "duwjans "), "dự án ");
+    assert_eq!(t.take_back_word().as_deref(), Some("dự án "));
+    assert_eq!(t.preedit(), "dựans");
+}

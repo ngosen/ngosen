@@ -7,7 +7,7 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use bamboo_core::{Engine, Mode, OutputOptions};
@@ -267,11 +267,21 @@ impl SlipsAhead {
 
 /// The search ahead belongs to the engine that typed its keys: a clone trying keys starts without.
 #[derive(Default)]
-pub(crate) struct AheadSlot(pub(crate) Option<SlipsAhead>);
+pub(crate) struct AheadSlot(Mutex<Option<SlipsAhead>>);
+
+impl AheadSlot {
+    pub(crate) fn take(&self) -> Option<SlipsAhead> {
+        (self.0.lock().unwrap_or_else(PoisonError::into_inner)).take()
+    }
+
+    fn put(&self, ahead: SlipsAhead) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(ahead);
+    }
+}
 
 impl Clone for AheadSlot {
     fn clone(&self) -> AheadSlot {
-        AheadSlot(None)
+        AheadSlot::default()
     }
 }
 
@@ -785,21 +795,36 @@ impl BambooEngine {
             return true;
         }
         let deadline = Instant::now().checked_add(budget);
-        let mut ahead = match self.slips_ahead.0.take().filter(|a| a.serves(self, &keys)) {
+        let mut ahead = match self.slips_ahead.take().filter(|a| a.serves(self, &keys)) {
             Some(ahead) => ahead,
-            None => SlipsAhead {
-                slips: self.slips_near(&keys).into_iter(),
-                taps: self.taps.clone(),
-                inputs: self.search_inputs(),
-                alone: Box::new(self.typing_alone()),
-                words: BTreeMap::new(),
-                keys,
-            },
+            None => self.search_for(keys),
         };
         while ahead.step() && deadline.is_none_or(|d| Instant::now() < d) {}
         let done = ahead.slips.len() == 0;
-        self.slips_ahead = AheadSlot(Some(ahead));
+        self.slips_ahead.put(ahead);
         done
+    }
+
+    fn search_for(&self, keys: String) -> SlipsAhead {
+        SlipsAhead {
+            slips: self.slips_near(&keys).into_iter(),
+            taps: self.taps.clone(),
+            inputs: self.search_inputs(),
+            alone: Box::new(self.typing_alone()),
+            words: BTreeMap::new(),
+            keys,
+        }
+    }
+
+    /// `words_near_wide` asked before the commit, which then finds the search done.
+    pub(crate) fn words_near_wide_ahead(&self, table: Option<&Table>) -> Vec<WordNear> {
+        let keys = self.raw_text().to_ascii_lowercase();
+        let ahead = self.slips_ahead.take().filter(|a| a.serves(self, &keys));
+        let mut ahead = ahead.unwrap_or_else(|| self.search_for(keys.clone()));
+        while ahead.step() {}
+        let words = self.words_near_wide(&keys, table, &NearOnce::with_ahead(Some(ahead.clone())));
+        self.slips_ahead.put(ahead);
+        words
     }
 
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest

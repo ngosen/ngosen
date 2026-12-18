@@ -61,6 +61,20 @@ fn a_key_before_the_space_goes_on_once_the_next_word_ends() {
     let dir = TempDir::new("slip-late");
     let store = open(&dir.learned());
     assert_eq!(typed_with(&store, "lamfv ieecj "), "làm việc ");
+    assert_eq!(typed_with(&store, "lamfvv ieecj "), "làm việc ");
+    let mut t = fixing(&store);
+    t.set_slip_fixing(Some(4.0));
+    let mut text = String::new();
+    type_all(&mut t, &mut text, "lamfv ieecj ");
+    assert_eq!(text, "làm việc ", "with slip fixing");
+}
+
+#[test]
+fn a_key_that_marks_the_word_before_stays_with_it() {
+    let dir = TempDir::new("slip-mark-key");
+    let store = open(&dir.learned());
+    // The e after tienf marks tiền, so it does not begin eng.
+    assert_eq!(typed_with(&store, "tienfe ng "), "tiền ng ");
 }
 
 #[test]
@@ -371,7 +385,7 @@ fn backspace_right_after_the_next_word_puts_both_back() {
     let mut text = String::new();
     type_all(&mut t, &mut text, "lamfv ieecj ");
     let (old, new) = t.undo_space_slip().expect("an undo");
-    assert_eq!((old.as_str(), new.as_str()), ("việc ", "v ieecj "));
+    assert_eq!((old.as_str(), new.as_str()), ("làm việc ", "làm ieecj "));
     type_all(&mut t, &mut text, "x");
     assert_eq!(t.undo_space_slip(), None, "after another key");
 }
@@ -444,7 +458,7 @@ fn a_macro_the_next_word_expands_stays() {
     t.set_macros(Some(&Macros::new([("ieecj", "X")], false)));
     let mut text = String::new();
     type_all(&mut t, &mut text, "lamfv ieecj ");
-    assert_eq!(text, "làm v X ");
+    assert_eq!(text, "làm X ");
 }
 
 #[test]

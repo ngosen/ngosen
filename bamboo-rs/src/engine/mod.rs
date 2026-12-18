@@ -366,6 +366,20 @@ const MARKED_RIMES: [(&str, &str); 25] = [
     ("uop", "ươp"),
 ];
 
+/// The fewest letters of an English word typed right after another word: shorter ones are in the
+/// list too, and are as often what is left of a slip.
+const LEAST_GLUED_ENGLISH: usize = 4;
+
+/// How well two words must go together to be split where the typo fix would make one word, and
+/// where it would not but some word is near.
+const SPLIT_MARGIN_OVER_FIX: f64 = 4.0;
+const SPLIT_MARGIN_OVER_NEAR: f64 = 2.0;
+
+/// Whether `keys` are one key, pressed once or more.
+fn has_one_key(keys: &[char]) -> bool {
+    keys.iter().all(|c| *c == keys[0])
+}
+
 #[derive(Clone)]
 struct KeptWord {
     shown: String,
@@ -449,6 +463,9 @@ pub struct BambooEngine {
     tail_dropped_from: String,
     /// The word being committed without its stray key, for when no typo fix of all its keys is sure.
     without_stray_key: Option<String>,
+    /// How many keys at the end of the word being committed are dropped as stray, where the field
+    /// shows the word without them.
+    stray_keys: usize,
     pub(crate) auto_non_vn_restore: bool,
     pub(crate) dd_free_style: bool,
     pub(crate) macro_enabled: bool,
@@ -607,6 +624,7 @@ impl BambooEngine {
             dropped_word: String::new(),
             tail_dropped_from: String::new(),
             without_stray_key: None,
+            stray_keys: 0,
             auto_non_vn_restore: true,
             dd_free_style: true,
             macro_enabled: false,
@@ -1515,11 +1533,15 @@ impl BambooEngine {
         }
         if let Some(kept) = &self.kept {
             let mut shown = old_text.to_string();
+            let after_kept = self.raw_text().chars().count().saturating_sub(kept.keys);
             if let Some(fixed) = WORD_ENDS
                 .contains(key)
                 .then(|| self.fixed_kept_word(kept, old_text))
                 .flatten()
             {
+                if fixed == kept.shown {
+                    self.stray_keys = after_kept;
+                }
                 shown = fixed;
                 // After punctuation Backspace takes that key, as it does after any word.
                 if key == ' ' {
@@ -1528,6 +1550,9 @@ impl BambooEngine {
                 }
             } else if WORD_ENDS.contains(key) && !self.keeps_tail(kept, old_text) {
                 self.without_stray_key = self.word_without_stray_key(kept);
+                if self.without_stray_key.is_some() {
+                    self.stray_keys = after_kept;
+                }
             }
             self.preeditor.process_key(key, Mode::English);
             return (format!("{shown}{key}"), true);
@@ -1744,7 +1769,7 @@ impl BambooEngine {
             d.set_slip_offer_margin(self.slip_offer_margin);
             d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
-            let once = NearOnce::with_ahead(self.slips_ahead.0.take());
+            let once = NearOnce::with_ahead(self.slips_ahead.take());
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref(), &once);
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
@@ -1813,6 +1838,7 @@ impl BambooEngine {
                 if typed && d.fixes() {
                     d.set_unspelled_near(self.unspelled_words_near(letters, &once));
                 }
+                d.set_split_word(typed && self.kept.is_some());
                 d.committed(&s, &keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);
@@ -1829,6 +1855,7 @@ impl BambooEngine {
         self.keys_by_context = false;
         self.kept = None;
         self.without_stray_key = None;
+        self.stray_keys = 0;
     }
 
     pub(crate) fn update_preedit(&mut self, processed: &str) {
@@ -2737,12 +2764,8 @@ impl BambooEngine {
 
     /// The keys after a kept word typed as a word of their own, when that is a dictionary word.
     fn tail_word(&self, kept: &KeptWord) -> Option<String> {
-        let typed = self.typed_alone(self.raw_text().chars().skip(kept.keys));
-        let text = typed.get_processed_str(OutputOptions::NONE);
-        // After a digit the engine reads only the last syllable; the whole tail must be one word.
-        let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
-        (whole && typed.is_vietnamese_word() && self.dictionary.contains(&text.to_lowercase()))
-            .then_some(text)
+        let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
+        self.word_of_keys(&tail)
     }
 
     /// The word a `g` after a kept word stands for, written for `ng` as in `nhưg` or `đúg`
@@ -2806,9 +2829,10 @@ impl BambooEngine {
     }
 
     /// What a key that ends the word turns a kept word into: the one word a near touch makes of
-    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
-    /// (`côngty`), else the word without the one key after it (`đượcd`), pressed once or more. A
-    /// digit stays unless the input method uses it (VNI): in Telex it is rarely typed by mistake.
+    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys split into two
+    /// that go together (`côngty`, `duwjans`), else the word without the one key after
+    /// it (`đượcd`), pressed once or more. A digit stays unless the input method uses it (VNI): in
+    /// Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
         if self.keeps_tail(kept, shown) {
             return None;
@@ -2836,13 +2860,90 @@ impl BambooEngine {
         {
             return Some(word);
         }
+        if let Some(name) = tail.as_ref().filter(|_| name_follows) {
+            return Some(format!("{} {name}", kept.shown));
+        }
+        if let Some(words) = self.split_words(kept, shown, tail) {
+            return Some(words);
+        }
         if self.slip_fixes_whole_word() {
             return None;
         }
-        if let Some(word) = tail {
-            return Some(format!("{} {word}", kept.shown));
-        }
         self.word_without_stray_key(kept)
+    }
+
+    /// The two words the keys type one after the other, the second on `tail` or begun elsewhere:
+    /// the j of `duwjans` goes to dự before án, though the first word the keys make is dựa. Of
+    /// several ways the one whose words go together best is taken. `shown` is the word as the
+    /// field shows it.
+    fn split_words(&self, kept: &KeptWord, shown: &str, tail: Option<String>) -> Option<String> {
+        let tail = tail.map(|word| (kept.shown.clone(), word));
+        let Some(d) = &self.diacritics else {
+            return tail.map(|(first, second)| format!("{first} {second}"));
+        };
+        let mut best: Option<(f64, String, String)> = None;
+        for (first, second) in tail.into_iter().chain(self.splits_elsewhere(kept)) {
+            let margin = d.pair_margin(&first.to_lowercase(), &second.to_lowercase());
+            if best.as_ref().is_none_or(|(most, ..)| margin > *most) {
+                best = Some((margin, first, second));
+            }
+        }
+        let (margin, first, second) = best?;
+        let least = self.least_split_margin(d, shown);
+        // One plain letter is rather a key of the near word: `ddeeo` is no đê o.
+        let one_letter = second.len() == 1 && least.is_finite();
+        (margin >= least && !one_letter).then(|| format!("{first} {second}"))
+    }
+
+    /// The ways the keys type two dictionary words, the second perhaps an English one.
+    fn splits_elsewhere(&self, kept: &KeptWord) -> Vec<(String, String)> {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        if !keys.iter().all(char::is_ascii_alphabetic) || has_one_key(&keys[kept.keys..]) {
+            return Vec::new();
+        }
+        let split = |at: usize| {
+            let (first, second) = keys.split_at(at);
+            let first = self.word_of_keys(first)?;
+            let second = (self.word_of_keys(second)).or_else(|| self.english_of_keys(second))?;
+            // Two plain words may as well be a name or a word of another language.
+            let plain = |word: &String| without_diacritics(word) == *word;
+            (!plain(&first) || !plain(&second)).then_some((first, second))
+        };
+        (1..keys.len()).filter_map(split).collect()
+    }
+
+    /// How well two words must go together for the keys shown as `shown` to be split into them
+    /// rather than be one word with a slip: `thuwe` is thử or thứ, not thư e.
+    fn least_split_margin(&self, d: &Diacritics, shown: &str) -> f64 {
+        // A copy, so that asking changes nothing; the commit sets these on the one it uses.
+        let mut d = d.clone();
+        d.set_wide(self.wide_fixing && self.preeditor.input_method().name == "Telex");
+        d.set_slip_choosing(self.slip_choosing);
+        let table = d.wide_table();
+        let words = self.words_near_wide_ahead(table.as_deref());
+        if d.would_fix(shown, &words) {
+            SPLIT_MARGIN_OVER_FIX
+        } else if (words.iter()).any(|near| self.dictionary.contains(&near.word.to_lowercase())) {
+            SPLIT_MARGIN_OVER_NEAR
+        } else {
+            f64::NEG_INFINITY
+        }
+    }
+
+    /// The dictionary word `keys` type as a word of their own.
+    fn word_of_keys(&self, keys: &[char]) -> Option<String> {
+        let typed = self.typed_alone(keys.iter().copied());
+        let text = typed.get_processed_str(OutputOptions::NONE);
+        // After a digit the engine reads only the last syllable; the keys must be one word.
+        let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
+        (whole && typed.is_vietnamese_word() && self.dictionary.contains(&text.to_lowercase()))
+            .then_some(text)
+    }
+
+    fn english_of_keys(&self, keys: &[char]) -> Option<String> {
+        let word: String = keys.iter().collect();
+        (keys.len() >= LEAST_GLUED_ENGLISH && self.english_words.contains(&word.to_lowercase()))
+            .then_some(word)
     }
 
     /// Whether the keys after the kept word stay, as the user or a word list has them.
@@ -2859,7 +2960,7 @@ impl BambooEngine {
     fn word_without_stray_key(&self, kept: &KeptWord) -> Option<String> {
         let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
         // Several keys hold more of the word than a stray one: the typo fix reads them all.
-        if tail.iter().any(|&c| c != tail[0]) {
+        if !has_one_key(&tail) {
             return None;
         }
         let keys = self.preeditor.input_method().keys();

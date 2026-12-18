@@ -1989,13 +1989,13 @@ fn test_a_key_beside_a_tone_key_that_makes_the_whole_word_comes_before_splitting
         commit_tapping(&mut e, "huowang", ('a', b'q', 0.5)),
         "hướng "
     );
-    // One that names s as unlikely rules it out.
+    // One that names s as unlikely rules it out, and huơ ang hardly go together.
     assert_eq!(
         commit_tapping(&mut e, "huowang", ('a', b's', 0.0)),
-        "huơ ang "
+        "huơang "
     );
-    // Neither t nor y is a tone key, so the split stands without a touch.
-    assert_eq!(commit_dropping(&mut e, "ngojy").0, "ngọ y ");
+    // Neither t nor y is a tone key, so neither is read as one without a touch.
+    assert_eq!(commit_dropping(&mut e, "ngojy").0, "ngọ ");
     assert_eq!(commit_dropping(&mut e, "coongty").0, "công ty ");
 }
 
@@ -2014,9 +2014,9 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
     // w after t read as f would turn tầm into tằm, though tw alone is tư.
     assert_eq!(commit_dropping(&mut e, "taamtw").0, "tâm tư ");
     // o after toof adds a letter but takes the circumflex off: tòo.
-    assert_eq!(commit_dropping(&mut e, "toovong").0, "tô vong ");
+    assert_eq!(commit_dropping(&mut e, "toovong").0, "tôvong ");
     // o after ddof adds no letter: it marks the o as typing ddoo would.
-    assert_eq!(commit_dropping(&mut e, "ddovo").0, "đo vo ");
+    assert_eq!(commit_dropping(&mut e, "ddovo").0, "đovo ");
     assert_eq!(commit_dropping(&mut e, "ddanva").0, "đan va ");
     // o touched for i would turn tồ into tòo, taking off the circumflex typed before it.
     assert_eq!(
@@ -2024,13 +2024,17 @@ fn test_a_tone_key_read_for_a_key_beside_it_loses_no_keys() {
         "tồing "
     );
     // z touched for a would take the grave of mè off.
-    assert_eq!(commit_tapping(&mut e, "mefan", ('a', b'z', 0.5)), "mè an ");
+    assert_eq!(commit_tapping(&mut e, "mefan", ('a', b'z', 0.5)), "mèan ");
 }
 
 /// A Telex engine whose Đoán dấu fixes typos, as by default, with `guard` kept as typed.
 fn fixing_keeping_words(guard: &[&str]) -> BambooEngine {
     let mut e = engine_keeping_words("Telex", guard);
-    e.set_diacritics(shared_dictionary(), learning_on());
+    // The shipped table, which tells words that go together from one word with a slip.
+    let table = include_bytes!("../../../data/diacritics.timsen").to_vec();
+    let table = Arc::new(timsen::Table::from_bytes(table).unwrap());
+    let dictionary = timsen::Dictionary::new(table);
+    e.set_diacritics(Arc::new(Mutex::new(dictionary)), learning_on());
     e
 }
 
@@ -2050,7 +2054,7 @@ fn test_a_capital_right_after_a_small_letter_is_not_read_as_a_tone_key() {
 fn test_a_key_beside_a_tone_key_is_not_read_as_it_while_fixing_is_off() {
     let mut e = fixing_keeping_words(&["axit"]);
     e.set_fixing(None);
-    assert_eq!(commit_dropping(&mut e, "huowang").0, "huơ ang ");
+    assert_eq!(commit_dropping(&mut e, "huowang").0, "huơang ");
     // Before the store is attached, as set.
     let mut e = engine_keeping_words("Telex", &["axit"]);
     assert_eq!(commit_dropping(&mut e, "huowang").0, "hướng ");

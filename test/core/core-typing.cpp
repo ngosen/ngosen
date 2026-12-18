@@ -8913,7 +8913,7 @@ namespace {
                                                                                          {"khoongg ", "không "},
                                                                                          {"khoonggg ", "khônggg "},
                                                                                          {"nguwowfii ", "người "},
-                                                                                         {"thaaysy ", "thấy y "},
+                                                                                         {"thaaysy ", "thấy "},
                                                                                          {"khoongg <", "khôngg"},
                                                                                          {"dduowjcd  ", "được  "},
                                                                                          {"dduowjcd. ", "được. "},

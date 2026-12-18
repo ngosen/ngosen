@@ -43,6 +43,8 @@ struct Committed {
     /// What the commit put in the field, the Space after it included.
     text: String,
     keys: String,
+    /// How many of the last keys may have been dropped as stray.
+    stray_keys: usize,
     /// Typed as keys, not by a macro, a pick or a correction, and never reopened.
     typed: bool,
     /// Put back as typed after a move, so it keeps its keys.
@@ -124,6 +126,7 @@ impl BambooEngine {
         self.space_slip.last = (!text.is_empty()).then(|| Committed {
             text: text.to_string(),
             keys: keys.to_string(),
+            stray_keys: self.stray_keys,
             typed,
             // A word begun by a key put back takes no key from the next one either.
             kept: self.starts_with_key_put_back(),
@@ -600,7 +603,9 @@ impl BambooEngine {
                 && self
                     .word_of(before)
                     .is_some_and(|w| w == words[0].to_lowercase());
-            if slipped {
+            if let Some(before) = self.keys_without_stray(last) {
+                moves.push((Some(before), after));
+            } else if slipped {
                 moves.push((Some(before.to_string()), after));
             } else if tail_split {
                 moves.push((None, after));
@@ -613,6 +618,15 @@ impl BambooEngine {
         });
         let fit = fits.next()?;
         fits.next().is_none().then_some(fit)
+    }
+
+    /// The keys of the last word without the stray ones dropped after it, when the field shows it
+    /// so.
+    fn keys_without_stray(&self, last: &Committed) -> Option<String> {
+        let at = (last.keys.len().checked_sub(last.stray_keys)).filter(|_| last.stray_keys > 0)?;
+        let keys = last.keys.get(..at)?;
+        let shown = self.last_shown()?.trim_end().to_lowercase();
+        (self.word_of(keys)? == shown).then(|| keys.to_string())
     }
 
     /// Whether the word `keys` type, as typed, reads about as well after `before` as the one

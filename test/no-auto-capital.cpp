@@ -50,7 +50,7 @@ int main() {
     int                          failures  = 0;
     const fcitx::CapabilityFlags lowercase = fcitx::CapabilityFlag::Lowercase;
     const Case                   cases[]   = {
-        {"no hint", "dbus", {}, "Kg"},
+        {"no hint", "dbus", fcitx::CapabilityFlags{}, "Kg"},
         {"no automatic capitals", "dbus", fcitx::CapabilityFlag::NoAutoUpperCase, "kg"},
         {"lower case without spell checking", "dbus", lowercase | fcitx::CapabilityFlag::NoSpellCheck, "kg"},
         {"a Qt WebEngine text box", "dbus", lowercase, "Kg"},

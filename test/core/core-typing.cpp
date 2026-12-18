@@ -8886,7 +8886,7 @@ namespace {
         };
         const auto preedit = [&](const std::string& typed) { return ngosen::test::telexOutput(resources, std::vector<uint32_t>(typed.begin(), typed.end())); };
         for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
-                 {"dduowjcd ", "được "}, {"yeeuvn ", "yêu "}, {"dduowjcd< ", "được "}, {"axit ", "axit "}, {"photoshop ", "photoshop "}}) {
+                 {"dduowjcd ", "được "}, {"yeeuvn ", "yêuvn "}, {"dduowjcd< ", "được "}, {"axit ", "axit "}, {"photoshop ", "photoshop "}}) {
             const std::string text = sen(keys);
             check(text == want, "sen: " + keys + " gives " + want, text);
         }

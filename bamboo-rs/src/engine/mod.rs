@@ -2791,15 +2791,15 @@ impl BambooEngine {
         !tail.is_empty() && tail.iter().all(|&c| c == last)
     }
 
-    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
-    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
-    /// (`côngty`), else the word without them. A digit stays unless the input method uses it
-    /// (VNI): in Telex it is rarely typed by mistake.
     /// Whether typos are fixed here: as the Đoán dấu store says, or as set until one is attached.
     fn fixes_typos(&self) -> bool {
         (self.diacritics.as_ref()).map_or(self.fixing_typos, |d| d.fixes())
     }
 
+    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
+    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
+    /// (`côngty`), else the word without the one key after it (`đượcd`), pressed once or more. A
+    /// digit stays unless the input method uses it (VNI): in Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
         if !self.drop_kept_tail
             || self.taken_back.as_deref() == Some(shown)
@@ -2839,12 +2839,14 @@ impl BambooEngine {
         if let Some(word) = tail {
             return Some(format!("{} {word}", kept.shown));
         }
+        let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
+        // Several keys hold more of the word than a stray one: the typo fix reads them all.
+        if tail.iter().any(|&c| c != tail[0]) {
+            return None;
+        }
         let keys = self.preeditor.input_method().keys();
-        let tail_is_keys = self
-            .raw_text()
-            .chars()
-            .skip(kept.keys)
-            .all(|c| c.is_alphabetic() || in_key_list(keys, c.to_ascii_lowercase()));
+        let tail_is_keys =
+            (tail.iter()).all(|c| c.is_alphabetic() || in_key_list(keys, c.to_ascii_lowercase()));
         tail_is_keys.then(|| kept.shown.clone())
     }
 

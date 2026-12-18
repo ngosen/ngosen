@@ -2458,6 +2458,8 @@ impl BambooEngine {
         }
         let (old, new) = self.diacritics_mut()?.take_slip_choice(i)?;
         self.slip_offerable = false;
+        // Backspace would take back the fix the choice replaced.
+        self.fix_undoable = false;
         Some((self.encode_text(&old), self.encode_text(&new)))
     }
 

@@ -2791,6 +2791,7 @@ impl Diacritics {
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
         let mut unsure = None;
+        let mut stray_key_dropped = false;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
             _ if chat_fix.is_some() => {
                 let nearby = chat_fix.map(|slip| chat_word_nearby(slip.word));
@@ -2851,6 +2852,8 @@ impl Diacritics {
                     keep_bonus: ONLY_CHOICE_BONUS,
                     later_bonus: ONLY_CHOICE_BONUS,
                 };
+                // Popping the word would lose what its end offers for the word before.
+                let unpushed = without_stray_key.is_some().then(|| run.clone());
                 match &only {
                     Some(only) => run.push_nearby(word, &[sure(only)]),
                     None => run.push_nearby(word, &weighed(&words, self.run_margin, self.wide)),
@@ -2869,11 +2872,12 @@ impl Diacritics {
                 if self.choosing && run.last_fix() != run.len().checked_sub(1) {
                     unsure = Some((offered, run.len() - 1));
                 }
-                if let Some(meant) = &without_stray_key
+                if let Some((meant, unpushed)) = without_stray_key.as_ref().zip(unpushed)
                     && run.last_fix() != run.len().checked_sub(1)
                 {
-                    run.pop();
+                    *run = unpushed;
                     run.push_nearby(word, &[sure(meant)]);
+                    stray_key_dropped = run.last_fix() == run.len().checked_sub(1);
                 }
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
@@ -2917,8 +2921,10 @@ impl Diacritics {
             // Stamped with the forget count the run was built at: a forget since leaves them stale.
             self.choices_forgets = self.run_forgets;
             self.choices = self.choices_for(word, &words);
-            self.choices
-                .retain(|w| Some(w) != without_stray_key.as_ref());
+            if stray_key_dropped {
+                self.choices
+                    .retain(|w| Some(w) != without_stray_key.as_ref());
+            }
             self.choice_at = at;
         }
         if let Some(slip) = chat_slip.filter(|_| chat_fix.is_none()) {

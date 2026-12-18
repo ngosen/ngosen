@@ -102,7 +102,7 @@ namespace {
                 loop.pump(20);
                 continue;
             }
-            app->type(c == Escape ? ngosen::key::Escape : c == '\b' ? ngosen::key::BackSpace : static_cast<unsigned char>(c));
+            app->type(c == Escape ? ngosen::key::Escape : c == '\b' ? ngosen::key::BackSpace : c == '\r' ? ngosen::key::Return : static_cast<unsigned char>(c));
             loop.pump(20);
         }
         loop.pump(500);
@@ -166,6 +166,9 @@ namespace {
         AppQuirks writer;
         writer.capitalizesOnSpace = true;
         expect("a report that shows an autocorrection but not the Space yet", "ab \\alpha ", "Ab α ", {.quirks = writer});
+        // A single-line field keeps Enter out, so the word goes on; its report shows that.
+        const std::string afterEnter = typed("ab\r\\tieengs ", {.mode = Mode::Preedit});
+        check(afterEnter == "ab\\tiếng ", "Enter that the field keeps out (preedit)", afterEnter);
         expect("a report that shows an autocorrection but not the Space yet, inside a word", "ab\\alpha ", "Ab\\alpha ", {.quirks = writer});
         // The text before the cursor no longer ends with the command, though a word starts at the right place.
         expect("the cursor moved away from the command", std::string("a bcdefg \\alpha") + MovesCursor + " ", "a bcdefg  \\alpha", {.moveTo = 8});

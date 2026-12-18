@@ -258,6 +258,7 @@ namespace ngosen {
         bool                     symbolRunAfterBksp_    = false;
         bool                     symbolRunTracked_      = false;
         bool                     typedWordBreak_        = false; ///< the last key was Space or Enter, and nothing moved the cursor since
+        bool                     typedSpace_            = false; ///< that key was Space
         bool                     symbolRunAfterBreak_   = false;
         bool                     shouldCapitalize_      = false;
         bool                     isPrevPunctuation_     = false;

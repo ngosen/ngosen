@@ -1031,7 +1031,8 @@ namespace ngosen::test {
         hidesSpace_ = quirks_.capitalizesOnSpace && !text.empty() && text.back() == U' ';
         if (hidesSpace_ && !text_.empty() && text_[0] >= U'a' && text_[0] <= U'z') {
             text_[0] -= U'a' - U'A';
-            previousText_[0] = text_[0];
+            if (!previousText_.empty())
+                previousText_[0] = text_[0];
         }
         if (quirks_.leavesCaretOneBack) {
             caretBackDue_ = true;

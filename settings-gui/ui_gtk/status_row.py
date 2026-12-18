@@ -24,6 +24,7 @@ def older_fcitx_group(model, category):
     """A group holding the older-fcitx5 row, and the row."""
     row = status_row()
     show_status(row, page_status.older_fcitx_line(model, category))
-    group = Adw.PreferencesGroup()
+    # A group whose only row is hidden still draws an empty frame at the top of the page.
+    group = Adw.PreferencesGroup(visible=row.get_visible())
     group.add(row)
     return group, row

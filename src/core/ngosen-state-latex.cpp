@@ -5,12 +5,14 @@
  */
 // TypingState: LaTeX commands typed for their symbol (#1445), in apps where the user turned it on.
 // The keys of a command reach the app as typed, so Telex never changes them; Space after \alpha or
-// the closing $ of $\alpha$ replaces the command once the field shows it right before the cursor.
+// the closing $ of $\alpha$ replaces the command once the field shows it right before the cursor,
+// or, in a field that does not report its text, when \alpha came right after a typed Space.
 #include "ngosen-app-quirks.h"
 #include "ngosen-keysym.h"
 #include "ngosen-log.h"
 #include "ngosen-state.h"
 #include "ngosen-strings.h"
+#include "ngosen-utf8.h"
 
 #include <cctype>
 #include <string>
@@ -33,6 +35,11 @@ namespace ngosen {
             }
             return false;
         }
+
+        // Not a paste, whose text the field may report only after the next key.
+        bool keepsFieldEmpty(const ngosen::KeyPress& keyEvent, uint32_t sym) {
+            return key::selectsAll(keyEvent.sym(), keyEvent.states()) || (!keyEvent.hasModifier() && (sym == key::Delete || key::isBackspace(sym)));
+        }
     } // namespace
 
     void TypingState::setLatexOn(bool on) {
@@ -43,8 +50,11 @@ namespace ngosen {
     bool TypingState::handleLatexKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
-        const std::string text   = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
-        const bool        breaks = text == " " || currentSym == ngosen::key::Return || currentSym == ngosen::key::KP_Enter || currentSym == ngosen::key::Tab;
+        const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
+        // An empty field reports nothing after a key such as Delete, which leaves it empty.
+        const bool staysEmpty = (latexAfterBreak_ || !keySinceReport_) && keepsFieldEmpty(keyEvent, currentSym) && host_->field().surroundingText &&
+            host_->surrounding().isValid() && host_->surrounding().text().empty();
+        const bool breaks = text == " " || currentSym == ngosen::key::Return || currentSym == ngosen::key::KP_Enter || currentSym == ngosen::key::Tab || staysEmpty;
         // Vim's normal mode takes \ and $ as commands.
         if (!latexOn_ || rawWord_ || (mode() != ngosen::Mode::Sen && mode() != ngosen::Mode::Preedit) || (vimOn() && vimState_ != VimState::Insert)) {
             latexRun_.clear();
@@ -53,6 +63,8 @@ namespace ngosen {
         }
         if (latexRun_.empty() || latexRun_ == "$") {
             if (text == "\\" && (latexRun_ == "$" ? openWord().empty() : atLatexStart())) {
+                // After $ this is false: an editor may have closed the $, which only a report would show.
+                latexRunAfterTypedBreak_ = typedWordBreak_;
                 latexRun_ += text;
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
@@ -86,6 +98,11 @@ namespace ngosen {
             return false;
         const Field       field = host_->field();
         const Surrounding s     = host_->surrounding();
+        // Writer reports its autocorrection before the Space that set it off: same length, same cursor. An
+        // Enter may be kept out of a single-line field.
+        const bool beforeSpace = s.isValid() && s.cursor() == reportAtKey_.cursor() && ngosen::utf8::length(s.text()) == ngosen::utf8::length(reportAtKey_.text());
+        if (typedWordBreak_ && typedSpace_ && beforeSpace)
+            return true;
         if (!field.surroundingText || keySinceReport_ || !s.isValid() || s.cursor() != s.anchor())
             return latexAfterBreak_;
         const std::string before = textBeforeCursor(s);
@@ -106,15 +123,19 @@ namespace ngosen {
         }
     }
 
-    // As for symbol macros: only a field that reports its text can show that the command is still
-    // right before the cursor at a word start, after clicks, replayed keys and focus moves.
+    // As for symbol macros: a field that reports its text shows that the command is still right before
+    // the cursor at a word start, after clicks, replayed keys and focus moves. One that does not is
+    // trusted only when the command came right after a typed Space or Enter, as its keys then reached
+    // the app as typed.
     bool TypingState::replacesLatex(const std::string& run, bool closingDollar) {
         const Field field = host_->field();
-        if (!canSendBackspaces() || !field.surroundingText || field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
+        if (!canSendBackspaces() || field.password || stopsReplacing() || ngosen::takesDoubleHyphenLiterally(field))
             return false;
         // The legacy charsets have no math symbols.
         if (engine_->options().outputCharset != "Unicode")
             return false;
+        if (!field.surroundingText)
+            return latexRunAfterTypedBreak_;
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || s.cursor() != s.anchor())
             return false;

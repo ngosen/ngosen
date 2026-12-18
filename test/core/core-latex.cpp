@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // LaTeX commands typed for their symbol (#1445): \alpha then Space, or $\alpha$, in an app where the
-// user turned it on. The command's keys reach the app as typed; only a field that shows the command
-// right before the cursor gets it replaced.
+// user turned it on. The command's keys reach the app as typed; a field that shows the command right
+// before the cursor gets it replaced, and one that shows nothing only after a typed Space.
 #include "fake-app.h"
 #include "fake-engine.h"
 #include "fake-host.h"
@@ -43,7 +43,11 @@ namespace {
     constexpr char ClosesBrace  = '\x02'; // the editor adds a } after the cursor, as it does after {
     constexpr char ClosesDollar = '\x03'; // the editor adds a $ after the cursor
     constexpr char MovesCursor  = '\x04'; // the cursor moves to Setup::moveTo, reported but with no click
+    constexpr char AddonCommits = '\x05'; // another fcitx5 addon commits @, which no key shows
     constexpr char Escape       = '\x1b';
+    constexpr char Delete       = '\x7f';
+    constexpr char SelectAll    = '\x06';
+    constexpr char Paste        = '\x07';
 
     struct Setup {
         Mode                                      mode            = Mode::Sen;
@@ -86,8 +90,18 @@ namespace {
                 g_mouse_clicked.store(true);
                 continue;
             }
+            if (c == SelectAll || c == Paste) {
+                app->type(static_cast<uint32_t>(c == Paste ? 'v' : 'a') | ngosen::test::WithCtrl);
+                loop.pump(20);
+                continue;
+            }
             if (c == MovesCursor) {
                 app->moveCursor(setup.moveTo);
+                loop.pump(20);
+                continue;
+            }
+            if (c == AddonCommits) {
+                app->commitText("@");
                 loop.pump(20);
                 continue;
             }
@@ -96,7 +110,11 @@ namespace {
                 loop.pump(20);
                 continue;
             }
-            app->type(c == Escape ? ngosen::key::Escape : c == '\b' ? ngosen::key::BackSpace : static_cast<unsigned char>(c));
+            app->type(c == Escape     ? ngosen::key::Escape :
+                          c == '\b'   ? ngosen::key::BackSpace :
+                          c == '\r'   ? ngosen::key::Return :
+                          c == Delete ? ngosen::key::Delete :
+                                        static_cast<unsigned char>(c));
             loop.pump(20);
         }
         loop.pump(500);
@@ -127,6 +145,10 @@ namespace {
         expect("an accent with a precomposed form", "\\tilde{a} ", "ã ");
         expect("a command whose letters Telex would change", "\\vee ", "∨ ");
         expect("one command after another", "\\alpha \\beta ", "α β ");
+        // The field stays empty, so it reports nothing after the key.
+        expect("after Delete in an empty field", std::string(1, Delete) + "\\alpha ", "α ");
+        expect("after Ctrl+A and Delete in an empty field", std::string(1, SelectAll) + Delete + "\\alpha ", "α ");
+        expect("after Delete in a field that Delete has just emptied", std::string(1, MovesCursor) + Delete + Delete + "\\alpha ", "α ", {.before = "x"});
         AppQuirks nbsp;
         nbsp.reportsTrailingNbsp = true;
         expect("after a space reported as U+00A0", "x \\alpha ", "x α ", {.quirks = nbsp});
@@ -154,9 +176,22 @@ namespace {
         expect("Space inside dollars", "$\\alpha \\beta$", "$\\alpha \\beta$");
         // The fake app keeps typing its own $; nothing typed may be deleted.
         expect("an editor that closes dollars", std::string("$") + ClosesDollar + "\\alpha$", "$\\alpha$$");
+        // A paste the field has not reported yet.
+        expect("after Ctrl+V in a field that still reports nothing", std::string(1, Paste) + "\\tieengs ", "\\tiếng ");
         AppQuirks stale;
         stale.staleReport = true;
         expect("a report one key behind at the closing dollar", "$\\alpha$", "$\\alpha$", {.quirks = stale});
+        AppQuirks writer;
+        writer.capitalizesOnSpace = true;
+        // In Preedit the word and its Space reach the field together, so no report comes between them.
+        const std::string writerGot = typed("ab \\alpha ", {.quirks = writer});
+        check(writerGot == "Ab α ", "a report that shows an autocorrection but not the Space yet (sen)", writerGot);
+        expect("a reported cursor move right after Space", std::string("abcd ") + MovesCursor + "\\tieengs ", "ab\\tiếng cd ", {.moveTo = 2});
+        expect("a reported cursor move back before the Space", std::string("abcd ") + MovesCursor + "\\tieengs ", "abcd\\tiếng  ", {.moveTo = 4});
+        // A single-line field keeps Enter out, so the word goes on; its report shows that.
+        const std::string afterEnter = typed("ab\r\\tieengs ", {.mode = Mode::Preedit});
+        check(afterEnter == "ab\\tiếng ", "Enter that the field keeps out (preedit)", afterEnter);
+        expect("a report that shows an autocorrection but not the Space yet, inside a word", "ab\\alpha ", "Ab\\alpha ", {.quirks = writer});
         // The text before the cursor no longer ends with the command, though a word starts at the right place.
         expect("the cursor moved away from the command", std::string("a bcdefg \\alpha") + MovesCursor + " ", "a bcdefg  \\alpha", {.moveTo = 8});
         expect("a click inside the command", std::string("\\alp") + Click + "ha ", "\\alpha ");
@@ -166,11 +201,28 @@ namespace {
         expect("a legacy charset", "\\alpha ", "\\alpha ", {.resources = [](FakeResources& r) { r.mutableOptions().outputCharset = "TCVN3 (ABC)"; }});
     }
 
+    // VS Code and Obsidian report no text, so only the keys typed since a Space show what the field holds.
+    void testUnreportedField() {
+        const Setup unreported = {.surroundingText = false};
+        expect("after a typed Space in a field that does not report text", "x \\alpha ", "x α ", unreported);
+        expect("one command after another in a field that does not report text", "x \\alpha \\beta ", "x α β ", unreported);
+        expect("at the start of a field that does not report text", "\\alpha ", "\\alpha ", unreported);
+        expect("after Delete in a field that does not report text", std::string("x") + Delete + "\\alpha ", "x\\alpha ", unreported);
+        expect("after a click in a field that does not report text", std::string("x ") + Click + "\\alpha ", "x \\alpha ", unreported);
+        // The editor may have closed the $ itself, and nothing shows it.
+        expect("dollars in a field that does not report text", "x $\\alpha$", "x $\\alpha$", unreported);
+        expect("another addon's commit inside the command in a field that does not report text", std::string("x \\alp") + AddonCommits + "ha ", "x \\alp@ha ", unreported);
+        expect("Backspace inside the command in a field that does not report text", "x \\alphx\ba ", "x \\alpha ", unreported);
+        expect("a terminal that does not report text", "x \\alpha ", "x \\alpha ", {.surroundingText = false, .field = [](Field& f) { f.terminal = true; }});
+    }
+
     void testVimNormalMode() {
         // In normal mode the keys are Vim's commands; none of them may be replaced.
         for (const Mode mode : {Mode::Sen, Mode::Preedit}) {
-            const std::string got = typed(std::string(1, Escape) + "\\alpha ", {.mode = mode, .state = [](ngosen::TypingState& s) { s.setVimKeys(true); }});
-            check(got.find("α") == std::string::npos, std::string("Vim normal mode (") + modeName(mode) + ")", got);
+            for (const std::string keys : {"\\alpha ", " \\alpha "}) {
+                const std::string got = typed(std::string(1, Escape) + keys, {.mode = mode, .state = [](ngosen::TypingState& s) { s.setVimKeys(true); }});
+                check(got.find("α") == std::string::npos, std::string("Vim normal mode, ") + keys + "(" + modeName(mode) + ")", got);
+            }
         }
     }
 
@@ -179,6 +231,7 @@ namespace {
 int main() {
     testReplaced();
     testTypedAsIs();
+    testUnreportedField();
     testVimNormalMode();
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";

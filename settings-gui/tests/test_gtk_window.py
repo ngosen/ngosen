@@ -127,6 +127,23 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(self.dbus.values["ModernStyle"], str(row.get_active()))
         self.assertIsNotNone(self.window.toast)
 
+    def test_words_and_searches_ask_for_no_automatic_capitals(self):
+        w = self.window
+        for page, entry in (
+            (w.macros, "key_row"),
+            (w.macros, "value_row"),
+            (w.macros, "search"),
+            (w.dictionary, "word_row"),
+            (w.dictionary, "search"),
+            (w.keymap, "key_row"),
+            (w.keymap, "search"),
+            (w, "search_entry"),
+        ):
+            with self.subTest(page=type(page).__name__, entry=entry):
+                hints = getattr(page, entry).get_delegate().get_input_hints()
+                self.assertTrue(hints & Gtk.InputHints.LOWERCASE)
+                self.assertTrue(hints & Gtk.InputHints.NO_SPELLCHECK)
+
     def test_a_combo_saves_the_value_not_the_label(self):
         row = self.window.typing.rows["InputMethod"]
         row.set_selected(row.values.index("VNI"))
@@ -1512,6 +1529,15 @@ class GtkStatusLinesTest(unittest.TestCase):
         w = self.window(OlderFcitx(missing=("CycleModeKey",)))
         self.assertTrue(w.modes.older_note.get_visible())
         self.assertFalse(w.convert.older_note.get_visible())
+
+    def test_no_empty_frame_tops_a_page_when_fcitx5_is_current(self):
+        def group(page):
+            return page.older_note.get_ancestor(Adw.PreferencesGroup)
+
+        w = self.window(FakeDBusHandler())
+        for page in (w.typing, w.shortcuts, w.emoji):
+            self.assertFalse(group(page).get_visible())
+        self.assertTrue(group(self.window(OlderFcitx()).convert).get_visible())
 
     def test_the_retone_note_follows_the_charset(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})

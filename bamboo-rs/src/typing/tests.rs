@@ -644,6 +644,7 @@ mod peek {
     }
 }
 
+mod chat_slip;
 mod choices;
 mod corrections;
 mod expand;

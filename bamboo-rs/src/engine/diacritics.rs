@@ -15,7 +15,7 @@ use timsen::{
 };
 
 use super::learned_lists::{CORRECTED_AFTER, LearnedLists, Part, could_be_corrected};
-use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, WordNear};
+use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, ChatSlip, WordNear, chat_word_slipped};
 use super::offered;
 use super::recency::Recency;
 use crate::dry::is_dry;
@@ -215,6 +215,18 @@ const CHOICE_GAP: f64 = FIX_MARGIN;
 
 /// How far keeping a slip may score above the best word it may be, for that word to be offered.
 const CHOICE_FLOOR: f64 = FIX_MARGIN;
+
+/// How far a chat word may score below the word typed and still be what was meant, as the first or
+/// second word of a run: a short answer (`ừ ok`), which the table has seldom seen.
+const CHAT_SLIP_START_MARGIN: f64 = -1.5;
+
+/// [`CHAT_SLIP_START_MARGIN`] further on, where a word before that the table never saw with
+/// either (`cá lăng om`) must not be enough.
+const CHAT_SLIP_MARGIN: f64 = -0.5;
+
+/// How far behind the word typed the next word must leave a chat word for its fix to be undone.
+/// `om sòm` and `om chặt` are past it, while `ok a`, common in chats and rare in the table, is not.
+const CHAT_SLIP_UNDO_MARGIN: f64 = -7.0;
 
 /// The words a suggestion strip has room for.
 const MAX_CHOICES: usize = 3;
@@ -810,6 +822,8 @@ pub struct Diacritics {
     slip_offer_margin: Option<f64>,
     /// The words a near touch would have typed in place of the word being committed.
     slip_near: Vec<WordNear>,
+    /// The chat word the keys of the next word may have slipped from.
+    chat_slip: Option<ChatSlip>,
     /// Words keys swapped from the next word's would have typed, when those keys spell no
     /// Vietnamese word: the table may still know them.
     unspelled_near: Vec<WordNear>,
@@ -1202,6 +1216,7 @@ impl Diacritics {
             slip_margin: None,
             slip_offer_margin: None,
             slip_near: Vec::new(),
+            chat_slip: None,
             unspelled_near: Vec::new(),
             unreached_near: Vec::new(),
             choosing: false,
@@ -1296,6 +1311,11 @@ impl Diacritics {
     /// The words a near touch would have typed in place of the next word committed.
     pub(crate) fn set_slip_near(&mut self, words: Vec<WordNear>) {
         self.slip_near = words;
+    }
+
+    /// The chat word the keys of the next word committed may have slipped from.
+    pub(crate) fn set_chat_slip(&mut self, slip: Option<ChatSlip>) {
+        self.chat_slip = slip;
     }
 
     /// The words keys swapped from the next word's would have typed, when those spell no word.
@@ -1998,6 +2018,46 @@ impl Diacritics {
     }
 }
 
+/// `word` with the capitals of `typed`.
+fn in_case_of(typed: &str, word: &str) -> String {
+    match super::determine_macro_case(typed) {
+        super::MacroCase::Capitalized => super::capitalize_first(word),
+        super::MacroCase::AllCapital => word.to_uppercase(),
+        _ => word.to_string(),
+    }
+}
+
+fn chat_word_nearby(word: &str) -> Nearby<'_> {
+    Nearby {
+        word,
+        cost: 0.0,
+        keep_bonus: 0.0,
+        later_bonus: 0.0,
+    }
+}
+
+/// How far the chat word `meant` scores above `typed` after the words `before`, and before `next`
+/// when that is typed already.
+fn chat_word_margin(
+    dictionary: &Mutex<Dictionary>,
+    before: &[&String],
+    typed: &str,
+    meant: &str,
+    next: Option<&str>,
+) -> Option<f64> {
+    let mut typing = lock(dictionary).typing();
+    for word in &before[before.len().saturating_sub(2)..] {
+        typing.push(word);
+    }
+    typing.push(typed);
+    let at = typing.len() - 1;
+    if let Some(next) = next {
+        typing.push(next);
+    }
+    let fix = typing.fix_marks(at, false, &[chat_word_nearby(meant)])?;
+    Some(fix.margin)
+}
+
 /// What weighing the words a slip may be reads from the engine, apart from the run, so that a
 /// word may be weighed while the run takes it.
 struct Choosing<'a> {
@@ -2050,11 +2110,7 @@ impl Choosing<'_> {
                         || timsen::with_style(&spelled, self.style),
                         |w| w.word.clone(),
                     );
-                match super::determine_macro_case(typed) {
-                    super::MacroCase::Capitalized => super::capitalize_first(&word),
-                    super::MacroCase::AllCapital => word.to_uppercase(),
-                    _ => word,
-                }
+                in_case_of(typed, &word)
             })
             .collect()
     }
@@ -2696,10 +2752,30 @@ impl Diacritics {
         let unspelled_margin = (self.fix_margin)
             .filter(|_| keys.is_some() && near.is_some() && !unspelled.is_empty())
             .filter(|_| !slipped && !mark_key_apart && !run.learned_only(word));
+        let chat_slip = (self.chat_slip.take())
+            .filter(|_| keys.is_some() && near.is_some() && on_keys.is_none())
+            .filter(|_| !(as_typed || leave || kept || self.changes_nothing))
+            // Capitals past the first letter make a name or an abbreviation.
+            .filter(|_| self.fix_margin.is_some() && !word.chars().skip(1).any(char::is_uppercase));
+        let chat_fits = chat_slip.is_some_and(|slip| {
+            let before: Vec<&String> = run.context().iter().chain(run.shown()).collect();
+            let least = match before.len() {
+                0 | 1 => CHAT_SLIP_START_MARGIN,
+                _ => CHAT_SLIP_MARGIN,
+            };
+            chat_word_margin(&self.dictionary, &before, word, slip.word, None)
+                .is_some_and(|margin| margin >= least)
+        });
+        let chat_fix =
+            chat_slip.filter(|slip| slip.touched && chat_fits && self.slip_margin.is_some());
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
         let mut unsure = None;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
+            _ if chat_fix.is_some() => {
+                let nearby = chat_fix.map(|slip| chat_word_nearby(slip.word));
+                run.push_misspelled(word, raw, nearby.as_slice(), f64::NEG_INFINITY);
+            }
             // The words after a word left as typed read it as typed; it still counts as typed plain.
             _ if as_typed || leave || meant_plain || kept || self.changes_nothing => {
                 run.push_as_typed(word)
@@ -2812,11 +2888,22 @@ impl Diacritics {
             _ => run.push(word),
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
+        let last = run.len() - 1;
         if let Some((words, at)) = unsure {
             // Stamped with the forget count the run was built at: a forget since leaves them stale.
             self.choices_forgets = self.run_forgets;
             self.choices = self.choices_for(word, &words);
             self.choice_at = at;
+        }
+        if let Some(slip) = chat_slip.filter(|_| chat_fix.is_none()) {
+            if self.choosing && (chat_fits || slip.touched) {
+                self.choices_forgets = self.run_forgets;
+                self.choices = vec![in_case_of(word, slip.word)];
+                self.choice_at = last;
+            }
+            if slip.touched {
+                self.slip_close.push(self.typed.len());
+            }
         }
         let now = (self.learning.epoch(), self.learning.forgets());
         if self.word_since.is_some_and(|since| since != now) {
@@ -2846,6 +2933,38 @@ impl Diacritics {
         self.typed.push(word.to_string());
         self.words += 1;
         self.counted_last = None;
+        if let Some(at) = before {
+            self.undo_chat_fix(at, word);
+        }
+    }
+
+    /// Puts word `at` of the run back as typed when it was fixed to a chat word and the word typed
+    /// after it, `next`, goes with it as typed (`om sòm`). A word the user chose stays.
+    fn undo_chat_fix(&mut self, at: usize, next: &str) {
+        let Some(run) = self.run.as_mut().filter(|_| !self.changes_nothing) else {
+            return;
+        };
+        let typed = self.typed[at].clone();
+        let shown = run.shown()[at].clone();
+        let Some(meant) = chat_word_slipped(&typed).filter(|m| *m == shown.to_lowercase()) else {
+            return;
+        };
+        let before: Vec<&String> = (run.context().iter()).chain(&run.shown()[..at]).collect();
+        let margin = chat_word_margin(&self.dictionary, &before, &typed, meant, Some(next));
+        if margin.is_none_or(|margin| margin >= CHAT_SLIP_UNDO_MARGIN)
+            || run.keep(at, &typed).is_none()
+        {
+            return;
+        }
+        // Queued here, as a field where only the last word changes gets no other change to it.
+        let change = Change {
+            first: at,
+            old: vec![shown],
+            new: vec![typed],
+        };
+        if run.apply(&change) {
+            self.queue(change, self.words - 1);
+        }
     }
 
     /// Whether `word`, typed without marks, is a word as it is and the run already has one typed

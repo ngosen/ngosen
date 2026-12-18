@@ -63,6 +63,24 @@ const MIN_TOUCH_ODDS: f64 = 0.02;
 /// one or two more broken words in 200,000; 0.65 rescued about seven per broken word.
 const SLIP_TOUCH_ODDS: f64 = 0.8;
 
+/// Words that one key beside the one meant types in place of a chat word no Vietnamese list holds,
+/// each with that chat word.
+const CHAT_SLIPS: &[(&str, &str)] = &[("om", "ok")];
+
+/// The chat word that `word` is typed for when one key slips.
+pub(crate) fn chat_word_slipped(word: &str) -> Option<&'static str> {
+    let word = word.to_lowercase();
+    (CHAT_SLIPS.iter()).find_map(|&(typed, meant)| (typed == word).then_some(meant))
+}
+
+/// A chat word the keys of a word may have slipped from.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ChatSlip {
+    pub word: &'static str,
+    /// Whether the touch was near enough the key meant to fix the word unasked.
+    pub touched: bool,
+}
+
 /// How far the word a slip gives must beat keeping the keys typed on a command line, in timsen's
 /// units: the cautious fixing margin.
 const SHELL_FIX_MARGIN: f64 = 4.0;
@@ -837,6 +855,24 @@ impl BambooEngine {
             .filter(|(_, slip)| slip.touched && slip.cost <= EASY - SLIP_TOUCH_ODDS.ln())
             .collect();
         self.words_of(near)
+    }
+
+    /// The chat word `keys` may have slipped from. `None` for a key no touch was given for, and for
+    /// one whose touch rules the chat word's key out.
+    pub(crate) fn chat_slip(&self, keys: &str) -> Option<ChatSlip> {
+        let keys = keys.to_ascii_lowercase();
+        let word = chat_word_slipped(&keys)?;
+        if self.taps.len() != keys.len() {
+            return None;
+        }
+        let at = swapped_at(keys.as_bytes(), word.as_bytes())?;
+        let near = self.taps[at].as_ref()?;
+        let odds =
+            (near.iter()).find_map(|&(key, odds)| (key == word.as_bytes()[at]).then_some(odds));
+        (odds != Some(0.0)).then_some(ChatSlip {
+            word,
+            touched: odds.is_some_and(|odds| odds >= SLIP_TOUCH_ODDS),
+        })
     }
 
     /// `keys` typed with the key at `swapped` changed, unless that key changes a letter or tone

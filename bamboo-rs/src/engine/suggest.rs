@@ -110,6 +110,7 @@ impl BambooEngine {
         self.earlier_fix_undoable = false;
         self.slip_offerable = false;
         self.revertable = false;
+        self.choice_counted = None;
         self.forget_slip_undo();
         self.preeditor.reset();
         self.commits_macro = true;

@@ -2377,6 +2377,7 @@ impl BambooEngine {
         diacritics.set_spelling(Arc::clone(&self.dictionary));
         diacritics.set_english(Arc::clone(&self.english_words));
         self.diacritics = Some(Arc::new(diacritics));
+        self.choice_counted = None;
     }
 
     pub fn set_english_words(&mut self, words: Arc<WordList>) {
@@ -2510,12 +2511,16 @@ impl BambooEngine {
         let Some(d) = self.diacritics.as_ref() else {
             return;
         };
-        if !self.corrects || !d.learns_since(since) || !self.may_be_corrected(typed) {
+        if !self.corrects || !d.learns_since(since) {
             return;
         }
         let before = d.typed_over_state(typed);
-        // Only words near the keys typed are offered.
-        d.typed_over(typed, word, true);
+        if self.may_be_corrected(typed) {
+            // Only words near the keys typed are offered.
+            d.typed_over(typed, word, true);
+        } else {
+            d.not_typed_over(typed);
+        }
         self.choice_counted = Some(CountedOver {
             word: typed.to_string(),
             epoch: d.learning_epoch(),

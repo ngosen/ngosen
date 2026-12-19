@@ -366,3 +366,50 @@ fn a_choice_for_a_word_in_capitals_is_not_learned() {
     choose(&mut t, "NUWAZ ", "NỮA");
     assert!(store.corrections().is_empty());
 }
+
+#[test]
+fn a_choice_for_a_word_in_capitals_starts_the_count_again() {
+    let dir = TempDir::new("choices-capitals-between");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "NUWAZ ", "HỨA");
+    choose(&mut t, "nuwaz ", "nữa");
+    assert!(store.corrections().is_empty());
+}
+
+#[test]
+fn a_suggestion_the_field_could_not_show_takes_back_no_choice() {
+    let dir = TempDir::new("choices-then-pick");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    t.set_suggesting(true);
+    t.set_guessing(Guessing {
+        next_words_always: true,
+        ..marking()
+    });
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "nuwaz ", "nữa");
+    assert!(!t.suggestions().is_empty());
+    assert!(t.pick(0));
+    t.edit_dropped();
+    assert_eq!(store.corrections().len(), 1);
+}
+
+#[test]
+fn a_choice_dropped_after_the_store_changed_takes_nothing_from_the_new_one() {
+    let dirs = [
+        TempDir::new("choices-store-a"),
+        TempDir::new("choices-store-b"),
+    ];
+    let [a, b] = dirs.each_ref().map(learning);
+    let mut t = learning_choices(&b);
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "nuwaz ", "nữa");
+    let mut t = learning_choices(&a);
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "nuwaz ", "nữa");
+    t.set_store(Some(&b));
+    t.edit_dropped();
+    assert_eq!(b.corrections().len(), 1);
+}

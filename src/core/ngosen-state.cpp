@@ -283,7 +283,8 @@ namespace ngosen {
             return;
         if (putBackPreeditKey(keyEvent, currentSym))
             return;
-        if (startsWordAfterTone(currentSym, keyEvent.states())) {
+        const bool splits = startsWordAfterTone(currentSym, keyEvent.states());
+        if (splits) {
             SpacePress space;
             handlePreeditMode(space, ngosen::key::space);
             // The letter goes after the Space, so Backspace no longer takes the word back.
@@ -292,7 +293,6 @@ namespace ngosen {
             changedEarlierWords_ = false;
             // A symbol macro can only start at the letter.
             symbolRunShown_.clear();
-            splitAfterToneAtUs_ = ngosen::monotonicUs();
         }
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
         const bool               startsWord = !shownBefore || *shownBefore.get() == 0;
@@ -303,8 +303,10 @@ namespace ngosen {
              reopenWordInPreedit(keyEvent)))
             return;
         // Backspace reopening a word compares against this, so only a key that went on is a word's start.
-        if (startsWord)
-            wordStartReport_ = beforeKey;
+        if (startsWord) {
+            wordStartReport_    = beforeKey;
+            splitAfterToneAtUs_ = splits ? ngosen::monotonicUs() : 0;
+        }
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone) {
             ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
             const std::string        shown   = preedit ? preedit.get() : "";
@@ -2111,10 +2113,6 @@ namespace ngosen {
     }
 
     void TypingState::appReset() {
-        const bool keepInField = keepsWordOnAppReset();
-        fieldAtKeptReset_.reset();
-        if (keepInField)
-            fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());
         // Firefox resets right after each commit, the lock key's swap included, and over fcitx5-gtk it
         // hides its text just then. A later reset may be a click the report does not show yet.
         constexpr uint64_t        OwnEditResetUs = 50000;
@@ -2136,10 +2134,11 @@ namespace ngosen {
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
         // been committed by the app itself, and a pick has its own way back, so neither is kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
-        // The reset answering the commit of the word before comes after the letter that ended it.
-        const bool splitByTone = ngosen::monotonicUs() - std::exchange(splitAfterToneAtUs_, 0) < SpaceFixResetUs && mode() == ngosen::Mode::Preedit && openKeys &&
-            *openKeys.get() != 0 && !g_mouse_clicked.load(std::memory_order_acquire);
-        const bool keep    = keepInField || splitByTone;
+        keptAfterToneSplit_ = ngosen::monotonicUs() - std::exchange(splitAfterToneAtUs_, 0) < SpaceFixResetUs && openKeys && *openKeys.get() != 0 && keepsLetterAfterTone();
+        const bool keep     = keepsWordOnAppReset() || keptAfterToneSplit_;
+        fieldAtKeptReset_.reset();
+        if (keep)
+            fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());
         const bool keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
         resetField(false, true, keep, keepRun);
         holdEmojiPreview_ = false;
@@ -2180,6 +2179,11 @@ namespace ngosen {
         const Surrounding s = host_->surrounding();
         if (!s.isValid() || (s.text() == fieldAtKeptReset_->first && s.cursor() == fieldAtKeptReset_->second))
             return;
+        // The report of the word before and its Space, with the cursor still where the letter goes.
+        if (keptAfterToneSplit_ && endsBeforeCursor(s, " ", false)) {
+            fieldAtKeptReset_ = std::make_pair(s.text(), s.cursor());
+            return;
+        }
         fieldAtKeptReset_.reset();
         if (!bambooEngine_)
             return;
@@ -2189,6 +2193,16 @@ namespace ngosen {
         hasHistory_ = false;
         host_->showPreedit("", false);
         host_->refreshPreedit();
+    }
+
+    // Firefox resets after each commit, so the reset for the word its tone ended comes once the next
+    // letter is open. An app that committed the letter itself shows it in the field.
+    bool TypingState::keepsLetterAfterTone() const {
+        if (mode() != ngosen::Mode::Preedit || g_mouse_clicked.load(std::memory_order_acquire))
+            return false;
+        const ngosen::UniqueCPtr<char> word(EnginePullPreedit(bambooEngine_.handle()));
+        const Surrounding              s = host_->surrounding();
+        return word && !(s.isValid() && endsBeforeCursor(s, word.get(), false));
     }
 
     // Qt over the Wayland text-input protocol drops the preedit on a reset, so the word is lost unless

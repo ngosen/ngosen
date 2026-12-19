@@ -758,6 +758,8 @@ namespace ngosen {
         // Text and cursor when a reset kept the open word, until the app changes either or the next key.
         std::optional<std::pair<std::string, unsigned int>> fieldAtKeptReset_;
         void                                                checkFieldAfterKeptReset();
+        bool                                                keptAfterToneSplit_ = false; ///< That word is the letter after a tone ended the word before
+        bool                                                keepsLetterAfterTone() const;
 
         // Last key press seen, to spot one the app sends twice.
         uint32_t lastPressCode_      = 0;

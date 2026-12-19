@@ -1402,6 +1402,68 @@ namespace {
         return typedShortTelex(mode, keys, [on](FakeResources& r) { r.mutableOptions().shortTelexFinals = on; });
     }
 
+    // Types keys in Preedit over an app that answers each commit with a reset after the key, having
+    // committed the open letter itself first if set, and reports its text only after the reset.
+    std::string typedAcrossReset(const std::string& frontend, const std::string& keys, size_t resetAfter, bool appCommits, bool clicksStart, const std::string& rest,
+                                 bool reports = true) {
+        realMode = ngosen::Mode::Preedit;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().shortTelexToneEnds = true;
+        auto                owned                     = std::make_unique<FakeHost>(loop, makeField(frontend, reports));
+        FakeHost*           host                      = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        state.activate(ngosen::Mode::Preedit, false);
+        std::string text;
+        size_t      cursor = 0;
+        const auto  insert = [&](const std::string& added) {
+            text.insert(cursor, added);
+            cursor += added.size();
+        };
+        const auto report = [&] {
+            if (!reports)
+                return;
+            host->setSurrounding(text, static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, cursor))));
+            state.surroundingUpdated();
+        };
+        host->setCommitWatcher([&](const std::string& added) {
+            state.noteCommit(added);
+            insert(added);
+        });
+        report();
+        const auto type = [&](const std::string& typed, size_t from) {
+            for (size_t i = from; i < typed.size(); ++i) {
+                if (!press(state, static_cast<uint32_t>(typed[i])))
+                    insert(std::string(1, typed[i]));
+                if (from == 0 && i + 1 == resetAfter) {
+                    if (appCommits)
+                        insert(host->preedit());
+                    state.appReset();
+                    if (clicksStart)
+                        cursor = 0;
+                }
+                report();
+                loop.pump(30);
+            }
+        };
+        type(keys, 0);
+        type(" " + rest, 1);
+        loop.pump(300);
+        return text;
+    }
+
+    void testShortTelexToneEndsAcrossReset() {
+        for (const std::string frontend : {"dbus", "wayland"}) {
+            const auto is = [&](const std::string& what, const std::string& got, const std::string& want) { check(got == want, "Preedit over " + frontend + ", " + what, got); };
+            is("the letter after the tone outlives a reset before the report", typedAcrossReset(frontend, "cosn", 4, false, false, "haf "), "có nhà ");
+            is("a letter the app committed is not typed twice", typedAcrossReset(frontend, "cosn", 4, true, false, " "), "có n ");
+            is("a letter the app committed at a click stays there", typedAcrossReset(frontend, "cosn", 4, true, true, "k "), "k có n");
+            for (const bool reports : {true, false})
+                is("a word begun after a comma is not kept", typedAcrossReset(frontend, "cosn,m", 6, true, false, " ", reports), "có n,m ");
+        }
+    }
+
     void testShortTelexToneEnds() {
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
@@ -9718,6 +9780,7 @@ int main() {
     testTeencodePerApp();
     testShortTelexFinals();
     testShortTelexToneEnds();
+    testShortTelexToneEndsAcrossReset();
     testAutoRestoreChecksTheDictionary();
     testBackspaceInStretchedWordSen();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));

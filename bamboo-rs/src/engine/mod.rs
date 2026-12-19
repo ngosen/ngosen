@@ -2238,6 +2238,7 @@ impl BambooEngine {
                         .retoned_word()
                         .or_else(|| self.auto_marked_word())
                         .or_else(|| self.late_tone_word())
+                        .or_else(|| self.end_short_word_by_rule())
                         .or_else(|| self.finished_name())
                         .unwrap_or_else(|| self.text_of_finished_word()),
                     _ => self.text_of_finished_word(),

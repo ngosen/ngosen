@@ -72,13 +72,16 @@ impl BambooEngine {
         if composed.get_processed_str(OutputOptions::FULL_TEXT) != text {
             return None;
         }
+        // A vowel doubled over the final, as in `logo` and `siege`, or a second tone, as in
+        // `xargs`, is more likely English.
+        let tones = self.preeditor.input_method().tone_keys();
+        let english_like = (keys[at + 1..].iter()).any(|key| {
+            let key = key.to_ascii_lowercase();
+            "aeo".contains(key) || toned_before && tones.contains(&key)
+        });
         let lower = raw.to_lowercase();
-        let kept = self.keep_guard.contains(&lower);
-        // A vowel doubled over the final, as in `logo` and `siege`, is more likely English.
-        let doubles_vowel =
-            (keys[at + 1..].iter()).any(|key| "aeo".contains(key.to_ascii_lowercase()));
-        // So is a listed name with a tone before the final, as `xargs`; `lah` is lanh.
-        if doubles_vowel && (kept || self.english_words.contains(&lower)) || kept && toned_before {
+        if english_like && (self.english_words.contains(&lower) || self.keep_guard.contains(&lower))
+        {
             return None;
         }
         let whole = self.is_known_word(&composed);

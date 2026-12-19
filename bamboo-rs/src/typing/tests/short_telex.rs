@@ -31,6 +31,8 @@ fn one_key_types_a_final_of_two() {
         ("thuogwf", "thường"),
         ("saks", "sách"),
         ("thisk", "thích"),
+        ("rask", "rách"),
+        ("kish", "kính"),
         ("dduwowgf", "đường"),
         ("dagwd", "đăng"),
         ("hoatj", "hoạt"),
@@ -48,7 +50,7 @@ fn keys_that_make_no_word_with_a_short_final_stay_as_before() {
     let mut on = short(&lists());
     let mut off = telex();
     for keys in [
-        "ddawks", "ak", "ok", "oh", "sak", "quh", "google", "logo", "siege", "xargs", "XORG",
+        "ddawks", "ak", "ok", "oh", "sak", "quh", "google", "logo", "siege", "xargs", "borgs",
         "agas", "facebook", "sign", "blog", "nghir", "thanh", "ghe",
     ] {
         let text = typed(&mut on, &format!("{keys} "));
@@ -117,6 +119,7 @@ fn a_mark_left_out_is_added_as_to_the_word_in_full() {
         assert_eq!(typed(&mut t, keys), typed(&mut telex(), full), "{keys}");
     }
     assert_eq!(typed(&mut t, "tiegs "), "tiếng ");
+    assert_eq!(typed(&mut t, "tiegs⏎"), "tiếng");
     assert_eq!(typed(&mut t, "tiegs1 "), "tiegs1 ");
 }
 

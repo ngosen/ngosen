@@ -10,6 +10,7 @@ use std::sync::LazyLock;
 use timsen::{Completer, Table};
 
 use crate::syllable::is_syllable;
+use crate::text::without_tone_position;
 
 pub(crate) const LISTED: &str = include_str!("../../../data/dictionaries/vietnamese.cm.dict");
 /// Right words the list lacks.
@@ -47,7 +48,14 @@ const RARE_FLOOR: f64 = 1000.0;
 
 static WORDS: LazyLock<HashSet<&str>> =
     LazyLock::new(|| LISTED.lines().chain(KEEP.lines()).collect());
+static BUILT_IN: LazyLock<HashSet<String>> =
+    LazyLock::new(|| LISTED.lines().map(without_tone_position).collect());
 static JUNK_WORDS: LazyLock<HashSet<&str>> = LazyLock::new(|| JUNK.lines().collect());
+
+/// Whether the dictionary has `word`, lowercase, before any edit of the user's.
+pub(super) fn is_built_in(word: &str) -> bool {
+    BUILT_IN.contains(&without_tone_position(word))
+}
 
 /// `word` in the new tone placement and in the old one: either may be the listed spelling.
 fn is_listed(new: &str, old: &str) -> bool {

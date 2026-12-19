@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use bamboo_core::{Engine, Mode, OutputOptions};
 use timsen::{Nearby, Table};
 
-use super::BambooEngine;
+use super::{BambooEngine, offered};
 use crate::spelling::VietnameseSpelling;
 use crate::text::{has_any_vietnamese_vowel, without_diacritics};
 
@@ -1087,11 +1087,16 @@ impl BambooEngine {
     }
 
     /// Whether `keys` start no Vietnamese syllable and neither they nor the word they show are an
-    /// English or kept word, so are seldom meant as typed: the table may still know such a typo
-    /// (`cso`, có with its tone key typed early, or `frong`).
+    /// English or kept word, nor one the user added to the dictionary, so are seldom meant as
+    /// typed: the table may still know such a typo (`cso`, có with its tone key typed early, or
+    /// `frong`).
     pub(crate) fn starts_no_word(&self, keys: &str) -> bool {
         let keys = &keys.to_ascii_lowercase();
-        let listed = |w: &str| self.english_words.contains(w) || self.keep_guard.contains(w);
+        let listed = |w: &str| {
+            self.english_words.contains(w)
+                || self.keep_guard.contains(w)
+                || self.dictionary.contains(w) && !offered::is_built_in(w)
+        };
         if listed(keys) || (self.typing_alone().word_typed(keys)).is_some_and(|w| listed(&w)) {
             return false;
         }

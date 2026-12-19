@@ -740,3 +740,26 @@ fn slips_spelling_a_technical_word_still_fix() {
         assert_eq!(chat_typed(&store, Fixing::Strong, true, "", keys), want);
     }
 }
+
+/// Words the user adds to the spelling list are meant, though their keys start no syllable.
+#[test]
+fn words_added_to_the_dictionary_are_not_fixed() {
+    let dir = TempDir::new("added-words");
+    let store = open(&dir.learned());
+    let lists = Lists::new(super::ENGLISH, super::KEEP);
+    let typed = |lists: &Lists, keys: &str| {
+        let mut t = Typing::new(&Settings::default(), lists);
+        t.set_guessing(at(Fixing::Strong));
+        t.set_store(Some(&store));
+        t.set_wide_fixing(true);
+        field(&mut t, keys)
+    };
+    let added = lists.with_dictionary_edits("frong\nfhay", "");
+    for keys in ["frong ", "Frong ", "fhay ", "mowr frong "] {
+        let want = keys.replace("mowr", "mở");
+        assert_eq!(typed(&added, keys), want);
+    }
+    assert_eq!(typed(&lists, "frong "), "trong ");
+    // Listed from the start, so still read as a slip of cổ.
+    assert_eq!(typed(&added, "ddoof croo "), "đồ cổ ");
+}

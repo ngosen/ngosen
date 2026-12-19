@@ -132,7 +132,7 @@ namespace ngosen {
             // The field loses the last key typed, where the engine would take a whole letter.
             std::string keys = keysInEngine();
             if (keys.empty())
-                keys = fieldStillEndsWith(endedWord) ? endedWord : "";
+                keys = fieldShowsEnded(endedWord) ? endedWord : "";
             else
                 ngosen::utf8::eraseLastCodepoint(keys);
             EngineTypeKeysAgain(bambooEngine_.handle(), keys.c_str());
@@ -181,14 +181,12 @@ namespace ngosen {
         }
     }
 
-    // The key that ended the word may not be in the report yet. A field that reports nothing is trusted.
-    bool TypingState::fieldStillEndsWith(const std::string& word) const {
+    // Backspace takes the key that ended the word only if the field took it. A field that reports nothing is trusted.
+    bool TypingState::fieldShowsEnded(const std::string& word) const {
         const Surrounding field = host_->surrounding();
         if (!field.isValid())
             return true;
         std::string before = textBeforeCursor(field);
-        if (isEndsWith(before, word))
-            return true;
         ngosen::utf8::eraseLastCodepoint(before);
         return isEndsWith(before, word);
     }

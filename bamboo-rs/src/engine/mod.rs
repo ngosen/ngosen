@@ -1967,9 +1967,11 @@ impl BambooEngine {
 
     pub(crate) fn type_keys_again(&mut self, keys: &str) {
         self.reset();
-        self.retype_keys(keys, false);
-        let shown = self.get_preedit_string();
-        self.update_preedit(&shown);
+        for key in keys.chars() {
+            let before = self.preedit_text.clone();
+            let typed = self.composing_key_text(key, 0, &before, None);
+            self.update_preedit(&typed.text);
+        }
     }
 
     fn retype_keys(&mut self, keys: &str, as_typed: bool) {

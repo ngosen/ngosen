@@ -1451,7 +1451,7 @@ namespace ngosen {
         // Replaces the typed abbreviation when the engine expanded a macro; otherwise lets the key through.
         void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
         std::string keysInEngine() const;
-        bool        fieldStillEndsWith(const std::string& word) const;
+        bool        fieldShowsEnded(const std::string& word) const;
 
         /**
          * @brief Replays keystrokes buffered during replacement.

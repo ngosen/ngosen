@@ -3374,6 +3374,17 @@ namespace {
         text = typedWhileOff(resources, makeField("dbus", true), {.reports = false}, "abc ", [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.appReset(); }, "\bd ");
         check(text == "abcd ", "English mode: Backspace reopens no word after the app resets", text);
 
+        text = typedWhileOff(
+            resources, makeField("wayland", true), {}, "prefix ab ", [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.pageShowsCell("prefix ab"); }, "\bcd ");
+        check(text == "prefix acd ", "English mode: Backspace reopens no word whose Space the field dropped", text);
+
+        FakeResources repeated;
+        repeated.setMacros({{"grass", "X"}, {"roses", "Y"}});
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"grassx\b ", "X "}, {"grasssx\b ", "grasss "}, {"rosesx\b ", "Y "}}) {
+            text = typedWhileOff(repeated, makeField("wayland", true), {}, keys);
+            check(text == want, "English mode: " + keys + " reads the keys left as they were typed", text);
+        }
+
         FakeResources custom;
         custom.mutableOptions().inputMethod = "Custom";
         custom.setCustomKeymap({{"a", "A_Â"}, {"w", "A_Ă"}, {"é", "DauSac"}, {"[", "DauSac"}});

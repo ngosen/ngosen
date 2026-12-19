@@ -13,7 +13,7 @@ fn table() -> Vec<u8> {
 }
 
 /// A directory of its own, removed when the test ends.
-pub(super) struct TempDir(PathBuf);
+pub(super) struct TempDir(pub(super) PathBuf);
 
 impl TempDir {
     pub(super) fn new(name: &str) -> TempDir {
@@ -876,8 +876,8 @@ fn a_word_begun_before_a_forget_and_reopened_from_a_dropped_tail_is_not_learned(
     }
 }
 
-/// VNI types `dduowcjd` as `d9u7o7c5d2`: Space shortens it to `được`, and Backspace reopens it
-/// with a digit last, which begins no word.
+/// Space shortens the VNI `mi29` to `mì`, and Backspace reopens it with a digit last, which begins
+/// no word.
 fn vni_reopened_after_a_forget(store: &Store) -> Typing {
     let vni = Settings {
         input_method: "VNI".to_string(),
@@ -886,12 +886,12 @@ fn vni_reopened_after_a_forget(store: &Store) -> Typing {
     let mut t = Typing::new(&vni, &Lists::new(ENGLISH, KEEP));
     t.set_guessing(marking());
     t.set_store(Some(store));
-    field(&mut t, "d9u7o7c5d2");
+    field(&mut t, "mi29");
     store.forget().unwrap();
     t.set_drop_kept_tail(true);
-    assert_eq!(field(&mut t, " "), "được ");
+    assert_eq!(field(&mut t, " "), "mì ");
     assert!(t.take_back_word().is_some());
-    assert_eq!(t.preedit(), "đượcd2");
+    assert_eq!(t.preedit(), "mì9");
     t
 }
 
@@ -906,15 +906,14 @@ fn a_vni_word_reopened_with_a_digit_after_a_forget_is_not_learned() {
         if erased {
             // Backspace shows the letters of the same word again.
             type_key(&mut t, &mut text, Key::Backspace);
-            type_key(&mut t, &mut text, Key::Backspace);
-            assert_eq!(t.preedit(), "được");
+            assert_eq!(t.preedit(), "mì");
         }
         for c in ". ".chars() {
             type_key(&mut t, &mut text, key_of(c));
         }
         store.save_and_wait().unwrap();
         let kept = std::fs::read_to_string(dir.learned()).unwrap_or_default();
-        assert!(!kept.contains("được"), "erased: {erased} {text:?} {kept:?}");
+        assert!(!kept.contains("mì"), "erased: {erased} {text:?} {kept:?}");
     }
 }
 
@@ -1826,14 +1825,15 @@ fn keys_shown_as_a_kept_word_get_no_onset_bonus() {
 fn a_swap_to_the_same_word_keeps_the_touch_bonus() {
     let dir = TempDir::new("tap-no-onset-swap");
     let store = open(&dir.learned());
-    // `coowf` touched and `coswf` swapped both type cờ; the swap is the cheaper slip.
+    // `coowf` touched and `coswf` swapped both type cờ; the swap is the cheaper slip. `mau` is no
+    // English word, whose as-typed reading would weaken the context.
     let mut t = guessing(&store);
-    let mut text = field(&mut t, "sac c");
+    let mut text = field(&mut t, "mau c");
     t.key_tapped(key_of('s'), &[('o', 0.85)]);
     for c in "owf do ".chars() {
         type_key(&mut t, &mut text, key_of(c));
     }
-    assert_eq!(text, "sac cờ đỏ ");
+    assert_eq!(text, "mau cờ đỏ ");
 }
 
 #[test]
@@ -1991,14 +1991,15 @@ fn type_into_field(t: &mut Typing, text: &mut String, keys: &str) {
 
 #[test]
 fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
+    // `cham` is no English word, which a marked reading must beat.
     let dir = TempDir::new("undo-ends");
     let store = open(&dir.learned());
     for (keys, changed, shown, preedit, again) in [
-        ("anh chat1 ", "anh chặt1 ", "chặt1 ", "chat1", " "),
-        ("anh chat…", "anh chặt…", "chặt…", "chat", "…"),
-        ("anh chat1…", "anh chặt1…", "chặt1…", "chat1", "…"),
-        ("anh chat！", "anh chặt！", "chặt！", "chat", "！"),
-        ("anh chat😀", "anh chặt😀", "chặt😀", "chat", "😀"),
+        ("anh cham1 ", "anh chậm1 ", "chậm1 ", "cham1", " "),
+        ("anh cham…", "anh chậm…", "chậm…", "cham", "…"),
+        ("anh cham1…", "anh chậm1…", "chậm1…", "cham1", "…"),
+        ("anh cham！", "anh chậm！", "chậm！", "cham", "！"),
+        ("anh cham😀", "anh chậm😀", "chậm😀", "cham", "😀"),
     ] {
         let mut t = guessing(&store);
         let mut text = String::new();
@@ -2009,15 +2010,15 @@ fn a_fix_ended_by_digits_or_a_key_the_field_takes_can_be_undone() {
         assert_eq!(t.preedit(), preedit, "{keys:?}");
         type_into_field(&mut t, &mut text, again);
         assert!(
-            text.ends_with(&format!("chat{}", &keys[8..])),
+            text.ends_with(&format!("cham{}", &keys[8..])),
             "{keys:?}: {text:?}"
         );
     }
     // X keysyms in this range are no characters; 0x0aa9 is the em dash key.
     let mut t = guessing(&store);
     let mut text = String::new();
-    type_into_field(&mut t, &mut text, "anh chat\u{0aa9}");
-    assert_eq!(text, "anh chặt\u{0aa9}");
+    type_into_field(&mut t, &mut text, "anh cham\u{0aa9}");
+    assert_eq!(text, "anh chậm\u{0aa9}");
     assert_eq!(t.undo_fix(), None);
 }
 
@@ -2364,4 +2365,27 @@ fn own_words_load_from_the_file_beside_and_outlast_a_forget() {
     assert!(store.new_words().iter().any(|(w, _)| w == "zorvek"));
     store.forget().unwrap();
     assert!(store.new_words().iter().any(|(w, _)| w == "zorvek"));
+}
+
+#[test]
+fn a_fix_is_spelled_in_the_tone_place_set() {
+    let dir = TempDir::new("fix-tone-place");
+    let store = open(&dir.learned());
+    for (modern, keys, want) in [
+        (false, "tooi kjoer ", "tôi khỏe "),
+        (false, "Tooi KJOER ", "Tôi KHỎE "),
+        (true, "tooi kjoer ", "tôi khoẻ "),
+    ] {
+        let mut t = typing(Settings {
+            modern_tone_place: modern,
+            ..Settings::default()
+        });
+        t.set_store(Some(&store));
+        t.set_wide_fixing(true);
+        t.set_guessing(Guessing {
+            fixing: Fixing::Strong,
+            ..Guessing::default()
+        });
+        assert_eq!(field(&mut t, keys), want);
+    }
 }

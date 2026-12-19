@@ -7,13 +7,13 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use bamboo_core::{Engine, Mode, OutputOptions};
 use timsen::{Nearby, Table};
 
-use super::BambooEngine;
+use super::{BambooEngine, offered};
 use crate::spelling::VietnameseSpelling;
 use crate::text::{has_any_vietnamese_vowel, without_diacritics};
 
@@ -62,6 +62,24 @@ const MIN_TOUCH_ODDS: f64 = 0.02;
 /// edge. On the Android tap bench 0.8 rescued about a quarter more real-word slips than 0.932 for
 /// one or two more broken words in 200,000; 0.65 rescued about seven per broken word.
 const SLIP_TOUCH_ODDS: f64 = 0.8;
+
+/// Words that one key beside the one meant types in place of a chat word no Vietnamese list holds,
+/// each with that chat word.
+const CHAT_SLIPS: &[(&str, &str)] = &[("om", "ok")];
+
+/// The chat word that `word` is typed for when one key slips.
+pub(crate) fn chat_word_slipped(word: &str) -> Option<&'static str> {
+    let word = word.to_lowercase();
+    (CHAT_SLIPS.iter()).find_map(|&(typed, meant)| (typed == word).then_some(meant))
+}
+
+/// A chat word the keys of a word may have slipped from.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ChatSlip {
+    pub word: &'static str,
+    /// Whether the touch was near enough the key meant to fix the word unasked.
+    pub touched: bool,
+}
 
 /// How far the word a slip gives must beat keeping the keys typed on a command line, in timsen's
 /// units: the cautious fixing margin.
@@ -249,11 +267,21 @@ impl SlipsAhead {
 
 /// The search ahead belongs to the engine that typed its keys: a clone trying keys starts without.
 #[derive(Default)]
-pub(crate) struct AheadSlot(pub(crate) Option<SlipsAhead>);
+pub(crate) struct AheadSlot(Mutex<Option<SlipsAhead>>);
+
+impl AheadSlot {
+    pub(crate) fn take(&self) -> Option<SlipsAhead> {
+        (self.0.lock().unwrap_or_else(PoisonError::into_inner)).take()
+    }
+
+    fn put(&self, ahead: SlipsAhead) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(ahead);
+    }
+}
 
 impl Clone for AheadSlot {
     fn clone(&self) -> AheadSlot {
-        AheadSlot(None)
+        AheadSlot::default()
     }
 }
 
@@ -767,21 +795,36 @@ impl BambooEngine {
             return true;
         }
         let deadline = Instant::now().checked_add(budget);
-        let mut ahead = match self.slips_ahead.0.take().filter(|a| a.serves(self, &keys)) {
+        let mut ahead = match self.slips_ahead.take().filter(|a| a.serves(self, &keys)) {
             Some(ahead) => ahead,
-            None => SlipsAhead {
-                slips: self.slips_near(&keys).into_iter(),
-                taps: self.taps.clone(),
-                inputs: self.search_inputs(),
-                alone: Box::new(self.typing_alone()),
-                words: BTreeMap::new(),
-                keys,
-            },
+            None => self.search_for(keys),
         };
         while ahead.step() && deadline.is_none_or(|d| Instant::now() < d) {}
         let done = ahead.slips.len() == 0;
-        self.slips_ahead = AheadSlot(Some(ahead));
+        self.slips_ahead.put(ahead);
         done
+    }
+
+    fn search_for(&self, keys: String) -> SlipsAhead {
+        SlipsAhead {
+            slips: self.slips_near(&keys).into_iter(),
+            taps: self.taps.clone(),
+            inputs: self.search_inputs(),
+            alone: Box::new(self.typing_alone()),
+            words: BTreeMap::new(),
+            keys,
+        }
+    }
+
+    /// `words_near_wide` asked before the commit, which then finds the search done.
+    pub(crate) fn words_near_wide_ahead(&self, table: Option<&Table>) -> Vec<WordNear> {
+        let keys = self.raw_text().to_ascii_lowercase();
+        let ahead = self.slips_ahead.take().filter(|a| a.serves(self, &keys));
+        let mut ahead = ahead.unwrap_or_else(|| self.search_for(keys.clone()));
+        while ahead.step() {}
+        let words = self.words_near_wide(&keys, table, &NearOnce::with_ahead(Some(ahead.clone())));
+        self.slips_ahead.put(ahead);
+        words
     }
 
     /// The words that keys one slip away from `keys` would have typed, each with the cheapest
@@ -837,6 +880,24 @@ impl BambooEngine {
             .filter(|(_, slip)| slip.touched && slip.cost <= EASY - SLIP_TOUCH_ODDS.ln())
             .collect();
         self.words_of(near)
+    }
+
+    /// The chat word `keys` may have slipped from. `None` for a key no touch was given for, and for
+    /// one whose touch rules the chat word's key out.
+    pub(crate) fn chat_slip(&self, keys: &str) -> Option<ChatSlip> {
+        let keys = keys.to_ascii_lowercase();
+        let word = chat_word_slipped(&keys)?;
+        if self.taps.len() != keys.len() {
+            return None;
+        }
+        let at = swapped_at(keys.as_bytes(), word.as_bytes())?;
+        let near = self.taps[at].as_ref()?;
+        let odds =
+            (near.iter()).find_map(|&(key, odds)| (key == word.as_bytes()[at]).then_some(odds));
+        (odds != Some(0.0)).then_some(ChatSlip {
+            word,
+            touched: odds.is_some_and(|odds| odds >= SLIP_TOUCH_ODDS),
+        })
     }
 
     /// `keys` typed with the key at `swapped` changed, unless that key changes a letter or tone
@@ -1025,24 +1086,17 @@ impl BambooEngine {
         self.words_of(slips)
     }
 
-    /// The words keys swapped from `keys` would have typed, when `keys` start no Vietnamese
-    /// syllable and are no English or kept word: for a word the table knows though no Vietnamese
-    /// word is spelled so (`cso`, có with its tone key typed early), which the fixing of unknown
-    /// words never weighs.
-    pub(crate) fn unspelled_words_near(&self, keys: &str, once: &NearOnce) -> Vec<WordNear> {
-        let keys = keys.to_ascii_lowercase();
-        if keys.is_empty() || !self.starts_no_word(&keys) {
-            return Vec::new();
-        }
-        let mut words = self.words_near_once(&keys, once);
-        words.retain(|w| w.slip.swapped);
-        words
-    }
-
     /// Whether `keys` start no Vietnamese syllable and neither they nor the word they show are an
-    /// English or kept word, so are seldom meant as typed.
-    fn starts_no_word(&self, keys: &str) -> bool {
-        let listed = |w: &str| self.english_words.contains(w) || self.keep_guard.contains(w);
+    /// English or kept word, nor one the user added to the dictionary, so are seldom meant as
+    /// typed: the table may still know such a typo (`cso`, có with its tone key typed early, or
+    /// `frong`).
+    pub(crate) fn starts_no_word(&self, keys: &str) -> bool {
+        let keys = &keys.to_ascii_lowercase();
+        let listed = |w: &str| {
+            self.english_words.contains(w)
+                || self.keep_guard.contains(w)
+                || self.dictionary.contains(w) && !offered::is_built_in(w)
+        };
         if listed(keys) || (self.typing_alone().word_typed(keys)).is_some_and(|w| listed(&w)) {
             return false;
         }

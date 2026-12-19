@@ -333,6 +333,7 @@ mod same_as_c {
                 date_format: c"%d/%m/%Y".as_ptr(),
                 teencode: settings.teencode,
                 short_finals: settings.short_telex_finals,
+                tone_ends_word: settings.short_telex_tone_ends,
             };
             // SAFETY: the option and its strings outlive the call.
             unsafe { EngineSetOption(engine, &option) };

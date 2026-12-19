@@ -3,9 +3,18 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 //! Short Telex: one key for a final that takes two, `g` for ng, `h` for nh and `k` for ch
-//! (`khoog` for không, `saks` for sách).
+//! (`khoog` for không, `saks` for sách). The tone key can also end the word (`cosnhaf` for có nhà).
 
 use super::*;
+
+/// Keys of common Vietnamese words that also spell a listed English word, which Vietnamese text
+/// has far less often.
+const ENDS_OVER_ENGLISH: [&str; 4] = ["cos", "nos", "sex", "tar"];
+
+/// A Telex key that gives a word a tone; z only takes one off.
+pub(super) fn is_tone_key(key: char) -> bool {
+    matches!(key.to_ascii_lowercase(), 's' | 'f' | 'r' | 'x' | 'j')
+}
 
 /// A word typed with a short final, as the same word typed in full.
 pub(super) struct ShortWord {
@@ -131,6 +140,31 @@ impl BambooEngine {
             || self.abbreviation_text(raw).is_some()
             || self.kept_spelling(raw)
             || self.dictionary.contains(&lower) && !offered::is_built_in(&lower)
+    }
+
+    /// Whether `key` starts a new word because a tone key ended the one shown. The front end then
+    /// types a Space before the key; any other key ends or edits the word as usual.
+    pub fn tone_ends_word_before(&self, key_val: u32, state: u32) -> bool {
+        Self::is_valid_state(state)
+            && key_char(key_val).is_ascii_alphabetic()
+            && self.ended_by_tone()
+    }
+
+    fn ended_by_tone(&self) -> bool {
+        if !self.tone_ends_word || !self.tone_just_typed || self.private_field {
+            return false;
+        }
+        if self.kept.is_some() || self.preeditor.input_method().name != "Telex" {
+            return false;
+        }
+        let word = self.preedit_text.to_lowercase();
+        let raw = self.raw_text();
+        let keys = raw.to_lowercase();
+        // A word of other keys, as English shown as typed, has no tone to end it.
+        without_tones(&word).1 > 0
+            && self.dictionary.contains(&word)
+            && (!self.english_words.contains(&keys) || ENDS_OVER_ENGLISH.contains(&&*keys))
+            && !self.keys_are_own(&raw)
     }
 
     /// Goes on as if the word had been typed in full, so Backspace takes one letter of it.

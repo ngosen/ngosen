@@ -476,6 +476,10 @@ pub struct BambooEngine {
     pub(crate) teencode: bool,
     /// One key for a final that takes two, in Telex only.
     pub(crate) short_finals: bool,
+    /// The tone key ends a Telex word, so the next letter starts another.
+    pub(crate) tone_ends_word: bool,
+    /// The last key was a tone key typed into the word.
+    tone_just_typed: bool,
     /// How many keys of the word were there before typing went on from Backspace or the field.
     settled_keys: usize,
     /// The word as it was then.
@@ -647,6 +651,8 @@ impl BambooEngine {
             spell_check_with_dicts: true,
             teencode: false,
             short_finals: false,
+            tone_ends_word: false,
+            tone_just_typed: false,
             settled_keys: 0,
             settled_word: String::new(),
             preedit_text: String::new(),
@@ -2172,6 +2178,7 @@ impl BambooEngine {
         let opens = self.opens_word();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
+        self.tone_just_typed = used && short_telex::is_tone_key(key_char(key_val));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -3165,6 +3172,7 @@ impl BambooEngine {
         // Backspace may rebuild a word begun by a key put back.
         let put_back = self.key_put_back_kept_by(text);
         self.forget_slips();
+        self.tone_just_typed = false;
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
         if self.taken_back.as_deref() != Some(text) {

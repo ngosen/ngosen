@@ -48,6 +48,7 @@ namespace {
         c.setValueByPath("DoubleSpaceToPeriod", "True");
         c.setValueByPath("DoubleHyphenToEmDash", "True");
         c.setValueByPath("ShortTelexFinals", "True");
+        c.setValueByPath("ShortTelexToneEnds", "True");
         c.setValueByPath("RawWordAfterSlash", "False");
         c.setValueByPath("GuessDiacritics", "True");
         c.setValueByPath("GuessInTerminals", "True");
@@ -93,6 +94,7 @@ namespace {
         check(step + ": DoubleSpaceToPeriod", o.doubleSpaceToPeriod == c.doubleSpaceToPeriod.value());
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
         check(step + ": ShortTelexFinals", o.shortTelexFinals == c.shortTelexFinals.value());
+        check(step + ": ShortTelexToneEnds", o.shortTelexToneEnds == c.shortTelexToneEnds.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
@@ -200,6 +202,7 @@ namespace {
         check("default DoubleSpaceToPeriod", o.doubleSpaceToPeriod == d.doubleSpaceToPeriod);
         check("default DoubleHyphenToEmDash", o.doubleHyphenToEmDash == d.doubleHyphenToEmDash);
         check("default ShortTelexFinals", o.shortTelexFinals == d.shortTelexFinals);
+        check("default ShortTelexToneEnds", o.shortTelexToneEnds == d.shortTelexToneEnds);
         check("default RawWordAfterSlash", o.rawWordAfterSlash == d.rawWordAfterSlash);
         check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
         check("default GuessFixStrength", o.guessFixStrength == d.guessFixStrength);

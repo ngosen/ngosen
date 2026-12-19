@@ -221,9 +221,61 @@ namespace ngosen {
             .dateFormat          = engine_->options().dateFormat.data(),
             .teencode            = teencodeOn_,
             .shortFinals         = engine_->options().shortTelexFinals,
+            .toneEndsWord        = engine_->options().shortTelexToneEnds,
         };
 
         EngineSetOption(engine, &option);
+    }
+
+    namespace {
+        // The Space the user left out after a tone key.
+        class SpacePress final : public KeyPress {
+          public:
+            uint32_t sym() const override {
+                return key::space;
+            }
+            uint32_t states() const override {
+                return 0;
+            }
+            bool isRelease() const override {
+                return false;
+            }
+            bool isModifier() const override {
+                return false;
+            }
+            bool isBareShift() const override {
+                return false;
+            }
+            uint32_t code() const override {
+                return 0;
+            }
+            uint32_t time() const override {
+                return 0;
+            }
+            bool hasModifier() const override {
+                return false;
+            }
+            bool isCursorMove() const override {
+                return false;
+            }
+            std::string name() const override {
+                return "space";
+            }
+            void replaceSym(uint32_t /*sym*/) override {}
+            void accept() override {
+                accepted_ = true;
+            }
+            bool accepted() const override {
+                return accepted_;
+            }
+
+          private:
+            bool accepted_ = false;
+        };
+    } // namespace
+
+    bool TypingState::startsWordAfterTone(uint32_t sym, uint32_t states) const {
+        return EngineToneEndsWordBefore(bambooEngine_.handle(), sym, states) != 0U;
     }
 
     void TypingState::handlePreeditMode(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
@@ -231,6 +283,14 @@ namespace ngosen {
             return;
         if (putBackPreeditKey(keyEvent, currentSym))
             return;
+        if (startsWordAfterTone(currentSym, keyEvent.states())) {
+            SpacePress space;
+            handlePreeditMode(space, ngosen::key::space);
+            // The letter goes after the Space, so Backspace no longer takes the word back.
+            lastWord_.clear();
+            droppedWord_.clear();
+            changedEarlierWords_ = false;
+        }
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
         const bool               startsWord = !shownBefore || *shownBefore.get() == 0;
         // The app may change its text as soon as the preedit shows.
@@ -483,6 +543,14 @@ namespace ngosen {
         }
         if (vimOn() && vimState_ != VimState::Insert && readVimKey(keyEvent, currentSym))
             return;
+
+        if (startsWordAfterTone(currentSym, keyEvent.states())) {
+            // The replay sends the Space and the letter in one commit, so neither can overtake the other.
+            keyEvent.accept();
+            buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
+            replayBufferedKeys();
+            return;
+        }
 
         if (ngosen::key::isBackspace(currentSym) && engine_->options().backspaceRemovesTone && removeToneMark(keyEvent))
             return;

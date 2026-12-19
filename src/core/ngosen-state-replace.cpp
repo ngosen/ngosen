@@ -1864,6 +1864,8 @@ namespace ngosen {
         // Replayed keys skip the symbol run, and a replayed Backspace may remove the Space it trusted.
         forgetTypedBreak();
         for (size_t i = 0; i < keys.size(); ++i) {
+            if (!keys[i].actsOnField && startsWordAfterTone(keys[i].sym, keys[i].state))
+                keys.insert(keys.begin() + static_cast<std::ptrdiff_t>(i), KeyEntry{.sym = ngosen::key::space, .state = 0});
             if (replayKey(keys, i, out))
                 return;
         }

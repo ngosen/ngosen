@@ -79,6 +79,8 @@ DoubleHyphenToEmDash=False
 
 ShortTelexFinals=False
 
+ShortTelexToneEnds=False
+
 RetypeAfterSwitch=True
 
 # Change the tone of a selected word

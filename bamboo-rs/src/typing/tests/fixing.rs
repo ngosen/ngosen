@@ -394,7 +394,8 @@ fn every_chat_word_shows_and_stays_at_its_space() {
         t.set_wide_fixing(true);
         t.set_slip_fixing(Some(2.0));
         let mut text = field(&mut t, &format!("roi {keys}"));
-        if t.preedit() != word {
+        // Keys that start no Vietnamese word show as typed until Space (`proo`).
+        if t.preedit() != word && word != "prô" {
             unshown.push(format!("{keys} shows {:?}", t.preedit()));
             continue;
         }
@@ -558,4 +559,207 @@ fn slips_spelling_a_name_in_vietnamese_words_still_fix() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+fn typed_dropping_stray_keys(store: &Store, keys: &str) -> String {
+    typing_dropping_stray_keys(store, keys).1
+}
+
+/// Types `keys` with the Android keyboard's settings: stray keys may be dropped at every Space.
+fn typing_dropping_stray_keys(store: &Store, keys: &str) -> (Typing, String) {
+    let mut t = Typing::new(
+        &Settings::default(),
+        &Lists::new(super::ENGLISH, super::KEEP),
+    );
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..marking()
+    });
+    t.set_store(Some(store));
+    t.set_slip_fixing(Some(4.0));
+    t.set_slip_offering(Some(3.0));
+    t.set_slip_choosing(true);
+    t.set_wide_fixing(true);
+    let mut text = String::new();
+    for c in keys.chars() {
+        // The engine turns this off after every key.
+        t.set_drop_kept_tail(c == ' ');
+        type_key(&mut t, &mut text, Key::Char(c));
+    }
+    (t, text)
+}
+
+#[test]
+fn a_slip_of_the_whole_word_beats_dropping_its_last_keys() {
+    let dir = TempDir::new("kept-slip");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    for (keys, fixed) in [
+        ("tooi khoomg ", "tôi không "),
+        ("tooi khoobg ", "tôi không "),
+        ("tooi ddiowcj ", "tôi được "),
+        ("tooi giwets ", "tôi giết "),
+        ("tooi thwes ", "tôi thế "),
+        ("anh ngojy ", "anh ngọt "),
+        ("tooi thaaysy ", "tôi thấy "),
+    ] {
+        assert_eq!(typed_dropping_stray_keys(&store, keys), fixed, "{keys:?}");
+    }
+}
+
+#[test]
+fn a_stray_key_after_a_word_is_still_dropped() {
+    let dir = TempDir::new("kept-stray");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    for (keys, fixed) in [
+        ("tooi dduowcjd ", "tôi được "),
+        ("tooi ddangg ", "tôi đang "),
+        ("tooi muoonss ", "tôi muốn "),
+        // No word near all the keys is sure enough to be made instead.
+        ("ngaayd ", "ngây "),
+        ("Ngaayd ", "Ngây "),
+        ("choongd ", "chông "),
+        ("vowj choongd ", "vợ chồng "),
+    ] {
+        assert_eq!(typed_dropping_stray_keys(&store, keys), fixed, "{keys:?}");
+    }
+}
+
+#[test]
+fn a_word_without_its_stray_key_still_offers_the_others() {
+    let dir = TempDir::new("kept-stray-offers");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    let (mut t, text) = typing_dropping_stray_keys(&store, "mook ");
+    assert_eq!(text, "mô ");
+    let offered = t.slip_choices();
+    let at = offered.iter().position(|(_, new)| new == "môi ");
+    let at = at.unwrap_or_else(|| panic!("{offered:?}"));
+    assert_eq!(t.take_slip_choice(at), Some(("mô ".into(), "môi ".into())));
+    type_key(&mut t, &mut String::new(), Key::Char('a'));
+    assert_eq!(t.take_change(), None);
+}
+
+#[test]
+fn backspace_after_an_offer_taken_keeps_it() {
+    let dir = TempDir::new("kept-stray-taken");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    let (mut t, _) = typing_dropping_stray_keys(&store, "mook ");
+    let offered = t.slip_choices();
+    let at = offered.iter().position(|(_, new)| new == "môi ").unwrap();
+    t.take_slip_choice(at).unwrap();
+    assert_eq!(t.undo_fix(), None);
+    // Without a choice taken, Backspace gives the keys back.
+    let (mut t, _) = typing_dropping_stray_keys(&store, "mook ");
+    assert_eq!(t.undo_fix().as_deref(), Some("mô "));
+    assert_eq!(t.preedit(), "môk");
+}
+
+#[test]
+fn a_stray_key_with_a_capital_hides_no_offer() {
+    let dir = TempDir::new("kept-stray-capital");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    let (t, text) = typing_dropping_stray_keys(&store, "mooK ");
+    assert_eq!(text, "môK ");
+    let offered = t.slip_choices();
+    assert!(offered.iter().any(|(_, new)| new == "mô "), "{offered:?}");
+}
+
+#[test]
+fn a_stray_key_dropped_keeps_the_offer_for_the_word_before() {
+    let dir = TempDir::new("kept-stray-before");
+    let store = open(&dir.learned());
+    store.set_learning(false);
+    let offer = |keys: &str| {
+        let (mut t, mut text) = typing_dropping_stray_keys(&store, "");
+        for (i, c) in keys.chars().enumerate() {
+            t.set_drop_kept_tail(c == ' ');
+            let near: &[(char, f64)] = if i == 4 { &[('g', 0.95)] } else { &[] };
+            t.key_tapped(Key::Char(c), near);
+            text += &t.take_commit();
+            if let Some((old, new)) = t.take_change() {
+                text.truncate(text.len() - old.len());
+                text += &new;
+            }
+        }
+        (text, t.slip_offer())
+    };
+    let plain = offer("ddanf ddi ");
+    assert!(plain.1.is_some(), "{plain:?}");
+    assert_eq!(offer("ddanf ddiw "), plain);
+}
+
+#[test]
+fn technical_words_typed_right_stay() {
+    let dir = TempDir::new("technical-words");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for fixing in [Fixing::Off, Fixing::Strong] {
+        for before in ["", "roi "] {
+            for word in [
+                "const",
+                "csrf",
+                "docx",
+                "downarrow",
+                "env",
+                "netstat",
+                "passwd",
+                "rustup",
+                "supset",
+                "varrho",
+                "varsigma",
+                "xwayland",
+                "zfs",
+            ] {
+                let keys = format!("{word} ");
+                let got = chat_typed(&store, fixing, true, before, &keys);
+                if got != keys {
+                    wrong.push(format!("{fixing:?} {before:?}{keys:?}: {got:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Technical words left off the keep list, since they are slips in common Vietnamese words.
+#[test]
+fn slips_spelling_a_technical_word_still_fix() {
+    let dir = TempDir::new("technical-words-slips");
+    let store = open(&dir.learned());
+    for (keys, want) in [
+        ("cuda tooi ", "của tôi "),
+        ("troff choiw ", "trò chơi "),
+        ("thees hbar ", "thế hả "),
+        ("vaof phuts xhost ", "vào phút chót "),
+        ("vuoots vte ", "vuốt ve "),
+    ] {
+        assert_eq!(chat_typed(&store, Fixing::Strong, true, "", keys), want);
+    }
+}
+
+/// Words the user adds to the spelling list are meant, though their keys start no syllable.
+#[test]
+fn words_added_to_the_dictionary_are_not_fixed() {
+    let dir = TempDir::new("added-words");
+    let store = open(&dir.learned());
+    let lists = Lists::new(super::ENGLISH, super::KEEP);
+    let typed = |lists: &Lists, keys: &str| {
+        let mut t = Typing::new(&Settings::default(), lists);
+        t.set_guessing(at(Fixing::Strong));
+        t.set_store(Some(&store));
+        t.set_wide_fixing(true);
+        field(&mut t, keys)
+    };
+    let added = lists.with_dictionary_edits("frong\nfhay", "");
+    for keys in ["frong ", "Frong ", "fhay ", "mowr frong "] {
+        let want = keys.replace("mowr", "mở");
+        assert_eq!(typed(&added, keys), want);
+    }
+    assert_eq!(typed(&lists, "frong "), "trong ");
+    // Listed from the start, so still read as a slip of cổ.
+    assert_eq!(typed(&added, "ddoof croo "), "đồ cổ ");
 }

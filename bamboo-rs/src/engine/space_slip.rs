@@ -5,6 +5,7 @@
 //! Space typed one key early or late, so a key of one word lands in the next: `truowc sddi` for
 //! trước đi, `lamfv ieecj` for làm việc.
 
+use super::nearby::chat_word_slipped;
 use std::sync::Arc;
 
 use super::{BambooEngine, KEY_SPACE, diacritics, key_char};
@@ -42,6 +43,8 @@ struct Committed {
     /// What the commit put in the field, the Space after it included.
     text: String,
     keys: String,
+    /// How many of the last keys may have been dropped as stray.
+    stray_keys: usize,
     /// Typed as keys, not by a macro, a pick or a correction, and never reopened.
     typed: bool,
     /// Put back as typed after a move, so it keeps its keys.
@@ -89,6 +92,12 @@ fn compose(first: (String, String), then: (String, String)) -> Option<(String, S
     Some((old, kept.to_string() + &then_new))
 }
 
+/// Whether the first word of `old` is a chat word that `new` starts with the slip of.
+fn puts_chat_word_back(old: &str, new: &str) -> bool {
+    let first = |text: &str| text.split(' ').next().unwrap_or_default().to_lowercase();
+    chat_word_slipped(&first(new)).is_some_and(|meant| meant == first(old))
+}
+
 /// `word` with a capital first letter when `keys` begin with one.
 fn cased(word: &str, keys: &str) -> String {
     if !keys.starts_with(|c: char| c.is_uppercase()) {
@@ -117,6 +126,7 @@ impl BambooEngine {
         self.space_slip.last = (!text.is_empty()).then(|| Committed {
             text: text.to_string(),
             keys: keys.to_string(),
+            stray_keys: self.stray_keys,
             typed,
             // A word begun by a key put back takes no key from the next one either.
             kept: self.starts_with_key_put_back(),
@@ -593,7 +603,9 @@ impl BambooEngine {
                 && self
                     .word_of(before)
                     .is_some_and(|w| w == words[0].to_lowercase());
-            if slipped {
+            if let Some(before) = self.keys_without_stray(last) {
+                moves.push((Some(before), after));
+            } else if slipped {
                 moves.push((Some(before.to_string()), after));
             } else if tail_split {
                 moves.push((None, after));
@@ -606,6 +618,15 @@ impl BambooEngine {
         });
         let fit = fits.next()?;
         fits.next().is_none().then_some(fit)
+    }
+
+    /// The keys of the last word without the stray ones dropped after it, when the field shows it
+    /// so.
+    fn keys_without_stray(&self, last: &Committed) -> Option<String> {
+        let at = (last.keys.len().checked_sub(last.stray_keys)).filter(|_| last.stray_keys > 0)?;
+        let keys = last.keys.get(..at)?;
+        let shown = self.last_shown()?.trim_end().to_lowercase();
+        (self.word_of(keys)? == shown).then(|| keys.to_string())
     }
 
     /// Whether the word `keys` type, as typed, reads about as well after `before` as the one
@@ -665,6 +686,14 @@ impl BambooEngine {
         };
         // Backspace checks the words moved as the field will show them.
         if let Some(undo) = self.space_slip.undo.as_mut() {
+            // The moved key made the next word put a chat word back: undone, it is no reason to.
+            let earlier = (composed.0.strip_suffix(first.0.as_str()))
+                .filter(|earlier| puts_chat_word_back(earlier, &composed.1));
+            if let Some(earlier) = earlier {
+                undo.shown.clone_from(&composed.1);
+                undo.typed_before.insert_str(0, earlier);
+                return Some(composed);
+            }
             let starts = word_starts(&composed.1);
             if let Some(&at) = (starts.len().checked_sub(word_starts(&undo.shown).len()))
                 .and_then(|k| starts.get(k))

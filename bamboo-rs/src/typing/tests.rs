@@ -644,10 +644,12 @@ mod peek {
     }
 }
 
+mod chat_slip;
 mod choices;
 mod corrections;
 mod expand;
 mod fixing;
+mod kept_tail;
 mod marks;
 mod raw_word;
 mod runs;

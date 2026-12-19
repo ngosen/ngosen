@@ -4,8 +4,6 @@
 
 //! The suggestion box: words the one being typed may grow into, and picking one.
 
-use bamboo_core::OutputOptions;
-
 use super::diacritics::{Diacritics, FirstWord};
 use super::{BambooEngine, CountedOver, PickReplaced};
 

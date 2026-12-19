@@ -21,6 +21,22 @@ impl BambooEngine {
     /// The word the keys type when their final is read as a short one, or None when that reading
     /// is no word or the keys are the user's own.
     pub(super) fn short_word(&self) -> Option<ShortWord> {
+        self.short_reading()
+            .filter(|word| word.whole || self.starts_word_in_full(word))
+    }
+
+    /// Whether the word typed so far may grow into a dictionary word. Without a mark it may as
+    /// well be English, as `sak` of `sake`, unless z took its tone off.
+    fn starts_word_in_full(&self, word: &ShortWord) -> bool {
+        let untoned = self.raw_text().ends_with(['z', 'Z']);
+        (untoned || has_any_vietnamese_rune(&word.text))
+            && word.composed.is_vietnamese_prefix()
+            && (!self.spell_check_with_dicts
+                || self.dictionary.starts_word(&word.text.to_lowercase()))
+    }
+
+    /// The keys with their short final typed in full, word or not.
+    fn short_reading(&self) -> Option<ShortWord> {
         if !self.short_finals || self.kept.is_some() || self.retyping_kept {
             return None;
         }
@@ -38,14 +54,14 @@ impl BambooEngine {
         if self.get_processed_string(OutputOptions::RAW) != raw || self.keys_are_own(&raw) {
             return None;
         }
-        // A word taken back from the field has its plain letters for keys.
-        let shown = self.get_processed_string(OutputOptions::NONE);
-        let taken_back = shown != raw && without_diacritics(&shown) == raw;
-        let mut composed = self.typed_alone([]);
-        if taken_back {
-            composed.rebuild_from_text(&shown.chars().take(at).collect::<String>());
-        } else {
-            composed = self.typed_alone(keys[..at].iter().copied());
+        let settled = self.settled_keys;
+        let mut composed = self.typed_alone(keys[..settled].iter().copied());
+        // A word read from the field has its plain letters for keys.
+        if composed.get_processed_str(OutputOptions::NONE) != self.settled_word {
+            composed.rebuild_from_text(&self.settled_word);
+        }
+        for key in &keys[settled..at] {
+            composed.process_key(*key, Mode::Vietnamese);
         }
         let toned_before =
             without_tones(&composed.get_processed_str(OutputOptions::LOWER_CASE)).1 > 0;
@@ -66,16 +82,7 @@ impl BambooEngine {
             return None;
         }
         let whole = self.is_known_word(&composed);
-        // Without a mark the start of a word may as well be English, as `sak` of `sake`, unless z
-        // took its tone off.
-        let untoned = raw.ends_with(['z', 'Z']);
-        let starts = || {
-            (untoned || has_any_vietnamese_rune(&text))
-                && composed.is_vietnamese_prefix()
-                && (!self.spell_check_with_dicts
-                    || self.dictionary.starts_word(&text.to_lowercase()))
-        };
-        (whole || starts()).then_some(ShortWord {
+        Some(ShortWord {
             text,
             whole,
             at,
@@ -128,9 +135,19 @@ impl BambooEngine {
         if let Some(word) = self.short_word()
             && word.text == self.get_preedit_string()
         {
-            self.preeditor = word.composed;
-            self.spell_taps_out(word.at);
+            self.type_in_full(word);
         }
+    }
+
+    fn type_in_full(&mut self, word: ShortWord) {
+        self.preeditor = word.composed;
+        self.spell_taps_out(word.at);
+    }
+
+    /// From here on the keys typed so far show as they do now, whatever final they may be read as.
+    pub(super) fn settle_keys(&mut self) {
+        self.settled_keys = self.raw_text().chars().count();
+        self.settled_word = self.get_processed_string(OutputOptions::NONE);
     }
 
     /// Keeps one touch for each key once the final at `at` takes two.
@@ -162,11 +179,30 @@ impl BambooEngine {
         }
     }
 
-    /// Ends the word as if typed in full, for the rules about ending words to read. One that is
-    /// no word by itself keeps its keys, which those rules may give back.
+    /// Ends the word as if typed in full, for the rules about ending words to read. The start of a
+    /// word keeps its keys, which those rules may give back.
     pub(super) fn finish_short_word(&mut self) {
-        if self.short_word().is_some_and(|word| word.whole) {
+        if (self.short_word())
+            .is_some_and(|word| word.whole || !has_any_vietnamese_rune(&word.text))
+        {
             self.spell_short_word_out();
         }
+    }
+
+    /// The word a rule about ending words makes of the keys in full, as `tiegs` ends as tiếng.
+    pub(super) fn end_short_word_by_rule(&mut self) -> Option<String> {
+        if self.is_known_word(&self.preeditor) {
+            return None;
+        }
+        let word = self.short_reading().filter(|word| !word.whole)?;
+        let typed = std::mem::replace(&mut self.preeditor, word.composed.clone());
+        let ended = (self.retoned_word())
+            .or_else(|| self.auto_marked_word())
+            .or_else(|| self.late_tone_word());
+        self.preeditor = typed;
+        if ended.is_some() {
+            self.type_in_full(word);
+        }
+        ended
     }
 }

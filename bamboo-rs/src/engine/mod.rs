@@ -478,6 +478,8 @@ pub struct BambooEngine {
     pub(crate) short_finals: bool,
     /// How many keys of the word were there before typing went on from Backspace or the field.
     settled_keys: usize,
+    /// The word as it was then.
+    settled_word: String,
     pub(crate) preedit_text: String,
     pub(crate) commit_text: String,
     pub(crate) output_charset: String,
@@ -646,6 +648,7 @@ impl BambooEngine {
             teencode: false,
             short_finals: false,
             settled_keys: 0,
+            settled_word: String::new(),
             preedit_text: String::new(),
             commit_text: String::new(),
             output_charset: "Unicode".to_string(),
@@ -962,6 +965,9 @@ impl BambooEngine {
         if self.kept.is_some() || self.keys_by_context || shown == self.raw_text() {
             return shown;
         }
+        if let Some(word) = self.short_word() {
+            return word.text;
+        }
         self.last_spaced_word()
     }
 
@@ -977,6 +983,10 @@ impl BambooEngine {
             text.trim_start_matches(|c: char| c.is_ascii_digit())
                 .to_owned()
         };
+        if self.short_word().is_some() {
+            let (typed, keys) = self.word_in_full();
+            return (typed, keys.to_lowercase());
+        }
         let typed = digits(self.get_processed_string(OutputOptions::NONE));
         let keys = digits(self.get_processed_string(OutputOptions::RAW));
         (typed, keys.to_lowercase())
@@ -1589,15 +1599,13 @@ impl BambooEngine {
         let old_text = name.as_deref().unwrap_or(old_text);
         let marked = || ends_sentence.then(|| self.auto_marked_word()).flatten();
         let late = || ends_sentence.then(|| self.late_tone_word()).flatten();
+        let ruled = self.retoned_word().or_else(marked).or_else(late);
+        let short = (ends_sentence && ruled.is_none())
+            .then(|| self.end_short_word_by_rule())
+            .flatten();
         let teencode = || self.teencode_word();
         let elongated = || self.elongated_word().filter(|word| word == old_text);
-        if let Some(word) = self
-            .retoned_word()
-            .or_else(marked)
-            .or_else(late)
-            .or_else(teencode)
-            .or_else(elongated)
-        {
+        if let Some(word) = ruled.or(short).or_else(teencode).or_else(elongated) {
             self.preeditor.reset();
             return (format!("{word}{key}"), true);
         }
@@ -1877,6 +1885,7 @@ impl BambooEngine {
         self.preedit_text.clear();
         self.preeditor.reset();
         self.settled_keys = 0;
+        self.settled_word.clear();
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
@@ -2032,9 +2041,9 @@ impl BambooEngine {
             return true;
         }
         self.spell_short_word_out();
-        self.settled_keys = self.raw_text().chars().count();
+        self.settle_keys();
         let used = self.take_last_letter();
-        self.settled_keys = self.raw_text().chars().count();
+        self.settle_keys();
         used
     }
 
@@ -3224,7 +3233,7 @@ impl BambooEngine {
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
-        self.settled_keys = self.raw_text().chars().count();
+        self.settle_keys();
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }

@@ -102,9 +102,42 @@ fn backspace_into_an_english_word_adds_no_letter() {
 #[test]
 fn a_tone_taken_off_or_a_digit_keeps_the_final() {
     let mut t = short(&lists());
-    assert_eq!(typed(&mut t, "saksz khoogfz khoog1 "), "sach không không1 ");
+    assert_eq!(
+        typed(&mut t, "saksz khoogfz khoog1 saksz1 "),
+        "sach không không1 sach1 "
+    );
     t.set_macros(Some(&Macros::new([("x1", "y")], true)));
     assert_eq!(typed(&mut t, "khoog1 "), "không1 ");
+}
+
+#[test]
+fn a_mark_left_out_is_added_as_to_the_word_in_full() {
+    let mut t = short(&lists());
+    for (keys, full) in [("tiegs ", "tiengs "), ("eegf, ", "eengf, ")] {
+        assert_eq!(typed(&mut t, keys), typed(&mut telex(), full), "{keys}");
+    }
+    assert_eq!(typed(&mut t, "tiegs "), "tiếng ");
+    assert_eq!(typed(&mut t, "tiegs1 "), "tiegs1 ");
+}
+
+#[test]
+fn a_macro_of_the_word_shown_expands_on_tab() {
+    let mut t = short(&lists());
+    t.set_macros(Some(&Macros::new([("anh", "anh hai")], true)));
+    typed(&mut t, "ah");
+    assert!(t.engine.process_key_event(0xff09, 0)); // Tab
+    assert_eq!(t.take_commit(), "anh hai");
+}
+
+#[test]
+fn the_next_key_is_weighed_by_the_word_in_full() {
+    let dir = TempDir::new("short-final-rank");
+    let store = open(&dir.learned());
+    let mut t = short(&lists());
+    t.set_store(Some(&store));
+    typed(&mut t, "khoo");
+    let weights = t.rank_keys(&[Key::Char('g'), Key::Char('f')], false);
+    assert!(weights[0] > weights[1], "{weights:?}");
 }
 
 #[test]
@@ -167,6 +200,7 @@ fn a_word_taken_back_from_the_field_takes_a_short_final() {
         ("khô", "g", "không"),
         ("thươ", "gf", "thường"),
         ("sá", "k", "sách"),
+        ("sá", "kz", "sach"),
     ] {
         t.rebuild(word);
         typed(&mut t, keys);
@@ -197,7 +231,7 @@ fn every_word_typed_in_full_is_typed_as_before() {
         }
     }
     // Only these slang words end in a single letter the option reads as two.
-    assert_eq!(wrong, ["ìh", "ảh", "đêh"]);
+    assert_eq!(wrong, ["ìh", "ẻh", "ảh", "đêh"]);
 }
 
 #[test]

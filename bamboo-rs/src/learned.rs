@@ -345,8 +345,9 @@ impl DiacriticsStore {
             let seq = announce_word(&self.path, id)
                 .map_err(|e| format!("could not tell other programs: {e}"))?;
             *lock(&self.words_seen) = Some(seq);
-            let kept = self.drop_kept(id, &kept_words)?;
+            // Held from here, so no run learns the word across the forget.
             let mut dictionary = lock(&self.dictionary);
+            let kept = self.drop_kept(id, &kept_words)?;
             (dictionary.reload_file()).map_err(|e| format!("the file could not be read: {e}"))?;
             Ok((dictionary.forget_word(word), kept))
         })?;
@@ -664,8 +665,9 @@ impl Files {
             return Ok(());
         }
         let forgotten = |word: &str| new.contains(&word_id(word));
-        self.learning.drop_kept(forgotten);
+        // Locked first, so no run learns one of them across the forget.
         let mut dictionary = lock(&self.dictionary);
+        self.learning.drop_kept(forgotten);
         let snapshot = dictionary.snapshot();
         for (word, _) in snapshot.new_words() {
             if forgotten(word) {

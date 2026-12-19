@@ -2366,3 +2366,26 @@ fn own_words_load_from_the_file_beside_and_outlast_a_forget() {
     store.forget().unwrap();
     assert!(store.new_words().iter().any(|(w, _)| w == "zorvek"));
 }
+
+#[test]
+fn a_fix_is_spelled_in_the_tone_place_set() {
+    let dir = TempDir::new("fix-tone-place");
+    let store = open(&dir.learned());
+    for (modern, keys, want) in [
+        (false, "tooi kjoer ", "tôi khỏe "),
+        (false, "Tooi KJOER ", "Tôi KHỎE "),
+        (true, "tooi kjoer ", "tôi khoẻ "),
+    ] {
+        let mut t = typing(Settings {
+            modern_tone_place: modern,
+            ..Settings::default()
+        });
+        t.set_store(Some(&store));
+        t.set_wide_fixing(true);
+        t.set_guessing(Guessing {
+            fixing: Fixing::Strong,
+            ..Guessing::default()
+        });
+        assert_eq!(field(&mut t, keys), want);
+    }
+}

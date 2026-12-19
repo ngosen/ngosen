@@ -785,6 +785,16 @@ impl<'t> Run<'t> {
             self.typing.guess(style)
         };
         let mut wanted = guess[self.context.len() + from..].to_vec();
+        // A fix went in with its mark placed as the table places it, and the guess keeps marks.
+        // One to the very word shown keeps the mark where the user put it.
+        for (i, word) in (from..n).zip(&mut wanted) {
+            if let Some(typed) = &self.fixed[i]
+                && *word != self.shown[i]
+                && let Some(fix) = fix_case(typed, &tone::with_style(&word.to_lowercase(), style))
+            {
+                *word = fix;
+            }
+        }
         let live = n.saturating_sub(WINDOW).max(from);
         for i in from..live {
             if let Some(reading) = &self.readings[i] {
@@ -1132,6 +1142,77 @@ mod tests {
             (change.old, change.new),
             (strings(&["Phmi"]), strings(&["Phím"]))
         );
+    }
+
+    #[test]
+    fn a_fix_is_spelled_in_the_tone_style_asked_for() {
+        let t = table();
+        for (typed, new, old) in [
+            ("khaor", "khoẻ", "khỏe"),
+            ("Khaor", "Khoẻ", "Khỏe"),
+            ("KHAOR", "KHOẺ", "KHỎE"),
+        ] {
+            let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+            type_words(&mut run, &["chúc", "anh"], Reach::Run);
+            let nearby = [Nearby {
+                word: "khoẻ",
+                cost: 1.0,
+                keep_bonus: 0.0,
+                later_bonus: 0.0,
+            }];
+            run.push_nearby(typed, &nearby);
+            assert_eq!(run.last_fix(), Some(2));
+            let change = run.change(false, Reach::Run, ToneStyle::New).unwrap();
+            assert_eq!(change.new, strings(&[new]));
+            let change = run.change(false, Reach::Run, ToneStyle::Old).unwrap();
+            assert_eq!(change.new, strings(&[old]));
+            assert!(run.apply(&change));
+            assert_eq!(run.change(true, Reach::Run, ToneStyle::Old), None);
+            assert!(run.undo_fix());
+            let back = run.change(false, Reach::Run, ToneStyle::Old).unwrap();
+            assert_eq!(back.new, strings(&[typed]));
+        }
+    }
+
+    #[test]
+    fn a_fix_to_the_word_typed_leaves_its_mark_where_the_user_put_it() {
+        let t = table();
+        let mut run = Run::new(Typing::new(&t), 0.99).fixing(Some(FIX_MARGIN));
+        type_words(&mut run, &["chúc", "anh"], Reach::Run);
+        let nearby = [Nearby {
+            word: "khoe",
+            cost: 1.0,
+            keep_bonus: 6.0,
+            later_bonus: 0.0,
+        }];
+        run.push_slip("khoẻ", None, &nearby, 4.0);
+        assert_eq!(run.last_fix(), Some(2), "the word typed won");
+        assert_eq!(run.change(false, Reach::Run, ToneStyle::Old), None);
+    }
+
+    #[test]
+    fn a_fix_to_the_reading_shown_leaves_its_mark_where_the_user_put_it() {
+        let t = table();
+        for (interpreted, raw) in [("khoè", "khoẻ"), ("Khoè", "Khoẻ"), ("KHOÈ", "KHOẺ")] {
+            let mut run = Run::new(Typing::new(&t), 0.99)
+                .fixing(Some(FIX_MARGIN))
+                .fixing_again(true);
+            type_words(&mut run, &["chúc", "anh"], Reach::Run);
+            let nearby = [Nearby {
+                word: "khoẻ",
+                cost: 1.0,
+                keep_bonus: 0.0,
+                later_bonus: 14.0,
+            }];
+            run.push_marks(interpreted, Some(raw), &nearby);
+            if let Some(c) = run.change(false, Reach::Run, ToneStyle::Old) {
+                assert!(run.apply(&c));
+            }
+            assert_eq!(run.shown()[2], raw);
+            run.push("mạnh");
+            assert_eq!(run.last_fix(), Some(2), "the reading shown won");
+            assert_eq!(run.change(false, Reach::Run, ToneStyle::Old), None);
+        }
     }
 
     #[test]

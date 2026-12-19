@@ -79,8 +79,12 @@ impl BambooEngine {
         if onset.is_none() && last.is_none() {
             return Vec::new();
         }
-        // Keys composed in parts, as after a digit, can't be typed again.
-        if self.get_processed_string(OutputOptions::RAW) != raw || self.keys_are_own(&raw) {
+        // Keys composed in parts, as after a digit, can't be typed again. A bracket after an onset
+        // no word has (`f][`) starts a part only until that onset is read as ph.
+        let letters = |c: char| c.is_ascii_alphabetic() || "[]{}".contains(c);
+        let in_parts = self.get_processed_string(OutputOptions::RAW) != raw
+            && !(onset.is_some() && raw.chars().all(letters));
+        if in_parts || self.keys_are_own(&raw) {
             return Vec::new();
         }
         let both = (onset.is_some() && last.is_some()).then_some([onset, last]);
@@ -153,7 +157,8 @@ impl BambooEngine {
         }
         let (first, rest) = keys.split_first()?;
         let next = rest.first()?;
-        let is_vowel = |key: char| "aeiouyw".contains(key.to_ascii_lowercase());
+        // Brackets are among the keys only while they type ơ and ư.
+        let is_vowel = |key: char| "aeiouyw[]{}".contains(key.to_ascii_lowercase());
         let full = match (first.to_ascii_lowercase(), next.to_ascii_lowercase()) {
             (_, next) if !is_vowel(next) => return None,
             ('z', _) => ('d', Some('d')),
@@ -171,7 +176,7 @@ impl BambooEngine {
             _ => return None,
         };
         let capital = first.is_ascii_uppercase();
-        let all_caps = capital && next.is_ascii_uppercase();
+        let all_caps = capital && (next.is_ascii_uppercase() || "{}".contains(*next));
         Some(ShortKey {
             at: 0,
             full: (

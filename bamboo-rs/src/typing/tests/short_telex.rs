@@ -543,3 +543,27 @@ fn a_slip_into_a_short_onset_is_weighed_without_a_mark_too() {
     assert!(near("gai", "phai"));
     assert!(near("gari", "phải"));
 }
+
+#[test]
+fn a_short_onset_goes_before_a_bracket_typed_for_a_vowel() {
+    let settings = |brackets| Settings {
+        brackets,
+        short_telex_onsets: true,
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings(BracketMode::NonStart), &lists());
+    for (keys, word) in [
+        ("z][cj", "được"),
+        ("j[f", "giờ"),
+        ("f][ng", "phương"),
+        ("Z][ngf", "Đường"),
+        ("F}{NG", "PHƯƠNG"),
+        ("f][ngf", "phường"),
+    ] {
+        assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{word} "));
+    }
+    let mut off = Typing::new(&settings(BracketMode::Disabled), &lists());
+    for keys in ["z][cj ", "f[0] ", "j[ "] {
+        assert_eq!(typed(&mut off, keys), keys);
+    }
+}

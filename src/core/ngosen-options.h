@@ -59,6 +59,7 @@ namespace ngosen {
         bool                       doubleSpaceToPeriod            = false;
         bool                       doubleHyphenToEmDash           = false;
         bool                       shortTelexFinals               = false; // g, h, k end a word for ng, nh, ch
+        bool                       shortTelexToneEnds             = false; // the tone key ends the word
         bool                       retypeAfterSwitch              = true;
         bool                       retoneSelection                = true;
         bool                       rawWordAfterSlash              = true;

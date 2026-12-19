@@ -266,3 +266,114 @@ fn every_word_takes_a_short_final_as_it_takes_the_full_one() {
     }
     assert!(checked > 1000, "{checked}");
 }
+
+/// Types `keys` as a front end does, with a Space where a tone key ended the word.
+fn typed_by_tone(t: &mut Typing, keys: &str) -> String {
+    let mut out = String::new();
+    for c in keys.chars() {
+        if t.tone_ends_word_before(key_of(c)) {
+            t.key(Key::Char(' '));
+            out += &t.take_commit();
+        }
+        t.key(key_of(c));
+        out += &t.take_commit();
+    }
+    out
+}
+
+fn tone_ends(lists: &Lists, short_telex_finals: bool) -> Typing {
+    let settings = Settings {
+        short_telex_tone_ends: true,
+        short_telex_finals,
+        ..Settings::default()
+    };
+    Typing::new(&settings, lists)
+}
+
+#[test]
+fn the_tone_key_ends_a_word() {
+    let mut t = tone_ends(&lists(), false);
+    for (keys, text) in [
+        ("cosnhaf", "có nhà "),
+        ("cos nhaf", "có nhà "),
+        ("tieengsvieetj", "tiếng việt "),
+        ("cacssachs", "các sách "),
+        ("bacssix", "bác sĩ "),
+        ("COSNHAF", "CÓ NHÀ "),
+        ("cos,nhaf", "có,nhà "),
+        ("dduowcjw", "được w "),
+    ] {
+        assert_eq!(typed_by_tone(&mut t, &format!("{keys} ")), text, "{keys}");
+    }
+}
+
+#[test]
+fn a_tone_key_ends_only_a_word_meant_as_vietnamese() {
+    let mut on = tone_ends(&lists(), false);
+    let mut off = telex();
+    for keys in [
+        "of", "offer", "is", "island", "this", "bus", "busy", "has", "hash", "person", "windows",
+        "class", "toiz",
+    ] {
+        let text = typed_by_tone(&mut on, &format!("{keys} "));
+        assert_eq!(text, typed(&mut off, &format!("{keys} ")), "{keys}");
+    }
+}
+
+#[test]
+fn backspace_takes_up_a_word_its_tone_ended() {
+    let mut t = tone_ends(&lists(), false);
+    // The raw keys still end with the tone key after the letter goes.
+    assert_eq!(typed_by_tone(&mut t, "tieengs⌫g "), "tiếng ");
+    assert_eq!(typed_by_tone(&mut t, "cos⌫of "), "cò ");
+}
+
+#[test]
+fn a_tone_key_ends_a_word_with_a_short_final() {
+    let mut t = tone_ends(&lists(), true);
+    assert_eq!(typed_by_tone(&mut t, "thuowgfsaks "), "thường sách ");
+}
+
+#[test]
+fn a_tone_key_leaves_the_users_own_keys_whole() {
+    let mut t = tone_ends(&lists(), false);
+    t.set_macros(Some(&Macros::new([("cas", "ca sĩ")], true)));
+    typed(&mut t, "cas");
+    assert!(!t.tone_ends_word_before(Key::Char('n')));
+}
+
+#[test]
+fn a_private_field_gets_no_space_from_a_tone_key() {
+    let mut t = tone_ends(&lists(), false);
+    t.set_private();
+    typed(&mut t, "cos");
+    assert!(!t.tone_ends_word_before(Key::Char('n')));
+}
+
+#[test]
+fn a_word_taken_back_goes_on_with_the_next_letter() {
+    let dir = TempDir::new("tone-taken-back");
+    let store = open(&dir.learned());
+    let mut t = tone_ends(&lists(), false);
+    t.set_store(Some(&store));
+    t.set_suggesting(true);
+    typed(&mut t, "nhaf");
+    assert!(t.tone_ends_word_before(Key::Char('n')));
+    assert!(!t.suggestions().is_empty());
+    assert!(t.pick(0));
+    assert!(t.take_back_pick().is_some());
+    assert_eq!(t.preedit(), "nhà");
+    assert!(!t.tone_ends_word_before(Key::Char('n')));
+}
+
+#[test]
+fn the_tone_key_ends_a_word_in_any_charset() {
+    let settings = Settings {
+        short_telex_tone_ends: true,
+        output_charset: "VNI Windows".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings, &lists());
+    typed(&mut t, "cos");
+    assert!(t.tone_ends_word_before(Key::Char('n')));
+}

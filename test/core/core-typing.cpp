@@ -5774,7 +5774,8 @@ namespace {
     }
 
     // GNOME Shell's one IBus context serves every app, so the preedit an editor leaving focus per deleted
-    // character gets must not follow the user into the next app, whether that switch looks like a bounce or not.
+    // character gets must not follow the user into the next app, whether that switch looks like a bounce or
+    // not, nor come back with the user (#1473).
     void testPreeditForLeavingEditorStaysInItsApp() {
         ngosen::test::AppQuirks froala;
         froala.awayAfterDeletionMs    = 10;
@@ -5817,7 +5818,7 @@ namespace {
             check(awayMs == 0 || countHaving(lines, "Type the word in the field") == 1, "preedit of a leaving editor: " + label + ": the terminal types in the field", join(lines));
             if (awayMs == 0 || awayMs >= 100)
                 continue;
-            // Back in the editor through the same context, its words go to the preedit again.
+            // Back in the editor through the same context, it has to leave focus during an edit again.
             app->switchToApp(editor, froala, awayMs);
             loop.pump(awayMs + 200);
             ngosen::test::captureLog(true);
@@ -5825,8 +5826,48 @@ namespace {
             const auto back = ngosen::test::capturedLog();
             ngosen::test::captureLog(false);
             check(app->text() == "người ", "preedit of a leaving editor: back in the editor types right", app->text());
-            check(countHaving(back, "Type the word in the preedit") == 1, "preedit of a leaving editor: back in the editor types in the preedit", join(back));
+            check(countHaving(back, "Type the word in the preedit") == 0, "preedit of a leaving editor: back in the editor types in the field", join(back));
         }
+    }
+
+    // The address bar of the browser whose page left focus per deleted character is another field, though
+    // GNOME Shell reports both as one app through one context (#1473).
+    void testPreeditForLeavingEditorEndsInAddressBar() {
+        ngosen::test::AppQuirks froala;
+        froala.awayAfterDeletionMs    = 10;
+        froala.leavesAfterDeletionMs  = 5;
+        froala.backBetweenLeavesMs    = 5;
+        froala.leavesPerDeletedChar   = true;
+        froala.timesAwayAfterDeletion = 2;
+        const Field editor            = makeField("ibus", true, "brave-browser");
+        Field       addressBar        = editor;
+        addressBar.url                = true;
+        realMode                      = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, editor, froala);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        const auto typeKeys = [&](const std::string& typed) {
+            for (const char c : typed) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(120);
+            }
+            loop.pump(300);
+        };
+        typeKeys("tieengs dduwowngf ");
+        check(app->text() == "tiếng đường ", "address bar after a leaving editor: the editor types right", app->text());
+        app->switchToApp(addressBar, {}, 30);
+        loop.pump(230);
+        ngosen::test::captureLog(true);
+        typeKeys("tieengs vieetj ");
+        const auto lines = ngosen::test::capturedLog();
+        ngosen::test::captureLog(false);
+        check(app->text() == "tiếng việt ", "address bar after a leaving editor: types right", app->text());
+        check(countHaving(lines, "Type the word in the preedit") == 0 && countHaving(lines, "Type the word in the field") == 1,
+              "address bar after a leaving editor: types in the field", join(lines));
     }
 
     // A lost commit must show in the log, and a slow one must not look lost.
@@ -9426,6 +9467,7 @@ int main() {
     testEditorLeavingTwicePerDeletionGetsPreedit();
     testTypingLogNotesWhyWordsGoInPreedit();
     testPreeditForLeavingEditorStaysInItsApp();
+    testPreeditForLeavingEditorEndsInAddressBar();
     testDeletedLetterAlsoAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();

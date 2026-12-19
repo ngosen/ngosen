@@ -7,7 +7,7 @@
 use bamboo_core::OutputOptions;
 
 use super::diacritics::{Diacritics, FirstWord};
-use super::{BambooEngine, PickReplaced};
+use super::{BambooEngine, CountedOver, PickReplaced};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
@@ -124,13 +124,15 @@ impl BambooEngine {
         self.picked_from = Some((typed, keys_shown));
         self.pick_replaced = before.and_then(|(word, since, before)| {
             let d = self.diacritics.as_ref()?;
-            let (after, picked_at) = (d.typed_over_state(&word), d.learning_epoch());
+            let (after, epoch) = (d.typed_over_state(&word), d.learning_epoch());
             Some(PickReplaced {
-                word,
                 since,
-                picked_at,
-                before,
-                after,
+                counted: CountedOver {
+                    word,
+                    epoch,
+                    before,
+                    after,
+                },
             })
         });
         // As after a key that ends a word: what the pick made Đoán dấu change before it can go back.
@@ -172,14 +174,11 @@ impl BambooEngine {
         }
         // The word typed instead of the pick replaces the reopened word as the pick would have.
         if let Some(r) = replaced {
-            if let Some(d) = self.diacritics.as_ref()
-                && d.learns_since(r.picked_at)
-            {
-                d.restore_typed_over(&r.word, &r.after, r.before);
-            }
+            let word = r.counted.word.clone();
+            self.uncount(r.counted);
             // Begun before a forget, the word still counts nothing.
             self.reopened_since = r.since;
-            self.reopened_word = Some(r.word);
+            self.reopened_word = Some(word);
         }
         Some(self.encode_text(&shown))
     }

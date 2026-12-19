@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-use super::store::{TempDir, field, open, type_key};
+use super::corrections::{learning, type_over};
+use super::store::{TempDir, field, marking, open, type_key};
 use super::*;
 
 fn choosing(store: &Store) -> Typing {
@@ -216,4 +217,152 @@ fn a_slip_only_one_word_may_be_is_made() {
     text.truncate(text.len() - shown.len());
     type_key(&mut t, &mut text, key_of(' '));
     assert_eq!(text, "chuwie ", "committed again unchanged, it stays");
+}
+
+/// A field that offers choices and learns corrections from `store`.
+fn learning_choices(store: &Store) -> Typing {
+    let mut t = choosing(store);
+    t.set_correcting(true);
+    t
+}
+
+/// Types `keys` in `t` on a new line and picks `word` from the choices offered.
+fn choose(t: &mut Typing, keys: &str, word: &str) {
+    let offered = choices_on_new_line(t, keys);
+    let i = offered.iter().position(|(_, new)| new.trim_end() == word);
+    let taken = t.take_slip_choice(i.unwrap_or(usize::MAX));
+    assert!(taken.is_some(), "{word} not in {offered:?}");
+}
+
+fn choices_on_new_line(t: &mut Typing, keys: &str) -> Vec<(String, String)> {
+    t.reset();
+    choices_after(t, keys).1
+}
+
+fn on_new_line(t: &mut Typing, keys: &str) -> String {
+    t.reset();
+    field(t, keys)
+}
+
+#[test]
+fn a_word_chosen_twice_is_corrected_from_then_on() {
+    let dir = TempDir::new("choices-learned");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    assert_eq!(
+        on_new_line(&mut t, "nuwaz "),
+        "nuwaz ",
+        "once is not enough"
+    );
+    choose(&mut t, "nuwaz ", "nữa");
+    assert_eq!(on_new_line(&mut t, "nuwaz "), "nữa ");
+    assert_eq!(
+        store.corrections(),
+        [("nuwaz".to_string(), "nữa".to_string())]
+    );
+    // Backspace right after gives the word back and forgets the correction.
+    assert!(t.take_back_word().is_some());
+    assert!(store.corrections().is_empty());
+}
+
+#[test]
+fn a_choice_and_a_word_typed_over_count_together() {
+    let dir = TempDir::new("choices-typed-over");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    type_over(&mut t, "nuwaz", "nuwax");
+    assert!(store.corrections().is_empty());
+    choose(&mut t, "nuwaz ", "nữa");
+    assert_eq!(store.corrections().len(), 1);
+}
+
+#[test]
+fn another_choice_starts_the_count_again() {
+    let dir = TempDir::new("choices-other");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    let offered = choices_on_new_line(&mut t, "nuwaz ");
+    let other = offered[1].1.trim_end().to_string();
+    assert!(t.take_slip_choice(1).is_some());
+    assert!(store.corrections().is_empty());
+    choose(&mut t, "nuwaz ", &other);
+    assert_eq!(store.corrections(), [("nuwaz".to_string(), other)]);
+}
+
+#[test]
+fn a_choice_is_learned_for_the_word_as_typed_not_as_fixed() {
+    let dir = TempDir::new("choices-as-typed");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..marking()
+    });
+    t.set_slip_fixing(Some(4.0));
+    let mut type_thuwe = || {
+        t.reset();
+        let mut text = field(&mut t, "thuwe");
+        t.set_drop_kept_tail(true);
+        type_key(&mut t, &mut text, key_of(' '));
+        let offered = t.slip_choices();
+        if let Some(i) = offered.iter().position(|(_, new)| new == "thử ") {
+            t.take_slip_choice(i);
+        }
+        text
+    };
+    assert_eq!(type_thuwe(), "thư ");
+    assert_eq!(type_thuwe(), "thư ");
+    assert_eq!(
+        store.corrections(),
+        [("thưe".to_string(), "thử".to_string())]
+    );
+    assert_eq!(type_thuwe(), "thử ");
+}
+
+#[test]
+fn a_choice_the_field_could_not_show_does_not_count() {
+    let dir = TempDir::new("choices-dropped");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "nuwaz ", "nữa");
+    t.edit_dropped();
+    assert!(store.corrections().is_empty());
+    // Only the dropped one is gone, and a change dropped later takes back no choice.
+    choose(&mut t, "nuwaz ", "nữa");
+    t.key(key_of('a'));
+    t.edit_dropped();
+    assert_eq!(store.corrections().len(), 1);
+}
+
+#[test]
+fn a_choice_counts_nothing_with_learning_or_correcting_off() {
+    let dir = TempDir::new("choices-off");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    t.set_correcting(false);
+    choose(&mut t, "nuwaz ", "nữa");
+    assert!(store.corrections().is_empty(), "correcting off");
+    t.set_correcting(true);
+    choices_on_new_line(&mut t, "nuwaz ");
+    store.set_learning(false);
+    store.set_learning(true);
+    assert!(t.take_slip_choice(0).is_some());
+    choose(&mut t, "nuwaz ", "nữa");
+    assert!(store.corrections().is_empty(), "turned off since the word");
+    choose(&mut t, "nuwaz ", "nữa");
+    assert_eq!(store.corrections().len(), 1);
+}
+
+#[test]
+fn a_choice_for_a_word_in_capitals_is_not_learned() {
+    let dir = TempDir::new("choices-capitals");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "NUWAZ ", "NỮA");
+    choose(&mut t, "NUWAZ ", "NỮA");
+    assert!(store.corrections().is_empty());
 }

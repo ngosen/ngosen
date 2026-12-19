@@ -605,8 +605,10 @@ impl Learning {
     }
 
     /// Stops keeping the words `forgotten` picks as typed, with the counts toward that, once the
-    /// files hold them no more; returns whether any was kept.
+    /// files hold them no more; returns whether any was kept. A run open across it learns nothing,
+    /// as it may hold one of them.
     pub(crate) fn drop_kept(&self, forgotten: impl Fn(&str) -> bool) -> bool {
+        self.epoch.fetch_add(1, Ordering::SeqCst);
         let mut lists = self.lists();
         lists.saved.drop_kept(&forgotten);
         lists.now.drop_kept(&forgotten)

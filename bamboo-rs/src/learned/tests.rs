@@ -1180,10 +1180,6 @@ fn a_forget_is_seen_by_a_store_opened_before_the_directory_or_after_the_file_was
     s.forget_word("gemini").unwrap();
     other.save_all(sync).unwrap();
     assert!(new_words(&other).is_empty());
-    for word in ["quazzle", "zorvek"] {
-        s.forget_word(word).unwrap();
-    }
-    other.save_all(sync).unwrap();
     fs::remove_file(side_path(&s.path, ".forgotten")).unwrap();
     learn_word(&other, "gemini");
     s.forget_word("gemini").unwrap();
@@ -1204,6 +1200,39 @@ fn a_check_with_nothing_to_save_sees_a_word_forgotten_elsewhere() {
     s.forget_word("chat").unwrap();
     other.check_forgotten();
     assert!(!other.learning.lists_now().kept.contains("chat"));
+}
+
+#[test]
+fn a_save_waits_while_the_forgotten_words_cannot_be_read() {
+    let dir = TempDir::new("forget-unreadable-notice");
+    let s = store(&dir.0);
+    let other = store(&dir.0);
+    other.reload().unwrap();
+    learn_word(&other, "gemini");
+    s.forget_word("gemini").unwrap();
+    let told = side_path(&s.path, ".forgotten");
+    let text = fs::read(&told).unwrap();
+    fs::remove_file(&told).unwrap();
+    fs::create_dir(&told).unwrap();
+    assert!(other.save_all(sync).is_err());
+    fs::remove_dir(&told).unwrap();
+    fs::write(&told, text).unwrap();
+    other.save_all(sync).unwrap();
+    assert!(new_words(&other).is_empty());
+}
+
+#[test]
+fn a_count_forgotten_elsewhere_is_dropped_on_focus() {
+    let dir = TempDir::new("forget-count-on-focus");
+    let s = store(&dir.0);
+    let other = store(&dir.0);
+    other.reload().unwrap();
+    other.learning.set_kept_after(2);
+    other.learning.kept("tbong");
+    s.forget_word("tbong").unwrap();
+    other.reload_if_changed().unwrap();
+    other.learning.kept("tbong");
+    assert!(!other.learning.lists_now().kept.contains("tbong"));
 }
 
 #[test]

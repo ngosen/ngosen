@@ -57,7 +57,7 @@ pub struct Files {
 #[derive(PartialEq)]
 struct Seen {
     forgets: String,
-    /// The dictionary's file and each list's, None when it is not there.
+    /// The dictionary's file, the forgotten words' and each list's, None when it is not there.
     files: Vec<Option<crate::shorthand::Stamp>>,
 }
 
@@ -66,8 +66,9 @@ impl Seen {
     /// it to show.
     fn now(path: &Path) -> Option<Seen> {
         let now = std::time::SystemTime::now();
-        let paths =
-            std::iter::once(path.to_path_buf()).chain(Part::ALL.map(|p| part_path(path, p)));
+        let paths = [path.to_path_buf(), side_path(path, ".forgotten")]
+            .into_iter()
+            .chain(Part::ALL.map(|p| part_path(path, p)));
         let files = paths
             .map(|file| match fs::metadata(file) {
                 Err(e) if e.kind() == ErrorKind::NotFound => Some(None),
@@ -639,20 +640,19 @@ impl Files {
             *lock(&self.words_seen) = (read_forgotten(&self.path).ok()).map(|w| last_word(&w));
             self.drop_learning(finished.is_ok())?;
         } else {
-            self.drop_forgotten_words();
+            self.drop_forgotten_words()?;
         }
         finished.map(|_| elsewhere)
     }
 
     /// Drops the words other processes forgot since this one last looked, the runs learned and not
     /// saved yet included, which a save would write back. Called with the lock held.
-    fn drop_forgotten_words(&self) {
-        let Ok(words) = read_forgotten(&self.path) else {
-            return;
-        };
+    fn drop_forgotten_words(&self) -> Result<(), String> {
+        let words = read_forgotten(&self.path)
+            .map_err(|e| format!("could not read which words were forgotten: {e}"))?;
         let last = last_word(&words);
         let Some(before) = lock(&self.words_seen).replace(last) else {
-            return;
+            return Ok(());
         };
         // Numbers that went back count from a new file, so all of it is news.
         let before = if last < before { 0 } else { before };
@@ -661,7 +661,7 @@ impl Files {
             .map(|&(_, id)| id)
             .collect();
         if new.is_empty() {
-            return;
+            return Ok(());
         }
         let forgotten = |word: &str| new.contains(&word_id(word));
         self.learning.drop_kept(forgotten);
@@ -672,6 +672,7 @@ impl Files {
                 dictionary.forget_word(word);
             }
         }
+        Ok(())
     }
 
     /// Takes the word of `id` out of the files of words kept as typed, which hold `on_disk`, and
@@ -838,7 +839,10 @@ fn last_word(words: &[(u64, u64)]) -> u64 {
 /// with the lock held.
 fn announce_word(path: &Path, id: u64) -> io::Result<u64> {
     let mut words = read_forgotten(path)?;
-    let seq = last_word(&words) + 1;
+    // From the clock, so a file begun again after one was lost never repeats a number.
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    let now = now.map_or(0, |t| u64::try_from(t.as_micros()).unwrap_or(0));
+    let seq = now.max(last_word(&words) + 1);
     words.push((seq, id));
     let told = &words[words.len().saturating_sub(FORGOTTEN_TOLD)..];
     let mut text = format!("{FORGOTTEN_HEADER}\n");

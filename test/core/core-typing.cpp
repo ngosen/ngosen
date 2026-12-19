@@ -1405,7 +1405,7 @@ namespace {
     // Types keys in Preedit over an app that answers each commit with a reset after the key, having
     // committed the open letter itself first if set, and reports its text only after the reset.
     std::string typedAcrossReset(const std::string& frontend, const std::string& keys, size_t resetAfter, bool appCommits, bool clicksStart, const std::string& rest,
-                                 bool reports = true) {
+                                 bool reports = true, const std::string& selected = "") {
         realMode = ngosen::Mode::Preedit;
         realtextLen.store(0);
         FakeLoop      loop;
@@ -1415,16 +1415,22 @@ namespace {
         FakeHost*           host                      = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         state.activate(ngosen::Mode::Preedit, false);
-        std::string text;
-        size_t      cursor = 0;
+        std::string text   = selected;
+        size_t      cursor = selected.size();
+        size_t      anchor = 0;
         const auto  insert = [&](const std::string& added) {
+            if (anchor != cursor)
+                text.clear();
+            cursor = std::min(cursor, text.size());
             text.insert(cursor, added);
             cursor += added.size();
+            anchor = cursor;
         };
         const auto report = [&] {
             if (!reports)
                 return;
-            host->setSurrounding(text, static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, cursor))));
+            host->setSurrounding(text, static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, cursor))),
+                                 static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, anchor))));
             state.surroundingUpdated();
         };
         host->setCommitWatcher([&](const std::string& added) {
@@ -1441,7 +1447,7 @@ namespace {
                         insert(host->preedit());
                     state.appReset();
                     if (clicksStart)
-                        cursor = 0;
+                        cursor = anchor = 0;
                 }
                 report();
                 loop.pump(30);
@@ -1459,6 +1465,7 @@ namespace {
             is("the letter after the tone outlives a reset before the report", typedAcrossReset(frontend, "cosn", 4, false, false, "haf "), "có nhà ");
             is("a letter the app committed is not typed twice", typedAcrossReset(frontend, "cosn", 4, true, false, " "), "có n ");
             is("a letter the app committed at a click stays there", typedAcrossReset(frontend, "cosn", 4, true, true, "k "), "k có n");
+            is("typed over a selection ending in the letter", typedAcrossReset(frontend, "cosn", 4, false, false, "haf ", true, "ban"), "có nhà ");
             for (const bool reports : {true, false})
                 is("a word begun after a comma is not kept", typedAcrossReset(frontend, "cosn,m", 6, true, false, " ", reports), "có n,m ");
         }

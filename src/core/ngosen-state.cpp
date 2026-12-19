@@ -2202,7 +2202,8 @@ namespace ngosen {
             return false;
         const ngosen::UniqueCPtr<char> word(EnginePullPreedit(bambooEngine_.handle()));
         const Surrounding              s = host_->surrounding();
-        return word && !(s.isValid() && endsBeforeCursor(s, word.get(), false));
+        // A selection still reported is from before our commit replaced it.
+        return word && !(s.isValid() && s.cursor() == s.anchor() && endsBeforeCursor(s, word.get(), false));
     }
 
     // Qt over the Wayland text-input protocol drops the preedit on a reset, so the word is lost unless

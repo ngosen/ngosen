@@ -691,3 +691,37 @@ fn a_stray_key_dropped_keeps_the_offer_for_the_word_before() {
     assert!(plain.1.is_some(), "{plain:?}");
     assert_eq!(offer("ddanf ddiw "), plain);
 }
+
+#[test]
+fn technical_words_typed_right_stay() {
+    let dir = TempDir::new("technical-words");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for fixing in [Fixing::Off, Fixing::Strong] {
+        for before in ["", "roi "] {
+            for word in [
+                "const",
+                "csrf",
+                "cuda",
+                "docx",
+                "downarrow",
+                "env",
+                "netstat",
+                "passwd",
+                "rustup",
+                "supset",
+                "varrho",
+                "varsigma",
+                "xwayland",
+                "zfs",
+            ] {
+                let keys = format!("{word} ");
+                let got = chat_typed(&store, fixing, true, before, &keys);
+                if got != keys {
+                    wrong.push(format!("{fixing:?} {before:?}{keys:?}: {got:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

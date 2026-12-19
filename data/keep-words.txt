@@ -475,6 +475,7 @@ acis
 acknowledgeable
 acknowledgement
 acknowledgements
+acl
 aclu
 acned
 acnode
@@ -596,6 +597,7 @@ adaptivities
 adaptivity
 adars
 adaxial
+adb
 adc
 addax
 addaxes
@@ -3152,6 +3154,7 @@ argol
 argolis
 argols
 argonauts
+args
 argufied
 argufies
 argufy
@@ -3273,6 +3276,7 @@ arquebuses
 arrack
 arracks
 arran
+arraylist
 arrear
 arrearage
 arrearages
@@ -8191,6 +8195,7 @@ ccd
 cctv
 ccu
 cdc
+cdots
 cdr
 cds
 cdt
@@ -10743,6 +10748,7 @@ conspecific
 conspecifics
 conspicuities
 conspicuity
+const
 constanta
 constantan
 constantans
@@ -11930,6 +11936,7 @@ crystallographies
 crystalloid
 crystalloids
 crôtxi
+csrf
 css
 cst
 ctenidia
@@ -11962,6 +11969,7 @@ cucullate
 cucurbit
 cucurbits
 cucuta
+cuda
 cudbear
 cudbears
 cuddies
@@ -14105,12 +14113,14 @@ differentiators
 differentness
 differentnesses
 difficile
+difflib
 diffluent
 diffractive
 diffractometer
 diffractometers
 diffusible
 diffusivities
+diffutils
 digamies
 digamma
 digammas
@@ -14881,6 +14891,7 @@ documenter
 documenters
 docusoap
 docusoaps
+docx
 dod
 dodecagon
 dodecagons
@@ -15126,6 +15137,7 @@ dowing
 dowitcher
 dowitchers
 dowland
+downarrow
 downbow
 downburst
 downbursts
@@ -16882,6 +16894,7 @@ enures
 enuretic
 enuretics
 enuring
+env
 enviability
 envier
 enviers
@@ -17354,6 +17367,7 @@ esotropias
 espagnole
 esparto
 espartos
+espeak
 espenkrona
 esperance
 esperances
@@ -21952,6 +21966,7 @@ grittily
 grivet
 grivets
 grodno
+groff
 groggeries
 groggery
 grogram
@@ -22610,6 +22625,7 @@ hardhats
 hardpan
 hardpans
 hardset
+harfbuzz
 hargeisa
 haridwar
 harijan
@@ -22776,6 +22792,7 @@ haywards
 hazan
 hazans
 hb
+hbar
 hbase
 hbo
 hd
@@ -26545,6 +26562,7 @@ ipos
 ipsec
 ipsos
 ipsus
+ipv
 iq
 iqs
 iquique
@@ -26714,6 +26732,7 @@ ischia
 ischium
 ischool
 isco
+iscsi
 isdn
 ise
 isentropic
@@ -26854,6 +26873,7 @@ israels
 iss
 issei
 isseis
+isspace
 issuable
 issuant
 issus
@@ -29101,6 +29121,8 @@ lescaut
 leshrac
 lesseeship
 lessing
+lesspipe
+lesssim
 leswing
 letch
 letches
@@ -30180,6 +30202,7 @@ lytta
 lyttas
 lytton
 lyx
+lzma
 lêi
 lênin
 lêvin
@@ -34039,6 +34062,7 @@ netherland
 netherlandish
 netsale
 netsparker
+netstat
 netsuke
 netsukes
 netswitch
@@ -34115,6 +34139,7 @@ newtownabbey
 newtownards
 nexon
 nextdoor
+nextjs
 nf
 nfc
 nfl
@@ -37295,6 +37320,7 @@ passivism
 passivisms
 passus
 passuses
+passwd
 pastelist
 pastelists
 pasteup
@@ -39745,6 +39771,7 @@ poxy
 poyang
 pozsony
 pozzuoli
+ppa
 ppd
 ppo
 pps
@@ -43891,8 +43918,11 @@ russianizes
 russianizing
 russophobe
 russophobes
+rustc
+rustdoc
 rustily
 rustom
+rustup
 rutaceous
 ruthann
 ruthenia
@@ -44598,6 +44628,7 @@ scandent
 scandian
 scandians
 scandic
+scanf
 scannable
 scannings
 scansorial
@@ -47965,6 +47996,7 @@ stoutheartedness
 stoutheartednesses
 stover
 stovers
+str
 strabane
 strabismal
 strabismic
@@ -48498,6 +48530,7 @@ subverter
 subverters
 subvisible
 subvocal
+succ
 succedanea
 succedaneum
 succedaneums
@@ -48910,6 +48943,9 @@ supremeness
 supremenesses
 supremer
 supremest
+supset
+supseteq
+supsetneq
 sur
 sura
 surabaja
@@ -50136,6 +50172,7 @@ tesol
 tesselate
 tesselation
 tessera
+tesseract
 tesserae
 tesseral
 tessin
@@ -51453,6 +51490,7 @@ treenails
 treens
 treenware
 treenwares
+treeview
 trehala
 trehalas
 trehalose
@@ -51787,6 +51825,7 @@ trochlear
 trochlears
 trochophore
 trochophores
+troff
 troglodytic
 troglodytism
 trogon
@@ -53573,6 +53612,7 @@ usd
 usda
 userecho
 userservice
+usestate
 ushant
 ushas
 usia
@@ -53833,14 +53873,17 @@ varistor
 varistors
 varityper
 varix
+varkappa
 varletries
 varletry
 varment
 varments
 varna
 varnamo
+varrho
 varro
 varshavyanka
+varsigma
 varuna
 varus
 varuses
@@ -54425,6 +54468,7 @@ virilism
 virilisms
 virion
 virions
+virsh
 virtu
 virtualities
 virtuality
@@ -54480,6 +54524,7 @@ vitalizer
 vitalizers
 vitascope
 vitascopes
+vite
 vitelli
 vitellin
 vitelline
@@ -54689,6 +54734,7 @@ vraisemblance
 vraisemblances
 vscode
 vso
+vte
 vtol
 vuillard
 vulcanism
@@ -55600,6 +55646,7 @@ xanthous
 xanthus
 xantippe
 xantippes
+xargs
 xayaburi
 xayah
 xebec
@@ -55641,6 +55688,7 @@ xerosis
 xesi
 xfce
 xhosas
+xhost
 xiamen
 xians
 xinhxinh
@@ -55655,6 +55703,7 @@ xishuangbanna
 xl
 xml
 xorg
+xorriso
 xosa
 xosas
 xosodacbiet
@@ -55666,6 +55715,7 @@ xtơresnhev
 xu
 xuanan2001
 xwatch
+xwayland
 xxl
 xylenes
 xylidine
@@ -55934,6 +55984,7 @@ zeugma
 zeugmas
 zeugmatic
 zeuxis
+zfs
 zhangjiakou
 zibeline
 zibelines

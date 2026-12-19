@@ -35,7 +35,9 @@ aant
 aao
 aape
 aapt
+acl
 acsimet
+adb
 afamily
 afanix
 afatinib
@@ -121,6 +123,7 @@ aratus
 araujo
 aravis
 araya
+args
 arikado
 arima
 arimatsu
@@ -150,6 +153,7 @@ arnautovic
 aroe
 arow
 arowana
+arraylist
 arsha
 arshavin
 arstechnica
@@ -396,6 +400,7 @@ cat5e
 catasetum
 cayrangimplant
 cccd
+cdots
 chanathip
 changai
 changan
@@ -452,6 +457,7 @@ config
 conoman
 conomy
 conroy
+const
 cooffe
 cooh23
 coric
@@ -464,9 +470,11 @@ cosovo
 cosy
 coxial
 crôtxi
+csrf
 ctrl
 cuaroa
 cuasotinhoc
+cuda
 cuocsong
 cuocsongtuoidep
 curico
@@ -536,6 +544,8 @@ didi
 didier
 didnt
 dieenndkdan
+difflib
+diffutils
 dimstyle
 dimsum
 dirver
@@ -544,6 +554,7 @@ distro
 docosahexaenoic
 docsach
 docslist
+docx
 doflamingo
 dofollow
 doisong
@@ -569,6 +580,7 @@ dorokhov
 dosbox
 dosityna
 dostaler
+downarrow
 downdload
 downsampling
 downvote
@@ -622,6 +634,7 @@ engsub
 enji
 enjin
 enseignement
+env
 epshteyn
 epsxe
 erdan
@@ -644,6 +657,7 @@ esim
 esnips
 esomeprazol
 esomeprazole
+espeak
 espenkrona
 esxi
 eten
@@ -716,6 +730,7 @@ gostave
 gostep
 gostin
 gpl
+groff
 gtk
 guifactory
 gôgle
@@ -764,6 +779,7 @@ harajuku
 harambe
 harami
 harcourt
+harfbuzz
 haridwar
 harimoto
 hario
@@ -797,6 +813,7 @@ hayat
 hayate
 hayato
 haysom
+hbar
 heebum
 heekcaa
 heerenveen
@@ -955,6 +972,7 @@ ip5c
 ip5s
 ipsec
 ipsos
+ipv
 irael
 irag
 irfanview
@@ -973,12 +991,14 @@ isaura
 isave
 ischool
 isco
+iscsi
 iskandar
 iskander
 iskid
 iskra
 isky
 ispw
+isspace
 istio
 istock
 istore
@@ -1122,6 +1142,8 @@ lerna
 leroux
 lescaut
 leshrac
+lesspipe
+lesssim
 leswing
 letsencrypt
 letseng
@@ -1176,6 +1198,7 @@ luxshare
 luxstay
 lwah
 lyft
+lzma
 lêi
 lênin
 lêvin
@@ -1449,9 +1472,11 @@ nesta
 nestea
 netsale
 netsparker
+netstat
 netswitch
 netsystem
 nexon
+nextjs
 ngay28
 ngoisao
 ngoisao22
@@ -1620,6 +1645,7 @@ oxlade
 oxley
 pajero
 pasport
+passwd
 perfringens
 perysmith
 pesci
@@ -1648,6 +1674,7 @@ pongour
 popsocket
 posgresql
 posv
+ppa
 pêru
 pôlipeptit
 quang3g
@@ -1744,7 +1771,10 @@ runflat
 ruschlikon
 ruslan
 rusnak
+rustc
+rustdoc
 rustom
+rustup
 rêi
 rêmi
 rêset
@@ -1808,6 +1838,7 @@ sayaka
 sayako
 sayama
 sayamchang
+scanf
 secsaigon
 seehate
 seeya
@@ -1872,6 +1903,8 @@ sory
 sorya
 soryu
 ssd
+str
+succ
 sudo
 sufiah
 sun123456
@@ -1880,6 +1913,9 @@ sungroup
 sunsilk
 sunsoft
 sunsystems
+supset
+supseteq
+supsetneq
 suria
 surikova
 suwaxbow
@@ -1950,6 +1986,7 @@ terek
 termux
 tesco
 tesing
+tesseract
 testbed
 testbytes
 testcase
@@ -2076,11 +2113,13 @@ trasteco
 traxex
 traxshot
 treebo
+treeview
 trexanh
 trexta
 trifasciata
 trirat
 trixie
+troff
 troisdorf
 trongrangimplant
 tronjheim
@@ -2151,6 +2190,7 @@ uscis
 usconsulate
 userecho
 userservice
+usestate
 usilk
 usim
 usman
@@ -2180,8 +2220,11 @@ varchar
 varden
 vardy
 varibike
+varkappa
 varnamo
+varrho
 varshavyanka
+varsigma
 varyag
 varykino
 vasco
@@ -2217,6 +2260,7 @@ vifian
 viraat
 virdi
 virdis
+virsh
 virusbarrier
 virusguard
 virust
@@ -2228,6 +2272,7 @@ vistra
 visut
 viswanathan
 visyn
+vite
 vixia
 vixion
 vn
@@ -2244,6 +2289,7 @@ vostro
 vowifi
 vps
 vscode
+vte
 vusta
 vâyh
 vêla
@@ -2252,6 +2298,7 @@ vơid
 vơis
 wpf
 wsl
+xargs
 xayaburi
 xayah
 xenforo
@@ -2260,12 +2307,14 @@ xerces2
 xeronine
 xesi
 xfce
+xhost
 xinhxinh
 xiri
 xisat
 xisha
 xishuangbanna
 xorg
+xorriso
 xosodacbiet
 xosodaiphat
 xosokiengiang
@@ -2273,6 +2322,7 @@ xosothantai
 xtơresnhev
 xuanan2001
 xwatch
+xwayland
 xêsi
 xômachi
 xôman
@@ -2286,6 +2336,7 @@ ysam
 ysl
 ysoserial
 zalo
+zfs
 zooba
 zoodoo
 zooey

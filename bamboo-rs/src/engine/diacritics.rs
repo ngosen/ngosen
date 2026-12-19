@@ -831,8 +831,8 @@ pub struct Diacritics {
     without_stray_key: Option<String>,
     /// Whether the words committed next may come from one word split in two.
     split_word: bool,
-    /// Words keys swapped from the next word's would have typed, when those keys spell no
-    /// Vietnamese word: the table may still know them.
+    /// Words near the next word's keys, when those keys start no Vietnamese word: the table may
+    /// still know them.
     unspelled_near: Vec<WordNear>,
     /// Words a key beside one typed would have typed where its touch did not reach: offered only.
     unreached_near: Vec<WordNear>,
@@ -1336,7 +1336,7 @@ impl Diacritics {
         self.without_stray_key = word;
     }
 
-    /// The words keys swapped from the next word's would have typed, when those spell no word.
+    /// The words near the next word's keys, when those start no Vietnamese word.
     pub(crate) fn set_unspelled_near(&mut self, words: Vec<WordNear>) {
         self.unspelled_near = words;
     }
@@ -2097,6 +2097,15 @@ fn in_case_of(typed: &str, word: &str) -> String {
     }
 }
 
+/// Adds to `words` those of `unreached` it lacks.
+fn add_unreached(words: &mut Vec<WordNear>, unreached: Vec<WordNear>) {
+    for far in unreached {
+        if !words.iter().any(|w| w.word == far.word) {
+            words.push(far);
+        }
+    }
+}
+
 fn plain_nearby(word: &str) -> Nearby<'_> {
     Nearby {
         word,
@@ -2138,6 +2147,30 @@ struct Choosing<'a> {
 }
 
 impl Choosing<'_> {
+    /// The word of `words` that fixing makes, after the words `before`, of one nothing knows.
+    fn fix(&self, before: &[&String], words: &[WordNear]) -> Option<String> {
+        let margin = self.margin?;
+        let (over_keep, scoring) = if self.wide {
+            let scoring = FixScoring {
+                keep_penalty: WIDE_KEEP_PENALTY,
+                ..FixScoring::default()
+            };
+            (WIDE_KEEP_MARGIN, scoring)
+        } else {
+            (margin, FixScoring::default())
+        };
+        let mut typing = lock(self.dictionary).typing();
+        for word in before {
+            typing.push(word);
+        }
+        typing.push(UNKNOWN_WORD);
+        let nearby = weighed(words, self.margin, self.wide);
+        typing
+            .fix_nearby_with(typing.len() - 1, false, &nearby, &scoring)
+            .filter(|fix| fix.over_keep >= over_keep && fix.over_runner >= margin)
+            .map(|fix| fix.word)
+    }
+
     /// `Diacritics::choices_for`, after the words `before`.
     fn choices(&self, before: &[&String], typed: &str, words: &[WordNear]) -> Vec<String> {
         let nearby = weighed(words, self.margin, self.wide);
@@ -2145,7 +2178,7 @@ impl Choosing<'_> {
         for word in &before[before.len().saturating_sub(2)..] {
             typing.push(word);
         }
-        typing.push(typed);
+        typing.push(UNKNOWN_WORD);
         let last = typing.len() - 1;
         // A slip offered is taken as mistyped, as wide fixing takes it.
         let scoring = FixScoring {
@@ -2812,13 +2845,17 @@ impl Diacritics {
             .filter(|_| keys.is_some() && near.is_some() && !slip_near.is_empty())
             .filter(|_| self.fix_margin.is_some() && !slipped && !mark_key_apart)
             .filter(|_| !run.learned_only(word));
-        // A word the table knows from keys no Vietnamese word starts with is weighed against
-        // the words a swap of its keys types, as a slip into a known word is.
+        // The table also holds typos of the texts it was made from. One whose keys start no
+        // Vietnamese word is fixed as a word it does not know.
         let unspelled = std::mem::take(&mut self.unspelled_near);
         let unreached = std::mem::take(&mut self.unreached_near);
-        let unspelled_margin = (self.fix_margin)
-            .filter(|_| keys.is_some() && near.is_some() && !unspelled.is_empty())
-            .filter(|_| !slipped && !mark_key_apart && !run.learned_only(word));
+        let unspelled_fixes = self.fix_margin.is_some()
+            && keys.is_some()
+            && near.is_some()
+            && !unspelled.is_empty()
+            && !slipped
+            && !mark_key_apart
+            && !run.learned_only(word);
         let without_stray_key = self.without_stray_key.take();
         let chat_slip = (self.chat_slip.take())
             .filter(|_| keys.is_some() && near.is_some() && on_keys.is_none())
@@ -2871,11 +2908,7 @@ impl Diacritics {
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
                 let mut offered = words.clone();
-                for far in unreached {
-                    if !offered.iter().any(|w| w.word == far.word) {
-                        offered.push(far);
-                    }
-                }
+                add_unreached(&mut offered, unreached);
                 // With choosing on, the only word a slip may be is made: there is nothing to
                 // choose. One past the touch's reach is still only offered: the touch says no.
                 // A word the spelling list holds (gòi, written so in chats) was meant.
@@ -2936,17 +2969,33 @@ impl Diacritics {
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
             _ if slipped && mark_key_apart => run.push_as_typed(word),
-            _ if unspelled_margin.is_some() => {
-                let nearby: Vec<Nearby> = (unspelled.iter())
-                    .map(|w| Nearby {
-                        word: &w.word,
-                        cost: w.slip.cost,
-                        keep_bonus: 0.0,
-                        later_bonus: 0.0,
-                    })
-                    .collect();
-                run.push_misspelled(word, raw, &nearby, unspelled_margin.unwrap_or_default());
+            _ if unspelled_fixes => {
+                let before: Vec<&String> = run.context().iter().chain(run.shown()).collect();
+                let choosing = Choosing {
+                    dictionary: &self.dictionary,
+                    margin: self.run_margin,
+                    wide: self.wide,
+                    style: self.style,
+                };
+                let fix = choosing.fix(&before, &unspelled);
+                match &fix {
+                    Some(fix) => {
+                        run.push_misspelled(word, raw, &[plain_nearby(fix)], f64::NEG_INFINITY)
+                    }
+                    // Weighed again for an offer once the next word ends.
+                    None => run.push_misspelled(
+                        word,
+                        raw,
+                        &weighed(&unspelled, self.run_margin, self.wide),
+                        f64::INFINITY,
+                    ),
+                };
                 near_marks = run.last_fix() == run.len().checked_sub(1);
+                if self.choosing && !near_marks {
+                    let mut offered = unspelled;
+                    add_unreached(&mut offered, unreached);
+                    unsure = Some((offered, run.len() - 1));
+                }
             }
             _ if slip_margin.is_some() => {
                 let nearby: Vec<Nearby> = (slip_near.iter())

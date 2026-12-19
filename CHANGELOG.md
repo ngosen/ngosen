@@ -12,6 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trước đây, với bản IBus trên GNOME, sau khi gõ trong ô soạn thảo hay mất focus lúc xoá chữ (như Froala trên voz.vn), mọi chữ gõ trong trình duyệt đó, kể cả thanh địa chỉ và trang khác, đều bị gạch chân ở chế độ Gõ Sen cho tới khi chạy `ibus restart`. Nay chuyển sang app khác, hoặc giữa thanh địa chỉ và trang web, thì Ngó Sen gõ thẳng lại; quay về ô soạn thảo đó thì gạch chân lại sau lần sửa chữ đầu tiên bị ngắt. Chưa test trong phiên GNOME thật. (#1499)
 - Trước đây, khi bật **Tự viết hoa**, thêm gõ tắt `kg` trong cửa sổ cài đặt lại lưu thành `Kg`, khiến gõ `a kg` ra `A Khô gà`. Nay các ô nhập chữ và ô tìm kiếm trong cửa sổ cài đặt giữ nguyên chữ bạn gõ. Ngó Sen cũng không tự viết hoa ở ô của app khác khi app báo ô đó không muốn tự viết hoa. Gõ tắt đã lưu thành `Kg` không tự đổi lại. Cửa sổ cài đặt Qt chạy qua IBus vẫn có thể bị viết hoa. Đã test cửa sổ GTK trên Ubuntu 24.04 GNOME (X11), chưa test cửa sổ Qt, KDE và Wayland. (#1482)
 - Trước đây, khi bật **Ký hiệu LaTeX**, bấm Delete, Backspace hoặc Ctrl+A trong ô trống rồi gõ `\alpha` thì lệnh không đổi thành `α`. Nay lệnh đổi được ở những ô mà Ngó Sen đọc được chữ. Đã test trong Firefox trên Ubuntu 24.04 GNOME (X11). (#1482)
 - Trước đây, khi đặt phím mở menu chế độ là `v`, menu ghi `[v] Gõ v` nhưng bấm `v` lại bật Vim mode. Nay menu ghi `[f] Gõ v`, bấm `f` để gõ chữ `v`. (#1482)

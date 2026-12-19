@@ -1260,6 +1260,7 @@ namespace ngosen {
             bool        leavesPerDeletion   = false; ///< left focus at least twice per deleted character during an edit
             uint64_t    firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
             std::string leavingProgram;              ///< the app typed in once leavesPerDeletion was seen
+            bool        leavingUrl = false;          ///< whether that field was an address bar
         };
         FieldHistory sinceFocus_;
 

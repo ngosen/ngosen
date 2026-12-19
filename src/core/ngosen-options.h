@@ -58,6 +58,7 @@ namespace ngosen {
         bool                       capitalizeStartOfText          = false; // follows autoCapitalizeAfterPunctuation
         bool                       doubleSpaceToPeriod            = false;
         bool                       doubleHyphenToEmDash           = false;
+        bool                       shortTelexFinals               = false; // g, h, k end a word for ng, nh, ch
         bool                       retypeAfterSwitch              = true;
         bool                       retoneSelection                = true;
         bool                       rawWordAfterSlash              = true;

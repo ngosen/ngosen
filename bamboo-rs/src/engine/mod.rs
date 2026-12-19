@@ -35,6 +35,7 @@ mod nearby;
 mod offered;
 mod packed;
 mod recency;
+mod short_telex;
 mod space_slip;
 mod suggest;
 mod teencode;
@@ -473,6 +474,8 @@ pub struct BambooEngine {
     pub(crate) spell_check_with_dicts: bool,
     /// Keeps words written the way people type online (`zậy`, `fải`) instead of showing the keys.
     pub(crate) teencode: bool,
+    /// One key for a final that takes two, in Telex only.
+    pub(crate) short_finals: bool,
     pub(crate) preedit_text: String,
     pub(crate) commit_text: String,
     pub(crate) output_charset: String,
@@ -639,6 +642,7 @@ impl BambooEngine {
             auto_capitalize_macro: false,
             spell_check_with_dicts: true,
             teencode: false,
+            short_finals: false,
             preedit_text: String::new(),
             commit_text: String::new(),
             output_charset: "Unicode".to_string(),
@@ -1012,6 +1016,9 @@ impl BambooEngine {
     /// The word the keys compose, even while it shows as typed; empty when the spelling rules
     /// reject it.
     pub(crate) fn composed_text(&self) -> String {
+        if let Some(word) = self.short_word() {
+            return self.encode_text(&word.text);
+        }
         if !self.preeditor.is_vietnamese_prefix() {
             return String::new();
         }
@@ -1047,6 +1054,9 @@ impl BambooEngine {
         if let Some(kept) = &self.kept {
             let tail: String = self.raw_text().chars().skip(kept.keys).collect();
             return format!("{}{tail}", kept.shown);
+        }
+        if let Some(word) = self.short_word() {
+            return word.text;
         }
         if let Some(word) = self.teencode_word() {
             return word;
@@ -1505,6 +1515,7 @@ impl BambooEngine {
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
+        self.finish_short_word();
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
         // A word begun by a key put back stays as typed, as does a word of chat.
         let fixes =
@@ -1683,6 +1694,9 @@ impl BambooEngine {
     /// the `kêp` of `keep`, give none: a spelling the table knows must not win over the English
     /// word.
     fn composed_from_keys(&self) -> Option<String> {
+        if let Some(word) = self.short_word() {
+            return Some(word.text);
+        }
         let keys = self.raw_text();
         let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
         let typed = self.typed_alone(letters.chars());
@@ -2010,6 +2024,7 @@ impl BambooEngine {
             }
             return true;
         }
+        self.spell_short_word_out();
         if let Some(kept) = self.kept.take() {
             let mut keys = self.raw_text();
             keys.pop();
@@ -2101,6 +2116,7 @@ impl BambooEngine {
             self.commit_preedit_and_reset(macro_text);
             return true;
         }
+        self.finish_short_word();
         let composed = self.get_composed_string(old_text);
         self.commit_preedit_and_reset(composed);
         false
@@ -2174,6 +2190,7 @@ impl BambooEngine {
                 && !self.preeditor.can_process_key(key_char(key_val)))
         {
             if has_preedit {
+                self.finish_short_word();
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
                 let word = self.macro_word();
@@ -2315,6 +2332,8 @@ impl BambooEngine {
             && !self.keep_guard.is_empty()
             && !self.preeditor.is_vietnamese_prefix()
             && old_text != old_keys
+            // A short final alone, as in `panh` for `pah`, is no reason to keep the word.
+            && (!self.short_finals || has_any_vietnamese_rune(old_text))
             && !is_all_caps(old_text.chars())
             && !is_all_caps(old_keys.chars().filter(|c| c.is_alphabetic()))
             && !is_all_caps(self.raw_text().chars().filter(|c| c.is_alphabetic()))
@@ -2790,6 +2809,7 @@ impl BambooEngine {
     }
 
     pub fn commit_preedit(&mut self) {
+        self.finish_short_word();
         let text = self.text_of_finished_word();
         self.commit_preedit_and_reset(text);
     }

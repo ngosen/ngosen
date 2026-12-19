@@ -342,7 +342,7 @@ fn chat_abbreviations_stay_where_they_do_not_expand() {
 }
 
 /// Telex keys for `word`: letters with their marks, then the tone key.
-fn telex_keys(word: &str) -> String {
+pub(super) fn telex_keys(word: &str) -> String {
     let (mut keys, mut tone) = (String::new(), None);
     for c in word.chars() {
         let base = crate::text::without_diacritics(&c.to_string());

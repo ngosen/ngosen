@@ -195,6 +195,7 @@ fn typing_through_the_c_interface() {
         time_format: c"%H:%M".as_ptr(),
         date_format: c"%d/%m/%Y".as_ptr(),
         teencode: false,
+        short_finals: false,
     };
     // SAFETY: a valid option struct.
     unsafe { EngineSetOption(engine, &option) };
@@ -232,6 +233,7 @@ fn set_option_applies_settings_and_charset() {
         time_format: c"%H:%M".as_ptr(),
         date_format: c"%d/%m/%Y".as_ptr(),
         teencode: false,
+        short_finals: false,
     };
     // SAFETY: a valid option struct.
     unsafe { EngineSetOption(engine, &option) };

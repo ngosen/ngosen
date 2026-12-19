@@ -119,6 +119,9 @@ pub struct Settings {
     /// Tone marks on the newer place, as in "hoà", rather than "hòa"; the Linux "Use oà, uý".
     pub modern_tone_place: bool,
     pub teencode: bool,
+    /// One key for a two-letter final in Telex: `g` for ng, `h` for nh, `k` for ch; the Linux
+    /// "ShortTelexFinals".
+    pub short_telex_finals: bool,
     /// Where `w` alone types `ư`; the Linux "Type w to Produce ư".
     pub w2u: W2uMode,
     /// Where `[` and `]` type `ơ` and `ư`; the Linux bracket setting.
@@ -140,6 +143,7 @@ impl Default for Settings {
             input_method: "Telex".to_string(),
             modern_tone_place: true,
             teencode: false,
+            short_telex_finals: false,
             w2u: W2uMode::NonStart,
             brackets: BracketMode::Disabled,
             raw_after_slash: false,
@@ -272,6 +276,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.teencode = settings.teencode;
+    engine.short_finals = settings.short_telex_finals;
     engine.auto_non_vn_restore = settings.restore_non_vietnamese;
     let charset = match is_charset(&settings.output_charset) {
         true => settings.output_charset.clone(),

@@ -77,6 +77,8 @@ DoubleSpaceToPeriod=False
 # Double Hyphen to Em-Dash (--)
 DoubleHyphenToEmDash=False
 
+ShortTelexFinals=False
+
 RetypeAfterSwitch=True
 
 # Change the tone of a selected word

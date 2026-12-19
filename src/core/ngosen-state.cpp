@@ -2163,6 +2163,7 @@ namespace ngosen {
                     NGOSEN_INFO("Commit: " + logged(pulled.get()));
                 }
             }
+            offWordKeys_.clear();
             if (!keepOpenWord && !keepRun) {
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();

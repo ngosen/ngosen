@@ -1965,6 +1965,13 @@ impl BambooEngine {
         self.retype_keys(&keys, as_typed);
     }
 
+    pub(crate) fn type_keys_again(&mut self, keys: &str) {
+        self.reset();
+        self.retype_keys(keys, false);
+        let shown = self.get_preedit_string();
+        self.update_preedit(&shown);
+    }
+
     fn retype_keys(&mut self, keys: &str, as_typed: bool) {
         self.preeditor.reset();
         for key in keys.chars() {

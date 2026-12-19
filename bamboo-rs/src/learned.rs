@@ -135,8 +135,10 @@ impl DiacriticsStore {
             read_whole &= unread.is_empty() && dictionary.problem().is_none();
             learning.take_in(lists);
         }
-        let words_seen = (matches!(held, Some(Ok(_))) && !forgets.pending)
-            .then(|| last_word(&read_forgotten(&path)));
+        // Without the directory there is nothing to have missed.
+        let words_seen = (matches!(held, None | Some(Ok(_))) && !forgets.pending)
+            .then(|| read_forgotten(&path).ok().map(|words| last_word(&words)))
+            .flatten();
         let seen = (read_whole && !forgets.pending)
             .then(|| Seen::now(&path))
             .flatten();
@@ -335,25 +337,18 @@ impl DiacriticsStore {
     /// as typed either. Returns whether it was learned or kept.
     pub fn forget_word(&self, word: &str) -> Result<bool, String> {
         let id = word_id(word);
-        let mut errors = Vec::new();
         let (learned, kept) = self.change_files(|| {
-            let kept = self.drop_kept(id, &mut errors);
-            let learned = {
-                let mut dictionary = lock(&self.dictionary);
-                (dictionary.reload_file())
-                    .map_err(|e| format!("the file could not be read: {e}"))?;
-                dictionary.forget_word(word)
-            };
-            if learned || kept {
-                // Other processes may have learned it and not saved yet. Not telling them leaves
-                // the word forgotten here all the same.
-                if let Ok(seq) = announce_word(&self.path, id) {
-                    *lock(&self.words_seen) = Some(seq);
-                }
-            }
-            Ok((learned, kept))
+            let kept_words = read_kept(&self.path)?;
+            // Told before anything goes, so no process that learned the word and has not saved it
+            // yet can miss a forget that went through.
+            let seq = announce_word(&self.path, id)
+                .map_err(|e| format!("could not tell other programs: {e}"))?;
+            *lock(&self.words_seen) = Some(seq);
+            let kept = self.drop_kept(id, &kept_words)?;
+            let mut dictionary = lock(&self.dictionary);
+            (dictionary.reload_file()).map_err(|e| format!("the file could not be read: {e}"))?;
+            Ok((dictionary.forget_word(word), kept))
         })?;
-        told(errors)?;
         if learned {
             // The file of words used lately names it too, and keeps only words still known. The
             // word is gone already, so a file that cannot be written waits for the next save.
@@ -641,8 +636,8 @@ impl Files {
             std::mem::replace(&mut *seen, forgets.count) != *seen
         };
         if elsewhere {
+            *lock(&self.words_seen) = (read_forgotten(&self.path).ok()).map(|w| last_word(&w));
             self.drop_learning(finished.is_ok())?;
-            *lock(&self.words_seen) = Some(last_word(&read_forgotten(&self.path)));
         } else {
             self.drop_forgotten_words();
         }
@@ -652,11 +647,15 @@ impl Files {
     /// Drops the words other processes forgot since this one last looked, the runs learned and not
     /// saved yet included, which a save would write back. Called with the lock held.
     fn drop_forgotten_words(&self) {
-        let words = read_forgotten(&self.path);
-        let mut seen = lock(&self.words_seen);
-        let Some(before) = seen.replace(last_word(&words)) else {
+        let Ok(words) = read_forgotten(&self.path) else {
             return;
         };
+        let last = last_word(&words);
+        let Some(before) = lock(&self.words_seen).replace(last) else {
+            return;
+        };
+        // Numbers that went back count from a new file, so all of it is news.
+        let before = if last < before { 0 } else { before };
         let new: Vec<u64> = (words.iter())
             .filter(|(seq, _)| *seq > before)
             .map(|&(_, id)| id)
@@ -675,30 +674,19 @@ impl Files {
         }
     }
 
-    /// Takes the word of `id` out of the files of words kept as typed and of memory; returns
-    /// whether it was kept. Called with the lock held.
-    fn drop_kept(&self, id: u64, errors: &mut Vec<String>) -> bool {
+    /// Takes the word of `id` out of the files of words kept as typed, which hold `on_disk`, and
+    /// of memory; returns whether it was kept. Called with the lock held.
+    fn drop_kept(&self, id: u64, on_disk: &LearnedLists) -> Result<bool, String> {
         let forgotten = |word: &str| word_id(word) == id;
-        let (on_disk, unread) = read_lists(&self.path);
-        for (part, e) in &unread {
-            if *part == Part::Kept {
-                errors.push(format!("could not read {}: {e}", part_name(*part)));
-            }
-        }
         let mut left = on_disk.clone();
-        let mut kept = left.drop_kept(forgotten);
+        let kept = left.drop_kept(forgotten);
         for part in [Part::PutBack, Part::Kept] {
-            if !left.same(&on_disk, part)
-                && let Err(e) =
-                    crate::shorthand::write_private(&part_path(&self.path, part), &left.text(part))
-            {
-                errors.push(format!("could not write {}: {e}", part_name(part)));
+            if !left.same(on_disk, part) {
+                crate::shorthand::write_private(&part_path(&self.path, part), &left.text(part))
+                    .map_err(|e| format!("could not write {}: {e}", part_name(part)))?;
             }
         }
-        if errors.is_empty() {
-            kept |= self.learning.drop_kept(forgotten);
-        }
-        kept
+        Ok(self.learning.drop_kept(forgotten) || kept)
     }
 
     /// Drops what was learned and, once the forget is done, takes in what the files hold now.
@@ -731,7 +719,10 @@ impl Files {
     fn check_forgotten(&self) {
         let behind = self.forget_owed.load(Ordering::SeqCst)
             || read_forgets(&self.path)
-                .is_ok_and(|f| f.pending || f.count != *lock(&self.forgets_seen));
+                .is_ok_and(|f| f.pending || f.count != *lock(&self.forgets_seen))
+            || read_forgotten(&self.path).is_ok_and(|words| {
+                (*lock(&self.words_seen)).is_some_and(|seen| seen != last_word(&words))
+            });
         if behind && let Ok(_held) = lock_files(&self.path, self.creates_dir.load(Ordering::SeqCst))
         {
             let _ = self.catch_up();
@@ -823,17 +814,20 @@ fn word_id(word: &str) -> u64 {
 }
 
 /// The words forgotten one at a time, oldest first: each forget's number and the word's id.
-fn read_forgotten(path: &Path) -> Vec<(u64, u64)> {
-    let text = fs::read_to_string(side_path(path, ".forgotten")).unwrap_or_default();
+fn read_forgotten(path: &Path) -> io::Result<Vec<(u64, u64)>> {
+    let text = match fs::read_to_string(side_path(path, ".forgotten")) {
+        Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+        read => read?,
+    };
     let mut lines = text.lines();
     if lines.next() != Some(FORGOTTEN_HEADER) {
-        return Vec::new();
+        return Ok(Vec::new());
     }
-    (lines.filter_map(|line| {
+    Ok((lines.filter_map(|line| {
         let (seq, id) = line.split_once('\t')?;
         Some((seq.parse().ok()?, u64::from_str_radix(id, 16).ok()?))
     }))
-    .collect()
+    .collect())
 }
 
 fn last_word(words: &[(u64, u64)]) -> u64 {
@@ -843,7 +837,7 @@ fn last_word(words: &[(u64, u64)]) -> u64 {
 /// Tells other processes that the word of `id` was forgotten; returns the forget's number. Called
 /// with the lock held.
 fn announce_word(path: &Path, id: u64) -> io::Result<u64> {
-    let mut words = read_forgotten(path);
+    let mut words = read_forgotten(path)?;
     let seq = last_word(&words) + 1;
     words.push((seq, id));
     let told = &words[words.len().saturating_sub(FORGOTTEN_TOLD)..];
@@ -853,6 +847,16 @@ fn announce_word(path: &Path, id: u64) -> io::Result<u64> {
     }
     crate::shorthand::write_private(&side_path(path, ".forgotten"), &text)?;
     Ok(seq)
+}
+
+/// The words kept as typed and their counts, as the files beside the dictionary at `path` hold
+/// them.
+fn read_kept(path: &Path) -> Result<LearnedLists, String> {
+    let (lists, unread) = read_lists(path);
+    match (unread.iter()).find(|(part, _)| *part != Part::Corrections) {
+        Some((part, e)) => Err(format!("could not read {}: {e}", part_name(*part))),
+        None => Ok(lists),
+    }
 }
 
 /// The lists the files beside the dictionary at `path` hold, and the parts that could not be read.

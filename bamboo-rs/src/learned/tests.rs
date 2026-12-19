@@ -1150,6 +1150,75 @@ fn a_word_forgotten_elsewhere_is_dropped_before_it_was_saved() {
 }
 
 #[test]
+fn a_put_back_count_forgotten_elsewhere_starts_again() {
+    let dir = TempDir::new("forget-count");
+    let s = store(&dir.0);
+    s.learning.set_kept_after(2);
+    s.learning.kept("tbong");
+    s.save_all(sync).unwrap();
+    let other = store(&dir.0);
+    other.learning.set_kept_after(2);
+    other.learning.kept("tbong");
+    s.forget_word("tbong").unwrap();
+    other.save_all(sync).unwrap();
+    assert!(!kept_path(&s.path).exists());
+}
+
+#[test]
+fn a_forget_is_seen_by_a_store_opened_before_the_directory_or_after_the_file_was_lost() {
+    let dir = TempDir::new("forget-no-directory");
+    let home = dir.0.join("none");
+    let open = || {
+        let tiny = Table::from_bytes(include_bytes!("../engine/tiny.timsen").to_vec()).unwrap();
+        let store = DiacriticsStore::open(tiny, String::new(), home.join("learned"));
+        (store.learning).set_mode(crate::typing::LearningMode::Learn);
+        store
+    };
+    let s = open();
+    let other = open();
+    learn_word(&other, "gemini");
+    s.forget_word("gemini").unwrap();
+    other.save_all(sync).unwrap();
+    assert!(new_words(&other).is_empty());
+    for word in ["quazzle", "zorvek"] {
+        s.forget_word(word).unwrap();
+    }
+    other.save_all(sync).unwrap();
+    fs::remove_file(side_path(&s.path, ".forgotten")).unwrap();
+    learn_word(&other, "gemini");
+    s.forget_word("gemini").unwrap();
+    other.save_all(sync).unwrap();
+    assert!(new_words(&other).is_empty());
+}
+
+#[test]
+fn a_check_with_nothing_to_save_sees_a_word_forgotten_elsewhere() {
+    let dir = TempDir::new("forget-word-frozen");
+    let s = store(&dir.0);
+    keep_chat(&s);
+    s.save_all(sync).unwrap();
+    let other = store(&dir.0);
+    other.reload().unwrap();
+    (other.learning).set_mode(crate::typing::LearningMode::Frozen);
+    assert!(other.learning.lists_now().kept.contains("chat"));
+    s.forget_word("chat").unwrap();
+    other.check_forgotten();
+    assert!(!other.learning.lists_now().kept.contains("chat"));
+}
+
+#[test]
+fn a_forget_that_cannot_be_told_changes_nothing() {
+    let dir = TempDir::new("forget-word-untold");
+    let s = store(&dir.0);
+    learn_word(&s, "gemini");
+    s.save_all(sync).unwrap();
+    fs::create_dir(side_path(&s.path, ".forgotten.tmp")).unwrap();
+    assert!(s.forget_word("gemini").is_err());
+    assert!(fs::read_to_string(&s.path).unwrap().contains("gemini"));
+    assert_eq!(new_words(&s), ["gemini"]);
+}
+
+#[test]
 fn a_word_is_forgotten_though_another_file_cannot_be_read() {
     let dir = TempDir::new("forget-word-newer-corrections");
     let s = store(&dir.0);

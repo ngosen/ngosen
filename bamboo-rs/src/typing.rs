@@ -102,7 +102,8 @@ impl Lists {
     }
 
     /// The same lists with the words of `add`, one per line, also kept as typed, as those of
-    /// `keep` are: a word of the user's own that looks like a slip (`tbong`) is then never fixed.
+    /// `keep` are: a word of the user's own that looks like a slip (`tbong`) is then never fixed,
+    /// unless the user typed over it often enough to teach a correction.
     /// Keys that spell a listed Vietnamese word still type it (`conf` for còn). Words add up over
     /// calls, so start from the lists without them when they change; the other lists are shared.
     pub fn with_kept_words(&self, add: &str) -> Lists {

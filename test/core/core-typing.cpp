@@ -1378,13 +1378,13 @@ namespace {
     }
 
     std::string typedShortTelex(ngosen::Mode mode, const std::string& keys, const std::function<void(FakeResources&)>& set, int gapMs = 30,
-                                const Field& field = makeField("wayland", true)) {
+                                const Field& field = makeField("wayland", true), const ngosen::test::AppQuirks& quirks = {}) {
         realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
         set(resources);
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
@@ -1428,6 +1428,14 @@ namespace {
             for (const bool reports : {true, false}) {
                 const auto symbols = typedShortTelex(mode, "cosg.h ", macros, 30, makeField("wayland", reports));
                 check(symbols == "có GitHub ", name + ": tone ends the word before a symbol macro, the field reports " + std::to_string(reports), symbols);
+            }
+
+            ngosen::test::AppQuirks firefox;
+            firefox.resetsAfterCommit = true;
+            for (const std::string frontend : {"dbus", "wayland"}) {
+                const auto reset =
+                    typedShortTelex(mode, "cosnhaf ", [](FakeResources& r) { r.mutableOptions().shortTelexToneEnds = true; }, 30, makeField(frontend, true), firefox);
+                check(reset == "có nhà ", name + " over " + frontend + ": the letter after the tone outlives the app's reset", reset);
             }
 
             const auto guessing = [](FakeResources& r) {

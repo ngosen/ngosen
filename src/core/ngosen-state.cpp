@@ -292,6 +292,7 @@ namespace ngosen {
             changedEarlierWords_ = false;
             // A symbol macro can only start at the letter.
             symbolRunShown_.clear();
+            splitAfterToneAtUs_ = ngosen::monotonicUs();
         }
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
         const bool               startsWord = !shownBefore || *shownBefore.get() == 0;
@@ -2110,9 +2111,9 @@ namespace ngosen {
     }
 
     void TypingState::appReset() {
-        const bool keep = keepsWordOnAppReset();
+        const bool keepInField = keepsWordOnAppReset();
         fieldAtKeptReset_.reset();
-        if (keep)
+        if (keepInField)
             fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());
         // Firefox resets right after each commit, the lock key's swap included, and over fcitx5-gtk it
         // hides its text just then. A later reset may be a click the report does not show yet.
@@ -2135,7 +2136,11 @@ namespace ngosen {
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
         // been committed by the app itself, and a pick has its own way back, so neither is kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
-        const bool                     keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
+        // The reset answering the commit of the word before comes after the letter that ended it.
+        const bool splitByTone = ngosen::monotonicUs() - std::exchange(splitAfterToneAtUs_, 0) < SpaceFixResetUs && mode() == ngosen::Mode::Preedit && openKeys &&
+            *openKeys.get() != 0 && !g_mouse_clicked.load(std::memory_order_acquire);
+        const bool keep    = keepInField || splitByTone;
+        const bool keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
         resetField(false, true, keep, keepRun);
         holdEmojiPreview_ = false;
         emojiMuted_       = emojiMuted;

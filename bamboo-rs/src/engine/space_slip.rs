@@ -221,6 +221,18 @@ impl BambooEngine {
         self.english_words.contains(&keys) || self.keep_guard.contains(&keys)
     }
 
+    /// Whether `keys` type a word kept as typed, as they are or composed: `figma`, `roes` for roé.
+    fn types_kept_word(&self, keys: &str) -> bool {
+        let kept = |word: &str| self.keep_guard.contains(&word.to_lowercase());
+        kept(keys) || (self.typing_alone().word_typed(keys)).is_some_and(|word| kept(&word))
+    }
+
+    /// Whether `word` is what `keys` should have typed, `kept` when they type a word kept as typed.
+    fn is_word_of(&self, word: &str, keys: &str, kept: bool) -> bool {
+        let word = word.to_lowercase();
+        self.word_of(keys).is_some_and(|w| w == word) || kept && self.keep_guard.contains(&word)
+    }
+
     /// The word `keys` type alone, when it is one the spelling list holds.
     fn word_of(&self, keys: &str) -> Option<String> {
         let word = self.typing_alone().word_typed(keys)?;
@@ -350,6 +362,7 @@ impl BambooEngine {
         let keys = format!("{key}{}", self.raw_text());
         let typed_before = self.last_shown()?;
         if !keys.chars().all(|c| c.is_ascii_lowercase())
+            || self.types_kept_word(&keys)
             || !self.lacks_only_a_tone(
                 &self.typing_alone().word_typed(&before)?,
                 &typed_before,
@@ -408,12 +421,12 @@ impl BambooEngine {
     fn share_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
         let key = self.space_slip.taken.as_ref()?.0;
         let keys = format!("{key}{}", self.raw_text());
-        if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
+        let kept = self.types_kept_word(&keys);
+        if !keys.chars().all(|c| c.is_ascii_lowercase()) || !kept && self.listed_apart(&keys) {
             return None;
         }
-        let word = self.word_of(&keys)?;
         let typed_before = self.last_shown()?;
-        if !self.reads_better(typed_before.trim_end(), &keys, &keys[1..]) {
+        if !kept && !self.reads_better(typed_before.trim_end(), &keys, &keys[1..]) {
             return None;
         }
         let dry = Dry::enter();
@@ -424,7 +437,7 @@ impl BambooEngine {
         drop(dry);
         let expanded = |e: &BambooEngine| e.last_commit_macro || e.last_commit_abbreviation;
         let trial_word = trial_commit.trim_end_matches(|c: char| !c.is_alphabetic());
-        if expanded(&plain) || expanded(&trial) || trial_word.to_lowercase() != word {
+        if expanded(&plain) || expanded(&trial) || !self.is_word_of(trial_word, &keys, kept) {
             return None;
         }
         // Typed again for real once it passed, so a key that ends the run learns it once.
@@ -480,15 +493,17 @@ impl BambooEngine {
             return None;
         }
         let keys = self.raw_text();
+        let kept = self.types_kept_word(&keys);
         if !keys.chars().all(|c| c.is_ascii_lowercase())
-            || self.listed_apart(&keys)
+            || !kept && self.listed_apart(&keys)
             || crate::chat_words::holds(&self.preedit_text)
         {
             return None;
         }
         // A word typed right keeps its letters: only the word after it could tell `đất trung du`
         // from `đất rung lên`.
-        let (before, after) = if self.known(&self.preedit_text) || self.word_of(&keys).is_some() {
+        let typed_right = kept || self.known(&self.preedit_text) || self.word_of(&keys).is_some();
+        let (before, after) = if typed_right {
             self.shared_split(&last, &keys)?
         } else {
             self.slip_split(&last, &keys)?
@@ -500,7 +515,7 @@ impl BambooEngine {
         let word_meant = |keys: &String| self.word_of(keys).map(|w| w + " ");
         let before_fits = (before.as_ref())
             .is_none_or(|b| word_meant(b).is_some_and(|w| w == word_before.to_lowercase()));
-        if word_after.to_lowercase() != self.word_of(&after)? || !before_fits {
+        if !self.is_word_of(word_after, &after, kept) || !before_fits {
             return None;
         }
         // The field gets the key's own commit, so it keeps the words as typed when it cannot

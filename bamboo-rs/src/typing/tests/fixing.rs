@@ -797,3 +797,45 @@ fn words_of_the_user_kept_as_typed_are_not_fixed() {
     }
     assert_eq!(typed(&lists, "tbong "), "thong ", "the lists it came from");
 }
+
+/// Types `keys` as Windows does, with `own` added to the spelling list and kept as typed.
+fn with_own_words(store: &Store, own: &str, at_once: bool, keys: &str) -> String {
+    let lists = Lists::new(super::ENGLISH, super::KEEP)
+        .with_dictionary_edits(own, "")
+        .with_kept_words(own);
+    let mut t = Typing::new(&Settings::default(), &lists);
+    t.set_guessing(at(Fixing::Strong));
+    t.set_store(Some(store));
+    t.set_moving_slipped_keys(true);
+    t.set_moving_keys_at_once(at_once);
+    field(&mut t, keys)
+}
+
+#[test]
+fn a_key_moved_back_still_starts_a_word_of_the_user() {
+    let dir = TempDir::new("slip-own-words");
+    let store = open(&dir.learned());
+    for (own, keys, want) in [
+        ("sao", "truowc sao ", "trước sao "),
+        ("sau", "hieeu sau ", "hiếu sau "),
+        ("sen", "truowc sen ", "trước sen "),
+        ("sale", "truowc sale ", "trước sale "),
+        ("ssd", "truowc ssd ", "trước ssd "),
+        ("figma", "hieeu figma ", "hiều figma "),
+        ("jira", "hieeu jira ", "hiệu jira "),
+        ("rmi", "hieeu rmi ", "hiểu rmi "),
+        ("roé", "hieeu roes ", "hiểu roé "),
+    ] {
+        for at_once in [true, false] {
+            let text = with_own_words(&store, own, at_once, keys);
+            assert_eq!(text, want, "{own} at once {at_once}");
+        }
+    }
+    // A word typed right takes no key, and a key that only fits the word before still moves.
+    for at_once in [true, false] {
+        let text = with_own_words(&store, "sao", at_once, "nhaf sao ");
+        assert_eq!(text, "nhà sao ");
+        let text = with_own_words(&store, "sao", at_once, "truowc sddi ");
+        assert_eq!(text, "trước đi ", "at once {at_once}");
+    }
+}

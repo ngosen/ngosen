@@ -232,7 +232,7 @@ impl NearOnce {
 struct SearchInputs {
     config: bamboo_core::Config,
     lists: [usize; 3],
-    flags: [bool; 6],
+    flags: [bool; 7],
 }
 
 /// `words_near` for the word being typed, run a few slips at a time before the key that ends it.
@@ -635,6 +635,7 @@ impl BambooEngine {
         alone.spell_check_with_dicts = self.spell_check_with_dicts;
         alone.teencode = self.teencode;
         alone.short_finals = self.short_finals;
+        alone.short_onsets = self.short_onsets;
         alone
     }
 
@@ -777,6 +778,7 @@ impl BambooEngine {
                 self.spell_check_with_dicts,
                 self.teencode,
                 self.short_finals,
+                self.short_onsets,
             ],
         }
     }

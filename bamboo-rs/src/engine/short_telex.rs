@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 //! Short Telex: one key for a final that takes two, `g` for ng, `h` for nh and `k` for ch
-//! (`khoog` for không, `saks` for sách). The tone key can also end the word (`cosnhaf` for có nhà).
+//! (`khoog` for không, `saks` for sách); and one for an onset that takes two, `z` for đ, `f` for ph,
+//! `j` for gi and `q` for qu (`zuowcj` for được). The tone key can also end the word (`cosnhaf` for
+//! có nhà).
 
 use super::*;
 
@@ -16,22 +18,38 @@ pub(super) fn is_tone_key(key: char) -> bool {
     matches!(key.to_ascii_lowercase(), 's' | 'f' | 'r' | 'x' | 'j')
 }
 
-/// A word typed with a short final, as the same word typed in full.
+fn cased(key: char, capital: bool) -> char {
+    if capital {
+        key.to_ascii_uppercase()
+    } else {
+        key
+    }
+}
+
+/// A key typed for others.
+#[derive(Clone, Copy)]
+struct ShortKey {
+    /// Its place among the keys typed.
+    at: usize,
+    full: (char, Option<char>),
+}
+
+/// A word typed with a short onset or final, as the same word typed in full.
 pub(super) struct ShortWord {
     pub(super) text: String,
     /// Whether it is a word by itself, not only the start of one (`tiêng` of tiếng).
     whole: bool,
-    /// The place of the short final among the keys typed.
-    at: usize,
+    /// In the order typed.
+    short: Vec<ShortKey>,
     composed: Engine,
 }
 
 impl BambooEngine {
-    /// The word the keys type when their final is read as a short one, or None when that reading
-    /// is no word or the keys are the user's own.
+    /// The word the keys type when their onset or final is read as a short one, or None when that
+    /// reading is no word or the keys are the user's own.
     pub(super) fn short_word(&self) -> Option<ShortWord> {
-        self.short_reading()
-            .filter(|word| word.whole || self.starts_word_in_full(word))
+        (self.short_readings().into_iter())
+            .find(|word| word.whole || self.starts_word_in_full(word))
     }
 
     /// Whether the word typed so far may grow into a dictionary word. Without a mark it may as
@@ -44,38 +62,58 @@ impl BambooEngine {
                 || self.dictionary.starts_word(&word.text.to_lowercase()))
     }
 
-    /// The keys with their short final typed in full, word or not.
-    fn short_reading(&self) -> Option<ShortWord> {
-        if !self.short_finals || self.kept.is_some() || self.retyping_kept {
-            return None;
+    /// The keys with a short onset and final typed in full, word or not. Both come first: without
+    /// the final, `zawks` is đắk.
+    fn short_readings(&self) -> Vec<ShortWord> {
+        if !self.short_finals && !self.short_onsets || self.kept.is_some() || self.retyping_kept {
+            return Vec::new();
         }
         if self.preeditor.input_method().name != "Telex" {
-            return None;
+            return Vec::new();
         }
         let raw = self.raw_text();
         let keys: Vec<char> = raw.chars().collect();
-        let (at, first, second) = self.short_final(&keys)?;
+        let onset = self.short_onset(&keys);
         // Letters left by Backspace or read from the field stay as shown: `dogma` leaves `dog`.
-        if at < self.settled_keys {
-            return None;
+        let last = (self.short_final(&keys)).filter(|key| key.at >= self.settled_keys);
+        if onset.is_none() && last.is_none() {
+            return Vec::new();
         }
         // Keys composed in parts, as after a digit, can't be typed again.
         if self.get_processed_string(OutputOptions::RAW) != raw || self.keys_are_own(&raw) {
-            return None;
+            return Vec::new();
         }
-        let settled = self.settled_keys;
+        let both = (onset.is_some() && last.is_some()).then_some([onset, last]);
+        (both.into_iter().chain([[onset, None], [None, last]]))
+            .map(|short| short.into_iter().flatten().collect::<Vec<_>>())
+            .filter(|short| !short.is_empty())
+            .filter_map(|short| self.read_in_full(&keys, short))
+            .collect()
+    }
+
+    fn read_in_full(&self, keys: &[char], short: Vec<ShortKey>) -> Option<ShortWord> {
+        let starts_short = short.first().is_some_and(|key| key.at == 0);
+        let settled = if starts_short { 0 } else { self.settled_keys };
         let mut composed = self.typed_alone(keys[..settled].iter().copied());
         // A word read from the field has its plain letters for keys.
-        if composed.get_processed_str(OutputOptions::NONE) != self.settled_word {
+        if settled > 0 && composed.get_processed_str(OutputOptions::NONE) != self.settled_word {
             composed.rebuild_from_text(&self.settled_word);
         }
-        for key in &keys[settled..at] {
-            composed.process_key(*key, Mode::Vietnamese);
-        }
-        let toned_before =
-            without_tones(&composed.get_processed_str(OutputOptions::LOWER_CASE)).1 > 0;
-        for key in [first, second].iter().chain(&keys[at + 1..]) {
-            composed.process_key(*key, Mode::Vietnamese);
+        let last = short.last().filter(|key| key.at > 0).map(|key| key.at);
+        let mut toned_before = false;
+        for (at, key) in keys.iter().enumerate().skip(settled) {
+            if last == Some(at) {
+                let word = composed.get_processed_str(OutputOptions::LOWER_CASE);
+                toned_before = without_tones(&word).1 > 0;
+            }
+            match short.iter().find(|short| short.at == at) {
+                Some(short) => {
+                    for key in std::iter::once(short.full.0).chain(short.full.1) {
+                        composed.process_key(key, Mode::Vietnamese);
+                    }
+                }
+                None => composed.process_key(*key, Mode::Vietnamese),
+            }
         }
         let text = composed.get_processed_str(OutputOptions::NONE);
         if composed.get_processed_str(OutputOptions::FULL_TEXT) != text {
@@ -84,11 +122,13 @@ impl BambooEngine {
         // A vowel doubled over the final, as in `logo` and `siege`, or a second tone, as in
         // `xargs`, is more likely English.
         let tones = self.preeditor.input_method().tone_keys();
-        let english_like = (keys[at + 1..].iter()).any(|key| {
-            let key = key.to_ascii_lowercase();
-            "aeo".contains(key) || toned_before && tones.contains(&key)
+        let english_like = last.is_some_and(|at| {
+            (keys[at + 1..].iter()).any(|key| {
+                let key = key.to_ascii_lowercase();
+                "aeo".contains(key) || toned_before && tones.contains(&key)
+            })
         });
-        let lower = raw.to_lowercase();
+        let lower = keys.iter().collect::<String>().to_lowercase();
         if english_like && (self.english_words.contains(&lower) || self.keep_guard.contains(&lower))
         {
             return None;
@@ -97,19 +137,67 @@ impl BambooEngine {
         Some(ShortWord {
             text,
             whole,
-            at,
+            short,
             composed,
         })
     }
 
-    /// Where the keys have a short final, and the two keys it stands for. Only keys that mark a
-    /// vowel or the d before it may follow it.
-    fn short_final(&self, keys: &[char]) -> Option<(usize, char, char)> {
+    /// The key that starts the word for two, once a vowel follows: before that it may be a letter
+    /// alone, or start a name of its own as `js` does.
+    fn short_onset(&self, keys: &[char]) -> Option<ShortKey> {
+        if !self.short_onsets || !self.goes_on_from_keys(keys) {
+            return None;
+        }
+        let (first, rest) = keys.split_first()?;
+        let next = rest.first()?;
+        let full = match (first.to_ascii_lowercase(), next.to_ascii_lowercase()) {
+            (_, next) if !"aeiouyw".contains(next) => return None,
+            ('z', _) => ('d', Some('d')),
+            ('f', _) => ('p', Some('h')),
+            // The i of gì stands for both.
+            ('j', 'i') => ('g', None),
+            ('j', _) => ('g', Some('i')),
+            ('q', next) if next != 'u' => ('q', Some('u')),
+            _ => return None,
+        };
+        let capital = first.is_ascii_uppercase();
+        let all_caps = capital && next.is_ascii_uppercase();
+        Some(ShortKey {
+            at: 0,
+            full: (
+                cased(full.0, capital),
+                full.1.map(|key| cased(key, all_caps)),
+            ),
+        })
+    }
+
+    pub(super) fn is_short_onset(&self, keys: &str) -> bool {
+        self.short_onset(&keys.chars().collect::<Vec<_>>())
+            .is_some()
+    }
+
+    /// Whether more was typed after Backspace left the word, if it did, and keys alone gave that
+    /// word: one read from the field may have marks they lack.
+    fn goes_on_from_keys(&self, keys: &[char]) -> bool {
+        let settled = self.settled_keys;
+        settled == 0
+            || keys.len() > settled
+                && (self.typed_alone(keys[..settled].iter().copied()))
+                    .get_processed_str(OutputOptions::NONE)
+                    == self.settled_word
+    }
+
+    /// The key that ends the word for two. Only keys that mark a vowel or the d before it may
+    /// follow it.
+    fn short_final(&self, keys: &[char]) -> Option<ShortKey> {
+        if !self.short_finals {
+            return None;
+        }
         let marks = self.preeditor.input_method().keys();
         let at = keys
             .iter()
             .rposition(|key| !in_key_list(marks, key.to_ascii_lowercase()))?;
-        let (first, second) = match keys[at].to_ascii_lowercase() {
+        let full = match keys[at].to_ascii_lowercase() {
             'g' => ('n', 'g'),
             'h' => ('n', 'h'),
             'k' => ('c', 'h'),
@@ -122,14 +210,11 @@ impl BambooEngine {
             .chars()
             .last()
             .is_some_and(|c| has_any_vietnamese_vowel(&c.to_lowercase().to_string()));
-        let cased = |key: char| {
-            if keys[at].is_ascii_uppercase() {
-                key.to_ascii_uppercase()
-            } else {
-                key
-            }
-        };
-        after_vowel.then(|| (at, cased(first), cased(second)))
+        let capital = keys[at].is_ascii_uppercase();
+        after_vowel.then(|| ShortKey {
+            at,
+            full: (cased(full.0, capital), Some(cased(full.1, capital))),
+        })
     }
 
     /// Whether the user gave these keys a meaning: a macro, a chat abbreviation, or a word added
@@ -161,10 +246,13 @@ impl BambooEngine {
         let word = self.get_preedit_string().to_lowercase();
         let raw = self.raw_text();
         let keys = raw.to_lowercase();
+        // With a short onset the English words that spell a Vietnamese one are rare enough to lose.
+        let over_english = ENDS_OVER_ENGLISH.contains(&&*keys)
+            || (self.short_word()).is_some_and(|word| word.short[0].at == 0);
         // A word of other keys, as English shown as typed, has no tone to end it.
         without_tones(&word).1 > 0
             && self.dictionary.contains(&word)
-            && (!self.english_words.contains(&keys) || ENDS_OVER_ENGLISH.contains(&&*keys))
+            && (!self.english_words.contains(&keys) || over_english)
             && !self.keys_are_own(&raw)
     }
 
@@ -179,7 +267,7 @@ impl BambooEngine {
 
     fn type_in_full(&mut self, word: ShortWord) {
         self.preeditor = word.composed;
-        self.spell_taps_out(word.at);
+        self.spell_taps_out(&word.short);
     }
 
     /// From here on the keys typed so far show as they do now, whatever final they may be read as.
@@ -188,18 +276,29 @@ impl BambooEngine {
         self.settled_word = self.get_processed_string(OutputOptions::NONE);
     }
 
-    /// Keeps one touch for each key once the final at `at` takes two.
-    fn spell_taps_out(&mut self, at: usize) {
-        if self.taps.len() <= at {
+    /// Keeps one touch for each key once the short ones are typed in full.
+    fn spell_taps_out(&mut self, short: &[ShortKey]) {
+        if short.last().is_none_or(|key| self.taps.len() <= key.at) {
             return;
         }
         self.tap_keys = self.raw_text();
-        // A key no finger touched has no other key it may have meant.
-        let untouched = self.taps[at].as_ref().map(|_| Vec::new());
-        self.taps.insert(at, untouched.clone());
-        // The keys around k are not those around the h it stands for.
-        if !matches!(self.tap_keys.chars().nth(at), Some('n' | 'N')) {
-            self.taps[at + 1] = untouched;
+        let mut added = 0;
+        for key in short {
+            let at = key.at + added;
+            // A key no finger touched has no other key it may have meant.
+            let untouched = self.taps[at].as_ref().map(|_| Vec::new());
+            match (key.full.0.to_ascii_lowercase(), key.full.1) {
+                // Only a key that also stands for itself keeps the keys around it.
+                ('q', Some(_)) => self.taps.insert(at + 1, untouched),
+                ('n', Some(_)) => self.taps.insert(at, untouched),
+                (_, second) => {
+                    self.taps[at] = untouched.clone();
+                    if second.is_some() {
+                        self.taps.insert(at, untouched);
+                    }
+                }
+            }
+            added += usize::from(key.full.1.is_some());
         }
     }
 
@@ -232,15 +331,17 @@ impl BambooEngine {
         if self.is_known_word(&self.preeditor) {
             return None;
         }
-        let word = self.short_reading().filter(|word| !word.whole)?;
-        let typed = std::mem::replace(&mut self.preeditor, word.composed.clone());
-        let ended = (self.retoned_word())
-            .or_else(|| self.auto_marked_word())
-            .or_else(|| self.late_tone_word());
-        self.preeditor = typed;
-        if ended.is_some() {
-            self.type_in_full(word);
+        for word in self.short_readings().into_iter().filter(|word| !word.whole) {
+            let typed = std::mem::replace(&mut self.preeditor, word.composed.clone());
+            let ended = (self.retoned_word())
+                .or_else(|| self.auto_marked_word())
+                .or_else(|| self.late_tone_word());
+            self.preeditor = typed;
+            if ended.is_some() {
+                self.type_in_full(word);
+                return ended;
+            }
         }
-        ended
+        None
     }
 }

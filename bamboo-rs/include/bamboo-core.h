@@ -36,6 +36,7 @@ typedef struct {
     const char* dateFormat;
     bool        teencode;
     bool        shortFinals;
+    bool        shortOnsets;
     bool        toneEndsWord;
 } FcitxBambooEngineOption;
 

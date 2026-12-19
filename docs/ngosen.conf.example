@@ -79,6 +79,8 @@ DoubleHyphenToEmDash=False
 
 ShortTelexFinals=False
 
+ShortTelexOnsets=False
+
 ShortTelexToneEnds=False
 
 RetypeAfterSwitch=True

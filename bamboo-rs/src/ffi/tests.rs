@@ -196,6 +196,7 @@ fn typing_through_the_c_interface() {
         date_format: c"%d/%m/%Y".as_ptr(),
         teencode: false,
         short_finals: false,
+        short_onsets: false,
         tone_ends_word: false,
     };
     // SAFETY: a valid option struct.
@@ -235,6 +236,7 @@ fn set_option_applies_settings_and_charset() {
         date_format: c"%d/%m/%Y".as_ptr(),
         teencode: false,
         short_finals: false,
+        short_onsets: false,
         tone_ends_word: false,
     };
     // SAFETY: a valid option struct.

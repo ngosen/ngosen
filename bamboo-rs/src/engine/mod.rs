@@ -476,6 +476,8 @@ pub struct BambooEngine {
     pub(crate) teencode: bool,
     /// One key for a final that takes two, in Telex only.
     pub(crate) short_finals: bool,
+    /// One key for an onset that takes two, in Telex only.
+    pub(crate) short_onsets: bool,
     /// The tone key ends a Telex word, so the next letter starts another.
     pub(crate) tone_ends_word: bool,
     /// The last key was a tone key typed into the word.
@@ -651,6 +653,7 @@ impl BambooEngine {
             spell_check_with_dicts: true,
             teencode: false,
             short_finals: false,
+            short_onsets: false,
             tone_ends_word: false,
             tone_just_typed: false,
             settled_keys: 0,
@@ -2365,6 +2368,8 @@ impl BambooEngine {
             && old_text != old_keys
             // A short final alone, as in `panh` for `pah`, is no reason to keep the word.
             && (!self.short_finals || has_any_vietnamese_rune(old_text))
+            // Nor is one a short onset made: `jas` is giá, but also starts `Jasper`.
+            && !self.is_short_onset(old_keys)
             && !is_all_caps(old_text.chars())
             && !is_all_caps(old_keys.chars().filter(|c| c.is_alphabetic()))
             && !is_all_caps(self.raw_text().chars().filter(|c| c.is_alphabetic()))

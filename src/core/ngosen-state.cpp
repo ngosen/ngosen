@@ -221,6 +221,7 @@ namespace ngosen {
             .dateFormat          = engine_->options().dateFormat.data(),
             .teencode            = teencodeOn_,
             .shortFinals         = engine_->options().shortTelexFinals,
+            .shortOnsets         = engine_->options().shortTelexOnsets,
             .toneEndsWord        = engine_->options().shortTelexToneEnds,
         };
 

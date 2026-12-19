@@ -44,6 +44,7 @@ pub struct EngineOption {
     pub date_format: *const c_char,
     pub teencode: bool,
     pub short_finals: bool,
+    pub short_onsets: bool,
     pub tone_ends_word: bool,
 }
 
@@ -210,6 +211,7 @@ pub unsafe extern "C" fn EngineSetOption(engine: usize, option: *const EngineOpt
         e.spell_check_with_dicts = o.spell_check_with_dicts;
         e.teencode = o.teencode;
         e.short_finals = o.short_finals;
+        e.short_onsets = o.short_onsets;
         e.tone_ends_word = o.tone_ends_word;
         e.set_output_charset(charset);
         e.preeditor.set_config(config);

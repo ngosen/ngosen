@@ -18,9 +18,7 @@ import ui_gtk
 
 # isort: on
 
-CAN_RUN = ui_gtk.available() and window_display.can_show()
-# The GTK CI job sets this, so a missing package fails the run instead of skipping these tests.
-REQUIRED = os.environ.get("NGOSEN_WINDOW_TESTS") == "required"
+CAN_RUN = window_display.can_run(ui_gtk.available())
 # The smallest width libadwaita's adaptive windows are meant to fit.
 NARROWEST_WINDOW = 360
 
@@ -75,12 +73,6 @@ def isolate(test):
     with open(dictionary.BUNDLED_PATHS[0], "w", encoding="utf-8") as f:
         f.write("hello\nworld\n")
     return os.path.join(tmp.name, "fcitx5/ngosen/vietnamese.cm.dict")
-
-
-class RequiredTest(unittest.TestCase):
-    @unittest.skipUnless(REQUIRED, "not required here")
-    def test_window_tests_run(self):
-        self.assertTrue(CAN_RUN, "the GTK tests need GTK 4, libadwaita 1.5 and a display")
 
 
 class NoFcitx(FakeDBusHandler):
@@ -217,7 +209,7 @@ class GtkWindowTest(unittest.TestCase):
                 time.sleep(0.01)
             for _ in range(20):
                 context.iteration(False)
-            if w.get_width() == 0 and not REQUIRED:
+            if w.get_width() == 0 and not window_display.REQUIRED:
                 self.skipTest("the window was never laid out, as on a locked desktop")
             return w
 
@@ -2229,7 +2221,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 break
             context.iteration(False)
             time.sleep(0.01)
-        if w.get_frame_clock().get_frame_counter() == 0 and not REQUIRED:
+        if w.get_frame_clock().get_frame_counter() == 0 and not window_display.REQUIRED:
             self.skipTest("the window was never drawn, as on a locked desktop")
         for button in buttons:
             lines = button.get_child().get_layout().get_line_count()
@@ -2258,7 +2250,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 break
             context.iteration(False)
             time.sleep(0.01)
-        if w.get_frame_clock().get_frame_counter() == 0 and not REQUIRED:
+        if w.get_frame_clock().get_frame_counter() == 0 and not window_display.REQUIRED:
             self.skipTest("the window was never drawn, as on a locked desktop")
         self.assertGreater(adjustment.get_value(), 0)
         self.assertIs(w.get_focus(), row)

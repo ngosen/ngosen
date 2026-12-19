@@ -35,7 +35,7 @@ if CAN_RUN:
         SettingsCategory,
     )
     from gi.repository import Adw, Gdk, Gio, GLib, Gtk
-    from ui_gtk import brand, check_page, window
+    from ui_gtk import brand, check_page, search, window
     from ui_gtk.hotkey_button import HotkeyButton
     from ui_gtk.shortcuts import ShortcutsPage
 
@@ -1341,6 +1341,11 @@ class GtkQuickPageTest(unittest.TestCase):
         self.window.show_page("quick")
         self.window.quick.macros_row.emit("activated")
         self.assertEqual(self.shown(), "macros")
+
+    def test_searching_macros_skips_the_link_to_them(self):
+        found = search.find(self.window.search_pages, "macro")
+        self.assertIn("macros", [name for _title, _row, name, _key in found])
+        self.assertNotIn("quick", [name for _title, _row, name, _key in found])
 
     def test_a_change_from_the_tray_menu_shows(self):
         key = "AutoCapitalizeAfterPunctuation"

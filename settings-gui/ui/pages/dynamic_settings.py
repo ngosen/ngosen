@@ -675,7 +675,10 @@ class DynamicSettingsPage(QWidget):
         row = QHBoxLayout()
         row.addWidget(button)
         row.addStretch()
-        self.form.addRow(_("Macros") + ":", row)
+        label = QLabel(_("Macros") + ":")
+        # Search leads to the macro page itself.
+        label.searchable = False
+        self.form.addRow(label, row)
 
     def _render_try_it(self):
         try_it = QLineEdit()

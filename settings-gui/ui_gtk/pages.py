@@ -355,6 +355,8 @@ class QuickPage(SettingsPage):
         )
         macros = Adw.PreferencesGroup(title=_("Macros"))
         self.macros_row = Adw.ActionRow(title=_("Open the macro list…"), activatable=True)
+        # Search leads to the macro page itself.
+        self.macros_row.searchable = False
         self.macros_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self.macros_row.connect("activated", lambda _r: open_macros())
         macros.add(self.macros_row)

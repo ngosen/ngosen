@@ -89,6 +89,11 @@ class SearchTest(unittest.TestCase):
         button.click()
         self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
 
+    def test_searching_macros_skips_the_link_to_them(self):
+        self.window.search_field.setText("macro")
+        self.assertTrue(self.results())
+        self.assertEqual([r for r in self.results() if r.endswith("— Quick typing")], [])
+
     def test_guessing_settings_open_on_their_own_page(self):
         for key in ("GuessDiacritics", "FixTypos"):
             self.assertTrue(self.window.open_setting(key), key)

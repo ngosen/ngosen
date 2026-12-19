@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
-- Cửa sổ cài đặt có thêm trang Gõ nhanh, gom các tuỳ chọn giúp bớt phím khi gõ, có nút mở bảng gõ tắt và ô gõ thử. Hai mục Gõ thô sau dấu / đầu từ và Phím chốt chữ được đưa về nhóm Sửa chữ ở trang Gõ chữ. Ngó Sen giữ nguyên mọi cài đặt đã chọn. (#NNNN)
+- Cửa sổ cài đặt có thêm trang Gõ nhanh, gom các tuỳ chọn giúp bớt phím khi gõ, có nút mở bảng gõ tắt và ô gõ thử. Hai mục Gõ thô sau dấu / đầu từ và Phím chốt chữ được đưa về nhóm Sửa chữ ở trang Gõ chữ. Ngó Sen giữ nguyên mọi cài đặt đã chọn. (#1496)
 
 ### Sửa
 

@@ -734,7 +734,7 @@ pub extern "C" fn DiacriticsNewWords(handle: usize) -> *mut c_char {
 }
 
 /// Forgets a learned word the table lacks and every n-gram holding it, in every field and in the
-/// file. Returns null, or why it failed.
+/// file, and stops keeping it as typed. Returns null, or why it failed.
 ///
 /// # Safety
 /// `word` is null or a NUL-terminated string.

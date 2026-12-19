@@ -25,6 +25,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trước đây, khi tắt **Bỏ dấu kiểu mới (oà, uý)**, chữ được **Sửa chữ gõ sai** vẫn ra `khoẻ` thay vì `khỏe`. Nay chữ được sửa theo kiểu bỏ dấu đã chọn, ví dụ gõ `tooi kjoer` ra `tôi khỏe`. Dấu bạn tự gõ vẫn được giữ nguyên. (#1493)
 - Trước đây, khi gõ Telex hoặc bật **Sửa chữ gõ sai**, bấm Space có thể làm `docx` thành `đọc`, `const` thành `còn`, `passwd` thành `paswd`. Nay Ngó Sen giữ nguyên 43 từ kỹ thuật, gồm lệnh Linux, từ lập trình và tên ký hiệu LaTeX. Những từ trùng cách gõ chữ Việt như `conf` và `tar` vẫn ra `còn` và `tả`. Chưa test trong app thật. (#1494)
 - Khi bật **Sửa chữ gõ sai**, nay chữ có phụ âm đầu không có trong tiếng Việt như `frong` được giữ nguyên khi bấm Space nếu bạn đã thêm vào **Từ điển tuỳ chỉnh**. (#1495)
+- Khi **Sửa chữ gõ sai** đổi `tbong` thành `thong` và bạn bấm Backspace trả lại 2 lần, Ngó Sen nhớ giữ nguyên `tbong`. Trước đây, bấm **Quên** ở danh sách chữ mới đã học trong cửa sổ cài đặt thì chữ mất khỏi danh sách nhưng vẫn được giữ nguyên. Nay bấm Quên thì gõ `tbong` lại ra `thong` như trước khi học. Chưa test trong app thật. (#1502)
 - Trước đây, khi tìm cài đặt ở trang Gõ chữ trong cửa sổ cài đặt GTK, nhấn Enter có thể nhảy tới dòng mẹo đầu trang nếu mẹo có nhắc đến tên cài đặt đó. Nay ô tìm kiếm bỏ qua dòng mẹo. (#1503)
 
 ## [1.18.1-1] — 18/12/2026

@@ -604,6 +604,17 @@ impl Learning {
         lists.now.corrections.remove(typed);
     }
 
+    /// Stops keeping the words `forgotten` picks as typed, with the counts toward that and toward
+    /// learning them, once the files hold them no more; returns whether any was kept. A run open
+    /// across it learns nothing, as it may hold one of them.
+    pub(crate) fn drop_kept(&self, forgotten: impl Fn(&str) -> bool) -> bool {
+        self.epoch.fetch_add(1, Ordering::SeqCst);
+        self.left_alone().retain(|word, _| !forgotten(word));
+        let mut lists = self.lists();
+        lists.saved.drop_kept(&forgotten);
+        lists.now.drop_kept(&forgotten)
+    }
+
     /// Counts a word typed and left alone; true once that happened often enough to mean it.
     fn means(&self, word: &str) -> bool {
         let word = word.to_lowercase();
@@ -3503,6 +3514,16 @@ mod dry_tests {
         let fixes: BTreeMap<_, _> = now.corrections.into_iter().collect();
         let (alone, back) = (sorted(&l.left_alone()), sorted(&now.put_back));
         format!("{alone:?} {back:?} {over:?} {fixes:?}")
+    }
+
+    #[test]
+    fn a_forgotten_word_is_counted_from_the_start() {
+        let l = Learning::new(true);
+        for _ in 1..MEANT_AFTER {
+            assert!(!l.means("khum"));
+        }
+        l.drop_kept(|word| word == "khum");
+        assert!(!l.means("khum"));
     }
 
     #[test]

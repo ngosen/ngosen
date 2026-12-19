@@ -482,7 +482,11 @@ fn a_touch_near_the_key_meant_fixes_a_typo_the_table_holds() {
 #[test]
 fn a_word_the_user_added_stays_though_it_reads_as_a_typo() {
     let dir = TempDir::new("table-typo-own");
-    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nfrong\nzzqx\n").unwrap();
+    std::fs::write(
+        dir.0.join("my-words"),
+        "ngosen-my-words 1\nfrong\nzzqx\n\u{fffd}\n\u{1}\n",
+    )
+    .unwrap();
     let store = open(&dir.learned());
     store.load_mine().unwrap();
     assert_eq!(field(&mut strong(&store), "frong "), "frong ");
@@ -517,4 +521,15 @@ fn a_sentence_begun_with_fixing_off_offers_nothing() {
     field(&mut t, "a ");
     t.set_guessing(fixing(Fixing::Strong));
     assert_eq!(choices_after(&mut t, "fhay "), ("fhay ".into(), vec![]));
+}
+
+#[test]
+fn a_word_learned_once_stays_though_it_reads_as_a_typo() {
+    let dir = TempDir::new("table-typo-learned");
+    let store = learning(&dir);
+    let mut t = telex();
+    t.set_store(Some(&store));
+    field(&mut t, "froong. froong. froong. ");
+    assert!(store.new_words().iter().any(|(w, _)| w == "froong"));
+    assert_eq!(field(&mut strong(&store), "froong "), "froong ");
 }

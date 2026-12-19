@@ -228,9 +228,9 @@ const CHAT_SLIP_MARGIN: f64 = -0.5;
 /// `om sòm` and `om chặt` are past it, while `ok a`, common in chats and rare in the table, is not.
 const CHAT_SLIP_UNDO_MARGIN: f64 = -7.0;
 
-/// Stands for a word nothing knows, for another to be weighed against. No key types it, so it is
+/// Stands for a word nothing knows, for another to be weighed against. A control character is
 /// never learned.
-const UNKNOWN_WORD: &str = "\u{fffd}";
+const UNKNOWN_WORD: &str = "\u{1}";
 
 /// The words a suggestion strip has room for.
 const MAX_CHOICES: usize = 3;
@@ -2828,6 +2828,7 @@ impl Diacritics {
             && self.run_margin.is_some()
             && !slipped
             && !mark_key_apart
+            && !run.learned_only(word)
             && lock(&self.dictionary).snapshot().learned_count(word) < timsen::MIN_LEARNED_COUNT;
         let unreached = std::mem::take(&mut self.unreached_near);
         let without_stray_key = self.without_stray_key.take();

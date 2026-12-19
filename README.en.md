@@ -137,16 +137,15 @@ Qt version on KDE Plasma:
 - Tray menu: switch quickly between Telex and VNI, or toggle individual automatic capitalization options,
   useful when typing terminal commands. You can hide less-used items on the "Giao diện" (Appearance) page;
   "Cài đặt" (Settings) and "Lưu nhật ký gõ" (save typing log) are always shown.
-- Settings window: pages include "Gõ chữ" (Typing), "Gõ tắt" (Macro), "Phím" (Keys), "Giao diện"
-  (Appearance), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine) and "Giới thiệu"
-  (About). "Phím" includes the "Phím tắt" (Shortcuts) tab. Options on the "Gõ chữ" page, the "Phím tắt"
-  tab of the "Phím" page, and the "Giao diện" page have short explanations, often with examples.
-  The "Giao diện" page has a tray icon preview and an interface language selector.
-  "Có gì mới & mẹo" explains new features and typing tips. After an update to a version with new
-  features, a notification appears once to open this page.
-  The "Giao diện" page has a button to switch to the other settings window (Qt or GTK) and install it
-  if needed. GTK requires libadwaita 1.5 or later (Ubuntu 24.04, Linux Mint 22, Debian 13);
-  Debian 12 only has the Qt version.
+- Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Gõ tắt" (Macro), "Phím"
+  (Keys), "Giao diện" (Appearance), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
+  and "Giới thiệu" (About). "Phím" includes the "Phím tắt" (Shortcuts) tab. Options on the "Gõ chữ" page,
+  the "Phím tắt" tab of the "Phím" page, and the "Giao diện" page have short explanations, often with
+  examples. The "Giao diện" page has a tray icon preview and an interface language selector. "Có gì mới &
+  mẹo" explains new features and typing tips. After an update to a version with new features, a notification
+  appears once to open this page. The "Giao diện" page has a button to switch to the other settings window
+  (Qt or GTK) and install it if needed. GTK requires libadwaita 1.5 or later (Ubuntu 24.04, Linux Mint 22,
+  Debian 13); Debian 12 only has the Qt version.
 - "Kiểm tra máy" page: shows setup steps, the number of issues still to fix, and buttons to fix each one
   or "Sửa cả N việc" (fix all N issues). It includes a typing field, a way to test an app with a typing log,
   and options to send results through Facebook or GitHub, or copy them.

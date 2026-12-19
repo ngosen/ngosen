@@ -220,6 +220,15 @@ class TypingPageTest(unittest.TestCase):
     def page(self, fake):
         return DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
 
+    def test_the_quick_page_follows_a_change_from_the_tray(self):
+        key = "AutoCapitalizeAfterPunctuation"
+        fake = FakeDBusHandler({key: "False"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.QUICK)
+        fake.values[key] = "True"
+        page.refresh_status()
+        self.assertTrue(page.control_for(key).isChecked())
+        self.assertFalse(page.is_modified())
+
     def test_retone_note_follows_the_charset(self):
         page = DynamicSettingsPage(
             FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "VIQR"}),

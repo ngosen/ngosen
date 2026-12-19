@@ -345,6 +345,11 @@ class NgoSenSettingsWindow(QMainWindow):
                 on_tip=self.show_tips,
             )
 
+        def create_quick():
+            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+
+            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.QUICK)
+
         def create_macros():
             from ui.pages.macro_editor import MacroEditorPage
 
@@ -413,6 +418,12 @@ class NgoSenSettingsWindow(QMainWindow):
             return WhatsNewPage(self.open_setting, self.show_page)
 
         self._add_page(_("Typing"), "input-keyboard", (None, create_typing), names=["typing"])
+        self._add_page(
+            _("Quick typing"),
+            ("media-seek-forward", "media-seek-forward-symbolic"),
+            (None, create_quick),
+            names=["quick"],
+        )
         self._add_page(
             _("Word guessing"),
             ("tools-check-spelling", "tools-check-spelling-symbolic"),

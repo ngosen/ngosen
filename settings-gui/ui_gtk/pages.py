@@ -282,6 +282,14 @@ class AppsOnGroup:
             getattr(self.row.get_root(), "show_page", lambda _name: None)("per-app")
 
 
+def _try_it_group():
+    group = Adw.PreferencesGroup()
+    entry = Adw.EntryRow(title=_("Type here to test"))
+    entry.add_css_class("typed")
+    group.add(entry)
+    return group
+
+
 class TypingPage(SettingsPage):
     """tip, if given, shows above the settings; on_tip(…) runs when it is clicked."""
 
@@ -298,11 +306,7 @@ class TypingPage(SettingsPage):
             lambda: toggle_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutTeencode")),
         )
         self.page.add(self.teencode.group)
-        try_it = Adw.PreferencesGroup()
-        entry = Adw.EntryRow(title=_("Type here to test"))
-        entry.add_css_class("typed")
-        try_it.add(entry)
-        self.page.add(try_it)
+        self.page.add(_try_it_group())
         self.refresh_status()
 
     def _rows_for(self, item):
@@ -336,6 +340,28 @@ class TypingPage(SettingsPage):
         self.tip_row = row
         group.add(row)
         self.page.add(group)
+
+
+class QuickPage(SettingsPage):
+    """open_macros() shows the macro list."""
+
+    def __init__(self, model, on_change, open_macros):
+        super().__init__(
+            model,
+            on_change,
+            SettingsCategory.QUICK,
+            _("Quick typing"),
+            "media-seek-forward-symbolic",
+        )
+        macros = Adw.PreferencesGroup(title=_("Macros"))
+        self.macros_row = Adw.ActionRow(title=_("Open the macro list…"), activatable=True)
+        # Search leads to the macro page itself.
+        self.macros_row.searchable = False
+        self.macros_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.macros_row.connect("activated", lambda _r: open_macros())
+        macros.add(self.macros_row)
+        self.page.add(macros)
+        self.page.add(_try_it_group())
 
 
 class GuessingPage(SettingsPage):

@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thay đổi
+
+- Cửa sổ cài đặt có thêm trang Gõ nhanh, gom các tuỳ chọn giúp bớt phím khi gõ, có nút mở bảng gõ tắt và ô gõ thử. Hai mục Gõ thô sau dấu / đầu từ và Phím chốt chữ được đưa về nhóm Sửa chữ ở trang Gõ chữ. Ngó Sen giữ nguyên mọi cài đặt đã chọn. (#1496)
+
 ### Sửa
 
 - Trước đây, khi bật **Tự viết hoa**, thêm gõ tắt `kg` trong cửa sổ cài đặt lại lưu thành `Kg`, khiến gõ `a kg` ra `A Khô gà`. Nay các ô nhập chữ và ô tìm kiếm trong cửa sổ cài đặt giữ nguyên chữ bạn gõ. Ngó Sen cũng không tự viết hoa ở ô của app khác khi app báo ô đó không muốn tự viết hoa. Gõ tắt đã lưu thành `Kg` không tự đổi lại. Cửa sổ cài đặt Qt chạy qua IBus vẫn có thể bị viết hoa. Đã test cửa sổ GTK trên Ubuntu 24.04 GNOME (X11), chưa test cửa sổ Qt, KDE và Wayland. (#1482)

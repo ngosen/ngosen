@@ -6,7 +6,7 @@ import unittest
 # isort: off
 from support import FakeDBusHandler, app
 from core.text import fold
-from qtpy.QtWidgets import QCheckBox, QComboBox, QTabWidget
+from qtpy.QtWidgets import QCheckBox, QComboBox, QPushButton, QTabWidget
 from ui.components import SingleKeyCaptureWidget
 from ui.main_window import NgoSenSettingsWindow
 
@@ -55,7 +55,7 @@ class SearchTest(unittest.TestCase):
     def test_a_group_name_opens_its_first_setting(self):
         self.window.search_field.setText("typing keys")
         self.open_result("Typing keys")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Typing")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Quick typing")
         self.assertIsInstance(self.window.focusWidget(), QComboBox)
 
     def test_open_setting_reaches_the_macro_and_mode_settings(self):
@@ -67,6 +67,32 @@ class SearchTest(unittest.TestCase):
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertIsInstance(self.window.focusWidget(), widget_type, key)
+
+    def test_settings_split_between_typing_and_quick_typing_open_on_their_page(self):
+        for key, page in (
+            ("W2U", "Quick typing"),
+            ("BracketTransform", "Quick typing"),
+            ("DoubleSpaceToPeriod", "Quick typing"),
+            ("DoubleHyphenToEmDash", "Quick typing"),
+            ("AutoCapitalizeAfterPunctuation", "Quick typing"),
+            ("RawWordAfterSlash", "Typing"),
+            ("LockWordModifier", "Typing"),
+        ):
+            self.assertTrue(self.window.open_setting(key), key)
+            self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
+
+    def test_the_macro_button_opens_the_macro_list(self):
+        page = self.window.show_page("quick")
+        button = next(
+            b for b in page.findChildren(QPushButton) if b.text() == "Open the macro list…"
+        )
+        button.click()
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
+
+    def test_searching_macros_skips_the_link_to_them(self):
+        self.window.search_field.setText("macro")
+        self.assertTrue(self.results())
+        self.assertEqual([r for r in self.results() if r.endswith("— Quick typing")], [])
 
     def test_guessing_settings_open_on_their_own_page(self):
         for key in ("GuessDiacritics", "FixTypos"):

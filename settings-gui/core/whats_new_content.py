@@ -17,6 +17,17 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.19",
+        "title": N_("The Quick typing page"),
+        "how": N_(
+            "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from"
+            " Typing to Quick typing. Keep words after / as typed and the key that keeps a word as"
+            " typed are in Fixing words on the Typing page. Your settings stay as they were."
+        ),
+        "example": "",
+        "target": ("setting", "W2U"),
+    },
+    {
         "version": "1.18",
         "title": N_("Ngó Sen for Windows"),
         "how": N_(

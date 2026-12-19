@@ -1274,6 +1274,22 @@ msgid "Quick typing"
 msgstr "Gõ nhanh"
 
 #: settings-gui/ui/pages/dynamic_settings.py
+msgid "Punctuation and capitals"
+msgstr "Dấu câu và viết hoa"
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Open the macro list…"
+msgstr "Mở bảng gõ tắt…"
+
+#: settings-gui/core/whats_new_content.py
+msgid "The Quick typing page"
+msgstr "Trang Gõ nhanh"
+
+#: settings-gui/core/whats_new_content.py
+msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. Keep words after / as typed and the key that keeps a word as typed are in Fixing words on the Typing page. Your settings stay as they were."
+msgstr "Các mục Gõ w ra ư, Phím [ ] ra ơ ư, Hai dấu cách thành dấu chấm, Hai gạch nối thành gạch dài và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Gõ thô sau dấu / đầu từ (lệnh, đường dẫn) và Phím chốt chữ nằm trong nhóm Sửa chữ ở trang Gõ chữ. Mọi cài đặt của bạn vẫn giữ nguyên."
+
+#: settings-gui/ui/pages/dynamic_settings.py
 msgid "Hotkeys"
 msgstr "Phím tắt"
 
@@ -1727,12 +1743,12 @@ msgid "hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."
 msgstr "hoà, khoẻ, thuý, tuỳ. Tắt: hòa, khỏe, thúy, tùy."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. uw always gives ư."
-msgstr "Trong từ: nhw → như, còn w đứng riêng vẫn là w. Mọi nơi: w đứng riêng cũng ra ư. uw thì luôn ra ư."
+msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
+msgstr "Trong từ: nhw → như, còn w đứng riêng vẫn là w. Mọi nơi: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
-msgstr "ch]a → chưa, m[f → mờ. Kiểu Non-Start để nguyên dấu ngoặc ở đầu chữ: [[ vẫn là [[."
+msgstr "ch]a → chưa, m[f → mờ. Trong từ: để nguyên dấu ngoặc ở đầu chữ, [[ vẫn là [[."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "ban and Space twice gives “ban. ”."

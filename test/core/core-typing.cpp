@@ -1377,13 +1377,14 @@ namespace {
         return app->text();
     }
 
-    std::string typedShortTelex(ngosen::Mode mode, const std::string& keys, const std::function<void(ngosen::Options&)>& set, int gapMs = 30) {
+    std::string typedShortTelex(ngosen::Mode mode, const std::string& keys, const std::function<void(FakeResources&)>& set, int gapMs = 30,
+                                const Field& field = makeField("wayland", true)) {
         realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
         FakeResources resources;
-        set(resources.mutableOptions());
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
+        set(resources);
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
         auto*               app   = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
@@ -1398,12 +1399,7 @@ namespace {
     }
 
     std::string typedShortFinals(ngosen::Mode mode, const std::string& keys, bool on = true) {
-        return typedShortTelex(mode, keys, [on](ngosen::Options& o) { o.shortTelexFinals = on; });
-    }
-
-    std::string typedInSen(FakeResources& resources, const std::string& typed) {
-        const std::vector<uint32_t> keys(typed.begin(), typed.end());
-        return ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 30));
+        return typedShortTelex(mode, keys, [on](FakeResources& r) { r.mutableOptions().shortTelexFinals = on; });
     }
 
     void testShortTelexToneEnds() {
@@ -1417,26 +1413,36 @@ namespace {
                          {"tieengs\bg ", "tiếng "},
                          {"cosn\b\b\bas ", "cá "},
                      }) {
-                    const auto text = typedShortTelex(mode, keys, [](ngosen::Options& o) { o.shortTelexToneEnds = true; }, gap);
+                    const auto text = typedShortTelex(mode, keys, [](FakeResources& r) { r.mutableOptions().shortTelexToneEnds = true; }, gap);
                     check(text == want, name + ": tone ends the word, " + std::to_string(gap) + " ms: " + keys, text);
                 }
             }
-            const auto text = typedShortTelex(mode, "cosnhaf ", [](ngosen::Options&) {});
+            const auto text = typedShortTelex(mode, "cosnhaf ", [](FakeResources&) {});
             check(text == "cón hà ", name + ": tone ends the word off", text);
-        }
-        FakeResources macros;
-        macros.mutableOptions().shortTelexToneEnds = true;
-        macros.mutableOptions().enableMacro        = true;
-        macros.setMacros({{"g.h", "GitHub"}});
-        std::string text = typedInSen(macros, "cosg.h ");
-        check(text == "có GitHub ", "Sen: tone ends the word before a symbol macro", text);
 
-        FakeResources guessing;
-        guessing.mutableOptions().shortTelexToneEnds = true;
-        guessing.mutableOptions().guessDiacritics    = true;
-        guessing.useShippedDiacritics();
-        text = typedInSen(guessing, "mua ban phimss");
-        check(text == "mua bàn phím s", "Sen: a word its tone ends changes the words before as Space does", text);
+            const auto macros = [](FakeResources& r) {
+                r.mutableOptions().shortTelexToneEnds = true;
+                r.mutableOptions().enableMacro        = true;
+                r.setMacros({{"g.h", "GitHub"}});
+            };
+            for (const bool reports : {true, false}) {
+                const auto symbols = typedShortTelex(mode, "cosg.h ", macros, 30, makeField("wayland", reports));
+                check(symbols == "có GitHub ", name + ": tone ends the word before a symbol macro, the field reports " + std::to_string(reports), symbols);
+            }
+
+            const auto guessing = [](FakeResources& r) {
+                r.mutableOptions().shortTelexToneEnds = true;
+                r.mutableOptions().guessDiacritics    = true;
+                r.mutableOptions().fixTypos           = true;
+                r.useShippedDiacritics();
+            };
+            // The letter after it is still in the preedit, not in the field's text.
+            const std::string open = mode == ngosen::Mode::Sen ? "s" : "";
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"mua ban phimss", "mua bàn phím " + open}, {"hieeu rooifbanj ", "hiểu rồi bạn "}}) {
+                const auto guessed = typedShortTelex(mode, keys, guessing);
+                check(guessed == want, name + ": a word its tone ends changes the words before as Space does: " + keys, guessed);
+            }
+        }
     }
 
     void testShortTelexFinals() {

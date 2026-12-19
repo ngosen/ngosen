@@ -290,6 +290,8 @@ namespace ngosen {
             lastWord_.clear();
             droppedWord_.clear();
             changedEarlierWords_ = false;
+            // A symbol macro can only start at the letter.
+            symbolRunShown_.clear();
         }
         ngosen::UniqueCPtr<char> shownBefore(EnginePullPreedit(bambooEngine_.handle()));
         const bool               startsWord = !shownBefore || *shownBefore.get() == 0;
@@ -971,7 +973,9 @@ namespace ngosen {
     void TypingState::startWordAfterTone(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         const uintptr_t engine = bambooEngine_.handle();
         EngineSetDropKeptTail(engine, mayFixKeptWord(false, ngosen::key::space) ? 1 : 0);
+        EngineSetMovesSlippedKeys(engine, fieldShowsWordsBefore() ? 1 : 0);
         EngineProcessKeyEvent(engine, ngosen::key::space, 0);
+        EngineSetMovesSlippedKeys(engine, 0);
         const ngosen::UniqueCPtr<char> ended(EnginePullCommit(engine));
         const std::string              word   = ended ? ended.get() : "";
         const auto                     guess  = takeGuess(word, oldPreBuffer_);

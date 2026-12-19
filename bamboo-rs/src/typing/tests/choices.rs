@@ -545,3 +545,21 @@ fn a_word_with_no_vowel_is_only_offered_for() {
     assert_eq!(shown, "xr ");
     assert!(offered.iter().any(|(_, new)| new == "xe "), "{offered:?}");
 }
+
+#[test]
+fn chat_words_that_start_no_word_stay() {
+    let dir = TempDir::new("table-typo-chat-words");
+    let store = open(&dir.learned());
+    for (keys, text) in [
+        ("cbi ", "cbi "),
+        ("csi ", "csi "),
+        ("Gru ", "Gru "),
+        ("shi ", "shi "),
+        ("shu ", "shu "),
+        ("proo ", "prô "),
+        ("anh csi ", "anh csi "),
+        ("anh gru ", "anh gru "),
+    ] {
+        assert_eq!(field(&mut strong(&store), keys), text);
+    }
+}

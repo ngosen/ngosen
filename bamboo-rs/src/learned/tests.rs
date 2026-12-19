@@ -1097,6 +1097,123 @@ fn a_forgotten_word_learned_since_the_last_save_stays_forgotten() {
 }
 
 #[test]
+fn a_forgotten_word_is_no_longer_kept_as_typed() {
+    let dir = TempDir::new("forget-kept-word");
+    let s = store(&dir.0);
+    let other = store(&dir.0);
+    // `other` kept the word, and `s` has not read that yet.
+    other.learning.set_kept_after(2);
+    other.learning.kept("tbong");
+    other.learning.kept("tbong");
+    learn_word(&other, "tbong");
+    other.save_all(sync).unwrap();
+    assert_eq!(s.forget_word("Tbong"), Ok(true));
+    assert!(!kept_path(&s.path).exists());
+    assert!(!s.learning.keeps_as_typed("tbong"));
+    // Neither the next save of another process nor a fresh start brings it back.
+    learn_word(&other, "quazzle");
+    other.save_all(sync).unwrap();
+    assert!(!other.learning.keeps_as_typed("tbong"));
+    assert_eq!(new_words(&other), ["quazzle"]);
+    let fresh = store(&dir.0);
+    load_kept(&fresh.learning, &fresh.path);
+    assert!(!fresh.learning.keeps_as_typed("tbong"));
+}
+
+#[test]
+fn a_word_forgotten_elsewhere_is_dropped_before_it_was_saved() {
+    let dir = TempDir::new("forget-unsaved-elsewhere");
+    let s = store(&dir.0);
+    let other = store(&dir.0);
+    learn_word(&s, "gemini");
+    s.save_all(sync).unwrap();
+    other.reload().unwrap();
+    other.learning.set_kept_after(1);
+    other.learning.kept("gemini");
+    learn_word(&other, "gemini");
+    learn_word(&other, "quazzle");
+    assert_eq!(s.forget_word("Gemini"), Ok(true));
+    let told = fs::read_to_string(side_path(&s.path, ".forgotten")).unwrap();
+    assert!(!told.contains("gemini"), "{told}");
+    other.reload_if_changed().unwrap();
+    other.save_all(sync).unwrap();
+    assert!(!fs::read_to_string(&s.path).unwrap().contains("gemini"));
+    assert!(!kept_path(&s.path).exists());
+    assert_eq!(new_words(&other), ["quazzle"]);
+    // Typed again later, it is learned again, here and by a process opened since.
+    learn_word(&other, "gemini");
+    other.save_all(sync).unwrap();
+    s.reload().unwrap();
+    other.reload().unwrap();
+    assert_eq!(new_words(&s), ["gemini", "quazzle"]);
+    assert_eq!(new_words(&other), ["gemini", "quazzle"]);
+}
+
+#[test]
+fn a_word_is_forgotten_though_another_file_cannot_be_read() {
+    let dir = TempDir::new("forget-word-newer-corrections");
+    let s = store(&dir.0);
+    learn_word(&s, "gemini");
+    keep_chat(&s);
+    s.save_all(sync).unwrap();
+    fs::write(corrections_path(&s.path), "ngosen-corrections 2\n").unwrap();
+    assert_eq!(s.forget_word("gemini"), Ok(true));
+    assert_eq!(s.forget_word("chat"), Ok(true));
+    assert!(
+        !fs::read_to_string(&s.path)
+            .unwrap_or_default()
+            .contains("gemini")
+    );
+    // The words kept as typed are what the forget is about.
+    fs::write(kept_path(&s.path), "ngosen-kept 2\n").unwrap();
+    assert!(s.forget_word("chat").is_err());
+}
+
+#[test]
+fn a_forget_of_everything_starts_the_forgotten_words_again() {
+    let dir = TempDir::new("forget-all-after-word");
+    let s = store(&dir.0);
+    let other = store(&dir.0);
+    for word in ["gemini", "quazzle"] {
+        learn_word(&s, word);
+        s.forget_word(word).unwrap();
+    }
+    other.reload().unwrap();
+    s.forget(sync).unwrap();
+    assert!(!side_path(&s.path, ".forgotten").exists());
+    other.reload().unwrap();
+    learn_word(&other, "zorvek");
+    learn_word(&s, "zorvek");
+    s.forget_word("zorvek").unwrap();
+    other.save_all(sync).unwrap();
+    assert!(new_words(&other).is_empty());
+}
+
+#[test]
+fn a_word_only_kept_as_typed_can_be_forgotten() {
+    let dir = TempDir::new("forget-only-kept");
+    let s = store(&dir.0);
+    keep_chat(&s);
+    assert_eq!(s.forget_word("chat"), Ok(true));
+    assert!(!s.learning.keeps_as_typed("chat"));
+    s.reload().unwrap();
+    assert!(!s.learning.keeps_as_typed("chat"));
+    assert_eq!(s.forget_word("chat"), Ok(false));
+}
+
+#[test]
+fn a_forgotten_word_starts_its_put_back_count_again() {
+    let dir = TempDir::new("forget-put-back");
+    let s = store(&dir.0);
+    s.learning.set_kept_after(2);
+    assert!(!s.learning.kept("tbong"));
+    s.save_all(sync).unwrap();
+    s.forget_word("tbong").unwrap();
+    s.reload().unwrap();
+    assert!(!s.learning.kept("tbong"), "counted from before the forget");
+}
+
+#[test]
 fn taking_in_the_same_file_twice_counts_it_once() {
     let dir = TempDir::new("take-in");
     let s = store(&dir.0);

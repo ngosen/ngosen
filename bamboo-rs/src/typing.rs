@@ -100,6 +100,19 @@ impl Lists {
             keep: Arc::clone(&self.keep),
         }
     }
+
+    /// The same lists with the words of `add`, one per line, also kept as typed, as those of
+    /// `keep` are: a word of the user's own that looks like a slip (`tbong`) is then never fixed.
+    /// Keys that spell a listed Vietnamese word still type it (`conf` for còn). Words add up over
+    /// calls, so start from the lists without them when they change; the other lists are shared.
+    pub fn with_kept_words(&self, add: &str) -> Lists {
+        let kept = self.keep.iter().map(str::to_string);
+        Lists {
+            dictionary: Arc::clone(&self.dictionary),
+            english: Arc::clone(&self.english),
+            keep: Arc::new(kept.chain(words_of(add)).collect()),
+        }
+    }
 }
 
 /// Lines as the C interface reads a word file, so both build the same lists.

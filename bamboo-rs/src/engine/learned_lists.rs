@@ -97,6 +97,15 @@ impl LearnedLists {
         }
     }
 
+    /// Drops the words `forgotten` picks from those kept as typed and their counts; returns
+    /// whether any was kept.
+    pub fn drop_kept(&mut self, forgotten: impl Fn(&str) -> bool) -> bool {
+        let before = self.kept.len();
+        self.kept.retain(|word| !forgotten(word));
+        self.put_back.retain(|word, _| !forgotten(word));
+        self.kept.len() < before
+    }
+
     /// Whether `text`, a file of `part`, was written by a newer version.
     pub fn is_newer(part: Part, text: &str) -> bool {
         newer_format(text, header(part))

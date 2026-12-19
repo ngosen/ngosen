@@ -604,6 +604,14 @@ impl Learning {
         lists.now.corrections.remove(typed);
     }
 
+    /// Stops keeping the words `forgotten` picks as typed, with the counts toward that, once the
+    /// files hold them no more; returns whether any was kept.
+    pub(crate) fn drop_kept(&self, forgotten: impl Fn(&str) -> bool) -> bool {
+        let mut lists = self.lists();
+        lists.saved.drop_kept(&forgotten);
+        lists.now.drop_kept(&forgotten)
+    }
+
     /// Counts a word typed and left alone; true once that happened often enough to mean it.
     fn means(&self, word: &str) -> bool {
         let word = word.to_lowercase();

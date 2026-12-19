@@ -170,6 +170,10 @@ impl WordList {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &str> {
+        (0..self.0.len()).map(|i| self.0.get(i))
+    }
 }
 
 impl FromIterator<String> for WordList {

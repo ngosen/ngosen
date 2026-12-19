@@ -763,3 +763,37 @@ fn words_added_to_the_dictionary_are_not_fixed() {
     // Listed from the start, so still read as a slip of cổ.
     assert_eq!(typed(&added, "ddoof croo "), "đồ cổ ");
 }
+
+#[test]
+fn words_of_the_user_kept_as_typed_are_not_fixed() {
+    let dir = TempDir::new("kept-words");
+    let store = open(&dir.learned());
+    let lists = Lists::new(super::ENGLISH, super::KEEP);
+    let typed = |lists: &Lists, keys: &str| {
+        let mut t = Typing::new(&Settings::default(), lists);
+        t.set_guessing(at(Fixing::Strong));
+        t.set_store(Some(&store));
+        t.set_wide_fixing(true);
+        field(&mut t, keys)
+    };
+    let own = "tbong\r\nMihn\nhcung\nnhugn\nconf\nroé\n";
+    assert_eq!(typed(&lists, "tbong "), "thong ");
+    for both in [
+        lists.with_dictionary_edits(own, "").with_kept_words(own),
+        lists.with_kept_words(own).with_dictionary_edits(own, ""),
+    ] {
+        for keys in [
+            "tbong ",
+            "Tbong ",
+            "mihn, ",
+            "hcung ",
+            "owr nhugn ",
+            "docx ",
+        ] {
+            assert_eq!(typed(&both, keys), keys.replace("owr", "ở"));
+        }
+        assert_eq!(typed(&both, "conf roes "), "còn roé ");
+        assert!(Arc::ptr_eq(&lists.english, &both.english));
+    }
+    assert_eq!(typed(&lists, "tbong "), "thong ", "the lists it came from");
+}

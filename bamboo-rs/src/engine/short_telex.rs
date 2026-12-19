@@ -150,11 +150,13 @@ impl BambooEngine {
         }
         let (first, rest) = keys.split_first()?;
         let next = rest.first()?;
+        let is_vowel = |key: char| "aeiouyw".contains(key.to_ascii_lowercase());
         let full = match (first.to_ascii_lowercase(), next.to_ascii_lowercase()) {
-            (_, next) if !"aeiouyw".contains(next) => return None,
+            (_, next) if !is_vowel(next) => return None,
             ('z', _) => ('d', Some('d')),
             ('f', _) => ('p', Some('h')),
-            // The i of gì stands for both.
+            // The i of gì stands for both; giả is `jar`, so `jira` is no word.
+            ('j', 'i') if rest[1..].iter().any(|key| is_vowel(*key)) => return None,
             ('j', 'i') => ('g', None),
             ('j', _) => ('g', Some('i')),
             ('q', next) if next != 'u' => ('q', Some('u')),

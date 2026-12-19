@@ -400,6 +400,7 @@ fn one_key_types_an_onset_of_two() {
         ("FAIR", "PHẢI"),
         ("jowf", "giờ"),
         ("jif", "gì"),
+        ("jinf", "gìn"),
         ("jos", "gió"),
         ("qas", "quá"),
         ("Qas", "Quá"),
@@ -425,7 +426,8 @@ fn keys_that_make_no_word_with_a_short_onset_stay_as_typed() {
         for keys in [
             "zalo", "Zalo", "facebook", "Facebook", "for", "from", "js", "json", "java", "fb", "z",
             "f", "j", "q", "zero", "zone", "file", "jpg", "qr", "jack", "free", "final", "focus",
-            "Jasper", "Forbes", "Jasmine", "fossil", "qatar",
+            "Jasper", "Forbes", "Jasmine", "fossil", "qatar", "Jira", "Jisung", "Fasty", "Zustand",
+            "Joomla",
         ] {
             assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{keys} "));
         }

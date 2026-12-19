@@ -2102,7 +2102,9 @@ class GtkSearchTest(unittest.TestCase):
             self.window = window.Window(None, FakeDBusHandler())
         self.addCleanup(self.window.destroy)
         results = self.search("instead of òa")
-        self.assertIs(results[0].found[0], self.window.typing.rows["ModernStyle"])
+        found = [r.found[0] for r in results]
+        self.assertIs(found[0], self.window.typing.rows["ModernStyle"])
+        self.assertNotIn(self.window.typing.tip_row, found)
 
     def test_find_shows_the_sidebar_of_a_narrow_window(self):
         self.window.split.set_collapsed(True)

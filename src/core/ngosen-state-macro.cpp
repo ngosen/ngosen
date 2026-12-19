@@ -129,6 +129,12 @@ namespace ngosen {
         }
 
         if (ngosen::key::isBackspace(currentSym)) {
+            const Surrounding field = host_->surrounding();
+            // It only removes the selection, such as the rest of a suggested address.
+            if (field.isValid() && field.cursor() != field.anchor()) {
+                keyEvent.passToApp();
+                return;
+            }
             // The field loses the last key typed, where the engine would take a whole letter.
             std::string keys = keysInEngine();
             if (keys.empty())

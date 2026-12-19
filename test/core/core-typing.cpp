@@ -3378,6 +3378,10 @@ namespace {
             resources, makeField("wayland", true), {}, "prefix ab ", [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.pageShowsCell("prefix ab"); }, "\bcd ");
         check(text == "prefix acd ", "English mode: Backspace reopens no word whose Space the field dropped", text);
 
+        const auto suggests = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.suggest("word", true); };
+        text                = typedWhileOff(resources, makeField("wayland", true), {}, "abc", suggests, "\bd ");
+        check(text == "X ", "English mode: Backspace over a suggestion keeps the word typed", text);
+
         FakeResources repeated;
         repeated.setMacros({{"grass", "X"}, {"roses", "Y"}});
         for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"grassx\b ", "X "}, {"grasssx\b ", "grasss "}, {"rosesx\b ", "Y "}}) {

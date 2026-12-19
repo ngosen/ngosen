@@ -1350,6 +1350,7 @@ class GtkQuickPageTest(unittest.TestCase):
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
 class GtkLocksTest(unittest.TestCase):
     def setUp(self):
+        Adw.init()
         isolate(self)
 
     def window(self, values):
@@ -1464,6 +1465,7 @@ class GtkRestoreDefaultsTest(unittest.TestCase):
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
 class GtkStatusLinesTest(unittest.TestCase):
     def setUp(self):
+        Adw.init()
         isolate(self)
 
     def window(self, fake):

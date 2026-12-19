@@ -691,3 +691,52 @@ fn a_stray_key_dropped_keeps_the_offer_for_the_word_before() {
     assert!(plain.1.is_some(), "{plain:?}");
     assert_eq!(offer("ddanf ddiw "), plain);
 }
+
+#[test]
+fn technical_words_typed_right_stay() {
+    let dir = TempDir::new("technical-words");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for fixing in [Fixing::Off, Fixing::Strong] {
+        for before in ["", "roi "] {
+            for word in [
+                "const",
+                "csrf",
+                "docx",
+                "downarrow",
+                "env",
+                "netstat",
+                "passwd",
+                "rustup",
+                "supset",
+                "varrho",
+                "varsigma",
+                "xwayland",
+                "zfs",
+            ] {
+                let keys = format!("{word} ");
+                let got = chat_typed(&store, fixing, true, before, &keys);
+                if got != keys {
+                    wrong.push(format!("{fixing:?} {before:?}{keys:?}: {got:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Technical words left off the keep list, since they are slips in common Vietnamese words.
+#[test]
+fn slips_spelling_a_technical_word_still_fix() {
+    let dir = TempDir::new("technical-words-slips");
+    let store = open(&dir.learned());
+    for (keys, want) in [
+        ("cuda tooi ", "của tôi "),
+        ("troff choiw ", "trò chơi "),
+        ("thees hbar ", "thế hả "),
+        ("vaof phuts xhost ", "vào phút chót "),
+        ("vuoots vte ", "vuốt ve "),
+    ] {
+        assert_eq!(chat_typed(&store, Fixing::Strong, true, "", keys), want);
+    }
+}

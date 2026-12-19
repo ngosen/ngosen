@@ -10,7 +10,7 @@ import ui_gtk
 
 # isort: on
 
-CAN_RUN = ui_gtk.available() and window_display.can_show()
+CAN_RUN = window_display.can_run(ui_gtk.available())
 
 if CAN_RUN:
     from gi.repository import Adw

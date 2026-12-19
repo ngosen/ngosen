@@ -44,6 +44,12 @@ class WindowDisplayTest(unittest.TestCase):
         code = "import os, window_display; print(os.environ.get('GDK_BACKEND'), 'WAYLAND_DISPLAY' in os.environ)"
         self.assertEqual(probe(code, NGOSEN_WINDOW_TESTS="1"), ["x11", "False"])
 
+    def test_required_tests_fail_rather_than_skip(self):
+        code = "import window_display; window_display.can_run(False)"
+        self.assertEqual(probe(code, NGOSEN_WINDOW_TESTS="1"), [])
+        with self.assertRaisesRegex(AssertionError, "the GTK tests need"):
+            probe(code, NGOSEN_WINDOW_TESTS="required")
+
 
 if __name__ == "__main__":
     unittest.main()

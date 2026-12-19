@@ -90,7 +90,7 @@ def has_gtk():
     try:
         import ui_gtk
 
-        return ui_gtk.available() and window_display.can_show()
+        return window_display.can_run(ui_gtk.available())
     finally:
         sys.path.remove(GUI_DIR)
 

@@ -9,11 +9,16 @@ Run them with: xvfb-run -a env NGOSEN_WINDOW_TESTS=1 python3 -m unittest test_gt
 import os
 
 ENABLED = bool(os.environ.get("NGOSEN_WINDOW_TESTS"))
+# The GTK CI job sets this, so a missing package fails the run instead of skipping the tests.
+REQUIRED = os.environ.get("NGOSEN_WINDOW_TESTS") == "required"
 if ENABLED:
     # xvfb-run passes WAYLAND_DISPLAY on, and GTK picks Wayland first.
     os.environ["GDK_BACKEND"] = "x11"
     os.environ.pop("WAYLAND_DISPLAY", None)
 
 
-def can_show():
-    return ENABLED and bool(os.environ.get("DISPLAY"))
+def can_run(gtk_available):
+    ready = bool(gtk_available and ENABLED and os.environ.get("DISPLAY"))
+    if REQUIRED and not ready:
+        raise RuntimeError("the GTK tests need GTK 4, libadwaita 1.5 and a display")
+    return ready

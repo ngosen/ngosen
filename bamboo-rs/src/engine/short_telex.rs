@@ -32,6 +32,12 @@ impl BambooEngine {
         if self.get_processed_string(OutputOptions::RAW) != raw || self.keys_are_own(&raw) {
             return None;
         }
+        // A vowel doubled over the final, as in `logo` and `siege`, is more likely English.
+        let doubles_vowel =
+            (keys[at + 1..].iter()).any(|key| "aeo".contains(key.to_ascii_lowercase()));
+        if doubles_vowel && self.english_words.contains(&raw.to_lowercase()) {
+            return None;
+        }
         // A word taken back from the field has its plain letters for keys.
         let shown = self.get_processed_string(OutputOptions::NONE);
         let taken_back = shown != raw && without_diacritics(&shown) == raw;

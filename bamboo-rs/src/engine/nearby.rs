@@ -290,7 +290,10 @@ fn type_slip(alone: &mut BambooEngine, words: &mut BTreeMap<String, Slip>, keys:
     super::SLIPS_TYPED.with(|n| n.set(n.get() + 1));
     // Keys that took marks away (z, a tone key typed twice) ask for the word bare; read as a word
     // without marks it would stand for every spelling of it.
-    let bare = |word: &String| without_diacritics(word) == *word && *word != keys;
+    // One of short keys has more letters than they are (`fai` for phai).
+    let bare = |word: &String| {
+        without_diacritics(word) == *word && *word != keys && word.len() <= keys.len()
+    };
     if let Some(word) = alone.word_typed(keys).filter(|w| !bare(w)) {
         let least = words.entry(word).or_insert(slip);
         *least = least.cheaper(slip);

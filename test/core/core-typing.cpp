@@ -1566,6 +1566,15 @@ namespace {
             const auto text = typedShortTelex(mode, "zi fair ", [](FakeResources&) {});
             check(text == "zi fair ", name + ": short onsets off", text);
         }
+        const auto whileOff = [](FakeResources& r) {
+            r.mutableOptions().shortTelexOnsets     = true;
+            r.mutableOptions().shortTelexFinals     = true;
+            r.mutableOptions().enableMacro          = true;
+            r.mutableOptions().enableMacroInOffMode = true;
+            r.setMacros({{"pha", "X"}, {"anh", "Y"}, {"fa", "Z"}});
+        };
+        const auto text = typedShortTelex(ngosen::Mode::Off, "x ah fa ", whileOff);
+        check(text == "x ah Z ", "Off: macros match the keys typed, not a short onset or final", text);
     }
 
     std::string typedSymbolKeys(const Field& field, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, size_t clickAfter = std::string::npos, size_t clickTo = 0,

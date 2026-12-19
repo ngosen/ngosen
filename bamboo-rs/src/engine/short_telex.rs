@@ -145,7 +145,10 @@ impl BambooEngine {
     /// The key that starts the word for two, once a vowel follows: before that it may be a letter
     /// alone, or start a name of its own as `js` does.
     fn short_onset(&self, keys: &[char]) -> Option<ShortKey> {
-        if !self.short_onsets || !self.goes_on_from_keys(keys) {
+        if !self.short_onsets
+            || self.preeditor.input_method().name != "Telex"
+            || !self.goes_on_from_keys(keys)
+        {
             return None;
         }
         let (first, rest) = keys.split_first()?;
@@ -155,8 +158,13 @@ impl BambooEngine {
             (_, next) if !is_vowel(next) => return None,
             ('z', _) => ('d', Some('d')),
             ('f', _) => ('p', Some('h')),
-            // The i of gì stands for both; giả is `jar`, so `jira` is no word.
-            ('j', 'i') if rest[1..].iter().any(|key| is_vowel(*key)) => return None,
+            // The i of gì and giêng stands for both; giả is `jar`, so `jira` is no word.
+            ('j', 'i')
+                if (rest.iter().skip(1).find(|key| is_vowel(**key)))
+                    .is_some_and(|key| !key.eq_ignore_ascii_case(&'e')) =>
+            {
+                return None;
+            }
             ('j', 'i') => ('g', None),
             ('j', _) => ('g', Some('i')),
             ('q', next) if next != 'u' => ('q', Some('u')),

@@ -401,6 +401,8 @@ fn one_key_types_an_onset_of_two() {
         ("jowf", "giờ"),
         ("jif", "gì"),
         ("jinf", "gìn"),
+        ("jieesng", "giếng"),
+        ("jeesng", "giếng"),
         ("jos", "gió"),
         ("qas", "quá"),
         ("Qas", "Quá"),
@@ -509,4 +511,35 @@ fn a_short_onset_leaves_the_users_own_keys_alone() {
         ..Settings::default()
     };
     assert_eq!(typed(&mut Typing::new(&settings, &own), "zun "), "zun ");
+}
+
+#[test]
+fn a_short_onset_changes_nothing_in_another_input_method() {
+    let vni = |short_telex_onsets| Settings {
+        input_method: "VNI".to_string(),
+        short_telex_onsets,
+        ..Settings::default()
+    };
+    for keys in ["za8c1b", "fa3i", "ja1c", "qa1"] {
+        let [on, off] = [true, false].map(|on| {
+            let mut t = Typing::new(&vni(on), &lists());
+            typed(&mut t, keys);
+            t.preedit().to_string()
+        });
+        assert_eq!(on, off, "{keys}");
+    }
+}
+
+#[test]
+fn a_slip_into_a_short_onset_is_weighed_without_a_mark_too() {
+    let t = onsets(false);
+    let near = |keys: &str, word: &str| {
+        let mut engine = t.engine.clone();
+        for key in keys.chars() {
+            engine.process_key_event(key as u32, 0);
+        }
+        engine.words_near(keys).iter().any(|near| near.word == word)
+    };
+    assert!(near("gai", "phai"));
+    assert!(near("gari", "phải"));
 }

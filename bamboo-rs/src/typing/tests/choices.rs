@@ -450,6 +450,7 @@ fn a_typo_the_table_holds_is_fixed_as_an_unknown_word() {
         ("cso ", "có "),
         ("fb ", "fb "),
         ("kpop ", "kpop "),
+        ("vl ", "vl "),
         ("FRONG ", "FRONG "),
     ] {
         assert_eq!(field(&mut strong(&store), keys), text);

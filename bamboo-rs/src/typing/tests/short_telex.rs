@@ -545,6 +545,25 @@ fn a_slip_into_a_short_onset_is_weighed_without_a_mark_too() {
 }
 
 #[test]
+fn a_bracket_typed_for_a_vowel_starts_a_word_after_the_tone() {
+    let with = |brackets| {
+        let settings = Settings {
+            brackets,
+            short_telex_tone_ends: true,
+            ..Settings::default()
+        };
+        Typing::new(&settings, &lists())
+    };
+    let mut everywhere = with(BracketMode::Everywhere);
+    assert_eq!(typed_by_tone(&mut everywhere, "cos[r "), "có ở ");
+    assert_eq!(typed_by_tone(&mut everywhere, "laf]f "), "là ừ ");
+    // Inside words only, or not at all, a bracket starts no word.
+    for mode in [BracketMode::NonStart, BracketMode::Disabled] {
+        assert_eq!(typed_by_tone(&mut with(mode), "cos[0] "), "có[0] ");
+    }
+}
+
+#[test]
 fn a_short_onset_goes_before_a_bracket_typed_for_a_vowel() {
     let settings = |brackets| Settings {
         brackets,

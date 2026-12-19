@@ -8,6 +8,7 @@
 //! có nhà).
 
 use super::*;
+use bamboo_core::BracketMode;
 
 /// Keys of common Vietnamese words that also spell a listed English word, which Vietnamese text
 /// has far less often.
@@ -245,8 +246,11 @@ impl BambooEngine {
     /// Whether `key` starts a new word because a tone key ended the one shown. The front end then
     /// types a Space before the key; any other key ends or edits the word as usual.
     pub fn tone_ends_word_before(&self, key_val: u32, state: u32) -> bool {
+        let key = key_char(key_val);
+        let types_vowel =
+            "[]{}".contains(key) && self.preeditor.config().bracket_mode == BracketMode::Everywhere;
         Self::is_valid_state(state)
-            && key_char(key_val).is_ascii_alphabetic()
+            && (key.is_ascii_alphabetic() || types_vowel)
             && self.ended_by_tone()
     }
 

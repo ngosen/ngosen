@@ -831,6 +831,18 @@ fn a_key_moved_back_still_starts_a_word_of_the_user() {
             assert_eq!(text, want, "{own} at once {at_once}");
         }
     }
+    // Built-in entries such as sba and ssw spell no word, where the keys after the first one do.
+    for (keys, want) in [
+        ("truowc sba giowf ", "trước ba giờ "),
+        ("quooc ssw ", "quốc sư "),
+        ("ddaas tayras cos nhaf ", "đất ấy có nhà "),
+        ("ddaas tgif ", "đất gì "),
+        ("truowc sitka ", "trước sitka "),
+    ] {
+        assert_eq!(with_own_words(&store, "", true, keys), want);
+    }
+    // The list also holds single letters, and a tone key alone starts no word.
+    assert_eq!(with_own_words(&store, "", false, "truowc s "), "truowc s ");
     // A word typed right takes no key, and a key that only fits the word before still moves.
     for at_once in [true, false] {
         let text = with_own_words(&store, "sao", at_once, "nhaf sao ");

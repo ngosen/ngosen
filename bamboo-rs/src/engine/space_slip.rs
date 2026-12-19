@@ -221,10 +221,23 @@ impl BambooEngine {
         self.english_words.contains(&keys) || self.keep_guard.contains(&keys)
     }
 
-    /// Whether `keys` type a word kept as typed, as they are or composed: `figma`, `roes` for roé.
-    fn types_kept_word(&self, keys: &str) -> bool {
-        let kept = |word: &str| self.keep_guard.contains(&word.to_lowercase());
-        kept(keys) || (self.typing_alone().word_typed(keys)).is_some_and(|word| kept(&word))
+    /// Whether `keys`, composing `shown`, type a word kept as typed that needs its first key:
+    /// `figma`, or `sen` once the user adds it, but not `sba`, which leaves `ba` to the next word.
+    fn types_kept_word(&self, keys: &str, shown: &str) -> bool {
+        let Some(rest) = keys.get(1..).filter(|rest| !rest.is_empty()) else {
+            return false;
+        };
+        [keys, shown].into_iter().any(|word| {
+            let word = word.to_lowercase();
+            self.keep_guard.contains(&word)
+                && (self.dictionary.contains(&word) || self.word_of(rest).is_none())
+        })
+    }
+
+    /// `types_kept_word` for keys not being typed now.
+    fn would_type_kept_word(&self, keys: &str) -> bool {
+        let shown = self.typing_alone().word_typed(keys).unwrap_or_default();
+        self.types_kept_word(keys, &shown)
     }
 
     /// Whether `word` is what `keys` should have typed, `kept` when they type a word kept as typed.
@@ -362,7 +375,7 @@ impl BambooEngine {
         let keys = format!("{key}{}", self.raw_text());
         let typed_before = self.last_shown()?;
         if !keys.chars().all(|c| c.is_ascii_lowercase())
-            || self.types_kept_word(&keys)
+            || self.would_type_kept_word(&keys)
             || !self.lacks_only_a_tone(
                 &self.typing_alone().word_typed(&before)?,
                 &typed_before,
@@ -421,7 +434,7 @@ impl BambooEngine {
     fn share_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
         let key = self.space_slip.taken.as_ref()?.0;
         let keys = format!("{key}{}", self.raw_text());
-        let kept = self.types_kept_word(&keys);
+        let kept = self.would_type_kept_word(&keys);
         if !keys.chars().all(|c| c.is_ascii_lowercase()) || !kept && self.listed_apart(&keys) {
             return None;
         }
@@ -493,7 +506,7 @@ impl BambooEngine {
             return None;
         }
         let keys = self.raw_text();
-        let kept = self.types_kept_word(&keys);
+        let kept = self.types_kept_word(&keys, &self.get_preedit_string());
         if !keys.chars().all(|c| c.is_ascii_lowercase())
             || !kept && self.listed_apart(&keys)
             || crate::chat_words::holds(&self.preedit_text)

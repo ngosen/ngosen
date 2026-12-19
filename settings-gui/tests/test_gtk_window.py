@@ -13,6 +13,7 @@ from urllib.parse import unquote
 import window_display
 from chat_sample import ChatEngine
 from core.catalog import MENU_ENTRIES, MODE_KEY_TO_INTERNAL_NAME
+from core.key_savings import SHORT_TELEX_KEYS
 from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
 
@@ -1321,6 +1322,7 @@ class GtkQuickPageTest(unittest.TestCase):
         for key, page in (
             ("W2U", "quick"),
             ("BracketTransform", "quick"),
+            ("ShortTelexFinals", "quick"),
             ("DoubleSpaceToPeriod", "quick"),
             ("AutoCapitalizeAfterPunctuation", "quick"),
             ("RawWordAfterSlash", "typing"),
@@ -1328,6 +1330,26 @@ class GtkQuickPageTest(unittest.TestCase):
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.shown(), page, key)
+
+    def test_savings_follow_the_switches_and_the_input_method(self):
+        quick = self.window.quick
+        row = quick.rows["ShortTelexToneEnds"]
+        self.assertIn("1%", quick.savings_note.get_title())
+        row.set_active(True)
+        self.assertIn("11%", quick.savings_note.get_title())
+        self.assertIn("10%", row.get_subtitle())
+        self.dbus.values["InputMethod"] = "VNI"
+        quick.refresh_status()
+        self.assertFalse(quick.savings_group.get_visible())
+        self.assertNotIn("%", row.get_subtitle())
+        self.assertIn("choose Telex", quick.short_telex_group.get_description())
+        self.assertTrue(row.get_visible() and row.get_sensitive())
+
+    def test_short_telex_is_left_out_for_an_older_fcitx5(self):
+        other = window.Window(None, OlderFcitx(missing=SHORT_TELEX_KEYS))
+        self.addCleanup(other.destroy)
+        self.assertFalse(other.quick.short_telex_group.get_visible())
+        self.assertIn("1%", other.quick.savings_note.get_title())
 
     def test_the_macro_row_opens_the_macro_list(self):
         self.window.show_page("quick")
@@ -2155,6 +2177,17 @@ class GtkSearchTest(unittest.TestCase):
             page.list.append(Adw.ActionRow(title="zzqq"))
         self.assertEqual(self.search("zzqq"), [])
         self.assertEqual(self.search("Cứu chữ"), [])
+
+    def test_a_group_name_leads_to_its_first_setting(self):
+        (result,) = self.search("short telex")
+        self.window.show_page("about")
+        self.window.open_result(result)
+        self.assertEqual(self.window.stack.get_visible_child_name(), "quick")
+        self.assertIs(self.window.get_focus(), self.window.quick.rows["ShortTelexFinals"])
+
+    def test_a_setting_comes_before_a_group_with_the_words(self):
+        titles = [r.found[0].get_title() for r in self.search("macro")]
+        self.assertIn("macro", titles[0].lower())
 
     def test_nothing_found_says_so(self):
         self.assertEqual(self.search("no such setting"), [])

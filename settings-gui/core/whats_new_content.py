@@ -18,6 +18,18 @@ from core.brand import AI_HELP_URL
 FEATURES = [
     {
         "version": "1.19",
+        "title": N_("Short Telex"),
+        "how": N_(
+            "A new group on the Quick typing page, with three settings that are all off. With Telex,"
+            " khoog gives không, zuowcj gives được, and cosnhaf gives có nhà if you type the tone last."
+            " A few English words change too, such as log to long and fair to phải. All three with w for"
+            " ư take about 16% fewer keys on sample texts, with the tone typed last."
+        ),
+        "example": "",
+        "target": ("setting", "ShortTelexFinals"),
+    },
+    {
+        "version": "1.19",
         "title": N_("The Quick typing page"),
         "how": N_(
             "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from"

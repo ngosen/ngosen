@@ -12,6 +12,7 @@ from core.catalog import (
     MODE_BUTTON_ORDER,
     MODE_HINTS,
     SETTINGS_MAP,
+    SHORT_TELEX_GROUP,
     SUGGESTIONS_GROUP,
     TRAY_MENU,
     TYPING_EXAMPLES,
@@ -29,7 +30,7 @@ from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gtk
 from i18n import _
 
-from core import page_status, per_app_page
+from core import key_savings, page_status, per_app_page
 from ui_gtk import brand
 from ui_gtk.check_page import open_uri
 from ui_gtk.learned_words import LearnedWords
@@ -71,6 +72,9 @@ class SettingsPage:
             # The page title already says this one.
             group = Adw.PreferencesGroup(title="" if title == TYPING_GROUP else _(title))
             add = group.add
+            if title == SHORT_TELEX_GROUP:
+                self.short_telex_group = group
+                group.set_visible(any(key in model.metadata for key in keys))
             if title == TRAY_MENU:
                 # A Ngó Sen older than the tray menu options has none to show.
                 if not any(key in model.metadata for key in keys):
@@ -362,6 +366,31 @@ class QuickPage(SettingsPage):
         macros.add(self.macros_row)
         self.page.add(macros)
         self.page.add(_try_it_group())
+        self._show_savings()
+
+    def _add_header(self):
+        self.savings_note = status_row()
+        self.savings_group = Adw.PreferencesGroup()
+        self.savings_group.add(self.savings_note)
+        self.page.add(self.savings_group)
+
+    def refresh_status(self):
+        super().refresh_status()
+        self._show_savings()
+
+    def _changed(self, key, value):
+        super()._changed(key, value)
+        self._show_savings()
+
+    def _show_savings(self):
+        line = page_status.savings_line(self.model)
+        show_status(self.savings_note, line)
+        # A group whose only row is hidden still draws an empty frame.
+        self.savings_group.set_visible(bool(line))
+        self.short_telex_group.set_description(page_status.short_telex_line(self.model))
+        for key in key_savings.KEYS:
+            if key in self.rows:
+                self.rows[key].set_subtitle(page_status.hint_with_saving(self.model, key))
 
 
 class GuessingPage(SettingsPage):

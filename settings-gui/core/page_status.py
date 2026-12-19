@@ -5,7 +5,8 @@
 
 from i18n import _
 
-from core.catalog import SETTINGS_MAP
+from core import key_savings
+from core.catalog import HINTS, SETTINGS_MAP
 from core.settings_model import SettingsModel
 
 
@@ -70,6 +71,34 @@ def retone_line(model):
     if _off(model, "RetoneSelection") or charset is None or charset == "Unicode":
         return ""
     return _("Not in use now: Cứu dấu works only with Unicode.")
+
+
+def _types_telex(model):
+    return model.value_of("InputMethod") == "Telex"
+
+
+def short_telex_line(model):
+    if _types_telex(model):
+        return _("Words typed in full Telex still come out right.")
+    return _("No effect now: choose Telex in {} on the Typing page.").format(
+        _name(model, "InputMethod")
+    )
+
+
+def savings_line(model):
+    # Measured for Telex only.
+    if not _types_telex(model):
+        return ""
+    return _("You now press about {} fewer keys than with full Telex.").format(
+        f"{key_savings.total(model.value_of)}%"
+    )
+
+
+def hint_with_saving(model, key):
+    hint = _(HINTS[key])
+    if not _types_telex(model):
+        return hint
+    return hint + " " + _("Saves about {} of the keys.").format(f"{key_savings.alone(key)}%")
 
 
 def older_fcitx_line(model, category):

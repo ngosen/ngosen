@@ -1281,6 +1281,55 @@ msgstr "Dấu câu và viết hoa"
 msgid "Open the macro list…"
 msgstr "Mở bảng gõ tắt…"
 
+#: settings-gui/core/catalog.py
+msgid "Short Telex"
+msgstr "Telex ngắn"
+
+#: src/ngosen-config.h
+msgid "One key for ng, nh and ch at the end of a word"
+msgstr "Âm cuối một phím"
+
+#: src/ngosen-config.h
+msgid "The tone key ends the word"
+msgstr "Phím dấu kết thúc chữ"
+
+#: src/ngosen-config.h
+msgid "One key for đ, ph, gi and qu at the start of a word"
+msgstr "Phụ âm đầu một phím"
+
+#: settings-gui/core/catalog.py
+msgid "At the end of a word, g for ng, h for nh and k for ch: khoog → không, ah → anh. A few English words change too: log gives long."
+msgstr "Cuối chữ, g thay ng, h thay nh, k thay ch: khoog → không, ah → anh. Vài từ tiếng Anh cũng đổi theo: log ra long."
+
+#: settings-gui/core/catalog.py
+msgid "No Space after a word that ends with its tone key: cosnhaf → có nhà. Only for people who type the tone last; typed right after the vowel, it cuts the word in two. Words that are also English, such as bus, still need Space."
+msgstr "Chữ kết thúc bằng phím dấu thì không cần dấu cách: cosnhaf → có nhà. Chỉ hợp khi bạn gõ dấu ở cuối chữ; gõ dấu ngay sau nguyên âm thì chữ bị cắt đôi. Chữ có phím gõ trùng từ tiếng Anh như bus vẫn cần dấu cách."
+
+#: settings-gui/core/catalog.py
+msgid "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, jos → gió. zalo and facebook stay as typed, but fair gives phải."
+msgstr "Đầu chữ, z thay đ, f thay ph, j thay gi, q thay qu: zi → đi, jos → gió. zalo, facebook vẫn giữ nguyên, nhưng fair ra phải."
+
+#: settings-gui/core/page_status.py
+msgid "Words typed in full Telex still come out right."
+msgstr "Gõ Telex đủ chữ vẫn ra đúng."
+
+#: settings-gui/core/page_status.py
+msgid "No effect now: choose Telex in {} on the Typing page."
+msgstr "Chưa có tác dụng: chọn Telex trong {} ở trang Gõ chữ."
+
+#: settings-gui/core/page_status.py
+msgid "You now press about {} fewer keys than with full Telex."
+msgstr "Đang bớt khoảng {} số phím so với gõ Telex đủ."
+
+#: settings-gui/core/page_status.py
+msgid "Saves about {} of the keys."
+msgstr "Bớt khoảng {} số phím."
+
+#: settings-gui/core/whats_new_content.py
+#, no-python-format
+msgid "A new group on the Quick typing page, with three settings that are all off. With Telex, khoog gives không, zuowcj gives được, and cosnhaf gives có nhà if you type the tone last. A few English words change too, such as log to long and fair to phải. All three with w for ư take about 16% fewer keys on sample texts, with the tone typed last."
+msgstr "Trang Gõ nhanh có thêm nhóm Telex ngắn với ba mục đều tắt sẵn. Khi gõ Telex, bạn có thể gõ khoog ra không, zuowcj ra được, hoặc cosnhaf ra có nhà nếu quen gõ dấu ở cuối chữ. Vài từ tiếng Anh cũng đổi theo, như log ra long và fair ra phải. Bật cả ba mục cùng Gõ w ra ư bớt khoảng 16% số phím trên văn bản mẫu khi gõ dấu ở cuối chữ."
+
 #: settings-gui/core/whats_new_content.py
 msgid "The Quick typing page"
 msgstr "Trang Gõ nhanh"

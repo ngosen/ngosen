@@ -413,3 +413,153 @@ fn a_choice_dropped_after_the_store_changed_takes_nothing_from_the_new_one() {
     t.edit_dropped();
     assert_eq!(b.corrections().len(), 1);
 }
+
+/// Types `keys`, the one at `at` touched near `meant`.
+fn tapped_near(t: &mut Typing, keys: &str, at: usize, meant: char) -> String {
+    let mut text = String::new();
+    for (i, c) in keys.chars().enumerate() {
+        let near: &[(char, f64)] = if i == at { &[(meant, 0.6)] } else { &[] };
+        t.key_tapped(key_of(c), near);
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            assert!(text.ends_with(&old), "{text:?} {old:?}");
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    }
+    text
+}
+
+fn strong(store: &Store) -> Typing {
+    let mut t = choosing(store);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..Guessing::default()
+    });
+    t
+}
+
+#[test]
+fn a_typo_the_table_holds_is_fixed_as_an_unknown_word() {
+    let dir = TempDir::new("table-typo");
+    let store = open(&dir.learned());
+    for (keys, text) in [
+        ("frong ", "trong "),
+        ("Frong ", "Trong "),
+        ("tloi ", "tôi "),
+        ("cso ", "có "),
+        ("fb ", "fb "),
+        ("kpop ", "kpop "),
+        ("vl ", "vl "),
+        ("FRONG ", "FRONG "),
+    ] {
+        assert_eq!(field(&mut strong(&store), keys), text);
+    }
+    // Backspace gives the word back, and it then stays.
+    let mut t = strong(&store);
+    field(&mut t, "frong ");
+    assert_eq!(t.undo_fix().as_deref(), Some("trong "));
+    assert_eq!(field(&mut t, " "), "frong ");
+}
+
+#[test]
+fn a_typo_the_table_holds_offers_the_words_it_may_be() {
+    let dir = TempDir::new("table-typo-choices");
+    let store = open(&dir.learned());
+    let (text, choices) = choices_after(&mut strong(&store), "fhay ");
+    assert_eq!(text, "fhay ");
+    assert!(choices.iter().any(|(_, new)| new == "thay "), "{choices:?}");
+}
+
+#[test]
+fn a_touch_near_the_key_meant_fixes_a_typo_the_table_holds() {
+    let dir = TempDir::new("table-typo-touch");
+    let store = open(&dir.learned());
+    let typed = tapped_near(&mut strong(&store), "fhay ddooir ", 0, 't');
+    assert_eq!(typed, "thay đổi ");
+}
+
+#[test]
+fn a_word_the_user_added_stays_though_it_reads_as_a_typo() {
+    let dir = TempDir::new("table-typo-own");
+    std::fs::write(
+        dir.0.join("my-words"),
+        "ngosen-my-words 1\nfrong\nzzqx\n\u{fffd}\n\u{1}\n",
+    )
+    .unwrap();
+    let store = open(&dir.learned());
+    store.load_mine().unwrap();
+    assert_eq!(field(&mut strong(&store), "frong "), "frong ");
+    assert_eq!(field(&mut strong(&store), "tloi "), "tôi ");
+}
+
+#[test]
+fn a_typo_the_table_holds_is_fixed_by_the_margins_of_an_unknown_word() {
+    let dir = TempDir::new("table-typo-margins");
+    let store = open(&dir.learned());
+    // Two keys off, which only wide fixing looks at.
+    assert_eq!(field(&mut strong(&store), "dbang "), "chẳng ");
+    let mut t = strong(&store);
+    t.set_wide_fixing(false);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Cautious,
+        ..Guessing::default()
+    });
+    assert_eq!(field(&mut t, "cno "), "cno ");
+}
+
+#[test]
+fn a_sentence_begun_with_fixing_off_offers_nothing() {
+    let dir = TempDir::new("table-typo-fixing-off");
+    let store = open(&dir.learned());
+    let mut t = strong(&store);
+    let fixing = |fixing| Guessing {
+        fixing,
+        ..Guessing::default()
+    };
+    t.set_guessing(fixing(Fixing::Off));
+    field(&mut t, "a ");
+    t.set_guessing(fixing(Fixing::Strong));
+    assert_eq!(choices_after(&mut t, "fhay "), ("fhay ".into(), vec![]));
+}
+
+#[test]
+fn a_word_learned_once_stays_though_it_reads_as_a_typo() {
+    let dir = TempDir::new("table-typo-learned");
+    let store = learning(&dir);
+    let mut t = telex();
+    t.set_store(Some(&store));
+    field(&mut t, "froong. froong. froong. ");
+    assert!(store.new_words().iter().any(|(w, _)| w == "froong"));
+    assert_eq!(field(&mut strong(&store), "froong "), "froong ");
+}
+
+#[test]
+fn a_word_with_no_vowel_is_only_offered_for() {
+    let dir = TempDir::new("table-typo-no-vowel");
+    let store = open(&dir.learned());
+    for word in ["gg ", "hn ", "cn ", "kts ", "vr ", "xr "] {
+        assert_eq!(field(&mut strong(&store), word), word);
+    }
+    let (shown, offered) = choices_after(&mut strong(&store), "xr ");
+    assert_eq!(shown, "xr ");
+    assert!(offered.iter().any(|(_, new)| new == "xe "), "{offered:?}");
+}
+
+#[test]
+fn chat_words_that_start_no_word_stay() {
+    let dir = TempDir::new("table-typo-chat-words");
+    let store = open(&dir.learned());
+    for (keys, text) in [
+        ("cbi ", "cbi "),
+        ("csi ", "csi "),
+        ("Gru ", "Gru "),
+        ("shi ", "shi "),
+        ("shu ", "shu "),
+        ("proo ", "prô "),
+        ("anh csi ", "anh csi "),
+        ("anh gru ", "anh gru "),
+    ] {
+        assert_eq!(field(&mut strong(&store), keys), text);
+    }
+}

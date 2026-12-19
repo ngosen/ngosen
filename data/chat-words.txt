@@ -3,6 +3,7 @@ boà
 bủi
 bừn
 bửn
+cbi
 cẹc
 chời
 chừi
@@ -12,6 +13,7 @@ cíu
 cmn
 cmnr
 coá
+csi
 cụa
 cừi
 culi
@@ -32,6 +34,7 @@ ghệ
 ghéc
 gòi
 gớt
+gru
 hặn
 hèng
 hik
@@ -87,6 +90,7 @@ pảy
 pèo
 pẹt
 pị
+prô
 pùn
 quãi
 quạo
@@ -95,6 +99,8 @@ roài
 rùi
 rược
 sếch
+shi
+shu
 sịp
 síu
 sl
@@ -118,6 +124,7 @@ uầy
 ưi
 vcl
 vkl
+vl
 vứi
 xiền
 xĩu

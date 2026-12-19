@@ -1539,6 +1539,44 @@ namespace {
         }
     }
 
+    void testShortTelexOnsets() {
+        const auto onsets = [](FakeResources& r) { r.mutableOptions().shortTelexOnsets = true; };
+        const auto all    = [](FakeResources& r) {
+            r.mutableOptions().shortTelexOnsets   = true;
+            r.mutableOptions().shortTelexFinals   = true;
+            r.mutableOptions().shortTelexToneEnds = true;
+        };
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
+            for (const int gap : {30, 0}) {
+                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                         {"zi zuowcj fair jowf jif qas ", "đi được phải giờ gì quá "},
+                         {"qua ddi phair ", "qua đi phải "},
+                         {"zalo facebook Jasper js ", "zalo facebook Jasper js "},
+                         {"fal\bir ", "phải "},
+                         {"zi\buowcj ", "được "},
+                         {"zi \b\buowcj ", "được "},
+                     }) {
+                    const auto text = typedShortTelex(mode, keys, onsets, gap);
+                    check(text == want, name + ": short onsets, " + std::to_string(gap) + " ms: " + keys, text);
+                }
+                const auto text = typedShortTelex(mode, "fairzag qaszugs. ", all, gap);
+                check(text == "phải đang quá đúng. ", name + ": every short Telex option, " + std::to_string(gap) + " ms", text);
+            }
+            const auto text = typedShortTelex(mode, "zi fair ", [](FakeResources&) {});
+            check(text == "zi fair ", name + ": short onsets off", text);
+        }
+        const auto whileOff = [](FakeResources& r) {
+            r.mutableOptions().shortTelexOnsets     = true;
+            r.mutableOptions().shortTelexFinals     = true;
+            r.mutableOptions().enableMacro          = true;
+            r.mutableOptions().enableMacroInOffMode = true;
+            r.setMacros({{"pha", "X"}, {"anh", "Y"}, {"fa", "Z"}});
+        };
+        const auto text = typedShortTelex(ngosen::Mode::Off, "x ah fa ", whileOff);
+        check(text == "x ah Z ", "Off: macros match the keys typed, not a short onset or final", text);
+    }
+
     std::string typedSymbolKeys(const Field& field, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, size_t clickAfter = std::string::npos, size_t clickTo = 0,
                                 const std::vector<int>& gapsMs = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
         realMode = mode;
@@ -9786,6 +9824,7 @@ int main() {
     testUnansweredChecksLeaveNoMark();
     testTeencodePerApp();
     testShortTelexFinals();
+    testShortTelexOnsets();
     testShortTelexToneEnds();
     testShortTelexToneEndsAcrossReset();
     testAutoRestoreChecksTheDictionary();

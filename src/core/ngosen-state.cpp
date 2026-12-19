@@ -74,6 +74,7 @@ namespace ngosen {
 
     void TypingState::setOption() {
         runKeys_.clear();
+        shortTelexOn_ = mode() != ngosen::Mode::Off;
         if (bambooEngine_)
             setOption(bambooEngine_.handle());
     }
@@ -92,6 +93,7 @@ namespace ngosen {
             EngineSetPrivate(bambooEngine_.handle(), 1);
             privateField_ = true;
         }
+        syncShortTelex();
         const uintptr_t wanted = mode() == ngosen::Mode::Off || !guessesHere() ? 0 : engine_->diacritics();
         if (wanted != diacritics_) {
             EngineSetDiacritics(bambooEngine_.handle(), wanted);
@@ -205,8 +207,16 @@ namespace ngosen {
         setOption();
     }
 
+    // With Vietnamese off the field holds the keys typed, which a macro has to match.
+    void TypingState::syncShortTelex() {
+        const bool on = mode() != ngosen::Mode::Off;
+        if (shortTelexOn_ != on)
+            setOption();
+    }
+
     void TypingState::setOption(uintptr_t engine) const {
-        FcitxBambooEngineOption option = {
+        const bool              shortTelex = mode() != ngosen::Mode::Off;
+        FcitxBambooEngineOption option     = {
             .autoNonVnRestore    = engine_->options().autoNonVnRestore,
             .ddFreeStyle         = engine_->options().ddFreeStyle,
             .macroEnabled        = engine_->options().enableMacro,
@@ -220,8 +230,9 @@ namespace ngosen {
             .timeFormat          = engine_->options().timeFormat.data(),
             .dateFormat          = engine_->options().dateFormat.data(),
             .teencode            = teencodeOn_,
-            .shortFinals         = engine_->options().shortTelexFinals,
-            .toneEndsWord        = engine_->options().shortTelexToneEnds,
+            .shortFinals         = shortTelex && engine_->options().shortTelexFinals,
+            .shortOnsets         = shortTelex && engine_->options().shortTelexOnsets,
+            .toneEndsWord        = shortTelex && engine_->options().shortTelexToneEnds,
         };
 
         EngineSetOption(engine, &option);

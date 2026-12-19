@@ -232,7 +232,7 @@ impl NearOnce {
 struct SearchInputs {
     config: bamboo_core::Config,
     lists: [usize; 3],
-    flags: [bool; 6],
+    flags: [bool; 7],
 }
 
 /// `words_near` for the word being typed, run a few slips at a time before the key that ends it.
@@ -290,7 +290,10 @@ fn type_slip(alone: &mut BambooEngine, words: &mut BTreeMap<String, Slip>, keys:
     super::SLIPS_TYPED.with(|n| n.set(n.get() + 1));
     // Keys that took marks away (z, a tone key typed twice) ask for the word bare; read as a word
     // without marks it would stand for every spelling of it.
-    let bare = |word: &String| without_diacritics(word) == *word && *word != keys;
+    // One of short keys has more letters than they are (`fai` for phai).
+    let bare = |word: &String| {
+        without_diacritics(word) == *word && *word != keys && word.len() <= keys.len()
+    };
     if let Some(word) = alone.word_typed(keys).filter(|w| !bare(w)) {
         let least = words.entry(word).or_insert(slip);
         *least = least.cheaper(slip);
@@ -635,6 +638,7 @@ impl BambooEngine {
         alone.spell_check_with_dicts = self.spell_check_with_dicts;
         alone.teencode = self.teencode;
         alone.short_finals = self.short_finals;
+        alone.short_onsets = self.short_onsets;
         alone
     }
 
@@ -777,6 +781,7 @@ impl BambooEngine {
                 self.spell_check_with_dicts,
                 self.teencode,
                 self.short_finals,
+                self.short_onsets,
             ],
         }
     }

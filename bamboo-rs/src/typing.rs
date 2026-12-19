@@ -122,6 +122,9 @@ pub struct Settings {
     /// One key for a two-letter final in Telex: `g` for ng, `h` for nh, `k` for ch; the Linux
     /// "ShortTelexFinals".
     pub short_telex_finals: bool,
+    /// One key for a two-letter onset in Telex: `z` for đ, `f` for ph, `j` for gi, `q` for qu; the
+    /// Linux "ShortTelexOnsets".
+    pub short_telex_onsets: bool,
     /// The tone key ends a word in Telex, so the next letter starts another (`cosnhaf` for có nhà);
     /// the Linux "ShortTelexToneEnds". The caller asks `tone_ends_word_before` at each key.
     pub short_telex_tone_ends: bool,
@@ -147,6 +150,7 @@ impl Default for Settings {
             modern_tone_place: true,
             teencode: false,
             short_telex_finals: false,
+            short_telex_onsets: false,
             short_telex_tone_ends: false,
             w2u: W2uMode::NonStart,
             brackets: BracketMode::Disabled,
@@ -281,6 +285,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.teencode = settings.teencode;
     engine.short_finals = settings.short_telex_finals;
+    engine.short_onsets = settings.short_telex_onsets;
     engine.tone_ends_word = settings.short_telex_tone_ends;
     engine.auto_non_vn_restore = settings.restore_non_vietnamese;
     let charset = match is_charset(&settings.output_charset) {

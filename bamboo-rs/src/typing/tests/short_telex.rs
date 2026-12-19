@@ -377,3 +377,169 @@ fn the_tone_key_ends_a_word_in_any_charset() {
     typed(&mut t, "cos");
     assert!(t.tone_ends_word_before(Key::Char('n')));
 }
+
+fn onsets(finals: bool) -> Typing {
+    let settings = Settings {
+        short_telex_onsets: true,
+        short_telex_finals: finals,
+        ..Settings::default()
+    };
+    Typing::new(&settings, &lists())
+}
+
+#[test]
+fn one_key_types_an_onset_of_two() {
+    let mut t = onsets(false);
+    for (keys, word) in [
+        ("zi", "đi"),
+        ("Zi", "Đi"),
+        ("ZI", "ĐI"),
+        ("zuowcj", "được"),
+        ("fair", "phải"),
+        ("Fair", "Phải"),
+        ("FAIR", "PHẢI"),
+        ("jowf", "giờ"),
+        ("jif", "gì"),
+        ("jinf", "gìn"),
+        ("jieesng", "giếng"),
+        ("jeesng", "giếng"),
+        ("jos", "gió"),
+        ("qas", "quá"),
+        ("Qas", "Quá"),
+        ("qua", "qua"),
+        ("quas", "quá"),
+        ("quyeenr", "quyển"),
+        ("ddi", "đi"),
+        ("phair", "phải"),
+        ("giowf", "giờ"),
+    ] {
+        assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{word} "));
+        assert_eq!(typed(&mut t, &format!("{keys},")), format!("{word},"));
+        typed(&mut t, keys);
+        assert_eq!(t.preedit(), word, "{keys}");
+        assert_eq!(typed(&mut t, "⏎"), word, "{keys} then Enter");
+    }
+}
+
+#[test]
+fn keys_that_make_no_word_with_a_short_onset_stay_as_typed() {
+    for finals in [false, true] {
+        let mut t = onsets(finals);
+        for keys in [
+            "zalo", "Zalo", "facebook", "Facebook", "for", "from", "js", "json", "java", "fb", "z",
+            "f", "j", "q", "zero", "zone", "file", "jpg", "qr", "jack", "free", "final", "focus",
+            "Jasper", "Forbes", "Jasmine", "fossil", "qatar", "Jira", "Jisung", "Fasty", "Zustand",
+            "Joomla",
+        ] {
+            assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{keys} "));
+        }
+    }
+    assert_eq!(typed(&mut telex(), "zi qas "), "zi qas ");
+}
+
+#[test]
+fn a_short_onset_and_final_meet_in_one_word() {
+    let mut t = onsets(true);
+    for (keys, word) in [
+        ("zag", "đang"),
+        ("zuwngf", "đừng"),
+        ("zuwgf", "đừng"),
+        ("fogf", "phòng"),
+        ("jah", "gianh"),
+        ("qagr", "quảng"),
+        ("zuowgf", "đường"),
+        ("zawks", "đắk"),
+        ("zak", "đach"),
+    ] {
+        let want = if word == "đach" { "zak" } else { word };
+        assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{want} "));
+    }
+}
+
+#[test]
+fn backspace_in_a_word_with_a_short_onset_takes_one_letter_shown() {
+    let mut t = onsets(true);
+    for (keys, shown, raw) in [
+        ("zi⌫", "đ", "dd"),
+        ("zi⌫uowcj", "được", "dduowcj"),
+        ("fair⌫", "phả", "phar"),
+        ("zag⌫", "đan", "ddan"),
+        ("qas⌫", "qu", "qu"),
+        ("zal⌫", "đa", "dda"),
+        ("zalo⌫⌫", "za", "za"),
+        ("zalo⌫⌫i", "đai", "zai"),
+        ("fal⌫", "fa", "fa"),
+        ("fal⌫ir", "phải", "fair"),
+        ("fb⌫air", "phải", "fair"),
+    ] {
+        typed(&mut t, keys);
+        assert_eq!(t.preedit(), shown, "{keys}");
+        assert_eq!(t.engine.raw_text(), raw, "{keys}");
+        t.reset();
+    }
+    // A word read from the field keeps its marks.
+    t.rebuild("zậ");
+    typed(&mut t, "y");
+    assert_eq!(t.preedit(), "zậy");
+}
+
+#[test]
+fn the_tone_of_a_word_with_a_short_onset_ends_it() {
+    let settings = Settings {
+        short_telex_onsets: true,
+        short_telex_tone_ends: true,
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings, &lists());
+    for keys in ["fair", "zuowcj", "qas"] {
+        typed(&mut t, keys);
+        assert!(t.tone_ends_word_before(Key::Char('d')), "{keys}");
+        t.reset();
+    }
+    typed(&mut t, "for");
+    assert!(!t.tone_ends_word_before(Key::Char('m')));
+}
+
+#[test]
+fn a_short_onset_leaves_the_users_own_keys_alone() {
+    let mut t = onsets(false);
+    t.set_macros(Some(&Macros::new([("fa", "một mình")], true)));
+    assert_eq!(typed(&mut t, "fa fai "), "một mình phai ");
+    let own = lists().with_dictionary_edits("zun", "");
+    let settings = Settings {
+        short_telex_onsets: true,
+        ..Settings::default()
+    };
+    assert_eq!(typed(&mut Typing::new(&settings, &own), "zun "), "zun ");
+}
+
+#[test]
+fn a_short_onset_changes_nothing_in_another_input_method() {
+    let vni = |short_telex_onsets| Settings {
+        input_method: "VNI".to_string(),
+        short_telex_onsets,
+        ..Settings::default()
+    };
+    for keys in ["za8c1b", "fa3i", "ja1c", "qa1"] {
+        let [on, off] = [true, false].map(|on| {
+            let mut t = Typing::new(&vni(on), &lists());
+            typed(&mut t, keys);
+            t.preedit().to_string()
+        });
+        assert_eq!(on, off, "{keys}");
+    }
+}
+
+#[test]
+fn a_slip_into_a_short_onset_is_weighed_without_a_mark_too() {
+    let t = onsets(false);
+    let near = |keys: &str, word: &str| {
+        let mut engine = t.engine.clone();
+        for key in keys.chars() {
+            engine.process_key_event(key as u32, 0);
+        }
+        engine.words_near(keys).iter().any(|near| near.word == word)
+    };
+    assert!(near("gai", "phai"));
+    assert!(near("gari", "phải"));
+}

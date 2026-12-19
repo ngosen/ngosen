@@ -533,3 +533,15 @@ fn a_word_learned_once_stays_though_it_reads_as_a_typo() {
     assert!(store.new_words().iter().any(|(w, _)| w == "froong"));
     assert_eq!(field(&mut strong(&store), "froong "), "froong ");
 }
+
+#[test]
+fn a_word_with_no_vowel_is_only_offered_for() {
+    let dir = TempDir::new("table-typo-no-vowel");
+    let store = open(&dir.learned());
+    for word in ["gg ", "hn ", "cn ", "kts ", "vr ", "xr "] {
+        assert_eq!(field(&mut strong(&store), word), word);
+    }
+    let (shown, offered) = choices_after(&mut strong(&store), "xr ");
+    assert_eq!(shown, "xr ");
+    assert!(offered.iter().any(|(_, new)| new == "xe "), "{offered:?}");
+}

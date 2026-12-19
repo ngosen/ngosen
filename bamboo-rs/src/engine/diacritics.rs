@@ -20,7 +20,9 @@ use super::offered;
 use super::recency::Recency;
 use crate::dry::is_dry;
 use crate::syllable::misspells_syllable;
-use crate::text::{has_any_vietnamese_rune, only_adds_tone, without_diacritics};
+use crate::text::{
+    has_any_vietnamese_rune, has_any_vietnamese_vowel, only_adds_tone, without_diacritics,
+};
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
 /// as meant.
@@ -2949,10 +2951,12 @@ impl Diacritics {
                 let nearby = weighed(&words, self.run_margin, self.wide);
                 let mut tried = run.clone();
                 tried.push_nearby(UNKNOWN_WORD, &nearby);
-                let fix = (tried.last_fix() == tried.len().checked_sub(1))
-                    .then(|| tried.change(false, Reach::LastWord, self.style))
-                    .flatten()
-                    .and_then(|change| change.new.last().cloned());
+                // With no vowel it may well be an abbreviation the lists lack (`gg`, `kts`).
+                let fix = (has_any_vietnamese_vowel(word)
+                    && tried.last_fix() == tried.len().checked_sub(1))
+                .then(|| tried.change(false, Reach::LastWord, self.style))
+                .flatten()
+                .and_then(|change| change.new.last().cloned());
                 match &fix {
                     Some(fix) => {
                         run.push_misspelled(word, raw, &[plain_nearby(fix)], f64::NEG_INFINITY)

@@ -1383,8 +1383,8 @@ namespace {
         FakeLoop      loop;
         FakeResources resources;
         resources.mutableOptions().shortTelexFinals = on;
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
-        auto*               app   = owned.get();
+        auto                owned                   = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
+        auto*               app                     = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         state.activate(mode, false);

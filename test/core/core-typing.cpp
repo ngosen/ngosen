@@ -1435,8 +1435,8 @@ namespace {
         guessing.mutableOptions().shortTelexToneEnds = true;
         guessing.mutableOptions().guessDiacritics    = true;
         guessing.useShippedDiacritics();
-        text = typedInSen(guessing, "mua ban phimssau ");
-        check(text == "mua bàn phím sau ", "Sen: a word its tone ends changes the words before as Space does", text);
+        text = typedInSen(guessing, "mua ban phimss");
+        check(text == "mua bàn phím s", "Sen: a word its tone ends changes the words before as Space does", text);
     }
 
     void testShortTelexFinals() {

@@ -172,6 +172,23 @@ pub extern "C" fn EnginePullCommit(engine: usize) -> *mut c_char {
     handles::with_engine(engine, |e| c_string(&e.pull_commit())).unwrap_or(std::ptr::null_mut())
 }
 
+/// Starts the word over as `keys`, as `EnginePullRawText` gives them, committing nothing.
+///
+/// # Safety
+/// `keys` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineTypeKeysAgain(engine: usize, keys: *const c_char) {
+    // SAFETY: the caller passes a valid C string or null.
+    let keys = unsafe { string_from_c(keys) };
+    handles::with_engine(engine, |e| e.type_keys_again(&keys));
+}
+
+/// 1 when the text last committed replaces the word typed, as a macro does.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineCommittedMacro(engine: usize) -> u8 {
+    handles::with_engine(engine, |e| u8::from(e.committed_macro)).unwrap_or(0)
+}
+
 /// # Safety
 /// `option` is null or points to a valid option struct.
 #[unsafe(no_mangle)]

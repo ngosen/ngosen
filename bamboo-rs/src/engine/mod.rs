@@ -508,6 +508,8 @@ pub struct BambooEngine {
     committed_now: bool,
     /// The text about to be committed is a macro's, which Đoán dấu never learns.
     commits_macro: bool,
+    /// Whether the last word committed was a macro or another text put in its place.
+    pub(crate) committed_macro: bool,
     /// That text is a chat abbreviation's, which Đoán dấu leaves as written.
     commits_abbreviation: bool,
     /// That text is a word picked from the suggestion box: left as written, but learned.
@@ -660,6 +662,7 @@ impl BambooEngine {
             revert_scope: None,
             committed_now: false,
             commits_macro: false,
+            committed_macro: false,
             commits_abbreviation: false,
             commits_pick: false,
             commits_correction: false,
@@ -1717,7 +1720,8 @@ impl BambooEngine {
     }
 
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
-        let typed = !std::mem::take(&mut self.commits_macro);
+        self.committed_macro = std::mem::take(&mut self.commits_macro);
+        let typed = !self.committed_macro;
         let written = std::mem::take(&mut self.commits_abbreviation);
         let picked = std::mem::take(&mut self.commits_pick);
         let correction = std::mem::take(&mut self.commits_correction);
@@ -1959,6 +1963,15 @@ impl BambooEngine {
         let mut keys = self.raw_text();
         keys.pop();
         self.retype_keys(&keys, as_typed);
+    }
+
+    pub(crate) fn type_keys_again(&mut self, keys: &str) {
+        self.reset();
+        for key in keys.chars() {
+            let before = self.preedit_text.clone();
+            let typed = self.composing_key_text(key, 0, &before, None);
+            self.update_preedit(&typed.text);
+        }
     }
 
     fn retype_keys(&mut self, keys: &str, as_typed: bool) {

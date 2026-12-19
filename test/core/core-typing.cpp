@@ -3336,6 +3336,96 @@ namespace {
     }
 
     // English mode opens no check after a macro, so nothing would notice its expansion being overtaken.
+    // Types in English mode with macros on; \b is Backspace, and `between` runs before `after`.
+    std::string typedWhileOff(FakeResources& resources, const Field& field, const ngosen::test::AppQuirks& quirks, const std::string& keys,
+                              const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&)>& between = {}, const std::string& after = "") {
+        resources.mutableOptions().enableMacroInOffMode = true;
+        realMode                                        = ngosen::Mode::Off;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Off, false);
+        const auto type = [&](const std::string& text) {
+            for (const unsigned char c : text) {
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(60);
+            }
+        };
+        type(keys);
+        if (between) {
+            between(*app, state);
+            loop.pump(60);
+        }
+        type(after);
+        loop.pump(300);
+        realMode = ngosen::Mode::Sen;
+        return app->text();
+    }
+
+    void testMacroInOffFollowsTheField() {
+        FakeResources resources;
+        resources.setMacros({{"abcd", "X"}});
+        const auto  replaced = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.pageShowsCell("1234"); };
+        std::string text     = typedWhileOff(resources, makeField("wayland", true), {}, "abc ", replaced, "\bd ");
+        check(text == "123d ", "English mode: Backspace reopens no word the page replaced", text);
+        text = typedWhileOff(resources, makeField("dbus", true), {.reports = false}, "abc ", [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.appReset(); }, "\bd ");
+        check(text == "abcd ", "English mode: Backspace reopens no word after the app resets", text);
+
+        text = typedWhileOff(
+            resources, makeField("wayland", true), {}, "prefix ab ", [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.pageShowsCell("prefix ab"); }, "\bcd ");
+        check(text == "prefix acd ", "English mode: Backspace reopens no word whose Space the field dropped", text);
+
+        const auto suggests = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.suggest("word", true); };
+        text                = typedWhileOff(resources, makeField("wayland", true), {}, "abc", suggests, "\bd ");
+        check(text == "X ", "English mode: Backspace over a suggestion keeps the word typed", text);
+
+        FakeResources repeated;
+        repeated.setMacros({{"grass", "X"}, {"roses", "Y"}});
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"grassx\b ", "X "}, {"grasssx\b ", "grasss "}, {"rosesx\b ", "Y "}}) {
+            text = typedWhileOff(repeated, makeField("wayland", true), {}, keys);
+            check(text == want, "English mode: " + keys + " reads the keys left as they were typed", text);
+        }
+
+        FakeResources custom;
+        custom.mutableOptions().inputMethod = "Custom";
+        custom.setCustomKeymap({{"a", "A_Â"}, {"w", "A_Ă"}, {"é", "DauSac"}, {"[", "DauSac"}});
+        custom.setMacros({{"abc", "X"}, {"aã", "X"}});
+        text = typedWhileOff(custom, makeField("wayland", true), {.locksOn = true}, "abc[x\bd ");
+        check(text == "abc[d ", "English mode: Backspace with Caps Lock on commits nothing held back", text);
+        text = typedWhileOff(custom, makeField("wayland", true), {}, "prefix a\xe9\b ");
+        check(text == "prefix a ", "English mode: Backspace takes a whole letter such as é", text);
+    }
+
+    void testMacroInOffTakesTheKeysTyped() {
+        FakeResources resources;
+        resources.setMacros({{"không", "X"}, {"ấ", "V"}, {"khong", "W"}, {"việt", "Y"}});
+        for (const bool reports : {true, false})
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                     {"x khoong ", "x X "},
+                     {"x aas ", "x V "},
+                     {"khong ", "W "},
+                     {"khoongg\b ", "X "},
+                     {"aa\b ", "a "},
+                     {"vieetj\bj ", "Y "},
+                     {"tienf hoaf test huf windows tets aaa xooong ", "tienf hoaf test huf windows tets aaa xooong "},
+                     {"khoong\b ", "khoon "},
+                     {"khoo \bng ", "X "},
+                     {"xkho \bng ", "xkhong "},
+                     {"a \b\bkhong ", "W "},
+                     {"khong \bng ", "Wng "},
+                 }) {
+                const auto text = typedWhileOff(resources, makeField("wayland", reports), {}, keys);
+                check(text == want, "English mode: " + keys + " with macros, the field reports " + std::to_string(reports), text);
+            }
+        const std::string fixed = typeGuessingInApp(makeField("wayland", true), ngosen::Mode::Off, "huowang tienf ",
+                                                    {.guess = true, .fix = true, .wide = true, .macrosWhileOff = true, .macros = {{"vn", "X"}}, .shippedTable = true});
+        check(fixed == "huowang tienf ", "English mode: typos stay as typed while macros are on", fixed);
+        realMode = ngosen::Mode::Sen;
+    }
+
     void testFcitx4FirefoxMacroInOffWaitsFull() {
         FakeResources resources;
         resources.mutableOptions().enableMacroInOffMode = true;
@@ -9496,6 +9586,8 @@ int main() {
     testFcitx4FirefoxCommitsBeforeLateReport();
     testFcitx4FirefoxBackspacesOvertakeOnce();
     testFcitx4FirefoxBackspaceErasesWholeCommit();
+    testMacroInOffTakesTheKeysTyped();
+    testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();
     testCellOpenedByFirstKeyNoSurrounding();
     testCellLetterWithNoKey();

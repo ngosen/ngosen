@@ -74,6 +74,7 @@ class TypingPageTest(unittest.TestCase):
                 "Typing keys:",
                 "Type w to Produce ư:",
                 "Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư:",
+                "Short Telex:",
                 "Punctuation and capitals:",
                 "Macros:",
                 "Try it:",

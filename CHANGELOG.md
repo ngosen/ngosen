@@ -27,6 +27,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Khi bật **Sửa chữ gõ sai**, nay chữ có phụ âm đầu không có trong tiếng Việt như `frong` được giữ nguyên khi bấm Space nếu bạn đã thêm vào **Từ điển tuỳ chỉnh**. (#1495)
 - Khi **Sửa chữ gõ sai** đổi `tbong` thành `thong` và bạn bấm Backspace trả lại 2 lần, Ngó Sen nhớ giữ nguyên `tbong`. Trước đây, bấm **Quên** ở danh sách chữ mới đã học trong cửa sổ cài đặt thì chữ mất khỏi danh sách nhưng vẫn được giữ nguyên. Nay bấm Quên thì gõ `tbong` lại ra `thong` như trước khi học. Chưa test trong app thật. (#1502)
 - Trước đây, khi tìm cài đặt ở trang Gõ chữ trong cửa sổ cài đặt GTK, nhấn Enter có thể nhảy tới dòng mẹo đầu trang nếu mẹo có nhắc đến tên cài đặt đó. Nay ô tìm kiếm bỏ qua dòng mẹo. (#1503)
+- Trước đây, khi Ngó Sen dời phím dấu gõ lệch qua dấu cách về chữ trước, tên riêng hay chữ tiếng Anh trong danh sách giữ nguyên bị mất phím đầu, như `truowc sitka` ra `trước itka`, `hieeu samadhi` ra `hiếu amadhi`. Nay gõ ra `trước sitka` và `hiếu samadhi`, kể cả ở ô chỉ sửa khi bấm Space (trước đây ra `truowc sitka`). (#1507)
 - Trước đây, khi tắt tiếng Việt mà bật **Cho phép gõ tắt trong chế độ "Tắt"**, đặt gõ tắt `không` thành `X` thì gõ `khoong` lại ra `kX`, còn `tienf` tự đổi thành `ttiền`. Nay Ngó Sen thay hết chữ đã gõ khi bung gõ tắt, còn chữ không có trong bảng gõ tắt vẫn giữ nguyên như bạn gõ. (#1506)
 
 ## [1.18.1-1] — 18/12/2026

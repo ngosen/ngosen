@@ -475,7 +475,6 @@ acis
 acknowledgeable
 acknowledgement
 acknowledgements
-acl
 aclu
 acned
 acnode
@@ -11969,7 +11968,6 @@ cucullate
 cucurbit
 cucurbits
 cucuta
-cuda
 cudbear
 cudbears
 cuddies
@@ -22792,7 +22790,6 @@ haywards
 hazan
 hazans
 hb
-hbar
 hbase
 hbo
 hd
@@ -43919,7 +43916,6 @@ russianizing
 russophobe
 russophobes
 rustc
-rustdoc
 rustily
 rustom
 rustup
@@ -51825,7 +51821,6 @@ trochlear
 trochlears
 trochophore
 trochophores
-troff
 troglodytic
 troglodytism
 trogon
@@ -54524,7 +54519,6 @@ vitalizer
 vitalizers
 vitascope
 vitascopes
-vite
 vitelli
 vitellin
 vitelline

@@ -35,7 +35,6 @@ aant
 aao
 aape
 aapt
-acl
 acsimet
 adb
 afamily
@@ -474,7 +473,6 @@ csrf
 ctrl
 cuaroa
 cuasotinhoc
-cuda
 cuocsong
 cuocsongtuoidep
 curico
@@ -813,7 +811,6 @@ hayat
 hayate
 hayato
 haysom
-hbar
 heebum
 heekcaa
 heerenveen
@@ -1772,7 +1769,6 @@ ruschlikon
 ruslan
 rusnak
 rustc
-rustdoc
 rustom
 rustup
 rêi
@@ -2119,7 +2115,6 @@ trexta
 trifasciata
 trirat
 trixie
-troff
 troisdorf
 trongrangimplant
 tronjheim
@@ -2272,7 +2267,6 @@ vistra
 visut
 viswanathan
 visyn
-vite
 vixia
 vixion
 vn

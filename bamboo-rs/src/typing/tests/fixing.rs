@@ -702,7 +702,6 @@ fn technical_words_typed_right_stay() {
             for word in [
                 "const",
                 "csrf",
-                "cuda",
                 "docx",
                 "downarrow",
                 "env",
@@ -724,4 +723,18 @@ fn technical_words_typed_right_stay() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Technical words left off the keep list, since they are slips in common Vietnamese words.
+#[test]
+fn slips_spelling_a_technical_word_still_fix() {
+    let dir = TempDir::new("technical-words-slips");
+    let store = open(&dir.learned());
+    for (keys, want) in [
+        ("cuda tooi ", "của tôi "),
+        ("troff choiw ", "trò chơi "),
+        ("thees hbar ", "thế hả "),
+    ] {
+        assert_eq!(chat_typed(&store, Fixing::Strong, true, "", keys), want);
+    }
 }

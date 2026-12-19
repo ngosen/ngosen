@@ -25,7 +25,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trước đây, khi tắt **Bỏ dấu kiểu mới (oà, uý)**, chữ được **Sửa chữ gõ sai** vẫn ra `khoẻ` thay vì `khỏe`. Nay chữ được sửa theo kiểu bỏ dấu đã chọn, ví dụ gõ `tooi kjoer` ra `tôi khỏe`. Dấu bạn tự gõ vẫn được giữ nguyên. (#1493)
 - Trước đây, khi gõ Telex hoặc bật **Sửa chữ gõ sai**, bấm Space có thể làm `docx` thành `đọc`, `const` thành `còn`, `passwd` thành `paswd`. Nay Ngó Sen giữ nguyên 43 từ kỹ thuật, gồm lệnh Linux, từ lập trình và tên ký hiệu LaTeX. Những từ trùng cách gõ chữ Việt như `conf` và `tar` vẫn ra `còn` và `tả`. Chưa test trong app thật. (#1494)
 - Khi bật **Sửa chữ gõ sai**, nay chữ có phụ âm đầu không có trong tiếng Việt như `frong` được giữ nguyên khi bấm Space nếu bạn đã thêm vào **Từ điển tuỳ chỉnh**. (#1495)
-- Trước đây, khi tìm cài đặt ở trang Gõ chữ trong cửa sổ cài đặt GTK, nhấn Enter có thể nhảy tới dòng mẹo đầu trang nếu mẹo có nhắc đến tên cài đặt đó. Nay ô tìm kiếm bỏ qua dòng mẹo. (#PRNUM)
+- Trước đây, khi tìm cài đặt ở trang Gõ chữ trong cửa sổ cài đặt GTK, nhấn Enter có thể nhảy tới dòng mẹo đầu trang nếu mẹo có nhắc đến tên cài đặt đó. Nay ô tìm kiếm bỏ qua dòng mẹo. (#1503)
 
 ## [1.18.1-1] — 18/12/2026
 Ký hiệu LaTeX dùng được trong VS Code và Obsidian sau Space hoặc Enter trong cùng ô (#1479). Sửa lỗi đổi ký hiệu LaTeX trong LibreOffice Writer (#1480). Bỏ khung trống có đường viền mờ ở đầu mỗi trang cài đặt GTK (#1477).

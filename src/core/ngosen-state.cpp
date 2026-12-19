@@ -2269,6 +2269,7 @@ namespace ngosen {
             dropStrayKey();
         }
         lastWord_.clear();
+        offWordKeys_.clear();
         earlierWords_.clear();
         rawWord_ = false;
         wordBeforeReplacement_.clear();

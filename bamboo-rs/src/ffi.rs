@@ -172,6 +172,12 @@ pub extern "C" fn EnginePullCommit(engine: usize) -> *mut c_char {
     handles::with_engine(engine, |e| c_string(&e.pull_commit())).unwrap_or(std::ptr::null_mut())
 }
 
+/// 1 when the text last committed replaces the word typed, as a macro does.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineCommittedMacro(engine: usize) -> u8 {
+    handles::with_engine(engine, |e| u8::from(e.committed_macro)).unwrap_or(0)
+}
+
 /// # Safety
 /// `option` is null or points to a valid option struct.
 #[unsafe(no_mangle)]

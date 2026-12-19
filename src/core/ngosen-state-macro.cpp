@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <string>
+#include <utility>
 
 namespace ngosen {
 
@@ -121,15 +122,23 @@ namespace ngosen {
     }
 
     void TypingState::handleOffModeMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        const std::string endedWord = std::exchange(offWordKeys_, {});
         if (checkForwardSpecialKey(keyEvent, currentSym)) {
             keyEvent.passToApp();
             return;
         }
 
         if (ngosen::key::isBackspace(currentSym)) {
-            EngineProcessKeyEvent(bambooEngine_.handle(), ngosen::key::BackSpace, 0);
-            auto preeditC = ngosen::UniqueCPtr<char>(EnginePullPreedit(bambooEngine_.handle()));
-            oldPreBuffer_ = (preeditC && (*preeditC.get() != 0)) ? preeditC.get() : "";
+            // The field loses the last key typed, where the engine would take a whole letter.
+            std::string keys = keysInEngine();
+            ResetEngine(bambooEngine_.handle());
+            if (keys.empty())
+                keys = endedWord;
+            else
+                keys.pop_back();
+            for (const char key : keys)
+                EngineProcessKeyEvent(bambooEngine_.handle(), static_cast<unsigned char>(key), 0);
+            oldPreBuffer_ = keysInEngine();
             keyEvent.passToApp();
             return;
         }
@@ -143,13 +152,11 @@ namespace ngosen {
             return;
         }
 
-        std::string keyUtf8 = host_->keyText(currentSym);
+        bool processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
 
-        bool        processed = EngineProcessKeyEvent(bambooEngine_.handle(), currentSym, keyEvent.states()) != 0U;
-
-        auto        commitPtr = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
+        auto commitPtr = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (processed && commitPtr && (*commitPtr.get() != 0)) {
-            expandOffModeMacro(keyEvent, keyUtf8, commitPtr.get());
+            expandOffModeMacro(keyEvent, commitPtr.get());
             oldPreBuffer_.clear();
             hasHistory_ = false;
             return;
@@ -159,8 +166,7 @@ namespace ngosen {
         if (processed || (commitPtr && (*commitPtr.get() != 0))) {
             // Engine processed the key (building shadow state)
             // OR engine rejected the key but committed old text (non-processable key)
-            auto preeditPtr = ngosen::UniqueCPtr<char>(EnginePullPreedit(bambooEngine_.handle()));
-            oldPreBuffer_   = (preeditPtr && (*preeditPtr.get() != 0)) ? preeditPtr.get() : "";
+            oldPreBuffer_ = keysInEngine();
             if (!processed) {
                 // Engine committed old text but didn't process the new key → forward the key
                 oldPreBuffer_.clear();
@@ -177,16 +183,14 @@ namespace ngosen {
         }
     }
 
-    void TypingState::expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& keyUtf8, const std::string& commitStr) {
-        // Determine if this is a macro expansion or just confirmed typed text
-        bool isMacroExpansion = false;
-        if (keyUtf8.empty()) {
-            isMacroExpansion = (commitStr != oldPreBuffer_);
-        } else {
-            isMacroExpansion = (commitStr != oldPreBuffer_ + keyUtf8);
-        }
+    std::string TypingState::keysInEngine() const {
+        const ngosen::UniqueCPtr<char> keys(EnginePullRawText(bambooEngine_.handle()));
+        return keys ? keys.get() : "";
+    }
 
-        if (isMacroExpansion) {
+    void TypingState::expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr) {
+        // The engine also completes marks, as in tiền for `tienf`, which English mode leaves alone.
+        if (EngineCommittedMacro(bambooEngine_.handle()) != 0) {
             NGOSEN_INFO("Macro expansion: '" + logged(oldPreBuffer_) + "' -> '" + logged(commitStr) + "'");
             // The field now holds the expansion, not the keys noted for a retype.
             forgetKeysWhileOff();
@@ -209,6 +213,7 @@ namespace ngosen {
             keyEvent.accept();
         } else {
             // No macro: typed text confirmed by engine, just forward trigger key
+            offWordKeys_ = oldPreBuffer_;
             keyEvent.passToApp();
         }
     }

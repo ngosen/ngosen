@@ -228,6 +228,7 @@ namespace ngosen {
         ngosen::EngineResources* engine_;
         CGoObject                bambooEngine_;
         std::string              oldPreBuffer_;
+        std::string              offWordKeys_;                 ///< English mode: the word the key just typed ended, for Backspace to reopen
         std::string              lastWord_;                    ///< The word and break we last committed, while only backspaces follow
         std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
@@ -1448,7 +1449,8 @@ namespace ngosen {
          */
         void handleOffModeMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         // Replaces the typed abbreviation when the engine expanded a macro; otherwise lets the key through.
-        void expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& keyUtf8, const std::string& commitStr);
+        void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
+        std::string keysInEngine() const;
 
         /**
          * @brief Replays keystrokes buffered during replacement.

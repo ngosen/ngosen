@@ -44,6 +44,7 @@ extern char*     EnginePullRawText(uintptr_t engine);
 extern char*     EnginePullComposed(uintptr_t engine);
 extern void      EngineCommitPreedit(uintptr_t engine);
 extern char*     EnginePullCommit(uintptr_t engine);
+extern uint8_t   EngineCommittedMacro(uintptr_t engine);
 extern void      EngineSetOption(uintptr_t engine, FcitxBambooEngineOption* option);
 extern uintptr_t NewEngine(cchar* name, uintptr_t dictHandle, uintptr_t tableHandle);
 extern uintptr_t NewCustomEngine(char** definition, uintptr_t dictHandle, uintptr_t tableHandle);

@@ -157,7 +157,8 @@ impl BambooEngine {
         if self.kept.is_some() || self.preeditor.input_method().name != "Telex" {
             return false;
         }
-        let word = self.preedit_text.to_lowercase();
+        // Not the preedit, which is in the output charset.
+        let word = self.get_preedit_string().to_lowercase();
         let raw = self.raw_text();
         let keys = raw.to_lowercase();
         // A word of other keys, as English shown as typed, has no tone to end it.

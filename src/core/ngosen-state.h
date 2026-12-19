@@ -1464,6 +1464,7 @@ namespace ngosen {
         bool                           holdReplayedFieldKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
         // Whether the tone key ended the word and this key starts the next, so a Space goes before it.
         bool startsWordAfterTone(uint32_t sym, uint32_t states) const;
+        void startWordAfterTone(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         // Replays keys[i]; true when it started a replacement, which replays the rest later.
         bool replayKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
         void replaceDuringReplay(const std::vector<KeyEntry>& keys, size_t i, std::string& out, const std::string& deletedPart, const std::string& addedPart);

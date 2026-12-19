@@ -3172,7 +3172,6 @@ impl BambooEngine {
         // Backspace may rebuild a word begun by a key put back.
         let put_back = self.key_put_back_kept_by(text);
         self.forget_slips();
-        self.tone_just_typed = false;
         let opens = self.opens_word();
         // The held word stays held; any other word, or none, starts free.
         if self.taken_back.as_deref() != Some(text) {
@@ -3229,6 +3228,7 @@ impl BambooEngine {
     }
 
     fn rebuild_preedit(&mut self, text: &str) {
+        self.tone_just_typed = false;
         self.forget_taps();
         self.kept = None;
         self.preeditor.rebuild_from_text(text);

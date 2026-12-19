@@ -545,10 +545,7 @@ namespace ngosen {
             return;
 
         if (startsWordAfterTone(currentSym, keyEvent.states())) {
-            // The replay sends the Space and the letter in one commit, so neither can overtake the other.
-            keyEvent.accept();
-            buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
-            replayBufferedKeys();
+            startWordAfterTone(keyEvent, currentSym);
             return;
         }
 
@@ -968,6 +965,41 @@ namespace ngosen {
         oldPreBuffer_.clear();
         // Undoing the last word alone would take the changed earlier words with it.
         rememberWord(guess && !guess->before.empty() ? "" : commitStr, dropped.get());
+    }
+
+    // The Space and the letter go out in one commit, so neither can overtake or replace the other.
+    void TypingState::startWordAfterTone(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
+        const uintptr_t engine = bambooEngine_.handle();
+        EngineSetDropKeptTail(engine, mayFixKeptWord(false, ngosen::key::space) ? 1 : 0);
+        EngineProcessKeyEvent(engine, ngosen::key::space, 0);
+        const ngosen::UniqueCPtr<char> ended(EnginePullCommit(engine));
+        const std::string              word   = ended ? ended.get() : "";
+        const auto                     guess  = takeGuess(word, oldPreBuffer_);
+        const std::string              before = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
+        EngineEndWord(engine);
+
+        EngineProcessKeyEvent(engine, currentSym, keyEvent.states());
+        const ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(engine));
+        const std::string              letter = preedit ? preedit.get() : "";
+        std::string                    deletedPart;
+        std::string                    addedPart;
+        ngosen::utf8::compareAndSplitStrings(before, spelledAtWordEnd(guess ? guess->text : word) + letter, deletedPart, addedPart);
+        if (!deletedPart.empty() && keepsWordRaw(deletedPart)) {
+            dropGuessRun();
+            rawWord_  = false;
+            addedPart = " " + letter;
+            deletedPart.clear();
+        }
+        keyEvent.accept();
+        if (deletedPart.empty()) {
+            commit(addedPart);
+            NGOSEN_INFO("Commit: " + logged(addedPart));
+        } else {
+            performReplacement(before, deletedPart, addedPart);
+        }
+        oldPreBuffer_ = letter;
+        hasHistory_   = true;
+        realtextLen.fetch_add(2, std::memory_order_acq_rel);
     }
 
     void TypingState::rememberWord(const std::string& committed, const char* dropped) {
@@ -1918,7 +1950,9 @@ namespace ngosen {
         if (keyEvent.isRelease() || keyEvent.isModifier())
             return false;
         const std::string text = keyEvent.hasModifier() ? "" : host_->keyText(currentSym);
-        const std::string run  = symbolRun_;
+        if (startsWordAfterTone(currentSym, keyEvent.states()))
+            noteSymbolRunKey(ngosen::key::space, " ", false);
+        const std::string run = symbolRun_;
         noteSymbolRunKey(currentSym, text, keyEvent.hasModifier());
         if (text != " " || std::none_of(run.begin(), run.end(), isKeySymbol))
             return false;

@@ -1401,6 +1401,11 @@ namespace {
         return typedShortTelex(mode, keys, [on](ngosen::Options& o) { o.shortTelexFinals = on; });
     }
 
+    std::string typedInSen(FakeResources& resources, const std::string& typed) {
+        const std::vector<uint32_t> keys(typed.begin(), typed.end());
+        return ngosen::test::typeInApp(resources, makeField("wayland", true), {}, keys, std::vector<int>(keys.size(), 30));
+    }
+
     void testShortTelexToneEnds() {
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
@@ -1419,6 +1424,19 @@ namespace {
             const auto text = typedShortTelex(mode, "cosnhaf ", [](ngosen::Options&) {});
             check(text == "cón hà ", name + ": tone ends the word off", text);
         }
+        FakeResources macros;
+        macros.mutableOptions().shortTelexToneEnds = true;
+        macros.mutableOptions().enableMacro        = true;
+        macros.setMacros({{"g.h", "GitHub"}});
+        std::string text = typedInSen(macros, "cosg.h ");
+        check(text == "có GitHub ", "Sen: tone ends the word before a symbol macro", text);
+
+        FakeResources guessing;
+        guessing.mutableOptions().shortTelexToneEnds = true;
+        guessing.mutableOptions().guessDiacritics    = true;
+        guessing.useShippedDiacritics();
+        text = typedInSen(guessing, "mua ban phimssau ");
+        check(text == "mua bàn phím sau ", "Sen: a word its tone ends changes the words before as Space does", text);
     }
 
     void testShortTelexFinals() {

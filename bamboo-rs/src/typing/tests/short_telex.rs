@@ -349,3 +349,31 @@ fn a_private_field_gets_no_space_from_a_tone_key() {
     typed(&mut t, "cos");
     assert!(!t.tone_ends_word_before(Key::Char('n')));
 }
+
+#[test]
+fn a_word_taken_back_goes_on_with_the_next_letter() {
+    let dir = TempDir::new("tone-taken-back");
+    let store = open(&dir.learned());
+    let mut t = tone_ends(&lists(), false);
+    t.set_store(Some(&store));
+    t.set_suggesting(true);
+    typed(&mut t, "nhaf");
+    assert!(t.tone_ends_word_before(Key::Char('n')));
+    assert!(!t.suggestions().is_empty());
+    assert!(t.pick(0));
+    assert!(t.take_back_pick().is_some());
+    assert_eq!(t.preedit(), "nhà");
+    assert!(!t.tone_ends_word_before(Key::Char('n')));
+}
+
+#[test]
+fn the_tone_key_ends_a_word_in_any_charset() {
+    let settings = Settings {
+        short_telex_tone_ends: true,
+        output_charset: "VNI Windows".to_string(),
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings, &lists());
+    typed(&mut t, "cos");
+    assert!(t.tone_ends_word_before(Key::Char('n')));
+}

@@ -2178,6 +2178,17 @@ class GtkSearchTest(unittest.TestCase):
         self.assertEqual(self.search("zzqq"), [])
         self.assertEqual(self.search("Cứu chữ"), [])
 
+    def test_a_group_name_leads_to_its_first_setting(self):
+        (result,) = self.search("short telex")
+        self.window.show_page("about")
+        self.window.open_result(result)
+        self.assertEqual(self.window.stack.get_visible_child_name(), "quick")
+        self.assertIs(self.window.get_focus(), self.window.quick.rows["ShortTelexFinals"])
+
+    def test_a_setting_comes_before_a_group_with_the_words(self):
+        titles = [r.found[0].get_title() for r in self.search("macro")]
+        self.assertIn("macro", titles[0].lower())
+
     def test_nothing_found_says_so(self):
         self.assertEqual(self.search("no such setting"), [])
         self.assertEqual(self.window.side_stack.get_visible_child_name(), "results")

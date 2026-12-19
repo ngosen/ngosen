@@ -10,19 +10,31 @@ from gi.repository import Adw
 def find(pages, query):
     """Returns (title, row, page name, setting key or None) for each row whose title matches.
 
+    A group whose title matches comes after those, and leads to its first row.
+
     pages is a list of (name, widget); a widget with searchable = False is skipped with
     everything inside it, so lists of the user's own entries do not show up as settings.
     """
     words = fold(query).split()
     if not words:
         return []
-    found = []
+    found, groups = [], []
     for name, widget in pages:
+        first_rows = {}
         for row in _rows(widget):
-            title = row.get_title().strip().rstrip(":")
-            if title and len(title) <= 80 and all(w in fold(title) for w in words):
-                found.append((title, row, name, getattr(row, "setting_key", None)))
-    return found
+            first_rows.setdefault(row.get_ancestor(Adw.PreferencesGroup), row)
+            _match(found, words, row, row, name)
+        for group, row in first_rows.items():
+            if group is not None:
+                _match(groups, words, group, row, name)
+    shown = {(title, name) for title, _row, name, _key in found}
+    return found + [g for g in groups if (g[0], g[2]) not in shown]
+
+
+def _match(found, words, titled, row, name):
+    title = (titled.get_title() or "").strip().rstrip(":")
+    if title and len(title) <= 80 and all(w in fold(title) for w in words):
+        found.append((title, row, name, getattr(row, "setting_key", None)))
 
 
 def _rows(widget, group=None):

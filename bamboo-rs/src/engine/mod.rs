@@ -35,6 +35,7 @@ mod nearby;
 mod offered;
 mod packed;
 mod recency;
+mod short_telex;
 mod space_slip;
 mod suggest;
 mod teencode;
@@ -473,6 +474,12 @@ pub struct BambooEngine {
     pub(crate) spell_check_with_dicts: bool,
     /// Keeps words written the way people type online (`zậy`, `fải`) instead of showing the keys.
     pub(crate) teencode: bool,
+    /// One key for a final that takes two, in Telex only.
+    pub(crate) short_finals: bool,
+    /// How many keys of the word were there before typing went on from Backspace or the field.
+    settled_keys: usize,
+    /// The word as it was then.
+    settled_word: String,
     pub(crate) preedit_text: String,
     pub(crate) commit_text: String,
     pub(crate) output_charset: String,
@@ -639,6 +646,9 @@ impl BambooEngine {
             auto_capitalize_macro: false,
             spell_check_with_dicts: true,
             teencode: false,
+            short_finals: false,
+            settled_keys: 0,
+            settled_word: String::new(),
             preedit_text: String::new(),
             commit_text: String::new(),
             output_charset: "Unicode".to_string(),
@@ -955,6 +965,9 @@ impl BambooEngine {
         if self.kept.is_some() || self.keys_by_context || shown == self.raw_text() {
             return shown;
         }
+        if let Some(word) = self.short_word() {
+            return word.text;
+        }
         self.last_spaced_word()
     }
 
@@ -970,6 +983,10 @@ impl BambooEngine {
             text.trim_start_matches(|c: char| c.is_ascii_digit())
                 .to_owned()
         };
+        if self.short_word().is_some() {
+            let (typed, keys) = self.word_in_full();
+            return (typed, keys.to_lowercase());
+        }
         let typed = digits(self.get_processed_string(OutputOptions::NONE));
         let keys = digits(self.get_processed_string(OutputOptions::RAW));
         (typed, keys.to_lowercase())
@@ -1012,6 +1029,9 @@ impl BambooEngine {
     /// The word the keys compose, even while it shows as typed; empty when the spelling rules
     /// reject it.
     pub(crate) fn composed_text(&self) -> String {
+        if let Some(word) = self.short_word() {
+            return self.encode_text(&word.text);
+        }
         if !self.preeditor.is_vietnamese_prefix() {
             return String::new();
         }
@@ -1047,6 +1067,9 @@ impl BambooEngine {
         if let Some(kept) = &self.kept {
             let tail: String = self.raw_text().chars().skip(kept.keys).collect();
             return format!("{}{tail}", kept.shown);
+        }
+        if let Some(word) = self.short_word() {
+            return word.text;
         }
         if let Some(word) = self.teencode_word() {
             return word;
@@ -1457,6 +1480,9 @@ impl BambooEngine {
         old_text: &str,
         shown: Option<&str>,
     ) -> KeyText {
+        if !self.preeditor.can_process_key(key) {
+            self.finish_short_word();
+        }
         let restored = self.restore_syllable_before(key);
         if state & LOCK_MASK != 0 {
             key = self.to_upper(key);
@@ -1505,6 +1531,7 @@ impl BambooEngine {
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
+        self.finish_short_word();
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
         // A word begun by a key put back stays as typed, as does a word of chat.
         let fixes =
@@ -1572,15 +1599,13 @@ impl BambooEngine {
         let old_text = name.as_deref().unwrap_or(old_text);
         let marked = || ends_sentence.then(|| self.auto_marked_word()).flatten();
         let late = || ends_sentence.then(|| self.late_tone_word()).flatten();
+        let ruled = self.retoned_word().or_else(marked).or_else(late);
+        let short = (ends_sentence && ruled.is_none())
+            .then(|| self.end_short_word_by_rule())
+            .flatten();
         let teencode = || self.teencode_word();
         let elongated = || self.elongated_word().filter(|word| word == old_text);
-        if let Some(word) = self
-            .retoned_word()
-            .or_else(marked)
-            .or_else(late)
-            .or_else(teencode)
-            .or_else(elongated)
-        {
+        if let Some(word) = ruled.or(short).or_else(teencode).or_else(elongated) {
             self.preeditor.reset();
             return (format!("{word}{key}"), true);
         }
@@ -1683,6 +1708,9 @@ impl BambooEngine {
     /// the `kêp` of `keep`, give none: a spelling the table knows must not win over the English
     /// word.
     fn composed_from_keys(&self) -> Option<String> {
+        if let Some(word) = self.short_word() {
+            return Some(word.text);
+        }
         let keys = self.raw_text();
         let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
         let typed = self.typed_alone(letters.chars());
@@ -1856,6 +1884,8 @@ impl BambooEngine {
         self.forget_taps();
         self.preedit_text.clear();
         self.preeditor.reset();
+        self.settled_keys = 0;
+        self.settled_word.clear();
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
@@ -2010,6 +2040,14 @@ impl BambooEngine {
             }
             return true;
         }
+        self.spell_short_word_out();
+        self.settle_keys();
+        let used = self.take_last_letter();
+        self.settle_keys();
+        used
+    }
+
+    fn take_last_letter(&mut self) -> bool {
         if let Some(kept) = self.kept.take() {
             let mut keys = self.raw_text();
             keys.pop();
@@ -2101,6 +2139,7 @@ impl BambooEngine {
             self.commit_preedit_and_reset(macro_text);
             return true;
         }
+        self.finish_short_word();
         let composed = self.get_composed_string(old_text);
         self.commit_preedit_and_reset(composed);
         false
@@ -2174,6 +2213,7 @@ impl BambooEngine {
                 && !self.preeditor.can_process_key(key_char(key_val)))
         {
             if has_preedit {
+                self.finish_short_word();
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
                 let word = self.macro_word();
@@ -2198,6 +2238,7 @@ impl BambooEngine {
                         .retoned_word()
                         .or_else(|| self.auto_marked_word())
                         .or_else(|| self.late_tone_word())
+                        .or_else(|| self.end_short_word_by_rule())
                         .or_else(|| self.finished_name())
                         .unwrap_or_else(|| self.text_of_finished_word()),
                     _ => self.text_of_finished_word(),
@@ -2315,6 +2356,8 @@ impl BambooEngine {
             && !self.keep_guard.is_empty()
             && !self.preeditor.is_vietnamese_prefix()
             && old_text != old_keys
+            // A short final alone, as in `panh` for `pah`, is no reason to keep the word.
+            && (!self.short_finals || has_any_vietnamese_rune(old_text))
             && !is_all_caps(old_text.chars())
             && !is_all_caps(old_keys.chars().filter(|c| c.is_alphabetic()))
             && !is_all_caps(self.raw_text().chars().filter(|c| c.is_alphabetic()))
@@ -2790,6 +2833,7 @@ impl BambooEngine {
     }
 
     pub fn commit_preedit(&mut self) {
+        self.finish_short_word();
         let text = self.text_of_finished_word();
         self.commit_preedit_and_reset(text);
     }
@@ -3190,6 +3234,7 @@ impl BambooEngine {
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
+        self.settle_keys();
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }

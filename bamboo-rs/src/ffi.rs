@@ -43,6 +43,7 @@ pub struct EngineOption {
     pub time_format: *const c_char,
     pub date_format: *const c_char,
     pub teencode: bool,
+    pub short_finals: bool,
 }
 
 /// # Safety
@@ -207,6 +208,7 @@ pub unsafe extern "C" fn EngineSetOption(engine: usize, option: *const EngineOpt
         e.auto_capitalize_macro = o.auto_capitalize_macro;
         e.spell_check_with_dicts = o.spell_check_with_dicts;
         e.teencode = o.teencode;
+        e.short_finals = o.short_finals;
         e.set_output_charset(charset);
         e.preeditor.set_config(config);
         e.time_format = time_format;

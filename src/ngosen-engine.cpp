@@ -1033,6 +1033,7 @@ namespace fcitx {
         o.capitalizeStartOfText          = config_.autoCapitalizeAfterPunctuation.value();
         o.doubleSpaceToPeriod            = config_.doubleSpaceToPeriod.value();
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
+        o.shortTelexFinals               = config_.shortTelexFinals.value();
         o.retypeAfterSwitch              = config_.retypeAfterSwitch.value();
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();

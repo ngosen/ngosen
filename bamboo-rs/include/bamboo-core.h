@@ -35,6 +35,7 @@ typedef struct {
     const char* timeFormat;
     const char* dateFormat;
     bool        teencode;
+    bool        shortFinals;
 } FcitxBambooEngineOption;
 
 extern void      Init(void);

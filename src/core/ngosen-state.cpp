@@ -220,6 +220,7 @@ namespace ngosen {
             .timeFormat          = engine_->options().timeFormat.data(),
             .dateFormat          = engine_->options().dateFormat.data(),
             .teencode            = teencodeOn_,
+            .shortFinals         = engine_->options().shortTelexFinals,
         };
 
         EngineSetOption(engine, &option);

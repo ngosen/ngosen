@@ -1377,6 +1377,42 @@ namespace {
         return app->text();
     }
 
+    std::string typedShortFinals(ngosen::Mode mode, const std::string& keys, bool on = true) {
+        realMode = mode;
+        realtextLen.store(0);
+        FakeLoop      loop;
+        FakeResources resources;
+        resources.mutableOptions().shortTelexFinals = on;
+        auto                owned                   = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true), ngosen::test::AppQuirks{});
+        auto*               app                     = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(mode, false);
+        for (const char c : keys) {
+            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            loop.pump(30);
+        }
+        loop.pump(300);
+        return app->text();
+    }
+
+    void testShortTelexFinals() {
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                     {"khoog saks ak ", "không sách ak "},
+                     {"khoog\b ", "khôn "},
+                     {"khoog \b\bg ", "không "},
+                     {"khoongs anh ", "khống anh "},
+                 }) {
+                const auto text = typedShortFinals(mode, keys);
+                check(text == want, name + ": short finals: " + keys, text);
+            }
+            const auto text = typedShortFinals(mode, "ah bag ", false);
+            check(text == "ah bag ", name + ": short finals off", text);
+        }
+    }
+
     std::string typedSymbolKeys(const Field& field, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, size_t clickAfter = std::string::npos, size_t clickTo = 0,
                                 const std::vector<int>& gapsMs = {}, ngosen::Mode mode = ngosen::Mode::Sen) {
         realMode = mode;
@@ -9623,6 +9659,7 @@ int main() {
     testLongCheckLeavesFocus();
     testUnansweredChecksLeaveNoMark();
     testTeencodePerApp();
+    testShortTelexFinals();
     testAutoRestoreChecksTheDictionary();
     testBackspaceInStretchedWordSen();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));

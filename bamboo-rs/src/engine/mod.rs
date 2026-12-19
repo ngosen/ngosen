@@ -476,6 +476,8 @@ pub struct BambooEngine {
     pub(crate) teencode: bool,
     /// One key for a final that takes two, in Telex only.
     pub(crate) short_finals: bool,
+    /// How many keys of the word were there before typing went on from Backspace or the field.
+    settled_keys: usize,
     pub(crate) preedit_text: String,
     pub(crate) commit_text: String,
     pub(crate) output_charset: String,
@@ -643,6 +645,7 @@ impl BambooEngine {
             spell_check_with_dicts: true,
             teencode: false,
             short_finals: false,
+            settled_keys: 0,
             preedit_text: String::new(),
             commit_text: String::new(),
             output_charset: "Unicode".to_string(),
@@ -1467,6 +1470,9 @@ impl BambooEngine {
         old_text: &str,
         shown: Option<&str>,
     ) -> KeyText {
+        if !self.preeditor.can_process_key(key) {
+            self.finish_short_word();
+        }
         let restored = self.restore_syllable_before(key);
         if state & LOCK_MASK != 0 {
             key = self.to_upper(key);
@@ -1870,6 +1876,7 @@ impl BambooEngine {
         self.forget_taps();
         self.preedit_text.clear();
         self.preeditor.reset();
+        self.settled_keys = 0;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
@@ -2025,6 +2032,13 @@ impl BambooEngine {
             return true;
         }
         self.spell_short_word_out();
+        self.settled_keys = self.raw_text().chars().count();
+        let used = self.take_last_letter();
+        self.settled_keys = self.raw_text().chars().count();
+        used
+    }
+
+    fn take_last_letter(&mut self) -> bool {
         if let Some(kept) = self.kept.take() {
             let mut keys = self.raw_text();
             keys.pop();
@@ -3210,6 +3224,7 @@ impl BambooEngine {
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
+        self.settled_keys = self.raw_text().chars().count();
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }

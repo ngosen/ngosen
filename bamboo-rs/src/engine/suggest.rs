@@ -42,7 +42,7 @@ impl BambooEngine {
     /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
     pub fn suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
-        let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        let (typed, keys) = self.word_in_full();
         if self.private_field || self.output_charset != "Unicode" {
             return Vec::new();
         }
@@ -62,7 +62,7 @@ impl BambooEngine {
         if self.preedit_text != typed {
             return Vec::new();
         }
-        let keys = self.raw_text().to_lowercase();
+        let keys = keys.to_lowercase();
         if let Some(d) = &self.diacritics {
             self.suggested_for = (typed.clone(), d.forgets());
             let style = self.guess_style();
@@ -96,7 +96,7 @@ impl BambooEngine {
         let Some(word) = self.suggested.get(i).cloned() else {
             return false;
         };
-        let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        let (typed, _) = self.word_in_full();
         // A syllable the dictionary lacks shows its keys, and shows them again when taken back.
         let keys_shown = (self.preedit_text != typed).then(|| self.preedit_text.clone());
         self.suggested.clear();

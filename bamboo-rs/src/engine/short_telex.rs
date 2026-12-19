@@ -12,6 +12,8 @@ pub(super) struct ShortWord {
     pub(super) text: String,
     /// Whether it is a word by itself, not only the start of one (`tiêng` of tiếng).
     whole: bool,
+    /// The place of the short final among the keys typed.
+    at: usize,
     composed: Engine,
 }
 
@@ -19,7 +21,7 @@ impl BambooEngine {
     /// The word the keys type when their final is read as a short one, or None when that reading
     /// is no word or the keys are the user's own.
     pub(super) fn short_word(&self) -> Option<ShortWord> {
-        if !self.short_finals || self.kept.is_some() {
+        if !self.short_finals || self.kept.is_some() || self.retyping_kept {
             return None;
         }
         if self.preeditor.input_method().name != "Telex" {
@@ -28,14 +30,12 @@ impl BambooEngine {
         let raw = self.raw_text();
         let keys: Vec<char> = raw.chars().collect();
         let (at, first, second) = self.short_final(&keys)?;
-        // Keys composed in parts, as after a digit, can't be typed again.
-        if self.get_processed_string(OutputOptions::RAW) != raw || self.keys_are_own(&raw) {
+        // Letters left by Backspace or read from the field stay as shown: `dogma` leaves `dog`.
+        if at < self.settled_keys {
             return None;
         }
-        // A vowel doubled over the final, as in `logo` and `siege`, is more likely English.
-        let doubles_vowel =
-            (keys[at + 1..].iter()).any(|key| "aeo".contains(key.to_ascii_lowercase()));
-        if doubles_vowel && self.english_words.contains(&raw.to_lowercase()) {
+        // Keys composed in parts, as after a digit, can't be typed again.
+        if self.get_processed_string(OutputOptions::RAW) != raw || self.keys_are_own(&raw) {
             return None;
         }
         // A word taken back from the field has its plain letters for keys.
@@ -47,6 +47,8 @@ impl BambooEngine {
         } else {
             composed = self.typed_alone(keys[..at].iter().copied());
         }
+        let toned_before =
+            without_tones(&composed.get_processed_str(OutputOptions::LOWER_CASE)).1 > 0;
         for key in [first, second].iter().chain(&keys[at + 1..]) {
             composed.process_key(*key, Mode::Vietnamese);
         }
@@ -54,10 +56,21 @@ impl BambooEngine {
         if composed.get_processed_str(OutputOptions::FULL_TEXT) != text {
             return None;
         }
+        let lower = raw.to_lowercase();
+        let kept = self.keep_guard.contains(&lower);
+        // A vowel doubled over the final, as in `logo` and `siege`, is more likely English.
+        let doubles_vowel =
+            (keys[at + 1..].iter()).any(|key| "aeo".contains(key.to_ascii_lowercase()));
+        // So is a listed name with a tone before the final, as `xargs`; `lah` is lanh.
+        if doubles_vowel && (kept || self.english_words.contains(&lower)) || kept && toned_before {
+            return None;
+        }
         let whole = self.is_known_word(&composed);
-        // Without a mark the start of a word may as well be English, as `sak` of `sake`.
+        // Without a mark the start of a word may as well be English, as `sak` of `sake`, unless z
+        // took its tone off.
+        let untoned = raw.ends_with(['z', 'Z']);
         let starts = || {
-            has_any_vietnamese_rune(&text)
+            (untoned || has_any_vietnamese_rune(&text))
                 && composed.is_vietnamese_prefix()
                 && (!self.spell_check_with_dicts
                     || self.dictionary.starts_word(&text.to_lowercase()))
@@ -65,6 +78,7 @@ impl BambooEngine {
         (whole || starts()).then_some(ShortWord {
             text,
             whole,
+            at,
             composed,
         })
     }
@@ -115,6 +129,36 @@ impl BambooEngine {
             && word.text == self.get_preedit_string()
         {
             self.preeditor = word.composed;
+            self.spell_taps_out(word.at);
+        }
+    }
+
+    /// Keeps one touch for each key once the final at `at` takes two.
+    fn spell_taps_out(&mut self, at: usize) {
+        if self.taps.len() <= at {
+            return;
+        }
+        self.tap_keys = self.raw_text();
+        // A key no finger touched has no other key it may have meant.
+        let untouched = self.taps[at].as_ref().map(|_| Vec::new());
+        self.taps.insert(at, untouched.clone());
+        // The keys around k are not those around the h it stands for.
+        if !matches!(self.tap_keys.chars().nth(at), Some('n' | 'N')) {
+            self.taps[at + 1] = untouched;
+        }
+    }
+
+    /// The word as composed and its keys, a short final typed in full.
+    pub(super) fn word_in_full(&self) -> (String, String) {
+        match self.short_word() {
+            Some(word) => (
+                word.text,
+                word.composed.get_processed_str(OutputOptions::RAW),
+            ),
+            None => (
+                self.get_processed_string(OutputOptions::FULL_TEXT),
+                self.raw_text(),
+            ),
         }
     }
 

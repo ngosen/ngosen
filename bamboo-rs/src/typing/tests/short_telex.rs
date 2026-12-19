@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 use super::fixing::telex_keys;
+use super::store::{TempDir, open};
 use super::*;
 
 fn short(lists: &Lists) -> Typing {
@@ -47,8 +48,8 @@ fn keys_that_make_no_word_with_a_short_final_stay_as_before() {
     let mut on = short(&lists());
     let mut off = telex();
     for keys in [
-        "ddawks", "ak", "ok", "oh", "sak", "quh", "google", "logo", "siege", "facebook", "sign",
-        "blog", "nghir", "thanh", "nhah2", "ghe",
+        "ddawks", "ak", "ok", "oh", "sak", "quh", "google", "logo", "siege", "xargs", "XORG",
+        "agas", "facebook", "sign", "blog", "nghir", "thanh", "ghe",
     ] {
         let text = typed(&mut on, &format!("{keys} "));
         assert_eq!(text, typed(&mut off, &format!("{keys} ")), "{keys}");
@@ -82,6 +83,81 @@ fn backspace_takes_one_letter_shown() {
         assert_eq!(t.engine.raw_text(), raw, "{keys}");
         t.reset();
     }
+}
+
+#[test]
+fn backspace_into_an_english_word_adds_no_letter() {
+    let mut t = short(&lists());
+    typed(&mut t, "dogma⌫⌫");
+    assert_eq!(t.preedit(), "dog");
+    assert_eq!(typed(&mut t, " "), "dog ");
+    t.rebuild("logo");
+    typed(&mut t, "⌫");
+    assert_eq!(t.preedit(), "log");
+    assert_eq!(typed(&mut t, " "), "log ");
+    t.rebuild("bag");
+    assert_eq!(t.preedit(), "bag");
+}
+
+#[test]
+fn a_tone_taken_off_or_a_digit_keeps_the_final() {
+    let mut t = short(&lists());
+    assert_eq!(typed(&mut t, "saksz khoogfz khoog1 "), "sach không không1 ");
+    t.set_macros(Some(&Macros::new([("x1", "y")], true)));
+    assert_eq!(typed(&mut t, "khoog1 "), "không1 ");
+}
+
+#[test]
+fn a_touch_beside_the_short_final_still_fixes_it() {
+    let dir = TempDir::new("short-final-touch");
+    let store = open(&dir.learned());
+    let text = |settings: Settings, keys: &str| {
+        let mut t = Typing::new(&settings, &lists());
+        t.set_guessing(Guessing {
+            fixing: Fixing::Cautious,
+            ..Guessing::default()
+        });
+        t.set_slip_fixing(Some(1.0));
+        t.set_store(Some(&store));
+        let mut field = String::new();
+        for c in keys.chars() {
+            let near: &[(char, f64)] = if c == 'g' { &[('h', 0.9)] } else { &[] };
+            t.key_tapped(Key::Char(c), near);
+            field += &t.take_commit();
+            if let Some((old, new)) = t.take_change() {
+                field.truncate(field.len() - old.len());
+                field += &new;
+            }
+        }
+        field
+    };
+    let on = Settings {
+        short_telex_finals: true,
+        ..Settings::default()
+    };
+    let full = text(Settings::default(), "awn cangs gaf ");
+    assert_eq!(full, "ăn cánh gà ");
+    assert_eq!(text(on, "awn cags gaf "), full);
+}
+
+#[test]
+fn the_box_offers_the_same_words() {
+    let dir = TempDir::new("short-final-box");
+    let store = open(&dir.learned());
+    let offered = |settings: Settings, keys: &str| {
+        let mut t = Typing::new(&settings, &lists());
+        t.set_store(Some(&store));
+        t.set_suggesting(true);
+        typed(&mut t, keys);
+        t.suggestions()
+    };
+    let on = Settings {
+        short_telex_finals: true,
+        ..Settings::default()
+    };
+    let full = offered(Settings::default(), "anh");
+    assert!(!full.is_empty());
+    assert_eq!(offered(on, "ah"), full);
 }
 
 #[test]

@@ -442,6 +442,8 @@ pub struct BambooEngine {
     pub(crate) english_words: Arc<WordList>,
     /// Words whose keys may break a Vietnamese word on purpose; empty turns keeping words off.
     pub(crate) keep_guard: Arc<WordList>,
+    /// Those of `keep_guard` the user added.
+    pub(crate) own_words: Arc<WordList>,
     /// The Vietnamese word a key broke, kept as shown with the later keys after it.
     kept: Option<KeptWord>,
     /// Retyping a word that was kept when typed, whose keys now read differently (`lenn`).
@@ -626,6 +628,7 @@ impl BambooEngine {
             dictionary,
             english_words: Arc::default(),
             keep_guard: Arc::default(),
+            own_words: Arc::default(),
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,

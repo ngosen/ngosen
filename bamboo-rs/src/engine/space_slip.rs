@@ -222,15 +222,15 @@ impl BambooEngine {
     }
 
     /// Whether `keys`, composing `shown`, type a word kept as typed that needs its first key:
-    /// `figma`, or `sen` once the user adds it, but not `sba`, which leaves `ba` to the next word.
+    /// `figma`, or `sen` once the user adds it, but not the built-in `sba`, which leaves `ba`.
     fn types_kept_word(&self, keys: &str, shown: &str) -> bool {
         let Some(rest) = keys.get(1..).filter(|rest| !rest.is_empty()) else {
             return false;
         };
         [keys, shown].into_iter().any(|word| {
             let word = word.to_lowercase();
-            self.keep_guard.contains(&word)
-                && (self.dictionary.contains(&word) || self.word_of(rest).is_none())
+            self.own_words.contains(&word)
+                || self.keep_guard.contains(&word) && self.word_of(rest).is_none()
         })
     }
 

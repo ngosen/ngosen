@@ -837,6 +837,12 @@ fn a_key_moved_back_still_starts_a_word_of_the_user() {
         ("quooc ssw ", "quốc sư "),
         ("ddaas tayras cos nhaf ", "đất ấy có nhà "),
         ("ddaas tgif ", "đất gì "),
+        ("vieej cai naays lamf ", "việc ai nấy làm "),
+        ("ddaas tanh cos roongj khoong ", "đất anh có rộng không "),
+        (
+            "ddaas tai thif nguwowif ddos giuwx ",
+            "đất ai thì người đó giữ ",
+        ),
         ("truowc sitka ", "trước sitka "),
     ] {
         assert_eq!(with_own_words(&store, "", true, keys), want);

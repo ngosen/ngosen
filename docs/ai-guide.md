@@ -127,11 +127,11 @@ menu always lists the typing styles first.
 - **Từ điển tuỳ chỉnh** (Custom dictionary), same page, tab "Từ điển": words that keep their marks although
   Auto restore would turn them back into keys, such as chat spellings like `kạ`. Teencode in the `` ` `` menu
   does this for a whole app.
-- **Quick typing** on the "Gõ chữ" page: two spaces give a period, `--` gives `—`, capital after `. ! ?` and
+- **"Gõ nhanh"** (Quick typing) page: two spaces give a period, `--` gives `—`, capital after `. ! ?` and
   Enter, capital at the start of a field or line.
 - **Keymap** (page "Phím", tab "Keymap"): change what each key does. It is used only while "Kiểu gõ" is
   "Custom" and "Keymap tuỳ chỉnh" is on; the tab says so when it is not in use.
-- `w` alone gives `ư` and `[ ]` give `ơ ư` when those options are on ("Phím gõ" on the "Gõ chữ" page).
+- `w` alone gives `ư` and `[ ]` give `ơ ư` when those options are on ("Phím gõ" on the "Gõ nhanh" page).
 
 ## Emoji
 
@@ -155,7 +155,7 @@ change case or remove marks. It does not work in terminals.
 ## The settings window
 
 Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-ngosen-settings`. Pages: "Gõ chữ"
-(Typing), "Đoán chữ" (Word guessing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Emoji", "Phím" (Keys: shortcuts,
+(Typing), "Gõ nhanh" (Quick typing), "Đoán chữ" (Word guessing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Emoji", "Phím" (Keys: shortcuts,
 keymap and "Chuyển mã" (Convert)), "Chế độ" (Modes: the mode menu, and "Theo từng app" (Per app)), "Giao
 diện" (Appearance: language, tray icon, tray menu entries), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra
 máy" (Check my machine), "Giới thiệu" (About).

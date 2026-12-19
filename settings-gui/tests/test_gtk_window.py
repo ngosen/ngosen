@@ -1299,9 +1299,7 @@ class GtkTypingPageTest(unittest.TestCase):
     def test_only_the_first_group_has_no_title(self):
         groups = [w for w in _children(self.page.page) if isinstance(w, Adw.PreferencesGroup)]
         titled = [group.get_title() for group in groups if group.get_title()]
-        self.assertEqual(
-            titled, ["Fixing words", "Tone marks", "Typing keys", "Quick typing", "Teencode"]
-        )
+        self.assertEqual(titled, ["Fixing words", "Tone marks", "Teencode"])
         mode_row = self.page.rows["InputMethod"]
         first = next(g for g in groups if mode_row in _children(g))
         self.assertEqual(first.get_title(), "")
@@ -1309,6 +1307,47 @@ class GtkTypingPageTest(unittest.TestCase):
     def test_rows_follow_the_catalog(self):
         keys = [k for group in SETTINGS_MAP[SettingsCategory.TYPING].values() for k in group]
         self.assertEqual([k for k in self.page.rows if k in keys], keys)
+
+
+@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
+class GtkQuickPageTest(unittest.TestCase):
+    def setUp(self):
+        Adw.init()
+        isolate(self)
+        self.dbus = FakeDBusHandler()
+        self.window = window.Window(None, self.dbus)
+        self.addCleanup(self.window.destroy)
+
+    def shown(self):
+        return self.window.stack.get_visible_child_name()
+
+    def test_rows_follow_the_catalog(self):
+        keys = [k for group in SETTINGS_MAP[SettingsCategory.QUICK].values() for k in group]
+        self.assertEqual(list(self.window.quick.rows), keys)
+
+    def test_settings_open_on_the_page_that_has_them(self):
+        for key, page in (
+            ("W2U", "quick"),
+            ("BracketTransform", "quick"),
+            ("DoubleSpaceToPeriod", "quick"),
+            ("AutoCapitalizeAfterPunctuation", "quick"),
+            ("RawWordAfterSlash", "typing"),
+            ("LockWordModifier", "typing"),
+        ):
+            self.assertTrue(self.window.open_setting(key), key)
+            self.assertEqual(self.shown(), page, key)
+
+    def test_the_macro_row_opens_the_macro_list(self):
+        self.window.show_page("quick")
+        self.window.quick.macros_row.emit("activated")
+        self.assertEqual(self.shown(), "macros")
+
+    def test_a_change_from_the_tray_menu_shows(self):
+        key = "AutoCapitalizeAfterPunctuation"
+        on = self.window.quick.rows[key].get_active()
+        self.dbus.values[key] = str(not on)
+        self.window._refresh_statuses()
+        self.assertEqual(self.window.quick.rows[key].get_active(), not on)
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -2136,6 +2175,10 @@ class GtkWhatsNewPageTest(unittest.TestCase):
         self.window = window.Window(None, FakeDBusHandler())
         self.addCleanup(self.window.destroy)
 
+    def setting_pages(self):
+        w = self.window
+        return (w.typing, w.quick, w.guessing, w.shortcuts, w.modes, w.appearance, w.convert)
+
     def test_every_button_leads_somewhere_in_this_window(self):
         w = self.window
         buttons = [b for b in _children(w.whats_new.page) if hasattr(b, "target")]
@@ -2150,7 +2193,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 # A setting locked by default sends the user to the one that unlocks it.
                 controls = [
                     p.control_for(key)
-                    for p in (w.typing, w.guessing, w.shortcuts, w.modes, w.appearance, w.convert)
+                    for p in self.setting_pages()
                     for key in {name, unlocker(name)}
                 ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)

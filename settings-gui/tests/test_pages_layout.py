@@ -30,6 +30,7 @@ class LayoutTest(unittest.TestCase):
             titles,
             [
                 "Typing",
+                "Quick typing",
                 "Word guessing",
                 "Macros & Dictionary",
                 "Emoji",

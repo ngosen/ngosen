@@ -11,6 +11,7 @@ from i18n import N_, _
 class SettingsCategory(Enum):
     APPEARANCE = "appearance"
     TYPING = "typing"
+    QUICK = "quick"
     SHORTCUTS = "shortcuts"
     MODES = "modes"
     CONVERT = "convert"
@@ -61,20 +62,24 @@ MENU_ICON_FALLBACKS = {
 }
 
 # A page whose title is not its category's name.
-PAGE_TITLES = {SettingsCategory.GUESSING: N_("Word guessing")}
+PAGE_TITLES = {
+    SettingsCategory.GUESSING: N_("Word guessing"),
+    SettingsCategory.QUICK: N_("Quick typing"),
+}
 
 # Groups show in this order; the first checkbox of a group carries the group name.
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
         TYPING_GROUP: ["Mode", "InputMethod", "OutputCharset"],
-        N_("Fixing words"): ["AutoNonVnRestore"],
+        N_("Fixing words"): ["AutoNonVnRestore", "RawWordAfterSlash", "LockWordModifier"],
         N_("Tone marks"): ["ModernStyle", "FreeMarking", "BackspaceRemovesTone"],
-        TYPING_KEYS: ["W2U", "BracketTransform", "LockWordModifier"],
-        N_("Quick typing"): [
+    },
+    SettingsCategory.QUICK: {
+        TYPING_KEYS: ["W2U", "BracketTransform"],
+        N_("Punctuation and capitals"): [
             "DoubleSpaceToPeriod",
             "DoubleHyphenToEmDash",
             "AutoCapitalizeAfterPunctuation",
-            "RawWordAfterSlash",
         ],
     },
     SettingsCategory.GUESSING: {
@@ -167,7 +172,7 @@ HINTS = {
     ),
     "ModernStyle": N_("hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."),
     "W2U": N_(
-        "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. uw always gives ư."
+        "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
     ),
     "BracketTransform": N_(
         "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."

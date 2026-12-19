@@ -492,10 +492,11 @@ class DynamicSettingsPage(QWidget):
                 self.form.addRow(self._separator())
                 self.form.addRow(_("Teencode") + ":", self._teencode_section())
                 self.form.addRow(self._separator())
-                try_it = QLineEdit()
-                try_it.setPlaceholderText(_("Type here to test"))
-                try_it.setFont(brand.sized_font(17))
-                self.form.addRow(_("Try it:"), try_it)
+                self._render_try_it()
+            if self.category == SettingsCategory.QUICK:
+                self.form.addRow(self._separator())
+                self._render_macro_link()
+                self._render_try_it()
             if self.category == SettingsCategory.CONVERT:
                 self.form.addRow(self._separator())
                 self._convert_box = ConvertBox(self.model, self.dbus)
@@ -665,6 +666,22 @@ class DynamicSettingsPage(QWidget):
         return lambda values: toggle_hint(
             *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", *keys))
         )
+
+    def _render_macro_link(self):
+        button = QPushButton(_("Open the macro list…"))
+        button.clicked.connect(
+            lambda: getattr(self.window(), "show_page", lambda _name: None)("macros")
+        )
+        row = QHBoxLayout()
+        row.addWidget(button)
+        row.addStretch()
+        self.form.addRow(_("Macros") + ":", row)
+
+    def _render_try_it(self):
+        try_it = QLineEdit()
+        try_it.setPlaceholderText(_("Type here to test"))
+        try_it.setFont(brand.sized_font(17))
+        self.form.addRow(_("Try it:"), try_it)
 
     def _teencode_section(self):
         self._teencode = AppsOnLine(
@@ -897,6 +914,8 @@ class DynamicSettingsPage(QWidget):
         # settings it shows or hides have to follow. The mode keys are only greyed, and their
         # buttons are not redrawn here.
         follows = any(key in self._controls and key not in MODE_SHORTCUT_KEYS for key in DEPENDS)
+        # The tray menu turns automatic capitals on and off.
+        follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
         if self._custom_hint is None and self._retone_note is None and not follows:
             return
         model = page_status.read(self.dbus)

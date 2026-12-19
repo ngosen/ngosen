@@ -478,3 +478,43 @@ fn a_touch_near_the_key_meant_fixes_a_typo_the_table_holds() {
     let typed = tapped_near(&mut strong(&store), "fhay ddooir ", 0, 't');
     assert_eq!(typed, "thay đổi ");
 }
+
+#[test]
+fn a_word_the_user_added_stays_though_it_reads_as_a_typo() {
+    let dir = TempDir::new("table-typo-own");
+    std::fs::write(dir.0.join("my-words"), "ngosen-my-words 1\nfrong\nzzqx\n").unwrap();
+    let store = open(&dir.learned());
+    store.load_mine().unwrap();
+    assert_eq!(field(&mut strong(&store), "frong "), "frong ");
+    assert_eq!(field(&mut strong(&store), "tloi "), "tôi ");
+}
+
+#[test]
+fn a_typo_the_table_holds_is_fixed_by_the_margins_of_an_unknown_word() {
+    let dir = TempDir::new("table-typo-margins");
+    let store = open(&dir.learned());
+    // Two keys off, which only wide fixing looks at.
+    assert_eq!(field(&mut strong(&store), "dbang "), "chẳng ");
+    let mut t = strong(&store);
+    t.set_wide_fixing(false);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Cautious,
+        ..Guessing::default()
+    });
+    assert_eq!(field(&mut t, "cno "), "cno ");
+}
+
+#[test]
+fn a_sentence_begun_with_fixing_off_offers_nothing() {
+    let dir = TempDir::new("table-typo-fixing-off");
+    let store = open(&dir.learned());
+    let mut t = strong(&store);
+    let fixing = |fixing| Guessing {
+        fixing,
+        ..Guessing::default()
+    };
+    t.set_guessing(fixing(Fixing::Off));
+    field(&mut t, "a ");
+    t.set_guessing(fixing(Fixing::Strong));
+    assert_eq!(choices_after(&mut t, "fhay "), ("fhay ".into(), vec![]));
+}

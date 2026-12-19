@@ -1843,10 +1843,7 @@ impl BambooEngine {
                     d.set_without_stray_key(self.without_stray_key.clone());
                     d.set_unreached_near(self.unreached_words_near(letters));
                 }
-                // Only a fix weighs them, and the search types every swap of the keys.
-                if typed && d.fixes() {
-                    d.set_unspelled_near(self.unspelled_words_near(letters, &once));
-                }
+                d.set_unspelled(typed && d.fixes() && self.starts_no_word(letters));
                 d.set_split_word(typed && self.kept.is_some());
                 d.committed(&s, &keys, typed, &near, marks);
             }

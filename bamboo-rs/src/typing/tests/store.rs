@@ -13,7 +13,7 @@ fn table() -> Vec<u8> {
 }
 
 /// A directory of its own, removed when the test ends.
-pub(super) struct TempDir(PathBuf);
+pub(super) struct TempDir(pub(super) PathBuf);
 
 impl TempDir {
     pub(super) fn new(name: &str) -> TempDir {

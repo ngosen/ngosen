@@ -2030,6 +2030,13 @@ impl Diacritics {
             .collect()
     }
 
+    /// Choice `i` of `slip_choices`, with the word as typed and the learning epoch it began at.
+    pub fn choice_typed(&self, i: usize) -> Option<(String, String, u64)> {
+        let typed = self.typed.get(self.choice_at)?.clone();
+        let (epoch, _) = self.began_of(self.choice_at);
+        Some((self.choices.get(i)?.clone(), typed, epoch))
+    }
+
     /// Makes choice `i` of `slip_choices`, which the user picked: the word stays as picked.
     /// Returns what `slip_choices` gave for it, for the front end to apply.
     pub fn take_slip_choice(&mut self, i: usize) -> Option<Replacement> {

@@ -579,6 +579,8 @@ pub struct BambooEngine {
     /// The word the last pick ended, with its learning epoch and where it stood toward a
     /// correction before and after the pick, put back with the pick.
     pick_replaced: Option<PickReplaced>,
+    /// The choice just taken, until the next key.
+    choice_counted: Option<CountedOver>,
 }
 
 /// Whether `end`, the key after a word or None for Enter or Tab, ends a chat word. A mark that
@@ -591,10 +593,16 @@ fn ends_chat_word(end: Option<char>) -> bool {
 /// A reopened word a pick replaced: what Backspace right after the pick puts back.
 #[derive(Clone)]
 struct PickReplaced {
-    word: String,
     since: u64,
-    /// The learning epoch right after the pick: a forget or toggle since leaves the word alone.
-    picked_at: u64,
+    counted: CountedOver,
+}
+
+/// A word counted toward a correction, to put back when what counted it is undone.
+#[derive(Clone)]
+struct CountedOver {
+    word: String,
+    /// The learning epoch right after it counted: a forget or toggle since leaves the word alone.
+    epoch: u64,
     before: diacritics::TypedOver,
     after: diacritics::TypedOver,
 }
@@ -683,6 +691,7 @@ impl BambooEngine {
             suggested_for: (String::new(), 0),
             picked_from: None,
             pick_replaced: None,
+            choice_counted: None,
         }
     }
 
@@ -2111,6 +2120,7 @@ impl BambooEngine {
         self.expanded_from.clear();
         self.expanded_correction = false;
         self.picked_from = None;
+        self.choice_counted = None;
         self.suggested.clear();
         self.accept_expansion();
         self.fix_undoable = false;
@@ -2367,6 +2377,7 @@ impl BambooEngine {
         diacritics.set_spelling(Arc::clone(&self.dictionary));
         diacritics.set_english(Arc::clone(&self.english_words));
         self.diacritics = Some(Arc::new(diacritics));
+        self.choice_counted = None;
     }
 
     pub fn set_english_words(&mut self, words: Arc<WordList>) {
@@ -2483,11 +2494,39 @@ impl BambooEngine {
         if !self.slip_offerable || self.private_field {
             return None;
         }
+        let chosen = self.diacritics.as_ref()?.choice_typed(i);
         let (old, new) = self.diacritics_mut()?.take_slip_choice(i)?;
+        if let Some((word, typed, since)) = chosen {
+            self.count_choice(&typed, &word, since);
+        }
         self.slip_offerable = false;
         // Backspace would take back the fix the choice replaced.
         self.fix_undoable = false;
         Some((self.encode_text(&old), self.encode_text(&new)))
+    }
+
+    /// Counts a choice as `typed`, begun at epoch `since`, typed over as `word`.
+    fn count_choice(&mut self, typed: &str, word: &str, since: u64) {
+        self.choice_counted = None;
+        let Some(d) = self.diacritics.as_ref() else {
+            return;
+        };
+        if !self.corrects || !d.learns_since(since) {
+            return;
+        }
+        let before = d.typed_over_state(typed);
+        if self.may_be_corrected(typed) {
+            // Only words near the keys typed are offered.
+            d.typed_over(typed, word, true);
+        } else {
+            d.not_typed_over(typed);
+        }
+        self.choice_counted = Some(CountedOver {
+            word: typed.to_string(),
+            epoch: d.learning_epoch(),
+            before,
+            after: d.typed_over_state(typed),
+        });
     }
 
     /// Makes the fix `slip_offer` returns, for a tap on it: replace its old text with the new.
@@ -2523,6 +2562,7 @@ impl BambooEngine {
     /// after a space does.
     pub fn typed_on(&mut self) {
         self.picked_from = None;
+        self.choice_counted = None;
         self.hold_rebuilt_word(None);
         if !self.private_field
             && let Some(d) = self.diacritics_mut()
@@ -2534,6 +2574,7 @@ impl BambooEngine {
     /// Backspace with a modifier, which the front end keeps to itself, erases back from the cursor.
     pub fn erased_back(&mut self) {
         self.picked_from = None;
+        self.choice_counted = None;
         if let Some(d) = self.diacritics_mut() {
             d.erased_back();
         }
@@ -2557,6 +2598,15 @@ impl BambooEngine {
         }
     }
 
+    /// Puts a word back to where it stood before it was counted.
+    fn uncount(&self, counted: CountedOver) {
+        if let Some(d) = self.diacritics.as_ref()
+            && d.learns_since(counted.epoch)
+        {
+            d.restore_typed_over(&counted.word, &counted.after, counted.before);
+        }
+    }
+
     /// The field kept the words the change last pulled would have replaced, so the next change
     /// starts from them and nothing is taken back from text it never showed.
     pub(crate) fn change_not_shown(&mut self) {
@@ -2565,6 +2615,9 @@ impl BambooEngine {
         self.slip_offerable = false;
         self.revertable = false;
         self.picked_from = None;
+        if let Some(counted) = self.choice_counted.take() {
+            self.uncount(counted);
+        }
         if let Some(d) = self.diacritics_mut() {
             d.unshow_pulled();
         }
@@ -2754,6 +2807,7 @@ impl BambooEngine {
         self.slip_offerable = false;
         self.revertable = false;
         self.picked_from = None;
+        self.choice_counted = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
         self.forget_slips();

@@ -734,6 +734,8 @@ fn slips_spelling_a_technical_word_still_fix() {
         ("cuda tooi ", "của tôi "),
         ("troff choiw ", "trò chơi "),
         ("thees hbar ", "thế hả "),
+        ("vaof phuts xhost ", "vào phút chót "),
+        ("vuoots vte ", "vuốt ve "),
     ] {
         assert_eq!(chat_typed(&store, Fixing::Strong, true, "", keys), want);
     }

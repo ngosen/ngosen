@@ -2283,7 +2283,6 @@ vostro
 vowifi
 vps
 vscode
-vte
 vusta
 vâyh
 vêla
@@ -2301,7 +2300,6 @@ xerces2
 xeronine
 xesi
 xfce
-xhost
 xinhxinh
 xiri
 xisat

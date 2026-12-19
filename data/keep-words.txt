@@ -54728,7 +54728,6 @@ vraisemblance
 vraisemblances
 vscode
 vso
-vte
 vtol
 vuillard
 vulcanism
@@ -55682,7 +55681,6 @@ xerosis
 xesi
 xfce
 xhosas
-xhost
 xiamen
 xians
 xinhxinh

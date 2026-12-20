@@ -135,6 +135,24 @@ namespace {
         check("a word is kept as typed after two put-backs", fcitx::timesToKeep(engine.options().keepAfter) == 2);
     }
 
+    // Settings files and backups from older versions still hold these.
+    void checkRetiredTimingOptionsAreIgnored(fcitx::NgoSenEngine& engine) {
+        fcitx::RawConfig old;
+        for (const char* key : {"WaitSurroundingEvent", "MessengerSelectOvertype", "CopyWaitRecovery", "FoldReplayReplacement"})
+            old.setValueByPath(key, "False");
+        for (const char* key : {"WaitSurroundingTimeoutMs", "WaitSurroundingShortMs", "WaitSurroundingProbeEvery", "WaitSurroundingMinPerKeyMs"})
+            old.setValueByPath(key, "7");
+        engine.setConfig(old);
+        const auto&           o = engine.options();
+        const ngosen::Options d;
+        check("old switches for deleting through the app are ignored",
+              o.waitSurroundingEvent == d.waitSurroundingEvent && o.messengerSelectOvertype == d.messengerSelectOvertype && o.copyWaitRecovery == d.copyWaitRecovery &&
+                  o.foldReplayReplacement == d.foldReplayReplacement);
+        check("old waits are ignored",
+              o.waitSurroundingTimeoutMs == d.waitSurroundingTimeoutMs && o.waitSurroundingShortMs == d.waitSurroundingShortMs &&
+                  o.waitSurroundingProbeEvery == d.waitSurroundingProbeEvery && o.waitSurroundingMinPerKeyMs == d.waitSurroundingMinPerKeyMs);
+    }
+
     // A fresh engine must start from the core's defaults, which other frontends use as they are.
     void checkCoreDefaults(const ngosen::Options& o) {
         const ngosen::Options d;
@@ -187,6 +205,7 @@ int main() {
     checkLearningHasNoLevels(engine);
     checkFixingHasOneSwitch(engine);
     checkMergedPairsHaveOneSwitch(engine);
+    checkRetiredTimingOptionsAreIgnored(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());

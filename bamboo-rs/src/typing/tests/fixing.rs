@@ -993,3 +993,42 @@ fn a_typo_the_table_holds_gets_no_marks_its_keys_did_not_type() {
         assert_eq!(typed_with(&store, at(Fixing::Cautious), keys), text);
     }
 }
+
+#[test]
+fn a_word_of_the_user_without_marks_gets_none() {
+    let dir = TempDir::new("own-plain-words");
+    let store = open(&dir.learned());
+    let built_in = Lists::new(super::ENGLISH, super::KEEP);
+    let in_dictionary = |own: &str| built_in.with_dictionary_edits(own, "");
+    let mut wrong = Vec::new();
+    for (lists, keys, want) in [
+        // The words around it still get theirs.
+        (in_dictionary("mac"), "toi mac ao ", "toi mac áo "),
+        (in_dictionary("mac"), "Mac ao ", "Mac áo "),
+        (in_dictionary("mac"), "toi macs ao ", "toi mác ao "),
+        // A built-in word is the user's own only where the front end says so.
+        (
+            built_in.with_kept_words("toan"),
+            "anh toan oi ",
+            "anh toan ơi ",
+        ),
+        (in_dictionary("toan"), "anh toan oi ", "anh toàn ơi "),
+        (built_in.clone(), "toi mac ao ", "toi mặc áo "),
+        (built_in.clone(), "anh toan oi ", "anh toàn ơi "),
+    ] {
+        for wide in [false, true] {
+            let mut t = Typing::new(&Settings::default(), &lists);
+            t.set_guessing(Guessing {
+                adds_marks: true,
+                ..at(Fixing::Strong)
+            });
+            t.set_store(Some(&store));
+            t.set_wide_fixing(wide);
+            let text = field(&mut t, keys);
+            if text != want {
+                wrong.push(format!("{keys:?} wide {wide}: {text:?}, want {want:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

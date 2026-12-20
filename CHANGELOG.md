@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Sửa
+
+- **Đoán dấu** nay giữ nguyên chữ không dấu bạn đã thêm vào từ điển. Trước đây, dù đã thêm `mac`, gõ `toi mac ao` vẫn bị đổi `mac` thành `mặc`. (#1518)
+
 ## [1.19.0-1] — 20/12/2026
 Trang Gõ nhanh gom các tuỳ chọn bớt phím, giữ nguyên cài đặt cũ (#1496). Nhóm Gõ ngắn tắt sẵn, dùng với Telex và VNI, gồm Âm cuối một phím, Phím dấu kết thúc chữ và Phụ âm đầu một phím. Vài từ tiếng Anh và mã VNI có số vẫn bị đổi (#1500, #1501, #1504, #1505, #1512, #1513). Sửa lỗi gạch chân trên GNOME với IBus (#1499), Tự viết hoa, Ký hiệu LaTeX và menu chế độ (#1482). Cải thiện Đoán dấu, Sửa chữ gõ sai, tách chữ, giữ từ kỹ thuật và chữ trong từ điển (#1485, #1488, #1490, #1492, #1509, #1493, #1494, #1495, #1502). Sửa tìm cài đặt GTK, dời dấu qua Space và gõ tắt khi tắt tiếng Việt (#1503, #1507, #1506, #1510).
 Tải ở [ngosen-1.19.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.19.0-1).

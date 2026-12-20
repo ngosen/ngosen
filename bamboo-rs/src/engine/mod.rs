@@ -775,6 +775,12 @@ impl BambooEngine {
         }
     }
 
+    /// Whether the user added `word`, in lowercase, to the dictionary.
+    pub(crate) fn is_own_word(&self, word: &str) -> bool {
+        self.own_words.contains(word)
+            || self.dictionary.contains(word) && !offered::is_built_in(word)
+    }
+
     /// Whether `word` is a chat abbreviation the user keeps as typed, which shows as the table
     /// writes it (đky). A macro of the user's own on the keys typed comes first.
     fn kept_abbreviation(&self, word: &str) -> bool {
@@ -1857,9 +1863,7 @@ impl BambooEngine {
                     .then(|| self.composed_toneless())
                     .flatten(),
             );
-            // Without marks it is still Đoán dấu's to mark.
-            let own =
-                has_any_vietnamese_rune(word) && self.own_words.contains(&word.to_lowercase());
+            let own = self.is_own_word(&word.to_lowercase());
             d.set_leaving_next_typed(typed && !written && !picked && (put_back || own));
             if picked {
                 d.committed_as_picked(&s);

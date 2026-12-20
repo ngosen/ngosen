@@ -341,6 +341,8 @@ class TypingPage(SettingsPage):
         row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         if self.on_tip:
             row.connect("activated", lambda _r: self.on_tip())
+        # A tip may name a setting, which the search would then open in its place.
+        row.searchable = False
         self.tip_row = row
         group.add(row)
         self.page.add(group)

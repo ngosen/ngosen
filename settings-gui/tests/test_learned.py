@@ -62,6 +62,8 @@ class FileTest(unittest.TestCase):
             "learned-diacritics.kept.tmp",
             "learned-diacritics.put-back",
             "learned-diacritics.put-back.tmp",
+            "learned-diacritics.forgotten",
+            "learned-diacritics.forgotten.tmp",
             "learned-diacritics.broken",
             "learned-diacritics.broken.2",
         ]

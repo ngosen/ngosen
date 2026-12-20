@@ -447,6 +447,16 @@ namespace {
         check(text == "hướng ", "Tone key slip: read in a terminal when asked to", text);
     }
 
+    // The shipped table reads frong after đã as trông, whose marks only Đoán dấu may add.
+    void testTypoFixAddsNoMarks() {
+        for (const auto& [keys, want] :
+             std::vector<std::pair<std::string, std::string>>{{"ddax frong ", "đã frong "}, {"da frong ", "da trong "}, {"frong ", "trong "}, {"nhinf hco.", "nhìn cho."}}) {
+            const auto text =
+                typeGuessingInApp(makeField("wayland", true), ngosen::Mode::Sen, keys, {.fixStrength = 2, .guess = false, .fix = true, .wide = true, .shippedTable = true});
+            check(text == want, "Typo fix: no marks the keys did not type: " + keys, text);
+        }
+    }
+
     // Wide fixing leaves a word that only lacks its tone, so a tone key typed after the Space still marks it.
     void testWideFixingLeavesToneless() {
         const Field editor = makeField("wayland", true);
@@ -3564,6 +3574,145 @@ namespace {
     }
 
     // English mode opens no check after a macro, so nothing would notice its expansion being overtaken.
+    // Types in English mode with macros on; \b is Backspace, and `between` runs before `after`.
+    std::string typedWhileOff(FakeResources& resources, const Field& field, const ngosen::test::AppQuirks& quirks, const std::string& keys,
+                              const std::function<void(ngosen::test::FakeApp&, ngosen::TypingState&)>& between = {}, const std::string& after = "") {
+        resources.mutableOptions().enableMacroInOffMode = true;
+        realMode                                        = ngosen::Mode::Off;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Off, false);
+        const auto type = [&](const std::string& text) {
+            for (const unsigned char c : text) {
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(60);
+            }
+        };
+        type(keys);
+        if (between) {
+            between(*app, state);
+            loop.pump(60);
+        }
+        type(after);
+        loop.pump(300);
+        realMode = ngosen::Mode::Sen;
+        return app->text();
+    }
+
+    void testMacroInOffFollowsTheField() {
+        FakeResources resources;
+        resources.setMacros({{"abcd", "X"}});
+        const auto  replaced = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.pageShowsCell("1234"); };
+        std::string text     = typedWhileOff(resources, makeField("wayland", true), {}, "abc ", replaced, "\bd ");
+        check(text == "123d ", "English mode: Backspace reopens no word the page replaced", text);
+        text = typedWhileOff(resources, makeField("dbus", true), {.reports = false}, "abc ", [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.appReset(); }, "\bd ");
+        check(text == "abcd ", "English mode: Backspace reopens no word after the app resets", text);
+
+        text = typedWhileOff(
+            resources, makeField("wayland", true), {}, "prefix ab ", [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.pageShowsCell("prefix ab"); }, "\bcd ");
+        check(text == "prefix acd ", "English mode: Backspace reopens no word whose Space the field dropped", text);
+
+        const auto suggests = [](ngosen::test::FakeApp& app, ngosen::TypingState&) { app.suggest("word", true); };
+        text                = typedWhileOff(resources, makeField("wayland", true), {}, "abc", suggests, "\bd ");
+        check(text == "X ", "English mode: Backspace over a suggestion keeps the word typed", text);
+
+        FakeResources repeated;
+        repeated.setMacros({{"grass", "X"}, {"roses", "Y"}});
+        for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"grassx\b ", "X "}, {"grasssx\b ", "grasss "}, {"rosesx\b ", "Y "}}) {
+            text = typedWhileOff(repeated, makeField("wayland", true), {}, keys);
+            check(text == want, "English mode: " + keys + " reads the keys left as they were typed", text);
+        }
+
+        FakeResources custom;
+        custom.mutableOptions().inputMethod = "Custom";
+        custom.setCustomKeymap({{"a", "A_Â"}, {"w", "A_Ă"}, {"é", "DauSac"}, {"[", "DauSac"}});
+        custom.setMacros({{"abc", "X"}, {"aã", "X"}});
+        text = typedWhileOff(custom, makeField("wayland", true), {.locksOn = true}, "abc[x\bd ");
+        check(text == "abc[d ", "English mode: Backspace with Caps Lock on commits nothing held back", text);
+        text = typedWhileOff(custom, makeField("wayland", true), {}, "prefix a\xe9\b ");
+        check(text == "prefix a ", "English mode: Backspace takes a whole letter such as é", text);
+    }
+
+    void testMacroInOffTakesTheKeysTyped() {
+        FakeResources resources;
+        resources.setMacros({{"không", "X"}, {"ấ", "V"}, {"khong", "W"}, {"việt", "Y"}});
+        for (const bool reports : {true, false})
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                     {"x khoong ", "x X "},
+                     {"x aas ", "x V "},
+                     {"khong ", "W "},
+                     {"khoongg\b ", "X "},
+                     {"aa\b ", "a "},
+                     {"vieetj\bj ", "Y "},
+                     {"tienf hoaf test huf windows tets aaa xooong ", "tienf hoaf test huf windows tets aaa xooong "},
+                     {"khoong\b ", "khoon "},
+                     {"khoo \bng ", "X "},
+                     {"xkho \bng ", "xkhong "},
+                     {"a \b\bkhong ", "W "},
+                     {"khong \bng ", "Wng "},
+                 }) {
+                const auto text = typedWhileOff(resources, makeField("wayland", reports), {}, keys);
+                check(text == want, "English mode: " + keys + " with macros, the field reports " + std::to_string(reports), text);
+            }
+        const std::string fixed = typeGuessingInApp(makeField("wayland", true), ngosen::Mode::Off, "huowang tienf ",
+                                                    {.guess = true, .fix = true, .wide = true, .macrosWhileOff = true, .macros = {{"vn", "X"}}, .shippedTable = true});
+        check(fixed == "huowang tienf ", "English mode: typos stay as typed while macros are on", fixed);
+        realMode = ngosen::Mode::Sen;
+    }
+
+    // Firefox resets the context after every key, before or after it reports that key. ^ is a click.
+    void testMacroInOffThroughFirefoxResets() {
+        const auto typed = [](const std::string& keys, int reportDelayMs, bool password = false) {
+            FakeResources resources;
+            resources.mutableOptions().enableMacroInOffMode = true;
+            resources.setMacros({{"không", "X"}, {"ng", "V"}});
+            realMode = ngosen::Mode::Off;
+            realtextLen.store(0);
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks;
+            quirks.reportDelayMs       = reportDelayMs;
+            quirks.reportsTextAtChange = true;
+            Field field                = makeField("fcitx4", true, "firefox");
+            field.password             = password;
+            auto                owned  = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+            auto*               app    = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Off, false);
+            for (const unsigned char c : keys) {
+                if (c == '^') {
+                    g_mouse_clicked.store(true);
+                    continue;
+                }
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(10);
+                if (state.isEmptyHistory())
+                    state.appReset();
+                loop.pump(100);
+            }
+            loop.pump(400);
+            realMode = ngosen::Mode::Sen;
+            return app->text();
+        };
+        for (const int reportDelayMs : {0, 20})
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"x khoong ", "x X "},
+                                                                                             {"hello khoong tienf ", "hello X tienf "},
+                                                                                             {"khoongg\b ", "X "},
+                                                                                             {"khoo \bng ", "khoong "},
+                                                                                             {"khong ", "khong "},
+                                                                                             {"khoong^ ", "khoong "},
+                                                                                             {"^khoong ", "X "}}) {
+                const auto text = typed(keys, reportDelayMs);
+                check(text == want, "English mode in Firefox: " + keys + " through its resets, reported " + std::to_string(reportDelayMs) + " ms late", text);
+            }
+        const auto text = typed("khoong ", 0, true);
+        check(text == "khoong ", "English mode in Firefox: a password keeps its keys", text);
+    }
+
     void testFcitx4FirefoxMacroInOffWaitsFull() {
         FakeResources resources;
         resources.mutableOptions().enableMacroInOffMode = true;
@@ -6002,7 +6151,8 @@ namespace {
     }
 
     // GNOME Shell's one IBus context serves every app, so the preedit an editor leaving focus per deleted
-    // character gets must not follow the user into the next app, whether that switch looks like a bounce or not.
+    // character gets must not follow the user into the next app, whether that switch looks like a bounce or
+    // not, nor come back with the user (#1473).
     void testPreeditForLeavingEditorStaysInItsApp() {
         ngosen::test::AppQuirks froala;
         froala.awayAfterDeletionMs    = 10;
@@ -6045,7 +6195,7 @@ namespace {
             check(awayMs == 0 || countHaving(lines, "Type the word in the field") == 1, "preedit of a leaving editor: " + label + ": the terminal types in the field", join(lines));
             if (awayMs == 0 || awayMs >= 100)
                 continue;
-            // Back in the editor through the same context, its words go to the preedit again.
+            // Back in the editor through the same context, it has to leave focus during an edit again.
             app->switchToApp(editor, froala, awayMs);
             loop.pump(awayMs + 200);
             ngosen::test::captureLog(true);
@@ -6053,8 +6203,48 @@ namespace {
             const auto back = ngosen::test::capturedLog();
             ngosen::test::captureLog(false);
             check(app->text() == "người ", "preedit of a leaving editor: back in the editor types right", app->text());
-            check(countHaving(back, "Type the word in the preedit") == 1, "preedit of a leaving editor: back in the editor types in the preedit", join(back));
+            check(countHaving(back, "Type the word in the preedit") == 0, "preedit of a leaving editor: back in the editor types in the field", join(back));
         }
+    }
+
+    // The address bar of the browser whose page left focus per deleted character is another field, though
+    // GNOME Shell reports both as one app through one context (#1473).
+    void testPreeditForLeavingEditorEndsInAddressBar() {
+        ngosen::test::AppQuirks froala;
+        froala.awayAfterDeletionMs    = 10;
+        froala.leavesAfterDeletionMs  = 5;
+        froala.backBetweenLeavesMs    = 5;
+        froala.leavesPerDeletedChar   = true;
+        froala.timesAwayAfterDeletion = 2;
+        const Field editor            = makeField("ibus", true, "brave-browser");
+        Field       addressBar        = editor;
+        addressBar.url                = true;
+        realMode                      = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, editor, froala);
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        const auto typeKeys = [&](const std::string& typed) {
+            for (const char c : typed) {
+                app->type(static_cast<uint32_t>(c));
+                loop.pump(120);
+            }
+            loop.pump(300);
+        };
+        typeKeys("tieengs dduwowngf ");
+        check(app->text() == "tiếng đường ", "address bar after a leaving editor: the editor types right", app->text());
+        app->switchToApp(addressBar, {}, 30);
+        loop.pump(230);
+        ngosen::test::captureLog(true);
+        typeKeys("tieengs vieetj ");
+        const auto lines = ngosen::test::capturedLog();
+        ngosen::test::captureLog(false);
+        check(app->text() == "tiếng việt ", "address bar after a leaving editor: types right", app->text());
+        check(countHaving(lines, "Type the word in the preedit") == 0 && countHaving(lines, "Type the word in the field") == 1,
+              "address bar after a leaving editor: types in the field", join(lines));
     }
 
     // A lost commit must show in the log, and a slow one must not look lost.
@@ -9617,6 +9807,7 @@ int main() {
     testWideFixingLeavesToneless();
     testPutBackWordStaysUnderWideFixing();
     testToneKeySlipFollowsFixing();
+    testTypoFixAddsNoMarks();
     testGuessProbeLearnsNothing();
     testGuessKeepsEnglishWords();
     testGuessThroughFirefoxResets();
@@ -9654,6 +9845,7 @@ int main() {
     testEditorLeavingTwicePerDeletionGetsPreedit();
     testTypingLogNotesWhyWordsGoInPreedit();
     testPreeditForLeavingEditorStaysInItsApp();
+    testPreeditForLeavingEditorEndsInAddressBar();
     testDeletedLetterAlsoAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();
@@ -9682,7 +9874,10 @@ int main() {
     testFcitx4FirefoxCommitsBeforeLateReport();
     testFcitx4FirefoxBackspacesOvertakeOnce();
     testFcitx4FirefoxBackspaceErasesWholeCommit();
+    testMacroInOffTakesTheKeysTyped();
+    testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();
+    testMacroInOffThroughFirefoxResets();
     testCellOpenedByFirstKeyNoSurrounding();
     testCellLetterWithNoKey();
     testPageKeepsOwnText();

@@ -1321,10 +1321,16 @@ namespace ngosen {
             return;
         const Field field       = host_->field();
         const bool  sendsNoKeys = field.sendsNoKeys;
-        // GNOME Shell's one IBus context serves every app, and a switch between apps can look like a bounce.
-        if (sinceFocus_.leavesPerDeletion && sinceFocus_.leavingProgram.empty())
+        // GNOME Shell's one IBus context serves every app and its address bars, and a switch between them can
+        // look like a bounce, so another app or kind of field ends what one editor showed (#1473).
+        if (sinceFocus_.leavesPerDeletion && sinceFocus_.leavingProgram.empty()) {
             sinceFocus_.leavingProgram = field.program;
-        const bool leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit && field.program == sinceFocus_.leavingProgram;
+            sinceFocus_.leavingUrl     = field.url;
+        } else if (sinceFocus_.leavesPerDeletion && (field.program != sinceFocus_.leavingProgram || field.url != sinceFocus_.leavingUrl)) {
+            sinceFocus_.leavesPerDeletion = false;
+            sinceFocus_.leavingProgram.clear();
+        }
+        const bool leavesFocus = sinceFocus_.leavesPerDeletion && field.preedit;
         if (!preeditWord_ && !sendsNoKeys && !field.preeditFallback && !leavesFocus)
             return;
         // Switching inside a word would leave its first letters on the other side. A click or reset
@@ -2150,8 +2156,10 @@ namespace ngosen {
         fieldAtKeptReset_.reset();
         if (keep)
             fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());
-        const bool keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
+        const bool  keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
+        std::string offKeys = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
         resetField(false, true, keep, keepRun);
+        offKeysAtReset_   = std::move(offKeys);
         holdEmojiPreview_ = false;
         emojiMuted_       = emojiMuted;
         lockedWord_       = std::move(locked);
@@ -2295,6 +2303,8 @@ namespace ngosen {
                     NGOSEN_INFO("Commit: " + logged(pulled.get()));
                 }
             }
+            offWordKeys_.clear();
+            offKeysAtReset_.clear();
             if (!keepOpenWord && !keepRun) {
                 ResetEngine(bambooEngine_.handle());
                 oldPreBuffer_.clear();
@@ -2401,6 +2411,8 @@ namespace ngosen {
             dropStrayKey();
         }
         lastWord_.clear();
+        offWordKeys_.clear();
+        offKeysAtReset_.clear();
         earlierWords_.clear();
         rawWord_ = false;
         wordBeforeReplacement_.clear();

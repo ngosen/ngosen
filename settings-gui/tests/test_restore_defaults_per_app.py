@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 from qtpy.QtCore import QEvent
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, opened
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -134,7 +134,7 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         fake = FakeDBusHandler()
         answer = fake.get_config
         fake.get_config = lambda: {}
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         self.addCleanup(page.close)
         fake.get_config = answer
         page.refresh_status()

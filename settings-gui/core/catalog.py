@@ -53,6 +53,14 @@ PAGE_TITLES = {
     SettingsCategory.ADVANCED: N_("Advanced"),
 }
 
+# Pages whose groups start folded, so the few settings someone came for are easy to find.
+FOLDED = {SettingsCategory.ADVANCED}
+
+
+def group_size(count):
+    return _("1 setting") if count == 1 else _("{} settings").format(count)
+
+
 # Groups show in this order; the first checkbox of a group carries the group name.
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {

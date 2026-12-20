@@ -17,7 +17,7 @@ from qtpy.QtWidgets import (
     QMessageBox,
     QStyle,
 )
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, opened, shown
 from ui import toolkit_switch
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import (
@@ -25,6 +25,7 @@ from ui.pages.dynamic_settings import (
     NARROW_WIDTH,
     SETTINGS_MAP,
     DynamicSettingsPage,
+    GroupHeader,
     SettingsCategory,
 )
 
@@ -50,7 +51,7 @@ class TypingPageTest(unittest.TestCase):
         self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
 
     def advanced(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED))
         self.addCleanup(page.close)
         return page
 
@@ -62,7 +63,7 @@ class TypingPageTest(unittest.TestCase):
 
     def test_the_lock_key_is_one_checkbox_that_names_the_key_in_use(self):
         fake = FakeDBusHandler({"LockWordModifier": "Shift"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         box = page.control_for("LockWordModifier")
         self.assertEqual(box.text(), "Tap Shift to keep the word as typed")
         self.assertTrue(box.isChecked())
@@ -75,9 +76,9 @@ class TypingPageTest(unittest.TestCase):
         self.assertEqual(fake.values["LockWordModifier"], "Ctrl")
 
     def test_groups_keep_their_order(self):
-        labels = row_labels(form_of(self.advanced()))
-        groups = ["Fixing words:", "Teencode:"]
-        self.assertEqual([label for label in labels if label in groups], groups)
+        page = self.advanced()
+        headers = [header.accessibleName() for header in page.findChildren(GroupHeader)]
+        self.assertEqual(headers, list(SETTINGS_MAP[SettingsCategory.ADVANCED]))
 
     def test_a_group_of_combo_boxes_shows_its_name_above_them(self):
         page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.QUICK)
@@ -222,7 +223,7 @@ class ModesPageTest(unittest.TestCase):
                 f.write("code\n")
             with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": config}):
                 fake = FakeDBusHandler(values=values, sub_configs=sub_configs)
-                return fake, DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+                return fake, opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
 
     def test_each_switch_says_which_apps_have_it(self):
         _fake, page = self.modes_page(sub_configs={"teencode_apps": [{"App": "zalo"}]})
@@ -279,11 +280,11 @@ def wait_until(condition, seconds=5):
 class AppearancePageTest(unittest.TestCase):
     def setUp(self):
         self.fake = FakeDBusHandler()
-        self.page = DynamicSettingsPage(self.fake, category=SettingsCategory.ADVANCED)
+        self.page = opened(DynamicSettingsPage(self.fake, category=SettingsCategory.ADVANCED))
 
     def test_language_heads_the_look_of_the_window(self):
-        labels = row_labels(form_of(self.page))
-        self.assertLess(labels.index("Interface Language:"), labels.index("Tray icon:"))
+        headers = [header.accessibleName() for header in self.page.findChildren(GroupHeader)]
+        self.assertLess(headers.index("Language"), headers.index("Tray icon"))
 
     def test_switching_reopens_in_gtk_when_it_is_installed(self):
         button = self.page.control_for("SettingsToolkit")
@@ -416,7 +417,9 @@ def vietnamese_catalog():
 
 class ModeHintTest(unittest.TestCase):
     def page(self, fake=None):
-        return DynamicSettingsPage(fake or FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        return opened(
+            DynamicSettingsPage(fake or FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        )
 
     def button(self, page, mode):
         return page._mode_buttons[mode]
@@ -455,7 +458,7 @@ class ModeHintTest(unittest.TestCase):
 
     def test_fixing_saved_outside_the_window_shows_and_unlocks(self):
         fake = FakeDBusHandler({"FixTypos": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         self.addCleanup(page.close)
         self.assertFalse(page.control_for("GuessInTerminals").isVisibleTo(page))
         # Fixing typos is on the Typing page, so this page learns of it from fcitx5.
@@ -464,7 +467,7 @@ class ModeHintTest(unittest.TestCase):
         self.assertTrue(page.control_for("GuessInTerminals").isVisibleTo(page))
 
     def test_fixing_is_one_switch(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED))
         self.addCleanup(page.close)
         for key in ("GuessFixStrength", "WideFixing"):
             self.assertIsNone(page.control_for(key), key)
@@ -525,3 +528,45 @@ class HintTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FoldedGroupsTest(unittest.TestCase):
+    def page(self, values=None):
+        return DynamicSettingsPage(FakeDBusHandler(values), category=SettingsCategory.ADVANCED)
+
+    def header(self, page, title):
+        return next(h for h in page.findChildren(GroupHeader) if h.accessibleName() == title)
+
+    def test_the_advanced_page_opens_with_every_group_folded(self):
+        page = self.page()
+        self.assertFalse(any(h.isChecked() for h in page.findChildren(GroupHeader)))
+        self.assertFalse(shown(page.control_for("OutputCharset")))
+        self.assertEqual(self.header(page, "Charset").text(), "Charset · 1 setting")
+        self.header(page, "Charset").click()
+        self.assertTrue(shown(page.control_for("OutputCharset")))
+
+    def test_a_locked_setting_stays_hidden_in_an_opened_group(self):
+        page = self.page({"FixTypos": "False", "GuessDiacritics": "False"})
+        self.header(page, "Fixing words").click()
+        self.assertTrue(shown(page.control_for("GuessDiacritics")))
+        self.assertFalse(shown(page.control_for("GuessInTerminals")))
+        self.header(page, "Fixing words").click()
+        page.control_for("GuessDiacritics").setChecked(True)
+        self.assertFalse(shown(page.control_for("GuessInTerminals")))
+        self.header(page, "Fixing words").click()
+        self.assertTrue(shown(page.control_for("GuessInTerminals")))
+
+    def test_an_opened_group_stays_open_after_the_defaults(self):
+        page = self.page()
+        self.header(page, "Charset").click()
+        page.restore_defaults()
+        self.assertTrue(self.header(page, "Charset").isChecked())
+        self.assertTrue(shown(page.control_for("OutputCharset")))
+
+    def test_opening_a_setting_opens_its_group(self):
+        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
+        self.addCleanup(window.close)
+        self.assertTrue(window.open_setting("OutputCharset"))
+        page = window.show_page("advanced")
+        self.assertTrue(self.header(page, "Charset").isChecked())
+        self.assertIs(window.focusWidget(), page.control_for("OutputCharset"))

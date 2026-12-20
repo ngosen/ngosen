@@ -484,7 +484,7 @@ class Window(Adw.ApplicationWindow):
         self.side_stack.set_visible_child_name("pages")
         if key is None or not self.open_setting(key):
             self.show_page(name)
-            focus_when_laid_out(row)
+            _focus_when_opened(row)
 
     def _on_row(self, _listbox, row):
         name, title, _icon = self.pages[row.get_index()]

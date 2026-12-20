@@ -223,6 +223,7 @@ class NgoSenSettingsWindow(QMainWindow):
     def reveal(self, target, page):
         """Shows the page and tab holding a widget, scrolls to it and puts the focus on it."""
         self._select(page)
+        getattr(page, "open_group_of", lambda _widget: None)(target)
         parent = target.parentWidget()
         while parent and not isinstance(parent, QScrollArea):
             parent = parent.parentWidget()

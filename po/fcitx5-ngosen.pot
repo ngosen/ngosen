@@ -2844,3 +2844,11 @@ msgstr ""
 #: settings-gui/core/chat_shorthand.py
 msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields, but do in terminals, as you chose before."
 msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "1 setting"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "{} settings"
+msgstr ""

@@ -65,7 +65,7 @@ class Dictionary:
     def bundled_words(self):
         try:
             return read_words(self.bundled())
-        except OSError:
+        except (OSError, ValueError):
             return []
 
     def reset(self):

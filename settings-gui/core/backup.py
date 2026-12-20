@@ -87,6 +87,11 @@ def load(path):
         backup = windows_backup.translate(backup)
     if not isinstance(backup, dict) or not any(k in backup for k in COMPONENTS):
         raise ValueError("no settings found in the file")
+    try:
+        # JSON can hold half of a surrogate pair, which neither D-Bus nor a file can.
+        json.dumps(backup, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("the file holds text that is not valid Unicode") from None
     # Restoring it would replace all of the user's emoji words with the shared ones.
     if _kind(backup) == SHARE_KIND:
         raise ValueError(_("this file holds emoji words; import it on the Emoji page"))
@@ -177,7 +182,7 @@ def _add_words(dbus, words):
     """Adds the words the dictionary in use lacks; with none to add, no file of the user's own
     is made, as it would hide later updates to the packaged one."""
     mine = dictionary.Dictionary(dbus)
-    if mine.load() is not None or not mine.words:
+    if mine.load() is not None or not (mine.words or mine.path == local_dict_path()):
         # A file of only these words would stand in for the whole dictionary.
         return False
     known = set(mine.words)

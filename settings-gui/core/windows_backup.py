@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Backups made by Ngó Sen for Windows, turned into the shape of a Linux one."""
 
-import json
-
 from i18n import _
 
 from core import learned, macros, my_words
@@ -109,11 +107,6 @@ def translate(data):
         raise ValueError(
             _("a newer Ngó Sen for Windows made this file; update Ngó Sen, then restore it again")
         )
-    try:
-        # JSON can hold half of a surrogate pair, which no file can be written with.
-        json.dumps(part, ensure_ascii=False).encode("utf-8")
-    except UnicodeEncodeError:
-        raise _damaged() from None
     found, skipped = {}, 0
     if "settings" in part:
         found["config"], skipped = _settings(part["settings"])
@@ -128,7 +121,9 @@ def translate(data):
         found["dictionary_added"] = words
     # The words go to "Your words" too, or fixing typos would still change them here.
     phrases = part.get("learned", "")
-    if not isinstance(phrases, str):
+    if not isinstance(phrases, str) or _has_control(phrases, "\t\n"):
+        raise _damaged()
+    if phrases and not phrases.startswith(learned.DICTIONARY_HEADER + "\n"):
         raise _damaged()
     if words or learned.phrases(phrases):
         found["learned"] = {
@@ -139,6 +134,11 @@ def translate(data):
         raise ValueError(_("the file holds nothing to restore here"))
     found["meta"] = {"version": 1, "edition": EDITION, "skipped": skipped}
     return found
+
+
+def _has_control(text, allowed=""):
+    # D-Bus refuses a NUL, and by then other parts of the backup are in.
+    return any(ord(c) < 32 and c not in allowed for c in text)
 
 
 def _damaged():
@@ -188,11 +188,17 @@ def _parts(item, fields):
 
 def _macros(items):
     rows = [{"Key": item["key"], "Value": item["text"]} for item in items]
-    usable = [row for row in rows if row["Key"] and not macros.is_invalid_key(row["Key"])]
+    usable = [
+        row
+        for row in rows
+        if row["Key"]
+        and not macros.is_invalid_key(row["Key"])
+        and not _has_control(row["Value"], "\t\n")
+    ]
     return macros.merge_keys(usable), len(rows) - len(usable)
 
 
 def _words(items):
     words = [word.strip() for word in items]
-    usable = [word for word in words if word and len(word.split()) == 1]
+    usable = [word for word in words if len(word.split()) == 1 and not _has_control(word)]
     return list(dict.fromkeys(usable)), len(words) - len(usable)

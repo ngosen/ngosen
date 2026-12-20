@@ -157,6 +157,19 @@ class ListsTest(Case):
         self.assertTrue(backup.apply(target, self.load(windows(words=["ba"]))))
         self.assertIsNone(self.own_words())
 
+    def test_words_join_a_dictionary_the_user_emptied(self):
+        dictionary.write_words(local_dict_path(), [])
+        target = fake_fcitx.FakeDBusHandler()
+        self.assertTrue(backup.apply(target, self.load(windows(words=["tbong"]))))
+        self.assertEqual(self.own_words(), ["tbong"])
+
+    def test_text_with_control_characters_is_left_out(self):
+        data = windows(macros=[{"key": "kg", "text": "a\u0000"}], words=["b\u0000", "tbong"])
+        loaded = self.load(data)
+        self.assertNotIn("macros", loaded)
+        self.assertEqual(loaded["dictionary_added"], ["tbong"])
+        self.assertEqual(loaded["meta"]["skipped"], 2)
+
     def test_without_the_packaged_words_none_are_written(self):
         os.remove(self.bundled)
         target = fake_fcitx.FakeDBusHandler()
@@ -193,6 +206,10 @@ class RefusedTest(Case):
             windows(words=[5]),
             windows(words=["a\ud800"]),
             windows(learned={}),
+            windows(settings={"ModernStyle": "1"}, learned="other 1\nbroken"),
+            # D-Bus cannot carry it, so it would fail with the settings already changed.
+            windows(learned=LEARNED + "1\t1\ta\u0000\n"),
+            {"config": {}, "dictionary_added": ["\ud800"]},
             windows(learned="other 1\n1\t3\tgemini\n"),
             # Linux lists beside the Windows part are not read.
             {**windows(), "macros": [{"Key": "a", "Value": "b"}]},
@@ -225,6 +242,9 @@ class ExportTest(Case):
 
     def test_without_the_packaged_words_nothing_is_called_added(self):
         dictionary.write_words(local_dict_path(), ["an", "tbong"])
+        with open(self.bundled, "wb") as f:
+            f.write(b"\xff\n")
+        self.assertNotIn("dictionary_added", self.export()[0])
         os.remove(self.bundled)
         self.assertNotIn("dictionary_added", self.export()[0])
 

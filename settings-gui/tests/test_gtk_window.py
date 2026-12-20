@@ -12,7 +12,6 @@ from urllib.parse import unquote
 # isort: off
 import window_display
 from chat_sample import ChatEngine
-from core.catalog import MODE_KEY_TO_INTERNAL_NAME
 from core.key_savings import SHORT_TYPING_KEYS
 from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
@@ -887,176 +886,42 @@ class GtkShortcutsPageTest(unittest.TestCase):
         page.hotkeys["ModeMenuKey"].emit("recorded", "F12")
         self.assertEqual(dbus.values["ModeMenuKey"], {"0": "F12", "1": "Control+space"})
 
-    def test_a_shared_mode_key_is_held_back_until_it_is_resolved(self):
-        rows = self.modes.mode_rows
-        key_of = {
-            k: next(w for w in _children(r) if isinstance(w, HotkeyButton)) for k, r in rows.items()
-        }
-        key_of["ShortcutPreedit"].emit("recorded", "t")
-        self.assertEqual(self.dbus.values["ShortcutPreedit"], "q")
-        self.assertTrue(rows["ShortcutPreedit"].has_css_class("error"))
-        self.assertTrue(rows["ShortcutTeencode"].has_css_class("error"))
-        key_of["ShortcutTeencode"].emit("recorded", "q")
-        self.assertEqual(self.dbus.values["ShortcutPreedit"], "t")
-        self.assertEqual(self.dbus.values["ShortcutTeencode"], "q")
-        self.assertFalse(rows["ShortcutPreedit"].has_css_class("error"))
-
-    def test_hiding_a_mode_ends_its_conflict(self):
-        rows = self.modes.mode_rows
-        button = next(w for w in _children(rows["ShortcutPreedit"]) if isinstance(w, HotkeyButton))
-        button.emit("recorded", "t")
-        shown = next(
-            w for w in _children(rows["ShortcutTeencode"]) if isinstance(w, Gtk.CheckButton)
-        )
-        shown.set_active(False)
-        self.assertEqual(self.dbus.values["ShowModeTeencode"], "False")
-        self.assertEqual(self.dbus.values["ShortcutPreedit"], "t")
-
-    def test_other_settings_still_save_while_mode_keys_clash(self):
-        button = next(
-            w
-            for w in _children(self.modes.mode_rows["ShortcutPreedit"])
-            if isinstance(w, HotkeyButton)
-        )
-        button.emit("recorded", "t")
-        self.window.typing.rows["ModernStyle"].set_active(False)
-        self.assertEqual(self.dbus.values["ModernStyle"], "False")
-        self.assertEqual(self.dbus.values["ShortcutPreedit"], "q")
-
-    def test_dropping_a_mode_saves_the_order(self):
-        self.assertTrue(self.modes.move("Off", "Sen"))
-        self.assertEqual(self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Teencode,Vim,Latex")
-        self.assertTrue(self.modes.move("Teencode", "Vim"))
-        self.assertEqual(self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Vim,Teencode,Latex")
-
-    def test_a_mode_stays_in_its_group(self):
-        # The engine lists typing styles before the switches, whatever order is saved.
-        before = self.dbus.values.get("ModeOrder")
-        self.assertFalse(self.modes.move("Sen", "Teencode"))
-        self.assertFalse(self.modes.move("Vim", "Off"))
-        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
+    def test_a_mode_switch_saves(self):
+        self.modes.switches["ShowModeVim"].set_active(True)
+        self.assertEqual(self.dbus.values["ShowModeVim"], "True")
 
     def test_a_switch_row_says_which_apps_have_it(self):
         dbus = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        rows = window.Window(None, dbus).modes.mode_rows
-        self.assertEqual(rows["ShortcutTeencode"].get_subtitle(), "On in zalo")
-        self.assertEqual(rows["ShortcutLatex"].get_subtitle(), "Not on in any app.")
-        self.assertEqual(rows["ShortcutSen"].get_subtitle(), "")
+        rows = window.Window(None, dbus).modes.switches
+        self.assertTrue(rows["ShowModeTeencode"].get_subtitle().endswith("\nOn in zalo"))
+        self.assertTrue(rows["ShowModeLatex"].get_subtitle().endswith("\nNot on in any app."))
 
-    def test_a_switch_the_menu_leaves_out_says_why_and_opens_the_setting(self):
-        dbus = FakeDBusHandler({"AutoNonVnRestore": "False"})
-        w = window.Window(None, dbus)
-        notes = w.modes.mode_notes
-        self.assertTrue(notes["Teencode"].get_visible())
-        self.assertEqual(
-            notes["Teencode"].text.get_label(),
-            "Shortcut for teencode: Not in the mode menu while Auto Restore Invalid Words is off.",
-        )
-        button = next(b for b in _children(notes["Teencode"]) if isinstance(b, Gtk.Button))
-        button.emit("clicked")
-        self.assertIs(w.get_focus(), w.typing.control_for("AutoNonVnRestore"))
-        # Not saved yet: the engine still leaves Teencode out of the menu.
-        w.model.current["AutoNonVnRestore"] = "True"
-        w.modes.refresh_status()
-        self.assertTrue(notes["Teencode"].get_visible())
-        w.get_focus().set_active(True)
+    def test_a_switch_the_menu_leaves_out_says_why(self):
+        w = window.Window(None, FakeDBusHandler({"AutoNonVnRestore": "False"}))
+        why = "Not in the mode menu while Auto Restore Invalid Words is off."
+        row = w.modes.switches["ShowModeTeencode"]
+        self.assertTrue(row.get_subtitle().endswith(why))
+        w.typing.rows["AutoNonVnRestore"].set_active(True)
         w.show_page("modes")
-        self.assertFalse(notes["Teencode"].get_visible())
-
-    def press(self, name, keyval, state=None, wait=True):
-        row = self.modes.mode_rows[{v: k for k, v in MODE_KEY_TO_INTERNAL_NAME.items()}[name]]
-        alt = Gdk.ModifierType.ALT_MASK
-        handled = row.keys.emit("key-pressed", keyval, 0, alt if state is None else state)
-        while wait and GLib.MainContext.default().iteration(False):
-            pass
-        return handled
-
-    def test_two_quick_moves_keep_focus(self):
-        self.window.present()
-        self.modes.mode_checks["ShowModeTeencode"].grab_focus()
-        self.press("Teencode", Gdk.KEY_Down, wait=False)
-        self.press("Teencode", Gdk.KEY_Down)
-        self.assertEqual(self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Vim,Latex,Teencode")
-        self.assertIs(self.window.get_focus(), self.modes.mode_checks["ShowModeTeencode"])
+        self.assertNotIn(why, row.get_subtitle())
 
     def test_a_held_arrow_after_recording_is_swallowed(self):
-        button = self.modes.mode_keys["ShortcutTeencode"]
+        button = self.modes.hotkeys["ModeMenuKey"]
         button.set_active(True)
         alt = Gdk.ModifierType.ALT_MASK
         button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt)
-        self.assertEqual(button.key, "Down")
+        self.assertEqual(button.key, "Alt+Down")
         self.assertTrue(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
         button.keys.emit("key-released", Gdk.KEY_Down, 116, alt)
         self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
 
     def test_leaving_the_key_button_forgets_the_held_key(self):
-        button = self.modes.mode_keys["ShortcutTeencode"]
+        button = self.modes.hotkeys["ModeMenuKey"]
         button.set_active(True)
         alt = Gdk.ModifierType.ALT_MASK
         button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt)
         button.focus_watch.emit("leave")
         self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
-
-    def test_a_rebuild_drops_the_menu_opener(self):
-        self.window.present()
-        self.modes.mode_checks["ShowModeTeencode"].grab_focus()
-        self.press("Teencode", Gdk.KEY_Menu, 0)
-        menu = self.modes.row_menu("Teencode")
-        self.modes._fill_modes()
-        self.assertIsNone(menu.opener)
-        self.assertIsNone(menu.get_parent())
-
-    def test_ctrl_alt_down_moves_nothing(self):
-        before = self.dbus.values.get("ModeOrder")
-        both = Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.CONTROL_MASK
-        self.assertFalse(self.press("Teencode", Gdk.KEY_Down, both))
-        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
-
-    def test_closing_the_row_menu_gives_focus_back(self):
-        self.window.present()
-        check = self.modes.mode_checks["ShowModeTeencode"]
-        check.grab_focus()
-        self.press("Teencode", Gdk.KEY_Menu, 0)
-        self.modes.row_menu("Teencode").popdown()
-        settle(0.2)
-        self.assertIs(self.window.get_focus(), check)
-
-    def test_closing_the_row_menu_leaves_focus_moved_elsewhere(self):
-        self.window.present()
-        self.modes.mode_checks["ShowModeTeencode"].grab_focus()
-        self.press("Teencode", Gdk.KEY_Menu, 0)
-        self.modes.row_menu("Teencode").popdown()
-        other = self.modes.mode_checks["ShowModeVim"]
-        other.grab_focus()
-        settle(0.2)
-        self.assertIs(self.window.get_focus(), other)
-
-    def test_the_row_menu_only_counts_rows_on_screen(self):
-        del self.modes.mode_rows["ShortcutLatex"]
-        self.assertFalse(self.modes.row_menu("Vim").down.get_sensitive())
-
-    def test_alt_arrows_move_a_mode_and_keep_focus(self):
-        self.window.present()
-        self.modes.mode_checks["ShowModeTeencode"].grab_focus()
-        self.assertTrue(self.press("Teencode", Gdk.KEY_Down))
-        self.assertEqual(self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Vim,Teencode,Latex")
-        self.assertIs(self.window.get_focus(), self.modes.mode_checks["ShowModeTeencode"])
-        self.assertTrue(self.press("Teencode", Gdk.KEY_Up))
-        self.assertEqual(self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Teencode,Vim,Latex")
-
-    def test_alt_down_stops_at_the_end_of_its_group(self):
-        before = self.dbus.values.get("ModeOrder")
-        self.press("Off", Gdk.KEY_Down)
-        self.press("Teencode", Gdk.KEY_Up)
-        self.assertEqual(self.dbus.values.get("ModeOrder"), before)
-
-    def test_the_row_menu_moves_a_mode(self):
-        self.assertFalse(self.modes.row_menu("Latex").down.get_sensitive())
-        self.assertFalse(self.modes.row_menu("Teencode").up.get_sensitive())
-        self.modes.row_menu("Vim").down.emit("clicked")
-        while GLib.MainContext.default().iteration(False):
-            pass
-        self.assertEqual(self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Teencode,Latex,Vim")
 
     def test_show_page_opens_the_shortcuts_tab(self):
         self.window.show_page("keymap")
@@ -1329,9 +1194,7 @@ class GtkLocksTest(unittest.TestCase):
 
     @staticmethod
     def shown(w, page, key):
-        """A mode key stays in place, greyed; any other locked row is hidden."""
-        if page is w.modes:
-            return w.modes.mode_keys[key].get_sensitive()
+        """A locked row is hidden."""
         return page.control_for(key).get_visible()
 
     def test_every_locked_setting_is_out_of_the_way_and_opens_what_unlocks_it(self):
@@ -1375,19 +1238,6 @@ class GtkLocksTest(unittest.TestCase):
             self.assertFalse(locked.get_visible())
             controller.set_active(switch)
             self.assertTrue(locked.get_visible())
-
-    def test_a_locked_mode_keeps_its_checkbox_and_row(self):
-        w = self.window({"ShowModeTeencode": "True"})
-        page = w.modes
-        page.mode_checks["ShowModeTeencode"].set_active(False)
-        self.assertFalse(page.mode_keys["ShortcutTeencode"].get_sensitive())
-        self.assertTrue(page.mode_checks["ShowModeTeencode"].get_sensitive())
-        self.assertTrue(page.mode_rows["ShortcutTeencode"].get_sensitive())
-
-    def test_a_locked_mode_stays_locked_after_reordering(self):
-        w = self.window({"ShowModeTeencode": "False"})
-        self.assertTrue(w.modes.move("Teencode", "Vim"))
-        self.assertFalse(w.modes.mode_keys["ShortcutTeencode"].get_sensitive())
 
     def test_locks_follow_undo_and_the_defaults(self):
         w = self.window({"EnableMacro": "True"})
@@ -1518,7 +1368,7 @@ class GtkStatusLinesTest(unittest.TestCase):
     def test_the_convert_page_says_fcitx5_is_older(self):
         self.assertTrue(self.window(OlderFcitx()).convert.older_note.get_visible())
         self.assertFalse(self.window(FakeDBusHandler()).convert.older_note.get_visible())
-        w = self.window(OlderFcitx(missing=("CycleModeKey",)))
+        w = self.window(OlderFcitx(missing=("ModeMenuKey",)))
         self.assertTrue(w.modes.older_note.get_visible())
         self.assertFalse(w.convert.older_note.get_visible())
 
@@ -2277,8 +2127,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
         for key, control, tab in (
             ("EnableMacro", w.macros.switches["EnableMacro"], "macros"),
             ("TimeFormat", w.macros.formats["TimeFormat"], "macros"),
-            ("ShowModeSen", w.modes.mode_checks["ShowModeSen"], "modes"),
-            ("ShortcutSen", w.modes.mode_rows["ShortcutSen"], "modes"),
+            ("ShowModeVim", w.modes.switches["ShowModeVim"], "modes"),
         ):
             self.assertTrue(w.open_setting(key), key)
             self.assertEqual(w.tabs[tab].get_visible_child_name(), tab)
@@ -2329,11 +2178,6 @@ class HotkeyButtonTest(unittest.TestCase):
         self.press(Gdk.KEY_Shift_L)
         self.press(Gdk.KEY_ISO_Left_Tab, Gdk.ModifierType.SHIFT_MASK)
         self.assertEqual(self.recorded, ["Shift+Tab"])
-
-    def test_a_mode_key_shows_as_the_qt_window_shows_it(self):
-        button = HotkeyButton("plus", single=True)
-        labels = [w.get_label() for w in _children(button) if isinstance(w, Gtk.Label)]
-        self.assertEqual(labels, ["+"])
 
     def test_escape_cancels_and_keeps_the_key(self):
         self.press(Gdk.KEY_Escape)

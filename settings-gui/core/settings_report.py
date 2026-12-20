@@ -8,7 +8,7 @@ import os
 from i18n import _
 
 from core import dictionary, macros, per_app, sub_tables
-from core.catalog import MODE_SHORTCUT_TO_VISIBILITY, SETTINGS_MAP, mode_order, shown_mode
+from core.catalog import SETTINGS_MAP, shown_mode
 from core.settings_snapshot import local_dict_path
 
 # Settings that live on the editor pages rather than in the catalog.
@@ -22,7 +22,6 @@ EDITOR_KEYS = {
         "TimeFormat",
         "DateFormat",
     ],
-    "Mode menu": ["ModeOrder", *MODE_SHORTCUT_TO_VISIBILITY.values()],
     "Custom Dictionary": ["EnableDictionary"],
     "Keymap": ["EnableCustomKeymap"],
 }
@@ -64,8 +63,6 @@ def _groups():
 def _as_window_shows(key, value):
     if key == "Mode":
         return shown_mode(value)
-    if key == "ModeOrder":
-        return ",".join(mode_order(value))
     if key in macros.FORMATS and value not in macros.FORMATS[key]:
         return macros.DEFAULTS[key]
     return value

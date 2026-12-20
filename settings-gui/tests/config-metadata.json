@@ -116,18 +116,6 @@
     }
    ],
    [
-    "CycleModeKey",
-    "List|Key",
-    "Next Typing Style Hotkey",
-    "",
-    {
-     "ListConstrain": {
-      "AllowModifierLess": "True",
-      "AllowModifierOnly": "True"
-     }
-    }
-   ],
-   [
     "ConvertKey",
     "List|Key",
     "Convert Selected Text Hotkey",
@@ -483,87 +471,24 @@
     {}
    ],
    [
-    "ShowModeSen",
-    "Boolean",
-    "Show Sen",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutSen",
-    "String",
-    "Shortcut for Sen",
-    "1",
-    {}
-   ],
-   [
-    "ShowModePreedit",
-    "Boolean",
-    "Show Preedit",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutPreedit",
-    "String",
-    "Shortcut for Preedit",
-    "q",
-    {}
-   ],
-   [
     "ShowModeTeencode",
     "Boolean",
     "Show teencode",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutTeencode",
-    "String",
-    "Shortcut for teencode",
-    "t",
-    {}
-   ],
-   [
-    "ShowModeOff",
-    "Boolean",
-    "Show OFF",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutOff",
-    "String",
-    "Shortcut for OFF",
-    "e",
+    "False",
     {}
    ],
    [
     "ShowModeVim",
     "Boolean",
     "Show Vim mode",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutVim",
-    "String",
-    "Shortcut for Vim mode",
-    "v",
+    "False",
     {}
    ],
    [
     "ShowModeLatex",
     "Boolean",
     "Show LaTeX symbols",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutLatex",
-    "String",
-    "Shortcut for LaTeX symbols",
-    "l",
+    "False",
     {}
    ],
    [
@@ -578,13 +503,6 @@
     "Boolean",
     "Use Surrounding Text if possible",
     "False",
-    {}
-   ],
-   [
-    "ModeOrder",
-    "String",
-    "Mode Order",
-    "Sen,Preedit,Off,Teencode,Vim,Latex",
     {}
    ],
    [

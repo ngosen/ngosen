@@ -11,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from core.brand import APP_ID  # noqa: E402
-from core.catalog import MODE_SHORTCUT_TO_VISIBILITY, SettingsCategory, locked_by  # noqa: E402
+from core.catalog import SettingsCategory, locked_by  # noqa: E402
 from core.cli import parse_args  # noqa: E402
 from core.dbus_handler import NgoSenDBusHandler  # noqa: E402
 from core.dictionary import Dictionary  # noqa: E402
@@ -35,8 +35,6 @@ from ui_gtk.macros import MacroPage  # noqa: E402
 from ui_gtk.per_app import PerAppPage  # noqa: E402
 from ui_gtk.shortcuts import ShortcutsPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
-
-MODE_KEYS = [*MODE_SHORTCUT_TO_VISIBILITY, *MODE_SHORTCUT_TO_VISIBILITY.values()]
 
 try:
     from version import __version__
@@ -149,7 +147,6 @@ class Window(Adw.ApplicationWindow):
                 self.save,
                 category=SettingsCategory.MODES,
                 dbus=self.dbus,
-                open_setting=self.open_setting,
             )
             table = MacroTable(self.dbus)
             table.load()
@@ -601,22 +598,10 @@ class Window(Adw.ApplicationWindow):
 
     def save(self, key, value):
         self.model.set(key, value)
-        conflicts = self.model.shortcut_conflicts()
-        # Mode keys wait while two modes share one, so swapping two keys never saves the halfway
-        # state; every other change still saves.
-        held = {
-            k: self.model.modified.pop(k)
-            for k in MODE_KEYS
-            if conflicts and k in self.model.modified
-        }
         before = settings_snapshot.take(self.dbus)
         ok = self.model.save()
-        self.model.modified.update(held)
         self._refresh_statuses()
-        if key in held:
-            self._show(Adw.Toast(title=conflicts[0][0], timeout=0))
-        else:
-            self._report(ok, self.model.label(key) or key, before)
+        self._report(ok, self.model.label(key) or key, before)
 
     def save_with_undo(self, write, label):
         """Runs a page's write, with Undo back to what fcitx5 held just before it."""

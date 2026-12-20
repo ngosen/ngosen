@@ -277,7 +277,7 @@ class TypingPage(SettingsPage):
         self.teencode = AppsOnGroup(
             TeencodeApps(model.dbus).read,
             _("Teencode"),
-            lambda: toggle_hint(self.value_of("ModeMenuKey"), self.value_of("ShortcutTeencode")),
+            lambda: toggle_hint(self.value_of("ModeMenuKey"), self.value_of("ShowModeTeencode")),
         )
         self.page.add(self.teencode.group)
         self.page.add(_try_it_group())

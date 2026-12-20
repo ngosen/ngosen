@@ -114,10 +114,6 @@ msgstr ""
 msgid "Mode Menu Hotkey"
 msgstr ""
 
-#: src/ngosen-config.h:226
-msgid "Next Typing Style Hotkey"
-msgstr ""
-
 #: src/ngosen-config.h:227
 msgid "App Rules"
 msgstr ""
@@ -250,36 +246,9 @@ msgstr ""
 msgid "Custom Dictionary"
 msgstr ""
 
-#: src/ngosen-config.h:249
-msgid "Show Sen"
-msgstr ""
-
-#: src/ngosen-config.h:250
-msgid "Shortcut for Sen"
-msgstr ""
-
-#: src/ngosen-config.h:259
-msgid "Show Preedit"
-msgstr ""
-
-#: src/ngosen-config.h:260
-msgid "Shortcut for Preedit"
-msgstr ""
-
-#: src/ngosen-config.h:262
-msgid "Show OFF"
-msgstr ""
-
-#: src/ngosen-config.h:263
-msgid "Shortcut for OFF"
-msgstr ""
-
 
 
 msgid "Show Vim mode"
-msgstr ""
-
-msgid "Shortcut for Vim mode"
 msgstr ""
 
 msgid "Vim mode"
@@ -294,9 +263,6 @@ msgstr ""
 msgid "Show LaTeX symbols"
 msgstr ""
 
-msgid "Shortcut for LaTeX symbols"
-msgstr ""
-
 msgid "LaTeX symbols"
 msgstr ""
 
@@ -308,10 +274,6 @@ msgstr ""
 
 #: src/ngosen-config.h:265
 msgid "Allow Macro in Off Mode"
-msgstr ""
-
-#: src/ngosen-config.h:269
-msgid "Mode Order"
 msgstr ""
 
 #: src/ngosen-config.h:271
@@ -685,17 +647,8 @@ msgstr ""
 msgid "Failed to load configuration."
 msgstr ""
 
-#: settings-gui/ui/pages/dynamic_settings.py:255
-msgid "Drag the handle on the left, or press Alt+Up or Alt+Down, to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
-msgstr ""
-
 #: settings-gui/ui/pages/dynamic_settings.py:287
 msgid "No interface settings available yet."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py:574
-#, python-brace-format
-msgid "Duplicate shortcut '{}' used for multiple enabled modes."
 msgstr ""
 
 #: settings-gui/ui/pages/keymap_editor.py:217
@@ -888,10 +841,6 @@ msgstr ""
 
 #: settings-gui/ui/components.py:322
 msgid "[ Recording... ]"
-msgstr ""
-
-#: settings-gui/ui/components.py:450
-msgid "[ Press Key... ]"
 msgstr ""
 
 #: settings-gui/ui/main_window.py:33
@@ -1450,11 +1399,7 @@ msgid "/cost and /usr/share stay as typed, at the start of a line or after a spa
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual."
-msgstr ""
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Moves the app in use to the next of the typing styles below, and remembers it for that app. With All apps, choosing Sen or Preedit while in English turns Vietnamese on for all apps."
+msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. OFF keeps the app in English even when other apps type Vietnamese."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1480,10 +1425,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/whats_new.py
 msgid "Tips"
-msgstr ""
-
-#: settings-gui/ui/pages/whats_new.py
-msgid "Open setting"
 msgstr ""
 
 #: settings-gui/ui/pages/whats_new.py
@@ -1683,11 +1624,11 @@ msgid "The Modes page"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Open Modes in Settings to find shortcuts, typing modes, and extras you can turn on per app. Typing modes come first in the ` menu. Focus a mode or extra’s switch or key button and press Alt+↑ or Alt+↓ to move it within its list."
+msgid "Open Modes in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
+msgid "Tick “Show LaTeX symbols” on the Modes page, then turn it on for an app with l in the ` menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1767,7 +1708,7 @@ msgid "Teencode for chosen apps"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn teencode on for one app with the teencode key in the ` menu. Words like zậy, đag and nhưg then keep their marks. It is off by default."
+msgid "Tick “Show teencode” on the Modes page, then turn it on for one app with t in the ` menu. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1843,7 +1784,7 @@ msgid "Names such as plông, Mnông and Đakrông now type instead of turning ba
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn on Vim mode for an app from the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
+msgid "Tick “Show Vim mode” on the Modes page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2045,10 +1986,6 @@ msgstr ""
 msgid "Show teencode"
 msgstr ""
 
-#: src/ngosen-config.h
-msgid "Shortcut for teencode"
-msgstr ""
-
 #: src/ngosen-engine.cpp
 msgid "Teencode: on"
 msgstr ""
@@ -2058,7 +1995,7 @@ msgid "Teencode: off"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn Vim keys on or off for it."
+msgid "Press ` to pick Sen, Preedit or OFF for the app in use."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
@@ -2070,11 +2007,11 @@ msgid "2. Press 2"
 msgstr ""
 
 #: settings-gui/core/teencode_apps.py
-msgid "Set a mode menu key and a teencode key on the Modes page to turn teencode on."
+msgid "To use teencode, set a mode menu key and turn on “Show teencode” on the Modes page."
 msgstr ""
 
 #: settings-gui/core/teencode_apps.py
-msgid "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
+msgid "Teencode keeps words like zậy, đag and nhữg instead of restoring the keys typed. In the app you are typing in, press {menu} then t to turn it on or off for that app."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
@@ -2823,27 +2760,11 @@ msgid "Mode menu"
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Typing styles"
-msgstr ""
-
-#: settings-gui/core/catalog.py
 msgid "Per-app switches"
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Each one is turned on for an app on its own; an app can have several."
-msgstr ""
-
-#: settings-gui/core/catalog.py
 msgid "Not in the mode menu while Auto Restore Invalid Words is off."
-msgstr ""
-
-#: settings-gui/ui_gtk/shortcuts.py
-msgid "Move up"
-msgstr ""
-
-#: settings-gui/ui_gtk/shortcuts.py
-msgid "Move down"
 msgstr ""
 
 #: settings-gui/core/windows_backup.py
@@ -2876,4 +2797,24 @@ msgstr ""
 
 #: settings-gui/core/backup.py
 msgid "the chat abbreviations in the file are damaged"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Key t in the mode menu. Words like zậy, đag and nhữg keep their marks in the apps where it is on."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Key v in the mode menu. For Vim and Vim plugins: commands after Esc go through as typed."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Key l in the mode menu. A LaTeX command and Space give its symbol: \\alpha gives α."
+msgstr ""
+
+#: settings-gui/core/page_status.py
+msgid "The running Ngó Sen is older than this window and still uses its own mode menu keys. Restart fcitx5 to use the ones shown here."
+msgstr ""
+
+#: settings-gui/ui/pages/whats_new.py
+msgid "Open setting"
 msgstr ""

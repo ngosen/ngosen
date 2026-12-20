@@ -8,25 +8,18 @@ import unittest
 from unittest import mock
 
 from core.catalog import MODE_BUTTON_ORDER, MODE_HINTS
-from qtpy.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt
-from qtpy.QtGui import QKeyEvent
-from qtpy.QtTest import QTest
+from qtpy.QtCore import QEvent, Qt
 from qtpy.QtWidgets import (
-    QApplication,
     QCheckBox,
     QComboBox,
     QFormLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
     QMessageBox,
-    QPushButton,
     QStyle,
-    QWidget,
 )
 from support import FakeDBusHandler, app
 from ui import toolkit_switch
-from ui.components import SingleKeyCaptureWidget
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import (
     HINTS,
@@ -197,18 +190,6 @@ class TypingPageTest(unittest.TestCase):
 
 
 class ModesPageTest(unittest.TestCase):
-    def test_mode_keys_fit_in_the_list(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
-        page.resize(800, 600)
-        page.show()
-        for _ in range(3):
-            app.processEvents()
-        for modes in page.findChildren(QListWidget, "ModeList"):
-            view = modes.viewport()
-            for button in modes.findChildren(SingleKeyCaptureWidget):
-                corner = button.mapTo(view, button.rect().bottomRight())
-                self.assertLessEqual(corner.x(), view.width())
-
     def modes_page(self, values=None, sub_configs=None):
         with tempfile.TemporaryDirectory() as config:
             os.makedirs(os.path.join(config, "fcitx5", "conf"))
@@ -220,11 +201,15 @@ class ModesPageTest(unittest.TestCase):
 
     def test_each_switch_says_which_apps_have_it(self):
         _fake, page = self.modes_page(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        status = {mode: label.text() for mode, label in page._mode_status.items()}
-        self.assertEqual(status["Teencode"], "On in zalo")
-        self.assertEqual(status["Vim"], "On in code")
-        self.assertEqual(status["Latex"], "Not on in any app.")
-        self.assertNotIn("Sen", status)
+        last = {key: hint.text().split("\n")[-1] for key, hint in page._switch_hints.items()}
+        self.assertEqual(
+            last,
+            {
+                "ShowModeTeencode": "On in zalo",
+                "ShowModeVim": "On in code",
+                "ShowModeLatex": "Not on in any app.",
+            },
+        )
 
     def test_long_app_names_fit_a_narrow_window(self):
         apps = [{"App": f"org.example.LongApplicationName{n}"} for n in range(3)]
@@ -233,138 +218,27 @@ class ModesPageTest(unittest.TestCase):
         page.show()
         for _ in range(5):
             app.processEvents()
-        status = page._mode_status["Teencode"]
+        status = page._switch_hints["ShowModeTeencode"]
         self.assertIn("LongApplicationName2", status.text())
         needed = status.fontMetrics().boundingRect(
             0, 0, status.width(), 10000, Qt.TextWordWrap, status.text()
         )
         self.assertLessEqual(needed.height(), status.height())
 
-    def test_a_switch_the_menu_leaves_out_says_why_and_opens_the_setting(self):
+    def test_a_switch_the_menu_leaves_out_says_why(self):
         fake, page = self.modes_page(values={"AutoNonVnRestore": "False"})
-        page.show()
-        shown = {m: (n.isVisibleTo(page), t.text()) for m, (n, t) in page._mode_notes.items()}
-        self.assertEqual(
-            shown["Teencode"],
-            (True, "Not in the mode menu while Auto Restore Invalid Words is off."),
-        )
-        window = mock.Mock()
-        with mock.patch.object(page, "window", return_value=window):
-            page._open_hidden_setting("Teencode")
-        window.open_setting.assert_called_once_with("AutoNonVnRestore")
+        hint = page._switch_hints["ShowModeTeencode"]
+        why = "Not in the mode menu while Auto Restore Invalid Words is off."
+        self.assertTrue(hint.text().endswith(why))
         fake.values["AutoNonVnRestore"] = "True"
         page.refresh_status()
-        self.assertFalse(page._mode_notes["Teencode"][0].isVisibleTo(page))
+        self.assertNotIn(why, hint.text())
 
-    default_order = ["Sen", "Preedit", "Off", "Teencode", "Vim", "Latex"]
-
-    @staticmethod
-    def shown_order(page):
-        return [lw.item(i).data(Qt.UserRole) for lw in page.list_widgets for i in range(lw.count())]
-
-    def keyboard_page(self):
-        fake = FakeDBusHandler()
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
-        page.show()
-        page.activateWindow()
-        QApplication.setActiveWindow(page)
-        app.processEvents()
-        self.addCleanup(page.close)
-        return fake, page
-
-    def test_alt_arrows_move_a_mode_and_keep_focus(self):
-        fake, page = self.keyboard_page()
-        shown = page._controls["ShowModeTeencode"]
-        shown.setFocus()
-        QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
+    def test_a_switch_saves(self):
+        fake, page = self.modes_page()
+        page.control_for("ShowModeVim").setChecked(True)
         self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["ModeOrder"], "Sen,Preedit,Off,Vim,Teencode,Latex")
-        self.assertIs(QApplication.focusWidget(), shown)
-        key = page._controls["ShortcutTeencode"]
-        key.setFocus()
-        QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
-        QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
-        self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["ModeOrder"], "Sen,Preedit,Off,Teencode,Vim,Latex")
-        self.assertIs(QApplication.focusWidget(), key)
-
-    def test_alt_down_stops_at_the_end_of_its_group(self):
-        _fake, page = self.keyboard_page()
-        QTest.keyClick(page._controls["ShowModeOff"], Qt.Key_Down, Qt.AltModifier)
-        self.assertEqual(self.shown_order(page), self.default_order)
-
-    def test_alt_down_while_recording_a_key_moves_nothing(self):
-        _fake, page = self.keyboard_page()
-        key = page._controls["ShortcutTeencode"]
-        key.setChecked(True)
-        QTest.keyClick(key, Qt.Key_Down, Qt.AltModifier)
-        self.assertEqual(self.shown_order(page), self.default_order)
-
-    def test_a_held_arrow_after_recording_moves_nothing(self):
-        _fake, page = self.keyboard_page()
-        key = page._controls["ShortcutTeencode"]
-        key.setChecked(True)
-        QTest.keyPress(key, Qt.Key_Down, Qt.AltModifier)
-        self.assertEqual(key.current_key, "Down")
-        repeat = QKeyEvent(QEvent.KeyPress, Qt.Key_Down, Qt.AltModifier, "", True)
-        QApplication.sendEvent(key, repeat)
-        self.assertEqual(self.shown_order(page), self.default_order)
-
-    def test_a_moved_mode_is_scrolled_into_view(self):
-        _fake, page = self.keyboard_page()
-        page.resize(600, 395)
-        app.processEvents()
-        shown = page._controls["ShowModeTeencode"]
-        viewport = page.scroll.viewport()
-        # Teencode's checkbox sits on the bottom edge, so a step down leaves the view.
-        top = shown.mapTo(page.scroll.widget(), QPoint(0, 0)).y()
-        page.scroll.verticalScrollBar().setValue(top + shown.height() - viewport.height())
-        app.processEvents()
-        shown.setFocus()
-        QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
-        app.processEvents()
-        where = QRect(shown.mapTo(viewport, QPoint(0, 0)), shown.size())
-        self.assertTrue(viewport.rect().contains(where), where)
-
-    def test_tab_follows_the_new_order(self):
-        fake = FakeDBusHandler(values={"AutoNonVnRestore": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
-        page.show()
-        page.activateWindow()
-        QApplication.setActiveWindow(page)
-        app.processEvents()
-        self.addCleanup(page.close)
-        QTest.keyClick(page._controls["ShowModeTeencode"], Qt.Key_Down, Qt.AltModifier)
-        app.processEvents()
-        stops = [
-            control
-            for list_widget in page.list_widgets
-            for i in range(list_widget.count())
-            for control in list_widget.itemWidget(list_widget.item(i)).findChildren(QWidget)
-            if control.isVisibleTo(page) and control.focusPolicy() & Qt.TabFocus
-        ]
-        self.assertIn("Open setting", [c.text() for c in stops if isinstance(c, QPushButton)])
-        for key, step in ((Qt.Key_Tab, 1), (Qt.Key_Backtab, -1)):
-            walk = stops if step == 1 else stops[::-1]
-            walk[0].setFocus()
-            for expected in walk[1:]:
-                QTest.keyClick(QApplication.focusWidget(), key)
-                self.assertIs(QApplication.focusWidget(), expected)
-
-    def test_a_tall_window_keeps_the_hints_at_their_height(self):
-        # A maximized window has room to spare, which went into the hints under the mode list.
-        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
-        window.resize(1000, 1700)
-        window.show()
-        window.show_page("modes")
-        for _ in range(30):
-            app.processEvents()
-        lists = [w for w in window.findChildren(QListWidget, "ModeList") if w.isVisible()]
-        self.assertEqual(len(lists), 2)
-        for modes in lists:
-            card = modes.parentWidget()
-            for label in [x for x in card.findChildren(QLabel) if x.parentWidget() is card]:
-                self.assertLessEqual(label.height(), label.heightForWidth(label.width()) + 4)
+        self.assertEqual(fake.values["ShowModeVim"], "True")
 
 
 def wait_until(condition, seconds=5):
@@ -514,7 +388,7 @@ def vietnamese_catalog():
                 msgstr += line[1:-1]
     if msgid:
         entries[msgid] = msgstr
-    return {k.replace('\\"', '"'): v for k, v in entries.items()}
+    return {k.replace('\\"', '"').replace("\\\\", "\\"): v for k, v in entries.items()}
 
 
 class ModeHintTest(unittest.TestCase):
@@ -591,8 +465,7 @@ class ModeHintTest(unittest.TestCase):
 
 
 class HintTest(unittest.TestCase):
-    # The input method shows a typing example, the mode line follows the picked mode, the mode keys
-    # share one line under their list.
+    # The input method shows a typing example, the mode line follows the picked mode.
     # The Vietnamese image's hint covers the English one below it.
     NO_HINT = {"InputMethod", "Mode", "TrayImageEnglish"}
 
@@ -605,10 +478,11 @@ class HintTest(unittest.TestCase):
             SettingsCategory.APPEARANCE,
         ):
             page = DynamicSettingsPage(FakeDBusHandler(), category=category)
-            shown = {label.text() for label in page.findChildren(QLabel)}
+            # A per-app switch also names the apps it is on in, on a line of its own.
+            shown = {label.text().split("\n")[0] for label in page.findChildren(QLabel)}
             for keys in SETTINGS_MAP[category].values():
                 for key in keys:
-                    if key in self.NO_HINT or key.startswith("Shortcut"):
+                    if key in self.NO_HINT:
                         continue
                     with self.subTest(key=key):
                         self.assertIn(HINTS.get(key), shown)
@@ -619,56 +493,6 @@ class HintTest(unittest.TestCase):
         for mode, text in MODE_HINTS.items():
             with self.subTest(mode=mode):
                 self.assertTrue(catalog.get(text), text)
-
-    def test_mode_keys_say_when_they_work(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
-        shown = {label.text() for label in page.findChildren(QLabel)}
-        self.assertIn(HINTS["ModeOrder"], shown)
-
-    def mode_lists(self, values=None):
-        handler = FakeDBusHandler(values=values)
-        page = DynamicSettingsPage(handler, category=SettingsCategory.MODES)
-        return handler, page, page.findChildren(QListWidget, "ModeList")
-
-    def test_each_mode_group_has_its_own_list(self):
-        _handler, _page, lists = self.mode_lists({"ModeOrder": "Vim,Sen,Off,Preedit"})
-        shown = [[lw.item(i).data(Qt.UserRole) for i in range(lw.count())] for lw in lists]
-        self.assertEqual(shown, [["Sen", "Off", "Preedit"], ["Vim", "Teencode", "Latex"]])
-
-    def test_moving_a_switch_saves_both_lists(self):
-        handler, page, (styles, switches) = self.mode_lists()
-        self.assertTrue(switches.model().moveRow(QModelIndex(), 2, QModelIndex(), 0))
-        self.assertTrue(page.save_data())
-        self.assertEqual(handler.values["ModeOrder"], "Sen,Preedit,Off,Latex,Teencode,Vim")
-
-    def test_a_move_right_after_a_reload_saves_the_new_lists(self):
-        handler, page, _lists = self.mode_lists()
-        handler.values["ModeOrder"] = "Preedit,Sen,Off,Vim,Teencode,Latex"
-        page.load_config()
-        # The old lists are only deleted once the event loop runs.
-        _styles, switches = page.list_widgets
-        self.assertTrue(switches.model().moveRow(QModelIndex(), 0, QModelIndex(), 3))
-        self.assertTrue(page.save_data())
-        self.assertEqual(handler.values["ModeOrder"], "Preedit,Sen,Off,Teencode,Latex,Vim")
-
-    def test_the_key_button_fits_its_recording_label(self):
-        catalog = vietnamese_catalog()
-        with mock.patch("ui.components._", lambda text: catalog.get(text) or text):
-            page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.MODES)
-            page.show()
-            self.addCleanup(page.close)
-            # A larger font chosen after the page is built must still fit.
-            font = page.font()
-            font.setPointSize(16)
-            page.setFont(font)
-            key = page._controls["ShortcutTeencode"]
-            key.setChecked(True)
-            app.processEvents()
-        label = next(label for label in key.findChildren(QLabel) if label.text().startswith("["))
-        self.assertEqual(label.text(), "[ Nhấn phím... ]")
-        self.assertGreaterEqual(label.width(), label.sizeHint().width())
-        key.setChecked(False)
-        self.assertEqual(key.width(), 100)
 
     def test_every_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

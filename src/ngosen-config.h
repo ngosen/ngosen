@@ -308,8 +308,6 @@ namespace fcitx {
         // The last feature release (X.Y) whose "What's new" notification was shown.
         HiddenOption<std::string> announcedVersion{this, "AnnouncedVersion", _("Announced Version"), ""}; KeyListOption modeMenuKey{
             this, "ModeMenuKey", _("Mode Menu Hotkey"), {Key("grave")}, KeyListConstrain({KeyConstrainFlag::AllowModifierLess, KeyConstrainFlag::AllowModifierOnly})};
-        KeyListOption cycleModeKey{
-            this, "CycleModeKey", _("Next Typing Style Hotkey"), {}, KeyListConstrain({KeyConstrainFlag::AllowModifierLess, KeyConstrainFlag::AllowModifierOnly})};
         // No default: every key worth taking is already used by some app.
         KeyListOption                                           convertKey{this, "ConvertKey", _("Convert Selected Text Hotkey"), {}, KeyListConstrain()};
         OptionWithAnnotation<std::string, StringListAnnotation> convertFrom{
@@ -358,17 +356,9 @@ namespace fcitx {
         Option<bool> enableDictionary{this, "EnableDictionary", _("Custom Dictionary"), false};
         Option<bool> enableCustomKeymap{this, "EnableCustomKeymap", _("Custom Keymap"), false};
 
-        Option<bool> showModeSen{this, "ShowModeSen", _("Show Sen"), true}; Option<std::string> shortcutSen{this, "ShortcutSen", _("Shortcut for Sen"), "1"};
-        Option<bool>                                                                            showModePreedit{this, "ShowModePreedit", _("Show Preedit"), true};
-        Option<std::string>                                                                     shortcutPreedit{this, "ShortcutPreedit", _("Shortcut for Preedit"), "q"};
-        Option<bool>                                                                            showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), true};
-        Option<std::string> shortcutTeencode{this, "ShortcutTeencode", _("Shortcut for teencode"), "t"}; Option<bool> showModeOff{this, "ShowModeOff", _("Show OFF"), true};
-        Option<std::string> shortcutOff{this, "ShortcutOff", _("Shortcut for OFF"), "e"}; Option<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), true};
-        Option<std::string> shortcutVim{this, "ShortcutVim", _("Shortcut for Vim mode"), "v"}; Option<bool> showModeLatex{this, "ShowModeLatex", _("Show LaTeX symbols"), true};
-        Option<std::string> shortcutLatex{this, "ShortcutLatex", _("Shortcut for LaTeX symbols"), "l"};
-        Option<bool>        enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
-
-        Option<std::string> modeOrder{this, "ModeOrder", _("Mode Order"), "Sen,Preedit,Off,Teencode,Vim,Latex"};
+        Option<bool> showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), false}; Option<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), false};
+        Option<bool>                                                                                     showModeLatex{this, "ShowModeLatex", _("Show LaTeX symbols"), false};
+        Option<bool> enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
 
         OptionWithAnnotation<std::string, TimeFormatAnnotation> timeFormat{
             this, "TimeFormat", _("Time Format ($TIME in macro)"), ngosen::defaultOptions.timeFormat, {}, {}, TimeFormatAnnotation()};

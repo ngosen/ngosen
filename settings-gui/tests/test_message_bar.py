@@ -381,42 +381,6 @@ class LifeTest(WindowCase):
         self.assertEqual(self.window.message_label.text(), "Defaults restored.")
         self.assertFalse(self.window.message_bar.timer.isActive())
 
-    def test_a_conflict_message_goes_once_the_conflict_is_gone(self):
-        window = self.window
-        with (
-            mock.patch.object(window, "has_validation_errors", return_value=True),
-            mock.patch.object(window, "validation_message", return_value="Same key twice."),
-        ):
-            window.on_changed()
-        self.assertFalse(window.message_bar.isHidden())
-        self.assertFalse(window.message_bar.timer.isActive())
-        window.on_changed()
-        self.assertTrue(window.message_bar.isHidden())
-
-    def conflict(self):
-        window = self.window
-        return (
-            mock.patch.object(window, "has_validation_errors", return_value=True),
-            mock.patch.object(window, "validation_message", return_value="Same key twice."),
-        )
-
-    def test_a_conflict_cannot_be_closed(self):
-        errors, message = self.conflict()
-        with errors, message:
-            self.window.on_changed()
-        self.assertTrue(self.window.message_bar.close_button.isHidden())
-        self.window._show_message("Saved.")
-        self.assertFalse(self.window.message_bar.close_button.isHidden())
-
-    def test_a_conflict_comes_back_after_another_message(self):
-        errors, message = self.conflict()
-        with errors, message:
-            self.window.on_changed()
-            self.window._show_message("Backed up.")
-            self.expire()
-        self.assertEqual(self.window.message_label.text(), "Same key twice.")
-        self.assertFalse(self.window.message_bar.isHidden())
-
     def test_a_huge_error_stays_inside_the_pages(self):
         self.window._show_message("\n".join(["A line"] * 60), error=True)
         app.processEvents()

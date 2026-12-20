@@ -159,26 +159,25 @@ int main() {
     check(realMode.load() == ngosen::Mode::Preedit, "kate comes back in Preedit", modeName(realMode.load()));
 
     // A Vietnamese mode picked while all apps are in English turns Vietnamese on; OFF only stops that app.
-    fcitx::RawConfig cycle;
-    cycle.setValueByPath("CycleModeKey/0", "F12");
-    engine.setConfig(cycle);
     auto notes = std::make_unique<TestInputContext>(&testInstance.instance, "notes");
     auto mail  = std::make_unique<TestInputContext>(&testInstance.instance, "mail");
     keys.focus(*notes);
-    keys.ctrlShift(*notes);
+    keys.tap(*notes, "grave");
+    keys.tap(*notes, "e");
+    check(realMode.load() == ngosen::Mode::Off, "the menu sets OFF for notes", modeName(realMode.load()));
+    check(vietnameseOn(engine), "OFF from the menu leaves the other apps in Vietnamese", "switched off");
+    keys.focus(*mail);
+    check(realMode.load() != ngosen::Mode::Off, "mail stays in Vietnamese", modeName(realMode.load()));
+    keys.ctrlShift(*mail);
     check(!vietnameseOn(engine), "Ctrl+Shift switched all apps to English", "still on");
-    keys.tap(*notes, "F12");
-    check(realMode.load() != ngosen::Mode::Off, "the cycle key picks a Vietnamese mode", modeName(realMode.load()));
+    keys.focus(*notes);
+    keys.ctrlShift(*notes);
+    check(menuOpen(*notes), "Ctrl+Shift opens the menu in an app kept in English", "no menu");
+    keys.tap(*notes, "1");
+    check(realMode.load() == ngosen::Mode::Sen, "Sen from the menu types Vietnamese in notes", modeName(realMode.load()));
     check(vietnameseOn(engine), "a Vietnamese mode picked turns Vietnamese on", "still off");
     keys.focus(*mail);
     check(realMode.load() != ngosen::Mode::Off, "another app follows the mode picked", modeName(realMode.load()));
-    keys.focus(*notes);
-    for (int i = 0; i < 3 && realMode.load() != ngosen::Mode::Off; ++i)
-        keys.tap(*notes, "F12");
-    check(realMode.load() == ngosen::Mode::Off, "the cycle key reaches OFF", modeName(realMode.load()));
-    check(vietnameseOn(engine), "OFF from the cycle key leaves the other apps in Vietnamese", "switched off");
-    keys.focus(*mail);
-    check(realMode.load() != ngosen::Mode::Off, "mail stays in Vietnamese", modeName(realMode.load()));
 
     if (failures > 0) {
         std::cerr << failures << " check(s) failed\n";

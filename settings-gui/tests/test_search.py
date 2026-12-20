@@ -7,7 +7,6 @@ import unittest
 from support import FakeDBusHandler, app
 from core.text import fold
 from qtpy.QtWidgets import QCheckBox, QComboBox, QPushButton, QTabWidget
-from ui.components import SingleKeyCaptureWidget
 from ui.main_window import NgoSenSettingsWindow
 
 # isort: on
@@ -62,8 +61,7 @@ class SearchTest(unittest.TestCase):
         for key, widget_type in (
             ("EnableMacro", QCheckBox),
             ("TimeFormat", QComboBox),
-            ("ShowModeSen", QCheckBox),
-            ("ShortcutSen", SingleKeyCaptureWidget),
+            ("ShowModeVim", QCheckBox),
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertIsInstance(self.window.focusWidget(), widget_type, key)
@@ -100,10 +98,10 @@ class SearchTest(unittest.TestCase):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), "Word guessing", key)
 
-    def test_a_mode_key_found_by_name_gets_the_focus(self):
-        self.window.search_field.setText("shortcut for sen")
-        self.open_result("Shortcut for Sen")
-        self.assertIsInstance(self.window.focusWidget(), SingleKeyCaptureWidget)
+    def test_a_mode_switch_found_by_name_gets_the_focus(self):
+        self.window.search_field.setText("show vim")
+        self.open_result("Show Vim mode")
+        self.assertIsInstance(self.window.focusWidget(), QCheckBox)
 
     def test_no_match_says_so(self):
         self.window.search_field.setText("zzzz")

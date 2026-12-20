@@ -168,29 +168,10 @@ namespace ngosen {
         return changed;
     }
 
-    // Version 9 had capitals on by default and fcitx5 leaves a default out of the file, so a missing
-    // key there means on. Those people keep them.
-    static void keepCapitalsOn(fcitx::RawConfig& settings) {
-        if (settings.valueByPath("AutoCapitalizeAfterPunctuation") == nullptr)
-            settings.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
-    }
-
-    // They were on by default and fcitx5 leaves a default out of the file, so a missing key means on.
-    static void keepChatShorthandOn(fcitx::RawConfig& settings) {
-        if (settings.valueByPath("ChatShorthand") == nullptr)
-            settings.setValueByPath("ChatShorthand", "True");
-    }
-
-    // The LaTeX item came with l as its key; a menu item the user already gave l keeps it.
-    static void keepMenuKeyL(fcitx::RawConfig& settings) {
-        if (settings.valueByPath("ShortcutLatex") != nullptr)
-            return;
-        for (const char* key : {"ShortcutSen", "ShortcutPreedit", "ShortcutTeencode", "ShortcutOff", "ShortcutVim"}) {
-            if (const auto* value = settings.valueByPath(key); value != nullptr && *value == "l") {
-                settings.setValueByPath("ShortcutLatex", "");
-                return;
-            }
-        }
+    // For an option that was on by default: fcitx5 leaves a default out of the file, so a missing key means on.
+    static void keepOn(fcitx::RawConfig& settings, const char* key) {
+        if (settings.valueByPath(key) == nullptr)
+            settings.setValueByPath(key, "True");
     }
 
     // Đoán dấu changed words people meant as typed too often to stay on by default. Fixing, which
@@ -210,7 +191,7 @@ namespace ngosen {
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 11;
+        constexpr int Version = 12;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -229,12 +210,14 @@ namespace ngosen {
             turnGuessingOff(settings);
         if (from < 6)
             mergeCapitalizeStart(settings);
-        if (saved && from < 8)
-            keepMenuKeyL(settings);
         if (saved && from == 9)
-            keepCapitalsOn(settings);
-        if (saved && from >= 2)
-            keepChatShorthandOn(settings);
+            keepOn(settings, "AutoCapitalizeAfterPunctuation");
+        if (saved && from >= 2 && from < 11)
+            keepOn(settings, "ChatShorthand");
+        if (saved) {
+            for (const char* key : {"ShowModeTeencode", "ShowModeVim", "ShowModeLatex"})
+                keepOn(settings, key);
+        }
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

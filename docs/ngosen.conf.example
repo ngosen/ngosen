@@ -23,7 +23,7 @@ ToggleScope="All apps"
 
 VietnameseOn=True
 
-SettingsVersion=11
+SettingsVersion=12
 
 LearningAnnounced=False
 
@@ -135,47 +135,17 @@ EnableDictionary=False
 # Custom Keymap
 EnableCustomKeymap=False
 
-# Show Sen
-ShowModeSen=True
-
-# Shortcut for Sen
-ShortcutSen=1
-
-# Show Preedit
-ShowModePreedit=True
-
-# Shortcut for Preedit
-ShortcutPreedit=q
-
 # Show teencode
-ShowModeTeencode=True
-
-# Shortcut for teencode
-ShortcutTeencode=t
-
-# Show OFF
-ShowModeOff=True
-
-# Shortcut for OFF
-ShortcutOff=e
+ShowModeTeencode=False
 
 # Show Vim mode
-ShowModeVim=True
-
-# Shortcut for Vim mode
-ShortcutVim=v
+ShowModeVim=False
 
 # Show LaTeX symbols
-ShowModeLatex=True
-
-# Shortcut for LaTeX symbols
-ShortcutLatex=l
+ShowModeLatex=False
 
 # Allow Macro in Off Mode
 EnableMacroInOffMode=False
-
-# Mode Order
-ModeOrder=Sen,Preedit,Off,Teencode,Vim,Latex
 
 # Time Format ($TIME in macro)
 # Values: %H:%M | %H:%M:%S | %I:%M:%S %p | %I:%M %p | (empty)
@@ -207,10 +177,6 @@ SettingsToolkit=Auto
 # Mode Menu Hotkey
 [ModeMenuKey]
 0=grave
-
-# Next Typing Style Hotkey
-[CycleModeKey]
-# 0=
 
 # Convert Selected Text Hotkey
 [ConvertKey]

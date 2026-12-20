@@ -65,9 +65,8 @@ FEATURES = [
         "version": "1.18",
         "title": N_("The Modes page"),
         "how": N_(
-            "Open Modes in Settings to find shortcuts, typing modes, and extras you can turn on per app."
-            " Typing modes come first in the ` menu. Focus a mode or extra’s switch or key button and"
-            " press Alt+↑ or Alt+↓ to move it within its list."
+            "Open Modes in Settings to set the key that opens the ` menu and to choose the extras it"
+            " lists after the typing modes. Each extra is turned on for an app on its own."
         ),
         "example": "",
         "target": ("setting", "ModeMenuKey"),
@@ -76,13 +75,13 @@ FEATURES = [
         "version": "1.18",
         "title": N_("LaTeX symbols"),
         "how": N_(
-            "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press"
-            " Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
+            "Tick “Show LaTeX symbols” on the Modes page, then turn it on for an app with l in the `"
+            " menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
             " \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep"
             " what you type. It works in apps that let Ngó Sen read the text in the field."
         ),
         "example": "\\alpha → α",
-        "target": ("setting", "ShortcutLatex"),
+        "target": ("setting", "ShowModeLatex"),
     },
     {
         "version": "1.17",
@@ -206,11 +205,11 @@ FEATURES = [
         "version": "1.13",
         "title": N_("Teencode for chosen apps"),
         "how": N_(
-            "Turn teencode on for one app with the teencode key in the ` menu. Words like zậy, đag "
-            "and nhưg then keep their marks. It is off by default."
+            "Tick “Show teencode” on the Modes page, then turn it on for one app with t in the ` menu."
+            " Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
         ),
         "example": "nhuwgx → nhữg",
-        "target": ("setting", "ShortcutTeencode"),
+        "target": ("setting", "ShowModeTeencode"),
     },
     {
         "version": "1.13",
@@ -278,12 +277,12 @@ FEATURES = [
         "version": "1.10",
         "title": N_("Vim mode"),
         "how": N_(
-            "Turn on Vim mode for an app from the ` menu: Vim commands after Esc go through as "
+            "Tick “Show Vim mode” on the Modes page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as "
             "typed, and the first word after entering insert mode gets its marks. For nvim, "
             "Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
         ),
         "example": "",
-        "target": ("setting", "ShortcutVim"),
+        "target": ("setting", "ShowModeVim"),
     },
     {
         "version": "1.10",
@@ -382,9 +381,7 @@ FEATURES = [
 
 TIPS = [
     {
-        "text": N_(
-            "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn Vim keys on or off for it."
-        ),
+        "text": N_("Press ` to pick Sen, Preedit or OFF for the app in use."),
         "target": ("setting", "ModeMenuKey"),
     },
     {

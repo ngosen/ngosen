@@ -22,7 +22,6 @@ TYPING_GROUP = N_("Typing")
 TYPING_KEYS = N_("Typing keys")
 SHORT_TYPING_GROUP = N_("Short typing")
 MODE_MENU_GROUP = N_("Mode menu")
-TYPING_STYLES_GROUP = N_("Typing styles")
 MODE_SWITCHES_GROUP = N_("Per-app switches")
 TRAY_ICON = N_("Tray icon")
 CONVERT_CHARSETS = N_("Charsets")
@@ -68,13 +67,8 @@ SETTINGS_MAP = {
         N_("Hotkeys"): ["ToggleKey", "ToggleScope"],
     },
     SettingsCategory.MODES: {
-        MODE_MENU_GROUP: ["ModeMenuKey", "CycleModeKey"],
-        TYPING_STYLES_GROUP: ["ShortcutSen", "ShortcutPreedit", "ShortcutOff"],
-        MODE_SWITCHES_GROUP: [
-            "ShortcutTeencode",
-            "ShortcutVim",
-            "ShortcutLatex",
-        ],
+        MODE_MENU_GROUP: ["ModeMenuKey"],
+        MODE_SWITCHES_GROUP: ["ShowModeTeencode", "ShowModeVim", "ShowModeLatex"],
     },
     SettingsCategory.CONVERT: {
         N_("Hotkey"): ["ConvertKey"],
@@ -189,22 +183,23 @@ HINTS = {
         "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
     ),
     "ModeMenuKey": N_(
-        "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual."
+        "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. "
+        "OFF keeps the app in English even when other apps type Vietnamese."
+    ),
+    "ShowModeTeencode": N_(
+        "Key t in the mode menu. Words like zậy, đag and nhữg keep their marks in the apps where it is on."
+    ),
+    "ShowModeVim": N_(
+        "Key v in the mode menu. For Vim and Vim plugins: commands after Esc go through as typed."
+    ),
+    "ShowModeLatex": N_(
+        "Key l in the mode menu. A LaTeX command and Space give its symbol: \\alpha gives α."
     ),
     "ConvertKey": N_(
         "Select text in an app, then press this key. The text changes in place; Ctrl+Z brings it back."
     ),
     "ConvertFrom": N_("Old documents are often TCVN3."),
     "ConvertStripDiacritics": N_("Tiếng Việt becomes Tieng Viet."),
-    "CycleModeKey": N_(
-        "Moves the app in use to the next of the typing styles below, and remembers it for that app. "
-        "With All apps, choosing Sen or Preedit while in English turns Vietnamese on for all apps."
-    ),
-    "ModeOrder": N_(
-        "With the mode menu open, press a mode's key to pick it for the app in use. Pick the app's default mode (usually Sen, sometimes Preedit) "
-        "to follow the global setting and switch key again; OFF stays set for the app and keeps it in English even when other apps type Vietnamese. "
-        "With All apps, the switch key in an OFF app opens the mode menu; pick Sen or Preedit there to type Vietnamese in that app."
-    ),
     "TrayIconKind": N_("Picking V / E or vi / en adds a choice of colour for them."),
     "TrayImageVietnamese": N_("Square SVG, or PNG from 64×64, on a transparent background."),
     "TrayIconSize": N_(
@@ -257,71 +252,6 @@ TYPING_EXAMPLES = {
 }
 
 
-MODE_SHORTCUT_TO_VISIBILITY = {
-    "ShortcutSen": "ShowModeSen",
-    "ShortcutPreedit": "ShowModePreedit",
-    "ShortcutTeencode": "ShowModeTeencode",
-    "ShortcutOff": "ShowModeOff",
-    "ShortcutVim": "ShowModeVim",
-    "ShortcutLatex": "ShowModeLatex",
-}
-
-
-# An app picks one typing style; the switches are turned on for an app alongside it.
-TYPING_STYLES = ("Sen", "Preedit", "Off")
-MODE_SWITCHES = ("Teencode", "Vim", "Latex")
-
-
-def mode_group(name):
-    return TYPING_STYLES if name in TYPING_STYLES else MODE_SWITCHES
-
-
-def mode_order(saved):
-    """The mode menu order as the engine shows it: typing styles first, then the switches.
-
-    Each group keeps the saved order; a mode missing from it goes last in its group, and names no
-    longer known are left out.
-    """
-    saved = list(dict.fromkeys(str(saved).split(",")))
-    order = []
-    for group in (TYPING_STYLES, MODE_SWITCHES):
-        order += [n for n in saved if n in group] + [n for n in group if n not in saved]
-    return order
-
-
-# The two lists on the Modes page, and the line under each.
-MODE_LISTS = {TYPING_STYLES_GROUP: TYPING_STYLES, MODE_SWITCHES_GROUP: MODE_SWITCHES}
-MODE_LIST_HINTS = {
-    TYPING_STYLES_GROUP: HINTS["ModeOrder"],
-    MODE_SWITCHES_GROUP: N_(
-        "Each one is turned on for an app on its own; an app can have several."
-    ),
-}
-
-MODE_LIST_HELP = N_(
-    "Drag the handle on the left, or press Alt+Up or Alt+Down, to reorder modes in the menu. Use checkboxes to toggle visibility, and click the buttons to reassign shortcuts."
-)
-
-# The engine leaves these switches out of the mode menu until one of the settings is on.
-HIDDEN_FROM_MENU = {
-    "Teencode": (
-        ("AutoNonVnRestore",),
-        N_("Not in the mode menu while Auto Restore Invalid Words is off."),
-    ),
-}
-
-
-MODE_KEY_TO_INTERNAL_NAME = {
-    "ShortcutSen": "Sen",
-    "ShortcutPreedit": "Preedit",
-    "ShortcutOff": "Off",
-    "ShortcutTeencode": "Teencode",
-    "ShortcutVim": "Vim",
-    "ShortcutLatex": "Latex",
-}
-
-MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
-
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
     "GuessInTerminals": ("GuessDiacritics", "True"),
@@ -334,7 +264,6 @@ DEPENDS = {
     "EnableMacroInOffMode": ("EnableMacro", "True"),
     "TimeFormat": ("EnableMacro", "True"),
     "DateFormat": ("EnableMacro", "True"),
-    **{shortcut: (shown, "True") for shortcut, shown in MODE_SHORTCUT_TO_VISIBILITY.items()},
 }
 
 # Other settings that also make one in DEPENDS count.

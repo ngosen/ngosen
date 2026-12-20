@@ -1,15 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Appearance page: the window language, the tray icon and what the tray menu shows."""
+"""The Appearance page: the window language and the tray icon."""
 
 import os
 
 from core.catalog import (
     HINTS,
     LANGUAGE_NAMES,
-    MENU_ENTRIES,
-    MENU_ICON_FALLBACKS,
     TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
@@ -127,15 +125,6 @@ class AppearancePage(SettingsPage):
         super()._show_values()
         self.update_preview()
 
-    def _switch_title(self, key, label):
-        return _(MENU_ENTRIES[key][0]) if key in MENU_ENTRIES else _(label)
-
-    def _switch_row(self, key, label):
-        row = super()._switch_row(key, label)
-        if key in MENU_ENTRIES:
-            row.add_prefix(_menu_icon(MENU_ENTRIES[key][1]))
-        return row
-
     def _add_extras(self, title, group):
         if title != TRAY_ICON:
             return
@@ -164,17 +153,6 @@ class AppearancePage(SettingsPage):
 
 def _theme():
     return Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
-
-
-def _menu_icon(name):
-    # Themes like Adwaita ship only the symbolic variant.
-    for candidate in (name, f"{name}-symbolic", MENU_ICON_FALLBACKS.get(name)):
-        if candidate and _theme().has_icon(candidate):
-            return Gtk.Image(icon_name=candidate)
-    # Keeps the text in line with the entries that have an icon.
-    blank = Gtk.Image()
-    blank.set_size_request(16, 16)
-    return blank
 
 
 def _tray_icon(name, size=22):

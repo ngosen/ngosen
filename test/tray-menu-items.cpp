@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The tray menu shows the entries the user chose; Vietnamese, Settings and Save typing log always show. A
-// choice entry names the current choice, since GNOME's kimpanel shows no check marks.
+// The tray menu has six entries, the same for everyone. A choice entry names the current choice,
+// since GNOME's kimpanel shows no check marks.
 #include "ngosen-engine.h"
 #include <fstream>
 #include "ngosen-utils.h"
@@ -11,7 +11,6 @@
 #include <fcitx/menu.h>
 #include <fcitx/statusarea.h>
 
-#include <algorithm>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -34,10 +33,6 @@ namespace {
         return names;
     }
 
-    bool has(const std::vector<std::string>& names, const std::string& name) {
-        return std::find(names.begin(), names.end(), name) != names.end();
-    }
-
     fcitx::Action* entryNamed(TestInputContext& context, const std::string& name) {
         for (auto* action : context.statusArea().actions(fcitx::StatusGroup::InputMethod))
             if (action->name() == name)
@@ -56,7 +51,13 @@ namespace {
 
 int main() {
     configureTestPaths("fcitx5-ngosen-tray-menu-items");
-    std::ofstream(std::string(getenv("XDG_CONFIG_HOME")) + "/fcitx5/conf/ngosen.conf") << "SettingsVersion=2\n";
+    std::ofstream(std::string(getenv("XDG_CONFIG_HOME")) + "/fcitx5/conf/ngosen.conf") << R"(SettingsVersion=2
+ShowMenuCharset=False
+AutoCapitalizeAfterPunctuation=True
+CapitalizeMacro=False
+AutoNonVnRestore=False
+EnableDictionary=True
+)";
     TestInstance        testInstance;
     fcitx::NgoSenEngine engine(&testInstance.instance);
 
@@ -102,25 +103,14 @@ int main() {
     auto* charset = entryNamed(context, "ngosen-charset");
     check("the entry names the charset", charset && charset->shortText(&context) == "Charset (Unicode)");
 
-    // A switch entry keeps the name the settings window gives it, before and after a click.
-    auto*      restore = entryNamed(context, "ngosen-autonvnrestore");
-    const auto mark    = ngosen::defaultOptions.autoNonVnRestore ? "✔ " : "✖ ";
-    check("the restore entry uses the settings name", restore && restore->shortText(&context) == std::string(mark) + "Auto Restore Invalid Words");
-    if (restore) {
-        restore->activate(&context);
-        restore->activate(&context);
-        check("the restore entry keeps that name after a click", restore->shortText(&context) == std::string(mark) + "Auto Restore Invalid Words");
-    }
-
-    // Auto capitalize is one switch, not a submenu of two.
-    auto* capitalize = entryNamed(context, "ngosen-autocapitalize");
-    check("the capitalize entry is a switch", capitalize && capitalize->menu() == nullptr);
-    if (capitalize) {
-        const bool before = engine.config().autoCapitalizeAfterPunctuation.value();
-        capitalize->activate(&context);
-        check("a click turns Auto capitalize over", engine.config().autoCapitalizeAfterPunctuation.value() != before);
-        check("a click marks the new state", capitalize->shortText(&context) == std::string(before ? "✖ " : "✔ ") + "Auto Capitalize");
-        capitalize->activate(&context);
+    // A switch entry keeps its name and carries its state, before and after a click.
+    auto* macro = entryNamed(context, "ngosen-macro");
+    check("the macro entry starts on", macro && macro->menu() == nullptr && macro->shortText(&context) == "✔ Macro");
+    if (macro) {
+        macro->activate(&context);
+        check("a click turns macros off", !engine.config().enableMacro.value());
+        check("a click marks the new state", macro->shortText(&context) == "✖ Macro");
+        macro->activate(&context);
     }
 
     // Kimpanel sends an entry as "key:text:icon:..." and splits it on every colon.
@@ -133,29 +123,16 @@ int main() {
     }
     check("no menu text has a colon", colonFree);
 
-    auto names = menu(context);
-    check("every entry shows by default", names.size() == 10 && has(names, "ngosen-input-method") && has(names, "ngosen-charset"));
+    const std::vector<std::string> all{"ngosen-vietnamese", "ngosen-input-method", "ngosen-charset", "ngosen-macro", "ngosen-save-log", "ngosen-settings"};
+    // The settings file hides the charset, as an older version allowed.
+    check("the menu has its six entries in order", menu(context) == all);
 
-    fcitx::RawConfig hidden;
-    hidden.setValueByPath("ShowMenuCharset", "False");
-    engine.setConfig(hidden);
-    check("the focused field's menu changes at once", !has(menu(context), "ngosen-charset"));
     engine.activate(entry, in);
-    names = menu(context);
-    check("a hidden entry leaves the menu", !has(names, "ngosen-charset") && names.size() == 9);
-    check("Settings, Save typing log and Vietnamese stay", has(names, "ngosen-settings") && has(names, "ngosen-save-log") && has(names, "ngosen-vietnamese"));
+    check("filling the menu again repeats no entry", menu(context) == all);
 
-    // The tray keeps showing the last field's menu while the settings window has focus.
-    context.focusOut();
-    hidden.setValueByPath("ShowMenuMacro", "False");
-    engine.setConfig(hidden);
-    check("the menu left in the tray changes at once", !has(menu(context), "ngosen-macro"));
-    context.focusIn();
-    engine.activate(entry, in);
-
-    const auto before = menu(context).size();
-    engine.activate(entry, in);
-    check("filling again does not repeat entries", menu(context).size() == before);
+    const auto& config = engine.config();
+    check("settings that had an entry keep their values",
+          *config.autoCapitalizeAfterPunctuation && !*config.capitalizeMacro && !*config.autoNonVnRestore && *config.enableDictionary);
 
     return failures == 0 ? 0 : 1;
 }

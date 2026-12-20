@@ -220,7 +220,7 @@ class TypingPageTest(unittest.TestCase):
     def page(self, fake):
         return DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
 
-    def test_the_quick_page_follows_a_change_from_the_tray(self):
+    def test_the_quick_page_follows_a_change_made_elsewhere(self):
         key = "AutoCapitalizeAfterPunctuation"
         fake = FakeDBusHandler({key: "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.QUICK)

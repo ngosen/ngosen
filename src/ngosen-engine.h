@@ -291,12 +291,6 @@ namespace fcitx {
         NgoSenMode modeFor(const std::string& appName) const;
 
       private:
-        // A tray menu entry and the option that shows it; nullptr means always shown.
-        struct MenuEntry {
-            SimpleAction*       action;
-            const Option<bool>* shown;
-        };
-
         ngosen::TypingState*                        stateFor(InputContext* ic);
 
         Instance*                                   instance_;
@@ -322,15 +316,11 @@ namespace fcitx {
         std::unique_ptr<Menu>                       charsetMenu_;
 
         std::unique_ptr<SimpleAction>               macroAction_;
-        std::unique_ptr<SimpleAction>               capitalizeMacroAction_;
-        std::unique_ptr<SimpleAction>               autoCapitalizeAction_;
-        std::unique_ptr<SimpleAction>               autoNonVnRestoreAction_;
-        std::unique_ptr<SimpleAction>               enableDictionaryAction_;
         std::unique_ptr<SimpleAction>               vietnameseAction_;
         std::unique_ptr<SimpleAction>               settingsAction_;
         std::unique_ptr<SimpleAction>               saveLogAction_;
         ngosen::Recorder                            recorder_;
-        std::vector<MenuEntry>                      menuEntries_;
+        std::vector<SimpleAction*>                  menuEntries_; ///< the tray menu, top to bottom
         std::vector<ScopedConnection>               connections_;
         ngosen::CGoObject                           dictionary_;
         ngosen::CGoObject                           englishWords_;

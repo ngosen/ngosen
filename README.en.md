@@ -90,9 +90,8 @@ Qt version on KDE Plasma:
   (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
-- Tray menu: switch quickly between Telex and VNI, or toggle individual automatic capitalization options,
-  useful when typing terminal commands. You can hide less-used items on the "Giao diện" (Appearance) page;
-  "Cài đặt" (Settings) and "Lưu nhật ký gõ" (save typing log) are always shown.
+- Tray menu: switch Vietnamese on or off, pick Telex or VNI and the charset, turn macros on or off, save the
+  typing log, or open the settings.
 - Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Gõ tắt" (Macro), "Phím"
   (Keys), "Giao diện" (Appearance), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
   and "Giới thiệu" (About). "Phím" includes the "Phím tắt" (Shortcuts) tab. Options on the "Gõ chữ" page,

@@ -790,3 +790,102 @@ fn every_word_typed_in_full_in_vni_is_typed_as_before() {
     }
     assert_eq!(wrong, ["ìh", "ảh", "đêh"]);
 }
+
+fn all_short(input_method: &str) -> Typing {
+    let short = Settings {
+        input_method: input_method.to_string(),
+        short_finals: true,
+        short_onsets: true,
+        ..Settings::default()
+    };
+    Typing::new(&short, &lists())
+}
+
+#[test]
+fn kg_after_a_short_final_is_a_unit() {
+    let mut wrong = Vec::new();
+    for (input_method, keys, want) in [
+        ("Telex", "caskg ", "caskg "),
+        ("VNI", "ca1kg ", "ca1kg "),
+        ("VNI", "A1kg ", "A1kg "),
+        // A stray key still leaves the word.
+        ("Telex", "casckg ", "cáckg "),
+        ("Telex", "saksb ", "sáchb "),
+        ("Telex", "khoogg ", "khôngg "),
+    ] {
+        let text = typed(&mut all_short(input_method), keys);
+        if text != want {
+            wrong.push((keys, text));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
+fn backspace_over_a_stray_key_brings_the_short_word_back() {
+    let mut wrong = Vec::new();
+    for (input_method, keys, want) in [
+        ("VNI", "fai39⌫", "phải"),
+        ("Telex", "fairb⌫", "phải"),
+        ("Telex", "fairbb⌫⌫", "phải"),
+        ("Telex", "zuowcjb⌫", "được"),
+        ("Telex", "jowfb⌫", "giờ"),
+        ("Telex", "Fairb⌫", "Phải"),
+        ("Telex", "caskg⌫", "cách"),
+        ("Telex", "fairb⌫⌫", "phả"),
+        ("Telex", "fairb⌫b", "phảib"),
+        // An English word goes back to its own letters.
+        ("Telex", "fairy⌫", "fair"),
+        ("Telex", "fairne⌫⌫", "fair"),
+        ("Telex", "zalo⌫⌫", "za"),
+        ("Telex", "dogma⌫⌫", "dog"),
+    ] {
+        let mut t = all_short(input_method);
+        typed(&mut t, keys);
+        let shown = t.preedit().to_string();
+        let text = typed(&mut t, " ");
+        if shown != want || text != format!("{want} ") {
+            wrong.push((keys, shown, text));
+        }
+    }
+    // A word taken back from the field has no keys to read again.
+    let mut t = all_short("Telex");
+    typed(&mut t, "fairb ");
+    t.rebuild("fairb");
+    typed(&mut t, "⌫");
+    if t.preedit() != "fair" {
+        wrong.push(("fairb", t.preedit().to_string(), String::new()));
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
+fn own_keys_well_past_a_short_final_stay_whole() {
+    let mut wrong = Vec::new();
+    for (input_method, own) in [("VNI", "bah1ab"), ("Telex", "bahsab"), ("Telex", "saksabc")] {
+        let mut t = all_short(input_method);
+        t.set_macros(Some(&Macros::new([(own, "ký")], true)));
+        let expanded = typed(&mut t, &format!("{own} "));
+        if expanded != "ký " {
+            wrong.push((own, expanded));
+        }
+        let short = Settings {
+            input_method: input_method.to_string(),
+            short_finals: true,
+            ..Settings::default()
+        };
+        let mut t = Typing::new(&short, &lists().with_dictionary_edits(own, ""));
+        let kept = typed(&mut t, &format!("{own} "));
+        if kept != format!("{own} ") {
+            wrong.push((own, kept));
+        }
+    }
+    // Until the keys are the macro, a stray one still leaves the word.
+    let mut t = all_short("Telex");
+    t.set_macros(Some(&Macros::new([("saksabc", "ký")], true)));
+    let text = typed(&mut t, "saksab ");
+    if text != "sáchab " {
+        wrong.push(("saksab", text));
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}

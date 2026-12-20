@@ -269,12 +269,78 @@ impl BambooEngine {
             || self.dictionary.contains(&lower) && !offered::is_built_in(&lower)
     }
 
-    /// Whether the keys are the user's own although a short final made a word of `old_keys`, all but
-    /// the last: the macro `bah1a` goes on past bánh.
-    pub(super) fn are_own_past_short_final(&self, old_keys: &str) -> bool {
-        self.has_short_typing()
-            && (self.short_final(&old_keys.chars().collect::<Vec<_>>())).is_some()
-            && self.keys_are_own(&self.raw_text())
+    /// Whether the keys mean something else although a short final made a word of `old_keys`, all
+    /// but the last: the macro `bah1a` goes on past bánh, and `ca1kg` ends in a unit.
+    pub(super) fn goes_on_past_short_final(&self, old_keys: &str) -> bool {
+        let old: Vec<char> = old_keys.chars().collect();
+        if !self.has_short_typing() || self.short_final(&old).is_none() {
+            return false;
+        }
+        let raw = self.raw_text();
+        let is_unit = old_keys.ends_with(['k', 'K']) && raw.ends_with(['g', 'G']);
+        is_unit || self.keys_are_own(&raw)
+    }
+
+    /// Whether the keys are the user's own although a short final made the word kept.
+    pub(super) fn are_own_past_kept_short_final(&self) -> bool {
+        let Some(kept) = &self.kept else {
+            return false;
+        };
+        let raw = self.raw_text();
+        let keys: Vec<char> = raw.chars().take(kept.keys).collect();
+        self.has_short_typing() && self.short_final(&keys).is_some() && self.keys_are_own(&raw)
+    }
+
+    /// Remembers the short word shown when the key just typed leaves only the keys to show. One
+    /// whose vowels have no mark, as `za` of `zalo`, or whose keys go on as an English word may
+    /// never have been meant.
+    pub(super) fn note_broken_short_word(&mut self, old_text: &str, old_keys: &str) {
+        let on = (self.short_finals || self.short_onsets) && self.has_short_typing();
+        if !on || self.kept.is_some() || !self.shown_as_typed() {
+            return;
+        }
+        let keys = self.raw_text().to_lowercase();
+        if old_text == old_keys {
+            if self.english_words.starts_word(&keys) {
+                self.broken_short_word = None;
+            }
+            return;
+        }
+        let marked = has_any_vietnamese_rune(&old_text.replace(['đ', 'Đ'], "d"));
+        self.broken_short_word =
+            (marked && !self.english_words.contains(&keys)).then(|| KeptWord {
+                shown: old_text.to_string(),
+                keys: old_keys.chars().count(),
+            });
+    }
+
+    /// Backspace over the key that broke a short word shows it again, typed in full. Returns
+    /// whether it did.
+    pub(super) fn bring_back_short_word(&mut self) -> bool {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        let left = keys.len().saturating_sub(1);
+        let Some(broken) = (self.broken_short_word).take_if(|broken| broken.keys >= left) else {
+            return false;
+        };
+        if broken.keys > left || self.kept.is_some() {
+            return false;
+        }
+        let composed = self.typed_alone(keys[..left].iter().copied());
+        let typed = std::mem::replace(&mut self.preeditor, composed);
+        let settled = std::mem::take(&mut self.settled_keys);
+        let Some(word) = self.short_word().filter(|word| word.text == broken.shown) else {
+            self.preeditor = typed;
+            self.settled_keys = settled;
+            return false;
+        };
+        self.taps.truncate(left);
+        self.type_in_full(word);
+        self.settle_keys();
+        self.keep_marks_until_next_key = false;
+        self.keep_keys_until_next_key = false;
+        let preedit = self.get_preedit_string();
+        self.update_preedit(&preedit);
+        true
     }
 
     /// Whether `key` starts a new word because a tone key ended the one shown. The front end then

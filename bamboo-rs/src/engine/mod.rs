@@ -492,6 +492,8 @@ pub struct BambooEngine {
     settled_keys: usize,
     /// The word as it was then.
     settled_word: String,
+    /// The short word the last keys broke, and how many keys typed it.
+    broken_short_word: Option<KeptWord>,
     pub(crate) preedit_text: String,
     pub(crate) commit_text: String,
     pub(crate) output_charset: String,
@@ -667,6 +669,7 @@ impl BambooEngine {
             tone_just_typed: false,
             settled_keys: 0,
             settled_word: String::new(),
+            broken_short_word: None,
             preedit_text: String::new(),
             commit_text: String::new(),
             output_charset: "Unicode".to_string(),
@@ -1909,6 +1912,7 @@ impl BambooEngine {
         self.preeditor.reset();
         self.settled_keys = 0;
         self.settled_word.clear();
+        self.broken_short_word = None;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
@@ -2070,6 +2074,9 @@ impl BambooEngine {
                 self.reopen_word(word.clone());
                 self.erased_word = Some(word);
             }
+            return true;
+        }
+        if self.bring_back_short_word() {
             return true;
         }
         self.spell_short_word_out();
@@ -2329,6 +2336,12 @@ impl BambooEngine {
             self.commit_preedit_and_reset(new_text);
             return true;
         }
+        if self.are_own_past_kept_short_final() {
+            self.kept = None;
+            new_text = self.get_preedit_string();
+            composed = None;
+        }
+        self.note_broken_short_word(&old_text, &old_keys);
         if self.breaks_kept_word(&old_text, &old_keys) {
             self.kept = Some(KeptWord {
                 shown: old_text,
@@ -2404,7 +2417,7 @@ impl BambooEngine {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
             })
-            && !self.are_own_past_short_final(old_keys)
+            && !self.goes_on_past_short_final(old_keys)
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -3259,6 +3272,7 @@ impl BambooEngine {
     fn rebuild_preedit(&mut self, text: &str) {
         self.tone_just_typed = false;
         self.forget_taps();
+        self.broken_short_word = None;
         self.kept = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {

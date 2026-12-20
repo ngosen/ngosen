@@ -143,13 +143,6 @@ impl BambooEngine {
         if composed.get_processed_str(OutputOptions::FULL_TEXT) != text {
             return None;
         }
-        // A digit that marks nothing in the word read in full, as in `fat2`, marks no short one either.
-        if let Some(digit) = text.find(|c: char| c.is_ascii_digit()) {
-            let word = text[..digit].to_lowercase();
-            if !has_any_vietnamese_rune(&word) || !self.dictionary.contains(&word) {
-                return None;
-            }
-        }
         // A vowel doubled over the final, as in `logo` and `siege`, or a second tone, as in
         // `xargs`, is more likely English.
         let tones = self.preeditor.input_method().tone_keys();
@@ -164,12 +157,21 @@ impl BambooEngine {
         {
             return None;
         }
-        let whole = self.is_known_word(&composed);
+        let whole = self.is_known_word(&composed) && !self.leaves_digit(&text);
         Some(ShortWord {
             text,
             whole,
             short,
             composed,
+        })
+    }
+
+    /// Whether a digit marks nothing in the word read in full, as in `fat2`. One after a word with
+    /// marks is a number.
+    fn leaves_digit(&self, text: &str) -> bool {
+        text.find(|c: char| c.is_ascii_digit()).is_some_and(|at| {
+            let word = text[..at].to_lowercase();
+            !has_any_vietnamese_rune(&word) || !self.dictionary.contains(&word)
         })
     }
 
@@ -259,7 +261,7 @@ impl BambooEngine {
 
     /// Whether the user gave these keys a meaning: a macro, a chat abbreviation, or a word added
     /// to the dictionary.
-    fn keys_are_own(&self, raw: &str) -> bool {
+    pub(super) fn keys_are_own(&self, raw: &str) -> bool {
         let lower = raw.to_lowercase();
         self.is_own_macro(raw)
             || self.abbreviation_text(raw).is_some()

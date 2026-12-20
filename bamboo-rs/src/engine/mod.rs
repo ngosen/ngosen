@@ -2370,6 +2370,8 @@ impl BambooEngine {
             && (!self.short_finals || has_any_vietnamese_rune(old_text))
             // Nor is one a short onset made: `jas` is giá, but also starts `Jasper`.
             && !self.is_short_onset(old_keys)
+            // Keys such as `bah1a` may be the user's own past the word a short final made.
+            && !(self.short_finals && self.keys_are_own(&self.raw_text()))
             && !is_all_caps(old_text.chars())
             && !is_all_caps(old_keys.chars().filter(|c| c.is_alphabetic()))
             && !is_all_caps(self.raw_text().chars().filter(|c| c.is_alphabetic()))

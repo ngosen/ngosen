@@ -651,6 +651,8 @@ fn vni_types_the_same_short_words() {
         assert_eq!(t.preedit(), word, "{keys}");
         assert_eq!(typed(&mut t, "⏎"), word, "{keys} then Enter");
     }
+    // The later of two tones wins at the end, as for `sach21`.
+    assert_eq!(typed(&mut t, "sak21 "), "sách ");
 }
 
 #[test]
@@ -740,6 +742,9 @@ fn short_vni_keys_the_user_gave_a_meaning_keep_it() {
     assert_eq!(typed(&mut t, "fa ah "), "một mình anh ");
     typed(&mut t, "ca1");
     assert!(!t.tone_ends_word_before(Key::Char('n')));
+    let mut t = vni(true, true, false);
+    t.set_macros(Some(&Macros::new([("bah1a", "bánh An")], true)));
+    assert_eq!(typed(&mut t, "bah1a "), "bánh An ");
 }
 
 #[test]

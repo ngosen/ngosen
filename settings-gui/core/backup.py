@@ -129,11 +129,6 @@ def _edition(backup):
     return meta.get("edition") if isinstance(meta, dict) else None
 
 
-def _kind(backup):
-    meta = backup.get("meta")
-    return meta.get("kind") if isinstance(meta, dict) else None
-
-
 def apply(dbus, backup):
     """Writes what the backup holds and leaves the rest alone. Returns False if a part failed."""
     ok = True

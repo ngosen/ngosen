@@ -28,7 +28,7 @@ namespace ngosen {
         }
     } // namespace
 
-    bool TypingState::activate(ngosen::Mode targetMode, bool isFocusIn) {
+    void TypingState::activate(ngosen::Mode targetMode, bool isFocusIn) {
         const int64_t     now    = nowMs();
         const Surrounding s      = host_->surrounding();
         const bool        bounce = targetMode == ngosen::Mode::Sen && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs;
@@ -125,7 +125,6 @@ namespace ngosen {
         if (isFocusIn)
             forgetKeysWhileOff();
         takeLastWordAtFocusIn(bounce);
-        return bounce;
     }
 
     void TypingState::deactivate(bool isFocusOut) {

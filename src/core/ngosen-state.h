@@ -128,7 +128,7 @@ namespace ngosen {
 
         // The field gained focus and its app rule asks for targetMode. Returns true for a focus
         // bounce: focus left and came back so soon that the word being typed is kept.
-        bool activate(ngosen::Mode targetMode, bool isFocusIn);
+        void activate(ngosen::Mode targetMode, bool isFocusIn);
         // The field lost focus (isFocusOut), or the input method was switched away from it.
         void deactivate(bool isFocusOut);
 

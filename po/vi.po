@@ -273,7 +273,7 @@ msgstr "Gõ thô sau dấu / đầu từ (lệnh, đường dẫn)"
 
 #: src/ngosen-config.h
 msgid "Apps"
-msgstr "App tắt emoji"
+msgstr "Các app"
 
 #: src/ngosen-config.h
 msgid "On"

@@ -5,8 +5,8 @@
 Ngó Sen is a Vietnamese input method for fcitx5 on Linux that types like UniKey on Windows.
 fcitx5 runs on GNOME, KDE, Xfce, Sway and Hyprland and uses little RAM.
 [The IBus version](https://github.com/ngosen/ibus-ngosen) runs on IBus, GNOME's built-in input method, and on
-Cinnamon, Xfce and KDE Plasma set up with IBus. Both versions share the same typing core, so they currently
-have the same features; pick whichever you prefer. New features reach the IBus version a little later.
+Cinnamon, Xfce and KDE Plasma set up with IBus. Both versions share the same typing core; pick
+whichever you prefer. Changes reach the IBus version a little later.
 
 The settings window comes in two versions: Qt and GTK (styled like GNOME apps). GNOME, Linux Mint
 (Cinnamon) and Xfce open the GTK version; other desktops open Qt. On KDE and GNOME, the window follows the system's

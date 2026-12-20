@@ -10,11 +10,23 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thay đổi
+
+- **Tự viết hoa đầu câu và đầu dòng** nay tắt sẵn khi mới cài. Ai đang dùng Ngó Sen vẫn giữ như cũ, kể cả người cài từ bản 1.18 hoặc 1.19 đang được bật sẵn. Muốn bật thì vào trang Gõ nhanh hoặc menu khay. (#1523)
+
+### Bỏ
+
+- Bỏ mục **Phím dấu kết thúc chữ** trong nhóm **Gõ ngắn** (có từ bản 1.19.0), vì mục này cắt đôi chữ khi gõ dấu ở giữa, như `lafm` ra `là m`. Ai đang bật mục này sẽ cần bấm dấu cách giữa các chữ như thường. Hai mục **Âm cuối một phím** và **Phụ âm đầu một phím** vẫn giữ nguyên. (#1520)
+
 ### Sửa
 
+- Khi bật **Đoán dấu**, đưa con trỏ về cuối chữ đã có dấu rồi gõ tiếp nay vẫn giữ dấu: sau `bá` gõ `n` ra `bán`, trước đây hiện `ban` cho tới khi bấm dấu cách. (#1522)
+- Khi bật **Phím [ ] ra ơ ư**, gõ hai lần cùng một dấu ngoặc nay ra lại dấu ngoặc đó: `[[` ra `[`, `t[[` ra `t[`, trước đây ra `ơ[` và `tơ[`. Chữ gõ tiếp sau dấu ngoặc là chữ mới, nên `[[toois]` ra `[tối]`. Nếu chọn Trong từ, dấu ngoặc ở đầu chữ vẫn giữ nguyên như cũ. (#1521)
 - Với **Gõ ngắn** (có từ bản 1.19.0), gõ `fairb` (Telex) hoặc `fai39` (VNI) rồi bấm Backspace nay ra lại `phải`, trước đây còn `fair` hoặc `fai3`. Số cân như `ca1kg` nay giữ nguyên (trước đây ra `cáchg`), còn chữ gõ tắt hay chữ tự thêm dài hơn chữ gõ ngắn như `bah1ab` không còn bị cắt thành `bánhab`. (#1517)
 - Trên GNOME, Gõ Sen từng lặp chữ ở lần ghép chữ đầu tiên trong bảng Ask Gemini của Chrome (`aâ` thay vì `â`), để lại phím dấu trong VS Code hoặc bỏ dấu khi chuyển ô bằng Tab trong Firefox. (#1519)
 - **Đoán dấu** nay giữ nguyên chữ không dấu bạn đã thêm vào từ điển. Trước đây, dù đã thêm `mac`, gõ `toi mac ao` vẫn bị đổi `mac` thành `mặc`. (#1518)
+- Khi tắt **Đoán dấu** mà bật **Sửa chữ gõ sai**, chữ gõ trượt trúng phím dấu nay chỉ được sửa chữ cái, không tự thêm dấu: `ddax jhong` ra `đã khong`, trước đây ra `đã không`. Dấu bạn có gõ vẫn giữ nguyên, như `ddax jhoong` ra `đã không`. Chưa test trong app thật. (#1526)
+- Chữ bạn tự thêm vào từ điển nay không bị mất phím đầu khi gõ sau một chữ có dấu. Trước đây, dù đã thêm `sbo`, gõ `truowc sbo` vẫn có thể ra `trước bo`; nay ra `trước sbo`. Chưa test trong app thật. (#1525)
 
 ## [1.19.0-1] — 20/12/2026
 Trang Gõ nhanh gom các tuỳ chọn bớt phím, giữ nguyên cài đặt cũ (#1496). Nhóm Gõ ngắn tắt sẵn, dùng với Telex và VNI, gồm Âm cuối một phím, Phím dấu kết thúc chữ và Phụ âm đầu một phím. Vài từ tiếng Anh và mã VNI có số vẫn bị đổi (#1500, #1501, #1504, #1505, #1512, #1513). Sửa lỗi gạch chân trên GNOME với IBus (#1499), Tự viết hoa, Ký hiệu LaTeX và menu chế độ (#1482). Cải thiện Đoán dấu, Sửa chữ gõ sai, tách chữ, giữ từ kỹ thuật và chữ trong từ điển (#1485, #1488, #1490, #1492, #1509, #1493, #1494, #1495, #1502). Sửa tìm cài đặt GTK, dời dấu qua Space và gõ tắt khi tắt tiếng Việt (#1503, #1507, #1506, #1510).

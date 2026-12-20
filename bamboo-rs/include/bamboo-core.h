@@ -37,7 +37,6 @@ typedef struct {
     bool        teencode;
     bool        shortFinals;
     bool        shortOnsets;
-    bool        toneEndsWord;
 } FcitxBambooEngineOption;
 
 extern void      Init(void);
@@ -101,7 +100,6 @@ extern char*     EngineUndoEarlierFix(uintptr_t engine);
 extern void      EngineSetMovesSlippedKeys(uintptr_t engine, uint8_t on);
 extern void      EngineSetSpaceSlipAtOnce(uintptr_t engine, uint8_t on);
 extern uint8_t   EnginePrepareSlips(uintptr_t engine, uint32_t budgetUs);
-extern uint8_t   EngineToneEndsWordBefore(uintptr_t engine, uint32_t keyVal, uint32_t state);
 extern uint8_t   EngineSpaceSlipMoved(uintptr_t engine);
 extern char*     EngineSpaceSlipShown(uintptr_t engine);
 extern char*     EngineUndoSpaceSlip(uintptr_t engine);

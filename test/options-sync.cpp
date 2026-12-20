@@ -49,7 +49,6 @@ namespace {
         c.setValueByPath("DoubleHyphenToEmDash", "True");
         c.setValueByPath("ShortFinals", "True");
         c.setValueByPath("ShortOnsets", "True");
-        c.setValueByPath("ToneEndsWord", "True");
         c.setValueByPath("RawWordAfterSlash", "False");
         c.setValueByPath("GuessDiacritics", "True");
         c.setValueByPath("GuessInTerminals", "True");
@@ -96,7 +95,6 @@ namespace {
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
         check(step + ": ShortFinals", o.shortFinals == c.shortFinals.value());
         check(step + ": ShortOnsets", o.shortOnsets == c.shortOnsets.value());
-        check(step + ": ToneEndsWord", o.toneEndsWord == c.toneEndsWord.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
@@ -198,14 +196,12 @@ namespace {
         check("default ChatShorthand", o.chatShorthand == d.chatShorthand);
         check("default ChatShorthandInTerminals", o.chatShorthandInTerminals == d.chatShorthandInTerminals);
         check("default LockWordModifier", o.lockWordKey == d.lockWordKey);
-        // A new install capitalizes, though the core's own default does not.
-        check("default AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation);
-        check("default CapitalizeStartOfText", o.capitalizeStartOfText);
+        check("default AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation == d.autoCapitalizeAfterPunctuation);
+        check("default CapitalizeStartOfText", o.capitalizeStartOfText == d.capitalizeStartOfText);
         check("default DoubleSpaceToPeriod", o.doubleSpaceToPeriod == d.doubleSpaceToPeriod);
         check("default DoubleHyphenToEmDash", o.doubleHyphenToEmDash == d.doubleHyphenToEmDash);
         check("default ShortFinals", o.shortFinals == d.shortFinals);
         check("default ShortOnsets", o.shortOnsets == d.shortOnsets);
-        check("default ToneEndsWord", o.toneEndsWord == d.toneEndsWord);
         check("default RawWordAfterSlash", o.rawWordAfterSlash == d.rawWordAfterSlash);
         check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
         check("default GuessFixStrength", o.guessFixStrength == d.guessFixStrength);
@@ -262,7 +258,7 @@ int main() {
     startOnly.setValueByPath("CapitalizeStartOfText", "True");
     engine.setConfig(startOnly);
     check("a restored start-of-text switch turns Auto capitalize on", engine.config().autoCapitalizeAfterPunctuation.value());
-    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 9);
+    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 10);
 
     TestInputContext context(&testInstance.instance);
     auto&            ui    = testInstance.instance.userInterfaceManager();

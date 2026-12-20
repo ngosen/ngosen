@@ -77,7 +77,7 @@ SETTINGS_MAP = {
     },
     SettingsCategory.QUICK: {
         TYPING_KEYS: ["W2U", "BracketTransform"],
-        SHORT_TYPING_GROUP: ["ShortFinals", "ToneEndsWord", "ShortOnsets"],
+        SHORT_TYPING_GROUP: ["ShortFinals", "ShortOnsets"],
         N_("Punctuation and capitals"): [
             "DoubleSpaceToPeriod",
             "DoubleHyphenToEmDash",
@@ -182,11 +182,6 @@ HINTS = {
     "ShortFinals": N_(
         "At the end of a word, g for ng, h for nh and k for ch: khoog → không, ah → anh."
         " A few English words change too: log gives long."
-    ),
-    "ToneEndsWord": N_(
-        "No Space after a word that ends with its tone key: cosnhaf → có nhà. Only for people who"
-        " type the tone last; typed right after the vowel, it cuts the word in two. Words that are"
-        " also English, such as bus, still need Space."
     ),
     "ShortOnsets": N_(
         "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, jos → gió."
@@ -304,11 +299,6 @@ VNI_HINTS = {
     "ShortFinals": N_(
         "At the end of a word, g for ng, h for nh and k for ch: kho6g → không, ah → anh."
         " A few English words and codes change too: log gives long, log2 gives lòng."
-    ),
-    "ToneEndsWord": N_(
-        "No Space after a word that ends with its tone key: co1nha2 → có nhà. Only for people who"
-        " type the tone last; typed right after the vowel, it cuts the word in two. Codes such as"
-        " co2a are cut too."
     ),
     "ShortOnsets": N_(
         "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, fai3 → phải."

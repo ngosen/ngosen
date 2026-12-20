@@ -235,7 +235,6 @@ namespace ngosen {
         std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         uint64_t                 lastWordAtUs_        = 0;     ///< When lastWord_ was committed
-        uint64_t                 splitAfterToneAtUs_  = 0;     ///< When a letter ended the word before it and opened its own, until the app resets
         std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
         uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
@@ -769,8 +768,6 @@ namespace ngosen {
         // Text and cursor when a reset kept the open word, until the app changes either or the next key.
         std::optional<std::pair<std::string, unsigned int>> fieldAtKeptReset_;
         void                                                checkFieldAfterKeptReset();
-        bool                                                keptAfterToneSplit_ = false; ///< That word is the letter after a tone ended the word before
-        bool                                                keepsLetterAfterTone() const;
 
         // Last key press seen, to spot one the app sends twice.
         uint32_t lastPressCode_      = 0;
@@ -1439,7 +1436,7 @@ namespace ngosen {
         // Commits a word from the preedit with Đoán dấu's changes; returns the word Backspace may reopen.
         std::string commitGuessInPreedit(const std::string& text, bool keyTaken);
         // The engine finished a word: send what differs from the text already typed.
-        void commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit);
+        void commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook);
         // The field reports no text where the word stood, as after a click on another cell.
         bool fieldLostWord() const;
         // Whether the key ending a word may split a kept word or drop the keys after it, which replaces
@@ -1483,9 +1480,6 @@ namespace ngosen {
         std::optional<ngosen::EditKey> replayedEditKey(uint32_t sym, uint32_t state) const;
         bool                           holdReplayedKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out, ngosen::EditKey key);
         bool                           holdReplayedFieldKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
-        // Whether the tone key ended the word and this key starts the next, so a Space goes before it.
-        bool startsWordAfterTone(uint32_t sym, uint32_t states) const;
-        void startWordAfterTone(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         // Replays keys[i]; true when it started a replacement, which replays the rest later.
         bool replayKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
         void replaceDuringReplay(const std::vector<KeyEntry>& keys, size_t i, std::string& out, const std::string& deletedPart, const std::string& addedPart);

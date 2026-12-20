@@ -23,7 +23,7 @@ ToggleScope="All apps"
 
 VietnameseOn=True
 
-SettingsVersion=9
+SettingsVersion=10
 
 LearningAnnounced=False
 
@@ -69,7 +69,7 @@ ChatShorthandInTerminals=False
 LockWordModifier=Ctrl
 
 # Capitalize the start of a sentence or line
-AutoCapitalizeAfterPunctuation=True
+AutoCapitalizeAfterPunctuation=False
 
 # Double Space to Period
 DoubleSpaceToPeriod=False
@@ -82,9 +82,6 @@ ShortFinals=False
 
 # One key for đ, ph, gi and qu at the start of a word
 ShortOnsets=False
-
-# The tone key ends the word
-ToneEndsWord=False
 
 RetypeAfterSwitch=True
 

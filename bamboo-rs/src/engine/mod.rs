@@ -484,10 +484,6 @@ pub struct BambooEngine {
     pub(crate) short_finals: bool,
     /// One key for an onset that takes two, in Telex only.
     pub(crate) short_onsets: bool,
-    /// The tone key ends a Telex word, so the next letter starts another.
-    pub(crate) tone_ends_word: bool,
-    /// The last key was a tone key typed into the word.
-    tone_just_typed: bool,
     /// How many keys of the word were there before typing went on from Backspace or the field.
     settled_keys: usize,
     /// The word as it was then.
@@ -666,8 +662,6 @@ impl BambooEngine {
             teencode: false,
             short_finals: false,
             short_onsets: false,
-            tone_ends_word: false,
-            tone_just_typed: false,
             settled_keys: 0,
             settled_word: String::new(),
             broken_short_word: None,
@@ -1668,6 +1662,27 @@ impl BambooEngine {
         (format!("{old_text}{key}"), true)
     }
 
+    /// Whether a bracket typed again undoes the one before, shown as ơ or ư or, where no word has
+    /// that vowel, as typed. It then ends the word as a plain bracket does: `t[[` for t[.
+    fn gives_bracket_back(&self, key: char) -> bool {
+        let keys = self.raw_text();
+        let is_bracket = |c: char| "[]{}".contains(c);
+        if !is_bracket(key) || !keys.ends_with(is_bracket) {
+            return false;
+        }
+        // Microsoft layout has bracket rules of its own.
+        if self.preeditor.input_method().keys().contains(&key) {
+            return false;
+        }
+        // The key that undoes a vowel takes the place of the one that typed it.
+        let mut typed = self.preeditor.clone();
+        typed.process_key(key, Mode::Vietnamese);
+        typed.get_processed_str(OutputOptions::RAW).chars().count()
+            == (self.preeditor.get_processed_str(OutputOptions::RAW))
+                .chars()
+                .count()
+    }
+
     /// The text after `key_val`, and whether it ends the word.
     fn get_commit_text(
         &mut self,
@@ -1677,6 +1692,11 @@ impl BambooEngine {
         shown: Option<&str>,
     ) -> KeyText {
         let key = key_char(key_val);
+        if self.gives_bracket_back(key) {
+            self.preeditor.remove_last_output_char();
+            let word = self.get_preedit_string();
+            return self.word_break_text(key, &word).into();
+        }
         let can_process = self.preeditor.can_process_key(key);
         if can_process || (self.macro_enabled && key.is_ascii_digit()) {
             return self.composing_key_text(key, state, old_text, shown);
@@ -1833,7 +1853,7 @@ impl BambooEngine {
             let d = Arc::make_mut(&mut shared);
             d.set_style(self.guess_style());
             let method = self.preeditor.input_method();
-            d.set_mark_keys(method.keys(), method.tone_keys());
+            d.set_mark_keys(method.keys(), method.tone_keys(), method.rules());
             // The keys searched for wide fixing are Telex's.
             d.set_wide(self.wide_fixing && method.name == "Telex");
             d.set_slip_margin(self.slip_margin);
@@ -2229,7 +2249,6 @@ impl BambooEngine {
         let opens = self.opens_word();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
-        self.tone_just_typed = used && self.gives_tone(key_char(key_val));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -2401,7 +2420,8 @@ impl BambooEngine {
         self.keys_by_context = !self.private_field
             && (undone
                 || (self.diacritics.as_ref())
-                    .is_some_and(|d| d.shows_keys(composed, &keys, showing, english)))
+                    .is_some_and(|d| d.shows_keys(composed, &keys, showing, english))
+                    && !self.keys_miss_settled_marks(&keys))
             && self.teencode_word().is_none()
             && self.elongated_word().is_none_or(|word| word != composed);
         if !showing {
@@ -3288,7 +3308,6 @@ impl BambooEngine {
     }
 
     fn rebuild_preedit(&mut self, text: &str) {
-        self.tone_just_typed = false;
         self.forget_taps();
         self.broken_short_word = None;
         self.kept_before_own = None;

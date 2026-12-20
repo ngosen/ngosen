@@ -77,7 +77,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 ### 3. Thông minh & tiện lợi khi chat, làm việc
 - **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Gợi ý emoji (w)**, **Gợi ý chữ (g)** hoặc **Vim mode (v)** (cho nvim, Claude Code).
 - **Chữ viết tắt khi chat (bật sẵn):** Gõ `ko`, `dc`, `cviec` tự ra `không`, `được`, `công việc`. Không bung trong terminal, ô mật khẩu hay ô địa chỉ. Tắt từng chữ hoặc thêm/nhập file gõ tắt (từ UniKey, EVKey, ibus-bamboo) ở trang **Gõ tắt**.
-- **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`, `cosnhaf` → `có nhà`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
+- **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
 - **Sửa chữ gõ sai (bật sẵn):** Tự sửa các lỗi trượt phím (`xem phmi` → `xem phim`, `tôi gõ phmis` → `tôi gõ phím`, `retne` → `trên`). Bấm `Backspace` ngay sau Space để hoàn tác nếu sửa nhầm.
 - **Đoán dấu (tắt sẵn):** Bật trong trang **Đoán chữ** để gõ không dấu vẫn ra dấu (`toi di hoc` → `toi đi học`). Hỗ trợ danh sách 15.170 tên riêng (Wikidata) và tuỳ chọn ~43.000 câu ca dao, tục ngữ, thơ xưa.
 - **Gợi ý chữ & emoji (tắt sẵn từng app):** Bật trong menu `` ` ``. Gõ `cười` hiện danh sách emoji; gõ chữ hiện khung tối đa 5 từ/cụm gợi ý dựa trên ngữ cảnh (`;`, `Tab`, `1`–`3` để chọn).

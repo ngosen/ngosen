@@ -893,6 +893,34 @@ fn a_key_moved_back_still_starts_a_word_of_the_user() {
     }
 }
 
+/// As Linux does: the words are in the dictionary, with no list of those kept as typed.
+#[test]
+fn a_word_only_in_the_users_dictionary_keeps_its_first_key() {
+    let dir = TempDir::new("slip-own-dictionary");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for (own, keys, want) in [
+        ("sbo", "truowc sbo ", "trước sbo "),
+        ("sbo\nfbo", "hieeu fbo ", "hiều fbo "),
+        // Without the word, the first key is a slip of the one before.
+        ("", "truowc sbo ", "trước bo "),
+    ] {
+        for at_once in [true, false] {
+            let lists = Lists::new(super::ENGLISH, super::KEEP).with_dictionary_edits(own, "");
+            let mut t = Typing::new(&Settings::default(), &lists);
+            t.set_guessing(at(Fixing::Strong));
+            t.set_store(Some(&store));
+            t.set_moving_slipped_keys(true);
+            t.set_moving_keys_at_once(at_once);
+            let text = field(&mut t, keys);
+            if text != want {
+                wrong.push((own, keys, at_once, text));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
 #[test]
 fn a_word_of_the_user_with_marks_stays_as_composed() {
     let dir = TempDir::new("own-accented-words");
@@ -992,6 +1020,39 @@ fn a_typo_the_table_holds_gets_no_marks_its_keys_did_not_type() {
     ] {
         assert_eq!(typed_with(&store, at(Fixing::Cautious), keys), text);
     }
+}
+
+/// The j hit for k or h is also the key of the nặng tone, which no one typed here.
+#[test]
+fn a_mark_key_hit_by_mistake_gives_a_fixed_word_no_marks() {
+    let dir = TempDir::new("mark-key-slip");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for (keys, wide, left, marked) in [
+        ("ddax jhong ", false, "đã khong ", "đã không "),
+        ("Ddax Jhong ", false, "Đã Khong ", "Đã Không "),
+        ("laf ngjoi ", true, "là nguoi ", "là người "),
+        ("ddax lanf viex ", true, "đã làn viec ", "đã làn viex "),
+        // With nothing before it.
+        ("jhong bieets ", true, "khong biết ", "không biết "),
+        // A key that makes the tone of the word meant was no slip: a letter was left out.
+        ("ddoo thj ", false, "đô thị ", "đô thị "),
+        ("thinhf thjch ", false, "thình thịch ", "thình thịch "),
+        // Marks the keys beside the ones typed do type stay.
+        ("ddax jhoong ", false, "đã không ", "đã không "),
+    ] {
+        for (guessing, want) in [(at(Fixing::Strong), left), (marking(), marked)] {
+            let mut t = telex();
+            t.set_guessing(guessing);
+            t.set_store(Some(&store));
+            t.set_wide_fixing(wide);
+            let text = field(&mut t, keys);
+            if text != want {
+                wrong.push(format!("{keys:?}: {text:?}, want {want:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]

@@ -175,10 +175,11 @@ namespace ngosen {
             settings.setValueByPath("PhraseSuggestions", *phrases == "Off" ? "False" : "True");
     }
 
-    // Capitals became the default for new installs; people already typing keep what they had.
-    static void keepCapitalsOff(fcitx::RawConfig& settings) {
+    // Version 9 had capitals on by default and fcitx5 leaves a default out of the file, so a missing
+    // key there means on. Those people keep them.
+    static void keepCapitalsOn(fcitx::RawConfig& settings) {
         if (settings.valueByPath("AutoCapitalizeAfterPunctuation") == nullptr)
-            settings.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
+            settings.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
     }
 
     // The LaTeX item came with l as its key; a menu item the user already gave l keeps it.
@@ -210,7 +211,7 @@ namespace ngosen {
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 9;
+        constexpr int Version = 10;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -236,8 +237,8 @@ namespace ngosen {
             keepPhrasesOff(settings);
         if (saved && from < 8)
             keepMenuKeyL(settings);
-        if (saved && from < 9)
-            keepCapitalsOff(settings);
+        if (saved && from == 9)
+            keepCapitalsOn(settings);
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

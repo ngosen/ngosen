@@ -1670,7 +1670,7 @@ msgid "-- types an em dash (—). Off by default."
 msgstr ""
 
 #: settings-gui/ui/whats_new_content.py
-msgid "A capital letter after . ! ? and Enter. On for new installs; the tray menu's Auto Capitalize pauses it."
+msgid "A capital letter after . ! ? and Enter. Off by default; the tray menu's Auto Capitalize pauses it."
 msgstr ""
 
 #: settings-gui/ui/whats_new_content.py

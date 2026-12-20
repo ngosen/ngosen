@@ -1035,7 +1035,6 @@ namespace fcitx {
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
         o.shortFinals                    = config_.shortFinals.value();
         o.shortOnsets                    = config_.shortOnsets.value();
-        o.toneEndsWord                   = config_.toneEndsWord.value();
         o.retypeAfterSwitch              = config_.retypeAfterSwitch.value();
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();

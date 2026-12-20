@@ -184,6 +184,11 @@ fn tones(word: &str) -> impl Iterator<Item = usize> + '_ {
         .filter(|&t| t != 0)
 }
 
+/// The tone `word` has, numbered as bamboo-core does, or 0 for none.
+pub fn tone_of(word: &str) -> u8 {
+    tones(word).last().unwrap_or(0) as u8
+}
+
 /// Keys typed so far, read once to compare with many words that may start with them.
 pub struct Typed<'a> {
     text: &'a str,

@@ -812,6 +812,9 @@ fn kg_after_a_short_final_is_a_unit() {
         ("Telex", "casckg ", "cáckg "),
         ("Telex", "saksb ", "sáchb "),
         ("Telex", "khoogg ", "khôngg "),
+        // Typed in full, the k is no short final.
+        ("Telex", "Lawskg ", "Lắkg "),
+        ("VNI", "La81kg ", "Lắkg "),
     ] {
         let text = typed(&mut all_short(input_method), keys);
         if text != want {
@@ -878,6 +881,23 @@ fn own_keys_well_past_a_short_final_stay_whole() {
         let kept = typed(&mut t, &format!("{own} "));
         if kept != format!("{own} ") {
             wrong.push((own, kept));
+        }
+    }
+    // Backspace takes the macro apart one key at a time, and it can be typed again.
+    for (input_method, own, keys, want) in [
+        ("VNI", "bah1a", "bah1a⌫a ", "ký "),
+        ("Telex", "fairb", "fairb⌫b ", "ký "),
+        ("Telex", "saksab", "saksab⌫ ", "sácha "),
+        ("Telex", "saksab", "saksab⌫⌫ ", "sách "),
+        ("Telex", "saksab", "saksabc⌫⌫⌫ ", "sách "),
+        ("Telex", "saksab", "saksab⌫b ", "ký "),
+        ("VNI", "bah1ab", "bah1ab⌫⌫ ", "bánh "),
+    ] {
+        let mut t = all_short(input_method);
+        t.set_macros(Some(&Macros::new([(own, "ký")], true)));
+        let text = typed(&mut t, keys);
+        if text != want {
+            wrong.push((keys, text));
         }
     }
     // Until the keys are the macro, a stray one still leaves the word.

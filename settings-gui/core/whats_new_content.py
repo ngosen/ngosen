@@ -464,7 +464,7 @@ TIPS = [
     },
     {
         "text": N_(
-            "A capital letter after . ! ? and Enter. On for new installs; the tray menu's Auto "
+            "A capital letter after . ! ? and Enter. Off by default; the tray menu's Auto "
             "Capitalize pauses it."
         ),
         "target": ("setting", "AutoCapitalizeAfterPunctuation"),

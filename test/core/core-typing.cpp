@@ -8220,7 +8220,7 @@ namespace {
         const bool tailSurrounding = methods.size() >= 6 && std::all_of(methods.end() - 6, methods.end(), [](const std::string& m) { return m == "surrounding"; });
         check(tailSurrounding, "wlroots late copies: the last words go through the surrounding text", join(lines));
 
-        // With CopyWaitRecovery off, the field stays on backspaces.
+        // With copyWaitRecovery off, the field stays on backspaces.
         const auto oldLines   = replacementsAfterLateWords(false);
         const auto oldMethods = replaceMethods(oldLines);
         check(oldLines.back() == lines.back(), "wlroots late copies, recovery off: the words come out right", oldLines.back());

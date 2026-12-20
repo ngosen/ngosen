@@ -56,8 +56,6 @@ int main() {
     config.setValueByPath("InputMethod", "Telex");
     // Typed text starts each field, which a new install would capitalize.
     config.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
-    config.setValueByPath("WaitSurroundingEvent", "True");
-    config.setValueByPath("MessengerSelectOvertype", "True");
     engine.setConfig(config);
 
     KeySenderProbe listener;

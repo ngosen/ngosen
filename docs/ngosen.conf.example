@@ -115,22 +115,6 @@ FreeMarking=True
 # Backspace Removes the Tone Mark
 BackspaceRemovesTone=False
 
-WaitSurroundingEvent=True
-
-WaitSurroundingTimeoutMs=50
-
-WaitSurroundingShortMs=40
-
-WaitSurroundingProbeEvery=4
-
-MessengerSelectOvertype=True
-
-CopyWaitRecovery=True
-
-FoldReplayReplacement=True
-
-WaitSurroundingMinPerKeyMs=8
-
 # Tray Icon Size
 # Values: Normal | Large
 TrayIconSize=Normal

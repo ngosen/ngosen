@@ -16,17 +16,17 @@ from core.teencode_apps import toggle_hint
 class TeencodeAppsTest(unittest.TestCase):
     def test_the_hint_names_the_keys_or_where_to_set_them(self):
         self.assertIn("press ` then t", toggle_hint({"0": "grave"}, "True"))
-        self.assertIn("Modes page", toggle_hint({}, "True"))
-        self.assertIn("Modes page", toggle_hint({"0": "grave"}, "False"))
+        self.assertIn("Advanced page", toggle_hint({}, "True"))
+        self.assertIn("Advanced page", toggle_hint({"0": "grave"}, "False"))
 
 
-class TypingPageTest(unittest.TestCase):
+class AdvancedPageTest(unittest.TestCase):
     def open(self, fake):
         self.fake = fake
         self.window = NgoSenSettingsWindow(dbus_handler=fake)
         self.addCleanup(self.window.close)
         self.window.show()
-        self.page = self.window.show_page("typing")
+        self.page = self.window.show_page("advanced")
         app.processEvents()
 
     def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):
@@ -34,9 +34,9 @@ class TypingPageTest(unittest.TestCase):
         line = self.page._teencode
         self.assertEqual(line.text.text(), "On in discord")
         per_app = self.window.show_page("per-app")
-        self.window.show_page("typing")
+        self.window.show_page("advanced")
         line.view.click()
-        self.assertIs(self.window.content_stack.currentWidget().currentWidget(), per_app)
+        self.assertIs(self.window.content_stack.currentWidget(), per_app)
 
     def test_apps_turned_on_from_the_keyboard_show_up(self):
         self.open(FakeDBusHandler())

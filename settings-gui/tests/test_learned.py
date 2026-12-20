@@ -212,7 +212,7 @@ class GuessingPageTest(unittest.TestCase):
         self.file = learned.path()
         write(self.file, SAVED)
         self.addCleanup(learned.remove_files, self.file)
-        self.page = DynamicSettingsPage(self.dbus, category=SettingsCategory.GUESSING)
+        self.page = DynamicSettingsPage(self.dbus, category=SettingsCategory.TYPING)
         self.page.resize(700, 900)
         self.page.show()
         app.processEvents()

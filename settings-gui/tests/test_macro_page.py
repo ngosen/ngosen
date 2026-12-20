@@ -241,7 +241,7 @@ class WheelTest(unittest.TestCase):
     def test_the_wheel_changes_no_combo_box_in_the_window(self):
         window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
         self.addCleanup(window.close)
-        window.show_page("quick")
+        window._build_all_pages()
         combos = [c for c in window.findChildren(QComboBox) if c.count() > 1 and c.isEnabled()]
         self.assertGreater(len(combos), 3)
         for combo in combos:

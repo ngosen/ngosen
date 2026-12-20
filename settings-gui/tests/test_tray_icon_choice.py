@@ -149,7 +149,7 @@ class TrayPreviewTest(unittest.TestCase):
 
 class QtTrayImageTest(unittest.TestCase):
     def setUp(self):
-        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.APPEARANCE)
+        self.page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
 
     def test_picking_an_image_shows_it_in_the_tray_preview(self):
         source, data = picked(self, "flag.png")
@@ -187,7 +187,7 @@ class QtTrayImageTest(unittest.TestCase):
 
     def test_a_kind_changed_outside_the_window_shows_its_rows(self):
         fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.APPEARANCE)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         self.addCleanup(page.close)
         fake.values["TrayIconKind"] = "V / E"
         page.refresh_status()
@@ -195,7 +195,7 @@ class QtTrayImageTest(unittest.TestCase):
 
     def test_the_preview_follows_a_kind_changed_outside_the_window(self):
         fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.APPEARANCE)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         self.addCleanup(page.close)
         fake.values["TrayIconKind"] = "vi / en"
         with mock.patch("ui.pages.dynamic_settings.brand.tray_preview") as preview:

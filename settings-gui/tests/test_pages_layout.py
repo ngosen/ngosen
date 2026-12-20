@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+from core.catalog import SETTINGS_MAP
+from core.settings_report import EDITOR_KEYS
 from qtpy.QtWidgets import QLabel, QPushButton
 from support import FakeDBusHandler, app  # noqa: F401
 from ui.main_window import NgoSenSettingsWindow
@@ -31,11 +33,10 @@ class LayoutTest(unittest.TestCase):
             [
                 "Typing",
                 "Quick typing",
-                "Word guessing",
+                "Advanced",
+                "Convert",
                 "Macros & Dictionary",
-                "Keys",
-                "Modes",
-                "Appearance",
+                "Per app",
                 "What's new & tips",
                 "Check my machine",
                 "About",
@@ -109,7 +110,9 @@ class LayoutTest(unittest.TestCase):
         window = NgoSenSettingsWindow(dbus_handler=fake)
         window.sidebar.setCurrentRow(
             next(
-                r for r in range(window.sidebar.count()) if window.sidebar.item(r).text() == "Keys"
+                r
+                for r in range(window.sidebar.count())
+                if window.sidebar.item(r).text() == "Macros & Dictionary"
             )
         )
         keymap = window.findChild(KeymapEditorPage)
@@ -142,3 +145,31 @@ class LayoutTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlacementTest(unittest.TestCase):
+    # Lists the window opens by a button, and a key the fixture still carries.
+    NOT_SETTINGS = {"AppRules", "MacroEditor", "CustomKeymap", "useSurroundingTextIfPossible"}
+
+    def test_every_setting_is_on_exactly_one_page(self):
+        path = os.path.join(os.path.dirname(__file__), "config-metadata.json")
+        with open(path, encoding="utf-8") as f:
+            keys = [item[0] for group in json.load(f) for item in group[1]]
+        for key in keys:
+            pages = [
+                c.name for c, groups in SETTINGS_MAP.items() for k in groups.values() if key in k
+            ]
+            pages += [name for name, editor in EDITOR_KEYS.items() if key in editor]
+            with self.subTest(key=key):
+                self.assertEqual(len(pages), 0 if key in self.NOT_SETTINGS else 1, pages)
+
+
+class RunningLineTest(unittest.TestCase):
+    def test_the_typing_page_says_ngosen_runs_and_links_to_the_check(self):
+        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler({"InputMethod": "VNI"}))
+        self.addCleanup(window.close)
+        typing = window.show_page("typing")
+        line = typing.findChild(QLabel, "RunningLine")
+        self.assertEqual(line.text(), "Ngó Sen is running, typing VNI.")
+        typing.findChild(QLabel, "CheckLink").linkActivated.emit("check")
+        self.assertEqual(window.sidebar.currentItem().text(), "Check my machine")

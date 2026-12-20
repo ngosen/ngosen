@@ -1,14 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Convert tab: the hotkey that converts selected text, its charsets, and a box to convert here."""
+"""The Convert page: the hotkey that converts selected text, its charsets, and a box to convert here."""
 
-from core.catalog import CONVERT_CHARSETS, HINTS, SettingsCategory
+from core.catalog import CONVERT_CHARSETS, SettingsCategory
 from gi.repository import Adw, Gdk, GLib, Gtk
 from i18n import _
 
 from core import convert
-from ui_gtk.hotkey_button import HotkeyButton
 from ui_gtk.pages import SettingsPage
 
 # Long enough to skip the calls in the middle of a fast paste or typing burst.
@@ -41,7 +40,6 @@ def _text_view(editable=True):
 class ConvertPage(SettingsPage):
     def __init__(self, model, on_change, dbus):
         self.dbus = dbus
-        self.hotkey = None
         self._pending = 0
         super().__init__(
             model,
@@ -51,36 +49,6 @@ class ConvertPage(SettingsPage):
             "ngosen-charset",
         )
         self.page.add(self._convert_here())
-
-    def _rows_for(self, item):
-        if item[0] == "ConvertKey":
-            return [self._hotkey_row(item)]
-        return super()._rows_for(item)
-
-    def control_for(self, key):
-        return self.hotkey if key == "ConvertKey" else super().control_for(key)
-
-    def _hotkey_row(self, item):
-        key = item[0]
-        row = Adw.ActionRow(title=_(item[2]), subtitle=_(HINTS[key]), use_markup=False)
-        self.hotkey = HotkeyButton(next(iter(self.model.hotkeys(key)), ""))
-        self.hotkey.connect("recorded", lambda _b, text: self._record(key, text))
-        clear = Gtk.Button(
-            icon_name="edit-clear-symbolic",
-            valign=Gtk.Align.CENTER,
-            tooltip_text=_("Clear hotkey"),
-            css_classes=["flat"],
-        )
-        clear.connect("clicked", lambda _b: self._record(key, ""))
-        row.add_suffix(self.hotkey)
-        row.add_suffix(clear)
-        row.setting_key = key
-        return row
-
-    def _record(self, key, text):
-        self.model.set_first_hotkey(key, text)
-        self.hotkey.set_key(next(iter(self.model.hotkeys(key)), ""))
-        self.on_change(key, self.model.current[key])
 
     def _add_extras(self, title, group):
         if title != CONVERT_CHARSETS:

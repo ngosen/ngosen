@@ -36,7 +36,7 @@ class GtkLearnedTest(unittest.TestCase):
         self.addCleanup(self.window.destroy)
         self.window.present()
         settle_until()
-        self.page = self.window.guessing
+        self.page = self.window.typing
         self.messages = []
         self.page.show_message = lambda text, undo: self.messages.append(text)
 
@@ -149,7 +149,7 @@ class GtkLearnedWordsTest(unittest.TestCase):
         self.addCleanup(self.window.destroy)
         self.window.present()
         settle_until()
-        self.page = self.window.guessing
+        self.page = self.window.typing
         self.messages = []
         self.page.show_message = lambda text, undo: self.messages.append(text)
         self.words = self.page.learned_words

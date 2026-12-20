@@ -43,9 +43,9 @@ class NativeLookTest(unittest.TestCase):
 
         pages = self.window.findChildren(DynamicSettingsPage)
         typing = next(p for p in pages if p.category.name == "TYPING")
-        shortcuts = next(p for p in pages if p.category.name == "SHORTCUTS")
         self.assertEqual(len(titles(typing)), 1)
-        self.assertEqual(titles(shortcuts), [])
+        # The keymap shares a sidebar entry with the macros and the dictionary, as a tab.
+        self.assertEqual(titles(self.window.show_page("keymap")), [])
 
 
 if __name__ == "__main__":

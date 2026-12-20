@@ -9,20 +9,17 @@ from i18n import N_, _
 
 
 class SettingsCategory(Enum):
-    APPEARANCE = "appearance"
     TYPING = "typing"
     QUICK = "quick"
-    SHORTCUTS = "shortcuts"
-    MODES = "modes"
+    ADVANCED = "advanced"
     CONVERT = "convert"
-    GUESSING = "guessing"
 
 
 TYPING_GROUP = N_("Typing")
 TYPING_KEYS = N_("Typing keys")
 SHORT_TYPING_GROUP = N_("Short typing")
-MODE_MENU_GROUP = N_("Mode menu")
-MODE_SWITCHES_GROUP = N_("Per-app switches")
+MODE_GROUP = N_("Modes and the ` menu")
+FIXING_GROUP = N_("Fixing words")
 TRAY_ICON = N_("Tray icon")
 CONVERT_CHARSETS = N_("Charsets")
 LEARNING_GROUP = N_("Learning")
@@ -52,15 +49,16 @@ TRAY_PANEL = ("#e6e6e6", "#2d2d2d")
 
 # A page whose title is not its category's name.
 PAGE_TITLES = {
-    SettingsCategory.GUESSING: N_("Word guessing"),
     SettingsCategory.QUICK: N_("Quick typing"),
+    SettingsCategory.ADVANCED: N_("Advanced"),
 }
 
 # Groups show in this order; the first checkbox of a group carries the group name.
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
-        TYPING_GROUP: ["Mode", "InputMethod", "OutputCharset"],
-        N_("Fixing words"): ["AutoNonVnRestore", "LockWordModifier"],
+        TYPING_GROUP: ["InputMethod", "ToggleKey"],
+        N_("Fixing typos"): ["FixTypos"],
+        LEARNING_GROUP: ["LearnDiacritics"],
     },
     SettingsCategory.QUICK: {
         TYPING_KEYS: ["W2U", "BracketTransform"],
@@ -71,26 +69,24 @@ SETTINGS_MAP = {
             "AutoCapitalizeAfterPunctuation",
         ],
     },
-    SettingsCategory.GUESSING: {
-        N_("Adding marks"): ["GuessDiacritics"],
-        N_("Fixing typos"): ["FixTypos", "GuessInTerminals"],
-        LEARNING_GROUP: ["LearnDiacritics"],
-        # Not in DEPENDS: it works with guessing off.
-        N_("Cứu dấu"): ["RetoneSelection"],
-    },
-    SettingsCategory.SHORTCUTS: {
-        N_("Hotkeys"): ["ToggleKey", "ToggleScope"],
-    },
-    SettingsCategory.MODES: {
-        MODE_MENU_GROUP: ["ModeMenuKey"],
-        MODE_SWITCHES_GROUP: ["ShowModeTeencode", "ShowModeVim", "ShowModeLatex"],
-    },
-    SettingsCategory.CONVERT: {
-        N_("Hotkey"): ["ConvertKey"],
-        CONVERT_CHARSETS: ["ConvertFrom", "ConvertTo"],
-        N_("After converting"): ["ConvertStripDiacritics", "ConvertCase"],
-    },
-    SettingsCategory.APPEARANCE: {
+    SettingsCategory.ADVANCED: {
+        # Not in DEPENDS among themselves: Cứu dấu and the lock key work with guessing off.
+        FIXING_GROUP: [
+            "GuessDiacritics",
+            "GuessInTerminals",
+            "AutoNonVnRestore",
+            "RetoneSelection",
+            "LockWordModifier",
+        ],
+        MODE_GROUP: [
+            "Mode",
+            "ModeMenuKey",
+            "ToggleScope",
+            "ShowModeTeencode",
+            "ShowModeVim",
+            "ShowModeLatex",
+        ],
+        N_("Charset"): ["OutputCharset"],
         N_("Language"): ["UiLanguage"],
         TRAY_ICON: [
             "TrayIconKind",
@@ -100,6 +96,11 @@ SETTINGS_MAP = {
             "IconTheme",
         ],
         N_("Settings Window"): ["SettingsToolkit"],
+    },
+    SettingsCategory.CONVERT: {
+        N_("Hotkey"): ["ConvertKey"],
+        CONVERT_CHARSETS: ["ConvertFrom", "ConvertTo"],
+        N_("After converting"): ["ConvertStripDiacritics", "ConvertCase"],
     },
 }
 

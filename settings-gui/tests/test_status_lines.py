@@ -222,6 +222,9 @@ class TypingPageTest(unittest.TestCase):
     def page(self, fake):
         return DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
 
+    def advanced(self, fake):
+        return DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+
     def test_the_quick_page_follows_a_change_made_elsewhere(self):
         key = "AutoCapitalizeAfterPunctuation"
         fake = FakeDBusHandler({key: "False"})
@@ -261,7 +264,7 @@ class TypingPageTest(unittest.TestCase):
     def test_retone_note_follows_the_charset(self):
         page = DynamicSettingsPage(
             FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "VIQR"}),
-            category=SettingsCategory.GUESSING,
+            category=SettingsCategory.ADVANCED,
         )
         self.assertTrue(hint_shown(page, "RetoneNote"))
         page.control_for("RetoneSelection").setChecked(False)
@@ -269,7 +272,7 @@ class TypingPageTest(unittest.TestCase):
 
     def test_retone_note_follows_a_charset_saved_from_the_typing_page(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         self.assertFalse(hint_shown(page, "RetoneNote"))
         fake.values["OutputCharset"] = "VIQR"
         page.refresh_status()
@@ -290,7 +293,7 @@ class TypingPageTest(unittest.TestCase):
 
     def test_the_controls_follow_a_change_from_the_tray(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "OutputCharset": "Unicode"})
-        page = self.page(fake)
+        page = self.advanced(fake)
         written = dict(fake.values)
         fake.values.update(AutoNonVnRestore="False", OutputCharset="VIQR")
         written.update(AutoNonVnRestore="False", OutputCharset="VIQR")
@@ -302,7 +305,7 @@ class TypingPageTest(unittest.TestCase):
 
     def test_a_choice_waiting_to_be_saved_is_not_overwritten(self):
         fake = FakeDBusHandler({"OutputCharset": "Unicode", "AutoNonVnRestore": "True"})
-        page = self.page(fake)
+        page = self.advanced(fake)
         page.control_for("OutputCharset").setCurrentIndex(
             page.control_for("OutputCharset").findData("VIQR")
         )
@@ -312,7 +315,7 @@ class TypingPageTest(unittest.TestCase):
         self.assertTrue(page.control_for("AutoNonVnRestore").isChecked())
 
     def test_refreshing_keeps_the_page_widgets(self):
-        page = self.page(FakeDBusHandler())
+        page = self.advanced(FakeDBusHandler())
         control = page.control_for("AutoNonVnRestore")
         page.refresh_status()
         self.assertIs(page.control_for("AutoNonVnRestore"), control)
@@ -353,8 +356,8 @@ class WindowStatusTest(unittest.TestCase):
     def test_changing_page_saves_first_so_the_next_page_reads_the_change(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "EnableDictionary": "True"})
         window = self.window(fake)
-        typing = window.show_page("typing")
-        typing.control_for("AutoNonVnRestore").setChecked(False)
+        advanced = window.show_page("advanced")
+        advanced.control_for("AutoNonVnRestore").setChecked(False)
         self.assertTrue(window._save_timer.isActive())
         window.show_page("macros")
         self.assertEqual(fake.values["AutoNonVnRestore"], "False")
@@ -417,10 +420,12 @@ class OlderFcitxTest(unittest.TestCase):
 
     def test_the_line_names_a_restart_when_fcitx5_has_the_old_mode_keys(self):
         old = page_status.read(OldModeKeys())
-        self.assertIn("Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.MODES))
+        self.assertIn(
+            "Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.ADVANCED)
+        )
         self.assertEqual(page_status.older_fcitx_line(old, SettingsCategory.TYPING), "")
         current = page_status.read(FakeDBusHandler())
-        self.assertEqual(page_status.older_fcitx_line(current, SettingsCategory.MODES), "")
+        self.assertEqual(page_status.older_fcitx_line(current, SettingsCategory.ADVANCED), "")
 
     def test_the_convert_page_says_fcitx5_is_older(self):
         page = DynamicSettingsPage(OlderFcitx(), category=SettingsCategory.CONVERT)

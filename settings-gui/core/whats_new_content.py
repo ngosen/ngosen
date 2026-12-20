@@ -5,7 +5,7 @@
 
 An optional link is a (label, url) pair opened in the browser.
 A target names what the "Open setting" button shows: ("setting", key) for a setting on the
-Typing, Keys or Appearance page, ("page", name) for a whole page, or None.
+settings pages, ("page", name) for a whole page, or None.
 """
 
 import random
@@ -75,7 +75,7 @@ FEATURES = [
         "version": "1.18",
         "title": N_("LaTeX symbols"),
         "how": N_(
-            "Tick “Show LaTeX symbols” on the Modes page, then turn it on for an app with l in the `"
+            "Tick “Show LaTeX symbols” on the Advanced page, then turn it on for an app with l in the `"
             " menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and"
             " \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep"
             " what you type. It works in apps that let Ngó Sen read the text in the field."
@@ -124,9 +124,9 @@ FEATURES = [
         "title": N_("Marks as you type"),
         "how": N_(
             "Đoán dấu adds marks to words typed without them and learns from what you type. It is off "
-            "by default, as it also changes words meant without marks; turn it on on the Word "
-            "guessing page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a "
-            "switch of its own there. In most apps, Backspace right after the space gives back what "
+            "by default, as it also changes words meant without marks; turn it on on the Advanced "
+            "page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a "
+            "switch of its own on the Typing page. In most apps, Backspace right after the space gives back what "
             "you typed."
         ),
         "example": "toi di hoc → toi đi học",
@@ -185,7 +185,7 @@ FEATURES = [
             "New installs start in Vietnamese, and the switch key now changes all apps at once, "
             "as in UniKey. Apps set to OFF stay in English; the switch key there opens the ` menu "
             "to pick Sen or Preedit. For the old behavior, choose Each app under Switch Applies "
-            "To on the Shortcuts page."
+            "To on the Advanced page."
         ),
         "example": "",
         "target": ("setting", "ToggleScope"),
@@ -205,7 +205,7 @@ FEATURES = [
         "version": "1.13",
         "title": N_("Teencode for chosen apps"),
         "how": N_(
-            "Tick “Show teencode” on the Modes page, then turn it on for one app with t in the ` menu."
+            "Tick “Show teencode” on the Advanced page, then turn it on for one app with t in the ` menu."
             " Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
         ),
         "example": "nhuwgx → nhữg",
@@ -237,7 +237,7 @@ FEATURES = [
         "title": N_("Convert selected text"),
         "how": N_(
             "Select text typed in TCVN3, VNI or another charset and press the convert hotkey to "
-            "change it to the charset you chose. Set the hotkey on the Convert tab of the Keys page, "
+            "change it to the charset you chose. Set the hotkey on the Convert page, "
             "which also converts text pasted into it."
         ),
         "example": "",
@@ -277,7 +277,7 @@ FEATURES = [
         "version": "1.10",
         "title": N_("Vim mode"),
         "how": N_(
-            "Tick “Show Vim mode” on the Modes page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as "
+            "Tick “Show Vim mode” on the Advanced page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as "
             "typed, and the first word after entering insert mode gets its marks. For nvim, "
             "Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
         ),
@@ -339,7 +339,7 @@ FEATURES = [
         "version": "1.7",
         "title": N_("GTK look for GNOME"),
         "how": N_(
-            "A new GTK look that fits GNOME. Prefer the Qt look? Switch on the Appearance page."
+            "A new GTK look that fits GNOME. Prefer the Qt look? Switch on the Advanced page."
         ),
         "example": "",
         "target": ("setting", "SettingsToolkit"),

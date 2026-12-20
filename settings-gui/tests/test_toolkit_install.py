@@ -325,7 +325,7 @@ class SwitchTest(unittest.TestCase):
         calls = []
         argv = ["python3", "main.py", "--page", "whats-new", "-v"]
         toolkit_install.reopen_if_switched(lambda *args: calls.append(args), argv)
-        self.assertEqual(calls[0][1], ["python3", "main.py", "-v", "--page", "appearance"])
+        self.assertEqual(calls[0][1], ["python3", "main.py", "-v", "--page", "advanced"])
 
     def test_nothing_reopens_when_saving_fails(self):
         self.assertFalse(toolkit_install.switch(FakeModel(saves=False), "gtk"))

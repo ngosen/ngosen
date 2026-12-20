@@ -95,7 +95,7 @@ class CoreTest(PerAppTestCase):
         self.assertEqual(per_app_page.apps_on_text(["gtk3-im:kate"]), "On in kate")
 
     def test_the_empty_text_names_the_mode_menu_key(self):
-        self.assertIn("Modes page", per_app_page.empty_text({}))
+        self.assertIn("Advanced page", per_app_page.empty_text({}))
         self.assertIn("Ctrl+`", per_app_page.empty_text({"ModeMenuKey": {"0": "Control+grave"}}))
 
 
@@ -286,7 +286,7 @@ class QtPageTest(PerAppTestCase):
             self.button(page, "Forget the language of kitty").click()
         self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in kitty")
 
-    def test_removing_the_last_entry_keeps_focus_on_the_tab(self):
+    def test_removing_the_last_entry_keeps_focus_on_the_page(self):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
         os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
         window, page = self.window(fake)
@@ -296,7 +296,8 @@ class QtPageTest(PerAppTestCase):
         self.button(page, "Turn off teencode in zalo").setFocus()
         self.button(page, "Turn off teencode in zalo").click()
         settle()
-        self.assertIs(QApplication.focusWidget(), page.hint)
+        # On a page of its own the title heads it; in a tab, the tab names it.
+        self.assertIs(QApplication.focusWidget(), page.title)
 
     def test_tab_reaches_the_list_before_the_bottom_bar_after_a_remove(self):
         fake = FakeDBusHandler(sub_configs=tables())
@@ -385,14 +386,14 @@ class QtPageTest(PerAppTestCase):
         window._refresh_statuses()
         self.assertIsNotNone(self.button(page, "Remove own mode of writer"))
 
-    def test_the_typing_page_line_follows_a_change_made_here(self):
+    def test_the_advanced_page_line_follows_a_change_made_here(self):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
         window, page = self.window(fake)
-        typing = window.show_page("typing")
-        self.assertEqual(typing._teencode.text.text(), "On in zalo")
+        advanced = window.show_page("advanced")
+        self.assertEqual(advanced._teencode.text.text(), "On in zalo")
         window.show_page("per-app")
         self.button(page, "Turn off teencode in zalo").click()
-        self.assertEqual(typing._teencode.text.text(), "Not on in any app.")
+        self.assertEqual(advanced._teencode.text.text(), "Not on in any app.")
 
     def test_a_gone_item_still_updates_defaults(self):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})

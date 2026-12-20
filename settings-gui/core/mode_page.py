@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What the Modes page says about each per-app switch, shared by the Qt and GTK windows."""
+"""What the Advanced page says about each per-app switch, shared by the Qt and GTK windows."""
 
 import os
 

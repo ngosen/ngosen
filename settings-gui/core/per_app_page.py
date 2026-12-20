@@ -173,7 +173,7 @@ def empty_text(values):
     menu = menu_key((values or {}).get("ModeMenuKey"))
     if not menu:
         return _(
-            "No app has anything of its own yet. Set a mode menu key on the Modes page, then press"
+            "No app has anything of its own yet. Set a mode menu key on the Advanced page, then press"
             " it in an app while typing Vietnamese to give that app its own mode or turn"
             " Teencode on there."
         )

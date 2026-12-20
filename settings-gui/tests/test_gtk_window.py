@@ -33,9 +33,8 @@ if CAN_RUN:
         SettingsCategory,
     )
     from gi.repository import Adw, Gdk, Gio, GLib, Gtk
-    from ui_gtk import brand, check_page, search, window
+    from ui_gtk import brand, check_page, pages, search, window
     from ui_gtk.hotkey_button import HotkeyButton
-    from ui_gtk.shortcuts import ShortcutsPage
 
     from core import (
         dictionary,
@@ -128,7 +127,7 @@ class GtkWindowTest(unittest.TestCase):
         self.window = window.Window(None, self.dbus)
 
     def test_a_switch_saves_at_once(self):
-        row = self.window.typing.rows["AutoNonVnRestore"]
+        row = self.window.advanced.rows["AutoNonVnRestore"]
         row.set_active(not row.get_active())
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], str(row.get_active()))
         self.assertIsNotNone(self.window.toast)
@@ -156,13 +155,13 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(self.dbus.values["InputMethod"], "VNI")
 
     def test_the_mode_buttons_save_the_picked_mode(self):
-        box = self.window.typing.rows["Mode"]
+        box = self.window.advanced.rows["Mode"]
         buttons = [b for b in _children(box) if isinstance(b, window.Gtk.ToggleButton)]
         buttons[1].set_active(True)
         self.assertEqual(self.dbus.values["Mode"], "Preedit")
 
     def test_the_mode_line_says_what_the_picked_mode_does(self):
-        page = self.window.typing
+        page = self.window.advanced
         for mode in MODE_BUTTON_ORDER:
             page.mode_buttons[mode].set_active(True)
             self.assertEqual(page.rows["Mode"].get_subtitle(), MODE_HINTS[mode], mode)
@@ -176,30 +175,33 @@ class GtkWindowTest(unittest.TestCase):
         self.assertEqual(page.example.get_text(), TYPING_EXAMPLES["VNI"])
         rows = _children(combo.get_ancestor(Adw.PreferencesGroup))
         typed = [r for r in rows if isinstance(r, Adw.PreferencesRow) and r.has_css_class("typed")]
-        self.assertEqual(typed, [])
+        # The test field shares the group; the example stays on the combo.
+        self.assertEqual([type(r) for r in typed], [Adw.EntryRow])
 
     def test_the_fcitx5_note_is_part_of_the_switch_key_row(self):
         note = "fcitx5 has other input methods too; its own key still switches to them."
         for other_methods, expected in ((True, True), (False, False)):
-            page = ShortcutsPage(self.window.model, lambda *_args: None, other_methods)
+            page = pages.TypingPage(
+                self.window.model, lambda *_args: None, other_methods=other_methods
+            )
             row = page.hotkeys["ToggleKey"].get_ancestor(Adw.ActionRow)
             self.assertEqual(note in row.get_subtitle(), expected)
             self.assertIn(HINTS["ToggleKey"], row.get_subtitle())
 
     def test_english_is_left_to_the_switch_key(self):
-        self.assertEqual(list(self.window.typing.mode_buttons), MODE_BUTTON_ORDER)
+        self.assertEqual(list(self.window.advanced.mode_buttons), MODE_BUTTON_ORDER)
         self.assertNotIn("OFF", MODE_BUTTON_ORDER)
 
     def test_a_saved_off_shows_as_the_sen_it_types(self):
         dbus = FakeDBusHandler({"Mode": "OFF"})
         opened = window.Window(None, dbus)
         self.addCleanup(opened.destroy)
-        self.assertTrue(opened.typing.mode_buttons["Sen"].get_active())
-        self.assertEqual(opened.typing.rows["Mode"].get_subtitle(), MODE_HINTS["Sen"])
+        self.assertTrue(opened.advanced.mode_buttons["Sen"].get_active())
+        self.assertEqual(opened.advanced.rows["Mode"].get_subtitle(), MODE_HINTS["Sen"])
         self.assertEqual(dbus.values["Mode"], "OFF")
 
     def test_a_mode_saved_outside_the_window_moves_the_button_and_the_line(self):
-        page = self.window.typing
+        page = self.window.advanced
         self.dbus.values["Mode"] = "Preedit"
         before = dict(self.dbus.values)
         page.refresh_status()
@@ -229,8 +231,7 @@ class GtkWindowTest(unittest.TestCase):
 
         def policies(w):
             return [
-                w.stack.get_child_by_name(n).get_first_child().get_policy()
-                for n in ("keys", "macros")
+                w.stack.get_child_by_name(n).get_first_child().get_policy() for n in ("macros",)
             ]
 
         def sp(value):
@@ -240,17 +241,17 @@ class GtkWindowTest(unittest.TestCase):
         w = opened(NARROWEST_WINDOW)
         self.assertTrue(0 < w.get_width() <= sp(600))
         self.assertTrue(w.split.get_collapsed())
-        self.assertEqual(policies(w), [narrow, narrow])
+        self.assertEqual(policies(w), [narrow])
         w.reload()
-        self.assertEqual(policies(w), [narrow, narrow])
+        self.assertEqual(policies(w), [narrow])
         w = opened(sp(630))
         self.assertTrue(sp(600) < w.get_width() <= sp(660))
         self.assertFalse(w.split.get_collapsed())
-        self.assertEqual(policies(w), [narrow, narrow])
+        self.assertEqual(policies(w), [narrow])
         w = opened(sp(900))
         self.assertGreater(w.get_width(), sp(660))
         self.assertIsNone(w.get_current_breakpoint())
-        self.assertEqual(policies(w), [wide, wide])
+        self.assertEqual(policies(w), [wide])
 
     def test_every_page_fits_the_narrowest_window(self):
         # A breakpoint window does not grow for its content, and the stack takes its widest page's
@@ -854,14 +855,14 @@ class GtkKeymapPageTest(unittest.TestCase):
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
-class GtkShortcutsPageTest(unittest.TestCase):
+class GtkHotkeyRowsTest(unittest.TestCase):
     def setUp(self):
         Adw.init()
         isolate(self)
         self.dbus = FakeDBusHandler({"ToggleKey": {"0": "Control+space"}})
         self.window = window.Window(None, self.dbus)
-        self.page = self.window.shortcuts
-        self.modes = self.window.modes
+        self.page = self.window.typing
+        self.modes = self.window.advanced
 
     def test_a_recorded_toggle_key_saves_and_ctrl_shift_is_offered_back(self):
         self.page.hotkeys["ToggleKey"].emit("recorded", "F12")
@@ -874,7 +875,7 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.assertEqual(self.page.hotkeys["ToggleKey"].key, "Control+Shift")
 
     def test_the_switch_scope_is_picked_from_a_list(self):
-        row = self.page.hotkeys["ToggleScope"]
+        row = self.modes.rows["ToggleScope"]
         self.assertIsInstance(row, Adw.ComboRow)
         self.assertEqual(row.get_selected(), 0)
         row.set_selected(1)
@@ -882,27 +883,27 @@ class GtkShortcutsPageTest(unittest.TestCase):
 
     def test_a_new_menu_key_keeps_the_keys_after_it(self):
         dbus = FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "Control+space"}})
-        page = window.Window(None, dbus).modes
+        page = window.Window(None, dbus).advanced
         page.hotkeys["ModeMenuKey"].emit("recorded", "F12")
         self.assertEqual(dbus.values["ModeMenuKey"], {"0": "F12", "1": "Control+space"})
 
     def test_a_mode_switch_saves(self):
-        self.modes.switches["ShowModeVim"].set_active(True)
+        self.modes.rows["ShowModeVim"].set_active(True)
         self.assertEqual(self.dbus.values["ShowModeVim"], "True")
 
     def test_a_switch_row_says_which_apps_have_it(self):
         dbus = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
-        rows = window.Window(None, dbus).modes.switches
+        rows = window.Window(None, dbus).advanced.rows
         self.assertTrue(rows["ShowModeTeencode"].get_subtitle().endswith("\nOn in zalo"))
         self.assertTrue(rows["ShowModeLatex"].get_subtitle().endswith("\nNot on in any app."))
 
     def test_a_switch_the_menu_leaves_out_says_why(self):
         w = window.Window(None, FakeDBusHandler({"AutoNonVnRestore": "False"}))
         why = "Not in the mode menu while Auto Restore Invalid Words is off."
-        row = w.modes.switches["ShowModeTeencode"]
+        row = w.advanced.rows["ShowModeTeencode"]
         self.assertTrue(row.get_subtitle().endswith(why))
-        w.typing.rows["AutoNonVnRestore"].set_active(True)
-        w.show_page("modes")
+        w.advanced.rows["AutoNonVnRestore"].set_active(True)
+        w.show_page("advanced")
         self.assertNotIn(why, row.get_subtitle())
 
     def test_a_held_arrow_after_recording_is_swallowed(self):
@@ -923,20 +924,20 @@ class GtkShortcutsPageTest(unittest.TestCase):
         button.focus_watch.emit("leave")
         self.assertFalse(button.keys.emit("key-pressed", Gdk.KEY_Down, 116, alt))
 
-    def test_show_page_opens_the_shortcuts_tab(self):
+    def test_show_page_opens_the_keymap_tab(self):
+        self.window.show_page("dictionary")
         self.window.show_page("keymap")
-        self.window.show_page("shortcuts")
-        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
-        self.assertEqual(self.window.tabs["shortcuts"].get_visible_child_name(), "shortcuts")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
+        self.assertEqual(self.window.tabs["keymap"].get_visible_child_name(), "keymap")
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
-class GtkAppearancePageTest(unittest.TestCase):
+class GtkAdvancedPageTest(unittest.TestCase):
     def setUp(self):
         Adw.init()
         isolate(self)
         self.dbus = FakeDBusHandler()
-        self.page = window.Window(None, self.dbus).appearance
+        self.page = window.Window(None, self.dbus).advanced
 
     def test_switching_reopens_in_qt_when_it_is_installed(self):
         row = self.page.rows["SettingsToolkit"]
@@ -1058,28 +1059,21 @@ class GtkConvertPageTest(unittest.TestCase):
         self.assertIn("fcitx5 is not running", self.page.error.get_text())
         self.assertFalse(self.page.copy.get_sensitive())
 
-    def test_convert_is_the_third_keys_tab(self):
+    def test_convert_is_a_page_of_its_own(self):
         self.window.show_page("convert")
-        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
-        tabs = self.window.tabs["convert"]
-        self.assertEqual(tabs.get_visible_child_name(), "convert")
-        names = [
-            tabs.get_pages().get_item(i).get_name() for i in range(tabs.get_pages().get_n_items())
-        ]
-        self.assertEqual(names, ["shortcuts", "keymap", "convert"])
-        self.assertNotIn("convert", [name for name, _title, _icon in self.window.pages])
+        self.assertEqual(self.window.stack.get_visible_child_name(), "convert")
+        self.assertNotIn("convert", self.window.tabs)
 
     def test_open_setting_focuses_the_hotkey(self):
         self.window.show_page("about")
         self.assertTrue(self.window.open_setting("ConvertKey"))
-        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
-        self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
-        self.assertIs(self.window.get_focus(), self.page.hotkey)
+        self.assertEqual(self.window.stack.get_visible_child_name(), "convert")
+        self.assertIs(self.window.get_focus(), self.page.hotkeys["ConvertKey"])
 
     def test_hotkey_is_saved(self):
-        self.page.hotkey.emit("recorded", "Control+Shift+F9")
+        self.page.hotkeys["ConvertKey"].emit("recorded", "Control+Shift+F9")
         self.assertEqual(self.dbus.values["ConvertKey"], {"0": "Control+Shift+F9"})
-        self.assertIs(self.page.control_for("ConvertKey"), self.page.hotkey)
+        self.assertIs(self.page.control_for("ConvertKey"), self.page.hotkeys["ConvertKey"])
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -1093,7 +1087,7 @@ class GtkTypingPageTest(unittest.TestCase):
         dbus = FakeDBusHandler({"LockWordModifier": "Alt"})
         w = window.Window(None, dbus)
         self.addCleanup(w.destroy)
-        row = w.typing.rows["LockWordModifier"]
+        row = w.advanced.rows["LockWordModifier"]
         self.assertIsInstance(row, Adw.SwitchRow)
         self.assertEqual(row.get_title(), "Tap Alt to keep the word as typed")
         self.assertTrue(row.get_active())
@@ -1106,7 +1100,7 @@ class GtkTypingPageTest(unittest.TestCase):
     def test_only_the_first_group_has_no_title(self):
         groups = [w for w in _children(self.page.page) if isinstance(w, Adw.PreferencesGroup)]
         titled = [group.get_title() for group in groups if group.get_title()]
-        self.assertEqual(titled, ["Fixing words", "Teencode"])
+        self.assertEqual(titled, ["Fixing typos", "Learning"])
         mode_row = self.page.rows["InputMethod"]
         first = next(g for g in groups if mode_row in _children(g))
         self.assertEqual(first.get_title(), "")
@@ -1139,7 +1133,7 @@ class GtkQuickPageTest(unittest.TestCase):
             ("ShortFinals", "quick"),
             ("DoubleSpaceToPeriod", "quick"),
             ("AutoCapitalizeAfterPunctuation", "quick"),
-            ("LockWordModifier", "typing"),
+            ("LockWordModifier", "advanced"),
         ):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.shown(), page, key)
@@ -1202,7 +1196,7 @@ class GtkLocksTest(unittest.TestCase):
 
     @staticmethod
     def page_with(w, key):
-        pages = (w.typing, w.guessing, w.shortcuts, w.modes, w.appearance, w.macros)
+        pages = (w.typing, w.advanced, w.macros)
         return next(p for p in pages if p.control_for(key) is not None)
 
     @staticmethod
@@ -1323,7 +1317,7 @@ class GtkStatusLinesTest(unittest.TestCase):
         fake = FakeDBusHandler({"EnableDictionary": "True", "AutoNonVnRestore": "True"})
         w = self.window(fake)
         self.assertFalse(w.dictionary.status.get_visible())
-        w.typing.rows["AutoNonVnRestore"].set_active(False)
+        w.advanced.rows["AutoNonVnRestore"].set_active(False)
         self.assertTrue(w.dictionary.status.get_visible())
 
     def test_the_switch_follows_a_change_from_the_tray(self):
@@ -1340,11 +1334,11 @@ class GtkStatusLinesTest(unittest.TestCase):
     def test_a_tray_icon_kind_saved_outside_the_window_shows_its_rows(self):
         fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
         w = self.window(fake)
-        self.assertFalse(w.appearance.rows["IconTheme"].get_visible())
+        self.assertFalse(w.advanced.rows["IconTheme"].get_visible())
         fake.values["TrayIconKind"] = "V / E"
         w._refresh_statuses()
-        self.assertTrue(w.appearance.rows["IconTheme"].get_visible())
-        self.assertFalse(w.appearance.rows["TrayIconSize"].get_visible())
+        self.assertTrue(w.advanced.rows["IconTheme"].get_visible())
+        self.assertFalse(w.advanced.rows["TrayIconSize"].get_visible())
 
     def test_guessing_saved_outside_the_window_shows_and_unlocks(self):
         fake = FakeDBusHandler({"GuessDiacritics": "False"})
@@ -1352,22 +1346,23 @@ class GtkStatusLinesTest(unittest.TestCase):
         fake.values["GuessDiacritics"] = "True"
         written = dict(fake.values)
         w._refresh_statuses()
-        self.assertTrue(w.guessing.rows["GuessDiacritics"].get_active())
+        self.assertTrue(w.advanced.rows["GuessDiacritics"].get_active())
         self.assertEqual(fake.values, written)
 
     def test_fixing_saved_outside_the_window_shows_what_it_unlocks(self):
         fake = FakeDBusHandler({"GuessDiacritics": "False", "FixTypos": "False"})
         w = self.window(fake)
-        self.assertFalse(w.guessing.rows["GuessInTerminals"].get_visible())
+        self.assertFalse(w.advanced.rows["GuessInTerminals"].get_visible())
         fake.values["FixTypos"] = "True"
         w._refresh_statuses()
-        self.assertTrue(w.guessing.rows["FixTypos"].get_active())
-        self.assertTrue(w.guessing.rows["GuessInTerminals"].get_visible())
+        self.assertTrue(w.typing.rows["FixTypos"].get_active())
+        self.assertTrue(w.advanced.rows["GuessInTerminals"].get_visible())
 
     def test_fixing_is_one_switch(self):
         w = self.window(FakeDBusHandler())
         for key in ("GuessFixStrength", "WideFixing"):
-            self.assertNotIn(key, w.guessing.rows)
+            self.assertNotIn(key, w.typing.rows)
+            self.assertNotIn(key, w.advanced.rows)
 
     def test_the_custom_note_needs_keys_as_in_the_qt_window(self):
         fake = FakeDBusHandler({"InputMethod": "Custom"})
@@ -1382,7 +1377,7 @@ class GtkStatusLinesTest(unittest.TestCase):
         self.assertTrue(self.window(OlderFcitx()).convert.older_note.get_visible())
         self.assertFalse(self.window(FakeDBusHandler()).convert.older_note.get_visible())
         w = self.window(OlderFcitx(missing=("ModeMenuKey",)))
-        self.assertTrue(w.modes.older_note.get_visible())
+        self.assertTrue(w.advanced.older_note.get_visible())
         self.assertFalse(w.convert.older_note.get_visible())
 
     def test_no_empty_frame_tops_a_page_when_fcitx5_is_current(self):
@@ -1390,21 +1385,21 @@ class GtkStatusLinesTest(unittest.TestCase):
             return page.older_note.get_ancestor(Adw.PreferencesGroup)
 
         w = self.window(FakeDBusHandler())
-        for page in (w.typing, w.shortcuts):
+        for page in (w.typing, w.advanced):
             self.assertFalse(group(page).get_visible())
         self.assertTrue(group(self.window(OlderFcitx()).convert).get_visible())
 
     def test_the_retone_note_follows_the_charset(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
         w = self.window(fake)
-        self.assertIn("RetoneSelection", w.guessing.rows)
+        self.assertIn("RetoneSelection", w.advanced.rows)
         self.assertNotIn("RetoneSelection", w.typing.rows)
-        row = w.typing.rows["OutputCharset"]
-        self.assertFalse(w.guessing.retone_note.get_visible())
+        row = w.advanced.rows["OutputCharset"]
+        self.assertFalse(w.advanced.retone_note.get_visible())
         row.set_selected(row.values.index("VIQR"))
-        self.assertTrue(w.guessing.retone_note.get_visible())
-        w.guessing.rows["RetoneSelection"].set_active(False)
-        self.assertFalse(w.guessing.retone_note.get_visible())
+        self.assertTrue(w.advanced.retone_note.get_visible())
+        w.advanced.rows["RetoneSelection"].set_active(False)
+        self.assertFalse(w.advanced.retone_note.get_visible())
 
     def test_retyping_after_a_switch_has_no_row(self):
         w = self.window(FakeDBusHandler())
@@ -1424,8 +1419,8 @@ class GtkStatusLinesTest(unittest.TestCase):
         fake.values.update(AutoNonVnRestore="False", OutputCharset="VIQR")
         written = dict(fake.values)
         w._refresh_statuses()
-        self.assertFalse(w.typing.rows["AutoNonVnRestore"].get_active())
-        row = w.typing.rows["OutputCharset"]
+        self.assertFalse(w.advanced.rows["AutoNonVnRestore"].get_active())
+        row = w.advanced.rows["OutputCharset"]
         self.assertEqual(row.values[row.get_selected()], "VIQR")
         self.assertEqual(fake.values, written)
 
@@ -1461,11 +1456,11 @@ class GtkUndoTest(unittest.TestCase):
         self.assertEqual(self.window.toast.get_timeout(), 5)
 
     def test_undo_puts_a_setting_back_and_shows_it(self):
-        self.window.typing.rows["AutoNonVnRestore"].set_active(False)
+        self.window.advanced.rows["AutoNonVnRestore"].set_active(False)
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], "False")
         self.undo()
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], "True")
-        self.assertTrue(self.window.typing.rows["AutoNonVnRestore"].get_active())
+        self.assertTrue(self.window.advanced.rows["AutoNonVnRestore"].get_active())
         self.assertIsNone(self.window.toast.get_button_label())
 
     def test_undo_brings_back_a_removed_macro(self):
@@ -1487,18 +1482,17 @@ class GtkUndoTest(unittest.TestCase):
         self.window.show_page("convert")
         before = self.dbus.values["ConvertKey"]
         self.assertEqual(before, "")
-        self.window.convert.hotkey.emit("recorded", "Control+Shift+F9")
+        self.window.convert.hotkeys["ConvertKey"].emit("recorded", "Control+Shift+F9")
         self.assertEqual(self.dbus.values["ConvertKey"], {"0": "Control+Shift+F9"})
         self.undo()
         self.assertEqual(self.dbus.values["ConvertKey"], before)
-        self.assertEqual(self.window.convert.hotkey.key, "")
-        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
-        self.assertEqual(self.window.tabs["convert"].get_visible_child_name(), "convert")
+        self.assertEqual(self.window.convert.hotkeys["ConvertKey"].key, "")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "convert")
 
     def test_undo_keeps_what_fcitx5_remembered_since_the_window_opened(self):
         kate = [{"App": "kate", "Mode": "3"}]
         self.dbus.sub_configs["app_rules"] = kate
-        self.window.typing.rows["AutoNonVnRestore"].set_active(False)
+        self.window.advanced.rows["AutoNonVnRestore"].set_active(False)
         self.undo()
         self.assertEqual(self.dbus.sub_configs["app_rules"], kate)
         self.window.macros._remove("kg")
@@ -1507,7 +1501,7 @@ class GtkUndoTest(unittest.TestCase):
 
     def test_no_undo_when_fcitx5_could_not_be_read(self):
         with mock.patch.object(window.settings_snapshot, "take", return_value=None):
-            self.window.typing.rows["AutoNonVnRestore"].set_active(False)
+            self.window.advanced.rows["AutoNonVnRestore"].set_active(False)
         self.assertIsNone(self.window.toast.get_button_label())
 
 
@@ -1554,7 +1548,7 @@ class GtkDefaultsTest(unittest.TestCase):
         self.window.restore_defaults()
         self.assertEqual(self.changed(), ("True", "False", [0, 0, 0, 0]))
         self.assertFalse(os.path.exists(self.local))
-        self.assertTrue(self.window.typing.rows["AutoNonVnRestore"].get_active())
+        self.assertTrue(self.window.advanced.rows["AutoNonVnRestore"].get_active())
         self.assertEqual(self.window.macros.table.entries, [])
         self.assertEqual(self.window.toast.get_title(), "Defaults restored.")
         self.assertEqual(self.window.toast.get_timeout(), 0)
@@ -1602,7 +1596,7 @@ class GtkDefaultsTest(unittest.TestCase):
         self.addCleanup(self.window.destroy)
         self.window.restore_defaults()
         self.assertEqual(self.changed(), ("True", "False", [0, 0, 1, 0]))
-        self.assertTrue(self.window.typing.rows["AutoNonVnRestore"].get_active())
+        self.assertTrue(self.window.advanced.rows["AutoNonVnRestore"].get_active())
         self.assertEqual(self.window.toast.get_timeout(), 0)
         self.window.toast.emit("button-clicked")
         self.assertEqual(self.changed(), ("False", "True", [1, 1, 1, 1]))
@@ -1624,12 +1618,12 @@ class GtkBackupTest(unittest.TestCase):
     def test_restoring_a_backup_puts_it_back_and_can_be_undone(self):
         self.window.export_backup(self.path)
         self.assertTrue(self.window.toast.get_title().startswith("Backed up to "))
-        self.window.typing.rows["AutoNonVnRestore"].set_active(False)
+        self.window.advanced.rows["AutoNonVnRestore"].set_active(False)
         self.window.macros._remove("kg")
         self.window.restore_backup(self.path)
         self.assertEqual(self.window.toast.get_title(), "Restored from b.json.")
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], "True")
-        self.assertTrue(self.window.typing.rows["AutoNonVnRestore"].get_active())
+        self.assertTrue(self.window.advanced.rows["AutoNonVnRestore"].get_active())
         self.assertEqual([e["Key"] for e in self.window.macros.table.entries], ["kg"])
         self.window.toast.emit("button-clicked")
         self.assertEqual(self.dbus.values["AutoNonVnRestore"], "False")
@@ -1937,32 +1931,31 @@ class GtkSearchTest(unittest.TestCase):
 
     def test_a_found_setting_opens_on_its_page_with_the_focus(self):
         results = self.search("restore invalid")
-        self.assertIn(self.window.typing.rows["AutoNonVnRestore"], [r.found[0] for r in results])
+        self.assertIn(self.window.advanced.rows["AutoNonVnRestore"], [r.found[0] for r in results])
         self.window.show_page("about")
         self.window.search_entry.emit("activate")
-        self.assertEqual(self.window.stack.get_visible_child_name(), "typing")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "advanced")
         self.assertIs(self.window.get_focus(), results[0].found[0])
         self.assertEqual(self.window.side_stack.get_visible_child_name(), "pages")
 
     def test_a_found_convert_hotkey_opens_with_its_key(self):
-        row = self.window.convert.hotkey.get_ancestor(Adw.ActionRow)
+        row = self.window.convert.hotkeys["ConvertKey"].get_ancestor(Adw.ActionRow)
         results = [r for r in self.search(row.get_title()) if r.found[0] is row]
         self.assertEqual(results[0].found[1:], ("convert", "ConvertKey"))
         self.window.open_result(results[0])
-        self.assertIs(self.window.get_focus(), self.window.convert.hotkey)
+        self.assertIs(self.window.get_focus(), self.window.convert.hotkeys["ConvertKey"])
 
-    def test_guessing_settings_open_on_their_own_page(self):
-        for key in ("GuessDiacritics", "FixTypos"):
+    def test_guessing_settings_open_where_they_live(self):
+        for key, page in (("GuessDiacritics", "advanced"), ("FixTypos", "typing")):
             self.window.show_page("about")
             self.assertTrue(self.window.open_setting(key), key)
-            self.assertEqual(self.window.stack.get_visible_child_name(), "guessing", key)
-            self.assertIsNone(self.window.typing.control_for(key), key)
+            self.assertEqual(self.window.stack.get_visible_child_name(), page, key)
 
     def test_enter_right_after_typing_opens_what_was_typed(self):
         self.search("about")
         self.window.search_entry.set_text("restore invalid")
         self.window.search_entry.emit("activate")
-        self.assertIs(self.window.get_focus(), self.window.typing.rows["AutoNonVnRestore"])
+        self.assertIs(self.window.get_focus(), self.window.advanced.rows["AutoNonVnRestore"])
 
     def test_a_tip_naming_a_setting_is_not_found(self):
         tip = next(t for t in whats_new_content.TIPS if "keep the word as typed" in t["text"])
@@ -1971,7 +1964,7 @@ class GtkSearchTest(unittest.TestCase):
         self.addCleanup(self.window.destroy)
         results = self.search("keep the word as typed")
         found = [r.found[0] for r in results]
-        self.assertIs(found[0], self.window.typing.rows["LockWordModifier"])
+        self.assertIs(found[0], self.window.advanced.rows["LockWordModifier"])
         self.assertNotIn(self.window.typing.tip_row, found)
 
     def test_find_shows_the_sidebar_of_a_narrow_window(self):
@@ -1986,7 +1979,7 @@ class GtkSearchTest(unittest.TestCase):
     def test_a_setting_in_a_tab_opens_that_tab(self):
         (result,) = self.search("custom keymap")
         self.window.open_result(result)
-        self.assertEqual(self.window.stack.get_visible_child_name(), "keys")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
         self.assertEqual(self.window.tabs["keymap"].get_visible_child_name(), "keymap")
 
     def test_the_users_own_entries_and_whats_new_are_not_settings(self):
@@ -2027,7 +2020,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
 
     def setting_pages(self):
         w = self.window
-        return (w.typing, w.quick, w.guessing, w.shortcuts, w.modes, w.appearance, w.convert)
+        return (w.typing, w.quick, w.advanced, w.convert)
 
     def test_every_button_leads_somewhere_in_this_window(self):
         w = self.window
@@ -2111,14 +2104,14 @@ class GtkWhatsNewPageTest(unittest.TestCase):
     def test_a_row_low_on_a_page_never_shown_is_scrolled_to(self):
         def open_setting(w):
             w.open_setting("SettingsToolkit")
-            return w.appearance.control_for("SettingsToolkit")
+            return w.advanced.control_for("SettingsToolkit")
 
         self.assert_scrolled_to(open_setting)
 
     def test_a_search_result_on_a_page_never_shown_is_scrolled_to(self):
         def open_found(w):
             result = Gtk.ListBoxRow()
-            result.found = (w.appearance.control_for("SettingsToolkit"), "appearance", None)
+            result.found = (w.advanced.control_for("SettingsToolkit"), "advanced", None)
             w.open_result(result)
             return result.found[0]
 
@@ -2131,21 +2124,21 @@ class GtkWhatsNewPageTest(unittest.TestCase):
 
         self.assert_scrolled_to(open_tips)
 
-    def test_open_setting_shows_the_tab_and_focuses_the_row(self):
+    def test_open_setting_shows_the_page_and_focuses_the_button(self):
         self.assertTrue(self.window.open_setting("ModeMenuKey"))
-        self.assertEqual(self.window.stack.get_visible_child_name(), "modes")
-        self.assertEqual(self.window.tabs["modes"].get_visible_child_name(), "modes")
-        self.assertIs(self.window.get_focus(), self.window.modes.hotkeys["ModeMenuKey"])
+        self.assertEqual(self.window.stack.get_visible_child_name(), "advanced")
+        self.assertIs(self.window.get_focus(), self.window.advanced.hotkeys["ModeMenuKey"])
 
     def test_open_setting_reaches_the_macro_and_mode_settings(self):
         w = self.window
         for key, control, tab in (
             ("EnableMacro", w.macros.switches["EnableMacro"], "macros"),
             ("TimeFormat", w.macros.formats["TimeFormat"], "macros"),
-            ("ShowModeVim", w.modes.switches["ShowModeVim"], "modes"),
+            ("ShowModeVim", w.advanced.rows["ShowModeVim"], None),
         ):
             self.assertTrue(w.open_setting(key), key)
-            self.assertEqual(w.tabs[tab].get_visible_child_name(), tab)
+            if tab:
+                self.assertEqual(w.tabs[tab].get_visible_child_name(), tab)
             self.assertIs(w.get_focus(), control, key)
 
     def test_the_tip_on_the_typing_page_opens_the_tips(self):

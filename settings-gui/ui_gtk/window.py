@@ -11,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from core.brand import APP_ID  # noqa: E402
-from core.catalog import SettingsCategory, locked_by  # noqa: E402
+from core.catalog import locked_by  # noqa: E402
 from core.cli import parse_args  # noqa: E402
 from core.dbus_handler import NgoSenDBusHandler  # noqa: E402
 from core.dictionary import Dictionary  # noqa: E402
@@ -24,7 +24,7 @@ from i18n import _  # noqa: E402
 
 from core import backup, check_reminder, defaults, settings_snapshot  # noqa: E402
 from ui_gtk import brand, pages, per_app, search  # noqa: E402
-from ui_gtk.appearance import AppearancePage  # noqa: E402
+from ui_gtk.advanced import AdvancedPage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
 from ui_gtk.convert import ConvertPage  # noqa: E402
 from ui_gtk.dictionary import DictionaryPage  # noqa: E402
@@ -33,7 +33,6 @@ from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
 from ui_gtk.per_app import PerAppPage  # noqa: E402
-from ui_gtk.shortcuts import ShortcutsPage  # noqa: E402
 from ui_gtk.whats_new import WhatsNewPage  # noqa: E402
 
 try:
@@ -121,33 +120,25 @@ class Window(Adw.ApplicationWindow):
     def _data_pages(self):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
-        self.typing = self.macros = self.dictionary = self.keymap = self.shortcuts = None
-        self.modes = self.quick = None
-        self.appearance = self.convert = self.guessing = self.per_app = None
+        self.typing = self.quick = self.advanced = self.convert = None
+        self.macros = self.dictionary = self.keymap = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
         self.switchers = {}
         if self.model.load():
+            others = [n for n in (self.dbus.input_method_names() or []) if n != "ngosen"]
             self.typing = pages.TypingPage(
                 self.model,
                 self.save,
                 tip=random_tip(),
                 on_tip=self.show_tips,
+                show_message=self.show_check_message,
+                open_check=lambda: self.show_page("check"),
+                other_methods=bool(others),
             )
             self.quick = pages.QuickPage(self.model, self.save, lambda: self.show_page("macros"))
-            self.guessing = pages.GuessingPage(
-                self.model, self.save, show_message=self.show_check_message
-            )
-            self.appearance = AppearancePage(self.model, self.save)
+            self.advanced = AdvancedPage(self.model, self.save)
             self.convert = ConvertPage(self.model, self.save, self.dbus)
-            others = [n for n in (self.dbus.input_method_names() or []) if n != "ngosen"]
-            self.shortcuts = ShortcutsPage(self.model, self.save, bool(others))
-            self.modes = ShortcutsPage(
-                self.model,
-                self.save,
-                category=SettingsCategory.MODES,
-                dbus=self.dbus,
-            )
             table = MacroTable(self.dbus)
             table.load()
             self.macros = MacroPage(table, self.save_with_undo, self.show_check_message)
@@ -166,42 +157,23 @@ class Window(Adw.ApplicationWindow):
                 True,
             ),
             (
-                "guessing",
-                _("Word guessing"),
-                "tools-check-spelling-symbolic",
-                _widget(self.guessing),
+                "advanced",
+                _("Advanced"),
+                "preferences-other-symbolic",
+                _widget(self.advanced),
                 True,
             ),
+            ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
             (
                 "macros",
                 _("Macros & Dictionary"),
                 "accessories-text-editor-symbolic",
-                self._tabs("macros", macros=self.macros, dictionary=self.dictionary),
-                False,
-            ),
-            (
-                "keys",
-                _("Keys"),
-                "preferences-desktop-keyboard-symbolic",
                 self._tabs(
-                    "keys", shortcuts=self.shortcuts, keymap=self.keymap, convert=self.convert
+                    "macros", macros=self.macros, dictionary=self.dictionary, keymap=self.keymap
                 ),
                 False,
             ),
-            (
-                "modes",
-                _("Modes"),
-                per_app.ICON,
-                self._tabs("modes", modes=self.modes, **{"per-app": self.per_app}),
-                False,
-            ),
-            (
-                "appearance",
-                _("Appearance"),
-                "preferences-desktop-appearance-symbolic",
-                _widget(self.appearance),
-                True,
-            ),
+            ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
         ]
 
     def reload(self):
@@ -239,12 +211,10 @@ class Window(Adw.ApplicationWindow):
         for page in (
             self.typing,
             self.quick,
-            self.guessing,
-            self.appearance,
+            self.advanced,
             self.macros,
             self.dictionary,
             self.keymap,
-            self.modes,
             self.per_app,
         ):
             if page:
@@ -537,11 +507,8 @@ class Window(Adw.ApplicationWindow):
         for name, page in (
             ("typing", self.typing),
             ("quick", self.quick),
-            ("guessing", self.guessing),
-            ("shortcuts", self.shortcuts),
-            ("modes", self.modes),
+            ("advanced", self.advanced),
             ("convert", self.convert),
-            ("appearance", self.appearance),
             ("macros", self.macros),
         ):
             control = page.control_for(key) if page else None

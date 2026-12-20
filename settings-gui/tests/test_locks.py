@@ -186,9 +186,9 @@ class QtWindowLocksTest(unittest.TestCase):
 
 class QtPageLocksTest(unittest.TestCase):
     def test_a_controller_locks_and_unlocks_at_once(self):
-        fake = FakeDBusHandler({"FixTypos": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
-        controller = page.control_for("FixTypos")
+        fake = FakeDBusHandler({"FixTypos": "False", "GuessDiacritics": "True"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        controller = page.control_for("GuessDiacritics")
         locked = page.control_for("GuessInTerminals")
         self.assertTrue(shown(locked))
         controller.setChecked(False)
@@ -198,7 +198,7 @@ class QtPageLocksTest(unittest.TestCase):
 
     def test_turning_a_switch_on_does_not_move_it(self):
         page = DynamicSettingsPage(
-            FakeDBusHandler({"GuessDiacritics": "False"}), category=SettingsCategory.GUESSING
+            FakeDBusHandler({"GuessDiacritics": "False"}), category=SettingsCategory.ADVANCED
         )
         page.resize(1100, 1100)
         page.show()
@@ -214,13 +214,13 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, side)
 
     def test_a_narrow_page_leaves_its_labels_alone(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.TYPING)
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
         page.resize(550, 900)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
         self.assertEqual(page.form.rowWrapPolicy(), QFormLayout.WrapAllRows)
-        label = page.form.labelForField(page._fields["AutoNonVnRestore"])
+        label = page.form.labelForField(page._fields["GuessDiacritics"])
         self.assertEqual(label.minimumWidth(), 0)
         self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, Qt.AlignLeft)
 
@@ -236,7 +236,7 @@ class QtPageLocksTest(unittest.TestCase):
         self.addCleanup(page.close)
         app.processEvents()
         hidden = page.container.minimumSizeHint().width()
-        switch = page.control_for("FixTypos")
+        switch = page.control_for("GuessDiacritics")
         switch.setChecked(True)
         shown_all = page.container.minimumSizeHint().width()
         switch.setChecked(False)
@@ -279,20 +279,20 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertFalse(page.scroll.verticalScrollBar().isVisible())
         bar = page.style().pixelMetric(QStyle.PM_ScrollBarExtent)
         self.assertLess(page.scroll.viewport().width() - bar, page._side_by_side_width)
-        page.control_for("FixTypos").setChecked(True)
+        page.control_for("GuessDiacritics").setChecked(True)
         app.processEvents()
         self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
 
     @staticmethod
     def page_hiding_its_widest_row():
-        """The guessing page, its widest row hidden until FixTypos is on."""
+        """The Advanced page, its widest row hidden until a guessing switch is on."""
         fake = FakeDBusHandler({"FixTypos": "False"})
         wide = copy.deepcopy(METADATA)
         row = next(item for group in wide for item in group[1] if item[0] == "GuessInTerminals")
         row[2] = "Guess in terminals too " * 5
         read = fake.get_config
         fake.get_config = lambda: {**read(), "metadata": wide}
-        return DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        return DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
 
     def page_between_widths(self):
         page = self.page_hiding_its_widest_row()
@@ -300,7 +300,7 @@ class QtPageLocksTest(unittest.TestCase):
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
-        switch = page.control_for("FixTypos")
+        switch = page.control_for("GuessDiacritics")
         switch.setChecked(True)
         shown_all = page.container.minimumSizeHint().width()
         switch.setChecked(False)
@@ -309,15 +309,17 @@ class QtPageLocksTest(unittest.TestCase):
         return page
 
     def test_a_locked_setting_keeps_its_value(self):
-        fake = FakeDBusHandler({"FixTypos": "True", "GuessInTerminals": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
-        page.control_for("FixTypos").setChecked(False)
+        fake = FakeDBusHandler(
+            {"FixTypos": "False", "GuessDiacritics": "True", "GuessInTerminals": "True"}
+        )
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page.control_for("GuessDiacritics").setChecked(False)
         self.assertTrue(page.control_for("GuessInTerminals").isChecked())
         self.assertNotIn("GuessInTerminals", page.modified_values)
 
     def test_locks_follow_a_reload_and_the_defaults(self):
         fake = FakeDBusHandler({"FixTypos": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         self.assertFalse(shown(page.control_for("GuessInTerminals")))
         page.restore_defaults()
         self.assertTrue(shown(page.control_for("GuessInTerminals")))
@@ -327,7 +329,7 @@ class QtPageLocksTest(unittest.TestCase):
     def test_tab_skips_a_locked_setting(self):
         off = ("GuessDiacritics", "FixTypos", "LearnDiacritics")
         fake = FakeDBusHandler({key: "False" for key in off})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
         self.assertFalse(shown(page.control_for("GuessInTerminals")))
         page.resize(750, 500)
         page.show()
@@ -336,7 +338,7 @@ class QtPageLocksTest(unittest.TestCase):
         controller = page.control_for("GuessDiacritics")
         controller.setFocus(Qt.OtherFocusReason)
         QTest.keyClick(controller, Qt.Key_Tab)
-        self.assertIs(page.focusWidget(), page.control_for("FixTypos"))
+        self.assertIs(page.focusWidget(), page.control_for("AutoNonVnRestore"))
 
     def test_the_macro_switch_locks_what_depends_on_it(self):
         page = MacroEditorPage(FakeDBusHandler({"EnableMacro": "True"}))

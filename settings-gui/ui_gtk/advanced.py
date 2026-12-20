@@ -1,31 +1,36 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Appearance page: the window language and the tray icon."""
+"""The Advanced page: settings few people change, the window language and the tray icon."""
 
 import os
 
 from core.catalog import (
     HINTS,
     LANGUAGE_NAMES,
+    MODE_GROUP,
     TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
     SettingsCategory,
 )
+from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from i18n import _
 
-from core import tray_image
-from ui_gtk.pages import SettingsPage
+from core import page_status, tray_image
+from ui_gtk.pages import AppsOnGroup, SettingsPage
+from ui_gtk.status_row import show_status, status_row
 from ui_gtk.toolkit_switch import toolkit_row
 
 
-class AppearancePage(SettingsPage):
+class AdvancedPage(SettingsPage):
     def __init__(self, model, on_change):
         self.preview = None
         self.image_shown = {}
+        self.retone_note = status_row()
+        self.teencode = None
 
         def changed(key, value):
             on_change(key, value)
@@ -35,12 +40,13 @@ class AppearancePage(SettingsPage):
         super().__init__(
             model,
             changed,
-            SettingsCategory.APPEARANCE,
-            _("Appearance"),
-            "preferences-desktop-appearance-symbolic",
+            SettingsCategory.ADVANCED,
+            _("Advanced"),
+            "preferences-other-symbolic",
         )
         Adw.StyleManager.get_default().connect("notify::dark", lambda *_a: self.update_preview())
         self.update_preview()
+        self.refresh_status()
 
     def _shown(self, key, value):
         # Each language is named in itself, so it can be found whichever one the window is in.
@@ -52,7 +58,17 @@ class AppearancePage(SettingsPage):
             return [self.rows[item[0]]]
         if item[0] in TRAY_IMAGE_KEYS:
             return [self._image_row(item[0], item[2])]
-        return super()._rows_for(item)
+        rows = super()._rows_for(item)
+        if item[0] == "RetoneSelection":
+            rows.append(self.retone_note)
+        return rows
+
+    def refresh_status(self):
+        super().refresh_status()
+        model = page_status.read(self.model.dbus)
+        show_status(self.retone_note, page_status.retone_line(model) if model else "")
+        if self.teencode:
+            self.teencode.refresh()
 
     def _image_row(self, key, label):
         row = Adw.ActionRow(title=_(label), use_markup=False)
@@ -126,6 +142,14 @@ class AppearancePage(SettingsPage):
         self.update_preview()
 
     def _add_extras(self, title, group):
+        if title == MODE_GROUP:
+            self.teencode = AppsOnGroup(
+                TeencodeApps(self.model.dbus).read,
+                lambda: toggle_hint(
+                    self.value_of("ModeMenuKey"), self.value_of("ShowModeTeencode")
+                ),
+                group,
+            )
         if title != TRAY_ICON:
             return
         self.preview = Gtk.Box(spacing=8, css_classes=["tray-preview"], valign=Gtk.Align.CENTER)

@@ -350,16 +350,6 @@ class NgoSenSettingsWindow(QMainWindow):
 
             return KeymapEditorPage(self.dbus_handler)
 
-        def create_shortcuts():
-            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.SHORTCUTS)
-
-        def create_modes():
-            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.MODES)
-
         def create_per_app():
             from ui.pages.per_app import PerAppPage
 
@@ -370,15 +360,10 @@ class NgoSenSettingsWindow(QMainWindow):
 
             return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.CONVERT)
 
-        def create_appearance():
+        def create_advanced():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.APPEARANCE)
-
-        def create_guessing():
-            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.GUESSING)
+            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.ADVANCED)
 
         def create_about():
             from ui.pages.about import AboutPage
@@ -405,43 +390,30 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["quick"],
         )
         self._add_page(
-            _("Word guessing"),
-            ("tools-check-spelling", "tools-check-spelling-symbolic"),
-            (None, create_guessing),
-            names=["guessing"],
+            _("Advanced"),
+            ("configure", "preferences-other-symbolic", "preferences-system"),
+            (None, create_advanced),
+            names=["advanced"],
+        )
+        self._add_page(
+            _("Convert"),
+            ("view-refresh", "view-refresh-symbolic"),
+            (None, create_convert),
+            names=["convert"],
         )
         self._add_page(
             _("Macros & Dictionary"),
             "accessories-text-editor",
             (_("Macros"), create_macros),
             (_("Dictionary"), create_dict),
-            names=["macros", "dictionary"],
-        )
-        self._add_page(
-            _("Keys"),
-            "preferences-desktop-keyboard",
-            (_("Shortcuts"), create_shortcuts),
             (_("Keymap"), create_keymap),
-            (_("Convert"), create_convert),
-            names=["shortcuts", "keymap", "convert"],
+            names=["macros", "dictionary", "keymap"],
         )
         self._add_page(
-            _("Modes"),
+            _("Per app"),
             ("view-list-details", "view-list-symbolic", "preferences-system-windows"),
-            (_("Modes"), create_modes),
-            (_("Per app"), create_per_app),
-            names=["modes", "per-app"],
-        )
-        self._add_page(
-            _("Appearance"),
-            # Adwaita ships only the symbolic one; Yaru may have neither.
-            (
-                "preferences-desktop-theme",
-                "preferences-desktop-appearance-symbolic",
-                "preferences-system",
-            ),
-            (None, create_appearance),
-            names=["appearance"],
+            (None, create_per_app),
+            names=["per-app"],
         )
         self._add_page(
             _("What's new & tips"),

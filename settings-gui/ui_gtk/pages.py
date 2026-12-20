@@ -22,13 +22,13 @@ from core.catalog import (
 from core.corrections import Corrections
 from core.corrections import line as corrections_line
 from core.learned import Learned, how_it_learns
-from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gtk
 from i18n import _
 
-from core import key_savings, page_status, per_app_page
+from core import key_savings, mode_page, page_status, per_app_page
 from ui_gtk import brand
 from ui_gtk.check_page import open_uri
+from ui_gtk.hotkey_button import HotkeyButton
 from ui_gtk.learned_words import LearnedWords
 from ui_gtk.status_row import older_fcitx_group, show_status, status_row
 from ui_gtk.whats_new import tip_text
@@ -54,10 +54,13 @@ def _show_value_whole(row):
 class SettingsPage:
     """One category of the catalog as rows; each change goes to on_change(key, value) at once."""
 
-    def __init__(self, model, on_change, category, title, icon):
+    def __init__(self, model, on_change, category, title, icon, other_methods=False):
         self.model = model
         self.on_change = on_change
+        self.other_methods = other_methods
         self.rows = {}
+        self.hotkeys = {}
+        self.offer = None
         self._following = False
         self.page = Adw.PreferencesPage(title=title, icon_name=icon)
         older, self.older_note = older_fcitx_group(model, category)
@@ -87,8 +90,8 @@ class SettingsPage:
         """Rows a page adds after a group's settings."""
 
     def control_for(self, key):
-        """The row that edits a setting, for the window to show and focus."""
-        return self.rows.get(key)
+        """The row or button that edits a setting, for the window to show and focus."""
+        return self.hotkeys.get(key) or self.rows.get(key)
 
     def value_of(self, key):
         return self.model.value_of(key)
@@ -99,6 +102,18 @@ class SettingsPage:
         if model and not self.model.modified:
             self.model.follow(model)
             self._show_values()
+        self._show_switch_hints()
+
+    def _show_switch_hints(self):
+        """Says which apps have each mode menu switch on, and why one is missing from the menu."""
+        switches = mode_page.SWITCH_TABLES.keys() & self.rows.keys()
+        if not switches:
+            return
+        # A change that failed to save is still in the model, but not in the engine's menu.
+        values = (self.model.dbus.get_config() or {}).get("values") or self.model.current
+        hints = mode_page.switch_hints(self.model.dbus, values)
+        for key in switches:
+            self.rows[key].set_subtitle(hints[key])
 
     def _apply_locks(self):
         for key in DEPENDS.keys() & self.rows.keys():
@@ -136,6 +151,9 @@ class SettingsPage:
 
     def _rows_for(self, item):
         key, kind, label, _default, annotations = item
+        if kind in ("List|Key", "Hotkey"):
+            row = self._hotkey_row(key, label)
+            return [row, self._offer(key)] if key == "ToggleKey" else [row]
         if key == "Mode":
             return [self._mode_row(key, label, annotations)]
         if key in ON_OFF_ENUMS:
@@ -148,6 +166,59 @@ class SettingsPage:
         if kind == "Boolean":
             return [self._switch_row(key, label)]
         return []
+
+    def _hotkey_row(self, key, label):
+        toggle = key == "ToggleKey"
+        shown = self.model.shown_toggle_key(key) if toggle else self._first(key)
+        row = Adw.ActionRow(title=_(label), use_markup=False)
+        lines = [_(HINTS[key])] if key in HINTS else []
+        if toggle and self.other_methods:
+            lines.append(
+                _("fcitx5 has other input methods too; its own key still switches to them.")
+            )
+        row.set_subtitle(" ".join(lines))
+        button = HotkeyButton(shown)
+        button.connect("recorded", lambda _b, text: self._record(key, text))
+        clear = Gtk.Button(
+            icon_name="edit-clear-symbolic",
+            valign=Gtk.Align.CENTER,
+            tooltip_text=_("Clear hotkey"),
+            css_classes=["flat"],
+        )
+        clear.connect("clicked", lambda _b: self._record(key, ""))
+        row.add_suffix(button)
+        row.add_suffix(clear)
+        self.hotkeys[key] = button
+        self.rows[key] = row
+        return row
+
+    def _offer(self, key):
+        # Upgrades kept Ctrl+Space; UniKey's key is one click away.
+        self.offer = Adw.ActionRow(
+            title=_("Switch with Ctrl+Shift, as in UniKey?"), use_markup=False
+        )
+        use = Gtk.Button(label=_("Use Ctrl+Shift"), valign=Gtk.Align.CENTER)
+        use.connect("clicked", lambda _b: self._use_ctrl_shift(key))
+        self.offer.add_suffix(use)
+        self.offer.set_visible(not self.model.toggle_is_ctrl_shift(key))
+        return self.offer
+
+    def _first(self, key):
+        return next(iter(self.model.hotkeys(key)), "")
+
+    def _record(self, key, text):
+        if key == "ToggleKey":
+            self.model.set_toggle_key(text, key)
+            self.hotkeys[key].set_key(self.model.shown_toggle_key(key))
+            self.offer.set_visible(not self.model.toggle_is_ctrl_shift(key))
+        else:
+            self.model.set_first_hotkey(key, text)
+            self.hotkeys[key].set_key(self._first(key))
+        self._changed(key, self.model.current[key])
+
+    def _use_ctrl_shift(self, key):
+        self.hotkeys[key].set_active(False)
+        self._record(key, "")
 
     def _mode_row(self, key, label, annotations):
         row = _hinted(Adw.ActionRow(title=_(label)), key)
@@ -230,21 +301,25 @@ class SettingsPage:
             row.set_title(on_off_label(key, value))
 
 
-class AppsOnGroup:
-    """Which apps a mode menu key turned something on in, as one row that opens the Per app page.
+def _try_it_row():
+    entry = Adw.EntryRow(title=_("Type here to test"))
+    entry.add_css_class("typed")
+    return entry
 
-    read_apps() gives the apps; hint() gives the group's description; group, if given, takes the
-    row under the settings it has.
+
+class AppsOnGroup:
+    """Which apps a mode menu key turned something on in, as a row under a group's settings.
+
+    read_apps() gives the apps and hint() describes them; the row opens the Per app page.
     """
 
-    def __init__(self, read_apps, title, hint, group=None):
+    def __init__(self, read_apps, hint, group):
         self._read_apps = read_apps
         self._hint = hint
-        self.group = group or Adw.PreferencesGroup(title=title)
+        self.group = group
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        if group:
-            # libadwaita leaves no gap between the group's rows and other widgets.
-            self.list.set_margin_top(12)
+        # libadwaita leaves no gap between the group's rows and other widgets.
+        self.list.set_margin_top(12)
         # App names are the user's own entries, not settings to find.
         self.list.searchable = False
         self.row = Adw.ActionRow(use_markup=False)
@@ -259,7 +334,7 @@ class AppsOnGroup:
         self.show(self._read_apps())
 
     def show(self, apps):
-        self.group.set_description(self._hint())
+        self.row.set_subtitle(self._hint())
         self.row.set_title(per_app_page.apps_on_text(apps))
         # With no app there is nothing to open, so the row is no Tab stop either.
         self.row.set_activatable(bool(apps))
@@ -275,68 +350,6 @@ class AppsOnGroup:
         # AdwActionRow says it was activated even when it is not activatable.
         if self.row.get_activatable():
             getattr(self.row.get_root(), "show_page", lambda _name: None)("per-app")
-
-
-def _try_it_group():
-    group = Adw.PreferencesGroup()
-    entry = Adw.EntryRow(title=_("Type here to test"))
-    entry.add_css_class("typed")
-    group.add(entry)
-    return group
-
-
-class TypingPage(SettingsPage):
-    """tip, if given, shows above the settings; on_tip(…) runs when it is clicked."""
-
-    def __init__(self, model, on_change, tip=None, on_tip=None):
-        self.tip = tip
-        self.on_tip = on_tip
-        self.custom_note = status_row()
-        super().__init__(
-            model, on_change, SettingsCategory.TYPING, _("Typing"), "input-keyboard-symbolic"
-        )
-        self.teencode = AppsOnGroup(
-            TeencodeApps(model.dbus).read,
-            _("Teencode"),
-            lambda: toggle_hint(self.value_of("ModeMenuKey"), self.value_of("ShowModeTeencode")),
-        )
-        self.page.add(self.teencode.group)
-        self.page.add(_try_it_group())
-        self.refresh_status()
-
-    def _rows_for(self, item):
-        rows = super()._rows_for(item)
-        if item[0] == "InputMethod":
-            rows.append(self.custom_note)
-        return rows
-
-    def refresh_status(self):
-        """Shows the notes that depend on what fcitx5 holds, without rebuilding the page."""
-        model = page_status.read(self.model.dbus)
-        if model and not self.model.modified:
-            self.model.follow(model)
-            self._show_values()
-        show_status(
-            self.custom_note,
-            page_status.custom_without_keys_line(model, self.model.dbus) if model else "",
-        )
-        self.teencode.refresh()
-
-    def _add_header(self):
-        if self.tip is None:
-            return
-        group = Adw.PreferencesGroup()
-        row = Adw.ActionRow(
-            title=_("Tip: {}").format(tip_text(self.tip)), use_markup=False, activatable=True
-        )
-        row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
-        if self.on_tip:
-            row.connect("activated", lambda _r: self.on_tip())
-        # A tip may name a setting, which the search would then open in its place.
-        row.searchable = False
-        self.tip_row = row
-        group.add(row)
-        self.page.add(group)
 
 
 class QuickPage(SettingsPage):
@@ -358,7 +371,9 @@ class QuickPage(SettingsPage):
         self.macros_row.connect("activated", lambda _r: open_macros())
         macros.add(self.macros_row)
         self.page.add(macros)
-        self.page.add(_try_it_group())
+        try_it = Adw.PreferencesGroup()
+        try_it.add(_try_it_row())
+        self.page.add(try_it)
         self._show_savings()
 
     def _add_header(self):
@@ -386,32 +401,70 @@ class QuickPage(SettingsPage):
                 self.rows[key].set_subtitle(page_status.hint_with_saving(self.model, key))
 
 
-class GuessingPage(SettingsPage):
-    """show_message(text, undo) shows a toast."""
+class TypingPage(SettingsPage):
+    """The first page: how to type, switch and test, and what Ngó Sen fixes and learns.
 
-    def __init__(self, model, on_change, show_message=None):
+    tip, if given, shows above the settings and on_tip() runs when it is clicked; open_check()
+    shows Check my machine; show_message(text, undo) shows a toast.
+    """
+
+    def __init__(
+        self,
+        model,
+        on_change,
+        tip=None,
+        on_tip=None,
+        show_message=None,
+        open_check=None,
+        other_methods=False,
+    ):
+        self.tip = tip
+        self.on_tip = on_tip
+        self.open_check = open_check
         self.show_message = show_message
         self.learned = Learned(model.dbus)
         self.corrections = Corrections(model.dbus)
-        self.retone_note = status_row()
+        self.custom_note = status_row()
         super().__init__(
             model,
             on_change,
-            SettingsCategory.GUESSING,
-            _("Word guessing"),
-            "tools-check-spelling-symbolic",
+            SettingsCategory.TYPING,
+            _("Typing"),
+            "input-keyboard-symbolic",
+            other_methods,
         )
-        # Text typed in this window since, such as on the Typing page, is learned too.
+        # Text typed in this window since, such as in the test field, is learned too.
         self.page.connect("map", lambda _page: self._show_learned())
         self.refresh_status()
 
     def _add_header(self):
-        self.table_note = status_row()
         group = Adw.PreferencesGroup()
+        self.running_row = Adw.ActionRow(
+            title=page_status.running_line(self.model), use_markup=False, activatable=True
+        )
+        self.running_row.set_subtitle(_("Typing goes wrong in an app?"))
+        self.running_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.running_row.connect("activated", lambda _r: self.open_check and self.open_check())
+        self.running_row.searchable = False
+        group.add(self.running_row)
+        self.table_note = status_row()
         group.add(self.table_note)
+        if self.tip is not None:
+            row = Adw.ActionRow(
+                title=_("Tip: {}").format(tip_text(self.tip)), use_markup=False, activatable=True
+            )
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            if self.on_tip:
+                row.connect("activated", lambda _r: self.on_tip())
+            # A tip may name a setting, which the search would then open in its place.
+            row.searchable = False
+            self.tip_row = row
+            group.add(row)
         self.page.add(group)
 
     def _add_extras(self, title, group):
+        if title == TYPING_GROUP:
+            group.add(_try_it_row())
         if title != LEARNING_GROUP:
             return
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -468,14 +521,21 @@ class GuessingPage(SettingsPage):
 
     def _rows_for(self, item):
         rows = super()._rows_for(item)
-        if item[0] == "RetoneSelection":
-            rows.append(self.retone_note)
+        if item[0] == "InputMethod":
+            rows.append(self.custom_note)
         return rows
 
     def refresh_status(self):
-        super().refresh_status()
+        """Shows the notes that depend on what fcitx5 holds, without rebuilding the page."""
         model = page_status.read(self.model.dbus)
-        show_status(self.retone_note, page_status.retone_line(model) if model else "")
+        if model and not self.model.modified:
+            self.model.follow(model)
+            self._show_values()
+        show_status(
+            self.custom_note,
+            page_status.custom_without_keys_line(model, self.model.dbus) if model else "",
+        )
+        self.running_row.set_title(page_status.running_line(self.model))
         self._show_learned()
 
     def _show_corrections(self):

@@ -5,6 +5,7 @@
 Dynamic Settings Page with Card-based Layout matching modern guidelines.
 """
 
+import html
 import os
 
 from core.catalog import (
@@ -15,6 +16,7 @@ from core.catalog import (
     LANGUAGE_NAMES,
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
+    MODE_GROUP,
     MODE_HINTS,
     ON_OFF_ENUMS,
     PAGE_TITLES,
@@ -25,6 +27,7 @@ from core.catalog import (
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
     TYPING_EXAMPLES,
+    TYPING_GROUP,
     SettingsCategory,
     on_off_label,
     shown_mode,
@@ -367,6 +370,8 @@ class DynamicSettingsPage(QWidget):
             if not self.property("inTab"):
                 title = PAGE_TITLES.get(self.category, self.category.name.capitalize())
                 self.container_layout.addWidget(page_title(_(title)))
+            if self.category == SettingsCategory.TYPING:
+                self._render_running_line()
             if self._tip:
                 line = TipLine(_("Tip: {}").format(_(self._tip["text"])))
                 if self._on_tip:
@@ -375,7 +380,7 @@ class DynamicSettingsPage(QWidget):
                 row.addWidget(line)
                 row.addStretch()
                 self.container_layout.addLayout(row)
-            if self.category == SettingsCategory.GUESSING:
+            if LEARNING_GROUP in SETTINGS_MAP.get(self.category, {}):
                 self._table_note = HintLabel(
                     _("The guessing table is not installed, so Đoán dấu cannot add marks yet.")
                 )
@@ -446,12 +451,11 @@ class DynamicSettingsPage(QWidget):
                     self._render_swap()
                 if group == LEARNING_GROUP:
                     self.form.addRow(_("Learned") + ":", self._learned_section())
+                if group == TYPING_GROUP and self.category == SettingsCategory.TYPING:
+                    self._render_try_it()
+                if group == MODE_GROUP:
+                    self.form.addRow(_("Teencode") + ":", self._teencode_section())
 
-            if self.category == SettingsCategory.TYPING:
-                self.form.addRow(self._separator())
-                self.form.addRow(_("Teencode") + ":", self._teencode_section())
-                self.form.addRow(self._separator())
-                self._render_try_it()
             if self.category == SettingsCategory.QUICK:
                 self.form.addRow(self._separator())
                 self._render_macro_link()
@@ -498,12 +502,18 @@ class DynamicSettingsPage(QWidget):
             self._hidden_rows.append(field)
 
     def _side_by_side_needs(self):
+        labels = self._form_labels()
+        label_width = max((label.sizeHint().width() for label in labels), default=0)
+        # Side by side, the label column is pinned wide enough for hidden labels too, which a
+        # rebuilt form has not done yet.
+        in_use = max(
+            (lb.minimumSizeHint().width() for lb in labels if not lb.isHidden()), default=0
+        )
+        width = self.container.minimumSizeHint().width() + max(0, label_width - in_use)
         # Rows a switch can bring back count too, or turning it on could overflow the window.
-        width = self.container.minimumSizeHint().width()
         hidden = [field for field in self._hidden_rows if field.isHidden()]
         if not hidden:
             return width
-        label_width = max((label.sizeHint().width() for label in self._form_labels()), default=0)
 
         def needs(field):
             # A field-only row still sits in the field column, right of the labels.
@@ -606,6 +616,22 @@ class DynamicSettingsPage(QWidget):
         # Search leads to the macro page itself.
         label.searchable = False
         self.form.addRow(label, row)
+
+    def _render_running_line(self):
+        line = QLabel(page_status.running_line(self.model))
+        line.setObjectName("RunningLine")
+        line.searchable = False
+        link = QLabel(f'<a href="check">{html.escape(_("Typing goes wrong in an app?"))}</a>')
+        link.setObjectName("CheckLink")
+        link.searchable = False
+        link.linkActivated.connect(
+            lambda _url: getattr(self.window(), "show_page", lambda _name: None)("check")
+        )
+        row = QHBoxLayout()
+        row.addWidget(line)
+        row.addWidget(link)
+        row.addStretch()
+        self.container_layout.addLayout(row)
 
     def _render_try_it(self):
         try_it = QLineEdit()
@@ -828,7 +854,7 @@ class DynamicSettingsPage(QWidget):
         if self._learned is not None:
             self._show_learned()
         if self._teencode is not None:
-            # The Keys page keeps its own copy of the settings, so ask fcitx5.
+            # Another page keeps its own copy of the settings, so ask fcitx5.
             self._teencode.refresh((self.dbus.get_config() or {}).get("values"))
         # A switch can be turned on from another window while this one is open, and the
         # settings it shows or hides have to follow.

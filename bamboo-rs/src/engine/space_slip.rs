@@ -706,6 +706,8 @@ impl BambooEngine {
         self.preeditor.reset();
         self.settled_keys = 0;
         self.settled_word.clear();
+        self.broken_short_word = None;
+        self.kept_before_own = None;
         self.kept = None;
         self.keys_by_context = false;
         self.keep_marks_until_next_key = false;

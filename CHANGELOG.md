@@ -12,6 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Với **Gõ ngắn** (có từ bản 1.19.0), gõ `fairb` (Telex) hoặc `fai39` (VNI) rồi bấm Backspace nay ra lại `phải`, trước đây còn `fair` hoặc `fai3`. Số cân như `ca1kg` nay giữ nguyên (trước đây ra `cáchg`), còn chữ gõ tắt hay chữ tự thêm dài hơn chữ gõ ngắn như `bah1ab` không còn bị cắt thành `bánhab`. (#1517)
 - Trên GNOME, Gõ Sen từng lặp chữ ở lần ghép chữ đầu tiên trong bảng Ask Gemini của Chrome (`aâ` thay vì `â`), để lại phím dấu trong VS Code hoặc bỏ dấu khi chuyển ô bằng Tab trong Firefox. (#1519)
 - **Đoán dấu** nay giữ nguyên chữ không dấu bạn đã thêm vào từ điển. Trước đây, dù đã thêm `mac`, gõ `toi mac ao` vẫn bị đổi `mac` thành `mặc`. (#1518)
 

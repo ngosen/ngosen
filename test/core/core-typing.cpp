@@ -1620,6 +1620,7 @@ namespace {
                          {"fai3zi zuo7c5,", "phải đi được,"},
                          {"bah1mi2\bi3 ", "bánh mỉ "},
                          {"fat2 b52a 5kg ", "fat2 b52a 5kg "},
+                         {"fai39\b fai39\b\bi ", "phải phải "},
                      }) {
                     const auto text = typedShort(mode, keys, all, 30, makeField("wayland", true), {}, keypad);
                     check(text == want, name + ": short typing in VNI, keypad " + std::to_string(keypad) + ": " + keys, text);

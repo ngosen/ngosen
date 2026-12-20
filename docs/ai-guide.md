@@ -144,7 +144,7 @@ change case or remove marks. It does not work in terminals.
 Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-ngosen-settings`. Pages: "Gõ chữ"
 (Typing), "Gõ nhanh" (Quick typing), "Đoán chữ" (Word guessing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Phím" (Keys: shortcuts,
 keymap and "Chuyển mã" (Convert)), "Chế độ" (Modes: the mode menu, and "Theo từng app" (Per app)), "Giao
-diện" (Appearance: language, tray icon, tray menu entries), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra
+diện" (Appearance: language, tray icon), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra
 máy" (Check my machine), "Giới thiệu" (About).
 
 If neither Qt nor GTK is installed, opening "Cài đặt" (Settings) from the tray shows a notification "Không mở
@@ -169,16 +169,15 @@ and the mode and switch choice remembered for each app (Teencode and Vim mode st
 "Tìm cài đặt" finds a setting by name, and a change can be undone from the "Hoàn tác" button on the message
 that confirms it.
 
-"Giao diện" sets what the tray shows ("Khay hiện": "Biểu tượng màu", "V / E", "vi / en" or "Ảnh tự chọn") and
-which entries the tray menu has ("Hiện trong menu khay"). The window comes in a Qt and a GTK version; "Cửa sổ
+"Giao diện" sets what the tray shows ("Khay hiện": "Biểu tượng màu", "V / E", "vi / en" or "Ảnh tự chọn").
+The window comes in a Qt and a GTK version; "Cửa sổ
 này dùng bản …" on that page has a button to switch.
 
 ## Tray menu
 
 Besides switching Vietnamese on and off, the Ngó Sen tray menu switches "Kiểu gõ" between Telex and VNI,
-picks the "Bảng mã", and turns "Gõ tắt", "Gõ tắt chữ hoa", "Tự khôi phục từ gõ sai" and "Từ điển tuỳ chỉnh"
-on and off, and turns "Tự viết hoa" (after . ! ? and Enter, and at the start of the text or a line) on and off. It also opens
-"Cài đặt" and saves the typing log ("Lưu nhật ký gõ").
+picks the "Bảng mã", and turns "Gõ tắt" on and off. It also opens "Cài đặt" and saves the typing log ("Lưu
+nhật ký gõ"). Other switches, such as "Tự viết hoa", are in the settings window.
 
 ## Commands
 

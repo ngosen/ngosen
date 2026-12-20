@@ -30,7 +30,6 @@ from ui.components import SingleKeyCaptureWidget
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import (
     HINTS,
-    MENU_ENTRIES,
     NARROW_WIDTH,
     SETTINGS_MAP,
     DynamicSettingsPage,
@@ -380,14 +379,11 @@ def wait_until(condition, seconds=5):
 
 class AppearancePageTest(unittest.TestCase):
     def setUp(self):
-        self.fake = FakeDBusHandler({"ShowMenuCharset": "True"})
+        self.fake = FakeDBusHandler()
         self.page = DynamicSettingsPage(self.fake, category=SettingsCategory.APPEARANCE)
 
     def test_language_stays_first(self):
         self.assertEqual(row_labels(form_of(self.page))[0], "Interface Language:")
-
-    def menu_checkbox(self, text):
-        return next(c for c in self.page.findChildren(QCheckBox) if c.text() == text)
 
     def test_switching_reopens_in_gtk_when_it_is_installed(self):
         button = self.page.control_for("SettingsToolkit")
@@ -452,16 +448,6 @@ class AppearancePageTest(unittest.TestCase):
         switch.assert_not_called()
         box.close()
 
-    def test_menu_entries_follow_the_tray_icon(self):
-        labels = row_labels(form_of(self.page))
-        self.assertLess(labels.index("Tray icon:"), labels.index("Show in the tray menu:"))
-
-    def test_checkboxes_name_the_menu_entries(self):
-        texts = [c.text() for c in self.page.findChildren(QCheckBox)]
-        for name in ("Input Method", "Charset", "Custom Dictionary"):
-            self.assertIn(name, texts)
-        self.assertNotIn("Show Charset in the tray menu", texts)
-
     def test_tray_preview_follows_the_icon_settings(self):
         preview = self.page.findChild(QLabel, "TrayIconPreview")
         self.assertIsNotNone(preview)
@@ -498,11 +484,6 @@ class AppearancePageTest(unittest.TestCase):
         self.assertEqual(combo.currentData(), "Vietnamese")
         combo.setCurrentIndex(1)
         self.assertEqual(self.page.modified_values["UiLanguage"], "English")
-
-    def test_unticking_hides_the_entry(self):
-        self.menu_checkbox("Charset").click()
-        self.assertEqual(self.page.modified_values["ShowMenuCharset"], "False")
-        self.assertEqual(self.page.change_label(), "Show Charset in the tray menu")
 
 
 class SidebarTest(unittest.TestCase):
@@ -611,9 +592,9 @@ class ModeHintTest(unittest.TestCase):
 
 class HintTest(unittest.TestCase):
     # The input method shows a typing example, the mode line follows the picked mode, the mode keys
-    # share one line under their list, and the menu entries are named by their checkboxes.
+    # share one line under their list.
     # The Vietnamese image's hint covers the English one below it.
-    NO_HINT = {"InputMethod", "Mode", "TrayImageEnglish", *MENU_ENTRIES}
+    NO_HINT = {"InputMethod", "Mode", "TrayImageEnglish"}
 
     def test_every_option_explains_itself(self):
         for category in (

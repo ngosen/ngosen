@@ -6,11 +6,9 @@ import tempfile
 import unittest
 
 from qtpy.QtGui import QColor, QIcon, QImage, QImageReader
-from qtpy.QtWidgets import QCheckBox
 from support import FakeDBusHandler, app  # noqa: F401
 from ui import brand
 from ui.main_window import NgoSenSettingsWindow
-from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
 
 class FakeThemeTest(unittest.TestCase):
@@ -53,29 +51,6 @@ class SidebarIconTest(FakeThemeTest):
         }
         self.assertFalse(items["Appearance"].icon().isNull())
         self.assertFalse(items["About"].icon().isNull())
-
-
-class MenuEntryIconTest(FakeThemeTest):
-    # Adwaita has only the symbolic variant of most menu icons.
-    icons = ("character-set-symbolic",)
-
-    def test_menu_entry_shows_its_icon(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.APPEARANCE)
-        self.addCleanup(page.close)
-        charset = next(c for c in page.findChildren(QCheckBox) if c.text() == "Charset")
-        # A missing icon leaves a blank placeholder, so check the name rather than isNull().
-        self.assertEqual(charset.icon().name(), "character-set-symbolic")
-
-
-class MissingMenuIconTest(FakeThemeTest):
-    # Adwaita and Yaru have no character-set icon; hicolor holds the one Ngó Sen installs.
-    icons = ("ngosen-charset",)
-
-    def test_menu_entry_falls_back_to_own_icon(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.APPEARANCE)
-        self.addCleanup(page.close)
-        charset = next(c for c in page.findChildren(QCheckBox) if c.text() == "Charset")
-        self.assertEqual(charset.icon().name(), "ngosen-charset")
 
 
 class LogoTest(FakeThemeTest):

@@ -129,27 +129,6 @@ TrayImageVietnamese=
 # Tray image for English
 TrayImageEnglish=
 
-# Show Input Method in the tray menu
-ShowMenuInputMethod=True
-
-# Show Charset in the tray menu
-ShowMenuCharset=True
-
-# Show Macro in the tray menu
-ShowMenuMacro=True
-
-# Show Capitalize Macro in the tray menu
-ShowMenuCapitalizeMacro=True
-
-# Show Auto Capitalize in the tray menu
-ShowMenuAutoCapitalize=True
-
-# Show Auto Restore Invalid Words in the tray menu
-ShowMenuAutoRestore=True
-
-# Show Custom Dictionary in the tray menu
-ShowMenuDictionary=True
-
 # Custom Dictionary
 EnableDictionary=False
 

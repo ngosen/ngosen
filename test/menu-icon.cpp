@@ -57,8 +57,8 @@ int main() {
     setenv("HOME", (root / "home").c_str(), 1);
 
     expectEqual(fcitx::menuIconName("plain", "character-set", "ngosen-charset"), "character-set", "theme has the icon");
-    expectEqual(fcitx::menuIconName("plain", "format-text-capitalize", "ngosen-auto-capitalize"), "ngosen-auto-capitalize", "only a shorter name");
-    expectEqual(fcitx::menuIconName("plain", "draw-uppercase", "ngosen-capitalize-macro"), "ngosen-capitalize-macro", "theme lacks the icon");
+    expectEqual(fcitx::menuIconName("plain", "format-text-capitalize", "ngosen-charset"), "ngosen-charset", "only a shorter name");
+    expectEqual(fcitx::menuIconName("plain", "draw-uppercase", "ngosen-charset"), "ngosen-charset", "theme lacks the icon");
 
     const fcitx::IconTheme fcitxOnly("fcitxonly");
 #if NGOSEN_USE_MODERN_FCITX_API

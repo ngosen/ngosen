@@ -15,8 +15,6 @@ from core.catalog import (
     HINTS,
     LANGUAGE_NAMES,
     LEARNING_GROUP,
-    MENU_ENTRIES,
-    MENU_ICON_FALLBACKS,
     MODE_BUTTON_ORDER,
     MODE_HINTS,
     MODE_KEY_TO_INTERNAL_NAME,
@@ -33,10 +31,8 @@ from core.catalog import (
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
-    TRAY_MENU,
     TYPING_EXAMPLES,
     SettingsCategory,
-    menu_entry_count,
     mode_order,
     shown_mode,
 )
@@ -47,8 +43,8 @@ from core.learned import Learned, how_it_learns
 from core.settings_model import SettingsModel
 from core.teencode_apps import TeencodeApps, toggle_hint
 from i18n import _
-from qtpy.QtCore import QCoreApplication, QEvent, QModelIndex, QSize, Qt, QTimer
-from qtpy.QtGui import QColor, QFontDatabase, QIcon, QPalette, QPixmap
+from qtpy.QtCore import QEvent, QModelIndex, QSize, Qt, QTimer
+from qtpy.QtGui import QColor, QFontDatabase, QIcon, QPalette
 from qtpy.QtWidgets import (
     QWIDGETSIZE_MAX,
     QAbstractItemView,
@@ -287,7 +283,6 @@ class DynamicSettingsPage(QWidget):
         self._fields = {}
         self._hidden_rows = []
         self._tray_image_shows = []
-        self._menu_toggle = None
         self._custom_hint = None
         self._retone_note = None
         self._convert_box = None
@@ -388,7 +383,6 @@ class DynamicSettingsPage(QWidget):
             self._fields.clear()
             self._hidden_rows = []
             self._tray_image_shows = []
-            self._menu_toggle = None
             self._custom_hint = None
             self._retone_note = None
             self._savings_note = None
@@ -459,9 +453,6 @@ class DynamicSettingsPage(QWidget):
                         beside.searchable = False
                     self.form.addRow(name_line, beside)
                     group_label = ""
-                if group == TRAY_MENU and shown:
-                    self._render_menu_toggle(group_label)
-                    group_label = ""
                 for k in keys:
                     item = self.all_metadata.get(k)
                     if not item:
@@ -486,8 +477,6 @@ class DynamicSettingsPage(QWidget):
                     name_line.setBuddy(self._controls.get(shown[0]))
                 if group == TRAY_ICON:
                     self._render_tray_preview()
-                if group == TRAY_MENU:
-                    self._show_menu_count()
                 if group == CONVERT_CHARSETS:
                     self._render_swap()
                 if group == LEARNING_GROUP:
@@ -959,7 +948,6 @@ class DynamicSettingsPage(QWidget):
         for show in self._tray_image_shows:
             show()
         self._update_tray_preview()
-        self._show_menu_count()
         self._following = False
         self._apply_locks()
 
@@ -1167,65 +1155,12 @@ class DynamicSettingsPage(QWidget):
 
         cb = QCheckBox(_(label))
         self._controls[key] = cb
-        if key in MENU_ENTRIES:
-            text, icon_name = MENU_ENTRIES[key]
-            cb.setText(_(text))
-            icon = brand.theme_icon(icon_name, MENU_ICON_FALLBACKS.get(icon_name))
-            if icon.isNull():
-                # Keep the text in line with the entries that have an icon.
-                blank = QPixmap(cb.iconSize())
-                blank.fill(Qt.transparent)
-                icon = QIcon(blank)
-            cb.setIcon(icon)
         cb.setChecked(str(val).lower() == "true")
         cb.toggled.connect(
             lambda checked, k=key: self.update_config(k, "True" if checked else "False")
         )
         field = self._with_hint(cb, key)
-        if key in MENU_ENTRIES and self._menu_toggle is not None:
-            self._menu_box.layout().addWidget(field)
-        else:
-            self.form.addRow(group_label, field)
-
-    def _render_menu_toggle(self, label):
-        toggle = QToolButton()
-        toggle.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        toggle.setArrowType(Qt.RightArrow)
-        toggle.setCheckable(True)
-        toggle.setAutoRaise(True)
-        toggle.toggled.connect(self._show_menu_entries)
-        self._menu_toggle = toggle
-        self.form.addRow(label, toggle)
-        # One row for all entries: Qt 5 keeps the spacing of each hidden form row.
-        self._menu_box = QWidget()
-        box = QVBoxLayout(self._menu_box)
-        box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(self.form.verticalSpacing())
-        self.form.addRow("", self._menu_box)
-        self._show_row(self._menu_box, False)
-
-    def _show_menu_entries(self, on):
-        self._menu_toggle.setArrowType(Qt.DownArrow if on else Qt.RightArrow)
-        self._show_row(self._menu_box, on)
-
-    def _show_menu_count(self):
-        if self._menu_toggle is None:
-            return
-        keys = [key for key in MENU_ENTRIES if key in self._controls]
-        shown = sum(str(self.model.value_of(key)).lower() == "true" for key in keys)
-        text = menu_entry_count(shown, len(keys))
-        self._menu_toggle.setText(text)
-        self._menu_toggle.setAccessibleName(f"{_(TRAY_MENU)}, {text}")
-
-    def open_to(self, control):
-        """Opens the closed group holding a control, so it can be scrolled to and focused."""
-        if self._menu_toggle is None:
-            return
-        entries = [self._controls.get(key) for key in MENU_ENTRIES]
-        if control is self._menu_toggle or control in entries:
-            self._menu_toggle.setChecked(True)
-            # The window scrolls to the control next, which needs the opened group's geometry.
-            QCoreApplication.sendPostedEvents(None, QEvent.LayoutRequest)
+        self.form.addRow(group_label, field)
 
     def _tray_icon_names(self):
         return self.model.tray_icons(brand.is_dark(self))
@@ -1595,8 +1530,6 @@ class DynamicSettingsPage(QWidget):
             self.refresh_status()
         if key in key_savings.KEYS:
             self._show_savings()
-        if key in MENU_ENTRIES:
-            self._show_menu_count()
         if key in TRAY_KEYS:
             self._update_tray_preview()
             for show in self._tray_image_shows:

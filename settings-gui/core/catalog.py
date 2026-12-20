@@ -5,7 +5,7 @@
 
 from enum import Enum
 
-from i18n import N_, _
+from i18n import N_
 
 
 class SettingsCategory(Enum):
@@ -25,7 +25,6 @@ MODE_MENU_GROUP = N_("Mode menu")
 TYPING_STYLES_GROUP = N_("Typing styles")
 MODE_SWITCHES_GROUP = N_("Per-app switches")
 TRAY_ICON = N_("Tray icon")
-TRAY_MENU = N_("Show in the tray menu")
 CONVERT_CHARSETS = N_("Charsets")
 LEARNING_GROUP = N_("Learning")
 # Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
@@ -33,31 +32,8 @@ LEARNING_GROUP = N_("Learning")
 KEPT_ON_RESET = ("LearnDiacritics", "RetypeAfterSwitch")
 
 
-def menu_entry_count(shown, total):
-    """The line on the closed tray menu group: how many of its entries the menu shows."""
-    return _("{} of {} entries").format(shown, total)
-
-
 # A light and a dark panel, behind the tray icon preview.
 TRAY_PANEL = ("#e6e6e6", "#2d2d2d")
-
-# Under "Show in the tray menu" each checkbox names the menu entry and shows its icon.
-MENU_ENTRIES = {
-    "ShowMenuInputMethod": (N_("Input Method"), "input-keyboard"),
-    "ShowMenuCharset": (N_("Charset"), "character-set"),
-    "ShowMenuMacro": (N_("Macro"), "document-edit"),
-    "ShowMenuCapitalizeMacro": (N_("Capitalize Macro"), "format-text-uppercase"),
-    "ShowMenuAutoCapitalize": (N_("Auto Capitalize"), "format-text-capitalize"),
-    "ShowMenuAutoRestore": (N_("Auto Restore Invalid Words"), "edit-undo"),
-    "ShowMenuDictionary": (N_("Custom Dictionary"), "accessories-dictionary"),
-}
-
-# Only Breeze has these three; elsewhere (Adwaita, Yaru) the window shows the copies Ngó Sen installs.
-MENU_ICON_FALLBACKS = {
-    "character-set": "ngosen-charset",
-    "format-text-uppercase": "ngosen-capitalize-macro",
-    "format-text-capitalize": "ngosen-auto-capitalize",
-}
 
 # A page whose title is not its category's name.
 PAGE_TITLES = {
@@ -114,7 +90,6 @@ SETTINGS_MAP = {
             "TrayIconSize",
             "IconTheme",
         ],
-        TRAY_MENU: list(MENU_ENTRIES),
         N_("Settings Window"): ["SettingsToolkit"],
     },
 }

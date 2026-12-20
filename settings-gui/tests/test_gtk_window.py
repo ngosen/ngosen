@@ -12,7 +12,7 @@ from urllib.parse import unquote
 # isort: off
 import window_display
 from chat_sample import ChatEngine
-from core.catalog import MENU_ENTRIES, MODE_KEY_TO_INTERNAL_NAME
+from core.catalog import MODE_KEY_TO_INTERNAL_NAME
 from core.key_savings import SHORT_TYPING_KEYS
 from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
@@ -1103,12 +1103,6 @@ class GtkAppearancePageTest(unittest.TestCase):
         row.set_selected(row.values.index("English"))
         self.assertEqual(self.dbus.values["UiLanguage"], "English")
 
-    def test_menu_switches_name_the_menu_entry(self):
-        row = self.page.rows["ShowMenuCharset"]
-        self.assertEqual(row.get_title(), "Charset")
-        row.set_active(not row.get_active())
-        self.assertEqual(self.dbus.values["ShowMenuCharset"], str(row.get_active()))
-
     def test_tray_preview_follows_the_icon_size(self):
         size = self.page.rows["TrayIconSize"]
         size.set_selected(size.values.index("Large"))
@@ -1146,70 +1140,6 @@ class GtkAppearancePageTest(unittest.TestCase):
         copy = self.dbus.values["TrayImageVietnamese"]
         self.assertIn("/icons/hicolor/scalable/apps/ngosen-tray-vi-", copy)
         self.assertEqual(self.page.model.tray_icons(False)[0][0], copy)
-
-
-@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
-class GtkTrayMenuEntriesTest(unittest.TestCase):
-    def setUp(self):
-        Adw.init()
-        isolate(self)
-
-    def window(self):
-        w = window.Window(None, FakeDBusHandler({"ShowMenuMacro": "False"}))
-        self.addCleanup(w.destroy)
-        w.present()
-        return w
-
-    def test_the_entries_start_closed_under_a_count(self):
-        page = self.window().appearance
-        self.assertFalse(page.menu_entries.get_expanded())
-        self.assertEqual(page.menu_entries.get_subtitle(), "6 of 7 entries")
-
-    def test_an_older_ngosen_without_the_entries_gets_no_group(self):
-        w = window.Window(None, OlderFcitx(missing=tuple(MENU_ENTRIES)))
-        self.addCleanup(w.destroy)
-        self.assertIsNone(w.appearance.menu_entries)
-
-    def test_the_count_follows_a_switch(self):
-        page = self.window().appearance
-        page.rows["ShowMenuCharset"].set_active(False)
-        self.assertEqual(page.menu_entries.get_subtitle(), "5 of 7 entries")
-
-    def test_a_search_result_opens_the_entries(self):
-        w = self.window()
-        w.search_entry.set_text("Capitalize Macro")
-        w._on_search(w.search_entry)
-        index = 0
-        while w.results.get_row_at_index(index).found[2] != "ShowMenuCapitalizeMacro":
-            index += 1
-        w.open_result(w.results.get_row_at_index(index))
-        self.assertTrue(w.appearance.menu_entries.get_expanded())
-
-    def test_opening_an_entry_opens_the_entries(self):
-        w = self.window()
-        self.assertTrue(w.open_setting("ShowMenuDictionary"))
-        self.assertTrue(w.appearance.menu_entries.get_expanded())
-
-    def test_an_opened_entry_is_scrolled_into_view(self):
-        w = self.window()
-        w.set_default_size(900, 500)
-        w.show_page("appearance")
-        settle()
-        self.assertTrue(w.open_setting("ShowMenuDictionary"))
-        settle(1.0)
-        row = w.appearance.control_for("ShowMenuDictionary")
-        scrolled = row.get_ancestor(Gtk.ScrolledWindow)
-        _x, top = row.translate_coordinates(scrolled, 0, 0)
-        self.assertIs(w.get_focus(), row)
-        self.assertGreaterEqual(top, 0)
-        self.assertLessEqual(top + row.get_height(), scrolled.get_height())
-
-    def test_the_group_is_one_search_result(self):
-        w = self.window()
-        w.search_entry.set_text("Show in the tray menu")
-        w._on_search(w.search_entry)
-        self.assertIsNotNone(w.results.get_row_at_index(0))
-        self.assertIsNone(w.results.get_row_at_index(1))
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -2418,19 +2348,6 @@ def _children(widget):
         yield child
         yield from _children(child)
         child = child.get_next_sibling()
-
-
-@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
-class GtkMenuIconTest(unittest.TestCase):
-    def test_missing_theme_icon_falls_back_to_own(self):
-        from ui_gtk import appearance
-
-        # A theme like Adwaita: no character-set icon, only the one Ngó Sen installs.
-        theme = mock.Mock()
-        theme.has_icon.side_effect = lambda name: name == "ngosen-charset"
-        with mock.patch.object(appearance, "_theme", return_value=theme):
-            image = appearance._menu_icon("character-set")
-        self.assertEqual(image.get_icon_name(), "ngosen-charset")
 
 
 if __name__ == "__main__":

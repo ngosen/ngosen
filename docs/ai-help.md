@@ -119,7 +119,10 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 
 - A word that is not Vietnamese goes back to the letters typed (`text` stays `text`): "Tự khôi phục từ gõ sai"
   (Auto restore invalid words) in the settings window.
-- `oà`, `uý` instead of `òa`, `úy`: "Bỏ dấu kiểu mới (oà, uý)" in the settings window.
+- `òa`, `úy` instead of `oà`, `uý`: no longer in the settings window; set `ModernStyle=False` in
+  `~/.config/fcitx5/conf/ngosen.conf`, then run
+  `dbus-send --session --type=method_call --dest=org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1.ReloadAddonConfig string:ngosen`,
+  or the next English/Vietnamese switch writes over the edit.
 - `--` becomes `—`: "Hai gạch nối thành gạch dài" in the settings window.
 - `afaaa` gives `àaaa`: a drawn-out word keeps its marks and the repeated letters have none, as in UniKey.
 - In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay
@@ -164,7 +167,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   second word in "Gõ Sen" mode, not in "Gạch chân".
 - `nhuwg` + Space gives `nhưng`, and `tienf` + Space gives `tiền`: when the word ends and the result is a known
   word, Telex can complete a final `ng` (Unicode charset) or add a missing circumflex or horn (with "Tự khôi
-  phục từ gõ sai" and "Gõ tự do" on). Teencode keeps `nhưg`.
+  phục từ gõ sai" on). Teencode keeps `nhưg`.
 
 ## Known problems
 

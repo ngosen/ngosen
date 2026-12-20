@@ -94,7 +94,7 @@ invalid words) on.
 - **Tự khôi phục từ gõ sai** (Auto restore invalid words): a word that cannot be Vietnamese goes back to the
   keys typed, so `windows` stays `windows`. To keep an English word that is also valid Telex, type its tone
   key twice: `thiss` gives `this`. Words starting with `/` stay as typed (`/cost`, `cd /usr/share`).
-- **Phím chốt chữ** (Key to keep the word as typed): tap `Ctrl` alone to keep the word as shown, with no
+- **Phím chốt chữ** ("Nhấp Ctrl để giữ nguyên chữ", a checkbox): tap `Ctrl` alone to keep the word as shown, with no
   restore or macro: `tunx`, `Ctrl` gives `tũn`. In Gõ Sen mode each further tap swaps the word between its
   marked form and the keys typed: `tieengs`, `Ctrl`, `Ctrl` gives `tieengs`. "Tự khôi phục từ gõ sai" always
   keeps `đ` from `dd`.
@@ -115,14 +115,16 @@ invalid words) on.
   `nhánh`. The same key again gives back the letter. In Sen, clicking right after the word is enough. It
   needs the Unicode charset. It can be turned off in the group "Cứu dấu" on the "Đoán chữ" page. Cứu chữ has
   no switch: it is on, unless it was turned off before the switch was removed.
-- **Tone placement:** "Bỏ dấu kiểu mới (oà, uý)" chooses `hoà` over `hòa`; "Gõ tự do" lets tone keys come at
-  the end of the word; "Backspace xoá dấu thanh" makes Backspace remove a mark first.
+- **Tone placement:** Ngó Sen writes `hoà`, `khoẻ`, `thuý`, and a tone key may come at the end of the word.
+  The settings window no longer has switches for these, nor for "Gõ tắt chữ hoa" and typing a word that starts
+  with `/` as is. Someone who changed one in an earlier version keeps it; otherwise it can be set in
+  `~/.config/fcitx5/conf/ngosen.conf` (`ModernStyle=False` gives `hòa`, `FreeMarking`, `CapitalizeMacro`,
+  `RawWordAfterSlash`; reload it as described under "The settings window"). Backspace deletes a whole letter; `z` in Telex (`0` in VNI) removes a tone mark.
 
 ## Typing faster
 
-- **Gõ tắt** (Macros): page "Gõ tắt & Từ điển", tab "Gõ tắt". A macro follows capitals: with `ko` → `không`,
-  `Ko` gives `Không`. The same tab has "Bật gõ tắt", "Gõ tắt chữ hoa" and "Gõ tắt trong chế độ
-  "Tắt"", and the formats of `$DATE` and `$TIME`, which a macro types as today's date and the time.
+- **Gõ tắt** (Macros): page "Gõ tắt & Từ điển", tab "Gõ tắt". By default a macro follows capitals: with `ko` →
+  `không`, `Ko` gives `Không` (`CapitalizeMacro=False` in `ngosen.conf` turns this off). The same tab has "Bật gõ tắt" and "Gõ tắt trong chế độ "Tắt"", and the formats of `$DATE` and `$TIME`, which a macro types as today's date and the time.
 - **Từ điển tuỳ chỉnh** (Custom dictionary), same page, tab "Từ điển": words that keep their marks although
   Auto restore would turn them back into keys, such as chat spellings like `kạ`. Teencode in the `` ` `` menu
   does this for a whole app.

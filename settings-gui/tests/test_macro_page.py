@@ -81,20 +81,19 @@ class WordsTest(unittest.TestCase):
         hints = [
             label
             for label in self.page.findChildren(QLabel)
-            if label.text().startswith(("kg gives", "Abbreviations also", "Macros support"))
+            if label.text().startswith(("Abbreviations also", "Macros support"))
         ]
-        self.assertEqual(len(hints), 3)
+        self.assertEqual(len(hints), 2)
         self.page.cb_enable.setChecked(False)
-        self.assertEqual([shown(hint) for hint in hints], [False] * 3)
+        self.assertEqual([shown(hint) for hint in hints], [False] * 2)
         self.page.cb_enable.setChecked(True)
-        self.assertEqual([shown(hint) for hint in hints], [True] * 3)
+        self.assertEqual([shown(hint) for hint in hints], [True] * 2)
 
     def test_new_texts_have_a_vietnamese_text(self):
         po = os.path.join(os.path.dirname(__file__), "..", "..", "po", "vi.po")
         with open(po, encoding="utf-8") as f:
             text = f.read()
         for msgid in (
-            "kg gives khô gà, Kg gives Khô gà, KG gives KHÔ GÀ.",
             "Abbreviations also expand while the mode is Off.",
             "Abbreviation:",
             "Expanded Text:",

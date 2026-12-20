@@ -15,7 +15,6 @@ from ui_gtk.status_row import show_status, status_row
 
 SWITCHES = {
     "EnableMacro": N_("Enable Macro"),
-    "CapitalizeMacro": N_("Capitalize Macro"),
     "EnableMacroInOffMode": N_("Macro in Off Mode"),
 }
 FORMAT_TITLES = {"TimeFormat": N_("Time Format:"), "DateFormat": N_("Date Format:")}

@@ -9,7 +9,6 @@ from core import sub_tables
 
 DEFAULTS = {
     "EnableMacro": True,
-    "CapitalizeMacro": True,
     "EnableMacroInOffMode": False,
     "ChatShorthand": False,
     "ChatShorthandInTerminals": False,

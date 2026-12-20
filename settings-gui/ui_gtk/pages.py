@@ -10,11 +10,13 @@ from core.catalog import (
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
     MODE_HINTS,
+    ON_OFF_ENUMS,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
     TYPING_GROUP,
     SettingsCategory,
+    on_off_label,
     shown_mode,
 )
 from core.corrections import Corrections
@@ -114,7 +116,10 @@ class SettingsPage:
         """Moves the rows to the model's values, as nothing the user changed."""
         self._following = True
         for key, row in self.rows.items():
-            if isinstance(row, Adw.SwitchRow):
+            if key in ON_OFF_ENUMS:
+                row.set_active(self.value(key) != ON_OFF_ENUMS[key][1])
+                row.set_title(on_off_label(key, self.value(key)))
+            elif isinstance(row, Adw.SwitchRow):
                 row.set_active(self.value(key).lower() == "true")
             elif isinstance(row, Adw.ComboRow) and self.value(key) in row.values:
                 row.set_selected(row.values.index(self.value(key)))
@@ -133,6 +138,8 @@ class SettingsPage:
         key, kind, label, _default, annotations = item
         if key == "Mode":
             return [self._mode_row(key, label, annotations)]
+        if key in ON_OFF_ENUMS:
+            return [self._on_off_row(key)]
         if "Enum" in annotations:
             row = self._combo_row(key, label, annotations["Enum"])
             if key == "InputMethod":
@@ -207,6 +214,20 @@ class SettingsPage:
 
     def _on_switch(self, row, _param, key):
         self._changed(key, "True" if row.get_active() else "False")
+
+    def _on_off_row(self, key):
+        row = _hinted(Adw.SwitchRow(title=on_off_label(key, self.value(key))), key)
+        row.set_active(self.value(key) != ON_OFF_ENUMS[key][1])
+        row.connect("notify::active", self._on_off, key)
+        self.rows[key] = row
+        return row
+
+    def _on_off(self, row, _param, key):
+        on, off = ON_OFF_ENUMS[key]
+        value = on if row.get_active() else off
+        self._changed(key, value)
+        if not self._following:
+            row.set_title(on_off_label(key, value))
 
 
 class AppsOnGroup:

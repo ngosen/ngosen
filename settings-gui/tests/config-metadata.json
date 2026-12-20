@@ -261,13 +261,6 @@
     {}
    ],
    [
-    "CapitalizeMacro",
-    "Boolean",
-    "Capitalize Macro",
-    "True",
-    {}
-   ],
-   [
     "ChatShorthand",
     "Boolean",
     "Expand chat abbreviations",
@@ -372,38 +365,10 @@
     {}
    ],
    [
-    "RawWordAfterSlash",
-    "Boolean",
-    "Type a word that starts with / as is",
-    "True",
-    {}
-   ],
-   [
     "AutoNonVnRestore",
     "Boolean",
     "Auto Restore Invalid Words",
     "True",
-    {}
-   ],
-   [
-    "ModernStyle",
-    "Boolean",
-    "Use oà, uý (Instead Of òa, úy)",
-    "True",
-    {}
-   ],
-   [
-    "FreeMarking",
-    "Boolean",
-    "Allow Type With More Freedom",
-    "True",
-    {}
-   ],
-   [
-    "BackspaceRemovesTone",
-    "Boolean",
-    "Backspace Removes the Tone Mark",
-    "False",
     {}
    ],
    [

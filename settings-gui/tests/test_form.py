@@ -53,9 +53,23 @@ class TypingPageTest(unittest.TestCase):
             row_labels(form_of(self.page))[:3], ["Mode:", "Input Method:", "Output Charset:"]
         )
 
+    def test_the_lock_key_is_one_checkbox_that_names_the_key_in_use(self):
+        fake = FakeDBusHandler({"LockWordModifier": "Shift"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
+        box = page.control_for("LockWordModifier")
+        self.assertEqual(box.text(), "Tap Shift to keep the word as typed")
+        self.assertTrue(box.isChecked())
+        box.setChecked(False)
+        self.assertEqual(page.model.value_of("LockWordModifier"), "Disabled")
+        box.setChecked(True)
+        self.assertEqual(page.model.value_of("LockWordModifier"), "Ctrl")
+        self.assertEqual(box.text(), "Tap Ctrl to keep the word as typed")
+        self.assertTrue(page.save_data())
+        self.assertEqual(fake.values["LockWordModifier"], "Ctrl")
+
     def test_groups_keep_their_order(self):
         labels = row_labels(form_of(self.page))
-        groups = ["Fixing words:", "Tone marks:", "Teencode:"]
+        groups = ["Fixing words:", "Teencode:"]
         self.assertEqual([label for label in labels if label in groups], groups)
 
     def test_a_group_of_combo_boxes_shows_its_name_above_them(self):
@@ -88,13 +102,9 @@ class TypingPageTest(unittest.TestCase):
         hints = [
             label
             for label in self.page.findChildren(QLabel)
-            if label.text()
-            in (
-                "Typing windows still gives windows.",
-                "Tone marks can also go at the end of the word.",
-            )
+            if label.text() == "Typing windows still gives windows."
         ]
-        self.assertEqual(len(hints), 2)
+        self.assertEqual(len(hints), 1)
         for hint in hints:
             self.assertLess(hint.height(), 2 * hint.fontMetrics().lineSpacing(), hint.text())
 
@@ -106,7 +116,7 @@ class TypingPageTest(unittest.TestCase):
         hint = next(
             label
             for label in self.page.findChildren(QLabel)
-            if label.text().startswith("z in Telex (0 in VNI)")
+            if label.text().startswith("Keep Unicode unless")
         )
         self.assertGreaterEqual(hint.height(), 2 * hint.fontMetrics().lineSpacing())
         # The page may still scroll for other reasons; the hint must not be what forces it.
@@ -186,7 +196,7 @@ class TypingPageTest(unittest.TestCase):
         scroll_bar = wide.style().pixelMetric(QStyle.PM_ScrollBarExtent)
         width = max(NARROW_WIDTH, wide._side_by_side_width + scroll_bar) + 10
         self.assertEqual(form_of(shown(1.0, width)).rowWrapPolicy(), QFormLayout.DontWrapRows)
-        self.assertEqual(form_of(shown(1.4, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
+        self.assertEqual(form_of(shown(2.0, width)).rowWrapPolicy(), QFormLayout.WrapAllRows)
 
 
 class ModesPageTest(unittest.TestCase):

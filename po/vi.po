@@ -287,10 +287,6 @@ msgstr "Bỏ dấu kiểu mới (oà, uý)"
 msgid "Allow Type With More Freedom"
 msgstr "Gõ tự do"
 
-#: src/ngosen-config.h
-msgid "Backspace Removes the Tone Mark"
-msgstr "Backspace xoá dấu thanh"
-
 #: src/ngosen-engine.cpp
 msgid "Teencode"
 msgstr "Teencode"
@@ -1144,10 +1140,6 @@ msgstr "Sửa chữ"
 msgid "Typing keys"
 msgstr "Phím gõ"
 
-#: settings-gui/core/catalog.py
-msgid "Tone marks"
-msgstr "Cách bỏ dấu"
-
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Quick typing"
 msgstr "Gõ nhanh"
@@ -1254,16 +1246,8 @@ msgid "Typing windows still gives windows."
 msgstr "Gõ windows vẫn ra windows."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid ""
-"Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore "
-"or macro. Alt also shows the menu bar in some apps."
-msgstr ""
-"Bấm rồi thả riêng phím để giữ nguyên từ: tunx, Ctrl → tũn, không khôi phục hay "
-"bung macro. Alt còn hiện thanh menu ở một số app."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Tone marks can also go at the end of the word."
-msgstr "Gõ dấu ở cuối từ cũng được."
+msgid "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro."
+msgstr "Bấm rồi thả riêng phím để giữ nguyên từ: tunx, Ctrl → tũn, không khôi phục hay bung macro."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Language"
@@ -1272,10 +1256,6 @@ msgstr "Ngôn ngữ"
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "The tray menu changes at once, this window the next time it opens."
 msgstr "Menu khay đổi ngay, cửa sổ này đổi ở lần mở sau."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "z in Telex (0 in VNI) removes the tone mark even with this off. On a word without one, Backspace deletes as usual."
-msgstr "Kể cả khi tắt mục này, phím z (Telex) hay 0 (VNI) vẫn xoá dấu thanh. Chữ không có dấu thanh thì Backspace xoá chữ như thường."
 
 #: settings-gui/core/page_status.py
 msgid "Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap."
@@ -1658,10 +1638,6 @@ msgid "Keep Unicode unless an old document or app needs another one, such as TCV
 msgstr "Cứ để Unicode, trừ khi văn bản hay app cũ cần bảng mã khác như TCVN3 (ABC). Unicode tổ hợp gửi dấu thanh tách khỏi chữ, nên terminal và nhiều app hiện sai. Cứu dấu chỉ chạy với Unicode."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."
-msgstr "hoà, khoẻ, thuý, tuỳ. Tắt: hòa, khỏe, thúy, tùy."
-
-#: settings-gui/ui/pages/dynamic_settings.py
 msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
 msgstr "Trong từ: nhw → như, còn w đứng riêng vẫn là w. Mọi nơi: w đứng riêng cũng ra ư. Với Telex, uw luôn ra ư."
 
@@ -1696,10 +1672,6 @@ msgstr "Bôi đen một từ để sửa dấu thanh (nhanh + s → nhánh). Gõ
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết. It also changes words meant without marks, such as mac, so it is off by default. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
 msgstr "Thêm dấu cho chữ gõ không dấu: toi di hoc ra toi đi học, tôi khong biet ra tôi không biết. Nó cũng đổi cả chữ bạn cố ý gõ không dấu, như mac, nên được tắt sẵn. Câu đã có chữ bạn tự gõ dấu thì chữ không dấu mà vẫn là một chữ đúng được giữ nguyên: tôi thay pin vẫn là thay. Chữ đầu câu giữ dấu như bạn gõ, vì chưa có chữ nào trước nó để biết cần dấu gì. Hợp với gõ hằng ngày; đừng kỳ vọng nhiều khi bỏ dấu cả câu hay thử những câu lắt léo khó đoán. Một chữ có thể đổi tiếp khi gõ các chữ sau; bấm Backspace ngay sau chữ thì trả lại chữ như đã gõ. Không chạy trong ô mật khẩu. Chạm Ctrl ngay sau dấu cách thì các chữ đã đổi trong câu trở về như lúc gõ; chạm lần nữa để lấy lại chữ máy đổi. Câu gõ không dấu thì chỉ chữ bị sửa mới trở về; không có chữ nào bị sửa thì dấu máy thêm trở về. Chỉ chạy khi phím giữ chữ như đã gõ là Ctrl."
-
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
-msgstr "/cost và /usr/share giữ nguyên như đã gõ khi ở đầu dòng hoặc sau dấu cách, để lệnh chat và đường dẫn file chạy đúng. và/hoặc và @tên vẫn có dấu."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. OFF keeps the app in English even when other apps type Vietnamese."
@@ -1831,10 +1803,6 @@ msgstr "-- ra gạch dài (—). Mặc định tắt."
 #: settings-gui/ui/whats_new_content.py
 msgid "A capital letter after . ! ? and Enter. Off by default."
 msgstr "Tự viết hoa sau . ! ? và Enter. Tắt sẵn."
-
-#: settings-gui/ui/whats_new_content.py
-msgid "hoà or hòa? Pick with “Use oà, uý (Instead Of òa, úy)”."
-msgstr "hoà hay hòa? Chọn ở ô “Bỏ dấu kiểu mới (oà, uý)”."
 
 #: settings-gui/ui/whats_new_content.py
 msgid "$DATE and $TIME in a macro type today's date and time: hn → Hôm nay $DATE."
@@ -2319,10 +2287,6 @@ msgstr "Chưa có tác dụng: hãy chọn Custom ở {}."
 #: settings-gui/core/page_status.py
 msgid "Not in use now: Cứu dấu works only with Unicode."
 msgstr "Chưa có tác dụng: Cứu dấu chỉ chạy với Unicode."
-
-#: settings-gui/core/catalog.py
-msgid "kg gives khô gà, Kg gives Khô gà, KG gives KHÔ GÀ."
-msgstr "kg ra khô gà, Kg ra Khô gà, KG ra KHÔ GÀ."
 
 #: settings-gui/core/catalog.py
 msgid "Abbreviations also expand while the mode is Off."
@@ -3354,3 +3318,7 @@ msgstr "Ngó Sen đang chạy là version cũ hơn cửa sổ này nên vẫn d�
 #: settings-gui/ui/pages/whats_new.py
 msgid "Open setting"
 msgstr "Mở cài đặt"
+
+#: settings-gui/core/catalog.py
+msgid "Tap {key} to keep the word as typed"
+msgstr "Nhấp {key} để giữ nguyên chữ"

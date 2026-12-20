@@ -8,14 +8,13 @@ import os
 from i18n import _
 
 from core import dictionary, macros, per_app, sub_tables
-from core.catalog import SETTINGS_MAP, shown_mode
+from core.catalog import HIDDEN_DEFAULTS, SETTINGS_MAP, shown_mode
 from core.settings_snapshot import local_dict_path
 
 # Settings that live on the editor pages rather than in the catalog.
 EDITOR_KEYS = {
     "Macros": [
         "EnableMacro",
-        "CapitalizeMacro",
         "EnableMacroInOffMode",
         "ChatShorthand",
         "ChatShorthandInTerminals",
@@ -81,6 +80,11 @@ def global_lines(config):
             label, kind, enum_labels = entries[key]
             value = _as_window_shows(key, values[key])
             lines.append(f"{label} ({key}): {_show(value, kind, enum_labels)}")
+    # Only a value someone set by hand: the window no longer shows these.
+    hidden = [k for k, v in HIDDEN_DEFAULTS.items() if k in values and str(values[k]) != v]
+    if hidden:
+        lines.append("[Not in the window]")
+        lines += [f"{key}: {_show(values[key], 'Boolean', {})}" for key in hidden]
     return lines
 
 

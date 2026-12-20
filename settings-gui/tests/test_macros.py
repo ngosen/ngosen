@@ -42,12 +42,20 @@ class MacroTableTest(unittest.TestCase):
         fake = FakeDBusHandler()
         table = macros.MacroTable(fake)
         table.load()
-        table.options["CapitalizeMacro"] = False
+        table.options["EnableMacroInOffMode"] = True
         table.entries.append({"Key": "vn", "Value": "Việt Nam"})
         self.assertTrue(table.save())
-        self.assertEqual(fake.values["CapitalizeMacro"], "False")
+        self.assertEqual(fake.values["EnableMacroInOffMode"], "True")
         self.assertEqual(fake.sub_configs["ngosen-macro"], [{"Key": "vn", "Value": "Việt Nam"}])
         self.assertFalse(table.is_modified())
+
+    def test_save_keeps_the_hidden_capitals_switch(self):
+        fake = FakeDBusHandler({"CapitalizeMacro": "False"})
+        table = macros.MacroTable(fake)
+        table.load()
+        table.options["EnableMacroInOffMode"] = True
+        self.assertTrue(table.save())
+        self.assertEqual(fake.values["CapitalizeMacro"], "False")
 
     def test_save_keeps_a_switch_changed_elsewhere(self):
         fake = FakeDBusHandler({"EnableMacro": "True"})

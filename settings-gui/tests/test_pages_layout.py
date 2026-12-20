@@ -33,7 +33,6 @@ class LayoutTest(unittest.TestCase):
                 "Quick typing",
                 "Word guessing",
                 "Macros & Dictionary",
-                "Emoji",
                 "Keys",
                 "Modes",
                 "Appearance",

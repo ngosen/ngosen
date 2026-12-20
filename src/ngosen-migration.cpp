@@ -185,7 +185,7 @@ namespace ngosen {
     static void keepMenuKeyL(fcitx::RawConfig& settings) {
         if (settings.valueByPath("ShortcutLatex") != nullptr)
             return;
-        for (const char* key : {"ShortcutSen", "ShortcutPreedit", "ShortcutEmoji", "ShortcutTeencode", "ShortcutOff", "ShortcutVim"}) {
+        for (const char* key : {"ShortcutSen", "ShortcutPreedit", "ShortcutTeencode", "ShortcutOff", "ShortcutVim"}) {
             if (const auto* value = settings.valueByPath(key); value != nullptr && *value == "l") {
                 settings.setValueByPath("ShortcutLatex", "");
                 return;
@@ -225,9 +225,6 @@ namespace ngosen {
             // Retyping was a hidden option, so a saved False is fcitx5's default, not the user's choice.
             settings.setValueByPath("RetypeAfterSwitch", "True");
         }
-        // New installs start without the built-in emoji keywords; users who had them keep them.
-        if (saved && from < 3 && settings.valueByPath("EmojiBuiltinWords") == nullptr)
-            settings.setValueByPath("EmojiBuiltinWords", "True");
         if (saved && from < 5)
             turnGuessingOff(settings);
         if (from < 6)

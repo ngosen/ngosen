@@ -21,7 +21,7 @@ METADATA = [
             ["HiddenWaitMs", "Integer", "Hidden wait", "30", {}],
             ["TimeFormat", "String", "Time Format", "%H:%M", {}],
             ["ModeOrder", "String", "Mode Order", "Sen,Preedit", {}],
-            ["ShowModeEmoji", "Boolean", "Show Emoji", "True", {}],
+            ["ShowModeTeencode", "Boolean", "Show Teencode", "True", {}],
         ],
     ]
 ]
@@ -33,7 +33,7 @@ VALUES = {
     "HiddenWaitMs": "77",
     "TimeFormat": "%H:%M:%S",
     "ModeOrder": "Preedit,Sen",
-    "ShowModeEmoji": "False",
+    "ShowModeTeencode": "False",
 }
 
 LISTS = {
@@ -48,17 +48,11 @@ LISTS = {
         {"App": "zalo", "Vietnamese": "True"},
         {"App": "kitty", "Vietnamese": "True"},
     ],
-    "emoji_apps": [{"App": "zalo"}],
-    "teencode_apps": [],
+    "teencode_apps": [{"App": "zalo"}],
     "ngosen-macro": [
         {"Key": "ko", "Value": "mật khẩu ngân hàng"},
         {"Key": "KO", "Value": "không"},
         {"Key": "", "Value": "trống"},
-    ],
-    "emoji_words": [
-        {"Emoji": "😂", "Keyword": "cười"},
-        {"Emoji": "😂", "Keyword": "cười"},
-        {"Emoji": "😂", "Keyword": ""},
     ],
 }
 
@@ -72,7 +66,7 @@ class FakeHandler:
 
     def get_sub_config_list(self, path, root_key):
         roots = {"app_rules": "Rules", "app_switches": "Switches"}
-        roots.update(dict.fromkeys(("emoji_apps", "teencode_apps"), "Apps"))
+        roots["teencode_apps"] = "Apps"
         # The real reader finds nothing under a wrong root key.
         return LISTS.get(path, []) if root_key == roots.get(path, root_key) else []
 
@@ -113,8 +107,8 @@ class SettingsReportTest(unittest.TestCase):
         )
         self.assertNotIn("ctx_", text)
         self.assertIn("Language by the switch key: kitty: English, zalo: Vietnamese", text)
-        self.assertIn("Emoji suggestions on: zalo", text)
-        self.assertIn("Teencode on: (none)", text)
+        self.assertIn("Teencode on: zalo", text)
+        self.assertIn("LaTeX symbols on: (none)", text)
         self.assertIn("Vim mode on: kitty", text)
 
     def test_a_mode_number_the_engine_does_not_know_is_off(self):
@@ -149,14 +143,13 @@ class SettingsReportTest(unittest.TestCase):
     def test_counts_macros_without_their_text(self):
         text = self.report()
         self.assertIn("Macros: 1", text)
-        self.assertIn("Emoji keyword changes: 1", text)
         self.assertNotIn("mật khẩu", text)
 
     def test_prints_mode_switching_and_macro_format_settings(self):
         text = self.report()
         self.assertIn("(TimeFormat): %H:%M:%S", text)
-        self.assertIn("(ModeOrder): Preedit,Sen,Off,Emoji,Teencode,Vim,Latex\n", text)
-        self.assertIn("(ShowModeEmoji): off", text)
+        self.assertIn("(ModeOrder): Preedit,Sen,Off,Teencode,Vim,Latex\n", text)
+        self.assertIn("(ShowModeTeencode): off", text)
 
     def test_shows_a_saved_global_off_as_sen_like_the_window(self):
         handler = FakeHandler({"values": {**VALUES, "Mode": "OFF"}, "metadata": METADATA})
@@ -166,7 +159,7 @@ class SettingsReportTest(unittest.TestCase):
         values = {**VALUES, "TimeFormat": "%k:%M", "ModeOrder": "Vim,Bogus,Sen"}
         text = self.report(FakeHandler({"values": values, "metadata": METADATA}))
         self.assertIn("(TimeFormat): %H:%M", text)
-        self.assertIn("(ModeOrder): Sen,Preedit,Off,Vim,Emoji,Teencode,Latex\n", text)
+        self.assertIn("(ModeOrder): Sen,Preedit,Off,Vim,Teencode,Latex\n", text)
 
     def test_keeps_the_good_lines_of_a_vim_list_that_is_not_utf8(self):
         with open(self.vim_conf, "wb") as f:

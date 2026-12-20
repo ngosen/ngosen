@@ -15,7 +15,6 @@ class SettingsCategory(Enum):
     SHORTCUTS = "shortcuts"
     MODES = "modes"
     CONVERT = "convert"
-    EMOJI = "emoji"
     GUESSING = "guessing"
 
 
@@ -28,7 +27,6 @@ MODE_SWITCHES_GROUP = N_("Per-app switches")
 TRAY_ICON = N_("Tray icon")
 TRAY_MENU = N_("Show in the tray menu")
 CONVERT_CHARSETS = N_("Charsets")
-EMOJI_GROUP = N_("Emoji")
 LEARNING_GROUP = N_("Learning")
 # Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
 # them, and RetypeAfterSwitch has no switch left, though an older running Ngó Sen still lists it.
@@ -90,16 +88,6 @@ SETTINGS_MAP = {
         # Not in DEPENDS: it works with guessing off.
         N_("Cứu dấu"): ["RetoneSelection"],
     },
-    SettingsCategory.EMOJI: {
-        EMOJI_GROUP: [
-            "EmojiSuggestions",
-            "EmojiOfferAt",
-            "EmojiPlacement",
-            "EmojiBuiltinWords",
-            "YahooEmoticons",
-            "EnglishEmojiKeywords",
-        ],
-    },
     SettingsCategory.SHORTCUTS: {
         N_("Hotkeys"): ["ToggleKey", "ToggleScope"],
     },
@@ -107,7 +95,6 @@ SETTINGS_MAP = {
         MODE_MENU_GROUP: ["ModeMenuKey", "CycleModeKey"],
         TYPING_STYLES_GROUP: ["ShortcutSen", "ShortcutPreedit", "ShortcutOff"],
         MODE_SWITCHES_GROUP: [
-            "ShortcutEmoji",
             "ShortcutTeencode",
             "ShortcutVim",
             "ShortcutLatex",
@@ -191,31 +178,6 @@ HINTS = {
     ),
     "RetoneSelection": N_(
         "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen."
-    ),
-    "EmojiSuggestions": N_(
-        "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace"
-        " right after to take it back. Esc keeps the word, so ; can be typed. haha and :) are"
-        " replaced. Only where the hint is known to show."
-    ),
-    "EmojiBuiltinWords": N_(
-        "Off: only the words you turn on below offer emoji. Click a word to turn it on, or Turn all"
-        " on for every word of that emoji."
-    ),
-    "YahooEmoticons": N_(
-        "=)) and :x offer 🤣 and 😍, like on Yahoo Messenger; picking one swaps the code for the emoji."
-    ),
-    "EnglishEmojiKeywords": N_(
-        "cat and thumbs up also offer 🐈 and 👍, from the Unicode list of English words. Words that"
-        " are also Vietnamese, like can, are left out."
-    ),
-    "EmojiOfferAt": N_(
-        "At the end of a sentence: the emoji of the sentence show while you type. After . ! ? or a"
-        " short pause, press the key of the one you want; it goes at the cursor. Esc hides them until"
-        " the next sentence."
-        " After each word: the list shows as soon as a keyword is typed."
-    ),
-    "EmojiPlacement": N_(
-        "After the word: cười 😂. Instead of the word: 😂. haha and :) are always replaced."
     ),
     "GuessDiacritics": N_(
         "Adds marks to words typed without them: toi di hoc becomes toi đi học,"
@@ -323,7 +285,6 @@ TYPING_EXAMPLES = {
 MODE_SHORTCUT_TO_VISIBILITY = {
     "ShortcutSen": "ShowModeSen",
     "ShortcutPreedit": "ShowModePreedit",
-    "ShortcutEmoji": "ShowModeEmoji",
     "ShortcutTeencode": "ShowModeTeencode",
     "ShortcutOff": "ShowModeOff",
     "ShortcutVim": "ShowModeVim",
@@ -333,7 +294,7 @@ MODE_SHORTCUT_TO_VISIBILITY = {
 
 # An app picks one typing style; the switches are turned on for an app alongside it.
 TYPING_STYLES = ("Sen", "Preedit", "Off")
-MODE_SWITCHES = ("Emoji", "Teencode", "Vim", "Latex")
+MODE_SWITCHES = ("Teencode", "Vim", "Latex")
 
 
 def mode_group(name):
@@ -368,10 +329,6 @@ MODE_LIST_HELP = N_(
 
 # The engine leaves these switches out of the mode menu until one of the settings is on.
 HIDDEN_FROM_MENU = {
-    "Emoji": (
-        ("EmojiSuggestions",),
-        N_("Not in the mode menu while Suggest emoji while typing is off."),
-    ),
     "Teencode": (
         ("AutoNonVnRestore",),
         N_("Not in the mode menu while Auto Restore Invalid Words is off."),
@@ -383,7 +340,6 @@ MODE_KEY_TO_INTERNAL_NAME = {
     "ShortcutSen": "Sen",
     "ShortcutPreedit": "Preedit",
     "ShortcutOff": "Off",
-    "ShortcutEmoji": "Emoji",
     "ShortcutTeencode": "Teencode",
     "ShortcutVim": "Vim",
     "ShortcutLatex": "Latex",
@@ -402,11 +358,6 @@ DEPENDS = {
     "CapitalizeMacro": ("EnableMacro", "True"),
     "EnableMacroInOffMode": ("EnableMacro", "True"),
     "TimeFormat": ("EnableMacro", "True"),
-    "YahooEmoticons": ("EmojiBuiltinWords", "True"),
-    "EmojiBuiltinWords": ("EmojiSuggestions", "True"),
-    "EmojiPlacement": ("EmojiSuggestions", "True"),
-    "EmojiOfferAt": ("EmojiSuggestions", "True"),
-    "EnglishEmojiKeywords": ("EmojiBuiltinWords", "True"),
     "DateFormat": ("EnableMacro", "True"),
     **{shortcut: (shown, "True") for shortcut, shown in MODE_SHORTCUT_TO_VISIBILITY.items()},
 }
@@ -422,12 +373,6 @@ TRAY_LETTERS = {
     "V / E": ("fcitx-ngosen", "fcitx-ngosen-off"),
     "vi / en": ("fcitx-ngosen-text-vi", "fcitx-ngosen-text-en"),
 }
-
-
-def emoji_offer_example(emoji):
-    """The offer as it shows next to the cursor: ; and Tab pick the first two, digits the rest."""
-    labels = [";", "Tab", *(f"{i}." for i in range(1, len(emoji) - 1))]
-    return "  ".join(f"{k} {e}" for k, e in zip(labels, emoji))
 
 
 TRAY_IMAGE_KEYS = {"TrayImageVietnamese": "vi", "TrayImageEnglish": "en"}

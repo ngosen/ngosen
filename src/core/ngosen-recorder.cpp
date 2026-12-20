@@ -103,10 +103,6 @@ namespace ngosen {
             void clearPreedit() override {
                 host_->clearPreedit();
             }
-            void showHint(const std::string& text) override {
-                recorder_.add("hint", quoted(text));
-                host_->showHint(text);
-            }
             void resetPanel() override {
                 host_->resetPanel();
             }
@@ -117,26 +113,11 @@ namespace ngosen {
                 host_->refreshPanel();
             }
 
-            void showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick, CandidateLayout layout) override {
-                host_->showCandidates(labels, pageSize, std::move(onPick), layout);
+            void showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick) override {
+                host_->showCandidates(labels, pageSize, std::move(onPick));
             }
             void hideCandidates() override {
                 host_->hideCandidates();
-            }
-            std::optional<CandidatePage> candidates() const override {
-                return host_->candidates();
-            }
-            void highlightCandidate(int index) override {
-                host_->highlightCandidate(index);
-            }
-            void nextCandidatePage() override {
-                host_->nextCandidatePage();
-            }
-            void prevCandidatePage() override {
-                host_->prevCandidatePage();
-            }
-            void pickCandidate(int index) override {
-                host_->pickCandidate(index);
             }
             void setStatus(const std::string& text) override {
                 host_->setStatus(text);

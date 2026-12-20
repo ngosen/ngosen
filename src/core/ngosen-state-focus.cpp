@@ -28,7 +28,7 @@ namespace ngosen {
         }
     } // namespace
 
-    bool TypingState::activate(ngosen::Mode targetMode, bool isFocusIn) {
+    void TypingState::activate(ngosen::Mode targetMode, bool isFocusIn) {
         const int64_t     now    = nowMs();
         const Surrounding s      = host_->surrounding();
         const bool        bounce = targetMode == ngosen::Mode::Sen && lastDeactivateTime_ > 0 && now - lastDeactivateTime_ < FocusBounceMs;
@@ -72,7 +72,6 @@ namespace ngosen {
             lastKeyLeftText_      = false;
             checkWordAfterBounce_ = false;
             wordAtBounce_.clear();
-            emojiMuted_ = false;
             if (isFocusIn) {
                 // A GNOME app's new context gets a copy of the previous window's text before focus-in, so
                 // that copy is not text this field showed.
@@ -126,7 +125,6 @@ namespace ngosen {
         if (isFocusIn)
             forgetKeysWhileOff();
         takeLastWordAtFocusIn(bounce);
-        return bounce;
     }
 
     void TypingState::deactivate(bool isFocusOut) {
@@ -168,8 +166,6 @@ namespace ngosen {
         jumpedFrom_.reset();
         echoedFrom_.reset();
         retype_.reset();
-        emojiOffer_.reset();
-        emojiRecheck_.reset();
         dropRetoneKey();
         // Keys typed while another input method is active never reach us to take the selection.
         // On focus out, activate() decides once it knows whether focus only bounced.

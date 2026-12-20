@@ -14,8 +14,7 @@ CAN_RUN = window_display.can_run(ui_gtk.available())
 
 if CAN_RUN:
     from gi.repository import Adw
-    from test_gtk_emoji import _settle
-    from test_gtk_window import isolate
+    from test_gtk_window import isolate, settle_until
     from ui_gtk import window
 
 
@@ -28,7 +27,7 @@ class GtkTeencodeAppsTest(unittest.TestCase):
         self.window = window.Window(None, self.dbus)
         self.addCleanup(self.window.destroy)
         self.window.present()
-        _settle()
+        settle_until()
         self.page = self.window.typing
 
     def test_the_line_names_the_apps_and_shows_them_on_the_per_app_page(self):

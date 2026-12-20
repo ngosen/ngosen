@@ -52,18 +52,6 @@ elif case == "app_modes":
     }
     modes.restore_defaults()
     print(modes.save_data())
-elif case == "emoji_words":
-    from core.emoji_words import EmojiWords
-
-    words = EmojiWords(dbus)
-    words.add("😀", "vui")
-    print(words.save())
-elif case == "emoji_apps":
-    from core.emoji_words import EmojiWords
-
-    words = EmojiWords(dbus)
-    words.on_apps = ["firefox"]
-    print(words.save_apps())
 elif case == "backup":
     from core import backup
 
@@ -141,23 +129,14 @@ class ListsReachFcitx5Test(unittest.TestCase):
         self.assertEqual(saved["app_rules"], {"Rules": {}})
         self.assertEqual(saved["app_switches"], {"Switches": {}})
 
-    def test_emoji_words(self):
-        saved = self.save("emoji_words")
-        word = {"Keyword": "vui", "Emoji": "😀", "On": "True"}
-        self.assertEqual(saved["emoji_words"], {"Words": {"0": word}})
-
-    def test_emoji_apps(self):
-        saved = self.save("emoji_apps")
-        self.assertEqual(saved["emoji_apps"], {"Apps": {"0": {"App": "firefox"}}})
-
     def test_reading_tells_a_missing_table_from_a_failed_read(self):
         self.fcitx5.start(
             tables={"teencode_apps": ("Apps", [{"App": "discord"}])},
             absent=("app_switches", "app_rules"),
-            failing=("emoji_apps",),
+            failing=("custom_keymap",),
         )
         lines = self.run_case(
-            "read", "teencode_apps", "app_switches", "app_rules", "emoji_apps"
+            "read", "teencode_apps", "app_switches", "app_rules", "custom_keymap"
         ).splitlines()
         self.assertEqual(
             lines[:4],
@@ -165,7 +144,7 @@ class ListsReachFcitx5Test(unittest.TestCase):
                 "teencode_apps [{'App': 'discord'}]",
                 "app_switches None",
                 "app_rules failed",
-                "emoji_apps failed",
+                "custom_keymap failed",
             ],
         )
 
@@ -181,12 +160,12 @@ class ListsReachFcitx5Test(unittest.TestCase):
             "custom_keymap": {"CustomKeymap": {"0": {"Key": "z", "Value": "D_Đ"}}},
             "app_rules": {"Rules": {"0": {"App": "kate", "Mode": "Preedit"}}},
             "app_switches": {"Switches": {"0": {"App": "kate", "Vietnamese": "True"}}},
-            "emoji_words": {"Words": {"0": {"Keyword": "vui", "Emoji": "😀", "On": "True"}}},
-            "emoji_apps": {"Apps": {"0": {"App": "firefox"}}},
             "teencode_apps": {"Apps": {"0": {"App": "discord"}}},
         }
         for uri, values in expected.items():
             self.assertEqual(saved[uri], values, uri)
+        # The IBus edition still has emoji; this one has no table to put them in.
+        self.assertFalse({"emoji_words", "emoji_apps"} & set(saved))
 
 
 if __name__ == "__main__":

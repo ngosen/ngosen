@@ -58,7 +58,7 @@ a careful human wrote it, and the person sending it must be able to explain ever
   (`src/core/ngosen-key.h`). New code in `src/core/ngosen-state.cpp` calls `host_` instead of the
   `InputContext`, and checks for how an app behaves go in `src/core/ngosen-app-quirks.cpp`, reading
   the field `host_` reports. Settings and what all fields share (dictionary, macro table, custom
-  keymap, emoji list) come from `engine_`, an `ngosen::EngineResources`
+  keymap) come from `engine_`, an `ngosen::EngineResources`
   (`src/core/ngosen-engine-resources.h`); a new setting is added to `ngosen::Options` and copied in
   `NgoSenEngine::syncOptions`. UTF-8, the clock and logging use `src/core/ngosen-utf8.h`,
   `src/core/ngosen-clock.h` and `src/core/ngosen-log.h`.

@@ -290,9 +290,6 @@ namespace ngosen {
                     holdEnterAfterCommit(keyEvent);
             }
         }
-        // No offer follows a modifier, so the one cleared here must not take the next key.
-        if (keyEvent.isModifier())
-            dropPickableEmoji();
         host_->resetPanel();
         ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
         if (preedit && (*preedit.get() != 0)) {
@@ -1141,12 +1138,9 @@ namespace ngosen {
             }
             startEchoTimer(keyEvent);
         }
-        const bool typedKey = !keyEvent.isRelease() && !keyEvent.isModifier();
-        if (typedKey)
-            emojiTailAtReset_.clear();
-        const std::string wordBefore = typedKey ? openWord() : std::string();
-        emojiTookPress_              = false;
-        const uint64_t commitsBefore = commitCount_;
+        const bool        typedKey      = !keyEvent.isRelease() && !keyEvent.isModifier();
+        const std::string wordBefore    = typedKey ? openWord() : std::string();
+        const uint64_t    commitsBefore = commitCount_;
         if (typedKey)
             fixStrayBeforeKey();
         handleKey(keyEvent);
@@ -1154,13 +1148,8 @@ namespace ngosen {
             retypeStrayKey();
         if (typedKey)
             notePassedLetter(keyEvent, commitsBefore);
-        if (typedKey && !emojiTookPress_) {
-            noteTypedForEmoji(keyEvent, wordBefore);
-            updateEmojiOffer();
-        }
-        if (typedKey) {
+        if (typedKey)
             scheduleSlipSearch();
-        }
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             keySinceReport_ = true;
             clickBeforeKey_ = false;
@@ -1285,7 +1274,7 @@ namespace ngosen {
             // Taken on every key, so only the key right after the selection can use it.
             selectedBeforeKey_ = host_->takeSelection();
         }
-        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || takeBackEmoji(keyEvent) || skipsKey(keyEvent))
+        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || skipsKey(keyEvent))
             return;
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
@@ -2025,10 +2014,6 @@ namespace ngosen {
         const bool         ownCommit       = ownWordEnd && !lastWord_.empty();
         std::string        committed       = ownCommit ? lastWord_ : std::string();
         std::string        dropped         = ownCommit ? droppedWord_ : std::string();
-        std::string        emojiTail       = emojiTail_;
-        const bool         emojiMuted      = emojiMuted_;
-        // Firefox resets after each key; the preview stays unless the field shows the cursor moved.
-        holdEmojiPreview_ = emojiOffer_ && emojiOffer_->preview;
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
         // been committed by the app itself, so it is not kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
@@ -2039,31 +2024,21 @@ namespace ngosen {
         const bool  keepRun = ownWordEnd && openKeys && *openKeys.get() == 0;
         std::string offKeys = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
         resetField(false, true, keep, keepRun);
-        offKeysAtReset_   = std::move(offKeys);
-        holdEmojiPreview_ = false;
-        emojiMuted_       = emojiMuted;
-        lockedWord_       = std::move(locked);
+        offKeysAtReset_ = std::move(offKeys);
+        lockedWord_     = std::move(locked);
         if (ownCommit) {
             lastWord_    = std::move(committed);
             droppedWord_ = std::move(dropped);
         }
-        // Firefox resets after each key it types itself, as the : of :), before it reports that key.
-        if (restoreEmojiTail(emojiTail))
-            return;
-        if (emojiTail.empty())
-            dropEmojiOffer();
-        else
-            emojiTailAtReset_ = std::move(emojiTail);
     }
 
-    // The cursor stayed if the field still ends with what was typed outside a word.
-    bool TypingState::restoreEmojiTail(std::string& tail) {
-        const Surrounding s = host_->surrounding();
-        if (tail.empty() || !s.isValid() || s.cursor() != s.anchor() || !endsBeforeCursor(s, tail, false))
-            return false;
-        emojiTail_ = std::move(tail);
-        updateEmojiOffer();
-        return true;
+    std::string TypingState::openWord() {
+        if (!bambooEngine_)
+            return {};
+        if (mode() != ngosen::Mode::Preedit)
+            return oldPreBuffer_;
+        ngosen::UniqueCPtr<char> preedit(EnginePullPreedit(bambooEngine_.handle()));
+        return preedit ? preedit.get() : "";
     }
 
     // Qt reports the field unchanged after dropping the word; GTK, Firefox and Chromium commit it themselves.
@@ -2114,8 +2089,6 @@ namespace ngosen {
             keepLastWordAtFocusOut();
             held_enter_pending_ = false;
             held_enter_timer_.reset();
-            emojiAfterHint_ = {};
-            emojiPick_.reset();
         }
         // A held Enter sends what waits before it, which the app may have committed already.
         if (!commitPreedit && !std::exchange(composedEndedByUs_, false))
@@ -2130,8 +2103,6 @@ namespace ngosen {
         }
         // The cursor may have moved, so Enter or Esc must not replace text before it.
         dropRetype();
-        dropEmojiOffer();
-        emojiMuted_            = false;
         tracking_modifier_tap_ = false;
         lock_word_pending_     = false;
         slashWord_             = false;
@@ -2186,8 +2157,7 @@ namespace ngosen {
                 break;
             }
             case ngosen::Mode::Sen: {
-                if (!holdEmojiPreview_)
-                    host_->resetPanel();
+                host_->resetPanel();
                 break;
             }
             default: {
@@ -2278,9 +2248,6 @@ namespace ngosen {
             current_backspace_count_ = 0;
             pending_commit_string_.clear();
         }
-        emojiTail_.clear();
-        emojiTailAtReset_.clear();
-        dropEmojiOffer();
         // Keys waiting behind an Enter were typed into this field and still go out after it.
         if (!keys_wait_for_enter_)
             buffered_keys_.clear();
@@ -2321,7 +2288,6 @@ namespace ngosen {
                 commit(raw.get());
         }
         dropRetype();
-        dropEmojiOffer();
         dropRetoneKey();
         forgetKeysWhileOff();
         clearAllBuffers();

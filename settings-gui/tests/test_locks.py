@@ -1,12 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+import copy
 import unittest
 from unittest import mock
 
 # isort: off
 from support import FakeDBusHandler, app, shown
-from fake_fcitx import lock_groups, unlocker
+from fake_fcitx import METADATA, lock_groups, unlocker
 from core.catalog import DEPENDS, MODE_SHORTCUT_KEYS, SETTINGS_MAP, locked_by
 from core.settings_model import SettingsModel
 from qtpy.QtCore import QPoint, Qt
@@ -14,7 +15,6 @@ from qtpy.QtTest import QTest
 from qtpy.QtWidgets import QCheckBox, QFormLayout, QStyle
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import NARROW_WIDTH, DynamicSettingsPage, SettingsCategory
-from ui.pages.emoji_page import EmojiPage
 from ui.pages.macro_editor import MacroEditorPage
 
 # isort: on
@@ -28,10 +28,8 @@ class LockedByTest(unittest.TestCase):
         self.assertIsNone(locked_by("W2U", lambda _key: "False"))
 
     def test_locked_only_while_the_controller_holds_another_value(self):
-        self.assertEqual(
-            locked_by("EmojiBuiltinWords", {"EmojiSuggestions": "False"}.get), "EmojiSuggestions"
-        )
-        self.assertIsNone(locked_by("EmojiBuiltinWords", {"EmojiSuggestions": "True"}.get))
+        self.assertEqual(locked_by("DateFormat", {"EnableMacro": "False"}.get), "EnableMacro")
+        self.assertIsNone(locked_by("DateFormat", {"EnableMacro": "True"}.get))
         self.assertEqual(
             locked_by("IconTheme", {"TrayIconKind": "Colour icon"}.get), "TrayIconKind"
         )
@@ -44,7 +42,7 @@ class LockedByTest(unittest.TestCase):
         self.assertIsNone(locked_by("TimeFormat", {"EnableMacro": True}.get))
 
     def test_a_controller_fcitx5_does_not_report_locks_nothing(self):
-        self.assertIsNone(locked_by("EmojiBuiltinWords", {}.get))
+        self.assertIsNone(locked_by("DateFormat", {}.get))
 
     def test_every_key_is_a_setting_fcitx5_reports(self):
         model = SettingsModel(FakeDBusHandler())
@@ -60,14 +58,6 @@ class LockedByTest(unittest.TestCase):
             for keys in groups.values():
                 for key in keys:
                     self.assertIn(key, model.metadata)
-
-    def test_a_lock_follows_the_chain_to_what_can_be_changed(self):
-        def lock(**values):
-            return locked_by("YahooEmoticons", values.get)
-
-        on = {"EmojiSuggestions": "True"}
-        self.assertEqual(lock(**on, EmojiBuiltinWords="False"), "EmojiBuiltinWords")
-        self.assertIsNone(lock(**on, EmojiBuiltinWords="True"))
 
     def test_fixing_is_one_switch(self):
         listed = [
@@ -137,12 +127,12 @@ class QtWindowLocksTest(unittest.TestCase):
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
 
     def test_a_switch_turned_off_elsewhere_sends_the_user_to_it(self):
-        window = self.window({"EmojiSuggestions": "True", "EmojiBuiltinWords": "True"})
+        window = self.window({"GuessDiacritics": "False", "FixTypos": "True"})
         window.show_page("typing")
-        window.dbus_handler.values["EmojiBuiltinWords"] = "False"
-        self.assertTrue(window.open_setting("YahooEmoticons"))
-        page = self.page_with(window, "YahooEmoticons")
-        self.assertIs(window.focusWidget(), page.control_for("EmojiBuiltinWords"))
+        window.dbus_handler.values["FixTypos"] = "False"
+        self.assertTrue(window.open_setting("GuessInTerminals"))
+        page = self.page_with(window, "GuessInTerminals")
+        self.assertIs(window.focusWidget(), page.control_for("GuessDiacritics"))
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
@@ -178,15 +168,6 @@ class QtWindowLocksTest(unittest.TestCase):
         page = self.page_with(window, "EnableMacro")
         self.assertIs(window.focusWidget(), page.control_for("EnableMacro"))
 
-    def test_the_emoji_example_is_not_a_search_result(self):
-        window = self.window({"EmojiSuggestions": "False"})
-        page = self.page_with(window, "EmojiSuggestions")
-        window.search_field.setText("Tab")
-        box = window.search_results
-        targets = [box.item(r).data(Qt.UserRole) for r in range(box.count())]
-        inside = [t for t in targets if t and page._example.isAncestorOf(t[0])]
-        self.assertEqual(inside, [])
-
     def test_a_search_result_whose_setting_is_gone_opens_its_label(self):
         window = self.window(ALL_LOCKED)
         window.search_field.setText("time format")
@@ -206,10 +187,10 @@ class QtWindowLocksTest(unittest.TestCase):
 
 class QtPageLocksTest(unittest.TestCase):
     def test_a_controller_locks_and_unlocks_at_once(self):
-        fake = FakeDBusHandler({"EmojiSuggestions": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.EMOJI)
-        controller = page.control_for("EmojiSuggestions")
-        locked = page.control_for("EmojiBuiltinWords")
+        fake = FakeDBusHandler({"FixTypos": "True"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        controller = page.control_for("FixTypos")
+        locked = page.control_for("GuessInTerminals")
         self.assertTrue(shown(locked))
         controller.setChecked(False)
         self.assertFalse(shown(locked))
@@ -249,24 +230,21 @@ class QtPageLocksTest(unittest.TestCase):
         narrow_width = mock.patch("ui.pages.dynamic_settings.NARROW_WIDTH", 0)
         narrow_width.start()
         self.addCleanup(narrow_width.stop)
-        # A long example makes the row the switch hides the widest on the page.
-        many = mock.patch("ui.pages.emoji_page.EXAMPLE_EMOJI", ("😂", "🤣", "😄") * 3)
-        many.start()
-        self.addCleanup(many.stop)
-        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
-        page.resize(1100, 900)
+        page = self.page_hiding_its_widest_row()
+        # Wide enough for the row beside its label in any font.
+        page.resize(4000, 900)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
         hidden = page.container.minimumSizeHint().width()
-        switch = page.control_for("EmojiSuggestions")
+        switch = page.control_for("FixTypos")
         switch.setChecked(True)
         shown_all = page.container.minimumSizeHint().width()
         switch.setChecked(False)
         self.assertLess(hidden + 4, shown_all)
         # A viewport that fits the page only while the rows are hidden.
         target = shown_all - 2
-        page.resize(1100, 400)
+        page.resize(4000, 400)
         app.processEvents()
         page.resize(page.width() + target - page.scroll.viewport().width(), 400)
         app.processEvents()
@@ -277,18 +255,16 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
 
     def test_a_rebuilt_page_keeps_its_layout(self):
-        page = self.emoji_page_between_widths()
+        page = self.page_between_widths()
         policy = page.form.rowWrapPolicy()
         page.load_config()
         app.processEvents()
         self.assertEqual(page.form.rowWrapPolicy(), policy)
 
     def test_a_scroll_bar_turning_up_does_not_overflow_the_page(self):
-        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
+        page = self.page_hiding_its_widest_row()
         self.addCleanup(page.close)
         page.show()
-        page.search.setText("no emoji has this word")
-        page._apply_filter()
         page.resize(2000, 2000)
         app.processEvents()
         # Just wide enough for labels beside their fields, and as tall as the closed page.
@@ -304,17 +280,28 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertFalse(page.scroll.verticalScrollBar().isVisible())
         bar = page.style().pixelMetric(QStyle.PM_ScrollBarExtent)
         self.assertLess(page.scroll.viewport().width() - bar, page._side_by_side_width)
-        page.control_for("EmojiSuggestions").setChecked(True)
+        page.control_for("FixTypos").setChecked(True)
         app.processEvents()
         self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
 
-    def emoji_page_between_widths(self):
-        page = EmojiPage(FakeDBusHandler({"EmojiSuggestions": "False"}))
-        page.resize(1100, 400)
+    @staticmethod
+    def page_hiding_its_widest_row():
+        """The guessing page, its widest row hidden until FixTypos is on."""
+        fake = FakeDBusHandler({"FixTypos": "False"})
+        wide = copy.deepcopy(METADATA)
+        row = next(item for group in wide for item in group[1] if item[0] == "GuessInTerminals")
+        row[2] = "Guess in terminals too " * 5
+        read = fake.get_config
+        fake.get_config = lambda: {**read(), "metadata": wide}
+        return DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+
+    def page_between_widths(self):
+        page = self.page_hiding_its_widest_row()
+        page.resize(4000, 400)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
-        switch = page.control_for("EmojiSuggestions")
+        switch = page.control_for("FixTypos")
         switch.setChecked(True)
         shown_all = page.container.minimumSizeHint().width()
         switch.setChecked(False)
@@ -323,43 +310,43 @@ class QtPageLocksTest(unittest.TestCase):
         return page
 
     def test_a_locked_setting_keeps_its_value(self):
-        fake = FakeDBusHandler({"EmojiSuggestions": "True", "EmojiBuiltinWords": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.EMOJI)
-        page.control_for("EmojiSuggestions").setChecked(False)
-        self.assertTrue(page.control_for("EmojiBuiltinWords").isChecked())
-        self.assertNotIn("EmojiBuiltinWords", page.modified_values)
+        fake = FakeDBusHandler({"FixTypos": "True", "GuessInTerminals": "True"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        page.control_for("FixTypos").setChecked(False)
+        self.assertTrue(page.control_for("GuessInTerminals").isChecked())
+        self.assertNotIn("GuessInTerminals", page.modified_values)
 
     def test_locks_follow_a_reload_and_the_defaults(self):
-        fake = FakeDBusHandler({"EmojiSuggestions": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.EMOJI)
-        self.assertFalse(shown(page.control_for("EmojiBuiltinWords")))
+        fake = FakeDBusHandler({"FixTypos": "False"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        self.assertFalse(shown(page.control_for("GuessInTerminals")))
         page.restore_defaults()
-        self.assertTrue(shown(page.control_for("EmojiBuiltinWords")))
+        self.assertTrue(shown(page.control_for("GuessInTerminals")))
         page.load_data()
-        self.assertFalse(shown(page.control_for("EmojiBuiltinWords")))
+        self.assertFalse(shown(page.control_for("GuessInTerminals")))
 
     def test_a_mode_key_and_its_label_lock_with_the_mode(self):
-        fake = FakeDBusHandler({"ShowModeEmoji": "True"})
+        fake = FakeDBusHandler({"ShowModeTeencode": "True"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
-        page.control_for("ShowModeEmoji").setChecked(False)
-        self.assertFalse(page.control_for("ShortcutEmoji").isEnabled())
-        self.assertFalse(page.shortcut_labels["ShortcutEmoji"].isEnabled())
-        self.assertTrue(page.control_for("ShowModeEmoji").isEnabled())
+        page.control_for("ShowModeTeencode").setChecked(False)
+        self.assertFalse(page.control_for("ShortcutTeencode").isEnabled())
+        self.assertFalse(page.shortcut_labels["ShortcutTeencode"].isEnabled())
+        self.assertTrue(page.control_for("ShowModeTeencode").isEnabled())
 
     def test_the_mode_keys_wait_for_a_reload_after_an_outside_change(self):
-        fake = FakeDBusHandler({"ShowModeEmoji": "False"})
+        fake = FakeDBusHandler({"ShowModeTeencode": "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
         self.addCleanup(page.close)
-        fake.values["ShowModeEmoji"] = "True"
+        fake.values["ShowModeTeencode"] = "True"
         page.refresh_status()
         # The key buttons are not redrawn here, so the checkbox beside them is not either.
-        self.assertFalse(page.control_for("ShowModeEmoji").isChecked())
+        self.assertFalse(page.control_for("ShowModeTeencode").isChecked())
 
     def test_hiding_a_mode_ends_its_key_conflict(self):
-        fake = FakeDBusHandler({"ShortcutPreedit": "w", "ShortcutEmoji": "w"})
+        fake = FakeDBusHandler({"ShortcutPreedit": "t", "ShortcutTeencode": "t"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
         self.assertTrue(page.has_validation_errors())
-        page.control_for("ShowModeEmoji").setChecked(False)
+        page.control_for("ShowModeTeencode").setChecked(False)
         self.assertFalse(page.has_validation_errors())
 
     def test_tab_skips_a_locked_setting(self):

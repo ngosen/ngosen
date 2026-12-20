@@ -34,7 +34,7 @@ class WindowDisplayTest(unittest.TestCase):
     def test_no_window_without_opt_in(self):
         self.assertEqual(
             probe(
-                "import test_gtk_emoji, test_gtk_window; print(test_gtk_emoji.CAN_RUN, test_gtk_window.CAN_RUN)"
+                "import test_gtk_learned, test_gtk_window; print(test_gtk_learned.CAN_RUN, test_gtk_window.CAN_RUN)"
             ),
             ["False", "False"],
         )

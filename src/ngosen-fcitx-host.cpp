@@ -191,10 +191,6 @@ namespace ngosen {
         f.terminal         = caps.test(fcitx::CapabilityFlag::Terminal);
         f.caretWidth       = ic_->cursorRect().width();
         f.caretHeight      = ic_->cursorRect().height();
-        // The panels the emoji hint was tried on; another may show nothing while Tab is held for it.
-        const std::string ui = instance_->currentUI();
-        f.drawsCandidates =
-            (ui == "classicui" || ui == "kimpanel") && fcitx::modeMenuCanDraw(ui, f.frontend, ic_->display(), caps.test(fcitx::CapabilityFlag::ClientSideInputPanel));
         if (f.program != ic_->program())
             f.reportedProgram = ic_->program();
         // A client of fcitx5's own IBus server names itself; one GNOME Shell relays gets GNOME's id for the app.
@@ -240,17 +236,6 @@ namespace ngosen {
         ic_->inputPanel().setPreedit(fcitx::Text());
     }
 
-    void FcitxHost::showHint(const std::string& text) {
-        fcitx::Text hint;
-        // DontCommit makes the IBus frontend ask GNOME Shell to drop the hint on focus out rather than commit it.
-        if (!text.empty())
-            hint.append(text, fcitx::TextFormatFlags{fcitx::TextFormatFlag::Underline, fcitx::TextFormatFlag::DontCommit});
-        // The cursor stays at the end of the word, before the hint.
-        hint.setCursor(0);
-        ic_->inputPanel().setClientPreedit(hint);
-        ic_->updatePreedit();
-    }
-
     void FcitxHost::resetPanel() {
         ic_->inputPanel().reset();
     }
@@ -263,61 +248,21 @@ namespace ngosen {
         ic_->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
     }
 
-    void FcitxHost::showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick, CandidateLayout layout) {
-        const bool row  = layout == ngosen::CandidateLayout::Row;
-        auto       list = std::make_unique<fcitx::CommonCandidateList>();
-        list->setLayoutHint(row ? fcitx::CandidateLayoutHint::Horizontal : fcitx::CandidateLayoutHint::Vertical);
+    void FcitxHost::showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick) {
+        auto list = std::make_unique<fcitx::CommonCandidateList>();
+        list->setLayoutHint(fcitx::CandidateLayoutHint::Vertical);
         list->setPageSize(pageSize);
         for (size_t i = 0; i < labels.size(); ++i) {
             fcitx::Text label;
             label.append(labels[i], fcitx::TextFormatFlag::NoFlag);
             list->append(std::make_unique<PickableCandidate>(std::move(label), onPick, i));
         }
-        list->setGlobalCursorIndex(row ? -1 : 0);
+        list->setGlobalCursorIndex(0);
         ic_->inputPanel().setCandidateList(std::move(list));
     }
 
     void FcitxHost::hideCandidates() {
         ic_->inputPanel().setCandidateList(nullptr);
-    }
-
-    std::shared_ptr<fcitx::CommonCandidateList> FcitxHost::candidateList() const {
-        return std::dynamic_pointer_cast<fcitx::CommonCandidateList>(ic_->inputPanel().candidateList());
-    }
-
-    std::optional<CandidatePage> FcitxHost::candidates() const {
-        auto list = candidateList();
-        if (!list) {
-            return std::nullopt;
-        }
-        CandidatePage page;
-        page.total    = list->totalSize();
-        page.page     = list->currentPage();
-        page.pageSize = list->pageSize();
-        page.cursor   = list->globalCursorIndex();
-        page.hasNext  = list->hasNext();
-        page.hasPrev  = list->hasPrev();
-        return page;
-    }
-
-    void FcitxHost::highlightCandidate(int index) {
-        if (auto list = candidateList())
-            list->setGlobalCursorIndex(index);
-    }
-
-    void FcitxHost::nextCandidatePage() {
-        if (auto list = candidateList())
-            list->next();
-    }
-
-    void FcitxHost::prevCandidatePage() {
-        if (auto list = candidateList())
-            list->prev();
-    }
-
-    void FcitxHost::pickCandidate(int index) {
-        if (auto list = candidateList())
-            list->candidateFromAll(index).select(ic_);
     }
 
     void FcitxHost::setStatus(const std::string& text) {

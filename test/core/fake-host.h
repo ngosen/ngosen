@@ -91,30 +91,22 @@ namespace ngosen::test {
         void clearPreedit() override {
             preedit_.clear();
         }
-        void showHint(const std::string& text) override {
-            hint_ = text;
-        }
-        const std::string& hint() const {
-            return hint_;
-        }
         void resetPanel() override {
             preedit_.clear();
-            candidates_.reset();
+            showsCandidates_ = false;
         }
         void refreshPreedit() override {}
         void refreshPanel() override {}
 
-        void showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick, CandidateLayout layout) override;
+        void showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick) override;
         void hideCandidates() override {
-            candidates_.reset();
+            showsCandidates_ = false;
         }
-        std::optional<CandidatePage> candidates() const override {
-            return candidates_;
+        bool showsCandidates() const {
+            return showsCandidates_;
         }
-        void highlightCandidate(int index) override;
-        void nextCandidatePage() override {}
-        void prevCandidatePage() override {}
-        void pickCandidate(int index) override;
+        // A click on an item of the list.
+        void pickCandidate(int index);
         void setStatus(const std::string& text) override {
             status_ = text;
         }
@@ -189,10 +181,9 @@ namespace ngosen::test {
         std::vector<std::pair<int, unsigned int>> deletes_;
         std::vector<int>                          systemKeys_;
         std::string                               preedit_;
-        std::string                               hint_;
         std::string                               status_;
         std::string                               primary_;
-        std::optional<CandidatePage>              candidates_;
+        bool                                      showsCandidates_ = false;
         std::vector<std::string>                  labels_;
         std::function<void(size_t)>               onPick_;
     };

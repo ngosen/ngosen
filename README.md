@@ -75,12 +75,11 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Chuyển mã nhanh:** Bôi đen chữ bảng mã cũ (TCVN3, VNI…) rồi bấm phím tắt để đổi sang Unicode (hỗ trợ đổi hoa/thường, bỏ dấu). Cấu hình tại trang **Phím → Chuyển mã**.
 
 ### 3. Thông minh & tiện lợi khi chat, làm việc
-- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Gợi ý emoji (w)** hoặc **Vim mode (v)** (cho nvim, Claude Code).
+- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Teencode (t)** hoặc **Vim mode (v)** (cho nvim, Claude Code).
 - **Chữ viết tắt khi chat (tắt sẵn):** Bật ở trang **Gõ tắt**, rồi gõ `ko`, `dc`, `cviec` tự ra `không`, `được`, `công việc`. Không bung trong terminal, ô mật khẩu hay ô địa chỉ. Tắt từng chữ hoặc thêm/nhập file gõ tắt (từ UniKey, EVKey, ibus-bamboo) ở cùng trang.
 - **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
 - **Sửa chữ gõ sai (bật sẵn):** Tự sửa các lỗi trượt phím (`xem phmi` → `xem phim`, `tôi gõ phmis` → `tôi gõ phím`, `retne` → `trên`). Bấm `Backspace` ngay sau Space để hoàn tác nếu sửa nhầm.
 - **Đoán dấu (tắt sẵn):** Bật trong trang **Đoán chữ** để gõ không dấu vẫn ra dấu (`toi di hoc` → `toi đi học`). Hỗ trợ danh sách 15.170 tên riêng (Wikidata).
-- **Gợi ý emoji (tắt sẵn từng app):** Bật trong menu `` ` ``. Gõ `cười` hiện danh sách emoji (`;`, `Tab`, `1`–`3` để chọn).
 - **Trang "Kiểm tra máy":** Tự rà soát lỗi thiết lập của desktop và có nút sửa nhanh từng lỗi.
 
 <a id="doan-chu-hoc-gi"></a>
@@ -135,7 +134,7 @@ Lệnh này tự tải gói đúng distro từ [release mới nhất](https://gi
 <details>
 <summary>Lệnh cài tự động làm gì trên từng desktop?</summary>
 
-- **GNOME:** Đặt fcitx5 thay IBus, bật extension sửa lỗi gõ và thêm [Input Method Panel](https://extensions.gnome.org/extension/261/) (để bảng emoji hiện đúng chỗ và có icon khay).
+- **GNOME:** Đặt fcitx5 thay IBus, bật extension sửa lỗi gõ và thêm [Input Method Panel](https://extensions.gnome.org/extension/261/) (để menu hiện đúng chỗ và có icon khay).
 - **KDE Plasma (Wayland):** Chọn fcitx5 tại *System Settings → Virtual Keyboard* (tự đặt `QT_IM_MODULE=fcitx` riêng cho WPS Office nếu có).
 - **Xfce, Cinnamon, MATE (X11, Debian/Ubuntu):** Dùng `im-config` đặt fcitx5 làm bộ gõ.
 - **Sway, Hyprland, niri:** Chạy lệnh từ terminal trong phiên desktop để dùng ngay không cần đăng xuất; lệnh sẽ in ra dòng cần dán vào config để tự chạy ở lần đăng nhập sau.

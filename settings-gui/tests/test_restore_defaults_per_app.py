@@ -104,13 +104,6 @@ class QtRestoreDefaultsTest(unittest.TestCase):
         self.come_back(window)
         self.assertTrue(window.btn_reset.isEnabled())
 
-    def test_the_button_sees_emoji_turned_on_while_the_window_was_away(self):
-        fake = FakeDBusHandler()
-        window = self.window(fake)
-        fake.sub_configs["emoji_apps"] = [{"App": "zalo"}]
-        self.come_back(window)
-        self.assertTrue(window.btn_reset.isEnabled())
-
     def test_nothing_is_written_without_a_way_back(self):
         fake = FakeDBusHandler({"FreeMarking": "False"})
         window = self.window(fake)
@@ -136,17 +129,6 @@ class QtRestoreDefaultsTest(unittest.TestCase):
                 app.processEvents()
         self.assertEqual(errors, [])
         self.assertIs(control_of(window, "FreeMarking"), control)
-
-    def test_the_emoji_page_is_not_drawn_twice_after_a_failed_reload(self):
-        from ui.pages.emoji_page import EmojiPage
-
-        fake = FakeDBusHandler()
-        page = EmojiPage(fake)
-        self.addCleanup(page.close)
-        rows = page.form.rowCount()
-        fake.get_config = lambda: {}
-        page.load_data()
-        self.assertEqual(page.form.rowCount(), rows)
 
     def test_a_page_whose_first_read_failed_follows_fcitx5_coming_back(self):
         fake = FakeDBusHandler()

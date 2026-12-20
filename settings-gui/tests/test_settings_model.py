@@ -36,15 +36,15 @@ class SettingsModelTest(unittest.TestCase):
         self.assertEqual(self.model.defaults()["InputMethod"], "Telex")
 
     def test_duplicate_shortcut_among_shown_modes(self):
-        self.model.set("ShortcutEmoji", "q")
+        self.model.set("ShortcutTeencode", "q")
         (message, keys), *rest = self.model.shortcut_conflicts()
         self.assertEqual(rest, [])
-        self.assertEqual(sorted(keys), ["ShortcutEmoji", "ShortcutPreedit"])
+        self.assertEqual(sorted(keys), ["ShortcutPreedit", "ShortcutTeencode"])
         self.assertIn("'q'", message)
 
     def test_hidden_mode_shortcut_does_not_conflict(self):
-        self.model.set("ShortcutEmoji", "q")
-        self.model.set("ShowModeEmoji", "False")
+        self.model.set("ShortcutTeencode", "q")
+        self.model.set("ShowModeTeencode", "False")
         self.assertEqual(self.model.shortcut_conflicts(), [])
 
     def test_the_large_tray_preview_matches_what_the_engine_shows(self):

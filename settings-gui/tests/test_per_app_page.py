@@ -25,7 +25,6 @@ TABLES = {
         {"App": "writer", "Mode": "5"},
     ],
     "app_switches": [{"App": "kitty", "Vietnamese": "False"}],
-    "emoji_apps": [{"App": "zalo"}],
     "teencode_apps": [{"App": "zalo"}, {"App": "discord"}],
 }
 
@@ -78,10 +77,7 @@ class CoreTest(PerAppTestCase):
 
     def test_the_button_names_the_app_for_screen_readers(self):
         zalo = self.apps()["zalo"]
-        self.assertEqual(
-            [i.accessible_name for i in zalo],
-            ["Turn off emoji in zalo", "Turn off teencode in zalo"],
-        )
+        self.assertEqual([i.accessible_name for i in zalo], ["Turn off teencode in zalo"])
 
     def test_a_line_names_up_to_three_apps_and_counts_more(self):
         self.assertEqual(per_app_page.apps_on_text([]), "Not on in any app.")
@@ -130,7 +126,6 @@ class QtPageTest(PerAppTestCase):
         window.show()
         self.button(page, "Turn off teencode in zalo").click()
         self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "discord"}])
-        self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "zalo"}])
         self.assertEqual(window.message_bar.label.text(), "Teencode is off in zalo.")
         self.assertTrue(window.message_bar.undo_button.isVisibleTo(window))
         window.undo()
@@ -191,19 +186,6 @@ class QtPageTest(PerAppTestCase):
         window._refresh_statuses()
         self.assertIn("Teencode: On", self.texts(page))
 
-    def test_the_emoji_page_follows_a_change_made_here(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        window, page = self.window(fake)
-        window.show_page("emoji")
-        emoji = window.content_stack.currentWidget()
-        self.assertEqual(emoji.words.on_apps, ["zalo"])
-        window.show_page("per-app")
-        self.button(page, "Turn off emoji in zalo").click()
-        self.assertEqual(emoji.words.on_apps, [])
-        window.show_page("emoji")
-        self.assertEqual(emoji.words.on_apps, [])
-        self.assertFalse(emoji.is_modified())
-
     def test_app_names_are_not_found_by_search(self):
         _window, page = self.window(FakeDBusHandler(sub_configs=tables()))
         settle()
@@ -228,12 +210,12 @@ class QtPageTest(PerAppTestCase):
         self.assertEqual(fake.sub_configs["app_switches"], TABLES["app_switches"])
 
     def test_defaults_follow_a_change_made_here(self):
-        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "zalo"}]})
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
         os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
         window, page = self.window(fake)
         window._check_all_pages()
         self.assertTrue(window.btn_reset.isEnabled())
-        self.button(page, "Turn off emoji in zalo").click()
+        self.button(page, "Turn off teencode in zalo").click()
         self.assertFalse(window.btn_reset.isEnabled())
 
     def test_undo_here_leaves_another_change_waiting_to_save(self):
@@ -256,7 +238,7 @@ class QtPageTest(PerAppTestCase):
 
     def test_focus_follows_the_app_after_the_dialog(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
-        fake.sub_configs["emoji_apps"].append({"App": "kitty"})
+        fake.sub_configs["teencode_apps"].append({"App": "kitty"})
         window, page = self.window(fake)
         window.show()
         QApplication.setActiveWindow(window)
@@ -268,7 +250,7 @@ class QtPageTest(PerAppTestCase):
 
         with mock.patch("ui.pages.per_app.confirm", side_effect=redraw_meanwhile):
             self.button(page, "Forget the language of kitty").click()
-        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off emoji in kitty")
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in kitty")
 
     def test_a_language_hidden_by_all_apps_is_not_forgotten(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
@@ -289,7 +271,7 @@ class QtPageTest(PerAppTestCase):
 
     def test_cancel_keeps_focus_on_the_app(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
-        fake.sub_configs["emoji_apps"].append({"App": "kitty"})
+        fake.sub_configs["teencode_apps"].append({"App": "kitty"})
         window, page = self.window(fake)
         window.show()
         QApplication.setActiveWindow(window)
@@ -302,7 +284,7 @@ class QtPageTest(PerAppTestCase):
 
         with mock.patch("ui.pages.per_app.confirm", side_effect=redraw_meanwhile):
             self.button(page, "Forget the language of kitty").click()
-        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off emoji in kitty")
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in kitty")
 
     def test_removing_the_last_entry_keeps_focus_on_the_tab(self):
         fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
@@ -334,14 +316,14 @@ class QtPageTest(PerAppTestCase):
     def test_focus_stays_with_the_app_when_its_button_goes(self):
         fake = FakeDBusHandler(values={"ToggleScope": "Each app"}, sub_configs=tables())
         fake.sub_configs["app_switches"].insert(0, {"App": "anki", "Vietnamese": "True"})
-        fake.sub_configs["emoji_apps"].append({"App": "kitty"})
+        fake.sub_configs["teencode_apps"].append({"App": "kitty"})
         window, page = self.window(fake)
         window.show()
         QApplication.setActiveWindow(window)
         self.button(page, "Forget the language of kitty").setFocus()
         fake.values["ToggleScope"] = "All apps"
         window._refresh_statuses()
-        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off emoji in kitty")
+        self.assertEqual(QApplication.focusWidget().accessibleName(), "Turn off teencode in kitty")
 
     def test_focus_survives_a_redraw_while_another_window_is_active(self):
         fake = FakeDBusHandler(sub_configs=tables())
@@ -413,16 +395,16 @@ class QtPageTest(PerAppTestCase):
         self.assertEqual(typing._teencode.text.text(), "Not on in any app.")
 
     def test_a_gone_item_still_updates_defaults(self):
-        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "zalo"}]})
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "zalo"}]})
         os.remove(os.path.join(self.config, "fcitx5", "conf", "ngosen-vim-apps.conf"))
         window, page = self.window(fake)
         window._check_all_pages()
-        fake.sub_configs["emoji_apps"] = []
-        self.button(page, "Turn off emoji in zalo").click()
+        fake.sub_configs["teencode_apps"] = []
+        self.button(page, "Turn off teencode in zalo").click()
         self.assertFalse(window.btn_reset.isEnabled())
 
     def test_an_app_name_is_not_read_as_markup(self):
-        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "<b>x</b>"}]})
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "<b>x</b>"}]})
         _window, page = self.window(fake)
         settle()
         name = next(
@@ -440,14 +422,6 @@ class QtPageTest(PerAppTestCase):
         fake.values["ModeMenuKey"] = {"0": "Control+grave"}
         window._refresh_statuses()
         self.assertIn("Ctrl+`", self.texts(page)[0])
-
-    def test_an_emoji_page_built_while_fcitx5_was_down_does_not_break(self):
-        fake = FakeDBusHandler(sub_configs={})
-        window, _page = self.window(fake)
-        with mock.patch.object(fake, "get_config", return_value=None):
-            window.show_page("emoji")
-        fake.sub_configs["emoji_apps"] = [{"App": "zalo"}]
-        window._refresh_statuses()
 
 
 if __name__ == "__main__":

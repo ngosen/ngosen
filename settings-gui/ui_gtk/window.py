@@ -15,7 +15,6 @@ from core.catalog import MODE_SHORTCUT_TO_VISIBILITY, SettingsCategory, locked_b
 from core.cli import parse_args  # noqa: E402
 from core.dbus_handler import NgoSenDBusHandler  # noqa: E402
 from core.dictionary import Dictionary  # noqa: E402
-from core.emoji_words import EmojiWords  # noqa: E402
 from core.keymap import Keymap  # noqa: E402
 from core.macros import MacroTable  # noqa: E402
 from core.settings_model import SettingsModel  # noqa: E402
@@ -24,7 +23,7 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 from i18n import _  # noqa: E402
 
 from core import backup, check_reminder, defaults, settings_snapshot  # noqa: E402
-from ui_gtk import brand, emoji, pages, per_app, search  # noqa: E402
+from ui_gtk import brand, pages, per_app, search  # noqa: E402
 from ui_gtk.appearance import AppearancePage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
 from ui_gtk.convert import ConvertPage  # noqa: E402
@@ -126,7 +125,7 @@ class Window(Adw.ApplicationWindow):
         self.model = SettingsModel(self.dbus)
         self.typing = self.macros = self.dictionary = self.keymap = self.shortcuts = None
         self.modes = self.quick = None
-        self.appearance = self.convert = self.emoji = self.guessing = self.per_app = None
+        self.appearance = self.convert = self.guessing = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
         self.switchers = {}
@@ -156,13 +155,6 @@ class Window(Adw.ApplicationWindow):
             table.load()
             self.macros = MacroPage(table, self.save_with_undo, self.show_check_message)
             self.dictionary = DictionaryPage(Dictionary(self.dbus), self.save_with_undo)
-            self.emoji = emoji.EmojiPage(
-                self.model,
-                self.save,
-                EmojiWords(self.dbus),
-                self.save_with_undo,
-                self.show_check_message,
-            )
             keys = Keymap(self.dbus)
             keys.load()
             self.keymap = KeymapPage(keys, self.save_with_undo)
@@ -190,7 +182,6 @@ class Window(Adw.ApplicationWindow):
                 self._tabs("macros", macros=self.macros, dictionary=self.dictionary),
                 False,
             ),
-            ("emoji", _("Emoji"), emoji.ICON, _widget(self.emoji), True),
             (
                 "keys",
                 _("Keys"),
@@ -256,7 +247,6 @@ class Window(Adw.ApplicationWindow):
             self.macros,
             self.dictionary,
             self.keymap,
-            self.emoji,
             self.modes,
             self.per_app,
         ):
@@ -556,7 +546,6 @@ class Window(Adw.ApplicationWindow):
             ("convert", self.convert),
             ("appearance", self.appearance),
             ("macros", self.macros),
-            ("emoji", self.emoji),
         ):
             control = page.control_for(key) if page else None
             if control is not None:

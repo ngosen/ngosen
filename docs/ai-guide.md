@@ -14,8 +14,8 @@ English in brackets.
 ## Which edition
 
 This page is for the fcitx5 edition, `fcitx5-ngosen`. The IBus edition, `ibus-ngosen`, mostly works the same;
-its [README](https://github.com/ngosen/ibus-ngosen) lists the differences. The ones users ask about: emoji
-suggestions are on by default and a number picks one (Tab first with VNI); its check page is "Kiểm tra";
+its [README](https://github.com/ngosen/ibus-ngosen) lists the differences. The ones users ask about: it
+still suggests emoji while typing; its check page is "Kiểm tra";
 settings live in `~/.config/ngosen/`; "Lưu nhật ký gõ" is in the input source menu; Cứu dấu on a selected word
 works only in X11 apps; Convert works in GTK apps and Firefox, not in LibreOffice. `wl-ngosen`, for niri, Sway and Hyprland, has
 [its own README](https://github.com/ngosen/wl-ngosen).
@@ -63,15 +63,14 @@ app the choice is kept for: "App: <name>", or "cửa sổ này" (this window) wh
 | --- | --- | --- |
 | `1` | Gõ Sen (Sen) | Types straight into the app, no underline. Usually the default. |
 | `q` | Gạch chân (Preedit) | Underlines the word until it is finished. Try it when Sen types wrong in one app. |
-| `w` | Gợi ý emoji: tắt/bật | Offers emoji after words like `cười`. Off until turned on here. |
 | `t` | Teencode: tắt/bật | Keeps marks on chat spellings like `zậy`, `đag`. |
 | `e` | Tắt (OFF) | Types English in this app only, for example a game or a code editor. |
 | `v` | Vim mode: tắt/bật | Vim commands after Esc go through as typed, for nvim or Claude Code. |
 | `` ` `` | Gõ `` ` `` | Types the `` ` `` character itself. |
 
 Press the key, or move with the arrow keys or Tab and press Enter. Esc, a click, or 5 seconds without a key
-closes it; any other key closes it and is typed. The `t` and `w` items only show while "Tự khôi phục từ gõ
-sai" (Auto restore invalid words) and "Gợi ý emoji khi gõ" (Suggest emoji while typing) are on. The keys,
+closes it; any other key closes it and is typed. The `t` item only shows while "Tự khôi phục từ gõ
+sai" (Auto restore invalid words) is on. The keys,
 the menu key and the order of the items are set on the "Chế độ" (Modes) page. Its two lists, "Cách gõ"
 (Typing styles: Sen, Preedit, OFF) and "Bật thêm theo app" (Per-app switches), keep their own order: the
 menu always lists the typing styles first.
@@ -133,18 +132,6 @@ menu always lists the typing styles first.
   "Custom" and "Keymap tuỳ chỉnh" is on; the tab says so when it is not in use.
 - `w` alone gives `ư` and `[ ]` give `ơ ư` when those options are on ("Phím gõ" on the "Gõ nhanh" page).
 
-## Emoji
-
-Off until turned on for an app with `w` in the `` ` `` menu. With "Gợi ý emoji" set to "Ở cuối câu" (the
-default), the emoji of words like `cười`, `con mèo` or `haha` show while the sentence is typed, and after
-`. ! ?` or a short pause the emoji show with their keys (`; 😂 Tab 🤣 1. 😄 …` for `cười`) next to the cursor (in Preedit, finish the word first); with "Sau mỗi từ" they show after each such word.
-The key shown picks that emoji at once; `Backspace` right after takes it back with the `;` or number; `Esc` keeps the text.
-With VNI, whose numbers add marks, `;` and `Tab` still pick the first two emoji and a number picks nothing; click the others in the list (where emoji show in the field itself, only the first two can be picked).
-Left alone for 4 seconds, the list hides. A new install starts with "Từ khoá có sẵn" off, so no word offers an
-emoji until turned on on the "Emoji" page (one word at a time, or "Bật hết" for an emoji); updates keep it on. The "Emoji" page also sets where the emoji goes, Yahoo
-Messenger codes like `=))`, English keywords and the user's own words, which "Xuất…" and "Nhập…" share. Its
-list "App đã bật emoji" has a "Tắt" button for each app.
-
 ## Converting old text
 
 Select text typed in an old charset (TCVN3, VNI…) and press the convert key set on the "Chuyển mã" (Convert)
@@ -155,7 +142,7 @@ change case or remove marks. It does not work in terminals.
 ## The settings window
 
 Open "Cài đặt Ngó Sen" from the app menu or the tray menu, or run `fcitx5-ngosen-settings`. Pages: "Gõ chữ"
-(Typing), "Gõ nhanh" (Quick typing), "Đoán chữ" (Word guessing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Emoji", "Phím" (Keys: shortcuts,
+(Typing), "Gõ nhanh" (Quick typing), "Đoán chữ" (Word guessing), "Gõ tắt & Từ điển" (Macros & Dictionary), "Phím" (Keys: shortcuts,
 keymap and "Chuyển mã" (Convert)), "Chế độ" (Modes: the mode menu, and "Theo từng app" (Per app)), "Giao
 diện" (Appearance: language, tray icon, tray menu entries), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra
 máy" (Check my machine), "Giới thiệu" (About).
@@ -177,8 +164,8 @@ Khôi phục also takes a backup made by Ngó Sen for Windows: settings, macros,
 a setting never changed on Windows stays as it is here, except automatic capitals, which turn off.
 The "Đoán chữ" page saves and adds learned words on their own, forgets one new word at a time, and keeps
 "Chữ của tôi" (your own words, `~/.local/share/ngosen/my-words`), which never fade. "Đưa về mặc định…" (Restore
-defaults) resets every setting and, after asking, clears macros, added dictionary words, custom keys, emoji
-words, and the mode, switch choice and emoji choice remembered for each app (Teencode and Vim mode stay); suggest "Sao lưu…" first. It can be undone right after.
+defaults) resets every setting and, after asking, clears macros, added dictionary words, custom keys,
+and the mode and switch choice remembered for each app (Teencode and Vim mode stay); suggest "Sao lưu…" first. It can be undone right after.
 "Tìm cài đặt" finds a setting by name, and a change can be undone from the "Hoàn tác" button on the message
 that confirms it.
 

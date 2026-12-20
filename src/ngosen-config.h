@@ -124,25 +124,11 @@ namespace fcitx {
 
     FCITX_CONFIG_ENUM_NAME_WITH_I18N(TrayIconKind, N_("Colour icon"), N_("V / E"), N_("vi / en"), N_("Custom image"));
 
-    enum class EmojiPlacement : std::uint8_t {
-        AfterWord,
-        InsteadOfWord,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiPlacement, N_("After the word"), N_("Instead of the word"));
-
     // How many times a word is put back before it is kept as typed, for ngosen::Options::keepAfter.
     inline std::uint8_t timesToKeep(int keepAfter) {
         static constexpr std::uint8_t times[] = {1, 2, 3};
         return times[std::clamp(keepAfter, 0, 2)];
     }
-
-    enum class EmojiOfferAt : std::uint8_t {
-        EachWord,
-        SentenceEnd,
-    };
-
-    FCITX_CONFIG_ENUM_NAME_WITH_I18N(EmojiOfferAt, N_("After each word"), N_("At the end of a sentence"));
 
     enum class UiLanguage : std::uint8_t {
         Vietnamese,
@@ -292,13 +278,6 @@ namespace fcitx {
                         OptionWithAnnotation<std::vector<ngosenAppName>, ListDisplayOptionAnnotation> apps{
                             this, "Apps", _("Apps"), {}, {}, {}, ListDisplayOptionAnnotation("App")};);
 
-    // Only what differs from the default keywords: On adds the emoji to the keyword, off removes it.
-    FCITX_CONFIGURATION(ngosenEmojiWord, Option<std::string> keyword{this, "Keyword", _("Keyword"), ""}; Option<std::string> emoji{this, "Emoji", _("Emoji"), ""};
-                        Option<bool> on{this, "On", _("On"), true};);
-    FCITX_CONFIGURATION(ngosenEmojiWords,
-                        OptionWithAnnotation<std::vector<ngosenEmojiWord>, ListDisplayOptionAnnotation> words{
-                            this, "Words", _("Words"), {}, {}, {}, ListDisplayOptionAnnotation("Keyword")};);
-
     /**
      * @brief Main configuration structure for the Ngó Sen input method.
      */
@@ -364,17 +343,10 @@ namespace fcitx {
         Option<bool>       fixTypos{this, "FixTypos", _("Fix mistyped words"), ngosen::defaultOptions.fixTypos};
         Option<bool>       guessInTerminals{this, "GuessInTerminals", _("Guess in terminals too"), ngosen::defaultOptions.guessInTerminals};
         Option<bool>       learnDiacritics{this, "LearnDiacritics", _("Learn from what you type"), ngosen::defaultOptions.learnDiacritics};
-        Option<bool>       emojiSuggestions{this, "EmojiSuggestions", _("Suggest emoji while typing"), ngosen::defaultOptions.emojiSuggestions};
-        Option<bool>       yahooEmoticons{this, "YahooEmoticons", _("Yahoo Messenger emoticons"), ngosen::defaultOptions.yahooEmoticons};
-        // Off for new installs; the upgrade writes it on for those who had the keywords.
-        Option<bool> emojiBuiltinWords{this, "EmojiBuiltinWords", _("Built-in keywords"), false};
-        Option<bool> englishEmojiKeywords{this, "EnglishEmojiKeywords", _("English keywords"), ngosen::defaultOptions.englishEmojiKeywords};
-        OptionWithAnnotation<EmojiPlacement, EmojiPlacementI18NAnnotation> emojiPlacement{this, "EmojiPlacement", _("Put a picked emoji"), EmojiPlacement::AfterWord};
-        OptionWithAnnotation<EmojiOfferAt, EmojiOfferAtI18NAnnotation>     emojiOfferAt{this, "EmojiOfferAt", _("Offer emoji"), EmojiOfferAt::SentenceEnd};
-        Option<bool> autoNonVnRestore{this, "AutoNonVnRestore", _("Auto Restore Invalid Words"), ngosen::defaultOptions.autoNonVnRestore};
-        Option<bool> modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
-        Option<bool> freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};
-        Option<bool> backspaceRemovesTone{this, "BackspaceRemovesTone", _("Backspace Removes the Tone Mark"), ngosen::defaultOptions.backspaceRemovesTone};
+        Option<bool>       autoNonVnRestore{this, "AutoNonVnRestore", _("Auto Restore Invalid Words"), ngosen::defaultOptions.autoNonVnRestore};
+        Option<bool>       modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
+        Option<bool>       freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};
+        Option<bool>       backspaceRemovesTone{this, "BackspaceRemovesTone", _("Backspace Removes the Tone Mark"), ngosen::defaultOptions.backspaceRemovesTone};
         // Timing for deleting through the app. Hidden from the config window; tests and bug reports
         // still set them in ngosen.conf.
         HiddenOption<bool> waitSurroundingEvent{this, "WaitSurroundingEvent", _("Experiment: after forwarded backspaces, wait for the surrounding-text event instead of sleeping"),
@@ -416,8 +388,6 @@ namespace fcitx {
         Option<bool> showModeSen{this, "ShowModeSen", _("Show Sen"), true}; Option<std::string> shortcutSen{this, "ShortcutSen", _("Shortcut for Sen"), "1"};
         Option<bool>                                                                            showModePreedit{this, "ShowModePreedit", _("Show Preedit"), true};
         Option<std::string>                                                                     shortcutPreedit{this, "ShortcutPreedit", _("Shortcut for Preedit"), "q"};
-        Option<bool>                                                                            showModeEmoji{this, "ShowModeEmoji", _("Show emoji suggestions"), true};
-        Option<std::string>                                                                     shortcutEmoji{this, "ShortcutEmoji", _("Shortcut for emoji suggestions"), "w"};
         Option<bool>                                                                            showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), true};
         Option<std::string> shortcutTeencode{this, "ShortcutTeencode", _("Shortcut for teencode"), "t"}; Option<bool> showModeOff{this, "ShowModeOff", _("Show OFF"), true};
         Option<std::string> shortcutOff{this, "ShortcutOff", _("Shortcut for OFF"), "e"}; Option<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), true};
@@ -425,7 +395,7 @@ namespace fcitx {
         Option<std::string> shortcutLatex{this, "ShortcutLatex", _("Shortcut for LaTeX symbols"), "l"};
         Option<bool>        enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
 
-        Option<std::string> modeOrder{this, "ModeOrder", _("Mode Order"), "Sen,Preedit,Off,Emoji,Teencode,Vim,Latex"};
+        Option<std::string> modeOrder{this, "ModeOrder", _("Mode Order"), "Sen,Preedit,Off,Teencode,Vim,Latex"};
 
         OptionWithAnnotation<std::string, TimeFormatAnnotation> timeFormat{
             this, "TimeFormat", _("Time Format ($TIME in macro)"), ngosen::defaultOptions.timeFormat, {}, {}, TimeFormatAnnotation()};

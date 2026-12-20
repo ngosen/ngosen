@@ -438,13 +438,6 @@ namespace ngosen {
                 sinceFocus_.seenEmpty = true;
         }
         noteAutofill(host_->surrounding());
-        // Chromium on Wayland reports an empty field right after a bounce; the next report shows the text.
-        if (!emojiTailAtReset_.empty() && !host_->surrounding().text().empty()) {
-            std::string tail = std::move(emojiTailAtReset_);
-            emojiTailAtReset_.clear();
-            if (!restoreEmojiTail(tail))
-                dropEmojiOffer();
-        }
         if (host_->hasFocus()) {
             noteWordStateReport(host_->surrounding());
             noteBackspaceShown(host_->surrounding());
@@ -899,8 +892,6 @@ namespace ngosen {
         if (!jumped || is_deleting_.load(std::memory_order_acquire))
             return;
         NGOSEN_INFO("Cursor moved without an edit");
-        // The list was for the text at the old cursor.
-        dropEmojiOffer();
         // Only a move on text that stood at the old cursor can come back.
         if ((sameText || keepsTextBeforeCursor) && !needEngineReset.load())
             jumpedFrom_ = std::make_pair(s.text(), previousCursor);

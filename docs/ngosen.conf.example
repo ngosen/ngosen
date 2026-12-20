@@ -103,26 +103,6 @@ GuessInTerminals=False
 # Learn from what you type
 LearnDiacritics=True
 
-# Suggest emoji while typing
-EmojiSuggestions=True
-
-# Yahoo Messenger emoticons
-YahooEmoticons=True
-
-# Built-in keywords
-EmojiBuiltinWords=False
-
-# English keywords
-EnglishEmojiKeywords=True
-
-# Put a picked emoji
-# Values: After the word | Instead of the word
-EmojiPlacement="After the word"
-
-# Offer emoji
-# Values: After each word | At the end of a sentence
-EmojiOfferAt="At the end of a sentence"
-
 # Auto Restore Invalid Words
 AutoNonVnRestore=True
 
@@ -204,12 +184,6 @@ ShowModePreedit=True
 # Shortcut for Preedit
 ShortcutPreedit=q
 
-# Show emoji suggestions
-ShowModeEmoji=True
-
-# Shortcut for emoji suggestions
-ShortcutEmoji=w
-
 # Show teencode
 ShowModeTeencode=True
 
@@ -238,7 +212,7 @@ ShortcutLatex=l
 EnableMacroInOffMode=False
 
 # Mode Order
-ModeOrder=Sen,Preedit,Off,Emoji,Teencode,Vim,Latex
+ModeOrder=Sen,Preedit,Off,Teencode,Vim,Latex
 
 # Time Format ($TIME in macro)
 # Values: %H:%M | %H:%M:%S | %I:%M:%S %p | %I:%M %p | (empty)

@@ -147,17 +147,6 @@ FEATURES = [
     },
     {
         "version": "1.14",
-        "title": N_("Emoji in the apps you choose"),
-        "how": N_(
-            "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. "
-            "; picks the first emoji, Tab the second and a number the rest. Left alone for 4 seconds, "
-            "the list hides."
-        ),
-        "example": "",
-        "target": ("page", "emoji"),
-    },
-    {
-        "version": "1.14",
         "title": N_("Pick what the tray shows"),
         "how": N_(
             "The tray can show vi / en instead of the icon, or a picture of your own for each "
@@ -204,18 +193,6 @@ FEATURES = [
     },
     {
         "version": "1.13",
-        "title": N_("Emoji at the end of a sentence"),
-        "how": N_(
-            "Emoji now wait for the end of a sentence: type . ! ? or pause, then press the key "
-            "shown beside one. On GNOME without the Input Method Panel extension they "
-            "show right in the field. English words such as cat or thumbs up count too, and the Emoji "
-            "page can export and import your words."
-        ),
-        "example": "",
-        "target": ("page", "emoji"),
-    },
-    {
-        "version": "1.13",
         "title": N_("Drawn-out letters"),
         "how": N_(
             "Repeat the last letter of a marked word to draw it out: the word keeps its marks and "
@@ -244,16 +221,6 @@ FEATURES = [
         ),
         "example": "",
         "target": None,
-    },
-    {
-        "version": "1.12",
-        "title": N_("Emoji while typing"),
-        "how": N_(
-            "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press the "
-            "key shown beside one to pick it. The Emoji page lists every emoji with its words, which you can change."
-        ),
-        "example": "",
-        "target": ("page", "emoji"),
     },
     {
         "version": "1.12",
@@ -416,7 +383,7 @@ FEATURES = [
 TIPS = [
     {
         "text": N_(
-            "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn emoji or Vim keys on or off for it."
+            "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn Vim keys on or off for it."
         ),
         "target": ("setting", "ModeMenuKey"),
     },

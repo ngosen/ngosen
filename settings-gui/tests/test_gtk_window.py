@@ -128,9 +128,9 @@ class GtkWindowTest(unittest.TestCase):
         self.window = window.Window(None, self.dbus)
 
     def test_a_switch_saves_at_once(self):
-        row = self.window.typing.rows["ModernStyle"]
+        row = self.window.typing.rows["AutoNonVnRestore"]
         row.set_active(not row.get_active())
-        self.assertEqual(self.dbus.values["ModernStyle"], str(row.get_active()))
+        self.assertEqual(self.dbus.values["AutoNonVnRestore"], str(row.get_active()))
         self.assertIsNotNone(self.window.toast)
 
     def test_words_and_searches_ask_for_no_automatic_capitals(self):
@@ -1089,10 +1089,24 @@ class GtkTypingPageTest(unittest.TestCase):
         isolate(self)
         self.page = window.Window(None, FakeDBusHandler()).typing
 
+    def test_the_lock_key_is_one_switch_that_names_the_key_in_use(self):
+        dbus = FakeDBusHandler({"LockWordModifier": "Alt"})
+        w = window.Window(None, dbus)
+        self.addCleanup(w.destroy)
+        row = w.typing.rows["LockWordModifier"]
+        self.assertIsInstance(row, Adw.SwitchRow)
+        self.assertEqual(row.get_title(), "Tap Alt to keep the word as typed")
+        self.assertTrue(row.get_active())
+        row.set_active(False)
+        self.assertEqual(dbus.values["LockWordModifier"], "Disabled")
+        row.set_active(True)
+        self.assertEqual(dbus.values["LockWordModifier"], "Ctrl")
+        self.assertEqual(row.get_title(), "Tap Ctrl to keep the word as typed")
+
     def test_only_the_first_group_has_no_title(self):
         groups = [w for w in _children(self.page.page) if isinstance(w, Adw.PreferencesGroup)]
         titled = [group.get_title() for group in groups if group.get_title()]
-        self.assertEqual(titled, ["Fixing words", "Tone marks", "Teencode"])
+        self.assertEqual(titled, ["Fixing words", "Teencode"])
         mode_row = self.page.rows["InputMethod"]
         first = next(g for g in groups if mode_row in _children(g))
         self.assertEqual(first.get_title(), "")
@@ -1125,7 +1139,6 @@ class GtkQuickPageTest(unittest.TestCase):
             ("ShortFinals", "quick"),
             ("DoubleSpaceToPeriod", "quick"),
             ("AutoCapitalizeAfterPunctuation", "quick"),
-            ("RawWordAfterSlash", "typing"),
             ("LockWordModifier", "typing"),
         ):
             self.assertTrue(self.window.open_setting(key), key)
@@ -1431,7 +1444,8 @@ class GtkUndoTest(unittest.TestCase):
         Adw.init()
         isolate(self)
         self.dbus = FakeDBusHandler(
-            {"ModernStyle": "True"}, sub_configs={"ngosen-macro": [{"Key": "kg", "Value": "khô"}]}
+            {"AutoNonVnRestore": "True"},
+            sub_configs={"ngosen-macro": [{"Key": "kg", "Value": "khô"}]},
         )
         self.window = window.Window(None, self.dbus)
         self.addCleanup(self.window.destroy)
@@ -1447,11 +1461,11 @@ class GtkUndoTest(unittest.TestCase):
         self.assertEqual(self.window.toast.get_timeout(), 5)
 
     def test_undo_puts_a_setting_back_and_shows_it(self):
-        self.window.typing.rows["ModernStyle"].set_active(False)
-        self.assertEqual(self.dbus.values["ModernStyle"], "False")
+        self.window.typing.rows["AutoNonVnRestore"].set_active(False)
+        self.assertEqual(self.dbus.values["AutoNonVnRestore"], "False")
         self.undo()
-        self.assertEqual(self.dbus.values["ModernStyle"], "True")
-        self.assertTrue(self.window.typing.rows["ModernStyle"].get_active())
+        self.assertEqual(self.dbus.values["AutoNonVnRestore"], "True")
+        self.assertTrue(self.window.typing.rows["AutoNonVnRestore"].get_active())
         self.assertIsNone(self.window.toast.get_button_label())
 
     def test_undo_brings_back_a_removed_macro(self):
@@ -1484,7 +1498,7 @@ class GtkUndoTest(unittest.TestCase):
     def test_undo_keeps_what_fcitx5_remembered_since_the_window_opened(self):
         kate = [{"App": "kate", "Mode": "3"}]
         self.dbus.sub_configs["app_rules"] = kate
-        self.window.typing.rows["ModernStyle"].set_active(False)
+        self.window.typing.rows["AutoNonVnRestore"].set_active(False)
         self.undo()
         self.assertEqual(self.dbus.sub_configs["app_rules"], kate)
         self.window.macros._remove("kg")
@@ -1493,7 +1507,7 @@ class GtkUndoTest(unittest.TestCase):
 
     def test_no_undo_when_fcitx5_could_not_be_read(self):
         with mock.patch.object(window.settings_snapshot, "take", return_value=None):
-            self.window.typing.rows["ModernStyle"].set_active(False)
+            self.window.typing.rows["AutoNonVnRestore"].set_active(False)
         self.assertIsNone(self.window.toast.get_button_label())
 
 
@@ -1513,7 +1527,7 @@ class GtkDefaultsTest(unittest.TestCase):
 
     def fcitx(self, cls=FakeDBusHandler):
         return cls(
-            {"ModernStyle": "False", "EnableCustomKeymap": "True"},
+            {"AutoNonVnRestore": "False", "EnableCustomKeymap": "True"},
             sub_configs={
                 "ngosen-macro": [{"Key": "kg", "Value": "khô"}],
                 "custom_keymap": [{"Key": "s", "Value": "DauSac"}],
@@ -1525,7 +1539,7 @@ class GtkDefaultsTest(unittest.TestCase):
     def changed(self):
         lists = ("ngosen-macro", "custom_keymap", "app_rules", "app_switches")
         return (
-            self.dbus.values["ModernStyle"],
+            self.dbus.values["AutoNonVnRestore"],
             self.dbus.values["EnableCustomKeymap"],
             [len(self.dbus.sub_configs[k]) for k in lists],
         )
@@ -1540,7 +1554,7 @@ class GtkDefaultsTest(unittest.TestCase):
         self.window.restore_defaults()
         self.assertEqual(self.changed(), ("True", "False", [0, 0, 0, 0]))
         self.assertFalse(os.path.exists(self.local))
-        self.assertTrue(self.window.typing.rows["ModernStyle"].get_active())
+        self.assertTrue(self.window.typing.rows["AutoNonVnRestore"].get_active())
         self.assertEqual(self.window.macros.table.entries, [])
         self.assertEqual(self.window.toast.get_title(), "Defaults restored.")
         self.assertEqual(self.window.toast.get_timeout(), 0)
@@ -1588,7 +1602,7 @@ class GtkDefaultsTest(unittest.TestCase):
         self.addCleanup(self.window.destroy)
         self.window.restore_defaults()
         self.assertEqual(self.changed(), ("True", "False", [0, 0, 1, 0]))
-        self.assertTrue(self.window.typing.rows["ModernStyle"].get_active())
+        self.assertTrue(self.window.typing.rows["AutoNonVnRestore"].get_active())
         self.assertEqual(self.window.toast.get_timeout(), 0)
         self.window.toast.emit("button-clicked")
         self.assertEqual(self.changed(), ("False", "True", [1, 1, 1, 1]))
@@ -1601,7 +1615,8 @@ class GtkBackupTest(unittest.TestCase):
         isolate(self)
         self.path = os.path.join(os.environ["XDG_DATA_HOME"], "b.json")
         self.dbus = FakeDBusHandler(
-            {"ModernStyle": "True"}, sub_configs={"ngosen-macro": [{"Key": "kg", "Value": "khô"}]}
+            {"AutoNonVnRestore": "True"},
+            sub_configs={"ngosen-macro": [{"Key": "kg", "Value": "khô"}]},
         )
         self.window = window.Window(None, self.dbus)
         self.addCleanup(self.window.destroy)
@@ -1609,15 +1624,15 @@ class GtkBackupTest(unittest.TestCase):
     def test_restoring_a_backup_puts_it_back_and_can_be_undone(self):
         self.window.export_backup(self.path)
         self.assertTrue(self.window.toast.get_title().startswith("Backed up to "))
-        self.window.typing.rows["ModernStyle"].set_active(False)
+        self.window.typing.rows["AutoNonVnRestore"].set_active(False)
         self.window.macros._remove("kg")
         self.window.restore_backup(self.path)
         self.assertEqual(self.window.toast.get_title(), "Restored from b.json.")
-        self.assertEqual(self.dbus.values["ModernStyle"], "True")
-        self.assertTrue(self.window.typing.rows["ModernStyle"].get_active())
+        self.assertEqual(self.dbus.values["AutoNonVnRestore"], "True")
+        self.assertTrue(self.window.typing.rows["AutoNonVnRestore"].get_active())
         self.assertEqual([e["Key"] for e in self.window.macros.table.entries], ["kg"])
         self.window.toast.emit("button-clicked")
-        self.assertEqual(self.dbus.values["ModernStyle"], "False")
+        self.assertEqual(self.dbus.values["AutoNonVnRestore"], "False")
         self.assertEqual(self.dbus.sub_configs["ngosen-macro"], [])
 
     def test_undoing_a_restore_brings_back_the_abbreviations_turned_off(self):
@@ -1921,8 +1936,8 @@ class GtkSearchTest(unittest.TestCase):
         return [r for r in _children(self.window.results) if hasattr(r, "found")]
 
     def test_a_found_setting_opens_on_its_page_with_the_focus(self):
-        results = self.search("instead of òa")
-        self.assertIn(self.window.typing.rows["ModernStyle"], [r.found[0] for r in results])
+        results = self.search("restore invalid")
+        self.assertIn(self.window.typing.rows["AutoNonVnRestore"], [r.found[0] for r in results])
         self.window.show_page("about")
         self.window.search_entry.emit("activate")
         self.assertEqual(self.window.stack.get_visible_child_name(), "typing")
@@ -1945,18 +1960,18 @@ class GtkSearchTest(unittest.TestCase):
 
     def test_enter_right_after_typing_opens_what_was_typed(self):
         self.search("about")
-        self.window.search_entry.set_text("instead of òa")
+        self.window.search_entry.set_text("restore invalid")
         self.window.search_entry.emit("activate")
-        self.assertIs(self.window.get_focus(), self.window.typing.rows["ModernStyle"])
+        self.assertIs(self.window.get_focus(), self.window.typing.rows["AutoNonVnRestore"])
 
     def test_a_tip_naming_a_setting_is_not_found(self):
-        tip = next(t for t in whats_new_content.TIPS if "Instead Of òa" in t["text"])
+        tip = next(t for t in whats_new_content.TIPS if "keep the word as typed" in t["text"])
         with mock.patch.object(window, "random_tip", return_value=tip):
             self.window = window.Window(None, FakeDBusHandler())
         self.addCleanup(self.window.destroy)
-        results = self.search("instead of òa")
+        results = self.search("keep the word as typed")
         found = [r.found[0] for r in results]
-        self.assertIs(found[0], self.window.typing.rows["ModernStyle"])
+        self.assertIs(found[0], self.window.typing.rows["LockWordModifier"])
         self.assertNotIn(self.window.typing.tip_row, found)
 
     def test_find_shows_the_sidebar_of_a_narrow_window(self):

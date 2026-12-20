@@ -5,7 +5,7 @@
 
 from enum import Enum
 
-from i18n import N_
+from i18n import N_, _
 
 
 class SettingsCategory(Enum):
@@ -29,6 +29,22 @@ LEARNING_GROUP = N_("Learning")
 # Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
 # them, and RetypeAfterSwitch has no switch left, though an older running Ngó Sen still lists it.
 KEPT_ON_RESET = ("LearnDiacritics", "RetypeAfterSwitch")
+# Settings the window no longer shows but fcitx5 still reads, with their defaults: fcitx5 leaves
+# them out of what it describes, so Restore defaults and the report name them here.
+HIDDEN_DEFAULTS = {
+    "ModernStyle": "True",
+    "FreeMarking": "True",
+    "CapitalizeMacro": "True",
+    "RawWordAfterSlash": "True",
+}
+# Choices shown as one checkbox: the value it sets when ticked, and when not.
+ON_OFF_ENUMS = {"LockWordModifier": ("Ctrl", "Disabled")}
+
+
+def on_off_label(key, value):
+    """An older version could set Shift or Alt, which stays until the box is ticked again."""
+    held = value if value in ("Shift", "Alt") else "Ctrl"
+    return _("Tap {key} to keep the word as typed").format(key=held)
 
 
 # A light and a dark panel, behind the tray icon preview.
@@ -44,8 +60,7 @@ PAGE_TITLES = {
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
         TYPING_GROUP: ["Mode", "InputMethod", "OutputCharset"],
-        N_("Fixing words"): ["AutoNonVnRestore", "RawWordAfterSlash", "LockWordModifier"],
-        N_("Tone marks"): ["ModernStyle", "FreeMarking", "BackspaceRemovesTone"],
+        N_("Fixing words"): ["AutoNonVnRestore", "LockWordModifier"],
     },
     SettingsCategory.QUICK: {
         TYPING_KEYS: ["W2U", "BracketTransform"],
@@ -98,7 +113,6 @@ HINTS = {
     "ToggleScope": N_(
         "All apps switches English/Vietnamese everywhere except apps set to OFF; Each app remembers a separate choice for each app."
     ),
-    "CapitalizeMacro": N_("kg gives khô gà, Kg gives Khô gà, KG gives KHÔ GÀ."),
     "EnableMacroInOffMode": N_("Abbreviations also expand while the mode is Off."),
     "ChatShorthand": N_(
         "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
@@ -110,22 +124,17 @@ HINTS = {
     ),
     "AutoNonVnRestore": N_("Typing windows still gives windows."),
     "LockWordModifier": N_(
-        "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro. Alt also shows the menu bar in some apps."
+        "Tap the key alone to keep the word as shown: tunx, Ctrl → tũn, with no restore or macro."
     ),
-    "FreeMarking": N_("Tone marks can also go at the end of the word."),
     "UiLanguage": N_("The tray menu changes at once, this window the next time it opens."),
     "SettingsToolkit": N_(
         "GTK matches GNOME, Cinnamon and Xfce, Qt matches KDE and most other desktops."
-    ),
-    "BackspaceRemovesTone": N_(
-        "z in Telex (0 in VNI) removes the tone mark even with this off. On a word without one, Backspace deletes as usual."
     ),
     "OutputCharset": N_(
         "Keep Unicode unless an old document or app needs another one, such as TCVN3 (ABC). "
         "Unicode tổ hợp sends tone marks apart from their letters, which terminals and many apps "
         "handle badly. Cứu dấu works only with Unicode."
     ),
-    "ModernStyle": N_("hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."),
     "W2U": N_(
         "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
     ),
@@ -178,9 +187,6 @@ HINTS = {
         "Words you type with marks are kept on this computer so guesses fit how you write, even"
         " while adding marks and fixing typos are off. A word you put back twice, with Backspace"
         " or Ctrl, is then typed as it was. Never in password fields, and never sent anywhere."
-    ),
-    "RawWordAfterSlash": N_(
-        "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
     ),
     "ModeMenuKey": N_(
         "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. "
@@ -260,7 +266,6 @@ DEPENDS = {
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),
     "TrayImageEnglish": ("TrayIconKind", "Custom image"),
-    "CapitalizeMacro": ("EnableMacro", "True"),
     "EnableMacroInOffMode": ("EnableMacro", "True"),
     "TimeFormat": ("EnableMacro", "True"),
     "DateFormat": ("EnableMacro", "True"),

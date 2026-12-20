@@ -24,6 +24,12 @@ class SettingsModelTest(unittest.TestCase):
         self.assertEqual(self.fake.values["InputMethod"], "VNI")
         self.assertFalse(self.model.is_modified())
 
+    def test_a_hidden_setting_off_its_default_offers_a_reset(self):
+        self.assertFalse(self.model.is_modified_from_default())
+        self.fake.values["FreeMarking"] = "False"
+        self.model.load()
+        self.assertTrue(self.model.is_modified_from_default())
+
     def test_unsaved_values_count_as_changes(self):
         self.model.load({**DEFAULTS, "InputMethod": "VNI"})
         self.assertEqual(self.model.modified, {"InputMethod": "VNI"})

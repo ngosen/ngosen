@@ -55,7 +55,6 @@ BracketTransform=Disabled
 # Enable Macro
 EnableMacro=True
 
-# Capitalize Macro
 CapitalizeMacro=True
 
 # Expand chat abbreviations
@@ -88,7 +87,6 @@ RetypeAfterSwitch=True
 # Change the tone of a selected word
 RetoneSelection=True
 
-# Type a word that starts with / as is
 RawWordAfterSlash=True
 
 # Add marks to words typed without them
@@ -106,14 +104,9 @@ LearnDiacritics=True
 # Auto Restore Invalid Words
 AutoNonVnRestore=True
 
-# Use oà, uý (Instead Of òa, úy)
 ModernStyle=True
 
-# Allow Type With More Freedom
 FreeMarking=True
-
-# Backspace Removes the Tone Mark
-BackspaceRemovesTone=False
 
 # Tray Icon Size
 # Values: Normal | Large

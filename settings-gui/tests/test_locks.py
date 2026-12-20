@@ -341,7 +341,6 @@ class QtPageLocksTest(unittest.TestCase):
     def test_the_macro_switch_locks_what_depends_on_it(self):
         page = MacroEditorPage(FakeDBusHandler({"EnableMacro": "True"}))
         locked = (
-            page.cb_capitalize,
             page.cb_enable_off_mode,
             page.input_time_format,
             page.input_date_format,

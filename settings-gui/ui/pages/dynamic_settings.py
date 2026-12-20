@@ -16,6 +16,7 @@ from core.catalog import (
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
     MODE_HINTS,
+    ON_OFF_ENUMS,
     PAGE_TITLES,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
@@ -25,6 +26,7 @@ from core.catalog import (
     TRAY_KEYS,
     TYPING_EXAMPLES,
     SettingsCategory,
+    on_off_label,
     shown_mode,
 )
 from core.corrections import Corrections
@@ -427,6 +429,9 @@ class DynamicSettingsPage(QWidget):
                         self._render_mode_buttons(item)
                     elif k in TRAY_IMAGE_KEYS:
                         self._render_tray_image(item)
+                    elif k in ON_OFF_ENUMS:
+                        self._render_on_off(item, group_label)
+                        group_label = ""
                     elif "Enum" in item[4]:
                         self._render_combobox(item)
                     elif item[1] == "Boolean":
@@ -865,7 +870,10 @@ class DynamicSettingsPage(QWidget):
         self._following = True
         for key, control in self._controls.items():
             value = self.model.value_of(key)
-            if isinstance(control, QCheckBox):
+            if key in ON_OFF_ENUMS:
+                control.setChecked(value != ON_OFF_ENUMS[key][1])
+                control.setText(on_off_label(key, value))
+            elif isinstance(control, QCheckBox):
                 control.setChecked(str(value).lower() == "true")
             elif isinstance(control, QComboBox) and control.findData(str(value)) >= 0:
                 control.setCurrentIndex(control.findData(str(value)))
@@ -1078,6 +1086,20 @@ class DynamicSettingsPage(QWidget):
         )
         field = self._with_hint(cb, key)
         self.form.addRow(group_label, field)
+
+    def _render_on_off(self, item, group_label):
+        key, _kind, _label, default, _annotations = item
+        value = self.current_values.get(key, default)
+        cb = QCheckBox(on_off_label(key, value))
+        self._controls[key] = cb
+        cb.setChecked(value != ON_OFF_ENUMS[key][1])
+        cb.toggled.connect(lambda checked, k=key: self._toggle_on_off(k, checked))
+        self.form.addRow(group_label, self._with_hint(cb, key))
+
+    def _toggle_on_off(self, key, checked):
+        on, off = ON_OFF_ENUMS[key]
+        self.update_config(key, on if checked else off)
+        self._controls[key].setText(on_off_label(key, on if checked else off))
 
     def _tray_icon_names(self):
         return self.model.tray_icons(brand.is_dark(self))

@@ -934,7 +934,6 @@ namespace fcitx {
         o.timeFormat                     = config_.timeFormat.value();
         o.dateFormat                     = config_.dateFormat.value();
         o.autoNonVnRestore               = config_.autoNonVnRestore.value();
-        o.backspaceRemovesTone           = config_.backspaceRemovesTone.value();
         o.enableMacro                    = config_.enableMacro.value();
         o.enableMacroInOffMode           = config_.enableMacroInOffMode.value();
         o.capitalizeMacro                = config_.capitalizeMacro.value();

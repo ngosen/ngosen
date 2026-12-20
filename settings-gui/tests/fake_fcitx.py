@@ -21,10 +21,14 @@ atexit.register(shutil.rmtree, os.environ["XDG_DATA_HOME"], ignore_errors=True)
 os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp(prefix="ngosen-test-state-")
 atexit.register(shutil.rmtree, os.environ["XDG_STATE_HOME"], ignore_errors=True)
 
+from core.catalog import HIDDEN_DEFAULTS  # noqa: E402
+
 with open(os.path.join(HERE, "config-metadata.json"), encoding="utf-8") as f:
     METADATA = json.load(f)
 
 DEFAULTS = {item[0]: item[3] for group in METADATA for item in group[1]}
+# fcitx5 sends hidden settings with the values but leaves them out of the description.
+DEFAULTS.update(HIDDEN_DEFAULTS)
 
 
 def lock_groups():

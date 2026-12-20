@@ -7695,60 +7695,88 @@ namespace {
         check(!host->forwarded().empty(), "an address bar does not wait for a copy it will not use", "no backspaces at once");
     }
 
+    void typeUntilCopyWait(ngosen::test::FakeApp& app, FakeLoop& loop, bool passed) {
+        for (char c : std::string("go go d")) {
+            app.type(c);
+            loop.pump(92);
+        }
+        app.freeze("go go d", 7);
+        for (const auto& [key, gap] : std::vector<std::pair<char, int>>{{'d', 99}, {'a', 51}, {'a', 124}, {'u', 48}, {' ', passed ? 245 : 116}, {'d', 62}, {'d', 27}}) {
+            app.type(key);
+            loop.pump(gap);
+        }
+    }
+
     // The copy can disappear when a letter goes out with the previous edit or just after it.
+    enum class CopyAfterReplay {
+        Recover,
+        Passed,
+        Missing,
+        SilentMove,
+        Backspace,
+        Stale,
+        OtherWord,
+        Move,
+        Select,
+        Leave
+    };
+
     void testMissingReportAfterReplay() {
-        enum class Action {
-            Recover,
-            Missing,
-            Passed,
-            Move,
-            Select,
-            Leave
-        };
-        for (const auto action : {Action::Recover, Action::Missing, Action::Passed, Action::Move, Action::Select, Action::Leave}) {
+        using Action = CopyAfterReplay;
+        for (const auto action : {Action::Recover, Action::Passed, Action::Missing, Action::SilentMove, Action::Backspace, Action::Stale, Action::OtherWord, Action::Move,
+                                  Action::Select, Action::Leave}) {
             realMode = ngosen::Mode::Sen;
             FakeLoop      loop;
             FakeResources resources;
-            Field         field       = makeField("ibus", true);
-            field.relayedByShell      = action == Action::Recover;
-            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+            Field         field  = makeField("ibus", true);
+            field.relayedByShell = action == Action::Recover;
+
+            const bool silentMove                           = action == Action::SilentMove || action == Action::Backspace;
+            resources.mutableOptions().backspaceRemovesTone = action == Action::Backspace;
+
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.hidesCursorMoves = silentMove});
             auto*               app   = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
             app->attach(&state);
-            for (char c : std::string("go go d")) {
-                app->type(c);
-                loop.pump(92);
-            }
-            app->freeze("go go d", 7);
-            for (const auto& [key, gap] :
-                 std::vector<std::pair<char, int>>{{'d', 99}, {'a', 51}, {'a', 124}, {'u', 48}, {' ', action == Action::Passed ? 245 : 116}, {'d', 62}, {'d', 27}}) {
-                app->type(key);
-                loop.pump(gap);
-            }
+            typeUntilCopyWait(*app, loop, action == Action::Passed);
             const auto sent = app->sent();
-            app->reportNoText(action == Action::Missing);
-            app->unfreeze();
-            if (action == Action::Move || action == Action::Select || action == Action::Leave) {
-                if (action == Action::Move)
-                    app->moveCursor(3);
-                else if (action == Action::Select)
-                    app->select(3, 10);
-                else
-                    app->leaveFocus(3);
+            app->reportNoText(action == Action::Missing || silentMove);
+            if (action != Action::Stale)
+                app->unfreeze();
+            if (action == Action::Recover || action == Action::Passed) {
+                if (action == Action::Passed)
+                    loop.pump(12);
+                state.surroundingUpdated();
+                loop.pump(66);
+                for (char c : std::string("aau")) {
+                    app->type(c);
+                    loop.pump(88);
+                }
                 loop.pump(400);
-                check(app->sent().forwardedBackSpaces == sent.forwardedBackSpaces && app->sent().surroundingDeletes == sent.surroundingDeletes,
-                      "a move after the copy went missing cancels deletion", app->text());
+                check(app->text() == "go go đâu đâu", action == Action::Passed ? "the next letter went straight to the app" : "the copy comes back after replay", app->text());
                 continue;
             }
-            loop.pump(66);
-            for (char c : std::string("aau")) {
-                app->type(c);
-                loop.pump(88);
-            }
+            if (silentMove || action == Action::Move)
+                app->moveCursor(3);
+            else if (action == Action::Select)
+                app->select(3, 10);
+            else if (action == Action::Leave)
+                app->leaveFocus(3);
+            else if (action == Action::OtherWord)
+                app->freeze("unrelated", 9);
+            if (action == Action::Stale || action == Action::OtherWord)
+                state.surroundingUpdated();
+            if (action == Action::Backspace)
+                app->type(ngosen::key::BackSpace);
             loop.pump(400);
-            const char* which = action == Action::Passed ? "the next letter went straight to the app" :
-                                                           (action == Action::Missing ? "the copy stays missing after replay" : "the copy comes back after replay");
-            check(app->text() == "go go đâu đâu", which, app->text());
+            check(app->sent().forwardedBackSpaces == sent.forwardedBackSpaces && app->sent().surroundingDeletes == sent.surroundingDeletes,
+                  "an unconfirmed target gets no deletion", app->text());
+            if (action == Action::SilentMove)
+                check(app->text() == "go dgo đâu d", "a silent move gets only the typed key", app->text());
+            if (action == Action::Backspace)
+                check(app->text() == "go go đâu d", "Backspace erases only the replayed key", app->text());
+            if (action == Action::Missing || action == Action::Stale || action == Action::OtherWord)
+                check(app->text() == "go go đâu dd", "without a matching report the typed key is replayed once", app->text());
         }
     }
 

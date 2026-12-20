@@ -488,13 +488,10 @@ namespace ngosen {
         // A report with focus away may be another app's; the next report or the timer ends the wait.
         // wlroots drops an edit sent before the done event that follows this report, so the timer sends it.
         if (key_report_.pending && key_report_.untilCopyFits && host_->hasFocus() && !host_->surrounding().isValid()) {
-            // After a timed-out edit, IBus can lose its copy before showing a letter sent with or just after the edit.
-            if (ngosen::surroundingTextLags(host_->field()) && copyWaitsRunOut_ > 0 && unreportedCommitLength_ > 0 && editFocusOuts_ == 0 && !key_report_.deleted.empty() &&
-                (isEndsWith(sinceFocus_.committedSinceReport, key_report_.deleted) || isEndsWith(sinceFocus_.passedAfterCommit, key_report_.deleted))) {
-                key_report_.lostCopy = true;
-                key_report_.timer->rearm(ngosen::monotonicUs());
-            } else if (!key_report_.lostCopy) {
-                finishKeyReportWait(false, false);
+            if (key_report_.requiredTail.empty()) {
+                key_report_.requiredTail = pendingCopyTail();
+                if (key_report_.requiredTail.empty())
+                    finishKeyReportWait(false, false);
             }
         } else if (key_report_.pending && key_report_.untilCopyFits && host_->hasFocus() && copyWaitDone()) {
             key_report_.copyFits   = true;
@@ -521,6 +518,19 @@ namespace ngosen {
         }
     }
 
+    // IBus can lose its copy before showing a letter sent with or just after a timed-out edit.
+    std::string TypingState::pendingCopyTail() const {
+        const auto& deleted   = key_report_.deleted;
+        const auto& committed = sinceFocus_.committedSinceReport;
+        if (!ngosen::surroundingTextLags(host_->field()) || !copyWaitsRunOut_ || !unreportedCommitLength_ || editFocusOuts_ || deleted.empty() || committed.empty())
+            return {};
+        if (isEndsWith(committed, deleted))
+            return committed;
+        if (isEndsWith(sinceFocus_.passedAfterCommit, deleted))
+            return committed + surr_wait_.prefix + deleted;
+        return {};
+    }
+
     constexpr uint64_t KeyReportWaitUs = 20000;
 
     // The app reported text before this key but not with it, or it reports the field only on a key.
@@ -529,7 +539,7 @@ namespace ngosen {
     }
 
     void TypingState::startKeyReportWait(const std::string& deletedPart, const std::string& addedPart, bool untilCopyFits) {
-        key_report_.lostCopy      = false;
+        key_report_.requiredTail.clear();
         key_report_.untilCopyFits = untilCopyFits;
         key_report_.copyFits      = false;
         key_report_.key           = live_key_ ? *live_key_ : replayed_key_;
@@ -575,16 +585,7 @@ namespace ngosen {
                 dropReplacementAfterFocusLoss();
                 return false;
             }
-            if (key_report_.lostCopy) {
-                const auto field     = host_->field();
-                const auto copy      = host_->surrounding();
-                const bool sameField = field.surroundingText && !field.hidesText() && !g_mouse_clicked.load(std::memory_order_acquire) &&
-                    (!copy.isValid() || (copy.cursor() == copy.anchor() && copyShowsWord(copy)));
-                copyWaitTimedOut_ = false;
-                finishKeyReportWait(sameField, true);
-                return key_report_.pending;
-            }
-            if (key_report_.untilCopyFits) {
+            if (key_report_.untilCopyFits && key_report_.requiredTail.empty()) {
                 if (!key_report_.copyFits)
                     NGOSEN_INFO("Copy of the text still short, deleting anyway");
                 // One field of an app can lack what another reports; it should stall once, not on every word.
@@ -613,6 +614,14 @@ namespace ngosen {
         copyWaitRetry_      = false;
         if (!fromTimer) {
             key_report_.timer.reset(); // never reset a timer from inside its own callback
+            copyWaitTimedOut_ = false;
+        }
+        // A timer or a typed Backspace can end the wait after the caret moved without a focus change.
+        if (!key_report_.requiredTail.empty()) {
+            const auto field = host_->field();
+            const auto copy  = host_->surrounding();
+            sameField        = sameField && field.surroundingText && !field.hidesText() && !g_mouse_clicked.load(std::memory_order_acquire) && copy.isValid() &&
+                copy.cursor() == copy.anchor() && reportKey(copy) != surr_wait_.sentSnapshot && isEndsWith(textBeforeCursor(copy), key_report_.requiredTail) && copyShowsWord(copy);
             copyWaitTimedOut_ = false;
         }
         if (sameField) {

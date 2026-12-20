@@ -163,7 +163,7 @@ namespace ngosen {
             return;
         }
         // The word stays until activate() knows whether focus only bounced.
-        if (key_report_.pending && key_report_.lostCopy)
+        if (key_report_.pending && !key_report_.requiredTail.empty())
             dropWaitsAfterFocusMove();
         noteReplacementAtFocusOut();
         needEngineReset.store(false);

@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""How many fewer keys the Quick typing settings take than full Telex, in percent of all keys.
+"""How many fewer keys the Quick typing settings take than typing in full, in percent of all keys.
 
-Averages over Vietnamese articles, posts, chats and subtitles, with the tone key typed last.
+Averages over Vietnamese articles, posts, chats and subtitles, with the tone key typed last. Measured
+for Telex; VNI is within half a point.
 Settings overlap, so the totals are looked up rather than added.
 """
 

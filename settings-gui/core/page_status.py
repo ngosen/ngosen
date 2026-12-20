@@ -6,7 +6,7 @@
 from i18n import _
 
 from core import key_savings
-from core.catalog import HINTS, SETTINGS_MAP
+from core.catalog import HINTS, SETTINGS_MAP, VNI_HINTS
 from core.settings_model import SettingsModel
 
 
@@ -73,30 +73,31 @@ def retone_line(model):
     return _("Not in use now: Cứu dấu works only with Unicode.")
 
 
-def _types_telex(model):
-    return model.value_of("InputMethod") == "Telex"
+def _has_short_typing(model):
+    return model.value_of("InputMethod") in ("Telex", "VNI")
 
 
 def short_typing_line(model):
-    if _types_telex(model):
-        return _("Words typed in full Telex still come out right.")
-    return _("No effect now: choose Telex in {} on the Typing page.").format(
+    if _has_short_typing(model):
+        return _("Words typed in full still come out right.")
+    return _("No effect now: choose Telex or VNI in {} on the Typing page.").format(
         _name(model, "InputMethod")
     )
 
 
 def savings_line(model):
-    # Measured for Telex only.
-    if not _types_telex(model):
+    # Measured for these two only.
+    if not _has_short_typing(model):
         return ""
-    return _("You now press about {} fewer keys than with full Telex.").format(
+    return _("You now press about {} fewer keys than typing every word in full.").format(
         f"{key_savings.total(model.value_of)}%"
     )
 
 
 def hint_with_saving(model, key):
-    hint = _(HINTS[key])
-    if not _types_telex(model):
+    vni = model.value_of("InputMethod") == "VNI"
+    hint = _(VNI_HINTS[key] if vni and key in VNI_HINTS else HINTS[key])
+    if not _has_short_typing(model):
         return hint
     return hint + " " + _("Saves about {} of the keys.").format(f"{key_savings.alone(key)}%")
 

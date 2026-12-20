@@ -18,12 +18,12 @@ from core.brand import AI_HELP_URL
 FEATURES = [
     {
         "version": "1.19",
-        "title": N_("Short Telex"),
+        "title": N_("Short typing"),
         "how": N_(
-            "A new group on the Quick typing page, with three settings that are all off. With Telex,"
-            " khoog gives không, zuowcj gives được, and cosnhaf gives có nhà if you type the tone last."
-            " A few English words change too, such as log to long and fair to phải. All three with w for"
-            " ư take about 16% fewer keys on sample texts, with the tone typed last."
+            "A new group on the Quick typing page, with three settings that are all off, for Telex and"
+            " VNI. khoog (VNI kho6g) gives không, zuowcj (zuo7c5) gives được, and cosnhaf (co1nha2) gives"
+            " có nhà if you type the tone last. A few English words change too, such as log to long. All"
+            " three with w for ư take about 16% fewer keys on sample texts, with the tone typed last."
         ),
         "example": "",
         "target": ("setting", "ShortFinals"),

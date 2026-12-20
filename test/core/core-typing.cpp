@@ -1303,6 +1303,19 @@ namespace {
         return ngosen::test::typeInApp(resources, makeField("ibus", true), quirks, keys, gaps);
     }
 
+    void testFirstPageEditHoldsKeys() {
+        FakeResources resources;
+        resources.mutableOptions().doubleSpaceToPeriod = true;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs = 45;
+        quirks.commitLagMs   = 5;
+        const Field field    = makeField("ibus", true, "google-chrome.desktop");
+        const auto  space    = ngosen::test::typeInApp(resources, field, quirks, {'c', 'h', 'a', 'o', 'f', ' ', ' '}, {150, 150, 150, 150, 12, 150, 150});
+        check(space == "chào. ", "first page edit: a held space counts for double space", space);
+        const auto cut = ngosen::test::typeInApp(resources, field, quirks, {'a', 'a', ngosen::key::BackSpace, 'a'}, {150, 12, 150, 150});
+        check(cut == "a", "first page edit: Backspace follows the replacement", cut);
+    }
+
     void testHeldSpaceCountsForDoubleSpace() {
         FakeResources resources;
         resources.mutableOptions().doubleSpaceToPeriod = true;
@@ -3889,6 +3902,42 @@ namespace {
         loop.pump(150);
         const std::string late = typeText("s");
         check(late == "as", "letter appearing after a later key: no word taken from it", late);
+    }
+
+    void testPageClearedWithoutFocusChange() {
+        for (bool blankLine : {false, true}) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeResources           resources;
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks;
+            quirks.reportsNothingAfterDelete = true;
+            auto                owned        = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome.desktop"), quirks);
+            auto*               app          = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            const auto press = [&](uint32_t key) {
+                app->type(key);
+                loop.pump(150);
+            };
+            press('a');
+            press('a');
+            if (blankLine)
+                app->freeze("\n", 0);
+            app->type(ngosen::key::BackSpace);
+            loop.pump(15);
+            if (blankLine) {
+                app->unfreeze();
+                state.surroundingUpdated();
+                app->setIgnoresSurroundingDel(true);
+            }
+            press('d');
+            press('d');
+            if (blankLine)
+                check(app->text() == "đ", "cleared page: Backspace for the first edit without a focus change", app->text());
+            else
+                check(app->text() == "đ" && app->sent().surroundingDeletes == 1, "plain page: keep surrounding deletions after Backspace", app->text());
+        }
     }
 
     // Lark Sheets in a browser keeps its own text and takes only key presses: a deletion through the
@@ -9834,6 +9883,7 @@ int main() {
     testEnterDuringTimedWaitFollowsCommit();
     testBackspaceDuringTimedWaitFollowsCommit();
     testHeldSpaceCountsForDoubleSpace();
+    testFirstPageEditHoldsKeys();
     testDoubleHyphen();
     testSymbolMacro();
     testMixedMacro();
@@ -9880,6 +9930,7 @@ int main() {
     testMacroInOffThroughFirefoxResets();
     testCellOpenedByFirstKeyNoSurrounding();
     testCellLetterWithNoKey();
+    testPageClearedWithoutFocusChange();
     testPageKeepsOwnText();
     testFieldEmptiedAfterEachKey();
     testMacroKeepsSpace();

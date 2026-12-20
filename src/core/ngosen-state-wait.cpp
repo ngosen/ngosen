@@ -788,6 +788,11 @@ namespace ngosen {
             return;
         }
         const bool keySinceReport = keyCount_ != keysAtLastSurrounding_;
+        // After clearing its last blank line a page can ignore surrounding deletions again without losing focus.
+        const bool clearedLine =
+            !keySinceReport && hasLastSurrounding_ && s.text().empty() && lastSurroundingText_ == "\n" && lastSurroundingCursor_ == 0 && lastSurroundingAnchor_ == 0;
+        if (clearedLine && ngosen::surroundingTextLags(host_->field()) && ngosen::pageMayKeepOwnText(host_->field()))
+            sinceFocus_.showedBackspace = false;
         if (fieldEmptiedItself(s)) {
             lastSurroundingText_.clear();
             lastSurroundingCursor_ = lastSurroundingAnchor_ = 0;

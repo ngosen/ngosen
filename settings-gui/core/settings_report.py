@@ -118,7 +118,6 @@ def app_lines(handler, config_dir):
         ),
         ("Emoji suggestions on", per_app.EMOJI, lambda a, _v: a),
         ("Teencode on", per_app.TEENCODE, lambda a, _v: a),
-        ("Word suggestions on", per_app.SUGGEST, lambda a, _v: a),
         ("Vim mode on", per_app.VIM, lambda a, _v: a),
         ("LaTeX symbols on", per_app.LATEX, lambda a, _v: a),
     ]

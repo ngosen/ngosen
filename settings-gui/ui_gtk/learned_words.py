@@ -46,7 +46,7 @@ class LearnedWords:
         group.add(self.list)
         self.mine_list = Adw.ExpanderRow(
             title=_("Your words"),
-            subtitle=_("Đoán dấu and suggestions know them, and they never fade."),
+            subtitle=_("Đoán dấu knows them, and they never fade."),
             use_markup=False,
         )
         self.mine_list.searchable = False

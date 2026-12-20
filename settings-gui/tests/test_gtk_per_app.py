@@ -28,7 +28,6 @@ TABLES = {
     "app_switches": [{"App": "kitty", "Vietnamese": "False"}],
     "emoji_apps": [{"App": "zalo"}],
     "teencode_apps": [{"App": "zalo"}, {"App": "discord"}],
-    "suggest_apps": [],
 }
 
 

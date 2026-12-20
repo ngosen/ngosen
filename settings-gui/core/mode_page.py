@@ -13,7 +13,6 @@ from core.per_app_page import apps_on_text
 
 SWITCH_TABLES = {
     "Emoji": per_app.EMOJI,
-    "Suggest": per_app.SUGGEST,
     "Teencode": per_app.TEENCODE,
     "Vim": per_app.VIM,
     "Latex": per_app.LATEX,

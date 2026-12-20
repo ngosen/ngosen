@@ -132,13 +132,14 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
   it, turn on "Thêm dấu cho chữ gõ không dấu (Đoán dấu)" (Add marks to words typed without them) on the
   "Đoán chữ" (Word guessing) page. Turning it off only stops marks being added as you type: the marks Cứu chữ
-  offers for words typed without them, "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và thơ xưa"
-  (Know sayings and old verse) need Đoán dấu, "Sửa chữ gõ sai" (Fix mistyped words) or "Học từ chữ bạn gõ"
-  (Learn from what you type) on. With Đoán dấu off, a saying keeps the marks typed, and suggestions offer the
-  rest of a line typed with marks.
+  offers for words typed without them still need Đoán dấu, "Sửa chữ gõ sai" (Fix mistyped words) or "Học từ
+  chữ bạn gõ" (Learn from what you type) on.
   In apps that report the field's text, Đoán dấu can add marks to an ordinary unmarked word only when it ends
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
   they meant `quá`.
+- No word list under the cursor after an update: "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và
+  thơ xưa" (Know sayings and old verse) were removed. No setting brings them back. Fixing typos, Đoán dấu and
+  what was learned work as before.
 - `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
   "Sửa lỗi gõ" (Fixing typos) on the same page; it is only on or off, with no level to choose. If the user
   had turned Đoán dấu off before upgrading, the new switch starts off too. With only the new switch on, fixes

@@ -65,17 +65,17 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   the platform's selection look.
 - Chế độ: two tabs. The first holds the mode menu key and the next-typing-style key, then the
   mode menu in two lists, each its own card: Cách gõ (Sen, Preedit, OFF; an app picks one) and Bật
-  thêm (emoji, word suggestions, teencode, Vim mode, LaTeX; each on for an app by itself). A row
+  thêm (emoji, teencode, Vim mode, LaTeX; each on for an app by itself). A row
   can be dragged only within its list, since the engine always lists Cách gõ first. Alt+↑ and Alt+↓
   on a row's checkbox or key button move it too (GTK also offers Lên trên/Xuống dưới on a right click
   or the Menu key), and the focus stays on the control that had it. Each Bật thêm
   row says which apps have it on; one the engine leaves out of the menu says why, with a Mở cài
   đặt button to that setting. The second tab is Theo từng app.
 - Theo từng app: every app that has something of its own, read from fcitx5: its own mode, the
-  language the switch key remembered (only when the switch is per app), Emoji, Teencode and word
-  suggestions, each with a button that takes it off with Undo, and Vim mode shown without one.
+  language the switch key remembered (only when the switch is per app), Emoji and Teencode,
+  each with a button that takes it off with Undo, and Vim mode shown without one.
   Apps are added in the app itself, from the mode menu. In GTK each app is an `AdwExpanderRow`.
-  The Gõ chữ, Đoán chữ and Emoji pages show only one line for Teencode, word suggestions and emoji
+  The Gõ chữ and Emoji pages show only one line for Teencode and emoji
   per app: the apps by name (three or fewer) or how many, and a Xem button to this page.
 - Chuyển mã: the hotkey that converts text selected in an app, the two charsets with a Đảo chiều
   button, what to do after converting, then two text boxes in the typed size: text pasted in the

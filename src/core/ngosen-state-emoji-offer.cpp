@@ -175,7 +175,6 @@ namespace ngosen {
 
     void TypingState::panelWasCleared(bool rebuild) {
         emojiOffer_.reset();
-        offeredWords_.reset();
         emojiPause_.reset();
         if (rebuild && previewsSentence())
             offerForSentence(true, true);
@@ -271,9 +270,6 @@ namespace ngosen {
                 timer.rearm(ngosen::monotonicUs() + RecheckUs);
                 return true;
             }
-            // A word list showing keeps its keys; ; and Tab would pick an emoji instead.
-            if (offeredWords_ && picksAtOnce())
-                return false;
             if (offersEmojiHere() && offersForSentence() && !emojiMuted_ && offerForSentence(true, false) == SentenceOffer::None)
                 hideEmojiOffer();
             return false;
@@ -379,7 +375,6 @@ namespace ngosen {
 
     void TypingState::showEmojiOffer() {
         // The panel holds one list, and the word list gives it up.
-        offeredWords_.reset();
         const auto emoji = offeredEmoji();
         if (picksAtOnce() && !emojiOffer_->preview) {
             std::vector<std::string> labels;

@@ -75,12 +75,12 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 - **Chuyển mã nhanh:** Bôi đen chữ bảng mã cũ (TCVN3, VNI…) rồi bấm phím tắt để đổi sang Unicode (hỗ trợ đổi hoa/thường, bỏ dấu). Cấu hình tại trang **Phím → Chuyển mã**.
 
 ### 3. Thông minh & tiện lợi khi chat, làm việc
-- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Gợi ý emoji (w)**, **Gợi ý chữ (g)** hoặc **Vim mode (v)** (cho nvim, Claude Code).
+- **Menu riêng cho từng app (phím `` ` ``):** Mở ngay cạnh con trỏ để chọn nhanh **Gõ Sen (1)**, **Gạch chân (q)**, **Tắt (e)**, bật **Gợi ý emoji (w)** hoặc **Vim mode (v)** (cho nvim, Claude Code).
 - **Chữ viết tắt khi chat (tắt sẵn):** Bật ở trang **Gõ tắt**, rồi gõ `ko`, `dc`, `cviec` tự ra `không`, `được`, `công việc`. Không bung trong terminal, ô mật khẩu hay ô địa chỉ. Tắt từng chữ hoặc thêm/nhập file gõ tắt (từ UniKey, EVKey, ibus-bamboo) ở cùng trang.
 - **Gõ ngắn (tắt sẵn, Telex và VNI):** Bật ở trang **Gõ nhanh** để bớt phím: `khoog` → `không`, `zuowcj` → `được`. Gõ đủ chữ vẫn ra đúng; vài từ tiếng Anh đổi theo, như `log` → `long`.
 - **Sửa chữ gõ sai (bật sẵn):** Tự sửa các lỗi trượt phím (`xem phmi` → `xem phim`, `tôi gõ phmis` → `tôi gõ phím`, `retne` → `trên`). Bấm `Backspace` ngay sau Space để hoàn tác nếu sửa nhầm.
-- **Đoán dấu (tắt sẵn):** Bật trong trang **Đoán chữ** để gõ không dấu vẫn ra dấu (`toi di hoc` → `toi đi học`). Hỗ trợ danh sách 15.170 tên riêng (Wikidata) và tuỳ chọn ~43.000 câu ca dao, tục ngữ, thơ xưa.
-- **Gợi ý chữ & emoji (tắt sẵn từng app):** Bật trong menu `` ` ``. Gõ `cười` hiện danh sách emoji; gõ chữ hiện khung tối đa 5 từ/cụm gợi ý dựa trên ngữ cảnh (`;`, `Tab`, `1`–`3` để chọn).
+- **Đoán dấu (tắt sẵn):** Bật trong trang **Đoán chữ** để gõ không dấu vẫn ra dấu (`toi di hoc` → `toi đi học`). Hỗ trợ danh sách 15.170 tên riêng (Wikidata).
+- **Gợi ý emoji (tắt sẵn từng app):** Bật trong menu `` ` ``. Gõ `cười` hiện danh sách emoji (`;`, `Tab`, `1`–`3` để chọn).
 - **Trang "Kiểm tra máy":** Tự rà soát lỗi thiết lập của desktop và có nút sửa nhanh từng lỗi.
 
 <a id="doan-chu-hoc-gi"></a>
@@ -90,7 +90,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 
 Ngó Sen học cục bộ trên máy bạn để đoán dấu/sửa lỗi sát cách viết hơn (bật sẵn, tắt được ở trang **Đoán chữ**). **Không gửi bất kỳ dữ liệu nào đi đâu.**
 
-- **Học gì:** Các cụm 1–3 từ bạn tự gõ có dấu, chữ bạn bấm Backspace trả lại 2 lần sau khi máy đoán sai, chữ bạn chọn từ khung Gợi ý, và tên riêng/từ không dấu bạn gõ lặp lại từ 3 lần. Không học gõ tắt.
+- **Học gì:** Các cụm 1–3 từ bạn tự gõ có dấu, chữ bạn bấm Backspace trả lại 2 lần sau khi máy đoán sai, và tên riêng/từ không dấu bạn gõ lặp lại từ 3 lần. Không học gõ tắt.
 - **Không học:** Ô mật khẩu, ô riêng tư, hoặc terminal (trừ khi bạn tự bật **Đoán cả trong terminal**).
 - **Nơi lưu:** Dạng văn bản thường (chỉ bạn đọc được) tại `~/.local/share/ngosen/` (`learned-diacritics`, `.recent`, `.corrections`, `my-words`, `kept-chat-shorthand`).
 - **Tự phai dần:** Từ không có trong từ điển chuẩn sẽ giảm điểm và tự biến mất nếu bạn lâu không dùng nữa.

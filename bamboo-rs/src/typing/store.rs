@@ -15,8 +15,8 @@ use crate::learned::DiacriticsStore;
 pub struct Store(pub(super) Arc<DiacriticsStore>);
 
 impl Store {
-    /// `table` holds the shipped `diacritics.timsen`, `extras` the `diacritics.names` or
-    /// `diacritics.sayings` beside it, or nothing. What is learned is kept in the file `path`,
+    /// `table` holds the shipped `diacritics.timsen`, `extras` the `diacritics.names` beside it, or
+    /// nothing. What is learned is kept in the file `path`,
     /// with files of its own beside it, in a directory that exists. Learning starts off.
     ///
     /// Fails when `table` does not load or `path` is a directory. A personal file that does not
@@ -53,7 +53,7 @@ impl Store {
         if !extras.is_empty() {
             let _ = table.load_extras(extras);
         }
-        let store = DiacriticsStore::open(table, String::new(), path);
+        let store = DiacriticsStore::open(table, path);
         Ok(Store(Arc::new(store)))
     }
 

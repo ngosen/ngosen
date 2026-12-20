@@ -5,7 +5,6 @@ add_library(ngosen_core STATIC
     ngosen-state-check.cpp
     ngosen-state-convert.cpp
     ngosen-state-emoji-offer.cpp
-    ngosen-state-suggest.cpp
     ngosen-state-guess.cpp
     ngosen-state-latex.cpp
     ngosen-state-focus.cpp

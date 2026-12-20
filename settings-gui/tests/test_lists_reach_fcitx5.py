@@ -89,7 +89,6 @@ BACKUP = """{
   "emoji_words": [{"Keyword": "vui", "Emoji": "😀", "On": "True"}],
   "emoji_apps": [{"App": "firefox"}],
   "teencode_apps": [{"App": "discord"}],
-  "suggest_apps": [{"App": "kate"}],
   "dictionary": "ngosen\\n",
   "meta": {"version": 1, "edition": "ibus"}
 }
@@ -154,17 +153,17 @@ class ListsReachFcitx5Test(unittest.TestCase):
     def test_reading_tells_a_missing_table_from_a_failed_read(self):
         self.fcitx5.start(
             tables={"teencode_apps": ("Apps", [{"App": "discord"}])},
-            absent=("suggest_apps", "app_rules"),
+            absent=("app_switches", "app_rules"),
             failing=("emoji_apps",),
         )
         lines = self.run_case(
-            "read", "teencode_apps", "suggest_apps", "app_rules", "emoji_apps"
+            "read", "teencode_apps", "app_switches", "app_rules", "emoji_apps"
         ).splitlines()
         self.assertEqual(
             lines[:4],
             [
                 "teencode_apps [{'App': 'discord'}]",
-                "suggest_apps None",
+                "app_switches None",
                 "app_rules failed",
                 "emoji_apps failed",
             ],
@@ -185,7 +184,6 @@ class ListsReachFcitx5Test(unittest.TestCase):
             "emoji_words": {"Words": {"0": {"Keyword": "vui", "Emoji": "😀", "On": "True"}}},
             "emoji_apps": {"Apps": {"0": {"App": "firefox"}}},
             "teencode_apps": {"Apps": {"0": {"App": "discord"}}},
-            "suggest_apps": {"Apps": {"0": {"App": "kate"}}},
         }
         for uri, values in expected.items():
             self.assertEqual(saved[uri], values, uri)

@@ -12,9 +12,9 @@ from core.keymap import Keymap
 from core.macros import MacroTable
 from core.settings_model import SettingsModel
 
-# Apps turned on for Teencode or word suggestions. Writing to a table the running Ngó Sen lacks is
+# Apps turned on for Teencode. Writing to a table the running Ngó Sen lacks is
 # accepted and dropped, so an older one needs no check.
-APP_LISTS = ("teencode_apps", "suggest_apps")
+APP_LISTS = ("teencode_apps",)
 # What a reset clears for each app, beyond the remembered modes.
 PER_APP_LISTS = ("emoji_apps", *APP_LISTS)
 
@@ -45,7 +45,7 @@ def restore(dbus):
 
 
 def per_app_in_use(dbus):
-    """Whether an app has a mode, Emoji, Teencode or word suggestions of its own, which a reset clears."""
+    """Whether an app has a mode, Emoji or Teencode of its own, which a reset clears."""
     tables = [*LISTS, *((path, "Apps") for path in PER_APP_LISTS)]
     return any(dbus.get_sub_config_list(path, key) for path, key in tables)
 

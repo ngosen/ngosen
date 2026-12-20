@@ -69,6 +69,12 @@ fn type_keys(engine: usize, keys: &str) {
     }
 }
 
+fn lock_dictionary(
+    d: &std::sync::Mutex<timsen::Dictionary>,
+) -> std::sync::MutexGuard<'_, timsen::Dictionary> {
+    d.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 #[test]
 fn input_method_names_match_go_order() {
     let names = take_string_array(GetInputMethodNames());
@@ -370,7 +376,7 @@ fn the_names_list_beside_the_table_gives_listed_names_their_marks() {
     )
     .unwrap();
     let restore = |names: &str| {
-        let (table, _) = open_table(table.to_str().unwrap(), names).unwrap();
+        let table = open_table(table.to_str().unwrap(), names).unwrap();
         table.restore(&["toi", "Go", "Ban"], timsen::ToneStyle::New)[1..].to_vec()
     };
     let listed = restore(names.to_str().unwrap());
@@ -383,133 +389,6 @@ fn the_names_list_beside_the_table_gives_listed_names_their_marks() {
         missing, unlisted,
         "a missing list leaves the table as it is"
     );
-}
-
-#[test]
-fn the_extras_file_changes_while_open_and_what_was_learned_stays() {
-    let dir = std::env::temp_dir().join(format!("ngosen-extras-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
-    let names = "timsen-extras 1\ncapitals 0 0\nsayings 4 0\nnames 0\n";
-    std::fs::write(dir.join("names"), names).unwrap();
-    let sayings = "timsen-extras 1\ncapitals 0 0\nsayings 4 1\ntôi gỗ bán phím\nnames 0\n";
-    std::fs::write(dir.join("sayings"), sayings).unwrap();
-    std::fs::write(dir.join("broken"), "timsen-extras 1\n").unwrap();
-    let path = |name: &str| CString::new(dir.join(name).to_str().unwrap()).unwrap();
-    let (table, learned) = (path("table"), path("learned"));
-    // SAFETY: valid C strings.
-    let handle =
-        unsafe { DiacriticsOpen(table.as_ptr(), path("names").as_ptr(), learned.as_ptr()) };
-    let store = handles::diacritics(handle).unwrap();
-    lock_dictionary(&store.dictionary).learn(&[Some("tôi"), Some("gỗ")]);
-    let saved = || {
-        let mut out = Vec::new();
-        lock_dictionary(&store.dictionary).save(&mut out).unwrap();
-        out
-    };
-    let restore = || {
-        let dictionary = lock_dictionary(&store.dictionary);
-        let words = ["toi", "go", "ban", "phim"];
-        dictionary
-            .table()
-            .restore(&words, timsen::ToneStyle::New)
-            .join(" ")
-    };
-    let (before, plain) = (saved(), restore());
-    // SAFETY: valid C strings.
-    let set = |name: &str| unsafe { DiacriticsSetExtras(handle, path(name).as_ptr()) };
-    assert_eq!(set("sayings"), 1);
-    let with_sayings = restore();
-    let kept = saved();
-    assert_eq!(set("broken"), 0, "a bad file is not loaded");
-    let after_broken = restore();
-    assert_eq!(set("names"), 1);
-    let back = restore();
-    std::fs::remove_dir_all(&dir).unwrap();
-    DeleteObject(handle);
-    assert_ne!(plain, "tôi gỗ bán phím");
-    assert_eq!(with_sayings, "tôi gỗ bán phím");
-    assert_eq!(kept, before, "what was learned moves to the new table");
-    assert_eq!(after_broken, with_sayings, "the loaded file stays");
-    assert_eq!(back, plain);
-}
-
-#[test]
-fn a_missing_extras_file_is_never_taken_as_loaded() {
-    let dir = std::env::temp_dir().join(format!("ngosen-missing-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
-    let sayings = "timsen-extras 1\ncapitals 0 0\nsayings 4 1\ntôi gỗ bán phím\nnames 0\n";
-    std::fs::write(dir.join("sayings"), sayings).unwrap();
-    let path = |name: &str| CString::new(dir.join(name).to_str().unwrap()).unwrap();
-    let (table, learned) = (path("table"), path("learned"));
-    // SAFETY: valid C strings.
-    let handle = unsafe { DiacriticsOpen(table.as_ptr(), path("none").as_ptr(), learned.as_ptr()) };
-    let store = handles::diacritics(handle).unwrap();
-    let restore = || {
-        let dictionary = lock_dictionary(&store.dictionary);
-        let words = ["toi", "go", "ban", "phim"];
-        dictionary
-            .table()
-            .restore(&words, timsen::ToneStyle::New)
-            .join(" ")
-    };
-    // SAFETY: valid C strings.
-    let set = |name: &str| unsafe { DiacriticsSetExtras(handle, path(name).as_ptr()) };
-    let missing_at_open = set("none");
-    assert_eq!(set("sayings"), 1);
-    let missing_later = set("none");
-    let after_missing = restore();
-    std::fs::remove_dir_all(&dir).unwrap();
-    DeleteObject(handle);
-    assert_eq!(
-        missing_at_open, 0,
-        "a file missing when opened did not load"
-    );
-    assert_eq!(missing_later, 0);
-    assert_ne!(
-        after_missing, "tôi gỗ bán phím",
-        "a missing file takes the old one away"
-    );
-}
-
-#[test]
-fn a_suggestion_is_picked_and_taken_back_through_the_c_interface() {
-    let dir = std::env::temp_dir().join(format!("ngosen-suggest-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("table"), include_bytes!("../engine/tiny.timsen")).unwrap();
-    let (table, learned) = (
-        CString::new(dir.join("table").to_str().unwrap()).unwrap(),
-        CString::new(dir.join("learned").to_str().unwrap()).unwrap(),
-    );
-    // SAFETY: valid C strings.
-    let diacritics = unsafe { DiacriticsOpen(table.as_ptr(), c"".as_ptr(), learned.as_ptr()) };
-    std::fs::remove_dir_all(&dir).unwrap();
-    let (dict, macros) = (new_dictionary(""), new_macro_table(&[]));
-    let engine = new_engine("Telex", dict, macros);
-    EngineSetDiacritics(engine, diacritics);
-    EngineSetSuggesting(engine, 1);
-    type_keys(engine, "toi ");
-    take_string(EnginePullCommit(engine));
-    // The front end applies Đoán dấu's changes after each key.
-    take_string(EnginePullChanges(engine));
-    type_keys(engine, "g");
-    let words = take_string_array(EngineSuggestions(engine));
-    let at = words.iter().position(|w| w == "gõ").expect("gõ is offered");
-    assert_eq!(EnginePick(engine, at as u32), 1);
-    assert_eq!(
-        take_string(EnginePullCommit(engine)).as_deref(),
-        Some("gõ ")
-    );
-    assert_eq!(
-        take_string(EngineTakeBackPick(engine)).as_deref(),
-        Some("gõ ")
-    );
-    assert_eq!(take_string(EnginePullPreedit(engine)).as_deref(), Some("g"));
-    assert_eq!(EnginePick(engine, 0), 0, "nothing left to pick");
-    for handle in [engine, dict, macros, diacritics] {
-        DeleteObject(handle);
-    }
 }
 
 #[test]

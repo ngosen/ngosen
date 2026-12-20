@@ -24,6 +24,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Bỏ mục **Phím dấu kết thúc chữ** trong nhóm **Gõ ngắn** (có từ bản 1.19.0), vì mục này cắt đôi chữ khi gõ dấu ở giữa, như `lafm` ra `là m`. Ai đang bật mục này sẽ cần bấm dấu cách giữa các chữ như thường. Hai mục **Âm cuối một phím** và **Phụ âm đầu một phím** vẫn giữ nguyên. (#1520)
 - Bỏ phần thêm dấu cho cả câu trong **Cứu dấu**. Trước đây, ở chế độ Gõ Sen, bôi đen hai chữ trở lên rồi bấm `w` (Telex) hoặc `7`, `8` (VNI) thì cả câu có dấu, kèm khung hỏi chữ chưa chắc. Nay các phím đó gõ đè lên phần bôi đen như thường (Ctrl+Z trong app để lấy lại). Cứu dấu một chữ vẫn như cũ, như `nhanh` bấm `s` ra `nhánh`. (#1530)
+- Bỏ hẳn **Gợi ý chữ** (khung gợi ý chữ và cụm chữ dưới con trỏ) trên fcitx5. Phím `g` trong menu `` ` `` trước dùng để bật theo từng app, nay không còn tác dụng. Trang Đoán chữ bỏ hai mục **Gợi ý cụm chữ** và **Biết ca dao, tục ngữ và thơ xưa**. Đoán dấu, Sửa chữ gõ sai, Học từ chữ bạn gõ, danh sách chữ đã học, Chữ của tôi, danh sách tên người và địa danh cùng gợi ý emoji vẫn như cũ. Tệp sao lưu cũ vẫn khôi phục được, Ngó Sen bỏ qua phần của hai tính năng đã bỏ. (#1531, ngosen/ibus-ngosen#276)
 
 ### Sửa
 

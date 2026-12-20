@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What each app has of its own: a mode, the language the switch key left, Emoji, Teencode, word
-suggestions, Vim mode and LaTeX symbols, read the way the engine reads them."""
+"""What each app has of its own: a mode, the language the switch key left, Emoji, Teencode, Vim
+mode and LaTeX symbols, read the way the engine reads them."""
 
 import os
 from dataclasses import dataclass, field
@@ -13,8 +13,7 @@ MODE = "app_rules"
 LANGUAGE = "app_switches"
 EMOJI = "emoji_apps"
 TEENCODE = "teencode_apps"
-SUGGEST = "suggest_apps"
-TABLES = {MODE: "Rules", LANGUAGE: "Switches", EMOJI: "Apps", TEENCODE: "Apps", SUGGEST: "Apps"}
+TABLES = {MODE: "Rules", LANGUAGE: "Switches", EMOJI: "Apps", TEENCODE: "Apps"}
 VIM = "vim"
 LATEX = "latex"
 

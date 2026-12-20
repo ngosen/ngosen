@@ -13,7 +13,6 @@ from core.catalog import (
     MODE_HINTS,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
-    SUGGESTIONS_GROUP,
     TRAY_MENU,
     TYPING_EXAMPLES,
     TYPING_GROUP,
@@ -24,8 +23,6 @@ from core.catalog import (
 from core.corrections import Corrections
 from core.corrections import line as corrections_line
 from core.learned import Learned, how_it_learns
-from core.suggest_apps import SuggestApps
-from core.suggest_apps import toggle_hint as suggest_hint
 from core.teencode_apps import TeencodeApps, toggle_hint
 from gi.repository import Adw, Gtk
 from i18n import _
@@ -421,17 +418,6 @@ class GuessingPage(SettingsPage):
         self.page.add(group)
 
     def _add_extras(self, title, group):
-        if title == SUGGESTIONS_GROUP:
-            self.suggest = AppsOnGroup(
-                SuggestApps(self.model.dbus).read,
-                _(title),
-                lambda: suggest_hint(
-                    self.value_of("ModeMenuKey"),
-                    self.value_of("ShortcutSuggest"),
-                    self.value_of("LockWordModifier"),
-                ),
-                group,
-            )
         if title != LEARNING_GROUP:
             return
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -497,7 +483,6 @@ class GuessingPage(SettingsPage):
         model = page_status.read(self.model.dbus)
         show_status(self.retone_note, page_status.retone_line(model) if model else "")
         self._show_learned()
-        self.suggest.refresh()
 
     def _show_corrections(self):
         entries, why = self.corrections.entries()

@@ -24,7 +24,6 @@ COMPONENTS = (
     "emoji_words",
     "emoji_apps",
     "teencode_apps",
-    "suggest_apps",
     "dictionary",
     "dictionary_added",
     "kept_shorthand",
@@ -38,7 +37,6 @@ SUB_CONFIGS = {
     "emoji_words": ("emoji_words", "Words"),
     "emoji_apps": ("emoji_apps", "Apps"),
     "teencode_apps": ("teencode_apps", "Apps"),
-    "suggest_apps": ("suggest_apps", "Apps"),
 }
 
 

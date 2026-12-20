@@ -12,7 +12,7 @@ import unittest
 # isort: off
 from fake_fcitx import FakeDBusHandler
 from core import per_app, sub_tables
-from core.per_app import EMOJI, LANGUAGE, LATEX, MODE, SUGGEST, TEENCODE, VIM
+from core.per_app import EMOJI, LANGUAGE, LATEX, MODE, TEENCODE, VIM
 
 # isort: on
 
@@ -61,7 +61,7 @@ class ReadTest(unittest.TestCase):
 
     def test_a_name_saved_with_the_ibus_prefix_is_the_same_app(self):
         both = self.read(
-            suggest_apps=[{"App": "gtk3-im:org.mozilla.firefox"}, {"App": "org.mozilla.firefox"}]
+            teencode_apps=[{"App": "gtk3-im:org.mozilla.firefox"}, {"App": "org.mozilla.firefox"}]
         )
         self.assertEqual([a.name for a in both.apps], ["org.mozilla.firefox"])
         alone = self.read(app_rules=[rule("gtk3-im:org.mozilla.firefox", 5)])
@@ -100,9 +100,9 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(found.app("obsidian").shown(VIM), [])
 
     def test_a_table_the_running_ngosen_lacks_is_absent_not_empty(self):
-        dbus = FakeDBusHandler(absent_tables=(SUGGEST,))
+        dbus = FakeDBusHandler(absent_tables=(TEENCODE,))
         found = per_app.read(dbus, self.config)
-        self.assertEqual(found.absent, {SUGGEST})
+        self.assertEqual(found.absent, {TEENCODE})
 
     def test_an_older_ngosen_without_languages_still_reads(self):
         dbus = FakeDBusHandler(absent_tables=(LANGUAGE,), sub_configs={MODE: [rule("kate", 5)]})

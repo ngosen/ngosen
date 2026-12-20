@@ -909,13 +909,9 @@ class GtkShortcutsPageTest(unittest.TestCase):
 
     def test_dropping_a_mode_saves_the_order(self):
         self.assertTrue(self.modes.move("Off", "Sen"))
-        self.assertEqual(
-            self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Emoji,Suggest,Teencode,Vim,Latex"
-        )
+        self.assertEqual(self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Emoji,Teencode,Vim,Latex")
         self.assertTrue(self.modes.move("Emoji", "Teencode"))
-        self.assertEqual(
-            self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Suggest,Teencode,Emoji,Vim,Latex"
-        )
+        self.assertEqual(self.dbus.values["ModeOrder"], "Off,Sen,Preedit,Teencode,Emoji,Vim,Latex")
 
     def test_a_mode_stays_in_its_group(self):
         # The engine lists typing styles before the switches, whatever order is saved.
@@ -965,9 +961,7 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.modes.mode_checks["ShowModeEmoji"].grab_focus()
         self.press("Emoji", Gdk.KEY_Down, wait=False)
         self.press("Emoji", Gdk.KEY_Down)
-        self.assertEqual(
-            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Teencode,Emoji,Vim,Latex"
-        )
+        self.assertEqual(self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Teencode,Vim,Emoji,Latex")
         self.assertIs(self.window.get_focus(), self.modes.mode_checks["ShowModeEmoji"])
 
     def test_a_held_arrow_after_recording_is_swallowed(self):
@@ -1030,14 +1024,10 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.window.present()
         self.modes.mode_checks["ShowModeEmoji"].grab_focus()
         self.assertTrue(self.press("Emoji", Gdk.KEY_Down))
-        self.assertEqual(
-            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Emoji,Teencode,Vim,Latex"
-        )
+        self.assertEqual(self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Teencode,Emoji,Vim,Latex")
         self.assertIs(self.window.get_focus(), self.modes.mode_checks["ShowModeEmoji"])
         self.assertTrue(self.press("Emoji", Gdk.KEY_Up))
-        self.assertEqual(
-            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex"
-        )
+        self.assertEqual(self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Teencode,Vim,Latex")
 
     def test_alt_down_stops_at_the_end_of_its_group(self):
         before = self.dbus.values.get("ModeOrder")
@@ -1051,9 +1041,7 @@ class GtkShortcutsPageTest(unittest.TestCase):
         self.modes.row_menu("Vim").down.emit("clicked")
         while GLib.MainContext.default().iteration(False):
             pass
-        self.assertEqual(
-            self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Latex,Vim"
-        )
+        self.assertEqual(self.dbus.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Teencode,Latex,Vim")
 
     def test_show_page_opens_the_shortcuts_tab(self):
         self.window.show_page("keymap")
@@ -1480,14 +1468,13 @@ class GtkRestoreDefaultsTest(unittest.TestCase):
         Adw.init()
         isolate(self)
 
-    def test_teencode_and_suggestions_per_app_are_cleared_and_undone(self):
-        tables = {"teencode_apps": [{"App": "zalo"}], "suggest_apps": [{"App": "firefox"}]}
+    def test_teencode_per_app_is_cleared_and_undone(self):
+        tables = {"teencode_apps": [{"App": "zalo"}]}
         fake = FakeDBusHandler(sub_configs={k: list(v) for k, v in tables.items()})
         w = window.Window(None, fake)
         self.addCleanup(w.destroy)
         w.restore_defaults()
         self.assertEqual(fake.sub_configs["teencode_apps"], [])
-        self.assertEqual(fake.sub_configs["suggest_apps"], [])
         w.undo()
         self.assertEqual(fake.sub_configs, {**fake.sub_configs, **tables})
 

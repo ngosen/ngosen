@@ -56,25 +56,6 @@ const READ_BACK: usize = 6;
 /// How likely the first word after a space must be for the box to show before a letter: below
 /// it the box mostly offers words the user did not mean.
 const NEXT_SURE: f64 = 0.2;
-/// Runs of a listed saying that ordinary text mostly goes on from otherwise.
-const SAYING_PROSE: &str = include_str!("saying-prose.txt");
-
-/// Whether the box holds back a saying after `context`: its last words are common in prose.
-fn opens_prose(context: &[&str]) -> bool {
-    static RUNS: OnceLock<Vec<Vec<&str>>> = OnceLock::new();
-    let runs = RUNS.get_or_init(|| {
-        SAYING_PROSE
-            .lines()
-            .map(|l| l.split(' ').collect())
-            .collect()
-    });
-    runs.iter().any(|run| {
-        context.len() >= run.len()
-            && (context[context.len() - run.len()..].iter())
-                .zip(run)
-                .all(|(typed, listed)| timsen::stored_spelling(typed) == *listed)
-    })
-}
 
 /// How likely the word after a run's first word must be for the box to offer the name the two make.
 const PAIR_SURE: f64 = 0.4;
@@ -1736,29 +1717,13 @@ impl Diacritics {
         let heading = context.iter().rev().take(2).any(|w| in_capitals(w));
         let last = (context.last())
             .filter(|w| !heading && w.chars().next().is_some_and(char::is_uppercase));
-        let names = |words: Vec<String>| {
-            let first = words.first().map_or("", String::as_str);
-            let makes = last.is_some_and(|last| makes_name(&table, last, first));
-            let text = words.join(" ");
-            if makes {
-                super::capitalize_first(&text)
-            } else {
-                text
-            }
-        };
-        let sayings: Vec<String> = if opens_prose(&context) {
-            Vec::new()
-        } else {
-            let rests = table.saying_rests(&context, style);
-            rests.into_iter().map(names).collect()
-        };
-        let words = (words.into_iter())
+        (words.into_iter())
             .filter(|_| sure)
-            .map(|w| names(vec![w.0]))
-            .filter(|w| !sayings.contains(w));
-        let mut offered: Vec<String> = sayings.iter().cloned().chain(words).collect();
-        offered.truncate(n);
-        offered
+            .map(|(word, _)| match last {
+                Some(last) if makes_name(&table, last, &word) => super::capitalize_first(&word),
+                _ => word,
+            })
+            .collect()
     }
 
     /// The spellings with marks of `typed`, a word without marks that starts a run, best first,

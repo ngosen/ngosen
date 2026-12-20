@@ -86,23 +86,8 @@ class LockedByTest(unittest.TestCase):
         for key in (
             "LearnDiacritics",
             "GuessInTerminals",
-            "PhraseSuggestions",
-            "GuessSayings",
         ):
             self.assertIsNone(locked_by(key, values.get), key)
-
-    def test_fixing_without_learning_unlocks_suggestions(self):
-        values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "False"}
-        for key in ("GuessInTerminals", "PhraseSuggestions", "GuessSayings"):
-            self.assertIsNone(locked_by(key, values.get), key)
-
-    def test_learning_alone_unlocks_suggestions(self):
-        off = {"GuessDiacritics": "False", "FixTypos": "False"}
-        for key in ("PhraseSuggestions", "GuessSayings"):
-            self.assertIsNone(locked_by(key, {**off, "LearnDiacritics": "True"}.get), key)
-            self.assertEqual(
-                locked_by(key, {**off, "LearnDiacritics": "False"}.get), "GuessDiacritics"
-            )
 
     def test_no_chain_comes_back_to_where_it_started(self):
         for key in DEPENDS:
@@ -381,7 +366,7 @@ class QtPageLocksTest(unittest.TestCase):
         off = ("GuessDiacritics", "FixTypos", "LearnDiacritics")
         fake = FakeDBusHandler({key: "False" for key in off})
         page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
-        self.assertFalse(shown(page.control_for("GuessSayings")))
+        self.assertFalse(shown(page.control_for("GuessInTerminals")))
         page.resize(750, 500)
         page.show()
         self.addCleanup(page.close)

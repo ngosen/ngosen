@@ -195,23 +195,6 @@ namespace {
         check("an account added in the configtool starts without them", value(ngosen::newAccountSettings("1.15.2"), "EmojiBuiltinWords") == "<missing>");
     }
 
-    void testPhrasesTurnedOffStayOff() {
-        auto off = parse("SettingsVersion=6\nWordPhrases=Off\n");
-        check("settings from version 6 are upgraded", ngosen::upgradeSettings(off, true));
-        check("phrases turned off stay off", value(off, "PhraseSuggestions") == "False");
-
-        for (const char* on : {"2 words", "3 words (experimental)"}) {
-            auto saved = parse(std::string("SettingsVersion=6\nWordPhrases=") + on + "\n");
-            ngosen::upgradeSettings(saved, true);
-            check(std::string("phrases of ") + on + " stay on", value(saved, "PhraseSuggestions") == "True");
-        }
-
-        // A system-wide file may carry both; the new switch is the one written for this version.
-        auto both = parse("SettingsVersion=6\nWordPhrases=Off\nPhraseSuggestions=True\n");
-        ngosen::upgradeSettings(both, true);
-        check("a written switch wins over the old length", value(both, "PhraseSuggestions") == "True");
-    }
-
     void testCapitalsKeptOnUpgrade() {
         auto saved = parse("SettingsVersion=8\n");
         check("settings from version 8 are upgraded", ngosen::upgradeSettings(saved, true));
@@ -407,7 +390,6 @@ int main() {
     testUpgradeTurnsRetypeOn();
     testNewInstallTypesVietnamese();
     testEmojiKeywordsKeptOnUpgrade();
-    testPhrasesTurnedOffStayOff();
     testGuessingTurnedOffOnUpgrade();
     testMenuKeyLKeptOnUpgrade();
     testCapitalsKeptOnUpgrade();

@@ -377,13 +377,6 @@
     {}
    ],
    [
-    "GuessSayings",
-    "Boolean",
-    "Know sayings and old verse",
-    "False",
-    {}
-   ],
-   [
     "LearnDiacritics",
     "Boolean",
     "Learn from what you type",
@@ -394,13 +387,6 @@
     "RawWordAfterSlash",
     "Boolean",
     "Type a word that starts with / as is",
-    "True",
-    {}
-   ],
-   [
-    "PhraseSuggestions",
-    "Boolean",
-    "Phrase suggestions",
     "True",
     {}
    ],
@@ -690,20 +676,6 @@
     {}
    ],
    [
-    "ShowModeSuggest",
-    "Boolean",
-    "Show word suggestions",
-    "True",
-    {}
-   ],
-   [
-    "ShortcutSuggest",
-    "String",
-    "Shortcut for word suggestions",
-    "g",
-    {}
-   ],
-   [
     "ShowModeTeencode",
     "Boolean",
     "Show teencode",
@@ -777,7 +749,7 @@
     "ModeOrder",
     "String",
     "Mode Order",
-    "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex",
+    "Sen,Preedit,Off,Emoji,Teencode,Vim,Latex",
     {}
    ],
    [

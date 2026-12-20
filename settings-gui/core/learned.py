@@ -42,7 +42,7 @@ def how_it_learns(file=None):
     return [
         _(
             "It learns words Ngó Sen put into a field: words you typed with marks, words you"
-            " picked from Word suggestions, words you put back as typed with Backspace as many"
+            " put back as typed with Backspace as many"
             " times as set, and words typed without marks that Đoán dấu only added marks to and"
             " you left as they were. A guess is left as it was once you type on after it"
             " without putting it back, erasing or changing it; it is usually learned when you"

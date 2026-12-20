@@ -184,7 +184,7 @@ HINTS = {
     ),
     "ModeMenuKey": N_(
         "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. "
-        "OFF keeps the app in English even when other apps type Vietnamese; press the switch key there to pick Sen or Preedit again."
+        "OFF keeps the app in English even when other apps type Vietnamese."
     ),
     "ShowModeTeencode": N_(
         "Key t in the mode menu. Words like zậy, đag and nhữg keep their marks in the apps where it is on."

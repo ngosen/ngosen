@@ -427,24 +427,27 @@ int main() {
     const auto typed = notes->inputPanel().clientPreedit().toString();
     check(typed == "b", "the key that closed the menu is typed", typed);
 
-    // A hotkey with a modifier types nothing, so pressing it again is the way to close the menu.
-    {
-        fcitx::RawConfig ctrlGrave;
-        ctrlGrave.setValueByPath("ModeMenuKey/0", "Control+grave");
-        engine.setConfig(ctrlGrave);
-        const auto pressCtrlGrave = [&] {
-            const fcitx::Key key(FcitxKey_grave, fcitx::KeyState::Ctrl);
+    // A hotkey with a modifier types nothing, so pressing it again is the way to close the menu,
+    // even when its letter is an item's key.
+    for (const auto& [hotkey, sym] : {std::pair{"Control+grave", FcitxKey_grave}, std::pair{"Control+1", FcitxKey_1}}) {
+        fcitx::RawConfig ctrlKey;
+        ctrlKey.setValueByPath("ModeMenuKey/0", hotkey);
+        engine.setConfig(ctrlKey);
+        const auto pressCtrlKey = [&, sym = sym] {
+            const fcitx::Key key(sym, fcitx::KeyState::Ctrl);
             fcitx::KeyEvent  down(notes.get(), key, false);
             engine.keyEvent(entry, down);
             fcitx::KeyEvent up(notes.get(), key, true);
             engine.keyEvent(entry, up);
         };
-        pressCtrlGrave();
-        check(menu(*notes) != nullptr, "Ctrl+` opens the menu", "no menu");
-        pressCtrlGrave();
-        check(!menu(*notes), "Ctrl+` again closes the menu", "menu still open");
-        ctrlGrave.setValueByPath("ModeMenuKey/0", "grave");
-        engine.setConfig(ctrlGrave);
+        const auto before = realMode.load();
+        pressCtrlKey();
+        check(menu(*notes) != nullptr, std::string(hotkey) + " opens the menu", "no menu");
+        pressCtrlKey();
+        check(!menu(*notes), std::string(hotkey) + " again closes the menu", "menu still open");
+        check(realMode.load() == before, std::string(hotkey) + " again picks nothing", modeName(realMode.load()));
+        ctrlKey.setValueByPath("ModeMenuKey/0", "grave");
+        engine.setConfig(ctrlKey);
     }
 
     // A plain hotkey that is also the LaTeX key is typed with another key, so l still switches LaTeX.

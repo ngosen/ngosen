@@ -1702,8 +1702,8 @@ msgid "/cost and /usr/share stay as typed, at the start of a line or after a spa
 msgstr "/cost và /usr/share giữ nguyên như đã gõ khi ở đầu dòng hoặc sau dấu cách, để lệnh chat và đường dẫn file chạy đúng. và/hoặc và @tên vẫn có dấu."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. OFF keeps the app in English even when other apps type Vietnamese; press the switch key there to pick Sen or Preedit again."
-msgstr "Mở menu chọn chế độ gõ cho app đang dùng. Chỉ khi đang gõ tiếng Việt; lúc gõ tiếng Anh phím gõ ra như thường. Chọn Tắt thì app đó luôn gõ tiếng Anh, kể cả khi các app khác gõ tiếng Việt; bấm phím chuyển trong app đó để chọn lại Gõ Sen hoặc Gạch chân."
+msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual. OFF keeps the app in English even when other apps type Vietnamese."
+msgstr "Mở menu chọn chế độ gõ cho app đang dùng. Chỉ khi đang gõ tiếng Việt; lúc gõ tiếng Anh phím gõ ra như thường. Chọn Tắt thì app đó luôn gõ tiếng Anh, kể cả khi các app khác gõ tiếng Việt."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "With the mode menu open, press a mode's key to pick it for the app in use. Pick the app's default mode (usually Sen, sometimes Preedit) to follow the global setting and switch key again; OFF stays set for the app and keeps it in English even when other apps type Vietnamese. With All apps, the switch key in an OFF app opens the mode menu; pick Sen or Preedit there to type Vietnamese in that app."
@@ -1975,8 +1975,8 @@ msgid "Open Modes in Settings to set the key that opens the ` menu and to choose
 msgstr "Mở trang Chế độ trong cửa sổ cài đặt để đặt phím mở menu ` và chọn các mục bật thêm hiện trong menu, nằm sau các cách gõ. Mỗi mục được bật riêng cho từng app."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn on LaTeX symbols for an app from the ` menu, then type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
-msgstr "Bật Ký hiệu LaTeX cho app từ menu `, rồi gõ lệnh LaTeX và bấm Space, hoặc đặt lệnh giữa hai dấu $: \\alpha ra α, $\\leq$ ra ≤, \\mathcal{H} ra ℋ và \\tilde{G} ra G̃. Tính năng tắt sẵn để các app dùng viết mã LaTeX giữ nguyên chữ bạn gõ. Tính năng chạy trong các app cho Ngó Sen đọc chữ trong ô."
+msgid "Tick “Show LaTeX symbols” on the Modes page, then turn it on for an app with l in the ` menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
+msgstr "Tích “Hiển thị Ký hiệu LaTeX” ở trang Chế độ, rồi bật cho app bằng phím l trong menu `. Gõ lệnh LaTeX và bấm Space, hoặc đặt lệnh giữa hai dấu $: \\alpha ra α, $\\leq$ ra ≤, \\mathcal{H} ra ℋ và \\tilde{G} ra G̃. Tính năng tắt sẵn để các app dùng viết mã LaTeX giữ nguyên chữ bạn gõ. Tính năng chạy trong các app cho Ngó Sen đọc chữ trong ô."
 
 #: settings-gui/core/whats_new_content.py
 msgid "A space slipped by one key"
@@ -2007,8 +2007,8 @@ msgid "Teencode for chosen apps"
 msgstr "Teencode cho từng app"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn teencode on for one app with the teencode key in the ` menu. Words like zậy, đag and nhưg then keep their marks. It is off by default."
-msgstr "Bật teencode riêng cho một app bằng phím teencode trong menu `. Khi đó chữ như zậy, đag, nhưg giữ dấu. Mặc định tắt."
+msgid "Tick “Show teencode” on the Modes page, then turn it on for one app with t in the ` menu. Words like zậy, đag and nhưg then keep their marks. It needs Auto Restore Invalid Words on."
+msgstr "Tích “Hiển thị Teencode” ở trang Chế độ, rồi bật cho một app bằng phím t trong menu `. Khi đó chữ như zậy, đag, nhưg giữ dấu. Cần bật Tự khôi phục từ gõ sai."
 
 #: settings-gui/core/whats_new_content.py
 msgid "A command for your own shortcut"
@@ -2139,8 +2139,8 @@ msgid "Names such as plông, Mnông and Đakrông now type instead of turning ba
 msgstr "Các tên như plông, Mnông, Đakrông nay gõ ra đúng chữ, không còn bị trả về phím đã gõ."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn on Vim mode for an app from the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
-msgstr "Bật Vim mode cho từng app trong menu `: sau Esc, lệnh Vim đi qua nguyên vẹn, và từ đầu tiên gõ sau khi vào insert mode có dấu ngay. Dùng cho nvim, Claude Code và plugin Vim của Obsidian, JetBrains IDE."
+msgid "Tick “Show Vim mode” on the Modes page, then turn it on for an app with v in the ` menu: Vim commands after Esc go through as typed, and the first word after entering insert mode gets its marks. For nvim, Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
+msgstr "Tích “Hiển thị Vim mode” ở trang Chế độ, rồi bật cho app bằng phím v trong menu `: sau Esc, lệnh Vim đi qua nguyên vẹn, và từ đầu tiên gõ sau khi vào insert mode có dấu ngay. Dùng cho nvim, Claude Code và plugin Vim của Obsidian, JetBrains IDE."
 
 #: settings-gui/core/whats_new_content.py
 msgid "GNOME without the extension"
@@ -2547,8 +2547,8 @@ msgid "Teencode: off"
 msgstr "Teencode: tắt"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn Vim keys on or off for it."
-msgstr "Bấm ` để chọn Sen, Preedit hoặc Tắt cho app đang dùng, hoặc bật/tắt phím Vim cho app đó."
+msgid "Press ` to pick Sen, Preedit or OFF for the app in use."
+msgstr "Bấm ` để chọn Sen, Preedit hoặc Tắt cho app đang dùng."
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "All"
@@ -3346,3 +3346,11 @@ msgstr "Phím v trong menu chế độ. Dành cho Vim và plugin Vim: lệnh gõ
 #: settings-gui/core/catalog.py
 msgid "Key l in the mode menu. A LaTeX command and Space give its symbol: \\alpha gives α."
 msgstr "Phím l trong menu chế độ. Gõ lệnh LaTeX rồi dấu cách ra ký hiệu: \\alpha ra α."
+
+#: settings-gui/core/page_status.py
+msgid "The running Ngó Sen is older than this window and still uses its own mode menu keys. Restart fcitx5 to use the ones shown here."
+msgstr "Ngó Sen đang chạy là version cũ hơn cửa sổ này nên vẫn dùng phím menu chế độ riêng. Khởi động lại fcitx5 để dùng các phím ghi ở đây."
+
+#: settings-gui/ui/pages/whats_new.py
+msgid "Open setting"
+msgstr "Mở cài đặt"

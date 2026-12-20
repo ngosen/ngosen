@@ -6,7 +6,7 @@
 from i18n import _
 
 from core import key_savings
-from core.catalog import HINTS, SETTINGS_MAP, VNI_HINTS
+from core.catalog import HINTS, SETTINGS_MAP, VNI_HINTS, SettingsCategory
 from core.settings_model import SettingsModel
 
 
@@ -102,8 +102,16 @@ def hint_with_saving(model, key):
     return hint + " " + _("Saves about {} of the keys.").format(f"{key_savings.alone(key)}%")
 
 
+# Settings a newer engine dropped: a running fcitx5 that still describes one keeps its old behaviour.
+RETIRED = {SettingsCategory.MODES: ("CycleModeKey",)}
+
+
 def older_fcitx_line(model, category):
     # Updating the package does not restart fcitx5, which then has no metadata for newer settings.
+    if any(key in model.metadata for key in RETIRED.get(category, ())):
+        return _(
+            "The running Ngó Sen is older than this window and still uses its own mode menu keys. Restart fcitx5 to use the ones shown here."
+        )
     keys = [key for keys in SETTINGS_MAP.get(category, {}).values() for key in keys]
     if all(key in model.metadata for key in keys):
         return ""

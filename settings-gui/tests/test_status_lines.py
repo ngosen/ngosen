@@ -395,12 +395,30 @@ class WindowStatusTest(unittest.TestCase):
         self.assertTrue(page.status_line.isHidden())
 
 
+class OldModeKeys(FakeDBusHandler):
+    """An fcitx5 still running a Ngó Sen whose mode menu keys could be changed."""
+
+    def get_config(self):
+        config = super().get_config()
+        config["metadata"][0][1].append(
+            ["CycleModeKey", "List|Key", "Next Typing Style Hotkey", {}, {}]
+        )
+        return config
+
+
 class OlderFcitxTest(unittest.TestCase):
     def test_the_line_names_a_restart_when_settings_are_missing(self):
         old = page_status.read(OlderFcitx())
         self.assertIn("Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.CONVERT))
         self.assertEqual(page_status.older_fcitx_line(old, SettingsCategory.TYPING), "")
         self.assertEqual(page_status.older_fcitx_line(model_of({}), SettingsCategory.CONVERT), "")
+
+    def test_the_line_names_a_restart_when_fcitx5_has_the_old_mode_keys(self):
+        old = page_status.read(OldModeKeys())
+        self.assertIn("Restart fcitx5", page_status.older_fcitx_line(old, SettingsCategory.MODES))
+        self.assertEqual(page_status.older_fcitx_line(old, SettingsCategory.TYPING), "")
+        current = page_status.read(FakeDBusHandler())
+        self.assertEqual(page_status.older_fcitx_line(current, SettingsCategory.MODES), "")
 
     def test_the_convert_page_says_fcitx5_is_older(self):
         page = DynamicSettingsPage(OlderFcitx(), category=SettingsCategory.CONVERT)

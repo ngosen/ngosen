@@ -492,8 +492,7 @@ pub struct BambooEngine {
     settled_keys: usize,
     /// The word as it was then.
     settled_word: String,
-    /// The short word the last keys broke, and how many keys typed it.
-    broken_short_word: Option<KeptWord>,
+    broken_short_word: Option<short_typing::BrokenWord>,
     /// The word kept until the keys after it made them the user's own.
     kept_before_own: Option<KeptWord>,
     pub(crate) preedit_text: String,

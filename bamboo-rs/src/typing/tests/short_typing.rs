@@ -825,6 +825,15 @@ fn kg_after_a_short_final_is_a_unit() {
 }
 
 #[test]
+fn kg_after_a_word_taken_back_keeps_its_marks() {
+    for (input_method, word) in [("Telex", "Lắk"), ("VNI", "Lắk")] {
+        let mut t = all_short(input_method);
+        t.rebuild(word);
+        assert_eq!(typed(&mut t, "g "), "Lắkg ", "{input_method}");
+    }
+}
+
+#[test]
 fn backspace_over_a_stray_key_brings_the_short_word_back() {
     let mut wrong = Vec::new();
     for (input_method, keys, want) in [
@@ -840,6 +849,8 @@ fn backspace_over_a_stray_key_brings_the_short_word_back() {
         ("Telex", "fairb⌫b", "fairb"),
         ("Telex", "fairn⌫ness", "fairness"),
         ("Telex", "zaws1a⌫⌫k", "đắk"),
+        ("Telex", "casb⌫kg⌫", "cách"),
+        ("VNI", "ca1b⌫kg⌫", "cách"),
         // An English word goes back to its own letters.
         ("Telex", "fairy⌫", "fair"),
         ("Telex", "fairne⌫⌫", "fair"),
@@ -896,6 +907,7 @@ fn own_keys_well_past_a_short_final_stay_whole() {
         ("Telex", "saksab", "saksab⌫b ", "ký "),
         ("VNI", "bah1ab", "bah1ab⌫⌫ ", "bánh "),
         ("Telex", "fairab", "fairab⌫⌫ab ", "ký "),
+        ("VNI", "tie6g11a", "tie6g11a⌫⌫1a ", "ký "),
         ("Telex", "lawskg", "lawskg ", "ký "),
     ] {
         let mut t = all_short(input_method);
@@ -906,12 +918,13 @@ fn own_keys_well_past_a_short_final_stay_whole() {
         }
     }
     let mut t = all_short("Telex");
-    let both = [("saksab", "ký"), ("saksabc", "tên")];
+    let both = [("saksab", "ký"), ("saksabc", "tên"), ("saksabcde", "ba")];
     t.set_macros(Some(&Macros::new(both, true)));
     for (keys, want) in [
         ("saksabc ", "tên "),
         ("saksabc⌫ ", "ký "),
         ("saksabc⌫⌫ ", "sácha "),
+        ("saksabcde⌫⌫⌫ ", "ký "),
     ] {
         let text = typed(&mut t, keys);
         if text != want {

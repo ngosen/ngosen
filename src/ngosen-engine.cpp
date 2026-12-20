@@ -1189,6 +1189,16 @@ namespace fcitx {
             keyEvent.filterAndAccept();
             return true;
         }
+        // A key with Ctrl, Alt or Super is a shortcut: it closes the menu and never picks an item.
+        if (keyEvent.key().states().testAny(KeyStates{KeyState::Ctrl, KeyState::Alt, KeyState::Super})) {
+            // Passed on, the menu hotkey would open the menu again.
+            const bool isMenuKey = keyEvent.key().checkKeyList(*config_.modeMenuKey);
+            closeModeMenuPanel(ic, !isMenuKey);
+            if (!isMenuKey)
+                return false;
+            keyEvent.filterAndAccept();
+            return true;
+        }
 
         switch (keySym) {
             case FcitxKey_Tab:
@@ -1214,20 +1224,18 @@ namespace fcitx {
     }
 
     bool NgoSenEngine::handleModeMenuPick(KeyEvent& keyEvent) {
-        auto*  ic     = keyEvent.inputContext();
-        KeySym keySym = keyEvent.key().sym();
+        auto*      ic     = keyEvent.inputContext();
+        KeySym     keySym = keyEvent.key().sym();
 
-        // Ctrl+1 as the menu key must close the menu, not pick the item on 1.
-        const bool plain = !keyEvent.key().states().testAny(KeyStates{KeyState::Ctrl, KeyState::Alt, KeyState::Super});
         const auto items = modeMenuItems();
-        if (auto it = std::find_if(items.begin(), items.end(), [&](const auto& item) { return plain && item.key == keySym; }); it != items.end()) {
+        if (auto it = std::find_if(items.begin(), items.end(), [&](const auto& item) { return item.key == keySym; }); it != items.end()) {
             pickMenuItem(ic, *it);
         } else if (const auto& kl = *config_.modeMenuKey;
                    kl.size() == 1 && !kl[0].hasModifier() && !Key::keySymToUTF8(kl[0].sym()).empty() && keySym == typeKeyForModeMenuHotkey(kl[0].sym())) {
             closeModeMenuPanel(ic, true);
             ic->commitString(Key::keySymToUTF8(kl[0].sym()));
         } else if (keyEvent.key().checkKeyList(kl)) {
-            // Passed on, a hotkey with a modifier would open the menu again.
+            // Passed on, a Shift hotkey would open the menu again.
             closeModeMenuPanel(ic, false);
         } else {
             // Any other key means the user went on typing.

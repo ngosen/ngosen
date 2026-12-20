@@ -429,7 +429,7 @@ int main() {
 
     // A hotkey with a modifier types nothing, so pressing it again is the way to close the menu,
     // even when its letter is an item's key.
-    for (const auto& [hotkey, sym] : {std::pair{"Control+grave", FcitxKey_grave}, std::pair{"Control+1", FcitxKey_1}}) {
+    for (const auto& [hotkey, sym] : {std::pair{"Control+grave", FcitxKey_grave}, std::pair{"Control+1", FcitxKey_1}, std::pair{"Control+Return", FcitxKey_Return}}) {
         fcitx::RawConfig ctrlKey;
         ctrlKey.setValueByPath("ModeMenuKey/0", hotkey);
         engine.setConfig(ctrlKey);
@@ -443,11 +443,27 @@ int main() {
         const auto before = realMode.load();
         pressCtrlKey();
         check(menu(*notes) != nullptr, std::string(hotkey) + " opens the menu", "no menu");
+        // Off the current mode, so picking the highlighted item would show.
+        press(engine, entry, *notes, FcitxKey_Down);
         pressCtrlKey();
         check(!menu(*notes), std::string(hotkey) + " again closes the menu", "menu still open");
         check(realMode.load() == before, std::string(hotkey) + " again picks nothing", modeName(realMode.load()));
         ctrlKey.setValueByPath("ModeMenuKey/0", "grave");
         engine.setConfig(ctrlKey);
+    }
+
+    // An app shortcut pressed with the menu open goes to the app and types nothing.
+    {
+        press(engine, entry, *notes, FcitxKey_grave);
+        const auto       commits = notes->commits().size();
+        const fcitx::Key key(FcitxKey_grave, fcitx::KeyState::Ctrl);
+        fcitx::KeyEvent  down(notes.get(), key, false);
+        engine.keyEvent(entry, down);
+        check(!menu(*notes), "Ctrl+grave closes the menu", "menu still open");
+        check(!down.filtered(), "Ctrl+grave reaches the app", "filtered");
+        check(notes->commits().size() == commits, "Ctrl+grave types nothing", std::to_string(notes->commits().size() - commits) + " commits");
+        fcitx::KeyEvent up(notes.get(), key, true);
+        engine.keyEvent(entry, up);
     }
 
     // A plain hotkey that is also the LaTeX key is typed with another key, so l still switches LaTeX.

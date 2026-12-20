@@ -17,6 +17,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 ### Thay đổi
 
 - **Tự viết hoa đầu câu và đầu dòng** nay tắt sẵn khi mới cài. Ai đang dùng Ngó Sen vẫn giữ như cũ, kể cả người cài từ bản 1.18 hoặc 1.19 đang được bật sẵn. Muốn bật thì vào trang Gõ nhanh hoặc menu khay. (#1523)
+- **Bung chữ viết tắt khi chat** (`ko` → `không`, `dc` → `được`) nay tắt sẵn khi mới cài. Khi cập nhật, ai đang bật vẫn bật, ai đã tắt vẫn tắt. Muốn bật thì vào trang Gõ tắt. Khi khôi phục tệp sao lưu của Ngó Sen cho Windows, nếu mục này chưa từng đổi thì Linux bật như trên Windows. (#1528)
 
 ### Bỏ
 

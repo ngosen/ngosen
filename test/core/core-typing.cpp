@@ -9545,10 +9545,11 @@ namespace {
         realMode = ngosen::Mode::Sen;
         FakeLoop      loop;
         FakeResources resources;
-        Field         field       = makeField("wayland_v2", true, "herdr-app");
-        field.preedit             = true;
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
-        auto*               app   = owned.get();
+        resources.mutableOptions().chatShorthand = true;
+        Field field                              = makeField("wayland_v2", true, "herdr-app");
+        field.preedit                            = true;
+        auto                owned                = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+        auto*               app                  = owned.get();
         ngosen::TypingState state(&resources, std::move(owned));
         app->attach(&state);
         state.activate(ngosen::Mode::Sen, false);
@@ -9584,8 +9585,9 @@ namespace {
         realMode = ngosen::Mode::Sen;
         FakeLoop      loop;
         FakeResources resources;
-        Field         field = makeField("wayland_v2", true, "herdr-app");
-        field.preedit       = true;
+        resources.mutableOptions().chatShorthand = true;
+        Field field                              = makeField("wayland_v2", true, "herdr-app");
+        field.preedit                            = true;
         ngosen::test::AppQuirks quirks;
         quirks.frozenText         = "https://localhost:5000/admin/dois-tra/chi-tiet/123";
         quirks.frozenCursor       = 23;

@@ -1864,7 +1864,7 @@ msgid "With Đoán dấu, Fix mistyped words or Learning on, press ` and then g 
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros on the Macros page, where you can turn each one off."
+msgid "Turn on Expand chat abbreviations on the Macros page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

@@ -11,7 +11,7 @@ DEFAULTS = {
     "EnableMacro": True,
     "CapitalizeMacro": True,
     "EnableMacroInOffMode": False,
-    "ChatShorthand": True,
+    "ChatShorthand": False,
     "ChatShorthandInTerminals": False,
     "TimeFormat": "%H:%M",
     "DateFormat": "%d/%m/%Y",

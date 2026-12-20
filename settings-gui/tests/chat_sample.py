@@ -9,8 +9,10 @@ TABLE = {"ko": "không", "ae": "anh em", "dc": "được"}
 
 
 class ChatEngine(FakeDBusHandler):
+    """Its user has turned the abbreviations on, as the rows are muted otherwise."""
+
     def __init__(self, kept=(), refuses="", holds=False):
-        super().__init__()
+        super().__init__({"ChatShorthand": "True"})
         self.kept = set(kept)
         self.refuses = refuses
         # The engine keeps a key in memory even when it could not write the file.

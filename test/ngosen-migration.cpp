@@ -239,6 +239,32 @@ namespace {
         check("a new install gets the default capitals", value(fresh, "AutoCapitalizeAfterPunctuation") == "<missing>");
     }
 
+    void testChatShorthandKeptOnUpgrade() {
+        for (const char* version : {"2", "4", "5", "7", "9", "10"}) {
+            auto saved = parse(std::string("SettingsVersion=") + version + "\n");
+            check(std::string("settings from version ") + version + " are upgraded to 11", ngosen::upgradeSettings(saved, true));
+            check(std::string("a user of version ") + version + " keeps chat abbreviations", value(saved, "ChatShorthand") == "True");
+        }
+
+        auto turnedOff = parse("SettingsVersion=10\nChatShorthand=False\n");
+        ngosen::upgradeSettings(turnedOff, true);
+        check("chat abbreviations turned off stay off", value(turnedOff, "ChatShorthand") == "False");
+
+        auto current = parse("SettingsVersion=11\n");
+        ngosen::upgradeSettings(current, true);
+        check("chat abbreviations left off in the current version stay off", value(current, "ChatShorthand") == "<missing>");
+
+        for (const char* before : {"Mode=Sen\n", "SettingsVersion=1\n"}) {
+            auto older = parse(before);
+            ngosen::upgradeSettings(older, true);
+            check("a user from before chat abbreviations starts without them", value(older, "ChatShorthand") == "<missing>");
+        }
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install starts without chat abbreviations", value(fresh, "ChatShorthand") == "<missing>");
+    }
+
     void testMenuKeyLKeptOnUpgrade() {
         auto taken = parse("SettingsVersion=7\nShortcutPreedit=l\n");
         check("settings from version 7 are upgraded", ngosen::upgradeSettings(taken, true));
@@ -385,6 +411,7 @@ int main() {
     testGuessingTurnedOffOnUpgrade();
     testMenuKeyLKeptOnUpgrade();
     testCapitalsKeptOnUpgrade();
+    testChatShorthandKeptOnUpgrade();
     testCapitalizeStartJoinsAutoCapitalize();
     testReleaseAnnouncedOnce();
     testCopyFiles();

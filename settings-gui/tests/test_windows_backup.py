@@ -112,6 +112,11 @@ class SettingsTest(Case):
         self.assertEqual(self.config(**{name: None}), {name: "False"})
         self.assertEqual(self.config(**{name: "1"}), {name: "True"})
 
+    def test_chat_abbreviations_never_turned_off_there_are_on_here(self):
+        name = "ChatShorthand"
+        self.assertEqual(self.config(**{name: None}), {name: "True"})
+        self.assertEqual(self.config(**{name: "0"}), {name: "False"})
+
     def test_what_has_no_place_here_is_counted(self):
         data = self.load(
             windows(

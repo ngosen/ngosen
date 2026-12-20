@@ -51,7 +51,7 @@ namespace ngosen {
         bool                       enableMacro                    = true;
         bool                       enableMacroInOffMode           = false;
         bool                       capitalizeMacro                = true;
-        bool                       chatShorthand                  = true;
+        bool                       chatShorthand                  = false;
         bool                       chatShorthandInTerminals       = false;
         LockWordKey                lockWordKey                    = LockWordKey::Ctrl;
         bool                       autoCapitalizeAfterPunctuation = false;

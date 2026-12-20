@@ -150,9 +150,10 @@ FEATURES = [
         "version": "1.15",
         "title": N_("Chat abbreviations"),
         "how": N_(
-            "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace "
-            "right after the space gives back what you typed that once. They are listed with your "
-            "macros on the Macros page, where you can turn each one off."
+            "Turn on Expand chat abbreviations on the Macros page, and abbreviations people type in "
+            "chat, such as ko for không, expand as you type. Backspace right after the space gives "
+            "back what you typed that once. They are listed with your macros, where you can turn "
+            "each one off."
         ),
         "example": "",
         "target": ("page", "macros"),

@@ -201,6 +201,9 @@ class RefusedTest(Case):
             {"meta": META, "windows": []},
             windows(),
             windows(settings=[]),
+            {**windows(words=["tbong"]), "meta": {"edition": "ibus", "version": 1}},
+            # Windows takes no macro without a text.
+            windows(macros=[{"key": "kg", "text": ""}]),
             windows(settings={"ModernStyle": "1"}, macros={}),
             windows(macros=[{"key": "a"}]),
             windows(words=[5]),

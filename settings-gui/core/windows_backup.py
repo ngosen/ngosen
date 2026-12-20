@@ -100,8 +100,10 @@ def translate(data):
     meta["skipped"] counts what was in use on Windows and has no place here.
     """
     meta, part = data.get("meta"), data["windows"]
-    version = meta.get("version") if isinstance(meta, dict) else None
-    if not isinstance(part, dict) or type(version) is not int or version < 1:
+    if not isinstance(part, dict) or not isinstance(meta, dict) or meta.get("edition") != EDITION:
+        raise _damaged()
+    version = meta.get("version")
+    if type(version) is not int or version < 1:
         raise _damaged()
     if version > VERSION:
         raise ValueError(
@@ -192,6 +194,7 @@ def _macros(items):
         row
         for row in rows
         if row["Key"]
+        and row["Value"]
         and not macros.is_invalid_key(row["Key"])
         and not _has_control(row["Value"], "\t\n")
     ]

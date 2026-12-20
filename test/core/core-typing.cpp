@@ -3436,6 +3436,55 @@ namespace {
         realMode = ngosen::Mode::Sen;
     }
 
+    // Firefox resets the context after every key, before or after it reports that key. ^ is a click.
+    void testMacroInOffThroughFirefoxResets() {
+        const auto typed = [](const std::string& keys, int reportDelayMs, bool password = false) {
+            FakeResources resources;
+            resources.mutableOptions().enableMacroInOffMode = true;
+            resources.setMacros({{"không", "X"}, {"ng", "V"}});
+            realMode = ngosen::Mode::Off;
+            realtextLen.store(0);
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks;
+            quirks.reportDelayMs       = reportDelayMs;
+            quirks.reportsTextAtChange = true;
+            Field field                = makeField("fcitx4", true, "firefox");
+            field.password             = password;
+            auto                owned  = std::make_unique<ngosen::test::FakeApp>(loop, field, quirks);
+            auto*               app    = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Off, false);
+            for (const unsigned char c : keys) {
+                if (c == '^') {
+                    g_mouse_clicked.store(true);
+                    continue;
+                }
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(10);
+                if (state.isEmptyHistory())
+                    state.appReset();
+                loop.pump(100);
+            }
+            loop.pump(400);
+            realMode = ngosen::Mode::Sen;
+            return app->text();
+        };
+        for (const int reportDelayMs : {0, 20})
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"x khoong ", "x X "},
+                                                                                             {"hello khoong tienf ", "hello X tienf "},
+                                                                                             {"khoongg\b ", "X "},
+                                                                                             {"khoo \bng ", "khoong "},
+                                                                                             {"khong ", "khong "},
+                                                                                             {"khoong^ ", "khoong "},
+                                                                                             {"^khoong ", "X "}}) {
+                const auto text = typed(keys, reportDelayMs);
+                check(text == want, "English mode in Firefox: " + keys + " through its resets, reported " + std::to_string(reportDelayMs) + " ms late", text);
+            }
+        const auto text = typed("khoong ", 0, true);
+        check(text == "khoong ", "English mode in Firefox: a password keeps its keys", text);
+    }
+
     void testFcitx4FirefoxMacroInOffWaitsFull() {
         FakeResources resources;
         resources.mutableOptions().enableMacroInOffMode = true;
@@ -9600,6 +9649,7 @@ int main() {
     testMacroInOffTakesTheKeysTyped();
     testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();
+    testMacroInOffThroughFirefoxResets();
     testCellOpenedByFirstKeyNoSurrounding();
     testCellLetterWithNoKey();
     testPageKeepsOwnText();

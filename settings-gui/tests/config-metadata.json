@@ -349,13 +349,6 @@
     {}
    ],
    [
-    "ToneEndsWord",
-    "Boolean",
-    "The tone key ends the word",
-    "False",
-    {}
-   ],
-   [
     "RetoneSelection",
     "Boolean",
     "Change the tone of a selected word",

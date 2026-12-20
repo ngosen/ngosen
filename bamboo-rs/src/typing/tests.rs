@@ -334,7 +334,6 @@ mod same_as_c {
                 teencode: settings.teencode,
                 short_finals: settings.short_finals,
                 short_onsets: settings.short_onsets,
-                tone_ends_word: settings.tone_ends_word,
             };
             // SAFETY: the option and its strings outlive the call.
             unsafe { EngineSetOption(engine, &option) };

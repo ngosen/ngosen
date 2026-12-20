@@ -8,15 +8,15 @@ for Telex; VNI is within half a point.
 Settings overlap, so the totals are looked up rather than added.
 """
 
-SHORT_TYPING_KEYS = ("ShortFinals", "ToneEndsWord", "ShortOnsets")
+SHORT_TYPING_KEYS = ("ShortFinals", "ShortOnsets")
 VOWEL_KEYS = ("W2U", "BracketTransform")
 KEYS = VOWEL_KEYS + SHORT_TYPING_KEYS
 
-# By the key that types ư, then finals * 4 + tone ends * 2 + onsets. Brackets type all w does.
+# By the key that types ư, then finals * 2 + onsets. Brackets type all w does.
 _PERCENT = {
-    None: (0, 3, 10, 13, 3, 5, 13, 16),
-    "W2U": (1, 3, 11, 14, 4, 6, 14, 16),
-    "BracketTransform": (2, 5, 12, 15, 5, 8, 15, 18),
+    None: (0, 3, 3, 5),
+    "W2U": (1, 3, 4, 6),
+    "BracketTransform": (2, 5, 5, 8),
 }
 
 

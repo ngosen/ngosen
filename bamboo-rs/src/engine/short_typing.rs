@@ -4,15 +4,9 @@
 
 //! Short typing: one key for a final that takes two, `g` for ng, `h` for nh and `k` for ch
 //! (`khoog` for không, `saks` for sách); and one for an onset that takes two, `z` for đ, `f` for ph,
-//! `j` for gi and `q` for qu (`zuowcj` for được). The tone key can also end the word (`cosnhaf` for
-//! có nhà).
+//! `j` for gi and `q` for qu (`zuowcj` for được).
 
 use super::*;
-use bamboo_core::BracketMode;
-
-/// Keys of common Vietnamese words that also spell a listed English word, which Vietnamese text
-/// has far less often.
-const ENDS_OVER_ENGLISH: [&str; 4] = ["cos", "nos", "sex", "tar"];
 
 fn cased(key: char, capital: bool) -> char {
     if capital {
@@ -59,11 +53,6 @@ impl BambooEngine {
 
     fn is_vni(&self) -> bool {
         self.preeditor.input_method().name == "VNI"
-    }
-
-    /// Whether the key gives a word a tone.
-    pub(super) fn gives_tone(&self, key: char) -> bool {
-        self.is_tone_key(key) && !self.takes_tone_off(key)
     }
 
     fn takes_tone_off(&self, key: char) -> bool {
@@ -384,38 +373,6 @@ impl BambooEngine {
         self.keep_keys_until_next_key = false;
         self.update_preedit(&broken.shown);
         true
-    }
-
-    /// Whether `key` starts a new word because a tone key ended the one shown. The front end then
-    /// types a Space before the key; any other key ends or edits the word as usual.
-    pub fn tone_ends_word_before(&self, key_val: u32, state: u32) -> bool {
-        let key = key_char(key_val);
-        let types_vowel =
-            "[]{}".contains(key) && self.preeditor.config().bracket_mode == BracketMode::Everywhere;
-        Self::is_valid_state(state)
-            && (key.is_ascii_alphabetic() || types_vowel)
-            && self.ended_by_tone()
-    }
-
-    fn ended_by_tone(&self) -> bool {
-        if !self.tone_ends_word || !self.tone_just_typed || self.private_field {
-            return false;
-        }
-        if self.kept.is_some() || !self.has_short_typing() {
-            return false;
-        }
-        // Not the preedit, which is in the output charset.
-        let word = self.get_preedit_string().to_lowercase();
-        let raw = self.raw_text();
-        let keys = raw.to_lowercase();
-        // With a short onset the English words that spell a Vietnamese one are rare enough to lose.
-        let over_english = ENDS_OVER_ENGLISH.contains(&&*keys)
-            || (self.short_word()).is_some_and(|word| word.short[0].at == 0);
-        // A word of other keys, as English shown as typed, has no tone to end it.
-        without_tones(&word).1 > 0
-            && self.dictionary.contains(&word)
-            && (!self.english_words.contains(&keys) || over_english)
-            && !self.keys_are_own(&raw)
     }
 
     /// Goes on as if the word had been typed in full, so Backspace takes one letter of it.

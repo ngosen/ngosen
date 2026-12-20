@@ -1333,16 +1333,16 @@ class GtkQuickPageTest(unittest.TestCase):
 
     def test_savings_follow_the_switches_and_the_input_method(self):
         quick = self.window.quick
-        row = quick.rows["ToneEndsWord"]
+        row = quick.rows["ShortFinals"]
         self.assertIn("1%", quick.savings_note.get_title())
         row.set_active(True)
-        self.assertIn("11%", quick.savings_note.get_title())
-        self.assertIn("10%", row.get_subtitle())
-        self.assertIn("cosnhaf", row.get_subtitle())
+        self.assertIn("4%", quick.savings_note.get_title())
+        self.assertIn("3%", row.get_subtitle())
+        self.assertIn("khoog", row.get_subtitle())
         self.dbus.values["InputMethod"] = "VNI"
         quick.refresh_status()
-        self.assertIn("10%", row.get_subtitle())
-        self.assertIn("co1nha2", row.get_subtitle())
+        self.assertIn("3%", row.get_subtitle())
+        self.assertIn("kho6g", row.get_subtitle())
         self.assertIn("in full", quick.short_typing_group.get_description())
         self.dbus.values["InputMethod"] = "Telex + VNI"
         quick.refresh_status()

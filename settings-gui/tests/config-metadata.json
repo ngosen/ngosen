@@ -317,7 +317,7 @@
     "AutoCapitalizeAfterPunctuation",
     "Boolean",
     "Capitalize the start of a sentence or line",
-    "True",
+    "False",
     {}
    ],
    [

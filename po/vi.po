@@ -1993,8 +1993,8 @@ msgid "-- types an em dash (—). Off by default."
 msgstr "-- ra gạch dài (—). Mặc định tắt."
 
 #: settings-gui/ui/whats_new_content.py
-msgid "A capital letter after . ! ? and Enter. On for new installs; the tray menu's Auto Capitalize pauses it."
-msgstr "Tự viết hoa sau . ! ? và Enter. Bật sẵn khi mới cài; mục Tự viết hoa trong menu khay tắt tạm."
+msgid "A capital letter after . ! ? and Enter. Off by default; the tray menu's Auto Capitalize pauses it."
+msgstr "Tự viết hoa sau . ! ? và Enter. Tắt sẵn; mục Tự viết hoa trong menu khay tắt tạm."
 
 #: settings-gui/ui/whats_new_content.py
 msgid "hoà or hòa? Pick with “Use oà, uý (Instead Of òa, úy)”."

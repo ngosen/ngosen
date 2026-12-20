@@ -196,9 +196,8 @@ namespace {
         check("default ChatShorthand", o.chatShorthand == d.chatShorthand);
         check("default ChatShorthandInTerminals", o.chatShorthandInTerminals == d.chatShorthandInTerminals);
         check("default LockWordModifier", o.lockWordKey == d.lockWordKey);
-        // A new install capitalizes, though the core's own default does not.
-        check("default AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation);
-        check("default CapitalizeStartOfText", o.capitalizeStartOfText);
+        check("default AutoCapitalizeAfterPunctuation", o.autoCapitalizeAfterPunctuation == d.autoCapitalizeAfterPunctuation);
+        check("default CapitalizeStartOfText", o.capitalizeStartOfText == d.capitalizeStartOfText);
         check("default DoubleSpaceToPeriod", o.doubleSpaceToPeriod == d.doubleSpaceToPeriod);
         check("default DoubleHyphenToEmDash", o.doubleHyphenToEmDash == d.doubleHyphenToEmDash);
         check("default ShortFinals", o.shortFinals == d.shortFinals);
@@ -259,7 +258,7 @@ int main() {
     startOnly.setValueByPath("CapitalizeStartOfText", "True");
     engine.setConfig(startOnly);
     check("a restored start-of-text switch turns Auto capitalize on", engine.config().autoCapitalizeAfterPunctuation.value());
-    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 9);
+    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 10);
 
     TestInputContext context(&testInstance.instance);
     auto&            ui    = testInstance.instance.userInterfaceManager();

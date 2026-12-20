@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Thay đổi
+
+- **Tự viết hoa đầu câu và đầu dòng** nay tắt sẵn khi mới cài. Ai đang dùng Ngó Sen vẫn giữ như cũ, kể cả người cài từ bản 1.18 hoặc 1.19 đang được bật sẵn. Muốn bật thì vào trang Gõ nhanh hoặc menu khay. (#1523)
+
 ### Bỏ
 
 - Bỏ mục **Phím dấu kết thúc chữ** trong nhóm **Gõ ngắn** (có từ bản 1.19.0), vì mục này cắt đôi chữ khi gõ dấu ở giữa, như `lafm` ra `là m`. Ai đang bật mục này sẽ cần bấm dấu cách giữa các chữ như thường. Hai mục **Âm cuối một phím** và **Phụ âm đầu một phím** vẫn giữ nguyên. (#1520)

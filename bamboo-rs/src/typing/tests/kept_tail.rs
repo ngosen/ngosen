@@ -95,6 +95,24 @@ fn two_words_typed_without_a_space_are_split() {
 }
 
 #[test]
+fn a_word_of_the_user_split_off_gets_no_marks() {
+    let dir = TempDir::new("kept-tail-own");
+    let store = open(&dir.learned());
+    let english = include_str!("../../../../data/english-common.txt");
+    let lists = Lists::new(english, KEEP).with_dictionary_edits("hoc", "");
+    let mut t = Typing::new(&Settings::default(), &lists);
+    t.set_guessing(Guessing {
+        adds_marks: true,
+        fixing: Fixing::Strong,
+        ..Guessing::default()
+    });
+    t.set_store(Some(&store));
+    t.set_wide_fixing(true);
+    t.engine.set_whole_run(true);
+    assert_eq!(spaced(&mut t, "toi hocsuwcs "), "toi hoc sức ");
+}
+
+#[test]
 fn a_slip_of_one_word_is_not_split_into_two() {
     let dir = TempDir::new("kept-tail-one-word");
     let store = open(&dir.learned());

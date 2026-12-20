@@ -230,7 +230,7 @@ impl BambooEngine {
         [keys, shown].into_iter().any(|word| {
             let word = word.to_lowercase();
             self.own_words.contains(&word)
-                || self.keep_guard.contains(&word) && self.word_of(rest).is_none()
+                || self.keep_guard.contains(&word) && self.word_typed_in_full(rest).is_none()
         })
     }
 
@@ -249,6 +249,15 @@ impl BambooEngine {
     /// The word `keys` type alone, when it is one the spelling list holds.
     fn word_of(&self, keys: &str) -> Option<String> {
         let word = self.typing_alone().word_typed(keys)?;
+        self.known(&word).then_some(word)
+    }
+
+    /// `word_of` without short typing, which reads the end of `prog` as rong.
+    fn word_typed_in_full(&self, keys: &str) -> Option<String> {
+        let mut alone = self.typing_alone();
+        alone.short_finals = false;
+        alone.short_onsets = false;
+        let word = alone.word_typed(keys)?;
         self.known(&word).then_some(word)
     }
 
@@ -695,6 +704,8 @@ impl BambooEngine {
     fn drop_word_being_typed(&mut self) {
         self.preedit_text.clear();
         self.preeditor.reset();
+        self.settled_keys = 0;
+        self.settled_word.clear();
         self.kept = None;
         self.keys_by_context = false;
         self.keep_marks_until_next_key = false;

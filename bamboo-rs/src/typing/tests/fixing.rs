@@ -800,15 +800,50 @@ fn words_of_the_user_kept_as_typed_are_not_fixed() {
 
 /// Types `keys` as Windows does, with `own` added to the spelling list and kept as typed.
 fn with_own_words(store: &Store, own: &str, at_once: bool, keys: &str) -> String {
+    with_own_words_in(Settings::default(), store, own, at_once, keys)
+}
+
+fn with_own_words_in(
+    settings: Settings,
+    store: &Store,
+    own: &str,
+    at_once: bool,
+    keys: &str,
+) -> String {
     let lists = Lists::new(super::ENGLISH, super::KEEP)
         .with_dictionary_edits(own, "")
         .with_kept_words(own);
-    let mut t = Typing::new(&Settings::default(), &lists);
+    let mut t = Typing::new(&settings, &lists);
     t.set_guessing(at(Fixing::Strong));
     t.set_store(Some(store));
     t.set_moving_slipped_keys(true);
     t.set_moving_keys_at_once(at_once);
     field(&mut t, keys)
+}
+
+#[test]
+fn a_key_moved_back_keeps_its_word_with_short_typing() {
+    let dir = TempDir::new("slip-short-typing");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for (own, keys, want) in [
+        ("phải", "hieeu fair ", "hiều phải "),
+        ("phải", "hieeu fail⌫r ", "hiều phải "),
+        ("", "laaj prog ", "lập prog "),
+        ("", "truowc skeg ", "trước skeg "),
+        ("", "truowc sba ", "trước ba "),
+    ] {
+        let short = Settings {
+            short_finals: true,
+            short_onsets: true,
+            ..Settings::default()
+        };
+        let text = with_own_words_in(short, &store, own, true, keys);
+        if text != want {
+            wrong.push(format!("{keys}: {text}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]

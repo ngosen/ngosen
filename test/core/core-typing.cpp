@@ -4910,6 +4910,83 @@ namespace {
         }
     }
 
+    void testTabLeavesRedrawingField() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        for (char c : std::string("go")) {
+            app->type(c);
+            loop.pump(20);
+            app->leaveFocus(3);
+            loop.pump(140);
+        }
+        app->type(ngosen::key::Tab);
+        app->focusNewFieldWith("", 3);
+        loop.pump(160);
+        app->type('a');
+        loop.pump(90);
+        app->type('a');
+        loop.pump(65);
+        check(app->text() == "â", "the next field does not wait for the previous editor to redraw", app->text());
+        app->focusNewFieldWith("a", 3);
+        loop.pump(150);
+        check(app->text() == "a", "the replacement lands before the next field opens", app->text());
+    }
+
+    void testLaterWordInSilentField() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->type('x');
+        loop.pump(100);
+        app->type(ngosen::key::Tab);
+        app->focusNewFieldWith("", 3);
+        loop.pump(160);
+        app->reportNoText(true);
+        for (char c : std::string("aa d")) {
+            app->type(c);
+            loop.pump(150);
+        }
+        app->type('d');
+        loop.pump(65);
+        check(app->text() == "â đ", "a silent field does not wait again on later words", app->text());
+        app->focusNewFieldWith("other", 3);
+        loop.pump(25);
+        app->type(ngosen::key::BackSpace);
+        loop.pump(300);
+        check(app->text() == "othe", "a new field takes its own Backspace without the previous commit", app->text());
+    }
+
+    void testEmptyFieldReplacedDuringCommit() {
+        for (bool change : {false, true}) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop            loop;
+            FakeResources       resources;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome.desktop"), ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            app->type('a');
+            loop.pump(100);
+            app->type('a');
+            loop.pump(12);
+            if (change)
+                app->focusNewFieldWith("other", 3);
+            else
+                app->leaveFocus(3);
+            loop.pump(200);
+            check(app->text() == (change ? "other" : "â"), "a commit for an emptied input stays with that input", app->text());
+        }
+    }
+
     void testFocusBounce() {
         for (const bool reports : {false, true}) {
             for (const bool bounce : {true, false}) {
@@ -10296,6 +10373,9 @@ int main() {
     testRecorderSkipsRepeatedReports();
     testFirstWordAfterTab();
     testLateBackspaceAfterTab();
+    testTabLeavesRedrawingField();
+    testLaterWordInSilentField();
+    testEmptyFieldReplacedDuringCommit();
     testFocusBounce();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();

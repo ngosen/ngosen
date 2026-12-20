@@ -309,8 +309,8 @@ namespace ngosen {
         const auto elapsed = ngosen::monotonicUs() - surr_wait_.startedAt;
         if (focusJustReturned() && elapsed < bouncingFieldWaitUs() + BouncingFieldWaitUs)
             return true;
-        // A refocused field can repeat its old copy before applying Backspace.
-        return surr_wait_.timerOnly && !surr_wait_.deletionShown && elapsed < LaggingReportWaitMs * 1000ULL && needsBackspaceReport();
+        // A field that still has not shown our last commit would stall again on every word.
+        return surr_wait_.timerOnly && !surr_wait_.deletionShown && !unreportedCommitLength_ && elapsed < LaggingReportWaitMs * 1000ULL && needsBackspaceReport();
     }
 
     bool TypingState::waitsForFieldToSettle(ngosen::Timer& t) {
@@ -449,6 +449,15 @@ namespace ngosen {
             checkRetoneReport();
         }
         if (host_->hasFocus() && host_->surrounding().isValid()) {
+            // A field that was emptied before focus left should still be empty on return.
+            const bool emptied = surr_wait_.deletionShown && surr_wait_.sentSnapshotFresh && !surr_wait_.leavesText;
+            if (editFocusOuts_ && emptied && surr_wait_.pending && surr_wait_.timerOnly && is_deleting_.load(std::memory_order_acquire) &&
+                ngosen::surroundingTextLags(host_->field()) && showsText(host_->surrounding())) {
+                surr_wait_.pending   = false;
+                surr_wait_.timerOnly = false;
+                dropReplacementAfterFocusLoss();
+                is_deleting_.store(false, std::memory_order_release);
+            }
             if (keepsOnlyCommits() && showsText(host_->surrounding()))
                 xtermText_ = host_->surrounding().text();
             if (!xtermText_.empty() && host_->surrounding().text() == xtermText_ && sinceFocus_.firstLetter == 0) {

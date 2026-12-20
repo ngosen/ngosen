@@ -137,7 +137,11 @@ class RoundTripTest(unittest.TestCase):
             "suggest_apps": [{"App": "kate"}],
             "teencode_apps": [{"App": "discord"}],
         }
-        self.assertTrue(backup.apply(target, data))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            self.assertTrue(backup.apply(target, backup.load(path)))
         self.assertEqual(target.values["FixTypos"], "False")
         self.assertNotIn("suggest_apps", target.sub_configs)
         self.assertEqual(target.sub_configs["teencode_apps"], [{"App": "discord"}])

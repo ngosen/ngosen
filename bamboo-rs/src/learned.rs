@@ -26,8 +26,6 @@ use crate::engine::{LearnedLists, Learning, Part, fading};
 /// Đoán dấu's personal dictionary, which every field shares, and the save writing it, if any.
 pub struct DiacriticsStore {
     files: Arc<Files>,
-    /// The extras file loaded with the table.
-    pub extras: Mutex<String>,
     pub saving: Mutex<Option<std::thread::JoinHandle<()>>>,
     /// The user's own words as a saved dictionary, at the counts that get them offered.
     mine: Mutex<Vec<u8>>,
@@ -108,8 +106,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 impl DiacriticsStore {
     /// The shipped `table` with the personal dictionary kept in `path`, which learns nothing until
     /// learning is turned on. A file that does not load leaves the dictionary empty and never
-    /// written over; `problem` says why. `extras` names the extras file loaded into the table.
-    pub fn open(table: timsen::Table, extras: String, path: PathBuf) -> DiacriticsStore {
+    /// written over; `problem` says why.
+    pub fn open(table: timsen::Table, path: PathBuf) -> DiacriticsStore {
         // Read under the lock, so a forget in another process is seen whole or not at all.
         let dir = path.parent().filter(|d| !d.as_os_str().is_empty());
         let held = dir
@@ -148,7 +146,6 @@ impl DiacriticsStore {
         *lock(&store.seen) = seen;
         *lock(&store.forgets_seen) = forgets.count;
         *lock(&store.words_seen) = words_seen;
-        *lock(&store.extras) = extras;
         store
     }
 
@@ -168,7 +165,6 @@ impl DiacriticsStore {
                 seen: Mutex::default(),
             }),
             saving: Mutex::default(),
-            extras: Mutex::default(),
             mine: Mutex::default(),
         }
     }

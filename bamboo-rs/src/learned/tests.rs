@@ -660,7 +660,6 @@ fn opening_waits_while_another_program_holds_the_files() {
         let opening = scope.spawn(|| {
             DiacriticsStore::open(
                 Table::from_bytes(include_bytes!("../engine/tiny.timsen").to_vec()).unwrap(),
-                String::new(),
                 path.clone(),
             )
         });
@@ -720,7 +719,7 @@ fn opening_while_a_forget_is_not_done_reads_none_of_it() {
     fs::create_dir_all(blocker.join("inside")).unwrap();
     assert!(remove_files(&s.path).is_err());
     let tiny = || Table::from_bytes(include_bytes!("../engine/tiny.timsen").to_vec()).unwrap();
-    let open = || DiacriticsStore::open(tiny(), String::new(), s.path.clone());
+    let open = || DiacriticsStore::open(tiny(), s.path.clone());
     assert!(open().learning.corrections_list().is_empty());
     fs::remove_dir_all(&blocker).unwrap();
     assert!(open().learning.corrections_list().is_empty());
@@ -1026,7 +1025,7 @@ fn a_store_that_could_not_read_a_list_at_open_reads_it_again() {
     fs::create_dir_all(corrections_path(&path)).unwrap();
     settle();
     let tiny = Table::from_bytes(include_bytes!("../engine/tiny.timsen").to_vec()).unwrap();
-    let s = DiacriticsStore::open(tiny, String::new(), path);
+    let s = DiacriticsStore::open(tiny, path);
     assert_ne!(s.reload_if_changed(), Ok(false));
 }
 
@@ -1170,7 +1169,7 @@ fn a_forget_is_seen_by_a_store_opened_before_the_directory_or_after_the_file_was
     let home = dir.0.join("none");
     let open = || {
         let tiny = Table::from_bytes(include_bytes!("../engine/tiny.timsen").to_vec()).unwrap();
-        let store = DiacriticsStore::open(tiny, String::new(), home.join("learned"));
+        let store = DiacriticsStore::open(tiny, home.join("learned"));
         (store.learning).set_mode(crate::typing::LearningMode::Learn);
         store
     };

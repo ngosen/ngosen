@@ -53,7 +53,7 @@ impl Store {
         if !extras.is_empty() {
             let _ = table.load_extras(extras);
         }
-        let store = DiacriticsStore::open(table, String::new(), path);
+        let store = DiacriticsStore::open(table, path);
         Ok(Store(Arc::new(store)))
     }
 

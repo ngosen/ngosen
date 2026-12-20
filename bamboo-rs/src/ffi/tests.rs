@@ -376,7 +376,7 @@ fn the_names_list_beside_the_table_gives_listed_names_their_marks() {
     )
     .unwrap();
     let restore = |names: &str| {
-        let (table, _) = open_table(table.to_str().unwrap(), names).unwrap();
+        let table = open_table(table.to_str().unwrap(), names).unwrap();
         table.restore(&["toi", "Go", "Ban"], timsen::ToneStyle::New)[1..].to_vec()
     };
     let listed = restore(names.to_str().unwrap());

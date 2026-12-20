@@ -579,18 +579,20 @@ pub extern "C" fn EnginePullChanges(engine: usize) -> *mut c_char {
 }
 
 /// The shipped table at `table`, with the names list at `names` when one loads: listed names typed
-/// with capitals take their marks. Also says whether the list loaded.
-pub(crate) fn open_table(table: &str, names: &str) -> Option<(timsen::Table, bool)> {
+/// with capitals take their marks.
+pub(crate) fn open_table(table: &str, names: &str) -> Option<timsen::Table> {
     let mut table = timsen::Table::open(table).ok()?;
     // A list that does not load leaves the table as it was: names keep the table's reading.
-    let loaded =
-        File::open(names).is_ok_and(|file| table.load_extras(BufReader::new(file)).is_ok());
-    Some((table, loaded))
+    if let Ok(file) = File::open(names) {
+        let _ = table.load_extras(BufReader::new(file));
+    }
+    Some(table)
 }
 
 /// Opens the shipped table at `table`, with the names list at `names`, and the personal dictionary
-/// kept in `dictionary`, for every field to share. Returns 0 when the table does not load. A dictionary file that does not load
-/// leaves it empty and never written over; `DiacriticsProblem` says why.
+/// kept in `dictionary`, for every field to share. Returns 0 when the table does not load. A
+/// dictionary file that does not load leaves it empty and never written over; `DiacriticsProblem`
+/// says why.
 ///
 /// # Safety
 /// Each pointer is null or a NUL-terminated string.
@@ -608,11 +610,10 @@ pub unsafe extern "C" fn DiacriticsOpen(
             string_from_c(dictionary),
         )
     };
-    let Some((table, loaded)) = open_table(&table, &names) else {
+    let Some(table) = open_table(&table, &names) else {
         return 0;
     };
-    let extras = if loaded { names } else { String::new() };
-    let store = DiacriticsStore::open(table, extras, std::path::PathBuf::from(dictionary));
+    let store = DiacriticsStore::open(table, std::path::PathBuf::from(dictionary));
     handles::new_handle(Object::Diacritics(Arc::new(store)))
 }
 

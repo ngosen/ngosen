@@ -2035,7 +2035,7 @@ namespace ngosen {
         // been committed by the app itself, and a pick has its own way back, so neither is kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
         const bool                     keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
-        std::string                    offKeys = mode() == ngosen::Mode::Off && openKeys ? openKeys.get() : "";
+        std::string                    offKeys = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
         resetField(false, true, keep, keepRun);
         offKeysAtReset_   = std::move(offKeys);
         holdEmojiPreview_ = false;

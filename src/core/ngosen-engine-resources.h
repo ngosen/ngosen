@@ -52,9 +52,9 @@ namespace ngosen {
         virtual uintptr_t diacritics() const {
             return 0;
         }
-        // The same table and dictionary for Cứu dấu on a selection, opened on first use even while
-        // Đoán dấu is off, and then learning nothing; 0 when there is no table.
-        virtual uintptr_t selectionDiacritics() {
+        // The same table and dictionary for fixing words typed in a shell, opened on first use even
+        // while Đoán dấu is off, and then learning nothing; 0 when there is no table.
+        virtual uintptr_t shellDiacritics() {
             return diacritics();
         }
 

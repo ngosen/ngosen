@@ -1007,8 +1007,7 @@ namespace ngosen::test {
         }
         previousText_   = text_;
         previousCursor_ = cursor_;
-        if (eraseSelection() && quirks_.reportsErasedSelection)
-            changed();
+        eraseSelection();
         if (quirks_.keepsLineBreakAfterCommit && cursor_ > 0 && cursor_ == text_.size() && text_.back() == U'\n') {
             text_.pop_back();
             --cursor_;

@@ -71,7 +71,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 
 ### 2. Cứu chữ, cứu dấu & chuyển mã
 - **Cứu chữ:** Quên bật tiếng Việt và lỡ gõ `tieengs vieetj`? Bấm phím chuyển sang tiếng Việt, chữ tự đổi thành `tiếng việt` (`Tab`/`Esc` để hoàn tác). Không ghi nhớ gì trong ô mật khẩu.
-- **Cứu dấu:** Bôi đen từ rồi bấm phím dấu để đổi dấu (`nhanh` + `s` → `nhánh`). Ở chế độ Gõ Sen, chỉ cần bấm chuột ngay sau từ (`nhanh|` + `s`) hoặc bôi đen cả câu không dấu rồi bấm `w` (Telex) / `7`, `8` (VNI) để thêm dấu cả câu (`toi go phim` → `tôi gõ phím`).
+- **Cứu dấu:** Bôi đen từ rồi bấm phím dấu để đổi dấu (`nhanh` + `s` → `nhánh`). Ở chế độ Gõ Sen, chỉ cần bấm chuột ngay sau từ (`nhanh|` + `s`).
 - **Chuyển mã nhanh:** Bôi đen chữ bảng mã cũ (TCVN3, VNI…) rồi bấm phím tắt để đổi sang Unicode (hỗ trợ đổi hoa/thường, bỏ dấu). Cấu hình tại trang **Phím → Chuyển mã**.
 
 ### 3. Thông minh & tiện lợi khi chat, làm việc

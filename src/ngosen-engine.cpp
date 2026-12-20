@@ -1078,7 +1078,7 @@ namespace fcitx {
         return std::filesystem::path(diacriticsTable_).replace_filename(sayings ? "diacritics.sayings" : "diacritics.names").string();
     }
 
-    uintptr_t NgoSenEngine::selectionDiacritics() {
+    uintptr_t NgoSenEngine::shellDiacritics() {
         // Tried once, so a missing table is not read again at every selection.
         if (!diacritics_ && !selectionTableTried_) {
             selectionTableTried_ = true;

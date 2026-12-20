@@ -500,7 +500,8 @@ class NgoSenSettingsWindow(QMainWindow):
             label = page.change_label() if hasattr(page, "change_label") else None
             label = label or self._page_titles.get(page)
         # Taken now, since fcitx5 remembers app modes while the window is open.
-        before = settings_snapshot.take(self.dbus_handler)
+        kept = any(getattr(page, "keeps_words_on_save", lambda: False)() for page in pages)
+        before = settings_snapshot.take(self.dbus_handler, with_kept=kept)
         for page in pages:
             if page.save_data() is False:
                 # Show what fcitx5 kept, so the window does not suggest an unsaved change took.

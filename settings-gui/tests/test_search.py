@@ -35,6 +35,18 @@ class SearchTest(unittest.TestCase):
         box.setCurrentRow(row)
         self.window.open_search_result(box.item(row))
 
+    def test_a_quick_typing_setting_is_found_once(self):
+        self.window.search_field.setText("typing keys")
+        self.assertEqual(
+            [r for r in self.results() if r.startswith("Typing keys")],
+            ["Typing keys — Quick typing"],
+        )
+
+    def test_the_chat_offer_is_found_by_its_name(self):
+        self.window.search_field.setText("built-in chat")
+        self.open_result("Built-in chat abbreviations")
+        self.assertIs(self.window.focusWidget(), self.window.show_page("quick").chat_offer_button)
+
     def test_finds_a_setting_and_names_its_page(self):
         self.window.search_field.setText("restore invalid")
         self.assertIn("Auto Restore Invalid Words — Advanced", self.results())

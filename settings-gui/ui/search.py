@@ -4,7 +4,7 @@
 """Finds settings by the words shown on screen."""
 
 from core.text import fold
-from qtpy.QtWidgets import QCheckBox, QLabel, QRadioButton
+from qtpy.QtWidgets import QCheckBox, QLabel, QPushButton, QRadioButton
 
 
 def find(pages, query):
@@ -17,9 +17,14 @@ def find(pages, query):
         widgets = []
         for kind in (QCheckBox, QRadioButton, QLabel):
             widgets += page.findChildren(kind)
+        # A button is found only when it stands in for a setting.
+        widgets += [b for b in page.findChildren(QPushButton) if getattr(b, "setting_key", None)]
         for widget in widgets:
             # A line about a state, not a setting to find.
             if not getattr(widget, "searchable", True):
+                continue
+            # A page inside another is searched on its own, with its own settings.
+            if _page_of(widget, pages) is not page:
                 continue
             text = widget.text().replace("&", "").strip().rstrip(":")
             if not text or len(text) > 80 or not all(w in fold(text) for w in words):
@@ -28,7 +33,8 @@ def find(pages, query):
             # A page rebuilt in place still holds its old widgets until the event loop
             # deletes them; the newer one comes later and wins.
             target = buddy or widget
-            found[(text, page)] = (text, target, page, _setting_of(target, page))
+            key = getattr(target, "setting_key", None) or _setting_of(target, page)
+            found[(text, page)] = (text, target, page, key)
     return list(found.values())
 
 
@@ -45,3 +51,9 @@ def _setting_of(widget, page):
             return inside[0] if len(inside) == 1 else None
         widget = widget.parentWidget()
     return None
+
+
+def _page_of(widget, pages):
+    while widget is not None and widget not in pages:
+        widget = widget.parentWidget()
+    return widget

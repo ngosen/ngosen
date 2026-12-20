@@ -53,6 +53,9 @@ class MacroEditorPage(BaseEditorPage):
         self.macros = macros.MacroTable(dbus_handler)
         self.chat = chat_shorthand.ChatShorthand(dbus_handler)
         self.chat_entries = None
+        # What the preview showed, and the words to keep as typed with the next save.
+        self._chat_seen = {}
+        self._keep_on_save = None
         self._filling = False
         self._setup_ui()
         self.load_data()
@@ -402,6 +405,7 @@ class MacroEditorPage(BaseEditorPage):
         """In place of the switch while it is off: a button that lists the abbreviations first."""
         self.chat_offer_button = QPushButton(_(chat_shorthand.OFFER))
         self.chat_offer_button.setCheckable(True)
+        self.chat_offer_button.setting_key = "ChatShorthand"
         self.chat_offer_button.toggled.connect(self._show_chat_preview)
         row = QWidget()
         line = QHBoxLayout(row)
@@ -426,7 +430,7 @@ class MacroEditorPage(BaseEditorPage):
         self.chat_preview_title.setObjectName("CardTitle")
         self.chat_preview_title.searchable = False
         layout.addWidget(self.chat_preview_title)
-        text = HintLabel(_(chat_shorthand.PREVIEW_TEXT))
+        text = self.chat_preview_text = HintLabel("")
         mute(text)
         text.searchable = False
         layout.addWidget(text)
@@ -469,7 +473,14 @@ class MacroEditorPage(BaseEditorPage):
             self.chat_boxes_grid.addWidget(box, index // 3, index % 3)
             self.chat_boxes.append(box)
         self.chat_preview_title.setText(chat_shorthand.preview_title(entries))
+        self.chat_preview_text.setText(
+            chat_shorthand.preview_text(self.cb_chat_terminals.isChecked())
+        )
+        self._chat_seen = self._ticked()
         self._count_ticked()
+
+    def _ticked(self):
+        return {box.property("key"): box.isChecked() for box in self.chat_boxes}
 
     def _count_ticked(self):
         ticked = sum(box.isChecked() for box in self.chat_boxes) if self.chat_boxes else None
@@ -477,17 +488,22 @@ class MacroEditorPage(BaseEditorPage):
         self.chat_turn_on.setEnabled(ticked != 0)
 
     def _turn_on_chat(self):
-        if self.chat_boxes:
-            unticked = [box.property("key") for box in self.chat_boxes if not box.isChecked()]
-            # Before the switch, so none the user unticked ever expands.
-            if not self.chat.keep_only(unticked):
-                self._page_message(_("Could not turn off the ones you unticked."), error=True)
-                self.chat_entries = None
-                self._show_builtin()
-                return
-            self.chat_entries = None
-        self.chat_offer_button.setChecked(False)
+        entries = self.chat.entries()[0]
+        if entries and not self.chat_boxes:
+            # Ngó Sen answered only now: show what it holds before turning anything on.
+            self.chat_entries = entries
+            self._fill_chat_boxes(entries)
+            return
+        if entries:
+            self._keep_on_save = chat_shorthand.kept_after(entries, self._chat_seen, self._ticked())
         self.cb_chat.setChecked(True)
+        # Saved now, so Undo takes back the switch and the words together.
+        saved = getattr(self.window(), "save_pending", self.save_data)()
+        if saved is False:
+            self._page_message(_("Could not turn off the ones you unticked."), error=True)
+            return
+        self.chat_offer_button.setChecked(False)
+        self.chat_entries = None
         self._show_builtin()
         self.cb_chat.setFocus(Qt.OtherFocusReason)
 
@@ -772,7 +788,20 @@ class MacroEditorPage(BaseEditorPage):
     def is_modified(self):
         return macros.state(*self._shown_values()) != self.macros.saved_state
 
+    def keeps_words_on_save(self):
+        """Whether the next save also changes which built-in abbreviations expand."""
+        return self._keep_on_save is not None
+
     def save_data(self) -> bool:
+        if self._keep_on_save is not None:
+            # In the same save as the switch, after the window took what Undo goes back to; and
+            # before it, so none the user unticked ever expands.
+            keep, self._keep_on_save = self._keep_on_save, None
+            if not self.chat.keep_only(keep):
+                with QSignalBlocker(self.cb_chat):
+                    self.cb_chat.setChecked(False)
+                self._apply_locks()
+                return False
         self.macros.options, self.macros.entries = self._shown_values()
         return self.macros.save()
 

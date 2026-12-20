@@ -576,10 +576,13 @@ class Window(Adw.ApplicationWindow):
         self._refresh_statuses()
         self._report(ok, self.model.label(key) or key, before)
 
-    def save_with_undo(self, write, label):
-        """Runs a page's write, with Undo back to what fcitx5 held just before it."""
+    def save_with_undo(self, write, label, with_kept=False):
+        """Runs a page's write, with Undo back to what fcitx5 held just before it.
+
+        with_kept says that the write also changes which built-in abbreviations expand.
+        """
         # Taken now, since fcitx5 remembers app modes while the window is open.
-        before = settings_snapshot.take(self.dbus)
+        before = settings_snapshot.take(self.dbus, with_kept=with_kept)
         ok = write()
         self._refresh_statuses()
         self._report(ok, label, before)

@@ -1626,7 +1626,7 @@ msgid "Đoán dấu adds marks to words typed without them and learns from what 
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn on Expand chat abbreviations on the Quick typing page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
+msgid "On the Quick typing page, Built-in chat abbreviations… lists the abbreviations people type in chat, such as ko for không; untick the ones you do not want and turn the rest on, and they expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2839,4 +2839,8 @@ msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Could not turn off the ones you unticked."
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields, but do in terminals, as you chose before."
 msgstr ""

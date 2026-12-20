@@ -2035,8 +2035,8 @@ msgid "Đoán dấu adds marks to words typed without them and learns from what 
 msgstr "Đoán dấu thêm dấu cho chữ gõ không dấu và học từ chữ bạn gõ. Đoán dấu được tắt sẵn, vì nó đổi cả chữ bạn cố ý gõ không dấu; bật ở trang Nâng cao. Sửa chữ gõ trượt phím, như xem phmi ra xem phim, được bật sẵn và có công tắc riêng ở trang Gõ chữ. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn on Expand chat abbreviations on the Quick typing page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
-msgstr "Bật Bung chữ viết tắt khi chat ở trang Gõ nhanh thì chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó. Chúng nằm chung bảng với gõ tắt của bạn, tắt được từng chữ."
+msgid "On the Quick typing page, Built-in chat abbreviations… lists the abbreviations people type in chat, such as ko for không; untick the ones you do not want and turn the rest on, and they expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
+msgstr "Ở trang Gõ nhanh, Viết tắt chat có sẵn… liệt kê chữ viết tắt hay gõ khi chat, như ko thành không; bỏ tích chữ không muốn rồi bật phần còn lại, chúng tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó. Chúng nằm chung bảng với gõ tắt của bạn, tắt được từng chữ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Pick what the tray shows"
@@ -3374,3 +3374,7 @@ msgstr "Thôi"
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Could not turn off the ones you unticked."
 msgstr "Không tắt được các chữ bạn đã bỏ tích."
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields, but do in terminals, as you chose before."
+msgstr "Gõ chữ tắt rồi dấu cách là ra chữ đủ. Bỏ tích chữ nào bạn không muốn. Bật xong, chúng hiện trong bảng gõ tắt, tắt được từng chữ. Chúng không bung ở thanh địa chỉ và ô mật khẩu, nhưng có bung trong terminal như bạn đã chọn trước đây."

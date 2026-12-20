@@ -592,6 +592,64 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(dbus.values["ChatShorthand"], "False")
         self.assertTrue(page.chat_offer.get_visible())
 
+    def test_a_change_made_while_the_preview_is_open_stays(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        dbus.kept.add("dc")
+        next(box for box in page.chat_boxes if box.key == "ko").set_active(False)
+        page.chat_turn_on.emit("clicked")
+        self.assertEqual(dbus.kept, {"dc", "ko"})
+
+    def test_a_failed_turn_on_keeps_the_built_in_rows(self):
+        dbus = ChatEngine(refuses="Permission denied")
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        page.chat_boxes[0].set_active(False)
+        page.chat_turn_on.emit("clicked")
+        page.key_row.set_text("hn")
+        page.value_row.set_text("Hà Nội")
+        page.add_button.emit("clicked")
+        self.assertEqual(
+            [row.get_title() for row, _s in self.list_rows(page)], ["hn", "ae", "dc", "ko"]
+        )
+
+    def test_the_preview_says_they_expand_in_terminals_when_chosen_before(self):
+        dbus = ChatEngine()
+        dbus.values.update({"ChatShorthand": "False", "ChatShorthandInTerminals": "True"})
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        self.assertIn("but do in terminals", page.chat_text.get_subtitle())
+
+    def test_undo_takes_back_the_switch_and_the_unticked_words(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        w = window.Window(None, dbus)
+        self.addCleanup(w.destroy)
+        page = w.macros
+        page.chat_offer.set_expanded(True)
+        next(box for box in page.chat_boxes if box.key == "ko").set_active(False)
+        page.chat_turn_on.emit("clicked")
+        self.assertEqual((dbus.kept, dbus.values["ChatShorthand"]), ({"ko"}, "True"))
+        w.toast.emit("button-clicked")
+        self.assertEqual((dbus.kept, dbus.values["ChatShorthand"]), (set(), "False"))
+
+    def test_the_hidden_chat_switch_is_found_and_opens_the_offer(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        w = window.Window(None, dbus)
+        self.addCleanup(w.destroy)
+        w.present()
+        w.search_entry.set_text(w.macros.switches["ChatShorthand"].get_title())
+        w._on_search(w.search_entry)
+        row = w.results.get_row_at_index(0)
+        self.assertEqual(row.found[2], "ChatShorthand")
+        w.open_result(row)
+        self.assertTrue(settle_until(lambda: w.get_focus() is not None))
+        self.assertTrue(w.get_focus().is_ancestor(w.macros.chat_offer))
+
     def test_the_built_in_rows_are_never_saved(self):
         dbus = ChatEngine()
         dbus.sub_configs["ngosen-macro"] = [{"Key": "kg", "Value": "khô gà"}]

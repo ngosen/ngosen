@@ -12,6 +12,7 @@ from qtpy.QtCore import Qt
 from qtpy.QtTest import QTest
 from qtpy.QtWidgets import QLabel
 from support import FakeDBusHandler, app, shown  # noqa: F401
+from ui.main_window import NgoSenSettingsWindow
 from ui.pages.macro_editor import EXPAND, KEY, SOURCE, VALUE, MacroEditorPage
 
 from core import chat_shorthand
@@ -161,6 +162,47 @@ class QtPageTest(unittest.TestCase):
         page.chat_turn_on.click()
         self.assertFalse(page._shown_options()["ChatShorthand"])
         self.assertEqual(self.messages[-1][:2], ("Could not turn off the ones you unticked.", True))
+
+    def test_a_change_made_while_the_preview_is_open_stays(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        fake.kept.add("dc")
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        page.chat_turn_on.click()
+        self.assertEqual(fake.kept, {"dc", "ko"})
+
+    def test_a_list_that_comes_late_is_shown_before_anything_turns_on(self):
+        fake = ChatEngine(missing={"ChatShorthandList"})
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        self.assertEqual(page.chat_boxes, [])
+        fake.missing.clear()
+        page.chat_turn_on.click()
+        self.assertFalse(page._shown_options()["ChatShorthand"])
+        self.assertEqual(len(page.chat_boxes), 3)
+
+    def test_the_preview_says_they_expand_in_terminals_when_chosen_before(self):
+        fake = ChatEngine()
+        fake.values.update({"ChatShorthand": "False", "ChatShorthandInTerminals": "True"})
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        self.assertIn("but do in terminals", page.chat_preview_text.text())
+
+    def test_undo_takes_back_the_switch_and_the_unticked_words(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(window.close)
+        page = window.show_page("quick")
+        page.chat_offer_button.click()
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        page.chat_turn_on.click()
+        self.assertEqual((fake.kept, fake.values["ChatShorthand"]), ({"ko"}, "True"))
+        window.undo()
+        self.assertEqual((fake.kept, fake.values["ChatShorthand"]), (set(), "False"))
 
     def rows(self, page):
         table = page.table

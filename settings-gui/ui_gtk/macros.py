@@ -103,7 +103,7 @@ class MacroPage:
         )
         row.setting_key = "ChatShorthand"
         row.connect("notify::expanded", lambda r, _p: r.get_expanded() and self._fill_chat_boxes())
-        self.chat_text = Adw.ActionRow(subtitle=_(chat_shorthand.PREVIEW_TEXT), use_markup=False)
+        self.chat_text = Adw.ActionRow(use_markup=False)
         self.chat_text.searchable = False
         row.add_row(self.chat_text)
         self.chat_flow = Gtk.FlowBox(
@@ -122,6 +122,7 @@ class MacroPage:
         buttons.add_suffix(self.chat_turn_on)
         row.add_row(buttons)
         self.chat_boxes = []
+        self._chat_seen = {}
         return row
 
     def _fill_chat_boxes(self):
@@ -137,7 +138,14 @@ class MacroPage:
             self.chat_flow.append(box)
             self.chat_boxes.append(box)
         self.chat_text.set_title(chat_shorthand.preview_title(entries))
+        self.chat_text.set_subtitle(
+            chat_shorthand.preview_text(self.table.options["ChatShorthandInTerminals"])
+        )
+        self._chat_seen = self._ticked()
         self._count_ticked()
+
+    def _ticked(self):
+        return {box.key: box.get_active() for box in self.chat_boxes}
 
     def _count_ticked(self):
         ticked = sum(box.get_active() for box in self.chat_boxes) if self.chat_boxes else None
@@ -145,20 +153,35 @@ class MacroPage:
         self.chat_turn_on.set_sensitive(ticked != 0)
 
     def _turn_on_chat(self):
-        if self.chat_boxes:
-            unticked = [box.key for box in self.chat_boxes if not box.get_active()]
-            # Before the switch, so none the user unticked ever expands.
-            done = self.chat.keep_only(unticked)
-            self.chat_entries = None
-            if not done:
-                if self.show_message:
-                    self.show_message(_("Could not turn off the ones you unticked."), None)
-                self._show_builtin()
-                return
-        self.chat_offer.set_expanded(False)
-        self.switches["ChatShorthand"].set_active(True)
+        entries = self.chat.entries()[0]
+        if entries and not self.chat_boxes:
+            # Ngó Sen answered only now: show what it holds before turning anything on.
+            self._forget_entries()
+            self._fill_chat_boxes()
+            return
+        keep = (
+            chat_shorthand.kept_after(entries, self._chat_seen, self._ticked()) if entries else None
+        )
+
+        def write():
+            # In the save, after the window took what Undo goes back to; and before the switch,
+            # so none the user unticked ever expands.
+            return (keep is None or self.chat.keep_only(keep)) and self.table.save()
+
+        switch = self.switches["ChatShorthand"]
+        done = self._change(
+            lambda: self.table.options.update({"ChatShorthand": True}), switch.get_title(), write
+        )
+        self._forget_entries()
         self._show_builtin()
-        self.switches["ChatShorthand"].grab_focus()
+        if done:
+            self.chat_offer.set_expanded(False)
+            switch.grab_focus()
+
+    def _forget_entries(self):
+        self.chat_entries = None
+        # Or _show_builtin() would take the list it reads again for the one already drawn.
+        self._drawn = None
 
     def _show_builtin(self):
         """Lists the built-in abbreviations as the running Ngó Sen holds them."""
@@ -220,6 +243,8 @@ class MacroPage:
             row.set_visible(not row.locked)
         on = self.table.options["ChatShorthand"]
         self.switches["ChatShorthand"].set_visible(on)
+        # Still found by its name, and opens the offer in its place.
+        self.switches["ChatShorthand"].locked = not on
         self.chat_offer.set_visible(not on)
         if on:
             self.chat_offer.set_expanded(False)
@@ -493,14 +518,21 @@ class MacroPage:
         )
         self.value_row.grab_focus()
 
-    def _change(self, change, label):
-        """Applies and saves a change, or puts the page back as it was if fcitx5 refuses it."""
+    def _change(self, change, label, write=None):
+        """Applies and saves a change, or puts the page back as it was if fcitx5 refuses it.
+
+        write, when given, saves in place of the table and also changes the kept words.
+        """
         # Not reloaded on failure: an fcitx5 that is restarting cannot be read, and the page would
         # show no macros.
         self._show_details()
         options, entries = dict(self.table.options), [dict(e) for e in self.table.entries]
         change()
-        ok = self.on_save(self.table.save, label)
+        ok = (
+            self.on_save(write, label, with_kept=True)
+            if write
+            else self.on_save(self.table.save, label)
+        )
         if not ok:
             self.table.options, self.table.entries = options, entries
         self.refresh()

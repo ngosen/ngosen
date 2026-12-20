@@ -136,10 +136,10 @@ FEATURES = [
         "version": "1.15",
         "title": N_("Chat abbreviations"),
         "how": N_(
-            "Turn on Expand chat abbreviations on the Quick typing page, and abbreviations people type in "
-            "chat, such as ko for không, expand as you type. Backspace right after the space gives "
-            "back what you typed that once. They are listed with your macros, where you can turn "
-            "each one off."
+            "On the Quick typing page, Built-in chat abbreviations… lists the abbreviations people "
+            "type in chat, such as ko for không; untick the ones you do not want and turn the rest "
+            "on, and they expand as you type. Backspace right after the space gives back what you "
+            "typed that once. They are listed with your macros, where you can turn each one off."
         ),
         "example": "",
         "target": ("page", "macros"),

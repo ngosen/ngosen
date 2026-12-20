@@ -238,6 +238,7 @@ namespace ngosen {
     } // namespace
 
     void TypingState::deliverAfterDeletion(const char* reason, bool fromTimer) {
+        surr_wait_.deletionShown    = true;
         sinceFocus_.showedBackspace = true;
         if (deferLaggingCommit(reason))
             return;
@@ -490,6 +491,7 @@ namespace ngosen {
         expected_backspaces_     = static_cast<int>(ngosen::utf8::length(deletedPart));
         deletedChars_            = expected_backspaces_;
         editFocusOuts_           = 0;
+        surr_wait_.deletionShown = false;
     }
 
     void TypingState::performReplacement(const std::string& word, const std::string& deletedPart, const std::string& addedPart) {

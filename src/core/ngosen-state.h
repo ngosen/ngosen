@@ -684,6 +684,7 @@ namespace ngosen {
             std::string                    deleted;              ///< part that must disappear
             std::string                    sentSnapshot;         ///< "text\x1fcursor" when the backspaces were sent
             int                            eventCount        = 0;
+            bool                           deletionShown     = false;
             bool                           sawOtherSnapshot  = false; ///< an event differed from the send-time snapshot
             bool                           sentSnapshotFresh = false; ///< send-time snapshot still showed the text to delete
             bool                           leavesText        = false; ///< send-time snapshot keeps text once the deletion is done
@@ -811,7 +812,7 @@ namespace ngosen {
         bool        reportsItsEdits() const;
         void        startReportRequestTimer();
         void        startKeyReportWait(const std::string& deletedPart, const std::string& addedPart, bool untilCopyFits = false);
-        std::string pendingCopyTail() const;
+        Surrounding expectedCopyAfterReplay() const;
         void        finishKeyReportWait(bool sameField, bool fromTimer);
         void        forgetWaitingReplacement();
         void        dropReplacementAfterFocusLoss();
@@ -824,7 +825,7 @@ namespace ngosen {
             bool                           untilCopyFits = false;
             KeyEntry                       key{};
             bool                           copyFits = false;
-            std::string                    requiredTail;
+            Surrounding                    expectedCopy;
             std::string                    deleted;
             std::string                    added;
         };

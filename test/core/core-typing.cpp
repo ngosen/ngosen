@@ -4832,9 +4832,10 @@ namespace {
         enum class Next {
             None,
             Letter,
+            Report,
             Erase
         };
-        for (const auto next : {Next::None, Next::Letter, Next::Erase}) {
+        for (const auto next : {Next::None, Next::Letter, Next::Report, Next::Erase}) {
             for (const bool missing : {false, true}) {
                 realMode = ngosen::Mode::Sen;
                 FakeLoop                loop;
@@ -4867,12 +4868,16 @@ namespace {
                     app->type(ngosen::key::BackSpace);
                     loop.pump(80);
                     app->type('a');
-                } else if (next == Next::Letter) {
-                    loop.pump(40);
+                } else if (next == Next::Letter || next == Next::Report) {
+                    if (next == Next::Report) {
+                        loop.pump(10);
+                        state.surroundingUpdated();
+                    }
+                    loop.pump(next == Next::Report ? 30 : 40);
                     app->type('m');
                 }
                 loop.pump(400);
-                const char* expected = next == Next::Erase ? "a" : (next == Next::Letter ? "âm" : "â");
+                const char* expected = next == Next::Erase ? "a" : (next == Next::None ? "â" : "âm");
                 check(app->text() == expected, missing ? "late backspace with no copy after Tab" : "late backspace with an empty copy after Tab", app->text());
             }
         }
@@ -7695,12 +7700,12 @@ namespace {
         check(!host->forwarded().empty(), "an address bar does not wait for a copy it will not use", "no backspaces at once");
     }
 
-    void typeUntilCopyWait(ngosen::test::FakeApp& app, FakeLoop& loop, bool passed) {
-        for (char c : std::string("go go d")) {
+    void typeUntilCopyWait(ngosen::test::FakeApp& app, FakeLoop& loop, bool passed, bool duplicate) {
+        for (char c : std::string(duplicate ? "ddaau d go go d" : "go go d")) {
             app.type(c);
             loop.pump(92);
         }
-        app.freeze("go go d", 7);
+        app.freeze(app.text(), ngosen::utf8::length(app.text()));
         for (const auto& [key, gap] : std::vector<std::pair<char, int>>{{'d', 99}, {'a', 51}, {'a', 124}, {'u', 48}, {' ', passed ? 245 : 116}, {'d', 62}, {'d', 27}}) {
             app.type(key);
             loop.pump(gap);
@@ -7718,13 +7723,15 @@ namespace {
         OtherWord,
         Move,
         Select,
-        Leave
+        Leave,
+        OtherField,
+        Earlier
     };
 
     void testMissingReportAfterReplay() {
         using Action = CopyAfterReplay;
         for (const auto action : {Action::Recover, Action::Passed, Action::Missing, Action::SilentMove, Action::Backspace, Action::Stale, Action::OtherWord, Action::Move,
-                                  Action::Select, Action::Leave}) {
+                                  Action::Select, Action::Leave, Action::OtherField, Action::Earlier}) {
             realMode = ngosen::Mode::Sen;
             FakeLoop      loop;
             FakeResources resources;
@@ -7738,7 +7745,7 @@ namespace {
             auto*               app   = owned.get();
             ngosen::TypingState state(&resources, std::move(owned));
             app->attach(&state);
-            typeUntilCopyWait(*app, loop, action == Action::Passed);
+            typeUntilCopyWait(*app, loop, action == Action::Passed, action == Action::Earlier);
             const auto sent = app->sent();
             app->reportNoText(action == Action::Missing || silentMove);
             if (action != Action::Stale)
@@ -7760,8 +7767,17 @@ namespace {
                 app->moveCursor(3);
             else if (action == Action::Select)
                 app->select(3, 10);
-            else if (action == Action::Leave)
-                app->leaveFocus(3);
+            else if (action == Action::Leave || action == Action::OtherField) {
+                app->type('n');
+                if (action == Action::Leave)
+                    app->leaveFocus(3);
+                else {
+                    app->focusNewFieldWith("z", 3);
+                    loop.pump(30);
+                    app->type('m');
+                }
+            } else if (action == Action::Earlier)
+                app->moveCursor(5);
             else if (action == Action::OtherWord)
                 app->freeze("unrelated", 9);
             if (action == Action::Stale || action == Action::OtherWord)
@@ -7771,6 +7787,12 @@ namespace {
             loop.pump(400);
             check(app->sent().forwardedBackSpaces == sent.forwardedBackSpaces && app->sent().surroundingDeletes == sent.surroundingDeletes,
                   "an unconfirmed target gets no deletion", app->text());
+            if (action == Action::Leave)
+                check(app->text() == "go go đâu ddn", "a return to the same field keeps both keys without deleting", app->text());
+            if (action == Action::OtherField)
+                check(app->text() == "zm", "another field receives only its own key", app->text());
+            if (action == Action::Earlier)
+                check(app->text() == "đâu dd go go đâu d", "an earlier identical tail gets only the typed key", app->text());
             if (action == Action::SilentMove)
                 check(app->text() == "go dgo đâu d", "a silent move gets only the typed key", app->text());
             if (action == Action::Backspace)

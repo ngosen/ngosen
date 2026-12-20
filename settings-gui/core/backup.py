@@ -10,7 +10,9 @@ from datetime import datetime
 from i18n import _
 
 from core import dictionary, learned, sub_tables, windows_backup
+from core.chat_shorthand import ChatShorthand
 from core.emoji_words import SHARE_KIND
+from core.ngosen_call import CallError
 from core.settings_snapshot import SHOWN_MARKS, local_dict_path
 
 COMPONENTS = (
@@ -25,6 +27,7 @@ COMPONENTS = (
     "suggest_apps",
     "dictionary",
     "dictionary_added",
+    "kept_shorthand",
     "learned",
 )
 SUB_CONFIGS = {
@@ -55,6 +58,12 @@ def export(dbus, path, with_learned=False):
         # A Ngó Sen without the table: the file leaves that table alone when restored.
         if rows is not None:
             backup[name] = rows
+    try:
+        kept = ChatShorthand(dbus).kept()
+    except CallError:
+        raise ValueError("Ngó Sen did not return the abbreviations turned off") from None
+    if kept is not None:
+        backup["kept_shorthand"] = kept
     if os.path.exists(local_dict_path()):
         with open(local_dict_path(), encoding="utf-8") as f:
             backup["dictionary"] = f.read()
@@ -104,9 +113,10 @@ def load(path):
             raise ValueError(f"the {name} in the file are damaged")
     if not isinstance(backup.get("dictionary", ""), str):
         raise ValueError("the dictionary in the file is damaged")
-    added = backup.get("dictionary_added", [])
-    if not isinstance(added, list) or not all(isinstance(word, str) for word in added):
-        raise ValueError("the dictionary in the file is damaged")
+    for name, what in (("dictionary_added", "dictionary"), ("kept_shorthand", "abbreviations")):
+        words = backup.get(name, [])
+        if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
+            raise ValueError(f"the {what} in the file are damaged")
     if "learned" in backup:
         backup["learned"] = learned.checked(backup["learned"])
     if "config" in backup:
@@ -175,6 +185,8 @@ def apply(dbus, backup):
             ok = False
     elif backup.get("dictionary_added"):
         ok = _add_words(dbus, backup["dictionary_added"]) and ok
+    if "kept_shorthand" in backup:
+        ok = ChatShorthand(dbus).keep_only(backup["kept_shorthand"]) and ok
     return dbus.reload_addon_config() and ok
 
 

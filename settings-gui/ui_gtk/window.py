@@ -346,7 +346,7 @@ class Window(Adw.ApplicationWindow):
         """Runs a write that changes every page, with Undo back to what fcitx5 held just before.
         note() gives a line to add once the write is done."""
         # Taken now, since fcitx5 remembers app modes while the window is open.
-        before = settings_snapshot.take(self.dbus)
+        before = settings_snapshot.take(self.dbus, with_kept=True)
         if before is None:
             self._show(Adw.Toast(title=failed, timeout=0))
             return

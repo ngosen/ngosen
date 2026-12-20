@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from chat_sample import ChatEngine
 from qtpy.QtCore import QEvent, QEventLoop, QTimer
 from qtpy.QtWidgets import QCheckBox, QLabel, QMessageBox, QPushButton
 from support import FakeDBusHandler, app
@@ -112,6 +113,17 @@ class AutosaveTest(unittest.TestCase):
         self.assertEqual(fake.sub_configs["app_rules"], [])
         window.btn_undo.click()
         self.assertEqual(fake.sub_configs["app_rules"], [{"App": "kate", "Mode": "3"}])
+
+    def test_undo_after_restoring_a_backup_brings_back_the_abbreviations_turned_off(self):
+        path = os.path.join(self.data_home, "b.json")
+        fake = ChatEngine(kept=["ko"])
+        window = self.open_window(fake)
+        window.export_backup(path)
+        fake.kept = {"ae"}
+        window.restore_backup(path)
+        self.assertEqual(fake.kept, {"ko"})
+        window.btn_undo.click()
+        self.assertEqual(fake.kept, {"ae"})
 
     def test_a_restore_with_no_way_back_writes_nothing(self):
         path = os.path.join(self.data_home, "b.json")

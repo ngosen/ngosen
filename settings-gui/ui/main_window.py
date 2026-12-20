@@ -519,7 +519,7 @@ class NgoSenSettingsWindow(QMainWindow):
         """Runs a write that changes every page, with Undo back to what fcitx5 held just before.
         note() gives a line to add once the write is done."""
         # Without it there is no way back from the write.
-        before = settings_snapshot.take(self.dbus_handler)
+        before = settings_snapshot.take(self.dbus_handler, with_kept=True)
         if before is None:
             self._show_message(failed, error=True)
             return

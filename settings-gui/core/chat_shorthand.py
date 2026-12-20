@@ -86,6 +86,30 @@ class ChatShorthand:
         except CallError as e:
             return None, _why(e, _("Could not read the abbreviations: {}"))
 
+    def kept(self):
+        """The keys kept as typed, or None when no Ngó Sen that has the list is loaded; raises
+        CallError when it did not answer."""
+        try:
+            listing = self.dbus.call_ngosen("ChatShorthandList")
+        except CallError as e:
+            if e.name in (*NOT_RUNNING, *NOT_LOADED, TOO_OLD, None):
+                return None
+            raise
+        return [entry.key for entry in parse(listing) if entry.kept]
+
+    def keep_only(self, keys):
+        """Keeps exactly these keys as typed; False when one could not be changed. A key this
+        Ngó Sen has no abbreviation for is passed over."""
+        entries, _why_not = self.entries()
+        if entries is None:
+            return False
+        wanted = {key.lower() for key in keys}
+        ok = True
+        for entry in entries:
+            if entry.kept != (entry.key in wanted):
+                ok = self.set_expands(entry.key, entry.kept)[0] and ok
+        return ok
+
     def set_expands(self, key, expands):
         """(whether it was saved, a line saying so or why not)."""
         method = "ExpandShorthandAgain" if expands else "KeepShorthandAsTyped"

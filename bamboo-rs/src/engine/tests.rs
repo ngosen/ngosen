@@ -3209,6 +3209,25 @@ fn a_field_that_shows_its_text_from_the_second_word_gets_the_later_fix() {
     assert_eq!(field, ["ta", "gõ", "gõ", "phím"]);
 }
 
+/// z takes tones off, so it makes no tone a later fix could be told by.
+#[test]
+fn a_z_touched_near_s_still_gives_its_tone_to_a_later_fix() {
+    let mut e = engine_on(&shared_dictionary());
+    e.set_whole_run(true);
+    e.set_adding_marks(false);
+    let mut field = Vec::new();
+    for c in "phimz raats ".chars() {
+        let near = if c == 'z' { vec![(b's', 0.05)] } else { vec![] };
+        e.next_tap = Some(near.into_iter().collect());
+        e.process_key_event(c as u32, 0);
+        if c == ' ' {
+            commit_into(&mut e, &mut field);
+            apply_changes(e.pull_changes(), &mut field);
+        }
+    }
+    assert_eq!(field, ["phím", "rất"]);
+}
+
 #[test]
 fn a_later_word_gives_no_marks_to_a_word_left_plain() {
     let mut e = engine_on(&shared_dictionary());

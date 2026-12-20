@@ -1853,7 +1853,7 @@ impl BambooEngine {
             let d = Arc::make_mut(&mut shared);
             d.set_style(self.guess_style());
             let method = self.preeditor.input_method();
-            d.set_mark_keys(method.keys(), method.tone_keys());
+            d.set_mark_keys(method.keys(), method.tone_keys(), method.rules());
             // The keys searched for wide fixing are Telex's.
             d.set_wide(self.wide_fixing && method.name == "Telex");
             d.set_slip_margin(self.slip_margin);

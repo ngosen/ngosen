@@ -24,6 +24,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Khi bật **Phím [ ] ra ơ ư**, gõ hai lần cùng một dấu ngoặc nay ra lại dấu ngoặc đó: `[[` ra `[`, `t[[` ra `t[`, trước đây ra `ơ[` và `tơ[`. Chữ gõ tiếp sau dấu ngoặc là chữ mới, nên `[[toois]` ra `[tối]`. Nếu chọn Trong từ, dấu ngoặc ở đầu chữ vẫn giữ nguyên như cũ. (#1521)
 - Với **Gõ ngắn** (có từ bản 1.19.0), gõ `fairb` (Telex) hoặc `fai39` (VNI) rồi bấm Backspace nay ra lại `phải`, trước đây còn `fair` hoặc `fai3`. Số cân như `ca1kg` nay giữ nguyên (trước đây ra `cáchg`), còn chữ gõ tắt hay chữ tự thêm dài hơn chữ gõ ngắn như `bah1ab` không còn bị cắt thành `bánhab`. (#1517)
 - **Đoán dấu** nay giữ nguyên chữ không dấu bạn đã thêm vào từ điển. Trước đây, dù đã thêm `mac`, gõ `toi mac ao` vẫn bị đổi `mac` thành `mặc`. (#1518)
+- Khi tắt **Đoán dấu** mà bật **Sửa chữ gõ sai**, chữ gõ trượt trúng phím dấu nay chỉ được sửa chữ cái, không tự thêm dấu: `ddax jhong` ra `đã khong`, trước đây ra `đã không`. Dấu bạn có gõ vẫn giữ nguyên, như `ddax jhoong` ra `đã không`. Chưa test trong app thật. (#1526)
 - Chữ bạn tự thêm vào từ điển nay không bị mất phím đầu khi gõ sau một chữ có dấu. Trước đây, dù đã thêm `sbo`, gõ `truowc sbo` vẫn có thể ra `trước bo`; nay ra `trước sbo`. Chưa test trong app thật. (#1525)
 
 ## [1.19.0-1] — 20/12/2026

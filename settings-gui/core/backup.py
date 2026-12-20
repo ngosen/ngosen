@@ -120,7 +120,7 @@ def load(path):
         words = backup.get(name, [])
         if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
             raise ValueError(damaged)
-    if not all(key.split() == [key] for key in backup.get("kept_shorthand", [])):
+    if not all(key.isalpha() for key in backup.get("kept_shorthand", [])):
         raise ValueError(_("the chat abbreviations in the file are damaged"))
     if "learned" in backup:
         backup["learned"] = learned.checked(backup["learned"])

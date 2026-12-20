@@ -170,7 +170,7 @@ class RoundTripTest(unittest.TestCase):
         self.assertFalse(backup.apply(ChatEngine(table={}), {"kept_shorthand": ["ko"]}))
 
     def test_a_damaged_list_is_refused_before_anything_changes(self):
-        for keys in ([""], ["ko", " "], ["k\to"], ["ko\n"], [5], "ko"):
+        for keys in ([""], ["ko", " "], ["k\to"], ["ko\n"], ["ko\u200b"], ["ko\0"], [5], "ko"):
             with self.subTest(keys), tempfile.TemporaryDirectory() as tmp:
                 path = os.path.join(tmp, "b.json")
                 with open(path, "w", encoding="utf-8") as f:

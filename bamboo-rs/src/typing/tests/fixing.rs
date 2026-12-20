@@ -1004,8 +1004,9 @@ fn a_mark_key_hit_by_mistake_gives_a_fixed_word_no_marks() {
         ("ddax jhong ", false, "đã khong ", "đã không "),
         ("Ddax Jhong ", false, "Đã Khong ", "Đã Không "),
         ("laf ngjoi ", true, "là nguoi ", "là người "),
-        ("ddax lanf viex ", true, "đã làn viec ", "đã làn viex "),
-        // Marks the keys beside the ones typed do type stay.
+        // Marks the keys beside the ones typed do type stay, and so do those of a mark key typed
+        // last, which may be meant with a letter left out.
+        ("ddoo thj ", false, "đô thị ", "đô thị "),
         ("ddax jhoong ", false, "đã không ", "đã không "),
     ] {
         for (guessing, want) in [(at(Fixing::Strong), left), (marking(), marked)] {

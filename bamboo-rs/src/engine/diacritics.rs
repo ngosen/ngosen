@@ -2956,8 +2956,14 @@ impl Diacritics {
                     })
                 });
                 // Where every key typed stands for one of its letters, a mark key was the slip
-                // (`jhong` for khong), unlike the w of `truowc`.
+                // (`jhong` for khong), unlike the w of `truowc`. One typed last, where most type
+                // them, may be meant, with a letter left out before it (`thj` for thij).
+                let mark_key_last = keys.to_lowercase().chars().last().is_some_and(|c| {
+                    self.tone_keys.contains(&c)
+                        || self.rule_keys.contains(&c) && !"aeiouy".contains(c)
+                });
                 fixed_plain = !self.adds_marks
+                    && !mark_key_last
                     && without_diacritics(word) == word
                     && made.is_some_and(|made| {
                         let plain = without_diacritics(&made).to_lowercase();

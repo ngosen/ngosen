@@ -923,7 +923,14 @@ namespace ngosen {
         if (stillReport_.marked)
             return false;
         const std::string before = textBeforeCursor(s);
-        if (s.text().find(oldPreBuffer_, before.size()) == std::string::npos)
+        const size_t      at     = s.text().find(oldPreBuffer_, before.size());
+        if (at == std::string::npos)
+            return false;
+        // A delayed copy can still contain an earlier occurrence from before this word began.
+        if (at > before.size() && tailAtWordStart_ && ngosen::surroundingTextLags(host_->field()) && isEndsWith(*tailAtWordStart_, s.text().substr(at)))
+            return false;
+        // An echo before the caret can hide the word there while an older occurrence remains after it.
+        if (echoedFrom_ && echoedFrom_->repeatsWordEnd && echoedFrom_->key + 1 == keyCount_ && s.cursor() == echoedFrom_->cursor && s.text() == lastSurroundingText_)
             return false;
         // A copy one key late still shows this word before the cursor (ngosen/ibus-ngosen#248).
         if (wordStateShownBy(s, 0) >= 0)

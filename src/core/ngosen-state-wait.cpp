@@ -31,6 +31,17 @@ namespace ngosen {
         constexpr uint64_t ComposedCommitTurnUs = 15000;
         // Enough for an app that applies forwarded keys promptly to take them before the commit.
         constexpr int ForwardedKeysLandMs = 15;
+
+        // The IBus copy can repeat the last letter of the active word before the reported caret.
+        bool echoesWordEnd(std::u32string_view before, std::u32string_view after, size_t cursor, const std::string& word) {
+            if (word.empty() || after.size() != before.size() + 1)
+                return false;
+            const size_t at = std::mismatch(before.begin(), before.end(), after.begin()).first - before.begin();
+            if (!at || at >= cursor || after[at] != before[at - 1] || before.substr(at) != after.substr(at + 1))
+                return false;
+            const auto typed = ngosen::utf8::decode(word);
+            return at >= typed.size() && before.substr(at - typed.size(), typed.size()) == typed;
+        }
     } // namespace
 
     bool TypingState::sendBackspaceKeys(int count) const {
@@ -803,14 +814,23 @@ namespace ngosen {
         const unsigned int previousCursor = lastSurroundingCursor_;
         // VS Code's editor adds to the line while it shows the cursor at the line start, so what stood before
         // the cursor is still there.
-        const std::u32string textBeforeCursor      = ngosen::utf8::decode(lastSurroundingText_).substr(0, previousCursor);
-        const bool           keepsTextBeforeCursor = hasLastSurrounding_ && ngosen::utf8::decode(s.text()).compare(0, textBeforeCursor.size(), textBeforeCursor) == 0;
-        bool                 jumped                = sameText && (s.cursor() != lastSurroundingCursor_ || s.anchor() != lastSurroundingAnchor_);
-        // VS Code shows a commit once more after the cursor, the cursor back before it, then steps over it to
-        // where it stood.
-        const bool backAfterEcho = jumped && !jumpedFrom_ && s.cursor() == s.anchor() && echoedFrom_ && ngosen::utf8::decode(s.text()).substr(0, s.cursor()) == *echoedFrom_;
-        if (!sameText)
-            echoedFrom_ = hasLastSurrounding_ && s.cursor() < previousCursor && keepsTextBeforeCursor ? std::optional(textBeforeCursor) : std::nullopt;
+        const auto     previous              = ngosen::utf8::decode(lastSurroundingText_);
+        const auto     current               = ngosen::utf8::decode(s.text());
+        const auto     textBeforeCursor      = previous.substr(0, previousCursor);
+        const bool     keepsTextBeforeCursor = hasLastSurrounding_ && current.compare(0, textBeforeCursor.size(), textBeforeCursor) == 0;
+        bool           jumped                = sameText && (s.cursor() != lastSurroundingCursor_ || s.anchor() != lastSurroundingAnchor_);
+        const uint64_t now                   = ngosen::monotonicUs();
+        // An echo inside the word explains only an immediate return on the same text.
+        const bool backAfterEcho = jumped && !jumpedFrom_ && s.cursor() == s.anchor() && echoedFrom_ && s.cursor() == echoedFrom_->cursor &&
+            (!echoedFrom_->repeatsWordEnd || (keyCount_ == echoedFrom_->key && now - textShownAtUs_ < SuggestionStepUs));
+        if (!sameText) {
+            echoedFrom_.reset();
+            if (keepsTextBeforeCursor && s.cursor() < previousCursor)
+                echoedFrom_ = CursorEcho{previousCursor, false, keyCount_};
+            else if (hasLastSurrounding_ && !keepsTextBeforeCursor && !keySinceReport && s.cursor() <= previousCursor && s.cursor() == s.anchor() &&
+                     previousCursor == lastSurroundingAnchor_ && ngosen::surroundingTextLags(host_->field()) && echoesWordEnd(previous, current, previousCursor, oldPreBuffer_))
+                echoedFrom_ = CursorEcho{previousCursor, true, keyCount_};
+        }
         // Some editors (Lark and Slate in Firefox) report the cursor past our commit, or back over our deletion,
         // before the edited text.
         const bool echo = jumped && s.cursor() == s.anchor() &&
@@ -819,15 +839,13 @@ namespace ngosen {
         // Typing the next letter of an inline suggestion keeps the text and steps over that letter.
         // Edge reports the suggestion selected; Firefox does not, so a click one letter on looks the same
         // and only the timing tells them apart.
-        const uint64_t sinceInputUs   = ngosen::monotonicUs() - lastInputAtUs_;
-        const bool     intoSuggestion = jumped && !jumpedFrom_ && passed_key_ && s.cursor() == lastSurroundingCursor_ + 1 &&
-            ngosen::utf8::decode(s.text())[lastSurroundingCursor_] == passed_key_->sym &&
+        const uint64_t sinceInputUs   = now - lastInputAtUs_;
+        const bool     intoSuggestion = jumped && !jumpedFrom_ && passed_key_ && s.cursor() == lastSurroundingCursor_ + 1 && current[lastSurroundingCursor_] == passed_key_->sym &&
             ((s.anchor() == s.cursor() && sinceInputUs < SuggestionStepUs) || (s.anchor() == lastSurroundingAnchor_ && s.anchor() > s.cursor()));
         const bool settling = sinceInputUs < CaretSettleUs;
         // Antigravity's editor moves the caret one step back after each change to the text (#362), and may
         // repeat that until the next key. A busy app shows the letter itself late, so the step back can
         // come well after the key but still right after the letter.
-        const uint64_t now = ngosen::monotonicUs();
         if (hasLastSurrounding_ && !sameText) {
             textShownAtUs_    = now;
             caretSteppedBack_ = false;

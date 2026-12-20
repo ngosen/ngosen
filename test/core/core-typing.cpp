@@ -2812,6 +2812,71 @@ namespace {
         check(echoed == "dấueat", "commit shown again behind the cursor: the word types right", echoed);
     }
 
+    // The editor echoes a letter in its copy while the document keeps a single copy.
+    void testEchoInsideReportedWord() {
+        struct Report {
+            std::string text;
+            size_t      cursor;
+        };
+        const auto type = [](const std::string& keys, const Report& first, const Report& echo, const std::string& rest, int delay = 5, const std::string& tail = {}) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop                loop;
+            FakeResources           resources;
+            ngosen::test::AppQuirks quirks;
+            quirks.textAfterCursor    = tail;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), quirks);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (size_t i = 0; i < keys.size(); ++i) {
+                app->type(keys[i]);
+                loop.pump(i + 1 == keys.size() ? 20 : 80);
+            }
+            const size_t actual = ngosen::utf8::length(app->text()) - ngosen::utf8::length(tail);
+            app->replayClick(actual, first.text, first.cursor);
+            if (first.text != echo.text) {
+                loop.pump(20);
+                app->replayClick(actual, echo.text, echo.cursor);
+                loop.pump(delay);
+                if (first.cursor != echo.cursor)
+                    app->replayClick(actual, echo.text, first.cursor);
+            }
+            loop.pump(35);
+            for (const char key : rest) {
+                app->type(key);
+                loop.pump(300);
+            }
+            return app->text();
+        };
+        const Report first{"xem bôb mex", 7};
+        const Report echo{"xem bôôb mex", 5};
+        const auto   tone = type("xem boo", first, echo, "j", 45);
+        check(tone == "xem bộ", "echo before the reported cursor: keep the tone key", tone);
+        const auto vowel = type("go go dda", {"go go đađd og", 11}, {"go go đaađd og", 10}, "au");
+        check(vowel == "go go đâu", "echo before the reported cursor: keep the next vowel", vowel);
+        const Report prefix{"go go đađd og đa", 9};
+        const auto   tail = type("go go dda", prefix, {"go go đaađd og đa", 9}, "au");
+        check(tail == "go go đâu", "echo at the same cursor: a later copy of the word is not a click", tail);
+        const Report single{"xem bôôb mex bô", 7};
+        const auto   merged = type("xem boo", single, single, "j", 5, " bô");
+        check(merged == "xem bộ bô", "one report with an echo: an older word is not a click", merged);
+        const auto changed = type("go go dda", prefix, {"go go đaxđd og đa", 9}, "au");
+        check(changed == "go go đaau", "unrelated edit before a later copy: keep the keys raw", changed);
+        const auto other = type("xem boo", first, {"xem bbôb mex", 5}, "j");
+        check(other == "xem bôj", "unrelated edit before the cursor: forget the word", other);
+        const auto late = type("xem boo", first, echo, "j", 300);
+        check(late == "xem bôj", "late cursor move after an echo: forget the word", late);
+    }
+
+    void testOldLetterAfterCursor() {
+        ngosen::test::AppQuirks stale;
+        stale.frozenText   = "go go đâu  âuađd og";
+        stale.frozenCursor = 12;
+        const auto pending = ngosen::test::typeInApp(makeField("ibus", true), stale, {'d', 'd', 'a', 'a', 'u'}, {80, 80, 80, 80, 80});
+        check(pending == "đâu", "an old letter after the cursor does not end the pending word", pending);
+    }
+
     // The same editor through GNOME Shell's IBus bridge applies our backspaces one by one, slower than
     // the bridge's own wait, and loses a commit that comes before the last one. Its reports can come
     // later still.
@@ -9897,6 +9962,8 @@ int main() {
     testPreeditForLeavingEditorStaysInItsApp();
     testPreeditForLeavingEditorEndsInAddressBar();
     testDeletedLetterAlsoAfterCursor();
+    testEchoInsideReportedWord();
+    testOldLetterAfterCursor();
     testEarlyReportInComposerKeepsCommitOverFocusLoss();
     testBouncingEditorOverIBusSlowDeletion();
     testLateBackspaceAfterBounce();

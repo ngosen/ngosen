@@ -2869,6 +2869,7 @@ impl Diacritics {
         });
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
+        let mut fixed_plain = false;
         let mut unsure = None;
         let mut stray_key_dropped = false;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
@@ -2981,6 +2982,9 @@ impl Diacritics {
                     None => run.push_misspelled(word, raw, &nearby, f64::INFINITY),
                 };
                 near_marks = run.last_fix() == run.len().checked_sub(1);
+                fixed_plain = near_marks
+                    && !self.adds_marks
+                    && fix.is_some_and(|fix| without_diacritics(&fix) == fix);
                 if self.choosing && !near_marks {
                     let mut offered = words;
                     add_unreached(&mut offered, unreached);
@@ -3038,9 +3042,11 @@ impl Diacritics {
         }
         self.began.push(self.word_since.unwrap_or(now));
         self.reopened_since = None;
-        let marked = near_marks
-            || without_diacritics(word) != word
-            || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys));
+        // The slipped key may be a mark key itself (frong), which says nothing of the fix's marks.
+        let marked = !fixed_plain
+            && (near_marks
+                || without_diacritics(word) != word
+                || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys)));
         if marked {
             self.typed_marks.push(self.typed.len());
         }

@@ -948,11 +948,12 @@ fn a_typo_the_table_holds_gets_no_marks_its_keys_did_not_type() {
         }
         assert_eq!(typed_with(&store, marking(), keys), marked);
     }
-    // Marks the slipped keys did type stay.
+    // Marks the slipped keys did type stay, and a fix without any gets none later.
     for (keys, text) in [
         ("ddax cso ", "đã có "),
         ("ddax frowr ", "đã trở "),
         ("nhaf fhang ", "nhà hàng "),
+        ("nhinf hco.", "nhìn cho."),
     ] {
         assert_eq!(typed_with(&store, at(Fixing::Cautious), keys), text);
     }

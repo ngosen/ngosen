@@ -449,11 +449,12 @@ namespace {
 
     // The shipped table reads frong after đã as trông, whose marks only Đoán dấu may add.
     void testTypoFixAddsNoMarks() {
-        const Field editor = makeField("wayland", true);
-        std::string text   = typeGuessingInApp(editor, ngosen::Mode::Sen, "ddax frong ", {.fixStrength = 2, .guess = false, .fix = true, .wide = true, .shippedTable = true});
-        check(text == "đã frong ", "Typo fix: no marks the keys did not type", text);
-        text = typeGuessingInApp(editor, ngosen::Mode::Sen, "frong ", {.fixStrength = 2, .guess = false, .fix = true, .wide = true, .shippedTable = true});
-        check(text == "trong ", "Typo fix: a word fixed without adding marks", text);
+        for (const auto& [keys, want] :
+             std::vector<std::pair<std::string, std::string>>{{"ddax frong ", "đã frong "}, {"da frong ", "da trong "}, {"frong ", "trong "}, {"nhinf hco.", "nhìn cho."}}) {
+            const auto text =
+                typeGuessingInApp(makeField("wayland", true), ngosen::Mode::Sen, keys, {.fixStrength = 2, .guess = false, .fix = true, .wide = true, .shippedTable = true});
+            check(text == want, "Typo fix: no marks the keys did not type: " + keys, text);
+        }
     }
 
     // Wide fixing leaves a word that only lacks its tone, so a tone key typed after the Space still marks it.

@@ -135,14 +135,15 @@ def shown(found):
 
 def remove_files(file):
     """Removes the file, its temporary copy and copies set aside as unreadable, as the engine does.
-    The words used lately, the corrections, the words kept as typed and the counts toward them,
-    kept beside it, go too; the chat abbreviations the user keeps as typed stay."""
+    The words used lately, the corrections, the words kept as typed, the counts toward them and the
+    numbers of the words forgotten, kept beside it, go too; the chat abbreviations the user keeps as typed stay."""
     folder, name = os.path.split(file)
     folder = folder or "."
     recent = file + ".recent"
     corrections = file + ".corrections"
     put_back = file + ".kept"
     counts = file + ".put-back"
+    forgotten = file + ".forgotten"
     for each in (
         file,
         os.path.join(folder, f".{name}.tmp"),
@@ -154,6 +155,8 @@ def remove_files(file):
         put_back + ".tmp",
         counts,
         counts + ".tmp",
+        forgotten,
+        forgotten + ".tmp",
     ):
         try:
             os.remove(each)

@@ -148,8 +148,9 @@ impl Store {
     }
 
     /// Forgets a learned word the table lacks and every run of words holding it, and writes the
-    /// file at once, so neither a restart nor another process brings it back. Returns whether it
-    /// was learned; a word in the table is never forgotten this way.
+    /// file at once, so neither a restart nor another process brings it back. Any word, in the
+    /// table or not, also stops being kept as typed, so it is fixed again. Returns whether it was
+    /// learned or kept.
     pub fn forget_word(&self, word: &str) -> Result<bool, String> {
         self.0.forget_word(word)
     }

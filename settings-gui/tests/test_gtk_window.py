@@ -2162,6 +2162,16 @@ class GtkSearchTest(unittest.TestCase):
         self.window.search_entry.emit("activate")
         self.assertIs(self.window.get_focus(), self.window.typing.rows["ModernStyle"])
 
+    def test_a_tip_naming_a_setting_is_not_found(self):
+        tip = next(t for t in whats_new_content.TIPS if "Instead Of òa" in t["text"])
+        with mock.patch.object(window, "random_tip", return_value=tip):
+            self.window = window.Window(None, FakeDBusHandler())
+        self.addCleanup(self.window.destroy)
+        results = self.search("instead of òa")
+        found = [r.found[0] for r in results]
+        self.assertIs(found[0], self.window.typing.rows["ModernStyle"])
+        self.assertNotIn(self.window.typing.tip_row, found)
+
     def test_find_shows_the_sidebar_of_a_narrow_window(self):
         self.window.split.set_collapsed(True)
         self.window.show_page("about")

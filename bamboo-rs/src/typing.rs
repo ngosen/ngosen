@@ -72,6 +72,8 @@ pub struct Lists {
     dictionary: Arc<Dictionary>,
     english: Arc<WordList>,
     keep: Arc<WordList>,
+    /// The words `with_kept_words` added to `keep`.
+    own: Arc<WordList>,
 }
 
 impl Lists {
@@ -83,6 +85,7 @@ impl Lists {
             dictionary: Arc::new(words_of(LISTED_WORDS).collect()),
             english: Arc::new(words_of(english).collect()),
             keep: Arc::new(words_of(keep).collect()),
+            own: Arc::default(),
         }
     }
 
@@ -98,6 +101,25 @@ impl Lists {
             dictionary: Arc::new(dictionary),
             english: Arc::clone(&self.english),
             keep: Arc::clone(&self.keep),
+            own: Arc::clone(&self.own),
+        }
+    }
+
+    /// The same lists with the words of `add`, one per line, also kept as typed, as those of
+    /// `keep` are: a word of the user's own that looks like a slip (`tbong`) is then never fixed,
+    /// unless the user typed over it often enough to teach a correction.
+    /// Keys that spell a listed Vietnamese word still type it (`conf` for còn). Words add up over
+    /// calls, so start from the lists without them when they change; the other lists are shared.
+    pub fn with_kept_words(&self, add: &str) -> Lists {
+        let more = |list: &WordList| {
+            let words = list.iter().map(str::to_string);
+            Arc::new(words.chain(words_of(add)).collect())
+        };
+        Lists {
+            dictionary: Arc::clone(&self.dictionary),
+            english: Arc::clone(&self.english),
+            keep: more(&self.keep),
+            own: more(&self.own),
         }
     }
 }
@@ -283,6 +305,7 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     );
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
+    engine.own_words = Arc::clone(&lists.own);
     engine.teencode = settings.teencode;
     engine.short_finals = settings.short_finals;
     engine.short_onsets = settings.short_onsets;

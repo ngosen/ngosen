@@ -604,6 +604,17 @@ impl Learning {
         lists.now.corrections.remove(typed);
     }
 
+    /// Stops keeping the words `forgotten` picks as typed, with the counts toward that and toward
+    /// learning them, once the files hold them no more; returns whether any was kept. A run open
+    /// across it learns nothing, as it may hold one of them.
+    pub(crate) fn drop_kept(&self, forgotten: impl Fn(&str) -> bool) -> bool {
+        self.epoch.fetch_add(1, Ordering::SeqCst);
+        self.left_alone().retain(|word, _| !forgotten(word));
+        let mut lists = self.lists();
+        lists.saved.drop_kept(&forgotten);
+        lists.now.drop_kept(&forgotten)
+    }
+
     /// Counts a word typed and left alone; true once that happened often enough to mean it.
     fn means(&self, word: &str) -> bool {
         let word = word.to_lowercase();
@@ -2858,6 +2869,7 @@ impl Diacritics {
         });
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
+        let mut fixed_plain = false;
         let mut unsure = None;
         let mut stray_key_dropped = false;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
@@ -2956,7 +2968,12 @@ impl Diacritics {
                     && tried.last_fix() == tried.len().checked_sub(1))
                 .then(|| tried.change(false, Reach::LastWord, self.style))
                 .flatten()
-                .and_then(|change| change.new.last().cloned());
+                .and_then(|change| change.new.last().cloned())
+                // With no marks to add, the keys near the ones typed must have typed the fix's.
+                .filter(|fix| {
+                    let spelled = stored_spelling(&fix.to_lowercase());
+                    self.adds_marks || words.iter().any(|w| stored_spelling(&w.word) == spelled)
+                });
                 match &fix {
                     Some(fix) => {
                         run.push_misspelled(word, raw, &[plain_nearby(fix)], f64::NEG_INFINITY)
@@ -2965,6 +2982,9 @@ impl Diacritics {
                     None => run.push_misspelled(word, raw, &nearby, f64::INFINITY),
                 };
                 near_marks = run.last_fix() == run.len().checked_sub(1);
+                fixed_plain = near_marks
+                    && !self.adds_marks
+                    && fix.is_some_and(|fix| without_diacritics(&fix) == fix);
                 if self.choosing && !near_marks {
                     let mut offered = words;
                     add_unreached(&mut offered, unreached);
@@ -3022,9 +3042,11 @@ impl Diacritics {
         }
         self.began.push(self.word_since.unwrap_or(now));
         self.reopened_since = None;
-        let marked = near_marks
-            || without_diacritics(word) != word
-            || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys));
+        // The slipped key may be a mark key itself (frong), which says nothing of the fix's marks.
+        let marked = !fixed_plain
+            && (near_marks
+                || without_diacritics(word) != word
+                || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys)));
         if marked {
             self.typed_marks.push(self.typed.len());
         }
@@ -3503,6 +3525,16 @@ mod dry_tests {
         let fixes: BTreeMap<_, _> = now.corrections.into_iter().collect();
         let (alone, back) = (sorted(&l.left_alone()), sorted(&now.put_back));
         format!("{alone:?} {back:?} {over:?} {fixes:?}")
+    }
+
+    #[test]
+    fn a_forgotten_word_is_counted_from_the_start() {
+        let l = Learning::new(true);
+        for _ in 1..MEANT_AFTER {
+            assert!(!l.means("khum"));
+        }
+        l.drop_kept(|word| word == "khum");
+        assert!(!l.means("khum"));
     }
 
     #[test]

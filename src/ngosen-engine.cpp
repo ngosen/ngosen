@@ -435,14 +435,6 @@ namespace fcitx {
         config_.convertTo.annotation().setList(charsets);
 
         initToggleAction(macroAction_, config_.enableMacro, "ngosen-macro", "document-edit", _("Macro"), N_("Macro"), uiManager);
-        initToggleAction(capitalizeMacroAction_, config_.capitalizeMacro, "ngosen-capitalizemacro", menuIconName("format-text-uppercase", "ngosen-capitalize-macro"),
-                         _("Capitalize Macro"), N_("Capitalize Macro"), uiManager);
-        initToggleAction(autoCapitalizeAction_, config_.autoCapitalizeAfterPunctuation, "ngosen-autocapitalize", menuIconName("format-text-capitalize", "ngosen-auto-capitalize"),
-                         _("Auto Capitalize"), N_("Auto Capitalize"), uiManager);
-        initToggleAction(autoNonVnRestoreAction_, config_.autoNonVnRestore, "ngosen-autonvnrestore", "edit-undo", _("Auto Restore Invalid Words"), N_("Auto Restore Invalid Words"),
-                         uiManager);
-        initToggleAction(enableDictionaryAction_, config_.enableDictionary, "ngosen-dictionary", "accessories-dictionary", _("Custom Dictionary"), N_("Custom Dictionary"),
-                         uiManager);
 
         // A way into Vietnamese for keyboards that cannot press the toggle key.
         vietnameseAction_ = std::make_unique<SimpleAction>();
@@ -505,16 +497,7 @@ namespace fcitx {
         loadWebTerminalApps();
         teencodeAppsPath_ = configDir + "/ngosen-teencode-apps.conf";
         loadTeencodeApps();
-        menuEntries_ = {{vietnameseAction_.get(), nullptr},
-                        {inputMethodAction_.get(), &config_.showMenuInputMethod},
-                        {charsetAction_.get(), &config_.showMenuCharset},
-                        {macroAction_.get(), &config_.showMenuMacro},
-                        {capitalizeMacroAction_.get(), &config_.showMenuCapitalizeMacro},
-                        {autoCapitalizeAction_.get(), &config_.showMenuAutoCapitalize},
-                        {autoNonVnRestoreAction_.get(), &config_.showMenuAutoRestore},
-                        {enableDictionaryAction_.get(), &config_.showMenuDictionary},
-                        {saveLogAction_.get(), nullptr},
-                        {settingsAction_.get(), nullptr}};
+        menuEntries_ = {vietnameseAction_.get(), inputMethodAction_.get(), charsetAction_.get(), macroAction_.get(), saveLogAction_.get(), settingsAction_.get()};
     }
 
     void NgoSenEngine::initToggleAction(std::unique_ptr<SimpleAction>& action, Option<bool>& option, const std::string& actionId, const std::string& iconName,
@@ -1044,10 +1027,6 @@ namespace fcitx {
         updateInputMethodAction(nullptr);
         updateCharsetAction(nullptr);
         updateAction(nullptr, macroAction_, config_.enableMacro, _("Macro"));
-        updateAction(nullptr, capitalizeMacroAction_, config_.capitalizeMacro, _("Capitalize Macro"));
-        updateAction(nullptr, autoCapitalizeAction_, config_.autoCapitalizeAfterPunctuation, _("Auto Capitalize"));
-        updateAction(nullptr, autoNonVnRestoreAction_, config_.autoNonVnRestore, _("Auto Restore Invalid Words"));
-        updateAction(nullptr, enableDictionaryAction_, config_.enableDictionary, _("Custom Dictionary"));
         settingsAction_->setShortText(_("Settings"));
         saveLogAction_->setShortText(_("Save typing log"));
         if (!factory_.registered())
@@ -1562,10 +1541,8 @@ namespace fcitx {
         updateVietnameseAction(nullptr);
         auto& statusArea = ic->statusArea();
         statusArea.clearGroup(StatusGroup::InputMethod);
-        for (const auto& entry : menuEntries_) {
-            if (entry.shown == nullptr || entry.shown->value())
-                statusArea.addAction(StatusGroup::InputMethod, entry.action);
-        }
+        for (auto* action : menuEntries_)
+            statusArea.addAction(StatusGroup::InputMethod, action);
         ic->updateUserInterface(UserInterfaceComponent::StatusArea);
     }
 

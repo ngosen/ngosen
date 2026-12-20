@@ -19,6 +19,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - **Tự viết hoa đầu câu và đầu dòng** nay tắt sẵn khi mới cài. Ai đang dùng Ngó Sen vẫn giữ như cũ, kể cả người cài từ bản 1.18 hoặc 1.19 đang được bật sẵn. Muốn bật thì vào trang Gõ nhanh hoặc menu khay. (#1523)
 - **Bung chữ viết tắt khi chat** (`ko` → `không`, `dc` → `được`) nay tắt sẵn khi mới cài. Khi cập nhật, ai đang bật vẫn bật, ai đã tắt vẫn tắt. Muốn bật thì vào trang Gõ tắt. Khi khôi phục tệp sao lưu của Ngó Sen cho Windows, nếu mục này chưa từng đổi thì Linux bật như trên Windows. (#1528)
+- Trên fcitx5, menu khay nay luôn có đúng sáu dòng gồm Tiếng Việt, Kiểu gõ, Bảng mã, Gõ tắt, Lưu nhật ký gõ và Cài đặt. Bốn mục Tự viết hoa, Gõ tắt chữ hoa, Tự khôi phục từ gõ sai và Từ điển tuỳ chỉnh nay chỉ còn trong cửa sổ cài đặt, giữ nguyên như đang đặt. Bỏ nhóm **Hiện trong menu khay** ở trang Giao diện. Ai từng ẩn Kiểu gõ, Bảng mã hoặc Gõ tắt sẽ thấy các dòng đó hiện lại. (#1534, ngosen/ibus-ngosen#276)
 
 ### Bỏ
 

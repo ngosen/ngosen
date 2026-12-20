@@ -1820,7 +1820,10 @@ impl BambooEngine {
                     .then(|| self.composed_toneless())
                     .flatten(),
             );
-            d.set_leaving_next_typed(typed && !written && !picked && put_back);
+            // Without marks it is still Đoán dấu's to mark.
+            let own =
+                has_any_vietnamese_rune(word) && self.own_words.contains(&word.to_lowercase());
+            d.set_leaving_next_typed(typed && !written && !picked && (put_back || own));
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {

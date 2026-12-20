@@ -857,3 +857,80 @@ fn a_key_moved_back_still_starts_a_word_of_the_user() {
         assert_eq!(text, "trước đi ", "at once {at_once}");
     }
 }
+
+#[test]
+fn a_word_of_the_user_with_marks_stays_as_composed() {
+    let dir = TempDir::new("own-accented-words");
+    let store = open(&dir.learned());
+    let own = "đrăng\nknông\nphmí\ntbông\nnhgiã\ntrờii\nhôngg\n";
+    let mut wrong = Vec::new();
+    for (method, words) in [
+        (
+            "Telex",
+            [
+                ("ddrawng", "đrăng"),
+                ("knoong", "knông"),
+                ("phmis", "phmí"),
+                ("tboong", "tbông"),
+                ("nhgiax", "nhgiã"),
+                ("trowfii", "trờii"),
+                ("hoongg", "hôngg"),
+            ],
+        ),
+        (
+            "VNI",
+            [
+                ("d9ra8ng", "đrăng"),
+                ("kno6ng", "knông"),
+                ("phmi1", "phmí"),
+                ("tbo6ng", "tbông"),
+                ("nhgia4", "nhgiã"),
+                ("tro72ii", "trờii"),
+                ("ho6ngg", "hôngg"),
+            ],
+        ),
+    ] {
+        let lists = Lists::new(super::ENGLISH, super::KEEP)
+            .with_dictionary_edits(own, "")
+            .with_kept_words(own);
+        let settings = Settings {
+            input_method: method.into(),
+            ..Settings::default()
+        };
+        for (wide, adds_marks) in [(false, false), (true, false), (true, true)] {
+            for (keys, word) in words {
+                let capital = |s: &str| {
+                    let mut c = s.chars();
+                    let first = c.next().unwrap();
+                    first.to_uppercase().chain(c).collect::<String>()
+                };
+                for (keys, want) in [
+                    (format!("{keys} "), format!("{word} ")),
+                    (format!("{} ", capital(keys)), format!("{} ", capital(word))),
+                    (format!("anh {keys} "), format!("anh {word} ")),
+                    (format!("{keys} anh "), format!("{word} anh ")),
+                ] {
+                    let mut t = Typing::new(&settings, &lists);
+                    t.set_guessing(Guessing {
+                        adds_marks,
+                        ..at(Fixing::Strong)
+                    });
+                    t.set_store(Some(&store));
+                    t.set_wide_fixing(wide);
+                    let text = field(&mut t, &keys);
+                    if text != want {
+                        wrong.push(format!(
+                            "{method} wide {wide} marks {adds_marks} {keys:?}: {text:?}"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} wrong:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}

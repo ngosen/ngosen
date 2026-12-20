@@ -59,11 +59,9 @@ int main() {
     config.setValueByPath("InputMethod", "Telex");
     // Typed text starts each field, which a new install would capitalize.
     config.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
-    config.setValueByPath("WaitSurroundingEvent", "True");
-    config.setValueByPath("MessengerSelectOvertype", "True");
     engine.setConfig(config);
-    if (engine.config().mode.value() != fcitx::NgoSenMode::Sen || !engine.config().waitSurroundingEvent.value()) {
-        reportFailure("configure Sen", "mode=Sen, WaitSurroundingEvent=True", "config differs");
+    if (engine.config().mode.value() != fcitx::NgoSenMode::Sen) {
+        reportFailure("configure Sen", "mode=Sen", "config differs");
         return 1;
     }
 

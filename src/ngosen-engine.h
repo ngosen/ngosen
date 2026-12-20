@@ -200,6 +200,11 @@ namespace fcitx {
             return options_;
         }
 
+        // For tests that need a value no setting gives; setConfig leaves those alone.
+        ngosen::Options& optionsForTest() {
+            return options_;
+        }
+
         std::vector<ngosen::KeymapEntry> customKeymap() const override;
 
         /**

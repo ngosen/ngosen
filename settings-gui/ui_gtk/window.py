@@ -342,11 +342,12 @@ class Window(Adw.ApplicationWindow):
             _("Could not restore every default. Check that fcitx5 is running."),
         )
 
-    def _replace_all(self, write, done, failed, note=None):
+    def _replace_all(self, write, done, failed, note=None, with_kept=False):
         """Runs a write that changes every page, with Undo back to what fcitx5 held just before.
-        note() gives a line to add once the write is done."""
+        note() gives a line to add once the write is done. with_kept says that the write replaces
+        the chat abbreviations turned off."""
         # Taken now, since fcitx5 remembers app modes while the window is open.
-        before = settings_snapshot.take(self.dbus, with_kept=True)
+        before = settings_snapshot.take(self.dbus, with_kept=with_kept)
         if before is None:
             self._show(Adw.Toast(title=failed, timeout=0))
             return
@@ -435,6 +436,7 @@ class Window(Adw.ApplicationWindow):
             backup.restored_line(path, data),
             _("Could not restore. Check that fcitx5 is running."),
             lambda: backup.learned_note(self.dbus, data),
+            with_kept="kept_shorthand" in data,
         )
 
     def _sidebar(self):

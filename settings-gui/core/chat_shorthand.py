@@ -87,28 +87,29 @@ class ChatShorthand:
             return None, _why(e, _("Could not read the abbreviations: {}"))
 
     def kept(self):
-        """The keys kept as typed, or None when no Ngó Sen that has the list is loaded; raises
+        """The keys kept as typed, or None when the running Ngó Sen has no list to give; raises
         CallError when it did not answer."""
         try:
-            listing = self.dbus.call_ngosen("ChatShorthandList")
+            entries = parse(self.dbus.call_ngosen("ChatShorthandList"))
         except CallError as e:
             if e.name in (*NOT_RUNNING, *NOT_LOADED, TOO_OLD, None):
                 return None
             raise
-        return [entry.key for entry in parse(listing) if entry.kept]
+        # An empty listing means the table could not be read, not that none is turned off.
+        return [entry.key for entry in entries if entry.kept] if entries else None
 
     def keep_only(self, keys):
         """Keeps exactly these keys as typed; False when one could not be changed. A key this
         Ngó Sen has no abbreviation for is passed over."""
         entries, _why_not = self.entries()
-        if entries is None:
+        if not entries:
             return False
         wanted = {key.lower() for key in keys}
-        ok = True
-        for entry in entries:
-            if entry.kept != (entry.key in wanted):
-                ok = self.set_expands(entry.key, entry.kept)[0] and ok
-        return ok
+        # Keeping first: a Ngó Sen that cannot keep one must not lose the keys kept so far. One
+        # listed as kept is kept again, since a save that failed leaves it in memory only.
+        keep = [(entry.key, False) for entry in entries if entry.key in wanted]
+        expand = [(entry.key, True) for entry in entries if entry.kept and entry.key not in wanted]
+        return all(self.set_expands(key, expands)[0] for key, expands in keep + expand)
 
     def set_expands(self, key, expands):
         """(whether it was saved, a line saying so or why not)."""

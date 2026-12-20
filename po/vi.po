@@ -3855,3 +3855,11 @@ msgstr "Lên trên"
 #: settings-gui/ui_gtk/shortcuts.py
 msgid "Move down"
 msgstr "Xuống dưới"
+
+#: settings-gui/core/backup.py
+msgid "Ngó Sen did not give the abbreviations turned off"
+msgstr "Ngó Sen không trả về danh sách chữ viết tắt đã tắt"
+
+#: settings-gui/core/backup.py
+msgid "the chat abbreviations in the file are damaged"
+msgstr "danh sách chữ viết tắt chat trong file bị hỏng"

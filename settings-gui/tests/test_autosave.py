@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+import json
 import os
 import tempfile
 import unittest
@@ -122,6 +123,17 @@ class AutosaveTest(unittest.TestCase):
         fake.kept = {"ae"}
         window.restore_backup(path)
         self.assertEqual(fake.kept, {"ko"})
+        window.btn_undo.click()
+        self.assertEqual(fake.kept, {"ae"})
+
+    def test_undo_after_a_backup_without_them_leaves_the_abbreviations(self):
+        path = os.path.join(self.data_home, "b.json")
+        fake = ChatEngine(kept=["ko"])
+        window = self.open_window(fake)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"config": {"ModernStyle": "True"}}, f)
+        window.restore_backup(path)
+        fake.kept = {"ae"}
         window.btn_undo.click()
         self.assertEqual(fake.kept, {"ae"})
 

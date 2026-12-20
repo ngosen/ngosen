@@ -152,6 +152,22 @@ class RoundTripTest(unittest.TestCase):
         data = self.saved(ChatEngine(kept=["ko"]))
         self.assertFalse(backup.apply(ChatEngine(refuses="disk full"), data))
 
+    def test_a_ngosen_that_cannot_keep_one_loses_none(self):
+        target = ChatEngine(kept=["ae"], missing=["KeepShorthandAsTyped"])
+        self.assertFalse(backup.apply(target, {"kept_shorthand": ["ko"]}))
+        self.assertEqual(target.kept, {"ae"})
+
+    def test_restoring_again_after_a_failed_save_still_saves(self):
+        target = ChatEngine(refuses="disk full", holds=True)
+        self.assertFalse(backup.apply(target, {"kept_shorthand": ["ko"]}))
+        self.assertFalse(backup.apply(target, {"kept_shorthand": ["ko"]}), "only in memory")
+        target.refuses = ""
+        self.assertTrue(backup.apply(target, {"kept_shorthand": ["ko"]}))
+
+    def test_a_table_that_could_not_be_read_is_not_an_empty_list(self):
+        self.assertNotIn("kept_shorthand", self.saved(ChatEngine(table={})))
+        self.assertFalse(backup.apply(ChatEngine(table={}), {"kept_shorthand": ["ko"]}))
+
     def test_undoing_a_restore_brings_back_the_ones_from_before(self):
         target = ChatEngine(kept=["ae"])
         before = settings_snapshot.take(target, with_kept=True)

@@ -61,7 +61,7 @@ def export(dbus, path, with_learned=False):
     try:
         kept = ChatShorthand(dbus).kept()
     except CallError:
-        raise ValueError("Ngó Sen did not return the abbreviations turned off") from None
+        raise ValueError(_("Ngó Sen did not give the abbreviations turned off")) from None
     if kept is not None:
         backup["kept_shorthand"] = kept
     if os.path.exists(local_dict_path()):
@@ -113,10 +113,13 @@ def load(path):
             raise ValueError(f"the {name} in the file are damaged")
     if not isinstance(backup.get("dictionary", ""), str):
         raise ValueError("the dictionary in the file is damaged")
-    for name, what in (("dictionary_added", "dictionary"), ("kept_shorthand", "abbreviations")):
+    for name, damaged in (
+        ("dictionary_added", "the dictionary in the file is damaged"),
+        ("kept_shorthand", _("the chat abbreviations in the file are damaged")),
+    ):
         words = backup.get(name, [])
         if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
-            raise ValueError(f"the {what} in the file are damaged")
+            raise ValueError(damaged)
     if "learned" in backup:
         backup["learned"] = learned.checked(backup["learned"])
     if "config" in backup:

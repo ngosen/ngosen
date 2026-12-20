@@ -1033,9 +1033,9 @@ namespace fcitx {
         o.capitalizeStartOfText          = config_.autoCapitalizeAfterPunctuation.value();
         o.doubleSpaceToPeriod            = config_.doubleSpaceToPeriod.value();
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
-        o.shortTelexFinals               = config_.shortTelexFinals.value();
-        o.shortTelexOnsets               = config_.shortTelexOnsets.value();
-        o.shortTelexToneEnds             = config_.shortTelexToneEnds.value();
+        o.shortFinals                    = config_.shortFinals.value();
+        o.shortOnsets                    = config_.shortOnsets.value();
+        o.toneEndsWord                   = config_.toneEndsWord.value();
         o.retypeAfterSwitch              = config_.retypeAfterSwitch.value();
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();

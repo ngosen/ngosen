@@ -131,7 +131,7 @@ namespace ngosen {
         void panelWasCleared(bool rebuild);
         // The user turned teencode on or off for the app (the t key in the mode menu).
         void setTeencodeOn(bool on);
-        void syncShortTelex();
+        void syncShortTyping();
         bool teencodeOn() const {
             return teencodeOn_;
         }
@@ -391,7 +391,7 @@ namespace ngosen {
         bool                           emojiOn_          = true;  ///< false when the user turned emoji off for the app
         bool                           emojiMuted_       = false; ///< Esc hid the emoji for the rest of the sentence
         bool                           holdEmojiPreview_ = false; ///< an app reset keeps the preview until the field is checked
-        bool                           shortTelexOn_     = false; ///< whether the engine was given the short Telex options
+        bool                           shortTypingOn_    = false; ///< whether the engine was given the short typing options
         bool                           teencodeOn_       = false; ///< true when the user turned teencode on for the app
 
         bool                           engineSpellsPrecomposed_ = false; ///< the engine types Unicode while Sen mode will decompose the word

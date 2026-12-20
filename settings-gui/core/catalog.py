@@ -21,7 +21,7 @@ class SettingsCategory(Enum):
 
 TYPING_GROUP = N_("Typing")
 TYPING_KEYS = N_("Typing keys")
-SHORT_TELEX_GROUP = N_("Short Telex")
+SHORT_TYPING_GROUP = N_("Short Telex")
 MODE_MENU_GROUP = N_("Mode menu")
 TYPING_STYLES_GROUP = N_("Typing styles")
 MODE_SWITCHES_GROUP = N_("Per-app switches")
@@ -77,7 +77,7 @@ SETTINGS_MAP = {
     },
     SettingsCategory.QUICK: {
         TYPING_KEYS: ["W2U", "BracketTransform"],
-        SHORT_TELEX_GROUP: ["ShortTelexFinals", "ShortTelexToneEnds", "ShortTelexOnsets"],
+        SHORT_TYPING_GROUP: ["ShortFinals", "ToneEndsWord", "ShortOnsets"],
         N_("Punctuation and capitals"): [
             "DoubleSpaceToPeriod",
             "DoubleHyphenToEmDash",
@@ -137,7 +137,7 @@ SETTINGS_MAP = {
 
 # These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
 # line of its own.
-GROUPS_WITH_NAME_LINE = {TYPING_KEYS, SHORT_TELEX_GROUP, TRAY_ICON, LEARNING_GROUP}
+GROUPS_WITH_NAME_LINE = {TYPING_KEYS, SHORT_TYPING_GROUP, TRAY_ICON, LEARNING_GROUP}
 
 # One line under a setting, saying what the user sees.
 HINTS = {
@@ -179,16 +179,16 @@ HINTS = {
     "BracketTransform": N_(
         "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
     ),
-    "ShortTelexFinals": N_(
+    "ShortFinals": N_(
         "At the end of a word, g for ng, h for nh and k for ch: khoog → không, ah → anh."
         " A few English words change too: log gives long."
     ),
-    "ShortTelexToneEnds": N_(
+    "ToneEndsWord": N_(
         "No Space after a word that ends with its tone key: cosnhaf → có nhà. Only for people who"
         " type the tone last; typed right after the vowel, it cuts the word in two. Words that are"
         " also English, such as bus, still need Space."
     ),
-    "ShortTelexOnsets": N_(
+    "ShortOnsets": N_(
         "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, jos → gió."
         " zalo and facebook stay as typed, but fair gives phải."
     ),

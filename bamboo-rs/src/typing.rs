@@ -120,14 +120,14 @@ pub struct Settings {
     pub modern_tone_place: bool,
     pub teencode: bool,
     /// One key for a two-letter final in Telex: `g` for ng, `h` for nh, `k` for ch; the Linux
-    /// "ShortTelexFinals".
-    pub short_telex_finals: bool,
+    /// "ShortFinals".
+    pub short_finals: bool,
     /// One key for a two-letter onset in Telex: `z` for đ, `f` for ph, `j` for gi, `q` for qu; the
-    /// Linux "ShortTelexOnsets".
-    pub short_telex_onsets: bool,
+    /// Linux "ShortOnsets".
+    pub short_onsets: bool,
     /// The tone key ends a word in Telex, so the next letter starts another (`cosnhaf` for có nhà);
-    /// the Linux "ShortTelexToneEnds". The caller asks `tone_ends_word_before` at each key.
-    pub short_telex_tone_ends: bool,
+    /// the Linux "ToneEndsWord". The caller asks `tone_ends_word_before` at each key.
+    pub tone_ends_word: bool,
     /// Where `w` alone types `ư`; the Linux "Type w to Produce ư".
     pub w2u: W2uMode,
     /// Where `[` and `]` type `ơ` and `ư`; the Linux bracket setting.
@@ -149,9 +149,9 @@ impl Default for Settings {
             input_method: "Telex".to_string(),
             modern_tone_place: true,
             teencode: false,
-            short_telex_finals: false,
-            short_telex_onsets: false,
-            short_telex_tone_ends: false,
+            short_finals: false,
+            short_onsets: false,
+            tone_ends_word: false,
             w2u: W2uMode::NonStart,
             brackets: BracketMode::Disabled,
             raw_after_slash: false,
@@ -284,9 +284,9 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
     engine.teencode = settings.teencode;
-    engine.short_finals = settings.short_telex_finals;
-    engine.short_onsets = settings.short_telex_onsets;
-    engine.tone_ends_word = settings.short_telex_tone_ends;
+    engine.short_finals = settings.short_finals;
+    engine.short_onsets = settings.short_onsets;
+    engine.tone_ends_word = settings.tone_ends_word;
     engine.auto_non_vn_restore = settings.restore_non_vietnamese;
     let charset = match is_charset(&settings.output_charset) {
         true => settings.output_charset.clone(),
@@ -353,7 +353,7 @@ impl Typing {
 
     /// Whether the tone key ended the word shown and `key` starts another: type
     /// `Key::Char(' ')` as if the user had, then `key`. Always false with
-    /// `Settings::short_telex_tone_ends` off.
+    /// `Settings::tone_ends_word` off.
     pub fn tone_ends_word_before(&self, key: Key) -> bool {
         self.engine.tone_ends_word_before(key.key_value(), 0)
     }

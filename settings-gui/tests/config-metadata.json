@@ -335,21 +335,21 @@
     {}
    ],
    [
-    "ShortTelexFinals",
+    "ShortFinals",
     "Boolean",
     "One key for ng, nh and ch at the end of a word",
     "False",
     {}
    ],
    [
-    "ShortTelexOnsets",
+    "ShortOnsets",
     "Boolean",
     "One key for đ, ph, gi and qu at the start of a word",
     "False",
     {}
    ],
    [
-    "ShortTelexToneEnds",
+    "ToneEndsWord",
     "Boolean",
     "The tone key ends the word",
     "False",

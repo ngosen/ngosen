@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-//! Short Telex: one key for a final that takes two, `g` for ng, `h` for nh and `k` for ch
+//! Short typing: one key for a final that takes two, `g` for ng, `h` for nh and `k` for ch
 //! (`khoog` for không, `saks` for sách); and one for an onset that takes two, `z` for đ, `f` for ph,
 //! `j` for gi and `q` for qu (`zuowcj` for được). The tone key can also end the word (`cosnhaf` for
 //! có nhà).

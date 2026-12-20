@@ -26,7 +26,7 @@ FEATURES = [
             " ư take about 16% fewer keys on sample texts, with the tone typed last."
         ),
         "example": "",
-        "target": ("setting", "ShortTelexFinals"),
+        "target": ("setting", "ShortFinals"),
     },
     {
         "version": "1.19",

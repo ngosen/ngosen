@@ -72,7 +72,7 @@ class SearchTest(unittest.TestCase):
         for key, page in (
             ("W2U", "Quick typing"),
             ("BracketTransform", "Quick typing"),
-            ("ShortTelexFinals", "Quick typing"),
+            ("ShortFinals", "Quick typing"),
             ("DoubleSpaceToPeriod", "Quick typing"),
             ("DoubleHyphenToEmDash", "Quick typing"),
             ("AutoCapitalizeAfterPunctuation", "Quick typing"),

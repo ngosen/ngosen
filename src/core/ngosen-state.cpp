@@ -74,7 +74,7 @@ namespace ngosen {
 
     void TypingState::setOption() {
         runKeys_.clear();
-        shortTelexOn_ = mode() != ngosen::Mode::Off;
+        shortTypingOn_ = mode() != ngosen::Mode::Off;
         if (bambooEngine_)
             setOption(bambooEngine_.handle());
     }
@@ -93,7 +93,7 @@ namespace ngosen {
             EngineSetPrivate(bambooEngine_.handle(), 1);
             privateField_ = true;
         }
-        syncShortTelex();
+        syncShortTyping();
         const uintptr_t wanted = mode() == ngosen::Mode::Off || !guessesHere() ? 0 : engine_->diacritics();
         if (wanted != diacritics_) {
             EngineSetDiacritics(bambooEngine_.handle(), wanted);
@@ -208,15 +208,15 @@ namespace ngosen {
     }
 
     // With Vietnamese off the field holds the keys typed, which a macro has to match.
-    void TypingState::syncShortTelex() {
+    void TypingState::syncShortTyping() {
         const bool on = mode() != ngosen::Mode::Off;
-        if (shortTelexOn_ != on)
+        if (shortTypingOn_ != on)
             setOption();
     }
 
     void TypingState::setOption(uintptr_t engine) const {
-        const bool              shortTelex = mode() != ngosen::Mode::Off;
-        FcitxBambooEngineOption option     = {
+        const bool              shortTyping = mode() != ngosen::Mode::Off;
+        FcitxBambooEngineOption option      = {
             .autoNonVnRestore    = engine_->options().autoNonVnRestore,
             .ddFreeStyle         = engine_->options().ddFreeStyle,
             .macroEnabled        = engine_->options().enableMacro,
@@ -230,9 +230,9 @@ namespace ngosen {
             .timeFormat          = engine_->options().timeFormat.data(),
             .dateFormat          = engine_->options().dateFormat.data(),
             .teencode            = teencodeOn_,
-            .shortFinals         = shortTelex && engine_->options().shortTelexFinals,
-            .shortOnsets         = shortTelex && engine_->options().shortTelexOnsets,
-            .toneEndsWord        = shortTelex && engine_->options().shortTelexToneEnds,
+            .shortFinals         = shortTyping && engine_->options().shortFinals,
+            .shortOnsets         = shortTyping && engine_->options().shortOnsets,
+            .toneEndsWord        = shortTyping && engine_->options().toneEndsWord,
         };
 
         EngineSetOption(engine, &option);

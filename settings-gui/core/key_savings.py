@@ -7,9 +7,9 @@ Averages over Vietnamese articles, posts, chats and subtitles, with the tone key
 Settings overlap, so the totals are looked up rather than added.
 """
 
-SHORT_TELEX_KEYS = ("ShortTelexFinals", "ShortTelexToneEnds", "ShortTelexOnsets")
+SHORT_TYPING_KEYS = ("ShortFinals", "ToneEndsWord", "ShortOnsets")
 VOWEL_KEYS = ("W2U", "BracketTransform")
-KEYS = VOWEL_KEYS + SHORT_TELEX_KEYS
+KEYS = VOWEL_KEYS + SHORT_TYPING_KEYS
 
 # By the key that types ư, then finals * 4 + tone ends * 2 + onsets. Brackets type all w does.
 _PERCENT = {
@@ -22,7 +22,7 @@ _PERCENT = {
 def _percent(on):
     vowels = next((key for key in reversed(VOWEL_KEYS) if key in on), None)
     index = 0
-    for key in SHORT_TELEX_KEYS:
+    for key in SHORT_TYPING_KEYS:
         index = index * 2 + (key in on)
     return _PERCENT[vowels][index]
 

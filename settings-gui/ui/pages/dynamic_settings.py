@@ -28,7 +28,7 @@ from core.catalog import (
     MODE_SWITCHES,
     PAGE_TITLES,
     SETTINGS_MAP,
-    SHORT_TELEX_GROUP,
+    SHORT_TYPING_GROUP,
     SUGGESTIONS_GROUP,
     TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
@@ -396,7 +396,7 @@ class DynamicSettingsPage(QWidget):
             self._custom_hint = None
             self._retone_note = None
             self._savings_note = None
-            self._short_telex_note = None
+            self._short_typing_note = None
             self._saving_hints = {}
             self._convert_box = None
             self._teencode = None
@@ -459,8 +459,8 @@ class DynamicSettingsPage(QWidget):
                 if group in GROUPS_WITH_NAME_LINE and shown:
                     name_line = QLabel(group_label)
                     beside = QWidget()
-                    if group == SHORT_TELEX_GROUP:
-                        beside = self._short_telex_note = mute(HintLabel(""))
+                    if group == SHORT_TYPING_GROUP:
+                        beside = self._short_typing_note = mute(HintLabel(""))
                         beside.searchable = False
                     self.form.addRow(name_line, beside)
                     group_label = ""
@@ -959,8 +959,8 @@ class DynamicSettingsPage(QWidget):
         line = page_status.savings_line(self.model)
         self._savings_note.setText(line)
         self._savings_note.setVisible(bool(line))
-        if self._short_telex_note is not None:
-            self._short_telex_note.setText(page_status.short_telex_line(self.model))
+        if self._short_typing_note is not None:
+            self._short_typing_note.setText(page_status.short_typing_line(self.model))
         for key, hint in self._saving_hints.items():
             hint.setText(page_status.hint_with_saving(self.model, key))
 

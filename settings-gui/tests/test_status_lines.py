@@ -237,12 +237,12 @@ class TypingPageTest(unittest.TestCase):
             return [w.text() for w in page.findChildren(QLabel) if not w.isHidden()]
 
         note = page.findChild(QLabel, "SavingsNote")
-        box = page.control_for("ShortTelexToneEnds")
+        box = page.control_for("ToneEndsWord")
         self.assertIn("1%", note.text())
         box.setChecked(True)
         self.assertIn("11%", note.text())
         self.assertTrue(any("about 10% of the keys" in line for line in text()))
-        fake.values.update(InputMethod="VNI", ShortTelexToneEnds="True")
+        fake.values.update(InputMethod="VNI", ToneEndsWord="True")
         page.model.modified.clear()
         page.refresh_status()
         self.assertTrue(note.isHidden())

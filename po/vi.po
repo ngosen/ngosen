@@ -1206,8 +1206,8 @@ msgid "The Quick typing page"
 msgstr "Trang Gõ nhanh"
 
 #: settings-gui/core/whats_new_content.py
-msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. Keep words after / as typed and the key that keeps a word as typed are in Fixing words on the Typing page. Your settings stay as they were."
-msgstr "Các mục Gõ w ra ư, Phím [ ] ra ơ ư, Hai dấu cách thành dấu chấm, Hai gạch nối thành gạch dài và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Gõ thô sau dấu / đầu từ (lệnh, đường dẫn) và Phím chốt chữ nằm trong nhóm Sửa chữ ở trang Gõ chữ. Mọi cài đặt của bạn vẫn giữ nguyên."
+msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. The key that keeps a word as typed is in Fixing words on the Advanced page. Your settings stay as they were."
+msgstr "Các mục Gõ w ra ư, Phím [ ] ra ơ ư, Hai dấu cách thành dấu chấm, Hai gạch nối thành gạch dài và Tự viết hoa đầu câu và đầu dòng nay nằm ở trang Gõ nhanh. Phím chốt chữ nằm trong nhóm Sửa chữ ở trang Nâng cao. Mọi cài đặt của bạn vẫn giữ nguyên."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Hotkeys"
@@ -1258,8 +1258,8 @@ msgid "The tray menu changes at once, this window the next time it opens."
 msgstr "Menu khay đổi ngay, cửa sổ này đổi ở lần mở sau."
 
 #: settings-gui/core/page_status.py
-msgid "Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap."
-msgstr "Custom chưa có phím nào: bật Keymap tuỳ chỉnh rồi thêm phím ở Phím › Keymap."
+msgid "Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab."
+msgstr "Custom chưa có phím nào: bật Keymap tuỳ chỉnh rồi thêm phím ở thẻ Keymap."
 
 #: settings-gui/ui_gtk/window.py
 msgid "&Defaults"
@@ -1939,8 +1939,8 @@ msgid "The Modes page"
 msgstr "Trang Chế độ"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Open Modes in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
-msgstr "Mở trang Chế độ trong cửa sổ cài đặt để đặt phím mở menu ` và chọn các mục bật thêm hiện trong menu, nằm sau các cách gõ. Mỗi mục được bật riêng cho từng app."
+msgid "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
+msgstr "Mở trang Nâng cao trong cửa sổ cài đặt để đặt phím mở menu ` và chọn các mục bật thêm hiện trong menu, nằm sau các cách gõ. Mỗi mục được bật riêng cho từng app."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Tick “Show LaTeX symbols” on the Advanced page, then turn it on for an app with l in the ` menu. Type a LaTeX command and press Space, or wrap it in $: \\alpha gives α, $\\leq$ gives ≤, \\mathcal{H} gives ℋ and \\tilde{G} gives G̃. It is off by default, so apps where you write LaTeX itself keep what you type. It works in apps that let Ngó Sen read the text in the field."
@@ -2039,8 +2039,8 @@ msgid "Marks as you type"
 msgstr "Thêm dấu khi gõ"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Typing page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own there. In most apps, Backspace right after the space gives back what you typed."
-msgstr "Đoán dấu thêm dấu cho chữ gõ không dấu và học từ chữ bạn gõ. Đoán dấu được tắt sẵn, vì nó đổi cả chữ bạn cố ý gõ không dấu; bật ở trang Gõ chữ. Sửa chữ gõ trượt phím, như xem phmi ra xem phim, được bật sẵn và có công tắc riêng ở đó. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ."
+msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Advanced page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own on the Typing page. In most apps, Backspace right after the space gives back what you typed."
+msgstr "Đoán dấu thêm dấu cho chữ gõ không dấu và học từ chữ bạn gõ. Đoán dấu được tắt sẵn, vì nó đổi cả chữ bạn cố ý gõ không dấu; bật ở trang Nâng cao. Sửa chữ gõ trượt phím, như xem phmi ra xem phim, được bật sẵn và có công tắc riêng ở trang Gõ chữ. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Turn on Expand chat abbreviations on the Macros page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
@@ -3342,3 +3342,7 @@ msgstr "Chế độ và menu `"
 #: settings-gui/core/catalog.py
 msgid "Advanced"
 msgstr "Nâng cao"
+
+#: settings-gui/core/page_status.py
+msgid "Ngó Sen is not running."
+msgstr "Ngó Sen chưa chạy."

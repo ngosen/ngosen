@@ -9,7 +9,8 @@ from unittest import mock
 
 from core.catalog import SETTINGS_MAP
 from core.settings_report import EDITOR_KEYS
-from qtpy.QtWidgets import QLabel, QPushButton
+from qtpy.QtCore import QEvent
+from qtpy.QtWidgets import QApplication, QLabel, QPushButton
 from support import FakeDBusHandler, app  # noqa: F401
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.about import AboutPage
@@ -173,3 +174,37 @@ class RunningLineTest(unittest.TestCase):
         self.assertEqual(line.text(), "Ngó Sen is running, typing VNI.")
         typing.findChild(QLabel, "CheckLink").linkActivated.emit("check")
         self.assertEqual(window.sidebar.currentItem().text(), "Check my machine")
+
+    def typing_page(self, fake):
+        window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(window.close)
+        return window.show_page("typing")
+
+    def running_lines(self, page):
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        return [line.text() for line in page.findChildren(QLabel, "RunningLine")]
+
+    def test_a_reload_leaves_one_line(self):
+        page = self.typing_page(FakeDBusHandler())
+        page.load_config()
+        self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing Telex."])
+
+    def test_the_line_follows_the_input_method(self):
+        page = self.typing_page(FakeDBusHandler())
+        page.update_config("InputMethod", "VNI")
+        self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing VNI."])
+
+    def test_the_line_says_so_when_fcitx5_does_not_answer(self):
+        fake = FakeDBusHandler()
+        page = self.typing_page(fake)
+        fake.get_config = lambda: None
+        page.refresh_status()
+        self.assertEqual(self.running_lines(page), ["Ngó Sen is not running."])
+
+    def test_a_long_input_method_name_needs_no_sideways_scrolling(self):
+        page = self.typing_page(FakeDBusHandler({"InputMethod": "Telex + VNI + VIQR"}))
+        page.window().resize(750, 600)
+        page.window().show()
+        page.resize(500, 600)
+        app.processEvents()
+        self.assertFalse(page.scroll.horizontalScrollBar().isVisible())

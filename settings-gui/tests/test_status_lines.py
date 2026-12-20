@@ -109,7 +109,7 @@ class TranslationTest(unittest.TestCase):
             "Not in use now: turn on {} and choose Custom in {}.",
             "Not in use now: choose Custom in {}.",
             "Not in use now: Cứu dấu works only with Unicode.",
-            "Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap.",
+            "Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab.",
         ):
             self.assertRegex(text, f'msgid "{re.escape(msgid)}"\nmsgstr "[^"]+"')
 

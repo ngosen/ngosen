@@ -828,8 +828,8 @@ namespace fcitx {
             } else {
                 title = _("Ngó Sen learns the words you type");
                 body  = _("It keeps the words you type with marks on this computer and changes none of them, so that adding marks and "
-                          "fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the Word "
-                          "guessing page.");
+                          "fixing typos guess better once you turn them on. See what it learned, forget it or turn it off on the "
+                          "Typing page.");
             }
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, "fcitx-ngosen", title, body, std::vector<std::string>{"open", _("Show")}, neverExpire,

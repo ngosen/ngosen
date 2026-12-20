@@ -998,7 +998,7 @@ msgid "The Quick typing page"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. Keep words after / as typed and the key that keeps a word as typed are in Fixing words on the Typing page. Your settings stay as they were."
+msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. The key that keeps a word as typed is in Fixing words on the Advanced page. Your settings stay as they were."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
@@ -1050,7 +1050,7 @@ msgid "The tray menu changes at once, this window the next time it opens."
 msgstr ""
 
 #: settings-gui/core/page_status.py
-msgid "Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap."
+msgid "Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab."
 msgstr ""
 
 #: settings-gui/ui_gtk/window.py
@@ -1594,7 +1594,7 @@ msgid "The Modes page"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Open Modes in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
+msgid "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it lists after the typing modes. Each extra is turned on for an app on its own."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1630,7 +1630,7 @@ msgid "Marks as you type"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Typing page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own there. In most apps, Backspace right after the space gives back what you typed."
+msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Advanced page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own on the Typing page. In most apps, Backspace right after the space gives back what you typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2807,4 +2807,8 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Advanced"
+msgstr ""
+
+#: settings-gui/core/page_status.py
+msgid "Ngó Sen is not running."
 msgstr ""

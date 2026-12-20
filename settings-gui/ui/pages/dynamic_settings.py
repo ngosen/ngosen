@@ -275,6 +275,7 @@ class DynamicSettingsPage(QWidget):
         self._tray_image_shows = []
         self._custom_hint = None
         self._retone_note = None
+        self._running_line = None
         self._convert_box = None
         self._teencode = None
         self._learned = None
@@ -355,6 +356,7 @@ class DynamicSettingsPage(QWidget):
             self._tray_image_shows = []
             self._custom_hint = None
             self._retone_note = None
+            self._running_line = None
             self._savings_note = None
             self._short_typing_note = None
             self._saving_hints = {}
@@ -618,20 +620,23 @@ class DynamicSettingsPage(QWidget):
         self.form.addRow(label, row)
 
     def _render_running_line(self):
-        line = QLabel(page_status.running_line(self.model))
+        line = self._running_line = HintLabel(page_status.running_line(self.model))
         line.setObjectName("RunningLine")
         line.searchable = False
-        link = QLabel(f'<a href="check">{html.escape(_("Typing goes wrong in an app?"))}</a>')
+        link = HintLabel(f'<a href="check">{html.escape(_("Typing goes wrong in an app?"))}</a>')
         link.setObjectName("CheckLink")
         link.searchable = False
         link.linkActivated.connect(
             lambda _url: getattr(self.window(), "show_page", lambda _name: None)("check")
         )
-        row = QHBoxLayout()
+        # In a widget, so a reload deletes the labels with it.
+        box = QWidget()
+        row = QVBoxLayout(box)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(2)
         row.addWidget(line)
         row.addWidget(link)
-        row.addStretch()
-        self.container_layout.addLayout(row)
+        self.container_layout.addWidget(box)
 
     def _render_try_it(self):
         try_it = QLineEdit()
@@ -861,7 +866,8 @@ class DynamicSettingsPage(QWidget):
         follows = any(key in self._controls for key in DEPENDS)
         # So can automatic capitals, from fcitx5's own config window.
         follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
-        if self._custom_hint is None and self._retone_note is None and not follows:
+        notes = (self._custom_hint, self._retone_note, self._running_line)
+        if all(note is None for note in notes) and not follows:
             return
         model = page_status.read(self.dbus)
         if model is not None:
@@ -870,6 +876,8 @@ class DynamicSettingsPage(QWidget):
             else:
                 self.model.follow(model)
                 self._show_values()
+        if self._running_line is not None:
+            self._running_line.setText(page_status.running_line(self.model if model else None))
         self._show_savings()
         for label, line in (
             (self._custom_hint, lambda: page_status.custom_without_keys_line(model, self.dbus)),

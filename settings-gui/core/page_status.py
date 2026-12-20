@@ -30,7 +30,10 @@ def _name(model, key):
 
 
 def running_line(model):
-    """The Typing page opens with this: typing works, and in which way."""
+    """The Typing page opens with this: typing works, and in which way; model is None when
+    fcitx5 did not answer."""
+    if model is None:
+        return _("Ngó Sen is not running.")
     method = model.value_of("InputMethod")
     if not method:
         return _("Ngó Sen is running.")
@@ -71,7 +74,7 @@ def custom_without_keys_line(model, dbus):
         "custom_keymap", "CustomKeymap"
     ):
         return ""
-    return _("Custom has no keys yet: turn on Custom Keymap and add keys in Keys › Keymap.")
+    return _("Custom has no keys yet: turn on Custom Keymap and add keys on the Keymap tab.")
 
 
 def retone_line(model):

@@ -1083,6 +1083,18 @@ class GtkTypingPageTest(unittest.TestCase):
         isolate(self)
         self.page = window.Window(None, FakeDBusHandler()).typing
 
+    def test_the_running_line_follows_the_input_method(self):
+        row = self.page.rows["InputMethod"]
+        model = row.get_model()
+        names = [model.get_string(i) for i in range(model.get_n_items())]
+        row.set_selected(names.index("VNI"))
+        self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is running, typing VNI.")
+
+    def test_the_running_line_says_so_when_fcitx5_does_not_answer(self):
+        self.page.model.dbus.get_config = lambda: None
+        self.page.refresh_status()
+        self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is not running.")
+
     def test_the_lock_key_is_one_switch_that_names_the_key_in_use(self):
         dbus = FakeDBusHandler({"LockWordModifier": "Alt"})
         w = window.Window(None, dbus)

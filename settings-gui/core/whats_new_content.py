@@ -32,8 +32,8 @@ FEATURES = [
         "title": N_("The Quick typing page"),
         "how": N_(
             "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from"
-            " Typing to Quick typing. Keep words after / as typed and the key that keeps a word as"
-            " typed are in Fixing words on the Typing page. Your settings stay as they were."
+            " Typing to Quick typing. The key that keeps a word as typed is in Fixing words on the"
+            " Advanced page. Your settings stay as they were."
         ),
         "example": "",
         "target": ("setting", "W2U"),
@@ -65,7 +65,7 @@ FEATURES = [
         "version": "1.18",
         "title": N_("The Modes page"),
         "how": N_(
-            "Open Modes in Settings to set the key that opens the ` menu and to choose the extras it"
+            "Open Advanced in Settings to set the key that opens the ` menu and to choose the extras it"
             " lists after the typing modes. Each extra is turned on for an app on its own."
         ),
         "example": "",

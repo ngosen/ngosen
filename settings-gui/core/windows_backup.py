@@ -115,7 +115,10 @@ def translate(data):
     rows, lost = _macros(_texts(part, "macros", ("key", "text")))
     skipped += lost
     words, lost = _words(_texts(part, "words"))
-    skipped += lost + len(_texts(part, "keptAbbreviations"))
+    skipped += lost
+    # The key was not in the first files, which then say nothing about it.
+    if "keptAbbreviations" in part:
+        found["kept_shorthand"] = _texts(part, "keptAbbreviations")
     # An empty list here leaves the user's own alone: they never used it on Windows.
     if rows:
         found["macros"] = rows

@@ -177,7 +177,7 @@ fn brackets_follow_the_setting() {
 #[test]
 fn a_bracket_typed_twice_gives_the_bracket_back() {
     let mut wrong = Vec::new();
-    for input_method in ["Telex", "VNI", "Telex 2"] {
+    for input_method in ["Telex", "VNI", "Telex + VNI"] {
         for (brackets, keys, want) in [
             (BracketMode::Everywhere, "[[ ", "[ "),
             (BracketMode::Everywhere, "]] ", "] "),
@@ -210,6 +210,20 @@ fn a_bracket_typed_twice_gives_the_bracket_back() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn an_input_method_with_its_own_brackets_keeps_them() {
+    for brackets in [BracketMode::Disabled, BracketMode::Everywhere] {
+        let mut t = typing(Settings {
+            input_method: "Microsoft layout".to_string(),
+            brackets,
+            ..Settings::default()
+        });
+        assert_eq!(typed(&mut t, "ng[]] "), "ng[] ");
+        t.set_macros(Some(&Macros::new([("ng", "Nguyễn")], true)));
+        assert_eq!(typed(&mut t, "ng[[ "), "ng[ ");
+    }
 }
 
 #[test]

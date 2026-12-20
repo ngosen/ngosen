@@ -1670,6 +1670,10 @@ impl BambooEngine {
         if !is_bracket(key) || !keys.ends_with(is_bracket) {
             return false;
         }
+        // Microsoft layout has bracket rules of its own.
+        if self.preeditor.input_method().keys().contains(&key) {
+            return false;
+        }
         // The key that undoes a vowel takes the place of the one that typed it.
         let mut typed = self.preeditor.clone();
         typed.process_key(key, Mode::Vietnamese);

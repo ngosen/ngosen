@@ -1429,6 +1429,8 @@ namespace {
             }
             const auto text = typedShortFinals(mode, "ah bag ", false);
             check(text == "ah bag ", name + ": short finals off", text);
+            const auto joined = typedShort(mode, "cosnhaf ", [](FakeResources&) {});
+            check(joined == "cón hà ", name + ": a letter after the tone key goes on with the word", joined);
         }
     }
 

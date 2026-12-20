@@ -21,7 +21,7 @@ class SettingsCategory(Enum):
 
 TYPING_GROUP = N_("Typing")
 TYPING_KEYS = N_("Typing keys")
-SHORT_TYPING_GROUP = N_("Short Telex")
+SHORT_TYPING_GROUP = N_("Short typing")
 MODE_MENU_GROUP = N_("Mode menu")
 TYPING_STYLES_GROUP = N_("Typing styles")
 MODE_SWITCHES_GROUP = N_("Per-app switches")
@@ -293,6 +293,26 @@ HINTS = {
     ),
     "IconTheme": N_(
         "Light suits a light panel, Dark a dark one; Auto follows the light or dark setting of the desktop."
+    ),
+}
+
+# In place of HINTS while the input method is VNI.
+VNI_HINTS = {
+    "BracketTransform": N_(
+        "ch]a → chưa, m[2 → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
+    ),
+    "ShortFinals": N_(
+        "At the end of a word, g for ng, h for nh and k for ch: kho6g → không, ah → anh."
+        " A few English words and codes change too: log gives long, log2 gives lòng."
+    ),
+    "ToneEndsWord": N_(
+        "No Space after a word that ends with its tone key: co1nha2 → có nhà. Only for people who"
+        " type the tone last; typed right after the vowel, it cuts the word in two. Codes such as"
+        " co2a are cut too."
+    ),
+    "ShortOnsets": N_(
+        "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, fai3 → phải."
+        " zalo and facebook stay as typed, but fan1 gives phán."
     ),
 }
 

@@ -84,8 +84,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   and rarely opened again.
 - Gõ nhanh: everything that saves keys while typing a word or a sentence, except the macro list, which
   has its own page and a button here. What keeps a word as typed is in Sửa chữ on Gõ chữ.
-  With Telex, each setting says about how many keys it saves and the top line gives the total for what
-  is on (`core/key_savings.py`). Telex ngắn needs a setting of another page, so with another Kiểu gõ it
+  With Telex and VNI, each setting says about how many keys it saves and the top line gives the total for what
+  is on (`core/key_savings.py`). Gõ ngắn needs a setting of another page, so with another Kiểu gõ it
   stays as it is and a line beside the group name says what to choose; it is neither hidden nor greyed.
 - Đoán chữ: everything that guesses words for the user, one switch per job, so a later guesser
   gets a row here rather than a new page.

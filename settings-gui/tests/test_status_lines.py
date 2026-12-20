@@ -242,12 +242,18 @@ class TypingPageTest(unittest.TestCase):
         box.setChecked(True)
         self.assertIn("11%", note.text())
         self.assertTrue(any("about 10% of the keys" in line for line in text()))
+        self.assertTrue([line for line in text() if "cosnhaf" in line])
         fake.values.update(InputMethod="VNI", ToneEndsWord="True")
         page.model.modified.clear()
         page.refresh_status()
+        self.assertIn("11%", note.text())
+        self.assertTrue([line for line in text() if "co1nha2" in line])
+        self.assertFalse([line for line in text() if "cosnhaf" in line or "choose" in line])
+        fake.values["InputMethod"] = "Telex + VNI"
+        page.refresh_status()
         self.assertTrue(note.isHidden())
         self.assertFalse([line for line in text() if "%" in line])
-        self.assertTrue([line for line in text() if "choose Telex" in line])
+        self.assertTrue([line for line in text() if "choose Telex or VNI" in line])
         self.assertTrue(shown(box) and box.isEnabled())
 
     def test_retone_note_follows_the_charset(self):

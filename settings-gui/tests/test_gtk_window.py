@@ -1338,11 +1338,17 @@ class GtkQuickPageTest(unittest.TestCase):
         row.set_active(True)
         self.assertIn("11%", quick.savings_note.get_title())
         self.assertIn("10%", row.get_subtitle())
+        self.assertIn("cosnhaf", row.get_subtitle())
         self.dbus.values["InputMethod"] = "VNI"
+        quick.refresh_status()
+        self.assertIn("10%", row.get_subtitle())
+        self.assertIn("co1nha2", row.get_subtitle())
+        self.assertIn("in full", quick.short_typing_group.get_description())
+        self.dbus.values["InputMethod"] = "Telex + VNI"
         quick.refresh_status()
         self.assertFalse(quick.savings_group.get_visible())
         self.assertNotIn("%", row.get_subtitle())
-        self.assertIn("choose Telex", quick.short_typing_group.get_description())
+        self.assertIn("choose Telex or VNI", quick.short_typing_group.get_description())
         self.assertTrue(row.get_visible() and row.get_sensitive())
 
     def test_short_typing_is_left_out_for_an_older_fcitx5(self):
@@ -2179,7 +2185,7 @@ class GtkSearchTest(unittest.TestCase):
         self.assertEqual(self.search("Cứu chữ"), [])
 
     def test_a_group_name_leads_to_its_first_setting(self):
-        (result,) = self.search("short telex")
+        (result,) = self.search("short typing")
         self.window.show_page("about")
         self.window.open_result(result)
         self.assertEqual(self.window.stack.get_visible_child_name(), "quick")

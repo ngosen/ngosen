@@ -2292,8 +2292,8 @@ msgid "With Đoán dấu, Fix mistyped words or Learning on, press ` and then g 
 msgstr "Khi bật Đoán dấu, Sửa chữ gõ sai hoặc Học từ chữ bạn gõ, bấm ` rồi g trong một app để thấy tối đa năm gợi ý cho chữ đang gõ, và chữ hay đi sau ngay khi gõ dấu cách. ; lấy chữ đầu, Tab lấy chữ thứ hai. Bật Biết ca dao, tục ngữ và thơ xưa thì gõ xong bốn chữ của một câu là khung đưa phần còn lại."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros on the Macros page, where you can turn each one off."
-msgstr "Chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó. Chúng nằm chung bảng với gõ tắt của bạn ở trang Gõ tắt, tắt được từng chữ."
+msgid "Turn on Expand chat abbreviations on the Macros page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
+msgstr "Bật Bung chữ viết tắt khi chat ở trang Gõ tắt thì chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó. Chúng nằm chung bảng với gõ tắt của bạn, tắt được từng chữ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks for a whole sentence"

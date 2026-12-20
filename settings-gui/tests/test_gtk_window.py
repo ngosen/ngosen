@@ -481,19 +481,21 @@ class GtkMacroPageTest(unittest.TestCase):
 
     def test_the_chat_switch_saves_and_does_not_wait_for_the_macro_switch(self):
         row = self.page.switches["ChatShorthand"]
-        self.assertTrue(row.get_active())
+        self.assertFalse(row.get_active())
         self.assertIs(self.page.control_for("ChatShorthand"), row)
         self.assertEqual(row.get_subtitle(), HINTS["ChatShorthand"])
         self.page.switches["EnableMacro"].set_active(False)
         self.assertTrue(row.get_visible())
-        row.set_active(False)
-        self.assertEqual(self.dbus.values["ChatShorthand"], "False")
-        self.assertFalse(
+        row.set_active(True)
+        self.assertEqual(self.dbus.values["ChatShorthand"], "True")
+        self.assertTrue(
             window.Window(None, self.dbus).macros.switches["ChatShorthand"].get_active()
         )
 
     def test_the_terminal_switch_is_off_and_hides_with_the_chat_switch(self):
         row = self.page.switches["ChatShorthandInTerminals"]
+        self.assertFalse(row.get_visible())
+        self.page.switches["ChatShorthand"].set_active(True)
         self.assertFalse(row.get_active())
         self.assertEqual(row.get_subtitle(), HINTS["ChatShorthandInTerminals"])
         self.assertTrue(row.get_visible())

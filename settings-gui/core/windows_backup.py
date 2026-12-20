@@ -168,6 +168,9 @@ def _settings(settings):
     capitals = "AutoCapitalizeAfterPunctuation"
     if capitals in settings and settings[capitals] is None:
         config[capitals] = "False"
+    # On there unless turned off, but off for new installs here.
+    if "ChatShorthand" in settings and settings["ChatShorthand"] is None:
+        config["ChatShorthand"] = "True"
     return config, skipped
 
 

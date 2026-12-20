@@ -182,6 +182,13 @@ namespace ngosen {
             settings.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
     }
 
+    // Chat abbreviations came with version 2, on by default until version 11, and fcitx5 leaves a
+    // default out of the file, so a missing key means on. Those people keep them.
+    static void keepChatShorthandOn(fcitx::RawConfig& settings) {
+        if (settings.valueByPath("ChatShorthand") == nullptr)
+            settings.setValueByPath("ChatShorthand", "True");
+    }
+
     // The LaTeX item came with l as its key; a menu item the user already gave l keeps it.
     static void keepMenuKeyL(fcitx::RawConfig& settings) {
         if (settings.valueByPath("ShortcutLatex") != nullptr)
@@ -211,7 +218,7 @@ namespace ngosen {
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 10;
+        constexpr int Version = 11;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -239,6 +246,8 @@ namespace ngosen {
             keepMenuKeyL(settings);
         if (saved && from == 9)
             keepCapitalsOn(settings);
+        if (saved && from >= 2)
+            keepChatShorthandOn(settings);
         // Written rather than made the default: a saved False equals the default and is not in the file.
         if (!saved && from == 0 && settings.valueByPath("VietnameseOn") == nullptr)
             settings.setValueByPath("VietnameseOn", "True");

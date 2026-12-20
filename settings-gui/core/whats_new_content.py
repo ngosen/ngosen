@@ -408,10 +408,7 @@ TIPS = [
         "target": ("setting", "DoubleHyphenToEmDash"),
     },
     {
-        "text": N_(
-            "A capital letter after . ! ? and Enter. Off by default; the tray menu's Auto "
-            "Capitalize pauses it."
-        ),
+        "text": N_("A capital letter after . ! ? and Enter. Off by default."),
         "target": ("setting", "AutoCapitalizeAfterPunctuation"),
     },
     {

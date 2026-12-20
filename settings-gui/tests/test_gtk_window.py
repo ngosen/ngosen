@@ -1302,7 +1302,7 @@ class GtkQuickPageTest(unittest.TestCase):
         self.assertIn("macros", [name for _title, _row, name, _key in found])
         self.assertNotIn("quick", [name for _title, _row, name, _key in found])
 
-    def test_a_change_from_the_tray_menu_shows(self):
+    def test_a_change_made_elsewhere_shows(self):
         key = "AutoCapitalizeAfterPunctuation"
         on = self.window.quick.rows[key].get_active()
         self.dbus.values[key] = str(not on)

@@ -903,7 +903,7 @@ class DynamicSettingsPage(QWidget):
         # settings it shows or hides have to follow. The mode keys are only greyed, and their
         # buttons are not redrawn here.
         follows = any(key in self._controls and key not in MODE_SHORTCUT_KEYS for key in DEPENDS)
-        # The tray menu turns automatic capitals on and off.
+        # So can automatic capitals, from fcitx5's own config window.
         follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
         if self._custom_hint is None and self._retone_note is None and not follows:
             return

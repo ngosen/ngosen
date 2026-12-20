@@ -51,7 +51,13 @@ namespace {
 
 int main() {
     configureTestPaths("fcitx5-ngosen-tray-menu-items");
-    std::ofstream(std::string(getenv("XDG_CONFIG_HOME")) + "/fcitx5/conf/ngosen.conf") << "SettingsVersion=2\n";
+    std::ofstream(std::string(getenv("XDG_CONFIG_HOME")) + "/fcitx5/conf/ngosen.conf") << R"(SettingsVersion=2
+ShowMenuCharset=False
+AutoCapitalizeAfterPunctuation=True
+CapitalizeMacro=False
+AutoNonVnRestore=False
+EnableDictionary=True
+)";
     TestInstance        testInstance;
     fcitx::NgoSenEngine engine(&testInstance.instance);
 
@@ -118,14 +124,15 @@ int main() {
     check("no menu text has a colon", colonFree);
 
     const std::vector<std::string> all{"ngosen-vietnamese", "ngosen-input-method", "ngosen-charset", "ngosen-macro", "ngosen-save-log", "ngosen-settings"};
+    // The settings file hides the charset, as an older version allowed.
     check("the menu has its six entries in order", menu(context) == all);
 
-    // An older version let the user hide entries.
-    fcitx::RawConfig hidden;
-    hidden.setValueByPath("ShowMenuCharset", "False");
-    engine.setConfig(hidden);
     engine.activate(entry, in);
-    check("an entry hidden before is back, and filling again repeats none", menu(context) == all);
+    check("filling the menu again repeats no entry", menu(context) == all);
+
+    const auto& config = engine.config();
+    check("settings that had an entry keep their values",
+          *config.autoCapitalizeAfterPunctuation && !*config.capitalizeMacro && !*config.autoNonVnRestore && *config.enableDictionary);
 
     return failures == 0 ? 0 : 1;
 }

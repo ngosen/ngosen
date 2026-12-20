@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Ngó Sen contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Appearance page: the window language, the tray icon and what the tray menu shows."""
+"""The Appearance page: the window language and the tray icon."""
 
 import os
 

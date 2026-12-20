@@ -133,8 +133,10 @@ class RoundTripTest(unittest.TestCase):
     def test_a_backup_holding_dropped_settings_restores_the_rest(self):
         target = fake_fcitx.FakeDBusHandler()
         data = {
-            "config": {"GuessSayings": "True", "PhraseSuggestions": "False", "FixTypos": "False"},
+            "config": {"GuessSayings": "True", "EmojiSuggestions": "False", "FixTypos": "False"},
             "suggest_apps": [{"App": "kate"}],
+            "emoji_apps": [{"App": "zalo"}],
+            "emoji_words": [{"Keyword": "sếp", "Emoji": "👔"}],
             "teencode_apps": [{"App": "discord"}],
         }
         with tempfile.TemporaryDirectory() as tmp:
@@ -143,15 +145,8 @@ class RoundTripTest(unittest.TestCase):
                 json.dump(data, f)
             self.assertTrue(backup.apply(target, backup.load(path)))
         self.assertEqual(target.values["FixTypos"], "False")
-        self.assertNotIn("suggest_apps", target.sub_configs)
+        self.assertFalse({"suggest_apps", "emoji_apps", "emoji_words"} & set(target.sub_configs))
         self.assertEqual(target.sub_configs["teencode_apps"], [{"App": "discord"}])
-
-    def test_an_older_backup_keeps_the_built_in_emoji_words(self):
-        target = fake_fcitx.FakeDBusHandler()
-        self.assertTrue(backup.apply(target, {"config": {"ModernStyle": "False"}}))
-        self.assertEqual(target.values["EmojiBuiltinWords"], "True")
-        self.assertTrue(backup.apply(target, {"config": {"EmojiBuiltinWords": "False"}}))
-        self.assertEqual(target.values["EmojiBuiltinWords"], "False")
 
     def test_an_older_backup_turns_guessing_off_as_upgrading_does(self):
         for guessing in ("True", "False"):

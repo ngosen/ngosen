@@ -20,13 +20,12 @@ CAN_RUN = window_display.can_run(ui_gtk.available())
 
 if CAN_RUN:
     from gi.repository import Adw, Gtk
-    from test_gtk_emoji import _settle
+    from test_gtk_window import settle_until
     from ui_gtk import search, window
 
 TABLES = {
     "app_rules": [{"App": "kate", "Mode": "0"}, {"App": "writer", "Mode": "5"}],
     "app_switches": [{"App": "kitty", "Vietnamese": "False"}],
-    "emoji_apps": [{"App": "zalo"}],
     "teencode_apps": [{"App": "zalo"}, {"App": "discord"}],
 }
 
@@ -106,7 +105,6 @@ class GtkPerAppPageTest(unittest.TestCase):
         w.per_app.show_message = lambda text, undo: shown.append((text, undo))
         w.per_app.remove(("zalo", "teencode_apps", 0, 0))
         self.assertEqual(fake.sub_configs["teencode_apps"], [{"App": "discord"}])
-        self.assertEqual(fake.sub_configs["emoji_apps"], [{"App": "zalo"}])
         text, undo = shown[0]
         self.assertEqual(text, "Teencode is off in zalo.")
         self.assertIs(undo(), True)
@@ -145,7 +143,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(fake)
         w.present()
         w.show_page("per-app")
-        _settle()
+        settle_until()
 
         def focus_in(title):
             row = next(r for r in self.app_rows(w) if r.get_title() == title)
@@ -154,18 +152,18 @@ class GtkPerAppPageTest(unittest.TestCase):
 
         row = next(r for r in self.app_rows(w) if r.get_title() == "zalo")
         row.child_focus(Gtk.DirectionType.TAB_FORWARD)
-        _settle()
+        settle_until()
         self.assertTrue(focus_in("zalo"))
         fake.sub_configs["teencode_apps"].append({"App": "anki"})
         w._refresh_statuses()
-        _settle()
+        settle_until()
         self.assertEqual(w.get_focus().get_title(), "zalo")
 
     def shown(self, fake):
         w = self.window(fake)
         w.present()
         w.show_page("per-app")
-        _settle()
+        settle_until()
         return w
 
     def focus_in(self, w, title):
@@ -179,11 +177,11 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.shown(fake)
         row = next(r for r in self.app_rows(w) if r.get_title() == "anki")
         row.child_focus(Gtk.DirectionType.TAB_FORWARD)
-        _settle()
+        settle_until()
         self.assertTrue(self.focus_in(w, "anki"))
         fake.sub_configs["teencode_apps"].pop()
         w._refresh_statuses()
-        _settle()
+        settle_until()
         self.assertEqual(w.get_focus().get_title(), "discord")
 
     def test_cancel_returns_to_an_app_left_with_only_vim_mode(self):
@@ -192,7 +190,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         fake.sub_configs["app_switches"] = [{"App": "kate", "Vietnamese": "True"}]
         w = self.shown(fake)
         self.click(w, "Forget", "kate")
-        self.assertTrue(_settle(lambda: _open(w.per_app.dialog)))
+        self.assertTrue(settle_until(lambda: _open(w.per_app.dialog)))
         fake.values["ToggleScope"] = "All apps"
         w._refresh_statuses()
         dialog = w.per_app.dialog
@@ -200,8 +198,8 @@ class GtkPerAppPageTest(unittest.TestCase):
         dialog.connect("closed", lambda _d: closed.append(True))
         # Closes it the way a response button does.
         dialog.force_close()
-        self.assertTrue(_settle(lambda: closed))
-        _settle()
+        self.assertTrue(settle_until(lambda: closed))
+        settle_until()
         self.assertEqual(w.get_focus().get_title(), "kate")
 
     def test_forget_leaves_focus_on_the_next_app_row(self):
@@ -211,15 +209,15 @@ class GtkPerAppPageTest(unittest.TestCase):
         next(r for r in self.app_rows(w) if r.get_title() == "discord").set_expanded(True)
         self.click(w, "Forget", "anki")
         dialog = w.per_app.dialog
-        self.assertTrue(_settle(lambda: _open(dialog)))
+        self.assertTrue(settle_until(lambda: _open(dialog)))
         closed = []
         dialog.connect("closed", lambda _d: closed.append(True))
         forget = next(
             b for b in children(dialog) if isinstance(b, Gtk.Button) and b.get_label() == "Forget"
         )
         forget.emit("clicked")
-        self.assertTrue(_settle(lambda: closed))
-        _settle()
+        self.assertTrue(settle_until(lambda: closed))
+        settle_until()
         self.assertEqual(fake.sub_configs["app_switches"], [])
         # The row's own header, not the setting lines inside the open row.
         self.assertEqual(w.get_focus().get_title(), "discord")
@@ -234,13 +232,6 @@ class GtkPerAppPageTest(unittest.TestCase):
         row = next(r for r in self.app_rows(w) if r.get_title() == "gedit")
         self.assertTrue(row.get_expanded())
 
-    def test_the_emoji_page_follows_a_change_made_here(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        w = self.window(fake)
-        w.per_app.show_message = lambda text, undo: None
-        w.per_app.remove(("zalo", "emoji_apps", 0, 0))
-        self.assertEqual(w.emoji.words.on_apps, [])
-
     def test_the_typing_page_line_follows_a_change_made_here(self):
         fake = FakeDBusHandler(sub_configs=tables())
         w = self.window(fake)
@@ -248,17 +239,6 @@ class GtkPerAppPageTest(unittest.TestCase):
         w.per_app.show_message = lambda text, undo: None
         w.per_app.remove(("zalo", "teencode_apps", 0, 0))
         self.assertEqual(w.typing.teencode.row.get_title(), "On in discord")
-
-    def test_the_emoji_page_keeps_unsaved_words_while_it_follows(self):
-        fake = FakeDBusHandler(sub_configs=tables())
-        w = self.window(fake)
-        w.emoji.words.toggle("😂", "cười")
-        edits = dict(w.emoji.words.edits)
-        w.per_app.show_message = lambda text, undo: None
-        w.per_app.remove(("zalo", "emoji_apps", 0, 0))
-        w._refresh_statuses()
-        self.assertEqual(w.emoji.words.on_apps, [])
-        self.assertEqual(w.emoji.words.edits, edits)
 
     def test_undo_text_shows_in_a_toast(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
@@ -278,7 +258,7 @@ class GtkPerAppPageTest(unittest.TestCase):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         pages = [("per-app", w.per_app.page)]
         self.assertEqual(search.find(pages, "zalo"), [])
-        self.assertEqual(search.find(pages, "Emoji"), [])
+        self.assertEqual(search.find(pages, "Teencode"), [])
 
 
 if __name__ == "__main__":

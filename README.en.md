@@ -42,14 +42,9 @@ Qt version on KDE Plasma:
   replaces the selected text as normal typing would. Ctrl+Z restores the text.
 - Per-app mode menu: press `` ` `` to open a menu next to the cursor.
   Choose "Gõ Sen" (key 1), "Gạch chân" (preedit with an underline, q) or "Tắt" (off, e); Ngó Sen
-  remembers the choice for that app. "Gợi ý emoji" (w) turns emoji suggestions on or off for the app. Select the app's original mode again
+  remembers the choice for that app. Select the app's original mode again
   (usually Gõ Sen) to return to the global settings; choosing "Tắt" is still remembered for that app.
   The menu only opens while Vietnamese is enabled.
-- Emoji suggestions: off until turned on for an app with "Gợi ý emoji" (w). Then after a word such as
-  `cười`, `con mèo` or `haha`, emoji for it appear next to the cursor (`; 😂 Tab 🤣 1. 😄 …` after
-  `cười`). The key shown picks that emoji, Backspace right after takes it back, Esc keeps the text. Left
-  alone for 4 seconds, the list goes away. A new install starts with the built-in keywords off: turn words
-  on, or "Bật hết" for one emoji, on the Emoji page.
 - Separate English/Vietnamese toggle: new installations start in Vietnamese and use Ctrl+Shift, as in UniKey;
   existing installations keep their switch key and current language setting. By default, the switch changes
   all apps at once, and the choice survives logouts. In English mode, typing works as if no input method were
@@ -243,7 +238,7 @@ With `--yes`, the installer skips the question and installs the fcitx5 version. 
 Ctrl+Shift to switch between English and Vietnamese.
 
 The [IBus version](https://github.com/ngosen/ibus-ngosen) (package `ibus-ngosen`) has the fcitx5
-version's features: Gõ Sen, emoji suggestions, Teencode, Vim mode, Cứu chữ, text conversion, macros, custom
+version's features: Gõ Sen, Teencode, Vim mode, Cứu chữ, text conversion, macros, custom
 dictionary, custom keymap and per-app typing modes (press `` ` `` to choose). New features reach it a little
 later. Two small things only the fcitx5 version has: Cứu dấu on selected text in every app (the IBus version
 does it in X11 apps only), and converting selected text in LibreOffice.

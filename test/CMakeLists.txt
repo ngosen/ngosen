@@ -130,7 +130,6 @@ add_ngosen_headless_test(options_sync options-sync.cpp "integration;config")
 # docs/ngosen.conf.example; NGOSEN_RECORD_UPDATE=1 rewrites it.
 add_ngosen_headless_test(default_config_example default-config-example.cpp "integration;config")
 set_tests_properties(default_config_example PROPERTIES ENVIRONMENT "DISPLAY=;NGOSEN_CONF_EXAMPLE=${PROJECT_SOURCE_DIR}/docs/ngosen.conf.example")
-add_ngosen_headless_test(emoji_settings emoji-settings.cpp "integration;config")
 add_ngosen_headless_test(learned_diacritics learned-diacritics.cpp "integration;config")
 target_compile_definitions(learned_diacritics PRIVATE NGOSEN_TEST_DIACRITICS="${PROJECT_SOURCE_DIR}/bamboo-rs/src/engine/tiny.timsen")
 add_ngosen_headless_test(diacritics_names diacritics-names.cpp "integration;config")
@@ -191,19 +190,19 @@ add_ngosen_headless_test(property_invariants
 add_bamboo_test(numeric_macro_case_preservation
     numeric-macro-case-preservation.cpp "unit;macro")
 
-add_executable(emoji_backspace_utf8
-    test-emoji-backspace.cpp
+add_executable(utf8_erase_last_codepoint
+    utf8-erase-last-codepoint.cpp
     ${PROJECT_SOURCE_DIR}/src/core/ngosen-utf8.cpp
 )
-target_include_directories(emoji_backspace_utf8 PRIVATE
+target_include_directories(utf8_erase_last_codepoint PRIVATE
     ${PROJECT_SOURCE_DIR}/src/core
 )
-target_link_libraries(emoji_backspace_utf8 PRIVATE
+target_link_libraries(utf8_erase_last_codepoint PRIVATE
     Fcitx5::Core
 )
-add_test(NAME emoji_backspace_utf8 COMMAND emoji_backspace_utf8)
-set_tests_properties(emoji_backspace_utf8 PROPERTIES
-    LABELS "unit;emoji"
+add_test(NAME utf8_erase_last_codepoint COMMAND utf8_erase_last_codepoint)
+set_tests_properties(utf8_erase_last_codepoint PROPERTIES
+    LABELS "unit"
     TIMEOUT 20
 )
 

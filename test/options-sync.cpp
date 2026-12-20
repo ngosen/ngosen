@@ -141,19 +141,6 @@ namespace {
         check("an old saved dd switch off still types đ", engine.options().ddFreeStyle);
     }
 
-    void checkEmojiKeysAreFixed(fcitx::NgoSenEngine& engine) {
-        fcitx::RawConfig description;
-        engine.config().dumpDescription(description);
-        check("no emoji key choice is described", description.get("ngosenConfig/EmojiPickKeys") == nullptr);
-        check("no emoji count is described", description.get("ngosenConfig/EmojiShown") == nullptr);
-        fcitx::RawConfig saved;
-        saved.setValueByPath("EmojiPickKeys", "Tab numbers them, then a digit");
-        saved.setValueByPath("EmojiShown", "2");
-        engine.setConfig(saved);
-        check("an old saved key choice picks with ; and Tab", engine.options().emojiPickKeys == ngosen::EmojiPickKeys::SemicolonThenTab);
-        check("an old saved count shows five emoji", engine.options().emojiShown == 5);
-    }
-
     void checkLearningHasNoLevels(fcitx::NgoSenEngine& engine) {
         fcitx::RawConfig description;
         engine.config().dumpDescription(description);
@@ -224,7 +211,6 @@ int main() {
     checkLearningHasNoLevels(engine);
     checkFixingHasOneSwitch(engine);
     checkMergedPairsHaveOneSwitch(engine);
-    checkEmojiKeysAreFixed(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());

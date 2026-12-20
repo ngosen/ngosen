@@ -360,11 +360,6 @@ class NgoSenSettingsWindow(QMainWindow):
 
             return DictEditorPage(self.dbus_handler)
 
-        def create_emoji():
-            from ui.pages.emoji_page import EmojiPage
-
-            return EmojiPage(self.dbus_handler)
-
         def create_keymap():
             from ui.pages.keymap_editor import KeymapEditorPage
 
@@ -436,13 +431,6 @@ class NgoSenSettingsWindow(QMainWindow):
             (_("Macros"), create_macros),
             (_("Dictionary"), create_dict),
             names=["macros", "dictionary"],
-        )
-        self._add_page(
-            _("Emoji"),
-            # Breeze has face-smile; Adwaita ships only symbolic emote and emoji icons.
-            ("face-smile", "face-smile-symbolic", "emoji-people-symbolic"),
-            (None, create_emoji),
-            names=["emoji"],
         )
         self._add_page(
             _("Keys"),

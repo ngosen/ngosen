@@ -33,50 +33,42 @@ namespace ngosen {
             ic_(ic), instance_(instance), shell_drops_keys_(shellDropsKeys), shell_focused_app_(shellFocusedApp), focus_in_us_(focusInUs),
             fcitx_names_shell_apps_(fcitxNamesShellApps), shell_presses_keys_(shellPressesKeys), shell_press_backspace_(std::move(shellPressBackSpace)) {}
 
-        void                         commitText(const std::string& text) override;
-        void                         forwardKey(EditKey key, bool release, uint32_t time) override;
-        void                         forwardKeyPress(uint32_t sym, uint32_t states, uint32_t code, bool release, uint32_t time) override;
-        void                         deleteSurrounding(int offset, unsigned int size) override;
-        bool                         pressSystemKeys(int count) override;
+        void                       commitText(const std::string& text) override;
+        void                       forwardKey(EditKey key, bool release, uint32_t time) override;
+        void                       forwardKeyPress(uint32_t sym, uint32_t states, uint32_t code, bool release, uint32_t time) override;
+        void                       deleteSurrounding(int offset, unsigned int size) override;
+        bool                       pressSystemKeys(int count) override;
 
-        Surrounding                  surrounding() const override;
-        Field                        field() const override;
-        bool                         hasFocus() const override;
-        std::optional<std::string>   takeSelection() override;
-        std::string                  primarySelection() const override;
+        Surrounding                surrounding() const override;
+        Field                      field() const override;
+        bool                       hasFocus() const override;
+        std::optional<std::string> takeSelection() override;
+        std::string                primarySelection() const override;
 
-        void                         showPreedit(const std::string& text, bool underline) override;
-        void                         clearPreedit() override;
-        void                         showHint(const std::string& text) override;
-        void                         resetPanel() override;
-        void                         refreshPreedit() override;
-        void                         refreshPanel() override;
+        void                       showPreedit(const std::string& text, bool underline) override;
+        void                       clearPreedit() override;
+        void                       resetPanel() override;
+        void                       refreshPreedit() override;
+        void                       refreshPanel() override;
 
-        void                         showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick, CandidateLayout layout) override;
-        void                         hideCandidates() override;
-        std::optional<CandidatePage> candidates() const override;
-        void                         highlightCandidate(int index) override;
-        void                         nextCandidatePage() override;
-        void                         prevCandidatePage() override;
-        void                         pickCandidate(int index) override;
-        void                         setStatus(const std::string& text) override;
-        std::string                  translate(const char* text) const override;
+        void                       showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick) override;
+        void                       hideCandidates() override;
+        void                       setStatus(const std::string& text) override;
+        std::string                translate(const char* text) const override;
 
-        std::unique_ptr<Timer>       startTimer(uint64_t deadlineUs, uint64_t accuracyUs, std::function<bool(Timer&)> onTime) override;
+        std::unique_ptr<Timer>     startTimer(uint64_t deadlineUs, uint64_t accuracyUs, std::function<bool(Timer&)> onTime) override;
 
-        std::string                  keyText(uint32_t sym) const override;
+        std::string                keyText(uint32_t sym) const override;
 
       private:
-        std::shared_ptr<fcitx::CommonCandidateList> candidateList() const;
-
-        fcitx::InputContext*                        ic_;
-        fcitx::Instance*                            instance_;
-        const bool*                                 shell_drops_keys_;
-        const std::string*                          shell_focused_app_;
-        const uint64_t*                             focus_in_us_;
-        bool                                        fcitx_names_shell_apps_;
-        const bool*                                 shell_presses_keys_;
-        std::function<bool(int)>                    shell_press_backspace_;
+        fcitx::InputContext*     ic_;
+        fcitx::Instance*         instance_;
+        const bool*              shell_drops_keys_;
+        const std::string*       shell_focused_app_;
+        const uint64_t*          focus_in_us_;
+        bool                     fcitx_names_shell_apps_;
+        const bool*              shell_presses_keys_;
+        std::function<bool(int)> shell_press_backspace_;
     };
 
     class FcitxKeyPress final : public KeyPress {

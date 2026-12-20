@@ -13,7 +13,6 @@ import unittest
 from fake_fcitx import FakeDBusHandler
 from core import backup, settings_snapshot, sub_tables
 from core.app_list import AppList
-from core.emoji_words import EmojiWords
 
 # isort: on
 
@@ -54,15 +53,10 @@ class ReadTest(unittest.TestCase):
 
 class AppListTest(unittest.TestCase):
     def test_a_failed_read_keeps_the_apps_read_before(self):
-        fake = FakeDBusHandler(
-            sub_configs={"teencode_apps": [{"App": "discord"}], "emoji_apps": [{"App": "zalo"}]}
-        )
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "discord"}]})
         apps = AppList(fake, "teencode_apps")
-        words = EmojiWords(fake)
-        fake.failing_tables.update({"teencode_apps", "emoji_apps"})
+        fake.failing_tables.add("teencode_apps")
         self.assertEqual(apps.read(), ["discord"])
-        words.reload_apps()
-        self.assertEqual(words.on_apps, ["zalo"])
 
 
 class SnapshotTest(unittest.TestCase):
@@ -89,9 +83,9 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(fake.sub_configs["app_rules"], [])
 
     def test_undo_fails_for_a_table_ngosen_no_longer_has(self):
-        fake = FakeDBusHandler(sub_configs={"emoji_apps": [{"App": "firefox"}]})
+        fake = FakeDBusHandler(sub_configs={"teencode_apps": [{"App": "firefox"}]})
         snapshot = settings_snapshot.take(fake)
-        fake.absent_tables.add("emoji_apps")
+        fake.absent_tables.add("teencode_apps")
         self.assertFalse(settings_snapshot.restore(fake, snapshot))
 
 

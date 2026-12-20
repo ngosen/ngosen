@@ -16,7 +16,6 @@
 
 #include "ngosen-go-object.h"
 #include "ngosen-globals.h"
-#include "ngosen-emoji-keywords.h"
 #include "ngosen-engine-resources.h"
 #include "ngosen-host.h"
 #include "ngosen-key.h"
@@ -115,13 +114,6 @@ namespace ngosen {
         // The app runs Vim or Vim keys (#302): after Escape, letters are commands until Vim goes into
         // insert mode, and they reach the app untouched.
         void setVimKeys(bool on);
-        // The user turned emoji suggestions on or off for the app (the w key in the mode menu).
-        void setEmojiOn(bool on);
-        bool emojiOn() const {
-            return emojiOn_;
-        }
-        // The engine put something else in the panel; with rebuild, the emoji offer is shown again.
-        void panelWasCleared(bool rebuild);
         // The user turned teencode on or off for the app (the t key in the mode menu).
         void setTeencodeOn(bool on);
         void syncShortTyping();
@@ -326,91 +318,24 @@ namespace ngosen {
         std::optional<Retype>          retype_;
         std::unique_ptr<ngosen::Timer> retype_timer_;
 
-        // Emoji offered for the words just typed (#110): one key picks each, or Tab numbers them first.
-        struct EmojiOffer {
-            ngosen::EmojiSuggestion  suggestion;
-            std::string              covered; // the typed text a sound or an emoticon stands for
-            std::string              keyword; // the typed words the keyword covers, as they are in the app
-            bool                     picking = false;
-            bool                     preview = false; // shown while the sentence goes on, for a look only
-            bool                     inField = false; // shown in the field, as no panel can show the list here
-            std::vector<std::string> earlier;         // emoji of keywords before the last word, added at the cursor
-            bool                     afterSpace = false;
-            size_t                   chosen     = 0; // the emoji Enter picks, moved with the arrow keys
-        };
-        std::optional<EmojiOffer> emojiOffer_;
-        // The last pick, which Backspace right after takes back.
-        struct EmojiPick {
-            std::string before; // what the app held where the emoji went
-            std::string after;  // what it holds now, ending at the cursor
-            std::string key;    // the text of the key that picked it, typed on take-back
-            uint64_t    atKey = 0;
-        };
-        std::optional<EmojiPick>       emojiPick_;
-        std::string                    emojiTail_;                ///< text typed before the open word since the cursor last moved
-        std::string                    emojiTailAtReset_;         ///< emojiTail_ at an app reset, until the app reports its text
-        bool                           emojiTookPress_ = false;   ///< the offer took the key being handled
-        std::vector<uint32_t>          emojiTakenSyms_;           ///< keys the offer took, whose releases it takes too
-        std::unique_ptr<ngosen::Timer> emojiRecheck_;             ///< looks again once the word is in the app
-        std::function<void()>          emojiAfterHint_;           ///< the emoji picked, put in once the field drops the hint
-        std::unique_ptr<ngosen::Timer> emojiPause_;               ///< offers the sentence's emoji in the field once typing stops
-        std::unique_ptr<ngosen::Timer> emojiIdle_;                ///< hides a list left alone
-        bool                           emojiOn_          = true;  ///< false when the user turned emoji off for the app
-        bool                           emojiMuted_       = false; ///< Esc hid the emoji for the rest of the sentence
-        bool                           holdEmojiPreview_ = false; ///< an app reset keeps the preview until the field is checked
-        bool                           shortTypingOn_    = false; ///< whether the engine was given the short typing options
-        bool                           teencodeOn_       = false; ///< true when the user turned teencode on for the app
+        bool                           shortTypingOn_ = false; ///< whether the engine was given the short typing options
+        bool                           teencodeOn_    = false; ///< true when the user turned teencode on for the app
 
         bool                           engineSpellsPrecomposed_ = false; ///< the engine types Unicode while Sen mode will decompose the word
 
         std::string                    openWord();
-        bool                           offersEmojiHere() const;
-        bool                           hintsInField(const ngosen::Field& field) const;
-        bool                           replacementPending() const;
         bool                           focusMayReturn() const;    ///< focus left too recently to tell a bounce from a switch
         bool                           focusJustReturned() const; ///< a refocusing field came back too recently to stay
         uint64_t                       bouncingFieldWaitUs() const;
         bool                           fieldStillSettling() const;
         bool                           waitsForFieldToSettle(ngosen::Timer& t);
         bool                           inAddressBar() const;
-        void                           noteTypedForEmoji(const ngosen::KeyPress& keyEvent, const std::string& wordBefore);
-        bool                           restoreEmojiTail(std::string& tail);
-        void                           updateEmojiOffer();
-        void                           offerForTypedText();
-        bool                           offersForSentence() const;
-        enum class SentenceOffer {
-            Shown,
-            None,
-            Later
-        };
-        SentenceOffer            offerForSentence(bool settled, bool preview);
-        void                     startEmojiPause();
-        bool                     previewsSentence() const;
-        void                     previewSentence();
-        std::vector<std::string> offeredEmoji() const;
-        void                     showEmojiOffer();
-        uint32_t                 emojiPickKey(size_t index);
-        bool                     picksAtOnce() const;
-        bool                     pickEmojiAtOnce(ngosen::KeyPress& keyEvent);
-        bool                     takeBackEmoji(ngosen::KeyPress& keyEvent);
-        void                     notePlacedEmoji(const std::string& before, const std::string& after);
-        void                     hideEmojiWhenIdle();
-        void                     dropEmojiOffer();
-        void                     hideEmojiOffer(); // keeps the pause timer, which may be the caller
-        void                     dropPickableEmoji();
-        bool                     handleEmojiOfferKey(ngosen::KeyPress& keyEvent);
-        void                     takeEmojiKey(ngosen::KeyPress& keyEvent);
-        void                     insertEmoji(size_t index, uint32_t key = 0);
-        void                     placeEmoji(const EmojiOffer& offer, size_t index);
-        void                     dropHintBeforeKey();
-
         // What typed reads as with this field's input method, or typed when it changes nothing.
         std::string        addMarks(const std::string& typed);
         std::string        guessMarks(const std::string& typed);
         bool               everyWordTakesMarks(const std::string& typed);
         void               applyRetype();
         bool               replaceRetyped(const std::string& from, const std::string& to);
-        bool               replacesKeyword(const EmojiOffer& offer, const std::string& inPreedit, const std::string& emoji);
         void               acceptRetype(const std::string& hint);
         void               applyRetypeSoon(std::string hint);
         void               reopenTypedKey();

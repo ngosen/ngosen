@@ -355,8 +355,6 @@ namespace ngosen::test {
             state_->noteCommit(reported);
         if (quirks_.dropsUndeclaredCommits && surroundingDropped_ && !text.empty() && !std::exchange(commitOfDeletion_, false))
             return;
-        if (!hint_.empty() && !text.empty())
-            ++editsUnderHint_;
         if (forwardedAt_ > 0) {
             slowestCommitMs_ = std::max(slowestCommitMs_, static_cast<int>((monotonicUs() - forwardedAt_) / 1000));
             forwardedAt_     = 0;
@@ -475,8 +473,6 @@ namespace ngosen::test {
     void FakeApp::forwardKey(EditKey key, bool release, uint32_t time) {
         if (!release)
             quietUntilUs_ = 0;
-        if (!hint_.empty() && !release)
-            ++editsUnderHint_;
         if ((key == EditKey::Tab || key == EditKey::ShiftTab) && !release && quirks_.showsTab && !quirks_.dropsForwardedKeys) {
             later(quirks_.lagMs, [this, key] { insert(key == EditKey::ShiftTab ? U"⇤" : U"⇥", true); });
             return;
@@ -570,8 +566,6 @@ namespace ngosen::test {
     }
 
     void FakeApp::deleteSurrounding(int offset, unsigned int size) {
-        if (!hint_.empty())
-            ++editsUnderHint_;
         ++sent_.surroundingDeletes;
         sent_.surroundingChars += static_cast<int>(size);
         ++deletions_;

@@ -2,11 +2,8 @@
 //
 // Unit regression test for ngosen::utf8::eraseLastCodepoint().
 //
-// Backspace in TypingState::noteTypedForEmoji must erase the last
-// *codepoint* (1-4 UTF-8 bytes) so the text kept for emoji stays valid
-// UTF-8. The helper that does the work is eraseLastCodepoint() in
-// ngosen-utf8; this test calls that same helper, so the test cannot
-// drift from production behavior.
+// Text kept beside the app's own loses its last character on Backspace, which must take the whole
+// codepoint (1-4 UTF-8 bytes) so that the rest stays valid UTF-8.
 //
 // Each case asserts both:
 //   - the buffer is truncated to the expected substring, and
@@ -22,7 +19,7 @@
 
 namespace {
 
-    struct EmojiBackspaceCase {
+    struct EraseCase {
         const char* name;
         std::string input;
         std::string expected;
@@ -39,7 +36,7 @@ namespace {
 } // namespace
 
 int main() {
-    const std::vector<EmojiBackspaceCase> cases = {
+    const std::vector<EraseCase> cases = {
         // ASCII: still works, sanity check.
         {"ascii_abc", "abc", "ab"},
         // 2-byte: U+00E9 LATIN SMALL LETTER E WITH ACUTE

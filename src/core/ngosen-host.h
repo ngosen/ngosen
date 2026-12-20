@@ -74,24 +74,12 @@ namespace ngosen {
         bool        appNameCurrent   = false; // program names the app focused now, not the one before
         bool        relayedByShell   = false; // GNOME Shell passes the app's edits on through mutter
         bool        shellPressesKeys = false; // GNOME Shell can press keys for us that reach the app like typed ones
-        bool        drawsCandidates  = false; // the panel is known to show a candidate list next to the cursor here
         int         caretWidth       = 0;     // size of the cursor rectangle the app last reported, in pixels
         int         caretHeight      = 0;
 
         bool        hidesText() const {
             return password || sensitive;
         }
-    };
-
-    // Where the user is in the candidate list shown in the panel. Indexes count from the first
-    // candidate of the whole list; cursor is -1 when nothing is highlighted.
-    struct CandidatePage {
-        int  total    = 0;
-        int  page     = 0;
-        int  pageSize = 0;
-        int  cursor   = -1;
-        bool hasNext  = false;
-        bool hasPrev  = false;
     };
 
     // A timer from Host::startTimer. Destroying it cancels it; never destroy it from its own callback.
@@ -104,11 +92,6 @@ namespace ngosen {
 
     // What the typing logic needs from the input method framework for one text field, so that the
     // logic does not depend on fcitx5 and can be reused by another framework.
-    enum class CandidateLayout {
-        Column,
-        Row
-    };
-
     class Host {
       public:
         virtual ~Host() = default;
@@ -138,26 +121,17 @@ namespace ngosen {
         // Shows text not committed yet: in the app when it can draw it, otherwise in the panel.
         virtual void showPreedit(const std::string& text, bool underline) = 0;
         virtual void clearPreedit()                                       = 0;
-        // Shows text after the cursor in the field that the app never commits, not even when focus
-        // leaves; empty takes it away. Reaches the app at once.
-        virtual void showHint(const std::string& text) = 0;
         // Clears the preedit, the candidates and the status line of the panel.
         virtual void resetPanel() = 0;
         // Changes above reach the app and the panel only when refreshed.
         virtual void refreshPreedit() = 0;
         virtual void refreshPanel()   = 0;
 
-        // Shows labels pageSize per page: a column with the first highlighted, or a row with none, as
-        // its labels carry their own keys. Picking one, by key or by mouse, calls onPick with its index.
-        virtual void showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick, CandidateLayout layout) = 0;
-        virtual void hideCandidates()                                                                                                                 = 0;
-        // Empty when the panel shows no candidate list.
-        virtual std::optional<CandidatePage> candidates() const            = 0;
-        virtual void                         highlightCandidate(int index) = 0;
-        virtual void                         nextCandidatePage()           = 0;
-        virtual void                         prevCandidatePage()           = 0;
-        virtual void                         pickCandidate(int index)      = 0;
-        // A line under the candidates, such as the page number.
+        // Shows labels pageSize per page in a column with the first highlighted. Picking one, by key or
+        // by mouse, calls onPick with its index.
+        virtual void showCandidates(const std::vector<std::string>& labels, int pageSize, std::function<void(size_t)> onPick) = 0;
+        virtual void hideCandidates()                                                                                         = 0;
+        // A line under the candidates.
         virtual void setStatus(const std::string& text) = 0;
         // text in the user's language. Messages.sh collects the literals passed here.
         virtual std::string translate(const char* text) const = 0;

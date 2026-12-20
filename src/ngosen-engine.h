@@ -284,8 +284,6 @@ namespace fcitx {
         void shellClicksUntoldChanged(bool untold);
         // The mode appName types in: its toggle-key switch, else its menu rule, else the last switch.
         NgoSenMode modeFor(const std::string& appName) const;
-        // Whether the field offers emoji, which the app's entry in the emoji menu decides.
-        bool emojiOnIn(InputContext* ic);
 
       private:
         // A tray menu entry and the option that shows it; nullptr means always shown.
@@ -305,9 +303,7 @@ namespace fcitx {
         ngosen::CGoObject                           macroTableObject_;
         ngosenAppRules                              appRulesTables_;
         ngosenAppSwitches                           appSwitchesTables_;
-        mutable ngosenAppNames                      emojiAppsTable_;    ///< emojiApps_ as the settings window reads it
         mutable ngosenAppNames                      teencodeAppsTable_; ///< teencodeApps_ as the settings window reads it
-        ngosenEmojiWords                            emojiWordsTable_;
 
         FactoryFor<TypingStateProperty>             factory_;
         std::vector<std::string>                    imNames_;
@@ -343,7 +339,6 @@ namespace fcitx {
         std::string                                 vimAppsPath_;
         std::string                                 latexAppsPath_;
         std::string                                 webTerminalAppsPath_;
-        std::string                                 emojiAppsPath_;
         std::string                                 teencodeAppsPath_;
         std::weak_ptr<CandidateList>                modeMenuList_;
         uint64_t                                    modeMenuQuietSince_ = 0;
@@ -385,8 +380,6 @@ namespace fcitx {
         std::unordered_map<KeySym, NgoSenMode> modeMenuMapping_;
         std::unordered_set<std::string>        vimApps_; ///< Apps whose fields follow Vim's normal-mode keys
         KeySym                                 vimMenuKey_ = FcitxKey_None;
-        std::unordered_set<std::string>        emojiApps_; ///< Apps where the user turned emoji suggestions on
-        KeySym                                 emojiMenuKey_ = FcitxKey_None;
         std::unordered_set<std::string>        teencodeApps_; ///< Apps where the user turned teencode on
         KeySym                                 teencodeMenuKey_ = FcitxKey_None;
         std::unordered_set<std::string>        latexApps_; ///< Apps where the user turned LaTeX symbols on
@@ -509,11 +502,6 @@ namespace fcitx {
         void                       loadLatexApps();
         void                       saveLatexApps() const;
         void                       toggleLatex(InputContext* ic);
-        bool                       emojiOnFor(const std::string& appName) const;
-        void                       loadEmojiApps();
-        void                       enlargePanelFont();
-        void                       saveEmojiApps() const;
-        void                       toggleEmoji(InputContext* ic);
         bool                       teencodeOnFor(const std::string& appName) const;
         void                       loadTeencodeApps();
         void                       saveTeencodeApps() const;
@@ -566,7 +554,6 @@ namespace fcitx {
         enum class MenuSwitch {
             None,
             Vim,
-            Emoji,
             Teencode,
             Latex
         };
@@ -612,7 +599,7 @@ namespace fcitx {
         // Focus changes and timers can clear the panel, so the menu is open only while ic's panel still shows it.
         bool isModeMenuOpen(InputContext* ic) const;
         // The modes the cycle key steps through, in the configured order.
-        std::vector<NgoSenMode> cycleModes(const std::string& appName);
+        std::vector<NgoSenMode> cycleModes();
         void                    cycleMode(InputContext* ic);
         // False when the key should reach the app, as in a password field.
         bool convertSelection(InputContext* ic);

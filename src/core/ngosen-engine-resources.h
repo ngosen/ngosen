@@ -24,8 +24,8 @@ namespace ngosen {
         std::string value;
     };
 
-    // What every input field's typing logic shares through the engine: settings, the tables the
-    // Vietnamese engine reads, and the emoji list.
+    // What every input field's typing logic shares through the engine: settings and the tables the
+    // Vietnamese engine reads.
     class EngineResources {
       public:
         virtual ~EngineResources() = default;

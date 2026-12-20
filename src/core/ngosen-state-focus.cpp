@@ -72,7 +72,6 @@ namespace ngosen {
             lastKeyLeftText_      = false;
             checkWordAfterBounce_ = false;
             wordAtBounce_.clear();
-            emojiMuted_ = false;
             if (isFocusIn) {
                 // A GNOME app's new context gets a copy of the previous window's text before focus-in, so
                 // that copy is not text this field showed.
@@ -168,8 +167,6 @@ namespace ngosen {
         jumpedFrom_.reset();
         echoedFrom_.reset();
         retype_.reset();
-        emojiOffer_.reset();
-        emojiRecheck_.reset();
         dropRetoneKey();
         // Keys typed while another input method is active never reach us to take the selection.
         // On focus out, activate() decides once it knows whether focus only bounced.

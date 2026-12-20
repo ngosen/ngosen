@@ -19,8 +19,7 @@ CAN_RUN = window_display.can_run(ui_gtk.available())
 
 if CAN_RUN:
     from gi.repository import Adw, Gtk, Pango
-    from test_gtk_emoji import _settle
-    from test_gtk_window import isolate
+    from test_gtk_window import isolate, settle_until
     from ui_gtk import window
 
 
@@ -36,7 +35,7 @@ class GtkLearnedTest(unittest.TestCase):
         self.window = window.Window(None, self.dbus)
         self.addCleanup(self.window.destroy)
         self.window.present()
-        _settle()
+        settle_until()
         self.page = self.window.guessing
         self.messages = []
         self.page.show_message = lambda text, undo: self.messages.append(text)
@@ -62,7 +61,7 @@ class GtkLearnedTest(unittest.TestCase):
         self.assertEqual(self.page.learned_row.get_subtitle(), "Phrases learned: 4.")
 
     def test_the_chosen_choice_is_shown_whole(self):
-        row = self.window.emoji.rows["EmojiOfferAt"]
+        row = self.window.quick.rows["W2U"]
 
         def shown(widget):
             # Labels on the row itself; the list it opens has its own.
@@ -75,9 +74,11 @@ class GtkLearnedTest(unittest.TestCase):
                 child = child.get_next_sibling()
             return labels
 
-        for index, name in enumerate(("After each word", "At the end of a sentence")):
+        model = row.get_model()
+        for index in range(model.get_n_items()):
+            name = model.get_string(index)
             row.set_selected(index)
-            _settle()
+            settle_until()
             labels = [label for label in shown(row) if label.get_label() == name]
             self.assertTrue(labels, name)
             for label in labels:
@@ -147,7 +148,7 @@ class GtkLearnedWordsTest(unittest.TestCase):
         self.window = window.Window(None, self.dbus)
         self.addCleanup(self.window.destroy)
         self.window.present()
-        _settle()
+        settle_until()
         self.page = self.window.guessing
         self.messages = []
         self.page.show_message = lambda text, undo: self.messages.append(text)
@@ -184,7 +185,7 @@ class GtkLearnedWordsTest(unittest.TestCase):
 
     def test_the_backup_asks_about_learned_words_unticked(self):
         dialog = self.window.choose_backup_file()
-        _settle()
+        settle_until()
         tick = dialog.get_extra_child()
         self.assertFalse(tick.get_active())
         dialog.close()

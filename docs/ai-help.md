@@ -121,12 +121,6 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   (Auto restore invalid words) in the settings window.
 - `oà`, `uý` instead of `òa`, `úy`: "Bỏ dấu kiểu mới (oà, uý)" in the settings window.
 - `--` becomes `—`: "Hai gạch nối thành gạch dài" in the settings window.
-- No emoji since updating to 1.14.1: suggestions are now off until turned on for an app with `` ` `` then `w`.
-  Each emoji shows the key that picks it (`; 😂 Tab 🤣 1. 😄`); a number picks only where one is shown. With VNI,
-  `;` and `Tab` pick the first two and a number picks nothing; click the others in the list. (The IBus edition still suggests
-  emoji by default and picks with a number, after `Tab` with VNI.)
-- No emoji on a new install: "Từ khoá có sẵn" starts off. Turn words on on the "Emoji" page, one at a time or with
-  "Bật hết" for an emoji, or turn "Từ khoá có sẵn" on.
 - `afaaa` gives `àaaa`: a drawn-out word keeps its marks and the repeated letters have none, as in UniKey.
 - In the fcitx5 edition, Đoán dấu (`GuessDiacritics`) starts off because it can change words meant to stay
   plain (`mac` can become `mạc` or `mắc`). Upgrading turns it off in saved settings, even if it was on. To use
@@ -137,6 +131,10 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   In apps that report the field's text, Đoán dấu can add marks to an ordinary unmarked word only when it ends
   (Space, punctuation) or on the next key. Once the user types past it, `qua` can stay `qua` even where
   they meant `quá`.
+- No emoji next to the cursor after an update: emoji suggestions and Yahoo Messenger codes were removed, and no
+  setting brings them back. The desktop has its own emoji picker (Super+`.` on KDE, Ctrl+`.` in GNOME apps). A
+  word typed often can stand for an emoji as a macro on the "Gõ tắt & Từ điển" (Macros & Dictionary) page. The
+  IBus edition still suggests emoji.
 - No word list under the cursor after an update: "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và
   thơ xưa" (Know sayings and old verse) were removed. No setting brings them back. Fixing typos, Đoán dấu and
   what was learned work as before.

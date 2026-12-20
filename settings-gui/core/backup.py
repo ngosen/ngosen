@@ -10,7 +10,6 @@ from datetime import datetime
 from i18n import _
 
 from core import dictionary, learned, sub_tables, windows_backup
-from core.emoji_words import SHARE_KIND
 from core.settings_snapshot import SHOWN_MARKS, local_dict_path
 
 COMPONENTS = (
@@ -19,8 +18,6 @@ COMPONENTS = (
     "keymaps",
     "rules",
     "switches",
-    "emoji_words",
-    "emoji_apps",
     "teencode_apps",
     "dictionary",
     "dictionary_added",
@@ -31,8 +28,6 @@ SUB_CONFIGS = {
     "keymaps": ("custom_keymap", "CustomKeymap"),
     "rules": ("app_rules", "Rules"),
     "switches": ("app_switches", "Switches"),
-    "emoji_words": ("emoji_words", "Words"),
-    "emoji_apps": ("emoji_apps", "Apps"),
     "teencode_apps": ("teencode_apps", "Apps"),
 }
 
@@ -90,9 +85,6 @@ def load(path):
         json.dumps(backup, ensure_ascii=False).encode("utf-8")
     except UnicodeEncodeError:
         raise ValueError("the file holds text that is not valid Unicode") from None
-    # Restoring it would replace all of the user's emoji words with the shared ones.
-    if _kind(backup) == SHARE_KIND:
-        raise ValueError(_("this file holds emoji words; import it on the Emoji page"))
     # Checked before anything is written, so a damaged file changes nothing.
     if not isinstance(backup.get("config", {}), dict):
         raise ValueError("the settings in the file are damaged")
@@ -149,9 +141,6 @@ def apply(dbus, backup):
         config = {k: v for k, v in backup["config"].items() if k not in SHOWN_MARKS}
         # A backup from Windows leaves out what was never changed there; it is not an older one.
         older = _edition(backup) != windows_backup.EDITION
-        # A backup made before the switch was saved by someone who had the built-in emoji words.
-        if config and older:
-            config.setdefault("EmojiBuiltinWords", "True")
         # One made before fixing had a switch of its own upgrades as saved settings do.
         if older and "GuessDiacritics" in config and "FixTypos" not in config:
             config["FixTypos"] = config["GuessDiacritics"]

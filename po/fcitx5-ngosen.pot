@@ -215,59 +215,11 @@ msgid "Type a word that starts with / as is"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Suggest emoji while typing"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Yahoo Messenger emoticons"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "English keywords"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "Apps"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Keyword"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Emoji"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "On"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Words"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Put a picked emoji"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "After the word"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Offer emoji"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "After each word"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "At the end of a sentence"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Instead of the word"
 msgstr ""
 
 #: src/ngosen-config.h:239 src/ngosen-engine.cpp:246
@@ -482,10 +434,6 @@ msgstr ""
 
 #: src/ngosen-engine.cpp:1204
 msgid "Ngó Sen - Off"
-msgstr ""
-
-#: src/core/ngosen-state-emoji-offer.cpp
-msgid "pick, or arrows then Enter, Esc: keep the word"
 msgstr ""
 
 #: src/core/ngosen-state-retype.cpp
@@ -1324,7 +1272,7 @@ msgid "GNOME {} drops the keys Ngó Sen sends to apps"
 msgstr ""
 
 #: settings-gui/core/system_check.py
-msgid "Emoji lists can cover the text being typed; menus do not show in GNOME's search box"
+msgid "Menus do not show in GNOME's search box"
 msgstr ""
 
 #: settings-gui/core/system_check.py
@@ -1541,26 +1489,6 @@ msgstr ""
 msgid "/cost and /usr/share stay as typed, at the start of a line or after a space, so chat commands and file paths work. và/hoặc and @tên still get tones."
 msgstr ""
 
-#: settings-gui/core/catalog.py
-msgid "=)) and :x offer 🤣 and 😍, like on Yahoo Messenger; picking one swaps the code for the emoji."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "cat and thumbs up also offer 🐈 and 👍, from the Unicode list of English words. Words that are also Vietnamese, like can, are left out."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "After the word: cười 😂. Instead of the word: 😂. haha and :) are always replaced."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "At the end of a sentence: the emoji of the sentence show while you type. After . ! ? or a short pause, press the key of the one you want; it goes at the cursor. Esc hides them until the next sentence. After each word: the list shows as soon as a keyword is typed."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "cười shows ; 😂 Tab 🤣 … next to the cursor; press a key to put that emoji in, and Backspace right after to take it back. Esc keeps the word, so ; can be typed. haha and :) are replaced. Only where the hint is known to show."
-msgstr ""
-
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Opens a menu to pick a mode for the app in use. Only while typing Vietnamese; in English the key types as usual."
 msgstr ""
@@ -1691,7 +1619,7 @@ msgid "Menu"
 msgstr ""
 
 #: settings-gui/core/defaults.py
-msgid "Macros, words added to the dictionary, custom keys, emoji words and what is remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can undo this right after."
+msgid "Macros, words added to the dictionary, custom keys and what is remembered for each app, except Vim mode and LaTeX symbols, are cleared too. You can undo this right after."
 msgstr ""
 
 #: settings-gui/core/defaults.py
@@ -1819,14 +1747,6 @@ msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for �
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Emoji in the apps you choose"
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Emoji suggestions are off until you turn them on for an app: press ` and then w in it. ; picks the first emoji, Tab the second and a number the rest. Left alone for 4 seconds, the list hides."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
 msgid "Import and export macros"
 msgstr ""
 
@@ -1875,14 +1795,6 @@ msgid "Guide for AI assistants"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Emoji at the end of a sentence"
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Emoji now wait for the end of a sentence: type . ! ? or pause, then press the key shown beside one. On GNOME without the Input Method Panel extension they show right in the field. English words such as cat or thumbs up count too, and the Emoji page can export and import your words."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
 msgid "Drawn-out letters"
 msgstr ""
 
@@ -1904,14 +1816,6 @@ msgstr ""
 
 #: settings-gui/core/whats_new_content.py
 msgid "Bind the ngosen-toggle command to a desktop shortcut to switch between English and Vietnamese, even when no text field has focus."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "Emoji while typing"
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "After a word such as cười, con mèo or haha, emoji show next to the cursor. Press the key shown beside one to pick it. The Emoji page lists every emoji with its words, which you can change."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2178,26 +2082,6 @@ msgid "The running Ngó Sen is older than this window, so settings are missing h
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Show emoji suggestions"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Shortcut for emoji suggestions"
-msgstr ""
-
-#: src/ngosen-engine.cpp
-msgid "Emoji suggestions"
-msgstr ""
-
-#: src/ngosen-engine.cpp
-msgid "Emoji suggestions: on"
-msgstr ""
-
-#: src/ngosen-engine.cpp
-msgid "Emoji suggestions: off"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "Show teencode"
 msgstr ""
 
@@ -2214,123 +2098,15 @@ msgid "Teencode: off"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn emoji or Vim keys on or off for it."
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Smileys"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "People & gestures"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Animals & plants"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Food & drink"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Travel & weather"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Activities & events"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Objects"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Symbols"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Flags"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Turn off {word} for {emoji}"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Turn on {word} for {emoji}"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "+ word"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Add a word for {}"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "As before"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Put back the words {} came with"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Apps with emoji"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Emoji and their words"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "Emoji are off in {}."
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Click a word to turn it off or on. Dashed words are off; type a new word in the box next to them to add it. A word on for several emoji offers all of them. Turn all on or off sets every word of an emoji at once."
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Find an emoji or a word, e.g. tiền"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Only emoji with a word on"
+msgid "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn Vim keys on or off for it."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "All"
 msgstr ""
 
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "{} emoji"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "No emoji match"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "1. Type a word"
-msgstr ""
-
-#: settings-gui/ui_gtk/emoji.py
-msgid "1. End a sentence"
-msgstr ""
-
 #: settings-gui/ui_gtk/emoji.py
 msgid "2. Press 2"
-msgstr ""
-
-#: settings-gui/core/emoji_words.py
-msgid "Set a mode menu key and an emoji key on the Modes page to turn suggestions on for one app."
-msgstr ""
-
-#: settings-gui/core/emoji_words.py
-msgid "Suggestions are off until you turn them on. In the app you are typing in, press {menu} then {key} to turn them on or off for that app. The app keeps its typing mode."
 msgstr ""
 
 #: settings-gui/core/teencode_apps.py
@@ -2352,66 +2128,6 @@ msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
 msgid "Export…"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Import…"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Save the words you turned on, to share them"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Add the words from a file someone shared"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Export Emoji Words"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Import Emoji Words"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Could not export: {}"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Saved {} words to {}."
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "Could not import: {}"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "You already have every word in that file."
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
-msgid "{} words from the file"
-msgstr ""
-
-#: settings-gui/ui_gtk/emoji.py
-msgid "Emoji words"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py
-msgid "Emoji words (*.json);;All Files (*)"
-msgstr ""
-
-#: settings-gui/core/emoji_words.py
-msgid "This is not a file of emoji words exported from Ngó Sen."
-msgstr ""
-
-#: settings-gui/core/emoji_words.py
-msgid "The emoji words in the file are damaged."
-msgstr ""
-
-#: settings-gui/core/backup.py
-msgid "this file holds emoji words; import it on the Emoji page"
 msgstr ""
 
 #: settings-gui/core/system_check.py
@@ -2662,10 +2378,6 @@ msgstr ""
 msgid "Could not read the keymap, so changes to it cannot be saved. Check that fcitx5 is running."
 msgstr ""
 
-#: settings-gui/core/emoji_words.py
-msgid "Could not read your changes to the emoji words, so new ones cannot be saved. Check that fcitx5 is running."
-msgstr ""
-
 #: settings-gui/ui/pages/per_app.py
 msgid "Forget the last remembered language?"
 msgstr ""
@@ -2679,19 +2391,15 @@ msgid "Remove own mode of {}"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "Turn off emoji in {}"
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
 msgid "Turn off teencode in {}"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. Set a mode menu key on the Modes page, then press it in an app while typing Vietnamese to give that app its own mode or turn Emoji or Teencode on there."
+msgid "No app has anything of its own yet. Set a mode menu key on the Modes page, then press it in an app while typing Vietnamese to give that app its own mode or turn Teencode on there."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Emoji or Teencode on there."
+msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Teencode on there."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
@@ -2760,34 +2468,6 @@ msgstr ""
 
 #: settings-gui/ui_gtk/pages.py
 msgid "Words it changes"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Built-in keywords"
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Off: only the words you turn on below offer emoji. Click a word to turn it on, or Turn all on for every word of that emoji."
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py
-msgid "Turn all on"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py
-msgid "Turn all off"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py
-msgid "Turn on the words of {}"
-msgstr ""
-
-#: settings-gui/ui/pages/emoji_page.py
-msgid "Turn off every word of {}"
-msgstr ""
-
-#: settings-gui/ui_gtk/emoji.py
-msgid "2. Press the key of {}"
 msgstr ""
 
 #: settings-gui/core/learned.py
@@ -3192,10 +2872,6 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Each one is turned on for an app on its own; an app can have several."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Not in the mode menu while Suggest emoji while typing is off."
 msgstr ""
 
 #: settings-gui/core/catalog.py

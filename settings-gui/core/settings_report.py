@@ -116,7 +116,6 @@ def app_lines(handler, config_dir):
             per_app.LANGUAGE,
             lambda a, v: f"{a}: {'Vietnamese' if v else 'English'}",
         ),
-        ("Emoji suggestions on", per_app.EMOJI, lambda a, _v: a),
         ("Teencode on", per_app.TEENCODE, lambda a, _v: a),
         ("Vim mode on", per_app.VIM, lambda a, _v: a),
         ("LaTeX symbols on", per_app.LATEX, lambda a, _v: a),
@@ -130,11 +129,6 @@ def count_lines(handler):
     macro_entries = macros.merge_keys(
         m for m in handler.get_sub_config_list("ngosen-macro", "Macro") if m.get("Key")
     )
-    words = {
-        (w.get("Emoji", ""), w.get("Keyword", "").strip())
-        for w in handler.get_sub_config_list("emoji_words", "Words")
-    }
-    words = [w for w in words if all(w)]
     own = os.path.exists(local_dict_path())
     path = local_dict_path() if own else dictionary.bundled_path()
     try:
@@ -146,7 +140,6 @@ def count_lines(handler):
         "[Counts]",
         f"Macros: {len(macro_entries)}",
         dict_line,
-        f"Emoji keyword changes: {len(words)}",
     ]
 
 

@@ -73,7 +73,6 @@ namespace fcitx {
     const std::string     CustomKeymapFile    = "conf/ngosen-custom-keymap.conf";
     const std::string     MacroTableFile      = "conf/ngosen-macro-table.conf";
     const std::string     AppSwitchFile       = "conf/ngosen-app-switch.conf";
-    const std::string     EmojiWordsFile      = "conf/ngosen-emoji-words.conf";
 
     int                   modeToInt(NgoSenMode mode) {
         switch (mode) {
@@ -121,7 +120,7 @@ namespace fcitx {
         // The modes an app picks one of come first, then the switches an app turns on alongside them; each
         // group keeps the user's order, a mode missing from it goes last in its group, and unknown names are dropped.
         std::string groupedModeOrder(const std::string& saved) {
-            static const std::vector<std::vector<std::string>> groups = {{"Sen", "Preedit", "Off"}, {"Emoji", "Teencode", "Vim", "Latex"}};
+            static const std::vector<std::vector<std::string>> groups = {{"Sen", "Preedit", "Off"}, {"Teencode", "Vim", "Latex"}};
             const auto                                         order  = stringutils::split(saved, ",");
             std::vector<std::string>                           grouped;
             for (const auto& group : groups) {
@@ -207,9 +206,8 @@ namespace fcitx {
     // menu.  If the hotkey itself conflicts with a reserved menu key, falls back
     // to FcitxKey_f.
     static bool isAppModeMenuReservedKey(KeySym sym, const ngosenConfig& config) {
-        if (sym == Key(*config.shortcutSen).sym() || sym == Key(*config.shortcutPreedit).sym() || sym == Key(*config.shortcutEmoji).sym() ||
-            sym == Key(*config.shortcutTeencode).sym() || sym == Key(*config.shortcutOff).sym() || sym == Key(*config.shortcutVim).sym() ||
-            sym == Key(*config.shortcutLatex).sym()) {
+        if (sym == Key(*config.shortcutSen).sym() || sym == Key(*config.shortcutPreedit).sym() || sym == Key(*config.shortcutTeencode).sym() ||
+            sym == Key(*config.shortcutOff).sym() || sym == Key(*config.shortcutVim).sym() || sym == Key(*config.shortcutLatex).sym()) {
             return true;
         }
 
@@ -392,7 +390,6 @@ namespace fcitx {
                 clearAppRule(appName);
                 clearAppSwitch(appName);
                 std::lock_guard<std::mutex> lock(appRulesMutex_);
-                emojiApps_.erase(appName);
                 teencodeApps_.erase(appName);
                 vimApps_.erase(appName);
                 latexApps_.erase(appName);
@@ -506,11 +503,8 @@ namespace fcitx {
         loadLatexApps();
         webTerminalAppsPath_ = configDir + "/ngosen-web-terminal-apps.conf";
         loadWebTerminalApps();
-        emojiAppsPath_ = configDir + "/ngosen-emoji-apps.conf";
-        loadEmojiApps();
         teencodeAppsPath_ = configDir + "/ngosen-teencode-apps.conf";
         loadTeencodeApps();
-        enlargePanelFont();
         menuEntries_ = {{vietnameseAction_.get(), nullptr},
                         {inputMethodAction_.get(), &config_.showMenuInputMethod},
                         {charsetAction_.get(), &config_.showMenuCharset},
@@ -724,7 +718,6 @@ namespace fcitx {
         readAsIni(macroTables_, MacroTableFile);
         macroTableObject_.reset(newMacroTable(macroTables_));
         readAsIni(appSwitchesTables_, AppSwitchFile);
-        readAsIni(emojiWordsTable_, EmojiWordsFile);
         if (config_.enableDictionary.value()) {
 #if NGOSEN_USE_MODERN_FCITX_API
             auto fd = StandardPaths::global().open(StandardPathsType::PkgData, "ngosen/vietnamese.cm.dict");
@@ -768,9 +761,7 @@ namespace fcitx {
         loadVimApps();
         loadLatexApps();
         loadWebTerminalApps();
-        loadEmojiApps();
         loadTeencodeApps();
-        enlargePanelFont();
         populateConfig();
     }
 
@@ -941,19 +932,6 @@ namespace fcitx {
         }
         if (path == "app_switches")
             return &appSwitchesTables_;
-        if (path == "emoji_apps") {
-            std::vector<ngosenAppName> apps;
-            {
-                std::lock_guard<std::mutex> lock(appRulesMutex_);
-                for (const auto& app : emojiApps_) {
-                    if (!isStartsWith(app, "ctx_"))
-                        apps.emplace_back().app.setValue(app);
-                }
-            }
-            std::sort(apps.begin(), apps.end(), [](const auto& a, const auto& b) { return *a.app < *b.app; });
-            emojiAppsTable_.apps.setValue(std::move(apps));
-            return &emojiAppsTable_;
-        }
         if (path == "teencode_apps") {
             std::vector<ngosenAppName> apps;
             {
@@ -967,8 +945,6 @@ namespace fcitx {
             teencodeAppsTable_.apps.setValue(std::move(apps));
             return &teencodeAppsTable_;
         }
-        if (path == "emoji_words")
-            return &emojiWordsTable_;
         return nullptr;
     }
 
@@ -1024,23 +1000,14 @@ namespace fcitx {
         o.fixTypos                       = config_.fixTypos.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
-        o.emojiSuggestions               = config_.emojiSuggestions.value();
-        o.yahooEmoticons                 = config_.yahooEmoticons.value();
-        o.englishEmojiKeywords           = config_.englishEmojiKeywords.value();
-        o.emojiBuiltinWords              = config_.emojiBuiltinWords.value();
-        o.emojiReplacesWord              = config_.emojiPlacement.value() == EmojiPlacement::InsteadOfWord;
-        o.emojiAtSentenceEnd             = config_.emojiOfferAt.value() == EmojiOfferAt::SentenceEnd;
-        o.emojiWordEdits.clear();
-        for (const auto& word : *emojiWordsTable_.words)
-            o.emojiWordEdits.push_back({*word.keyword, *word.emoji, *word.on});
-        o.messengerSelectOvertype    = config_.messengerSelectOvertype.value();
-        o.copyWaitRecovery           = config_.copyWaitRecovery.value();
-        o.foldReplayReplacement      = config_.foldReplayReplacement.value();
-        o.waitSurroundingEvent       = config_.waitSurroundingEvent.value();
-        o.waitSurroundingMinPerKeyMs = config_.waitSurroundingMinPerKeyMs.value();
-        o.waitSurroundingTimeoutMs   = config_.waitSurroundingTimeoutMs.value();
-        o.waitSurroundingShortMs     = config_.waitSurroundingShortMs.value();
-        o.waitSurroundingProbeEvery  = config_.waitSurroundingProbeEvery.value();
+        o.messengerSelectOvertype        = config_.messengerSelectOvertype.value();
+        o.copyWaitRecovery               = config_.copyWaitRecovery.value();
+        o.foldReplayReplacement          = config_.foldReplayReplacement.value();
+        o.waitSurroundingEvent           = config_.waitSurroundingEvent.value();
+        o.waitSurroundingMinPerKeyMs     = config_.waitSurroundingMinPerKeyMs.value();
+        o.waitSurroundingTimeoutMs       = config_.waitSurroundingTimeoutMs.value();
+        o.waitSurroundingShortMs         = config_.waitSurroundingShortMs.value();
+        o.waitSurroundingProbeEvery      = config_.waitSurroundingProbeEvery.value();
         switch (config_.lockWordModifier.value()) {
             case LockWordModifier::Shift: o.lockWordKey = ngosen::LockWordKey::Shift; break;
             case LockWordModifier::Ctrl: o.lockWordKey = ngosen::LockWordKey::Ctrl; break;
@@ -1136,18 +1103,6 @@ namespace fcitx {
                 ctxSwitches_.clear();
             safeSaveAsIni(appSwitchesTables_, AppSwitchFile);
             refreshEngine();
-        } else if (path == "emoji_apps") {
-            emojiAppsTable_.load(config, true);
-            {
-                std::lock_guard<std::mutex> lock(appRulesMutex_);
-                for (auto it = emojiApps_.begin(); it != emojiApps_.end();)
-                    it = isStartsWith(*it, "ctx_") ? std::next(it) : emojiApps_.erase(it);
-                for (const auto& entry : *emojiAppsTable_.apps)
-                    emojiApps_.insert(*entry.app);
-            }
-            saveEmojiApps();
-            enlargePanelFont();
-            refreshEngine();
         } else if (path == "teencode_apps") {
             teencodeAppsTable_.load(config, true);
             {
@@ -1158,11 +1113,6 @@ namespace fcitx {
                     teencodeApps_.insert(*entry.app);
             }
             saveTeencodeApps();
-            refreshEngine();
-        } else if (path == "emoji_words") {
-            emojiWordsTable_.load(config, true);
-            safeSaveAsIni(emojiWordsTable_, EmojiWordsFile);
-            syncOptions();
             refreshEngine();
         }
     }
@@ -1214,19 +1164,15 @@ namespace fcitx {
         activeContext_ = ic;
         stateFor(ic)->setVimKeys(vimModeFor(appName));
         stateFor(ic)->setLatexOn(latexOnFor(appName));
-        stateFor(ic)->setEmojiOn(emojiOnFor(appName));
         stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
         showMode(ic, targetMode, event.type() == EventType::InputContextFocusIn);
         stateFor(ic)->offerRetype();
     }
 
     void NgoSenEngine::showMode(InputContext* ic, NgoSenMode mode, bool isFocusIn) {
-        auto*      state  = stateFor(ic);
-        const bool bounce = state->activate(mode, isFocusIn);
+        stateFor(ic)->activate(mode, isFocusIn);
         ic->updateUserInterface(UserInterfaceComponent::StatusArea);
         ic->inputPanel().reset();
-        // After a focus bounce the emoji of the sentence come back.
-        state->panelWasCleared(bounce);
         ic->updateUserInterface(UserInterfaceComponent::InputPanel);
         if (realMode == NgoSenMode::Preedit)
             ic->updatePreedit();
@@ -1338,8 +1284,6 @@ namespace fcitx {
 
         if (vimMenuKey_ != FcitxKey_None && keySym == vimMenuKey_) {
             toggleVimMode(ic);
-        } else if (emojiMenuKey_ != FcitxKey_None && keySym == emojiMenuKey_) {
-            toggleEmoji(ic);
         } else if (teencodeMenuKey_ != FcitxKey_None && keySym == teencodeMenuKey_) {
             toggleTeencode(ic);
         } else if (latexMenuKey_ != FcitxKey_None && keySym == latexMenuKey_) {
@@ -1397,7 +1341,6 @@ namespace fcitx {
 
     void NgoSenEngine::closeModeMenuPanel(InputContext* ic, bool resetState) {
         ic->inputPanel().reset();
-        stateFor(ic)->panelWasCleared(false);
         ic->updateUserInterface(UserInterfaceComponent::InputPanel);
         if (resetState) {
             auto* state = stateFor(ic);
@@ -1432,7 +1375,7 @@ namespace fcitx {
         saveConfig();
     }
 
-    std::vector<NgoSenMode> NgoSenEngine::cycleModes(const std::string& appName) {
+    std::vector<NgoSenMode> NgoSenEngine::cycleModes() {
         auto                                      order      = stringutils::split(*config_.modeOrder, ",");
         std::vector<std::pair<std::string, bool>> visibility = {{"Sen", *config_.showModeSen}, {"Preedit", *config_.showModePreedit}, {"Off", *config_.showModeOff}};
 
@@ -1488,7 +1431,7 @@ namespace fcitx {
         NGOSEN_INFO("Cycle mode key pressed");
         const std::string appName      = getProgramName(ic);
         const NgoSenMode  current      = modeFor(appName);
-        const auto        enabledModes = cycleModes(appName);
+        const auto        enabledModes = cycleModes();
         if (enabledModes.empty())
             return;
 
@@ -1545,7 +1488,6 @@ namespace fcitx {
         instance_->inputContextManager().foreach ([this](InputContext* ic) {
             auto* state = stateFor(ic);
             state->setEngine();
-            state->setEmojiOn(emojiOnFor(getProgramName(ic)));
             state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
             state->setLatexOn(latexOnFor(getProgramName(ic)));
             if (ic->hasFocus()) {
@@ -2146,60 +2088,6 @@ namespace fcitx {
         safeSaveAsIni(appSwitchesTables_, AppSwitchFile);
     }
 
-    bool NgoSenEngine::emojiOnFor(const std::string& appName) const {
-        std::lock_guard<std::mutex> lock(appRulesMutex_);
-        return listsApp(emojiApps_, appName);
-    }
-
-    bool NgoSenEngine::emojiOnIn(InputContext* ic) {
-        return stateFor(ic)->emojiOn();
-    }
-
-    // At fcitx5's default "Sans 10" the emoji in the list are too small to tell apart. The font grows once
-    // emoji are on in some app; a font the user has set, even to that default, stays.
-    void NgoSenEngine::enlargePanelFont() {
-        {
-            std::lock_guard<std::mutex> lock(appRulesMutex_);
-            if (emojiApps_.empty())
-                return;
-        }
-        const std::string file = "conf/classicui.conf";
-        RawConfig         raw;
-        readAsIni(raw, file);
-        if (!*config_.emojiSuggestions || raw.valueByPath("Font"))
-            return;
-        raw.setValueByPath("Font", "Sans 13");
-        if (!safeSaveAsIni(raw, file)) {
-            NGOSEN_WARN("Could not save " + file);
-            return;
-        }
-        if (auto* classicUi = instance_->addonManager().addon("classicui"))
-            classicUi->reloadConfig();
-    }
-
-    void NgoSenEngine::loadEmojiApps() {
-        std::lock_guard<std::mutex> lock(appRulesMutex_);
-        readAppList(emojiAppsPath_, emojiApps_);
-    }
-
-    void NgoSenEngine::saveEmojiApps() const {
-        std::lock_guard<std::mutex> lock(appRulesMutex_);
-        writeAppList(emojiAppsPath_, "# Apps where Ngó Sen offers emoji, one per line", emojiApps_);
-    }
-
-    void NgoSenEngine::toggleEmoji(InputContext* ic) {
-        bool on = false;
-        {
-            std::lock_guard<std::mutex> lock(appRulesMutex_);
-            on = flipApp(emojiApps_, currentConfigureApp_);
-        }
-        saveEmojiApps();
-        if (on)
-            enlargePanelFont();
-        closeModeMenuPanel(ic, true);
-        stateFor(ic)->setEmojiOn(on);
-    }
-
     bool NgoSenEngine::teencodeOnFor(const std::string& appName) const {
         std::lock_guard<std::mutex> lock(appRulesMutex_);
         return listsApp(teencodeApps_, appName);
@@ -2232,7 +2120,6 @@ namespace fcitx {
         std::unordered_map<std::string, ModeMenuItem> modeMap = {
             {"Sen", {NgoSenMode::Sen, _("Sen"), getShortcut(*config_.shortcutSen), *config_.showModeSen}},
             {"Preedit", {NgoSenMode::Preedit, _("Preedit"), getShortcut(*config_.shortcutPreedit), *config_.showModePreedit}},
-            {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, MenuSwitch::Emoji}},
             // Teencode only changes which words restore to their keys.
             {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, MenuSwitch::Teencode}},
             {"Off", {NgoSenMode::Off, _("OFF"), getShortcut(*config_.shortcutOff), *config_.showModeOff}},
@@ -2264,7 +2151,6 @@ namespace fcitx {
 
         modeMenuMapping_.clear();
         vimMenuKey_      = FcitxKey_None;
-        emojiMenuKey_    = FcitxKey_None;
         teencodeMenuKey_ = FcitxKey_None;
         latexMenuKey_    = FcitxKey_None;
 
@@ -2284,10 +2170,6 @@ namespace fcitx {
             const bool hasShortcut = info.key != FcitxKey_None && info.key != FcitxKey_VoidSymbol;
             if (info.toggles == MenuSwitch::Vim) {
                 appendSwitch(info, vimMenuKey_, vimModeFor(currentConfigureApp_) ? _("Vim mode: on") : _("Vim mode: off"), &NgoSenEngine::toggleVimMode);
-                continue;
-            }
-            if (info.toggles == MenuSwitch::Emoji) {
-                appendSwitch(info, emojiMenuKey_, emojiOnFor(currentConfigureApp_) ? _("Emoji suggestions: on") : _("Emoji suggestions: off"), &NgoSenEngine::toggleEmoji);
                 continue;
             }
             if (info.toggles == MenuSwitch::Teencode) {
@@ -2321,7 +2203,6 @@ namespace fcitx {
         }
 
         ic->inputPanel().reset();
-        stateFor(ic)->panelWasCleared(false);
         ic->inputPanel().setCandidateList(std::move(candidateList));
         modeMenuList_        = ic->inputPanel().candidateList();
         modeMenuQuietSince_  = ngosen::monotonicUs();
@@ -2400,7 +2281,6 @@ namespace fcitx {
         candidateList->setGlobalCursorIndex(0);
 
         ic->inputPanel().reset();
-        stateFor(ic)->panelWasCleared(false);
         ic->inputPanel().setCandidateList(std::move(candidateList));
         ic->updateUserInterface(UserInterfaceComponent::InputPanel);
 
@@ -2413,7 +2293,6 @@ namespace fcitx {
             instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + delayUs, 0, [this, icRef = ic->watch()](EventSourceTime*, uint64_t) {
                 if (auto* ic = icRef.get(); ic && ic->hasFocus()) {
                     ic->inputPanel().reset();
-                    stateFor(ic)->panelWasCleared(false);
                     ic->updateUserInterface(UserInterfaceComponent::InputPanel);
                 }
                 return false;
@@ -2466,7 +2345,6 @@ namespace fcitx {
         if (ic == nullptr)
             return;
         ic->inputPanel().reset();
-        stateFor(ic)->panelWasCleared(false);
         ic->inputPanel().setAuxUp(Text(message));
         ic->updateUserInterface(UserInterfaceComponent::InputPanel);
         clearPanelLater(ic, 5000000);
@@ -2582,7 +2460,6 @@ namespace fcitx {
             if (isModeMenuOpen(ic) && appName != currentConfigureApp_)
                 closeModeMenuPanel(ic, false);
             if (ic == activeContext_) {
-                stateFor(ic)->setEmojiOn(emojiOnFor(appName));
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
                 stateFor(ic)->setLatexOn(latexOnFor(appName));
             }

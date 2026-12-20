@@ -2946,15 +2946,29 @@ impl Diacritics {
                 }
                 // A fix to a word whose marks the keys near the ones typed typed keeps them, even
                 // where Đoán dấu adds none (`ueng` touched near r is ủng, its hỏi typed by r).
-                near_marks = run.last_fix() == run.len().checked_sub(1)
-                    && (run.change(false, Reach::LastWord, self.style))
-                        .and_then(|change| change.new.last().map(|made| stored_spelling(made)))
-                        .is_some_and(|made| {
-                            words.iter().any(|w| {
-                                without_diacritics(&w.word) != w.word
-                                    && stored_spelling(&w.word) == made
-                            })
-                        });
+                let made = (run.last_fix() == run.len().checked_sub(1))
+                    .then(|| run.change(false, Reach::LastWord, self.style))
+                    .flatten()
+                    .and_then(|change| change.new.last().map(|made| stored_spelling(made)));
+                near_marks = made.as_ref().is_some_and(|made| {
+                    (words.iter()).any(|w| {
+                        without_diacritics(&w.word) != w.word && stored_spelling(&w.word) == *made
+                    })
+                });
+                // Where every key typed stands for one of its letters, a mark key was the slip
+                // (`jhong` for khong), unlike the w of `truowc`.
+                fixed_plain = !self.adds_marks
+                    && without_diacritics(word) == word
+                    && made.is_some_and(|made| {
+                        let plain = without_diacritics(&made).to_lowercase();
+                        if keys.len() != plain.len() {
+                            return false;
+                        }
+                        let mut same = (words.iter())
+                            .filter(|w| without_diacritics(&w.word) == plain)
+                            .peekable();
+                        same.peek().is_some() && same.all(|w| w.word == plain)
+                    });
                 if self.choosing && run.last_fix() != run.len().checked_sub(1) {
                     unsure = Some((offered, run.len() - 1));
                 }

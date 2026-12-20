@@ -994,6 +994,34 @@ fn a_typo_the_table_holds_gets_no_marks_its_keys_did_not_type() {
     }
 }
 
+/// The j hit for k or h is also the key of the nặng tone, which no one typed here.
+#[test]
+fn a_mark_key_hit_by_mistake_gives_a_fixed_word_no_marks() {
+    let dir = TempDir::new("mark-key-slip");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for (keys, wide, left, marked) in [
+        ("ddax jhong ", false, "đã khong ", "đã không "),
+        ("Ddax Jhong ", false, "Đã Khong ", "Đã Không "),
+        ("laf ngjoi ", true, "là nguoi ", "là người "),
+        ("ddax lanf viex ", true, "đã làn viec ", "đã làn viex "),
+        // Marks the keys beside the ones typed do type stay.
+        ("ddax jhoong ", false, "đã không ", "đã không "),
+    ] {
+        for (guessing, want) in [(at(Fixing::Strong), left), (marking(), marked)] {
+            let mut t = telex();
+            t.set_guessing(guessing);
+            t.set_store(Some(&store));
+            t.set_wide_fixing(wide);
+            let text = field(&mut t, keys);
+            if text != want {
+                wrong.push(format!("{keys:?}: {text:?}, want {want:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 #[test]
 fn a_word_of_the_user_without_marks_gets_none() {
     let dir = TempDir::new("own-plain-words");

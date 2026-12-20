@@ -3091,11 +3091,14 @@ impl Diacritics {
             if let Some(typed) = typed
                 && typed.iter().all(|c| self.tone_keys.contains(c))
             {
-                let tones = (self.key_tones.iter())
+                let tones: Vec<u8> = (self.key_tones.iter())
                     .filter(|(key, _)| typed.contains(key))
                     .map(|&(_, tone)| tone)
                     .collect();
-                self.unmade_tones.push((self.typed.len(), tones));
+                // A key that only takes tones off (z) tells nothing of the fix's.
+                if !tones.is_empty() {
+                    self.unmade_tones.push((self.typed.len(), tones));
+                }
             }
         }
         // A fix the keys near the ones typed made brings its tone from those keys.

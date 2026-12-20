@@ -212,10 +212,23 @@ namespace {
         check("a written switch wins over the old length", value(both, "PhraseSuggestions") == "True");
     }
 
-    void testCapitalsKeptOffOnUpgrade() {
+    void testCapitalsKeptOnUpgrade() {
         auto saved = parse("SettingsVersion=8\n");
         check("settings from version 8 are upgraded", ngosen::upgradeSettings(saved, true));
-        check("a user who never chose keeps capitals off", value(saved, "AutoCapitalizeAfterPunctuation") == "False");
+        check("a user who never chose keeps capitals off", value(saved, "AutoCapitalizeAfterPunctuation") != "True");
+
+        // Version 9 had capitals on by default, and fcitx5 leaves a default out of the file.
+        auto given = parse("SettingsVersion=9\n");
+        check("settings from version 9 are upgraded", ngosen::upgradeSettings(given, true));
+        check("a user who started with capitals on keeps them", value(given, "AutoCapitalizeAfterPunctuation") == "True");
+
+        auto turnedOff = parse("SettingsVersion=9\nAutoCapitalizeAfterPunctuation=False\n");
+        ngosen::upgradeSettings(turnedOff, true);
+        check("a user who turned capitals off keeps them off", value(turnedOff, "AutoCapitalizeAfterPunctuation") == "False");
+
+        auto current = parse("SettingsVersion=10\n");
+        ngosen::upgradeSettings(current, true);
+        check("capitals off in the current version stay off", value(current, "AutoCapitalizeAfterPunctuation") != "True");
 
         auto chosen = parse("SettingsVersion=8\nAutoCapitalizeAfterPunctuation=True\n");
         ngosen::upgradeSettings(chosen, true);
@@ -266,7 +279,7 @@ namespace {
 
         auto off = parse("SettingsVersion=5\nCapitalizeStartOfText=False\n");
         ngosen::upgradeSettings(off, true);
-        check("without it Auto capitalize stays off", value(off, "AutoCapitalizeAfterPunctuation") == "False");
+        check("without it Auto capitalize stays off", value(off, "AutoCapitalizeAfterPunctuation") != "True");
 
         auto current = parse("SettingsVersion=6\nCapitalizeStartOfText=True\nAutoCapitalizeAfterPunctuation=False\n");
         ngosen::upgradeSettings(current, true);
@@ -371,7 +384,7 @@ int main() {
     testPhrasesTurnedOffStayOff();
     testGuessingTurnedOffOnUpgrade();
     testMenuKeyLKeptOnUpgrade();
-    testCapitalsKeptOffOnUpgrade();
+    testCapitalsKeptOnUpgrade();
     testCapitalizeStartJoinsAutoCapitalize();
     testReleaseAnnouncedOnce();
     testCopyFiles();

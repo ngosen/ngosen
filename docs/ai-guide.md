@@ -128,12 +128,11 @@ menu always lists the typing styles first.
   Auto restore would turn them back into keys, such as chat spellings like `kạ`. Teencode in the `` ` `` menu
   does this for a whole app.
 - **"Gõ nhanh"** (Quick typing) page: two spaces give a period, `--` gives `—`, capital after `. ! ?` and
-  Enter, capital at the start of a field or line. Its "Gõ ngắn" (Short typing) group has three options,
-  all off by default and working only while "Kiểu gõ" is "Telex" or "VNI": `g h k` for a final `ng nh ch`
-  (`khoog`, in VNI `kho6g` → `không`), no space after a word that ends with its tone key (`cosnhaf`, `co1nha2`
-  → `có nhà`; only for people who type the tone last), and `z f j q` for a first `đ ph gi qu` (`zuowcj`,
+  Enter, capital at the start of a field or line. Its "Gõ ngắn" (Short typing) group has two options,
+  both off by default and working only while "Kiểu gõ" is "Telex" or "VNI": `g h k` for a final `ng nh ch`
+  (`khoog`, in VNI `kho6g` → `không`) and `z f j q` for a first `đ ph gi qu` (`zuowcj`,
   `zuo7c5` → `được`). A few English words change too (`log` → `long`, in Telex `fair` → `phải`), and in VNI so
-  do some codes (`log2` → `lòng`, `co2a` → `cò a`).
+  do some codes (`log2` → `lòng`).
 - **Keymap** (page "Phím", tab "Keymap"): change what each key does. It is used only while "Kiểu gõ" is
   "Custom" and "Keymap tuỳ chỉnh" is on; the tab says so when it is not in use.
 - `w` alone gives `ư` and `[ ]` give `ơ ư` when those options are on ("Phím gõ" on the "Gõ nhanh" page).

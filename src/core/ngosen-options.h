@@ -60,7 +60,6 @@ namespace ngosen {
         bool                       doubleHyphenToEmDash           = false;
         bool                       shortFinals                    = false; // g, h, k end a word for ng, nh, ch
         bool                       shortOnsets                    = false; // z, f, j, q start a word for đ, ph, gi, qu
-        bool                       toneEndsWord                   = false; // the tone key ends the word
         bool                       retypeAfterSwitch              = true;
         bool                       retoneSelection                = true;
         bool                       rawWordAfterSlash              = true;

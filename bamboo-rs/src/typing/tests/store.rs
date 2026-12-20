@@ -2389,3 +2389,38 @@ fn a_fix_is_spelled_in_the_tone_place_set() {
         assert_eq!(field(&mut t, keys), want);
     }
 }
+
+#[test]
+fn a_word_taken_back_keeps_its_marks_as_typing_goes_on() {
+    let dir = TempDir::new("taken-back-marks");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for (taken, keys, want) in [
+        ("bá", "n", "bán"),
+        ("cô", "ng", "công"),
+        ("chì", "a", "chìa"),
+        ("Bá", "n", "Bán"),
+        // Its letters are its keys, so Đoán dấu weighs them as it does those typed.
+        ("ba", "n", "ban"),
+        ("ba", "ns", "bán"),
+        // The letters of an English word typed again would take marks it does not have.
+        ("boo", "st", "boost"),
+        ("book", "⌫s⌫k", "book"),
+    ] {
+        for committed in [false, true] {
+            let mut t = telex();
+            t.set_store(Some(&store));
+            t.set_guessing(marking());
+            if committed {
+                t.reopen_committed(taken);
+            } else {
+                t.rebuild(taken);
+            }
+            typed(&mut t, keys);
+            if t.preedit() != want {
+                wrong.push((taken, keys, committed, t.preedit().to_string()));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}

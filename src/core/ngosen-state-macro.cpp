@@ -123,6 +123,7 @@ namespace ngosen {
 
     void TypingState::handleOffModeMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         const std::string endedWord = std::exchange(offWordKeys_, {});
+        reopenWordAfterReset();
         if (checkForwardSpecialKey(keyEvent, currentSym)) {
             keyEvent.passToApp();
             return;
@@ -195,6 +196,24 @@ namespace ngosen {
         std::string before = textBeforeCursor(field);
         ngosen::utf8::eraseLastCodepoint(before);
         return isEndsWith(before, word);
+    }
+
+    // Firefox resets after every key. The field must show the whole word, as a report one key behind shows its end only.
+    void TypingState::reopenWordAfterReset() {
+        const std::string keys = std::exchange(offKeysAtReset_, {});
+        if (keys.empty() || !keysInEngine().empty())
+            return;
+        const Surrounding field = host_->surrounding();
+        if (!field.isValid() || field.cursor() != field.anchor())
+            return;
+        const std::string before = textBeforeCursor(field);
+        if (!isEndsWith(before, keys))
+            return;
+        const std::u32string ahead = ngosen::utf8::decode(before.substr(0, before.size() - keys.size()));
+        if (!ahead.empty() && isWordChar(ahead.back()))
+            return;
+        EngineTypeKeysAgain(bambooEngine_.handle(), keys.c_str());
+        oldPreBuffer_ = keysInEngine();
     }
 
     std::string TypingState::keysInEngine() const {

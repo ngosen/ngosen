@@ -229,6 +229,7 @@ namespace ngosen {
         CGoObject                bambooEngine_;
         std::string              oldPreBuffer_;
         std::string              offWordKeys_;                 ///< English mode: the word the key just typed ended, for Backspace to reopen
+        std::string              offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
         std::string              lastWord_;                    ///< The word and break we last committed, while only backspaces follow
         std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
@@ -1452,6 +1453,7 @@ namespace ngosen {
         void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
         std::string keysInEngine() const;
         bool        fieldShowsEnded(const std::string& word) const;
+        void        reopenWordAfterReset();
 
         /**
          * @brief Replays keystrokes buffered during replacement.

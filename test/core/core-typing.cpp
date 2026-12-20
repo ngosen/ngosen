@@ -3436,6 +3436,41 @@ namespace {
         realMode = ngosen::Mode::Sen;
     }
 
+    // Firefox resets the context after every key, before or after it reports that key.
+    void testMacroInOffThroughFirefoxResets() {
+        const auto typed = [](const std::string& keys, int reportDelayMs) {
+            FakeResources resources;
+            resources.mutableOptions().enableMacroInOffMode = true;
+            resources.setMacros({{"không", "X"}, {"ng", "V"}});
+            realMode = ngosen::Mode::Off;
+            realtextLen.store(0);
+            FakeLoop                loop;
+            ngosen::test::AppQuirks quirks;
+            quirks.reportDelayMs      = reportDelayMs;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("fcitx4", true, "firefox"), quirks);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Off, false);
+            for (const unsigned char c : keys) {
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+                loop.pump(10);
+                if (state.isEmptyHistory())
+                    state.appReset();
+                loop.pump(100);
+            }
+            loop.pump(400);
+            realMode = ngosen::Mode::Sen;
+            return app->text();
+        };
+        for (const int reportDelayMs : {0, 20})
+            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                     {"x khoong ", "x X "}, {"hello khoong tienf ", "hello X tienf "}, {"khoongg\b ", "X "}, {"khoo \bng ", "khoong "}, {"khong ", "khong "}}) {
+                const auto text = typed(keys, reportDelayMs);
+                check(text == want, "English mode in Firefox: " + keys + " through its resets, reported " + std::to_string(reportDelayMs) + " ms late", text);
+            }
+    }
+
     void testFcitx4FirefoxMacroInOffWaitsFull() {
         FakeResources resources;
         resources.mutableOptions().enableMacroInOffMode = true;
@@ -9600,6 +9635,7 @@ int main() {
     testMacroInOffTakesTheKeysTyped();
     testMacroInOffFollowsTheField();
     testFcitx4FirefoxMacroInOffWaitsFull();
+    testMacroInOffThroughFirefoxResets();
     testCellOpenedByFirstKeyNoSurrounding();
     testCellLetterWithNoKey();
     testPageKeepsOwnText();

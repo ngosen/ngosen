@@ -76,6 +76,8 @@ class SettingsTest(Case):
                 self.assertEqual(self.config(**{name: value}), {ours: expected})
 
     def test_the_values_are_ones_fcitx5_takes(self):
+        from core.catalog import HIDDEN_DEFAULTS
+
         from core import windows_backup
 
         kinds = {}
@@ -92,6 +94,8 @@ class SettingsTest(Case):
                         walk(child)
 
         walk(fake_fcitx.METADATA)
+        # fcitx5 still reads the settings the window hides.
+        kinds.update(dict.fromkeys(HIDDEN_DEFAULTS, ("Boolean", None)))
         for name, (ours, values) in windows_backup.SETTINGS.items():
             with self.subTest(name):
                 kind, choices = kinds[ours]

@@ -38,7 +38,6 @@ namespace {
         c.setValueByPath("TimeFormat", "%H:%M:%S");
         c.setValueByPath("DateFormat", "%Y-%m-%d");
         c.setValueByPath("AutoNonVnRestore", "False");
-        c.setValueByPath("BackspaceRemovesTone", "True");
         c.setValueByPath("EnableMacro", "False");
         c.setValueByPath("EnableMacroInOffMode", "True");
         c.setValueByPath("CapitalizeMacro", "False");
@@ -73,7 +72,6 @@ namespace {
         check(step + ": TimeFormat", o.timeFormat == c.timeFormat.value());
         check(step + ": DateFormat", o.dateFormat == c.dateFormat.value());
         check(step + ": AutoNonVnRestore", o.autoNonVnRestore == c.autoNonVnRestore.value());
-        check(step + ": BackspaceRemovesTone", o.backspaceRemovesTone == c.backspaceRemovesTone.value());
         check(step + ": EnableMacro", o.enableMacro == c.enableMacro.value());
         check(step + ": EnableMacroInOffMode", o.enableMacroInOffMode == c.enableMacroInOffMode.value());
         check(step + ": CapitalizeMacro", o.capitalizeMacro == c.capitalizeMacro.value());

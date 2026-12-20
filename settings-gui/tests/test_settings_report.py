@@ -93,6 +93,13 @@ class SettingsReportTest(unittest.TestCase):
         self.assertIn("(AutoNonVnRestore): off", text)
         self.assertIn("(ToggleKey): Control+Shift_L, Control+Shift_R", text)
 
+    def test_prints_a_hidden_setting_only_when_changed(self):
+        self.assertNotIn("ModernStyle", self.report())
+        values = {**VALUES, "ModernStyle": "False", "FreeMarking": "True"}
+        text = self.report(FakeHandler({"values": values, "metadata": METADATA}))
+        self.assertIn("[Not in the window]\nModernStyle: off", text)
+        self.assertNotIn("FreeMarking", text)
+
     def test_leaves_out_options_the_window_does_not_show(self):
         text = self.report()
         self.assertNotIn("HiddenWaitMs", text)

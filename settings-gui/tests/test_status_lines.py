@@ -162,11 +162,13 @@ class EditorPageTest(unittest.TestCase):
     def test_the_switch_follows_a_change_from_the_tray(self):
         fake = FakeDBusHandler({"EnableMacro": "True", "EnableDictionary": "False"})
         macro, dictionary = MacroEditorPage(fake), self.dict_page(fake)
-        fake.values.update(EnableMacro="False", CapitalizeMacro="False", EnableDictionary="True")
+        fake.values.update(
+            EnableMacro="False", EnableMacroInOffMode="True", EnableDictionary="True"
+        )
         macro.refresh_status()
         dictionary.refresh_status()
         self.assertFalse(macro.cb_enable.isChecked())
-        self.assertFalse(macro.cb_capitalize.isChecked())
+        self.assertTrue(macro.cb_enable_off_mode.isChecked())
         self.assertFalse(shown(macro.input_time_format))
         self.assertFalse(macro.is_modified())
         self.assertTrue(dictionary.cb_enable.isChecked())
@@ -200,11 +202,11 @@ class EditorPageTest(unittest.TestCase):
         changed.assert_not_called()
 
     def test_a_switch_fcitx5_does_not_report_keeps_its_value(self):
-        fake = FakeDBusHandler({"CapitalizeMacro": "True"})
+        fake = FakeDBusHandler({"EnableMacroInOffMode": "True"})
         page = MacroEditorPage(fake)
         with mock.patch("core.settings_model.SettingsModel.value_of", return_value=None):
             page.refresh_status()
-        self.assertTrue(page.cb_capitalize.isChecked())
+        self.assertTrue(page.cb_enable_off_mode.isChecked())
         self.assertFalse(page.is_modified())
 
     def test_the_line_hides_without_fcitx5(self):
@@ -299,21 +301,21 @@ class TypingPageTest(unittest.TestCase):
         self.assertEqual(fake.values, written)
 
     def test_a_choice_waiting_to_be_saved_is_not_overwritten(self):
-        fake = FakeDBusHandler({"OutputCharset": "Unicode", "ModernStyle": "True"})
+        fake = FakeDBusHandler({"OutputCharset": "Unicode", "AutoNonVnRestore": "True"})
         page = self.page(fake)
         page.control_for("OutputCharset").setCurrentIndex(
             page.control_for("OutputCharset").findData("VIQR")
         )
-        fake.values["ModernStyle"] = "False"
+        fake.values["AutoNonVnRestore"] = "False"
         page.refresh_status()
         self.assertEqual(page.control_for("OutputCharset").currentData(), "VIQR")
-        self.assertTrue(page.control_for("ModernStyle").isChecked())
+        self.assertTrue(page.control_for("AutoNonVnRestore").isChecked())
 
     def test_refreshing_keeps_the_page_widgets(self):
         page = self.page(FakeDBusHandler())
-        control = page.control_for("ModernStyle")
+        control = page.control_for("AutoNonVnRestore")
         page.refresh_status()
-        self.assertIs(page.control_for("ModernStyle"), control)
+        self.assertIs(page.control_for("AutoNonVnRestore"), control)
 
 
 class WindowStatusTest(unittest.TestCase):

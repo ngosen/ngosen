@@ -36,8 +36,8 @@ class SearchTest(unittest.TestCase):
         self.window.open_search_result(box.item(row))
 
     def test_finds_a_setting_and_names_its_page(self):
-        self.window.search_field.setText("instead of")
-        self.assertIn("Use oà, uý (Instead Of òa, úy) — Typing", self.results())
+        self.window.search_field.setText("restore invalid")
+        self.assertIn("Auto Restore Invalid Words — Typing", self.results())
         self.assertTrue(self.window.search_results.isVisible())
         self.assertFalse(self.window.sidebar.isVisible())
 
@@ -74,7 +74,6 @@ class SearchTest(unittest.TestCase):
             ("DoubleSpaceToPeriod", "Quick typing"),
             ("DoubleHyphenToEmDash", "Quick typing"),
             ("AutoCapitalizeAfterPunctuation", "Quick typing"),
-            ("RawWordAfterSlash", "Typing"),
             ("LockWordModifier", "Typing"),
         ):
             self.assertTrue(self.window.open_setting(key), key)

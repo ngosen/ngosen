@@ -8,6 +8,7 @@ import os
 from i18n import _
 
 from core.catalog import (
+    HIDDEN_DEFAULTS,
     KEPT_ON_RESET,
     TRAY_IMAGE_KEYS,
     TRAY_LETTERS,
@@ -60,8 +61,11 @@ class SettingsModel:
         # Another page may have changed a kept setting since this one loaded.
         latest = (self.dbus.get_config() or {}).get("values", self.current)
         return {
-            key: latest.get(key, value) if key in KEPT_ON_RESET else value
-            for key, value in defaults.items()
+            **HIDDEN_DEFAULTS,
+            **{
+                key: latest.get(key, value) if key in KEPT_ON_RESET else value
+                for key, value in defaults.items()
+            },
         }
 
     def default(self, key, fallback=""):
@@ -91,6 +95,8 @@ class SettingsModel:
         return self.current != self.saved
 
     def is_modified_from_default(self):
+        if any(str(self.current.get(k, v)) != v for k, v in HIDDEN_DEFAULTS.items()):
+            return True
         for key, val in self.current.items():
             meta = self.metadata.get(key)
             # Restoring defaults would not change it.

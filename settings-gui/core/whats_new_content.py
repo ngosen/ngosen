@@ -292,7 +292,7 @@ FEATURES = [
             "for chat commands and paths in a terminal."
         ),
         "example": "/cost, cd /usr/share",
-        "target": ("setting", "RawWordAfterSlash"),
+        "target": None,
     },
     {
         "version": "1.10",
@@ -407,10 +407,6 @@ TIPS = [
     {
         "text": N_("A capital letter after . ! ? and Enter. Off by default."),
         "target": ("setting", "AutoCapitalizeAfterPunctuation"),
-    },
-    {
-        "text": N_("hoà or hòa? Pick with “Use oà, uý (Instead Of òa, úy)”."),
-        "target": ("setting", "ModernStyle"),
     },
     {
         "text": N_("$DATE and $TIME in a macro type today's date and time: hn → Hôm nay $DATE."),

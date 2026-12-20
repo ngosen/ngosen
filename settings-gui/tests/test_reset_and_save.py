@@ -25,11 +25,13 @@ def checkbox(page, text):
 
 class ResetTest(unittest.TestCase):
     def test_reset_shows_and_saves_defaults(self):
-        fake = FakeDBusHandler({"ModernStyle": "False"})
+        fake = FakeDBusHandler({"AutoNonVnRestore": "False", "ModernStyle": "False"})
         page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
         page.restore_defaults()
-        self.assertTrue(checkbox(page, "Use oà, uý (Instead Of òa, úy)").isChecked())
+        self.assertTrue(checkbox(page, "Auto Restore Invalid Words").isChecked())
         self.assertTrue(page.save_data())
+        self.assertEqual(fake.values["AutoNonVnRestore"], "True")
+        # The window no longer shows it, but a reset still puts it back.
         self.assertEqual(fake.values["ModernStyle"], "True")
 
     def test_reset_covers_a_switch_changed_outside_the_window(self):
@@ -76,7 +78,7 @@ class ResetTest(unittest.TestCase):
 
     def test_reset_covers_pages_not_opened(self):
         fake = FakeDBusHandler(
-            {"ModernStyle": "False"},
+            {"AutoNonVnRestore": "False"},
             {
                 "app_rules": [{"App": "firefox", "Mode": "5"}],
                 "ngosen-macro": [{"Key": "kg", "Value": "khô gà"}],
@@ -86,7 +88,7 @@ class ResetTest(unittest.TestCase):
         with mock.patch("ui.main_window.confirm", return_value=True):
             window.on_restore_defaults()
         window.save_pending()
-        self.assertEqual(fake.values["ModernStyle"], "True")
+        self.assertEqual(fake.values["AutoNonVnRestore"], "True")
         self.assertEqual(fake.sub_configs["app_rules"], [])
         self.assertEqual(fake.sub_configs["ngosen-macro"], [])
 
@@ -292,9 +294,9 @@ class MacroTest(unittest.TestCase):
         fake = FakeDBusHandler({}, {"ngosen-macro": old}, failing_tables={"ngosen-macro"})
         page = MacroEditorPage(fake)
         self.assertFalse(page.read_failed_line.isHidden())
-        page.cb_capitalize.setChecked(False)
+        page.cb_enable_off_mode.setChecked(True)
         self.assertTrue(page.save_data())
-        self.assertEqual(fake.values["CapitalizeMacro"], "False")
+        self.assertEqual(fake.values["EnableMacroInOffMode"], "True")
         page.upsert_row("vn", "Việt Nam")
         self.assertFalse(page.save_data())
         self.assertEqual(fake.sub_configs["ngosen-macro"], old)

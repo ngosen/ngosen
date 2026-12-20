@@ -1013,6 +1013,8 @@ fn a_word_of_the_user_without_marks_gets_none() {
             "anh toan ơi ",
         ),
         (in_dictionary("toan"), "anh toan oi ", "anh toàn ơi "),
+        // A dictionary edited before a misspelt word was dropped still has it.
+        (in_dictionary("viêc"), "lamf vieec ", "làm việc "),
         (built_in.clone(), "toi mac ao ", "toi mặc áo "),
         (built_in.clone(), "anh toan oi ", "anh toàn ơi "),
     ] {

@@ -775,10 +775,13 @@ impl BambooEngine {
         }
     }
 
-    /// Whether the user added `word`, in lowercase, to the dictionary.
-    pub(crate) fn is_own_word(&self, word: &str) -> bool {
+    /// Whether the user added `word`, in lowercase. A dictionary saved before a misspelt word was
+    /// dropped from the built-in one still has it (`viêc`), so there only words without marks count.
+    fn is_own_word(&self, word: &str) -> bool {
         self.own_words.contains(word)
-            || self.dictionary.contains(word) && !offered::is_built_in(word)
+            || !has_any_vietnamese_rune(word)
+                && self.dictionary.contains(word)
+                && !offered::is_built_in(word)
     }
 
     /// Whether `word` is a chat abbreviation the user keeps as typed, which shows as the table
@@ -1864,7 +1867,14 @@ impl BambooEngine {
                     .flatten(),
             );
             let own = self.is_own_word(&word.to_lowercase());
-            d.set_leaving_next_typed(typed && !written && !picked && (put_back || own));
+            let by_keys = typed && !written && !picked;
+            d.set_leaving_next_typed(by_keys && (put_back || own));
+            // One commit may hold several words, as when keys typed without a Space are split.
+            let own_words = (diacritics::words_of(&s).into_iter())
+                .map(str::to_lowercase)
+                .filter(|word| by_keys && self.is_own_word(word))
+                .collect();
+            d.set_leaving_words(own_words);
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {

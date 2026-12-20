@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use bamboo_core::{Engine, Mode, OutputOptions};
 use timsen::{Nearby, Table};
 
-use super::BambooEngine;
+use super::{BambooEngine, offered};
 use crate::spelling::VietnameseSpelling;
 use crate::text::{has_any_vietnamese_vowel, without_diacritics};
 
@@ -1100,7 +1100,9 @@ impl BambooEngine {
     pub(crate) fn starts_no_word(&self, keys: &str) -> bool {
         let keys = &keys.to_ascii_lowercase();
         let listed = |w: &str| {
-            self.english_words.contains(w) || self.keep_guard.contains(w) || self.is_own_word(w)
+            self.english_words.contains(w)
+                || self.keep_guard.contains(w)
+                || self.dictionary.contains(w) && !offered::is_built_in(w)
         };
         if listed(keys) || (self.typing_alone().word_typed(keys)).is_some_and(|w| listed(&w)) {
             return false;

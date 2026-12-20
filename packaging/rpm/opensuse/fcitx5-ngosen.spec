@@ -1,7 +1,7 @@
 Name:           fcitx5-ngosen
 # Ngó Sen numbers its own releases from 0.5.0; the epoch keeps them above the 3.5.10 builds.
 Epoch:          1
-Version:        1.18.1
+Version:        1.19.0
 Release:        1
 Summary:        Ngó Sen, a Vietnamese input method for fcitx5
 License:        GPL-3.0-or-later AND CC-BY-SA-4.0 AND ODC-By-1.0
@@ -108,6 +108,9 @@ else
 fi
 
 %changelog
+* Sun Dec 20 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.19.0-1
+- The Quick typing (Gõ nhanh) page groups keystroke-saving settings and keeps existing preferences (#1496). Its three Gõ ngắn options are off by default for Telex and VNI. They shorten final and initial consonants and allow skipping Space when the tone key ends the word. Some English words and numbered VNI input can change (#1500, #1501, #1504, #1505, #1512, #1513). Switching apps or between the browser address bar and web content restores direct input on GNOME with IBus. Affected editors can re-enter preedit. Untested in a real GNOME session (#1499). Fixed capitalization in settings, LaTeX expansion in readable fields and the mode menu key. Qt settings through IBus may still capitalize (#1482). Improved contextual tone prediction, typo correction, word splitting, accent placement, custom dictionary handling, technical term preservation and forgetting learned exceptions. Rare word pairs can still be joined or truncated (#1485, #1488, #1490, #1492, #1509, #1493, #1494, #1495, #1502). Fixed GTK search, lost initial keys in readable fields and macro expansion in Off mode, including Firefox (#1503, #1507, #1506, #1510). Diacritic guessing changes are untested in real Linux apps.
+
 * Fri Dec 18 2026 Nguyen Phi <nguyenphidt@gmail.com> - 1:1.18.1-1
 - LaTeX symbols remain disabled by default and can be enabled per app by pressing the backtick key followed by `l`. In VS Code and Obsidian, LaTeX commands typed immediately after Space or Enter in the same field now expand when Space is pressed. In apps where Ngó Sen cannot read the field text, commands at the start of a field, immediately after a click or in `$...$` form remain as typed (#1479). LaTeX expansion now also works in LibreOffice Writer (#1480). Tested on Ubuntu 24.04 GNOME (X11). KDE and Wayland have yet to be tested. Removed the faint empty frame at the top of each GTK settings page (#1477).
 

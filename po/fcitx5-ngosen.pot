@@ -438,7 +438,7 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.18: an orange tray dot shows when you type in an old charset, and LaTeX symbols can be turned on per app. See What's new for more."
+msgid "Version 1.19: the new Quick typing page has Short typing for Telex and VNI, off until you turn it on. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp

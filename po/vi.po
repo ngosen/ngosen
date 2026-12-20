@@ -523,8 +523,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.18: an orange tray dot shows when you type in an old charset, and LaTeX symbols can be turned on per app. See What's new for more."
-msgstr "Version 1.18: chấm cam trên khay báo khi bạn gõ bằng bảng mã cũ, và bật được Ký hiệu LaTeX theo từng app. Xem thêm ở trang Có gì mới."
+msgid "Version 1.19: the new Quick typing page has Short typing for Telex and VNI, off until you turn it on. See What's new for more."
+msgstr "Version 1.19: trang Gõ nhanh mới có nhóm Gõ ngắn cho Telex và VNI, tắt sẵn. Xem thêm ở trang Có gì mới."
 
 #: src/ngosen-engine.cpp
 msgid "Show"

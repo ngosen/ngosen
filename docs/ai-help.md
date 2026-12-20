@@ -154,7 +154,7 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
   stays until forgotten. On "Đoán chữ" (Word guessing), look under "Chữ mới đã học" (New words it learned;
   in the Qt window press "Xem chữ mới" first) and press "Quên" (Forget) next to `ápps`.
 - `ko` + Space gives `không`, `dc` gives `được`: chat abbreviations, off on a new install; people who
-  installed 1.19 or older have them on unless they turned them off. Backspace right after the
+  updated from 1.15–1.19 still have them on unless they turned them off. Backspace right after the
   space gives back what was typed, that time only. To keep one as typed, turn off "Bung" (Expand) for it in
   the table on the "Gõ tắt" (Macros) page of the settings window; the table lists the built-in abbreviations
   with the user's own macros, and the "Đang tắt" (Turned off) filter shows the ones turned off. While macros are on and the

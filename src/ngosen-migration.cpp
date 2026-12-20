@@ -182,8 +182,7 @@ namespace ngosen {
             settings.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
     }
 
-    // Chat abbreviations came with version 2, on by default until version 11, and fcitx5 leaves a
-    // default out of the file, so a missing key means on. Those people keep them.
+    // They were on by default and fcitx5 leaves a default out of the file, so a missing key means on.
     static void keepChatShorthandOn(fcitx::RawConfig& settings) {
         if (settings.valueByPath("ChatShorthand") == nullptr)
             settings.setValueByPath("ChatShorthand", "True");

@@ -269,18 +269,12 @@ impl BambooEngine {
             || self.dictionary.contains(&lower) && !offered::is_built_in(&lower)
     }
 
-    /// Whether the keys may be the user's own although a short final made a word of the first ones:
-    /// a macro `bah1a` goes on past bánh.
-    pub(super) fn starts_own_keys_past_short_final(&self) -> bool {
-        if !self.short_finals || !self.has_short_typing() {
-            return false;
-        }
-        let raw = self.raw_text();
-        let lower = raw.to_lowercase();
-        let starts_macro = || {
-            (self.macro_table.entries()).any(|(keys, _)| keys.to_lowercase().starts_with(&lower))
-        };
-        self.keys_are_own(&raw) || self.macro_enabled && starts_macro()
+    /// Whether the keys are the user's own although a short final made a word of `old_keys`, all but
+    /// the last: the macro `bah1a` goes on past bánh.
+    pub(super) fn are_own_past_short_final(&self, old_keys: &str) -> bool {
+        self.has_short_typing()
+            && (self.short_final(&old_keys.chars().collect::<Vec<_>>())).is_some()
+            && self.keys_are_own(&self.raw_text())
     }
 
     /// Whether `key` starts a new word because a tone key ended the one shown. The front end then

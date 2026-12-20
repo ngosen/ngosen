@@ -2381,7 +2381,7 @@ impl BambooEngine {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
             })
-            && !self.starts_own_keys_past_short_final()
+            && !self.are_own_past_short_final(old_keys)
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`

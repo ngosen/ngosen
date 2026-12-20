@@ -121,7 +121,7 @@ namespace fcitx {
         // The modes an app picks one of come first, then the switches an app turns on alongside them; each
         // group keeps the user's order, a mode missing from it goes last in its group, and unknown names are dropped.
         std::string groupedModeOrder(const std::string& saved) {
-            static const std::vector<std::vector<std::string>> groups = {{"Sen", "Preedit", "Off"}, {"Emoji", "Suggest", "Teencode", "Vim", "Latex"}};
+            static const std::vector<std::vector<std::string>> groups = {{"Sen", "Preedit", "Off"}, {"Emoji", "Teencode", "Vim", "Latex"}};
             const auto                                         order  = stringutils::split(saved, ",");
             std::vector<std::string>                           grouped;
             for (const auto& group : groups) {
@@ -208,8 +208,8 @@ namespace fcitx {
     // to FcitxKey_f.
     static bool isAppModeMenuReservedKey(KeySym sym, const ngosenConfig& config) {
         if (sym == Key(*config.shortcutSen).sym() || sym == Key(*config.shortcutPreedit).sym() || sym == Key(*config.shortcutEmoji).sym() ||
-            sym == Key(*config.shortcutTeencode).sym() || sym == Key(*config.shortcutSuggest).sym() || sym == Key(*config.shortcutOff).sym() ||
-            sym == Key(*config.shortcutVim).sym() || sym == Key(*config.shortcutLatex).sym()) {
+            sym == Key(*config.shortcutTeencode).sym() || sym == Key(*config.shortcutOff).sym() || sym == Key(*config.shortcutVim).sym() ||
+            sym == Key(*config.shortcutLatex).sym()) {
             return true;
         }
 
@@ -394,7 +394,6 @@ namespace fcitx {
                 std::lock_guard<std::mutex> lock(appRulesMutex_);
                 emojiApps_.erase(appName);
                 teencodeApps_.erase(appName);
-                suggestApps_.erase(appName);
                 vimApps_.erase(appName);
                 latexApps_.erase(appName);
             }
@@ -511,8 +510,6 @@ namespace fcitx {
         loadEmojiApps();
         teencodeAppsPath_ = configDir + "/ngosen-teencode-apps.conf";
         loadTeencodeApps();
-        suggestAppsPath_ = configDir + "/ngosen-suggest-apps.conf";
-        loadSuggestApps();
         enlargePanelFont();
         menuEntries_ = {{vietnameseAction_.get(), nullptr},
                         {inputMethodAction_.get(), &config_.showMenuInputMethod},
@@ -773,7 +770,6 @@ namespace fcitx {
         loadWebTerminalApps();
         loadEmojiApps();
         loadTeencodeApps();
-        loadSuggestApps();
         enlargePanelFont();
         populateConfig();
     }
@@ -812,7 +808,7 @@ namespace fcitx {
 #endif
         }
         diacriticsTable_          = table;
-        const std::string extras  = extrasBesideTable(options_.guessSayings);
+        const std::string extras  = namesBesideTable();
         const std::string learned = (dir / "learned-diacritics").string();
         diacritics_.reset(DiacriticsOpen(table.c_str(), extras.c_str(), learned.c_str()));
         if (!diacritics_) {
@@ -971,19 +967,6 @@ namespace fcitx {
             teencodeAppsTable_.apps.setValue(std::move(apps));
             return &teencodeAppsTable_;
         }
-        if (path == "suggest_apps") {
-            std::vector<ngosenAppName> apps;
-            {
-                std::lock_guard<std::mutex> lock(appRulesMutex_);
-                for (const auto& app : suggestApps_) {
-                    if (!isStartsWith(app, "ctx_"))
-                        apps.emplace_back().app.setValue(app);
-                }
-            }
-            std::sort(apps.begin(), apps.end(), [](const auto& a, const auto& b) { return *a.app < *b.app; });
-            suggestAppsTable_.apps.setValue(std::move(apps));
-            return &suggestAppsTable_;
-        }
         if (path == "emoji_words")
             return &emojiWordsTable_;
         return nullptr;
@@ -992,7 +975,6 @@ namespace fcitx {
     void NgoSenEngine::setConfig(const RawConfig& config) {
         RawConfig migrated = config;
         migrateLegacyMode(migrated);
-        ngosen::keepPhrasesOff(migrated);
         ngosen::mergeCapitalizeStart(migrated);
         // A settings window that read the marks before a notice went out writes the old ones back.
         const bool toldLearning = *config_.learningAnnounced, toldShorthand = *config_.chatShorthandAnnounced;
@@ -1041,9 +1023,7 @@ namespace fcitx {
         o.guessDiacritics                = config_.guessDiacritics.value();
         o.fixTypos                       = config_.fixTypos.value();
         o.guessInTerminals               = config_.guessInTerminals.value();
-        o.guessSayings                   = config_.guessSayings.value();
         o.learnDiacritics                = config_.learnDiacritics.value();
-        o.phraseWords                    = config_.phraseSuggestions.value() ? 2 : 0;
         o.emojiSuggestions               = config_.emojiSuggestions.value();
         o.yahooEmoticons                 = config_.yahooEmoticons.value();
         o.englishEmojiKeywords           = config_.englishEmojiKeywords.value();
@@ -1070,12 +1050,11 @@ namespace fcitx {
         }
     }
 
-    std::string NgoSenEngine::extrasBesideTable(bool sayings) const {
+    std::string NgoSenEngine::namesBesideTable() const {
         if (diacriticsTable_.empty())
             return "";
         // Only lists beside the table: a list made for another table can give marks it never had.
-        // The sayings file holds the names too.
-        return std::filesystem::path(diacriticsTable_).replace_filename(sayings ? "diacritics.sayings" : "diacritics.names").string();
+        return std::filesystem::path(diacriticsTable_).replace_filename("diacritics.names").string();
     }
 
     uintptr_t NgoSenEngine::shellDiacritics() {
@@ -1098,11 +1077,6 @@ namespace fcitx {
         if (diacritics_) {
             DiacriticsSetLearning(diacritics_.handle(), options_.learnsWords() ? 1 : 0);
             DiacriticsSetKeptAfter(diacritics_.handle(), timesToKeep(options_.keepAfter));
-            const std::string extras = extrasBesideTable(options_.guessSayings);
-            if (!DiacriticsSetExtras(diacritics_.handle(), extras.c_str())) {
-                NGOSEN_WARN("Đoán dấu could not load " + extras);
-                DiacriticsSetExtras(diacritics_.handle(), extrasBesideTable(false).c_str());
-            }
         }
         announceLearning();
         announceShorthand();
@@ -1185,17 +1159,6 @@ namespace fcitx {
             }
             saveTeencodeApps();
             refreshEngine();
-        } else if (path == "suggest_apps") {
-            suggestAppsTable_.load(config, true);
-            {
-                std::lock_guard<std::mutex> lock(appRulesMutex_);
-                for (auto it = suggestApps_.begin(); it != suggestApps_.end();)
-                    it = isStartsWith(*it, "ctx_") ? std::next(it) : suggestApps_.erase(it);
-                for (const auto& entry : *suggestAppsTable_.apps)
-                    suggestApps_.insert(*entry.app);
-            }
-            saveSuggestApps();
-            refreshEngine();
         } else if (path == "emoji_words") {
             emojiWordsTable_.load(config, true);
             safeSaveAsIni(emojiWordsTable_, EmojiWordsFile);
@@ -1253,7 +1216,6 @@ namespace fcitx {
         stateFor(ic)->setLatexOn(latexOnFor(appName));
         stateFor(ic)->setEmojiOn(emojiOnFor(appName));
         stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
-        stateFor(ic)->setSuggestOn(suggestOnFor(appName));
         showMode(ic, targetMode, event.type() == EventType::InputContextFocusIn);
         stateFor(ic)->offerRetype();
     }
@@ -1380,8 +1342,6 @@ namespace fcitx {
             toggleEmoji(ic);
         } else if (teencodeMenuKey_ != FcitxKey_None && keySym == teencodeMenuKey_) {
             toggleTeencode(ic);
-        } else if (suggestMenuKey_ != FcitxKey_None && keySym == suggestMenuKey_) {
-            toggleSuggest(ic);
         } else if (latexMenuKey_ != FcitxKey_None && keySym == latexMenuKey_) {
             toggleLatex(ic);
         } else if (auto it = modeMenuMapping_.find(keySym); it != modeMenuMapping_.end()) {
@@ -1588,7 +1548,6 @@ namespace fcitx {
             state->setEmojiOn(emojiOnFor(getProgramName(ic)));
             state->setTeencodeOn(teencodeOnFor(getProgramName(ic)));
             state->setLatexOn(latexOnFor(getProgramName(ic)));
-            state->setSuggestOn(suggestOnFor(getProgramName(ic)));
             if (ic->hasFocus()) {
                 // Re-resolve the focused window's rule; setEngine() must not
                 // reset it to the global mode.
@@ -2267,32 +2226,6 @@ namespace fcitx {
         stateFor(ic)->setTeencodeOn(on);
     }
 
-    bool NgoSenEngine::suggestOnFor(const std::string& appName) const {
-        std::lock_guard<std::mutex> lock(appRulesMutex_);
-        return listsApp(suggestApps_, appName);
-    }
-
-    void NgoSenEngine::loadSuggestApps() {
-        std::lock_guard<std::mutex> lock(appRulesMutex_);
-        readAppList(suggestAppsPath_, suggestApps_);
-    }
-
-    void NgoSenEngine::saveSuggestApps() const {
-        std::lock_guard<std::mutex> lock(appRulesMutex_);
-        writeAppList(suggestAppsPath_, "# Apps where Ngó Sen suggests words, one per line", suggestApps_);
-    }
-
-    void NgoSenEngine::toggleSuggest(InputContext* ic) {
-        bool on = false;
-        {
-            std::lock_guard<std::mutex> lock(appRulesMutex_);
-            on = flipApp(suggestApps_, currentConfigureApp_);
-        }
-        saveSuggestApps();
-        closeModeMenuPanel(ic, true);
-        stateFor(ic)->setSuggestOn(on);
-    }
-
     std::vector<NgoSenEngine::ModeMenuItem> NgoSenEngine::modeMenuItems() {
         auto                                          getShortcut = [](const std::string& shortcut) { return Key(shortcut).sym(); };
 
@@ -2300,9 +2233,6 @@ namespace fcitx {
             {"Sen", {NgoSenMode::Sen, _("Sen"), getShortcut(*config_.shortcutSen), *config_.showModeSen}},
             {"Preedit", {NgoSenMode::Preedit, _("Preedit"), getShortcut(*config_.shortcutPreedit), *config_.showModePreedit}},
             {"Emoji", {NgoSenMode::Sen, _("Emoji suggestions"), getShortcut(*config_.shortcutEmoji), *config_.showModeEmoji && *config_.emojiSuggestions, MenuSwitch::Emoji}},
-            // Hidden while Đoán dấu, typo fixing and learning are all off: the words come from their dictionary.
-            {"Suggest",
-             {NgoSenMode::Sen, _("Word suggestions"), getShortcut(*config_.shortcutSuggest), *config_.showModeSuggest && options_.opensDiacritics(), MenuSwitch::Suggest}},
             // Teencode only changes which words restore to their keys.
             {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, MenuSwitch::Teencode}},
             {"Off", {NgoSenMode::Off, _("OFF"), getShortcut(*config_.shortcutOff), *config_.showModeOff}},
@@ -2337,7 +2267,6 @@ namespace fcitx {
         emojiMenuKey_    = FcitxKey_None;
         teencodeMenuKey_ = FcitxKey_None;
         latexMenuKey_    = FcitxKey_None;
-        suggestMenuKey_  = FcitxKey_None;
 
         // A switch for the app keeps the typing mode; its key flips it.
         auto appendSwitch = [&](const ModeMenuItem& info, KeySym& menuKey, const std::string& label, void (NgoSenEngine::*toggle)(InputContext*)) {
@@ -2367,10 +2296,6 @@ namespace fcitx {
             }
             if (info.toggles == MenuSwitch::Latex) {
                 appendSwitch(info, latexMenuKey_, latexOnFor(currentConfigureApp_) ? _("LaTeX symbols: on") : _("LaTeX symbols: off"), &NgoSenEngine::toggleLatex);
-                continue;
-            }
-            if (info.toggles == MenuSwitch::Suggest) {
-                appendSwitch(info, suggestMenuKey_, suggestOnFor(currentConfigureApp_) ? _("Word suggestions: on") : _("Word suggestions: off"), &NgoSenEngine::toggleSuggest);
                 continue;
             }
             if (hasShortcut && usedModeKeys.insert(info.key).second) {
@@ -2659,7 +2584,6 @@ namespace fcitx {
             if (ic == activeContext_) {
                 stateFor(ic)->setEmojiOn(emojiOnFor(appName));
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
-                stateFor(ic)->setSuggestOn(suggestOnFor(appName));
                 stateFor(ic)->setLatexOn(latexOnFor(appName));
             }
             applyAppMode(ic, appName);

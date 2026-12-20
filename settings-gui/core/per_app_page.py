@@ -9,9 +9,9 @@ from i18n import _
 
 from core import per_app, sub_tables
 from core.app_list import menu_key
-from core.per_app import EMOJI, LANGUAGE, LATEX, MODE, SUGGEST, TEENCODE, VIM
+from core.per_app import EMOJI, LANGUAGE, LATEX, MODE, TEENCODE, VIM
 
-ORDER = (MODE, LANGUAGE, EMOJI, TEENCODE, SUGGEST, VIM, LATEX)
+ORDER = (MODE, LANGUAGE, EMOJI, TEENCODE, VIM, LATEX)
 
 
 def _titles():
@@ -20,7 +20,6 @@ def _titles():
         LANGUAGE: _("Language by the switch key"),
         EMOJI: _("Emoji suggestions"),
         TEENCODE: _("Teencode"),
-        SUGGEST: _("Word suggestions"),
         VIM: _("Vim mode"),
         LATEX: _("LaTeX symbols"),
     }
@@ -65,7 +64,6 @@ class Item:
             LANGUAGE: _("Forget the language of {}"),
             EMOJI: _("Turn off emoji in {}"),
             TEENCODE: _("Turn off teencode in {}"),
-            SUGGEST: _("Turn off word suggestions in {}"),
         }
         return names[self.table].format(self.app.name)
 
@@ -141,7 +139,6 @@ class PerAppList:
             LANGUAGE: _("The switch key forgot the language of {}."),
             EMOJI: _("Emoji are off in {}."),
             TEENCODE: _("Teencode is off in {}."),
-            SUGGEST: _("Word suggestions are off in {}."),
         }
         self.load()
         if undo is None:
@@ -180,12 +177,12 @@ def empty_text(values):
     if not menu:
         return _(
             "No app has anything of its own yet. Set a mode menu key on the Modes page, then press"
-            " it in an app while typing Vietnamese to give that app its own mode or turn Emoji,"
-            " Teencode or word suggestions on there."
+            " it in an app while typing Vietnamese to give that app its own mode or turn Emoji"
+            " or Teencode on there."
         )
     return _(
         "No app has anything of its own yet. In the app you are typing in, press {} while typing"
-        " Vietnamese to give it its own mode or turn Emoji, Teencode or word suggestions on there."
+        " Vietnamese to give it its own mode or turn Emoji or Teencode on there."
     ).format(menu)
 
 

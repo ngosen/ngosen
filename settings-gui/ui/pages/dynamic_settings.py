@@ -29,7 +29,6 @@ from core.catalog import (
     PAGE_TITLES,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
-    SUGGESTIONS_GROUP,
     TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
@@ -46,8 +45,6 @@ from core.corrections import line as corrections_line
 from core.dbus_handler import NgoSenDBusHandler
 from core.learned import Learned, how_it_learns
 from core.settings_model import SettingsModel
-from core.suggest_apps import SuggestApps
-from core.suggest_apps import toggle_hint as suggest_hint
 from core.teencode_apps import TeencodeApps, toggle_hint
 from i18n import _
 from qtpy.QtCore import QCoreApplication, QEvent, QModelIndex, QSize, Qt, QTimer
@@ -295,7 +292,6 @@ class DynamicSettingsPage(QWidget):
         self._retone_note = None
         self._convert_box = None
         self._teencode = None
-        self._suggest = None
         self._learned = None
         self._following = False
         self._mode_status = {}
@@ -400,7 +396,6 @@ class DynamicSettingsPage(QWidget):
             self._saving_hints = {}
             self._convert_box = None
             self._teencode = None
-            self._suggest = None
             self._learned = None
             self._mode_hint = None
             self._mode_buttons = {}
@@ -497,9 +492,6 @@ class DynamicSettingsPage(QWidget):
                     self._render_swap()
                 if group == LEARNING_GROUP:
                     self.form.addRow(_("Learned") + ":", self._learned_section())
-                if group == SUGGESTIONS_GROUP:
-                    # The phrase switch above already carries the group name when fcitx5 has it.
-                    self.form.addRow(group_label, self._suggest_section())
 
             if self.category == SettingsCategory.TYPING:
                 self.form.addRow(self._separator())
@@ -706,13 +698,6 @@ class DynamicSettingsPage(QWidget):
             TeencodeApps(self.dbus).read, self._menu_hint(toggle_hint, "ShortcutTeencode")
         )
         return self._teencode
-
-    def _suggest_section(self):
-        self._suggest = AppsOnLine(
-            SuggestApps(self.dbus).read,
-            self._menu_hint(suggest_hint, "ShortcutSuggest", "LockWordModifier"),
-        )
-        return self._suggest
 
     def _learned_section(self):
         # Not in DEPENDS: what was learned can be seen and forgotten with guessing off.
@@ -922,12 +907,9 @@ class DynamicSettingsPage(QWidget):
         self._show_mode_status()
         if self._learned is not None:
             self._show_learned()
-        sections = [s for s in (self._teencode, self._suggest) if s is not None]
-        if sections:
+        if self._teencode is not None:
             # The Keys page keeps its own copy of the settings, so ask fcitx5.
-            values = (self.dbus.get_config() or {}).get("values")
-            for section in sections:
-                section.refresh(values)
+            self._teencode.refresh((self.dbus.get_config() or {}).get("values"))
         # A switch can be turned on from another window while this one is open, and the
         # settings it shows or hides have to follow. The mode keys are only greyed, and their
         # buttons are not redrawn here.

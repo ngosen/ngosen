@@ -307,7 +307,6 @@ namespace fcitx {
         ngosenAppSwitches                           appSwitchesTables_;
         mutable ngosenAppNames                      emojiAppsTable_;    ///< emojiApps_ as the settings window reads it
         mutable ngosenAppNames                      teencodeAppsTable_; ///< teencodeApps_ as the settings window reads it
-        mutable ngosenAppNames                      suggestAppsTable_;  ///< suggestApps_ as the settings window reads it
         ngosenEmojiWords                            emojiWordsTable_;
 
         FactoryFor<TypingStateProperty>             factory_;
@@ -346,7 +345,6 @@ namespace fcitx {
         std::string                                 webTerminalAppsPath_;
         std::string                                 emojiAppsPath_;
         std::string                                 teencodeAppsPath_;
-        std::string                                 suggestAppsPath_;
         std::weak_ptr<CandidateList>                modeMenuList_;
         uint64_t                                    modeMenuQuietSince_ = 0;
         // A modifier-only toggle key fires on release, unless another key came in between.
@@ -391,8 +389,6 @@ namespace fcitx {
         KeySym                                 emojiMenuKey_ = FcitxKey_None;
         std::unordered_set<std::string>        teencodeApps_; ///< Apps where the user turned teencode on
         KeySym                                 teencodeMenuKey_ = FcitxKey_None;
-        std::unordered_set<std::string>        suggestApps_; ///< Apps where the user turned word suggestions on
-        KeySym                                 suggestMenuKey_ = FcitxKey_None;
         std::unordered_set<std::string>        latexApps_; ///< Apps where the user turned LaTeX symbols on
         KeySym                                 latexMenuKey_ = FcitxKey_None;
         // A Wayland click reaches the IM only as a surrounding text update.
@@ -494,7 +490,7 @@ namespace fcitx {
         bool selectionTableTried_ = false;
         // The table Đoán dấu opened; its lists sit beside it.
         std::string diacriticsTable_;
-        std::string extrasBesideTable(bool sayings) const;
+        std::string namesBesideTable() const;
 
         /**
          * @brief Saves application-specific mode rules.
@@ -522,10 +518,6 @@ namespace fcitx {
         void                       loadTeencodeApps();
         void                       saveTeencodeApps() const;
         void                       toggleTeencode(InputContext* ic);
-        bool                       suggestOnFor(const std::string& appName) const;
-        void                       loadSuggestApps();
-        void                       saveSuggestApps() const;
-        void                       toggleSuggest(InputContext* ic);
         std::optional<NgoSenMode>  findAppRule(const std::string& appName) const;
         // The mode Vietnamese typing uses: the configured one, unless that is Off.
         NgoSenMode vietnameseMode() const;
@@ -576,7 +568,6 @@ namespace fcitx {
             Vim,
             Emoji,
             Teencode,
-            Suggest,
             Latex
         };
         struct ModeMenuItem {

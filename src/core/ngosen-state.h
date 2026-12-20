@@ -128,8 +128,6 @@ namespace ngosen {
         bool teencodeOn() const {
             return teencodeOn_;
         }
-        // The user turned word suggestions on or off for the app (the g key in the mode menu).
-        void setSuggestOn(bool on);
         // The user turned LaTeX symbols on or off for the app (#1445): \alpha and $\alpha$ give α.
         void setLatexOn(bool on);
         bool latexOn() const {
@@ -406,39 +404,6 @@ namespace ngosen {
         void                     placeEmoji(const EmojiOffer& offer, size_t index);
         void                     dropHintBeforeKey();
 
-        // Words the one being typed may grow into, listed under the cursor; ; takes the first, Tab the second.
-        std::optional<std::vector<std::string>> offeredWords_;
-        bool                                    suggestOn_   = false; ///< true when the user turned word suggestions on for the app
-        bool                                    suggesting_  = false; ///< the engine was asked for words in this field
-        int                                     phraseWords_ = 0;     ///< the most words of a phrase the engine was told to offer
-        bool                                    wordsMuted_  = false; ///< Esc closed the list until the word ends
-        bool                                    digitsTyped_ = false; ///< a pick by digit was taken back, so digits type until the word ends
-        bool                                    joinsLetter_ = false; ///< the word being typed began right after a letter
-        std::string                             pickedWord_;          ///< what the last pick put in, for a Backspace right after it
-        std::string                             pickedFrom_;          ///< what was typed before that pick
-        uint64_t                                pickedAtKey_   = 0;   ///< keyCount_ at that pick
-        uint64_t                                pickedAtUs_    = 0;
-        bool                                    pickLostRun_   = false; ///< an app reset since the pick took it out of the engine
-        bool                                    pickedByDigit_ = false;
-        bool                                    pickedByKey_   = false; ///< the key just handled took a word from the list
-        bool                                    nextWordsKey_  = false; ///< that key, or a space, ended a word: the list may offer the next
-        bool                                    pickWaits() const;
-        bool                                    fieldShowsOpenWord() const;
-        uint32_t                                pickKey(size_t index);
-        std::unique_ptr<ngosen::Timer>          wordsRecheck_; ///< looks again once the word is in the app
-        bool                                    suggestsHere() const;
-        bool                                    reportsTextByNextKey() const;
-        void                                    syncSuggesting();
-        void                                    noteWordStart();
-        void                                    updateWordOffer();
-        void                                    offerWords();
-        void                                    hideWordOffer();
-        bool                                    handleWordOfferKey(ngosen::KeyPress& keyEvent);
-        bool                                    pickWord(size_t index);
-        bool                                    handleKeyAfterPick(ngosen::KeyPress& keyEvent);
-        std::optional<std::string>              takeBackPick();
-        bool                                    takeBackPickInField(ngosen::KeyPress& keyEvent);
-        bool                                    takeBackPickInPreedit(ngosen::KeyPress& keyEvent);
         // What typed reads as with this field's input method, or typed when it changes nothing.
         std::string        addMarks(const std::string& typed);
         std::string        guessMarks(const std::string& typed);

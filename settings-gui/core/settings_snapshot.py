@@ -15,7 +15,6 @@ SUB_CONFIGS = (
     ("emoji_words", "Words"),
     ("emoji_apps", "Apps"),
     ("teencode_apps", "Apps"),
-    ("suggest_apps", "Apps"),
 )
 
 # fcitx5 sets these once it told the user something; putting back an older value would tell again.

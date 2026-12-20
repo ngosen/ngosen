@@ -168,13 +168,6 @@ namespace ngosen {
         return changed;
     }
 
-    // A phrase length written before the switch existed sets it; a written switch wins.
-    void keepPhrasesOff(fcitx::RawConfig& settings) {
-        const auto* phrases = settings.valueByPath("WordPhrases");
-        if (phrases != nullptr && settings.valueByPath("PhraseSuggestions") == nullptr)
-            settings.setValueByPath("PhraseSuggestions", *phrases == "Off" ? "False" : "True");
-    }
-
     // Version 9 had capitals on by default and fcitx5 leaves a default out of the file, so a missing
     // key there means on. Those people keep them.
     static void keepCapitalsOn(fcitx::RawConfig& settings) {
@@ -192,7 +185,7 @@ namespace ngosen {
     static void keepMenuKeyL(fcitx::RawConfig& settings) {
         if (settings.valueByPath("ShortcutLatex") != nullptr)
             return;
-        for (const char* key : {"ShortcutSen", "ShortcutPreedit", "ShortcutEmoji", "ShortcutSuggest", "ShortcutTeencode", "ShortcutOff", "ShortcutVim"}) {
+        for (const char* key : {"ShortcutSen", "ShortcutPreedit", "ShortcutEmoji", "ShortcutTeencode", "ShortcutOff", "ShortcutVim"}) {
             if (const auto* value = settings.valueByPath(key); value != nullptr && *value == "l") {
                 settings.setValueByPath("ShortcutLatex", "");
                 return;
@@ -239,8 +232,6 @@ namespace ngosen {
             turnGuessingOff(settings);
         if (from < 6)
             mergeCapitalizeStart(settings);
-        if (from < 7)
-            keepPhrasesOff(settings);
         if (saved && from < 8)
             keepMenuKeyL(settings);
         if (saved && from == 9)

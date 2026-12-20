@@ -100,14 +100,8 @@ FixTypos=True
 # Guess in terminals too
 GuessInTerminals=False
 
-# Know sayings and old verse
-GuessSayings=False
-
 # Learn from what you type
 LearnDiacritics=True
-
-# Phrase suggestions
-PhraseSuggestions=True
 
 # Suggest emoji while typing
 EmojiSuggestions=True
@@ -216,12 +210,6 @@ ShowModeEmoji=True
 # Shortcut for emoji suggestions
 ShortcutEmoji=w
 
-# Show word suggestions
-ShowModeSuggest=True
-
-# Shortcut for word suggestions
-ShortcutSuggest=g
-
 # Show teencode
 ShowModeTeencode=True
 
@@ -250,7 +238,7 @@ ShortcutLatex=l
 EnableMacroInOffMode=False
 
 # Mode Order
-ModeOrder=Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex
+ModeOrder=Sen,Preedit,Off,Emoji,Teencode,Vim,Latex
 
 # Time Format ($TIME in macro)
 # Values: %H:%M | %H:%M:%S | %I:%M:%S %p | %I:%M %p | (empty)

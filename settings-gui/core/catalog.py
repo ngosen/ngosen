@@ -30,7 +30,6 @@ TRAY_MENU = N_("Show in the tray menu")
 CONVERT_CHARSETS = N_("Charsets")
 EMOJI_GROUP = N_("Emoji")
 LEARNING_GROUP = N_("Learning")
-SUGGESTIONS_GROUP = N_("Word suggestions")
 # Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
 # them, and RetypeAfterSwitch has no switch left, though an older running Ngó Sen still lists it.
 KEPT_ON_RESET = ("LearnDiacritics", "RetypeAfterSwitch")
@@ -85,10 +84,9 @@ SETTINGS_MAP = {
         ],
     },
     SettingsCategory.GUESSING: {
-        N_("Adding marks"): ["GuessDiacritics", "GuessSayings"],
+        N_("Adding marks"): ["GuessDiacritics"],
         N_("Fixing typos"): ["FixTypos", "GuessInTerminals"],
         LEARNING_GROUP: ["LearnDiacritics"],
-        SUGGESTIONS_GROUP: ["PhraseSuggestions"],
         # Not in DEPENDS: it works with guessing off.
         N_("Cứu dấu"): ["RetoneSelection"],
     },
@@ -110,7 +108,6 @@ SETTINGS_MAP = {
         TYPING_STYLES_GROUP: ["ShortcutSen", "ShortcutPreedit", "ShortcutOff"],
         MODE_SWITCHES_GROUP: [
             "ShortcutEmoji",
-            "ShortcutSuggest",
             "ShortcutTeencode",
             "ShortcutVim",
             "ShortcutLatex",
@@ -246,16 +243,6 @@ HINTS = {
         " what you typed, so changes there are wrong more often and Backspace cannot bring back"
         " what you typed."
     ),
-    "GuessSayings": N_(
-        "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000"
-        " lines once four words in a row match. With Đoán dấu off, they keep the marks you typed,"
-        " and Word suggestions still offer the rest of a line typed with marks. Uses about 8 MB"
-        " more memory, which stays taken until Ngó Sen restarts even after you turn this off."
-    ),
-    "PhraseSuggestions": N_(
-        "Also offers the word being typed with the word that often follows it, such as công ty"
-        " for cong."
-    ),
     "LearnDiacritics": N_(
         "Words you type with marks are kept on this computer so guesses fit how you write, even"
         " while adding marks and fixing typos are off. A word you put back twice, with Backspace"
@@ -337,7 +324,6 @@ MODE_SHORTCUT_TO_VISIBILITY = {
     "ShortcutSen": "ShowModeSen",
     "ShortcutPreedit": "ShowModePreedit",
     "ShortcutEmoji": "ShowModeEmoji",
-    "ShortcutSuggest": "ShowModeSuggest",
     "ShortcutTeencode": "ShowModeTeencode",
     "ShortcutOff": "ShowModeOff",
     "ShortcutVim": "ShowModeVim",
@@ -347,7 +333,7 @@ MODE_SHORTCUT_TO_VISIBILITY = {
 
 # An app picks one typing style; the switches are turned on for an app alongside it.
 TYPING_STYLES = ("Sen", "Preedit", "Off")
-MODE_SWITCHES = ("Emoji", "Suggest", "Teencode", "Vim", "Latex")
+MODE_SWITCHES = ("Emoji", "Teencode", "Vim", "Latex")
 
 
 def mode_group(name):
@@ -386,12 +372,6 @@ HIDDEN_FROM_MENU = {
         ("EmojiSuggestions",),
         N_("Not in the mode menu while Suggest emoji while typing is off."),
     ),
-    "Suggest": (
-        ("GuessDiacritics", "FixTypos", "LearnDiacritics"),
-        N_(
-            "Not in the mode menu while adding marks, fixing mistyped words and learning are all off."
-        ),
-    ),
     "Teencode": (
         ("AutoNonVnRestore",),
         N_("Not in the mode menu while Auto Restore Invalid Words is off."),
@@ -404,7 +384,6 @@ MODE_KEY_TO_INTERNAL_NAME = {
     "ShortcutPreedit": "Preedit",
     "ShortcutOff": "Off",
     "ShortcutEmoji": "Emoji",
-    "ShortcutSuggest": "Suggest",
     "ShortcutTeencode": "Teencode",
     "ShortcutVim": "Vim",
     "ShortcutLatex": "Latex",
@@ -415,9 +394,7 @@ MODE_SHORTCUT_KEYS = list(MODE_SHORTCUT_TO_VISIBILITY.keys())
 # Settings that do nothing unless another one, shown next to them, holds this value.
 DEPENDS = {
     "GuessInTerminals": ("GuessDiacritics", "True"),
-    "GuessSayings": ("GuessDiacritics", "True"),
     "ChatShorthandInTerminals": ("ChatShorthand", "True"),
-    "PhraseSuggestions": ("GuessDiacritics", "True"),
     "IconTheme": ("TrayIconKind", ("V / E", "vi / en")),
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),
@@ -434,12 +411,9 @@ DEPENDS = {
     **{shortcut: (shown, "True") for shortcut, shown in MODE_SHORTCUT_TO_VISIBILITY.items()},
 }
 
-# Other settings that also make one in DEPENDS count: fixing typos reads Đoán dấu's table, and
-# suggestions, sayings among them, come from that table, which learning opens too.
+# Other settings that also make one in DEPENDS count.
 ALSO_DEPENDS = {
     "GuessInTerminals": [("FixTypos", "True")],
-    "GuessSayings": [("FixTypos", "True"), ("LearnDiacritics", "True")],
-    "PhraseSuggestions": [("FixTypos", "True"), ("LearnDiacritics", "True")],
 }
 
 # A second value that also makes a setting count, next to the one in DEPENDS.

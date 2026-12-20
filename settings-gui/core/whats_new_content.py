@@ -135,19 +135,6 @@ FEATURES = [
     },
     {
         "version": "1.15",
-        "title": N_("Word suggestions"),
-        "how": N_(
-            "With Đoán dấu, Fix mistyped words or Learning on, press ` and then g in an app to see up to five words "
-            "for the one you are "
-            "typing, and the word that often comes next after a space. ; takes the first, Tab the "
-            "second. Turn on Know sayings and old verse to get the rest of a line once four words of it "
-            "are typed."
-        ),
-        "example": "",
-        "target": ("setting", "GuessSayings"),
-    },
-    {
-        "version": "1.15",
         "title": N_("Chat abbreviations"),
         "how": N_(
             "Turn on Expand chat abbreviations on the Macros page, and abbreviations people type in "
@@ -467,10 +454,6 @@ TIPS = [
     {
         "text": N_("$DATE and $TIME in a macro type today's date and time: hn → Hôm nay $DATE."),
         "target": ("page", "macros"),
-    },
-    {
-        "text": N_("With the word list showing, tap Ctrl first to type ; right after a word."),
-        "target": ("setting", "PhraseSuggestions"),
     },
     {
         "text": N_("Typing wrong in some app? The Check my machine page says why."),

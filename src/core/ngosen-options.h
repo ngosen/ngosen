@@ -68,11 +68,8 @@ namespace ngosen {
         bool                       wideFixing                     = true;
         int                        guessFixStrength               = 2; // 0 cautious to 2 strong; users get no choice, tests pin one
         bool                       guessInTerminals               = false;
-        bool                       guessSayings                   = false;
         bool                       learnDiacritics                = true;
         int                        keepAfter                      = 1; // once, two or three times; users get two
-        int                        wordSuggestions                = 5; // words in the suggestion box
-        int                        phraseWords                    = 2; // most words of a phrase in the box; under 2 offers none
         bool                       emojiSuggestions               = true;
         bool                       yahooEmoticons                 = true;
         bool                       englishEmojiKeywords           = true;

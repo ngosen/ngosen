@@ -52,10 +52,8 @@ namespace {
         c.setValueByPath("RawWordAfterSlash", "False");
         c.setValueByPath("GuessDiacritics", "True");
         c.setValueByPath("GuessInTerminals", "True");
-        c.setValueByPath("GuessSayings", "True");
         c.setValueByPath("ChatShorthandInTerminals", "True");
         c.setValueByPath("LearnDiacritics", "False");
-        c.setValueByPath("PhraseSuggestions", "False");
         c.setValueByPath("MessengerSelectOvertype", "False");
         c.setValueByPath("CopyWaitRecovery", "False");
         c.setValueByPath("FoldReplayReplacement", "False");
@@ -98,9 +96,7 @@ namespace {
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
-        check(step + ": GuessSayings", o.guessSayings == c.guessSayings.value());
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
-        check(step + ": PhraseSuggestions", o.phraseWords == (c.phraseSuggestions.value() ? 2 : 0));
         check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
         check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
         check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
@@ -158,18 +154,14 @@ namespace {
         check("an old saved count shows five emoji", engine.options().emojiShown == 5);
     }
 
-    void checkLearningAndPhrasesHaveNoLevels(fcitx::NgoSenEngine& engine) {
+    void checkLearningHasNoLevels(fcitx::NgoSenEngine& engine) {
         fcitx::RawConfig description;
         engine.config().dumpDescription(description);
         check("no keep-as-typed count is described", description.get("ngosenConfig/KeepAfter") == nullptr);
-        check("no phrase length is described", description.get("ngosenConfig/WordPhrases") == nullptr);
-        check("phrase suggestions are one switch", description.get("ngosenConfig/PhraseSuggestions") != nullptr);
         fcitx::RawConfig saved;
         saved.setValueByPath("KeepAfter", "Three times");
-        saved.setValueByPath("WordPhrases", "3 words (experimental)");
         engine.setConfig(saved);
         check("a word is kept as typed after two put-backs", fcitx::timesToKeep(engine.options().keepAfter) == 2);
-        check("an old saved phrase length offers two words", engine.options().phraseWords == 2);
     }
 
     // A fresh engine must start from the core's defaults, which other frontends use as they are.
@@ -206,10 +198,8 @@ namespace {
         check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
         check("default GuessFixStrength", o.guessFixStrength == d.guessFixStrength);
         check("default GuessInTerminals", o.guessInTerminals == d.guessInTerminals);
-        check("default GuessSayings", o.guessSayings == d.guessSayings);
         check("default LearnDiacritics", o.learnDiacritics == d.learnDiacritics);
         check("default KeepAfter", o.keepAfter == d.keepAfter);
-        check("default WordPhrases", o.phraseWords == d.phraseWords);
         check("default RetypeAfterSwitch", o.retypeAfterSwitch == d.retypeAfterSwitch);
         check("default WideFixing", o.wideFixing == d.wideFixing);
         check("default RetoneSelection", o.retoneSelection == d.retoneSelection);
@@ -231,7 +221,7 @@ int main() {
     fcitx::NgoSenEngine engine(&testInstance.instance);
     checkMatches("defaults", engine);
     checkCoreDefaults(engine.options());
-    checkLearningAndPhrasesHaveNoLevels(engine);
+    checkLearningHasNoLevels(engine);
     checkFixingHasOneSwitch(engine);
     checkMergedPairsHaveOneSwitch(engine);
     checkEmojiKeysAreFixed(engine);
@@ -240,19 +230,13 @@ int main() {
     engine.setConfig(changedConfig());
     check("the changed values took effect",
           engine.config().inputMethod.value() == "VNI" && engine.config().waitSurroundingTimeoutMs.value() == 222 &&
-              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt && engine.options().phraseWords == 0);
+              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt);
     checkMatches("settings window", engine);
 
     // A backup or a settings window from before the update writes values it knew then.
     fcitx::RawConfig older;
-    older.setValueByPath("WordPhrases", "Off");
     older.setValueByPath("SettingsVersion", "3");
     engine.setConfig(older);
-    check("phrases turned off in an old window stay off", !engine.config().phraseSuggestions.value());
-    fcitx::RawConfig olderOn;
-    olderOn.setValueByPath("WordPhrases", "2 words");
-    engine.setConfig(olderOn);
-    check("phrases turned on in an old window come back", engine.config().phraseSuggestions.value());
     fcitx::RawConfig startOnly;
     startOnly.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
     startOnly.setValueByPath("CapitalizeStartOfText", "True");

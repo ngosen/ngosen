@@ -207,14 +207,6 @@ msgid "Guess in terminals too"
 msgstr ""
 
 #: src/ngosen-config.h
-msgid "Know sayings and old verse"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Phrase suggestions"
-msgstr ""
-
-#: src/ngosen-config.h
 msgid "Learn from what you type"
 msgstr ""
 
@@ -1644,10 +1636,6 @@ msgstr ""
 msgid "Tap Ctrl alone to keep the word as typed: tunx, Ctrl, Space keeps tũn."
 msgstr ""
 
-#: settings-gui/core/whats_new_content.py
-msgid "With the word list showing, tap Ctrl first to type ; right after a word."
-msgstr ""
-
 #: settings-gui/ui/whats_new_content.py
 msgid "A macro ko → không also types Không when you type Ko."
 msgstr ""
@@ -1852,10 +1840,6 @@ msgstr ""
 
 #: settings-gui/core/whats_new_content.py
 msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Word guessing page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own there. In most apps, Backspace right after the space gives back what you typed."
-msgstr ""
-
-#: settings-gui/core/whats_new_content.py
-msgid "With Đoán dấu, Fix mistyped words or Learning on, press ` and then g in an app to see up to five words for the one you are typing, and the word that often comes next after a space. ; takes the first, Tab the second. Turn on Know sayings and old verse to get the rest of a line once four words of it are typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2229,26 +2213,6 @@ msgstr ""
 msgid "Teencode: off"
 msgstr ""
 
-#: src/ngosen-config.h
-msgid "Show word suggestions"
-msgstr ""
-
-#: src/ngosen-config.h
-msgid "Shortcut for word suggestions"
-msgstr ""
-
-#: src/ngosen-engine.cpp
-msgid "Word suggestions"
-msgstr ""
-
-#: src/ngosen-engine.cpp
-msgid "Word suggestions: on"
-msgstr ""
-
-#: src/ngosen-engine.cpp
-msgid "Word suggestions: off"
-msgstr ""
-
 #: settings-gui/core/whats_new_content.py
 msgid "Press ` to pick Sen, Preedit or OFF for the app in use, or to turn emoji or Vim keys on or off for it."
 msgstr ""
@@ -2384,22 +2348,6 @@ msgstr ""
 #: settings-gui/ui/pages/dynamic_settings.py settings-gui/ui_gtk/pages.py settings-gui/ui/pages/emoji_page.py
 #: settings-gui/ui_gtk/emoji.py
 msgid "Turn off"
-msgstr ""
-
-#: settings-gui/core/suggest_apps.py
-msgid "Set a mode menu key and a word suggestions key on the Modes page to turn word suggestions on."
-msgstr ""
-
-#: settings-gui/core/suggest_apps.py
-msgid "To type ; right after a word, tap {key} first."
-msgstr ""
-
-#: settings-gui/core/suggest_apps.py
-msgid "To type ; itself, press Esc first."
-msgstr ""
-
-#: settings-gui/core/suggest_apps.py
-msgid "With Đoán dấu, typo fixing or learning on, a small list under the cursor shows words the word being typed may become. The ; key takes the first, Tab the second. {semicolon} In the app you are typing in, press {menu} then {key} to turn it on or off for that app."
 msgstr ""
 
 #: settings-gui/ui/pages/emoji_page.py settings-gui/ui_gtk/emoji.py
@@ -2555,7 +2503,7 @@ msgid "Ngó Sen did not answer, so this may not show all it learned. Try again."
 msgstr ""
 
 #: settings-gui/core/learned.py
-msgid "It learns words Ngó Sen put into a field: words you typed with marks, words you picked from Word suggestions, words you put back as typed with Backspace as many times as set, and words typed without marks that Đoán dấu only added marks to and you left as they were. A guess is left as it was once you type on after it without putting it back, erasing or changing it; it is usually learned when you end a later run of typing with a key such as Enter or a full stop. Not words a guess changed in other ways, such as a fixed typo, and not text from macros."
+msgid "It learns words Ngó Sen put into a field: words you typed with marks, words you put back as typed with Backspace as many times as set, and words typed without marks that Đoán dấu only added marks to and you left as they were. A guess is left as it was once you type on after it without putting it back, erasing or changing it; it is usually learned when you end a later run of typing with a key such as Enter or a full stop. Not words a guess changed in other ways, such as a fixed typo, and not text from macros."
 msgstr ""
 
 #: settings-gui/core/learned.py
@@ -2600,10 +2548,6 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back what you typed, so changes there are wrong more often and Backspace cannot bring back what you typed."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Ca dao, tục ngữ and verse typed without marks get the marks of a list of about 43,000 lines once four words in a row match. With Đoán dấu off, they keep the marks you typed, and Word suggestions still offer the rest of a line typed with marks. Uses about 8 MB more memory, which stays taken until Ngó Sen restarts even after you turn this off."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -2695,10 +2639,6 @@ msgid "Teencode is off in {}."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "Word suggestions are off in {}."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
 msgid "Not put back in {}: it was set again from the keyboard."
 msgstr ""
 
@@ -2747,15 +2687,11 @@ msgid "Turn off teencode in {}"
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "Turn off word suggestions in {}"
+msgid "No app has anything of its own yet. Set a mode menu key on the Modes page, then press it in an app while typing Vietnamese to give that app its own mode or turn Emoji or Teencode on there."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. Set a mode menu key on the Modes page, then press it in an app while typing Vietnamese to give that app its own mode or turn Emoji, Teencode or word suggestions on there."
-msgstr ""
-
-#: settings-gui/core/per_app_page.py
-msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Emoji, Teencode or word suggestions on there."
+msgid "No app has anything of its own yet. In the app you are typing in, press {} while typing Vietnamese to give it its own mode or turn Emoji or Teencode on there."
 msgstr ""
 
 #: settings-gui/core/per_app_page.py
@@ -3003,7 +2939,7 @@ msgid "Times"
 msgstr ""
 
 #: settings-gui/ui/pages/learned_words.py
-msgid "Your words: Đoán dấu and suggestions know them, and they never fade."
+msgid "Your words: Đoán dấu knows them, and they never fade."
 msgstr ""
 
 #: settings-gui/ui/pages/learned_words.py
@@ -3039,7 +2975,7 @@ msgid "New words it learned"
 msgstr ""
 
 #: settings-gui/ui_gtk/learned_words.py
-msgid "Đoán dấu and suggestions know them, and they never fade."
+msgid "Đoán dấu knows them, and they never fade."
 msgstr ""
 
 #: settings-gui/ui_gtk/learned_words.py
@@ -3238,10 +3174,6 @@ msgstr ""
 msgid "Words you type with marks are kept on this computer so guesses fit how you write, even while adding marks and fixing typos are off. A word you put back twice, with Backspace or Ctrl, is then typed as it was. Never in password fields, and never sent anywhere."
 msgstr ""
 
-#: settings-gui/core/catalog.py
-msgid "Also offers the word being typed with the word that often follows it, such as công ty for cong."
-msgstr ""
-
 #: settings-gui/ui/main_window.py settings-gui/ui_gtk/window.py
 msgid "Modes"
 msgstr ""
@@ -3264,10 +3196,6 @@ msgstr ""
 
 #: settings-gui/core/catalog.py
 msgid "Not in the mode menu while Suggest emoji while typing is off."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Not in the mode menu while adding marks, fixing mistyped words and learning are all off."
 msgstr ""
 
 #: settings-gui/core/catalog.py

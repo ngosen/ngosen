@@ -40,8 +40,6 @@ namespace ngosen {
         diacritics_   = 0;
         shorthand_    = 0;
         shellFixing_  = 0;
-        suggesting_   = false;
-        phraseWords_  = 0;
         privateField_ = false;
         setOption();
         tracking_modifier_tap_ = false;
@@ -246,8 +244,7 @@ namespace ngosen {
         // The app may change its text as soon as the preedit shows.
         const Surrounding beforeKey = startsWord ? host_->surrounding() : Surrounding();
         if (ngosen::key::isBackspace(currentSym) &&
-            (undoSpaceSlipInPreedit(keyEvent) || takeBackPickInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) ||
-             reopenWordInPreedit(keyEvent)))
+            (undoSpaceSlipInPreedit(keyEvent) || undoFixInPreedit(keyEvent) || undoEarlierFixInPreedit(keyEvent) || reopenWordInPreedit(keyEvent)))
             return;
         // Backspace reopening a word compares against this, so only a key that went on is a word's start.
         if (startsWord)
@@ -499,8 +496,8 @@ namespace ngosen {
 
         if (ngosen::key::isBackspace(currentSym) || currentSym == ngosen::key::Return) {
             if (ngosen::key::isBackspace(currentSym)) {
-                if (undoSpaceSlipInField(keyEvent) || takeBackPickInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) ||
-                    restoreDroppedWord(keyEvent) || replaceKeysShownAsTyped(keyEvent))
+                if (undoSpaceSlipInField(keyEvent) || undoFixInField(keyEvent) || undoEarlierFixInField(keyEvent) || restoreDroppedWord(keyEvent) ||
+                    replaceKeysShownAsTyped(keyEvent))
                     return;
                 dropLetterForBackspace();
             } else {
@@ -1162,9 +1159,6 @@ namespace ngosen {
             updateEmojiOffer();
         }
         if (typedKey) {
-            const bool space = keyEvent.sym() == ngosen::key::space && !keyEvent.hasModifier();
-            nextWordsKey_    = std::exchange(pickedByKey_, false) || space;
-            updateWordOffer();
             scheduleSlipSearch();
         }
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
@@ -1291,19 +1285,15 @@ namespace ngosen {
             // Taken on every key, so only the key right after the selection can use it.
             selectedBeforeKey_ = host_->takeSelection();
         }
-        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || takeBackEmoji(keyEvent) || handleWordOfferKey(keyEvent) ||
-            handleKeyAfterPick(keyEvent) || skipsKey(keyEvent))
+        if (!bambooEngine_ || (retype_ && handleRetypeKey(keyEvent)) || handleEmojiOfferKey(keyEvent) || takeBackEmoji(keyEvent) || skipsKey(keyEvent))
             return;
         settleBeforeKey();
         if (!keyEvent.isRelease() && !keyEvent.isModifier()) {
             syncDiacritics();
             syncShorthand();
-            syncSuggesting();
         }
         if (!keyEvent.isRelease() && !keyEvent.isModifier() && oldPreBuffer_.empty())
             noteTailAtWordStart();
-        if (!keyEvent.isRelease() && !keyEvent.isModifier() && openWord().empty())
-            noteWordStart();
         const uint32_t currentSym = trackCapitalization(keyEvent);
         // Only plain backspaces typed after a finished commit may reopen the word; anything else changes the text after it.
         // Backspaces we press through XTEST come back here while we delete; they belong to the commit.
@@ -2035,20 +2025,18 @@ namespace ngosen {
         const bool         ownCommit       = ownWordEnd && !lastWord_.empty();
         std::string        committed       = ownCommit ? lastWord_ : std::string();
         std::string        dropped         = ownCommit ? droppedWord_ : std::string();
-        const bool         ownPick         = !pickedWord_.empty() && ngosen::monotonicUs() - pickedAtUs_ < SpaceFixResetUs;
-        std::string        picked          = ownPick ? pickedWord_ : std::string();
         std::string        emojiTail       = emojiTail_;
         const bool         emojiMuted      = emojiMuted_;
         // Firefox resets after each key; the preview stays unless the field shows the cursor moved.
         holdEmojiPreview_ = emojiOffer_ && emojiOffer_->preview;
         // Đoán dấu reads the words before, and Backspace takes its fix back. A word begun since may have
-        // been committed by the app itself, and a pick has its own way back, so neither is kept.
+        // been committed by the app itself, so it is not kept.
         const ngosen::UniqueCPtr<char> openKeys(bambooEngine_ ? EnginePullRawText(bambooEngine_.handle()) : nullptr);
         const bool                     keep = keepsWordOnAppReset();
         fieldAtKeptReset_.reset();
         if (keep)
             fieldAtKeptReset_ = std::make_pair(host_->surrounding().text(), host_->surrounding().cursor());
-        const bool  keepRun = ownWordEnd && !ownPick && openKeys && *openKeys.get() == 0;
+        const bool  keepRun = ownWordEnd && openKeys && *openKeys.get() == 0;
         std::string offKeys = mode() == ngosen::Mode::Off && openKeys && !host_->field().hidesText() ? openKeys.get() : "";
         resetField(false, true, keep, keepRun);
         offKeysAtReset_   = std::move(offKeys);
@@ -2058,10 +2046,6 @@ namespace ngosen {
         if (ownCommit) {
             lastWord_    = std::move(committed);
             droppedWord_ = std::move(dropped);
-        }
-        if (ownPick) {
-            pickedWord_  = std::move(picked);
-            pickLostRun_ = true;
         }
         // Firefox resets after each key it types itself, as the : of :), before it reports that key.
         if (restoreEmojiTail(emojiTail))
@@ -2147,10 +2131,6 @@ namespace ngosen {
         // The cursor may have moved, so Enter or Esc must not replace text before it.
         dropRetype();
         dropEmojiOffer();
-        hideWordOffer();
-        wordsMuted_  = false;
-        digitsTyped_ = false;
-        pickedWord_.clear();
         emojiMuted_            = false;
         tracking_modifier_tap_ = false;
         lock_word_pending_     = false;

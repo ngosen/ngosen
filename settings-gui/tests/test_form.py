@@ -251,7 +251,6 @@ class ModesPageTest(unittest.TestCase):
             shown["Emoji"], (True, "Not in the mode menu while Suggest emoji while typing is off.")
         )
         self.assertEqual(shown["Teencode"], (False, ""))
-        self.assertEqual(shown["Suggest"], (False, ""))
         window = mock.Mock()
         with mock.patch.object(page, "window", return_value=window):
             page._open_hidden_setting("Emoji")
@@ -260,7 +259,7 @@ class ModesPageTest(unittest.TestCase):
         page.refresh_status()
         self.assertFalse(page._mode_notes["Emoji"][0].isVisibleTo(page))
 
-    default_order = ["Sen", "Preedit", "Off", "Emoji", "Suggest", "Teencode", "Vim", "Latex"]
+    default_order = ["Sen", "Preedit", "Off", "Emoji", "Teencode", "Vim", "Latex"]
 
     @staticmethod
     def shown_order(page):
@@ -282,18 +281,14 @@ class ModesPageTest(unittest.TestCase):
         shown.setFocus()
         QTest.keyClick(shown, Qt.Key_Down, Qt.AltModifier)
         self.assertTrue(page.save_data())
-        self.assertEqual(
-            fake.values["ModeOrder"], "Sen,Preedit,Off,Suggest,Emoji,Teencode,Vim,Latex"
-        )
+        self.assertEqual(fake.values["ModeOrder"], "Sen,Preedit,Off,Teencode,Emoji,Vim,Latex")
         self.assertIs(QApplication.focusWidget(), shown)
         key = page._controls["ShortcutEmoji"]
         key.setFocus()
         QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
         QTest.keyClick(key, Qt.Key_Up, Qt.AltModifier)
         self.assertTrue(page.save_data())
-        self.assertEqual(
-            fake.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Suggest,Teencode,Vim,Latex"
-        )
+        self.assertEqual(fake.values["ModeOrder"], "Sen,Preedit,Off,Emoji,Teencode,Vim,Latex")
         self.assertIs(QApplication.focusWidget(), key)
 
     def test_alt_down_stops_at_the_end_of_its_group(self):
@@ -659,29 +654,23 @@ class HintTest(unittest.TestCase):
     def test_each_mode_group_has_its_own_list(self):
         _handler, _page, lists = self.mode_lists({"ModeOrder": "Emoji,Sen,Vim,Off,Preedit"})
         shown = [[lw.item(i).data(Qt.UserRole) for i in range(lw.count())] for lw in lists]
-        self.assertEqual(
-            shown, [["Sen", "Off", "Preedit"], ["Emoji", "Vim", "Suggest", "Teencode", "Latex"]]
-        )
+        self.assertEqual(shown, [["Sen", "Off", "Preedit"], ["Emoji", "Vim", "Teencode", "Latex"]])
 
     def test_moving_a_switch_saves_both_lists(self):
         handler, page, (styles, switches) = self.mode_lists()
-        self.assertTrue(switches.model().moveRow(QModelIndex(), 4, QModelIndex(), 0))
+        self.assertTrue(switches.model().moveRow(QModelIndex(), 3, QModelIndex(), 0))
         self.assertTrue(page.save_data())
-        self.assertEqual(
-            handler.values["ModeOrder"], "Sen,Preedit,Off,Latex,Emoji,Suggest,Teencode,Vim"
-        )
+        self.assertEqual(handler.values["ModeOrder"], "Sen,Preedit,Off,Latex,Emoji,Teencode,Vim")
 
     def test_a_move_right_after_a_reload_saves_the_new_lists(self):
         handler, page, _lists = self.mode_lists()
-        handler.values["ModeOrder"] = "Preedit,Sen,Off,Vim,Emoji,Suggest,Teencode,Latex"
+        handler.values["ModeOrder"] = "Preedit,Sen,Off,Vim,Emoji,Teencode,Latex"
         page.load_config()
         # The old lists are only deleted once the event loop runs.
         _styles, switches = page.list_widgets
-        self.assertTrue(switches.model().moveRow(QModelIndex(), 0, QModelIndex(), 5))
+        self.assertTrue(switches.model().moveRow(QModelIndex(), 0, QModelIndex(), 4))
         self.assertTrue(page.save_data())
-        self.assertEqual(
-            handler.values["ModeOrder"], "Preedit,Sen,Off,Emoji,Suggest,Teencode,Latex,Vim"
-        )
+        self.assertEqual(handler.values["ModeOrder"], "Preedit,Sen,Off,Emoji,Teencode,Latex,Vim")
 
     def test_the_key_button_fits_its_recording_label(self):
         catalog = vietnamese_catalog()

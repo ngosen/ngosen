@@ -229,7 +229,7 @@ impl BambooEngine {
         };
         [keys, shown].into_iter().any(|word| {
             let word = word.to_lowercase();
-            self.own_words.contains(&word)
+            self.is_own_word(&word)
                 || self.keep_guard.contains(&word) && self.word_typed_in_full(rest).is_none()
         })
     }
@@ -243,7 +243,8 @@ impl BambooEngine {
     /// Whether `word` is what `keys` should have typed, `kept` when they type a word kept as typed.
     fn is_word_of(&self, word: &str, keys: &str, kept: bool) -> bool {
         let word = word.to_lowercase();
-        self.word_of(keys).is_some_and(|w| w == word) || kept && self.keep_guard.contains(&word)
+        self.word_of(keys).is_some_and(|w| w == word)
+            || kept && (self.keep_guard.contains(&word) || self.is_own_word(&word))
     }
 
     /// The word `keys` type alone, when it is one the spelling list holds.

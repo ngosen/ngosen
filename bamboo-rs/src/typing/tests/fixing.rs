@@ -893,6 +893,34 @@ fn a_key_moved_back_still_starts_a_word_of_the_user() {
     }
 }
 
+/// As Linux does: the words are in the dictionary, with no list of those kept as typed.
+#[test]
+fn a_word_only_in_the_users_dictionary_keeps_its_first_key() {
+    let dir = TempDir::new("slip-own-dictionary");
+    let store = open(&dir.learned());
+    let mut wrong = Vec::new();
+    for (own, keys, want) in [
+        ("sbo", "truowc sbo ", "trước sbo "),
+        ("sbo\nfbo", "hieeu fbo ", "hiều fbo "),
+        // Without the word, the first key is a slip of the one before.
+        ("", "truowc sbo ", "trước bo "),
+    ] {
+        for at_once in [true, false] {
+            let lists = Lists::new(super::ENGLISH, super::KEEP).with_dictionary_edits(own, "");
+            let mut t = Typing::new(&Settings::default(), &lists);
+            t.set_guessing(at(Fixing::Strong));
+            t.set_store(Some(&store));
+            t.set_moving_slipped_keys(true);
+            t.set_moving_keys_at_once(at_once);
+            let text = field(&mut t, keys);
+            if text != want {
+                wrong.push((own, keys, at_once, text));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
 #[test]
 fn a_word_of_the_user_with_marks_stays_as_composed() {
     let dir = TempDir::new("own-accented-words");

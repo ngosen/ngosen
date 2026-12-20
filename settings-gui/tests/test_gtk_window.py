@@ -1091,9 +1091,9 @@ class GtkTypingPageTest(unittest.TestCase):
         self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is running, typing VNI.")
 
     def test_the_running_line_says_so_when_fcitx5_does_not_answer(self):
-        self.page.model.dbus.get_config = lambda: None
-        self.page.refresh_status()
-        self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is not running.")
+        with mock.patch.object(self.page.model.dbus, "get_config", return_value=None):
+            self.page.refresh_status()
+            self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is not running.")
 
     def test_the_lock_key_is_one_switch_that_names_the_key_in_use(self):
         dbus = FakeDBusHandler({"LockWordModifier": "Alt"})

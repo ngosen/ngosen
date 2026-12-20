@@ -959,7 +959,7 @@ def collect(dbus_handler, ngosen_version="", env=None):
     facts.input_methods = names or []
     facts.ngosen_loaded = dbus_handler.has_input_method("ngosen") is not False
     facts.apps = parse_debug_info(dbus_handler.debug_info())
-    facts.output_charset = (dbus_handler.get_config().get("values") or {}).get(
+    facts.output_charset = ((dbus_handler.get_config() or {}).get("values") or {}).get(
         "OutputCharset", "Unicode"
     )
     return facts

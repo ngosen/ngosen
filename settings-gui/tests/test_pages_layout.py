@@ -197,9 +197,10 @@ class RunningLineTest(unittest.TestCase):
     def test_the_line_says_so_when_fcitx5_does_not_answer(self):
         fake = FakeDBusHandler()
         page = self.typing_page(fake)
-        fake.get_config = lambda: None
-        page.refresh_status()
-        self.assertEqual(self.running_lines(page), ["Ngó Sen is not running."])
+        # Only here: the window's later checks would otherwise meet an fcitx5 that never answers.
+        with mock.patch.object(fake, "get_config", return_value=None):
+            page.refresh_status()
+            self.assertEqual(self.running_lines(page), ["Ngó Sen is not running."])
 
     def test_a_long_input_method_name_needs_no_sideways_scrolling(self):
         page = self.typing_page(FakeDBusHandler({"InputMethod": "Telex + VNI + VIQR"}))

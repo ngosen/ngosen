@@ -1316,6 +1316,33 @@ namespace {
         check(cut == "a", "first page edit: Backspace follows the replacement", cut);
     }
 
+    void testPageEditInterruptedByAnotherContext() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        const auto          field = makeField("ibus", true, "google-chrome.desktop");
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{.reportDelayMs = 45});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->type('a');
+        loop.pump(150);
+        app->type('a');
+        loop.pump(12);
+        app->leaveFocus(150);
+        ngosen::TypingState other(&resources, std::make_unique<FakeHost>(loop, field));
+        other.activate(ngosen::Mode::Sen, true);
+        loop.pump(120);
+        other.deactivate(true);
+        loop.pump(100);
+        const auto before = app->text();
+        for (char c : std::string("ban")) {
+            app->type(c);
+            loop.pump(100);
+        }
+        check(app->text() == before + "ban", "a cancelled page edit no longer holds keys on return", app->text());
+    }
+
     void testHeldSpaceCountsForDoubleSpace() {
         FakeResources resources;
         resources.mutableOptions().doubleSpaceToPeriod = true;
@@ -10133,6 +10160,7 @@ int main() {
     testBackspaceDuringTimedWaitFollowsCommit();
     testHeldSpaceCountsForDoubleSpace();
     testFirstPageEditHoldsKeys();
+    testPageEditInterruptedByAnotherContext();
     testDoubleHyphen();
     testSymbolMacro();
     testMixedMacro();

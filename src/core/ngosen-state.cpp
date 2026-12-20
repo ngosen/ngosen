@@ -1751,7 +1751,8 @@ namespace ngosen {
     // Sending the held key replayed the keys after it only up to the next held one, so this key queues behind them.
     bool TypingState::holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         // A key can overtake the first browser edit while the page still reports the old text.
-        const bool pageWait = surr_wait_.pending && !surr_wait_.timerOnly && ngosen::surroundingTextLags(host_->field()) && pageHidesBackspaces();
+        const bool pageWait =
+            surr_wait_.pending && !surr_wait_.timerOnly && is_deleting_.load(std::memory_order_acquire) && ngosen::surroundingTextLags(host_->field()) && pageHidesBackspaces();
         if ((!held_enter_pending_ && !keys_wait_for_enter_ && !pageWait) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
             return false;
         noteHeldKeyForDoubling(keyEvent, currentSym);

@@ -934,3 +934,26 @@ fn a_word_of_the_user_with_marks_stays_as_composed() {
         wrong.join("\n")
     );
 }
+
+#[test]
+fn a_typo_the_table_holds_gets_no_marks_its_keys_did_not_type() {
+    let dir = TempDir::new("table-typo-marks");
+    let store = open(&dir.learned());
+    for (keys, left, marked) in [
+        ("nhinf fhay ", "nhìn fhay ", "nhìn thấy "),
+        ("mowr frong ", "mở frong ", "mở rộng "),
+    ] {
+        for fixing in [Fixing::Cautious, Fixing::Strong] {
+            assert_eq!(typed_with(&store, at(fixing), keys), left, "{fixing:?}");
+        }
+        assert_eq!(typed_with(&store, marking(), keys), marked);
+    }
+    // Marks the slipped keys did type stay.
+    for (keys, text) in [
+        ("ddax cso ", "đã có "),
+        ("ddax frowr ", "đã trở "),
+        ("nhaf fhang ", "nhà hàng "),
+    ] {
+        assert_eq!(typed_with(&store, at(Fixing::Cautious), keys), text);
+    }
+}

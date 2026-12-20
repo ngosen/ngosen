@@ -2967,7 +2967,12 @@ impl Diacritics {
                     && tried.last_fix() == tried.len().checked_sub(1))
                 .then(|| tried.change(false, Reach::LastWord, self.style))
                 .flatten()
-                .and_then(|change| change.new.last().cloned());
+                .and_then(|change| change.new.last().cloned())
+                // With no marks to add, the keys near the ones typed must have typed the fix's.
+                .filter(|fix| {
+                    let spelled = stored_spelling(&fix.to_lowercase());
+                    self.adds_marks || words.iter().any(|w| stored_spelling(&w.word) == spelled)
+                });
                 match &fix {
                     Some(fix) => {
                         run.push_misspelled(word, raw, &[plain_nearby(fix)], f64::NEG_INFINITY)

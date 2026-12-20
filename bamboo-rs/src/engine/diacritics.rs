@@ -751,6 +751,8 @@ pub struct Diacritics {
     left_typed: Vec<usize>,
     /// The next word pushed is left as typed.
     leave_next_typed: bool,
+    /// The words of the commit being taken in that are left as typed, in lowercase.
+    leave_words: Vec<String>,
     /// How many words of the run came before the last commit's: their own end is past, so no
     /// change gives them marks.
     own_ends: usize,
@@ -1192,6 +1194,7 @@ impl Diacritics {
             next_toneless: None,
             left_typed: Vec::new(),
             leave_next_typed: false,
+            leave_words: Vec::new(),
             own_ends: 0,
             rule_keys: Vec::new(),
             tone_keys: Vec::new(),
@@ -1363,6 +1366,11 @@ impl Diacritics {
     /// Whether the word about to be committed is left as typed: no fix or guess changes it.
     pub(crate) fn set_leaving_next_typed(&mut self, leave: bool) {
         self.leave_next_typed = leave;
+    }
+
+    /// The words of the text about to be committed that are left as typed, in lowercase.
+    pub(crate) fn set_leaving_words(&mut self, words: Vec<String>) {
+        self.leave_words = words;
     }
 
     /// The words keys beside the next word's would have typed where their touches did not reach.
@@ -2536,6 +2544,7 @@ impl Diacritics {
         if open {
             self.change(false);
         }
+        self.leave_words.clear();
         // Only now: the run this commit's words started has forgotten the tail of the one before.
         self.tail = tail;
         self.word_since = None;
@@ -2748,7 +2757,8 @@ impl Diacritics {
         near: Option<(WordsNear, Option<MarksNear>)>,
     ) {
         let (near, marks) = near.unzip();
-        let leave = std::mem::take(&mut self.leave_next_typed);
+        let leave = std::mem::take(&mut self.leave_next_typed)
+            || !self.leave_words.is_empty() && self.leave_words.contains(&word.to_lowercase());
         if self.over {
             self.set_aside_guesses();
             self.forget_run();

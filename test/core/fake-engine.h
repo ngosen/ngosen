@@ -59,7 +59,7 @@ namespace ngosen::test {
                 return 0;
             return shipped_ != 0 ? shipped_ : diacritics_;
         }
-        uintptr_t selectionDiacritics() override {
+        uintptr_t shellDiacritics() override {
             return shipped_ != 0 ? shipped_ : diacritics_;
         }
         // Gives Đoán dấu a file to learn into, so a test can ask what it learned; call before building a

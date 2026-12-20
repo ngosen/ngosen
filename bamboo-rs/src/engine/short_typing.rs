@@ -261,12 +261,26 @@ impl BambooEngine {
 
     /// Whether the user gave these keys a meaning: a macro, a chat abbreviation, or a word added
     /// to the dictionary.
-    pub(super) fn keys_are_own(&self, raw: &str) -> bool {
+    fn keys_are_own(&self, raw: &str) -> bool {
         let lower = raw.to_lowercase();
         self.is_own_macro(raw)
             || self.abbreviation_text(raw).is_some()
             || self.kept_spelling(raw)
             || self.dictionary.contains(&lower) && !offered::is_built_in(&lower)
+    }
+
+    /// Whether the keys may be the user's own although a short final made a word of the first ones:
+    /// a macro `bah1a` goes on past bánh.
+    pub(super) fn starts_own_keys_past_short_final(&self) -> bool {
+        if !self.short_finals || !self.has_short_typing() {
+            return false;
+        }
+        let raw = self.raw_text();
+        let lower = raw.to_lowercase();
+        let starts_macro = || {
+            (self.macro_table.entries()).any(|(keys, _)| keys.to_lowercase().starts_with(&lower))
+        };
+        self.keys_are_own(&raw) || self.macro_enabled && starts_macro()
     }
 
     /// Whether `key` starts a new word because a tone key ended the one shown. The front end then

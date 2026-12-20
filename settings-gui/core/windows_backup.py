@@ -1,0 +1,198 @@
+# SPDX-FileCopyrightText: 2026 Ngó Sen contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Backups made by Ngó Sen for Windows, turned into the shape of a Linux one."""
+
+import json
+
+from i18n import _
+
+from core import learned, macros, my_words
+
+EDITION = "windows"
+# The newest format this version reads.
+VERSION = 1
+
+BOTH = {"1": "True", "0": "False"}
+SWITCHES = (
+    "ModernStyle",
+    "RawWordAfterSlash",
+    "AutoNonVnRestore",
+    "EnableDictionary",
+    "DoubleSpaceToPeriod",
+    "DoubleHyphenToEmDash",
+    "AutoCapitalizeAfterPunctuation",
+    "ChatShorthand",
+    "GuessDiacritics",
+    "FixTypos",
+    "LearnDiacritics",
+    "ConvertStripDiacritics",
+)
+CHARSETS = (
+    "Unicode",
+    "BKHCM 1",
+    "BKHCM 2",
+    "NCR Decimal",
+    "NCR Hex",
+    "TCVN3 (ABC)",
+    "UTF-8",
+    "Unicode C string Decimal",
+    "Unicode C string Hex",
+    "Unicode tổ hợp",
+    "VIQR",
+    "VISCII",
+    "VNI Windows",
+    "VPS",
+    "Vietware Full",
+    "Vietware X",
+    "Windows 1258 codepage",
+)
+METHODS = ("Telex", "VNI", "Telex + VNI", "Telex + VNI + VIQR", "VIQR", "Microsoft layout")
+PLACES = {"disabled": "Disabled", "non-start": "Non-Start", "everywhere": "Everywhere"}
+
+
+def _same(values):
+    return {value.lower(): value for value in values}
+
+
+# What each Windows setting is called here, and its values by their lower case name there.
+SETTINGS = {
+    **{name: (name, BOTH) for name in SWITCHES},
+    "Macros": ("EnableMacro", BOTH),
+    "CapitalizeMacros": ("CapitalizeMacro", BOTH),
+    "InputMethod": ("InputMethod", _same(METHODS)),
+    "OutputCharset": ("OutputCharset", _same(CHARSETS)),
+    "ConvertFrom": ("ConvertFrom", _same(CHARSETS)),
+    "ConvertTo": ("ConvertTo", _same(CHARSETS)),
+    "W2U": ("W2U", PLACES),
+    "BracketTransform": ("BracketTransform", PLACES),
+    "LockWordKey": ("LockWordModifier", {"ctrl": "Ctrl", "shift": "Shift", "off": "Disabled"}),
+    "TrayIcon": ("TrayIconKind", {"colour": "Colour icon", "letters": "V / E"}),
+    "ConvertCase": (
+        "ConvertCase",
+        {
+            "0": "Keep",
+            "1": "UPPER CASE",
+            "2": "lower case",
+            "3": "Sentence case",
+            "4": "Title Case",
+        },
+    ),
+    "ConvertHotkey": (
+        "ConvertKey",
+        {
+            "off": {},
+            "ctrl+shift+f9": {"0": "Control+Shift+F9"},
+            "ctrl+alt+f9": {"0": "Control+Alt+F9"},
+        },
+    ),
+}
+# Nothing here does what these do, so leaving them out needs no mention.
+WINDOWS_ONLY = ("UpdateCheck", "KeepAfter", "Log")
+
+
+def is_one(data):
+    """Whether a parsed backup file came from Windows. The Linux editions never write this key."""
+    return isinstance(data, dict) and "windows" in data
+
+
+def translate(data):
+    """The backup as the Linux editions write theirs; raises ValueError when it is damaged.
+
+    meta["skipped"] counts what was in use on Windows and has no place here.
+    """
+    meta, part = data.get("meta"), data["windows"]
+    version = meta.get("version") if isinstance(meta, dict) else None
+    if not isinstance(part, dict) or type(version) is not int or version < 1:
+        raise _damaged()
+    if version > VERSION:
+        raise ValueError(
+            _("a newer Ngó Sen for Windows made this file; update Ngó Sen, then restore it again")
+        )
+    try:
+        # JSON can hold half of a surrogate pair, which no file can be written with.
+        json.dumps(part, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        raise _damaged() from None
+    found, skipped = {}, 0
+    if "settings" in part:
+        found["config"], skipped = _settings(part["settings"])
+    rows, lost = _macros(_texts(part, "macros", ("key", "text")))
+    skipped += lost
+    words, lost = _words(_texts(part, "words"))
+    skipped += lost + len(_texts(part, "keptAbbreviations"))
+    # An empty list here leaves the user's own alone: they never used it on Windows.
+    if rows:
+        found["macros"] = rows
+    if words:
+        found["dictionary_added"] = words
+    # The words go to "Your words" too, or fixing typos would still change them here.
+    phrases = part.get("learned", "")
+    if not isinstance(phrases, str):
+        raise _damaged()
+    if words or learned.phrases(phrases):
+        found["learned"] = {
+            "dictionary": phrases,
+            "my_words": my_words.text(words) if words else "",
+        }
+    if not found:
+        raise ValueError(_("the file holds nothing to restore here"))
+    found["meta"] = {"version": 1, "edition": EDITION, "skipped": skipped}
+    return found
+
+
+def _damaged():
+    return ValueError(_("the backup from Windows is damaged"))
+
+
+def _settings(settings):
+    """(the settings by their names here, how many had a value this edition does not know)"""
+    if not isinstance(settings, dict):
+        raise _damaged()
+    config, skipped = {}, 0
+    for name, value in settings.items():
+        # Never changed on Windows, so this machine's stays.
+        if value is None or name in WINDOWS_ONLY:
+            continue
+        ours, values = SETTINGS.get(name, (None, {}))
+        if isinstance(value, bool):
+            value = int(value)
+        known = values.get(str(value).lower())
+        if known is None:
+            skipped += 1
+        else:
+            config[ours] = known
+    # Off there unless turned on, but on for many here.
+    capitals = "AutoCapitalizeAfterPunctuation"
+    if capitals in settings and settings[capitals] is None:
+        config[capitals] = "False"
+    return config, skipped
+
+
+def _texts(part, name, fields=None):
+    """The list called name: of texts, or of dicts holding a text for each of the fields."""
+    items = part.get(name, [])
+    if not isinstance(items, list):
+        raise _damaged()
+    for item in items:
+        if fields and not isinstance(item, dict):
+            raise _damaged()
+        if not all(isinstance(text, str) for text in _parts(item, fields)):
+            raise _damaged()
+    return items
+
+
+def _parts(item, fields):
+    return [item.get(field) for field in fields] if fields else [item]
+
+
+def _macros(items):
+    rows = [{"Key": item["key"], "Value": item["text"]} for item in items]
+    usable = [row for row in rows if row["Key"] and not macros.is_invalid_key(row["Key"])]
+    return macros.merge_keys(usable), len(rows) - len(usable)
+
+
+def _words(items):
+    words = [word.strip() for word in items]
+    usable = [word for word in words if word and len(word.split()) == 1]
+    return list(dict.fromkeys(usable)), len(words) - len(usable)

@@ -1254,7 +1254,7 @@ msgstr ""
 msgid "Backed up to {}."
 msgstr ""
 
-#: settings-gui/ui/main_window.py
+#: settings-gui/core/backup.py
 msgid "Restored from {}."
 msgstr ""
 
@@ -3293,4 +3293,28 @@ msgstr ""
 
 #: settings-gui/ui_gtk/shortcuts.py
 msgid "Move down"
+msgstr ""
+
+#: settings-gui/core/windows_backup.py
+msgid "a newer Ngó Sen for Windows made this file; update Ngó Sen, then restore it again"
+msgstr ""
+
+#: settings-gui/core/windows_backup.py
+msgid "the file holds nothing to restore here"
+msgstr ""
+
+#: settings-gui/core/windows_backup.py
+msgid "the backup from Windows is damaged"
+msgstr ""
+
+#: settings-gui/core/backup.py
+msgid "Restored from {}, a backup from Windows."
+msgstr ""
+
+#: settings-gui/core/backup.py
+msgid "{} of its entries have no place here and were left out."
+msgstr ""
+
+#: settings-gui/core/backup.py
+msgid "Added to Your words; Undo leaves them there."
 msgstr ""

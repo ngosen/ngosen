@@ -433,7 +433,7 @@ class Window(Adw.ApplicationWindow):
             return
         self._replace_all(
             lambda: backup.apply(self.dbus, data),
-            _("Restored from {}.").format(os.path.basename(path)),
+            backup.restored_line(path, data),
             _("Could not restore. Check that fcitx5 is running."),
             lambda: backup.learned_note(self.dbus, data),
         )

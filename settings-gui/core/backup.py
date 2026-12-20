@@ -9,7 +9,7 @@ from datetime import datetime
 
 from i18n import _
 
-from core import learned, sub_tables
+from core import dictionary, learned, sub_tables, windows_backup
 from core.emoji_words import SHARE_KIND
 from core.settings_snapshot import SHOWN_MARKS, local_dict_path
 
@@ -24,6 +24,7 @@ COMPONENTS = (
     "teencode_apps",
     "suggest_apps",
     "dictionary",
+    "dictionary_added",
     "learned",
 )
 SUB_CONFIGS = {
@@ -57,6 +58,11 @@ def export(dbus, path, with_learned=False):
     if os.path.exists(local_dict_path()):
         with open(local_dict_path(), encoding="utf-8") as f:
             backup["dictionary"] = f.read()
+        bundled = set(dictionary.Dictionary(dbus).bundled_words())
+        if bundled:
+            # For the Windows edition, whose list holds only the words the user added.
+            words = dictionary.read_words(local_dict_path())
+            backup["dictionary_added"] = [w for w in words if w not in bundled]
     if with_learned:
         data, failed = learned.Learned(dbus).bundle()
         if failed:
@@ -72,11 +78,13 @@ def export(dbus, path, with_learned=False):
 
 def load(path):
     """Reads a backup file; raises OSError or ValueError when it is not one."""
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         try:
             backup = json.load(f)
         except RecursionError:
             raise ValueError("the file is nested too deep") from None
+    if windows_backup.is_one(backup):
+        backup = windows_backup.translate(backup)
     if not isinstance(backup, dict) or not any(k in backup for k in COMPONENTS):
         raise ValueError("no settings found in the file")
     # Restoring it would replace all of the user's emoji words with the shared ones.
@@ -90,6 +98,9 @@ def load(path):
         if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
             raise ValueError(f"the {name} in the file are damaged")
     if not isinstance(backup.get("dictionary", ""), str):
+        raise ValueError("the dictionary in the file is damaged")
+    added = backup.get("dictionary_added", [])
+    if not isinstance(added, list) or not all(isinstance(word, str) for word in added):
         raise ValueError("the dictionary in the file is damaged")
     if "learned" in backup:
         backup["learned"] = learned.checked(backup["learned"])
@@ -133,11 +144,13 @@ def apply(dbus, backup):
     ok = True
     if "config" in backup:
         config = {k: v for k, v in backup["config"].items() if k not in SHOWN_MARKS}
+        # A backup from Windows leaves out what was never changed there; it is not an older one.
+        older = _edition(backup) != windows_backup.EDITION
         # A backup made before the switch was saved by someone who had the built-in emoji words.
-        if config:
+        if config and older:
             config.setdefault("EmojiBuiltinWords", "True")
         # One made before fixing had a switch of its own upgrades as saved settings do.
-        if "GuessDiacritics" in config and "FixTypos" not in config:
+        if older and "GuessDiacritics" in config and "FixTypos" not in config:
             config["FixTypos"] = config["GuessDiacritics"]
             config["GuessDiacritics"] = "False"
         ok = dbus.set_config(config) and ok
@@ -155,7 +168,38 @@ def apply(dbus, backup):
                 f.write(backup["dictionary"])
         except OSError:
             ok = False
+    elif backup.get("dictionary_added"):
+        ok = _add_words(dbus, backup["dictionary_added"]) and ok
     return dbus.reload_addon_config() and ok
+
+
+def _add_words(dbus, words):
+    """Adds the words the dictionary in use lacks; with none to add, no file of the user's own
+    is made, as it would hide later updates to the packaged one."""
+    mine = dictionary.Dictionary(dbus)
+    if mine.load() is not None or not mine.words:
+        # A file of only these words would stand in for the whole dictionary.
+        return False
+    known = set(mine.words)
+    missing = [word for word in words if word not in known]
+    try:
+        if missing:
+            dictionary.write_words(local_dict_path(), mine.words + missing)
+    except OSError:
+        return False
+    return True
+
+
+def restored_line(path, backup):
+    """What the window says once a backup is restored."""
+    name = os.path.basename(path)
+    if _edition(backup) != windows_backup.EDITION:
+        return _("Restored from {}.").format(name)
+    line = _("Restored from {}, a backup from Windows.").format(name)
+    skipped = backup["meta"].get("skipped", 0)
+    if skipped:
+        line += " " + _("{} of its entries have no place here and were left out.").format(skipped)
+    return line
 
 
 def take_in_learned(dbus, backup):
@@ -173,4 +217,8 @@ def learned_note(dbus, backup):
     if taken is None:
         return ""
     done, line = taken
-    return _("Learned words added; Undo leaves them.") if done else line
+    if not done:
+        return line
+    if learned.phrases(backup["learned"]["dictionary"]):
+        return _("Learned words added; Undo leaves them.")
+    return _("Added to Your words; Undo leaves them there.")

@@ -112,7 +112,7 @@ class DictionaryTest(unittest.TestCase):
         self.dictionary.load()
         self.dictionary.enabled = True
         self.dictionary.words.append("ngosen")
-        with mock.patch.object(dictionary, "_write_atomically", side_effect=OSError(28, "full")):
+        with mock.patch.object(dictionary, "write_words", side_effect=OSError(28, "full")):
             with self.assertRaises(OSError):
                 self.dictionary.save()
         self.assertEqual(self.fake.values["EnableDictionary"], "False")

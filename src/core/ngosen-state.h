@@ -541,7 +541,7 @@ namespace ngosen {
         bool                           unseenWordShown_         = false;
 
         // "Frozen": a wait timed out and every event matched the send-time snapshot. After two in a
-        // row, sleep instead and probe again every WaitSurroundingProbeEvery replacements.
+        // row, sleep instead and probe again every waitSurroundingProbeEvery replacements.
         int  surr_frozen_streak_      = 0;
         bool surr_frozen_             = false;
         int  surr_frozen_probe_count_ = 0;

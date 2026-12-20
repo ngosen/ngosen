@@ -380,7 +380,6 @@ int main() {
     config.setValueByPath("Mode", "Sen");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
-    config.setValueByPath("WaitSurroundingEvent", "True");
     engine.setConfig(config);
     fcitx::InputMethodEntry entry("ngosen", "Ngó Sen", "vi", "ngosen");
 

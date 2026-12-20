@@ -54,14 +54,6 @@ namespace {
         c.setValueByPath("GuessInTerminals", "True");
         c.setValueByPath("ChatShorthandInTerminals", "True");
         c.setValueByPath("LearnDiacritics", "False");
-        c.setValueByPath("MessengerSelectOvertype", "False");
-        c.setValueByPath("CopyWaitRecovery", "False");
-        c.setValueByPath("FoldReplayReplacement", "False");
-        c.setValueByPath("WaitSurroundingEvent", "False");
-        c.setValueByPath("WaitSurroundingMinPerKeyMs", "11");
-        c.setValueByPath("WaitSurroundingTimeoutMs", "222");
-        c.setValueByPath("WaitSurroundingShortMs", "33");
-        c.setValueByPath("WaitSurroundingProbeEvery", "6");
         return c;
     }
 
@@ -97,14 +89,6 @@ namespace {
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
         check(step + ": LearnDiacritics", o.learnDiacritics == c.learnDiacritics.value());
-        check(step + ": MessengerSelectOvertype", o.messengerSelectOvertype == c.messengerSelectOvertype.value());
-        check(step + ": CopyWaitRecovery", o.copyWaitRecovery == c.copyWaitRecovery.value());
-        check(step + ": FoldReplayReplacement", o.foldReplayReplacement == c.foldReplayReplacement.value());
-        check(step + ": WaitSurroundingEvent", o.waitSurroundingEvent == c.waitSurroundingEvent.value());
-        check(step + ": WaitSurroundingMinPerKeyMs", o.waitSurroundingMinPerKeyMs == c.waitSurroundingMinPerKeyMs.value());
-        check(step + ": WaitSurroundingTimeoutMs", o.waitSurroundingTimeoutMs == c.waitSurroundingTimeoutMs.value());
-        check(step + ": WaitSurroundingShortMs", o.waitSurroundingShortMs == c.waitSurroundingShortMs.value());
-        check(step + ": WaitSurroundingProbeEvery", o.waitSurroundingProbeEvery == c.waitSurroundingProbeEvery.value());
         const auto lock = c.lockWordModifier.value();
         const auto want = lock == fcitx::LockWordModifier::Shift ? ngosen::LockWordKey::Shift :
             lock == fcitx::LockWordModifier::Ctrl                ? ngosen::LockWordKey::Ctrl :
@@ -151,6 +135,24 @@ namespace {
         check("a word is kept as typed after two put-backs", fcitx::timesToKeep(engine.options().keepAfter) == 2);
     }
 
+    // Settings files and backups from older versions still hold these.
+    void checkRetiredTimingOptionsAreIgnored(fcitx::NgoSenEngine& engine) {
+        fcitx::RawConfig old;
+        for (const char* key : {"WaitSurroundingEvent", "MessengerSelectOvertype", "CopyWaitRecovery", "FoldReplayReplacement"})
+            old.setValueByPath(key, "False");
+        for (const char* key : {"WaitSurroundingTimeoutMs", "WaitSurroundingShortMs", "WaitSurroundingProbeEvery", "WaitSurroundingMinPerKeyMs"})
+            old.setValueByPath(key, "7");
+        engine.setConfig(old);
+        const auto&           o = engine.options();
+        const ngosen::Options d;
+        check("old switches for deleting through the app are ignored",
+              o.waitSurroundingEvent == d.waitSurroundingEvent && o.messengerSelectOvertype == d.messengerSelectOvertype && o.copyWaitRecovery == d.copyWaitRecovery &&
+                  o.foldReplayReplacement == d.foldReplayReplacement);
+        check("old waits are ignored",
+              o.waitSurroundingTimeoutMs == d.waitSurroundingTimeoutMs && o.waitSurroundingShortMs == d.waitSurroundingShortMs &&
+                  o.waitSurroundingProbeEvery == d.waitSurroundingProbeEvery && o.waitSurroundingMinPerKeyMs == d.waitSurroundingMinPerKeyMs);
+    }
+
     // A fresh engine must start from the core's defaults, which other frontends use as they are.
     void checkCoreDefaults(const ngosen::Options& o) {
         const ngosen::Options d;
@@ -190,14 +192,6 @@ namespace {
         check("default RetypeAfterSwitch", o.retypeAfterSwitch == d.retypeAfterSwitch);
         check("default WideFixing", o.wideFixing == d.wideFixing);
         check("default RetoneSelection", o.retoneSelection == d.retoneSelection);
-        check("default MessengerSelectOvertype", o.messengerSelectOvertype == d.messengerSelectOvertype);
-        check("default CopyWaitRecovery", o.copyWaitRecovery == d.copyWaitRecovery);
-        check("default FoldReplayReplacement", o.foldReplayReplacement == d.foldReplayReplacement);
-        check("default WaitSurroundingEvent", o.waitSurroundingEvent == d.waitSurroundingEvent);
-        check("default WaitSurroundingMinPerKeyMs", o.waitSurroundingMinPerKeyMs == d.waitSurroundingMinPerKeyMs);
-        check("default WaitSurroundingTimeoutMs", o.waitSurroundingTimeoutMs == d.waitSurroundingTimeoutMs);
-        check("default WaitSurroundingShortMs", o.waitSurroundingShortMs == d.waitSurroundingShortMs);
-        check("default WaitSurroundingProbeEvery", o.waitSurroundingProbeEvery == d.waitSurroundingProbeEvery);
     }
 
 } // namespace
@@ -211,12 +205,11 @@ int main() {
     checkLearningHasNoLevels(engine);
     checkFixingHasOneSwitch(engine);
     checkMergedPairsHaveOneSwitch(engine);
+    checkRetiredTimingOptionsAreIgnored(engine);
     check("the chat abbreviations load", engine.chatShorthand() != 0);
 
     engine.setConfig(changedConfig());
-    check("the changed values took effect",
-          engine.config().inputMethod.value() == "VNI" && engine.config().waitSurroundingTimeoutMs.value() == 222 &&
-              engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt);
+    check("the changed values took effect", engine.config().inputMethod.value() == "VNI" && engine.config().lockWordModifier.value() == fcitx::LockWordModifier::Alt);
     checkMatches("settings window", engine);
 
     // A backup or a settings window from before the update writes values it knew then.

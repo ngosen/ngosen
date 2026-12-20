@@ -419,48 +419,6 @@
     {}
    ],
    [
-    "WaitSurroundingEvent",
-    "Boolean",
-    "Experiment: after forwarded backspaces, wait for the surrounding-text event instead of sleeping",
-    "True",
-    {}
-   ],
-   [
-    "WaitSurroundingTimeoutMs",
-    "Integer",
-    "Experiment: timeout (ms) for that wait",
-    "50",
-    {}
-   ],
-   [
-    "WaitSurroundingShortMs",
-    "Integer",
-    "Experiment: shorter timeout (ms) used after two consecutive timeouts without a matching event",
-    "40",
-    {}
-   ],
-   [
-    "WaitSurroundingProbeEvery",
-    "Integer",
-    "Experiment: when the app's snapshot is frozen during deletion, stop waiting and re-probe once every N replacements",
-    "4",
-    {}
-   ],
-   [
-    "MessengerSelectOvertype",
-    "Boolean",
-    "Experiment: select with Shift+Left and type over it in the Messenger composer",
-    "True",
-    {}
-   ],
-   [
-    "WaitSurroundingMinPerKeyMs",
-    "Integer",
-    "Experiment: a snapshot identical to the one at send time counts as done only after this many ms per backspace",
-    "8",
-    {}
-   ],
-   [
     "TrayIconSize",
     "Enum",
     "Tray Icon Size",

@@ -59,7 +59,7 @@ namespace ngosen {
         // content alone: when the app lags by a couple of keys, the stale snapshot looks exactly like
         // the finished state.
         if (!surr_wait_.sentSnapshot.empty() && t + "\x1f" + std::to_string(s.cursor()) == surr_wait_.sentSnapshot) {
-            // Firefox may never send another state, so accept it after WaitSurroundingMinPerKeyMs per
+            // Firefox may never send another state, so accept it after waitSurroundingMinPerKeyMs per
             // backspace, as long as a plain sleep. The immediate check still rejects it.
             const auto waited  = (ngosen::monotonicUs() - surr_wait_.startedAt) / 1000;
             const auto minimum = static_cast<uint64_t>(engine_->options().waitSurroundingMinPerKeyMs) * static_cast<uint64_t>(std::max(expected_backspaces_, 1));
@@ -203,7 +203,7 @@ namespace ngosen {
     }
 
     bool TypingState::startTimedWait(ngosen::KeyPress* event, int sleepTime, bool skipFrozenWait) {
-        // Frozen snapshot: sleep at least WaitSurroundingMinPerKeyMs x (N - 1) instead of, not on
+        // Frozen snapshot: sleep at least waitSurroundingMinPerKeyMs x (N - 1) instead of, not on
         // top of, the normal sleep.
         const int perKeyMs = skipFrozenWait ? std::max(sleepTime, engine_->options().waitSurroundingMinPerKeyMs) : sleepTime;
         int       waitMs   = perKeyMs * (expected_backspaces_ - 1);
@@ -609,7 +609,7 @@ namespace ngosen {
             return;
         }
         // After a timeout, an early event is the app's stale buffer catching up, not the
-        // finished deletion. Ignore events before WaitSurroundingMinPerKeyMs per backspace.
+        // finished deletion. Ignore events before waitSurroundingMinPerKeyMs per backspace.
         const auto waitedUs  = ngosen::monotonicUs() - surr_wait_.startedAt;
         const auto minimumUs = static_cast<uint64_t>(engine_->options().waitSurroundingMinPerKeyMs) * static_cast<uint64_t>(std::max(expected_backspaces_, 1)) * 1000ULL;
         {

@@ -53,14 +53,13 @@ int main() {
     config.setValueByPath("InputMethod", "Telex");
     // Typed text starts each field, which a new install would capitalize.
     config.setValueByPath("AutoCapitalizeAfterPunctuation", "False");
-    config.setValueByPath("WaitSurroundingEvent", "True");
     // Covers the delete-then-commit fallback, not the default select-and-overtype path.
-    config.setValueByPath("MessengerSelectOvertype", "False");
+    engine.optionsForTest().messengerSelectOvertype = false;
     // The snapshot arrives a few ms into the wait for it; a stall must not let that wait time out first.
-    config.setValueByPath("WaitSurroundingTimeoutMs", "5000");
+    engine.optionsForTest().waitSurroundingTimeoutMs = 5000;
     engine.setConfig(config);
-    if (engine.config().mode.value() != fcitx::NgoSenMode::Sen || !engine.config().waitSurroundingEvent.value()) {
-        reportFailure("configure Sen", "mode=Sen, WaitSurroundingEvent=True", "config differs");
+    if (engine.config().mode.value() != fcitx::NgoSenMode::Sen) {
+        reportFailure("configure Sen", "mode=Sen", "config differs");
         return 1;
     }
 

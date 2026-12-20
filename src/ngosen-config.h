@@ -347,26 +347,6 @@ namespace fcitx {
         Option<bool>       modernStyle{this, "ModernStyle", _("Use oà, uý (Instead Of òa, úy)"), ngosen::defaultOptions.modernStyle};
         Option<bool>       freeMarking{this, "FreeMarking", _("Allow Type With More Freedom"), ngosen::defaultOptions.freeMarking};
         Option<bool>       backspaceRemovesTone{this, "BackspaceRemovesTone", _("Backspace Removes the Tone Mark"), ngosen::defaultOptions.backspaceRemovesTone};
-        // Timing for deleting through the app. Hidden from the config window; tests and bug reports
-        // still set them in ngosen.conf.
-        HiddenOption<bool> waitSurroundingEvent{this, "WaitSurroundingEvent", _("Experiment: after forwarded backspaces, wait for the surrounding-text event instead of sleeping"),
-                                                ngosen::defaultOptions.waitSurroundingEvent};
-        HiddenOption<int>  waitSurroundingTimeoutMs{this, "WaitSurroundingTimeoutMs", _("Experiment: timeout (ms) for that wait"), ngosen::defaultOptions.waitSurroundingTimeoutMs};
-        HiddenOption<int> waitSurroundingShortMs{this, "WaitSurroundingShortMs", _("Experiment: shorter timeout (ms) used after two consecutive timeouts without a matching event"),
-                                                 ngosen::defaultOptions.waitSurroundingShortMs};
-        HiddenOption<int> waitSurroundingProbeEvery{this, "WaitSurroundingProbeEvery",
-                                                    _("Experiment: when the app's snapshot is frozen during deletion, stop waiting and re-probe once every N replacements"),
-                                                    ngosen::defaultOptions.waitSurroundingProbeEvery};
-        HiddenOption<bool> messengerSelectOvertype{this, "MessengerSelectOvertype", _("Experiment: select with Shift+Left and type over it in the Messenger composer"),
-                                                   ngosen::defaultOptions.messengerSelectOvertype};
-        HiddenOption<bool> copyWaitRecovery{this, "CopyWaitRecovery",
-                                            _("Experiment: in a field whose checks go unanswered, wait for its copy of the text again every few replacements"),
-                                            ngosen::defaultOptions.copyWaitRecovery};
-        HiddenOption<bool> foldReplayReplacement{this, "FoldReplayReplacement", _("Experiment: while replaying queued keys, change text not yet sent instead of deleting it"),
-                                                 ngosen::defaultOptions.foldReplayReplacement};
-        HiddenOption<int>  waitSurroundingMinPerKeyMs{this, "WaitSurroundingMinPerKeyMs",
-                                                      _("Experiment: a snapshot identical to the one at send time counts as done only after this many ms per backspace"),
-                                                      ngosen::defaultOptions.waitSurroundingMinPerKeyMs};
         OptionWithAnnotation<TrayIconSize, TrayIconSizeI18NAnnotation> trayIconSize{this, "TrayIconSize", _("Tray Icon Size"), TrayIconSize::Normal};
         OptionWithAnnotation<TrayIconKind, TrayIconKindI18NAnnotation> trayIconKind{this, "TrayIconKind", _("Tray Icon Shows"), TrayIconKind::ColourIcon};
         // The settings window copies the picked images into the user's icon theme and stores the copies here.

@@ -31,10 +31,10 @@ int main() {
     fcitx::NgoSenEngine engine(&testInstance.instance);
     const auto&         config = engine.config();
 
-    check("WaitSurroundingEvent defaults to on", config.waitSurroundingEvent.value());
-    check("MessengerSelectOvertype defaults to on", config.messengerSelectOvertype.value());
+    check("waiting for the app's report is on", engine.options().waitSurroundingEvent);
+    check("typing over the selection in Messenger is on", engine.options().messengerSelectOvertype);
 
-    // The config window lists what the description holds; the timing values must not show there.
+    // The config window lists what the description holds.
     fcitx::RawConfig description;
     config.dumpDescription(description);
     std::string                                  names;
@@ -47,7 +47,6 @@ int main() {
     collect(description);
     check("AutoNonVnRestore shows in the config window", names.find("AutoNonVnRestore\n") != std::string::npos);
     check("Spell Check and its tray entry are gone from the config window", names.find("SpellCheck\n") == std::string::npos);
-    check("WaitSurroundingEvent is hidden from the config window", names.find("WaitSurroundingEvent\n") == std::string::npos);
 
     return failures == 0 ? 0 : 1;
 }

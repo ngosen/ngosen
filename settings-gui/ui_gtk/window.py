@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The GTK window: pages in a sidebar, as in GNOME Settings."""
 
-import os
 from datetime import datetime
 
 import gi

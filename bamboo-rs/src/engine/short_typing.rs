@@ -30,6 +30,17 @@ struct ShortKey {
     full: (char, Option<char>),
 }
 
+/// A short word the last keys broke, for Backspace to go back to.
+#[derive(Clone)]
+pub(super) struct BrokenWord {
+    shown: String,
+    /// How many keys typed it.
+    keys: usize,
+    /// What was settled of it then.
+    settled_keys: usize,
+    settled_word: String,
+}
+
 /// A word typed with a short onset or final, as the same word typed in full.
 pub(super) struct ShortWord {
     pub(super) text: String,
@@ -269,12 +280,110 @@ impl BambooEngine {
             || self.dictionary.contains(&lower) && !offered::is_built_in(&lower)
     }
 
-    /// Whether the keys are the user's own although a short final made a word of `old_keys`, all but
-    /// the last: the macro `bah1a` goes on past bánh.
-    pub(super) fn are_own_past_short_final(&self, old_keys: &str) -> bool {
-        self.has_short_typing()
-            && (self.short_final(&old_keys.chars().collect::<Vec<_>>())).is_some()
-            && self.keys_are_own(&self.raw_text())
+    fn ends_short(&self, keys: &str) -> bool {
+        self.has_short_typing() && (self.short_final(&keys.chars().collect::<Vec<_>>())).is_some()
+    }
+
+    /// Whether the keys mean something else although a short final made `old_text` of `old_keys`,
+    /// all but the last: the macro `bah1a` goes on past bánh, and `ca1kg` ends in a unit. The k of
+    /// Lắk is no short final, nor is a letter settled before.
+    pub(super) fn goes_on_past_short_final(&self, old_text: &str, old_keys: &str) -> bool {
+        if !self.ends_short(old_keys) {
+            return false;
+        }
+        let raw = self.raw_text();
+        let before_g = old_keys.ends_with(['k', 'K'])
+            && raw.ends_with(['g', 'G'])
+            && old_keys.chars().count() > self.settled_keys;
+        let in_full = self.typed_alone(old_keys.chars());
+        self.keys_are_own(&raw)
+            || before_g && in_full.get_processed_str(OutputOptions::NONE) != old_text
+    }
+
+    /// Whether the keys are the user's own although a short final made the word kept.
+    pub(super) fn are_own_past_kept_short_final(&self) -> bool {
+        let Some(kept) = &self.kept else {
+            return false;
+        };
+        let raw = self.raw_text();
+        let keys: String = raw.chars().take(kept.keys).collect();
+        self.ends_short(&keys) && self.keys_are_own(&raw)
+    }
+
+    /// Before Backspace leaves keys that are no longer the user's own, nor go on from some that are,
+    /// keeps the word they went past again.
+    pub(super) fn keep_word_before_own_keys(&mut self) {
+        let Some(kept) = &self.kept_before_own else {
+            return;
+        };
+        let raw = self.raw_text();
+        let ends: Vec<usize> = raw.char_indices().map(|(at, _)| at).collect();
+        if self.keys_are_own(&raw)
+            && !(ends.iter().skip(kept.keys + 1)).any(|&end| self.keys_are_own(&raw[..end]))
+        {
+            self.kept = self.kept_before_own.take();
+        }
+    }
+
+    /// Remembers the short word shown when the key just typed leaves only the keys to show. One
+    /// whose vowels have no mark, as `za` of `zalo`, or whose keys go on as an English word may
+    /// never have been meant.
+    pub(super) fn note_broken_short_word(&mut self, old_text: &str, old_keys: &str) {
+        let on = (self.short_finals || self.short_onsets) && self.has_short_typing();
+        if !on || self.kept.is_some() || !self.shown_as_typed() {
+            return;
+        }
+        let keys = self.raw_text().to_lowercase();
+        if old_text == old_keys {
+            if self.english_words.starts_word(&keys) {
+                self.broken_short_word = None;
+            }
+            return;
+        }
+        let marked = has_any_vietnamese_rune(&old_text.replace(['đ', 'Đ'], "d"));
+        let meant = marked
+            && old_text.chars().all(char::is_alphabetic)
+            && !self.english_words.contains(&keys);
+        self.broken_short_word = meant.then(|| BrokenWord {
+            shown: old_text.to_string(),
+            keys: old_keys.chars().count(),
+            settled_keys: self.settled_keys,
+            settled_word: self.settled_word.clone(),
+        });
+    }
+
+    /// Backspace over the key that broke a short word goes back to before that key, the keys left
+    /// still open to what they may go on as. Returns whether it did.
+    pub(super) fn bring_back_short_word(&mut self) -> bool {
+        let Some(broken) = self.broken_short_word.take() else {
+            return false;
+        };
+        // Only while the keys show does the front end rewrite the word instead of deleting a letter.
+        if self.kept.is_some() || !self.shown_as_typed() {
+            return false;
+        }
+        let mut keys = self.raw_text();
+        keys.pop();
+        let left = keys.chars().count();
+        if left != broken.keys {
+            if left > broken.keys {
+                self.broken_short_word = Some(broken);
+            }
+            return false;
+        }
+        let before = self.typed_alone(keys.chars());
+        let typed = std::mem::replace(&mut self.preeditor, before);
+        let settled = (self.settled_keys, std::mem::take(&mut self.settled_word));
+        (self.settled_keys, self.settled_word) = (broken.settled_keys, broken.settled_word);
+        if (self.short_word()).is_none_or(|word| word.text != broken.shown) {
+            self.preeditor = typed;
+            (self.settled_keys, self.settled_word) = settled;
+            return false;
+        }
+        self.keep_marks_until_next_key = false;
+        self.keep_keys_until_next_key = false;
+        self.update_preedit(&broken.shown);
+        true
     }
 
     /// Whether `key` starts a new word because a tone key ended the one shown. The front end then

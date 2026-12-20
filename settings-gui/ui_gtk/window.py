@@ -136,12 +136,18 @@ class Window(Adw.ApplicationWindow):
                 open_check=lambda: self.show_page("check"),
                 other_methods=bool(others),
             )
-            self.quick = pages.QuickPage(self.model, self.save, lambda: self.show_page("macros"))
-            self.advanced = AdvancedPage(self.model, self.save)
-            self.convert = ConvertPage(self.model, self.save, self.dbus)
             table = MacroTable(self.dbus)
             table.load()
-            self.macros = MacroPage(table, self.save_with_undo, self.show_check_message)
+            self.quick = pages.QuickPage(
+                self.model,
+                self.save,
+                lambda page: MacroPage(
+                    table, self.save_with_undo, self.show_check_message, page=page
+                ),
+            )
+            self.macros = self.quick.macros
+            self.advanced = AdvancedPage(self.model, self.save)
+            self.convert = ConvertPage(self.model, self.save, self.dbus)
             self.dictionary = DictionaryPage(Dictionary(self.dbus), self.save_with_undo)
             keys = Keymap(self.dbus)
             keys.load()
@@ -165,12 +171,10 @@ class Window(Adw.ApplicationWindow):
             ),
             ("convert", _("Convert"), "ngosen-charset", _widget(self.convert), True),
             (
-                "macros",
-                _("Macros & Dictionary"),
+                "lists",
+                _("Dictionary & keymap"),
                 "accessories-text-editor-symbolic",
-                self._tabs(
-                    "macros", macros=self.macros, dictionary=self.dictionary, keymap=self.keymap
-                ),
+                self._tabs("lists", dictionary=self.dictionary, keymap=self.keymap),
                 False,
             ),
             ("per-app", _("Per app"), per_app.ICON, _widget(self.per_app), True),
@@ -493,6 +497,8 @@ class Window(Adw.ApplicationWindow):
 
     def show_page(self, name):
         """Shows the named page or tab; a page this window does not have yet is ignored."""
+        # The macros share the Quick typing page.
+        name = "quick" if name == "macros" else name
         if name in self.tabs:
             self.tabs[name].set_visible_child_name(name)
             name = self.tab_parents[name]
@@ -509,7 +515,7 @@ class Window(Adw.ApplicationWindow):
             ("quick", self.quick),
             ("advanced", self.advanced),
             ("convert", self.convert),
-            ("macros", self.macros),
+            ("quick", self.macros),
         ):
             control = page.control_for(key) if page else None
             if control is not None:

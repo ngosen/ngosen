@@ -58,9 +58,9 @@ class MacroEditorPage(BaseEditorPage):
         self.load_data()
 
     def _setup_ui(self):
-        main_layout = self._scrolling_layout()
+        main_layout = self._main_layout = self._scrolling_layout()
 
-        title = page_title(_("Macros"))
+        title = page_title(_("Quick typing"))
         main_layout.addWidget(title)
         self._add_status_line(main_layout)
 
@@ -249,6 +249,10 @@ class MacroEditorPage(BaseEditorPage):
             "DateFormat": self.input_date_format,
         }
 
+    def add_section(self, widget):
+        """Puts another page's settings below the macros, in the same scroll area."""
+        self._main_layout.addWidget(widget)
+
     def _file_line(self):
         line = QHBoxLayout()
         self.btn_import = QPushButton(QIcon.fromTheme("document-import"), _("Add from a file…"))
@@ -384,6 +388,8 @@ class MacroEditorPage(BaseEditorPage):
         self.cb_chat.toggled.connect(lambda _checked: self._paint_rows())
         self._hinted["ChatShorthand"] = with_hint_below(self.cb_chat, _(HINTS["ChatShorthand"]))[0]
         card.content_layout.addWidget(self._hinted["ChatShorthand"])
+        card.content_layout.addWidget(self._chat_offer())
+        card.content_layout.addWidget(self._chat_preview())
         self.cb_chat_terminals = QCheckBox(_("Also in terminals, with slip fixes"))
         self.cb_chat_terminals.toggled.connect(self._on_item_changed)
         self._hinted["ChatShorthandInTerminals"] = with_hint_below(
@@ -391,6 +397,107 @@ class MacroEditorPage(BaseEditorPage):
         )[0]
         card.content_layout.addWidget(self._hinted["ChatShorthandInTerminals"])
         return card
+
+    def _chat_offer(self):
+        """In place of the switch while it is off: a button that lists the abbreviations first."""
+        self.chat_offer_button = QPushButton(_(chat_shorthand.OFFER))
+        self.chat_offer_button.setCheckable(True)
+        self.chat_offer_button.toggled.connect(self._show_chat_preview)
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self.chat_offer_button)
+        line.addStretch()
+        hint = HintLabel(_(chat_shorthand.OFFER_HINT))
+        mute(hint)
+        self.chat_offer = QWidget()
+        layout = QVBoxLayout(self.chat_offer)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(row)
+        layout.addWidget(hint)
+        return self.chat_offer
+
+    def _chat_preview(self):
+        self.chat_preview = QWidget()
+        self.chat_preview.hide()
+        layout = QVBoxLayout(self.chat_preview)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.chat_preview_title = QLabel()
+        self.chat_preview_title.setObjectName("CardTitle")
+        self.chat_preview_title.searchable = False
+        layout.addWidget(self.chat_preview_title)
+        text = HintLabel(_(chat_shorthand.PREVIEW_TEXT))
+        mute(text)
+        text.searchable = False
+        layout.addWidget(text)
+        self.chat_boxes_grid = QGridLayout()
+        layout.addLayout(self.chat_boxes_grid)
+        self.chat_boxes = []
+        buttons = QHBoxLayout()
+        self.chat_turn_on = QPushButton()
+        self.chat_turn_on.clicked.connect(self._turn_on_chat)
+        cancel = QPushButton(_("Not now"))
+        cancel.clicked.connect(lambda: self.chat_offer_button.setChecked(False))
+        note = QLabel(_(chat_shorthand.PREVIEW_NOTE))
+        note.setWordWrap(True)
+        note.searchable = False
+        mute(note)
+        buttons.addWidget(self.chat_turn_on)
+        buttons.addWidget(cancel)
+        buttons.addWidget(note, 1)
+        layout.addLayout(buttons)
+        return self.chat_preview
+
+    def _show_chat_preview(self, shown):
+        if shown:
+            # Read now: a Ngó Sen started since the page opened has the list.
+            self._show_builtin()
+            self._fill_chat_boxes(self.chat_entries or [])
+        self.chat_preview.setVisible(shown)
+
+    def _fill_chat_boxes(self, entries):
+        for box in self.chat_boxes:
+            self.chat_boxes_grid.removeWidget(box)
+            box.deleteLater()
+        self.chat_boxes = []
+        for index, entry in enumerate(entries):
+            box = QCheckBox(f"{entry.key} → {entry.text}")
+            box.searchable = False
+            box.setChecked(not entry.kept)
+            box.setProperty("key", entry.key)
+            box.toggled.connect(lambda _checked: self._count_ticked())
+            self.chat_boxes_grid.addWidget(box, index // 3, index % 3)
+            self.chat_boxes.append(box)
+        self.chat_preview_title.setText(chat_shorthand.preview_title(entries))
+        self._count_ticked()
+
+    def _count_ticked(self):
+        ticked = sum(box.isChecked() for box in self.chat_boxes) if self.chat_boxes else None
+        self.chat_turn_on.setText(chat_shorthand.turn_on_label(ticked))
+        self.chat_turn_on.setEnabled(ticked != 0)
+
+    def _turn_on_chat(self):
+        if self.chat_boxes:
+            unticked = [box.property("key") for box in self.chat_boxes if not box.isChecked()]
+            # Before the switch, so none the user unticked ever expands.
+            if not self.chat.keep_only(unticked):
+                self._page_message(_("Could not turn off the ones you unticked."), error=True)
+                self.chat_entries = None
+                self._show_builtin()
+                return
+            self.chat_entries = None
+        self.chat_offer_button.setChecked(False)
+        self.cb_chat.setChecked(True)
+        self._show_builtin()
+        self.cb_chat.setFocus(Qt.OtherFocusReason)
+
+    def _show_chat_switch(self):
+        """Shows the switch while chat abbreviations are on, and the offer while they are off."""
+        on = self.cb_chat.isChecked()
+        self._hinted["ChatShorthand"].setVisible(on)
+        self.chat_offer.setVisible(not on)
+        if on:
+            self.chat_offer_button.setChecked(False)
 
     def _builtin(self, row):
         """The built-in abbreviation a row shows, or None for a macro of the user's."""
@@ -551,6 +658,8 @@ class MacroEditorPage(BaseEditorPage):
 
     def control_for(self, key):
         """The widget that edits a setting, for the window to scroll to and focus."""
+        if key == "ChatShorthand" and not self.cb_chat.isChecked():
+            return self.chat_offer_button
         return self.controls.get(key)
 
     def value_of(self, key):
@@ -579,6 +688,7 @@ class MacroEditorPage(BaseEditorPage):
             self._hinted.get(key, control).setVisible(locked_by(key, self.value_of) is None)
         # The card holds only the formats and their hint.
         self.dynamic_card.setVisible(locked_by("TimeFormat", self.value_of) is None)
+        self._show_chat_switch()
 
     def read_again(self):
         # A reload would drop a change waiting to be saved.

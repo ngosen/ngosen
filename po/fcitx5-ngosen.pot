@@ -989,10 +989,6 @@ msgstr ""
 msgid "Punctuation and capitals"
 msgstr ""
 
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Open the macro list…"
-msgstr ""
-
 #: settings-gui/core/whats_new_content.py
 msgid "The Quick typing page"
 msgstr ""
@@ -1063,10 +1059,6 @@ msgstr ""
 
 #: settings-gui/ui/main_window.py
 msgid "Res&tore…"
-msgstr ""
-
-#: settings-gui/ui/main_window.py
-msgid "Macros & Dictionary"
 msgstr ""
 
 #: settings-gui/ui/main_window.py
@@ -1614,7 +1606,7 @@ msgid "Macros with symbols"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. In apps that do not let Ngó Sen read the text in the field, type a Space or Enter right before it. Terminals and password fields keep what you typed."
+msgid "On the Quick typing page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. In apps that do not let Ngó Sen read the text in the field, type a Space or Enter right before it. Terminals and password fields keep what you typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1622,7 +1614,7 @@ msgid "Import and export macros"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, click “Add from a file…” (“Add…” in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”. Click “Undo” to restore the previous list."
+msgid "On the Quick typing page, click “Add from a file…” (“Add…” in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”. Click “Undo” to restore the previous list."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -1634,7 +1626,7 @@ msgid "Đoán dấu adds marks to words typed without them and learns from what 
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn on Expand chat abbreviations on the Macros page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
+msgid "Turn on Expand chat abbreviations on the Quick typing page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
@@ -2166,11 +2158,11 @@ msgid "Words the guessing table lacks, such as the name gemini, fade, with marks
 msgstr ""
 
 #: settings-gui/core/learned.py
-msgid "Backspace right after a chat abbreviation gives back what you typed that once; it still expands the next time. To keep one as typed, turn off Expand for it on the Macros page. Those are kept in {}, and Forget all leaves them."
+msgid "Backspace right after a chat abbreviation gives back what you typed that once; it still expands the next time. To keep one as typed, turn off Expand for it on the Quick typing page. Those are kept in {}, and Forget all leaves them."
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
+msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Quick typing page."
 msgstr ""
 
 #: settings-gui/core/system_check.py
@@ -2811,4 +2803,40 @@ msgstr ""
 
 #: settings-gui/core/page_status.py
 msgid "Ngó Sen is not running."
+msgstr ""
+
+#: settings-gui/ui/main_window.py
+msgid "Dictionary & keymap"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Built-in chat abbreviations…"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Adds words such as ko → không and dc → được to the macro table."
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "{} abbreviations often typed in chat"
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar, in password fields or on the command line."
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Where one matches a macro of yours, yours is used."
+msgstr ""
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Turn on {}"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Not now"
+msgstr ""
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Could not turn off the ones you unticked."
 msgstr ""

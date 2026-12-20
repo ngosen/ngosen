@@ -73,6 +73,26 @@ BUILTIN_HINT = N_(
 )
 
 
+# Offered while chat abbreviations are off, in place of their switch.
+OFFER = N_("Built-in chat abbreviations…")
+OFFER_HINT = N_("Adds words such as ko → không and dc → được to the macro table.")
+PREVIEW_TITLE = N_("{} abbreviations often typed in chat")
+PREVIEW_TEXT = N_(
+    "Type the short form and a space to get the full word. Untick the ones you do not want."
+    " Once on, they show in the macro table, where each can be turned off. They do not expand"
+    " in the address bar, in password fields or on the command line."
+)
+PREVIEW_NOTE = N_("Where one matches a macro of yours, yours is used.")
+
+
+def turn_on_label(ticked):
+    return _("Turn on {}").format(ticked) if ticked is not None else _("Turn on")
+
+
+def preview_title(entries):
+    return _(PREVIEW_TITLE).format(len(entries)) if entries else _(OFFER).rstrip("…")
+
+
 class ChatShorthand:
     """Asks the Ngó Sen that fcitx5 runs, which holds the list and the ones kept as typed."""
 

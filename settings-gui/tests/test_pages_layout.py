@@ -36,7 +36,7 @@ class LayoutTest(unittest.TestCase):
                 "Quick typing",
                 "Advanced",
                 "Convert",
-                "Macros & Dictionary",
+                "Dictionary & keymap",
                 "Per app",
                 "What's new & tips",
                 "Check my machine",
@@ -113,7 +113,7 @@ class LayoutTest(unittest.TestCase):
             next(
                 r
                 for r in range(window.sidebar.count())
-                if window.sidebar.item(r).text() == "Macros & Dictionary"
+                if window.sidebar.item(r).text() == "Dictionary & keymap"
             )
         )
         keymap = window.findChild(KeymapEditorPage)

@@ -123,6 +123,45 @@ class QtPageTest(unittest.TestCase):
         )
         return page
 
+    def test_the_offer_turns_on_only_the_ticked_ones(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        self.assertFalse(page._hinted["ChatShorthand"].isVisibleTo(page))
+        self.assertTrue(page.chat_offer.isVisibleTo(page))
+        self.assertIs(page.control_for("ChatShorthand"), page.chat_offer_button)
+        page.chat_offer_button.click()
+        self.assertEqual(
+            [box.text() for box in page.chat_boxes], ["ae → anh em", "dc → được", "ko → không"]
+        )
+        self.assertEqual(page.chat_preview_title.text(), "3 abbreviations often typed in chat")
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        self.assertEqual(page.chat_turn_on.text(), "Turn on 2")
+        page.chat_turn_on.click()
+        self.assertEqual(fake.kept, {"ko"})
+        self.assertTrue(page._shown_options()["ChatShorthand"])
+        self.assertTrue(page._hinted["ChatShorthand"].isVisibleTo(page))
+        self.assertFalse(page.chat_offer.isVisibleTo(page))
+
+    def test_unticking_all_leaves_nothing_to_turn_on(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        for box in page.chat_boxes:
+            box.click()
+        self.assertFalse(page.chat_turn_on.isEnabled())
+
+    def test_chat_stays_off_when_an_unticked_one_cannot_be_kept(self):
+        fake = ChatEngine(refuses="Permission denied")
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        page.chat_boxes[0].click()
+        page.chat_turn_on.click()
+        self.assertFalse(page._shown_options()["ChatShorthand"])
+        self.assertEqual(self.messages[-1][:2], ("Could not turn off the ones you unticked.", True))
+
     def rows(self, page):
         table = page.table
         return [
@@ -186,9 +225,11 @@ class QtPageTest(unittest.TestCase):
     def test_the_switch_does_not_wait_for_the_macro_switch(self):
         page = MacroEditorPage(FakeDBusHandler())
         page.cb_enable.setChecked(False)
+        self.assertTrue(shown(page.chat_offer_button))
+        self.assertFalse(shown(page.cb_enable_off_mode))
+        page.cb_chat.setChecked(True)
         self.assertTrue(page.cb_chat.isEnabled())
         self.assertTrue(shown(page.cb_chat))
-        self.assertFalse(shown(page.cb_enable_off_mode))
 
     def test_the_switch_says_what_it_does(self):
         page = MacroEditorPage(FakeDBusHandler())

@@ -190,14 +190,13 @@ class AutosaveTest(unittest.TestCase):
         with open(dict_path, "rb") as f:
             self.assertEqual(f.read(), b"an\n\xff\n")
 
-    def test_dictionary_tab_not_opened_is_left_alone(self):
+    def test_dictionary_left_untouched_is_left_alone(self):
         dict_path = os.path.join(self.data_home, "fcitx5/ngosen/vietnamese.cm.dict")
         os.makedirs(os.path.dirname(dict_path))
         with open(dict_path, "w", encoding="utf-8") as f:
             f.write("an\nanh\n")
         fake = FakeDBusHandler({"AutoNonVnRestore": "True", "EnableDictionary": "True"})
-        # Its first tab shows; the dictionary tab behind it is built but never shown.
-        window = self.open_window(fake, "Macros & Dictionary")
+        window = self.open_window(fake, "Dictionary & keymap")
         window.sidebar.setCurrentRow(0)
         self.checkbox(window, AUTO_RESTORE).click()
         window.save_pending()

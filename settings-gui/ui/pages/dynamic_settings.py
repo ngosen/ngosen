@@ -260,8 +260,11 @@ class DynamicSettingsPage(QWidget):
         parent=None,
         tip=None,
         on_tip=None,
+        embedded=False,
     ):
         super().__init__(parent)
+        # An embedded page sits in another page's scroll area instead of its own.
+        self._embedded = embedded
         self.dbus = dbus_handler
         self.category = category
         # A tip from the What's new page, shown above the form; clicking it opens that page.
@@ -317,17 +320,27 @@ class DynamicSettingsPage(QWidget):
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(0, 0, 0, 0)
 
+        self.container = QWidget()
+        self.container_layout = QVBoxLayout(self.container)
+        self.container_layout.setSpacing(20)
+        if self._embedded:
+            self.container_layout.setContentsMargins(0, 0, 0, 0)
+            self.layout.addWidget(self.container)
+            return
+        self.container_layout.setContentsMargins(30, 20, 30, 20)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.NoFrame)
-
-        self.container = QWidget()
-        self.container_layout = QVBoxLayout(self.container)
-        self.container_layout.setContentsMargins(30, 20, 30, 20)
-        self.container_layout.setSpacing(20)
-
         self.scroll.setWidget(self.container)
         self.layout.addWidget(self.scroll)
+
+    def _scroll_area(self):
+        if not self._embedded:
+            return self.scroll
+        parent = self.parentWidget()
+        while parent and not isinstance(parent, QScrollArea):
+            parent = parent.parentWidget()
+        return parent
 
     def load_config(self, values=None):
         """Shows the saved settings, or `values` as unsaved changes on top of them.
@@ -369,7 +382,7 @@ class DynamicSettingsPage(QWidget):
             if not loaded:
                 return False
 
-            if not self.property("inTab"):
+            if not self.property("inTab") and not self._embedded:
                 title = PAGE_TITLES.get(self.category, self.category.name.capitalize())
                 self.container_layout.addWidget(page_title(_(title)))
             if self.category == SettingsCategory.TYPING:
@@ -458,10 +471,6 @@ class DynamicSettingsPage(QWidget):
                 if group == MODE_GROUP:
                     self.form.addRow(_("Teencode") + ":", self._teencode_section())
 
-            if self.category == SettingsCategory.QUICK:
-                self.form.addRow(self._separator())
-                self._render_macro_link()
-                self._render_try_it()
             if self.category == SettingsCategory.CONVERT:
                 self.form.addRow(self._separator())
                 self._convert_box = ConvertBox(self.model, self.dbus)
@@ -561,8 +570,11 @@ class DynamicSettingsPage(QWidget):
         # Measured side by side only, since labels above fields need less width.
         if self.form.rowWrapPolicy() == QFormLayout.DontWrapRows:
             self._side_by_side_width = self._side_by_side_needs()
-        room = self.scroll.viewport().width()
-        if not self.scroll.verticalScrollBar().isVisible():
+        scroll = self._scroll_area()
+        if scroll is None:
+            return
+        room = scroll.viewport().width()
+        if not scroll.verticalScrollBar().isVisible():
             # A row a switch brings back can make the page scroll, and the scroll bar takes room.
             room -= self.style().pixelMetric(QStyle.PM_ScrollBarExtent)
         too_wide = room < getattr(self, "_side_by_side_width", 0)
@@ -605,19 +617,6 @@ class DynamicSettingsPage(QWidget):
         return lambda values: toggle_hint(
             *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", *keys))
         )
-
-    def _render_macro_link(self):
-        button = QPushButton(_("Open the macro list…"))
-        button.clicked.connect(
-            lambda: getattr(self.window(), "show_page", lambda _name: None)("macros")
-        )
-        row = QHBoxLayout()
-        row.addWidget(button)
-        row.addStretch()
-        label = QLabel(_("Macros") + ":")
-        # Search leads to the macro page itself.
-        label.searchable = False
-        self.form.addRow(label, row)
 
     def _render_running_line(self):
         line = self._running_line = HintLabel(page_status.running_line(self.model))

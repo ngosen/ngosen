@@ -1148,10 +1148,6 @@ msgstr "Gõ nhanh"
 msgid "Punctuation and capitals"
 msgstr "Dấu câu và viết hoa"
 
-#: settings-gui/ui/pages/dynamic_settings.py
-msgid "Open the macro list…"
-msgstr "Mở bảng gõ tắt…"
-
 #: settings-gui/core/catalog.py
 msgid "Short typing"
 msgstr "Gõ ngắn"
@@ -1272,10 +1268,6 @@ msgstr "Sao &lưu…"
 #: settings-gui/ui/main_window.py
 msgid "Res&tore…"
 msgstr "&Khôi phục…"
-
-#: settings-gui/ui/main_window.py
-msgid "Macros & Dictionary"
-msgstr "Gõ tắt & Từ điển"
 
 #: settings-gui/ui/main_window.py
 msgid "Keys"
@@ -1959,8 +1951,8 @@ msgid "Macros with symbols"
 msgstr "Gõ tắt có ký hiệu"
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. In apps that do not let Ngó Sen read the text in the field, type a Space or Enter right before it. Terminals and password fields keep what you typed."
-msgstr "Ở trang Gõ tắt, bạn có thể đặt phím gõ tắt bằng ký hiệu trên bàn phím, như >= để gõ ≥ hoặc +- để gõ ±. Bạn cũng có thể trộn ký hiệu với chữ, như g.h để gõ GitHub. Gõ ở đầu chữ rồi bấm Space. Ở những app không cho Ngó Sen đọc chữ trong ô, cần gõ Space hoặc Enter ngay trước cụm đó. Trong terminal và ô mật khẩu, cụm đó vẫn giữ nguyên như bạn gõ."
+msgid "On the Quick typing page, a macro key can be keyboard symbols, such as >= for ≥ or +- for ±, or symbols mixed with letters, such as g.h for GitHub. Type it at the start of a word and press Space. In apps that do not let Ngó Sen read the text in the field, type a Space or Enter right before it. Terminals and password fields keep what you typed."
+msgstr "Ở trang Gõ nhanh, bạn có thể đặt phím gõ tắt bằng ký hiệu trên bàn phím, như >= để gõ ≥ hoặc +- để gõ ±. Bạn cũng có thể trộn ký hiệu với chữ, như g.h để gõ GitHub. Gõ ở đầu chữ rồi bấm Space. Ở những app không cho Ngó Sen đọc chữ trong ô, cần gõ Space hoặc Enter ngay trước cụm đó. Trong terminal và ô mật khẩu, cụm đó vẫn giữ nguyên như bạn gõ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Drawn-out letters"
@@ -2031,8 +2023,8 @@ msgid "Import and export macros"
 msgstr "Nhập và lưu gõ tắt"
 
 #: settings-gui/core/whats_new_content.py
-msgid "On the Macros page, click “Add from a file…” (“Add…” in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”. Click “Undo” to restore the previous list."
-msgstr "Ở trang Gõ tắt, bấm “Thêm từ tệp…” (cửa sổ GTK ghi “Thêm…”) để mang danh sách từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc bấm “Lưu ra tệp…” (“Lưu…”) để lưu tệp mà cả ba bộ gõ đều mở được. Nếu tệp ghi nghĩa khác cho chữ đã có, Ngó Sen giữ nghĩa của bạn trừ khi bạn chọn “Dùng nghĩa trong tệp”. Bấm “Hoàn tác” để đưa danh sách về như trước."
+msgid "On the Quick typing page, click “Add from a file…” (“Add…” in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo, or “Save to a file…” (“Save…”) to save a file all three can open. If the file gives a shortcut different text, Ngó Sen keeps yours unless you choose “Use the File's Text”. Click “Undo” to restore the previous list."
+msgstr "Ở trang Gõ nhanh, bấm “Thêm từ tệp…” (cửa sổ GTK ghi “Thêm…”) để mang danh sách từ Unikey, EVKey hoặc ibus-bamboo sang, hoặc bấm “Lưu ra tệp…” (“Lưu…”) để lưu tệp mà cả ba bộ gõ đều mở được. Nếu tệp ghi nghĩa khác cho chữ đã có, Ngó Sen giữ nghĩa của bạn trừ khi bạn chọn “Dùng nghĩa trong tệp”. Bấm “Hoàn tác” để đưa danh sách về như trước."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Marks as you type"
@@ -2043,8 +2035,8 @@ msgid "Đoán dấu adds marks to words typed without them and learns from what 
 msgstr "Đoán dấu thêm dấu cho chữ gõ không dấu và học từ chữ bạn gõ. Đoán dấu được tắt sẵn, vì nó đổi cả chữ bạn cố ý gõ không dấu; bật ở trang Nâng cao. Sửa chữ gõ trượt phím, như xem phmi ra xem phim, được bật sẵn và có công tắc riêng ở trang Gõ chữ. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ."
 
 #: settings-gui/core/whats_new_content.py
-msgid "Turn on Expand chat abbreviations on the Macros page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
-msgstr "Bật Bung chữ viết tắt khi chat ở trang Gõ tắt thì chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó. Chúng nằm chung bảng với gõ tắt của bạn, tắt được từng chữ."
+msgid "Turn on Expand chat abbreviations on the Quick typing page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
+msgstr "Bật Bung chữ viết tắt khi chat ở trang Gõ nhanh thì chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó. Chúng nằm chung bảng với gõ tắt của bạn, tắt được từng chữ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Pick what the tray shows"
@@ -2716,12 +2708,12 @@ msgid "Words the guessing table lacks, such as the name gemini, fade, with marks
 msgstr "Chữ không có trong bảng đoán dấu, như tên riêng gemini, có dấu hay không, sẽ phai dần. Khi tổng số đếm hiện có của các chữ này vượt 260, số đếm của chúng, và của các cụm 2 hoặc 3 chữ có chứa chúng, giảm một nửa, nhiều lần nếu cần; chữ về 0 thì bị quên, và Đoán dấu có thể sửa nó trở lại. Chữ bạn vẫn hay gõ thì được học lại nên còn lâu hơn chữ gõ nhầm rồi bỏ đó. Chữ có trong bảng và cụm chỉ gồm chữ trong bảng không bao giờ phai."
 
 #: settings-gui/core/learned.py
-msgid "Backspace right after a chat abbreviation gives back what you typed that once; it still expands the next time. To keep one as typed, turn off Expand for it on the Macros page. Those are kept in {}, and Forget all leaves them."
-msgstr "Bấm Backspace ngay sau một chữ viết tắt khi chat thì lấy lại chữ đã gõ, chỉ lần đó; lần sau chữ ấy vẫn bung. Muốn chữ nào giữ nguyên như gõ thì tắt Bung ở chữ đó trong trang Gõ tắt. Những chữ ấy được ghi ở {}, và Quên hết không xoá chúng."
+msgid "Backspace right after a chat abbreviation gives back what you typed that once; it still expands the next time. To keep one as typed, turn off Expand for it on the Quick typing page. Those are kept in {}, and Forget all leaves them."
+msgstr "Bấm Backspace ngay sau một chữ viết tắt khi chat thì lấy lại chữ đã gõ, chỉ lần đó; lần sau chữ ấy vẫn bung. Muốn chữ nào giữ nguyên như gõ thì tắt Bung ở chữ đó trong trang Gõ nhanh. Những chữ ấy được ghi ở {}, và Quên hết không xoá chúng."
 
 #: src/ngosen-engine.cpp
-msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Macros page."
-msgstr "Ngó Sen vừa bung một chữ viết tắt khi chat. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Xem danh sách hoặc tắt ở trang Gõ tắt."
+msgid "Ngó Sen expanded a chat abbreviation. Press Backspace right after the space to get back what you typed. See the list or turn this off on the Quick typing page."
+msgstr "Ngó Sen vừa bung một chữ viết tắt khi chat. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ. Xem danh sách hoặc tắt ở trang Gõ nhanh."
 
 #: settings-gui/ui/main_window.py
 msgid "Per app"
@@ -3346,3 +3338,39 @@ msgstr "Nâng cao"
 #: settings-gui/core/page_status.py
 msgid "Ngó Sen is not running."
 msgstr "Ngó Sen chưa chạy."
+
+#: settings-gui/ui/main_window.py
+msgid "Dictionary & keymap"
+msgstr "Từ điển & sơ đồ phím"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Built-in chat abbreviations…"
+msgstr "Viết tắt chat có sẵn…"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Adds words such as ko → không and dc → được to the macro table."
+msgstr "Thêm sẵn các chữ như ko → không, dc → được vào bảng gõ tắt."
+
+#: settings-gui/core/chat_shorthand.py
+msgid "{} abbreviations often typed in chat"
+msgstr "{} chữ viết tắt hay gõ khi chat"
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar, in password fields or on the command line."
+msgstr "Gõ chữ tắt rồi dấu cách là ra chữ đủ. Bỏ tích chữ nào bạn không muốn. Bật xong, chúng hiện trong bảng gõ tắt, tắt được từng chữ. Chúng không bung ở thanh địa chỉ, ô mật khẩu và dòng lệnh."
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Where one matches a macro of yours, yours is used."
+msgstr "Chữ trùng với gõ tắt bạn đã có thì dùng của bạn."
+
+#: settings-gui/core/chat_shorthand.py
+msgid "Turn on {}"
+msgstr "Bật {} chữ"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Not now"
+msgstr "Thôi"
+
+#: settings-gui/ui/pages/macro_editor.py
+msgid "Could not turn off the ones you unticked."
+msgstr "Không tắt được các chữ bạn đã bỏ tích."

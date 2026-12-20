@@ -73,7 +73,6 @@ namespace ngosen {
     }
 
     void TypingState::setOption() {
-        runKeys_.clear();
         shortTypingOn_ = mode() != ngosen::Mode::Off;
         if (bambooEngine_)
             setOption(bambooEngine_.handle());

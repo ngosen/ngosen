@@ -590,10 +590,6 @@ msgid "Tab or Esc: put back the key"
 msgstr "Cứu dấu: Tab hoặc Esc để trả lại phím vừa gõ"
 
 #: src/core/ngosen-state-retone.cpp
-msgid "← →: change, Enter: keep, Tab or Esc: put back the key"
-msgstr "Cứu dấu: ← hoặc → để đổi, Enter để giữ, Tab hoặc Esc để trả lại phím vừa gõ"
-
-#: src/core/ngosen-state-retone.cpp
 msgid "The tone key again: put back the key"
 msgstr "Cứu dấu: gõ lại phím dấu để trả lại phím vừa gõ"
 
@@ -1845,10 +1841,8 @@ msgid "Typed tieengs vieetj before switching on? Switch on and it becomes tiến
 msgstr "Lỡ gõ tieengs vieetj khi chưa bật? Bật tiếng Việt là thành tiếng việt. Tab hoặc Esc để trả lại chữ đã gõ."
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid ""
-"Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen. In Gõ Sen, select two or more words and press w (Telex) or 7/8 (VNI) to add missing marks."
-msgstr ""
-"Bôi đen một từ để sửa dấu thanh (nhanh + s → nhánh). Gõ s lần nữa để trả lại s, hoặc bấm Tab hay Esc ở Gõ Sen. Ở Gõ Sen, bôi đen hai từ trở lên rồi bấm w (Telex) hoặc 7 hay 8 (VNI) để thêm dấu còn thiếu."
+msgid "Select one word to change its tone (nhanh + s → nhánh). Press s again to get s back, or use Tab or Esc in Gõ Sen."
+msgstr "Bôi đen một từ để sửa dấu thanh (nhanh + s → nhánh). Gõ s lần nữa để trả lại s, hoặc bấm Tab hay Esc ở Gõ Sen."
 
 #: settings-gui/ui/pages/dynamic_settings.py
 msgid "Adds marks to words typed without them: toi di hoc becomes toi đi học, tôi khong biet becomes tôi không biết. It also changes words meant without marks, such as mac, so it is off by default. Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you typed: nothing before it tells which it needs. Made for everyday typing; do not expect much from whole sentences typed without marks or tricky sentences made to be hard to guess. A word can change again as the next ones come; Backspace right after a word puts it back as typed. Never in password fields. Tap Ctrl right after a space and the words it changed in the sentence go back as typed; tap again for its words. In a sentence typed without marks only the words it fixed go back, or its marks when it fixed none. Ctrl does this while it is the key to keep a word as typed."
@@ -2294,14 +2288,6 @@ msgstr "Khi bật Đoán dấu, Sửa chữ gõ sai hoặc Học từ chữ bạ
 #: settings-gui/core/whats_new_content.py
 msgid "Turn on Expand chat abbreviations on the Macros page, and abbreviations people type in chat, such as ko for không, expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
 msgstr "Bật Bung chữ viết tắt khi chat ở trang Gõ tắt thì chữ viết tắt hay gõ khi chat, như ko thành không, tự bung ra khi gõ. Bấm Backspace ngay sau dấu cách để lấy lại chữ đã gõ, chỉ lần đó. Chúng nằm chung bảng với gõ tắt của bạn, tắt được từng chữ."
-
-#: settings-gui/core/whats_new_content.py
-msgid "Marks for a whole sentence"
-msgstr "Thêm dấu cho cả câu"
-
-#: settings-gui/core/whats_new_content.py
-msgid "Select a sentence typed without marks and press w (Telex) or 7 or 8 (VNI). Words Đoán dấu is not sure of stay as typed and are offered in a box to choose from."
-msgstr "Bôi đen một câu gõ không dấu rồi bấm w (Telex) hoặc 7 hay 8 (VNI). Chữ nào Đoán dấu chưa chắc thì giữ nguyên như đã gõ và được đưa vào khung để chọn."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Pick what the tray shows"

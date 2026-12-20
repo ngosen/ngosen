@@ -951,62 +951,6 @@ pub(crate) fn restore_runs(text: &str, restore: impl Fn(&[&str]) -> Vec<String>)
     out
 }
 
-/// A stretch of a selection as Cứu dấu writes it back.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Piece {
-    /// Text kept as it is, such as what lies between the words.
-    Kept(String),
-    /// A word: as it was selected, what to write at once, whether it may stay without asking, and
-    /// up to three spellings to offer, the word as typed among them (in the tone placement set).
-    Word {
-        typed: String,
-        shown: String,
-        sure: bool,
-        choices: Vec<String>,
-    },
-}
-
-impl Piece {
-    /// The text the piece writes at once.
-    pub fn text(&self) -> &str {
-        match self {
-            Piece::Kept(text) | Piece::Word { shown: text, .. } => text,
-        }
-    }
-}
-
-/// A selection cut as `restore_runs` cuts it, each stretch of words given its marks by `select`.
-/// A stretch `select` returns the wrong number of words for is kept as it is, and so is a word next
-/// to a combining mark: the cut leaves the mark out of the word, so a mark given to the word would
-/// be a second one.
-pub(crate) fn selection_pieces(text: &str, select: impl Fn(&[&str]) -> Vec<Piece>) -> Vec<Piece> {
-    let combining = |c: char| ('\u{300}'..='\u{36f}').contains(&c);
-    let mut out = Vec::new();
-    let mut before = "";
-    for (words, gaps) in stretches(text) {
-        let picked = if words.is_empty() {
-            Vec::new()
-        } else {
-            select(&words)
-        };
-        let fits = picked.len() == words.len();
-        for (i, gap) in gaps.iter().enumerate() {
-            if let Some(word) = words.get(i) {
-                let touches = before.ends_with(combining) || gap.starts_with(combining);
-                out.push(match picked.get(i) {
-                    Some(piece) if fits && !touches => piece.clone(),
-                    _ => Piece::Kept((*word).to_string()),
-                });
-            }
-            if !gap.is_empty() {
-                out.push(Piece::Kept((*gap).to_string()));
-            }
-            before = gap;
-        }
-    }
-    out
-}
-
 /// Whether `a` then `b` make a listed name, case aside, whichever tone style their marks are in.
 pub(super) fn makes_name(table: &timsen::Table, a: &str, b: &str) -> bool {
     is_listed_name(table, &[a, b])
@@ -1522,31 +1466,6 @@ impl Diacritics {
     pub fn restore(&self, text: &str, style: ToneStyle) -> String {
         let personal = lock(&self.dictionary).snapshot();
         restore_runs(text, |words| personal.restore(words, style))
-    }
-
-    /// A selection with the marks the dictionary gives it and the words to ask about, learning
-    /// nothing; see `timsen::Table::restore_selection`.
-    pub fn restore_selection(&self, text: &str, style: ToneStyle) -> Vec<Piece> {
-        let personal = lock(&self.dictionary).snapshot();
-        selection_pieces(text, |words| {
-            (personal.restore_selection(words, style).into_iter())
-                .zip(words)
-                .map(|(s, typed)| match crate::chat_words::holds(typed) {
-                    true => Piece::Word {
-                        typed: (*typed).to_string(),
-                        shown: (*typed).to_string(),
-                        sure: true,
-                        choices: Vec::new(),
-                    },
-                    false => Piece::Word {
-                        typed: (*typed).to_string(),
-                        shown: s.shown,
-                        sure: s.sure,
-                        choices: s.choices,
-                    },
-                })
-                .collect()
-        })
     }
 
     fn margin(&self) -> Option<f64> {

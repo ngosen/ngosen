@@ -159,16 +159,6 @@ FEATURES = [
         "target": ("page", "macros"),
     },
     {
-        "version": "1.15",
-        "title": N_("Marks for a whole sentence"),
-        "how": N_(
-            "Select a sentence typed without marks and press w (Telex) or 7 or 8 (VNI). Words Đoán "
-            "dấu is not sure of stay as typed and are offered in a box to choose from."
-        ),
-        "example": "toi go phim → tôi gõ phím",
-        "target": None,
-    },
-    {
         "version": "1.14",
         "title": N_("Emoji in the apps you choose"),
         "how": N_(

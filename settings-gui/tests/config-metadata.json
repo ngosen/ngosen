@@ -317,7 +317,7 @@
     "AutoCapitalizeAfterPunctuation",
     "Boolean",
     "Capitalize the start of a sentence or line",
-    "True",
+    "False",
     {}
    ],
    [
@@ -345,13 +345,6 @@
     "ShortOnsets",
     "Boolean",
     "One key for đ, ph, gi and qu at the start of a word",
-    "False",
-    {}
-   ],
-   [
-    "ToneEndsWord",
-    "Boolean",
-    "The tone key ends the word",
     "False",
     {}
    ],

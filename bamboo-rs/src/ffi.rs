@@ -45,7 +45,6 @@ pub struct EngineOption {
     pub teencode: bool,
     pub short_finals: bool,
     pub short_onsets: bool,
-    pub tone_ends_word: bool,
 }
 
 /// # Safety
@@ -229,7 +228,6 @@ pub unsafe extern "C" fn EngineSetOption(engine: usize, option: *const EngineOpt
         e.teencode = o.teencode;
         e.short_finals = o.short_finals;
         e.short_onsets = o.short_onsets;
-        e.tone_ends_word = o.tone_ends_word;
         e.set_output_charset(charset);
         e.preeditor.set_config(config);
         e.time_format = time_format;
@@ -1056,16 +1054,6 @@ pub extern "C" fn EngineSetSpaceSlipAtOnce(engine: usize, on: u8) {
 pub extern "C" fn EnginePrepareSlips(engine: usize, budget_us: u32) -> u8 {
     let budget = std::time::Duration::from_micros(budget_us.into());
     handles::with_engine(engine, |e| u8::from(e.prepare_slips(budget))).unwrap_or(1)
-}
-
-/// Whether the tone key ended the word shown and this key starts another, so the front end types a
-/// Space before it.
-#[unsafe(no_mangle)]
-pub extern "C" fn EngineToneEndsWordBefore(engine: usize, key_val: u32, state: u32) -> u8 {
-    handles::with_engine(engine, |e| {
-        u8::from(e.tone_ends_word_before(key_val, state))
-    })
-    .unwrap_or(0)
 }
 
 /// Whether the last key moved a key typed across a Space, with the change still to pull: with no

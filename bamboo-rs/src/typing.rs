@@ -147,9 +147,6 @@ pub struct Settings {
     /// One key for a two-letter onset in Telex: `z` for đ, `f` for ph, `j` for gi, `q` for qu; the
     /// Linux "ShortOnsets".
     pub short_onsets: bool,
-    /// The tone key ends a word in Telex, so the next letter starts another (`cosnhaf` for có nhà);
-    /// the Linux "ToneEndsWord". The caller asks `tone_ends_word_before` at each key.
-    pub tone_ends_word: bool,
     /// Where `w` alone types `ư`; the Linux "Type w to Produce ư".
     pub w2u: W2uMode,
     /// Where `[` and `]` type `ơ` and `ư`; the Linux bracket setting.
@@ -173,7 +170,6 @@ impl Default for Settings {
             teencode: false,
             short_finals: false,
             short_onsets: false,
-            tone_ends_word: false,
             w2u: W2uMode::NonStart,
             brackets: BracketMode::Disabled,
             raw_after_slash: false,
@@ -309,7 +305,6 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     engine.teencode = settings.teencode;
     engine.short_finals = settings.short_finals;
     engine.short_onsets = settings.short_onsets;
-    engine.tone_ends_word = settings.tone_ends_word;
     engine.auto_non_vn_restore = settings.restore_non_vietnamese;
     let charset = match is_charset(&settings.output_charset) {
         true => settings.output_charset.clone(),
@@ -372,13 +367,6 @@ impl Typing {
             .collect();
         self.engine.next_tap = Some(near);
         self.key(key)
-    }
-
-    /// Whether the tone key ended the word shown and `key` starts another: type
-    /// `Key::Char(' ')` as if the user had, then `key`. Always false with
-    /// `Settings::tone_ends_word` off.
-    pub fn tone_ends_word_before(&self, key: Key) -> bool {
-        self.engine.tone_ends_word_before(key.key_value(), 0)
     }
 
     /// What `key` would do, leaving this engine and the store as they are: a copy of the engine

@@ -484,14 +484,13 @@ pub struct BambooEngine {
     pub(crate) short_finals: bool,
     /// One key for an onset that takes two, in Telex only.
     pub(crate) short_onsets: bool,
-    /// The tone key ends a Telex word, so the next letter starts another.
-    pub(crate) tone_ends_word: bool,
-    /// The last key was a tone key typed into the word.
-    tone_just_typed: bool,
     /// How many keys of the word were there before typing went on from Backspace or the field.
     settled_keys: usize,
     /// The word as it was then.
     settled_word: String,
+    broken_short_word: Option<short_typing::BrokenWord>,
+    /// The word kept until the keys after it made them the user's own.
+    kept_before_own: Option<KeptWord>,
     pub(crate) preedit_text: String,
     pub(crate) commit_text: String,
     pub(crate) output_charset: String,
@@ -663,10 +662,10 @@ impl BambooEngine {
             teencode: false,
             short_finals: false,
             short_onsets: false,
-            tone_ends_word: false,
-            tone_just_typed: false,
             settled_keys: 0,
             settled_word: String::new(),
+            broken_short_word: None,
+            kept_before_own: None,
             preedit_text: String::new(),
             commit_text: String::new(),
             output_charset: "Unicode".to_string(),
@@ -773,6 +772,15 @@ impl BambooEngine {
             MacroCase::Capitalized => Some(capitalize_first(text)),
             MacroCase::AllCapital | MacroCase::NoChange => None,
         }
+    }
+
+    /// Whether the user added `word`, in lowercase. A dictionary saved before a misspelt word was
+    /// dropped from the built-in one still has it (`viêc`), so there only words without marks count.
+    fn is_own_word(&self, word: &str) -> bool {
+        self.own_words.contains(word)
+            || !has_any_vietnamese_rune(word)
+                && self.dictionary.contains(word)
+                && !offered::is_built_in(word)
     }
 
     /// Whether `word` is a chat abbreviation the user keeps as typed, which shows as the table
@@ -1654,6 +1662,27 @@ impl BambooEngine {
         (format!("{old_text}{key}"), true)
     }
 
+    /// Whether a bracket typed again undoes the one before, shown as ơ or ư or, where no word has
+    /// that vowel, as typed. It then ends the word as a plain bracket does: `t[[` for t[.
+    fn gives_bracket_back(&self, key: char) -> bool {
+        let keys = self.raw_text();
+        let is_bracket = |c: char| "[]{}".contains(c);
+        if !is_bracket(key) || !keys.ends_with(is_bracket) {
+            return false;
+        }
+        // Microsoft layout has bracket rules of its own.
+        if self.preeditor.input_method().keys().contains(&key) {
+            return false;
+        }
+        // The key that undoes a vowel takes the place of the one that typed it.
+        let mut typed = self.preeditor.clone();
+        typed.process_key(key, Mode::Vietnamese);
+        typed.get_processed_str(OutputOptions::RAW).chars().count()
+            == (self.preeditor.get_processed_str(OutputOptions::RAW))
+                .chars()
+                .count()
+    }
+
     /// The text after `key_val`, and whether it ends the word.
     fn get_commit_text(
         &mut self,
@@ -1663,6 +1692,11 @@ impl BambooEngine {
         shown: Option<&str>,
     ) -> KeyText {
         let key = key_char(key_val);
+        if self.gives_bracket_back(key) {
+            self.preeditor.remove_last_output_char();
+            let word = self.get_preedit_string();
+            return self.word_break_text(key, &word).into();
+        }
         let can_process = self.preeditor.can_process_key(key);
         if can_process || (self.macro_enabled && key.is_ascii_digit()) {
             return self.composing_key_text(key, state, old_text, shown);
@@ -1819,7 +1853,7 @@ impl BambooEngine {
             let d = Arc::make_mut(&mut shared);
             d.set_style(self.guess_style());
             let method = self.preeditor.input_method();
-            d.set_mark_keys(method.keys(), method.tone_keys());
+            d.set_mark_keys(method.keys(), method.tone_keys(), method.rules());
             // The keys searched for wide fixing are Telex's.
             d.set_wide(self.wide_fixing && method.name == "Telex");
             d.set_slip_margin(self.slip_margin);
@@ -1857,10 +1891,15 @@ impl BambooEngine {
                     .then(|| self.composed_toneless())
                     .flatten(),
             );
-            // Without marks it is still Đoán dấu's to mark.
-            let own =
-                has_any_vietnamese_rune(word) && self.own_words.contains(&word.to_lowercase());
-            d.set_leaving_next_typed(typed && !written && !picked && (put_back || own));
+            let own = self.is_own_word(&word.to_lowercase());
+            let by_keys = typed && !written && !picked;
+            d.set_leaving_next_typed(by_keys && (put_back || own));
+            // One commit may hold several words, as when keys typed without a Space are split.
+            let own_words = (diacritics::words_of(&s).into_iter())
+                .map(str::to_lowercase)
+                .filter(|word| by_keys && self.is_own_word(word))
+                .collect();
+            d.set_leaving_words(own_words);
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
@@ -1909,6 +1948,8 @@ impl BambooEngine {
         self.preeditor.reset();
         self.settled_keys = 0;
         self.settled_word.clear();
+        self.broken_short_word = None;
+        self.kept_before_own = None;
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
@@ -2072,6 +2113,10 @@ impl BambooEngine {
             }
             return true;
         }
+        if self.bring_back_short_word() {
+            return true;
+        }
+        self.keep_word_before_own_keys();
         self.spell_short_word_out();
         self.settle_keys();
         let used = self.take_last_letter();
@@ -2204,7 +2249,6 @@ impl BambooEngine {
         let opens = self.opens_word();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
-        self.tone_just_typed = used && self.gives_tone(key_char(key_val));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -2329,6 +2373,12 @@ impl BambooEngine {
             self.commit_preedit_and_reset(new_text);
             return true;
         }
+        if self.are_own_past_kept_short_final() {
+            self.kept_before_own = self.kept.take();
+            new_text = self.get_preedit_string();
+            composed = None;
+        }
+        self.note_broken_short_word(&old_text, &old_keys);
         if self.breaks_kept_word(&old_text, &old_keys) {
             self.kept = Some(KeptWord {
                 shown: old_text,
@@ -2370,7 +2420,8 @@ impl BambooEngine {
         self.keys_by_context = !self.private_field
             && (undone
                 || (self.diacritics.as_ref())
-                    .is_some_and(|d| d.shows_keys(composed, &keys, showing, english)))
+                    .is_some_and(|d| d.shows_keys(composed, &keys, showing, english))
+                    && !self.keys_miss_settled_marks(&keys))
             && self.teencode_word().is_none()
             && self.elongated_word().is_none_or(|word| word != composed);
         if !showing {
@@ -2404,7 +2455,7 @@ impl BambooEngine {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
             })
-            && !self.are_own_past_short_final(old_keys)
+            && !self.goes_on_past_short_final(old_text, old_keys)
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -3257,8 +3308,9 @@ impl BambooEngine {
     }
 
     fn rebuild_preedit(&mut self, text: &str) {
-        self.tone_just_typed = false;
         self.forget_taps();
+        self.broken_short_word = None;
+        self.kept_before_own = None;
         self.kept = None;
         self.preeditor.rebuild_from_text(text);
         if !self.keep_guard.is_empty() && self.get_preedit_string() != text {

@@ -83,9 +83,6 @@ ShortFinals=False
 # One key for đ, ph, gi and qu at the start of a word
 ShortOnsets=False
 
-# The tone key ends the word
-ToneEndsWord=False
-
 RetypeAfterSwitch=True
 
 # Change the tone of a selected word

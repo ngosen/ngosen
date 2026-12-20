@@ -1415,125 +1415,6 @@ namespace {
         return typedShort(mode, keys, [on](FakeResources& r) { r.mutableOptions().shortFinals = on; });
     }
 
-    // Types keys in Preedit over an app that answers each commit with a reset after the key, having
-    // committed the open letter itself first if set, and reports its text only after the reset.
-    std::string typedAcrossReset(const std::string& frontend, const std::string& keys, size_t resetAfter, bool appCommits, bool clicksStart, const std::string& rest,
-                                 bool reports = true, const std::string& selected = "") {
-        realMode = ngosen::Mode::Preedit;
-        realtextLen.store(0);
-        FakeLoop      loop;
-        FakeResources resources;
-        resources.mutableOptions().toneEndsWord = true;
-        auto                owned               = std::make_unique<FakeHost>(loop, makeField(frontend, reports));
-        FakeHost*           host                = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        state.activate(ngosen::Mode::Preedit, false);
-        std::string text   = selected;
-        size_t      cursor = selected.size();
-        size_t      anchor = 0;
-        const auto  insert = [&](const std::string& added) {
-            if (anchor != cursor)
-                text.clear();
-            cursor = std::min(cursor, text.size());
-            text.insert(cursor, added);
-            cursor += added.size();
-            anchor = cursor;
-        };
-        const auto report = [&] {
-            if (!reports)
-                return;
-            host->setSurrounding(text, static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, cursor))),
-                                 static_cast<unsigned int>(ngosen::utf8::length(text.substr(0, anchor))));
-            state.surroundingUpdated();
-        };
-        host->setCommitWatcher([&](const std::string& added) {
-            state.noteCommit(added);
-            insert(added);
-        });
-        report();
-        const auto type = [&](const std::string& typed, size_t from) {
-            for (size_t i = from; i < typed.size(); ++i) {
-                if (!press(state, static_cast<uint32_t>(typed[i])))
-                    insert(std::string(1, typed[i]));
-                if (from == 0 && i + 1 == resetAfter) {
-                    if (appCommits)
-                        insert(host->preedit());
-                    state.appReset();
-                    if (clicksStart)
-                        cursor = anchor = 0;
-                }
-                report();
-                loop.pump(30);
-            }
-        };
-        type(keys, 0);
-        type(" " + rest, 1);
-        loop.pump(300);
-        return text;
-    }
-
-    void testToneEndsWordAcrossReset() {
-        for (const std::string frontend : {"dbus", "wayland"}) {
-            const auto is = [&](const std::string& what, const std::string& got, const std::string& want) { check(got == want, "Preedit over " + frontend + ", " + what, got); };
-            is("the letter after the tone outlives a reset before the report", typedAcrossReset(frontend, "cosn", 4, false, false, "haf "), "có nhà ");
-            is("a letter the app committed is not typed twice", typedAcrossReset(frontend, "cosn", 4, true, false, " "), "có n ");
-            is("a letter the app committed at a click stays there", typedAcrossReset(frontend, "cosn", 4, true, true, "k "), "k có n");
-            is("typed over a selection ending in the letter", typedAcrossReset(frontend, "cosn", 4, false, false, "haf ", true, "ban"), "có nhà ");
-            for (const bool reports : {true, false})
-                is("a word begun after a comma is not kept", typedAcrossReset(frontend, "cosn,m", 6, true, false, " ", reports), "có n,m ");
-        }
-    }
-
-    void testToneEndsWord() {
-        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
-            const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
-            for (const int gap : {30, 0}) {
-                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
-                         {"cosnhaf ", "có nhà "},
-                         {"tieengsvieetj,", "tiếng việt,"},
-                         {"cos nhaf  ", "có nhà  "},
-                         {"tieengs\bg ", "tiếng "},
-                         {"cosn\b\b\bas ", "cá "},
-                     }) {
-                    const auto text = typedShort(mode, keys, [](FakeResources& r) { r.mutableOptions().toneEndsWord = true; }, gap);
-                    check(text == want, name + ": tone ends the word, " + std::to_string(gap) + " ms: " + keys, text);
-                }
-            }
-            const auto text = typedShort(mode, "cosnhaf ", [](FakeResources&) {});
-            check(text == "cón hà ", name + ": tone ends the word off", text);
-
-            const auto macros = [](FakeResources& r) {
-                r.mutableOptions().toneEndsWord = true;
-                r.mutableOptions().enableMacro  = true;
-                r.setMacros({{"g.h", "GitHub"}});
-            };
-            for (const bool reports : {true, false}) {
-                const auto symbols = typedShort(mode, "cosg.h ", macros, 30, makeField("wayland", reports));
-                check(symbols == "có GitHub ", name + ": tone ends the word before a symbol macro, the field reports " + std::to_string(reports), symbols);
-            }
-
-            ngosen::test::AppQuirks firefox;
-            firefox.resetsAfterCommit = true;
-            for (const std::string frontend : {"dbus", "wayland"}) {
-                const auto reset = typedShort(mode, "cosnhaf ", [](FakeResources& r) { r.mutableOptions().toneEndsWord = true; }, 30, makeField(frontend, true), firefox);
-                check(reset == "có nhà ", name + " over " + frontend + ": the letter after the tone outlives the app's reset", reset);
-            }
-
-            const auto guessing = [](FakeResources& r) {
-                r.mutableOptions().toneEndsWord    = true;
-                r.mutableOptions().guessDiacritics = true;
-                r.mutableOptions().fixTypos        = true;
-                r.useShippedDiacritics();
-            };
-            // The letter after it is still in the preedit, not in the field's text.
-            const std::string open = mode == ngosen::Mode::Sen ? "s" : "";
-            for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{{"mua ban phimss", "mua bàn phím " + open}, {"hieeu rooifbanj ", "hiểu rồi bạn "}}) {
-                const auto guessed = typedShort(mode, keys, guessing);
-                check(guessed == want, name + ": a word its tone ends changes the words before as Space does: " + keys, guessed);
-            }
-        }
-    }
-
     void testShortFinals() {
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
@@ -1554,9 +1435,8 @@ namespace {
     void testShortOnsets() {
         const auto onsets = [](FakeResources& r) { r.mutableOptions().shortOnsets = true; };
         const auto all    = [](FakeResources& r) {
-            r.mutableOptions().shortOnsets  = true;
-            r.mutableOptions().shortFinals  = true;
-            r.mutableOptions().toneEndsWord = true;
+            r.mutableOptions().shortOnsets = true;
+            r.mutableOptions().shortFinals = true;
         };
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
@@ -1572,7 +1452,7 @@ namespace {
                     const auto text = typedShort(mode, keys, onsets, gap);
                     check(text == want, name + ": short onsets, " + std::to_string(gap) + " ms: " + keys, text);
                 }
-                const auto text = typedShort(mode, "fairzag qaszugs. ", all, gap);
+                const auto text = typedShort(mode, "fair zag qas zugs. ", all, gap);
                 check(text == "phải đang quá đúng. ", name + ": every short typing option, " + std::to_string(gap) + " ms", text);
             }
             const auto text = typedShort(mode, "zi fair ", [](FakeResources&) {});
@@ -1591,10 +1471,9 @@ namespace {
 
     void testShortTypingInVni() {
         const auto all = [](FakeResources& r) {
-            r.mutableOptions().inputMethod  = "VNI";
-            r.mutableOptions().shortOnsets  = true;
-            r.mutableOptions().shortFinals  = true;
-            r.mutableOptions().toneEndsWord = true;
+            r.mutableOptions().inputMethod = "VNI";
+            r.mutableOptions().shortOnsets = true;
+            r.mutableOptions().shortFinals = true;
         };
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
@@ -1603,9 +1482,9 @@ namespace {
                 if (keypad && mode == ngosen::Mode::Preedit)
                     continue;
                 for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
-                         {"kho6g co1nha2 ", "không có nhà "},
-                         {"fai3zi zuo7c5,", "phải đi được,"},
-                         {"bah1mi2\bi3 ", "bánh mỉ "},
+                         {"kho6g co1 nha2 ", "không có nhà "},
+                         {"fai3 zi zuo7c5,", "phải đi được,"},
+                         {"bah1 mi2\bi3 ", "bánh mỉ "},
                          {"fat2 b52a 5kg ", "fat2 b52a 5kg "},
                          {"fai39\b fai39\b\bi ", "phải phải "},
                      }) {
@@ -10049,9 +9928,7 @@ int main() {
     testTeencodePerApp();
     testShortFinals();
     testShortOnsets();
-    testToneEndsWord();
     testShortTypingInVni();
-    testToneEndsWordAcrossReset();
     testAutoRestoreChecksTheDictionary();
     testBackspaceInStretchedWordSen();
     check(ngosen::test::timersDestroyedInCallback == 0, "no timer is destroyed from its own callback", std::to_string(ngosen::test::timersDestroyedInCallback));

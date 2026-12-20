@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+### Bỏ
+
+- Bỏ mục **Phím dấu kết thúc chữ** trong nhóm **Gõ ngắn** (có từ bản 1.19.0), vì mục này cắt đôi chữ khi gõ dấu ở giữa, như `lafm` ra `là m`. Ai đang bật mục này sẽ cần bấm dấu cách giữa các chữ như thường. Hai mục **Âm cuối một phím** và **Phụ âm đầu một phím** vẫn giữ nguyên. (#PRNUM)
+
 ### Sửa
 
 - Với **Gõ ngắn** (có từ bản 1.19.0), gõ `fairb` (Telex) hoặc `fai39` (VNI) rồi bấm Backspace nay ra lại `phải`, trước đây còn `fair` hoặc `fai3`. Số cân như `ca1kg` nay giữ nguyên (trước đây ra `cáchg`), còn chữ gõ tắt hay chữ tự thêm dài hơn chữ gõ ngắn như `bah1ab` không còn bị cắt thành `bánhab`. (#1517)

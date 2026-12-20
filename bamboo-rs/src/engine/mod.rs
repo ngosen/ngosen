@@ -484,10 +484,6 @@ pub struct BambooEngine {
     pub(crate) short_finals: bool,
     /// One key for an onset that takes two, in Telex only.
     pub(crate) short_onsets: bool,
-    /// The tone key ends a Telex word, so the next letter starts another.
-    pub(crate) tone_ends_word: bool,
-    /// The last key was a tone key typed into the word.
-    tone_just_typed: bool,
     /// How many keys of the word were there before typing went on from Backspace or the field.
     settled_keys: usize,
     /// The word as it was then.
@@ -666,8 +662,6 @@ impl BambooEngine {
             teencode: false,
             short_finals: false,
             short_onsets: false,
-            tone_ends_word: false,
-            tone_just_typed: false,
             settled_keys: 0,
             settled_word: String::new(),
             broken_short_word: None,
@@ -2229,7 +2223,6 @@ impl BambooEngine {
         let opens = self.opens_word();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
-        self.tone_just_typed = used && self.gives_tone(key_char(key_val));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -3288,7 +3281,6 @@ impl BambooEngine {
     }
 
     fn rebuild_preedit(&mut self, text: &str) {
-        self.tone_just_typed = false;
         self.forget_taps();
         self.broken_short_word = None;
         self.kept_before_own = None;

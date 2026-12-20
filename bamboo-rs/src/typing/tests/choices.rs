@@ -498,7 +498,12 @@ fn a_typo_the_table_holds_is_fixed_by_the_margins_of_an_unknown_word() {
     let dir = TempDir::new("table-typo-margins");
     let store = open(&dir.learned());
     // Two keys off, which only wide fixing looks at.
-    assert_eq!(field(&mut strong(&store), "dbang "), "chẳng ");
+    let mut t = strong(&store);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..marking()
+    });
+    assert_eq!(field(&mut t, "dbang "), "chẳng ");
     let mut t = strong(&store);
     t.set_wide_fixing(false);
     t.set_guessing(Guessing {

@@ -1171,6 +1171,31 @@ msgstr "Cài đặt đã được lưu."
 msgid "Configure the Ngó Sen input method"
 msgstr "Tuỳ chỉnh bộ gõ Ngó Sen"
 
+
+#: settings-gui/core/windows_backup.py
+msgid "a newer Ngó Sen for Windows made this file; update Ngó Sen, then restore it again"
+msgstr "tệp này do bản Ngó Sen cho Windows mới hơn tạo ra; cập nhật Ngó Sen rồi khôi phục lại"
+
+#: settings-gui/core/windows_backup.py
+msgid "the file holds nothing to restore here"
+msgstr "tệp không có gì để khôi phục ở đây"
+
+#: settings-gui/core/windows_backup.py
+msgid "the backup from Windows is damaged"
+msgstr "tệp sao lưu từ Windows đã hỏng"
+
+#: settings-gui/core/backup.py
+msgid "Restored from {}, a backup from Windows."
+msgstr "Đã khôi phục từ {}, tệp sao lưu của bản Windows."
+
+#: settings-gui/core/backup.py
+msgid "{} of its entries have no place here and were left out."
+msgstr "Có {} mục bản Linux không dùng được nên đã bỏ qua."
+
+#: settings-gui/core/backup.py
+msgid "Added to Your words; Undo leaves them there."
+msgstr "Đã thêm vào Chữ của tôi; Hoàn tác không gỡ phần này."
+
 #~ msgid "MAIN SHORTCUTS"
 #~ msgstr "PHÍM TẮT CHÍNH"
 
@@ -1451,7 +1476,7 @@ msgstr "Khác"
 msgid "Backed up to {}."
 msgstr "Đã sao lưu vào {}."
 
-#: settings-gui/ui/main_window.py
+#: settings-gui/core/backup.py
 msgid "Restored from {}."
 msgstr "Đã khôi phục từ {}."
 

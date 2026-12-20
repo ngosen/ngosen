@@ -65,7 +65,7 @@ class Dictionary:
     def bundled_words(self):
         try:
             return read_words(self.bundled())
-        except OSError:
+        except (OSError, ValueError):
             return []
 
     def reset(self):
@@ -127,10 +127,10 @@ class Dictionary:
             if os.path.exists(local):
                 os.remove(local)
         else:
-            _write_atomically(local, self.words)
+            write_words(local, self.words)
 
 
-def _write_atomically(path, words):
+def write_words(path, words):
     folder = os.path.dirname(path)
     os.makedirs(folder, exist_ok=True)
     tf = tempfile.NamedTemporaryFile("w", dir=folder, encoding="utf-8", delete=False)

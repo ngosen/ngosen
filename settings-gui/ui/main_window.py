@@ -717,7 +717,7 @@ class NgoSenSettingsWindow(QMainWindow):
             return
         self._replace_all(
             lambda: backup.apply(self.dbus_handler, data),
-            _("Restored from {}.").format(os.path.basename(path)),
+            backup.restored_line(path, data),
             _("Could not restore. Check that fcitx5 is running."),
             lambda: backup.learned_note(self.dbus_handler, data),
         )

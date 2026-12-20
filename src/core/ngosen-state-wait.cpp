@@ -249,6 +249,7 @@ namespace ngosen {
         surr_wait_.pending      = true;
         surr_wait_.timerOnly    = true;
         surr_wait_.focusRetries = 0;
+        surr_wait_.eventCount   = 0;
         surr_wait_.startedAt    = ngosen::monotonicUs();
         surr_wait_.deliverAt    = surr_wait_.startedAt + (static_cast<uint64_t>(waitMs) * 1000ULL);
         replaceTimer(surr_wait_.timer, startWaitTimer(surr_wait_.deliverAt, [this](ngosen::Timer& t) { return onTimedWaitTimer(t); }));
@@ -297,9 +298,20 @@ namespace ngosen {
         return std::max<uint64_t>(BouncingFieldWaitUs, BouncingFieldPerBackspaceUs * static_cast<uint64_t>(expected_backspaces_));
     }
 
+    bool TypingState::needsBackspaceReport() const {
+        if (!fieldBounces_ || !sinceFocus_.seenText || surr_wait_.sentSnapshotFresh)
+            return false;
+        const auto field = host_->field();
+        return field.surroundingText && ngosen::surroundingTextLags(field) && !pageHidesBackspaces();
+    }
+
     // A commit sent while a refocusing field is only passing through lands after it has left again.
     bool TypingState::fieldStillSettling() const {
-        return focusJustReturned() && ngosen::monotonicUs() - surr_wait_.startedAt < bouncingFieldWaitUs() + BouncingFieldWaitUs;
+        const auto elapsed = ngosen::monotonicUs() - surr_wait_.startedAt;
+        if (focusJustReturned() && elapsed < bouncingFieldWaitUs() + BouncingFieldWaitUs)
+            return true;
+        // Even a buffered key must not push the commit ahead of Backspace in a refocused field.
+        return surr_wait_.timerOnly && !surr_wait_.eventCount && elapsed < LaggingReportWaitMs * 1000ULL && needsBackspaceReport();
     }
 
     bool TypingState::waitsForFieldToSettle(ngosen::Timer& t) {
@@ -414,6 +426,8 @@ namespace ngosen {
     void TypingState::surroundingUpdated() {
         notePassedLetterReport();
         // A wait that starts while this report is handled sees only the next report.
+        if (surr_wait_.pending && surr_wait_.timerOnly && ngosen::monotonicUs() - surr_wait_.startedAt >= ReportBurstUs)
+            ++surr_wait_.eventCount;
         const bool        waiting    = surr_wait_.watching;
         const bool        overtyping = overtype_.watching;
         const std::string report     = host_->field().hidesText() ? "hidden" : ngosen::describeSurrounding(host_->surrounding());
@@ -474,8 +488,14 @@ namespace ngosen {
         // A report with focus away may be another app's; the next report or the timer ends the wait.
         // wlroots drops an edit sent before the done event that follows this report, so the timer sends it.
         if (key_report_.pending && key_report_.untilCopyFits && host_->hasFocus() && !host_->surrounding().isValid()) {
-            // A field that stops reporting is not the one the word was typed in.
-            finishKeyReportWait(false, false);
+            // After a timed-out edit, IBus can lose its copy before showing a letter sent with or just after the edit.
+            if (ngosen::surroundingTextLags(host_->field()) && copyWaitsRunOut_ > 0 && unreportedCommitLength_ > 0 && editFocusOuts_ == 0 && !key_report_.deleted.empty() &&
+                (isEndsWith(sinceFocus_.committedSinceReport, key_report_.deleted) || isEndsWith(sinceFocus_.passedAfterCommit, key_report_.deleted))) {
+                key_report_.lostCopy = true;
+                key_report_.timer->rearm(ngosen::monotonicUs());
+            } else if (!key_report_.lostCopy) {
+                finishKeyReportWait(false, false);
+            }
         } else if (key_report_.pending && key_report_.untilCopyFits && host_->hasFocus() && copyWaitDone()) {
             key_report_.copyFits   = true;
             sinceFocus_.copyFitted = true;
@@ -509,6 +529,7 @@ namespace ngosen {
     }
 
     void TypingState::startKeyReportWait(const std::string& deletedPart, const std::string& addedPart, bool untilCopyFits) {
+        key_report_.lostCopy      = false;
         key_report_.untilCopyFits = untilCopyFits;
         key_report_.copyFits      = false;
         key_report_.key           = live_key_ ? *live_key_ : replayed_key_;
@@ -553,6 +574,15 @@ namespace ngosen {
                 }
                 dropReplacementAfterFocusLoss();
                 return false;
+            }
+            if (key_report_.lostCopy) {
+                const auto field     = host_->field();
+                const auto copy      = host_->surrounding();
+                const bool sameField = field.surroundingText && !field.hidesText() && !g_mouse_clicked.load(std::memory_order_acquire) &&
+                    (!copy.isValid() || (copy.cursor() == copy.anchor() && copyShowsWord(copy)));
+                copyWaitTimedOut_ = false;
+                finishKeyReportWait(sameField, true);
+                return key_report_.pending;
             }
             if (key_report_.untilCopyFits) {
                 if (!key_report_.copyFits)

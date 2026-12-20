@@ -405,6 +405,7 @@ namespace ngosen {
         bool                           focusMayReturn() const;    ///< focus left too recently to tell a bounce from a switch
         bool                           focusJustReturned() const; ///< a refocusing field came back too recently to stay
         uint64_t                       bouncingFieldWaitUs() const;
+        bool                           needsBackspaceReport() const;
         bool                           fieldStillSettling() const;
         bool                           waitsForFieldToSettle(ngosen::Timer& t);
         bool                           inAddressBar() const;
@@ -822,6 +823,7 @@ namespace ngosen {
             bool                           untilCopyFits = false;
             KeyEntry                       key{};
             bool                           copyFits = false;
+            bool                           lostCopy = false;
             std::string                    deleted;
             std::string                    added;
         };

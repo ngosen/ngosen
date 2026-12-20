@@ -2030,6 +2030,11 @@ namespace ngosen {
             }
             if (realtextLen.load(std::memory_order_acquire) > 0)
                 realtextLen.fetch_sub(1, std::memory_order_acq_rel);
+            // A forwarded Backspace could arrive after the next letter and erase that instead.
+            if (!out.empty() && needsBackspaceReport()) {
+                ngosen::utf8::eraseLastCodepoint(out);
+                return false;
+            }
             // LibreOffice runs a Backspace after commits sent later, so it takes the last character itself: from the
             // text not sent yet, or through the text.
             if (ngosen::buffersTypedLetters(host_->field()) && keys[i].heldForCopy) {

@@ -241,8 +241,8 @@ namespace ngosen::test {
         // Leaves focus for ms and takes it back, as WPS does when it opens a window on a double click.
         void leaveFocus(int ms);
         void bounceReportingEmpty(int ms);
-        // Sends one report without text, as a field that stops declaring it does.
-        void reportNoText();
+        // A field can lose its copy for one report or for the rest of the edit.
+        void reportNoText(bool keepMissing = false);
         // Commits the preedit itself and resets, as an IBus client does with a preedit sent to be committed;
         // this models xterm.js only.
         void resetCommittingPreedit();

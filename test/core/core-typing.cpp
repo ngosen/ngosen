@@ -4801,6 +4801,82 @@ namespace {
     // Focus that leaves a field and comes straight back keeps the word; a real switch starts a new
     // one. Chromium on Wayland reports the text while it leaves, as it does when a page redraws its
     // editor after every key (TikTok comments, #175).
+    // The new field repeats its empty text before showing its first letter.
+    void testFirstWordAfterTab() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop                loop;
+        FakeResources           resources;
+        ngosen::test::AppQuirks quirks;
+        quirks.reportDelayMs       = 50;
+        quirks.reportsTextAtChange = true;
+        auto                owned  = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), quirks);
+        auto*               app    = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.surroundingUpdated();
+        state.deactivate(true);
+        loop.pump(3);
+        state.activate(ngosen::Mode::Sen, true);
+        loop.pump(150);
+        app->type('a');
+        loop.pump(35);
+        state.surroundingUpdated();
+        loop.pump(90);
+        app->type('w');
+        loop.pump(400);
+        check(app->text() == "ă", "an empty report after Tab keeps the new field's first letter", app->text());
+    }
+
+    void testLateBackspaceAfterTab() {
+        enum class Next {
+            None,
+            Letter,
+            Erase
+        };
+        for (const auto next : {Next::None, Next::Letter, Next::Erase}) {
+            for (const bool missing : {false, true}) {
+                realMode = ngosen::Mode::Sen;
+                FakeLoop                loop;
+                FakeResources           resources;
+                ngosen::test::AppQuirks quirks;
+                quirks.reportsTextAtChange = true;
+                quirks.backspaceLagMs      = 80;
+                auto                owned  = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), quirks);
+                auto*               app    = owned.get();
+                ngosen::TypingState state(&resources, std::move(owned));
+                app->attach(&state);
+                app->type('x');
+                loop.pump(100);
+                app->type(ngosen::key::BackSpace);
+                loop.pump(90);
+                app->type(ngosen::key::Tab);
+                state.deactivate(true);
+                loop.pump(3);
+                state.activate(ngosen::Mode::Sen, true);
+                loop.pump(160);
+                if (missing)
+                    app->reportNoText(true);
+                else
+                    app->setReportDelay(180);
+                app->type('a');
+                loop.pump(60);
+                app->type('a');
+                if (next == Next::Erase) {
+                    loop.pump(20);
+                    app->type(ngosen::key::BackSpace);
+                    loop.pump(80);
+                    app->type('a');
+                } else if (next == Next::Letter) {
+                    loop.pump(40);
+                    app->type('m');
+                }
+                loop.pump(400);
+                const char* expected = next == Next::Erase ? "a" : (next == Next::Letter ? "âm" : "â");
+                check(app->text() == expected, missing ? "late backspace with no copy after Tab" : "late backspace with an empty copy after Tab", app->text());
+            }
+        }
+    }
+
     void testFocusBounce() {
         for (const bool reports : {false, true}) {
             for (const bool bounce : {true, false}) {
@@ -7618,6 +7694,63 @@ namespace {
         check(!host->forwarded().empty(), "an address bar does not wait for a copy it will not use", "no backspaces at once");
     }
 
+    // The copy can disappear when a letter goes out with the previous edit or just after it.
+    void testMissingReportAfterReplay() {
+        enum class Action {
+            Recover,
+            Missing,
+            Passed,
+            Move,
+            Select,
+            Leave
+        };
+        for (const auto action : {Action::Recover, Action::Missing, Action::Passed, Action::Move, Action::Select, Action::Leave}) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop      loop;
+            FakeResources resources;
+            Field         field       = makeField("ibus", true);
+            field.relayedByShell      = action == Action::Recover;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, field, ngosen::test::AppQuirks{});
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            for (char c : std::string("go go d")) {
+                app->type(c);
+                loop.pump(92);
+            }
+            app->freeze("go go d", 7);
+            for (const auto& [key, gap] :
+                 std::vector<std::pair<char, int>>{{'d', 99}, {'a', 51}, {'a', 124}, {'u', 48}, {' ', action == Action::Passed ? 245 : 116}, {'d', 62}, {'d', 27}}) {
+                app->type(key);
+                loop.pump(gap);
+            }
+            const auto sent = app->sent();
+            app->reportNoText(action == Action::Missing);
+            app->unfreeze();
+            if (action == Action::Move || action == Action::Select || action == Action::Leave) {
+                if (action == Action::Move)
+                    app->moveCursor(3);
+                else if (action == Action::Select)
+                    app->select(3, 10);
+                else
+                    app->leaveFocus(3);
+                loop.pump(400);
+                check(app->sent().forwardedBackSpaces == sent.forwardedBackSpaces && app->sent().surroundingDeletes == sent.surroundingDeletes,
+                      "a move after the copy went missing cancels deletion", app->text());
+                continue;
+            }
+            loop.pump(66);
+            for (char c : std::string("aau")) {
+                app->type(c);
+                loop.pump(88);
+            }
+            loop.pump(400);
+            const char* which = action == Action::Passed ? "the next letter went straight to the app" :
+                                                           (action == Action::Missing ? "the copy stays missing after replay" : "the copy comes back after replay");
+            check(app->text() == "go go đâu đâu", which, app->text());
+        }
+    }
+
     // Focus moved inside the context to a field with no surrounding text while waiting for the copy.
     void testCopyWaitEndsOnInvalidReport() {
         realMode = ngosen::Mode::Sen;
@@ -10064,6 +10197,8 @@ int main() {
     testRecorderKeepsOneEventPerLine();
     testRecorderLimits();
     testRecorderSkipsRepeatedReports();
+    testFirstWordAfterTab();
+    testLateBackspaceAfterTab();
     testFocusBounce();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();
@@ -10107,6 +10242,7 @@ int main() {
     testSelectedTailGoesFirst();
     testReportRequestIsNotInput();
     testNoCopyWaitForBackspaceField();
+    testMissingReportAfterReplay();
     testCopyWaitEndsOnInvalidReport();
     testCopyBehindByAKey();
     testCopyBehindReplayedKey();

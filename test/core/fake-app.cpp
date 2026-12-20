@@ -693,13 +693,13 @@ namespace ngosen::test {
         });
     }
 
-    // Chromium on Wayland resets the context after taking focus back and first reports an empty field.
-    void FakeApp::reportNoText() {
+    void FakeApp::reportNoText(bool keepMissing) {
         reportsNoText_ = true;
         state_->surroundingUpdated();
-        reportsNoText_ = false;
+        reportsNoText_ = keepMissing;
     }
 
+    // Chromium on Wayland resets the context after taking focus back and first reports an empty field.
     void FakeApp::bounceReportingEmpty(int ms) {
         focused_ = false;
         state_->deactivate(true);

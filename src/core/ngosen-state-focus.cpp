@@ -51,7 +51,7 @@ namespace ngosen {
             waitForEnterShown(true);
         if (bounce) {
             NGOSEN_INFO("Focus bounce: keep word buffers");
-            checkWordAfterBounce_ = true;
+            checkWordAfterBounce_ = !oldPreBuffer_.empty();
             wordAtBounce_         = oldPreBuffer_;
             // Only a bounce right after a key or our own edit tells that the field redraws.
             const bool inWait = now - static_cast<int64_t>(surr_wait_.startedAt / 1000) < RedrawWaitMs;
@@ -163,6 +163,8 @@ namespace ngosen {
             return;
         }
         // The word stays until activate() knows whether focus only bounced.
+        if (key_report_.pending && key_report_.lostCopy)
+            dropWaitsAfterFocusMove();
         noteReplacementAtFocusOut();
         needEngineReset.store(false);
         jumpedFrom_.reset();

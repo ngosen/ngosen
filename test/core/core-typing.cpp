@@ -1378,7 +1378,7 @@ namespace {
     }
 
     std::string typedShort(ngosen::Mode mode, const std::string& keys, const std::function<void(FakeResources&)>& set, int gapMs = 30,
-                           const Field& field = makeField("wayland", true), const ngosen::test::AppQuirks& quirks = {}) {
+                           const Field& field = makeField("wayland", true), const ngosen::test::AppQuirks& quirks = {}, bool keypad = false) {
         realMode = mode;
         realtextLen.store(0);
         FakeLoop      loop;
@@ -1390,7 +1390,10 @@ namespace {
         app->attach(&state);
         state.activate(mode, false);
         for (const char c : keys) {
-            app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
+            if (keypad && c >= '0' && c <= '9')
+                app->type(ngosen::key::KP_0 + static_cast<uint32_t>(c - '0'));
+            else
+                app->type(c == '\b' ? ngosen::key::BackSpace : static_cast<uint32_t>(c));
             if (gapMs > 0)
                 loop.pump(gapMs);
         }
@@ -1574,6 +1577,32 @@ namespace {
         };
         const auto text = typedShort(ngosen::Mode::Off, "x ah fa ", whileOff);
         check(text == "x ah Z ", "Off: macros match the keys typed, not a short onset or final", text);
+    }
+
+    void testShortTypingInVni() {
+        const auto all = [](FakeResources& r) {
+            r.mutableOptions().inputMethod  = "VNI";
+            r.mutableOptions().shortOnsets  = true;
+            r.mutableOptions().shortFinals  = true;
+            r.mutableOptions().toneEndsWord = true;
+        };
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
+            for (const bool keypad : {false, true}) {
+                // Preedit leaves the digits of the keypad to the app.
+                if (keypad && mode == ngosen::Mode::Preedit)
+                    continue;
+                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                         {"kho6g co1nha2 ", "không có nhà "},
+                         {"fai3zi zuo7c5,", "phải đi được,"},
+                         {"bah1mi2\bi3 ", "bánh mỉ "},
+                         {"fat2 b52a 5kg ", "fat2 b52a 5kg "},
+                     }) {
+                    const auto text = typedShort(mode, keys, all, 30, makeField("wayland", true), {}, keypad);
+                    check(text == want, name + ": short typing in VNI, keypad " + std::to_string(keypad) + ": " + keys, text);
+                }
+            }
+        }
     }
 
     std::string typedSymbolKeys(const Field& field, const std::string& keys, const ngosen::test::AppQuirks& quirks = {}, size_t clickAfter = std::string::npos, size_t clickTo = 0,
@@ -9825,6 +9854,7 @@ int main() {
     testShortFinals();
     testShortOnsets();
     testToneEndsWord();
+    testShortTypingInVni();
     testToneEndsWordAcrossReset();
     testAutoRestoreChecksTheDictionary();
     testBackspaceInStretchedWordSen();

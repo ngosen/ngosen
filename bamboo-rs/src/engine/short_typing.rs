@@ -14,11 +14,6 @@ use bamboo_core::BracketMode;
 /// has far less often.
 const ENDS_OVER_ENGLISH: [&str; 4] = ["cos", "nos", "sex", "tar"];
 
-/// A Telex key that gives a word a tone; z only takes one off.
-pub(super) fn is_tone_key(key: char) -> bool {
-    matches!(key.to_ascii_lowercase(), 's' | 'f' | 'r' | 'x' | 'j')
-}
-
 fn cased(key: char, capital: bool) -> char {
     if capital {
         key.to_ascii_uppercase()
@@ -46,6 +41,29 @@ pub(super) struct ShortWord {
 }
 
 impl BambooEngine {
+    /// The input methods with a short spelling.
+    fn has_short_typing(&self) -> bool {
+        matches!(self.preeditor.input_method().name, "Telex" | "VNI")
+    }
+
+    fn is_vni(&self) -> bool {
+        self.preeditor.input_method().name == "VNI"
+    }
+
+    /// Whether the key gives a word a tone.
+    pub(super) fn gives_tone(&self, key: char) -> bool {
+        self.is_tone_key(key) && !self.takes_tone_off(key)
+    }
+
+    fn takes_tone_off(&self, key: char) -> bool {
+        self.is_tone_key(key) && matches!(key, 'z' | 'Z' | '0')
+    }
+
+    fn is_tone_key(&self, key: char) -> bool {
+        let tones = self.preeditor.input_method().tone_keys();
+        tones.contains(&key.to_ascii_lowercase())
+    }
+
     /// The word the keys type when their onset or final is read as a short one, or None when that
     /// reading is no word or the keys are the user's own.
     pub(super) fn short_word(&self) -> Option<ShortWord> {
@@ -54,9 +72,9 @@ impl BambooEngine {
     }
 
     /// Whether the word typed so far may grow into a dictionary word. Without a mark it may as
-    /// well be English, as `sak` of `sake`, unless z took its tone off.
+    /// well be English, as `sak` of `sake`, unless its last key took a tone off.
     fn starts_word_in_full(&self, word: &ShortWord) -> bool {
-        let untoned = self.raw_text().ends_with(['z', 'Z']);
+        let untoned = self.raw_text().ends_with(|key| self.takes_tone_off(key));
         (untoned || has_any_vietnamese_rune(&word.text))
             && word.composed.is_vietnamese_prefix()
             && (!self.spell_check_with_dicts
@@ -69,7 +87,7 @@ impl BambooEngine {
         if !self.short_finals && !self.short_onsets || self.kept.is_some() || self.retyping_kept {
             return Vec::new();
         }
-        if self.preeditor.input_method().name != "Telex" {
+        if !self.has_short_typing() {
             return Vec::new();
         }
         let raw = self.raw_text();
@@ -82,7 +100,8 @@ impl BambooEngine {
         }
         // Keys composed in parts, as after a digit, can't be typed again. A bracket after an onset
         // no word has (`f][`) starts a part only until that onset is read as ph.
-        let letters = |c: char| c.is_ascii_alphabetic() || "[]{}".contains(c);
+        let marks = self.preeditor.input_method().keys();
+        let letters = |c: char| c.is_ascii_alphabetic() || "[]{}".contains(c) || marks.contains(&c);
         let in_parts = self.get_processed_string(OutputOptions::RAW) != raw
             && !(onset.is_some() && raw.chars().all(letters));
         if in_parts || self.keys_are_own(&raw) {
@@ -138,7 +157,7 @@ impl BambooEngine {
         {
             return None;
         }
-        let whole = self.is_known_word(&composed);
+        let whole = self.is_known_word(&composed) && !self.leaves_digit(&text);
         Some(ShortWord {
             text,
             whole,
@@ -147,13 +166,19 @@ impl BambooEngine {
         })
     }
 
+    /// Whether a digit marks nothing in the word read in full, as in `fat2`. One after a word with
+    /// marks is a number.
+    fn leaves_digit(&self, text: &str) -> bool {
+        text.find(|c: char| c.is_ascii_digit()).is_some_and(|at| {
+            let word = text[..at].to_lowercase();
+            !has_any_vietnamese_rune(&word) || !self.dictionary.contains(&word)
+        })
+    }
+
     /// The key that starts the word for two, once a vowel follows: before that it may be a letter
     /// alone, or start a name of its own as `js` does.
     fn short_onset(&self, keys: &[char]) -> Option<ShortKey> {
-        if !self.short_onsets
-            || self.preeditor.input_method().name != "Telex"
-            || !self.goes_on_from_keys(keys)
-        {
+        if !self.short_onsets || !self.has_short_typing() || !self.goes_on_from_keys(keys) {
             return None;
         }
         let (first, rest) = keys.split_first()?;
@@ -162,6 +187,7 @@ impl BambooEngine {
         let is_vowel = |key: char| "aeiouyw[]{}".contains(key.to_ascii_lowercase());
         let full = match (first.to_ascii_lowercase(), next.to_ascii_lowercase()) {
             (_, next) if !is_vowel(next) => return None,
+            ('z', _) if self.is_vni() => ('d', Some('9')),
             ('z', _) => ('d', Some('d')),
             ('f', _) => ('p', Some('h')),
             // The i of gì and giêng stands for both; giả is `jar`, so `jira` is no word.
@@ -243,6 +269,14 @@ impl BambooEngine {
             || self.dictionary.contains(&lower) && !offered::is_built_in(&lower)
     }
 
+    /// Whether the keys are the user's own although a short final made a word of `old_keys`, all but
+    /// the last: the macro `bah1a` goes on past bánh.
+    pub(super) fn are_own_past_short_final(&self, old_keys: &str) -> bool {
+        self.has_short_typing()
+            && (self.short_final(&old_keys.chars().collect::<Vec<_>>())).is_some()
+            && self.keys_are_own(&self.raw_text())
+    }
+
     /// Whether `key` starts a new word because a tone key ended the one shown. The front end then
     /// types a Space before the key; any other key ends or edits the word as usual.
     pub fn tone_ends_word_before(&self, key_val: u32, state: u32) -> bool {
@@ -258,7 +292,7 @@ impl BambooEngine {
         if !self.tone_ends_word || !self.tone_just_typed || self.private_field {
             return false;
         }
-        if self.kept.is_some() || self.preeditor.input_method().name != "Telex" {
+        if self.kept.is_some() || !self.has_short_typing() {
             return false;
         }
         // Not the preedit, which is in the output charset.

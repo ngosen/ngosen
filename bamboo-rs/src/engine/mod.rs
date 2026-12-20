@@ -2181,7 +2181,7 @@ impl BambooEngine {
         let opens = self.opens_word();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
-        self.tone_just_typed = used && short_typing::is_tone_key(key_char(key_val));
+        self.tone_just_typed = used && self.gives_tone(key_char(key_val));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -2381,6 +2381,7 @@ impl BambooEngine {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
             })
+            && !self.are_own_past_short_final(old_keys)
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`

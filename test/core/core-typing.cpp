@@ -1415,6 +1415,27 @@ namespace {
         return typedShort(mode, keys, [on](FakeResources& r) { r.mutableOptions().shortFinals = on; });
     }
 
+    void testBracketTypedTwice() {
+        const auto everywhere = [](FakeResources& r) { r.mutableOptions().bracketTransform = 2; };
+        for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
+            const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
+            for (const int gap : {30, 0}) {
+                for (const auto& [keys, want] : std::vector<std::pair<std::string, std::string>>{
+                         {"[[toois]] ", "[tối] "},
+                         {"t[[", "t["},
+                         {"hoaf[[ ", "hoà[ "},
+                         {"[[\b[ ", "ơ "},
+                         {"t[[\b ", "t "},
+                         {"tr]]\b]ng ", "trưng "},
+                         {"ng][i ", "ngươi "},
+                     }) {
+                    const auto text = typedShort(mode, keys, everywhere, gap);
+                    check(text == want, name + ": a bracket typed twice, " + std::to_string(gap) + " ms: " + keys, text);
+                }
+            }
+        }
+    }
+
     void testShortFinals() {
         for (const auto mode : {ngosen::Mode::Sen, ngosen::Mode::Preedit}) {
             const std::string name = mode == ngosen::Mode::Sen ? "Sen" : "Preedit";
@@ -9928,6 +9949,7 @@ int main() {
     testLongCheckLeavesFocus();
     testUnansweredChecksLeaveNoMark();
     testTeencodePerApp();
+    testBracketTypedTwice();
     testShortFinals();
     testShortOnsets();
     testShortTypingInVni();

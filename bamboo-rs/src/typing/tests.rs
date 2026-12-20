@@ -175,6 +175,44 @@ fn brackets_follow_the_setting() {
 }
 
 #[test]
+fn a_bracket_typed_twice_gives_the_bracket_back() {
+    let mut wrong = Vec::new();
+    for input_method in ["Telex", "VNI", "Telex 2"] {
+        for (brackets, keys, want) in [
+            (BracketMode::Everywhere, "[[ ", "[ "),
+            (BracketMode::Everywhere, "]] ", "] "),
+            (BracketMode::Everywhere, "{{ ", "{ "),
+            (BracketMode::Everywhere, "[{ ", "{ "),
+            // It ends the word, as a plain bracket does.
+            (BracketMode::Everywhere, "[[la]] ", "[la] "),
+            (BracketMode::Everywhere, "[[[ ", "[ơ "),
+            (BracketMode::Everywhere, "t[[ ", "t[ "),
+            (BracketMode::NonStart, "t[[ ", "t[ "),
+            (BracketMode::NonStart, "t]] ", "t] "),
+            (BracketMode::NonStart, "m[[an ", "m[an "),
+            // Where no word has the vowel, the first shows as typed and the second adds nothing.
+            (BracketMode::NonStart, "a[[0]] ", "a[0]] "),
+            (BracketMode::Everywhere, "la] ", "la] "),
+            // One bracket still types the vowel, and a stray key still leaves the word.
+            (BracketMode::NonStart, "[[ ", "[[ "),
+            (BracketMode::NonStart, "ch]a ", "chưa "),
+            (BracketMode::NonStart, "t[k ", "tơk "),
+        ] {
+            let mut t = typing(Settings {
+                input_method: input_method.to_string(),
+                brackets,
+                ..Settings::default()
+            });
+            let text = typed(&mut t, keys);
+            if text != want {
+                wrong.push((input_method, brackets, keys, text));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
 fn backspace_and_enter() {
     let mut t = telex();
     typed(&mut t, "vieejt");

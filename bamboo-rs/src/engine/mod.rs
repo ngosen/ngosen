@@ -1662,6 +1662,23 @@ impl BambooEngine {
         (format!("{old_text}{key}"), true)
     }
 
+    /// Whether a bracket typed again undoes the one before, shown as ơ or ư or, where no word has
+    /// that vowel, as typed. It then ends the word as a plain bracket does: `t[[` for t[.
+    fn gives_bracket_back(&self, key: char) -> bool {
+        let keys = self.raw_text();
+        let is_bracket = |c: char| "[]{}".contains(c);
+        if !is_bracket(key) || !keys.ends_with(is_bracket) {
+            return false;
+        }
+        // The key that undoes a vowel takes the place of the one that typed it.
+        let mut typed = self.preeditor.clone();
+        typed.process_key(key, Mode::Vietnamese);
+        typed.get_processed_str(OutputOptions::RAW).chars().count()
+            == (self.preeditor.get_processed_str(OutputOptions::RAW))
+                .chars()
+                .count()
+    }
+
     /// The text after `key_val`, and whether it ends the word.
     fn get_commit_text(
         &mut self,
@@ -1671,6 +1688,11 @@ impl BambooEngine {
         shown: Option<&str>,
     ) -> KeyText {
         let key = key_char(key_val);
+        if self.gives_bracket_back(key) {
+            self.preeditor.remove_last_output_char();
+            let word = self.get_preedit_string();
+            return self.word_break_text(key, &word).into();
+        }
         let can_process = self.preeditor.can_process_key(key);
         if can_process || (self.macro_enabled && key.is_ascii_digit()) {
             return self.composing_key_text(key, state, old_text, shown);

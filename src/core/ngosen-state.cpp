@@ -541,7 +541,7 @@ namespace ngosen {
 
         auto commitF = ngosen::UniqueCPtr<char>(EnginePullCommit(bambooEngine_.handle()));
         if (commitF && (*commitF.get() != 0)) {
-            commitWord(keyEvent, currentSym, keyUtf8, commitF.get());
+            commitWord(keyEvent, currentSym, keyUtf8, commitF.get(), processed);
             return;
         }
         if (startsWord && processed && moveSpaceSlipAtOnce(keyEvent, false))
@@ -871,7 +871,7 @@ namespace ngosen {
         host_->refreshPreedit();
     }
 
-    void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit) {
+    void TypingState::commitWord(ngosen::KeyPress& keyEvent, uint32_t currentSym, const std::string& keyUtf8, const std::string& engineCommit, bool engineTook) {
         const auto               guess     = takeGuess(engineCommit, oldPreBuffer_);
         const std::string        commitStr = spelledAtWordEnd(guess ? guess->text : engineCommit);
         const std::string        inField   = (guess ? spelledAtWordEnd(guess->before) : "") + oldPreBuffer_;
@@ -899,6 +899,9 @@ namespace ngosen {
                 // The key is accepted, so the commit carries its text (#178).
                 commit(addedPart);
                 NGOSEN_INFO("Commit: " + logged(addedPart));
+                keyEvent.accept();
+            } else if (addedPart.empty() && engineTook) {
+                // A second bracket ends `la]` as it shows, so the app must not type it.
                 keyEvent.accept();
             } else {
                 keyEvent.passToApp();

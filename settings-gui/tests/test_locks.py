@@ -231,7 +231,8 @@ class QtPageLocksTest(unittest.TestCase):
         narrow_width.start()
         self.addCleanup(narrow_width.stop)
         page = self.page_hiding_its_widest_row()
-        page.resize(1100, 900)
+        # Wide enough for the row beside its label in any font.
+        page.resize(4000, 900)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
@@ -243,7 +244,7 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertLess(hidden + 4, shown_all)
         # A viewport that fits the page only while the rows are hidden.
         target = shown_all - 2
-        page.resize(1100, 400)
+        page.resize(4000, 400)
         app.processEvents()
         page.resize(page.width() + target - page.scroll.viewport().width(), 400)
         app.processEvents()
@@ -296,7 +297,7 @@ class QtPageLocksTest(unittest.TestCase):
 
     def page_between_widths(self):
         page = self.page_hiding_its_widest_row()
-        page.resize(1100, 400)
+        page.resize(4000, 400)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()

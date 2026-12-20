@@ -2403,6 +2403,9 @@ fn a_word_taken_back_keeps_its_marks_as_typing_goes_on() {
         // Its letters are its keys, so Đoán dấu weighs them as it does those typed.
         ("ba", "n", "ban"),
         ("ba", "ns", "bán"),
+        // The letters of an English word typed again would take marks it does not have.
+        ("boo", "st", "boost"),
+        ("book", "⌫s⌫k", "book"),
     ] {
         for committed in [false, true] {
             let mut t = telex();

@@ -235,6 +235,13 @@ impl BambooEngine {
                 == self.settled_word
     }
 
+    /// Whether showing the keys as typed would drop marks the word had when typing went on.
+    /// The letters of an English word are its keys, even where they would compose: `boo`.
+    pub(super) fn keys_miss_settled_marks(&self, keys: &str) -> bool {
+        let settled: String = keys.chars().take(self.settled_keys).collect();
+        settled != self.settled_word && !self.settled_keys_give_word(keys)
+    }
+
     /// The key that ends the word for two. Only keys that mark a vowel or the d before it may
     /// follow it.
     fn short_final(&self, keys: &[char]) -> Option<ShortKey> {

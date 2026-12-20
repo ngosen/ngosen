@@ -2395,7 +2395,7 @@ impl BambooEngine {
             && (undone
                 || (self.diacritics.as_ref())
                     .is_some_and(|d| d.shows_keys(composed, &keys, showing, english))
-                    && self.settled_keys_give_word(&keys))
+                    && !self.keys_miss_settled_marks(&keys))
             && self.teencode_word().is_none()
             && self.elongated_word().is_none_or(|word| word != composed);
         if !showing {

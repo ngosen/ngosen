@@ -62,12 +62,12 @@ fn keys_that_make_no_word_with_a_short_final_stay_as_before() {
 #[test]
 fn off_or_in_another_input_method_the_final_stays() {
     assert_eq!(typed(&mut telex(), "bag ah "), "bag ah ");
-    let vni = Settings {
-        input_method: "VNI".to_string(),
+    let both = Settings {
+        input_method: "Telex + VNI".to_string(),
         short_finals: true,
         ..Settings::default()
     };
-    assert_eq!(typed(&mut typing(vni), "bag ah "), "bag ah ");
+    assert_eq!(typed(&mut typing(both), "bag ah "), "bag ah ");
 }
 
 #[test]
@@ -515,14 +515,14 @@ fn a_short_onset_leaves_the_users_own_keys_alone() {
 
 #[test]
 fn a_short_onset_changes_nothing_in_another_input_method() {
-    let vni = |short_onsets| Settings {
-        input_method: "VNI".to_string(),
+    let both = |short_onsets| Settings {
+        input_method: "Telex + VNI".to_string(),
         short_onsets,
         ..Settings::default()
     };
     for keys in ["za8c1b", "fa3i", "ja1c", "qa1"] {
         let [on, off] = [true, false].map(|on| {
-            let mut t = Typing::new(&vni(on), &lists());
+            let mut t = Typing::new(&both(on), &lists());
             typed(&mut t, keys);
             t.preedit().to_string()
         });
@@ -585,4 +585,172 @@ fn a_short_onset_goes_before_a_bracket_typed_for_a_vowel() {
     for keys in ["z][cj ", "f[0] ", "j[ "] {
         assert_eq!(typed(&mut off, keys), keys);
     }
+}
+
+/// VNI keys for `word`: letters with their marks, then the tone key.
+fn vni_keys(word: &str) -> String {
+    let (mut keys, mut tone) = (String::new(), None);
+    for c in word.chars() {
+        let telex = telex_keys(&c.to_string());
+        let base = telex.chars().next().unwrap_or(c);
+        keys.push(base);
+        for mark in telex.chars().skip(1) {
+            match mark {
+                'd' => keys.push('9'),
+                'w' => keys.push(if base == 'a' { '8' } else { '7' }),
+                'a' | 'e' | 'o' => keys.push('6'),
+                _ => tone = "sfrxj".find(mark).map(|at| char::from(b'1' + at as u8)),
+            }
+        }
+    }
+    keys.extend(tone);
+    keys
+}
+
+fn vni(short_onsets: bool, short_finals: bool, tone_ends_word: bool) -> Typing {
+    let settings = Settings {
+        input_method: "VNI".to_string(),
+        short_onsets,
+        short_finals,
+        tone_ends_word,
+        ..Settings::default()
+    };
+    Typing::new(&settings, &lists())
+}
+
+#[test]
+fn vni_types_the_same_short_words() {
+    let mut t = vni(true, true, false);
+    for (keys, word) in [
+        ("kho6g", "không"),
+        ("khog6", "không"),
+        ("sa1k", "sách"),
+        ("sak1", "sách"),
+        ("ba1h", "bánh"),
+        ("Ah", "Anh"),
+        ("AH", "ANH"),
+        ("zi", "đi"),
+        ("ZI", "ĐI"),
+        ("zuo75c", "được"),
+        ("ZUO7C5", "ĐƯỢC"),
+        ("zuog72", "đường"),
+        ("duo7g29", "đường"),
+        ("fai3", "phải"),
+        ("jo72", "giờ"),
+        ("ji2", "gì"),
+        ("jie61g", "giếng"),
+        ("qa1", "quá"),
+        ("d9i", "đi"),
+        ("d9uo7ng2", "đường"),
+        ("sa1k0", "sach"),
+        ("kho6g9", "không9"),
+    ] {
+        assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{word} "));
+        assert_eq!(typed(&mut t, &format!("{keys},")), format!("{word},"));
+        typed(&mut t, keys);
+        assert_eq!(t.preedit(), word, "{keys}");
+        assert_eq!(typed(&mut t, "⏎"), word, "{keys} then Enter");
+    }
+}
+
+#[test]
+fn vni_keys_that_make_no_short_word_stay_as_typed() {
+    let mut on = vni(true, true, true);
+    let mut off = vni(false, false, false);
+    for keys in [
+        "fat2", "oak2", "bak2", "zap2", "bag7", "f5", "j2ee", "zalo", "facebook", "5kg", "h2o",
+        "b52a", "u23", "covid19", "mp3", "sad", "sas",
+    ] {
+        let text = typed_by_tone(&mut on, &format!("{keys} "));
+        assert_eq!(text, typed(&mut off, &format!("{keys} ")), "{keys}");
+    }
+}
+
+#[test]
+fn backspace_in_a_short_vni_word_takes_one_letter_shown() {
+    let mut t = vni(true, true, false);
+    for (keys, shown, raw) in [
+        ("kho6g⌫", "khôn", "kho6n"),
+        ("kho6g⌫g", "không", "kho6ng"),
+        ("zi⌫", "đ", "d9"),
+        ("zi⌫uo7c5", "được", "d9uo7c5"),
+        ("fai3⌫", "phả", "pha3"),
+    ] {
+        typed(&mut t, keys);
+        assert_eq!(t.preedit(), shown, "{keys}");
+        assert_eq!(t.engine.raw_text(), raw, "{keys}");
+        t.reset();
+    }
+}
+
+#[test]
+fn a_vni_tone_key_ends_a_word() {
+    let mut t = vni(true, true, true);
+    for (keys, text) in [
+        ("co1nha2", "có nhà "),
+        ("CO1NHA2", "CÓ NHÀ "),
+        ("fai3zi", "phải đi "),
+        ("bah1mi2", "bánh mì "),
+        ("tie6ng1vie6t5", "tiếng việt "),
+    ] {
+        assert_eq!(typed_by_tone(&mut t, &format!("{keys} ")), text, "{keys}");
+    }
+    // Another mark after the tone, or the tone taken off, leaves the word open.
+    for keys in ["tie16", "ca10"] {
+        typed(&mut t, keys);
+        assert!(!t.tone_ends_word_before(Key::Char('n')), "{keys}");
+        t.reset();
+    }
+    // Telex tone letters are letters here, and digits are no tone in Telex.
+    typed(&mut t, "cos");
+    assert!(!t.tone_ends_word_before(Key::Char('n')));
+    let mut t = tone_ends(&lists(), false);
+    typed(&mut t, "co1");
+    assert!(!t.tone_ends_word_before(Key::Char('n')));
+}
+
+#[test]
+fn a_short_vni_onset_goes_before_a_bracket_typed_for_a_vowel() {
+    let settings = Settings {
+        input_method: "VNI".to_string(),
+        brackets: BracketMode::NonStart,
+        short_onsets: true,
+        short_finals: true,
+        ..Settings::default()
+    };
+    let mut t = Typing::new(&settings, &lists());
+    for (keys, word) in [
+        ("z][5c", "được"),
+        ("j[2", "giờ"),
+        ("f][ng2", "phường"),
+        ("f][2g", "phường"),
+        ("Z][g2", "Đường"),
+    ] {
+        assert_eq!(typed(&mut t, &format!("{keys} ")), format!("{word} "));
+    }
+}
+
+#[test]
+fn short_vni_keys_the_user_gave_a_meaning_keep_it() {
+    let mut t = vni(true, true, true);
+    t.set_macros(Some(&Macros::new(
+        [("fa", "một mình"), ("ca1", "ca sáng")],
+        true,
+    )));
+    assert_eq!(typed(&mut t, "fa ah "), "một mình anh ");
+    typed(&mut t, "ca1");
+    assert!(!t.tone_ends_word_before(Key::Char('n')));
+}
+
+#[test]
+fn every_word_typed_in_full_in_vni_is_typed_as_before() {
+    let (mut on, mut off) = (vni(false, true, false), vni(false, false, false));
+    let mut wrong = Vec::new();
+    for word in LISTED_WORDS.lines() {
+        let keys = vni_keys(word) + " ";
+        if typed(&mut on, &keys) != typed(&mut off, &keys) {
+            wrong.push(word);
+        }
+    }
+    assert_eq!(wrong, ["ìh", "ảh", "đêh"]);
 }

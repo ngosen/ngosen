@@ -1520,15 +1520,21 @@ namespace ngosen {
             // Taking back part of a commit leaves nothing to compare.
             if (passed.empty())
                 sinceFocus_.erasedSinceReport = -1;
-            else
+            else {
                 passed.pop_back();
+                if (!sinceFocus_.committedSinceReport.empty())
+                    sinceFocus_.passedAtLastCommit = std::min(sinceFocus_.passedAtLastCommit, passed.size());
+            }
             return;
         }
         if ((keyEvent.states() & ~(ngosen::modifier::Shift | ngosen::modifier::Locks)) != 0 || key.size() != 1 || static_cast<unsigned char>(key[0]) < ' ' || key[0] == '\x7f')
             return;
         // A late report may not show a letter typed after our commit yet, so it counts for the next one.
-        if (passed.size() >= MaxCommitsChecked)
+        if (passed.size() >= MaxCommitsChecked) {
             passed.erase(0, 1);
+            if (!sinceFocus_.committedSinceReport.empty() && sinceFocus_.passedAtLastCommit)
+                --sinceFocus_.passedAtLastCommit;
+        }
         passed += key;
         if (sinceFocus_.firstLetter == 0 && key != " ") {
             sinceFocus_.firstLetter       = key[0];
@@ -1546,6 +1552,8 @@ namespace ngosen {
             h.committedSinceReport.clear();
             h.erasedSinceReport = -1;
         }
+        if (!text.empty())
+            h.passedAtLastCommit = h.passedAfterCommit.size();
         h.committedSinceReport += text;
     }
 

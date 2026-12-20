@@ -1875,7 +1875,21 @@ namespace ngosen {
     }
 
     bool TypingState::handleKeyDuringCopyWait(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if (!key_report_.pending || !key_report_.untilCopyFits || !ngosen::key::isBackspace(currentSym) || !ngosen::forwardsBackspaces(host_->field()))
+        if (!key_report_.pending || !key_report_.untilCopyFits)
+            return false;
+        // A key typed in the new field must not be dropped with those from the previous one.
+        if (key_report_.expectedCopy.isValid()) {
+            const auto copy = host_->surrounding();
+            if (!(copy == key_report_.expectedCopy)) {
+                // With no copy a plain Backspace cancels the pending key.
+                const bool undo = !copy.isValid() && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier();
+                finishKeyReportWait(false, false);
+                if (undo)
+                    keyEvent.accept();
+                return undo;
+            }
+        }
+        if (!ngosen::key::isBackspace(currentSym) || !ngosen::forwardsBackspaces(host_->field()))
             return false;
         if (holdBackspaceForCopy(keyEvent, currentSym))
             return true;

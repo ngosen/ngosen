@@ -517,15 +517,14 @@ namespace ngosen {
 
     // IBus can lose its copy before showing a letter sent with or just after a timed-out edit.
     Surrounding TypingState::expectedCopyAfterReplay() const {
-        const auto& deleted  = key_report_.deleted;
-        std::string inserted = sinceFocus_.committedSinceReport;
-        if (!ngosen::surroundingTextLags(host_->field()) || !copyWaitsRunOut_ || !unreportedCommitLength_ || editFocusOuts_ || deleted.empty() || inserted.empty())
+        const auto& h = sinceFocus_;
+        if (!ngosen::surroundingTextLags(host_->field()) || !copyWaitsRunOut_ || !unreportedCommitLength_ || editFocusOuts_ || key_report_.deleted.empty() ||
+            h.committedSinceReport.empty() || h.passedAtLastCommit > h.passedAfterCommit.size())
             return {};
-        if (!isEndsWith(inserted, deleted)) {
-            if (!isEndsWith(sinceFocus_.passedAfterCommit, deleted))
-                return {};
-            inserted += surr_wait_.prefix + deleted;
-        }
+        // Earlier passed letters can already have been replaced by a later commit.
+        const std::string inserted = h.committedSinceReport + h.passedAfterCommit.substr(h.passedAtLastCommit);
+        if (!isEndsWith(inserted, surr_wait_.prefix + key_report_.deleted))
+            return {};
         // The same word may already occur earlier in the field.
         const Surrounding last{lastSurroundingText_, lastSurroundingCursor_, lastSurroundingAnchor_};
         if (!unreportedDeleteLength_ || last.cursor() < unreportedDeleteLength_ || last.anchor() != last.cursor() || last.cursor() > utf8::length(last.text()) ||
@@ -629,13 +628,13 @@ namespace ngosen {
             const bool matches  = field.surroundingText && !field.hidesText() && !g_mouse_clicked.load(std::memory_order_acquire) && copy == expected &&
                 reportKey(copy) != surr_wait_.sentSnapshot && copyShowsWord(copy);
             copyWaitTimedOut_ = false;
-            // After a brief focus loss only replay the keys, and only back at the same place.
-            if (editFocusOuts_ && !matches) {
+            // A page can switch fields without a focus event. Even the raw keys belong to the old field.
+            if (!matches) {
                 dropReplacementAfterFocusLoss();
                 is_deleting_.store(false, std::memory_order_release);
                 return;
             }
-            sameField = sameField && matches && !editFocusOuts_;
+            sameField = sameField && !editFocusOuts_;
         }
         if (sameField) {
             deleteAndCommit(key_report_.deleted, key_report_.added);

@@ -1261,6 +1261,7 @@ namespace ngosen {
             std::string               lastReportText;            ///< text before the cursor in the last report
             std::string               passedSinceReport;         ///< letters let through to the app before our first commit since the last report
             std::string               passedAfterCommit;         ///< letters let through after that commit
+            size_t                    passedAtLastCommit = 0;    ///< start of the letters after the most recent commit in passedAfterCommit
             std::string               committedSinceReport;      ///< our commits since the last report
             std::string               commitsShown;              ///< text our commits and spaces left in the last report
             int                       erasedSinceReport = 0;     ///< backspaces sent since the last report, -1 after any other deletion

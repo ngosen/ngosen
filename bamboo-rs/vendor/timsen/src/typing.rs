@@ -104,7 +104,15 @@ pub struct Typing<'t> {
     /// What the case of each syllable as typed says; see [`Typing::mid_sentence`].
     case: Vec<Case>,
     starts_sentence: bool,
+    /// Words that may be meant as typed though the table reads them with marks, and what that
+    /// reading loses; see [`Typing::or_as_typed`].
+    as_typed: Option<AsTyped>,
 }
+
+/// What reading a syllable typed without marks as typed loses against a word the table does not
+/// know, given the syllable typed before it, if any, and this one, both in lowercase; `None` where
+/// it is never read so.
+pub type AsTyped = Arc<dyn Fn(Option<&str>, &str) -> Option<f64> + Send + Sync>;
 
 impl Typing<'static> {
     /// A run that shares the table instead of borrowing it, so it can be kept anywhere.
@@ -145,7 +153,16 @@ impl<'t> Typing<'t> {
             back: Vec::new(),
             case: Vec::new(),
             starts_sentence: true,
+            as_typed: None,
         }
+    }
+
+    /// Lets a syllable typed without marks for which `cost` gives one, such as an English word,
+    /// also be read as typed: one more candidate, scored as a word the table does not know less
+    /// that cost, so that the words around it decide between it and the table's spellings.
+    pub fn or_as_typed(mut self, cost: AsTyped) -> Typing<'t> {
+        self.as_typed = Some(cost);
+        self
     }
 
     /// Says the run goes on a sentence already begun, as after a comma: a capital on its first
@@ -172,9 +189,21 @@ impl<'t> Typing<'t> {
         if tone::strip(&plain) != plain {
             return self.push_kept(syllable, &[syllable]);
         }
-        let o = self.src.options(&plain).unwrap_or_else(|| vec![UNK]);
-        let kept = vec![None; o.len()];
-        let bonus = vec![0.0; o.len()];
+        let mut o = self.src.options(&plain).unwrap_or_else(|| vec![UNK]);
+        let mut kept = vec![None; o.len()];
+        let mut bonus = vec![0.0; o.len()];
+        // A word the table does not know is already read as typed.
+        if o != [UNK]
+            && let Some(cost) = &self.as_typed
+            && let Some(cost) = cost(
+                self.typed.last().map(|w| w.to_lowercase()).as_deref(),
+                &plain,
+            )
+        {
+            o.push(UNK);
+            kept.push(Some(syllable.to_string()));
+            bonus.push(-cost);
+        }
         self.push_options(syllable, o, kept, bonus);
     }
 
@@ -530,6 +559,51 @@ mod tests {
                 idx[i] = 0;
             }
         }
+    }
+
+    fn restored(typing: Typing, keys: &str) -> String {
+        let mut typing = typing;
+        for w in keys.split(' ') {
+            typing.push(w);
+        }
+        typing.finish(ToneStyle::New).join(" ")
+    }
+
+    #[test]
+    fn a_word_read_as_typed_competes_at_its_cost() {
+        let t = table();
+        let keys = "toi go phim rat nhanh";
+        let plain = restored(Typing::new(&t), keys);
+        assert!(plain.contains("rất"), "{plain}");
+        let costing = |cost: f64| {
+            let at: AsTyped = Arc::new(move |_, w| (w == "rat").then_some(cost));
+            restored(Typing::new(&t).or_as_typed(at), keys)
+        };
+        // Far cheaper than any reading the table has: kept as typed.
+        assert_eq!(costing(-100.0), plain.replace("rất", "rat"));
+        // Far dearer: the table's reading, as without it.
+        assert_eq!(costing(100.0), plain);
+    }
+
+    #[test]
+    fn no_cost_leaves_the_guess_as_it_was_and_the_word_before_is_given() {
+        let t = table();
+        let keys = "toi go phim rat nhanh";
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = Arc::clone(&seen);
+        let at: AsTyped = Arc::new(move |before: Option<&str>, w: &str| {
+            log.lock()
+                .unwrap()
+                .push((before.map(str::to_string), w.to_string()));
+            None
+        });
+        assert_eq!(
+            restored(Typing::new(&t).or_as_typed(at), keys),
+            restored(Typing::new(&t), keys)
+        );
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen[0], (None, "toi".to_string()));
+        assert_eq!(seen[3], (Some("phim".to_string()), "rat".to_string()));
     }
 
     #[test]

@@ -36,7 +36,7 @@ from qtpy.QtWidgets import (
 )
 
 from ui import brand
-from ui.components import KeyCap, Lines, Row
+from ui.components import KeyCap, Lines, Row, without_auto_capitals
 from ui.pages.dynamic_settings import (
     AppsOnLine,
     DynamicSettingsPage,
@@ -303,6 +303,7 @@ class EmojiRow(Row):
                 row.close_entry()
         if self.entry is None:
             self.entry = QLineEdit(self.word_box)
+            without_auto_capitals(self.entry)
             self.entry.setPlaceholderText(_("+ word"))
             self.entry.setAccessibleName(_("Add a word for {}").format(self.emoji))
             self.entry.setFixedWidth(ENTRY_WIDTH)
@@ -623,6 +624,7 @@ class EmojiPage(DynamicSettingsPage):
         filters_layout.setContentsMargins(0, 0, 0, 0)
         tools = QHBoxLayout()
         self.search = QLineEdit()
+        without_auto_capitals(self.search)
         self.search.setPlaceholderText(_("Find an emoji or a word, e.g. tiền"))
         self.search.setAccessibleName(self.search.placeholderText())
         self.search.setClearButtonEnabled(True)

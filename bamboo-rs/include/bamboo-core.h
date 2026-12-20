@@ -35,6 +35,9 @@ typedef struct {
     const char* timeFormat;
     const char* dateFormat;
     bool        teencode;
+    bool        shortFinals;
+    bool        shortOnsets;
+    bool        toneEndsWord;
 } FcitxBambooEngineOption;
 
 extern void      Init(void);
@@ -44,6 +47,8 @@ extern char*     EnginePullRawText(uintptr_t engine);
 extern char*     EnginePullComposed(uintptr_t engine);
 extern void      EngineCommitPreedit(uintptr_t engine);
 extern char*     EnginePullCommit(uintptr_t engine);
+extern uint8_t   EngineCommittedMacro(uintptr_t engine);
+extern void      EngineTypeKeysAgain(uintptr_t engine, const char* keys);
 extern void      EngineSetOption(uintptr_t engine, FcitxBambooEngineOption* option);
 extern uintptr_t NewEngine(cchar* name, uintptr_t dictHandle, uintptr_t tableHandle);
 extern uintptr_t NewCustomEngine(char** definition, uintptr_t dictHandle, uintptr_t tableHandle);
@@ -96,6 +101,7 @@ extern char*     EngineUndoEarlierFix(uintptr_t engine);
 extern void      EngineSetMovesSlippedKeys(uintptr_t engine, uint8_t on);
 extern void      EngineSetSpaceSlipAtOnce(uintptr_t engine, uint8_t on);
 extern uint8_t   EnginePrepareSlips(uintptr_t engine, uint32_t budgetUs);
+extern uint8_t   EngineToneEndsWordBefore(uintptr_t engine, uint32_t keyVal, uint32_t state);
 extern uint8_t   EngineSpaceSlipMoved(uintptr_t engine);
 extern char*     EngineSpaceSlipShown(uintptr_t engine);
 extern char*     EngineUndoSpaceSlip(uintptr_t engine);

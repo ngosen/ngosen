@@ -11,6 +11,7 @@ from i18n import N_, _
 class SettingsCategory(Enum):
     APPEARANCE = "appearance"
     TYPING = "typing"
+    QUICK = "quick"
     SHORTCUTS = "shortcuts"
     MODES = "modes"
     CONVERT = "convert"
@@ -20,6 +21,7 @@ class SettingsCategory(Enum):
 
 TYPING_GROUP = N_("Typing")
 TYPING_KEYS = N_("Typing keys")
+SHORT_TYPING_GROUP = N_("Short typing")
 MODE_MENU_GROUP = N_("Mode menu")
 TYPING_STYLES_GROUP = N_("Typing styles")
 MODE_SWITCHES_GROUP = N_("Per-app switches")
@@ -61,20 +63,25 @@ MENU_ICON_FALLBACKS = {
 }
 
 # A page whose title is not its category's name.
-PAGE_TITLES = {SettingsCategory.GUESSING: N_("Word guessing")}
+PAGE_TITLES = {
+    SettingsCategory.GUESSING: N_("Word guessing"),
+    SettingsCategory.QUICK: N_("Quick typing"),
+}
 
 # Groups show in this order; the first checkbox of a group carries the group name.
 SETTINGS_MAP = {
     SettingsCategory.TYPING: {
         TYPING_GROUP: ["Mode", "InputMethod", "OutputCharset"],
-        N_("Fixing words"): ["AutoNonVnRestore"],
+        N_("Fixing words"): ["AutoNonVnRestore", "RawWordAfterSlash", "LockWordModifier"],
         N_("Tone marks"): ["ModernStyle", "FreeMarking", "BackspaceRemovesTone"],
-        TYPING_KEYS: ["W2U", "BracketTransform", "LockWordModifier"],
-        N_("Quick typing"): [
+    },
+    SettingsCategory.QUICK: {
+        TYPING_KEYS: ["W2U", "BracketTransform"],
+        SHORT_TYPING_GROUP: ["ShortFinals", "ToneEndsWord", "ShortOnsets"],
+        N_("Punctuation and capitals"): [
             "DoubleSpaceToPeriod",
             "DoubleHyphenToEmDash",
             "AutoCapitalizeAfterPunctuation",
-            "RawWordAfterSlash",
         ],
     },
     SettingsCategory.GUESSING: {
@@ -130,7 +137,7 @@ SETTINGS_MAP = {
 
 # These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
 # line of its own.
-GROUPS_WITH_NAME_LINE = {TYPING_KEYS, TRAY_ICON, LEARNING_GROUP}
+GROUPS_WITH_NAME_LINE = {TYPING_KEYS, SHORT_TYPING_GROUP, TRAY_ICON, LEARNING_GROUP}
 
 # One line under a setting, saying what the user sees.
 HINTS = {
@@ -167,10 +174,23 @@ HINTS = {
     ),
     "ModernStyle": N_("hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."),
     "W2U": N_(
-        "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. uw always gives ư."
+        "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
     ),
     "BracketTransform": N_(
         "ch]a → chưa, m[f → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
+    ),
+    "ShortFinals": N_(
+        "At the end of a word, g for ng, h for nh and k for ch: khoog → không, ah → anh."
+        " A few English words change too: log gives long."
+    ),
+    "ToneEndsWord": N_(
+        "No Space after a word that ends with its tone key: cosnhaf → có nhà. Only for people who"
+        " type the tone last; typed right after the vowel, it cuts the word in two. Words that are"
+        " also English, such as bus, still need Space."
+    ),
+    "ShortOnsets": N_(
+        "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, jos → gió."
+        " zalo and facebook stay as typed, but fair gives phải."
     ),
     "DoubleSpaceToPeriod": N_("ban and Space twice gives “ban. ”."),
     "DoubleHyphenToEmDash": N_("a--b → a—b."),
@@ -273,6 +293,26 @@ HINTS = {
     ),
     "IconTheme": N_(
         "Light suits a light panel, Dark a dark one; Auto follows the light or dark setting of the desktop."
+    ),
+}
+
+# In place of HINTS while the input method is VNI.
+VNI_HINTS = {
+    "BracketTransform": N_(
+        "ch]a → chưa, m[2 → mờ. Non-Start leaves a bracket at the start of a word: [[ stays [[."
+    ),
+    "ShortFinals": N_(
+        "At the end of a word, g for ng, h for nh and k for ch: kho6g → không, ah → anh."
+        " A few English words and codes change too: log gives long, log2 gives lòng."
+    ),
+    "ToneEndsWord": N_(
+        "No Space after a word that ends with its tone key: co1nha2 → có nhà. Only for people who"
+        " type the tone last; typed right after the vowel, it cuts the word in two. Codes such as"
+        " co2a are cut too."
+    ),
+    "ShortOnsets": N_(
+        "At the start of a word, z for đ, f for ph, j for gi and q for qu: zi → đi, fai3 → phải."
+        " zalo and facebook stay as typed, but fan1 gives phán."
     ),
 }
 

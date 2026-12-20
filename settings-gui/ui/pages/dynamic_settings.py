@@ -28,6 +28,7 @@ from core.catalog import (
     MODE_SWITCHES,
     PAGE_TITLES,
     SETTINGS_MAP,
+    SHORT_TYPING_GROUP,
     SUGGESTIONS_GROUP,
     TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
@@ -78,7 +79,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from core import convert, mode_page, page_status, per_app_page, tray_image
+from core import convert, key_savings, mode_page, page_status, per_app_page, tray_image
 from ui import brand
 from ui.components import (
     HotkeyEditorWidget,
@@ -394,6 +395,9 @@ class DynamicSettingsPage(QWidget):
             self._menu_toggle = None
             self._custom_hint = None
             self._retone_note = None
+            self._savings_note = None
+            self._short_typing_note = None
+            self._saving_hints = {}
             self._convert_box = None
             self._teencode = None
             self._suggest = None
@@ -422,6 +426,11 @@ class DynamicSettingsPage(QWidget):
                 self._table_note.searchable = False
                 self._table_note.hide()
                 self.container_layout.addWidget(self._table_note)
+            if self.category == SettingsCategory.QUICK:
+                self._savings_note = HintLabel("")
+                self._savings_note.setObjectName("SavingsNote")
+                self._savings_note.searchable = False
+                self.container_layout.addWidget(self._savings_note)
             older = page_status.older_fcitx_line(self.model, self.category)
             if older:
                 note = HintLabel(older)
@@ -449,7 +458,11 @@ class DynamicSettingsPage(QWidget):
                 shown = [k for k in keys if k in self.all_metadata]
                 if group in GROUPS_WITH_NAME_LINE and shown:
                     name_line = QLabel(group_label)
-                    self.form.addRow(name_line, QWidget())
+                    beside = QWidget()
+                    if group == SHORT_TYPING_GROUP:
+                        beside = self._short_typing_note = mute(HintLabel(""))
+                        beside.searchable = False
+                    self.form.addRow(name_line, beside)
                     group_label = ""
                 if group == TRAY_MENU and shown:
                     self._render_menu_toggle(group_label)
@@ -492,10 +505,11 @@ class DynamicSettingsPage(QWidget):
                 self.form.addRow(self._separator())
                 self.form.addRow(_("Teencode") + ":", self._teencode_section())
                 self.form.addRow(self._separator())
-                try_it = QLineEdit()
-                try_it.setPlaceholderText(_("Type here to test"))
-                try_it.setFont(brand.sized_font(17))
-                self.form.addRow(_("Try it:"), try_it)
+                self._render_try_it()
+            if self.category == SettingsCategory.QUICK:
+                self.form.addRow(self._separator())
+                self._render_macro_link()
+                self._render_try_it()
             if self.category == SettingsCategory.CONVERT:
                 self.form.addRow(self._separator())
                 self._convert_box = ConvertBox(self.model, self.dbus)
@@ -649,6 +663,8 @@ class DynamicSettingsPage(QWidget):
             return widget
         wrapper, hint = with_hint_below(widget, _(hint_text))
         layout = wrapper.layout()
+        if key in key_savings.KEYS:
+            self._saving_hints[key] = hint
         if key == "RetoneSelection":
             self._retone_note = HintLabel("")
             self._retone_note.setContentsMargins(hint.contentsMargins())
@@ -665,6 +681,25 @@ class DynamicSettingsPage(QWidget):
         return lambda values: toggle_hint(
             *(values.get(k, self.value_of(k)) for k in ("ModeMenuKey", *keys))
         )
+
+    def _render_macro_link(self):
+        button = QPushButton(_("Open the macro list…"))
+        button.clicked.connect(
+            lambda: getattr(self.window(), "show_page", lambda _name: None)("macros")
+        )
+        row = QHBoxLayout()
+        row.addWidget(button)
+        row.addStretch()
+        label = QLabel(_("Macros") + ":")
+        # Search leads to the macro page itself.
+        label.searchable = False
+        self.form.addRow(label, row)
+
+    def _render_try_it(self):
+        try_it = QLineEdit()
+        try_it.setPlaceholderText(_("Type here to test"))
+        try_it.setFont(brand.sized_font(17))
+        self.form.addRow(_("Try it:"), try_it)
 
     def _teencode_section(self):
         self._teencode = AppsOnLine(
@@ -897,6 +932,8 @@ class DynamicSettingsPage(QWidget):
         # settings it shows or hides have to follow. The mode keys are only greyed, and their
         # buttons are not redrawn here.
         follows = any(key in self._controls and key not in MODE_SHORTCUT_KEYS for key in DEPENDS)
+        # The tray menu turns automatic capitals on and off.
+        follows = follows or "AutoCapitalizeAfterPunctuation" in self._controls
         if self._custom_hint is None and self._retone_note is None and not follows:
             return
         model = page_status.read(self.dbus)
@@ -906,6 +943,7 @@ class DynamicSettingsPage(QWidget):
             else:
                 self.model.follow(model)
                 self._show_values()
+        self._show_savings()
         for label, line in (
             (self._custom_hint, lambda: page_status.custom_without_keys_line(model, self.dbus)),
             (self._retone_note, lambda: page_status.retone_line(model)),
@@ -914,6 +952,17 @@ class DynamicSettingsPage(QWidget):
                 text = line() if model is not None else ""
                 label.setText(text)
                 label.setVisible(bool(text))
+
+    def _show_savings(self):
+        if self._savings_note is None:
+            return
+        line = page_status.savings_line(self.model)
+        self._savings_note.setText(line)
+        self._savings_note.setVisible(bool(line))
+        if self._short_typing_note is not None:
+            self._short_typing_note.setText(page_status.short_typing_line(self.model))
+        for key, hint in self._saving_hints.items():
+            hint.setText(page_status.hint_with_saving(self.model, key))
 
     def _show_values(self):
         """Moves the controls to the model's values, as nothing the user changed."""
@@ -1562,6 +1611,8 @@ class DynamicSettingsPage(QWidget):
             self._show_mode()
         if key in ("InputMethod", "OutputCharset", "RetoneSelection"):
             self.refresh_status()
+        if key in key_savings.KEYS:
+            self._show_savings()
         if key in MENU_ENTRIES:
             self._show_menu_count()
         if key in TRAY_KEYS:

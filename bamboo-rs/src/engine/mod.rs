@@ -35,6 +35,7 @@ mod nearby;
 mod offered;
 mod packed;
 mod recency;
+mod short_typing;
 mod space_slip;
 mod suggest;
 mod teencode;
@@ -169,6 +170,10 @@ impl WordList {
 
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &str> {
+        (0..self.0.len()).map(|i| self.0.get(i))
     }
 }
 
@@ -366,6 +371,20 @@ const MARKED_RIMES: [(&str, &str); 25] = [
     ("uop", "ươp"),
 ];
 
+/// The fewest letters of an English word typed right after another word: shorter ones are in the
+/// list too, and are as often what is left of a slip.
+const LEAST_GLUED_ENGLISH: usize = 4;
+
+/// How well two words must go together to be split where the typo fix would make one word, and
+/// where it would not but some word is near.
+const SPLIT_MARGIN_OVER_FIX: f64 = 4.0;
+const SPLIT_MARGIN_OVER_NEAR: f64 = 2.0;
+
+/// Whether `keys` are one key, pressed once or more.
+fn has_one_key(keys: &[char]) -> bool {
+    keys.iter().all(|c| *c == keys[0])
+}
+
 #[derive(Clone)]
 struct KeptWord {
     shown: String,
@@ -424,6 +443,8 @@ pub struct BambooEngine {
     pub(crate) english_words: Arc<WordList>,
     /// Words whose keys may break a Vietnamese word on purpose; empty turns keeping words off.
     pub(crate) keep_guard: Arc<WordList>,
+    /// Those of `keep_guard` the user added.
+    pub(crate) own_words: Arc<WordList>,
     /// The Vietnamese word a key broke, kept as shown with the later keys after it.
     kept: Option<KeptWord>,
     /// Retyping a word that was kept when typed, whose keys now read differently (`lenn`).
@@ -447,6 +468,11 @@ pub struct BambooEngine {
     pub(crate) dropped_word: String,
     /// The kept word the last Space dropped keys after, until the next key.
     tail_dropped_from: String,
+    /// The word being committed without its stray key, for when no typo fix of all its keys is sure.
+    without_stray_key: Option<String>,
+    /// How many keys at the end of the word being committed are dropped as stray, where the field
+    /// shows the word without them.
+    stray_keys: usize,
     pub(crate) auto_non_vn_restore: bool,
     pub(crate) dd_free_style: bool,
     pub(crate) macro_enabled: bool,
@@ -454,6 +480,18 @@ pub struct BambooEngine {
     pub(crate) spell_check_with_dicts: bool,
     /// Keeps words written the way people type online (`zậy`, `fải`) instead of showing the keys.
     pub(crate) teencode: bool,
+    /// One key for a final that takes two, in Telex only.
+    pub(crate) short_finals: bool,
+    /// One key for an onset that takes two, in Telex only.
+    pub(crate) short_onsets: bool,
+    /// The tone key ends a Telex word, so the next letter starts another.
+    pub(crate) tone_ends_word: bool,
+    /// The last key was a tone key typed into the word.
+    tone_just_typed: bool,
+    /// How many keys of the word were there before typing went on from Backspace or the field.
+    settled_keys: usize,
+    /// The word as it was then.
+    settled_word: String,
     pub(crate) preedit_text: String,
     pub(crate) commit_text: String,
     pub(crate) output_charset: String,
@@ -485,6 +523,8 @@ pub struct BambooEngine {
     committed_now: bool,
     /// The text about to be committed is a macro's, which Đoán dấu never learns.
     commits_macro: bool,
+    /// Whether the last word committed was a macro or another text put in its place.
+    pub(crate) committed_macro: bool,
     /// That text is a chat abbreviation's, which Đoán dấu leaves as written.
     commits_abbreviation: bool,
     /// That text is a word picked from the suggestion box: left as written, but learned.
@@ -560,6 +600,8 @@ pub struct BambooEngine {
     /// The word the last pick ended, with its learning epoch and where it stood toward a
     /// correction before and after the pick, put back with the pick.
     pick_replaced: Option<PickReplaced>,
+    /// The choice just taken, until the next key.
+    choice_counted: Option<CountedOver>,
 }
 
 /// Whether `end`, the key after a word or None for Enter or Tab, ends a chat word. A mark that
@@ -572,10 +614,16 @@ fn ends_chat_word(end: Option<char>) -> bool {
 /// A reopened word a pick replaced: what Backspace right after the pick puts back.
 #[derive(Clone)]
 struct PickReplaced {
-    word: String,
     since: u64,
-    /// The learning epoch right after the pick: a forget or toggle since leaves the word alone.
-    picked_at: u64,
+    counted: CountedOver,
+}
+
+/// A word counted toward a correction, to put back when what counted it is undone.
+#[derive(Clone)]
+struct CountedOver {
+    word: String,
+    /// The learning epoch right after it counted: a forget or toggle since leaves the word alone.
+    epoch: u64,
     before: diacritics::TypedOver,
     after: diacritics::TypedOver,
 }
@@ -593,6 +641,7 @@ impl BambooEngine {
             dictionary,
             english_words: Arc::default(),
             keep_guard: Arc::default(),
+            own_words: Arc::default(),
             retyping_kept: false,
             kept: None,
             drop_kept_tail: false,
@@ -604,12 +653,20 @@ impl BambooEngine {
             tap_keys: String::new(),
             dropped_word: String::new(),
             tail_dropped_from: String::new(),
+            without_stray_key: None,
+            stray_keys: 0,
             auto_non_vn_restore: true,
             dd_free_style: true,
             macro_enabled: false,
             auto_capitalize_macro: false,
             spell_check_with_dicts: true,
             teencode: false,
+            short_finals: false,
+            short_onsets: false,
+            tone_ends_word: false,
+            tone_just_typed: false,
+            settled_keys: 0,
+            settled_word: String::new(),
             preedit_text: String::new(),
             commit_text: String::new(),
             output_charset: "Unicode".to_string(),
@@ -627,6 +684,7 @@ impl BambooEngine {
             revert_scope: None,
             committed_now: false,
             commits_macro: false,
+            committed_macro: false,
             commits_abbreviation: false,
             commits_pick: false,
             commits_correction: false,
@@ -662,6 +720,7 @@ impl BambooEngine {
             suggested_for: (String::new(), 0),
             picked_from: None,
             pick_replaced: None,
+            choice_counted: None,
         }
     }
 
@@ -925,6 +984,9 @@ impl BambooEngine {
         if self.kept.is_some() || self.keys_by_context || shown == self.raw_text() {
             return shown;
         }
+        if let Some(word) = self.short_word() {
+            return word.text;
+        }
         self.last_spaced_word()
     }
 
@@ -940,6 +1002,10 @@ impl BambooEngine {
             text.trim_start_matches(|c: char| c.is_ascii_digit())
                 .to_owned()
         };
+        if self.short_word().is_some() {
+            let (typed, keys) = self.word_in_full();
+            return (typed, keys.to_lowercase());
+        }
         let typed = digits(self.get_processed_string(OutputOptions::NONE));
         let keys = digits(self.get_processed_string(OutputOptions::RAW));
         (typed, keys.to_lowercase())
@@ -982,6 +1048,9 @@ impl BambooEngine {
     /// The word the keys compose, even while it shows as typed; empty when the spelling rules
     /// reject it.
     pub(crate) fn composed_text(&self) -> String {
+        if let Some(word) = self.short_word() {
+            return self.encode_text(&word.text);
+        }
         if !self.preeditor.is_vietnamese_prefix() {
             return String::new();
         }
@@ -1017,6 +1086,9 @@ impl BambooEngine {
         if let Some(kept) = &self.kept {
             let tail: String = self.raw_text().chars().skip(kept.keys).collect();
             return format!("{}{tail}", kept.shown);
+        }
+        if let Some(word) = self.short_word() {
+            return word.text;
         }
         if let Some(word) = self.teencode_word() {
             return word;
@@ -1427,6 +1499,9 @@ impl BambooEngine {
         old_text: &str,
         shown: Option<&str>,
     ) -> KeyText {
+        if !self.preeditor.can_process_key(key) {
+            self.finish_short_word();
+        }
         let restored = self.restore_syllable_before(key);
         if state & LOCK_MASK != 0 {
             key = self.to_upper(key);
@@ -1475,6 +1550,7 @@ impl BambooEngine {
     }
 
     fn word_break_text(&mut self, key: char, old_text: &str) -> (String, bool) {
+        self.finish_short_word();
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
         // A word begun by a key put back stays as typed, as does a word of chat.
         let fixes =
@@ -1512,16 +1588,25 @@ impl BambooEngine {
         }
         if let Some(kept) = &self.kept {
             let mut shown = old_text.to_string();
+            let after_kept = self.raw_text().chars().count().saturating_sub(kept.keys);
             if let Some(fixed) = WORD_ENDS
                 .contains(key)
                 .then(|| self.fixed_kept_word(kept, old_text))
                 .flatten()
             {
+                if fixed == kept.shown {
+                    self.stray_keys = after_kept;
+                }
                 shown = fixed;
                 // After punctuation Backspace takes that key, as it does after any word.
                 if key == ' ' {
                     self.dropped_word = old_text.to_string();
                     self.tail_dropped_from = old_text.to_string();
+                }
+            } else if WORD_ENDS.contains(key) && !self.keeps_tail(kept, old_text) {
+                self.without_stray_key = self.word_without_stray_key(kept);
+                if self.without_stray_key.is_some() {
+                    self.stray_keys = after_kept;
                 }
             }
             self.preeditor.process_key(key, Mode::English);
@@ -1533,15 +1618,13 @@ impl BambooEngine {
         let old_text = name.as_deref().unwrap_or(old_text);
         let marked = || ends_sentence.then(|| self.auto_marked_word()).flatten();
         let late = || ends_sentence.then(|| self.late_tone_word()).flatten();
+        let ruled = self.retoned_word().or_else(marked).or_else(late);
+        let short = (ends_sentence && ruled.is_none())
+            .then(|| self.end_short_word_by_rule())
+            .flatten();
         let teencode = || self.teencode_word();
         let elongated = || self.elongated_word().filter(|word| word == old_text);
-        if let Some(word) = self
-            .retoned_word()
-            .or_else(marked)
-            .or_else(late)
-            .or_else(teencode)
-            .or_else(elongated)
-        {
+        if let Some(word) = ruled.or(short).or_else(teencode).or_else(elongated) {
             self.preeditor.reset();
             return (format!("{word}{key}"), true);
         }
@@ -1644,6 +1727,9 @@ impl BambooEngine {
     /// the `kêp` of `keep`, give none: a spelling the table knows must not win over the English
     /// word.
     fn composed_from_keys(&self) -> Option<String> {
+        if let Some(word) = self.short_word() {
+            return Some(word.text);
+        }
         let keys = self.raw_text();
         let letters = keys.trim_end_matches(|c: char| !c.is_alphanumeric());
         let typed = self.typed_alone(letters.chars());
@@ -1674,7 +1760,8 @@ impl BambooEngine {
     }
 
     pub(crate) fn commit_preedit_and_reset(&mut self, s: String) {
-        let typed = !std::mem::take(&mut self.commits_macro);
+        self.committed_macro = std::mem::take(&mut self.commits_macro);
+        let typed = !self.committed_macro;
         let written = std::mem::take(&mut self.commits_abbreviation);
         let picked = std::mem::take(&mut self.commits_pick);
         let correction = std::mem::take(&mut self.commits_correction);
@@ -1739,7 +1826,7 @@ impl BambooEngine {
             d.set_slip_offer_margin(self.slip_offer_margin);
             d.set_slip_choosing(self.slip_choosing);
             let table = d.wide_table();
-            let once = NearOnce::with_ahead(self.slips_ahead.0.take());
+            let once = NearOnce::with_ahead(self.slips_ahead.take());
             let near = |keys: &str| self.words_near_wide(keys, table.as_deref(), &once);
             // An abbreviation kept as typed is the user's spelling, as one just taken back is.
             let word = s.trim_end_matches(|c: char| !c.is_alphanumeric());
@@ -1770,7 +1857,10 @@ impl BambooEngine {
                     .then(|| self.composed_toneless())
                     .flatten(),
             );
-            d.set_leaving_next_typed(typed && !written && !picked && put_back);
+            // Without marks it is still Đoán dấu's to mark.
+            let own =
+                has_any_vietnamese_rune(word) && self.own_words.contains(&word.to_lowercase());
+            d.set_leaving_next_typed(typed && !written && !picked && (put_back || own));
             if picked {
                 d.committed_as_picked(&s);
             } else if written || self.shorthand.keeps(word) {
@@ -1800,12 +1890,12 @@ impl BambooEngine {
                     d.set_slip_near(self.touched_words_near(letters));
                 }
                 if typed {
+                    d.set_chat_slip(self.chat_slip(letters));
+                    d.set_without_stray_key(self.without_stray_key.clone());
                     d.set_unreached_near(self.unreached_words_near(letters));
                 }
-                // Only a fix weighs them, and the search types every swap of the keys.
-                if typed && d.fixes() {
-                    d.set_unspelled_near(self.unspelled_words_near(letters, &once));
-                }
+                d.set_unspelled(typed && d.fixes() && self.starts_no_word(letters));
+                d.set_split_word(typed && self.kept.is_some());
                 d.committed(&s, &keys, typed, &near, marks);
             }
             self.diacritics = Some(shared);
@@ -1817,10 +1907,14 @@ impl BambooEngine {
         self.forget_taps();
         self.preedit_text.clear();
         self.preeditor.reset();
+        self.settled_keys = 0;
+        self.settled_word.clear();
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
         self.kept = None;
+        self.without_stray_key = None;
+        self.stray_keys = 0;
     }
 
     pub(crate) fn update_preedit(&mut self, processed: &str) {
@@ -1916,6 +2010,15 @@ impl BambooEngine {
         self.retype_keys(&keys, as_typed);
     }
 
+    pub(crate) fn type_keys_again(&mut self, keys: &str) {
+        self.reset();
+        for key in keys.chars() {
+            let before = self.preedit_text.clone();
+            let typed = self.composing_key_text(key, 0, &before, None);
+            self.update_preedit(&typed.text);
+        }
+    }
+
     fn retype_keys(&mut self, keys: &str, as_typed: bool) {
         self.preeditor.reset();
         for key in keys.chars() {
@@ -1969,6 +2072,14 @@ impl BambooEngine {
             }
             return true;
         }
+        self.spell_short_word_out();
+        self.settle_keys();
+        let used = self.take_last_letter();
+        self.settle_keys();
+        used
+    }
+
+    fn take_last_letter(&mut self) -> bool {
         if let Some(kept) = self.kept.take() {
             let mut keys = self.raw_text();
             keys.pop();
@@ -2060,6 +2171,7 @@ impl BambooEngine {
             self.commit_preedit_and_reset(macro_text);
             return true;
         }
+        self.finish_short_word();
         let composed = self.get_composed_string(old_text);
         self.commit_preedit_and_reset(composed);
         false
@@ -2076,6 +2188,7 @@ impl BambooEngine {
         self.expanded_from.clear();
         self.expanded_correction = false;
         self.picked_from = None;
+        self.choice_counted = None;
         self.suggested.clear();
         self.accept_expansion();
         self.fix_undoable = false;
@@ -2091,6 +2204,7 @@ impl BambooEngine {
         let opens = self.opens_word();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
+        self.tone_just_typed = used && self.gives_tone(key_char(key_val));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);
@@ -2132,6 +2246,7 @@ impl BambooEngine {
                 && !self.preeditor.can_process_key(key_char(key_val)))
         {
             if has_preedit {
+                self.finish_short_word();
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
                 let word = self.macro_word();
@@ -2156,6 +2271,7 @@ impl BambooEngine {
                         .retoned_word()
                         .or_else(|| self.auto_marked_word())
                         .or_else(|| self.late_tone_word())
+                        .or_else(|| self.end_short_word_by_rule())
                         .or_else(|| self.finished_name())
                         .unwrap_or_else(|| self.text_of_finished_word()),
                     _ => self.text_of_finished_word(),
@@ -2273,6 +2389,10 @@ impl BambooEngine {
             && !self.keep_guard.is_empty()
             && !self.preeditor.is_vietnamese_prefix()
             && old_text != old_keys
+            // A short final alone, as in `panh` for `pah`, is no reason to keep the word.
+            && (!self.short_finals || has_any_vietnamese_rune(old_text))
+            // Nor is one a short onset made: `jas` is giá, but also starts `Jasper`.
+            && !self.is_short_onset(old_keys)
             && !is_all_caps(old_text.chars())
             && !is_all_caps(old_keys.chars().filter(|c| c.is_alphabetic()))
             && !is_all_caps(self.raw_text().chars().filter(|c| c.is_alphabetic()))
@@ -2284,6 +2404,7 @@ impl BambooEngine {
                 let keys = self.raw_text().to_lowercase();
                 !self.keep_guard.starts_word(&keys) && !self.english_words.starts_word(&keys)
             })
+            && !self.are_own_past_short_final(old_keys)
     }
 
     /// Whether the keys look like a tone being retyped rather than a stray key: after mỗ, `t`
@@ -2332,6 +2453,7 @@ impl BambooEngine {
         diacritics.set_spelling(Arc::clone(&self.dictionary));
         diacritics.set_english(Arc::clone(&self.english_words));
         self.diacritics = Some(Arc::new(diacritics));
+        self.choice_counted = None;
     }
 
     pub fn set_english_words(&mut self, words: Arc<WordList>) {
@@ -2390,7 +2512,8 @@ impl BambooEngine {
     /// touch nearly on another key would have typed (`đàn` to `đang` after `tôi`), from the words
     /// before it; `None`, the default, for no such fix. It needs fixing on and touches from the
     /// front end, and leaves alone words with a capital, English and kept words, and words only
-    /// the personal dictionary knows.
+    /// the personal dictionary knows. A chat word may be the one meant too (`om` to `ok`), also
+    /// with a capital first; the word after it may put it back (`om sòm`).
     pub fn set_slip_fixing(&mut self, margin: Option<f64>) {
         self.slip_margin = margin;
     }
@@ -2420,7 +2543,8 @@ impl BambooEngine {
     /// word is not changed unasked: `slip_choices` holds them for the front end to show,
     /// `take_slip_choice` makes one. A slip only one word may be (`chuwie`, e for the r beside
     /// it, is only `chửi`) leaves nothing to choose, so that word is made, as a fix Backspace
-    /// takes back. A change applies from the next word committed.
+    /// takes back. A chat word that slip fixing left as another word (`om` for `ok`) is offered
+    /// too. A change applies from the next word committed.
     pub fn set_slip_choosing(&mut self, on: bool) {
         self.slip_choosing = on;
     }
@@ -2446,9 +2570,39 @@ impl BambooEngine {
         if !self.slip_offerable || self.private_field {
             return None;
         }
+        let chosen = self.diacritics.as_ref()?.choice_typed(i);
         let (old, new) = self.diacritics_mut()?.take_slip_choice(i)?;
+        if let Some((word, typed, since)) = chosen {
+            self.count_choice(&typed, &word, since);
+        }
         self.slip_offerable = false;
+        // Backspace would take back the fix the choice replaced.
+        self.fix_undoable = false;
         Some((self.encode_text(&old), self.encode_text(&new)))
+    }
+
+    /// Counts a choice as `typed`, begun at epoch `since`, typed over as `word`.
+    fn count_choice(&mut self, typed: &str, word: &str, since: u64) {
+        self.choice_counted = None;
+        let Some(d) = self.diacritics.as_ref() else {
+            return;
+        };
+        if !self.corrects || !d.learns_since(since) {
+            return;
+        }
+        let before = d.typed_over_state(typed);
+        if self.may_be_corrected(typed) {
+            // Only words near the keys typed are offered.
+            d.typed_over(typed, word, true);
+        } else {
+            d.not_typed_over(typed);
+        }
+        self.choice_counted = Some(CountedOver {
+            word: typed.to_string(),
+            epoch: d.learning_epoch(),
+            before,
+            after: d.typed_over_state(typed),
+        });
     }
 
     /// Makes the fix `slip_offer` returns, for a tap on it: replace its old text with the new.
@@ -2484,6 +2638,7 @@ impl BambooEngine {
     /// after a space does.
     pub fn typed_on(&mut self) {
         self.picked_from = None;
+        self.choice_counted = None;
         self.hold_rebuilt_word(None);
         if !self.private_field
             && let Some(d) = self.diacritics_mut()
@@ -2495,6 +2650,7 @@ impl BambooEngine {
     /// Backspace with a modifier, which the front end keeps to itself, erases back from the cursor.
     pub fn erased_back(&mut self) {
         self.picked_from = None;
+        self.choice_counted = None;
         if let Some(d) = self.diacritics_mut() {
             d.erased_back();
         }
@@ -2518,6 +2674,15 @@ impl BambooEngine {
         }
     }
 
+    /// Puts a word back to where it stood before it was counted.
+    fn uncount(&self, counted: CountedOver) {
+        if let Some(d) = self.diacritics.as_ref()
+            && d.learns_since(counted.epoch)
+        {
+            d.restore_typed_over(&counted.word, &counted.after, counted.before);
+        }
+    }
+
     /// The field kept the words the change last pulled would have replaced, so the next change
     /// starts from them and nothing is taken back from text it never showed.
     pub(crate) fn change_not_shown(&mut self) {
@@ -2526,6 +2691,9 @@ impl BambooEngine {
         self.slip_offerable = false;
         self.revertable = false;
         self.picked_from = None;
+        if let Some(counted) = self.choice_counted.take() {
+            self.uncount(counted);
+        }
         if let Some(d) = self.diacritics_mut() {
             d.unshow_pulled();
         }
@@ -2701,6 +2869,7 @@ impl BambooEngine {
     }
 
     pub fn commit_preedit(&mut self) {
+        self.finish_short_word();
         let text = self.text_of_finished_word();
         self.commit_preedit_and_reset(text);
     }
@@ -2715,6 +2884,7 @@ impl BambooEngine {
         self.slip_offerable = false;
         self.revertable = false;
         self.picked_from = None;
+        self.choice_counted = None;
         self.suggested.clear();
         self.commit_preedit_and_reset(String::new());
         self.forget_slips();
@@ -2725,12 +2895,8 @@ impl BambooEngine {
 
     /// The keys after a kept word typed as a word of their own, when that is a dictionary word.
     fn tail_word(&self, kept: &KeptWord) -> Option<String> {
-        let typed = self.typed_alone(self.raw_text().chars().skip(kept.keys));
-        let text = typed.get_processed_str(OutputOptions::NONE);
-        // After a digit the engine reads only the last syllable; the whole tail must be one word.
-        let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
-        (whole && typed.is_vietnamese_word() && self.dictionary.contains(&text.to_lowercase()))
-            .then_some(text)
+        let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
+        self.word_of_keys(&tail)
     }
 
     /// The word a `g` after a kept word stands for, written for `ng` as in `nhưg` or `đúg`
@@ -2788,23 +2954,18 @@ impl BambooEngine {
         !tail.is_empty() && tail.iter().all(|&c| c == last)
     }
 
-    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
-    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys after it type one
-    /// (`côngty`), else the word without them. A digit stays unless the input method uses it
-    /// (VNI): in Telex it is rarely typed by mistake.
     /// Whether typos are fixed here: as the Đoán dấu store says, or as set until one is attached.
     fn fixes_typos(&self) -> bool {
         (self.diacritics.as_ref()).map_or(self.fixing_typos, |d| d.fixes())
     }
 
+    /// What a key that ends the word turns a kept word into: the one word a near touch makes of
+    /// all its keys (`ngojy` with `y` beside `t`), two words when the keys split into two
+    /// that go together (`côngty`, `duwjans`), else the word without the one key after
+    /// it (`đượcd`), pressed once or more. A digit stays unless the input method uses it (VNI): in
+    /// Telex it is rarely typed by mistake.
     fn fixed_kept_word(&self, kept: &KeptWord, shown: &str) -> Option<String> {
-        if !self.drop_kept_tail
-            || self.taken_back.as_deref() == Some(shown)
-            || self.keep_guard.contains(&shown.to_lowercase())
-            || crate::chat_words::holds(shown)
-            || self.kept_spelling(shown)
-            || self.has_stretched_tail(kept, shown)
-        {
+        if self.keeps_tail(kept, shown) {
             return None;
         }
         if let Some(word) = self.touched_whole_word() {
@@ -2830,16 +2991,127 @@ impl BambooEngine {
         {
             return Some(word);
         }
-        if let Some(word) = tail {
-            return Some(format!("{} {word}", kept.shown));
+        if let Some(name) = tail.as_ref().filter(|_| name_follows) {
+            return Some(format!("{} {name}", kept.shown));
+        }
+        if let Some(words) = self.split_words(kept, shown, tail) {
+            return Some(words);
+        }
+        if self.slip_fixes_whole_word() {
+            return None;
+        }
+        self.word_without_stray_key(kept)
+    }
+
+    /// The two words the keys type one after the other, the second on `tail` or begun elsewhere:
+    /// the j of `duwjans` goes to dự before án, though the first word the keys make is dựa. Of
+    /// several ways the one whose words go together best is taken. `shown` is the word as the
+    /// field shows it.
+    fn split_words(&self, kept: &KeptWord, shown: &str, tail: Option<String>) -> Option<String> {
+        let tail = tail.map(|word| (kept.shown.clone(), word));
+        let Some(d) = &self.diacritics else {
+            return tail.map(|(first, second)| format!("{first} {second}"));
+        };
+        let mut best: Option<(f64, String, String)> = None;
+        for (first, second) in tail.into_iter().chain(self.splits_elsewhere(kept)) {
+            let margin = d.pair_margin(&first.to_lowercase(), &second.to_lowercase());
+            if best.as_ref().is_none_or(|(most, ..)| margin > *most) {
+                best = Some((margin, first, second));
+            }
+        }
+        let (margin, first, second) = best?;
+        let least = self.least_split_margin(d, shown);
+        // One plain letter is rather a key of the near word: `ddeeo` is no đê o.
+        let one_letter = second.len() == 1 && least.is_finite();
+        (margin >= least && !one_letter).then(|| format!("{first} {second}"))
+    }
+
+    /// The ways the keys type two dictionary words, the second perhaps an English one.
+    fn splits_elsewhere(&self, kept: &KeptWord) -> Vec<(String, String)> {
+        let keys: Vec<char> = self.raw_text().chars().collect();
+        if !keys.iter().all(char::is_ascii_alphabetic) || has_one_key(&keys[kept.keys..]) {
+            return Vec::new();
+        }
+        let split = |at: usize| {
+            let (first, second) = keys.split_at(at);
+            let first = self.word_of_keys(first)?;
+            let second = (self.word_of_keys(second)).or_else(|| self.english_of_keys(second))?;
+            // Two plain words may as well be a name or a word of another language.
+            let plain = |word: &String| without_diacritics(word) == *word;
+            (!plain(&first) || !plain(&second)).then_some((first, second))
+        };
+        (1..keys.len()).filter_map(split).collect()
+    }
+
+    /// How well two words must go together for the keys shown as `shown` to be split into them
+    /// rather than be one word with a slip: `thuwe` is thử or thứ, not thư e.
+    fn least_split_margin(&self, d: &Diacritics, shown: &str) -> f64 {
+        // A copy, so that asking changes nothing; the commit sets these on the one it uses.
+        let mut d = d.clone();
+        d.set_wide(self.wide_fixing && self.preeditor.input_method().name == "Telex");
+        d.set_slip_choosing(self.slip_choosing);
+        let table = d.wide_table();
+        let words = self.words_near_wide_ahead(table.as_deref());
+        if d.would_fix(shown, &words) {
+            SPLIT_MARGIN_OVER_FIX
+        } else if (words.iter()).any(|near| self.dictionary.contains(&near.word.to_lowercase())) {
+            SPLIT_MARGIN_OVER_NEAR
+        } else {
+            f64::NEG_INFINITY
+        }
+    }
+
+    /// The dictionary word `keys` type as a word of their own.
+    fn word_of_keys(&self, keys: &[char]) -> Option<String> {
+        let typed = self.typed_alone(keys.iter().copied());
+        let text = typed.get_processed_str(OutputOptions::NONE);
+        // After a digit the engine reads only the last syllable; the keys must be one word.
+        let whole = typed.get_processed_str(OutputOptions::FULL_TEXT) == text;
+        (whole && typed.is_vietnamese_word() && self.dictionary.contains(&text.to_lowercase()))
+            .then_some(text)
+    }
+
+    fn english_of_keys(&self, keys: &[char]) -> Option<String> {
+        let word: String = keys.iter().collect();
+        (keys.len() >= LEAST_GLUED_ENGLISH && self.english_words.contains(&word.to_lowercase()))
+            .then_some(word)
+    }
+
+    /// Whether the keys after the kept word stay, as the user or a word list has them.
+    fn keeps_tail(&self, kept: &KeptWord, shown: &str) -> bool {
+        !self.drop_kept_tail
+            || self.taken_back.as_deref() == Some(shown)
+            || self.keep_guard.contains(&shown.to_lowercase())
+            || crate::chat_words::holds(shown)
+            || self.kept_spelling(shown)
+            || self.has_stretched_tail(kept, shown)
+    }
+
+    /// The kept word, when only one key pressed once or more follows it.
+    fn word_without_stray_key(&self, kept: &KeptWord) -> Option<String> {
+        let tail: Vec<char> = self.raw_text().chars().skip(kept.keys).collect();
+        // Several keys hold more of the word than a stray one: the typo fix reads them all.
+        if !has_one_key(&tail) {
+            return None;
         }
         let keys = self.preeditor.input_method().keys();
-        let tail_is_keys = self
-            .raw_text()
-            .chars()
-            .skip(kept.keys)
-            .all(|c| c.is_alphabetic() || in_key_list(keys, c.to_ascii_lowercase()));
+        let tail_is_keys =
+            (tail.iter()).all(|c| c.is_alphabetic() || in_key_list(keys, c.to_ascii_lowercase()));
         tail_is_keys.then(|| kept.shown.clone())
+    }
+
+    /// Whether one slip of all the keys types a dictionary word, which slip fixing weighs against
+    /// the words around it: `khoomg` is không with n for m, not khôm and a stray g.
+    fn slip_fixes_whole_word(&self) -> bool {
+        if self.slip_margin.is_none() {
+            return false;
+        }
+        let keys = self.raw_text();
+        if !keys.chars().all(|c| c.is_ascii_alphabetic()) {
+            return false;
+        }
+        (self.words_near(&keys).iter())
+            .any(|near| self.dictionary.contains(&near.word.to_lowercase()))
     }
 
     /// Whether the last key started keeping a word, which sends the app nothing to rewrite.
@@ -2985,6 +3257,7 @@ impl BambooEngine {
     }
 
     fn rebuild_preedit(&mut self, text: &str) {
+        self.tone_just_typed = false;
         self.forget_taps();
         self.kept = None;
         self.preeditor.rebuild_from_text(text);
@@ -2998,6 +3271,7 @@ impl BambooEngine {
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
         self.keys_by_context = false;
+        self.settle_keys();
         self.preedit_text = self.get_preedit_string();
         self.commit_text.clear();
     }

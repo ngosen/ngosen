@@ -102,3 +102,12 @@ namespace ngosen::modifier {
     inline constexpr uint32_t Repeat = 1U << 31;
 
 } // namespace ngosen::modifier
+
+namespace ngosen::key {
+
+    inline bool selectsAll(uint32_t sym, uint32_t states) {
+        constexpr uint32_t held = modifier::Shift | modifier::Ctrl | modifier::Alt | modifier::Super;
+        return (states & held) == modifier::Ctrl && (sym == 'a' || sym == 'A');
+    }
+
+} // namespace ngosen::key

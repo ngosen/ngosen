@@ -220,6 +220,42 @@ class TypingPageTest(unittest.TestCase):
     def page(self, fake):
         return DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
 
+    def test_the_quick_page_follows_a_change_from_the_tray(self):
+        key = "AutoCapitalizeAfterPunctuation"
+        fake = FakeDBusHandler({key: "False"})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.QUICK)
+        fake.values[key] = "True"
+        page.refresh_status()
+        self.assertTrue(page.control_for(key).isChecked())
+        self.assertFalse(page.is_modified())
+
+    def test_savings_follow_the_switches_and_the_input_method(self):
+        fake = FakeDBusHandler()
+        page = DynamicSettingsPage(fake, category=SettingsCategory.QUICK)
+
+        def text():
+            return [w.text() for w in page.findChildren(QLabel) if not w.isHidden()]
+
+        note = page.findChild(QLabel, "SavingsNote")
+        box = page.control_for("ToneEndsWord")
+        self.assertIn("1%", note.text())
+        box.setChecked(True)
+        self.assertIn("11%", note.text())
+        self.assertTrue(any("about 10% of the keys" in line for line in text()))
+        self.assertTrue([line for line in text() if "cosnhaf" in line])
+        fake.values.update(InputMethod="VNI", ToneEndsWord="True")
+        page.model.modified.clear()
+        page.refresh_status()
+        self.assertIn("11%", note.text())
+        self.assertTrue([line for line in text() if "co1nha2" in line])
+        self.assertFalse([line for line in text() if "cosnhaf" in line or "choose" in line])
+        fake.values["InputMethod"] = "Telex + VNI"
+        page.refresh_status()
+        self.assertTrue(note.isHidden())
+        self.assertFalse([line for line in text() if "%" in line])
+        self.assertTrue([line for line in text() if "choose Telex or VNI" in line])
+        self.assertTrue(shown(box) and box.isEnabled())
+
     def test_retone_note_follows_the_charset(self):
         page = DynamicSettingsPage(
             FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "VIQR"}),

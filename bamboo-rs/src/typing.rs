@@ -72,6 +72,8 @@ pub struct Lists {
     dictionary: Arc<Dictionary>,
     english: Arc<WordList>,
     keep: Arc<WordList>,
+    /// The words `with_kept_words` added to `keep`.
+    own: Arc<WordList>,
 }
 
 impl Lists {
@@ -83,6 +85,7 @@ impl Lists {
             dictionary: Arc::new(words_of(LISTED_WORDS).collect()),
             english: Arc::new(words_of(english).collect()),
             keep: Arc::new(words_of(keep).collect()),
+            own: Arc::default(),
         }
     }
 
@@ -98,6 +101,25 @@ impl Lists {
             dictionary: Arc::new(dictionary),
             english: Arc::clone(&self.english),
             keep: Arc::clone(&self.keep),
+            own: Arc::clone(&self.own),
+        }
+    }
+
+    /// The same lists with the words of `add`, one per line, also kept as typed, as those of
+    /// `keep` are: a word of the user's own that looks like a slip (`tbong`) is then never fixed,
+    /// unless the user typed over it often enough to teach a correction.
+    /// Keys that spell a listed Vietnamese word still type it (`conf` for còn). Words add up over
+    /// calls, so start from the lists without them when they change; the other lists are shared.
+    pub fn with_kept_words(&self, add: &str) -> Lists {
+        let more = |list: &WordList| {
+            let words = list.iter().map(str::to_string);
+            Arc::new(words.chain(words_of(add)).collect())
+        };
+        Lists {
+            dictionary: Arc::clone(&self.dictionary),
+            english: Arc::clone(&self.english),
+            keep: more(&self.keep),
+            own: more(&self.own),
         }
     }
 }
@@ -119,6 +141,15 @@ pub struct Settings {
     /// Tone marks on the newer place, as in "hoà", rather than "hòa"; the Linux "Use oà, uý".
     pub modern_tone_place: bool,
     pub teencode: bool,
+    /// One key for a two-letter final in Telex: `g` for ng, `h` for nh, `k` for ch; the Linux
+    /// "ShortFinals".
+    pub short_finals: bool,
+    /// One key for a two-letter onset in Telex: `z` for đ, `f` for ph, `j` for gi, `q` for qu; the
+    /// Linux "ShortOnsets".
+    pub short_onsets: bool,
+    /// The tone key ends a word in Telex, so the next letter starts another (`cosnhaf` for có nhà);
+    /// the Linux "ToneEndsWord". The caller asks `tone_ends_word_before` at each key.
+    pub tone_ends_word: bool,
     /// Where `w` alone types `ư`; the Linux "Type w to Produce ư".
     pub w2u: W2uMode,
     /// Where `[` and `]` type `ơ` and `ư`; the Linux bracket setting.
@@ -140,6 +171,9 @@ impl Default for Settings {
             input_method: "Telex".to_string(),
             modern_tone_place: true,
             teencode: false,
+            short_finals: false,
+            short_onsets: false,
+            tone_ends_word: false,
             w2u: W2uMode::NonStart,
             brackets: BracketMode::Disabled,
             raw_after_slash: false,
@@ -271,7 +305,11 @@ fn new_engine(settings: &Settings, lists: &Lists) -> BambooEngine {
     );
     engine.english_words = Arc::clone(&lists.english);
     engine.keep_guard = Arc::clone(&lists.keep);
+    engine.own_words = Arc::clone(&lists.own);
     engine.teencode = settings.teencode;
+    engine.short_finals = settings.short_finals;
+    engine.short_onsets = settings.short_onsets;
+    engine.tone_ends_word = settings.tone_ends_word;
     engine.auto_non_vn_restore = settings.restore_non_vietnamese;
     let charset = match is_charset(&settings.output_charset) {
         true => settings.output_charset.clone(),
@@ -334,6 +372,13 @@ impl Typing {
             .collect();
         self.engine.next_tap = Some(near);
         self.key(key)
+    }
+
+    /// Whether the tone key ended the word shown and `key` starts another: type
+    /// `Key::Char(' ')` as if the user had, then `key`. Always false with
+    /// `Settings::tone_ends_word` off.
+    pub fn tone_ends_word_before(&self, key: Key) -> bool {
+        self.engine.tone_ends_word_before(key.key_value(), 0)
     }
 
     /// What `key` would do, leaving this engine and the store as they are: a copy of the engine
@@ -757,7 +802,9 @@ impl Typing {
     /// and what it learned; None stops both, though not the tone key reading `Guessing::fixing`
     /// allows without a store. Only the last word typed changes, when Space,
     /// punctuation or Enter follows it, even after its Space; words before it never do, so a typo
-    /// only the next word would show stays. Read `take_change` after each key.
+    /// only the next word would show stays. One change reaches further: a word `set_slip_fixing`
+    /// made a chat word goes back when the next word goes with it as typed (`ok sòm ` to
+    /// `om sòm `). Read `take_change` after each key.
     pub fn set_store(&mut self, store: Option<&Store>) {
         // Setting it again, as a settings refresh may, must keep the sentence being guessed.
         let same = match (store, &self.store) {

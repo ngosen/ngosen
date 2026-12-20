@@ -45,6 +45,9 @@ namespace {
     constexpr char MovesCursor  = '\x04'; // the cursor moves to Setup::moveTo, reported but with no click
     constexpr char AddonCommits = '\x05'; // another fcitx5 addon commits @, which no key shows
     constexpr char Escape       = '\x1b';
+    constexpr char Delete       = '\x7f';
+    constexpr char SelectAll    = '\x06';
+    constexpr char Paste        = '\x07';
 
     struct Setup {
         Mode                                      mode            = Mode::Sen;
@@ -87,6 +90,11 @@ namespace {
                 g_mouse_clicked.store(true);
                 continue;
             }
+            if (c == SelectAll || c == Paste) {
+                app->type(static_cast<uint32_t>(c == Paste ? 'v' : 'a') | ngosen::test::WithCtrl);
+                loop.pump(20);
+                continue;
+            }
             if (c == MovesCursor) {
                 app->moveCursor(setup.moveTo);
                 loop.pump(20);
@@ -102,7 +110,11 @@ namespace {
                 loop.pump(20);
                 continue;
             }
-            app->type(c == Escape ? ngosen::key::Escape : c == '\b' ? ngosen::key::BackSpace : c == '\r' ? ngosen::key::Return : static_cast<unsigned char>(c));
+            app->type(c == Escape     ? ngosen::key::Escape :
+                          c == '\b'   ? ngosen::key::BackSpace :
+                          c == '\r'   ? ngosen::key::Return :
+                          c == Delete ? ngosen::key::Delete :
+                                        static_cast<unsigned char>(c));
             loop.pump(20);
         }
         loop.pump(500);
@@ -133,6 +145,10 @@ namespace {
         expect("an accent with a precomposed form", "\\tilde{a} ", "ã ");
         expect("a command whose letters Telex would change", "\\vee ", "∨ ");
         expect("one command after another", "\\alpha \\beta ", "α β ");
+        // The field stays empty, so it reports nothing after the key.
+        expect("after Delete in an empty field", std::string(1, Delete) + "\\alpha ", "α ");
+        expect("after Ctrl+A and Delete in an empty field", std::string(1, SelectAll) + Delete + "\\alpha ", "α ");
+        expect("after Delete in a field that Delete has just emptied", std::string(1, MovesCursor) + Delete + Delete + "\\alpha ", "α ", {.before = "x"});
         AppQuirks nbsp;
         nbsp.reportsTrailingNbsp = true;
         expect("after a space reported as U+00A0", "x \\alpha ", "x α ", {.quirks = nbsp});
@@ -160,6 +176,8 @@ namespace {
         expect("Space inside dollars", "$\\alpha \\beta$", "$\\alpha \\beta$");
         // The fake app keeps typing its own $; nothing typed may be deleted.
         expect("an editor that closes dollars", std::string("$") + ClosesDollar + "\\alpha$", "$\\alpha$$");
+        // A paste the field has not reported yet.
+        expect("after Ctrl+V in a field that still reports nothing", std::string(1, Paste) + "\\tieengs ", "\\tiếng ");
         AppQuirks stale;
         stale.staleReport = true;
         expect("a report one key behind at the closing dollar", "$\\alpha$", "$\\alpha$", {.quirks = stale});
@@ -189,6 +207,7 @@ namespace {
         expect("after a typed Space in a field that does not report text", "x \\alpha ", "x α ", unreported);
         expect("one command after another in a field that does not report text", "x \\alpha \\beta ", "x α β ", unreported);
         expect("at the start of a field that does not report text", "\\alpha ", "\\alpha ", unreported);
+        expect("after Delete in a field that does not report text", std::string("x") + Delete + "\\alpha ", "x\\alpha ", unreported);
         expect("after a click in a field that does not report text", std::string("x ") + Click + "\\alpha ", "x \\alpha ", unreported);
         // The editor may have closed the $ itself, and nothing shows it.
         expect("dollars in a field that does not report text", "x $\\alpha$", "x $\\alpha$", unreported);

@@ -13,14 +13,13 @@ from urllib.parse import unquote
 import window_display
 from chat_sample import ChatEngine
 from core.catalog import MENU_ENTRIES, MODE_KEY_TO_INTERNAL_NAME
+from core.key_savings import SHORT_TYPING_KEYS
 from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
 
 # isort: on
 
-CAN_RUN = ui_gtk.available() and window_display.can_show()
-# The GTK CI job sets this, so a missing package fails the run instead of skipping these tests.
-REQUIRED = os.environ.get("NGOSEN_WINDOW_TESTS") == "required"
+CAN_RUN = window_display.can_run(ui_gtk.available())
 # The smallest width libadwaita's adaptive windows are meant to fit.
 NARROWEST_WINDOW = 360
 
@@ -35,7 +34,7 @@ if CAN_RUN:
         SettingsCategory,
     )
     from gi.repository import Adw, Gdk, Gio, GLib, Gtk
-    from ui_gtk import brand, check_page, window
+    from ui_gtk import brand, check_page, search, window
     from ui_gtk.hotkey_button import HotkeyButton
     from ui_gtk.shortcuts import ShortcutsPage
 
@@ -75,12 +74,6 @@ def isolate(test):
     with open(dictionary.BUNDLED_PATHS[0], "w", encoding="utf-8") as f:
         f.write("hello\nworld\n")
     return os.path.join(tmp.name, "fcitx5/ngosen/vietnamese.cm.dict")
-
-
-class RequiredTest(unittest.TestCase):
-    @unittest.skipUnless(REQUIRED, "not required here")
-    def test_window_tests_run(self):
-        self.assertTrue(CAN_RUN, "the GTK tests need GTK 4, libadwaita 1.5 and a display")
 
 
 class NoFcitx(FakeDBusHandler):
@@ -126,6 +119,23 @@ class GtkWindowTest(unittest.TestCase):
         row.set_active(not row.get_active())
         self.assertEqual(self.dbus.values["ModernStyle"], str(row.get_active()))
         self.assertIsNotNone(self.window.toast)
+
+    def test_words_and_searches_ask_for_no_automatic_capitals(self):
+        w = self.window
+        for page, entry in (
+            (w.macros, "key_row"),
+            (w.macros, "value_row"),
+            (w.macros, "search"),
+            (w.dictionary, "word_row"),
+            (w.dictionary, "search"),
+            (w.keymap, "key_row"),
+            (w.keymap, "search"),
+            (w, "search_entry"),
+        ):
+            with self.subTest(page=type(page).__name__, entry=entry):
+                hints = getattr(page, entry).get_delegate().get_input_hints()
+                self.assertTrue(hints & Gtk.InputHints.LOWERCASE)
+                self.assertTrue(hints & Gtk.InputHints.NO_SPELLCHECK)
 
     def test_a_combo_saves_the_value_not_the_label(self):
         row = self.window.typing.rows["InputMethod"]
@@ -200,7 +210,7 @@ class GtkWindowTest(unittest.TestCase):
                 time.sleep(0.01)
             for _ in range(20):
                 context.iteration(False)
-            if w.get_width() == 0 and not REQUIRED:
+            if w.get_width() == 0 and not window_display.REQUIRED:
                 self.skipTest("the window was never laid out, as on a locked desktop")
             return w
 
@@ -1282,9 +1292,7 @@ class GtkTypingPageTest(unittest.TestCase):
     def test_only_the_first_group_has_no_title(self):
         groups = [w for w in _children(self.page.page) if isinstance(w, Adw.PreferencesGroup)]
         titled = [group.get_title() for group in groups if group.get_title()]
-        self.assertEqual(
-            titled, ["Fixing words", "Tone marks", "Typing keys", "Quick typing", "Teencode"]
-        )
+        self.assertEqual(titled, ["Fixing words", "Tone marks", "Teencode"])
         mode_row = self.page.rows["InputMethod"]
         first = next(g for g in groups if mode_row in _children(g))
         self.assertEqual(first.get_title(), "")
@@ -1295,8 +1303,82 @@ class GtkTypingPageTest(unittest.TestCase):
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
+class GtkQuickPageTest(unittest.TestCase):
+    def setUp(self):
+        Adw.init()
+        isolate(self)
+        self.dbus = FakeDBusHandler()
+        self.window = window.Window(None, self.dbus)
+        self.addCleanup(self.window.destroy)
+
+    def shown(self):
+        return self.window.stack.get_visible_child_name()
+
+    def test_rows_follow_the_catalog(self):
+        keys = [k for group in SETTINGS_MAP[SettingsCategory.QUICK].values() for k in group]
+        self.assertEqual(list(self.window.quick.rows), keys)
+
+    def test_settings_open_on_the_page_that_has_them(self):
+        for key, page in (
+            ("W2U", "quick"),
+            ("BracketTransform", "quick"),
+            ("ShortFinals", "quick"),
+            ("DoubleSpaceToPeriod", "quick"),
+            ("AutoCapitalizeAfterPunctuation", "quick"),
+            ("RawWordAfterSlash", "typing"),
+            ("LockWordModifier", "typing"),
+        ):
+            self.assertTrue(self.window.open_setting(key), key)
+            self.assertEqual(self.shown(), page, key)
+
+    def test_savings_follow_the_switches_and_the_input_method(self):
+        quick = self.window.quick
+        row = quick.rows["ToneEndsWord"]
+        self.assertIn("1%", quick.savings_note.get_title())
+        row.set_active(True)
+        self.assertIn("11%", quick.savings_note.get_title())
+        self.assertIn("10%", row.get_subtitle())
+        self.assertIn("cosnhaf", row.get_subtitle())
+        self.dbus.values["InputMethod"] = "VNI"
+        quick.refresh_status()
+        self.assertIn("10%", row.get_subtitle())
+        self.assertIn("co1nha2", row.get_subtitle())
+        self.assertIn("in full", quick.short_typing_group.get_description())
+        self.dbus.values["InputMethod"] = "Telex + VNI"
+        quick.refresh_status()
+        self.assertFalse(quick.savings_group.get_visible())
+        self.assertNotIn("%", row.get_subtitle())
+        self.assertIn("choose Telex or VNI", quick.short_typing_group.get_description())
+        self.assertTrue(row.get_visible() and row.get_sensitive())
+
+    def test_short_typing_is_left_out_for_an_older_fcitx5(self):
+        other = window.Window(None, OlderFcitx(missing=SHORT_TYPING_KEYS))
+        self.addCleanup(other.destroy)
+        self.assertFalse(other.quick.short_typing_group.get_visible())
+        self.assertIn("1%", other.quick.savings_note.get_title())
+
+    def test_the_macro_row_opens_the_macro_list(self):
+        self.window.show_page("quick")
+        self.window.quick.macros_row.emit("activated")
+        self.assertEqual(self.shown(), "macros")
+
+    def test_searching_macros_skips_the_link_to_them(self):
+        found = search.find(self.window.search_pages, "macro")
+        self.assertIn("macros", [name for _title, _row, name, _key in found])
+        self.assertNotIn("quick", [name for _title, _row, name, _key in found])
+
+    def test_a_change_from_the_tray_menu_shows(self):
+        key = "AutoCapitalizeAfterPunctuation"
+        on = self.window.quick.rows[key].get_active()
+        self.dbus.values[key] = str(not on)
+        self.window._refresh_statuses()
+        self.assertEqual(self.window.quick.rows[key].get_active(), not on)
+
+
+@unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
 class GtkLocksTest(unittest.TestCase):
     def setUp(self):
+        Adw.init()
         isolate(self)
 
     def window(self, values):
@@ -1411,6 +1493,7 @@ class GtkRestoreDefaultsTest(unittest.TestCase):
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
 class GtkStatusLinesTest(unittest.TestCase):
     def setUp(self):
+        Adw.init()
         isolate(self)
 
     def window(self, fake):
@@ -2079,6 +2162,16 @@ class GtkSearchTest(unittest.TestCase):
         self.window.search_entry.emit("activate")
         self.assertIs(self.window.get_focus(), self.window.typing.rows["ModernStyle"])
 
+    def test_a_tip_naming_a_setting_is_not_found(self):
+        tip = next(t for t in whats_new_content.TIPS if "Instead Of òa" in t["text"])
+        with mock.patch.object(window, "random_tip", return_value=tip):
+            self.window = window.Window(None, FakeDBusHandler())
+        self.addCleanup(self.window.destroy)
+        results = self.search("instead of òa")
+        found = [r.found[0] for r in results]
+        self.assertIs(found[0], self.window.typing.rows["ModernStyle"])
+        self.assertNotIn(self.window.typing.tip_row, found)
+
     def test_find_shows_the_sidebar_of_a_narrow_window(self):
         self.window.split.set_collapsed(True)
         self.window.show_page("about")
@@ -2101,6 +2194,17 @@ class GtkSearchTest(unittest.TestCase):
         self.assertEqual(self.search("zzqq"), [])
         self.assertEqual(self.search("Cứu chữ"), [])
 
+    def test_a_group_name_leads_to_its_first_setting(self):
+        (result,) = self.search("short typing")
+        self.window.show_page("about")
+        self.window.open_result(result)
+        self.assertEqual(self.window.stack.get_visible_child_name(), "quick")
+        self.assertIs(self.window.get_focus(), self.window.quick.rows["ShortFinals"])
+
+    def test_a_setting_comes_before_a_group_with_the_words(self):
+        titles = [r.found[0].get_title() for r in self.search("macro")]
+        self.assertIn("macro", titles[0].lower())
+
     def test_nothing_found_says_so(self):
         self.assertEqual(self.search("no such setting"), [])
         self.assertEqual(self.window.side_stack.get_visible_child_name(), "results")
@@ -2119,6 +2223,10 @@ class GtkWhatsNewPageTest(unittest.TestCase):
         self.window = window.Window(None, FakeDBusHandler())
         self.addCleanup(self.window.destroy)
 
+    def setting_pages(self):
+        w = self.window
+        return (w.typing, w.quick, w.guessing, w.shortcuts, w.modes, w.appearance, w.convert)
+
     def test_every_button_leads_somewhere_in_this_window(self):
         w = self.window
         buttons = [b for b in _children(w.whats_new.page) if hasattr(b, "target")]
@@ -2133,7 +2241,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 # A setting locked by default sends the user to the one that unlocks it.
                 controls = [
                     p.control_for(key)
-                    for p in (w.typing, w.guessing, w.shortcuts, w.modes, w.appearance, w.convert)
+                    for p in self.setting_pages()
                     for key in {name, unlocker(name)}
                 ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
@@ -2164,7 +2272,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 break
             context.iteration(False)
             time.sleep(0.01)
-        if w.get_frame_clock().get_frame_counter() == 0 and not REQUIRED:
+        if w.get_frame_clock().get_frame_counter() == 0 and not window_display.REQUIRED:
             self.skipTest("the window was never drawn, as on a locked desktop")
         for button in buttons:
             lines = button.get_child().get_layout().get_line_count()
@@ -2193,7 +2301,7 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 break
             context.iteration(False)
             time.sleep(0.01)
-        if w.get_frame_clock().get_frame_counter() == 0 and not REQUIRED:
+        if w.get_frame_clock().get_frame_counter() == 0 and not window_display.REQUIRED:
             self.skipTest("the window was never drawn, as on a locked desktop")
         self.assertGreater(adjustment.get_value(), 0)
         self.assertIs(w.get_focus(), row)

@@ -23,6 +23,7 @@ from qtpy.QtWidgets import (
 )
 
 from core import dictionary, page_status
+from ui.components import without_auto_capitals
 from ui.pages.base_editor import BaseEditorPage
 from ui.pages.dynamic_settings import CardWidget
 from ui.typography import mute, page_title
@@ -105,6 +106,7 @@ class DictEditorPage(BaseEditorPage):
         toggles_layout.addStretch()
 
         self.search_input = QLineEdit()
+        without_auto_capitals(self.search_input)
         self.search_input.setPlaceholderText(_("Search words..."))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setFixedWidth(200)
@@ -124,6 +126,7 @@ class DictEditorPage(BaseEditorPage):
         # 1. Input Row (Top)
         input_layout = QHBoxLayout()
         self.input_word = QLineEdit()
+        without_auto_capitals(self.input_word)
         self.input_word.setPlaceholderText(_("Word (e.g. khongdau)"))
         self.input_word.setClearButtonEnabled(True)
         self.input_word.returnPressed.connect(self.on_add)

@@ -209,7 +209,7 @@ namespace fcitx {
     static bool isAppModeMenuReservedKey(KeySym sym, const ngosenConfig& config) {
         if (sym == Key(*config.shortcutSen).sym() || sym == Key(*config.shortcutPreedit).sym() || sym == Key(*config.shortcutEmoji).sym() ||
             sym == Key(*config.shortcutTeencode).sym() || sym == Key(*config.shortcutSuggest).sym() || sym == Key(*config.shortcutOff).sym() ||
-            sym == Key(*config.shortcutLatex).sym()) {
+            sym == Key(*config.shortcutVim).sym() || sym == Key(*config.shortcutLatex).sym()) {
             return true;
         }
 
@@ -849,7 +849,7 @@ namespace fcitx {
             constexpr int32_t neverExpire = 0;
             addon->call<INotifications::sendNotification>(
                 "fcitx", 0, ngosenIconName, _("What's new in Ngó Sen?"),
-                _("Version 1.18: an orange tray dot shows when you type in an old charset, and LaTeX symbols can be turned on per app. "
+                _("Version 1.19: the new Quick typing page has Short typing for Telex and VNI, off until you turn it on. "
                   "See What's new for more."),
                 std::vector<std::string>{"open", _("Show")}, neverExpire, [](const std::string&) { startProcess({NGOSEN_SETTINGS_PATH, "--page", "whats-new"}); }, [](uint32_t) {});
             return false;
@@ -1033,6 +1033,9 @@ namespace fcitx {
         o.capitalizeStartOfText          = config_.autoCapitalizeAfterPunctuation.value();
         o.doubleSpaceToPeriod            = config_.doubleSpaceToPeriod.value();
         o.doubleHyphenToEmDash           = config_.doubleHyphenToEmDash.value();
+        o.shortFinals                    = config_.shortFinals.value();
+        o.shortOnsets                    = config_.shortOnsets.value();
+        o.toneEndsWord                   = config_.toneEndsWord.value();
         o.retypeAfterSwitch              = config_.retypeAfterSwitch.value();
         o.retoneSelection                = config_.retoneSelection.value();
         o.rawWordAfterSlash              = config_.rawWordAfterSlash.value();

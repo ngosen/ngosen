@@ -17,6 +17,29 @@ from core.brand import AI_HELP_URL
 # Newest release first. A release with no entry gets no section.
 FEATURES = [
     {
+        "version": "1.19",
+        "title": N_("Short typing"),
+        "how": N_(
+            "A new group on the Quick typing page, with three settings that are all off, for Telex and"
+            " VNI. khoog (VNI kho6g) gives không, zuowcj (zuo7c5) gives được, and cosnhaf (co1nha2) gives"
+            " có nhà if you type the tone last. A few English words change too, such as log to long. All"
+            " three with w for ư take about 16% fewer keys on sample texts, with the tone typed last."
+        ),
+        "example": "",
+        "target": ("setting", "ShortFinals"),
+    },
+    {
+        "version": "1.19",
+        "title": N_("The Quick typing page"),
+        "how": N_(
+            "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from"
+            " Typing to Quick typing. Keep words after / as typed and the key that keeps a word as"
+            " typed are in Fixing words on the Typing page. Your settings stay as they were."
+        ),
+        "example": "",
+        "target": ("setting", "W2U"),
+    },
+    {
         "version": "1.18",
         "title": N_("Ngó Sen for Windows"),
         "how": N_(

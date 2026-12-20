@@ -355,6 +355,9 @@ namespace fcitx {
         Option<bool>       autoCapitalizeAfterPunctuation{this, "AutoCapitalizeAfterPunctuation", _("Capitalize the start of a sentence or line"), true};
         Option<bool>       doubleSpaceToPeriod{this, "DoubleSpaceToPeriod", _("Double Space to Period"), ngosen::defaultOptions.doubleSpaceToPeriod};
         Option<bool>       doubleHyphenToEmDash{this, "DoubleHyphenToEmDash", _("Double Hyphen to Em-Dash (--)"), ngosen::defaultOptions.doubleHyphenToEmDash};
+        Option<bool>       shortFinals{this, "ShortFinals", _("One key for ng, nh and ch at the end of a word"), ngosen::defaultOptions.shortFinals};
+        Option<bool>       shortOnsets{this, "ShortOnsets", _("One key for đ, ph, gi and qu at the start of a word"), ngosen::defaultOptions.shortOnsets};
+        Option<bool>       toneEndsWord{this, "ToneEndsWord", _("The tone key ends the word"), ngosen::defaultOptions.toneEndsWord};
         HiddenOption<bool> retypeAfterSwitch{this, "RetypeAfterSwitch", _("Retype text typed before switching on"), ngosen::defaultOptions.retypeAfterSwitch};
         Option<bool>       retoneSelection{this, "RetoneSelection", _("Change the tone of a selected word"), ngosen::defaultOptions.retoneSelection};
         Option<bool>       rawWordAfterSlash{this, "RawWordAfterSlash", _("Type a word that starts with / as is"), ngosen::defaultOptions.rawWordAfterSlash};

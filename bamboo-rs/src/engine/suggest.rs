@@ -4,10 +4,8 @@
 
 //! The suggestion box: words the one being typed may grow into, and picking one.
 
-use bamboo_core::OutputOptions;
-
 use super::diacritics::{Diacritics, FirstWord};
-use super::{BambooEngine, PickReplaced};
+use super::{BambooEngine, CountedOver, PickReplaced};
 
 /// The most words the box can show; the front end shows as many of the first ones as is set.
 pub const SUGGESTIONS: usize = 6;
@@ -42,7 +40,7 @@ impl BambooEngine {
     /// first word typed without marks, which Đoán dấu leaves plain, also gets its spellings with marks.
     pub fn suggestions(&mut self) -> Vec<String> {
         self.suggested.clear();
-        let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        let (typed, keys) = self.word_in_full();
         if self.private_field || self.output_charset != "Unicode" {
             return Vec::new();
         }
@@ -62,7 +60,7 @@ impl BambooEngine {
         if self.preedit_text != typed {
             return Vec::new();
         }
-        let keys = self.raw_text().to_lowercase();
+        let keys = keys.to_lowercase();
         if let Some(d) = &self.diacritics {
             self.suggested_for = (typed.clone(), d.forgets());
             let style = self.guess_style();
@@ -96,7 +94,7 @@ impl BambooEngine {
         let Some(word) = self.suggested.get(i).cloned() else {
             return false;
         };
-        let typed = self.get_processed_string(OutputOptions::FULL_TEXT);
+        let (typed, _) = self.word_in_full();
         // A syllable the dictionary lacks shows its keys, and shows them again when taken back.
         let keys_shown = (self.preedit_text != typed).then(|| self.preedit_text.clone());
         self.suggested.clear();
@@ -110,6 +108,7 @@ impl BambooEngine {
         self.earlier_fix_undoable = false;
         self.slip_offerable = false;
         self.revertable = false;
+        self.choice_counted = None;
         self.forget_slip_undo();
         self.preeditor.reset();
         self.commits_macro = true;
@@ -124,13 +123,15 @@ impl BambooEngine {
         self.picked_from = Some((typed, keys_shown));
         self.pick_replaced = before.and_then(|(word, since, before)| {
             let d = self.diacritics.as_ref()?;
-            let (after, picked_at) = (d.typed_over_state(&word), d.learning_epoch());
+            let (after, epoch) = (d.typed_over_state(&word), d.learning_epoch());
             Some(PickReplaced {
-                word,
                 since,
-                picked_at,
-                before,
-                after,
+                counted: CountedOver {
+                    word,
+                    epoch,
+                    before,
+                    after,
+                },
             })
         });
         // As after a key that ends a word: what the pick made Đoán dấu change before it can go back.
@@ -172,14 +173,11 @@ impl BambooEngine {
         }
         // The word typed instead of the pick replaces the reopened word as the pick would have.
         if let Some(r) = replaced {
-            if let Some(d) = self.diacritics.as_ref()
-                && d.learns_since(r.picked_at)
-            {
-                d.restore_typed_over(&r.word, &r.after, r.before);
-            }
+            let word = r.counted.word.clone();
+            self.uncount(r.counted);
             // Begun before a forget, the word still counts nothing.
             self.reopened_since = r.since;
-            self.reopened_word = Some(r.word);
+            self.reopened_word = Some(word);
         }
         Some(self.encode_text(&shown))
     }

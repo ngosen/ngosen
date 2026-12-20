@@ -26,6 +26,22 @@ from core import macros
 # isort: on
 
 
+class AutoCapitalsTest(unittest.TestCase):
+    def test_words_and_searches_ask_for_no_automatic_capitals(self):
+        window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
+        self.addCleanup(window.close)
+        macro_page = MacroEditorPage(FakeDBusHandler())
+        for entry in (
+            window.search_field,
+            macro_page.input_key,
+            macro_page.input_val,
+            macro_page.search_input,
+        ):
+            with self.subTest(entry=entry.placeholderText()):
+                self.assertTrue(entry.inputMethodHints() & Qt.ImhNoAutoUppercase)
+                self.assertTrue(entry.inputMethodHints() & Qt.ImhPreferLowercase)
+
+
 class WordsTest(unittest.TestCase):
     def setUp(self):
         self.page = MacroEditorPage(FakeDBusHandler())
@@ -226,6 +242,7 @@ class WheelTest(unittest.TestCase):
     def test_the_wheel_changes_no_combo_box_in_the_window(self):
         window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
         self.addCleanup(window.close)
+        window.show_page("quick")
         combos = [c for c in window.findChildren(QComboBox) if c.count() > 1 and c.isEnabled()]
         self.assertGreater(len(combos), 3)
         for combo in combos:

@@ -12,6 +12,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from i18n import _
 
 from core import learned
+from ui_gtk.entries import without_auto_capitals
 
 # More rows than this make the page slow to draw; the search finds the rest.
 MOST_SHOWN = 300
@@ -39,6 +40,7 @@ class LearnedWords:
         self.list = Adw.ExpanderRow(title=_("New words it learned"), use_markup=False)
         self.list.searchable = False
         self.search = Adw.EntryRow(title=_("Find a word"))
+        without_auto_capitals(self.search)
         self.search.connect("changed", lambda _e: self._fill())
         self.list.add_row(self.search)
         group.add(self.list)
@@ -49,6 +51,7 @@ class LearnedWords:
         )
         self.mine_list.searchable = False
         self.phrase = Adw.EntryRow(title=_("Add a word or phrase"), show_apply_button=True)
+        without_auto_capitals(self.phrase)
         self.phrase.connect("apply", lambda _e: self.add())
         self.phrase.connect("entry-activated", lambda _e: self.add())
         self.mine_list.add_row(self.phrase)

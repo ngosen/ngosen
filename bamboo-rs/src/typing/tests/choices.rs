@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-use super::store::{TempDir, field, open, type_key};
+use super::corrections::{learning, type_over};
+use super::store::{TempDir, field, marking, open, type_key};
 use super::*;
 
 fn choosing(store: &Store) -> Typing {
@@ -216,4 +217,354 @@ fn a_slip_only_one_word_may_be_is_made() {
     text.truncate(text.len() - shown.len());
     type_key(&mut t, &mut text, key_of(' '));
     assert_eq!(text, "chuwie ", "committed again unchanged, it stays");
+}
+
+/// A field that offers choices and learns corrections from `store`.
+fn learning_choices(store: &Store) -> Typing {
+    let mut t = choosing(store);
+    t.set_correcting(true);
+    t
+}
+
+/// Types `keys` in `t` on a new line and picks `word` from the choices offered.
+fn choose(t: &mut Typing, keys: &str, word: &str) {
+    let offered = choices_on_new_line(t, keys);
+    let i = offered.iter().position(|(_, new)| new.trim_end() == word);
+    let taken = t.take_slip_choice(i.unwrap_or(usize::MAX));
+    assert!(taken.is_some(), "{word} not in {offered:?}");
+}
+
+fn choices_on_new_line(t: &mut Typing, keys: &str) -> Vec<(String, String)> {
+    t.reset();
+    choices_after(t, keys).1
+}
+
+fn on_new_line(t: &mut Typing, keys: &str) -> String {
+    t.reset();
+    field(t, keys)
+}
+
+#[test]
+fn a_word_chosen_twice_is_corrected_from_then_on() {
+    let dir = TempDir::new("choices-learned");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    assert_eq!(
+        on_new_line(&mut t, "nuwaz "),
+        "nuwaz ",
+        "once is not enough"
+    );
+    choose(&mut t, "nuwaz ", "nữa");
+    assert_eq!(on_new_line(&mut t, "nuwaz "), "nữa ");
+    assert_eq!(
+        store.corrections(),
+        [("nuwaz".to_string(), "nữa".to_string())]
+    );
+    // Backspace right after gives the word back and forgets the correction.
+    assert!(t.take_back_word().is_some());
+    assert!(store.corrections().is_empty());
+}
+
+#[test]
+fn a_choice_and_a_word_typed_over_count_together() {
+    let dir = TempDir::new("choices-typed-over");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    type_over(&mut t, "nuwaz", "nuwax");
+    assert!(store.corrections().is_empty());
+    choose(&mut t, "nuwaz ", "nữa");
+    assert_eq!(store.corrections().len(), 1);
+}
+
+#[test]
+fn another_choice_starts_the_count_again() {
+    let dir = TempDir::new("choices-other");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    let offered = choices_on_new_line(&mut t, "nuwaz ");
+    let other = offered[1].1.trim_end().to_string();
+    assert!(t.take_slip_choice(1).is_some());
+    assert!(store.corrections().is_empty());
+    choose(&mut t, "nuwaz ", &other);
+    assert_eq!(store.corrections(), [("nuwaz".to_string(), other)]);
+}
+
+#[test]
+fn a_choice_is_learned_for_the_word_as_typed_not_as_fixed() {
+    let dir = TempDir::new("choices-as-typed");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..marking()
+    });
+    t.set_slip_fixing(Some(4.0));
+    let mut type_thuwe = || {
+        t.reset();
+        let mut text = field(&mut t, "thuwe");
+        t.set_drop_kept_tail(true);
+        type_key(&mut t, &mut text, key_of(' '));
+        let offered = t.slip_choices();
+        if let Some(i) = offered.iter().position(|(_, new)| new == "thử ") {
+            t.take_slip_choice(i);
+        }
+        text
+    };
+    assert_eq!(type_thuwe(), "thư ");
+    assert_eq!(type_thuwe(), "thư ");
+    assert_eq!(
+        store.corrections(),
+        [("thưe".to_string(), "thử".to_string())]
+    );
+    assert_eq!(type_thuwe(), "thử ");
+}
+
+#[test]
+fn a_choice_the_field_could_not_show_does_not_count() {
+    let dir = TempDir::new("choices-dropped");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "nuwaz ", "nữa");
+    t.edit_dropped();
+    assert!(store.corrections().is_empty());
+    // Only the dropped one is gone, and a change dropped later takes back no choice.
+    choose(&mut t, "nuwaz ", "nữa");
+    t.key(key_of('a'));
+    t.edit_dropped();
+    assert_eq!(store.corrections().len(), 1);
+}
+
+#[test]
+fn a_choice_counts_nothing_with_learning_or_correcting_off() {
+    let dir = TempDir::new("choices-off");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    t.set_correcting(false);
+    choose(&mut t, "nuwaz ", "nữa");
+    assert!(store.corrections().is_empty(), "correcting off");
+    t.set_correcting(true);
+    choices_on_new_line(&mut t, "nuwaz ");
+    store.set_learning(false);
+    store.set_learning(true);
+    assert!(t.take_slip_choice(0).is_some());
+    choose(&mut t, "nuwaz ", "nữa");
+    assert!(store.corrections().is_empty(), "turned off since the word");
+    choose(&mut t, "nuwaz ", "nữa");
+    assert_eq!(store.corrections().len(), 1);
+}
+
+#[test]
+fn a_choice_for_a_word_in_capitals_is_not_learned() {
+    let dir = TempDir::new("choices-capitals");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "NUWAZ ", "NỮA");
+    choose(&mut t, "NUWAZ ", "NỮA");
+    assert!(store.corrections().is_empty());
+}
+
+#[test]
+fn a_choice_for_a_word_in_capitals_starts_the_count_again() {
+    let dir = TempDir::new("choices-capitals-between");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "NUWAZ ", "HỨA");
+    choose(&mut t, "nuwaz ", "nữa");
+    assert!(store.corrections().is_empty());
+}
+
+#[test]
+fn a_suggestion_the_field_could_not_show_takes_back_no_choice() {
+    let dir = TempDir::new("choices-then-pick");
+    let store = learning(&dir);
+    let mut t = learning_choices(&store);
+    t.set_suggesting(true);
+    t.set_guessing(Guessing {
+        next_words_always: true,
+        ..marking()
+    });
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "nuwaz ", "nữa");
+    assert!(!t.suggestions().is_empty());
+    assert!(t.pick(0));
+    t.edit_dropped();
+    assert_eq!(store.corrections().len(), 1);
+}
+
+#[test]
+fn a_choice_dropped_after_the_store_changed_takes_nothing_from_the_new_one() {
+    let dirs = [
+        TempDir::new("choices-store-a"),
+        TempDir::new("choices-store-b"),
+    ];
+    let [a, b] = dirs.each_ref().map(learning);
+    let mut t = learning_choices(&b);
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "nuwaz ", "nữa");
+    let mut t = learning_choices(&a);
+    choose(&mut t, "nuwaz ", "nữa");
+    choose(&mut t, "nuwaz ", "nữa");
+    t.set_store(Some(&b));
+    t.edit_dropped();
+    assert_eq!(b.corrections().len(), 1);
+}
+
+/// Types `keys`, the one at `at` touched near `meant`.
+fn tapped_near(t: &mut Typing, keys: &str, at: usize, meant: char) -> String {
+    let mut text = String::new();
+    for (i, c) in keys.chars().enumerate() {
+        let near: &[(char, f64)] = if i == at { &[(meant, 0.6)] } else { &[] };
+        t.key_tapped(key_of(c), near);
+        text += &t.take_commit();
+        if let Some((old, new)) = t.take_change() {
+            assert!(text.ends_with(&old), "{text:?} {old:?}");
+            text.truncate(text.len() - old.len());
+            text += &new;
+        }
+    }
+    text
+}
+
+fn strong(store: &Store) -> Typing {
+    let mut t = choosing(store);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..Guessing::default()
+    });
+    t
+}
+
+#[test]
+fn a_typo_the_table_holds_is_fixed_as_an_unknown_word() {
+    let dir = TempDir::new("table-typo");
+    let store = open(&dir.learned());
+    for (keys, text) in [
+        ("frong ", "trong "),
+        ("Frong ", "Trong "),
+        ("tloi ", "tôi "),
+        ("cso ", "có "),
+        ("fb ", "fb "),
+        ("kpop ", "kpop "),
+        ("vl ", "vl "),
+        ("FRONG ", "FRONG "),
+    ] {
+        assert_eq!(field(&mut strong(&store), keys), text);
+    }
+    // Backspace gives the word back, and it then stays.
+    let mut t = strong(&store);
+    field(&mut t, "frong ");
+    assert_eq!(t.undo_fix().as_deref(), Some("trong "));
+    assert_eq!(field(&mut t, " "), "frong ");
+}
+
+#[test]
+fn a_typo_the_table_holds_offers_the_words_it_may_be() {
+    let dir = TempDir::new("table-typo-choices");
+    let store = open(&dir.learned());
+    let (text, choices) = choices_after(&mut strong(&store), "fhay ");
+    assert_eq!(text, "fhay ");
+    assert!(choices.iter().any(|(_, new)| new == "thay "), "{choices:?}");
+}
+
+#[test]
+fn a_touch_near_the_key_meant_fixes_a_typo_the_table_holds() {
+    let dir = TempDir::new("table-typo-touch");
+    let store = open(&dir.learned());
+    let typed = tapped_near(&mut strong(&store), "fhay ddooir ", 0, 't');
+    assert_eq!(typed, "thay đổi ");
+}
+
+#[test]
+fn a_word_the_user_added_stays_though_it_reads_as_a_typo() {
+    let dir = TempDir::new("table-typo-own");
+    std::fs::write(
+        dir.0.join("my-words"),
+        "ngosen-my-words 1\nfrong\nzzqx\n\u{fffd}\n\u{1}\n",
+    )
+    .unwrap();
+    let store = open(&dir.learned());
+    store.load_mine().unwrap();
+    assert_eq!(field(&mut strong(&store), "frong "), "frong ");
+    assert_eq!(field(&mut strong(&store), "tloi "), "tôi ");
+}
+
+#[test]
+fn a_typo_the_table_holds_is_fixed_by_the_margins_of_an_unknown_word() {
+    let dir = TempDir::new("table-typo-margins");
+    let store = open(&dir.learned());
+    // Two keys off, which only wide fixing looks at.
+    let mut t = strong(&store);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Strong,
+        ..marking()
+    });
+    assert_eq!(field(&mut t, "dbang "), "chẳng ");
+    let mut t = strong(&store);
+    t.set_wide_fixing(false);
+    t.set_guessing(Guessing {
+        fixing: Fixing::Cautious,
+        ..Guessing::default()
+    });
+    assert_eq!(field(&mut t, "cno "), "cno ");
+}
+
+#[test]
+fn a_sentence_begun_with_fixing_off_offers_nothing() {
+    let dir = TempDir::new("table-typo-fixing-off");
+    let store = open(&dir.learned());
+    let mut t = strong(&store);
+    let fixing = |fixing| Guessing {
+        fixing,
+        ..Guessing::default()
+    };
+    t.set_guessing(fixing(Fixing::Off));
+    field(&mut t, "a ");
+    t.set_guessing(fixing(Fixing::Strong));
+    assert_eq!(choices_after(&mut t, "fhay "), ("fhay ".into(), vec![]));
+}
+
+#[test]
+fn a_word_learned_once_stays_though_it_reads_as_a_typo() {
+    let dir = TempDir::new("table-typo-learned");
+    let store = learning(&dir);
+    let mut t = telex();
+    t.set_store(Some(&store));
+    field(&mut t, "froong. froong. froong. ");
+    assert!(store.new_words().iter().any(|(w, _)| w == "froong"));
+    assert_eq!(field(&mut strong(&store), "froong "), "froong ");
+}
+
+#[test]
+fn a_word_with_no_vowel_is_only_offered_for() {
+    let dir = TempDir::new("table-typo-no-vowel");
+    let store = open(&dir.learned());
+    for word in ["gg ", "hn ", "cn ", "kts ", "vr ", "xr "] {
+        assert_eq!(field(&mut strong(&store), word), word);
+    }
+    let (shown, offered) = choices_after(&mut strong(&store), "xr ");
+    assert_eq!(shown, "xr ");
+    assert!(offered.iter().any(|(_, new)| new == "xe "), "{offered:?}");
+}
+
+#[test]
+fn chat_words_that_start_no_word_stay() {
+    let dir = TempDir::new("table-typo-chat-words");
+    let store = open(&dir.learned());
+    for (keys, text) in [
+        ("cbi ", "cbi "),
+        ("csi ", "csi "),
+        ("Gru ", "Gru "),
+        ("shi ", "shi "),
+        ("shu ", "shu "),
+        ("proo ", "prô "),
+        ("anh csi ", "anh csi "),
+        ("anh gru ", "anh gru "),
+    ] {
+        assert_eq!(field(&mut strong(&store), keys), text);
+    }
 }

@@ -438,7 +438,7 @@ msgid "What's new in Ngó Sen?"
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.18: an orange tray dot shows when you type in an old charset, and LaTeX symbols can be turned on per app. See What's new for more."
+msgid "Version 1.19: the new Quick typing page has Short typing for Telex and VNI, off until you turn it on. See What's new for more."
 msgstr ""
 
 #: src/ngosen-engine.cpp
@@ -1140,6 +1140,22 @@ msgid "Quick typing"
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
+msgid "Punctuation and capitals"
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
+msgid "Open the macro list…"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "The Quick typing page"
+msgstr ""
+
+#: settings-gui/core/whats_new_content.py
+msgid "w for ư, [ ] for ơ ư, two spaces for a period, -- for — and automatic capitals moved from Typing to Quick typing. Keep words after / as typed and the key that keeps a word as typed are in Fixing words on the Typing page. Your settings stay as they were."
+msgstr ""
+
+#: settings-gui/ui/pages/dynamic_settings.py
 msgid "Hotkeys"
 msgstr ""
 
@@ -1502,7 +1518,7 @@ msgid "hoà, khoẻ, thuý, tuỳ. Off: hòa, khỏe, thúy, tùy."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py
-msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. uw always gives ư."
+msgid "Non-Start: nhw → như, but w alone stays w. Everywhere: w alone gives ư too. With Telex, uw always gives ư."
 msgstr ""
 
 #: settings-gui/ui/pages/dynamic_settings.py

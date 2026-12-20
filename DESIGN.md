@@ -60,8 +60,8 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 
 - Window: sidebar list on the left, page on the right. Below about 620px wide the form labels go
   above their fields.
-- Sidebar: the wordmark, a search field, then ten pages with a small line icon each:
-  Gõ chữ, Đoán chữ, Gõ tắt & Từ điển, Emoji, Phím, Chế độ, Giao diện, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
+- Sidebar: the wordmark, a search field, then eleven pages with a small line icon each:
+  Gõ chữ, Gõ nhanh, Đoán chữ, Gõ tắt & Từ điển, Emoji, Phím, Chế độ, Giao diện, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
 - Chế độ: two tabs. The first holds the mode menu key and the next-typing-style key, then the
   mode menu in two lists, each its own card: Cách gõ (Sen, Preedit, OFF; an app picks one) and Bật
@@ -82,6 +82,11 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   first shows converted in the second as it is typed, through the running Ngó Sen.
   It is the third tab of Phím, after Phím tắt and Keymap: a hotkey with its settings, set once
   and rarely opened again.
+- Gõ nhanh: everything that saves keys while typing a word or a sentence, except the macro list, which
+  has its own page and a button here. What keeps a word as typed is in Sửa chữ on Gõ chữ.
+  With Telex and VNI, each setting says about how many keys it saves and the top line gives the total for what
+  is on (`core/key_savings.py`). Gõ ngắn needs a setting of another page, so with another Kiểu gõ it
+  stays as it is and a line beside the group name says what to choose; it is neither hidden nor greyed.
 - Đoán chữ: everything that guesses words for the user, one switch per job, so a later guesser
   gets a row here rather than a new page.
 - Có gì mới & mẹo: one card per recent feature (name, how to use it, a typed example, an "Mở cài đặt" button that jumps to the setting), then the tips as plain lines. Nothing
@@ -89,7 +94,7 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
   its form.
 - Page: title in the system font (semibold, about 1.3× body), then a form layout (`QFormLayout`):
   labels right-aligned with a colon, controls left-aligned. Groups are separated by a thin line,
-  the group name in the label column ("Cách bỏ dấu:", "Gõ nhanh:"). A group with no checkbox to
+  the group name in the label column ("Cách bỏ dấu:", "Dấu câu và viết hoa:"). A group with no checkbox to
   carry the name ("Phím gõ:") gets a line of its own.
 - The most common changes come first on Gõ chữ: Chế độ gõ, Kiểu gõ, Bảng mã.
 - A setting that does nothing because of a switch next to it is hidden, keeping its value
@@ -130,7 +135,7 @@ settings only through `settings-gui/core/`, so both windows save the same values
 
 - **libadwaita 1.5 or newer** (Ubuntu 24.04, Mint 22, Debian 13, Fedora 43). Where the system has an
   older one (Debian 12, Mint 21) the installer picks the Qt window.
-- **Stock widgets.** `AdwNavigationSplitView` with the ten pages in the sidebar, as in GNOME
+- **Stock widgets.** `AdwNavigationSplitView` with the eleven pages in the sidebar, as in GNOME
   Settings; below about 600sp only one side shows. Each page is an `AdwPreferencesPage` of
   `AdwPreferencesGroup`s with `AdwSwitchRow`, `AdwComboRow`, `AdwEntryRow` and `AdwSpinRow`. A
   hint is the row's subtitle. No CSS beyond the brand marks and the accent colour.

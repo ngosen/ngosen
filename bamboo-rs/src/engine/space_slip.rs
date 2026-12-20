@@ -5,6 +5,7 @@
 //! Space typed one key early or late, so a key of one word lands in the next: `truowc sddi` for
 //! trước đi, `lamfv ieecj` for làm việc.
 
+use super::nearby::chat_word_slipped;
 use std::sync::Arc;
 
 use super::{BambooEngine, KEY_SPACE, diacritics, key_char};
@@ -42,6 +43,8 @@ struct Committed {
     /// What the commit put in the field, the Space after it included.
     text: String,
     keys: String,
+    /// How many of the last keys may have been dropped as stray.
+    stray_keys: usize,
     /// Typed as keys, not by a macro, a pick or a correction, and never reopened.
     typed: bool,
     /// Put back as typed after a move, so it keeps its keys.
@@ -89,6 +92,12 @@ fn compose(first: (String, String), then: (String, String)) -> Option<(String, S
     Some((old, kept.to_string() + &then_new))
 }
 
+/// Whether the first word of `old` is a chat word that `new` starts with the slip of.
+fn puts_chat_word_back(old: &str, new: &str) -> bool {
+    let first = |text: &str| text.split(' ').next().unwrap_or_default().to_lowercase();
+    chat_word_slipped(&first(new)).is_some_and(|meant| meant == first(old))
+}
+
 /// `word` with a capital first letter when `keys` begin with one.
 fn cased(word: &str, keys: &str) -> String {
     if !keys.starts_with(|c: char| c.is_uppercase()) {
@@ -117,6 +126,7 @@ impl BambooEngine {
         self.space_slip.last = (!text.is_empty()).then(|| Committed {
             text: text.to_string(),
             keys: keys.to_string(),
+            stray_keys: self.stray_keys,
             typed,
             // A word begun by a key put back takes no key from the next one either.
             kept: self.starts_with_key_put_back(),
@@ -211,9 +221,43 @@ impl BambooEngine {
         self.english_words.contains(&keys) || self.keep_guard.contains(&keys)
     }
 
+    /// Whether `keys`, composing `shown`, type a word kept as typed that needs its first key:
+    /// `figma`, or `sen` once the user adds it, but not the built-in `sba`, which leaves `ba`.
+    fn types_kept_word(&self, keys: &str, shown: &str) -> bool {
+        let Some(rest) = keys.get(1..).filter(|rest| !rest.is_empty()) else {
+            return false;
+        };
+        [keys, shown].into_iter().any(|word| {
+            let word = word.to_lowercase();
+            self.own_words.contains(&word)
+                || self.keep_guard.contains(&word) && self.word_typed_in_full(rest).is_none()
+        })
+    }
+
+    /// `types_kept_word` for keys not being typed now.
+    fn would_type_kept_word(&self, keys: &str) -> bool {
+        let shown = self.typing_alone().word_typed(keys).unwrap_or_default();
+        self.types_kept_word(keys, &shown)
+    }
+
+    /// Whether `word` is what `keys` should have typed, `kept` when they type a word kept as typed.
+    fn is_word_of(&self, word: &str, keys: &str, kept: bool) -> bool {
+        let word = word.to_lowercase();
+        self.word_of(keys).is_some_and(|w| w == word) || kept && self.keep_guard.contains(&word)
+    }
+
     /// The word `keys` type alone, when it is one the spelling list holds.
     fn word_of(&self, keys: &str) -> Option<String> {
         let word = self.typing_alone().word_typed(keys)?;
+        self.known(&word).then_some(word)
+    }
+
+    /// `word_of` without short typing, which reads the end of `prog` as rong.
+    fn word_typed_in_full(&self, keys: &str) -> Option<String> {
+        let mut alone = self.typing_alone();
+        alone.short_finals = false;
+        alone.short_onsets = false;
+        let word = alone.word_typed(keys)?;
         self.known(&word).then_some(word)
     }
 
@@ -340,6 +384,7 @@ impl BambooEngine {
         let keys = format!("{key}{}", self.raw_text());
         let typed_before = self.last_shown()?;
         if !keys.chars().all(|c| c.is_ascii_lowercase())
+            || self.would_type_kept_word(&keys)
             || !self.lacks_only_a_tone(
                 &self.typing_alone().word_typed(&before)?,
                 &typed_before,
@@ -398,12 +443,12 @@ impl BambooEngine {
     fn share_key_taken_at_once(&mut self, key_val: u32, state: u32) -> Option<bool> {
         let key = self.space_slip.taken.as_ref()?.0;
         let keys = format!("{key}{}", self.raw_text());
-        if !keys.chars().all(|c| c.is_ascii_lowercase()) || self.listed_apart(&keys) {
+        let kept = self.would_type_kept_word(&keys);
+        if !keys.chars().all(|c| c.is_ascii_lowercase()) || !kept && self.listed_apart(&keys) {
             return None;
         }
-        let word = self.word_of(&keys)?;
         let typed_before = self.last_shown()?;
-        if !self.reads_better(typed_before.trim_end(), &keys, &keys[1..]) {
+        if !kept && !self.reads_better(typed_before.trim_end(), &keys, &keys[1..]) {
             return None;
         }
         let dry = Dry::enter();
@@ -414,7 +459,7 @@ impl BambooEngine {
         drop(dry);
         let expanded = |e: &BambooEngine| e.last_commit_macro || e.last_commit_abbreviation;
         let trial_word = trial_commit.trim_end_matches(|c: char| !c.is_alphabetic());
-        if expanded(&plain) || expanded(&trial) || trial_word.to_lowercase() != word {
+        if expanded(&plain) || expanded(&trial) || !self.is_word_of(trial_word, &keys, kept) {
             return None;
         }
         // Typed again for real once it passed, so a key that ends the run learns it once.
@@ -470,15 +515,17 @@ impl BambooEngine {
             return None;
         }
         let keys = self.raw_text();
+        let kept = self.types_kept_word(&keys, &self.get_preedit_string());
         if !keys.chars().all(|c| c.is_ascii_lowercase())
-            || self.listed_apart(&keys)
+            || !kept && self.listed_apart(&keys)
             || crate::chat_words::holds(&self.preedit_text)
         {
             return None;
         }
         // A word typed right keeps its letters: only the word after it could tell `đất trung du`
         // from `đất rung lên`.
-        let (before, after) = if self.known(&self.preedit_text) || self.word_of(&keys).is_some() {
+        let typed_right = kept || self.known(&self.preedit_text) || self.word_of(&keys).is_some();
+        let (before, after) = if typed_right {
             self.shared_split(&last, &keys)?
         } else {
             self.slip_split(&last, &keys)?
@@ -490,7 +537,7 @@ impl BambooEngine {
         let word_meant = |keys: &String| self.word_of(keys).map(|w| w + " ");
         let before_fits = (before.as_ref())
             .is_none_or(|b| word_meant(b).is_some_and(|w| w == word_before.to_lowercase()));
-        if word_after.to_lowercase() != self.word_of(&after)? || !before_fits {
+        if !self.is_word_of(word_after, &after, kept) || !before_fits {
             return None;
         }
         // The field gets the key's own commit, so it keeps the words as typed when it cannot
@@ -593,7 +640,9 @@ impl BambooEngine {
                 && self
                     .word_of(before)
                     .is_some_and(|w| w == words[0].to_lowercase());
-            if slipped {
+            if let Some(before) = self.keys_without_stray(last) {
+                moves.push((Some(before), after));
+            } else if slipped {
                 moves.push((Some(before.to_string()), after));
             } else if tail_split {
                 moves.push((None, after));
@@ -606,6 +655,15 @@ impl BambooEngine {
         });
         let fit = fits.next()?;
         fits.next().is_none().then_some(fit)
+    }
+
+    /// The keys of the last word without the stray ones dropped after it, when the field shows it
+    /// so.
+    fn keys_without_stray(&self, last: &Committed) -> Option<String> {
+        let at = (last.keys.len().checked_sub(last.stray_keys)).filter(|_| last.stray_keys > 0)?;
+        let keys = last.keys.get(..at)?;
+        let shown = self.last_shown()?.trim_end().to_lowercase();
+        (self.word_of(keys)? == shown).then(|| keys.to_string())
     }
 
     /// Whether the word `keys` type, as typed, reads about as well after `before` as the one
@@ -646,6 +704,8 @@ impl BambooEngine {
     fn drop_word_being_typed(&mut self) {
         self.preedit_text.clear();
         self.preeditor.reset();
+        self.settled_keys = 0;
+        self.settled_word.clear();
         self.kept = None;
         self.keys_by_context = false;
         self.keep_marks_until_next_key = false;
@@ -665,6 +725,14 @@ impl BambooEngine {
         };
         // Backspace checks the words moved as the field will show them.
         if let Some(undo) = self.space_slip.undo.as_mut() {
+            // The moved key made the next word put a chat word back: undone, it is no reason to.
+            let earlier = (composed.0.strip_suffix(first.0.as_str()))
+                .filter(|earlier| puts_chat_word_back(earlier, &composed.1));
+            if let Some(earlier) = earlier {
+                undo.shown.clone_from(&composed.1);
+                undo.typed_before.insert_str(0, earlier);
+                return Some(composed);
+            }
             let starts = word_starts(&composed.1);
             if let Some(&at) = (starts.len().checked_sub(word_starts(&undo.shown).len()))
                 .and_then(|k| starts.get(k))

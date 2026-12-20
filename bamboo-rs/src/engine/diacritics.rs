@@ -15,12 +15,14 @@ use timsen::{
 };
 
 use super::learned_lists::{CORRECTED_AFTER, LearnedLists, Part, could_be_corrected};
-use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, WordNear};
+use super::nearby::{BESIDE_BONUS, BESIDE_BONUS_MARGIN, ChatSlip, WordNear, chat_word_slipped};
 use super::offered;
 use super::recency::Recency;
 use crate::dry::is_dry;
 use crate::syllable::misspells_syllable;
-use crate::text::{has_any_vietnamese_rune, only_adds_tone, without_diacritics};
+use crate::text::{
+    has_any_vietnamese_rune, has_any_vietnamese_vowel, only_adds_tone, without_diacritics,
+};
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
 /// as meant.
@@ -216,12 +218,32 @@ const CHOICE_GAP: f64 = FIX_MARGIN;
 /// How far keeping a slip may score above the best word it may be, for that word to be offered.
 const CHOICE_FLOOR: f64 = FIX_MARGIN;
 
+/// How far a chat word may score below the word typed and still be what was meant, as the first or
+/// second word of a run: a short answer (`ừ ok`), which the table has seldom seen.
+const CHAT_SLIP_START_MARGIN: f64 = -1.5;
+
+/// [`CHAT_SLIP_START_MARGIN`] further on, where a word before that the table never saw with
+/// either (`cá lăng om`) must not be enough.
+const CHAT_SLIP_MARGIN: f64 = -0.5;
+
+/// How far behind the word typed the next word must leave a chat word for its fix to be undone.
+/// `om sòm` and `om chặt` are past it, while `ok a`, common in chats and rare in the table, is not.
+const CHAT_SLIP_UNDO_MARGIN: f64 = -7.0;
+
+/// Stands for a word nothing knows, for another to be weighed against. A control character is
+/// never learned.
+const UNKNOWN_WORD: &str = "\u{1}";
+
 /// The words a suggestion strip has room for.
 const MAX_CHOICES: usize = 3;
 
 /// How far the only word a slip may be is raised over keeping the slip, so that it is made: far
 /// above any margin, as a tap on it would make it.
 const ONLY_CHOICE_BONUS: f64 = 100.0;
+
+/// What reading a listed English word typed without marks as typed loses against a word the table
+/// does not know. The words around it then decide: `it` after `hear` stays, after `toi` it is ít.
+const ENGLISH_AS_TYPED_COST: f64 = 6.0;
 
 /// How far a fix must beat keeping a syllable nothing knows under wide fixing. The next best word
 /// still needs the full margin, so near ties among real words stay as typed.
@@ -582,6 +604,17 @@ impl Learning {
         lists.now.corrections.remove(typed);
     }
 
+    /// Stops keeping the words `forgotten` picks as typed, with the counts toward that and toward
+    /// learning them, once the files hold them no more; returns whether any was kept. A run open
+    /// across it learns nothing, as it may hold one of them.
+    pub(crate) fn drop_kept(&self, forgotten: impl Fn(&str) -> bool) -> bool {
+        self.epoch.fetch_add(1, Ordering::SeqCst);
+        self.left_alone().retain(|word, _| !forgotten(word));
+        let mut lists = self.lists();
+        lists.saved.drop_kept(&forgotten);
+        lists.now.drop_kept(&forgotten)
+    }
+
     /// Counts a word typed and left alone; true once that happened often enough to mean it.
     fn means(&self, word: &str) -> bool {
         let word = word.to_lowercase();
@@ -806,9 +839,14 @@ pub struct Diacritics {
     slip_offer_margin: Option<f64>,
     /// The words a near touch would have typed in place of the word being committed.
     slip_near: Vec<WordNear>,
-    /// Words keys swapped from the next word's would have typed, when those keys spell no
-    /// Vietnamese word: the table may still know them.
-    unspelled_near: Vec<WordNear>,
+    /// The chat word the keys of the next word may have slipped from.
+    chat_slip: Option<ChatSlip>,
+    /// The next word without the stray key that ends it, made when no other fix is sure.
+    without_stray_key: Option<String>,
+    /// Whether the words committed next may come from one word split in two.
+    split_word: bool,
+    /// Whether the next word's keys start no Vietnamese word: the table may still know it.
+    unspelled: bool,
     /// Words a key beside one typed would have typed where its touch did not reach: offered only.
     unreached_near: Vec<WordNear>,
     /// Whether a slip left as typed offers the words it may be.
@@ -1198,7 +1236,10 @@ impl Diacritics {
             slip_margin: None,
             slip_offer_margin: None,
             slip_near: Vec::new(),
-            unspelled_near: Vec::new(),
+            chat_slip: None,
+            without_stray_key: None,
+            split_word: false,
+            unspelled: false,
             unreached_near: Vec::new(),
             choosing: false,
             choices: Vec::new(),
@@ -1294,9 +1335,23 @@ impl Diacritics {
         self.slip_near = words;
     }
 
-    /// The words keys swapped from the next word's would have typed, when those spell no word.
-    pub(crate) fn set_unspelled_near(&mut self, words: Vec<WordNear>) {
-        self.unspelled_near = words;
+    /// The chat word the keys of the next word committed may have slipped from.
+    pub(crate) fn set_chat_slip(&mut self, slip: Option<ChatSlip>) {
+        self.chat_slip = slip;
+    }
+
+    pub(crate) fn set_split_word(&mut self, on: bool) {
+        self.split_word = on;
+    }
+
+    /// The next word committed without the stray key that ends it.
+    pub(crate) fn set_without_stray_key(&mut self, word: Option<String>) {
+        self.without_stray_key = word;
+    }
+
+    /// Whether the next word's keys start no Vietnamese word and are no word of another list.
+    pub(crate) fn set_unspelled(&mut self, unspelled: bool) {
+        self.unspelled = unspelled;
     }
 
     /// What the keys of the word about to be committed compose, if it has no tone: a fix keeps
@@ -1329,6 +1384,46 @@ impl Diacritics {
             }
             None => run.keep_penalty(None),
         }
+    }
+
+    fn new_run(&self) -> Run<'static> {
+        let typing = self.or_as_typed(lock(&self.dictionary).typing());
+        self.fixing(
+            Run::new(typing, RAW_CONFIDENCE).keeping_shown(true),
+            self.margin(),
+        )
+    }
+
+    /// How far ahead of a word the table does not know it reads `second` after `first`.
+    pub(crate) fn pair_margin(&self, first: &str, second: &str) -> f64 {
+        let mut typing = lock(&self.dictionary).typing();
+        typing.push(first);
+        typing.push(UNKNOWN_WORD);
+        (typing.fix_marks(1, false, &[plain_nearby(second)]))
+            .map_or(f64::NEG_INFINITY, |fix| fix.margin)
+    }
+
+    /// Whether `word`, a word nothing knows, would be fixed to one of `words` if committed now.
+    pub(crate) fn would_fix(&self, word: &str, words: &[WordNear]) -> bool {
+        let going = (self.run.as_ref()).filter(|run| !self.over && !run.is_full());
+        let (mut run, margin) = match going {
+            Some(run) => (run.clone(), self.run_margin),
+            None => (self.new_run(), self.margin()),
+        };
+        let before: Vec<String> = run.context().iter().chain(run.shown()).cloned().collect();
+        run.push_nearby(word, &weighed(words, margin, self.wide));
+        if run.last_fix() == run.len().checked_sub(1) {
+            return true;
+        }
+        // The only word it may be is made too.
+        let choosing = Choosing {
+            dictionary: &self.dictionary,
+            margin,
+            wide: self.wide,
+            style: self.style,
+        };
+        let before: Vec<&String> = before.iter().collect();
+        self.choosing && choosing.choices(&before, word, words).len() == 1
     }
 
     /// Whether words without marks that nothing knows count here toward being learned as meant.
@@ -1948,6 +2043,13 @@ impl Diacritics {
             .collect()
     }
 
+    /// Choice `i` of `slip_choices`, with the word as typed and the learning epoch it began at.
+    pub fn choice_typed(&self, i: usize) -> Option<(String, String, u64)> {
+        let typed = self.typed.get(self.choice_at)?.clone();
+        let (epoch, _) = self.began_of(self.choice_at);
+        Some((self.choices.get(i)?.clone(), typed, epoch))
+    }
+
     /// Makes choice `i` of `slip_choices`, which the user picked: the word stays as picked.
     /// Returns what `slip_choices` gave for it, for the front end to apply.
     pub fn take_slip_choice(&mut self, i: usize) -> Option<Replacement> {
@@ -1962,9 +2064,14 @@ impl Diacritics {
             new: vec![word.clone()],
         };
         // Kept, it is guessed no more; applied, the run knows the field shows it.
-        run.keep(at, &word)?;
-        if !run.apply(&change) {
-            return None;
+        if run.keep(at, &word).is_some() {
+            if !run.apply(&change) {
+                return None;
+            }
+        } else {
+            // Kept as typed already: the word chosen, the last one, goes in anew in its place.
+            run.pop();
+            run.push_as_typed(&word);
         }
         let from = self.words - 1 - self.field_start;
         self.field[from].0 = word;
@@ -1994,6 +2101,55 @@ impl Diacritics {
     }
 }
 
+/// `word` with the capitals of `typed`.
+fn in_case_of(typed: &str, word: &str) -> String {
+    match super::determine_macro_case(typed) {
+        super::MacroCase::Capitalized => super::capitalize_first(word),
+        super::MacroCase::AllCapital => word.to_uppercase(),
+        _ => word.to_string(),
+    }
+}
+
+/// Adds to `words` those of `unreached` it lacks.
+fn add_unreached(words: &mut Vec<WordNear>, unreached: Vec<WordNear>) {
+    for far in unreached {
+        if !words.iter().any(|w| w.word == far.word) {
+            words.push(far);
+        }
+    }
+}
+
+fn plain_nearby(word: &str) -> Nearby<'_> {
+    Nearby {
+        word,
+        cost: 0.0,
+        keep_bonus: 0.0,
+        later_bonus: 0.0,
+    }
+}
+
+/// How far the chat word `meant` scores above `typed` after the words `before`, and before `next`
+/// when that is typed already.
+fn chat_word_margin(
+    dictionary: &Mutex<Dictionary>,
+    before: &[&String],
+    typed: &str,
+    meant: &str,
+    next: Option<&str>,
+) -> Option<f64> {
+    let mut typing = lock(dictionary).typing();
+    for word in &before[before.len().saturating_sub(2)..] {
+        typing.push(word);
+    }
+    typing.push(typed);
+    let at = typing.len() - 1;
+    if let Some(next) = next {
+        typing.push(next);
+    }
+    let fix = typing.fix_marks(at, false, &[plain_nearby(meant)])?;
+    Some(fix.margin)
+}
+
 /// What weighing the words a slip may be reads from the engine, apart from the run, so that a
 /// word may be weighed while the run takes it.
 struct Choosing<'a> {
@@ -2011,7 +2167,7 @@ impl Choosing<'_> {
         for word in &before[before.len().saturating_sub(2)..] {
             typing.push(word);
         }
-        typing.push(typed);
+        typing.push(UNKNOWN_WORD);
         let last = typing.len() - 1;
         // A slip offered is taken as mistyped, as wide fixing takes it.
         let scoring = FixScoring {
@@ -2046,11 +2202,7 @@ impl Choosing<'_> {
                         || timsen::with_style(&spelled, self.style),
                         |w| w.word.clone(),
                     );
-                match super::determine_macro_case(typed) {
-                    super::MacroCase::Capitalized => super::capitalize_first(&word),
-                    super::MacroCase::AllCapital => word.to_uppercase(),
-                    _ => word,
-                }
+                in_case_of(typed, &word)
             })
             .collect()
     }
@@ -2353,7 +2505,10 @@ impl Diacritics {
                 }
                 let taken_back = !open && reopened.as_ref().is_some_and(|(w, _)| w == word);
                 let on_keys = on_keys.filter(|_| keys.is_some() && !taken_back);
-                self.push(word, keys, written || taken_back, on_keys, near);
+                // With no keys of its own to show a slip, it was meant as it is.
+                let english = self.split_word && keys.is_none() && self.is_only_english(word);
+                let as_typed = written || taken_back || english;
+                self.push(word, keys, as_typed, on_keys, near);
                 if near.is_none() || taken_back && reopened.as_ref().is_some_and(|(_, m)| *m) {
                     self.from_macro.push(self.typed.len() - 1);
                 }
@@ -2460,8 +2615,9 @@ impl Diacritics {
     }
 
     /// The word the front end took back is the last one with the keys its Space dropped: it reopens
-    /// as that word began.
+    /// as that word began. The words Space made of it were not meant, so none is learned.
     pub fn taken_back_with_tail(&mut self) {
+        (self.held).extend(self.own_ends.max(self.learned)..self.typed.len());
         if let Some(k) = self.typed.len().checked_sub(1) {
             self.reopened_since = Some(self.began_of(k));
         }
@@ -2571,6 +2727,18 @@ impl Diacritics {
         }
     }
 
+    /// Lets the run read a listed English word typed without marks as typed too, where marks are
+    /// added: one more reading for the words around it to weigh, not a rule.
+    fn or_as_typed(&self, typing: timsen::Typing<'static>) -> timsen::Typing<'static> {
+        if !self.adds_marks {
+            return typing;
+        }
+        let english = Arc::clone(&self.english);
+        typing.or_as_typed(Arc::new(move |_, word| {
+            english.contains(word).then_some(ENGLISH_AS_TYPED_COST)
+        }))
+    }
+
     fn push(
         &mut self,
         word: &str,
@@ -2593,7 +2761,7 @@ impl Diacritics {
             }
             self.learn(true);
             self.set_aside_guesses();
-            let typing = lock(&self.dictionary).typing();
+            let typing = self.or_as_typed(lock(&self.dictionary).typing());
             let next = self.run.take().map(|full| full.next(typing));
             self.run = next.map(|run| self.fixing(run, self.margin()));
             self.run_margin = self.margin();
@@ -2626,10 +2794,7 @@ impl Diacritics {
         let mark_key_apart = keys.is_some_and(|k| self.has_mark_key_apart(k));
         let run = match self.run.take() {
             Some(run) => run,
-            None => self.fixing(
-                Run::new(lock(&self.dictionary).typing(), RAW_CONFIDENCE).keeping_shown(true),
-                self.margin(),
-            ),
+            None => self.new_run(),
         };
         // A fix made after the next word changes the word before the last, and a field can start
         // to show its text during the run.
@@ -2669,17 +2834,49 @@ impl Diacritics {
             .filter(|_| keys.is_some() && near.is_some() && !slip_near.is_empty())
             .filter(|_| self.fix_margin.is_some() && !slipped && !mark_key_apart)
             .filter(|_| !run.learned_only(word));
-        // A word the table knows from keys no Vietnamese word starts with is weighed against
-        // the words a swap of its keys types, as a slip into a known word is.
-        let unspelled = std::mem::take(&mut self.unspelled_near);
+        // The table also holds typos of the texts it was made from. One whose keys start no
+        // Vietnamese word is fixed as a word it does not know.
+        let unspelled = std::mem::take(&mut self.unspelled)
+            && self.fix_margin.is_some()
+            && self.run_margin.is_some()
+            && !slipped
+            && !mark_key_apart
+            && !run.learned_only(word)
+            && lock(&self.dictionary).snapshot().learned_count(word) < timsen::MIN_LEARNED_COUNT;
         let unreached = std::mem::take(&mut self.unreached_near);
-        let unspelled_margin = (self.fix_margin)
-            .filter(|_| keys.is_some() && near.is_some() && !unspelled.is_empty())
-            .filter(|_| !slipped && !mark_key_apart && !run.learned_only(word));
+        let without_stray_key = self.without_stray_key.take();
+        let chat_slip = (self.chat_slip.take())
+            .filter(|_| keys.is_some() && near.is_some() && on_keys.is_none())
+            .filter(|_| self.slip_margin.is_some() || self.choosing)
+            .filter(|_| !(as_typed || leave || kept || self.changes_nothing))
+            // Capitals past the first letter make a name or an abbreviation.
+            .filter(|_| self.fix_margin.is_some() && !word.chars().skip(1).any(char::is_uppercase));
+        let chat_fits = chat_slip.is_some_and(|slip| {
+            let before: Vec<&String> = run.context().iter().chain(run.shown()).collect();
+            let least = match before.len() {
+                0 | 1 => CHAT_SLIP_START_MARGIN,
+                _ => CHAT_SLIP_MARGIN,
+            };
+            chat_word_margin(&self.dictionary, &before, word, slip.word, None)
+                .is_some_and(|margin| margin >= least)
+        });
+        // The run's last word is out of the next word's reach, which may have to put it back.
+        let chat_fix = chat_slip.filter(|slip| {
+            slip.touched
+                && chat_fits
+                && self.slip_margin.is_some()
+                && run.len() + 1 < timsen::MAX_RUN
+        });
         let (before, fixed) = (run.len().checked_sub(1), run.last_fix());
         let mut near_marks = false;
+        let mut fixed_plain = false;
         let mut unsure = None;
+        let mut stray_key_dropped = false;
         match (raw, letters.filter(|k| !k.is_empty()).zip(near)) {
+            _ if chat_fix.is_some() => {
+                let nearby = chat_fix.map(|slip| plain_nearby(slip.word));
+                run.push_misspelled(word, raw, nearby.as_slice(), f64::NEG_INFINITY);
+            }
             // The words after a word left as typed read it as typed; it still counts as typed plain.
             _ if as_typed || leave || meant_plain || kept || self.changes_nothing => {
                 run.push_as_typed(word)
@@ -2700,11 +2897,7 @@ impl Diacritics {
             (_, Some((keys, near))) if slipped => {
                 let words = near(keys);
                 let mut offered = words.clone();
-                for far in unreached {
-                    if !offered.iter().any(|w| w.word == far.word) {
-                        offered.push(far);
-                    }
-                }
+                add_unreached(&mut offered, unreached);
                 // With choosing on, the only word a slip may be is made: there is nothing to
                 // choose. One past the touch's reach is still only offered: the touch says no.
                 // A word the spelling list holds (gòi, written so in chats) was meant.
@@ -2729,16 +2922,16 @@ impl Diacritics {
                         let spelled = stored_spelling(only);
                         words.iter().any(|w| stored_spelling(&w.word) == spelled)
                     });
+                let sure = |word| Nearby {
+                    word,
+                    cost: 0.0,
+                    keep_bonus: ONLY_CHOICE_BONUS,
+                    later_bonus: ONLY_CHOICE_BONUS,
+                };
+                // Popping the word would lose what its end offers for the word before.
+                let unpushed = without_stray_key.is_some().then(|| run.clone());
                 match &only {
-                    Some(only) => run.push_nearby(
-                        word,
-                        &[Nearby {
-                            word: only,
-                            cost: 0.0,
-                            keep_bonus: ONLY_CHOICE_BONUS,
-                            later_bonus: ONLY_CHOICE_BONUS,
-                        }],
-                    ),
+                    Some(only) => run.push_nearby(word, &[sure(only)]),
                     None => run.push_nearby(word, &weighed(&words, self.run_margin, self.wide)),
                 }
                 // A fix to a word whose marks the keys near the ones typed typed keeps them, even
@@ -2755,20 +2948,48 @@ impl Diacritics {
                 if self.choosing && run.last_fix() != run.len().checked_sub(1) {
                     unsure = Some((offered, run.len() - 1));
                 }
+                if let Some((meant, unpushed)) = without_stray_key.as_ref().zip(unpushed)
+                    && run.last_fix() != run.len().checked_sub(1)
+                {
+                    *run = unpushed;
+                    run.push_nearby(word, &[sure(meant)]);
+                    stray_key_dropped = run.last_fix() == run.len().checked_sub(1);
+                }
             }
             // A fix would change only the letters and leave mark keys such as VNI digits after them.
             _ if slipped && mark_key_apart => run.push_as_typed(word),
-            _ if unspelled_margin.is_some() => {
-                let nearby: Vec<Nearby> = (unspelled.iter())
-                    .map(|w| Nearby {
-                        word: &w.word,
-                        cost: w.slip.cost,
-                        keep_bonus: 0.0,
-                        later_bonus: 0.0,
-                    })
-                    .collect();
-                run.push_misspelled(word, raw, &nearby, unspelled_margin.unwrap_or_default());
+            (_, Some((keys, near))) if unspelled => {
+                let words = near(keys);
+                let nearby = weighed(&words, self.run_margin, self.wide);
+                let mut tried = run.clone();
+                tried.push_nearby(UNKNOWN_WORD, &nearby);
+                // With no vowel it may well be an abbreviation the lists lack (`gg`, `kts`).
+                let fix = (has_any_vietnamese_vowel(word)
+                    && tried.last_fix() == tried.len().checked_sub(1))
+                .then(|| tried.change(false, Reach::LastWord, self.style))
+                .flatten()
+                .and_then(|change| change.new.last().cloned())
+                // With no marks to add, the keys near the ones typed must have typed the fix's.
+                .filter(|fix| {
+                    let spelled = stored_spelling(&fix.to_lowercase());
+                    self.adds_marks || words.iter().any(|w| stored_spelling(&w.word) == spelled)
+                });
+                match &fix {
+                    Some(fix) => {
+                        run.push_misspelled(word, raw, &[plain_nearby(fix)], f64::NEG_INFINITY)
+                    }
+                    // Weighed again for an offer once the next word ends.
+                    None => run.push_misspelled(word, raw, &nearby, f64::INFINITY),
+                };
                 near_marks = run.last_fix() == run.len().checked_sub(1);
+                fixed_plain = near_marks
+                    && !self.adds_marks
+                    && fix.is_some_and(|fix| without_diacritics(&fix) == fix);
+                if self.choosing && !near_marks {
+                    let mut offered = words;
+                    add_unreached(&mut offered, unreached);
+                    unsure = Some((offered, run.len() - 1));
+                }
             }
             _ if slip_margin.is_some() => {
                 let nearby: Vec<Nearby> = (slip_near.iter())
@@ -2792,11 +3013,28 @@ impl Diacritics {
             _ => run.push(word),
         }
         self.later_fix = before.is_some() && run.last_fix() == before && fixed != before;
+        let last = run.len() - 1;
         if let Some((words, at)) = unsure {
             // Stamped with the forget count the run was built at: a forget since leaves them stale.
             self.choices_forgets = self.run_forgets;
             self.choices = self.choices_for(word, &words);
+            if stray_key_dropped {
+                self.choices
+                    .retain(|w| Some(w) != without_stray_key.as_ref());
+            }
             self.choice_at = at;
+        }
+        if let Some(slip) = chat_slip.filter(|_| chat_fix.is_none()) {
+            let offered = self.choosing && (chat_fits || slip.touched);
+            if offered {
+                self.choices_forgets = self.run_forgets;
+                self.choices = vec![in_case_of(word, slip.word)];
+                self.choice_at = last;
+            }
+            // The user may yet say what was meant, after a full stop has learned the run.
+            if offered || slip.touched {
+                self.slip_close.push(self.typed.len());
+            }
         }
         let now = (self.learning.epoch(), self.learning.forgets());
         if self.word_since.is_some_and(|since| since != now) {
@@ -2804,9 +3042,11 @@ impl Diacritics {
         }
         self.began.push(self.word_since.unwrap_or(now));
         self.reopened_since = None;
-        let marked = near_marks
-            || without_diacritics(word) != word
-            || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys));
+        // The slipped key may be a mark key itself (frong), which says nothing of the fix's marks.
+        let marked = !fixed_plain
+            && (near_marks
+                || without_diacritics(word) != word
+                || keys.is_some_and(|k| keys_type_marks(k, &self.rule_keys, &self.tone_keys)));
         if marked {
             self.typed_marks.push(self.typed.len());
         }
@@ -2826,6 +3066,40 @@ impl Diacritics {
         self.typed.push(word.to_string());
         self.words += 1;
         self.counted_last = None;
+        if let Some(at) = before {
+            self.undo_chat_fix(at, word);
+        }
+    }
+
+    /// Puts word `at` of the run back as typed when it was fixed to a chat word and the word typed
+    /// after it, `next`, goes with it as typed (`om sòm`). A word the user chose stays.
+    fn undo_chat_fix(&mut self, at: usize, next: &str) {
+        let Some(run) = self.run.as_mut().filter(|_| !self.changes_nothing) else {
+            return;
+        };
+        let typed = self.typed[at].clone();
+        let shown = run.shown()[at].clone();
+        let Some(meant) = chat_word_slipped(&typed).filter(|m| *m == shown.to_lowercase()) else {
+            return;
+        };
+        let before: Vec<&String> = (run.context().iter()).chain(&run.shown()[..at]).collect();
+        let margin = chat_word_margin(&self.dictionary, &before, &typed, meant, Some(next));
+        if margin.is_none_or(|margin| margin >= CHAT_SLIP_UNDO_MARGIN)
+            || run.keep(at, &typed).is_none()
+        {
+            return;
+        }
+        // Queued here, as a field where only the last word changes gets no other change to it.
+        let change = Change {
+            first: at,
+            old: vec![shown],
+            new: vec![typed],
+        };
+        if run.apply(&change) {
+            self.queue(change, self.words - 1);
+            // The field may refuse the change, and what is learned now would stay.
+            self.slip_close.push(at);
+        }
     }
 
     /// Whether `word`, typed without marks, is a word as it is and the run already has one typed
@@ -2847,6 +3121,11 @@ impl Diacritics {
     /// Whether the field shows a space after the last word.
     fn space_after_last(&self) -> bool {
         (self.field.last()).is_some_and(|(_, after)| after.contains(' '))
+    }
+
+    fn is_only_english(&self, word: &str) -> bool {
+        let word = word.to_lowercase();
+        self.english.contains(&word) && !self.spelling.contains(&word)
     }
 
     /// Whether `word` has no marks and is a word as it is.
@@ -3246,6 +3525,16 @@ mod dry_tests {
         let fixes: BTreeMap<_, _> = now.corrections.into_iter().collect();
         let (alone, back) = (sorted(&l.left_alone()), sorted(&now.put_back));
         format!("{alone:?} {back:?} {over:?} {fixes:?}")
+    }
+
+    #[test]
+    fn a_forgotten_word_is_counted_from_the_start() {
+        let l = Learning::new(true);
+        for _ in 1..MEANT_AFTER {
+            assert!(!l.means("khum"));
+        }
+        l.drop_kept(|word| word == "khum");
+        assert!(!l.means("khum"));
     }
 
     #[test]

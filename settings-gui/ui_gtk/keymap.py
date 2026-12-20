@@ -7,6 +7,7 @@ from gi.repository import Adw, Gtk
 from i18n import _
 
 from core import keymap, page_status
+from ui_gtk.entries import without_auto_capitals
 from ui_gtk.status_row import show_status, status_row
 
 ACTION_CODES = [code for code, _name in keymap.BAMBOO_ACTIONS]
@@ -82,6 +83,7 @@ class KeymapPage:
     def _editor(self):
         group = Adw.PreferencesGroup()
         self.key_row = Adw.EntryRow(title=_("Key (Example: s)"))
+        without_auto_capitals(self.key_row)
         self.key_row.add_css_class("typed-input")
         self.add_button = Gtk.Button(label=_("Add"), valign=Gtk.Align.CENTER)
         self.add_button.add_css_class("suggested-action")
@@ -98,6 +100,7 @@ class KeymapPage:
     def _list(self):
         group = self.list_group = Adw.PreferencesGroup()
         self.search = Gtk.SearchEntry(placeholder_text=_("Search keys..."))
+        without_auto_capitals(self.search)
         self.search.connect("search-changed", lambda _s: self.list.invalidate_filter())
         group.set_header_suffix(self.search)
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)

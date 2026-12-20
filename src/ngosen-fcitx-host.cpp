@@ -163,6 +163,18 @@ namespace ngosen {
         return {s.text(), s.cursor(), s.anchor()};
     }
 
+    static bool asksForNoCapitals(const fcitx::CapabilityFlags& caps, const std::string& frontend) {
+        using fcitx::CapabilityFlag;
+        if (caps.test(CapabilityFlag::NoAutoUpperCase))
+            return true;
+        if (!caps.test(CapabilityFlag::Lowercase) || caps.testAny(fcitx::CapabilityFlags{CapabilityFlag::UppercaseWords, CapabilityFlag::UppwercaseSentences}))
+            return false;
+        // Qt WebEngine asks for lower case in every text box. Wayland adds the wish for capitals it leaves
+        // out here, so only a field that also turns spell checking off, as for codes, means it.
+        const bool fromQtOrGtkModule = frontend == "dbus" || frontend == "fcitx4";
+        return !fromQtOrGtkModule || caps.test(CapabilityFlag::NoSpellCheck);
+    }
+
     Field FcitxHost::field() const {
         const auto& caps = ic_->capabilityFlags();
         Field       f;
@@ -175,6 +187,7 @@ namespace ngosen {
         f.keyEventOrderFix = caps.test(fcitx::CapabilityFlag::KeyEventOrderFix);
         f.password         = caps.test(fcitx::CapabilityFlag::Password);
         f.sensitive        = caps.test(fcitx::CapabilityFlag::Sensitive);
+        f.noAutoCapital    = asksForNoCapitals(caps, f.frontend);
         f.terminal         = caps.test(fcitx::CapabilityFlag::Terminal);
         f.caretWidth       = ic_->cursorRect().width();
         f.caretHeight      = ic_->cursorRect().height();

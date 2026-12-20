@@ -37,6 +37,7 @@ from qtpy.QtWidgets import (
 
 from core import backup, check_reminder, defaults, settings_snapshot
 from ui import brand, search
+from ui.components import without_auto_capitals
 from ui.confirm import confirm
 from ui.message_bar import MessageBar
 
@@ -158,6 +159,7 @@ class NgoSenSettingsWindow(QMainWindow):
         layout.addSpacing(6)
 
         self.search_field = QLineEdit()
+        without_auto_capitals(self.search_field)
         self.search_field.setPlaceholderText(_("Search settings"))
         self.search_field.setClearButtonEnabled(True)
         self.search_field.textChanged.connect(self._on_search)
@@ -343,6 +345,11 @@ class NgoSenSettingsWindow(QMainWindow):
                 on_tip=self.show_tips,
             )
 
+        def create_quick():
+            from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
+
+            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.QUICK)
+
         def create_macros():
             from ui.pages.macro_editor import MacroEditorPage
 
@@ -411,6 +418,12 @@ class NgoSenSettingsWindow(QMainWindow):
             return WhatsNewPage(self.open_setting, self.show_page)
 
         self._add_page(_("Typing"), "input-keyboard", (None, create_typing), names=["typing"])
+        self._add_page(
+            _("Quick typing"),
+            ("media-seek-forward", "media-seek-forward-symbolic"),
+            (None, create_quick),
+            names=["quick"],
+        )
         self._add_page(
             _("Word guessing"),
             ("tools-check-spelling", "tools-check-spelling-symbolic"),

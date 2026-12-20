@@ -47,6 +47,9 @@ namespace {
         c.setValueByPath("AutoCapitalizeAfterPunctuation", "True");
         c.setValueByPath("DoubleSpaceToPeriod", "True");
         c.setValueByPath("DoubleHyphenToEmDash", "True");
+        c.setValueByPath("ShortFinals", "True");
+        c.setValueByPath("ShortOnsets", "True");
+        c.setValueByPath("ToneEndsWord", "True");
         c.setValueByPath("RawWordAfterSlash", "False");
         c.setValueByPath("GuessDiacritics", "True");
         c.setValueByPath("GuessInTerminals", "True");
@@ -91,6 +94,9 @@ namespace {
         check(step + ": CapitalizeStartOfText", o.capitalizeStartOfText == c.autoCapitalizeAfterPunctuation.value());
         check(step + ": DoubleSpaceToPeriod", o.doubleSpaceToPeriod == c.doubleSpaceToPeriod.value());
         check(step + ": DoubleHyphenToEmDash", o.doubleHyphenToEmDash == c.doubleHyphenToEmDash.value());
+        check(step + ": ShortFinals", o.shortFinals == c.shortFinals.value());
+        check(step + ": ShortOnsets", o.shortOnsets == c.shortOnsets.value());
+        check(step + ": ToneEndsWord", o.toneEndsWord == c.toneEndsWord.value());
         check(step + ": RawWordAfterSlash", o.rawWordAfterSlash == c.rawWordAfterSlash.value());
         check(step + ": GuessDiacritics", o.guessDiacritics == c.guessDiacritics.value());
         check(step + ": GuessInTerminals", o.guessInTerminals == c.guessInTerminals.value());
@@ -197,6 +203,9 @@ namespace {
         check("default CapitalizeStartOfText", o.capitalizeStartOfText);
         check("default DoubleSpaceToPeriod", o.doubleSpaceToPeriod == d.doubleSpaceToPeriod);
         check("default DoubleHyphenToEmDash", o.doubleHyphenToEmDash == d.doubleHyphenToEmDash);
+        check("default ShortFinals", o.shortFinals == d.shortFinals);
+        check("default ShortOnsets", o.shortOnsets == d.shortOnsets);
+        check("default ToneEndsWord", o.toneEndsWord == d.toneEndsWord);
         check("default RawWordAfterSlash", o.rawWordAfterSlash == d.rawWordAfterSlash);
         check("default GuessDiacritics", o.guessDiacritics == d.guessDiacritics);
         check("default GuessFixStrength", o.guessFixStrength == d.guessFixStrength);

@@ -378,16 +378,18 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertFalse(page.has_validation_errors())
 
     def test_tab_skips_a_locked_setting(self):
-        fake = FakeDBusHandler({"AutoNonVnRestore": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
+        off = ("GuessDiacritics", "FixTypos", "LearnDiacritics")
+        fake = FakeDBusHandler({key: "False" for key in off})
+        page = DynamicSettingsPage(fake, category=SettingsCategory.GUESSING)
+        self.assertFalse(shown(page.control_for("GuessSayings")))
         page.resize(750, 500)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
-        controller = page.control_for("AutoNonVnRestore")
+        controller = page.control_for("GuessDiacritics")
         controller.setFocus(Qt.OtherFocusReason)
         QTest.keyClick(controller, Qt.Key_Tab)
-        self.assertIs(page.focusWidget(), page.control_for("ModernStyle"))
+        self.assertIs(page.focusWidget(), page.control_for("FixTypos"))
 
     def test_the_macro_switch_locks_what_depends_on_it(self):
         page = MacroEditorPage(FakeDBusHandler({"EnableMacro": "True"}))

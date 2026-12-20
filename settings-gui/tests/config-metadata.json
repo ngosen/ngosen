@@ -335,6 +335,27 @@
     {}
    ],
    [
+    "ShortFinals",
+    "Boolean",
+    "One key for ng, nh and ch at the end of a word",
+    "False",
+    {}
+   ],
+   [
+    "ShortOnsets",
+    "Boolean",
+    "One key for đ, ph, gi and qu at the start of a word",
+    "False",
+    {}
+   ],
+   [
+    "ToneEndsWord",
+    "Boolean",
+    "The tone key ends the word",
+    "False",
+    {}
+   ],
+   [
     "RetoneSelection",
     "Boolean",
     "Change the tone of a selected word",

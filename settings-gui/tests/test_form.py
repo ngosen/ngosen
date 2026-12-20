@@ -63,17 +63,21 @@ class TypingPageTest(unittest.TestCase):
 
     def test_groups_keep_their_order(self):
         labels = row_labels(form_of(self.page))
-        groups = ["Fixing words:", "Tone marks:", "Typing keys:", "Quick typing:"]
+        groups = ["Fixing words:", "Tone marks:", "Teencode:"]
         self.assertEqual([label for label in labels if label in groups], groups)
 
     def test_a_group_of_combo_boxes_shows_its_name_above_them(self):
-        labels = row_labels(form_of(self.page))
+        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.QUICK)
         self.assertEqual(
-            labels[labels.index("Typing keys:") + 1 :][:3],
+            row_labels(form_of(page)),
             [
+                "Typing keys:",
                 "Type w to Produce ư:",
                 "Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư:",
-                "Key to Keep the Word as Typed:",
+                "Short typing:",
+                "Punctuation and capitals:",
+                "Macros:",
+                "Try it:",
             ],
         )
 

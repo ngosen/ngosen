@@ -131,6 +131,7 @@ namespace ngosen {
         void panelWasCleared(bool rebuild);
         // The user turned teencode on or off for the app (the t key in the mode menu).
         void setTeencodeOn(bool on);
+        void syncShortTyping();
         bool teencodeOn() const {
             return teencodeOn_;
         }
@@ -228,10 +229,13 @@ namespace ngosen {
         ngosen::EngineResources* engine_;
         CGoObject                bambooEngine_;
         std::string              oldPreBuffer_;
+        std::string              offWordKeys_;                 ///< English mode: the word the key just typed ended, for Backspace to reopen
+        std::string              offKeysAtReset_;              ///< English mode: the open word when the app reset the field, until the next key
         std::string              lastWord_;                    ///< The word and break we last committed, while only backspaces follow
         std::string              droppedWord_;                 ///< lastWord_ as typed, before Space split it, dropped keys after it or expanded it
         bool                     changedEarlierWords_ = false; ///< The last commit changed words before its own, while only a plain Backspace follows
         uint64_t                 lastWordAtUs_        = 0;     ///< When lastWord_ was committed
+        uint64_t                 splitAfterToneAtUs_  = 0;     ///< When a letter ended the word before it and opened its own, until the app resets
         std::string              slipNotShownYet_;             ///< The text before the cursor when a key moved at once, until the field shows the move
         uint64_t                 slipMovedAtUs_ = 0;           ///< When that key moved
         Surrounding              lastWordReport_;              ///< What the field reported when lastWord_ was committed
@@ -389,6 +393,7 @@ namespace ngosen {
         bool                           emojiOn_          = true;  ///< false when the user turned emoji off for the app
         bool                           emojiMuted_       = false; ///< Esc hid the emoji for the rest of the sentence
         bool                           holdEmojiPreview_ = false; ///< an app reset keeps the preview until the field is checked
+        bool                           shortTypingOn_    = false; ///< whether the engine was given the short typing options
         bool                           teencodeOn_       = false; ///< true when the user turned teencode on for the app
 
         bool                           engineSpellsPrecomposed_ = false; ///< the engine types Unicode while Sen mode will decompose the word
@@ -757,6 +762,8 @@ namespace ngosen {
         // Text and cursor when a reset kept the open word, until the app changes either or the next key.
         std::optional<std::pair<std::string, unsigned int>> fieldAtKeptReset_;
         void                                                checkFieldAfterKeptReset();
+        bool                                                keptAfterToneSplit_ = false; ///< That word is the letter after a tone ended the word before
+        bool                                                keepsLetterAfterTone() const;
 
         // Last key press seen, to spot one the app sends twice.
         uint32_t lastPressCode_      = 0;
@@ -1260,6 +1267,7 @@ namespace ngosen {
             bool        leavesPerDeletion   = false; ///< left focus at least twice per deleted character during an edit
             uint64_t    firstPassedAtUs     = 0;     ///< when the first letter since focus was let through
             std::string leavingProgram;              ///< the app typed in once leavesPerDeletion was seen
+            bool        leavingUrl = false;          ///< whether that field was an address bar
         };
         FieldHistory sinceFocus_;
 
@@ -1447,7 +1455,10 @@ namespace ngosen {
          */
         void handleOffModeMacro(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         // Replaces the typed abbreviation when the engine expanded a macro; otherwise lets the key through.
-        void expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& keyUtf8, const std::string& commitStr);
+        void        expandOffModeMacro(ngosen::KeyPress& keyEvent, const std::string& commitStr);
+        std::string keysInEngine() const;
+        bool        fieldShowsEnded(const std::string& word) const;
+        void        reopenWordAfterReset();
 
         /**
          * @brief Replays keystrokes buffered during replacement.
@@ -1462,6 +1473,9 @@ namespace ngosen {
         std::optional<ngosen::EditKey> replayedEditKey(uint32_t sym, uint32_t state) const;
         bool                           holdReplayedKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out, ngosen::EditKey key);
         bool                           holdReplayedFieldKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
+        // Whether the tone key ended the word and this key starts the next, so a Space goes before it.
+        bool startsWordAfterTone(uint32_t sym, uint32_t states) const;
+        void startWordAfterTone(ngosen::KeyPress& keyEvent, uint32_t currentSym);
         // Replays keys[i]; true when it started a replacement, which replays the rest later.
         bool replayKey(const std::vector<KeyEntry>& keys, size_t i, std::string& out);
         void replaceDuringReplay(const std::vector<KeyEntry>& keys, size_t i, std::string& out, const std::string& deletedPart, const std::string& addedPart);

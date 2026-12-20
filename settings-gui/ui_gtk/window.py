@@ -30,6 +30,7 @@ from ui_gtk.appearance import AppearancePage  # noqa: E402
 from ui_gtk.check_page import CheckPage  # noqa: E402
 from ui_gtk.convert import ConvertPage  # noqa: E402
 from ui_gtk.dictionary import DictionaryPage  # noqa: E402
+from ui_gtk.entries import without_auto_capitals  # noqa: E402
 from ui_gtk.focus import focus_when_laid_out  # noqa: E402
 from ui_gtk.keymap import KeymapPage  # noqa: E402
 from ui_gtk.macros import MacroPage  # noqa: E402
@@ -125,7 +126,7 @@ class Window(Adw.ApplicationWindow):
         """Builds the pages that show saved settings, as (name, title, icon, widget, searchable)."""
         self.model = SettingsModel(self.dbus)
         self.typing = self.macros = self.dictionary = self.keymap = self.shortcuts = None
-        self.modes = None
+        self.modes = self.quick = None
         self.appearance = self.convert = self.emoji = self.guessing = self.per_app = None
         self.tabs = {}
         self.tab_parents = {}
@@ -137,6 +138,7 @@ class Window(Adw.ApplicationWindow):
                 tip=random_tip(),
                 on_tip=self.show_tips,
             )
+            self.quick = pages.QuickPage(self.model, self.save, lambda: self.show_page("macros"))
             self.guessing = pages.GuessingPage(
                 self.model, self.save, show_message=self.show_check_message
             )
@@ -168,6 +170,13 @@ class Window(Adw.ApplicationWindow):
             self.per_app = PerAppPage(self.dbus, self.show_check_message, self._refresh_statuses)
         return [
             ("typing", _("Typing"), "input-keyboard-symbolic", _widget(self.typing), True),
+            (
+                "quick",
+                _("Quick typing"),
+                "media-seek-forward-symbolic",
+                _widget(self.quick),
+                True,
+            ),
             (
                 "guessing",
                 _("Word guessing"),
@@ -242,6 +251,7 @@ class Window(Adw.ApplicationWindow):
     def _refresh_statuses(self):
         for page in (
             self.typing,
+            self.quick,
             self.guessing,
             self.appearance,
             self.macros,
@@ -454,6 +464,7 @@ class Window(Adw.ApplicationWindow):
         self.search_entry = Gtk.SearchEntry(
             placeholder_text=_("Search settings"), margin_start=8, margin_end=8, margin_bottom=6
         )
+        without_auto_capitals(self.search_entry)
         self.search_entry.connect("search-changed", self._on_search)
         self.search_entry.connect("activate", self._open_first_result)
         find = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
@@ -537,6 +548,7 @@ class Window(Adw.ApplicationWindow):
         """Shows and focuses the row of a setting; False for a key no page shows."""
         for name, page in (
             ("typing", self.typing),
+            ("quick", self.quick),
             ("guessing", self.guessing),
             ("shortcuts", self.shortcuts),
             ("modes", self.modes),

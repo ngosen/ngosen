@@ -43,6 +43,9 @@ pub struct EngineOption {
     pub time_format: *const c_char,
     pub date_format: *const c_char,
     pub teencode: bool,
+    pub short_finals: bool,
+    pub short_onsets: bool,
+    pub tone_ends_word: bool,
 }
 
 /// # Safety
@@ -172,6 +175,23 @@ pub extern "C" fn EnginePullCommit(engine: usize) -> *mut c_char {
     handles::with_engine(engine, |e| c_string(&e.pull_commit())).unwrap_or(std::ptr::null_mut())
 }
 
+/// Starts the word over as `keys`, as `EnginePullRawText` gives them, committing nothing.
+///
+/// # Safety
+/// `keys` is null or a NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn EngineTypeKeysAgain(engine: usize, keys: *const c_char) {
+    // SAFETY: the caller passes a valid C string or null.
+    let keys = unsafe { string_from_c(keys) };
+    handles::with_engine(engine, |e| e.type_keys_again(&keys));
+}
+
+/// 1 when the text last committed replaces the word typed, as a macro does.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineCommittedMacro(engine: usize) -> u8 {
+    handles::with_engine(engine, |e| u8::from(e.committed_macro)).unwrap_or(0)
+}
+
 /// # Safety
 /// `option` is null or points to a valid option struct.
 #[unsafe(no_mangle)]
@@ -207,6 +227,9 @@ pub unsafe extern "C" fn EngineSetOption(engine: usize, option: *const EngineOpt
         e.auto_capitalize_macro = o.auto_capitalize_macro;
         e.spell_check_with_dicts = o.spell_check_with_dicts;
         e.teencode = o.teencode;
+        e.short_finals = o.short_finals;
+        e.short_onsets = o.short_onsets;
+        e.tone_ends_word = o.tone_ends_word;
         e.set_output_charset(charset);
         e.preeditor.set_config(config);
         e.time_format = time_format;
@@ -734,7 +757,7 @@ pub extern "C" fn DiacriticsNewWords(handle: usize) -> *mut c_char {
 }
 
 /// Forgets a learned word the table lacks and every n-gram holding it, in every field and in the
-/// file. Returns null, or why it failed.
+/// file, and stops keeping it as typed. Returns null, or why it failed.
 ///
 /// # Safety
 /// `word` is null or a NUL-terminated string.
@@ -1033,6 +1056,16 @@ pub extern "C" fn EngineSetSpaceSlipAtOnce(engine: usize, on: u8) {
 pub extern "C" fn EnginePrepareSlips(engine: usize, budget_us: u32) -> u8 {
     let budget = std::time::Duration::from_micros(budget_us.into());
     handles::with_engine(engine, |e| u8::from(e.prepare_slips(budget))).unwrap_or(1)
+}
+
+/// Whether the tone key ended the word shown and this key starts another, so the front end types a
+/// Space before it.
+#[unsafe(no_mangle)]
+pub extern "C" fn EngineToneEndsWordBefore(engine: usize, key_val: u32, state: u32) -> u8 {
+    handles::with_engine(engine, |e| {
+        u8::from(e.tone_ends_word_before(key_val, state))
+    })
+    .unwrap_or(0)
 }
 
 /// Whether the last key moved a key typed across a Space, with the change still to pull: with no

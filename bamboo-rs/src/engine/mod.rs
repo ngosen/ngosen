@@ -2394,7 +2394,8 @@ impl BambooEngine {
         self.keys_by_context = !self.private_field
             && (undone
                 || (self.diacritics.as_ref())
-                    .is_some_and(|d| d.shows_keys(composed, &keys, showing, english)))
+                    .is_some_and(|d| d.shows_keys(composed, &keys, showing, english))
+                    && self.settled_keys_give_word(&keys))
             && self.teencode_word().is_none()
             && self.elongated_word().is_none_or(|word| word != composed);
         if !showing {

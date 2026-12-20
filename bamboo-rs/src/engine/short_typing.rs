@@ -223,10 +223,16 @@ impl BambooEngine {
     fn goes_on_from_keys(&self, keys: &[char]) -> bool {
         let settled = self.settled_keys;
         settled == 0
-            || keys.len() > settled
-                && (self.typed_alone(keys[..settled].iter().copied()))
-                    .get_processed_str(OutputOptions::NONE)
-                    == self.settled_word
+            || keys.len() > settled && self.settled_keys_give_word(&keys.iter().collect::<String>())
+    }
+
+    /// Whether the keys alone give the word as it was when typing went on from Backspace or the
+    /// field. Those of a word read from the field are its plain letters: `ba` for bá.
+    pub(super) fn settled_keys_give_word(&self, keys: &str) -> bool {
+        self.settled_keys == 0
+            || (self.typed_alone(keys.chars().take(self.settled_keys)))
+                .get_processed_str(OutputOptions::NONE)
+                == self.settled_word
     }
 
     /// The key that ends the word for two. Only keys that mark a vowel or the d before it may

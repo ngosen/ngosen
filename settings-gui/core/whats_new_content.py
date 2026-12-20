@@ -65,9 +65,8 @@ FEATURES = [
         "version": "1.18",
         "title": N_("The Modes page"),
         "how": N_(
-            "Open Modes in Settings to find shortcuts, typing modes, and extras you can turn on per app."
-            " Typing modes come first in the ` menu. Focus a mode or extra’s switch or key button and"
-            " press Alt+↑ or Alt+↓ to move it within its list."
+            "Open Modes in Settings to set the key that opens the ` menu and to choose the extras it"
+            " lists after the typing modes. Each extra is turned on for an app on its own."
         ),
         "example": "",
         "target": ("setting", "ModeMenuKey"),
@@ -82,7 +81,7 @@ FEATURES = [
             " what you type. It works in apps that let Ngó Sen read the text in the field."
         ),
         "example": "\\alpha → α",
-        "target": ("setting", "ShortcutLatex"),
+        "target": ("setting", "ShowModeLatex"),
     },
     {
         "version": "1.17",
@@ -210,7 +209,7 @@ FEATURES = [
             "and nhưg then keep their marks. It is off by default."
         ),
         "example": "nhuwgx → nhữg",
-        "target": ("setting", "ShortcutTeencode"),
+        "target": ("setting", "ShowModeTeencode"),
     },
     {
         "version": "1.13",
@@ -283,7 +282,7 @@ FEATURES = [
             "Claude Code and the Vim plugins of Obsidian and JetBrains IDEs."
         ),
         "example": "",
-        "target": ("setting", "ShortcutVim"),
+        "target": ("setting", "ShowModeVim"),
     },
     {
         "version": "1.10",

@@ -14,10 +14,10 @@ from core.teencode_apps import toggle_hint
 
 
 class TeencodeAppsTest(unittest.TestCase):
-    def test_the_hint_names_the_keys(self):
-        hint = toggle_hint({"0": "grave"}, "t")
-        self.assertIn("then t", hint)
-        self.assertIn("Modes page", toggle_hint({}, "t"))
+    def test_the_hint_names_the_keys_or_where_to_set_them(self):
+        self.assertIn("press ` then t", toggle_hint({"0": "grave"}, "True"))
+        self.assertIn("Modes page", toggle_hint({}, "True"))
+        self.assertIn("Modes page", toggle_hint({"0": "grave"}, "False"))
 
 
 class TypingPageTest(unittest.TestCase):

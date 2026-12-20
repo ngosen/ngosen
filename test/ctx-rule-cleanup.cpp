@@ -5,7 +5,7 @@
  *        context address must be dropped when that context is destroyed.
  *
  * A window that reports no program name gets a "ctx_<address>" rule when the
- * user cycles its mode. If the rule outlives the window, the rules grow for the
+ * user picks a mode for it. If the rule outlives the window, the rules grow for the
  * whole session and a later window allocated at the same address inherits a
  * mode the user never chose for it.
  *
@@ -63,7 +63,14 @@ namespace {
 
 namespace {
 
-    int cycleAndClose(const char* testName, const std::string& program) {
+    void pickSen(fcitx::NgoSenEngine& engine, const fcitx::InputMethodEntry& entry, TestInputContext& context) {
+        for (auto sym : {FcitxKey_grave, FcitxKey_1}) {
+            fcitx::KeyEvent press(&context, fcitx::Key(sym), false);
+            engine.keyEvent(entry, press);
+        }
+    }
+
+    int pickAndClose(const char* testName, const std::string& program) {
         configureTestPaths(testName);
         // A rule saved under this name before it became per-session must not apply.
         if (program == "gnome-shell") {
@@ -81,7 +88,6 @@ namespace {
         config.setValueByPath("Mode", "Preedit");
         config.setValueByPath("VietnameseOn", "True");
         config.setValueByPath("InputMethod", "Telex");
-        config.setValueByPath("CycleModeKey/0", "F12");
         engine.setConfig(config);
 
         auto context = std::make_unique<TestInputContext>(&testInstance.instance, program);
@@ -90,15 +96,14 @@ namespace {
         fcitx::InputContextEvent focus(context.get(), fcitx::EventType::InputContextFocusIn);
         engine.activate(entry, focus);
 
-        fcitx::KeyEvent cycle(context.get(), fcitx::Key(FcitxKey_F12), false);
-        engine.keyEvent(entry, cycle);
+        pickSen(engine, entry, *context);
 
         if (countCtxRules(engine) != 1) {
-            std::cerr << "[" << program << "] Expected one ctx_ rule after cycling the mode, got " << countCtxRules(engine) << '\n';
+            std::cerr << "[" << program << "] Expected one ctx_ rule after picking a mode, got " << countCtxRules(engine) << '\n';
             return 1;
         }
         if (!program.empty() && hasRule(engine, program)) {
-            std::cerr << "[" << program << "] Expected no saved " << program << " rule after cycling the mode\n";
+            std::cerr << "[" << program << "] Expected no saved " << program << " rule after picking a mode\n";
             return 1;
         }
 
@@ -121,7 +126,6 @@ namespace {
         config.setValueByPath("Mode", "Preedit");
         config.setValueByPath("VietnameseOn", "True");
         config.setValueByPath("InputMethod", "Telex");
-        config.setValueByPath("CycleModeKey/0", "F12");
         engine.setConfig(config);
 
         auto context = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");
@@ -139,15 +143,13 @@ namespace {
         };
 
         // Before the extension speaks the rule belongs to the context, and goes with it.
-        fcitx::KeyEvent beforeName(context.get(), fcitx::Key(FcitxKey_F12), false);
-        engine.keyEvent(entry, beforeName);
+        pickSen(engine, entry, *context);
         check(countCtxRules(engine) == 1, "Expected one ctx_ rule before any app is reported");
 
         engine.shellFocusedAppChanged("kitty.desktop");
         check(engine.getProgramName(context.get()) == "kitty.desktop", "Expected the reported app's name");
-        const auto      kittyDefault = realMode.load();
-        fcitx::KeyEvent cycle(context.get(), fcitx::Key(FcitxKey_F12), false);
-        engine.keyEvent(entry, cycle);
+        const auto kittyDefault = realMode.load();
+        pickSen(engine, entry, *context);
         const auto kittyMode = realMode.load();
         check(kittyMode != kittyDefault, "Expected the key to change kitty's mode");
         check(hasRule(engine, "kitty.desktop"), "Expected a rule saved for kitty");
@@ -244,6 +246,7 @@ namespace {
         config.setValueByPath("Mode", "Preedit");
         config.setValueByPath("VietnameseOn", "True");
         config.setValueByPath("InputMethod", "Telex");
+        config.setValueByPath("ShowModeVim", "True");
         engine.setConfig(config);
         fcitx::InputMethodEntry entry("ngosen", "Ngó Sen", "vi", "ngosen");
 
@@ -290,6 +293,6 @@ namespace {
 } // namespace
 
 int main() {
-    return cycleAndClose("fcitx5-ngosen-ctx-rule-cleanup", "") + cycleAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gnome-shell") +
-        cycleAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gtk3-im:") + shellAppRules("fcitx5-ngosen-ctx-rule-cleanup-shell") + vimModeClosed("fcitx5-ngosen-ctx-rule-cleanup-vim");
+    return pickAndClose("fcitx5-ngosen-ctx-rule-cleanup", "") + pickAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gnome-shell") +
+        pickAndClose("fcitx5-ngosen-ctx-rule-cleanup", "gtk3-im:") + shellAppRules("fcitx5-ngosen-ctx-rule-cleanup-shell") + vimModeClosed("fcitx5-ngosen-ctx-rule-cleanup-vim");
 }

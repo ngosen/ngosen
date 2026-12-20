@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The mode menu and the cycle key, driven by key presses: open the menu, move in it, pick a mode by
-// its shortcut, close it with Escape, type the hotkey's own character, and step to the next mode.
+// The mode menu, driven by key presses: open it, move in it, pick a mode by its key, close it with
+// Escape, and type the hotkey's own character.
 #include "ngosen-engine.h"
 #include "ngosen-utils.h"
 #include "test-input-context.h"
@@ -75,12 +75,12 @@ int main() {
     config.setValueByPath("Mode", "Preedit");
     config.setValueByPath("VietnameseOn", "True");
     config.setValueByPath("InputMethod", "Telex");
-    config.setValueByPath("CycleModeKey/0", "F12");
     config.setValueByPath("ToggleScope", "Each app");
-    // Saved before Default Typing left the menu.
-    config.setValueByPath("ModeOrder", "Sen,Preedit,Emoji,Off,Default");
-    config.setValueByPath("ShowModeDefault", "True");
-    config.setValueByPath("ShortcutDefault", "r");
+    // Saved when the menu's keys, order and typing styles could be changed.
+    config.setValueByPath("ModeOrder", "Off,Preedit,Sen");
+    config.setValueByPath("ShowModePreedit", "False");
+    config.setValueByPath("ShortcutOff", "x");
+    config.setValueByPath("CycleModeKey/0", "F12");
     engine.setConfig(config);
 
     auto context = std::make_unique<TestInputContext>(&testInstance.instance, "gedit");
@@ -90,10 +90,21 @@ int main() {
     fcitx::InputContextEvent focus(context.get(), fcitx::EventType::InputContextFocusIn);
     engine.activate(entry, focus);
 
-    // The typing styles Sen, Preedit and Off, then the teencode, Vim mode and LaTeX switches (missing from the
-    // saved order, so last in their group), and "type `".
+    // A new install lists the typing styles and "type `"; the settings window adds the switches.
     press(engine, entry, *context, FcitxKey_grave);
     auto list = menu(*context);
+    check(list && list->totalSize() == 4, "the menu starts without the switches", list ? std::to_string(list->totalSize()) : "no menu");
+    press(engine, entry, *context, FcitxKey_Escape);
+    press(engine, entry, *context, FcitxKey_F12);
+    check(realMode.load() == ngosen::Mode::Preedit, "the former cycle key changes no mode", modeName(realMode.load()));
+    fcitx::RawConfig switches;
+    for (const char* key : {"ShowModeTeencode", "ShowModeVim", "ShowModeLatex"})
+        switches.setValueByPath(key, "True");
+    engine.setConfig(switches);
+
+    // The typing styles Sen, Preedit and Off, then the teencode, Vim mode and LaTeX switches, and "type `".
+    press(engine, entry, *context, FcitxKey_grave);
+    list = menu(*context);
     check(list && list->totalSize() == 7, "menu opens with seven items", list ? std::to_string(list->totalSize()) : "no menu");
     check(list && label(*list, 2) == "   [e] OFF", "Off follows the other typing styles", list ? label(*list, 2) : "no menu");
     check(list && label(*list, 3) == "   [t] Teencode: off", "the teencode switch starts off", list ? label(*list, 3) : "no menu");
@@ -127,9 +138,8 @@ int main() {
     check(!menu(*context), "typing the hotkey closes the menu", "menu still open");
     check(context->commits() == std::vector<std::string>{"`"}, "the hotkey a second time types it", std::to_string(context->commits().size()) + " commits");
 
-    press(engine, entry, *context, FcitxKey_F12);
-    check(realMode.load() == ngosen::Mode::Preedit, "the cycle key steps from Sen to Preedit", modeName(realMode.load()));
-    check(!hasRule(engine, "gedit"), "cycling to the app's usual mode drops its rule", "rule kept");
+    press(engine, entry, *context, FcitxKey_grave);
+    press(engine, entry, *context, FcitxKey_q);
 
     // v switches Vim mode for the app and keeps the typing mode; the choice is saved for gedit.
     const auto vimApps = [] {
@@ -151,8 +161,22 @@ int main() {
     press(engine, entry, *context, FcitxKey_grave);
     list = menu(*context);
     check(list && label(*list, 4) == "   [v] Vim mode: on", "the menu shows Vim mode on", list ? label(*list, 4) : "no menu");
-    press(engine, entry, *context, FcitxKey_v);
-    check(vimApps().empty(), "v again turns Vim mode off", vimApps());
+    press(engine, entry, *context, FcitxKey_Escape);
+    {
+        fcitx::RawConfig hidden;
+        hidden.setValueByPath("ShowModeVim", "False");
+        engine.setConfig(hidden);
+        press(engine, entry, *context, FcitxKey_grave);
+        list = menu(*context);
+        check(list && label(*list, 4) == "   [v] Vim mode: on", "a hidden switch stays listed where it is on", list ? label(*list, 4) : "no menu");
+        press(engine, entry, *context, FcitxKey_v);
+        check(vimApps().empty(), "v again turns Vim mode off", vimApps());
+        press(engine, entry, *context, FcitxKey_grave);
+        list = menu(*context);
+        check(list && list->totalSize() == 6, "a hidden switch leaves the menu once it is off", list ? std::to_string(list->totalSize()) : "no menu");
+        press(engine, entry, *context, FcitxKey_Escape);
+        engine.setConfig(switches);
+    }
 
     // l switches LaTeX symbols for the app and keeps the typing mode; the choice is saved for gedit.
     const auto latexApps = [] {
@@ -388,20 +412,10 @@ int main() {
     engine.activate(entry, desktopFocus);
     check(realMode.load() == ngosen::Mode::Preedit, "the .desktop name stays on its usual mode", modeName(realMode.load()));
 
-    // With English as the global setting the app is in OFF, so Preedit is not its usual mode.
-    fcitx::RawConfig english = config;
-    english.setValueByPath("VietnameseOn", "False");
-    engine.setConfig(english);
     auto notes = std::make_unique<TestInputContext>(&testInstance.instance, "notes");
     notes->focusIn();
     fcitx::InputContextEvent notesFocus(notes.get(), fcitx::EventType::InputContextFocusIn);
     engine.activate(entry, notesFocus);
-    press(engine, entry, *notes, FcitxKey_F12);
-    press(engine, entry, *notes, FcitxKey_F12);
-    engine.activate(entry, quietFocus);
-    engine.activate(entry, notesFocus);
-    check(realMode.load() == ngosen::Mode::Preedit, "with English everywhere, the cycle key's Preedit holds for the app", modeName(realMode.load()));
-    check(hasRule(engine, "notes"), "with English everywhere, Preedit is kept for the app", "no rule");
 
     // A key the menu does not use closes it and is typed; a modifier on its own leaves it open.
     notes->setCapabilityFlags(fcitx::CapabilityFlag::Preedit);

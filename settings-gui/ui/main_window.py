@@ -70,7 +70,6 @@ class NgoSenSettingsWindow(QMainWindow):
         self._save_timer.timeout.connect(self.save_pending)
         self._undo_to = None
         self._undo_fix = None
-        self._showing_conflict = False
         self._check_item = None
 
         self._setup_ui()
@@ -131,7 +130,6 @@ class NgoSenSettingsWindow(QMainWindow):
         self.message_bar = MessageBar(self.content_stack, self.undo)
         self.message_label = self.message_bar.label
         self.btn_undo = self.message_bar.undo_button
-        self.message_bar.gone.connect(self._on_message_gone)
 
         # Pages Mapping
         self._setup_pages()
@@ -316,21 +314,9 @@ class NgoSenSettingsWindow(QMainWindow):
 
         layout.addWidget(container)
 
-    def _show_message(self, text, undo=False, error=False, keep=False, closable=True, action=None):
+    def _show_message(self, text, undo=False, error=False, keep=False, action=None):
         self._undo_fix = None
-        self._showing_conflict = False
-        self.message_bar.show_message(
-            text, undo=undo, error=error, keep=keep, closable=closable, action=action
-        )
-
-    def _show_conflict(self):
-        # Nothing saves until it is fixed, so it can be neither closed nor outlived.
-        self._show_message(self.validation_message(), error=True, closable=False)
-        self._showing_conflict = True
-
-    def _on_message_gone(self):
-        if self.has_validation_errors():
-            self._show_conflict()
+        self.message_bar.show_message(text, undo=undo, error=error, keep=keep, action=action)
 
     def _setup_pages(self):
         def create_typing():
@@ -525,37 +511,16 @@ class NgoSenSettingsWindow(QMainWindow):
         return [p for p in self._pages if hasattr(p, "is_modified") and p.is_modified()]
 
     def on_changed(self):
-        """Saves the change once the user pauses, unless a setting is invalid."""
+        """Saves the change once the user pauses."""
         self.update_reset_button_state()
-        if self.has_validation_errors():
-            self._save_timer.stop()
-            self._show_conflict()
-            return
-        if self._showing_conflict:
-            self._showing_conflict = False
-            self.message_bar.dismiss()
         if self._modified_pages():
             self._save_timer.start()
-
-    def has_validation_errors(self):
-        return any(
-            hasattr(p, "has_validation_errors") and p.has_validation_errors() for p in self._pages
-        )
-
-    def validation_message(self):
-        messages = []
-        for page in self._pages:
-            if hasattr(page, "validation_message"):
-                message = page.validation_message()
-                if message:
-                    messages.append(message)
-        return "\n".join(messages)
 
     def save_pending(self):
         """Saves every changed page now; one saved message covers them all. False if one failed."""
         self._save_timer.stop()
         pages = self._modified_pages()
-        if not pages or self.has_validation_errors():
+        if not pages:
             return
         label = None
         if len(pages) == 1:

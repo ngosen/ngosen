@@ -63,14 +63,9 @@ Mockups the direction was chosen from: <https://claude.ai/artifact/7cDzgu8A56Mk9
 - Sidebar: the wordmark, a search field, then ten pages with a small line icon each:
   Gõ chữ, Gõ nhanh, Đoán chữ, Gõ tắt & Từ điển, Phím, Chế độ, Giao diện, Có gì mới & mẹo, Kiểm tra máy, Giới thiệu. The current page uses
   the platform's selection look.
-- Chế độ: two tabs. The first holds the mode menu key and the next-typing-style key, then the
-  mode menu in two lists, each its own card: Cách gõ (Sen, Preedit, OFF; an app picks one) and Bật
-  thêm (teencode, Vim mode, LaTeX; each on for an app by itself). A row
-  can be dragged only within its list, since the engine always lists Cách gõ first. Alt+↑ and Alt+↓
-  on a row's checkbox or key button move it too (GTK also offers Lên trên/Xuống dưới on a right click
-  or the Menu key), and the focus stays on the control that had it. Each Bật thêm
-  row says which apps have it on; one the engine leaves out of the menu says why, with a Mở cài
-  đặt button to that setting. The second tab is Theo từng app.
+- Chế độ: two tabs. The first holds the mode menu key, then one checkbox (GTK: switch row) each for
+  Teencode, Vim mode and LaTeX, which add that item to the mode menu. Each hint says the item's key,
+  what it does and which apps have it on, or why the engine leaves it out of the menu. The second tab is Theo từng app.
 - Theo từng app: every app that has something of its own, read from fcitx5: its own mode, the
   language the switch key remembered (only when the switch is per app) and Teencode,
   each with a button that takes it off with Undo, and Vim mode shown without one.

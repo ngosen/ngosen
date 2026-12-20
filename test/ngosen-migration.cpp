@@ -210,7 +210,7 @@ namespace {
     void testChatShorthandKeptOnUpgrade() {
         for (const char* version : {"2", "4", "5", "7", "9", "10"}) {
             auto saved = parse(std::string("SettingsVersion=") + version + "\n");
-            check(std::string("settings from version ") + version + " are upgraded to 11", ngosen::upgradeSettings(saved, true));
+            check(std::string("settings from version ") + version + " are upgraded", ngosen::upgradeSettings(saved, true));
             check(std::string("a user of version ") + version + " keeps chat abbreviations", value(saved, "ChatShorthand") == "True");
         }
 
@@ -233,15 +233,25 @@ namespace {
         check("a new install starts without chat abbreviations", value(fresh, "ChatShorthand") == "<missing>");
     }
 
-    void testMenuKeyLKeptOnUpgrade() {
-        auto taken = parse("SettingsVersion=7\nShortcutPreedit=l\n");
-        check("settings from version 7 are upgraded", ngosen::upgradeSettings(taken, true));
-        check("a menu item given l keeps it", value(taken, "ShortcutPreedit") == "l");
-        check("LaTeX symbols get no key when l is taken", value(taken, "ShortcutLatex").empty());
+    void testModeSwitchesKeptOnUpgrade() {
+        for (const char* before : {"Mode=Sen\n", "SettingsVersion=1\n", "SettingsVersion=10\n", "SettingsVersion=11\n"}) {
+            auto saved = parse(before);
+            check("settings from before the mode switches were hidden are upgraded", ngosen::upgradeSettings(saved, true));
+            for (const char* key : {"ShowModeTeencode", "ShowModeVim", "ShowModeLatex"})
+                check(std::string(key) + " stays on for an upgraded user", value(saved, key) == "True");
+        }
 
-        auto free = parse("SettingsVersion=7\nShortcutPreedit=q\n");
-        ngosen::upgradeSettings(free, true);
-        check("LaTeX symbols keep l when it is free", value(free, "ShortcutLatex") == "<missing>");
+        auto hidden = parse("SettingsVersion=11\nShowModeVim=False\n");
+        ngosen::upgradeSettings(hidden, true);
+        check("a switch the user hid stays hidden", value(hidden, "ShowModeVim") == "False");
+
+        auto current = parse("SettingsVersion=12\n");
+        ngosen::upgradeSettings(current, true);
+        check("switches left hidden in the current version stay hidden", value(current, "ShowModeVim") == "<missing>");
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install starts with the switches hidden", value(fresh, "ShowModeVim") == "<missing>");
     }
 
     void testGuessingTurnedOffOnUpgrade() {
@@ -375,7 +385,7 @@ int main() {
     testUpgradeTurnsRetypeOn();
     testNewInstallTypesVietnamese();
     testGuessingTurnedOffOnUpgrade();
-    testMenuKeyLKeptOnUpgrade();
+    testModeSwitchesKeptOnUpgrade();
     testCapitalsKeptOnUpgrade();
     testChatShorthandKeptOnUpgrade();
     testCapitalizeStartJoinsAutoCapitalize();

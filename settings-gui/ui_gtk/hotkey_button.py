@@ -4,7 +4,6 @@
 """A button that records a hotkey as fcitx5 names it, with key caps for what is held."""
 
 from core.hotkeys import (
-    HOTKEY_SYM_MAP,
     MODIFIER_ORDER,
     HotkeyRecorder,
     pretty_format_hotkey_parts,
@@ -38,10 +37,9 @@ class HotkeyButton(Gtk.ToggleButton):
 
     __gsignals__ = {"recorded": (GObject.SignalFlags.RUN_FIRST, None, (str,))}
 
-    def __init__(self, key="", single=False):
+    def __init__(self, key=""):
         super().__init__(valign=Gtk.Align.CENTER)
         self.key = key
-        self.single = single
         self.recorder = HotkeyRecorder()
         self._held_code = None
         self.caps = Gtk.Box(spacing=4, halign=Gtk.Align.CENTER)
@@ -70,11 +68,7 @@ class HotkeyButton(Gtk.ToggleButton):
             self.caps.remove(child)
         if self.get_active():
             held = [m for m in MODIFIER_ORDER if m in self.recorder.held]
-            waiting = _("[ Press Key... ]") if self.single else _("[ Recording... ]")
-            parts = [waiting.strip("[] ")] if not held else held + ["…"]
-        elif self.key and self.single:
-            # A lone key is shown by what it types, as the Qt window does: plus is "+".
-            parts = [HOTKEY_SYM_MAP.get(self.key, self.key.capitalize())]
+            parts = [_("[ Recording... ]").strip("[] ")] if not held else held + ["…"]
         elif self.key:
             parts = pretty_format_hotkey_parts(self.key)
         else:
@@ -98,11 +92,8 @@ class HotkeyButton(Gtk.ToggleButton):
         if name == "Escape":
             self.set_active(False)
         elif name in MODIFIERS:
-            if not self.single and self.recorder.press_modifier(MODIFIERS[name], name):
+            if self.recorder.press_modifier(MODIFIERS[name], name):
                 self._show()
-        elif self.single:
-            if name:
-                self._finish(name)
         else:
             held = {m for m, mask in MASKS if state & mask}
             key = self.recorder.press_key(name, held)
@@ -117,7 +108,7 @@ class HotkeyButton(Gtk.ToggleButton):
         if code == self._held_code:
             self._held_code = None
         name = Gdk.keyval_name(keyval) or ""
-        if not self.get_active() or self.single or name not in MODIFIERS:
+        if not self.get_active() or name not in MODIFIERS:
             return
         key = self.recorder.release_modifier(MODIFIERS[name])
         if key:

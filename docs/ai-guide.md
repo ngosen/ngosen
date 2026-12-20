@@ -63,17 +63,21 @@ app the choice is kept for: "App: <name>", or "cửa sổ này" (this window) wh
 | --- | --- | --- |
 | `1` | Gõ Sen (Sen) | Types straight into the app, no underline. Usually the default. |
 | `q` | Gạch chân (Preedit) | Underlines the word until it is finished. Try it when Sen types wrong in one app. |
-| `t` | Teencode: tắt/bật | Keeps marks on chat spellings like `zậy`, `đag`. |
+| `t` | Teencode: tắt/bật (hidden until shown) | Keeps marks on chat spellings like `zậy`, `đag`. |
 | `e` | Tắt (OFF) | Types English in this app only, for example a game or a code editor. |
-| `v` | Vim mode: tắt/bật | Vim commands after Esc go through as typed, for nvim or Claude Code. |
+| `v` | Vim mode: tắt/bật (hidden until shown) | Vim commands after Esc go through as typed, for nvim or Claude Code. |
+| `l` | Ký hiệu LaTeX: tắt/bật (hidden until shown) | A LaTeX command and Space give its symbol: `\alpha` gives `α`. |
 | `` ` `` | Gõ `` ` `` | Types the `` ` `` character itself. |
 
 Press the key, or move with the arrow keys or Tab and press Enter. Esc, a click, or 5 seconds without a key
-closes it; any other key closes it and is typed. The `t` item only shows while "Tự khôi phục từ gõ
-sai" (Auto restore invalid words) is on. The keys,
-the menu key and the order of the items are set on the "Chế độ" (Modes) page. Its two lists, "Cách gõ"
-(Typing styles: Sen, Preedit, OFF) and "Bật thêm theo app" (Per-app switches), keep their own order: the
-menu always lists the typing styles first.
+closes it; any other key closes it and is typed. The menu key is set on the "Chế độ" (Modes) page; the
+keys inside the menu and its order are fixed.
+
+`t`, `v` and `l` are hidden on a new install. To use one, first tick "Hiển thị Teencode", "Hiển thị Vim mode"
+or "Hiển thị Ký hiệu LaTeX" under "Bật thêm theo app" (Per-app switches) on the "Chế độ" page, then press its key in
+the menu of the app that needs it. They stay shown for people who upgraded, and an item already on in an app
+always shows there so it can be turned off. The `t` item also needs "Tự khôi phục từ gõ sai" (Auto restore
+invalid words) on.
 
 - In English mode `` ` `` types the character. In an app set to "Tắt", the switch key opens this menu while
   "Phím chuyển áp dụng cho" is "Mọi app" (All apps), so the user can pick Sen or Preedit again; where the menu

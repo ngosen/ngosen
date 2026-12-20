@@ -20,7 +20,6 @@ METADATA = [
             ["ToggleKey", "List|Key", "Switch Between English and Vietnamese", {}, {}],
             ["HiddenWaitMs", "Integer", "Hidden wait", "30", {}],
             ["TimeFormat", "String", "Time Format", "%H:%M", {}],
-            ["ModeOrder", "String", "Mode Order", "Sen,Preedit", {}],
             ["ShowModeTeencode", "Boolean", "Show Teencode", "True", {}],
         ],
     ]
@@ -32,7 +31,6 @@ VALUES = {
     "ToggleKey": {"0": "Control+Shift_L", "1": "Control+Shift_R"},
     "HiddenWaitMs": "77",
     "TimeFormat": "%H:%M:%S",
-    "ModeOrder": "Preedit,Sen",
     "ShowModeTeencode": "False",
 }
 
@@ -148,7 +146,6 @@ class SettingsReportTest(unittest.TestCase):
     def test_prints_mode_switching_and_macro_format_settings(self):
         text = self.report()
         self.assertIn("(TimeFormat): %H:%M:%S", text)
-        self.assertIn("(ModeOrder): Preedit,Sen,Off,Teencode,Vim,Latex\n", text)
         self.assertIn("(ShowModeTeencode): off", text)
 
     def test_shows_a_saved_global_off_as_sen_like_the_window(self):
@@ -156,10 +153,9 @@ class SettingsReportTest(unittest.TestCase):
         self.assertIn("(Mode): Sen", self.report(handler))
 
     def test_shows_what_the_window_shows_for_odd_saved_values(self):
-        values = {**VALUES, "TimeFormat": "%k:%M", "ModeOrder": "Vim,Bogus,Sen"}
+        values = {**VALUES, "TimeFormat": "%k:%M"}
         text = self.report(FakeHandler({"values": values, "metadata": METADATA}))
         self.assertIn("(TimeFormat): %H:%M", text)
-        self.assertIn("(ModeOrder): Sen,Preedit,Off,Vim,Teencode,Latex\n", text)
 
     def test_keeps_the_good_lines_of_a_vim_list_that_is_not_utf8(self):
         with open(self.vim_conf, "wb") as f:

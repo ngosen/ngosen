@@ -8,7 +8,7 @@ from unittest import mock
 # isort: off
 from support import FakeDBusHandler, app, shown
 from fake_fcitx import METADATA, lock_groups, unlocker
-from core.catalog import DEPENDS, MODE_SHORTCUT_KEYS, SETTINGS_MAP, locked_by
+from core.catalog import DEPENDS, SETTINGS_MAP, locked_by
 from core.settings_model import SettingsModel
 from qtpy.QtCore import QPoint, Qt
 from qtpy.QtTest import QTest
@@ -104,9 +104,8 @@ class QtWindowLocksTest(unittest.TestCase):
 
     @staticmethod
     def reachable(page, key):
-        """A mode key stays in place, greyed; any other locked setting is hidden."""
-        control = page.control_for(key)
-        return control.isEnabled() if key in MODE_SHORTCUT_KEYS else control.isVisibleTo(page)
+        """A locked setting is hidden."""
+        return page.control_for(key).isVisibleTo(page)
 
     def test_every_locked_setting_is_out_of_the_way_and_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
@@ -158,7 +157,7 @@ class QtWindowLocksTest(unittest.TestCase):
         if isinstance(page, MacroEditorPage):
             label = page.time_label if key == "TimeFormat" else page.date_label
         else:
-            label = page.shortcut_labels.get(key) or page.form.labelForField(page._fields[key])
+            label = page.form.labelForField(page._fields[key])
         return label.text().rstrip(":")
 
     def test_a_hint_inside_a_hidden_card_opens_the_switch(self):
@@ -324,30 +323,6 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertTrue(shown(page.control_for("GuessInTerminals")))
         page.load_data()
         self.assertFalse(shown(page.control_for("GuessInTerminals")))
-
-    def test_a_mode_key_and_its_label_lock_with_the_mode(self):
-        fake = FakeDBusHandler({"ShowModeTeencode": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
-        page.control_for("ShowModeTeencode").setChecked(False)
-        self.assertFalse(page.control_for("ShortcutTeencode").isEnabled())
-        self.assertFalse(page.shortcut_labels["ShortcutTeencode"].isEnabled())
-        self.assertTrue(page.control_for("ShowModeTeencode").isEnabled())
-
-    def test_the_mode_keys_wait_for_a_reload_after_an_outside_change(self):
-        fake = FakeDBusHandler({"ShowModeTeencode": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
-        self.addCleanup(page.close)
-        fake.values["ShowModeTeencode"] = "True"
-        page.refresh_status()
-        # The key buttons are not redrawn here, so the checkbox beside them is not either.
-        self.assertFalse(page.control_for("ShowModeTeencode").isChecked())
-
-    def test_hiding_a_mode_ends_its_key_conflict(self):
-        fake = FakeDBusHandler({"ShortcutPreedit": "t", "ShortcutTeencode": "t"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.MODES)
-        self.assertTrue(page.has_validation_errors())
-        page.control_for("ShowModeTeencode").setChecked(False)
-        self.assertFalse(page.has_validation_errors())
 
     def test_tab_skips_a_locked_setting(self):
         off = ("GuessDiacritics", "FixTypos", "LearnDiacritics")

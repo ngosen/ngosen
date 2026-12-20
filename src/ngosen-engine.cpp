@@ -74,6 +74,13 @@ namespace fcitx {
     const std::string     MacroTableFile      = "conf/ngosen-macro-table.conf";
     const std::string     AppSwitchFile       = "conf/ngosen-app-switch.conf";
 
+    constexpr KeySym      SenMenuKey      = FcitxKey_1;
+    constexpr KeySym      PreeditMenuKey  = FcitxKey_q;
+    constexpr KeySym      OffMenuKey      = FcitxKey_e;
+    constexpr KeySym      TeencodeMenuKey = FcitxKey_t;
+    constexpr KeySym      VimMenuKey      = FcitxKey_v;
+    constexpr KeySym      LatexMenuKey    = FcitxKey_l;
+
     int                   modeToInt(NgoSenMode mode) {
         switch (mode) {
             case NgoSenMode::Off: return 0;
@@ -117,41 +124,6 @@ namespace fcitx {
                 name == "Surrounding Text" || name == "Emoji Picker";
         }
 
-        // The modes an app picks one of come first, then the switches an app turns on alongside them; each
-        // group keeps the user's order, a mode missing from it goes last in its group, and unknown names are dropped.
-        std::string groupedModeOrder(const std::string& saved) {
-            static const std::vector<std::vector<std::string>> groups = {{"Sen", "Preedit", "Off"}, {"Teencode", "Vim", "Latex"}};
-            const auto                                         order  = stringutils::split(saved, ",");
-            std::vector<std::string>                           grouped;
-            for (const auto& group : groups) {
-                for (const auto& name : order) {
-                    if (std::find(group.begin(), group.end(), name) != group.end() && std::find(grouped.begin(), grouped.end(), name) == grouped.end())
-                        grouped.push_back(name);
-                }
-                for (const auto& name : group) {
-                    if (std::find(grouped.begin(), grouped.end(), name) == grouped.end())
-                        grouped.push_back(name);
-                }
-            }
-            return stringutils::join(grouped, ",");
-        }
-
-        // Keeping several former names would show Sen several times in the mode menu.
-        void migrateLegacyModeOrder(RawConfig& config) {
-            const auto* order = config.valueByPath("ModeOrder");
-            if (order == nullptr) {
-                return;
-            }
-            std::vector<std::string> migrated;
-            for (auto name : stringutils::split(*order, ",")) {
-                if (name == "Uinput" || name == "Smooth" || name == "SuperSmooth" || name == "Minecraft" || name == "SurroundingText" || name == "UinputSurrText") {
-                    name = "Sen";
-                }
-                migrated.push_back(std::move(name));
-            }
-            config.setValueByPath("ModeOrder", groupedModeOrder(stringutils::join(migrated, ",")));
-        }
-
         void moveOption(RawConfig& config, const std::string& from, const std::string& to) {
             const auto* value = config.valueByPath(from);
             if (value != nullptr && config.valueByPath(to) == nullptr) {
@@ -184,9 +156,6 @@ namespace fcitx {
             if (const auto* mode = config.valueByPath("Mode"); mode != nullptr && isFormerSenModeName(*mode)) {
                 config.setValueByPath("Mode", "Sen");
             }
-            migrateLegacyModeOrder(config);
-            moveOption(config, "ShowModeUinput", "ShowModeSen");
-            moveOption(config, "ShortcutUinput", "ShortcutSen");
             // The key that skipped macros now keeps the whole word; the old default, Disabled, gives way to Ctrl.
             if (const auto* skip = config.valueByPath("MacroSkipTriggerModifier"); skip != nullptr && *skip != "Disabled")
                 moveOption(config, "MacroSkipTriggerModifier", "LockWordModifier");
@@ -205,13 +174,14 @@ namespace fcitx {
     // Returns the KeySym that triggers the "Type hotkey char" action in the mode
     // menu.  If the hotkey itself conflicts with a reserved menu key, falls back
     // to FcitxKey_f.
-    static bool isAppModeMenuReservedKey(KeySym sym, const ngosenConfig& config) {
-        if (sym == Key(*config.shortcutSen).sym() || sym == Key(*config.shortcutPreedit).sym() || sym == Key(*config.shortcutTeencode).sym() ||
-            sym == Key(*config.shortcutOff).sym() || sym == Key(*config.shortcutVim).sym() || sym == Key(*config.shortcutLatex).sym()) {
-            return true;
-        }
-
+    static bool isAppModeMenuReservedKey(KeySym sym) {
         switch (sym) {
+            case SenMenuKey:
+            case PreeditMenuKey:
+            case OffMenuKey:
+            case TeencodeMenuKey:
+            case VimMenuKey:
+            case LatexMenuKey:
             case FcitxKey_Escape:
             case FcitxKey_Tab:
             case FcitxKey_ISO_Left_Tab:
@@ -223,8 +193,8 @@ namespace fcitx {
         }
     }
 
-    static KeySym typeKeyForModeMenuHotkey(KeySym hotkeySym, const ngosenConfig& config) {
-        return isAppModeMenuReservedKey(hotkeySym, config) ? FcitxKey_f : hotkeySym;
+    static KeySym typeKeyForModeMenuHotkey(KeySym hotkeySym) {
+        return isAppModeMenuReservedKey(hotkeySym) ? FcitxKey_f : hotkeySym;
     }
 
     bool NgoSenEngine::isDarkMode() {
@@ -1184,12 +1154,6 @@ namespace fcitx {
         if (isModeMenuOpen(ic) && handleModeMenuKey(keyEvent))
             return;
 
-        if (!keyEvent.isRelease() && !config_.cycleModeKey->empty() && keyEvent.key().checkKeyList(*config_.cycleModeKey)) {
-            cycleMode(ic);
-            keyEvent.filterAndAccept();
-            return;
-        }
-
         if (!keyEvent.isRelease() && !config_.convertKey->empty() && keyEvent.key().checkKeyList(*config_.convertKey) && convertSelection(ic)) {
             keyEvent.filterAndAccept();
             return;
@@ -1250,20 +1214,14 @@ namespace fcitx {
     }
 
     bool NgoSenEngine::handleModeMenuPick(KeyEvent& keyEvent) {
-        auto*  ic     = keyEvent.inputContext();
-        KeySym keySym = keyEvent.key().sym();
+        auto*      ic     = keyEvent.inputContext();
+        KeySym     keySym = keyEvent.key().sym();
 
-        if (vimMenuKey_ != FcitxKey_None && keySym == vimMenuKey_) {
-            toggleVimMode(ic);
-        } else if (teencodeMenuKey_ != FcitxKey_None && keySym == teencodeMenuKey_) {
-            toggleTeencode(ic);
-        } else if (latexMenuKey_ != FcitxKey_None && keySym == latexMenuKey_) {
-            toggleLatex(ic);
-        } else if (auto it = modeMenuMapping_.find(keySym); it != modeMenuMapping_.end()) {
-            NGOSEN_INFO("Selected mode: " + ngosen::ModeI18NAnnotation::toString(it->second));
-            pickMenuMode(ic, it->second);
+        const auto items = modeMenuItems();
+        if (auto it = std::find_if(items.begin(), items.end(), [&](const auto& item) { return item.key == keySym; }); it != items.end()) {
+            pickMenuItem(ic, *it);
         } else if (const auto& kl = *config_.modeMenuKey;
-                   kl.size() == 1 && !kl[0].hasModifier() && !Key::keySymToUTF8(kl[0].sym()).empty() && keySym == typeKeyForModeMenuHotkey(kl[0].sym(), config_)) {
+                   kl.size() == 1 && !kl[0].hasModifier() && !Key::keySymToUTF8(kl[0].sym()).empty() && keySym == typeKeyForModeMenuHotkey(kl[0].sym())) {
             closeModeMenuPanel(ic, true);
             ic->commitString(Key::keySymToUTF8(kl[0].sym()));
         } else if (keyEvent.key().checkKeyList(kl)) {
@@ -1320,7 +1278,15 @@ namespace fcitx {
         }
     }
 
+    void NgoSenEngine::pickMenuItem(InputContext* ic, const ModeMenuItem& item) {
+        if (item.toggle != nullptr)
+            (this->*item.toggle)(ic);
+        else
+            pickMenuMode(ic, item.mode);
+    }
+
     void NgoSenEngine::pickMenuMode(InputContext* ic, NgoSenMode mode) {
+        NGOSEN_INFO("Selected mode: " + ngosen::ModeI18NAnnotation::toString(mode));
         turnOnForPickedMode(mode);
         keepAppMode(currentConfigureApp_, mode);
         if (!isStartsWith(currentConfigureApp_, "ctx_")) {
@@ -1332,7 +1298,7 @@ namespace fcitx {
 
         closeModeMenuPanel(ic, true);
         setMode(mode, ic);
-        showCycleModeNotification(mode, ic);
+        showModeNotice(mode, ic);
     }
 
     bool NgoSenEngine::switchesEachApp() const {
@@ -1344,38 +1310,6 @@ namespace fcitx {
             return;
         config_.vietnameseOn.setValue(true);
         saveConfig();
-    }
-
-    std::vector<NgoSenMode> NgoSenEngine::cycleModes() {
-        auto                                      order      = stringutils::split(*config_.modeOrder, ",");
-        std::vector<std::pair<std::string, bool>> visibility = {{"Sen", *config_.showModeSen}, {"Preedit", *config_.showModePreedit}, {"Off", *config_.showModeOff}};
-
-        std::vector<NgoSenMode>                   enabledModes;
-        for (const auto& name : order) {
-            bool visible = false;
-            for (const auto& v : visibility) {
-                if (v.first == name) {
-                    visible = v.second;
-                    break;
-                }
-            }
-            if (!visible)
-                continue;
-            std::optional<NgoSenMode> mode = std::nullopt;
-            if (name == "Sen")
-                mode = NgoSenMode::Sen;
-            else if (name == "Preedit")
-                mode = NgoSenMode::Preedit;
-            else if (name == "Off")
-                mode = NgoSenMode::Off;
-            else
-                continue;
-
-            if (std::find(enabledModes.begin(), enabledModes.end(), mode.value()) == enabledModes.end()) {
-                enabledModes.push_back(mode.value());
-            }
-        }
-        return enabledModes;
     }
 
     bool NgoSenEngine::convertSelection(InputContext* ic) {
@@ -1396,24 +1330,6 @@ namespace fcitx {
         }
 #endif
         return true;
-    }
-
-    void NgoSenEngine::cycleMode(InputContext* ic) {
-        NGOSEN_INFO("Cycle mode key pressed");
-        const std::string appName      = getProgramName(ic);
-        const NgoSenMode  current      = modeFor(appName);
-        const auto        enabledModes = cycleModes();
-        if (enabledModes.empty())
-            return;
-
-        auto       it       = std::find(enabledModes.begin(), enabledModes.end(), current);
-        NgoSenMode nextMode = it == enabledModes.end() ? enabledModes[0] : enabledModes[(static_cast<size_t>(it - enabledModes.begin()) + 1) % enabledModes.size()];
-        turnOnForPickedMode(nextMode);
-        setMode(nextMode, ic);
-        keepAppMode(appName, nextMode);
-        if (switchesEachApp())
-            clearAppSwitch(appName);
-        showCycleModeNotification(nextMode, ic);
     }
 
     void NgoSenEngine::openModeMenu(InputContext* ic) {
@@ -2083,22 +1999,24 @@ namespace fcitx {
         stateFor(ic)->setTeencodeOn(on);
     }
 
-    std::vector<NgoSenEngine::ModeMenuItem> NgoSenEngine::modeMenuItems() {
-        auto                                          getShortcut = [](const std::string& shortcut) { return Key(shortcut).sym(); };
-
-        std::unordered_map<std::string, ModeMenuItem> modeMap = {
-            {"Sen", {NgoSenMode::Sen, _("Sen"), getShortcut(*config_.shortcutSen), *config_.showModeSen}},
-            {"Preedit", {NgoSenMode::Preedit, _("Preedit"), getShortcut(*config_.shortcutPreedit), *config_.showModePreedit}},
-            // Teencode only changes which words restore to their keys.
-            {"Teencode", {NgoSenMode::Sen, _("Teencode"), getShortcut(*config_.shortcutTeencode), *config_.showModeTeencode && *config_.autoNonVnRestore, MenuSwitch::Teencode}},
-            {"Off", {NgoSenMode::Off, _("OFF"), getShortcut(*config_.shortcutOff), *config_.showModeOff}},
-            {"Vim", {NgoSenMode::Sen, _("Vim mode"), getShortcut(*config_.shortcutVim), *config_.showModeVim, MenuSwitch::Vim}},
-            {"Latex", {NgoSenMode::Sen, _("LaTeX symbols"), getShortcut(*config_.shortcutLatex), *config_.showModeLatex, MenuSwitch::Latex}}};
-
-        std::vector<ModeMenuItem> allModes;
-        for (const auto& name : stringutils::split(groupedModeOrder(*config_.modeOrder), ","))
-            allModes.push_back(modeMap.at(name));
-        return allModes;
+    std::vector<NgoSenEngine::ModeMenuItem> NgoSenEngine::modeMenuItems() const {
+        std::vector<ModeMenuItem> items = {
+            {NgoSenMode::Sen, _("Sen"), SenMenuKey},
+            {NgoSenMode::Preedit, _("Preedit"), PreeditMenuKey},
+            {NgoSenMode::Off, _("OFF"), OffMenuKey},
+        };
+        // A switch that is on is listed even when hidden, since the menu is how to turn it off.
+        const bool teencode = teencodeOnFor(currentConfigureApp_);
+        // Teencode only changes which words restore to their keys.
+        if (*config_.autoNonVnRestore && (*config_.showModeTeencode || teencode))
+            items.push_back({NgoSenMode::Sen, teencode ? _("Teencode: on") : _("Teencode: off"), TeencodeMenuKey, &NgoSenEngine::toggleTeencode});
+        const bool vim = vimModeFor(currentConfigureApp_);
+        if (*config_.showModeVim || vim)
+            items.push_back({NgoSenMode::Sen, vim ? _("Vim mode: on") : _("Vim mode: off"), VimMenuKey, &NgoSenEngine::toggleVimMode});
+        const bool latex = latexOnFor(currentConfigureApp_);
+        if (*config_.showModeLatex || latex)
+            items.push_back({NgoSenMode::Sen, latex ? _("LaTeX symbols: on") : _("LaTeX symbols: off"), LatexMenuKey, &NgoSenEngine::toggleLatex});
+        return items;
     }
 
     void NgoSenEngine::showAppModeMenu(InputContext* ic) {
@@ -2107,61 +2025,13 @@ namespace fcitx {
         candidateList->setLayoutHint(CandidateLayoutHint::Vertical);
         candidateList->setPageSize(10);
 
-        auto getLabel = [&](const NgoSenMode& modeName, const std::string& modeLabel) {
-            if (modeName == realMode) {
-                return Text(">> " + modeLabel);
-            }
-            return Text("   " + modeLabel);
-        };
-
-        int                        activeSelectionIdx  = -1;
-        int                        currentCandidateIdx = 0;
-        std::unordered_set<KeySym> usedModeKeys;
-
-        modeMenuMapping_.clear();
-        vimMenuKey_      = FcitxKey_None;
-        teencodeMenuKey_ = FcitxKey_None;
-        latexMenuKey_    = FcitxKey_None;
-
-        // A switch for the app keeps the typing mode; its key flips it.
-        auto appendSwitch = [&](const ModeMenuItem& info, KeySym& menuKey, const std::string& label, void (NgoSenEngine::*toggle)(InputContext*)) {
-            if (info.key != FcitxKey_None && info.key != FcitxKey_VoidSymbol && usedModeKeys.insert(info.key).second)
-                menuKey = info.key;
-            const std::string keyUtf8 = Key::keySymToUTF8(info.key);
-            candidateList->append(std::make_unique<AppModeCandidateWord>(Text("   " + (keyUtf8.empty() ? "" : "[" + keyUtf8 + "] ") + label),
-                                                                         [this, toggle](InputContext* ic) { (this->*toggle)(ic); }));
-            currentCandidateIdx++;
-        };
-
-        for (const auto& info : modeMenuItems()) {
-            if (!info.visible)
-                continue;
-            const bool hasShortcut = info.key != FcitxKey_None && info.key != FcitxKey_VoidSymbol;
-            if (info.toggles == MenuSwitch::Vim) {
-                appendSwitch(info, vimMenuKey_, vimModeFor(currentConfigureApp_) ? _("Vim mode: on") : _("Vim mode: off"), &NgoSenEngine::toggleVimMode);
-                continue;
-            }
-            if (info.toggles == MenuSwitch::Teencode) {
-                appendSwitch(info, teencodeMenuKey_, teencodeOnFor(currentConfigureApp_) ? _("Teencode: on") : _("Teencode: off"), &NgoSenEngine::toggleTeencode);
-                continue;
-            }
-            if (info.toggles == MenuSwitch::Latex) {
-                appendSwitch(info, latexMenuKey_, latexOnFor(currentConfigureApp_) ? _("LaTeX symbols: on") : _("LaTeX symbols: off"), &NgoSenEngine::toggleLatex);
-                continue;
-            }
-            if (hasShortcut && usedModeKeys.insert(info.key).second) {
-                modeMenuMapping_[info.key] = info.mode;
-            }
-
-            const std::string keyUtf8  = Key::keySymToUTF8(info.key);
-            std::string       keyLabel = keyUtf8.empty() ? "" : "[" + keyUtf8 + "] ";
-            candidateList->append(
-                std::make_unique<AppModeCandidateWord>(getLabel(info.mode, keyLabel + info.label), [this, mode = info.mode](InputContext* ic) { pickMenuMode(ic, mode); }));
-
-            if (info.mode == realMode) {
-                activeSelectionIdx = currentCandidateIdx;
-            }
-            currentCandidateIdx++;
+        int activeSelectionIdx = -1;
+        for (const auto& item : modeMenuItems()) {
+            const bool current = item.toggle == nullptr && item.mode == realMode;
+            if (current)
+                activeSelectionIdx = candidateList->totalSize();
+            candidateList->append(std::make_unique<AppModeCandidateWord>(Text((current ? ">> [" : "   [") + Key::keySymToUTF8(item.key) + "] " + item.label),
+                                                                         [this, item](InputContext* ic) { pickMenuItem(ic, item); }));
         }
         appendTypeHotkeyItem(*candidateList);
 
@@ -2189,12 +2059,12 @@ namespace fcitx {
 
     // Shares the notice's timer, so a notice shown just before cannot clear the menu.
     void NgoSenEngine::closeModeMenuLater(InputContext* ic) {
-        cycleModeNotificationTimer_ = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + MODE_MENU_TIMEOUT_USEC, 0,
-                                                                          [this, icRef = ic->watch()](EventSourceTime*, uint64_t) {
-                                                                              if (auto* ic = icRef.get(); ic && isModeMenuOpen(ic))
-                                                                                  closeModeMenuPanel(ic, false);
-                                                                              return false;
-                                                                          });
+        modePanelTimer_ = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + MODE_MENU_TIMEOUT_USEC, 0,
+                                                              [this, icRef = ic->watch()](EventSourceTime*, uint64_t) {
+                                                                  if (auto* ic = icRef.get(); ic && isModeMenuOpen(ic))
+                                                                      closeModeMenuPanel(ic, false);
+                                                                  return false;
+                                                              });
     }
 
     void NgoSenEngine::pointerClicked() {
@@ -2215,7 +2085,7 @@ namespace fcitx {
         std::string charStr = Key::keySymToUTF8(kl[0].sym());
         if (charStr.empty())
             return;
-        KeySym      typeKeySym   = typeKeyForModeMenuHotkey(kl[0].sym(), config_);
+        KeySym      typeKeySym   = typeKeyForModeMenuHotkey(kl[0].sym());
         std::string typeKeyLabel = Key::keySymToUTF8(typeKeySym);
         std::string label        = "[" + typeKeyLabel + "] " + _("Type") + " " + charStr;
         candidateList.append(std::make_unique<AppModeCandidateWord>(Text(label), [this, charStr](InputContext* ic) {
@@ -2224,7 +2094,7 @@ namespace fcitx {
         }));
     }
 
-    void NgoSenEngine::showCycleModeNotification(NgoSenMode mode, InputContext* ic) {
+    void NgoSenEngine::showModeNotice(NgoSenMode mode, InputContext* ic) {
         auto candidateList = std::make_unique<CommonCandidateList>();
         candidateList->setLayoutHint(CandidateLayoutHint::Vertical);
         candidateList->setPageSize(1);
@@ -2253,19 +2123,18 @@ namespace fcitx {
         ic->inputPanel().setCandidateList(std::move(candidateList));
         ic->updateUserInterface(UserInterfaceComponent::InputPanel);
 
-        clearPanelLater(ic, CYCLE_MODE_NOTIFICATION_TIMEOUT_USEC);
+        clearPanelLater(ic, MODE_NOTICE_TIMEOUT_USEC);
     }
 
     void NgoSenEngine::clearPanelLater(InputContext* ic, uint64_t delayUs) {
-        cycleModeNotificationTimer_.reset();
-        cycleModeNotificationTimer_ =
-            instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + delayUs, 0, [this, icRef = ic->watch()](EventSourceTime*, uint64_t) {
-                if (auto* ic = icRef.get(); ic && ic->hasFocus()) {
-                    ic->inputPanel().reset();
-                    ic->updateUserInterface(UserInterfaceComponent::InputPanel);
-                }
-                return false;
-            });
+        modePanelTimer_.reset();
+        modePanelTimer_ = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, ::fcitx::now(CLOCK_MONOTONIC) + delayUs, 0, [this, icRef = ic->watch()](EventSourceTime*, uint64_t) {
+            if (auto* ic = icRef.get(); ic && ic->hasFocus()) {
+                ic->inputPanel().reset();
+                ic->updateUserInterface(UserInterfaceComponent::InputPanel);
+            }
+            return false;
+        });
     }
 
     std::filesystem::path NgoSenEngine::typingLogDir() {

@@ -35,7 +35,7 @@ mod nearby;
 mod offered;
 mod packed;
 mod recency;
-mod short_telex;
+mod short_typing;
 mod space_slip;
 mod suggest;
 mod teencode;
@@ -2181,7 +2181,7 @@ impl BambooEngine {
         let opens = self.opens_word();
         let moved = self.move_slipped_key(key_val, state);
         let used = moved.unwrap_or_else(|| self.handle_key_event(key_val, state));
-        self.tone_just_typed = used && short_telex::is_tone_key(key_char(key_val));
+        self.tone_just_typed = used && short_typing::is_tone_key(key_char(key_val));
         self.note_tap();
         if key_val == KEY_BACKSPACE {
             self.word_shown_again(opens);

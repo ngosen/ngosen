@@ -12,7 +12,7 @@ from core.catalog import (
     MODE_BUTTON_ORDER,
     MODE_HINTS,
     SETTINGS_MAP,
-    SHORT_TELEX_GROUP,
+    SHORT_TYPING_GROUP,
     SUGGESTIONS_GROUP,
     TRAY_MENU,
     TYPING_EXAMPLES,
@@ -72,8 +72,8 @@ class SettingsPage:
             # The page title already says this one.
             group = Adw.PreferencesGroup(title="" if title == TYPING_GROUP else _(title))
             add = group.add
-            if title == SHORT_TELEX_GROUP:
-                self.short_telex_group = group
+            if title == SHORT_TYPING_GROUP:
+                self.short_typing_group = group
                 group.set_visible(any(key in model.metadata for key in keys))
             if title == TRAY_MENU:
                 # A Ngó Sen older than the tray menu options has none to show.
@@ -387,7 +387,7 @@ class QuickPage(SettingsPage):
         show_status(self.savings_note, line)
         # A group whose only row is hidden still draws an empty frame.
         self.savings_group.set_visible(bool(line))
-        self.short_telex_group.set_description(page_status.short_telex_line(self.model))
+        self.short_typing_group.set_description(page_status.short_typing_line(self.model))
         for key in key_savings.KEYS:
             if key in self.rows:
                 self.rows[key].set_subtitle(page_status.hint_with_saving(self.model, key))

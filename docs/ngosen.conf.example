@@ -78,13 +78,13 @@ DoubleSpaceToPeriod=False
 DoubleHyphenToEmDash=False
 
 # One key for ng, nh and ch at the end of a word
-ShortTelexFinals=False
+ShortFinals=False
 
 # One key for đ, ph, gi and qu at the start of a word
-ShortTelexOnsets=False
+ShortOnsets=False
 
 # The tone key ends the word
-ShortTelexToneEnds=False
+ToneEndsWord=False
 
 RetypeAfterSwitch=True
 

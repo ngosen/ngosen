@@ -332,9 +332,9 @@ mod same_as_c {
                 time_format: c"%H:%M".as_ptr(),
                 date_format: c"%d/%m/%Y".as_ptr(),
                 teencode: settings.teencode,
-                short_finals: settings.short_telex_finals,
-                short_onsets: settings.short_telex_onsets,
-                tone_ends_word: settings.short_telex_tone_ends,
+                short_finals: settings.short_finals,
+                short_onsets: settings.short_onsets,
+                tone_ends_word: settings.tone_ends_word,
             };
             // SAFETY: the option and its strings outlive the call.
             unsafe { EngineSetOption(engine, &option) };
@@ -423,7 +423,7 @@ mod same_as_c {
     #[test]
     fn short_finals_match_the_c_interface() {
         let settings = Settings {
-            short_telex_finals: true,
+            short_finals: true,
             ..Settings::default()
         };
         check(settings.clone(), TELEX);
@@ -667,7 +667,7 @@ mod marks;
 mod raw_word;
 mod runs;
 mod shared;
-mod short_telex;
+mod short_typing;
 mod space_slip;
 mod store;
 mod wide_fixing;

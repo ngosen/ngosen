@@ -8,7 +8,7 @@ use super::*;
 
 fn short(lists: &Lists) -> Typing {
     let settings = Settings {
-        short_telex_finals: true,
+        short_finals: true,
         ..Settings::default()
     };
     Typing::new(&settings, lists)
@@ -64,7 +64,7 @@ fn off_or_in_another_input_method_the_final_stays() {
     assert_eq!(typed(&mut telex(), "bag ah "), "bag ah ");
     let vni = Settings {
         input_method: "VNI".to_string(),
-        short_telex_finals: true,
+        short_finals: true,
         ..Settings::default()
     };
     assert_eq!(typed(&mut typing(vni), "bag ah "), "bag ah ");
@@ -168,7 +168,7 @@ fn a_touch_beside_the_short_final_still_fixes_it() {
         field
     };
     let on = Settings {
-        short_telex_finals: true,
+        short_finals: true,
         ..Settings::default()
     };
     let full = text(Settings::default(), "awn cangs gaf ");
@@ -188,7 +188,7 @@ fn the_box_offers_the_same_words() {
         t.suggestions()
     };
     let on = Settings {
-        short_telex_finals: true,
+        short_finals: true,
         ..Settings::default()
     };
     let full = offered(Settings::default(), "anh");
@@ -281,10 +281,10 @@ fn typed_by_tone(t: &mut Typing, keys: &str) -> String {
     out
 }
 
-fn tone_ends(lists: &Lists, short_telex_finals: bool) -> Typing {
+fn tone_ends(lists: &Lists, short_finals: bool) -> Typing {
     let settings = Settings {
-        short_telex_tone_ends: true,
-        short_telex_finals,
+        tone_ends_word: true,
+        short_finals,
         ..Settings::default()
     };
     Typing::new(&settings, lists)
@@ -369,7 +369,7 @@ fn a_word_taken_back_goes_on_with_the_next_letter() {
 #[test]
 fn the_tone_key_ends_a_word_in_any_charset() {
     let settings = Settings {
-        short_telex_tone_ends: true,
+        tone_ends_word: true,
         output_charset: "VNI Windows".to_string(),
         ..Settings::default()
     };
@@ -380,8 +380,8 @@ fn the_tone_key_ends_a_word_in_any_charset() {
 
 fn onsets(finals: bool) -> Typing {
     let settings = Settings {
-        short_telex_onsets: true,
-        short_telex_finals: finals,
+        short_onsets: true,
+        short_finals: finals,
         ..Settings::default()
     };
     Typing::new(&settings, &lists())
@@ -486,8 +486,8 @@ fn backspace_in_a_word_with_a_short_onset_takes_one_letter_shown() {
 #[test]
 fn the_tone_of_a_word_with_a_short_onset_ends_it() {
     let settings = Settings {
-        short_telex_onsets: true,
-        short_telex_tone_ends: true,
+        short_onsets: true,
+        tone_ends_word: true,
         ..Settings::default()
     };
     let mut t = Typing::new(&settings, &lists());
@@ -507,7 +507,7 @@ fn a_short_onset_leaves_the_users_own_keys_alone() {
     assert_eq!(typed(&mut t, "fa fai "), "một mình phai ");
     let own = lists().with_dictionary_edits("zun", "");
     let settings = Settings {
-        short_telex_onsets: true,
+        short_onsets: true,
         ..Settings::default()
     };
     assert_eq!(typed(&mut Typing::new(&settings, &own), "zun "), "zun ");
@@ -515,9 +515,9 @@ fn a_short_onset_leaves_the_users_own_keys_alone() {
 
 #[test]
 fn a_short_onset_changes_nothing_in_another_input_method() {
-    let vni = |short_telex_onsets| Settings {
+    let vni = |short_onsets| Settings {
         input_method: "VNI".to_string(),
-        short_telex_onsets,
+        short_onsets,
         ..Settings::default()
     };
     for keys in ["za8c1b", "fa3i", "ja1c", "qa1"] {
@@ -549,7 +549,7 @@ fn a_bracket_typed_for_a_vowel_starts_a_word_after_the_tone() {
     let with = |brackets| {
         let settings = Settings {
             brackets,
-            short_telex_tone_ends: true,
+            tone_ends_word: true,
             ..Settings::default()
         };
         Typing::new(&settings, &lists())
@@ -567,7 +567,7 @@ fn a_bracket_typed_for_a_vowel_starts_a_word_after_the_tone() {
 fn a_short_onset_goes_before_a_bracket_typed_for_a_vowel() {
     let settings = |brackets| Settings {
         brackets,
-        short_telex_onsets: true,
+        short_onsets: true,
         ..Settings::default()
     };
     let mut t = Typing::new(&settings(BracketMode::NonStart), &lists());

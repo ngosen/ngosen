@@ -13,7 +13,7 @@ from urllib.parse import unquote
 import window_display
 from chat_sample import ChatEngine
 from core.catalog import MENU_ENTRIES, MODE_KEY_TO_INTERNAL_NAME
-from core.key_savings import SHORT_TELEX_KEYS
+from core.key_savings import SHORT_TYPING_KEYS
 from fake_fcitx import DEFAULTS, FakeDBusHandler, OlderFcitx, lock_groups, unlocker
 import ui_gtk
 
@@ -1322,7 +1322,7 @@ class GtkQuickPageTest(unittest.TestCase):
         for key, page in (
             ("W2U", "quick"),
             ("BracketTransform", "quick"),
-            ("ShortTelexFinals", "quick"),
+            ("ShortFinals", "quick"),
             ("DoubleSpaceToPeriod", "quick"),
             ("AutoCapitalizeAfterPunctuation", "quick"),
             ("RawWordAfterSlash", "typing"),
@@ -1333,7 +1333,7 @@ class GtkQuickPageTest(unittest.TestCase):
 
     def test_savings_follow_the_switches_and_the_input_method(self):
         quick = self.window.quick
-        row = quick.rows["ShortTelexToneEnds"]
+        row = quick.rows["ToneEndsWord"]
         self.assertIn("1%", quick.savings_note.get_title())
         row.set_active(True)
         self.assertIn("11%", quick.savings_note.get_title())
@@ -1342,13 +1342,13 @@ class GtkQuickPageTest(unittest.TestCase):
         quick.refresh_status()
         self.assertFalse(quick.savings_group.get_visible())
         self.assertNotIn("%", row.get_subtitle())
-        self.assertIn("choose Telex", quick.short_telex_group.get_description())
+        self.assertIn("choose Telex", quick.short_typing_group.get_description())
         self.assertTrue(row.get_visible() and row.get_sensitive())
 
-    def test_short_telex_is_left_out_for_an_older_fcitx5(self):
-        other = window.Window(None, OlderFcitx(missing=SHORT_TELEX_KEYS))
+    def test_short_typing_is_left_out_for_an_older_fcitx5(self):
+        other = window.Window(None, OlderFcitx(missing=SHORT_TYPING_KEYS))
         self.addCleanup(other.destroy)
-        self.assertFalse(other.quick.short_telex_group.get_visible())
+        self.assertFalse(other.quick.short_typing_group.get_visible())
         self.assertIn("1%", other.quick.savings_note.get_title())
 
     def test_the_macro_row_opens_the_macro_list(self):
@@ -2183,7 +2183,7 @@ class GtkSearchTest(unittest.TestCase):
         self.window.show_page("about")
         self.window.open_result(result)
         self.assertEqual(self.window.stack.get_visible_child_name(), "quick")
-        self.assertIs(self.window.get_focus(), self.window.quick.rows["ShortTelexFinals"])
+        self.assertIs(self.window.get_focus(), self.window.quick.rows["ShortFinals"])
 
     def test_a_setting_comes_before_a_group_with_the_words(self):
         titles = [r.found[0].get_title() for r in self.search("macro")]

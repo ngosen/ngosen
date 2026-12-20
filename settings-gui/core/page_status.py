@@ -77,7 +77,7 @@ def _types_telex(model):
     return model.value_of("InputMethod") == "Telex"
 
 
-def short_telex_line(model):
+def short_typing_line(model):
     if _types_telex(model):
         return _("Words typed in full Telex still come out right.")
     return _("No effect now: choose Telex in {} on the Typing page.").format(

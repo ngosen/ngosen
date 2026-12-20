@@ -836,7 +836,10 @@ fn backspace_over_a_stray_key_brings_the_short_word_back() {
         ("Telex", "Fairb⌫", "Phải"),
         ("Telex", "caskg⌫", "cách"),
         ("Telex", "fairb⌫⌫", "phả"),
-        ("Telex", "fairb⌫b", "phảib"),
+        // The keys are those typed, so what they may go on as still works.
+        ("Telex", "fairb⌫b", "fairb"),
+        ("Telex", "fairn⌫ness", "fairness"),
+        ("Telex", "zaws1a⌫⌫k", "đắk"),
         // An English word goes back to its own letters.
         ("Telex", "fairy⌫", "fair"),
         ("Telex", "fairne⌫⌫", "fair"),
@@ -892,9 +895,24 @@ fn own_keys_well_past_a_short_final_stay_whole() {
         ("Telex", "saksab", "saksabc⌫⌫⌫ ", "sách "),
         ("Telex", "saksab", "saksab⌫b ", "ký "),
         ("VNI", "bah1ab", "bah1ab⌫⌫ ", "bánh "),
+        ("Telex", "fairab", "fairab⌫⌫ab ", "ký "),
+        ("Telex", "lawskg", "lawskg ", "ký "),
     ] {
         let mut t = all_short(input_method);
         t.set_macros(Some(&Macros::new([(own, "ký")], true)));
+        let text = typed(&mut t, keys);
+        if text != want {
+            wrong.push((keys, text));
+        }
+    }
+    let mut t = all_short("Telex");
+    let both = [("saksab", "ký"), ("saksabc", "tên")];
+    t.set_macros(Some(&Macros::new(both, true)));
+    for (keys, want) in [
+        ("saksabc ", "tên "),
+        ("saksabc⌫ ", "ký "),
+        ("saksabc⌫⌫ ", "sácha "),
+    ] {
         let text = typed(&mut t, keys);
         if text != want {
             wrong.push((keys, text));

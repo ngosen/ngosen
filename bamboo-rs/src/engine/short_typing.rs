@@ -269,19 +269,22 @@ impl BambooEngine {
             || self.dictionary.contains(&lower) && !offered::is_built_in(&lower)
     }
 
-    /// Whether `keys` show as `shown` because a short final ends them, unlike the k of Lắk.
-    fn made_by_short_final(&self, shown: &str, keys: &str) -> bool {
-        self.has_short_typing()
-            && (self.short_final(&keys.chars().collect::<Vec<_>>())).is_some()
-            && (self.typed_alone(keys.chars())).get_processed_str(OutputOptions::NONE) != shown
+    fn ends_short(&self, keys: &str) -> bool {
+        self.has_short_typing() && (self.short_final(&keys.chars().collect::<Vec<_>>())).is_some()
     }
 
     /// Whether the keys mean something else although a short final made `old_text` of `old_keys`,
-    /// all but the last: the macro `bah1a` goes on past bánh, and `ca1kg` ends in a unit.
+    /// all but the last: the macro `bah1a` goes on past bánh, and `ca1kg` ends in a unit. The k of
+    /// Lắk is no short final.
     pub(super) fn goes_on_past_short_final(&self, old_text: &str, old_keys: &str) -> bool {
+        if !self.ends_short(old_keys) {
+            return false;
+        }
         let raw = self.raw_text();
-        let is_unit = old_keys.ends_with(['k', 'K']) && raw.ends_with(['g', 'G']);
-        (is_unit || self.keys_are_own(&raw)) && self.made_by_short_final(old_text, old_keys)
+        let before_g = old_keys.ends_with(['k', 'K']) && raw.ends_with(['g', 'G']);
+        let in_full = self.typed_alone(old_keys.chars());
+        self.keys_are_own(&raw)
+            || before_g && in_full.get_processed_str(OutputOptions::NONE) != old_text
     }
 
     /// Whether the keys are the user's own although a short final made the word kept.
@@ -291,26 +294,32 @@ impl BambooEngine {
         };
         let raw = self.raw_text();
         let keys: String = raw.chars().take(kept.keys).collect();
-        self.keys_are_own(&raw) && self.made_by_short_final(&kept.shown, &keys)
+        self.ends_short(&keys) && self.keys_are_own(&raw)
     }
 
-    /// Before Backspace takes a key off the user's own keys, keeps the word they went past again.
+    /// Before Backspace leaves keys that are no longer the user's own, keeps the word they went
+    /// past again.
     pub(super) fn keep_word_before_own_keys(&mut self) {
-        if self.kept_before_own.is_some() && self.keys_are_own(&self.raw_text()) {
+        if self.kept_before_own.is_none() {
+            return;
+        }
+        let raw = self.raw_text();
+        let mut left = raw.clone();
+        left.pop();
+        if self.keys_are_own(&raw) && !self.keys_are_own(&left) {
             self.kept = self.kept_before_own.take();
         }
     }
 
     /// Remembers the short word shown when the key just typed leaves only the keys to show. One
     /// whose vowels have no mark, as `za` of `zalo`, or whose keys go on as an English word may
-    /// never have been meant. The user's own keys stay whole for typing their last one again.
+    /// never have been meant.
     pub(super) fn note_broken_short_word(&mut self, old_text: &str, old_keys: &str) {
         let on = (self.short_finals || self.short_onsets) && self.has_short_typing();
         if !on || self.kept.is_some() || !self.shown_as_typed() {
             return;
         }
-        let raw = self.raw_text();
-        let keys = raw.to_lowercase();
+        let keys = self.raw_text().to_lowercase();
         if old_text == old_keys {
             if self.english_words.starts_word(&keys) {
                 self.broken_short_word = None;
@@ -318,41 +327,47 @@ impl BambooEngine {
             return;
         }
         let marked = has_any_vietnamese_rune(&old_text.replace(['đ', 'Đ'], "d"));
-        self.broken_short_word = (marked
-            && !self.english_words.contains(&keys)
-            && !self.keys_are_own(&raw))
-        .then(|| KeptWord {
+        let meant = marked && self.settled_keys == 0 && !self.english_words.contains(&keys);
+        self.broken_short_word = meant.then(|| KeptWord {
             shown: old_text.to_string(),
             keys: old_keys.chars().count(),
         });
     }
 
-    /// Backspace over the key that broke a short word shows it again, typed in full. Returns
-    /// whether it did.
+    /// Backspace over the key that broke a short word goes back to before that key, the keys left
+    /// still open to what they may go on as. Returns whether it did.
     pub(super) fn bring_back_short_word(&mut self) -> bool {
-        let keys: Vec<char> = self.raw_text().chars().collect();
-        let left = keys.len().saturating_sub(1);
-        let Some(broken) = (self.broken_short_word).take_if(|broken| broken.keys >= left) else {
+        let Some(broken) = self.broken_short_word.take() else {
             return false;
         };
-        if broken.keys > left || self.kept.is_some() {
+        // Only while the keys show does the front end rewrite the word instead of deleting a letter.
+        if self.kept.is_some() || !self.shown_as_typed() {
             return false;
         }
-        let composed = self.typed_alone(keys[..left].iter().copied());
-        let typed = std::mem::replace(&mut self.preeditor, composed);
+        let mut keys = self.raw_text();
+        keys.pop();
+        let left = keys.chars().count();
+        if left != broken.keys {
+            if left > broken.keys {
+                self.broken_short_word = Some(broken);
+            }
+            return false;
+        }
+        let before = self.typed_alone(keys.chars());
+        let typed = std::mem::replace(&mut self.preeditor, before);
         let settled = std::mem::take(&mut self.settled_keys);
-        let Some(word) = self.short_word().filter(|word| word.text == broken.shown) else {
+        if self
+            .short_word()
+            .is_none_or(|word| word.text != broken.shown)
+        {
             self.preeditor = typed;
             self.settled_keys = settled;
             return false;
-        };
-        self.taps.truncate(left);
-        self.type_in_full(word);
-        self.settle_keys();
+        }
+        self.settled_word.clear();
         self.keep_marks_until_next_key = false;
         self.keep_keys_until_next_key = false;
-        let preedit = self.get_preedit_string();
-        self.update_preedit(&preedit);
+        self.update_preedit(&broken.shown);
         true
     }
 

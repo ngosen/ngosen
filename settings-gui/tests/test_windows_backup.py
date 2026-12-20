@@ -11,6 +11,7 @@ from unittest import mock
 # fake_fcitx puts the settings window on sys.path, so it has to come first.
 # isort: off
 import fake_fcitx
+from chat_sample import ChatEngine
 from core import backup, dictionary, my_words
 from core.settings_snapshot import local_dict_path
 
@@ -121,17 +122,28 @@ class SettingsTest(Case):
         data = self.load(
             windows(
                 settings={"ModernStyle": "1", "InputMethod": "Dvorak", "New": "1", "Log": "1"},
-                keptAbbreviations=["ko"],
             )
         )
         self.assertEqual(data["config"], {"ModernStyle": "True"})
-        self.assertEqual(data["meta"]["skipped"], 3)
+        self.assertEqual(data["meta"]["skipped"], 2)
         line = backup.restored_line("/x/b.json", data)
         self.assertIn("b.json", line)
-        self.assertIn("3", line)
+        self.assertIn("2", line)
 
 
 class ListsTest(Case):
+    def test_abbreviations_turned_off_there_are_off_here(self):
+        target = ChatEngine(kept=["ae"])
+        data = self.load(windows(keptAbbreviations=["KO", "gone"]))
+        self.assertEqual(data["meta"]["skipped"], 0)
+        self.assertTrue(backup.apply(target, data))
+        self.assertEqual(target.kept, {"ko"})
+
+    def test_a_file_without_them_leaves_the_ones_here(self):
+        target = ChatEngine(kept=["ae"])
+        self.assertTrue(backup.apply(target, self.load(windows(settings={"ModernStyle": "1"}))))
+        self.assertEqual(target.kept, {"ae"})
+
     def test_macros_replace_the_table_and_an_empty_list_leaves_it(self):
         mine = [{"Key": "vn", "Value": "Việt Nam"}]
         target = fake_fcitx.FakeDBusHandler(sub_configs={"ngosen-macro": mine})

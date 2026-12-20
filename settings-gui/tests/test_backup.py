@@ -8,8 +8,10 @@ import unittest
 
 # fake_fcitx puts the settings window on sys.path, so it has to come first.
 # isort: off
-import fake_fcitx  # noqa: F401
-from core import backup
+import fake_fcitx
+from chat_sample import ChatEngine
+from core import backup, settings_snapshot
+from core.ngosen_call import NO_REPLY
 
 # isort: on
 
@@ -119,6 +121,76 @@ class RoundTripTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 backup.export(source, path)
             self.assertFalse(os.path.exists(path))
+
+    def saved(self, source):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "b.json")
+            backup.export(source, path)
+            return backup.load(path)
+
+    def test_abbreviations_turned_off_come_back(self):
+        for here, there in ((["ko"], ["ae", "dc"]), (["ko"], []), ([], ["ko"])):
+            with self.subTest(here=here, there=there):
+                target = ChatEngine(kept=here)
+                self.assertTrue(backup.apply(target, self.saved(ChatEngine(kept=there))))
+                self.assertEqual(target.kept, set(there))
+
+    def test_a_ngosen_without_the_list_writes_none_and_the_restore_leaves_it(self):
+        data = self.saved(fake_fcitx.FakeDBusHandler())
+        self.assertNotIn("kept_shorthand", data)
+        target = ChatEngine(kept=["ko"])
+        self.assertTrue(backup.apply(target, data))
+        self.assertEqual(target.kept, {"ko"})
+
+    def test_a_list_ngosen_did_not_give_writes_no_file(self):
+        source = fake_fcitx.FakeDBusHandler()
+        source.ngosen_answers = {"ChatShorthandList": NO_REPLY}
+        with self.assertRaises(ValueError):
+            self.saved(source)
+
+    def test_an_abbreviation_that_could_not_be_changed_is_a_failure(self):
+        data = self.saved(ChatEngine(kept=["ko"]))
+        self.assertFalse(backup.apply(ChatEngine(refuses="disk full"), data))
+
+    def test_a_ngosen_that_cannot_keep_one_loses_none(self):
+        target = ChatEngine(kept=["ae"], missing=["KeepShorthandAsTyped"])
+        for keys in (["ko"], []):
+            self.assertFalse(backup.apply(target, {"kept_shorthand": keys}))
+            self.assertEqual(target.kept, {"ae"}, keys)
+
+    def test_restoring_again_after_a_failed_save_still_saves(self):
+        target = ChatEngine(refuses="disk full", holds=True)
+        self.assertFalse(backup.apply(target, {"kept_shorthand": ["ko"]}))
+        self.assertFalse(backup.apply(target, {"kept_shorthand": ["ko"]}), "only in memory")
+        target.refuses = ""
+        self.assertTrue(backup.apply(target, {"kept_shorthand": ["ko"]}))
+
+    def test_a_table_that_could_not_be_read_is_not_an_empty_list(self):
+        self.assertNotIn("kept_shorthand", self.saved(ChatEngine(table={})))
+        self.assertFalse(backup.apply(ChatEngine(table={}), {"kept_shorthand": ["ko"]}))
+
+    def test_a_damaged_list_is_refused_before_anything_changes(self):
+        for keys in ([""], ["ko", " "], ["k\to"], ["ko\n"], ["ko\u200b"], ["ko\0"], [5], "ko"):
+            with self.subTest(keys), tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "b.json")
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump({"kept_shorthand": keys}, f)
+                with self.assertRaises(ValueError):
+                    backup.load(path)
+
+    def test_undoing_a_restore_brings_back_the_ones_from_before(self):
+        target = ChatEngine(kept=["ae"])
+        before = settings_snapshot.take(target, with_kept=True)
+        self.assertTrue(backup.apply(target, self.saved(ChatEngine(kept=["ko"]))))
+        self.assertTrue(settings_snapshot.restore(target, before))
+        self.assertEqual(target.kept, {"ae"})
+
+    def test_undoing_another_change_leaves_them(self):
+        target = ChatEngine(kept=["ae"])
+        before = settings_snapshot.take(target)
+        target.call_ngosen("KeepShorthandAsTyped", "ko")
+        self.assertTrue(settings_snapshot.restore(target, before))
+        self.assertEqual(target.kept, {"ae", "ko"})
 
     def test_teencode_apps_come_back(self):
         apps = [{"App": "discord"}]

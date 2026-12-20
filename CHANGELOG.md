@@ -12,7 +12,8 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thêm
 
-- Nút **Khôi phục…** trong cửa sổ cài đặt nay nhận cả tệp sao lưu của Ngó Sen cho Windows: mang sang cài đặt, gõ tắt, chữ của tôi và chữ đã học. Mục chưa từng đổi trên Windows thì giữ như đang đặt ở Linux, riêng Tự viết hoa thì tắt như trên Windows. Chữ của tôi được thêm vào từ điển đang có, không thay từ điển. Mục nào bản Linux không có chỗ dùng, như danh sách chữ viết tắt để nguyên, thì bỏ qua và cửa sổ báo số mục đã bỏ. Tệp sao lưu tạo ở Linux nay ghi riêng những chữ bạn tự thêm vào từ điển. Chưa thử với tệp từ máy Windows thật. (#1524)
+- Nút **Khôi phục…** trong cửa sổ cài đặt nay nhận cả tệp sao lưu của Ngó Sen cho Windows: mang sang cài đặt, gõ tắt, chữ của tôi và chữ đã học. Mục chưa từng đổi trên Windows thì giữ như đang đặt ở Linux, riêng Tự viết hoa thì tắt như trên Windows. Chữ của tôi được thêm vào từ điển đang có, không thay từ điển. Mục nào bản Linux không có chỗ dùng thì bỏ qua và cửa sổ báo số mục đã bỏ. Tệp sao lưu tạo ở Linux nay ghi riêng những chữ bạn tự thêm vào từ điển. Chưa thử với tệp từ máy Windows thật. (#1524)
+- Tệp sao lưu nay lưu cả danh sách chữ viết tắt khi chat mà bạn đã tắt riêng, như `ko`. Khi khôi phục, những chữ đó lại tắt. Bấm **Hoàn tác** thì danh sách trở về như trước khi khôi phục. Nếu tệp cũ không có danh sách này, những chữ đang tắt trên máy vẫn giữ nguyên. Tệp của Ngó Sen cho Windows cũng mang theo danh sách này. (#1529)
 
 ### Thay đổi
 

@@ -515,11 +515,12 @@ class NgoSenSettingsWindow(QMainWindow):
                 _("Could not restore every default. Check that fcitx5 is running."),
             )
 
-    def _replace_all(self, write, done, failed, note=None):
+    def _replace_all(self, write, done, failed, note=None, with_kept=False):
         """Runs a write that changes every page, with Undo back to what fcitx5 held just before.
-        note() gives a line to add once the write is done."""
+        note() gives a line to add once the write is done. with_kept says that the write replaces
+        the chat abbreviations turned off."""
         # Without it there is no way back from the write.
-        before = settings_snapshot.take(self.dbus_handler)
+        before = settings_snapshot.take(self.dbus_handler, with_kept=with_kept)
         if before is None:
             self._show_message(failed, error=True)
             return
@@ -720,6 +721,7 @@ class NgoSenSettingsWindow(QMainWindow):
             backup.restored_line(path, data),
             _("Could not restore. Check that fcitx5 is running."),
             lambda: backup.learned_note(self.dbus_handler, data),
+            with_kept="kept_shorthand" in data,
         )
 
     def closeEvent(self, event):

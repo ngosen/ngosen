@@ -3305,3 +3305,11 @@ msgstr ""
 #: settings-gui/core/backup.py
 msgid "Added to Your words; Undo leaves them there."
 msgstr ""
+
+#: settings-gui/core/backup.py
+msgid "Ngó Sen did not give the abbreviations turned off"
+msgstr ""
+
+#: settings-gui/core/backup.py
+msgid "the chat abbreviations in the file are damaged"
+msgstr ""

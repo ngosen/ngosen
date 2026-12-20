@@ -1846,6 +1846,17 @@ class GtkBackupTest(unittest.TestCase):
         self.assertEqual(self.dbus.values["ModernStyle"], "False")
         self.assertEqual(self.dbus.sub_configs["ngosen-macro"], [])
 
+    def test_undoing_a_restore_brings_back_the_abbreviations_turned_off(self):
+        dbus = ChatEngine(kept=["ko"])
+        win = window.Window(None, dbus)
+        self.addCleanup(win.destroy)
+        win.export_backup(self.path)
+        dbus.kept = {"ae"}
+        win.restore_backup(self.path)
+        self.assertEqual(dbus.kept, {"ko"})
+        win.toast.emit("button-clicked")
+        self.assertEqual(dbus.kept, {"ae"})
+
     def test_a_file_that_is_not_a_backup_changes_nothing(self):
         with open(self.path, "w") as f:
             f.write("[]")

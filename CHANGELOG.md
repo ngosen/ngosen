@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Bỏ
 
-- Bỏ mục **Phím dấu kết thúc chữ** trong nhóm **Gõ ngắn** (có từ bản 1.19.0), vì mục này cắt đôi chữ khi gõ dấu ở giữa, như `lafm` ra `là m`. Ai đang bật mục này sẽ cần bấm dấu cách giữa các chữ như thường. Hai mục **Âm cuối một phím** và **Phụ âm đầu một phím** vẫn giữ nguyên. (#PRNUM)
+- Bỏ mục **Phím dấu kết thúc chữ** trong nhóm **Gõ ngắn** (có từ bản 1.19.0), vì mục này cắt đôi chữ khi gõ dấu ở giữa, như `lafm` ra `là m`. Ai đang bật mục này sẽ cần bấm dấu cách giữa các chữ như thường. Hai mục **Âm cuối một phím** và **Phụ âm đầu một phím** vẫn giữ nguyên. (#1520)
 
 ### Sửa
 

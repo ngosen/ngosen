@@ -248,6 +248,7 @@ namespace ngosen {
         // arriving meanwhile go to buffered_keys_ because is_deleting_ is set.
         surr_wait_.pending      = true;
         surr_wait_.timerOnly    = true;
+        surr_wait_.eventCount   = 0;
         surr_wait_.focusRetries = 0;
         surr_wait_.startedAt    = ngosen::monotonicUs();
         surr_wait_.deliverAt    = surr_wait_.startedAt + (static_cast<uint64_t>(waitMs) * 1000ULL);
@@ -309,8 +310,10 @@ namespace ngosen {
         const auto elapsed = ngosen::monotonicUs() - surr_wait_.startedAt;
         if (focusJustReturned() && elapsed < bouncingFieldWaitUs() + BouncingFieldWaitUs)
             return true;
-        // A field that still has not shown our last commit would stall again on every word.
-        return surr_wait_.timerOnly && !surr_wait_.deletionShown && !unreportedCommitLength_ && elapsed < LaggingReportWaitMs * 1000ULL && needsBackspaceReport();
+        // Even a field that hides commits can be slow to process the next Backspace.
+        if (unreportedCommitLength_ && surr_wait_.eventCount > 0)
+            return false;
+        return surr_wait_.timerOnly && !surr_wait_.deletionShown && elapsed < LaggingReportWaitMs * 1000ULL && needsBackspaceReport();
     }
 
     bool TypingState::waitsForFieldToSettle(ngosen::Timer& t) {
@@ -424,6 +427,8 @@ namespace ngosen {
 
     void TypingState::surroundingUpdated() {
         notePassedLetterReport();
+        if (surr_wait_.pending && surr_wait_.timerOnly && host_->hasFocus())
+            ++surr_wait_.eventCount;
         // A wait that starts while this report is handled sees only the next report.
         const bool        waiting    = surr_wait_.watching;
         const bool        overtyping = overtype_.watching;

@@ -1739,6 +1739,8 @@ Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 100 ms
+Replace: method=forwarded backspaces wait=none ended=timer after 82 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms
 Replace: method=forwarded backspaces wait=none ended=focus lost, text dropped after 15 ms
 Replace: method=forwarded backspaces wait=none ended=timer after 40 ms

@@ -4938,31 +4938,35 @@ namespace {
     }
 
     void testLaterWordInSilentField() {
-        realMode = ngosen::Mode::Sen;
-        FakeLoop            loop;
-        FakeResources       resources;
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
-        auto*               app   = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        app->type('x');
-        loop.pump(100);
-        app->type(ngosen::key::Tab);
-        app->focusNewFieldWith("", 3);
-        loop.pump(160);
-        app->reportNoText(true);
-        for (char c : std::string("aa d")) {
-            app->type(c);
-            loop.pump(150);
+        for (int lag : {0, 80}) {
+            realMode = ngosen::Mode::Sen;
+            FakeLoop                loop;
+            FakeResources           resources;
+            ngosen::test::AppQuirks quirks;
+            quirks.backspaceLagMs     = lag;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), quirks);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            app->type('x');
+            loop.pump(100);
+            app->type(ngosen::key::Tab);
+            app->focusNewFieldWith("", 3);
+            loop.pump(160);
+            app->reportNoText(true);
+            for (char c : std::string("aa d")) {
+                app->type(c);
+                loop.pump(150);
+            }
+            app->type('d');
+            loop.pump(lag ? 150 : 65);
+            check(app->text() == "â đ", "a later word follows its own Backspace even without a copy", app->text());
+            app->focusNewFieldWith("other", 3);
+            loop.pump(25);
+            app->type(ngosen::key::BackSpace);
+            loop.pump(300);
+            check(app->text() == "othe", "a new field takes its own Backspace without the previous commit", app->text());
         }
-        app->type('d');
-        loop.pump(65);
-        check(app->text() == "â đ", "a silent field does not wait again on later words", app->text());
-        app->focusNewFieldWith("other", 3);
-        loop.pump(25);
-        app->type(ngosen::key::BackSpace);
-        loop.pump(300);
-        check(app->text() == "othe", "a new field takes its own Backspace without the previous commit", app->text());
     }
 
     void testEmptyFieldReplacedDuringCommit() {

@@ -742,23 +742,40 @@ fn short_vni_keys_the_user_gave_a_meaning_keep_it() {
     assert_eq!(typed(&mut t, "fa ah "), "một mình anh ");
     typed(&mut t, "ca1");
     assert!(!t.tone_ends_word_before(Key::Char('n')));
-    let mut t = vni(true, true, false);
-    t.set_macros(Some(&Macros::new(
-        [("bah1a", "bánh An"), ("ca1kgx", "ký")],
+}
+
+#[test]
+fn a_macro_goes_on_past_the_word_a_short_final_makes() {
+    let macros = Macros::new(
+        [
+            ("bah1a", "bánh An"),
+            ("caskg", "ký"),
+            ("banh1a", "X"),
+            ("nawmt", "Y"),
+        ],
         true,
-    )));
-    assert_eq!(typed(&mut t, "bah1a ca1kgx "), "bánh An ký ");
-    // An input method without short typing treats the keys alike with the setting on or off.
-    let [on, off] = [true, false].map(|short_finals| {
+    );
+    let typed_with = |method: &str, short_finals, keys: &str| {
         let mut t = typing(Settings {
-            input_method: "Telex + VNI".to_string(),
+            input_method: method.to_string(),
             short_finals,
             ..Settings::default()
         });
-        t.set_macros(Some(&Macros::new([("banh1a", "bánh An")], true)));
-        typed(&mut t, "banh1a ")
-    });
-    assert_eq!(on, off);
+        t.set_macros(Some(&macros));
+        typed(&mut t, keys)
+    };
+    assert_eq!(typed_with("VNI", true, "bah1a "), "bánh An ");
+    assert_eq!(typed_with("Telex", true, "caskg "), "ký ");
+    // Other words are kept, with the setting on or off.
+    for (method, keys, text) in [
+        ("VNI", "banh1a ", "bánha "),
+        ("Telex", "nawmt ", "nămt "),
+        ("Telex + VNI", "banh1a ", "bánha "),
+    ] {
+        for on in [true, false] {
+            assert_eq!(typed_with(method, on, keys), text, "{method} {on}: {keys}");
+        }
+    }
 }
 
 #[test]

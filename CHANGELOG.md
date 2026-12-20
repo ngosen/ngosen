@@ -12,6 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Trên GNOME, Gõ Sen từng lặp chữ ở lần ghép chữ đầu tiên trong bảng Ask Gemini của Chrome (`aâ` thay vì `â`), để lại phím dấu trong VS Code hoặc bỏ dấu khi chuyển ô bằng Tab trong Firefox. (#1519)
 - **Đoán dấu** nay giữ nguyên chữ không dấu bạn đã thêm vào từ điển. Trước đây, dù đã thêm `mac`, gõ `toi mac ao` vẫn bị đổi `mac` thành `mặc`. (#1518)
 
 ## [1.19.0-1] — 20/12/2026

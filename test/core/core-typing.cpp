@@ -739,11 +739,11 @@ namespace {
             check(learned, "Đoán dấu: learns a word typed, taken back by Backspace and typed on" + name, "nothing");
             typeGuessingInApp(reports, mode, "nsen \b.", {.macros = {{"nsen", "ngó"}}, .learned = &learned});
             check(!learned, "Đoán dấu: never learns a macro's word taken back by Backspace" + name, "learned");
-            typeGuessingInApp(reports, mode, "khum. khum. khum.", {.learned = &learned});
-            check(learned, "Đoán dấu: learns a plain word typed and left alone three times" + name, "nothing");
             typeGuessingInApp(reports, mode, "khum. khum.", {.learned = &learned});
-            check(!learned, "Đoán dấu: a plain word typed twice is not learned" + name, "learned");
-            typeGuessingInApp(reports, mode, "khum.\b.\b. khum.", {.learned = &learned});
+            check(learned, "Đoán dấu: learns a plain word typed and left alone twice" + name, "nothing");
+            typeGuessingInApp(reports, mode, "khum.", {.learned = &learned});
+            check(!learned, "Đoán dấu: a plain word typed once is not learned" + name, "learned");
+            typeGuessingInApp(reports, mode, "khum.\b.\b.", {.learned = &learned});
             check(!learned, "Đoán dấu: a plain word ended again after Backspace is left alone once" + name, "learned");
             typeGuessingInApp(reports, mode, "khum\nkhum\nkhum\n", {.quirks = {.showsEnter = true}, .learned = &learned});
             check(learned, "Đoán dấu: Enter leaves a plain word alone" + name, "nothing");

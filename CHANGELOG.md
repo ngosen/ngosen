@@ -10,6 +10,10 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ## [Chưa phát hành]
 
+## [1.20.0-1] — 22/12/2026
+Cửa sổ cài đặt trên KDE và GNOME nay gọn hơn, bảng gõ tắt nằm đầu trang Gõ nhanh, menu khay có 6 mục cố định và menu `` ` `` có phím và thứ tự cố định (#1534, #1535, #1537–#1542, ngosen/ibus-ngosen#276). Bỏ Gợi ý chữ, Gợi ý emoji, Cứu dấu cả câu, Phím dấu kết thúc chữ và một số tuỳ chọn (#1520, #1530–#1533, #1536, #1546). Sửa chữ gõ sai, Tự viết hoa, Bung chữ viết tắt khi chat và ba mục hiển thị Teencode, Vim mode, Ký hiệu LaTeX nay tắt sẵn khi mới cài. Ai đang dùng giữ cài đặt cũ ở các mục còn dùng được (#1523, #1528, #1535, #1556). Khôi phục được tệp sao lưu Ngó Sen cho Windows (#1524, #1529). Sửa lỗi Gõ Sen trên GNOME, Gõ ngắn, Đoán dấu và học chữ (#1517–#1519, #1522, #1525, #1526, #1548, #1549, #1552).
+Tải ở [ngosen-1.20.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen-1.20.0-1).
+
 ### Thêm
 
 - Nút **Khôi phục…** nay nhận tệp sao lưu Ngó Sen cho Windows, mang sang cài đặt, gõ tắt, chữ của tôi và chữ đã học. Chữ của tôi được thêm vào từ điển đang có, không thay nó. (#1524)

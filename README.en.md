@@ -157,7 +157,7 @@ time it learns, a desktop notification says so once.
   on the "Gõ nhanh" page on, and only into words with marks. The words it changes are kept in
   `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
   words; with learning off it stops changing them but keeps the list. Under "Học" (Learning) on "Gõ chữ",
-  "Xem chữ được thay" (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.
+  "Xem chữ được thay" (View the words it changes; "Chữ được thay" in GTK) lists them, and "Thôi thay" (Stop changing) drops one.
 - View, forget, turn off: the "Học" (Learning) group on the "Gõ chữ" (Typing) page has "Xem" (View),
   "Quên hết…" (Forget all…) and the "Học từ chữ bạn gõ" (Learn from what you type) switch. Restoring defaults
   keeps what was learned and the switch.
@@ -172,11 +172,10 @@ time it learns, a desktop notification says so once.
   its two counts, so adding the same file twice counts it once. Export Backup has an "Include what Đoán dấu
   learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
   merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu or Fix mistyped words on.
-- Chat abbreviations: press Backspace right after an abbreviation expands, the next time it expands too,
-  and from then on it stays as typed. `~/.local/share/ngosen/kept-chat-shorthand` holds only which
-  abbreviations were taken back and how many times in a row, nothing else you type. It counts while
-  learning is on, with Đoán dấu on or off; "Quên hết…" clears it too, and the "Gõ nhanh" (Quick typing)
-  page can make each one expand again.
+- Chat abbreviations: Backspace right after one expands gives back the keys for that word only. To stop
+  one expanding for good, untick it under "Viết tắt chat có sẵn…" (Built-in chat abbreviations…) on the
+  "Gõ nhanh" (Quick typing) page. `~/.local/share/ngosen/kept-chat-shorthand` holds only the ones turned
+  off, nothing else you type.
 
 ## Which mode to use
 

@@ -375,6 +375,37 @@ fn a_forgotten_word_stays_forgotten_when_unsaved_runs_are_replayed() {
 }
 
 #[test]
+fn a_forgotten_table_word_leaves_the_table_and_the_other_unsaved_runs() {
+    let dir = Dir::new("forget-table-word");
+    let mut d = Dictionary::open(table(), dir.file());
+    let fresh = d.snapshot();
+    learn(&mut d, "nhà zorvek");
+    save(&mut d);
+    learn(&mut d, "nhà squeev");
+    assert!(!d.forget_word("nhà"));
+    assert!(d.forget_learned("Nhà"));
+    assert!(!d.forget_learned("nhà"));
+    // The write failed or never came: the file still holds the word, the unsaved runs do not.
+    d.reload_file().unwrap();
+    assert_eq!(
+        d.snapshot().learned_words(),
+        [("nhà", 1), ("squeev", 1), ("zorvek", 1)]
+    );
+    assert!(d.forget_learned("nhà"));
+    assert!(save(&mut d));
+    let again = Dictionary::open(table(), dir.file());
+    assert_eq!(
+        again.snapshot().learned_words(),
+        [("squeev", 1), ("zorvek", 1)]
+    );
+    assert!(again.snapshot().knows("nhà"));
+    assert_eq!(again.table().count("nhà"), fresh.table().count("nhà"));
+    // A new word goes as with forget_word.
+    assert!(d.forget_learned("zorvek"));
+    assert!(!d.snapshot().knows("zorvek"));
+}
+
+#[test]
 fn what_was_taken_in_is_saved() {
     let dir = Dir::new("take-in");
     let mut d = Dictionary::open(table(), dir.file());

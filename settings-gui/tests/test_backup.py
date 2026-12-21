@@ -220,6 +220,23 @@ class RoundTripTest(unittest.TestCase):
         self.assertFalse({"suggest_apps", "emoji_apps", "emoji_words"} & set(target.sub_configs))
         self.assertEqual(target.sub_configs["teencode_apps"], [{"App": "discord"}])
 
+    def test_restoring_says_when_dropped_features_were_left_out(self):
+        for held in (
+            {"suggest_apps": [{"App": "kate"}]},
+            {"emoji_words": [{"Keyword": "sếp", "Emoji": "👔"}]},
+            {"config": {"GuessSayings": "True"}},
+        ):
+            with self.subTest(held):
+                self.assertIn("left out", backup.restored_line("/x/b.json", held))
+
+    def test_restoring_is_silent_about_dropped_features_never_used(self):
+        held = {
+            "config": {"GuessSayings": "False", "EmojiSuggestions": "True"},
+            "suggest_apps": [],
+            "emoji_words": [],
+        }
+        self.assertEqual(backup.restored_line("/x/b.json", held), "Restored from b.json.")
+
     def test_an_older_backup_turns_guessing_off_as_upgrading_does(self):
         for guessing in ("True", "False"):
             target = fake_fcitx.FakeDBusHandler({"FixTypos": "True", "GuessDiacritics": "True"})

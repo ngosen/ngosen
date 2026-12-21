@@ -141,7 +141,7 @@ impl Store {
         self.0.reload_if_changed()
     }
 
-    /// The learned words the table lacks, such as names, with how many times each was learned,
+    /// The learned words the table lacks or barely holds, such as names, with how many times each was learned,
     /// for a settings page to list.
     pub fn new_words(&self) -> Vec<(String, u64)> {
         self.0.new_words()
@@ -165,8 +165,8 @@ impl Store {
         hasher.finish()
     }
 
-    /// Forgets a learned word the table lacks and every run of words holding it, and writes the
-    /// file at once, so neither a restart nor another process brings it back. Any word, in the
+    /// Forgets a learned word the table lacks or barely holds and every run of words holding it,
+    /// and writes the file at once, so neither a restart nor another process brings it back. Any word, in the
     /// table or not, also stops being kept as typed, so it is fixed again. Returns whether it was
     /// learned or kept.
     pub fn forget_word(&self, word: &str) -> Result<bool, String> {

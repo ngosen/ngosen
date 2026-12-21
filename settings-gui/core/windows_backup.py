@@ -130,7 +130,7 @@ def translate(data):
     phrases = part.get("learned", "")
     if not isinstance(phrases, str) or _has_control(phrases, "\t\n"):
         raise _damaged()
-    if phrases and not phrases.startswith(learned.DICTIONARY_HEADER + "\n"):
+    if phrases and not learned.loads(phrases):
         raise _damaged()
     if words or learned.phrases(phrases):
         found["learned"] = {

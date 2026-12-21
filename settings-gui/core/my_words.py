@@ -35,10 +35,14 @@ def joined(found, more):
     return out
 
 
+def is_file(text):
+    return text.partition("\n")[0].strip() == HEADER
+
+
 def parse(text):
     """The phrases of a file's text; none when it is of another kind."""
-    first, _sep, rest = str(text).partition("\n")
-    return joined([], rest.splitlines()) if first.strip() == HEADER else []
+    text = str(text)
+    return joined([], text.partition("\n")[2].splitlines()) if is_file(text) else []
 
 
 def text(phrases):

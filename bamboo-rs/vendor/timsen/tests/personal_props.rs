@@ -121,21 +121,21 @@ proptest! {
             return Ok(());
         }
         let word = words[pick.index(words.len())].as_str();
+        let without = |word: &str| -> String {
+            let word = timsen::stored_spelling(word);
+            (saved(&p).lines().filter(|l| !l.split('\t').skip(2).any(|w| w == word)))
+                .flat_map(|l| [l, "\n"])
+                .collect()
+        };
+        let want = Personal::load(&t, without(word).as_bytes()).unwrap();
+        let learned = p.forgot_learned(word).map(|f| saved(&f));
+        prop_assert_eq!(learned, (p.learned_count(word) > 0).then(|| saved(&want)));
         let known = Run::new(Typing::with_personal(&p), RAW_CONFIDENCE);
         let Some(f) = p.forgot(word) else {
             prop_assert!(!known.learned_only(word));
             return Ok(());
         };
         prop_assert!(known.learned_only(word));
-        let before = saved(&p);
-        let mut text = String::new();
-        for line in before.lines() {
-            if !line.split('\t').skip(2).any(|w| w == word) {
-                text.push_str(line);
-                text.push('\n');
-            }
-        }
-        let want = Personal::load(&t, text.as_bytes()).unwrap();
         prop_assert_eq!(saved(&f), saved(&want));
         let typed: Vec<&str> = typed.iter().map(String::as_str).collect();
         prop_assert_eq!(f.restore(&typed, ToneStyle::New), want.restore(&typed, ToneStyle::New));

@@ -1318,6 +1318,13 @@ class GtkTypingPageTest(unittest.TestCase):
         row.set_selected(names.index("VNI"))
         self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is running, typing VNI.")
 
+    def test_the_running_line_says_so_when_the_group_lacks_ngosen(self):
+        with mock.patch.object(
+            self.page.model.dbus, "input_method_names", return_value=["keyboard-us"]
+        ):
+            self.page.refresh_status()
+            self.assertIn("not in the fcitx5 input method list", self.page.running_row.get_title())
+
     def test_the_running_line_says_so_when_fcitx5_does_not_answer(self):
         with mock.patch.object(self.page.model.dbus, "get_config", return_value=None):
             self.page.refresh_status()

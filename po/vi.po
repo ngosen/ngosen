@@ -1313,6 +1313,11 @@ msgstr "Đã sao lưu vào {}."
 msgid "Restored from {}."
 msgstr "Đã khôi phục từ {}."
 
+#: settings-gui/core/backup.py
+msgid ""
+"Settings of features this version no longer has, such as emoji suggestions, were left out."
+msgstr "Cài đặt của các tính năng không còn trong version này, như gợi ý emoji, đã được bỏ qua."
+
 #: settings-gui/ui/main_window.py
 msgid "Could not restore. Check that fcitx5 is running."
 msgstr "Không khôi phục được. Hãy xem fcitx5 có đang chạy không."

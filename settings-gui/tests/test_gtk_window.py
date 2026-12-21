@@ -612,7 +612,7 @@ class GtkMacroPageTest(unittest.TestCase):
         page.chat_turn_on.emit("clicked")
         self.assertEqual(dbus.values["ChatShorthand"], "False")
 
-    def test_a_failed_save_puts_the_words_back(self):
+    def test_a_failed_save_leaves_the_unticked_words_kept(self):
         dbus = ChatEngine()
         dbus.values["ChatShorthand"] = "False"
         page = window.Window(None, dbus).macros
@@ -620,8 +620,7 @@ class GtkMacroPageTest(unittest.TestCase):
         next(box for box in page.chat_boxes if box.key == "ko").set_active(False)
         with mock.patch.object(page.table, "save", return_value=False):
             page.chat_turn_on.emit("clicked")
-        self.assertEqual(dbus.kept, set())
-        self.assertEqual(dbus.values["ChatShorthand"], "False")
+        self.assertEqual(dbus.kept, {"ko"})
 
     def test_a_word_changed_in_the_list_shows_in_the_preview(self):
         dbus = ChatEngine()

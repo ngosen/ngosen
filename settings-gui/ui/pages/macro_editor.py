@@ -56,7 +56,6 @@ class MacroEditorPage(BaseEditorPage):
         # What the preview showed, and the words to keep as typed with the next save.
         self._chat_seen = {}
         self._keep_on_save = None
-        self._kept_before = []
         self._keep_failed = False
         self._filling = False
         self._setup_ui()
@@ -499,10 +498,10 @@ class MacroEditorPage(BaseEditorPage):
         self.chat_turn_on.setEnabled(ticked != 0)
 
     def _turn_on_chat(self):
-        entries = self.chat.entries()[0]
+        entries, why = self.chat.entries()
         if self.chat_boxes and not entries:
             # Without the list, the words the user unticked could not be kept as typed.
-            self._page_message(_("Could not turn off the ones you unticked."), error=True)
+            self._page_message(why or _("Could not turn off the ones you unticked."), error=True)
             return
         if entries and not self.chat_boxes:
             # Ngó Sen answered only now: show what it holds before turning anything on.
@@ -512,7 +511,6 @@ class MacroEditorPage(BaseEditorPage):
             return
         if entries:
             self._keep_on_save = chat_shorthand.kept_after(entries, self._chat_seen, self._ticked())
-            self._kept_before = chat_shorthand.kept_now(entries)
         self._keep_failed = False
         self.cb_chat.setChecked(True)
         # Saved now, so Undo takes back the switch and the words together.
@@ -827,12 +825,6 @@ class MacroEditorPage(BaseEditorPage):
                     self.cb_chat.setChecked(False)
                 self._apply_locks()
                 return False
-            self.macros.options, self.macros.entries = self._shown_values()
-            if self.macros.save():
-                return True
-            # Nothing of this save took, so neither may the words.
-            self.chat.keep_only(self._kept_before)
-            return False
         self.macros.options, self.macros.entries = self._shown_values()
         return self.macros.save()
 

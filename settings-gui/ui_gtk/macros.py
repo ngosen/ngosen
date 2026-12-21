@@ -161,11 +161,11 @@ class MacroPage:
         self.chat_turn_on.set_sensitive(ticked != 0)
 
     def _turn_on_chat(self):
-        entries = self.chat.entries()[0]
+        entries, why = self.chat.entries()
         if self.chat_boxes and not entries:
             # Without the list, the words the user unticked could not be kept as typed.
             if self.show_message:
-                self.show_message(_("Could not turn off the ones you unticked."), None)
+                self.show_message(why or _("Could not turn off the ones you unticked."), None)
             return
         if entries and not self.chat_boxes:
             # Ngó Sen answered only now: show what it holds before turning anything on.
@@ -175,7 +175,6 @@ class MacroPage:
         keep = (
             chat_shorthand.kept_after(entries, self._chat_seen, self._ticked()) if entries else None
         )
-        before = chat_shorthand.kept_now(entries or [])
         kept_failed = []
 
         def write():
@@ -184,12 +183,9 @@ class MacroPage:
             if keep is not None and not self.chat.keep_only(keep):
                 kept_failed.append(True)
                 return False
-            if self.table.save():
-                return True
-            # Nothing of this save took, so neither may the words.
-            if keep is not None:
-                self.chat.keep_only(before)
-            return False
+            # The words stay kept if this fails: harmless while chat is off, and what the user
+            # chose once part of the save turned it on.
+            return self.table.save()
 
         switch = self.switches["ChatShorthand"]
         done = self._change(

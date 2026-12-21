@@ -281,6 +281,11 @@ class GtkWindowTest(unittest.TestCase):
                 width = page.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[0]
                 self.assertLessEqual(width, NARROWEST_WINDOW)
 
+    def test_the_window_has_a_minimum_size_for_its_breakpoints(self):
+        width, height = self.window.get_size_request()
+        self.assertGreater(height, 0)
+        self.assertEqual(width, NARROWEST_WINDOW)
+
     def test_show_page_switches_and_ignores_pages_not_built_yet(self):
         self.window.show_page("about")
         self.assertEqual(self.window.stack.get_visible_child_name(), "about")

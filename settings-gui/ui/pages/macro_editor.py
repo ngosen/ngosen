@@ -150,8 +150,7 @@ class MacroEditorPage(BaseEditorPage):
         self.read_failed_line = read_failed_line(macros.read_failed_text(), False)
         content_layout.addWidget(self.read_failed_line)
 
-        # 1. Input Row (Top)
-        input_layout = QHBoxLayout()
+        input_layout = QGridLayout()
         self.input_key = QLineEdit()
         without_auto_capitals(self.input_key)
         self.input_key.setPlaceholderText(_("Abbreviation (e.g. kg)"))
@@ -168,15 +167,16 @@ class MacroEditorPage(BaseEditorPage):
         self.input_key.textChanged.connect(self._update_add_button_icon)
         self.input_val.textChanged.connect(self._update_add_button_icon)
 
+        # One line each, so the boxes show their whole hint in the smallest window.
         key_label = QLabel(_("Abbreviation:"))
         key_label.setBuddy(self.input_key)
-        input_layout.addWidget(key_label)
-        input_layout.addWidget(self.input_key, 1)
+        input_layout.addWidget(key_label, 0, 0)
+        input_layout.addWidget(self.input_key, 0, 1)
         value_label = QLabel(_("Expanded Text:"))
         value_label.setBuddy(self.input_val)
-        input_layout.addWidget(value_label)
-        input_layout.addWidget(self.input_val, 2)
-        input_layout.addWidget(self.btn_add)
+        input_layout.addWidget(value_label, 1, 0)
+        input_layout.addWidget(self.input_val, 1, 1)
+        input_layout.addWidget(self.btn_add, 1, 2)
         content_layout.addLayout(input_layout)
 
         content_layout.addLayout(self._filter_line())

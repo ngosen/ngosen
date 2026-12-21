@@ -12,7 +12,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Thay đổi
 
-- Khi bật **Sửa chữ gõ sai**, chữ không dấu mà Ngó Sen không biết, như `vscode`, nay chỉ cần gõ xong để yên **2 lần** (trước đây 3 lần) là Ngó Sen nhớ và thôi sửa. Chữ gõ sai mà bạn để yên 2 lần cũng được nhớ; xoá nó ở trang chữ đã học. (#PR)
+- Khi bật **Sửa chữ gõ sai**, chữ không dấu mà Ngó Sen không biết, như `vscode`, nay chỉ cần gõ xong để yên **2 lần** (trước đây 3 lần) là Ngó Sen nhớ và thôi sửa. Chữ gõ sai mà bạn để yên 2 lần cũng được nhớ; xoá nó ở trang chữ đã học. (#1550)
 - **Tự viết hoa đầu câu và đầu dòng** nay tắt sẵn khi mới cài. Ai đang dùng Ngó Sen vẫn giữ như cũ, kể cả người cài từ bản 1.18 hoặc 1.19 đang được bật sẵn. Muốn bật thì vào trang Gõ nhanh hoặc menu khay. (#1523)
 
 ### Bỏ

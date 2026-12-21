@@ -165,7 +165,7 @@ time it learns, a desktop notification says so once.
   "Quên hết…" (Forget all…) and the "Học từ chữ bạn gõ" (Learn from what you type) switch. Restoring defaults
   keeps what was learned and the switch.
 - Forget one word, your own words, save to a file: "Xem chữ mới" (View the new words) in Qt or
-  "Chữ mới đã học" (New words it learned) in GTK opens the list of learned words the table lacks (names,
+  "Chữ mới đã học" (New words it learned) in GTK opens the list of learned words the table lacks or barely holds (names,
   foreign words, and slips learned by mistake), with a search box and
   a "Quên" (Forget) button each; forgetting a word forgets every phrase holding it, though it is learned
   again if you keep typing it. "Chữ của tôi" (Your words) takes words or phrases of up to 6 words that you

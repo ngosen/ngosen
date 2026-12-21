@@ -15,7 +15,6 @@ from core.settings_snapshot import local_dict_path
 EDITOR_KEYS = {
     "Macros": [
         "EnableMacro",
-        "EnableMacroInOffMode",
         "ChatShorthand",
         "ChatShorthandInTerminals",
         "TimeFormat",

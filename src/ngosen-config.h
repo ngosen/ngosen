@@ -357,7 +357,7 @@ namespace fcitx {
 
         Option<bool> showModeTeencode{this, "ShowModeTeencode", _("Show teencode"), false}; Option<bool> showModeVim{this, "ShowModeVim", _("Show Vim mode"), false};
         Option<bool>                                                                                     showModeLatex{this, "ShowModeLatex", _("Show LaTeX symbols"), false};
-        Option<bool> enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
+        HiddenOption<bool> enableMacroInOffMode{this, "EnableMacroInOffMode", _("Allow Macro in Off Mode"), ngosen::defaultOptions.enableMacroInOffMode};
 
         OptionWithAnnotation<std::string, TimeFormatAnnotation> timeFormat{
             this, "TimeFormat", _("Time Format ($TIME in macro)"), ngosen::defaultOptions.timeFormat, {}, {}, TimeFormatAnnotation()};

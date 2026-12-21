@@ -457,13 +457,6 @@
     {}
    ],
    [
-    "EnableMacroInOffMode",
-    "Boolean",
-    "Allow Macro in Off Mode",
-    "False",
-    {}
-   ],
-   [
     "useSurroundingTextIfPossible",
     "Boolean",
     "Use Surrounding Text if possible",

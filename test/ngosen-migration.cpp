@@ -254,6 +254,26 @@ namespace {
         check("a new install starts with the switches hidden", value(fresh, "ShowModeVim") == "<missing>");
     }
 
+    void testMacrosWhileOffKeptOnUpgrade() {
+        for (const char* version : {"", "1", "5", "11", "12"}) {
+            auto saved = parse(*version != 0 ? std::string("SettingsVersion=") + version + "\n" : std::string("Mode=Sen\n"));
+            ngosen::upgradeSettings(saved, true);
+            check(std::string("a user of version ") + (*version != 0 ? version : "none") + " keeps macros off while in English", value(saved, "EnableMacroInOffMode") == "False");
+        }
+
+        auto chosen = parse("SettingsVersion=12\nEnableMacroInOffMode=True\n");
+        ngosen::upgradeSettings(chosen, true);
+        check("macros turned on while in English stay on", value(chosen, "EnableMacroInOffMode") == "True");
+
+        auto current = parse("SettingsVersion=13\n");
+        ngosen::upgradeSettings(current, true);
+        check("macros while in English in the current version keep the default", value(current, "EnableMacroInOffMode") == "<missing>");
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install expands macros while in English", value(fresh, "EnableMacroInOffMode") == "<missing>");
+    }
+
     void testGuessingTurnedOffOnUpgrade() {
         // A newer fcitx5 leaves a default out of the file, so a missing key had Đoán dấu on.
         for (const char* before : {"SettingsVersion=4\n", "SettingsVersion=4\nGuessDiacritics=True\n"}) {
@@ -386,6 +406,7 @@ int main() {
     testNewInstallTypesVietnamese();
     testGuessingTurnedOffOnUpgrade();
     testModeSwitchesKeptOnUpgrade();
+    testMacrosWhileOffKeptOnUpgrade();
     testCapitalsKeptOnUpgrade();
     testChatShorthandKeptOnUpgrade();
     testCapitalizeStartJoinsAutoCapitalize();

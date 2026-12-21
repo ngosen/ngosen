@@ -801,10 +801,6 @@ msgstr "Việc này sẽ thay thế mọi phím sẵn có với "
 msgid ". Are you sure?"
 msgstr ". Bạn có chắc chắn?"
 
-#: settings-gui/ui/pages/macro_editor.py:61
-msgid "Macro in Off Mode"
-msgstr "Gõ tắt trong chế độ \"Tắt\""
-
 #: settings-gui/ui/pages/macro_editor.py:93
 msgid "Search macros..."
 msgstr "Tìm từ gõ tắt..."
@@ -2279,10 +2275,6 @@ msgstr "Chưa có tác dụng: hãy chọn Custom ở {}."
 #: settings-gui/core/page_status.py
 msgid "Not in use now: Cứu dấu works only with Unicode."
 msgstr "Chưa có tác dụng: Cứu dấu chỉ chạy với Unicode."
-
-#: settings-gui/core/catalog.py
-msgid "Abbreviations also expand while the mode is Off."
-msgstr "Từ viết tắt vẫn được bung ra khi chế độ gõ là Tắt."
 
 #: settings-gui/ui/pages/macro_editor.py
 msgid "Abbreviation:"

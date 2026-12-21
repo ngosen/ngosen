@@ -702,10 +702,6 @@ msgstr ""
 msgid ". Are you sure?"
 msgstr ""
 
-#: settings-gui/ui/pages/macro_editor.py:61
-msgid "Macro in Off Mode"
-msgstr ""
-
 #: settings-gui/ui/pages/macro_editor.py:93
 msgid "Search macros..."
 msgstr ""
@@ -1906,10 +1902,6 @@ msgstr ""
 
 #: settings-gui/core/page_status.py
 msgid "Not in use now: Cứu dấu works only with Unicode."
-msgstr ""
-
-#: settings-gui/core/catalog.py
-msgid "Abbreviations also expand while the mode is Off."
 msgstr ""
 
 #: settings-gui/ui/pages/macro_editor.py

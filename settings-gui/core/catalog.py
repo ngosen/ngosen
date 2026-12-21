@@ -35,6 +35,7 @@ HIDDEN_DEFAULTS = {
     "FreeMarking": "True",
     "CapitalizeMacro": "True",
     "RawWordAfterSlash": "True",
+    "EnableMacroInOffMode": "True",
 }
 # Choices shown as one checkbox: the value it sets when ticked, and when not.
 ON_OFF_ENUMS = {"LockWordModifier": ("Ctrl", "Disabled")}
@@ -183,7 +184,6 @@ HINTS = {
     "ToggleScope": N_(
         "All apps switches English/Vietnamese everywhere except apps set to OFF; Each app remembers a separate choice for each app."
     ),
-    "EnableMacroInOffMode": N_("Abbreviations also expand while the mode is Off."),
     "ChatShorthand": N_(
         "ko gives không, dc gives được. Backspace right after the space gives back what you typed."
         " To keep one as typed, turn off Expand for it in the macro list."
@@ -320,7 +320,6 @@ DEPENDS = {
     "TrayIconSize": ("TrayIconKind", "Colour icon"),
     "TrayImageVietnamese": ("TrayIconKind", "Custom image"),
     "TrayImageEnglish": ("TrayIconKind", "Custom image"),
-    "EnableMacroInOffMode": ("EnableMacro", "True"),
     "TimeFormat": ("EnableMacro", "True"),
     "DateFormat": ("EnableMacro", "True"),
 }

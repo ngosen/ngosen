@@ -174,6 +174,12 @@ namespace ngosen {
             settings.setValueByPath(key, "True");
     }
 
+    // For an option that was off by default and now is on: a missing key meant off.
+    static void keepOff(fcitx::RawConfig& settings, const char* key) {
+        if (settings.valueByPath(key) == nullptr)
+            settings.setValueByPath(key, "False");
+    }
+
     // Đoán dấu changed words people meant as typed too often to stay on by default. Fixing, which
     // came with it, stays as it was: off only for those who had turned Đoán dấu off.
     static void turnGuessingOff(fcitx::RawConfig& settings) {
@@ -191,7 +197,7 @@ namespace ngosen {
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 12;
+        constexpr int Version = 13;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -214,7 +220,9 @@ namespace ngosen {
             keepOn(settings, "AutoCapitalizeAfterPunctuation");
         if (saved && from >= 2 && from < 11)
             keepOn(settings, "ChatShorthand");
-        if (saved) {
+        if (saved && from < 13)
+            keepOff(settings, "EnableMacroInOffMode");
+        if (saved && from < 12) {
             for (const char* key : {"ShowModeTeencode", "ShowModeVim", "ShowModeLatex"})
                 keepOn(settings, key);
         }

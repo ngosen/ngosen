@@ -33,7 +33,7 @@ namespace ngosen {
         bool        ddFreeStyle                    = true; // users get no choice, tests pin one
         bool        backspaceRemovesTone           = false;
         bool        enableMacro                    = true;
-        bool        enableMacroInOffMode           = false;
+        bool        enableMacroInOffMode           = true;
         bool        capitalizeMacro                = true;
         bool        chatShorthand                  = false;
         bool        chatShorthandInTerminals       = false;

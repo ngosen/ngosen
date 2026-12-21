@@ -1366,7 +1366,7 @@ add_ngosen_to_profile() {
             write_ngosen_profile "$profile" "$layout"
         else
             printf '\n[Groups/0/Items/%s]\nName=ngosen\nLayout=\n' "$items" >>"$profile"
-            sed -i 's/^DefaultIM=keyboard-.*/DefaultIM=ngosen/' "$profile"
+            sed -i '/^\[Groups\/0\]$/,/^\[/ s/^DefaultIM=keyboard-.*/DefaultIM=ngosen/' "$profile"
         fi
     fi
     session_changes+=("thêm Ngó Sen vào danh sách bộ gõ")

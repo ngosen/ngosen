@@ -47,6 +47,8 @@ start
 add_ngosen_to_profile
 check "Ngó Sen is added next to the first keyboard" grep -qx 'Name=ngosen' "$profile"
 check "the second group stays" grep -qx 'Name=keyboard-fr' "$profile"
+check "the first group starts on Ngó Sen" grep -qx 'DefaultIM=ngosen' "$profile"
+check "the second group keeps its default" grep -qx 'DefaultIM=keyboard-fr' "$profile"
 check "a new account is marked for the addon" test -e "$mark"
 
 rm -rf "${home:?}/fcitx5"

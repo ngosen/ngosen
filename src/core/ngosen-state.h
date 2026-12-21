@@ -159,6 +159,8 @@ namespace ngosen {
         void offerRetype();
         // The cursor left the text noted above: focus moved or the app reset the field.
         void forgetKeysWhileOff();
+        // The field now belongs to another app, so nothing typed before is Cứu chữ's to offer or undo.
+        void leaveApp();
         // The app reset the field while typing English.
         void fieldResetWhileOff();
 

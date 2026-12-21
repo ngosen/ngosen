@@ -2625,11 +2625,15 @@ namespace fcitx {
     }
 
     std::string NgoSenEngine::getProgramName(InputContext* ic) const {
+        return programNameWith(ic, shellFocusedApp_);
+    }
+
+    std::string NgoSenEngine::programNameWith(InputContext* ic, const std::string& shellApp) const {
         if (ic == nullptr) {
             return "unknown-app";
         }
         // The same app reaches fcitx5 by D-Bus without IBus's prefix; one name keeps its rules together.
-        const std::string programName = stripImClientPrefix(ngosen::relayedAppName(ic->program(), ic->frontend(), &shellFocusedApp_));
+        const std::string programName = stripImClientPrefix(ngosen::relayedAppName(ic->program(), ic->frontend(), &shellApp));
         return namesNoWindow(programName) ? contextRuleName(ic) : programName;
     }
 
@@ -2646,13 +2650,15 @@ namespace fcitx {
     }
 
     void NgoSenEngine::shellFocusedAppChanged(const std::string& app) {
-        shellFocusedApp_ = app;
+        const std::string previousApp = std::exchange(shellFocusedApp_, app);
         if (!factory_.registered())
             return;
         // The app's focus can reach us after the field's, which then got the previous app's mode.
-        instance_->inputContextManager().foreachFocused([this](InputContext* ic) {
+        instance_->inputContextManager().foreachFocused([this, &previousApp](InputContext* ic) {
             const std::string appName = getProgramName(ic);
             NGOSEN_INFO("App name: " + appName);
+            if (programNameWith(ic, previousApp) != appName)
+                stateFor(ic)->leaveApp();
             // The menu's label and items were built for the app it opened in.
             if (isModeMenuOpen(ic) && appName != currentConfigureApp_)
                 closeModeMenuPanel(ic, false);

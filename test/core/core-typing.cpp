@@ -759,6 +759,15 @@ namespace {
             check(!learned, "Đoán dấu: a plain word erased letter by letter was not left alone" + name, "learned");
             typeGuessingInApp(makeField("wayland", true, "org.kde.konsole"), mode, "khum. khum. khum.", {.inTerminals = true, .learned = &learned});
             check(!learned, "Đoán dấu: never learns a plain word on a command line" + name, "learned");
+            // A code editor's terminal is a terminal; its text fields are not. Whole words leave nothing to tell them apart.
+            for (const bool terminal : mode == ngosen::Mode::Sen ? std::vector<bool>{false, true} : std::vector<bool>{false}) {
+                typeGuessingInApp(makeField("wayland", true, "code"), mode, "tooi gox phmi ddi. ",
+                                  {.quirks = {.keepsOnlyCommits = terminal}, .guess = false, .fix = false, .learned = &learned});
+                check(learned != terminal, std::string("Đoán dấu: a code editor's ") + (terminal ? "terminal learns nothing" : "text field learns") + name,
+                      learned ? "learned" : "nothing");
+            }
+            typeGuessingInApp(makeField("wayland", true, "org.kde.konsole"), mode, "tooi gox phmi ddi. ", {.guess = false, .fix = false, .learned = &learned});
+            check(!learned, "Đoán dấu: a terminal learns nothing" + name, "learned");
             if (mode == ngosen::Mode::Sen) {
                 // The undo finds a whole macro where it looks for one word, and leaves Backspace as it was.
                 text = typeGuessingInApp(reports, mode, "tgp \bf", {.macros = {{"tgp", "toi go phmi"}}});

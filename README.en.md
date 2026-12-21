@@ -173,9 +173,9 @@ time it learns, a desktop notification says so once.
   learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
   merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu or Fix mistyped words on.
 - Chat abbreviations: Backspace right after one expands gives back the keys for that word only. To stop
-  one expanding for good, untick it under "Viết tắt chat có sẵn…" (Built-in chat abbreviations…) on the
-  "Gõ nhanh" (Quick typing) page. `~/.local/share/ngosen/kept-chat-shorthand` holds only the ones turned
-  off, nothing else you type.
+  one expanding for good, untick its "Bung" (Expand) box in the macro table on the "Gõ nhanh" (Quick
+  typing) page. `~/.local/share/ngosen/kept-chat-shorthand` holds only which ones
+  are turned off, nothing else you type.
 
 ## Which mode to use
 

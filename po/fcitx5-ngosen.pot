@@ -2870,7 +2870,7 @@ msgid "Open the app list…"
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Apps you set apart with the ` key. Take an app off the list here."
+msgid "What each app has of its own, set from the mode menu in that app."
 msgstr ""
 
 #: settings-gui/core/catalog.py
@@ -2878,7 +2878,7 @@ msgid "Custom dictionary…"
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Words kept as you type them. Turn it on, then add words."
+msgid "Words Auto Restore leaves as you type them, such as names."
 msgstr ""
 
 #: settings-gui/core/catalog.py

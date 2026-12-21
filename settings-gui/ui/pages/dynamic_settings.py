@@ -609,7 +609,9 @@ class DynamicSettingsPage(QWidget):
     def open_group_of(self, widget):
         """Opens the folded group holding a widget, so the window can scroll to it."""
         for header, rows in self._groups.items():
-            if any(field is widget or field.isAncestorOf(widget) for _l, field in rows):
+            if header is widget or any(
+                field is widget or field.isAncestorOf(widget) for _l, field in rows
+            ):
                 header.setChecked(True)
                 self.container_layout.activate()
 

@@ -3404,16 +3404,16 @@ msgid "Open the app list…"
 msgstr "Mở danh sách app…"
 
 #: settings-gui/core/catalog.py
-msgid "Apps you set apart with the ` key. Take an app off the list here."
-msgstr "App bạn chọn riêng bằng phím `. Bỏ lựa chọn của một app ở đây."
+msgid "What each app has of its own, set from the mode menu in that app."
+msgstr "Những gì mỗi app có riêng, đặt từ menu chế độ trong app đó."
 
 #: settings-gui/core/catalog.py
 msgid "Custom dictionary…"
 msgstr "Từ điển tuỳ chỉnh…"
 
 #: settings-gui/core/catalog.py
-msgid "Words kept as you type them. Turn it on, then add words."
-msgstr "Chữ giữ nguyên như bạn gõ. Bật rồi thêm chữ."
+msgid "Words Auto Restore leaves as you type them, such as names."
+msgstr "Chữ mà Tự khôi phục từ gõ sai để nguyên như bạn gõ, như tên riêng."
 
 #: settings-gui/core/catalog.py
 msgid "Custom keymap…"

@@ -4,7 +4,7 @@
 """Finds settings by the words shown on screen."""
 
 from core.text import fold
-from qtpy.QtWidgets import QCheckBox, QLabel, QPushButton, QRadioButton
+from qtpy.QtWidgets import QAbstractButton, QCheckBox, QLabel, QRadioButton
 
 
 def find(pages, query):
@@ -17,8 +17,12 @@ def find(pages, query):
         widgets = []
         for kind in (QCheckBox, QRadioButton, QLabel):
             widgets += page.findChildren(kind)
-        # A button is found only when it stands in for a setting.
-        widgets += [b for b in page.findChildren(QPushButton) if getattr(b, "setting_key", None)]
+        # Another button is found only when it stands in for a setting.
+        widgets += [
+            b
+            for b in page.findChildren(QAbstractButton)
+            if getattr(b, "setting_key", None) and not isinstance(b, (QCheckBox, QRadioButton))
+        ]
         for widget in widgets:
             # A line about a state, not a setting to find.
             if not getattr(widget, "searchable", True):
@@ -26,7 +30,8 @@ def find(pages, query):
             # A page inside another is searched on its own, with its own settings.
             if _page_of(widget, pages) is not page:
                 continue
-            text = widget.text().replace("&", "").strip().rstrip(":")
+            text = getattr(widget, "search_text", None) or widget.text()
+            text = text.replace("&", "").strip().rstrip(":")
             if not text or len(text) > 80 or not all(w in fold(text) for w in words):
                 continue
             buddy = widget.buddy() if isinstance(widget, QLabel) else None

@@ -22,13 +22,18 @@ def find(pages, query):
     for name, widget in pages:
         first_rows = {}
         for row in _rows(widget):
-            first_rows.setdefault(row.get_ancestor(Adw.PreferencesGroup), row)
+            first_rows.setdefault(_fold_of(row) or row.get_ancestor(Adw.PreferencesGroup), row)
             _match(found, words, row, row, name)
         for group, row in first_rows.items():
             if group is not None:
                 _match(groups, words, group, row, name)
     shown = {(title, name) for title, _row, name, _key in found}
     return found + [g for g in groups if (g[0], g[2]) not in shown]
+
+
+def _fold_of(row):
+    fold = row.get_ancestor(Adw.ExpanderRow)
+    return fold if getattr(fold, "folds", False) else None
 
 
 def _match(found, words, titled, row, name):
@@ -44,8 +49,12 @@ def _rows(widget, group=None):
         shown = child.get_visible() or getattr(child, "locked", False)
         if shown and getattr(child, "searchable", True):
             # An expander row draws its title with a row of its own inside.
-            if isinstance(child, Adw.PreferencesRow):
-                inner = group is not None and child.get_title() == group.get_title()
+            if isinstance(child, Adw.PreferencesRow) and not getattr(child, "folds", False):
+                inner = (
+                    group is not None
+                    and not hasattr(child, "setting_key")
+                    and child.get_title() == group.get_title()
+                )
                 if not inner:
                     yield child
             yield from _rows(child, child if isinstance(child, Adw.ExpanderRow) else group)

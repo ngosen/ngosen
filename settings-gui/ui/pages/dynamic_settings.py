@@ -11,6 +11,7 @@ import os
 from core.catalog import (
     CONVERT_CHARSETS,
     DEPENDS,
+    FOLDED,
     GROUPS_WITH_NAME_LINE,
     HINTS,
     LANGUAGE_NAMES,
@@ -29,6 +30,7 @@ from core.catalog import (
     TYPING_EXAMPLES,
     TYPING_GROUP,
     SettingsCategory,
+    group_size,
     on_off_label,
     shown_mode,
 )
@@ -195,6 +197,28 @@ def with_hint_below(widget, text):
     return wrapper, hint
 
 
+class GroupHeader(QToolButton):
+    """Opens and folds the rows of one group; the arrow shows which it does."""
+
+    def __init__(self, title, size):
+        super().__init__()
+        self.setObjectName("GroupHeader")
+        self.setCheckable(True)
+        self.setAutoRaise(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.setText(f"{title} · {size}")
+        self.setAccessibleName(title)
+        font = self.font()
+        font.setBold(True)
+        self.setFont(font)
+        self.toggled.connect(self._point)
+        self._point(False)
+
+    def _point(self, opened):
+        self.setArrowType(Qt.DownArrow if opened else Qt.RightArrow)
+
+
 class TipLine(QToolButton):
     """One typing tip on one line; the whole tip is in the tooltip and on the What's new page."""
 
@@ -284,6 +308,10 @@ class DynamicSettingsPage(QWidget):
         self._learned = None
         self._following = False
         self._switch_hints = {}
+        # Rows of each folded group by its header, and which groups the user opened.
+        self._groups = {}
+        self._wanted = {}
+        self._opened = set()
 
         self._setup_ui()
         self.load_config()
@@ -366,6 +394,8 @@ class DynamicSettingsPage(QWidget):
             self._controls.clear()
             self._fields.clear()
             self._hidden_rows = []
+            self._groups = {}
+            self._wanted = {}
             self._tray_image_shows = []
             self._custom_hint = None
             self._retone_note = None
@@ -424,13 +454,22 @@ class DynamicSettingsPage(QWidget):
             self._update_wrap_policy()
             self.container_layout.addWidget(form_widget)
 
+            folded = self.category in FOLDED
             for index, (group, keys) in enumerate(SETTINGS_MAP.get(self.category, {}).items()):
                 if index:
                     self.form.addRow(self._separator())
                 group_label = _(group) + ":"
                 name_line = None
                 shown = [k for k in keys if k in self.all_metadata]
-                if group in GROUPS_WITH_NAME_LINE and shown:
+                if folded:
+                    header = GroupHeader(_(group), group_size(len(shown)))
+                    # Found by the group's name, it leads to the first setting, as the label did.
+                    header.search_text = _(group)
+                    self.form.addRow(header)
+                    first_row = self.form.rowCount()
+                    # The header names the group.
+                    group_label = ""
+                elif group in GROUPS_WITH_NAME_LINE and shown:
                     name_line = QLabel(group_label)
                     beside = QWidget()
                     if group == SHORT_TYPING_GROUP:
@@ -473,6 +512,8 @@ class DynamicSettingsPage(QWidget):
                     self._render_try_it()
                 if group == MODE_GROUP:
                     self.form.addRow(_("Teencode") + ":", self._teencode_section())
+                if folded:
+                    self._fold(header, group, first_row)
 
             if self.category == SettingsCategory.CONVERT:
                 self.form.addRow(self._separator())
@@ -506,8 +547,48 @@ class DynamicSettingsPage(QWidget):
             vertical = label.alignment() & Qt.AlignVertical_Mask
             label.setAlignment(vertical | (side & Qt.AlignHorizontal_Mask))
 
+    def _fold(self, header, group, first_row):
+        rows = []
+        for row in range(first_row, self.form.rowCount()):
+            label = self.form.itemAt(row, QFormLayout.LabelRole)
+            field = self.form.itemAt(row, QFormLayout.FieldRole) or self.form.itemAt(
+                row, QFormLayout.SpanningRole
+            )
+            if field and field.widget():
+                rows.append((label.widget() if label else None, field.widget()))
+        self._groups[header] = rows
+        keys = SETTINGS_MAP[self.category][group]
+        header.setting_key = next((key for key in keys if self.control_for(key)), None)
+        header.setChecked(group in self._opened)
+        header.toggled.connect(lambda opened: self._open_group(header, group, opened))
+        self._open_group(header, group, header.isChecked())
+
+    def _open_group(self, header, group, opened):
+        (self._opened.add if opened else self._opened.discard)(group)
+        for label, field in self._groups[header]:
+            shown = opened and self._wanted.get(field, True)
+            field.setVisible(shown)
+            if label:
+                label.setVisible(shown)
+        self._update_wrap_policy()
+
+    def _folded(self, field):
+        return any(
+            not header.isChecked() and any(field is f for _l, f in rows)
+            for header, rows in self._groups.items()
+        )
+
+    def open_group_of(self, widget):
+        """Opens the folded group holding a widget, so the window can scroll to it."""
+        for header, rows in self._groups.items():
+            if any(field is widget or field.isAncestorOf(widget) for _l, field in rows):
+                header.setChecked(True)
+                self.container_layout.activate()
+
     def _show_row(self, field, visible):
         """Shows or hides a form row with its label; the form closes up the space either way."""
+        self._wanted[field] = visible
+        visible = visible and not self._folded(field)
         field.setVisible(visible)
         label = self.form.labelForField(field)
         if label:
@@ -524,8 +605,10 @@ class DynamicSettingsPage(QWidget):
             (lb.minimumSizeHint().width() for lb in labels if not lb.isHidden()), default=0
         )
         width = self.container.minimumSizeHint().width() + max(0, label_width - in_use)
-        # Rows a switch can bring back count too, or turning it on could overflow the window.
-        hidden = [field for field in self._hidden_rows if field.isHidden()]
+        # Rows a switch or a folded group can bring back count too, or showing them could
+        # overflow the window.
+        folded = [field for rows in self._groups.values() for _label, field in rows]
+        hidden = [field for field in self._hidden_rows + folded if field.isHidden()]
         if not hidden:
             return width
 

@@ -6,6 +6,7 @@
 from core.brand import FEATURE_REQUEST_URL, REPO_URL
 from core.catalog import (
     DEPENDS,
+    FOLDED,
     HINTS,
     LEARNING_GROUP,
     MODE_BUTTON_ORDER,
@@ -16,6 +17,7 @@ from core.catalog import (
     TYPING_EXAMPLES,
     TYPING_GROUP,
     SettingsCategory,
+    group_size,
     on_off_label,
     shown_mode,
 )
@@ -51,6 +53,16 @@ def _show_value_whole(row):
     row.set_factory(whole)
 
 
+class _Fold:
+    """Takes rows as a group does and puts them in a folded row."""
+
+    def __init__(self, row):
+        self.row = row
+
+    def add(self, widget):
+        self.row.add_row(widget)
+
+
 class SettingsPage:
     """One category of the catalog as rows; each change goes to on_change(key, value) at once."""
 
@@ -66,18 +78,30 @@ class SettingsPage:
         older, self.older_note = older_fcitx_group(model, category)
         self.page.add(older)
         self._add_header()
+        self.folds = {}
         for title, keys in SETTINGS_MAP[category].items():
             # The page title already says this one.
             group = Adw.PreferencesGroup(title="" if title == TYPING_GROUP else _(title))
             if title == SHORT_TYPING_GROUP:
                 self.short_typing_group = group
                 group.set_visible(any(key in model.metadata for key in keys))
+            holder = group
+            if category in FOLDED:
+                group.set_title("")
+                shown = sum(key in model.metadata for key in keys)
+                fold = self.folds[title] = Adw.ExpanderRow(
+                    title=_(title), subtitle=group_size(shown), use_markup=False
+                )
+                # Search treats it as the group's title, not as a setting.
+                fold.folds = True
+                group.add(fold)
+                holder = _Fold(fold)
             for key in keys:
                 item = model.metadata.get(key)
                 if item:
                     for row in self._rows_for(item):
-                        group.add(row)
-            self._add_extras(title, group)
+                        holder.add(row)
+            self._add_extras(title, holder)
             self.page.add(group)
         for key, row in self.rows.items():
             row.setting_key = key

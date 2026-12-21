@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 # isort: off
-from support import FakeDBusHandler, app, shown
+from support import FakeDBusHandler, app, shown, opened
 from fake_fcitx import OlderFcitx
 from qtpy.QtCore import QEvent
 from qtpy.QtWidgets import QLabel
@@ -223,7 +223,7 @@ class TypingPageTest(unittest.TestCase):
         return DynamicSettingsPage(fake, category=SettingsCategory.TYPING)
 
     def advanced(self, fake):
-        return DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        return opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
 
     def test_the_quick_page_follows_a_change_made_elsewhere(self):
         key = "AutoCapitalizeAfterPunctuation"
@@ -262,9 +262,11 @@ class TypingPageTest(unittest.TestCase):
         self.assertTrue(shown(box) and box.isEnabled())
 
     def test_retone_note_follows_the_charset(self):
-        page = DynamicSettingsPage(
-            FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "VIQR"}),
-            category=SettingsCategory.ADVANCED,
+        page = opened(
+            DynamicSettingsPage(
+                FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "VIQR"}),
+                category=SettingsCategory.ADVANCED,
+            )
         )
         self.assertTrue(hint_shown(page, "RetoneNote"))
         page.control_for("RetoneSelection").setChecked(False)
@@ -272,7 +274,7 @@ class TypingPageTest(unittest.TestCase):
 
     def test_retone_note_follows_a_charset_saved_from_the_typing_page(self):
         fake = FakeDBusHandler({"RetoneSelection": "True", "OutputCharset": "Unicode"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         self.assertFalse(hint_shown(page, "RetoneNote"))
         fake.values["OutputCharset"] = "VIQR"
         page.refresh_status()

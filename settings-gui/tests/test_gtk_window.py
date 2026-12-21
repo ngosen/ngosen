@@ -1087,6 +1087,19 @@ class GtkAdvancedPageTest(unittest.TestCase):
         self.dbus = FakeDBusHandler()
         self.page = window.Window(None, self.dbus).advanced
 
+    def test_the_groups_open_folded_and_a_setting_opens_its_group(self):
+        w = window.Window(None, FakeDBusHandler())
+        self.addCleanup(w.destroy)
+        w.present()
+        folds = w.advanced.folds
+        self.assertTrue(folds)
+        self.assertFalse(any(fold.get_expanded() for fold in folds.values()))
+        self.assertEqual(folds["Charset"].get_subtitle(), "1 setting")
+        self.assertTrue(w.open_setting("OutputCharset"))
+        row = w.advanced.control_for("OutputCharset")
+        self.assertTrue(settle_until(lambda: w.get_focus() is row))
+        self.assertTrue(folds["Charset"].get_expanded())
+
     def test_switching_reopens_in_qt_when_it_is_installed(self):
         row = self.page.rows["SettingsToolkit"]
         button = next(w for w in _children(row) if isinstance(w, Gtk.Button) and w.get_label())
@@ -1379,7 +1392,9 @@ class GtkLocksTest(unittest.TestCase):
                 page = self.page_with(w, key)
                 self.assertFalse(self.shown(w, page, key), key)
                 self.assertTrue(w.open_setting(key), key)
-                self.assertTrue(focused_in(w, page.control_for(unlocker(key))), key)
+                self.assertTrue(
+                    settle_until(lambda: focused_in(w, page.control_for(unlocker(key)))), key
+                )
 
     def test_every_setting_shows_and_opens_itself_when_unlocked(self):
         for _locked, values, keys in lock_groups():
@@ -1388,7 +1403,7 @@ class GtkLocksTest(unittest.TestCase):
                 page = self.page_with(w, key)
                 self.assertTrue(self.shown(w, page, key), key)
                 self.assertTrue(w.open_setting(key), key)
-                self.assertIs(w.get_focus(), page.control_for(key), key)
+                self.assertTrue(settle_until(lambda: w.get_focus() is page.control_for(key)), key)
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for values, _unlocked, keys in lock_groups():
@@ -1401,7 +1416,9 @@ class GtkLocksTest(unittest.TestCase):
                 while w.results.get_row_at_index(index).found[2] != key:
                     index += 1
                 w.open_result(w.results.get_row_at_index(index))
-                self.assertTrue(focused_in(w, page.control_for(unlocker(key))), key)
+                self.assertTrue(
+                    settle_until(lambda: focused_in(w, page.control_for(unlocker(key)))), key
+                )
 
     def test_a_controller_locks_and_unlocks_at_once(self):
         w = self.window({"EnableMacro": "True"})
@@ -2096,6 +2113,21 @@ class GtkSearchTest(unittest.TestCase):
         self.window.search_entry.set_text(text)
         self.window._on_search(self.window.search_entry)
         return [r for r in _children(self.window.results) if hasattr(r, "found")]
+
+    def test_a_folded_group_comes_after_its_settings_and_opens(self):
+        results = self.search("charset")
+        charset = self.window.advanced.rows["OutputCharset"]
+        self.assertIs(results[0].found[0], charset)
+        self.assertNotIn(self.window.advanced.folds["Charset"], [r.found[0] for r in results])
+        self.window.open_result(results[0])
+        self.assertTrue(settle_until(lambda: self.window.get_focus() is charset))
+        self.assertTrue(self.window.advanced.folds["Charset"].get_expanded())
+
+    def test_a_setting_named_like_its_group_is_still_found(self):
+        charset = self.window.advanced.rows["OutputCharset"]
+        # As in Vietnamese, where both are called Bảng mã.
+        self.window.advanced.folds["Charset"].set_title(charset.get_title())
+        self.assertIn(charset, [r.found[0] for r in self.search(charset.get_title())])
 
     def test_a_found_setting_opens_on_its_page_with_the_focus(self):
         results = self.search("restore invalid")

@@ -8,7 +8,7 @@ from unittest import mock
 
 from qtpy.QtCore import QEvent
 from qtpy.QtWidgets import QCheckBox, QLabel, QMessageBox, QPushButton
-from support import DEFAULTS, FakeDBusHandler, app
+from support import DEFAULTS, FakeDBusHandler, app, opened
 from ui.components import HotkeyEditorWidget
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dict_editor import DictEditorPage
@@ -26,7 +26,7 @@ def checkbox(page, text):
 class ResetTest(unittest.TestCase):
     def test_reset_shows_and_saves_defaults(self):
         fake = FakeDBusHandler({"AutoNonVnRestore": "False", "ModernStyle": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         page.restore_defaults()
         self.assertTrue(checkbox(page, "Auto Restore Invalid Words").isChecked())
         self.assertTrue(page.save_data())
@@ -376,7 +376,7 @@ class KeymapTest(unittest.TestCase):
 class HotkeyTest(unittest.TestCase):
     def test_editing_first_hotkey_keeps_the_others(self):
         fake = FakeDBusHandler({"ModeMenuKey": {"0": "grave", "1": "Control+space"}})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         editor = page.findChildren(HotkeyEditorWidget)[0]
         editor.hotkey_capture.textChanged.emit("F12")
         self.assertTrue(page.save_data())

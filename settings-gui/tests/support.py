@@ -41,3 +41,12 @@ atexit.register(_delete_windows)
 def shown(widget):
     """Whether a widget shows once its window does; isVisible() is False until then."""
     return widget.isVisibleTo(widget.window())
+
+
+def opened(page):
+    """A page with every folded group open, for tests of what the groups hold."""
+    from ui.pages.dynamic_settings import GroupHeader
+
+    for header in page.findChildren(GroupHeader):
+        header.setChecked(True)
+    return page

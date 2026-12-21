@@ -223,11 +223,17 @@ class NgoSenSettingsWindow(QMainWindow):
     def reveal(self, target, page):
         """Shows the page and tab holding a widget, scrolls to it and puts the focus on it."""
         self._select(page)
+        getattr(page, "open_group_of", lambda _widget: None)(target)
         parent = target.parentWidget()
         while parent and not isinstance(parent, QScrollArea):
             parent = parent.parentWidget()
         if parent:
             parent.ensureWidgetVisible(target)
+            # Again once a group just opened has its height; the timer goes with the target.
+            again = QTimer(target, singleShot=True, interval=0)
+            again.timeout.connect(lambda: parent.ensureWidgetVisible(target))
+            again.timeout.connect(again.deleteLater)
+            again.start()
         target.setFocus(Qt.OtherFocusReason)
 
     def open_setting(self, key):

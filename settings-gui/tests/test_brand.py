@@ -5,7 +5,7 @@ import unittest
 
 from qtpy.QtCore import QEvent
 from qtpy.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QWidget
-from support import FakeDBusHandler, app
+from support import FakeDBusHandler, app, opened
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
@@ -20,7 +20,7 @@ class TypingMarksTest(unittest.TestCase):
         app.sendPostedEvents(None, QEvent.DeferredDelete)
 
     def test_mode_is_a_row_of_buttons(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED))
         self.addCleanup(page.close)
         row = page.findChild(QWidget, "ModeButtons")
         buttons = {b.text(): b for b in row.findChildren(QPushButton) if b.isCheckable()}

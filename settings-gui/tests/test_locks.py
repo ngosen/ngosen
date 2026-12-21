@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 # isort: off
-from support import FakeDBusHandler, app, shown
+from support import FakeDBusHandler, app, shown, opened
 from fake_fcitx import METADATA, lock_groups, unlocker
 from core.catalog import DEPENDS, SETTINGS_MAP, locked_by
 from core.settings_model import SettingsModel
@@ -104,8 +104,10 @@ class QtWindowLocksTest(unittest.TestCase):
 
     @staticmethod
     def reachable(page, key):
-        """A locked setting is hidden."""
-        return page.control_for(key).isVisibleTo(page)
+        """A locked setting is hidden, even in an opened group."""
+        control = page.control_for(key)
+        getattr(page, "open_group_of", lambda _widget: None)(control)
+        return control.isVisibleTo(page)
 
     def test_every_locked_setting_is_out_of_the_way_and_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
@@ -187,7 +189,7 @@ class QtWindowLocksTest(unittest.TestCase):
 class QtPageLocksTest(unittest.TestCase):
     def test_a_controller_locks_and_unlocks_at_once(self):
         fake = FakeDBusHandler({"FixTypos": "False", "GuessDiacritics": "True"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         controller = page.control_for("GuessDiacritics")
         locked = page.control_for("GuessInTerminals")
         self.assertTrue(shown(locked))
@@ -197,8 +199,10 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertTrue(shown(locked))
 
     def test_turning_a_switch_on_does_not_move_it(self):
-        page = DynamicSettingsPage(
-            FakeDBusHandler({"GuessDiacritics": "False"}), category=SettingsCategory.ADVANCED
+        page = opened(
+            DynamicSettingsPage(
+                FakeDBusHandler({"GuessDiacritics": "False"}), category=SettingsCategory.ADVANCED
+            )
         )
         page.resize(1100, 1100)
         page.show()
@@ -209,18 +213,22 @@ class QtPageLocksTest(unittest.TestCase):
         switch.setChecked(True)
         app.processEvents()
         self.assertEqual(switch.mapTo(page, QPoint(0, 0)), where)
-        label = page.form.labelForField(page._fields["GuessDiacritics"])
+        label = page.form.labelForField(
+            page._fields.get("OutputCharset", page.control_for("OutputCharset"))
+        )
         side = page.form.labelAlignment() & Qt.AlignHorizontal_Mask
         self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, side)
 
     def test_a_narrow_page_leaves_its_labels_alone(self):
-        page = DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED))
         page.resize(550, 900)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
         self.assertEqual(page.form.rowWrapPolicy(), QFormLayout.WrapAllRows)
-        label = page.form.labelForField(page._fields["GuessDiacritics"])
+        label = page.form.labelForField(
+            page._fields.get("OutputCharset", page.control_for("OutputCharset"))
+        )
         self.assertEqual(label.minimumWidth(), 0)
         self.assertEqual(label.alignment() & Qt.AlignHorizontal_Mask, Qt.AlignLeft)
 
@@ -292,7 +300,7 @@ class QtPageLocksTest(unittest.TestCase):
         row[2] = "Guess in terminals too " * 5
         read = fake.get_config
         fake.get_config = lambda: {**read(), "metadata": wide}
-        return DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        return opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
 
     def page_between_widths(self):
         page = self.page_hiding_its_widest_row()
@@ -312,14 +320,14 @@ class QtPageLocksTest(unittest.TestCase):
         fake = FakeDBusHandler(
             {"FixTypos": "False", "GuessDiacritics": "True", "GuessInTerminals": "True"}
         )
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         page.control_for("GuessDiacritics").setChecked(False)
         self.assertTrue(page.control_for("GuessInTerminals").isChecked())
         self.assertNotIn("GuessInTerminals", page.modified_values)
 
     def test_locks_follow_a_reload_and_the_defaults(self):
         fake = FakeDBusHandler({"FixTypos": "False"})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         self.assertFalse(shown(page.control_for("GuessInTerminals")))
         page.restore_defaults()
         self.assertTrue(shown(page.control_for("GuessInTerminals")))
@@ -329,7 +337,7 @@ class QtPageLocksTest(unittest.TestCase):
     def test_tab_skips_a_locked_setting(self):
         off = ("GuessDiacritics", "FixTypos", "LearnDiacritics")
         fake = FakeDBusHandler({key: "False" for key in off})
-        page = DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED)
+        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
         self.assertFalse(shown(page.control_for("GuessInTerminals")))
         page.resize(750, 500)
         page.show()

@@ -667,8 +667,11 @@ impl Learning {
         self.frozen
             .store(mode == LearningMode::Frozen, Ordering::SeqCst);
         let on = mode == LearningMode::Learn;
-        if self.on.swap(on, Ordering::SeqCst) != on {
+        // A frozen field only pauses counting: the sightings other fields made stay.
+        if mode == LearningMode::Off {
             self.left_alone().clear();
+        }
+        if self.on.swap(on, Ordering::SeqCst) != on {
             self.epoch.fetch_add(1, Ordering::SeqCst);
         }
     }

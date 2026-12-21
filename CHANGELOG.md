@@ -45,6 +45,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 - Trong cửa sổ cài đặt KDE, hai ô nhập từ viết tắt và từ đầy đủ ở trang Gõ nhanh nay nằm trên hai dòng riêng. Khi cửa sổ nhỏ vẫn đọc được hết chữ gợi ý trong ô (trước đây bị cắt còn “Từ v…”). (#1554)
 - Trên GNOME, bật hoặc tắt một chữ viết tắt có sẵn (như `ko` → `không`) trong cửa sổ cài đặt từng làm danh sách gõ tắt nhảy về đầu (người dùng báo ở #1397). Nay danh sách giữ nguyên chỗ đang xem, tắt nhiều mục ở dưới không phải cuộn lại mỗi lần. Cửa sổ KDE không gặp lỗi này. (#1553)
+- Chữ không dấu đã gõ để yên một lần không còn bị quên khi bạn ghé qua một app không học chữ rồi quay lại. (#1552)
 - Ở chế độ Gõ Sen, **Đoán dấu** nay không còn học chữ bạn gõ trong terminal của các trình soạn code như VS Code. Chế độ Gạch chân vẫn học chữ ở đó vì Ngó Sen không phân biệt được terminal với ô soạn code. Chữ gõ trong ô soạn code vẫn được học như thường. (#1549)
 - Trước đây trên GNOME, nếu gõ tiếng Anh bằng bộ gõ khác rồi chuyển app và bật Ngó Sen, **Cứu chữ** có thể đề nghị gõ lại chữ của app trước. Nhận đề nghị đó thì xoá nhầm chữ ở app sau. Nay mỗi khi chuyển app, Cứu chữ quên các phím đã gõ ở app trước. (#1549)
 - Bảng chữ của Đoán dấu bỏ 39 cụm chữ viết liền không dấu như `khoahoc`, `dulich`, `sinhvien`. Gõ những chữ đó vẫn ra như cũ; chúng chỉ không còn được coi là một chữ có sẵn, nên khi bật Sửa chữ gõ sai và học chữ, Ngó Sen học chúng từ chính cách bạn gõ. Tên trang như `tuoitre`, `thanhnien` vẫn giữ. (#1548)

@@ -68,6 +68,11 @@ namespace ngosen {
         typedWhileOff_.clear();
     }
 
+    void TypingState::leaveApp() {
+        forgetKeysWhileOff();
+        dropRetype();
+    }
+
     void TypingState::fieldResetWhileOff() {
         // Firefox resets after every key. Where the field reports its text, offerRetype checks it instead.
         if (!reportsTextInTime())

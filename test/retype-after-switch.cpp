@@ -199,14 +199,18 @@ int main() {
 
     // GNOME relays every app through one field and reports which app has focus.
     engine.setConfig(config);
-    auto shared = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");
+    auto                     shared = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");
+    fcitx::InputContextEvent leaveShared(shared.get(), fcitx::EventType::InputContextSwitchInputMethod);
     engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
     shared->focusIn();
     typeWhileOff(*shared, "abc tieengs");
     engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
     offer = switchToNgosen(engine, entry, *shared);
     check(offer == "abc tieengs → abc tiếng", "the same app reported again keeps the text typed in it", offer);
-    engine.deactivate(entry, away);
+    engine.shellFocusedAppChanged("org.gnome.Ptyxis.desktop");
+    check(offerShown(*shared) == "(no offer)", "another app reported late takes back the offer", offerShown(*shared));
+    engine.deactivate(entry, leaveShared);
+    engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
     typeWhileOff(*shared, "abc tieengs");
     engine.shellFocusedAppChanged("org.gnome.Ptyxis.desktop");
     offer = switchToNgosen(engine, entry, *shared);

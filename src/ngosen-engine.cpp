@@ -2657,9 +2657,8 @@ namespace fcitx {
         instance_->inputContextManager().foreachFocused([this, &previousApp](InputContext* ic) {
             const std::string appName = getProgramName(ic);
             NGOSEN_INFO("App name: " + appName);
-            // Keys typed under another input method in the app left behind are not Cứu chữ's to offer here.
             if (programNameWith(ic, previousApp) != appName)
-                stateFor(ic)->forgetKeysWhileOff();
+                stateFor(ic)->leaveApp();
             // The menu's label and items were built for the app it opened in.
             if (isModeMenuOpen(ic) && appName != currentConfigureApp_)
                 closeModeMenuPanel(ic, false);

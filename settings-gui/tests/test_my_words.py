@@ -138,6 +138,11 @@ class ExportTest(Folder):
             with self.assertRaises(ValueError):
                 learned.checked(data)
 
+    def test_damaged_words_of_the_users_own_are_refused(self):
+        for mine in ("gemini\n", my_words.text(["a\0b"]), my_words.text(["a\ud800"])):
+            with self.subTest(ascii(mine)), self.assertRaises(ValueError):
+                learned.checked({"dictionary": SAVED, "my_words": mine})
+
     def test_a_dictionary_the_engine_would_refuse_is_refused(self):
         head = learned.DICTIONARY_HEADER + "\n"
         for line in (
@@ -148,6 +153,8 @@ class ExportTest(Folder):
             "",
             f"1\t{2**41}\ta",
             "1\t3\ta\0b",
+            "+1\t3\ta",
+            "1\t3",
         ):
             with self.subTest(line), self.assertRaises(ValueError):
                 learned.checked({"dictionary": f"{head}1\t3\tgemini\n{line}\n"})
@@ -156,7 +163,6 @@ class ExportTest(Folder):
             head,
             SAVED,
             SAVED.rstrip("\n"),
-            f"{head}+1\t03\tgemini\r\n",
             f"{head}2\t1\t<s>\tgemini\n",
         ):
             with self.subTest(text):

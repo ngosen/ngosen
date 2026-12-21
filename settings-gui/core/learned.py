@@ -333,24 +333,24 @@ def _is_count(text):
 
 def loads(text):
     """Whether the engine takes in this saved dictionary. It refuses a whole file for one bad
-    line, after the rest of a backup is in, so this follows timsen's own check."""
-    if "\0" in text:
-        # D-Bus refuses it.
-        return False
-    head, *lines = [line.removesuffix("\r") for line in text.removesuffix("\n").split("\n")]
+    line, after the rest of a backup is in, so this takes only what timsen writes."""
+    head, *lines = text.removesuffix("\n").split("\n")
     return head == DICTIONARY_HEADER and all(_is_line(line) for line in lines)
 
 
 def _is_line(line):
-    # Rust reads a number with a plus sign too.
-    fields = line.split("\t")
-    if len(fields) < 2:
+    size, *rest = line.split("\t")
+    if size not in ("1", "2", "3") or len(rest) != int(size) + 1:
         return False
-    size, count = (field.removeprefix("+") for field in fields[:2])
-    words = fields[2:]
-    if not _is_count(size) or not _is_count(count) or int(count) > MAX_COUNT:
+    return _is_count(rest[0]) and int(rest[0]) <= MAX_COUNT
+
+
+def _is_text(value):
+    """Whether D-Bus and a file can both hold it: no NUL, no half of a surrogate pair."""
+    try:
+        return isinstance(value, str) and b"\0" not in value.encode("utf-8")
+    except UnicodeEncodeError:
         return False
-    return 1 <= int(size) <= 3 and int(size) == len(words)
 
 
 def write_private(file, data):
@@ -371,9 +371,12 @@ def checked(data):
     if not isinstance(data, dict):
         raise ValueError(_("the file holds no learned words"))
     found = {name: data.get(name, "") for name in ("dictionary", "my_words")}
-    if not all(isinstance(value, str) for value in found.values()):
-        raise ValueError(_("the learned words in the file are damaged"))
-    if found["dictionary"] and not loads(found["dictionary"]):
+    dictionary, mine = found.values()
+    if not (
+        all(_is_text(value) for value in found.values())
+        and (not dictionary or loads(dictionary))
+        and (not mine or my_words.is_file(mine))
+    ):
         raise ValueError(_("the learned words in the file are damaged"))
     return found
 
@@ -392,7 +395,7 @@ def load(file):
 
 
 class NewWords:
-    """Words Đoán dấu learned that its table lacks or barely holds: the ones a slip can teach it. The user's own
+    """Words Đoán dấu learned that its table lacks or barely holds. The user's own
     words are left out: forgetting one would bring it back from their file."""
 
     def __init__(self, dbus, my_words_file=None):

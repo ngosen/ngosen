@@ -597,6 +597,50 @@ impl Typing {
         Some(shown)
     }
 
+    /// For a touch keyboard weighing the words a swipe may mean: how likely each of `words` is
+    /// right after the words before, as the field would get it. Only the scores of one call
+    /// compare. With `learned` false, and always in a private field, only the table counts. All 0
+    /// without a store. Call it with nothing being typed, after the Space before the word.
+    pub fn rank_words(&self, words: &[&str], learned: bool) -> Vec<f64> {
+        let Some(d) = &self.engine.diacritics else {
+            return vec![0.0; words.len()];
+        };
+        let learned = learned && !self.engine.private_field;
+        let tried: Vec<_> = (words.iter())
+            .map(|&word| {
+                Some(Tried::Ends {
+                    word: word.to_string(),
+                    guessed: false,
+                })
+            })
+            .collect();
+        d.key_weights(&tried, learned)
+    }
+
+    /// Makes `word`, swiped, the word being typed, open as if typed: a tapped tone key changes its
+    /// tone and a letter goes on with it. Show `preedit`. Committed, it is never guessed and never
+    /// learned, unless `chosen` says the user picked it in place of the word swiped, which counts
+    /// as a pick. False, doing nothing, while a word is being typed or a commit is still to be
+    /// taken, in a private field, in a legacy charset, and when the word composes to other text.
+    /// Before a swipe that does not start the field or follow a space, send Space first.
+    pub fn put_swiped(&mut self, word: &str, chosen: bool) -> bool {
+        if self.reads_field().is_none() || !self.engine.put_swiped(word, chosen) {
+            return false;
+        }
+        self.dropped = None;
+        self.set_at_word_start(false);
+        true
+    }
+
+    /// For Backspace right after a swipe, or right after `put_swiped` again in its place: drops
+    /// the swiped word, which nothing has been typed into, and returns the preedit it showed:
+    /// clear it. None on any later key.
+    pub fn take_back_swipe(&mut self) -> Option<String> {
+        let shown = self.engine.take_back_swipe()?;
+        self.dropped = None;
+        Some(shown)
+    }
+
     /// For Backspace right after the key that committed a word Đoán dấu changed: makes the word as
     /// typed the word being typed again, and returns what the field shows from it to the cursor
     /// (`đi `): replace it with `preedit`. Committed again unchanged, the word stays as typed. None

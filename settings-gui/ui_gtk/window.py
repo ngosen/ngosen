@@ -11,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from core.brand import APP_ID  # noqa: E402
-from core.catalog import locked_by  # noqa: E402
+from core.catalog import SUBPAGES, locked_by  # noqa: E402
 from core.cli import parse_args  # noqa: E402
 from core.dbus_handler import NgoSenDBusHandler  # noqa: E402
 from core.dictionary import Dictionary  # noqa: E402
@@ -73,6 +73,7 @@ class Window(Adw.ApplicationWindow):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.toasts.set_child(self.stack)
         self.pages = []
+        self.subpage_titles = {}
         self.search_pages = []
         self.page_titles = {}
         self._undo_to = None
@@ -146,7 +147,7 @@ class Window(Adw.ApplicationWindow):
                 ),
             )
             self.macros = self.quick.macros
-            self.advanced = AdvancedPage(self.model, self.save)
+            self.advanced = AdvancedPage(self.model, self.save, open_page=self.show_page)
             self.convert = ConvertPage(self.model, self.save, self.dbus)
             self.dictionary = DictionaryPage(Dictionary(self.dbus), self.save_with_undo)
             keys = Keymap(self.dbus)
@@ -224,9 +225,16 @@ class Window(Adw.ApplicationWindow):
             if page:
                 page.refresh_status()
 
+    def _parent_of(self, name):
+        """The page a page is opened from, for one out of the sidebar."""
+        tabs = [tab for tab, parent in self.tab_parents.items() if parent == name]
+        return next((SUBPAGES[n] for n in [name, *tabs] if n in SUBPAGES), None)
+
     def _tabs(self, parent, **pages):
         """Pages that share a sidebar entry, as tabs like the Qt window's."""
         if None in pages.values():
+            # Still where the tabs would be, so the window places it as it would them.
+            self.tab_parents.update(dict.fromkeys(pages, parent))
             return _widget(None)
         stack = Adw.ViewStack()
         for name, page in pages.items():
@@ -258,7 +266,10 @@ class Window(Adw.ApplicationWindow):
 
     def _add_page(self, name, title, icon, widget, searchable=True):
         self.stack.add_named(widget, name)
-        self.pages.append((name, title, icon))
+        if self._parent_of(name):
+            self.subpage_titles[name] = title
+        else:
+            self.pages.append((name, title, icon))
         if searchable:
             self.search_pages.append((name, widget))
             self.page_titles[name] = title
@@ -275,6 +286,12 @@ class Window(Adw.ApplicationWindow):
             action.connect("activate", lambda *_args, run=run: run())
             self.add_action(action)
         header = Adw.HeaderBar()
+        # Shown on a page opened from a row of another, to go back to that one.
+        self.back = Gtk.Button(
+            icon_name="go-previous-symbolic", tooltip_text=_("Back"), visible=False
+        )
+        self.back.connect("clicked", lambda _b: self.show_page(self.back.page_name))
+        header.pack_start(self.back)
         header.pack_end(
             Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text=_("Menu"))
         )
@@ -488,8 +505,13 @@ class Window(Adw.ApplicationWindow):
 
     def _on_row(self, _listbox, row):
         name, title, _icon = self.pages[row.get_index()]
+        self._show_content(name, title)
+
+    def _show_content(self, name, title, parent=None):
         self.stack.set_visible_child_name(name)
         self.content.set_title(title)
+        self.back.set_visible(parent is not None)
+        self.back.page_name = parent
         self._refresh_statuses()
         if name == "check":
             self.check.run()
@@ -502,6 +524,12 @@ class Window(Adw.ApplicationWindow):
         if name in self.tabs:
             self.tabs[name].set_visible_child_name(name)
             name = self.tab_parents[name]
+        parent = self._parent_of(name)
+        if parent:
+            # The sidebar keeps the page it came from.
+            self.show_page(parent)
+            self._show_content(name, self.subpage_titles[name], parent)
+            return
         for index, (page, _title, _icon) in enumerate(self.pages):
             if page == name:
                 row = self.sidebar.get_row_at_index(index)

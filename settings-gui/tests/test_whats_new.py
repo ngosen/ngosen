@@ -42,7 +42,8 @@ class PageTest(unittest.TestCase):
         self.addCleanup(self.window.close)
 
     def test_sits_above_about(self):
-        titles = [self.window.sidebar.item(r).text() for r in range(self.window.sidebar.count())]
+        items = [self.window.sidebar.item(r) for r in range(self.window.sidebar.count())]
+        titles = [item.text() for item in items if not item.isHidden()]
         self.assertEqual(titles[-3:], ["What's new & tips", "Check my machine", "About"])
 
     def test_page_option_opens_it(self):

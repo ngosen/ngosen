@@ -2856,3 +2856,39 @@ msgstr ""
 #: settings-gui/core/catalog.py
 msgid "Settings you seldom need. Search finds every one of them."
 msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Apps set apart"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Dictionary and keymap"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Open the app list…"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Apps you set apart with the ` key. Take an app off the list here."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Custom dictionary…"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Words kept as you type them. Turn it on, then add words."
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Custom keymap…"
+msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Choose which key gives which mark."
+msgstr ""
+
+#: settings-gui/ui_gtk/window.py
+msgid "Back"
+msgstr ""

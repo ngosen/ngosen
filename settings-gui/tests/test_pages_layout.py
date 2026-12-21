@@ -16,6 +16,7 @@ from ui.main_window import NgoSenSettingsWindow
 from ui.pages.about import AboutPage
 from ui.pages.dynamic_settings import TipLine
 from ui.pages.keymap_editor import KeymapEditorPage
+from ui.pages.per_app import PerAppPage
 
 
 class LayoutTest(unittest.TestCase):
@@ -29,7 +30,8 @@ class LayoutTest(unittest.TestCase):
 
     def test_sidebar_pages(self):
         window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
-        titles = [window.sidebar.item(r).text() for r in range(window.sidebar.count())]
+        items = [window.sidebar.item(r) for r in range(window.sidebar.count())]
+        titles = [item.text() for item in items if not item.isHidden()]
         self.assertEqual(
             titles,
             [
@@ -37,8 +39,6 @@ class LayoutTest(unittest.TestCase):
                 "Quick typing",
                 "Advanced",
                 "Convert",
-                "Dictionary & keymap",
-                "Per app",
                 "What's new & tips",
                 "Check my machine",
                 "About",
@@ -147,6 +147,35 @@ class LayoutTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SubpageTest(unittest.TestCase):
+    def setUp(self):
+        self.window = NgoSenSettingsWindow(dbus_handler=FakeDBusHandler())
+        self.advanced = self.window.show_page("advanced")
+
+    def link(self, name):
+        return next(
+            b
+            for b in self.advanced.findChildren(QPushButton)
+            if getattr(b, "page_name", None) == name
+        )
+
+    def test_a_row_of_advanced_opens_its_page_and_back_returns(self):
+        self.link("per-app").click()
+        self.assertIsInstance(self.window.content_stack.currentWidget(), PerAppPage)
+        self.assertFalse(self.window.back_button.isHidden())
+        self.assertEqual(self.window.back_button.text(), "Advanced")
+        self.window.back_button.click()
+        self.assertIs(self.window.content_stack.currentWidget(), self.advanced)
+        self.assertTrue(self.window.back_button.isHidden())
+
+    def test_the_dictionary_and_keymap_open_on_their_tab(self):
+        for name, tab in (("keymap", "Keymap"), ("dictionary", "Dictionary")):
+            self.link(name).click()
+            tabs = self.window.content_stack.currentWidget()
+            self.assertEqual(tabs.tabText(tabs.currentIndex()), tab)
+            self.assertFalse(self.window.back_button.isHidden())
 
 
 class PlacementTest(unittest.TestCase):

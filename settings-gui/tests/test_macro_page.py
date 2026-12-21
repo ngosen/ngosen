@@ -262,6 +262,17 @@ class ScrollTest(unittest.TestCase):
         app.processEvents()
         self.assertGreater(page.input_date_format.y(), page.input_time_format.y())
 
+    def test_the_entry_boxes_show_their_whole_hint_at_the_smallest_window(self):
+        page = MacroEditorPage(FakeDBusHandler())
+        page.resize(550, 400)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        for box in (page.input_key, page.input_val):
+            with self.subTest(hint=box.placeholderText()):
+                hint = box.fontMetrics().horizontalAdvance(box.placeholderText())
+                self.assertGreaterEqual(box.width(), hint + 24)
+
     def test_every_control_can_be_reached_at_the_smallest_window(self):
         self.assert_every_control_can_be_reached()
 

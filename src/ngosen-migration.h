@@ -30,6 +30,14 @@ namespace ngosen {
     // Whether any group of an fcitx5 profile lists `inputMethod`.
     bool listsInputMethod(const fcitx::RawConfig& profile, const std::string& inputMethod);
 
+    // Left in the settings directory by install.sh when it adds Ngó Sen to the profile of an account
+    // without settings.
+    inline constexpr const char* NewAccountMark = "ngosen-new-account";
+
+    // Whether an account without settings is new to Ngó Sen. One whose profile lists it already used
+    // it before it had settings of its own, unless install.sh just added it (`markedNew`).
+    bool isNewAccount(const fcitx::RawConfig& profile, bool markedNew);
+
     // Removes the keyboard from each group holding only `inputMethod` and one keyboard layout, so
     // fcitx5's switch key reaches Ngó Sen. The layout moves to the group's default layout if unset;
     // a group whose default layout is another one stays.

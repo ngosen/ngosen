@@ -132,7 +132,11 @@ namespace {
         // The engine loads only once switched to, so a new user who adds Ngó Sen in the configtool
         // has no settings yet on the next start. Users who upgrade already list it.
         static bool markNewAccount(bool replacing) {
+            const auto      mark      = confDir() / ngosen::NewAccountMark;
+            const bool      markedNew = std::filesystem::exists(mark);
+            std::error_code ignored;
             if (std::filesystem::exists(confDir() / "ngosen.conf")) {
+                std::filesystem::remove(mark, ignored);
                 return false;
             }
             if (replacing) {
@@ -140,11 +144,12 @@ namespace {
             }
             fcitx::RawConfig profile;
             fcitx::readAsIni(profile, profileType(), "profile");
-            if (ngosen::listsInputMethod(profile, ngosen::InputMethod) || ngosen::listsInputMethod(profile, ngosen::LegacyInputMethod)) {
-                return false;
+            const bool isNew = ngosen::isNewAccount(profile, markedNew);
+            if (isNew) {
+                fcitx::safeSaveAsIni(ngosen::newAccountSettings(NGOSEN_VERSION), profileType(), "conf/ngosen.conf");
             }
-            fcitx::safeSaveAsIni(ngosen::newAccountSettings(NGOSEN_VERSION), profileType(), "conf/ngosen.conf");
-            return true;
+            std::filesystem::remove(mark, ignored);
+            return isNew;
         }
 
         struct ProfileChanges {

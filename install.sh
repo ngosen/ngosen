@@ -1306,7 +1306,8 @@ toggle_key_name() {
     local dir key
     dir="$(config_home)/fcitx5/conf"
     key=$(awk '/^\[/ { section = $0 } section == "[ToggleKey]" && /^0=/ { sub(/^0=/, ""); print; exit }' "$dir/ngosen.conf" 2>/dev/null)
-    if [ -z "$key" ] && { [ -f "$dir/lotus.conf" ] || [ -f "$dir/ngosen.conf" ] || has_lone_keyboard_in_profile; } &&
+    if [ -z "$key" ] && [ ! -e "$dir/ngosen-new-account" ] &&
+        { [ -f "$dir/lotus.conf" ] || [ -f "$dir/ngosen.conf" ] || has_lone_keyboard_in_profile; } &&
         ! grep -qs '^SettingsVersion=' "$dir/ngosen.conf"; then
         # Not upgraded yet: Ngó Sen takes over fcitx5's switch key, Ctrl+Space by default.
         key=$(fcitx5_trigger_key)
@@ -1338,41 +1339,32 @@ Layout=
 EOF
 }
 
-# The layout of the keyboard that is the only item of the first group, if it is.
-first_group_lone_keyboard() {
-    awk '/^\[/ { section = $0; item = section ~ /^\[Groups\/0\/Items\// }
-        item && /^Name=/ { items++; if (/^Name=keyboard-/) keyboard = substr($0, 15) }
-        END { if (items == 1 && keyboard != "") print keyboard }' "$1" 2>/dev/null
-}
-
-# English was typed on the keyboard's own layout, whatever the group default says. Other groups stay.
-replace_first_group_keyboard() {
-    local profile=$1 layout=$2 edited
-    edited=$(awk -v layout="$layout" '/^\[/ { section = $0 }
-        section == "[Groups/0]" && /^Default Layout=/ { $0 = "Default Layout=" layout }
-        section == "[Groups/0]" && /^DefaultIM=/ { $0 = "DefaultIM=ngosen" }
-        section ~ /^\[Groups\/0\/Items\// && /^Name=keyboard-/ { $0 = "Name=ngosen" }
-        { print }' "$profile") || return 1
-    printf '%s\n' "$edited" >"$profile"
+# Without it the migration addon takes an account whose profile lists Ngó Sen but has no settings for
+# one from before Ngó Sen had settings, and gives it their old defaults.
+mark_new_account() {
+    local dir
+    dir="$(config_home)/fcitx5/conf"
+    [ -e "$dir/ngosen.conf" ] || [ -e "$dir/lotus.conf" ] && return 0
+    grep -qs '^Name=lotus$' "$(config_home)/fcitx5/profile" && return 0
+    mkdir -p "$dir" && : >"$dir/ngosen-new-account"
 }
 
 add_ngosen_to_profile() {
     local profile layout items
     profile="$(config_home)/fcitx5/profile"
     has_ngosen_in_profile && return 0
+    mark_new_account
     if [ ! -f "$profile" ]; then
         write_ngosen_profile "$profile" "$(default_layout)"
     else
+        items=$(grep -c '^\[Groups/0/Items/' "$profile" || true)
         # fcitx5's first profile holds one keyboard; Ngó Sen switches English itself, so it takes
-        # the keyboard's place and keeps its layout. Left next to it, the migration addon would drop
-        # the keyboard on the next start as it does for users from before the toggle key.
-        layout=$(first_group_lone_keyboard "$profile")
-        if [ -n "$layout" ] && ! grep -qs '^\[Groups/[1-9]' "$profile"; then
+        # the keyboard's place and keeps its layout.
+        if [ "$items" -eq 1 ] && has_keyboard_in_profile && ! grep -qs '^\[Groups/[1-9]' "$profile"; then
+            # English was typed on the keyboard's own layout, whatever the group default says.
+            layout=$(sed -n 's/^Name=keyboard-//p' "$profile" | head -n 1)
             write_ngosen_profile "$profile" "$layout"
-        elif [ -n "$layout" ]; then
-            replace_first_group_keyboard "$profile" "$layout"
         else
-            items=$(grep -c '^\[Groups/0/Items/' "$profile" || true)
             printf '\n[Groups/0/Items/%s]\nName=ngosen\nLayout=\n' "$items" >>"$profile"
             sed -i 's/^DefaultIM=keyboard-.*/DefaultIM=ngosen/' "$profile"
         fi

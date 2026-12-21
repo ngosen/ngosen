@@ -741,6 +741,19 @@ impl Typing {
         }
     }
 
+    /// Call when the field sends its text, as a chat's send button does, in place of `reset` and
+    /// after `commit_word` put the last word in the field: that word then counts as left alone
+    /// toward being learned, which a reset cannot tell.
+    pub fn message_sent(&mut self) {
+        if let Some(raw) = &mut self.raw_word {
+            raw.moved(false);
+        }
+        self.engine.message_sent();
+        self.engine.dropped_word.clear();
+        self.engine.accept_expansion();
+        self.dropped = None;
+    }
+
     /// Forgets the word being typed, as when the cursor moves away.
     pub fn reset(&mut self) {
         if let Some(raw) = &mut self.raw_word {

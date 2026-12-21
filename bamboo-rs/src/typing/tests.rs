@@ -713,6 +713,7 @@ mod choices;
 mod corrections;
 mod expand;
 mod fixing;
+mod hand_typed;
 mod kept_tail;
 mod marks;
 mod raw_word;

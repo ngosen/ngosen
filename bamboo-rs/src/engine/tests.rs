@@ -4445,12 +4445,12 @@ fn knows(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>, word: &str) -> 
 }
 
 #[test]
-fn a_plain_word_nothing_knows_is_learned_the_third_time_it_is_left_alone() {
+fn a_plain_word_nothing_knows_is_learned_the_second_time_it_is_left_alone() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let mut d = counting(&dictionary, &learning);
     assert!(!knows(&dictionary, "khum"));
-    type_alone(&mut d, "khum", 2);
-    assert!(dictionary.lock().unwrap().is_empty(), "twice is not meant");
+    type_alone(&mut d, "khum", 1);
+    assert!(dictionary.lock().unwrap().is_empty(), "once is not meant");
     // The count is the user's, whichever field and whichever capitals.
     type_alone(&mut counting(&dictionary, &learning), "Khum", 1);
     assert!(knows(&dictionary, "khum"));
@@ -4542,12 +4542,12 @@ fn a_learned_plain_word_counts_on_only_where_new_plain_words_would() {
 fn backspace_after_a_learned_plain_word_keeps_the_sightings_before_it() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let mut d = counting(&dictionary, &learning);
-    type_alone(&mut d, "gemini", 2);
+    type_alone(&mut d, "gemini", 1);
     // Learned in another field meanwhile, then typed here once more and erased.
     dictionary.lock().unwrap().learn(&[Some("gemini")]);
     type_alone(&mut d, "gemini", 1);
     d.erased_back();
-    // A fade took it out of the dictionary: the two sightings still count.
+    // A fade took it out of the dictionary: the sighting before still counts.
     *dictionary.lock().unwrap() = timsen::Dictionary::new(Arc::new(
         timsen::Table::from_bytes(include_bytes!("tiny.timsen").to_vec()).unwrap(),
     ));
@@ -4582,14 +4582,14 @@ fn plain_words_count_only_where_asked_and_only_while_typos_are_fixed() {
 fn the_counts_of_plain_words_end_with_a_forget_and_with_learning_off() {
     let (dictionary, learning) = (shared_dictionary(), learning_on());
     let mut d = counting(&dictionary, &learning);
-    type_alone(&mut d, "khum", 2);
+    type_alone(&mut d, "khum", 1);
     learning.forgot();
-    type_alone(&mut d, "khum", 2);
+    type_alone(&mut d, "khum", 1);
     assert!(dictionary.lock().unwrap().is_empty(), "counted afresh");
     learning.set(false);
-    type_alone(&mut d, "khum", 3);
-    learning.set(true);
     type_alone(&mut d, "khum", 2);
+    learning.set(true);
+    type_alone(&mut d, "khum", 1);
     assert!(
         dictionary.lock().unwrap().is_empty(),
         "nothing counted while off, nor kept from before"
@@ -4608,8 +4608,8 @@ fn a_backspace_does_not_take_back_a_word_counted_after_a_forget() {
     type_alone(&mut second, "khum", 1);
     // The first field erases the word it counted before the forget.
     first.erased_back();
-    type_alone(&mut second, "khum", 2);
-    assert!(knows(&dictionary, "khum"), "three times after the forget");
+    type_alone(&mut second, "khum", 1);
+    assert!(knows(&dictionary, "khum"), "twice after the forget");
 }
 
 #[test]
@@ -4648,10 +4648,9 @@ fn a_word_reopened_and_ended_again_is_left_alone_once() {
         e.process_key_event('.' as u32, 0);
         commit_into(&mut e, &mut field);
     }
-    type_into(&mut e, &mut field, &[("khum", '.')]);
     assert!(
         dictionary.lock().unwrap().is_empty(),
-        "typed twice, however often it was ended"
+        "typed once, however often it was ended"
     );
     type_into(&mut e, &mut field, &[("khum", '.')]);
     assert!(knows(&dictionary, "khum"));
@@ -4684,7 +4683,7 @@ fn only_the_word_that_just_ended_is_taken_back() {
     d.committed("ta ", "ta ", true, &no_words_near, None);
     // The cursor went back to the earlier word, which had been left alone.
     d.taken_back("khum");
-    type_alone(&mut d, "khum", 2);
+    type_alone(&mut d, "khum", 1);
     assert!(knows(&dictionary, "khum"));
 }
 
@@ -5271,7 +5270,7 @@ fn offered_after_toi(dictionary: &Arc<std::sync::Mutex<timsen::Dictionary>>) -> 
 }
 
 #[test]
-fn suggestions_offer_a_plain_word_typed_five_times() {
+fn suggestions_offer_a_plain_word_typed_four_times() {
     let offered = |times: usize| {
         let dictionary = shared_dictionary();
         let mut e = engine_on(&dictionary);
@@ -5281,9 +5280,9 @@ fn suggestions_offer_a_plain_word_typed_five_times() {
         offered_after_toi(&dictionary)
     };
     let learned = "gemini".to_string();
-    // Learned the third time it is left alone, then once more each time it is typed again.
-    assert!(!offered(4).contains(&learned), "{:?}", offered(4));
-    assert!(offered(5).contains(&learned), "{:?}", offered(5));
+    // Learned the second time it is left alone, then once more each time it is typed again.
+    assert!(!offered(3).contains(&learned), "{:?}", offered(3));
+    assert!(offered(4).contains(&learned), "{:?}", offered(4));
 }
 
 #[test]
@@ -6833,12 +6832,13 @@ fn the_word_before_a_reopened_one_counts_as_left_alone() {
     let mut e = engine_on(&dictionary);
     e.set_counting_plain_words(true);
     let mut field = Vec::new();
-    type_into(&mut e, &mut field, &[("khum", '.'), ("khum", '.')]);
+    type_into(&mut e, &mut field, &[("khum", '.')]);
+    assert!(!learned(&dictionary, "khum"));
     type_into(&mut e, &mut field, &[("khum", ' '), ("zef", ' ')]);
     reopen(&mut e, "zè");
     assert!(
         learned(&dictionary, "khum"),
-        "the third time it was typed on"
+        "the second time it was typed on"
     );
     assert!(!learned(&dictionary, "zè"), "not ended yet");
 }

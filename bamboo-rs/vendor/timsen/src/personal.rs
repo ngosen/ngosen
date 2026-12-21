@@ -263,6 +263,17 @@ impl<'t> Personal<'t> {
         words
     }
 
+    /// Every learned word, the table's and new ones, with how many times each was learned, by
+    /// spelling.
+    pub fn learned_words(&self) -> Vec<(&str, u64)> {
+        let mut words: Vec<(&str, u64)> = (self.uni.iter())
+            .filter(|&(&id, &c)| c > 0 && id != BOS && id != EOS && id != UNK)
+            .map(|(&id, &c)| (self.word(id), c))
+            .collect();
+        words.sort_unstable();
+        words
+    }
+
     /// These counts joined with `other`'s, each n-gram at the larger of its two counts, so joining
     /// the same counts twice adds nothing. Joined by stored spelling, so `other` may be for another
     /// table.
@@ -1185,6 +1196,19 @@ mod tests {
         assert_eq!(p.new_words(), vec![("zorvek", 2)]);
         assert!(p.forgot("nhà").is_none());
         assert!(p.forgot("Zorvek").unwrap().new_words().is_empty());
+    }
+
+    #[test]
+    fn learned_words_hold_the_table_words_too() {
+        let t = table();
+        let mut p = Personal::new(&t);
+        learn(&mut p, "nhà zorvek");
+        learn(&mut p, "zorvek");
+        assert_eq!(p.learned_words(), vec![("nhà", 1), ("zorvek", 2)]);
+        assert_eq!(
+            p.forgot("zorvek").unwrap().learned_words(),
+            vec![("nhà", 1)]
+        );
     }
 
     #[test]

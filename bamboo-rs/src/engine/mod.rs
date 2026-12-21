@@ -45,6 +45,7 @@ mod teencode;
 pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
+pub(crate) use diacritics::no_syllable;
 pub(crate) use diacritics::words_of;
 pub use diacritics::{
     Diacritics, Learning, LearningMode, Piece, RevertScope, Tried, TriedWord, fading,
@@ -2947,6 +2948,16 @@ impl BambooEngine {
         self.finish_short_word();
         let text = self.text_of_finished_word();
         self.commit_preedit_and_reset(text);
+    }
+
+    /// The field sent what it holds, as a chat's send button does: the last word was left alone,
+    /// as a word typed on is.
+    pub fn message_sent(&mut self) {
+        self.commit_preedit_and_reset(String::new());
+        if let Some(d) = self.diacritics_mut() {
+            d.sent();
+        }
+        self.reset();
     }
 
     pub fn reset(&mut self) {

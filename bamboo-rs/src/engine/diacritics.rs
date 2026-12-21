@@ -27,7 +27,10 @@ use crate::text::{
 
 /// How often a word without marks that nothing knows is typed and left alone before it is learned
 /// as meant.
-const MEANT_AFTER: u8 = 3;
+const MEANT_AFTER: u8 = 2;
+/// Below this count a table word that is no syllable is rare enough that typing it by hand says
+/// the user means it, as a name the corpora barely hold.
+const RARE_TABLE_COUNT: f64 = 1000.0;
 /// How many times a fixed word is put back as typed before it is learned so, unless set otherwise:
 /// Backspace right after a fix may just be deleting the word.
 const KEPT_AFTER: u8 = 2;
@@ -127,6 +130,11 @@ fn carries_mark_key(keys: &str) -> bool {
 }
 
 /// Whether a word could be meant as typed: plain letters, neither one alone nor a long string.
+/// Whether `word` cannot be read as one Vietnamese syllable, as `gpt` or `vscode`.
+pub(crate) fn no_syllable(word: &str) -> bool {
+    !has_any_vietnamese_vowel(word) || misspells_syllable(word)
+}
+
 fn could_be_meant(word: &str) -> bool {
     (2..=10).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_alphabetic())
 }
@@ -1313,6 +1321,17 @@ impl Diacritics {
         if run.iter().any(Option::is_some) {
             self.learning.teach(dictionary, &run);
         }
+    }
+
+    /// Whether `word` is a table word that is no syllable and the table barely holds.
+    fn rare(&self, word: &str) -> bool {
+        let count = lock(&self.dictionary).table().count(word);
+        count > 0.0 && count < RARE_TABLE_COUNT && no_syllable(word)
+    }
+
+    /// Whether `word` is a rare table word typing taught already, so each sighting counts.
+    fn learned_rare(&self, word: &str) -> bool {
+        self.rare(word) && lock(&self.dictionary).snapshot().learned_count(word) > 0
     }
 
     /// The margin runs started from now on fix syllables the table does not know by, or None
@@ -2703,6 +2722,16 @@ impl Diacritics {
         }
     }
 
+    /// The field sent its text: the run ends with its last word left alone, and nothing changes.
+    pub fn sent(&mut self) {
+        self.settle_revert();
+        self.end_run(true);
+        // Nothing sent can be erased any more, so guesses left alone count now.
+        self.counted_last = None;
+        self.set_aside_guesses();
+        self.learn_left_guesses();
+    }
+
     /// A reset: the cursor moved or the field lost focus, so the field no longer holds the run
     /// where its changes would go. The run ends without changing anything.
     pub fn reset(&mut self) {
@@ -2836,6 +2865,7 @@ impl Diacritics {
         let meant_plain = !as_typed && on_keys.is_none() && self.keeps_plain(word);
         let kept = self.learning.keeps_as_typed(word) || crate::chat_words::holds(word);
         let mark_key_apart = keys.is_some_and(|k| self.has_mark_key_apart(k));
+        let rare = could_be_meant(word) && self.rare(word);
         let run = match self.run.take() {
             Some(run) => run,
             None => self.new_run(),
@@ -2854,7 +2884,10 @@ impl Diacritics {
         let typed_plain = near.is_some() && !as_typed && !mark_key_apart && could_be_meant(word);
         // As for a word nothing knows, leaving one alone says something only while typos are fixed.
         let learned_only = self.run_margin.is_some() && run.learned_only(word);
-        if typed_plain && self.counts_plain && (run.may_fix(word) || learned_only) {
+        if typed_plain
+            && self.counts_plain
+            && (run.may_fix(word) || learned_only || rare && self.run_margin.is_some())
+        {
             self.plain.push(run.len());
         }
         // A word with marks, or keys with a mark key the engine took back, may have lost a mark
@@ -3217,7 +3250,13 @@ impl Diacritics {
             .filter(|k| !self.begun_before.contains(k))
             .collect();
         // A word only learning knows was meant before, so it counts each time, as a marked one does.
-        let learned_only = |w: &str| self.run.as_ref().is_some_and(|r| r.learned_only(w));
+        let learned_rare: Vec<&str> = (counted.iter())
+            .map(|&k| self.typed[k].as_str())
+            .filter(|w| self.learned_rare(w))
+            .collect();
+        let learned_only = |w: &str| {
+            self.run.as_ref().is_some_and(|r| r.learned_only(w)) || learned_rare.contains(&w)
+        };
         // Only a sighting kept in memory is taken back by a Backspace.
         let last = counted.last().filter(|&&k| k + 1 == shown.len());
         let reopenable = (last.map(|&k| self.typed[k].clone())).filter(|w| !learned_only(w));
@@ -3601,7 +3640,6 @@ mod dry_tests {
         let l = Learning::new(true);
         l.set_kept_after(2);
         l.means("xoong");
-        l.means("xoong");
         l.kept("di");
         l.count_typed_over("tset", "test");
         l.count_typed_over("teh", "the");
@@ -3609,7 +3647,7 @@ mod dry_tests {
         let before = counts(&l);
         {
             let _dry = Dry::enter();
-            assert!(l.means("xoong"), "the third time is meant");
+            assert!(l.means("xoong"), "the second time is meant");
             assert!(l.kept("di"), "the second put back keeps it");
             l.uncount("xoong");
             l.count_typed_over("tset", "test");

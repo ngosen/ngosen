@@ -2949,6 +2949,16 @@ impl BambooEngine {
         self.commit_preedit_and_reset(text);
     }
 
+    /// The field sent what it holds, as a chat's send button does: the last word was left alone,
+    /// as a word typed on is.
+    pub fn message_sent(&mut self) {
+        self.commit_preedit_and_reset(String::new());
+        if let Some(d) = self.diacritics_mut() {
+            d.sent();
+        }
+        self.reset();
+    }
+
     pub fn reset(&mut self) {
         self.next_tap = None;
         self.reopened_word = None;

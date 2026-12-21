@@ -949,7 +949,7 @@ pub extern "C" fn EngineRevert(engine: usize) -> *mut c_char {
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// Whether a word without marks that nothing knows, typed and left alone three times, is learned
+/// Whether a word without marks that nothing knows, typed and left alone twice, is learned
 /// as meant in this field. Off until asked for.
 #[unsafe(no_mangle)]
 pub extern "C" fn EngineSetCountingPlainWords(engine: usize, on: u8) {

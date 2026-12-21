@@ -209,3 +209,20 @@ fn turning_learning_off_after_a_frozen_field_forgets_the_sightings() {
     t.reset();
     assert!(typed(&store).is_empty());
 }
+
+#[test]
+fn a_frozen_field_counts_no_sighting_of_its_own() {
+    let dir = TempDir::new("hand-frozen-counts");
+    let store = open(&dir.learned());
+    store.set_learning_mode(LearningMode::Frozen);
+    let mut t = counting(&store);
+    for _ in 0..2 {
+        field(&mut t, "ddi awn quans phuongnam nhes ");
+    }
+    t.reset();
+    store.set_learning_mode(LearningMode::Learn);
+    field(&mut t, "ddi awn quans phuongnam nhes ");
+    field(&mut t, "xong ");
+    t.reset();
+    assert!(typed(&store).is_empty());
+}

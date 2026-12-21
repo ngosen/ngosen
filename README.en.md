@@ -173,7 +173,7 @@ time it learns, a desktop notification says so once.
   to a file only you can read; "Thêm từ tệp…" (Add from a file) merges it back, each phrase at the larger of
   its two counts, so adding the same file twice counts it once. Export Backup has an "Include what Đoán dấu
   learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
-  merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu or Fix mistyped words on.
+  merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu, Fix mistyped words or learning on.
 - Chat abbreviations: Backspace right after one expands gives back the keys for that word only. To stop
   one expanding for good, untick its "Bung" (Expand) box in the macro table on the "Gõ nhanh" (Quick
   typing) page. `~/.local/share/ngosen/kept-chat-shorthand` holds only which ones

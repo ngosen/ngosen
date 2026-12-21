@@ -125,8 +125,8 @@ FEATURES = [
         "how": N_(
             "Đoán dấu adds marks to words typed without them and learns from what you type. It is off "
             "by default, as it also changes words meant without marks; turn it on on the Advanced "
-            "page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a "
-            "switch of its own on the Typing page. In most apps, Backspace right after the space gives back what "
+            "page. Fixing slipped keys, such as xem phmi to xem phim, has a switch of its own on the "
+            "Typing page. In most apps, Backspace right after the space gives back what "
             "you typed."
         ),
         "example": "toi di hoc → toi đi học",

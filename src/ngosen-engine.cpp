@@ -817,7 +817,7 @@ namespace fcitx {
             std::string       title, body;
             if (options_.guessDiacritics) {
                 title = _("Đoán dấu adds marks as you type");
-                body  = _("Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space "
+                body  = _("Words typed without marks get them. In most apps, Backspace right after the space "
                           "gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what "
                           "it learned, forget it or turn it off on the Typing page.");
             } else if (options_.fixTypos) {

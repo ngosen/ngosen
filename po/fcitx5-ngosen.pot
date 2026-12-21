@@ -337,7 +337,7 @@ msgid "It keeps the words you type with marks on this computer and changes none 
 msgstr ""
 
 #: src/ngosen-engine.cpp
-msgid "Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Typing page."
+msgid "Words typed without marks get them. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Typing page."
 msgstr ""
 
 
@@ -1618,7 +1618,7 @@ msgid "Marks as you type"
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py
-msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Advanced page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own on the Typing page. In most apps, Backspace right after the space gives back what you typed."
+msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Advanced page. Fixing slipped keys, such as xem phmi to xem phim, has a switch of its own on the Typing page. In most apps, Backspace right after the space gives back what you typed."
 msgstr ""
 
 #: settings-gui/core/whats_new_content.py

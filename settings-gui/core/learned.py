@@ -50,9 +50,9 @@ def how_it_learns(file=None):
             " guess changed in other ways, such as a fixed typo, and not text from macros."
         ),
         _(
-            "While Fix mistyped words is on, a word without marks that Ngó Sen does not know or"
-            " barely knows, such as the name gemini, is learned once you typed it and went on"
-            " typing twice, so fixing typos leaves it alone;"
+            "While Fix mistyped words is on, a word without marks that Ngó Sen does not know, or a"
+            " non-Vietnamese one it barely knows, such as the name gemini, is learned once you typed"
+            " it and went on typing twice, so fixing typos leaves it alone;"
             " after that, each time you type it and go on counts again. Only words of 2 to 10"
             " letters, and not in a terminal or a field that may be a command line. Until a word"
             " is learned, its count stays in memory and starts again when fcitx5 restarts."

@@ -12,7 +12,7 @@ import re
 import sys
 
 LIMIT = 250
-CODE = re.compile(r"(`+)(?:(?!\1).)+\1")
+CODE = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)")
 # Only a parenthesis made of references alone, such as (#1546, ngosen/ibus-ngosen#276).
 REFS = re.compile(r"\s*\((?:[\w./-]*#\d+(?:,\s*)?)+\)\s*$")
 
@@ -30,10 +30,10 @@ def too_long(text):
     for line in unreleased(text).splitlines():
         if line.startswith("- "):
             entries.append(line[2:])
-        elif entries and line.startswith("  ") and line.strip():
-            entries[-1] += " " + line.strip()
-        elif not line.strip() or line.startswith("#"):
+        elif line.startswith("#"):
             entries.append(None)
+        elif line.strip() and entries and entries[-1] is not None:
+            entries[-1] += " " + line.strip()
     for entry in filter(None, entries):
         size = len(CODE.sub("…", REFS.sub("", entry)))
         if size > LIMIT:
@@ -48,6 +48,9 @@ def self_test():
     wrapped = "- " + "chữ " * 40 + "\n  " + "chữ " * 40 + "(#4)"
     prose_in_refs = "- Sửa. (" + "chữ " * 70 + "xem #1397)"
     double_ticks = "- Chạy ``" + "x" * 400 + "`` đi. (#5)"
+    paragraphs = "- " + "chữ " * 40 + "\n\n  " + "chữ " * 40 + "(#6)"
+    lazy = "- " + "chữ " * 40 + "\n" + "chữ " * 40 + "(#7)"
+    ticks_inside = "- Gõ ``a```b`` rồi " + "chữ " * 70 + "(#8)"
     cases = [
         ("## [Chưa phát hành]\n\n" + short + "\n", 0),
         ("## [Chưa phát hành]\n\n" + long_entry + "\n", 1),
@@ -56,6 +59,9 @@ def self_test():
         ("## [Chưa phát hành]\n\n" + wrapped + "\n", 1),
         ("## [Chưa phát hành]\n\n" + prose_in_refs + "\n", 1),
         ("## [Chưa phát hành]\n\n" + double_ticks + "\n", 0),
+        ("## [Chưa phát hành]\n\n" + paragraphs + "\n", 1),
+        ("## [Chưa phát hành]\n\n" + lazy + "\n", 1),
+        ("## [Chưa phát hành]\n\n" + ticks_inside + "\n", 1),
     ]
     for i, (text, want) in enumerate(cases):
         got = len(list(too_long(text)))

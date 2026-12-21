@@ -128,8 +128,9 @@ invalid words) on.
 - **Từ điển tuỳ chỉnh** (Custom dictionary), same page, tab "Từ điển": words that keep their marks although
   Auto restore would turn them back into keys, such as chat spellings like `kạ`. Teencode in the `` ` `` menu
   does this for a whole app.
-- **"Gõ nhanh"** (Quick typing) page: two spaces give a period, `--` gives `—`, capital after `. ! ?` and
-  Enter, capital at the start of a field or line. Its "Gõ ngắn" (Short typing) group has two options,
+- **"Gõ nhanh"** (Quick typing) page: two spaces give a period, capital after `. ! ?` and
+  Enter, capital at the start of a field or line (`--` → `—` is in the "Gõ tắt" (Macros) group on
+  "Nâng cao" (Advanced)). Its "Gõ ngắn" (Short typing) group has two options,
   both off by default and working only while "Kiểu gõ" is "Telex" or "VNI": `g h k` for a final `ng nh ch`
   (`khoog`, in VNI `kho6g` → `không`) and `z f j q` for a first `đ ph gi qu` (`zuowcj`,
   `zuo7c5` → `được`). A few English words change too (`log` → `long`, in Telex `fair` → `phải`), and in VNI so

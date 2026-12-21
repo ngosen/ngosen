@@ -47,9 +47,10 @@ Qt version on KDE Plasma:
   The menu only opens while Vietnamese is enabled.
 - Separate English/Vietnamese toggle: new installations start in Vietnamese and use Ctrl+Shift, as in UniKey;
   existing installations keep their switch key and current language setting. By default, the switch changes
-  all apps at once, and the choice survives logouts. In English mode, keys go to the app as typed; on new installs macros
-  still expand there, except in terminals and code editors such as VS Code. Choose Each app under Switch Applies To in "Modes and the \` menu" on the Advanced page to keep
-  a separate choice for each app, as before. Apps set to OFF in the ` menu stay in English.
+  all apps at once, and the choice survives logouts. In English mode, keys go to the app as typed; on new
+  installs macros still expand there, except in terminals, code editors such as VS Code and apps set to OFF.
+  Choose Each app under Switch Applies To in "Modes and the \` menu" on the Advanced page to keep a separate
+  choice for each app, as before. Apps set to OFF in the ` menu stay in English.
 - Typing English while Vietnamese is enabled: words that cannot become Vietnamese revert to the exact
   keys you typed, usually as you type and at the latest when you press Space. Measured with Telex and
   default settings on 9,884 common English words: 92.9% are correct before Space and 96.9% after Space.

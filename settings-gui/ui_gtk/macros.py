@@ -259,7 +259,7 @@ class MacroPage:
             chat_shorthand.count_line(len(self.table.entries), self.chat_entries)
         )
         self._drawn = (self.chat_entries, *self._drawn[1:])
-        self.list.invalidate_filter()
+        self._refilter()
 
     def _focus_switch(self, key):
         """Puts focus back on the switch just used, which the list drew again, or on the next one

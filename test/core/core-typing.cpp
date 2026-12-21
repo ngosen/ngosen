@@ -3517,28 +3517,41 @@ namespace {
         text               = typedWhileOff(resources, makeField("wayland", true, "org.kde.kwrite"), {}, "", keptOff, "ko ");
         check(text == "ko ", "English mode: an app set to Off in the mode menu gets an abbreviation as typed", text);
 
-        // An editor's terminal shows itself only by how it took the Vietnamese typed before the switch.
-        realMode = ngosen::Mode::Sen;
-        realtextLen.store(0);
-        FakeLoop            loop;
-        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "code"), ngosen::test::AppQuirks{.keepsOnlyCommits = true});
-        auto*               app   = owned.get();
-        ngosen::TypingState state(&resources, std::move(owned));
-        app->attach(&state);
-        state.activate(ngosen::Mode::Sen, false);
-        const auto type = [&](const std::string& keys) {
-            for (const unsigned char c : keys) {
-                app->type(c);
-                loop.pump(60);
-            }
+        // An editor's field shows whether it is the terminal only by how it took the Vietnamese typed there.
+        const auto afterSwitch = [&](const ngosen::test::AppQuirks& quirks) {
+            realMode = ngosen::Mode::Sen;
+            realtextLen.store(0);
+            FakeLoop            loop;
+            auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "code"), quirks);
+            auto*               app   = owned.get();
+            ngosen::TypingState state(&resources, std::move(owned));
+            app->attach(&state);
+            state.activate(ngosen::Mode::Sen, false);
+            const auto type = [&](const std::string& keys) {
+                for (const unsigned char c : keys) {
+                    app->type(c);
+                    loop.pump(60);
+                }
+            };
+            type("laf ");
+            // What the switch key does.
+            state.commitBuffer();
+            state.resetInSameField();
+            realMode = ngosen::Mode::Off;
+            state.clearAllBuffers();
+            type("ko ");
+            loop.pump(300);
+            realMode = ngosen::Mode::Sen;
+            return app->text();
         };
-        type("laf ");
-        realMode = ngosen::Mode::Off;
-        state.clearAllBuffers();
-        type("ko ");
-        loop.pump(300);
-        realMode = ngosen::Mode::Sen;
-        check(app->text() == "là ko ", "English mode: an editor's terminal gets an abbreviation as typed", app->text());
+        text = afterSwitch({.keepsOnlyCommits = true});
+        check(text == "là ko ", "English mode: an editor's terminal gets an abbreviation as typed", text);
+        text = afterSwitch({});
+        check(text == "là không ", "English mode: an editor's field that showed its letters expands an abbreviation", text);
+        text = typedWhileOff(resources, makeField("wayland", true, "code"), {.keepsOnlyCommits = true}, "ko ");
+        check(text == "ko ", "English mode: an editor's terminal entered in English gets an abbreviation as typed", text);
+        text = typedWhileOff(resources, makeField("wayland", true, "code"), {}, "ko ");
+        check(text == "ko ", "English mode: an editor's field entered in English may be its terminal", text);
     }
 
     void testMacroInOffFollowsTheField() {

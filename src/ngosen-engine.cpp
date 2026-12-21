@@ -1809,7 +1809,7 @@ namespace fcitx {
         } else if (auto* state = stateFor(ic)) {
             // Finish the word being typed in the mode it was typed in.
             state->commitBuffer();
-            state->reset();
+            state->resetInSameField();
         }
         if (pinnedOff) {
             if (!menuWasOpen)

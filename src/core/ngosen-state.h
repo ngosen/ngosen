@@ -105,6 +105,8 @@ namespace ngosen {
          * @param isFocusOut If true, indicates the reset is due to a focus-out event, which may trigger committing the preedit text.
          */
         void reset(bool isFocusOut = false);
+        // The switch key leaves the field where it was, so what the field showed of itself stays.
+        void resetInSameField();
         // reset() for an app that commits the preedit by itself on a reset or focus out, as IBus clients
         // do with IBUS_ENGINE_PREEDIT_COMMIT: the word is dropped instead of committed a second time.
         void resetAfterAppCommit(bool isFocusOut);
@@ -463,7 +465,7 @@ namespace ngosen {
         void recordKey(const ngosen::KeyPress& keyEvent);
 
         void handleKey(ngosen::KeyPress& keyEvent);
-        void resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord = false, bool keepRun = false);
+        void resetField(bool isFocusOut, bool commitPreedit, bool keepOpenWord = false, bool keepRun = false, bool sameField = false);
         bool keepsWordOnAppReset() const;
         // Typed text as a log line may show it: hidden in a password or private field.
         std::string logged(const std::string& text) const;

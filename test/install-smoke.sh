@@ -270,6 +270,7 @@ check_session_files() {
 check_uninstalled_state() {
     check "fcitx5-ngosen is removed" is_removed fcitx5-ngosen
     check "the one-time check page entry is removed" test ! -e "$check_entry"
+    check "the new-account mark is removed" test ! -e "$home/.config/fcitx5/conf/ngosen-new-account"
     if command -v apt-get >/dev/null 2>&1; then
         check "the repository it added is removed" no_repo_files
     fi
@@ -371,8 +372,9 @@ check_second_run() {
     bus=
 }
 
-# A new user with a second group of input methods gets Ngó Sen next to the first keyboard, which the
-# migration addon would take for a profile from before Ngó Sen had settings.
+# A new user with a second group of input methods gets Ngó Sen next to the first keyboard. The
+# migration addon drops that keyboard as for a profile from before Ngó Sen had settings, but must give
+# the settings of a new account.
 check_new_user_with_two_groups() {
     local settings=$home/.config/fcitx5/conf/ngosen.conf
     bus=$(sudo -u "$user" dbus-daemon --session --fork --print-address=1 | head -n 1)
@@ -387,7 +389,8 @@ check_new_user_with_two_groups() {
     check "a new user with two groups gets settings" grep -qs '^SettingsVersion=' "$settings"
     check "a new user with two groups gets Ctrl+Shift" lacks_line "$settings" '0=Control+space'
     check "a new user with two groups starts without fixing typos" lacks_line "$settings" 'FixTypos=True'
-    check "a new user with two groups keeps the first keyboard" has_line "$profile" 'Name=keyboard-us'
+    check "Ngó Sen takes the place of the first keyboard" lacks_line "$profile" 'Name=keyboard-us'
+    check "the second group keeps its keyboard" has_line "$profile" 'Name=keyboard-fr'
     check "the mark for the addon is gone" test ! -e "$home/.config/fcitx5/conf/ngosen-new-account"
     pkill -u "$user" dbus-daemon || :
     bus=

@@ -131,25 +131,32 @@ namespace {
 
         // The engine loads only once switched to, so a new user who adds Ngó Sen in the configtool
         // has no settings yet on the next start. Users who upgrade already list it.
+        // Returns whether the profile is left as it is. Ngó Sen that install.sh put next to a keyboard
+        // still takes the keyboard's place, with the settings of a new account.
         static bool markNewAccount(bool replacing) {
             const auto      mark      = confDir() / ngosen::NewAccountMark;
             const bool      markedNew = std::filesystem::exists(mark);
+            const auto      settings  = confDir() / "ngosen.conf";
             std::error_code ignored;
-            if (std::filesystem::exists(confDir() / "ngosen.conf")) {
+            if (replacing && !std::filesystem::exists(settings)) {
+                waitForPreviousInstance();
+            }
+            if (std::filesystem::exists(settings)) {
                 std::filesystem::remove(mark, ignored);
                 return false;
             }
-            if (replacing) {
-                waitForPreviousInstance();
-            }
             fcitx::RawConfig profile;
             fcitx::readAsIni(profile, profileType(), "profile");
-            const bool isNew = ngosen::isNewAccount(profile, markedNew);
-            if (isNew) {
-                fcitx::safeSaveAsIni(ngosen::newAccountSettings(NGOSEN_VERSION), profileType(), "conf/ngosen.conf");
+            if (!ngosen::isNewAccount(profile, markedNew)) {
+                std::filesystem::remove(mark, ignored);
+                return false;
+            }
+            // Kept on a failed save, so the next start still knows.
+            if (!fcitx::safeSaveAsIni(ngosen::newAccountSettings(NGOSEN_VERSION), profileType(), "conf/ngosen.conf")) {
+                return false;
             }
             std::filesystem::remove(mark, ignored);
-            return isNew;
+            return !ngosen::listsInputMethod(profile, ngosen::InputMethod);
         }
 
         struct ProfileChanges {

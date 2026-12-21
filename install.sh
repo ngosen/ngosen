@@ -1306,8 +1306,8 @@ toggle_key_name() {
     local dir key
     dir="$(config_home)/fcitx5/conf"
     key=$(awk '/^\[/ { section = $0 } section == "[ToggleKey]" && /^0=/ { sub(/^0=/, ""); print; exit }' "$dir/ngosen.conf" 2>/dev/null)
-    if [ -z "$key" ] && [ ! -e "$dir/ngosen-new-account" ] &&
-        { [ -f "$dir/lotus.conf" ] || [ -f "$dir/ngosen.conf" ] || has_lone_keyboard_in_profile; } &&
+    if [ -z "$key" ] &&
+        { [ -f "$dir/lotus.conf" ] || [ -f "$dir/ngosen.conf" ] || { [ ! -e "$dir/ngosen-new-account" ] && has_lone_keyboard_in_profile; }; } &&
         ! grep -qs '^SettingsVersion=' "$dir/ngosen.conf"; then
         # Not upgraded yet: Ngó Sen takes over fcitx5's switch key, Ctrl+Space by default.
         key=$(fcitx5_trigger_key)
@@ -2054,6 +2054,8 @@ uninstall() {
         rm -f "$(changes_file)"
     fi
     rm -f "$(config_home)/autostart/$CHECK_AUTOSTART"
+    # Left before Ngó Sen first ran, it would make a later install of an older version look new.
+    rm -f "$(config_home)/fcitx5/conf/ngosen-new-account"
     as_root "${remove[@]}"
     # Only after the package is gone, so a failed removal keeps its updates.
     remove_ngosen_repo

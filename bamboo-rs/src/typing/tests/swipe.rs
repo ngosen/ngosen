@@ -198,6 +198,22 @@ fn word_counts_reads_the_table() {
 }
 
 #[test]
+fn the_table_holds_no_phrase_written_as_one_word() {
+    let dir = TempDir::new("swipe-joined");
+    let store = open(&dir.learned());
+    let t = guessing(&store);
+    // Run-together phrases would be offered to a swipe in place of the words.
+    let joined = t.word_counts(&["khoahoc", "dulich", "sinhvien", "vaobo"]);
+    assert_eq!(joined, [0.0; 4]);
+    // Site names written that way stay.
+    assert!(
+        t.word_counts(&["tuoitre", "phuongnam"])
+            .iter()
+            .all(|&c| c > 0.0)
+    );
+}
+
+#[test]
 fn a_word_rebuilt_in_place_of_a_swipe_is_typed_again() {
     let dir = TempDir::new("swipe-rebuilt");
     let store = open(&dir.learned());

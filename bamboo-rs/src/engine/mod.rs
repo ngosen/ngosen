@@ -45,6 +45,7 @@ mod teencode;
 pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
+pub(crate) use diacritics::no_syllable;
 pub(crate) use diacritics::words_of;
 pub use diacritics::{
     Diacritics, Learning, LearningMode, Piece, RevertScope, Tried, TriedWord, fading,

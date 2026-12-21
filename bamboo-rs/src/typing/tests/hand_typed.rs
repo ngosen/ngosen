@@ -1,7 +1,7 @@
 //! Words typed by hand without marks that the table lacks or barely knows, learned once the user
 //! leaves them alone twice, for a keyboard that adds them to what a swipe can give.
 
-use super::store::{TempDir, field, open};
+use super::store::{TempDir, field, open, type_key};
 use super::*;
 
 fn counting(store: &Store) -> Typing {
@@ -109,4 +109,47 @@ fn the_generation_moves_when_the_list_changes() {
     assert_ne!(learned, empty);
     assert_eq!(store.forget_word("vscode"), Ok(true));
     assert_eq!(store.typed_words_generation(), empty);
+}
+
+#[test]
+fn backspace_in_the_emptied_field_keeps_a_sent_word_counted() {
+    let dir = TempDir::new("hand-sent-backspace");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = counting(&store);
+    for _ in 0..2 {
+        field(&mut t, "tooi dungf vscode");
+        t.commit_word();
+        t.take_commit();
+        t.message_sent();
+        // The field is empty after sending: Backspace erases nothing.
+        type_key(&mut t, &mut String::new(), Key::Backspace);
+    }
+    assert_eq!(typed(&store), ["vscode"]);
+}
+
+#[test]
+fn consonant_only_names_count_too() {
+    let dir = TempDir::new("hand-consonants");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = counting(&store);
+    for _ in 0..2 {
+        field(&mut t, "tooi dungf gpt nhes. ");
+    }
+    field(&mut t, "xong. ");
+    assert_eq!(typed(&store), ["gpt"]);
+}
+
+#[test]
+fn a_rare_word_once_learned_counts_each_time() {
+    let dir = TempDir::new("hand-rare-again");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = counting(&store);
+    for _ in 0..3 {
+        field(&mut t, "ddi awn quans phuongnam nhes. ");
+    }
+    field(&mut t, "xong. ");
+    assert_eq!(store.typed_words(), [("phuongnam".to_string(), 2)]);
 }

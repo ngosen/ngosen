@@ -152,7 +152,7 @@ impl Store {
     /// what a swipe could give besides the table's common words. Syllables are left out.
     pub fn typed_words(&self) -> Vec<(String, u64)> {
         (self.0.plain_learned_words().into_iter())
-            .filter(|(word, _)| crate::syllable::misspells_syllable(word))
+            .filter(|(word, _)| crate::engine::no_syllable(word))
             .collect()
     }
 

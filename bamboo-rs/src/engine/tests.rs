@@ -4683,7 +4683,7 @@ fn only_the_word_that_just_ended_is_taken_back() {
     d.committed("ta ", "ta ", true, &no_words_near, None);
     // The cursor went back to the earlier word, which had been left alone.
     d.taken_back("khum");
-    type_alone(&mut d, "khum", 2);
+    type_alone(&mut d, "khum", 1);
     assert!(knows(&dictionary, "khum"));
 }
 

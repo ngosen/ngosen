@@ -35,7 +35,7 @@ Tải ở [ngosen-1.20.0-1](https://github.com/ngosen/ngosen/releases/tag/ngosen
 - **Phím chốt chữ** trên fcitx5 nay đổi thành ô **Nhấp Ctrl để giữ nguyên chữ**, ai đang dùng Shift hoặc Alt vẫn giữ phím cũ. (#1536, ngosen/ibus-ngosen#276)
 - Cửa sổ cài đặt fcitx5 trên KDE và GNOME nay gọn lại: trang Gõ chữ gom các mục chính, các mục còn lại dời vào nhóm thu gọn ở Nâng cao, mọi cài đặt giữ nguyên. (#1537, #1539, #1540, #1541, ngosen/ibus-ngosen#276)
 - Bảng gõ tắt nay nằm đầu trang Gõ nhanh, có thể chọn từng chữ viết tắt khi chat. Một số mục cài đặt có thêm ví dụ và hướng dẫn tại chỗ. (#1538, #1542, ngosen/ibus-ngosen#276)
-- Khi bật **Sửa chữ gõ sai**, Ngó Sen nay thôi sửa chữ không dấu chưa biết sau 2 lần gõ xong để yên (trước đây 3 lần). Chữ gõ sai lỡ được nhớ thì xoá ở trang chữ đã học. (#1550)
+- Khi bật **Sửa chữ gõ sai** và **Học từ chữ bạn gõ**, Ngó Sen nay thôi sửa chữ không dấu chưa biết sau 2 lần gõ xong để yên (trước đây 3 lần). Chữ gõ sai lỡ được nhớ thì xoá ở trang chữ đã học. (#1550)
 
 ### Bỏ
 

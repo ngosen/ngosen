@@ -62,8 +62,8 @@ Qt version on KDE Plasma:
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
 - Đoán dấu (adding marks) is off by default because it can also change words you meant to leave plain
   (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" in "Sửa chữ"
-  (Fixing words) on the "Nâng cao" (Advanced) page. Upgrading turns Đoán dấu off in saved settings, even
-  if it was on.
+  (Fixing words) on the "Nâng cao" (Advanced) page. Upgrading from a version before 1.15.3 turned it off
+  once, even if it was on.
   When it is on, typing `toi di hoc` gives `toi đi học`, and `tôi khong biet` gives `tôi không biết`.
   The first word of a sentence keeps the marks you typed, as nothing before it tells which it needs.
   Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so

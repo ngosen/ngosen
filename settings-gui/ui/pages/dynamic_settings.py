@@ -16,6 +16,7 @@ from core.catalog import (
     HINTS,
     LANGUAGE_NAMES,
     LEARNING_GROUP,
+    LOOK_GROUP,
     MODE_BUTTON_ORDER,
     MODE_GROUP,
     MODE_HINTS,
@@ -23,7 +24,6 @@ from core.catalog import (
     PAGE_TITLES,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
-    TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
@@ -503,7 +503,7 @@ class DynamicSettingsPage(QWidget):
                 if name_line:
                     # Search opens the group at its first setting.
                     name_line.setBuddy(self._controls.get(shown[0]))
-                if group == TRAY_ICON:
+                if group == LOOK_GROUP:
                     self._render_tray_preview()
                 if group == CONVERT_CHARSETS:
                     self._render_swap()

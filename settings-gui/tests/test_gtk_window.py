@@ -1353,7 +1353,7 @@ class GtkQuickPageTest(unittest.TestCase):
     def test_searching_macros_finds_them_on_quick_typing(self):
         found = search.find(self.window.search_pages, "macro")
         self.assertTrue(found)
-        self.assertEqual({name for _title, _row, name, _key in found}, {"quick"})
+        self.assertEqual(found[0][2], "quick")
 
     def test_a_change_made_elsewhere_shows(self):
         key = "AutoCapitalizeAfterPunctuation"

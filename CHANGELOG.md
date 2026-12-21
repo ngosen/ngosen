@@ -25,6 +25,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 - Trên fcitx5, cửa sổ cài đặt KDE và GNOME bỏ các trang Đoán chữ, Phím, Chế độ và Giao diện. Trang Gõ chữ gom Kiểu gõ, Phím chuyển Anh/Việt, ô gõ thử, Sửa lỗi gõ, Học và có đường dẫn sang Kiểm tra máy. Các mục sửa chữ, chế độ và giao diện dời sang Nâng cao. Chuyển mã và Theo từng app có trang riêng. Sơ đồ phím nằm trong Gõ tắt & Từ điển. Mọi cài đặt giữ nguyên. (#1537, ngosen/ibus-ngosen#276)
 - Trên fcitx5, bảng gõ tắt và các ô bật/tắt dời lên đầu trang Gõ nhanh. Gõ tắt & Từ điển đổi thành Từ điển & sơ đồ phím. Bấm “Viết tắt chat có sẵn…” để chọn trong 51 chữ rồi bấm “Bật N chữ”. Chữ bỏ tích giữ nguyên khi gõ. Bật rồi, ô bật/tắt hiện lại, có thể tắt từng chữ trong bảng. Trên GNOME, bảng dài có khung cuộn riêng. (#1538, ngosen/ibus-ngosen#276)
 - Trên fcitx5 (KDE và GNOME), các nhóm ở trang Nâng cao nay đều thu gọn sẵn, hiện tên và số mục. Bấm nhóm để mở. Tìm kiếm và các nút ở Có gì mới tự mở nhóm tương ứng. Trên KDE, Khôi phục mặc định vẫn giữ nhóm đang mở. (#1539, ngosen/ibus-ngosen#276)
+- Trên fcitx5 (KDE và GNOME), Nâng cao gom Ngôn ngữ, Cửa sổ cài đặt và các mục biểu tượng khay vào nhóm Giao diện. Mục đổi `--` thành `—` dời từ Gõ nhanh sang nhóm Gõ tắt mới ở Nâng cao. Cài đặt và cách gõ giữ nguyên. (#1540, ngosen/ibus-ngosen#276)
 
 ### Bỏ
 

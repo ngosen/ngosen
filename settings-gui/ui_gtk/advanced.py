@@ -8,8 +8,8 @@ import os
 from core.catalog import (
     HINTS,
     LANGUAGE_NAMES,
+    LOOK_GROUP,
     MODE_GROUP,
-    TRAY_ICON,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
@@ -150,7 +150,7 @@ class AdvancedPage(SettingsPage):
                 ),
                 group,
             )
-        if title != TRAY_ICON:
+        if title != LOOK_GROUP:
             return
         self.preview = Gtk.Box(spacing=8, css_classes=["tray-preview"], valign=Gtk.Align.CENTER)
         self.preview.update_property(

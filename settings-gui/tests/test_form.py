@@ -283,8 +283,14 @@ class AppearancePageTest(unittest.TestCase):
         self.page = opened(DynamicSettingsPage(self.fake, category=SettingsCategory.ADVANCED))
 
     def test_language_heads_the_look_of_the_window(self):
+        form = self.page.form
+
+        def row(key):
+            return form.getWidgetPosition(self.page._fields[key])[0]
+
+        self.assertLess(row("UiLanguage"), row("TrayIconKind"))
         headers = [header.accessibleName() for header in self.page.findChildren(GroupHeader)]
-        self.assertLess(headers.index("Language"), headers.index("Tray icon"))
+        self.assertEqual(headers[-1], "Appearance")
 
     def test_switching_reopens_in_gtk_when_it_is_installed(self):
         button = self.page.control_for("SettingsToolkit")

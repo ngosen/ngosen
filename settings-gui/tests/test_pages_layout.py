@@ -14,6 +14,7 @@ from qtpy.QtWidgets import QApplication, QLabel, QPushButton
 from support import FakeDBusHandler, app  # noqa: F401
 from ui.main_window import NgoSenSettingsWindow
 from ui.pages.about import AboutPage
+from ui.pages.dynamic_settings import TipLine
 from ui.pages.keymap_editor import KeymapEditorPage
 
 
@@ -189,10 +190,20 @@ class RunningLineTest(unittest.TestCase):
         page.load_config()
         self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing Telex."])
 
-    def test_the_line_follows_the_input_method(self):
+    def test_the_line_follows_the_input_method_once_saved(self):
         page = self.typing_page(FakeDBusHandler())
         page.update_config("InputMethod", "VNI")
+        page.refresh_status()
+        self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing Telex."])
+        page.save_data()
+        page.refresh_status()
         self.assertEqual(self.running_lines(page), ["Ngó Sen is running, typing VNI."])
+
+    def test_a_reload_leaves_one_tip(self):
+        page = self.typing_page(FakeDBusHandler())
+        page.load_config()
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.assertEqual(len(page.findChildren(TipLine)), 1)
 
     def test_the_line_says_so_when_fcitx5_does_not_answer(self):
         fake = FakeDBusHandler()

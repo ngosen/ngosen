@@ -302,3 +302,22 @@ fn no_rule_rewrites_a_swiped_word() {
     t.reopen_committed("ban");
     assert_eq!(typed(&mut t, " "), "ban ");
 }
+
+#[test]
+fn a_swiped_word_is_not_expanded_or_rewritten_at_enter() {
+    let enter = |swiped: Option<&str>, keys: &str| {
+        let mut t = telex();
+        t.set_macros(Some(&Macros::new([("ban", "bạn bè")], true)));
+        let mut text = String::new();
+        match swiped {
+            Some(word) => assert!(t.put_swiped(word, false)),
+            None => text = field(&mut t, keys),
+        }
+        type_key(&mut t, &mut text, Key::Enter);
+        text.trim_end_matches('\n').to_string()
+    };
+    assert_eq!(enter(None, "ban"), "bạn bè", "typed, it expands");
+    assert_eq!(enter(Some("ban"), ""), "ban");
+    assert_eq!(enter(None, "ips"), "íp", "typed, it is rewritten");
+    assert_eq!(enter(Some("ips"), ""), "ips");
+}

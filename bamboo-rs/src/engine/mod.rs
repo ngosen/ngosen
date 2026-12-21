@@ -45,9 +45,9 @@ mod teencode;
 pub use diacritics::FieldChange;
 #[cfg(test)]
 pub use diacritics::NEW_WORDS_CAP;
-pub(crate) use diacritics::no_syllable;
 pub(crate) use diacritics::words_of;
 pub use diacritics::{Diacritics, Learning, LearningMode, RevertScope, Tried, TriedWord, fading};
+pub(crate) use diacritics::{no_syllable, rare_in};
 pub use learned_lists::{LearnedLists, Part};
 /// The Vietnamese spelling list the Linux addon installs as `vietnamese.cm.dict`.
 pub(crate) use offered::LISTED as LISTED_WORDS;
@@ -2303,6 +2303,8 @@ impl BambooEngine {
                 let enter = (key_val == KEY_RETURN || key_val == KEY_KP_ENTER)
                     && Self::is_valid_state(state);
                 let word = self.macro_word();
+                // As at a word break, no rule replaces a swiped word.
+                let enter = enter && self.commits_swipe.is_none();
                 let text = match self.expansion_of(&word, None) {
                     Some((macro_text, kind)) if enter => {
                         self.commits_macro = true;

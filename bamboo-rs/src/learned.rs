@@ -329,8 +329,8 @@ impl DiacriticsStore {
         saved.map(|_| ())
     }
 
-    /// Forgets a learned word the table lacks and every n-gram holding it, and writes the file at
-    /// once, so neither a restart nor another process brings it back. The word is no longer kept
+    /// Forgets a learned word the table lacks or barely holds and every n-gram holding it, and
+    /// writes the file at once, so neither a restart nor another process brings it back. The word is no longer kept
     /// as typed either. Returns whether it was learned or kept.
     pub fn forget_word(&self, word: &str) -> Result<bool, String> {
         let id = word_id(word);
@@ -345,7 +345,8 @@ impl DiacriticsStore {
             let mut dictionary = lock(&self.dictionary);
             let kept = self.drop_kept(id, &kept_words)?;
             (dictionary.reload_file()).map_err(|e| format!("the file could not be read: {e}"))?;
-            Ok((dictionary.forget_word(word), kept))
+            let learned = dictionary.forget_word(word) || forget_rare(&mut dictionary, word)?;
+            Ok((learned, kept))
         })?;
         if learned {
             // The file of words used lately names it too, and keeps only words still known. The
@@ -363,10 +364,13 @@ impl DiacriticsStore {
             .map_err(|e| format!("not a saved dictionary: {e}"))
     }
 
-    /// The learned words the table lacks, with how many times each was learned.
+    /// The learned words the table lacks or barely holds, with how many times each was learned.
     pub fn new_words(&self) -> Vec<(String, u64)> {
         let snapshot = lock(&self.dictionary).snapshot();
-        (snapshot.new_words().into_iter())
+        let mut words = snapshot.new_words();
+        words.extend(rare_learned(&snapshot));
+        words.sort_unstable();
+        (words.into_iter())
             .map(|(word, count)| (word.to_string(), count))
             .collect()
     }
@@ -680,6 +684,24 @@ impl Files {
                 dictionary.forget_word(word);
             }
         }
+        let rare: Vec<String> = (rare_learned(&snapshot).into_iter())
+            .filter(|(word, _)| forgotten(word))
+            .map(|(word, _)| word.to_string())
+            .collect();
+        if rare.is_empty() {
+            return Ok(());
+        }
+        // The file lacks them already; only runs not saved yet may still hold them.
+        (dictionary.reload_file()).map_err(|e| format!("the file could not be read: {e}"))?;
+        let mut dropped = false;
+        for word in &rare {
+            dropped |= forget_rare(&mut dictionary, word)?;
+        }
+        drop(dictionary);
+        if dropped {
+            // Reading the file again would lose the other runs not saved yet.
+            self.write_dictionary(&SyncJob::sync)?;
+        }
         Ok(())
     }
 
@@ -760,6 +782,33 @@ impl Files {
             .map_err(|e| format!("could not sync the directory: {e}"))?;
         Ok(Saved::Written)
     }
+}
+
+/// The learned words the table barely holds, with how many times each was learned.
+fn rare_learned<'a>(personal: &'a timsen::Personal<'_>) -> Vec<(&'a str, u64)> {
+    (personal.learned_words().into_iter())
+        .filter(|(word, _)| crate::engine::rare_in(personal.table(), word))
+        .collect()
+}
+
+/// Forgets what was learned of a word the table barely holds, which `timsen` never takes out on
+/// its own; the table's counts stay. Returns whether it was learned. What was learned and not
+/// saved yet is then only in memory, so the caller writes the file before reading it again.
+fn forget_rare(dictionary: &mut timsen::Dictionary, word: &str) -> Result<bool, String> {
+    let word = timsen::stored_spelling(&word.to_lowercase());
+    let snapshot = dictionary.snapshot();
+    if snapshot.learned_count(&word) == 0 || !crate::engine::rare_in(snapshot.table(), &word) {
+        return Ok(false);
+    }
+    let mut saved = Vec::new();
+    snapshot.save(&mut saved).map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&saved);
+    let holds = |line: &str| (line.split('\t').skip(2)).any(|w| timsen::stored_spelling(w) == word);
+    let left: String = (text.split_inclusive('\n'))
+        .filter(|line| !holds(line.trim_end_matches('\n')))
+        .collect();
+    (dictionary.reload(left.as_bytes())).map_err(|e| e.to_string())?;
+    Ok(true)
 }
 
 fn told(errors: Vec<String>) -> Result<(), String> {

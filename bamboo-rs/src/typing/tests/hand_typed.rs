@@ -226,3 +226,75 @@ fn a_frozen_field_counts_no_sighting_of_its_own() {
     t.reset();
     assert!(typed(&store).is_empty());
 }
+
+/// Teaches `phuongnam`, which the table barely holds, in a phrase.
+fn teach_rare(store: &Store) {
+    store.set_learning(true);
+    let mut t = counting(store);
+    for _ in 0..3 {
+        field(&mut t, "ddi awn quans phuongnam nhes. ");
+    }
+    field(&mut t, "xong. ");
+    t.reset();
+}
+
+fn listed(store: &Store) -> Vec<String> {
+    store.new_words().into_iter().map(|(w, _)| w).collect()
+}
+
+#[test]
+fn a_rare_word_is_listed_and_can_be_forgotten() {
+    let dir = TempDir::new("hand-rare-forget");
+    let store = open(&dir.learned());
+    teach_rare(&store);
+    store.save_and_wait().unwrap();
+    assert_eq!(listed(&store), ["phuongnam"], "common words stay out");
+    assert_eq!(store.forget_word("Phuongnam"), Ok(true));
+    assert!(typed(&store).is_empty() && listed(&store).is_empty());
+    for file in std::fs::read_dir(dir.learned().parent().unwrap()).unwrap() {
+        let path = file.unwrap().path();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("phuongnam"), "{path:?}: {text}");
+    }
+    let kept = std::fs::read_to_string(dir.learned()).unwrap();
+    assert!(
+        kept.contains("quán"),
+        "the rest of the phrase stays: {kept}"
+    );
+    assert!(counting(&store).word_counts(&["phuongnam"])[0] > 0.0);
+    // Restoring leans on the table's other words, so those are not taken out.
+    assert_eq!(store.forget_word("quán"), Ok(false));
+    assert_eq!(std::fs::read_to_string(dir.learned()).unwrap(), kept);
+    teach_rare(&store);
+    assert_eq!(
+        listed(&store),
+        ["phuongnam"],
+        "typed again, it is learned again"
+    );
+}
+
+#[test]
+fn a_rare_word_forgotten_elsewhere_goes_and_the_unsaved_rest_stays() {
+    let dir = TempDir::new("hand-rare-elsewhere");
+    let store = open(&dir.learned());
+    let other = open(&dir.learned());
+    teach_rare(&store);
+    store.save_and_wait().unwrap();
+    other.reload().unwrap();
+    teach_rare(&other);
+    field(&mut counting(&other), "tooi dungf vscode nhes. ");
+    let mut t = counting(&other);
+    for _ in 0..3 {
+        field(&mut t, "tooi dungf vscode nhes. ");
+    }
+    t.reset();
+    assert_eq!(listed(&other), ["phuongnam", "vscode"]);
+    assert_eq!(store.forget_word("phuongnam"), Ok(true));
+    other.save_and_wait().unwrap();
+    assert_eq!(listed(&other), ["vscode"]);
+    let text = std::fs::read_to_string(dir.learned()).unwrap();
+    assert!(
+        !text.contains("phuongnam") && text.contains("vscode"),
+        "{text}"
+    );
+}

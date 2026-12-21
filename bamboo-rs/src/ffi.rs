@@ -703,7 +703,8 @@ pub unsafe extern "C" fn DiacriticsDropCorrection(
     }
 }
 
-/// The learned words the table lacks, one per line: the word, a tab, how many times it was learned.
+/// The learned words the table lacks or barely holds, one per line: the word, a tab, how many times
+/// it was learned.
 #[unsafe(no_mangle)]
 pub extern "C" fn DiacriticsNewWords(handle: usize) -> *mut c_char {
     let Some(store) = handles::diacritics(handle) else {
@@ -715,8 +716,8 @@ pub extern "C" fn DiacriticsNewWords(handle: usize) -> *mut c_char {
     c_string(&lines.join("\n"))
 }
 
-/// Forgets a learned word the table lacks and every n-gram holding it, in every field and in the
-/// file, and stops keeping it as typed. Returns null, or why it failed.
+/// Forgets a learned word the table lacks or barely holds and every n-gram holding it, in every
+/// field and in the file, and stops keeping it as typed. Returns null, or why it failed.
 ///
 /// # Safety
 /// `word` is null or a NUL-terminated string.

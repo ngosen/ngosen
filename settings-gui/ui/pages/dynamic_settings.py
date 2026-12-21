@@ -1054,8 +1054,9 @@ class DynamicSettingsPage(QWidget):
         offer_layout.addWidget(offer_text)
         offer_layout.addWidget(use_ctrl_shift)
         offer_layout.addStretch(1)
-        offer.setVisible(not model.toggle_is_ctrl_shift(key))
+        # Placed first: a widget shown before it has a parent opens as a window of its own.
         layout.addWidget(offer)
+        offer.setVisible(not model.toggle_is_ctrl_shift(key))
 
         def choose_ctrl_shift():
             model.use_ctrl_shift(key)

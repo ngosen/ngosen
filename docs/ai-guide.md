@@ -182,7 +182,8 @@ installed with `--no-settings-window` has no window: edit the file there, then r
 the settings pages of the Qt window and in the window menu of the GTK one. Sao lưu asks whether to include
 what Đoán dấu learned, unticked by default; Khôi phục merges such words in, and Undo does not take them out.
 Khôi phục also takes a backup made by Ngó Sen for Windows: settings, macros, "Chữ của tôi" and learned words;
-a setting never changed on Windows stays as it is here, except automatic capitals, which turn off.
+a setting never changed on Windows stays as it is here, except automatic capitals, which turn off, and
+chat abbreviations and Sửa chữ gõ sai, which turn on as they are on Windows.
 "Học" (Learning) on "Gõ chữ" saves and adds learned words on their own, forgets one new word at a time, and
 keeps "Chữ của tôi" (your own words, `~/.local/share/ngosen/my-words`), which never fade. "Đưa về mặc định…" (Restore
 defaults) resets every setting and, after asking, clears macros, added dictionary words, custom keys,

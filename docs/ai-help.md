@@ -142,17 +142,16 @@ edition report at [ibus-ngosen](https://github.com/ngosen/ibus-ngosen/issues).
 - No word list under the cursor after an update: "Gợi ý chữ" (Word suggestions) and "Biết ca dao, tục ngữ và
   thơ xưa" (Know sayings and old verse) were removed. No setting brings them back. Fixing typos, Đoán dấu and
   what was learned work as before.
-- `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is on by default. Find it under
-  "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing). It is only on or off, with no level to choose. If the user
-  had turned Đoán dấu off before upgrading, the new switch starts off too. With only the new switch on, fixes
+- `xem phmi` becomes `xem phim`: "Sửa chữ gõ sai" (Fix mistyped words, `FixTypos`) is off on new installs and kept as it was on upgrade.
+  Turn it on under "Sửa lỗi gõ" (Fixing typos) on "Gõ chữ" (Typing). It is only on or off, with no level to choose. With only the new switch on, fixes
   keep the marks the user typed (`tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes `mọi người`, `retne` becomes `trên`). With
   both on, fixes can also add marks (`bàn phmi` becomes `bàn phím`). Backspace right after a fix gives back
   what was typed in apps that report the text.
 - Neither works in a terminal. Someone who turned on "Đoán cả trong terminal" (Guess in terminals too) in an
   earlier version keeps it; it is `GuessInTerminals` in `~/.config/fcitx5/conf/ngosen.conf`.
   "Học từ chữ bạn gõ" (Learn from what you type) under "Học" (Learning) on "Gõ chữ" works with both off too:
-  it then keeps the words typed with marks and changes none. Outside terminals, erasing a whole slip before
-  Space and retyping the right word the same way twice in a row can teach the correction, for example
+  it then keeps the words typed with marks and changes none. With Đoán dấu or Sửa chữ gõ sai on, outside terminals,
+  erasing a whole slip before Space and retyping the right word the same way twice in a row can teach the correction, for example
   `chweir` → `chửi`. To stop learning, turn off the learning switch.
 - `apps` keeps becoming `ápps`: Ngó Sen skips slips like `ápps` when learning, but an entry already learned
   stays until forgotten. Under "Học" on "Gõ chữ" (Typing), open "Xem chữ mới" (View the new words) in Qt

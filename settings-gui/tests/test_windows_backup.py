@@ -124,6 +124,11 @@ class SettingsTest(Case):
         self.assertEqual(self.config(**{name: None}), {name: "True"})
         self.assertEqual(self.config(**{name: "0"}), {name: "False"})
 
+    def test_typo_fixing_never_turned_off_there_is_on_here(self):
+        name = "FixTypos"
+        self.assertEqual(self.config(**{name: None}), {name: "True"})
+        self.assertEqual(self.config(**{name: "0"}), {name: "False"})
+
     def test_what_has_no_place_here_is_counted(self):
         data = self.load(
             windows(

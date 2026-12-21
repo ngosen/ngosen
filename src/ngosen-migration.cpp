@@ -197,7 +197,7 @@ namespace ngosen {
     }
 
     bool upgradeSettings(fcitx::RawConfig& settings, bool saved) {
-        constexpr int Version = 13;
+        constexpr int Version = 14;
         const auto*   version = settings.valueByPath("SettingsVersion");
         const int     from    = version != nullptr ? std::atoi(version->c_str()) : 0;
         if (from >= Version)
@@ -222,6 +222,8 @@ namespace ngosen {
             keepOn(settings, "ChatShorthand");
         if (saved && from < 13)
             keepOff(settings, "EnableMacroInOffMode");
+        if (saved && from < 14)
+            keepOn(settings, "FixTypos");
         if (saved && from < 12) {
             for (const char* key : {"ShowModeTeencode", "ShowModeVim", "ShowModeLatex"})
                 keepOn(settings, key);

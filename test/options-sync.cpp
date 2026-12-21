@@ -219,7 +219,7 @@ int main() {
     startOnly.setValueByPath("CapitalizeStartOfText", "True");
     engine.setConfig(startOnly);
     check("a restored start-of-text switch turns Auto capitalize on", engine.config().autoCapitalizeAfterPunctuation.value());
-    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 13);
+    check("a restore keeps the engine settings version, got " + std::to_string(*engine.config().settingsVersion), *engine.config().settingsVersion == 14);
 
     TestInputContext context(&testInstance.instance);
     auto&            ui    = testInstance.instance.userInterfaceManager();

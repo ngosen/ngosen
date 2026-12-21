@@ -422,8 +422,8 @@ msgid "It keeps the words you type with marks on this computer and changes none 
 msgstr "Ngó Sen lưu những chữ có dấu bạn gõ, ngay trên máy này, và không đổi chữ nào. Nhờ vậy khi bạn bật Đoán dấu hay Sửa chữ gõ sai, Ngó Sen đoán đúng hơn. Xem những gì đã học, quên hết hoặc tắt ở trang Gõ chữ."
 
 #: src/ngosen-engine.cpp
-msgid "Words typed without marks get them, and slipped keys are fixed. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Typing page."
-msgstr "Chữ gõ không dấu được thêm dấu, chữ gõ trượt phím được sửa. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ. Để đoán đúng hơn, Đoán dấu lưu những chữ có dấu bạn gõ, ngay trên máy này. Xem những gì đã học, quên hết hoặc tắt ở trang Gõ chữ."
+msgid "Words typed without marks get them. In most apps, Backspace right after the space gives back what you typed. To guess better, it keeps the words you type with marks on this computer. See what it learned, forget it or turn it off on the Typing page."
+msgstr "Chữ gõ không dấu được thêm dấu. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ. Để đoán đúng hơn, Đoán dấu lưu những chữ có dấu bạn gõ, ngay trên máy này. Xem những gì đã học, quên hết hoặc tắt ở trang Gõ chữ."
 
 
 #: src/ngosen-engine.cpp:1057
@@ -2027,8 +2027,8 @@ msgid "Marks as you type"
 msgstr "Thêm dấu khi gõ"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Advanced page. Fixing slipped keys, such as xem phmi to xem phim, is on by default and has a switch of its own on the Typing page. In most apps, Backspace right after the space gives back what you typed."
-msgstr "Đoán dấu thêm dấu cho chữ gõ không dấu và học từ chữ bạn gõ. Đoán dấu được tắt sẵn, vì nó đổi cả chữ bạn cố ý gõ không dấu; bật ở trang Nâng cao. Sửa chữ gõ trượt phím, như xem phmi ra xem phim, được bật sẵn và có công tắc riêng ở trang Gõ chữ. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ."
+msgid "Đoán dấu adds marks to words typed without them and learns from what you type. It is off by default, as it also changes words meant without marks; turn it on on the Advanced page. Fixing slipped keys, such as xem phmi to xem phim, has a switch of its own on the Typing page. In most apps, Backspace right after the space gives back what you typed."
+msgstr "Đoán dấu thêm dấu cho chữ gõ không dấu và học từ chữ bạn gõ. Đoán dấu được tắt sẵn, vì nó đổi cả chữ bạn cố ý gõ không dấu; bật ở trang Nâng cao. Sửa chữ gõ trượt phím, như xem phmi ra xem phim, có công tắc riêng ở trang Gõ chữ. Ở hầu hết app, bấm Backspace ngay sau dấu cách là lấy lại đúng chữ đã gõ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "On the Quick typing page, Built-in chat abbreviations… lists the abbreviations people type in chat, such as ko for không; untick the ones you do not want and turn the rest on, and they expand as you type. Backspace right after the space gives back what you typed that once. They are listed with your macros, where you can turn each one off."
@@ -2640,8 +2640,8 @@ msgid "Kept in {} as plain text only you can read, saved every 5 minutes when th
 msgstr "Lưu ở {} dạng văn bản thường, chỉ bạn đọc được. Ghi 5 phút một lần khi có gì mới, và khi fcitx5 thoát. Không gửi đi đâu."
 
 #: settings-gui/core/learned.py
-msgid "A word you erase right after typing it and type over the same way twice, such as cvais becoming cái, becomes that word from then on. Which ones is kept in {}."
-msgstr "Chữ bạn xoá ngay sau khi gõ rồi gõ lại theo cùng một cách hai lần, như cvais thành cái, thì từ đó về sau thành luôn chữ ấy. Danh sách này lưu ở {}."
+msgid "While Đoán dấu or Fix mistyped words is on, a word you erase right after typing it and type over the same way twice, such as cvais becoming cái, can become that word from then on. Which ones is kept in {}."
+msgstr "Khi bật Đoán dấu hoặc Sửa chữ gõ sai, chữ bạn xoá ngay sau khi gõ rồi gõ lại theo cùng một cách hai lần, như cvais thành cái, thì từ đó về sau có thể thành luôn chữ ấy. Danh sách này lưu ở {}."
 
 #: settings-gui/core/learned.py
 msgid "A word Đoán dấu changed that you put back as many times as set stays as typed from then on. Which ones is kept in {}."

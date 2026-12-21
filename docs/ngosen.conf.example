@@ -23,7 +23,7 @@ ToggleScope="All apps"
 
 VietnameseOn=True
 
-SettingsVersion=13
+SettingsVersion=14
 
 LearningAnnounced=False
 
@@ -93,7 +93,7 @@ RawWordAfterSlash=True
 GuessDiacritics=False
 
 # Fix mistyped words
-FixTypos=True
+FixTypos=False
 
 GuessInTerminals=False
 

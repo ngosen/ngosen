@@ -3404,8 +3404,8 @@ msgid "Open the app list…"
 msgstr "Mở danh sách app…"
 
 #: settings-gui/core/catalog.py
-msgid "What each app has of its own, set from the mode menu in that app."
-msgstr "Những gì mỗi app có riêng, đặt từ menu chế độ trong app đó."
+msgid "What each app keeps of its own, such as its mode or language."
+msgstr "Những gì mỗi app giữ riêng, như chế độ hay ngôn ngữ."
 
 #: settings-gui/core/catalog.py
 msgid "Custom dictionary…"

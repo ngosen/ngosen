@@ -2870,7 +2870,7 @@ msgid "Open the app list…"
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "What each app has of its own, set from the mode menu in that app."
+msgid "What each app keeps of its own, such as its mode or language."
 msgstr ""
 
 #: settings-gui/core/catalog.py

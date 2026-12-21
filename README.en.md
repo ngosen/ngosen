@@ -123,7 +123,7 @@ time it learns, a desktop notification says so once.
   is kept in memory only). Words it marked itself only once you leave them so through
   the next run. Not text from macros.
 - Words typed without marks on purpose: a word without marks that Ngó Sen does not know, such as the
-  name `gemini`, is learned the third time you type it and go on typing, so fixing typos leaves it alone;
+  name `gemini`, is learned the second time you type it and go on typing, so fixing typos leaves it alone;
   each later time counts again. Only words of 2
   to 10 letters from a to z, and not in a terminal or a field that may be a command line. Until a word is
   learned, its count stays in memory and starts again when fcitx5 restarts.

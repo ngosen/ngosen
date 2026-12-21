@@ -147,6 +147,14 @@ class MacroPage:
     def _ticked(self):
         return {box.key: box.get_active() for box in self.chat_boxes}
 
+    def _follow_in_preview(self, key, expands):
+        """Shows a word changed in the list the same way in an open preview."""
+        for box in self.chat_boxes:
+            if box.key == key:
+                self._chat_seen[key] = expands
+                box.set_active(expands)
+        self._count_ticked()
+
     def _count_ticked(self):
         ticked = sum(box.get_active() for box in self.chat_boxes) if self.chat_boxes else None
         self.chat_turn_on.set_label(chat_shorthand.turn_on_label(ticked))
@@ -154,6 +162,11 @@ class MacroPage:
 
     def _turn_on_chat(self):
         entries = self.chat.entries()[0]
+        if self.chat_boxes and not entries:
+            # Without the list, the words the user unticked could not be kept as typed.
+            if self.show_message:
+                self.show_message(_("Could not turn off the ones you unticked."), None)
+            return
         if entries and not self.chat_boxes:
             # Ngó Sen answered only now: show what it holds before turning anything on.
             self._forget_entries()
@@ -162,11 +175,21 @@ class MacroPage:
         keep = (
             chat_shorthand.kept_after(entries, self._chat_seen, self._ticked()) if entries else None
         )
+        before = chat_shorthand.kept_now(entries or [])
+        kept_failed = []
 
         def write():
             # In the save, after the window took what Undo goes back to; and before the switch,
             # so none the user unticked ever expands.
-            return (keep is None or self.chat.keep_only(keep)) and self.table.save()
+            if keep is not None and not self.chat.keep_only(keep):
+                kept_failed.append(True)
+                return False
+            if self.table.save():
+                return True
+            # Nothing of this save took, so neither may the words.
+            if keep is not None:
+                self.chat.keep_only(before)
+            return False
 
         switch = self.switches["ChatShorthand"]
         done = self._change(
@@ -174,6 +197,8 @@ class MacroPage:
         )
         self._forget_entries()
         self._show_builtin()
+        if kept_failed and self.show_message:
+            self.show_message(_("Could not turn off the ones you unticked."), None)
         if done:
             self.chat_offer.set_expanded(False)
             switch.grab_focus()
@@ -206,6 +231,8 @@ class MacroPage:
             # A failed write can still change what Ngó Sen holds in memory.
             self.chat_entries = self.chat.entries()[0] or self.chat_entries
         self.refresh()
+        if done:
+            self._follow_in_preview(key, expands)
         if not undoing:
             self._focus_switch(key)
             if self.show_message:

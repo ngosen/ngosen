@@ -549,7 +549,8 @@ class TypingPage(SettingsPage):
             self.custom_note,
             page_status.custom_without_keys_line(model, self.model.dbus) if model else "",
         )
-        self.running_row.set_title(page_status.running_line(self.model if model else None))
+        # What fcitx5 uses, so a refused change is not reported as running.
+        self.running_row.set_title(page_status.running_line(model))
         self._show_learned()
 
     def _show_corrections(self):

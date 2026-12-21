@@ -511,7 +511,7 @@ def _charset_findings(facts):
     fix = _(
         "Most apps expect Unicode. With another charset, terminals and web pages can show stray "
         "tone marks or lose letters. Keep it only for an old document or app that needs it; "
-        "otherwise choose Unicode under Typing › Output Charset."
+        "otherwise choose Unicode under Advanced › Output Charset."
     )
     return [Finding(TIP, title, fix)]
 

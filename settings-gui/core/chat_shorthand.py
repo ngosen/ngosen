@@ -86,7 +86,7 @@ PREVIEW_TEXT = N_(
 PREVIEW_TEXT_TERMINALS = N_(
     "Type the short form and a space to get the full word. Untick the ones you do not want."
     " Once on, they show in the macro table, where each can be turned off. They do not expand"
-    " in the address bar or in password fields, but do in terminals, as you chose before."
+    " in the address bar or in password fields; in terminals they can, as you chose before."
 )
 PREVIEW_NOTE = N_("Where one matches a macro of yours, yours is used.")
 
@@ -107,6 +107,10 @@ def kept_after(entries, seen, ticked):
         if ticked.get(key, was) != was:
             (kept.discard if ticked[key] else kept.add)(key)
     return sorted(kept)
+
+
+def kept_now(entries):
+    return sorted(entry.key for entry in entries if entry.kept)
 
 
 def preview_title(entries):

@@ -1990,7 +1990,7 @@ msgid "Output charset is {charset}, not Unicode"
 msgstr ""
 
 #: settings-gui/core/system_check.py
-msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Typing › Output Charset."
+msgid "Most apps expect Unicode. With another charset, terminals and web pages can show stray tone marks or lose letters. Keep it only for an old document or app that needs it; otherwise choose Unicode under Advanced › Output Charset."
 msgstr ""
 
 #: settings-gui/core/learned.py
@@ -2842,7 +2842,7 @@ msgid "Could not turn off the ones you unticked."
 msgstr ""
 
 #: settings-gui/core/chat_shorthand.py
-msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields, but do in terminals, as you chose before."
+msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields; in terminals they can, as you chose before."
 msgstr ""
 
 #: settings-gui/core/catalog.py

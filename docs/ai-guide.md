@@ -131,7 +131,8 @@ invalid words) on.
   `không`, `Ko` gives `Không` (`CapitalizeMacro=False` in `ngosen.conf` turns this off). The same page has
   "Bật gõ tắt" and the formats of `$DATE` and `$TIME`, which a macro types as today's date and the time.
   Macros also expand after the switch key turns Vietnamese off, except in a terminal and in an app set to
-  "Tắt" in the `` ` `` menu. An install that was set up earlier keeps what it had (`EnableMacroInOffMode` in
+  "Tắt" in the `` ` `` menu. In a code editor such as VS Code they expand only in a field that showed the
+  Vietnamese typed there, since any of its fields may be the terminal. An install that was set up earlier keeps what it had (`EnableMacroInOffMode` in
   `ngosen.conf`).
 - **Từ điển tuỳ chỉnh** (Custom Dictionary), tab "Từ điển" (Dictionary) of "Từ điển & sơ đồ phím"
   (Dictionary & keymap). Open it with "Từ điển tuỳ chỉnh…" (Custom dictionary…) under "Từ điển và sơ đồ phím"

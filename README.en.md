@@ -88,7 +88,8 @@ Qt version on KDE Plasma:
 - Macros: by default a `ko` → `không` macro expands `Ko` to `Không`;
   typing the shortcut in lowercase keeps the capitals you saved (`blackpink` → `BLACKPINK`).
   Macros also expand after the switch key turns Vietnamese off, except in terminals and in apps set to
-  OFF in the ` menu; existing installs keep what they had.
+  OFF in the ` menu; existing installs keep what they had. In a code editor such as VS Code they expand
+  only in a field that showed the Vietnamese typed there, since any of its fields may be the terminal.
   On the Quick typing page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
   (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`

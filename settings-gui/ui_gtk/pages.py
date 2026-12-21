@@ -13,6 +13,7 @@ from core.catalog import (
     MODE_HINTS,
     ON_OFF_ENUMS,
     PAGE_LINES,
+    PAGE_LINKS,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
@@ -91,7 +92,7 @@ class SettingsPage:
             holder = group
             if category in FOLDED:
                 group.set_title("")
-                shown = sum(key in model.metadata for key in keys)
+                shown = sum(key in model.metadata for key in keys) + len(PAGE_LINKS.get(title, []))
                 fold = self.folds[title] = Adw.ExpanderRow(
                     title=_(title), subtitle=group_size(shown), use_markup=False
                 )

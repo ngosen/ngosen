@@ -8,7 +8,7 @@ Main window assembling all configuration tabs with a modern layout.
 import os
 from datetime import datetime
 
-from core.catalog import locked_by
+from core.catalog import SUBPAGES, locked_by
 from core.dbus_handler import NgoSenDBusHandler
 from i18n import _
 from qtpy.QtCore import QEvent, Qt, QTimer
@@ -120,7 +120,18 @@ class NgoSenSettingsWindow(QMainWindow):
         self.content_stack = QStackedWidget()
 
         main_h_layout.addWidget(self._setup_navigation())
-        main_h_layout.addWidget(self.content_stack, 1)
+        content = QVBoxLayout()
+        content.setSpacing(0)
+        # Shown above a page opened from a row of another, to go back to that one.
+        back = QIcon.fromTheme("go-previous", self.style().standardIcon(QStyle.SP_ArrowBack))
+        self.back_button = QPushButton(back, "")
+        self.back_button.setFlat(True)
+        self.back_button.setContentsMargins(0, 0, 0, 0)
+        self.back_button.clicked.connect(lambda: self.show_page(self.back_button.page_name))
+        self.back_button.hide()
+        content.addWidget(self.back_button, 0, Qt.AlignLeft)
+        content.addWidget(self.content_stack, 1)
+        main_h_layout.addLayout(content, 1)
 
         main_v_layout.addLayout(main_h_layout, 1)
 
@@ -370,7 +381,9 @@ class NgoSenSettingsWindow(QMainWindow):
         def create_advanced():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
 
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.ADVANCED)
+            return DynamicSettingsPage(
+                self.dbus_handler, category=SettingsCategory.ADVANCED, open_page=self.show_page
+            )
 
         def create_about():
             from ui.pages.about import AboutPage
@@ -409,19 +422,6 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["convert"],
         )
         self._add_page(
-            _("Dictionary & keymap"),
-            "accessories-text-editor",
-            (_("Dictionary"), create_dict),
-            (_("Keymap"), create_keymap),
-            names=["dictionary", "keymap"],
-        )
-        self._add_page(
-            _("Per app"),
-            ("view-list-details", "view-list-symbolic", "preferences-system-windows"),
-            (None, create_per_app),
-            names=["per-app"],
-        )
-        self._add_page(
             _("What's new & tips"),
             ("dialog-information", "help-about-symbolic"),
             (None, create_whats_new),
@@ -435,6 +435,15 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["check"],
             bottom_bar=False,
         )
+        # Opened from rows of the Advanced page, so out of the sidebar.
+        self._add_page(
+            _("Dictionary & keymap"),
+            None,
+            (_("Dictionary"), create_dict),
+            (_("Keymap"), create_keymap),
+            names=["dictionary", "keymap"],
+        )
+        self._add_page(_("Per app"), None, (None, create_per_app), names=["per-app"])
         self._add_page(
             _("About"),
             ("help-about", "help-about-symbolic", "dialog-information"),
@@ -671,6 +680,7 @@ class NgoSenSettingsWindow(QMainWindow):
                 self.save_pending()
             widget = self._page_for_item(item)
             self.bottom_bar.setVisible(item.data(Qt.UserRole + 3))
+            self._show_back_button(SUBPAGES.get(item.data(Qt.UserRole + 4)))
             self._refresh_statuses()
             if widget:
                 self.content_stack.setCurrentWidget(widget)
@@ -681,6 +691,13 @@ class NgoSenSettingsWindow(QMainWindow):
             # Don't allow selecting headers, move to next item
             if index + 1 < self.sidebar.count():
                 self.sidebar.setCurrentRow(index + 1)
+
+    def _show_back_button(self, parent):
+        self.back_button.setVisible(parent is not None)
+        if parent:
+            row, _index = self._page_names[parent]
+            self.back_button.setText(self.sidebar.item(row).text())
+            self.back_button.page_name = parent
 
     def _leave_room_for_message(self, page):
         layout = page.findChild(QScrollArea).widget().layout()
@@ -772,7 +789,7 @@ class NgoSenSettingsWindow(QMainWindow):
 
         `names` gives the parts internal names for show_page, one per part.
         """
-        icon_names = (icon_name,) if isinstance(icon_name, str) else icon_name
+        icon_names = (icon_name,) if isinstance(icon_name, str) else icon_name or ()
         icon = next((QIcon.fromTheme(n) for n in icon_names if QIcon.hasThemeIcon(n)), QIcon())
         item = QListWidgetItem(icon, title)
         item.setData(Qt.UserRole, "page")
@@ -781,6 +798,8 @@ class NgoSenSettingsWindow(QMainWindow):
         item.setData(Qt.UserRole + 3, bottom_bar)
 
         self.sidebar.addItem(item)
+        item.setData(Qt.UserRole + 4, names[0] if names else None)
+        item.setHidden(names[0] in SUBPAGES)
         if "check" in names:
             self._check_item = item
             self.sidebar.setItemWidget(item, self._badge_overlay())

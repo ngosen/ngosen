@@ -21,6 +21,8 @@ SHORT_TYPING_GROUP = N_("Short typing")
 MODE_GROUP = N_("Modes and the ` menu")
 FIXING_GROUP = N_("Fixing words")
 LOOK_GROUP = N_("Appearance")
+APPS_GROUP = N_("Apps set apart")
+LISTS_GROUP = N_("Dictionary and keymap")
 CONVERT_CHARSETS = N_("Charsets")
 LEARNING_GROUP = N_("Learning")
 # Restoring defaults leaves these as the user set them: LearnDiacritics decides what is kept about
@@ -90,6 +92,7 @@ SETTINGS_MAP = {
             "RetoneSelection",
             "LockWordModifier",
         ],
+        APPS_GROUP: [],
         MODE_GROUP: [
             "Mode",
             "ModeMenuKey",
@@ -99,6 +102,7 @@ SETTINGS_MAP = {
             "ShowModeLatex",
         ],
         N_("Charset"): ["OutputCharset"],
+        LISTS_GROUP: [],
         N_("Macros"): ["DoubleHyphenToEmDash"],
         # The tray preview follows the last of these.
         LOOK_GROUP: [
@@ -117,6 +121,28 @@ SETTINGS_MAP = {
         N_("After converting"): ["ConvertStripDiacritics", "ConvertCase"],
     },
 }
+
+# Rows that open a page of their own, as (page name, button, hint): the tables need the room.
+PAGE_LINKS = {
+    APPS_GROUP: [
+        (
+            "per-app",
+            N_("Open the app list…"),
+            N_("What each app keeps of its own, such as its mode or language."),
+        )
+    ],
+    LISTS_GROUP: [
+        (
+            "dictionary",
+            N_("Custom dictionary…"),
+            N_("Words Auto Restore leaves as you type them, such as names."),
+        ),
+        ("keymap", N_("Custom keymap…"), N_("Choose which key gives which mark.")),
+    ],
+}
+
+# Pages reached from a row of another page rather than from the sidebar.
+SUBPAGES = {"per-app": "advanced", "dictionary": "advanced", "keymap": "advanced"}
 
 # These groups have no checkbox always in sight to carry their name, so the Qt window gives it a
 # line of its own.

@@ -85,11 +85,27 @@ class GtkPerAppPageTest(unittest.TestCase):
         )
         button.emit("clicked")
 
-    def test_the_page_follows_the_lists_in_the_sidebar(self):
+    def test_the_page_opens_from_advanced_and_goes_back(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         names = [name for name, _title, _icon in w.pages]
-        self.assertEqual(names[names.index("lists") + 1], "per-app")
-        self.assertNotIn("per-app", w.tab_parents)
+        self.assertNotIn("per-app", names)
+        self.assertNotIn("lists", names)
+        w.advanced.links["per-app"].activate()
+        self.assertEqual(w.stack.get_visible_child_name(), "per-app")
+        self.assertEqual(w.content.get_title(), "Per app")
+        self.assertTrue(w.back.get_visible())
+        self.assertEqual(names[w.sidebar.get_selected_row().get_index()], "advanced")
+        w.back.emit("clicked")
+        self.assertEqual(w.stack.get_visible_child_name(), "advanced")
+        self.assertFalse(w.back.get_visible())
+
+    def test_the_dictionary_and_keymap_open_on_their_tab(self):
+        w = self.window(FakeDBusHandler(sub_configs=tables()))
+        for name in ("keymap", "dictionary"):
+            w.advanced.links[name].activate()
+            self.assertEqual(w.stack.get_visible_child_name(), "lists")
+            self.assertEqual(w.tabs[name].get_visible_child_name(), name)
+            self.assertTrue(w.back.get_visible())
 
     def test_lists_each_app_with_what_it_has(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))

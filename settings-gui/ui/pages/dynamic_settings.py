@@ -22,6 +22,7 @@ from core.catalog import (
     MODE_HINTS,
     ON_OFF_ENUMS,
     PAGE_LINES,
+    PAGE_LINKS,
     PAGE_TITLES,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
@@ -286,8 +287,10 @@ class DynamicSettingsPage(QWidget):
         tip=None,
         on_tip=None,
         embedded=False,
+        open_page=None,
     ):
         super().__init__(parent)
+        self._open_page = open_page
         # An embedded page sits in another page's scroll area instead of its own.
         self._embedded = embedded
         self.dbus = dbus_handler
@@ -468,7 +471,8 @@ class DynamicSettingsPage(QWidget):
                 name_line = None
                 shown = [k for k in keys if k in self.all_metadata]
                 if folded:
-                    header = GroupHeader(_(group), group_size(len(shown)))
+                    size = len(shown) + len(PAGE_LINKS.get(group, []))
+                    header = GroupHeader(_(group), group_size(size))
                     # Found by the group's name, it leads to the first setting, as the label did.
                     header.search_text = _(group)
                     self.form.addRow(header)
@@ -508,6 +512,8 @@ class DynamicSettingsPage(QWidget):
                 if name_line:
                     # Search opens the group at its first setting.
                     name_line.setBuddy(self._controls.get(shown[0]))
+                for page, label, hint in PAGE_LINKS.get(group, []):
+                    self._render_page_link(page, label, hint)
                 if group == LOOK_GROUP:
                     self._render_tray_preview()
                 if group == CONVERT_CHARSETS:
@@ -534,6 +540,22 @@ class DynamicSettingsPage(QWidget):
             return True
         finally:
             self.blockSignals(False)
+
+    def _render_page_link(self, page, label, hint):
+        if self._open_page is None:
+            return
+        field = QWidget()
+        layout = QVBoxLayout(field)
+        layout.setContentsMargins(0, 0, 0, 0)
+        button = QPushButton(_(label))
+        button.page_name = page
+        button.clicked.connect(lambda _c=False, page=page: self._open_page(page))
+        layout.addWidget(button, 0, Qt.AlignLeft)
+        note = mute(HintLabel(_(hint)))
+        # The page it opens is searched on its own.
+        note.searchable = False
+        layout.addWidget(note)
+        self.form.addRow("", field)
 
     def _form_labels(self):
         items = (
@@ -587,7 +609,9 @@ class DynamicSettingsPage(QWidget):
     def open_group_of(self, widget):
         """Opens the folded group holding a widget, so the window can scroll to it."""
         for header, rows in self._groups.items():
-            if any(field is widget or field.isAncestorOf(widget) for _l, field in rows):
+            if header is widget or any(
+                field is widget or field.isAncestorOf(widget) for _l, field in rows
+            ):
                 header.setChecked(True)
                 self.container_layout.activate()
 

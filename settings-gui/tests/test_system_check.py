@@ -1211,7 +1211,8 @@ class CheckPageWindowTest(unittest.TestCase):
 
     def test_sits_above_about_with_the_steps_left(self):
         window = self.window(FakeDBusHandler())
-        titles = [window.sidebar.item(r).text() for r in range(window.sidebar.count())]
+        items = [window.sidebar.item(r) for r in range(window.sidebar.count())]
+        titles = [item.text() for item in items if not item.isHidden()]
         self.assertEqual(titles[-2:], ["Check my machine", "About"])
         page = window.show_page("check")
         self.assertEqual(window.check_badge.text(), "3")

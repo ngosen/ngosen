@@ -3390,3 +3390,39 @@ msgstr "{} mục"
 #: settings-gui/core/catalog.py
 msgid "Settings you seldom need. Search finds every one of them."
 msgstr "Ít khi cần đụng tới. Mọi mục vẫn tìm được ở ô tìm kiếm."
+
+#: settings-gui/core/catalog.py
+msgid "Apps set apart"
+msgstr "App chọn riêng"
+
+#: settings-gui/core/catalog.py
+msgid "Dictionary and keymap"
+msgstr "Từ điển và sơ đồ phím"
+
+#: settings-gui/core/catalog.py
+msgid "Open the app list…"
+msgstr "Mở danh sách app…"
+
+#: settings-gui/core/catalog.py
+msgid "What each app keeps of its own, such as its mode or language."
+msgstr "Những gì mỗi app giữ riêng, như chế độ hay ngôn ngữ."
+
+#: settings-gui/core/catalog.py
+msgid "Custom dictionary…"
+msgstr "Từ điển tuỳ chỉnh…"
+
+#: settings-gui/core/catalog.py
+msgid "Words Auto Restore leaves as you type them, such as names."
+msgstr "Chữ mà Tự khôi phục từ gõ sai để nguyên như bạn gõ, như tên riêng."
+
+#: settings-gui/core/catalog.py
+msgid "Custom keymap…"
+msgstr "Sơ đồ phím tuỳ chỉnh…"
+
+#: settings-gui/core/catalog.py
+msgid "Choose which key gives which mark."
+msgstr "Tự đặt phím nào ra dấu nào."
+
+#: settings-gui/ui_gtk/window.py
+msgid "Back"
+msgstr "Quay lại"

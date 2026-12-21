@@ -10,6 +10,7 @@ from core.catalog import (
     LANGUAGE_NAMES,
     LOOK_GROUP,
     MODE_GROUP,
+    PAGE_LINKS,
     TRAY_IMAGE_BUTTONS,
     TRAY_IMAGE_KEYS,
     TRAY_KEYS,
@@ -26,7 +27,9 @@ from ui_gtk.toolkit_switch import toolkit_row
 
 
 class AdvancedPage(SettingsPage):
-    def __init__(self, model, on_change):
+    def __init__(self, model, on_change, open_page=None):
+        self.open_page = open_page
+        self.links = {}
         self.preview = None
         self.image_shown = {}
         self.retone_note = status_row()
@@ -142,6 +145,16 @@ class AdvancedPage(SettingsPage):
         self.update_preview()
 
     def _add_extras(self, title, group):
+        for page, label, hint in PAGE_LINKS.get(title, []) if self.open_page else []:
+            row = Adw.ActionRow(
+                title=_(label).rstrip("…"), subtitle=_(hint), activatable=True, use_markup=False
+            )
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            row.connect("activated", lambda _r, page=page: self.open_page(page))
+            # Only its group is found: the page it opens is searched for its own settings.
+            row.group_only = True
+            self.links[page] = row
+            group.add(row)
         if title == MODE_GROUP:
             self.teencode = AppsOnGroup(
                 TeencodeApps(self.model.dbus).read,

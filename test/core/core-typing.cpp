@@ -7752,6 +7752,68 @@ namespace {
         loop.pump(27);
     }
 
+    // A field that marks its emptied line with U+200B is still the same field when focus returns.
+    void testEmptiedLineMarkKeepsCommit() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop      loop;
+        FakeResources resources;
+        auto          owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true, "google-chrome.desktop"), ngosen::test::AppQuirks{.marksEmptiedLine = true});
+        auto*         app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        app->type('a');
+        loop.pump(100);
+        app->type('a');
+        loop.pump(12);
+        app->leaveFocus(3);
+        loop.pump(200);
+        std::string shown = app->text();
+        for (const std::string mark = "\u200b"; shown.find(mark) != std::string::npos;)
+            shown.erase(shown.find(mark), mark.size());
+        check(shown == "â", "a field that marks its emptied line keeps the word across a bounce", app->text());
+    }
+
+    // Keys typed while the copy is briefly missing stay with the field.
+    void testKeyWhileCopyMissing() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        typeUntilCopyWait(*app, loop, CopyAfterReplay::Missing);
+        app->type('n');
+        app->reportNoText(true);
+        app->type('m');
+        loop.pump(5);
+        app->reportNoText(false);
+        app->unfreeze();
+        state.surroundingUpdated();
+        loop.pump(400);
+        check(app->text() == "go go đâu đnm", "keys typed while the copy is briefly missing are kept", app->text());
+    }
+
+    // A stale copy before the right one does not end the wait.
+    void testStaleCopyBeforeRightOne() {
+        realMode = ngosen::Mode::Sen;
+        FakeLoop            loop;
+        FakeResources       resources;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("ibus", true), ngosen::test::AppQuirks{});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        typeUntilCopyWait(*app, loop, CopyAfterReplay::Missing);
+        app->reportNoText(false);
+        app->freeze("go go d", 7);
+        state.surroundingUpdated();
+        loop.pump(10);
+        app->unfreeze();
+        state.surroundingUpdated();
+        loop.pump(400);
+        check(app->text() == "go go đâu đ", "a stale copy before the right one does not end the wait", app->text());
+    }
+
     void testMissingReportAfterReplay() {
         using Action = CopyAfterReplay;
         for (const auto action : {Action::Recover, Action::Passed, Action::PassedWord, Action::Missing, Action::SilentMove, Action::Backspace, Action::Stale, Action::OtherWord,
@@ -10282,6 +10344,9 @@ int main() {
     testTabLeavesRedrawingField();
     testLaterWordInSilentField();
     testEmptyFieldReplacedDuringCommit();
+    testEmptiedLineMarkKeepsCommit();
+    testKeyWhileCopyMissing();
+    testStaleCopyBeforeRightOne();
     testFocusBounce();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();

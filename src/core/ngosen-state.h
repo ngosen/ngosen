@@ -492,6 +492,7 @@ namespace ngosen {
         static std::string textAfterCursor(const Surrounding& s);
         static bool        cursorIsBeforeAutofill(const Surrounding& s);
         static bool        showsText(const Surrounding& s);
+        static bool        showsTextBesidesMark(const Surrounding& s);
         static bool        showsTextAfterDeleting(const Surrounding& s, unsigned int chars);
         static std::string reportKey(const Surrounding& s); ///< "text\x1fcursor", empty for no report
         static std::string loggedField(const Field& field); ///< " (frontend program)"
@@ -823,6 +824,7 @@ namespace ngosen {
             KeyEntry                       key{};
             bool                           copyFits = false;
             Surrounding                    expectedCopy;
+            std::optional<size_t>          heldWithoutCopy; ///< first held key typed while the copy was missing
             std::string                    deleted;
             std::string                    added;
         };

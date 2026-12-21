@@ -457,7 +457,7 @@ namespace ngosen {
             // A field that was emptied before focus left should still be empty on return.
             const bool emptied = surr_wait_.deletionShown && surr_wait_.sentSnapshotFresh && !surr_wait_.leavesText;
             if (editFocusOuts_ && emptied && surr_wait_.pending && surr_wait_.timerOnly && is_deleting_.load(std::memory_order_acquire) &&
-                ngosen::surroundingTextLags(host_->field()) && showsText(host_->surrounding())) {
+                ngosen::surroundingTextLags(host_->field()) && showsTextBesidesMark(host_->surrounding())) {
                 surr_wait_.pending   = false;
                 surr_wait_.timerOnly = false;
                 dropReplacementAfterFocusLoss();
@@ -504,7 +504,9 @@ namespace ngosen {
                 if (!key_report_.expectedCopy.isValid())
                     finishKeyReportWait(false, false);
             }
-        } else if (key_report_.pending && key_report_.untilCopyFits && host_->hasFocus() && copyWaitDone()) {
+        } else if (key_report_.pending && key_report_.untilCopyFits && host_->hasFocus() && copyWaitDone() &&
+                   // A stale copy can come before the one the replay leads to; only that one ends the wait.
+                   (!key_report_.expectedCopy.isValid() || host_->surrounding() == key_report_.expectedCopy)) {
             key_report_.copyFits   = true;
             sinceFocus_.copyFitted = true;
             if (!ngosen::namesNoApp(host_->field()))
@@ -557,15 +559,16 @@ namespace ngosen {
     }
 
     void TypingState::startKeyReportWait(const std::string& deletedPart, const std::string& addedPart, bool untilCopyFits) {
-        key_report_.expectedCopy  = {};
-        key_report_.untilCopyFits = untilCopyFits;
-        key_report_.copyFits      = false;
-        key_report_.key           = live_key_ ? *live_key_ : replayed_key_;
-        key_report_.deleted       = deletedPart;
-        key_report_.added         = addedPart;
-        key_report_.pending       = true;
-        key_report_.startedUs     = ngosen::monotonicUs();
-        surr_wait_.focusRetries   = 0;
+        key_report_.expectedCopy    = {};
+        key_report_.heldWithoutCopy = std::nullopt;
+        key_report_.untilCopyFits   = untilCopyFits;
+        key_report_.copyFits        = false;
+        key_report_.key             = live_key_ ? *live_key_ : replayed_key_;
+        key_report_.deleted         = deletedPart;
+        key_report_.added           = addedPart;
+        key_report_.pending         = true;
+        key_report_.startedUs       = ngosen::monotonicUs();
+        surr_wait_.focusRetries     = 0;
         is_deleting_.store(true, std::memory_order_release);
         if (ngosen::reportsFieldOnlyOnKey(host_->field())) {
             // The key itself never reaches the app, so give it one that types nothing.
@@ -642,10 +645,19 @@ namespace ngosen {
             const bool matches  = field.surroundingText && !field.hidesText() && !g_mouse_clicked.load(std::memory_order_acquire) && copy == expected &&
                 reportKey(copy) != surr_wait_.sentSnapshot && copyShowsWord(copy);
             copyWaitTimedOut_ = false;
-            // A page can switch fields without a focus event. Even the raw keys belong to the old field.
+            // A page can switch fields without a focus event. Keys held before the copy went missing belong
+            // to the old field; those typed since go to whichever field has the caret, like any typed key.
             if (!matches) {
+                std::vector<KeyEntry> later;
+                const auto            from = std::exchange(key_report_.heldWithoutCopy, std::nullopt);
+                if (from && !copy.isValid() && host_->hasFocus() && *from <= buffered_keys_.size())
+                    later.assign(buffered_keys_.begin() + static_cast<std::ptrdiff_t>(*from), buffered_keys_.end());
                 dropReplacementAfterFocusLoss();
                 is_deleting_.store(false, std::memory_order_release);
+                if (!later.empty()) {
+                    buffered_keys_ = std::move(later);
+                    replayBufferedKeys();
+                }
                 return;
             }
             sameField = sameField && !editFocusOuts_;

@@ -723,6 +723,11 @@ namespace ngosen {
         return s.text().find_first_not_of(" \t\n") != std::string::npos;
     }
 
+    // Some composers put a U+200B in the line a deletion empties.
+    bool TypingState::showsTextBesidesMark(const Surrounding& s) {
+        return utf8::decode(s.text()).find_first_not_of(U" \t\n\u200b") != std::u32string::npos;
+    }
+
     std::string TypingState::reportKey(const Surrounding& s) {
         return s.isValid() ? s.text() + "\x1f" + std::to_string(s.cursor()) : std::string();
     }

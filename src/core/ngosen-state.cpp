@@ -1776,14 +1776,19 @@ namespace ngosen {
         // A key typed in the new field must not be dropped with those from the previous one.
         if (key_report_.expectedCopy.isValid()) {
             const auto copy = host_->surrounding();
-            if (!(copy == key_report_.expectedCopy)) {
-                // With no copy a plain Backspace cancels the pending key.
-                const bool undo = !copy.isValid() && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier();
+            if (copy.isValid() && !(copy == key_report_.expectedCopy)) {
                 finishKeyReportWait(false, false);
-                if (undo)
-                    keyEvent.accept();
-                return undo;
+                return false;
             }
+            // With no copy a plain Backspace cancels the pending key; other keys wait with it, as the
+            // copy is often missing only until the field reports again.
+            if (!copy.isValid() && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier()) {
+                finishKeyReportWait(false, false);
+                keyEvent.accept();
+                return true;
+            }
+            if (!copy.isValid() && !key_report_.heldWithoutCopy)
+                key_report_.heldWithoutCopy = buffered_keys_.size();
         }
         if (!ngosen::key::isBackspace(currentSym) || !ngosen::forwardsBackspaces(host_->field()))
             return false;

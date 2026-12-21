@@ -270,7 +270,26 @@ namespace {
             return std::any_of(commits.begin() + before, commits.end(), [](const std::string& text) { return text.find("không") != std::string::npos; });
         };
 
-        int failures = 0;
+        int  failures = 0;
+        auto press    = [&](fcitx::KeySym sym) {
+            fcitx::KeyEvent down(context.get(), fcitx::Key(sym), false);
+            engine.keyEvent(entry, down);
+            fcitx::KeyEvent up(context.get(), fcitx::Key(sym), true);
+            engine.keyEvent(entry, up);
+        };
+        // Keys left in one app are no abbreviation in the next.
+        engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+        press(FcitxKey_space);
+        press(FcitxKey_k);
+        press(FcitxKey_o);
+        engine.shellFocusedAppChanged("org.gnome.Notes.desktop");
+        const auto before = context->commits().size();
+        press(FcitxKey_space);
+        press(FcitxKey_space);
+        if (std::any_of(context->commits().begin() + before, context->commits().end(), [](const std::string& text) { return text.find("không") != std::string::npos; })) {
+            std::cerr << "[shell app kept off] keys typed in another app expanded\n";
+            ++failures;
+        }
         for (const auto& [app, wanted] :
              std::vector<std::pair<const char*, bool>>{{"org.gnome.TextEditor.desktop", true}, {"game.desktop", false}, {"org.gnome.TextEditor.desktop", true}}) {
             if (expands(app) != wanted) {

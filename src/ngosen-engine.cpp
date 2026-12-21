@@ -2300,11 +2300,12 @@ namespace fcitx {
     }
 
     void NgoSenEngine::shellFocusedAppChanged(const std::string& app) {
-        shellFocusedApp_ = app;
+        const bool appChanged = app != shellFocusedApp_;
+        shellFocusedApp_      = app;
         if (!factory_.registered())
             return;
         // The app's focus can reach us after the field's, which then got the previous app's mode.
-        instance_->inputContextManager().foreachFocused([this](InputContext* ic) {
+        instance_->inputContextManager().foreachFocused([this, appChanged](InputContext* ic) {
             const std::string appName = getProgramName(ic);
             NGOSEN_INFO("App name: " + appName);
             // The menu's label and items were built for the app it opened in.
@@ -2314,6 +2315,11 @@ namespace fcitx {
                 stateFor(ic)->setTeencodeOn(teencodeOnFor(appName));
                 stateFor(ic)->setLatexOn(latexOnFor(appName));
                 stateFor(ic)->setAppKeptOff(findAppRule(appName) == NgoSenMode::Off);
+                // Keys typed in English in the app left behind are no abbreviation here.
+                if (appChanged && realMode == NgoSenMode::Off) {
+                    stateFor(ic)->reset();
+                    stateFor(ic)->forgetKeysWhileOff();
+                }
             }
             applyAppMode(ic, appName);
             return true;

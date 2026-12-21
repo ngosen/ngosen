@@ -174,8 +174,9 @@ def _settings(settings):
     if capitals in settings and settings[capitals] is None:
         config[capitals] = "False"
     # On there unless turned off, but off for new installs here.
-    if "ChatShorthand" in settings and settings["ChatShorthand"] is None:
-        config["ChatShorthand"] = "True"
+    for name in ("ChatShorthand", "FixTypos"):
+        if name in settings and settings[name] is None:
+            config[name] = "True"
     return config, skipped
 
 

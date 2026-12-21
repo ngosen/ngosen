@@ -254,6 +254,26 @@ namespace {
         check("a new install starts with the switches hidden", value(fresh, "ShowModeVim") == "<missing>");
     }
 
+    void testTypoFixingKeptOnUpgrade() {
+        for (const char* version : {"", "5", "12", "13"}) {
+            auto saved = parse(*version != 0 ? std::string("SettingsVersion=") + version + "\n" : std::string("Mode=Sen\n"));
+            ngosen::upgradeSettings(saved, true);
+            check(std::string("a user of version ") + (*version != 0 ? version : "none") + " keeps fixing typos", value(saved, "FixTypos") == "True");
+        }
+
+        auto turnedOff = parse("SettingsVersion=13\nFixTypos=False\n");
+        ngosen::upgradeSettings(turnedOff, true);
+        check("fixing typos turned off stays off", value(turnedOff, "FixTypos") == "False");
+
+        auto current = parse("SettingsVersion=14\n");
+        ngosen::upgradeSettings(current, true);
+        check("fixing typos left off in the current version stays off", value(current, "FixTypos") == "<missing>");
+
+        fcitx::RawConfig fresh;
+        ngosen::upgradeSettings(fresh, false);
+        check("a new install starts without fixing typos", value(fresh, "FixTypos") == "<missing>");
+    }
+
     void testMacrosWhileOffKeptOnUpgrade() {
         for (const char* version : {"", "1", "5", "11", "12"}) {
             auto saved = parse(*version != 0 ? std::string("SettingsVersion=") + version + "\n" : std::string("Mode=Sen\n"));
@@ -265,7 +285,7 @@ namespace {
         ngosen::upgradeSettings(chosen, true);
         check("macros turned on while in English stay on", value(chosen, "EnableMacroInOffMode") == "True");
 
-        auto current = parse("SettingsVersion=13\n");
+        auto current = parse("SettingsVersion=14\n");
         ngosen::upgradeSettings(current, true);
         check("macros while in English in the current version keep the default", value(current, "EnableMacroInOffMode") == "<missing>");
 
@@ -280,7 +300,7 @@ namespace {
             auto saved = parse(before);
             check("settings from version 4 are upgraded", ngosen::upgradeSettings(saved, true));
             check("Đoán dấu is turned off on upgrade", value(saved, "GuessDiacritics") == "False");
-            check("fixing stays on for a user who had Đoán dấu on", value(saved, "FixTypos") == "<missing>");
+            check("fixing stays on for a user who had Đoán dấu on", value(saved, "FixTypos") == "True");
         }
 
         auto off = parse("SettingsVersion=4\nGuessDiacritics=False\n");
@@ -407,6 +427,7 @@ int main() {
     testGuessingTurnedOffOnUpgrade();
     testModeSwitchesKeptOnUpgrade();
     testMacrosWhileOffKeptOnUpgrade();
+    testTypoFixingKeptOnUpgrade();
     testCapitalsKeptOnUpgrade();
     testChatShorthandKeptOnUpgrade();
     testCapitalizeStartJoinsAutoCapitalize();

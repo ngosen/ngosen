@@ -72,12 +72,11 @@ Qt version on KDE Plasma:
   capitalized mid-sentence, take their marks from a list of 15,170 names (from Wikidata), rare ones included.
   Cứu chữ offers marks for words typed without them (`di hoc` → `đi học`) with Đoán dấu off too, as long as
   Fix mistyped words or Learning is on; it only offers them, and `Tab` or `Esc` keeps what was typed.
-- "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
+- "Sửa chữ gõ sai" (Fix mistyped words) is off on new installs; people who upgrade keep it as it was. It is in "Sửa lỗi gõ" (Fixing typos) on the
   "Gõ chữ" (Typing) page. It is only on or off, and fixes as boldly as it can: a word with an extra key next to
   the one meant (`chweir` gives `chửi`) and, with Telex, a word two or three keys off, as on phone keyboards
   (`rhyws` gives `thứ`). Now and then it changes a word that was right (`env` to `ven`); in most apps, Backspace
-  right after the space gives it back. If you had turned
-  Đoán dấu off before upgrading, the new switch starts off too. With only Fix mistyped words on, a fix keeps
+  right after the space gives it back. With only Fix mistyped words on, a fix keeps
   the marks you typed. `xem phmi` becomes `xem phim`, `tôi gõ phmis` becomes `tôi gõ phím`, `mọi mguoifw` becomes
   `mọi người` and `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
   fixed words can also get marks (`bàn phmi` becomes `bàn phím`). Backspace right after the space puts

@@ -3376,5 +3376,5 @@ msgid "Could not turn off the ones you unticked."
 msgstr "Không tắt được các chữ bạn đã bỏ tích."
 
 #: settings-gui/core/chat_shorthand.py
-msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields, but do in terminals, as you chose before."
-msgstr "Gõ chữ tắt rồi dấu cách là ra chữ đủ. Bỏ tích chữ nào bạn không muốn. Bật xong, chúng hiện trong bảng gõ tắt, tắt được từng chữ. Chúng không bung ở thanh địa chỉ và ô mật khẩu, nhưng có bung trong terminal như bạn đã chọn trước đây."
+msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields; in terminals they can, as you chose before."
+msgstr "Gõ chữ tắt rồi dấu cách là ra chữ đủ. Bỏ tích chữ nào bạn không muốn. Bật xong, chúng hiện trong bảng gõ tắt, tắt được từng chữ. Chúng không bung ở thanh địa chỉ và ô mật khẩu; trong terminal thì có thể bung, như bạn đã chọn trước đây."

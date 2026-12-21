@@ -2842,5 +2842,5 @@ msgid "Could not turn off the ones you unticked."
 msgstr ""
 
 #: settings-gui/core/chat_shorthand.py
-msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields, but do in terminals, as you chose before."
+msgid "Type the short form and a space to get the full word. Untick the ones you do not want. Once on, they show in the macro table, where each can be turned off. They do not expand in the address bar or in password fields; in terminals they can, as you chose before."
 msgstr ""

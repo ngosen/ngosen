@@ -4,6 +4,7 @@
 import os
 import re
 import unittest
+from unittest import mock
 
 from chat_sample import ChatEngine
 from core.chat_shorthand import ChatShorthand, Entry
@@ -183,13 +184,57 @@ class QtPageTest(unittest.TestCase):
         page.chat_turn_on.click()
         self.assertFalse(page._shown_options()["ChatShorthand"])
         self.assertEqual(len(page.chat_boxes), 3)
+        page.chat_offer_button.click()
+        self.assertEqual(len(self.rows(page)), 3)
+
+    def test_a_list_lost_after_the_preview_opened_turns_nothing_on(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        page.chat_boxes[0].click()
+        fake.missing.add("ChatShorthandList")
+        page.chat_turn_on.click()
+        self.assertFalse(page._shown_options()["ChatShorthand"])
+        self.assertEqual(fake.values["ChatShorthand"], "False")
+
+    def test_a_failed_save_puts_the_words_back(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        with mock.patch.object(page.macros, "save", return_value=False):
+            page.chat_turn_on.click()
+        self.assertEqual(fake.kept, set())
+        self.assertEqual(fake.values["ChatShorthand"], "False")
+
+    def test_turning_on_again_before_the_save_still_keeps_the_unticked(self):
+        fake = ChatEngine()
+        window = NgoSenSettingsWindow(dbus_handler=fake)
+        self.addCleanup(window.close)
+        page = window.show_page("quick")
+        page.cb_chat.setChecked(False)
+        page.chat_offer_button.click()
+        next(box for box in page.chat_boxes if box.property("key") == "ko").click()
+        page.chat_turn_on.click()
+        self.assertEqual((fake.kept, fake.values["ChatShorthand"]), ({"ko"}, "True"))
+
+    def test_a_word_changed_in_the_list_shows_in_the_preview(self):
+        fake = ChatEngine()
+        fake.values["ChatShorthand"] = "False"
+        page = self.page(fake)
+        page.chat_offer_button.click()
+        page._set_expands("dc", False)
+        self.assertFalse(next(b for b in page.chat_boxes if b.property("key") == "dc").isChecked())
+        self.assertEqual(page.chat_turn_on.text(), "Turn on 2")
 
     def test_the_preview_says_they_expand_in_terminals_when_chosen_before(self):
         fake = ChatEngine()
         fake.values.update({"ChatShorthand": "False", "ChatShorthandInTerminals": "True"})
         page = self.page(fake)
         page.chat_offer_button.click()
-        self.assertIn("but do in terminals", page.chat_preview_text.text())
+        self.assertIn("in terminals they can", page.chat_preview_text.text())
 
     def test_undo_takes_back_the_switch_and_the_unticked_words(self):
         fake = ChatEngine()

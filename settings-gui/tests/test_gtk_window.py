@@ -602,6 +602,36 @@ class GtkMacroPageTest(unittest.TestCase):
         page.chat_turn_on.emit("clicked")
         self.assertEqual(dbus.kept, {"dc", "ko"})
 
+    def test_a_list_lost_after_the_preview_opened_turns_nothing_on(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        page.chat_boxes[0].set_active(False)
+        dbus.missing.add("ChatShorthandList")
+        page.chat_turn_on.emit("clicked")
+        self.assertEqual(dbus.values["ChatShorthand"], "False")
+
+    def test_a_failed_save_puts_the_words_back(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        next(box for box in page.chat_boxes if box.key == "ko").set_active(False)
+        with mock.patch.object(page.table, "save", return_value=False):
+            page.chat_turn_on.emit("clicked")
+        self.assertEqual(dbus.kept, set())
+        self.assertEqual(dbus.values["ChatShorthand"], "False")
+
+    def test_a_word_changed_in_the_list_shows_in_the_preview(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        page.set_expands("dc", False)
+        self.assertFalse(next(b for b in page.chat_boxes if b.key == "dc").get_active())
+        self.assertEqual(page.chat_turn_on.get_label(), "Turn on 2")
+
     def test_a_failed_turn_on_keeps_the_built_in_rows(self):
         dbus = ChatEngine(refuses="Permission denied")
         dbus.values["ChatShorthand"] = "False"
@@ -621,7 +651,7 @@ class GtkMacroPageTest(unittest.TestCase):
         dbus.values.update({"ChatShorthand": "False", "ChatShorthandInTerminals": "True"})
         page = window.Window(None, dbus).macros
         page.chat_offer.set_expanded(True)
-        self.assertIn("but do in terminals", page.chat_text.get_subtitle())
+        self.assertIn("in terminals they can", page.chat_text.get_subtitle())
 
     def test_undo_takes_back_the_switch_and_the_unticked_words(self):
         dbus = ChatEngine()
@@ -647,8 +677,15 @@ class GtkMacroPageTest(unittest.TestCase):
         row = w.results.get_row_at_index(0)
         self.assertEqual(row.found[2], "ChatShorthand")
         w.open_result(row)
-        self.assertTrue(settle_until(lambda: w.get_focus() is not None))
-        self.assertTrue(w.get_focus().is_ancestor(w.macros.chat_offer))
+        offer = w.macros.chat_offer
+        # Past the page's first layout, where a late focus call could still go astray.
+        self.assertTrue(
+            settle_until(
+                lambda: offer.get_ancestor(Gtk.ScrolledWindow).get_vadjustment().get_page_size() > 0
+            )
+        )
+        settle()
+        self.assertTrue(focused_in(w, offer))
 
     def test_the_built_in_rows_are_never_saved(self):
         dbus = ChatEngine()

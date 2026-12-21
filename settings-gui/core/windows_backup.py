@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Backups made by Ngó Sen for Windows, turned into the shape of a Linux one."""
 
+import re
+
 from i18n import _
 
 from core import learned, macros, my_words
@@ -113,7 +115,7 @@ def translate(data):
         )
     found, skipped = {}, 0
     if "settings" in part:
-        found["config"], skipped = _settings(part["settings"])
+        found["config"], skipped = _settings(part["settings"], meta.get("program"))
     rows, lost = _macros(_texts(part, "macros", ("key", "text")))
     skipped += lost
     words, lost = _words(_texts(part, "words"))
@@ -152,7 +154,14 @@ def _damaged():
     return ValueError(_("the backup from Windows is damaged"))
 
 
-def _settings(settings):
+def _on_unless_turned_off(program):
+    """Whether the Windows version that made the file had ChatShorthand and FixTypos on by default,
+    as those before 1.4 did."""
+    found = re.match(r"(\d+)\.(\d+)", str(program))
+    return not found or (int(found[1]), int(found[2])) < (1, 4)
+
+
+def _settings(settings, program):
     """(the settings by their names here, how many had a value this edition does not know)"""
     if not isinstance(settings, dict):
         raise _damaged()
@@ -173,10 +182,10 @@ def _settings(settings):
     capitals = "AutoCapitalizeAfterPunctuation"
     if capitals in settings and settings[capitals] is None:
         config[capitals] = "False"
-    # On there unless turned off, but off for new installs here.
+    # Never changed there, so as that version had them; here they may be on.
     for name in ("ChatShorthand", "FixTypos"):
         if name in settings and settings[name] is None:
-            config[name] = "True"
+            config[name] = str(_on_unless_turned_off(program))
     return config, skipped
 
 

@@ -82,7 +82,8 @@ Qt version on KDE Plasma:
   `mọi người` and `retne` becomes `trên`. This also works for the first word of a sentence. With Đoán dấu on as well,
   fixed words can also get marks (`bàn phmi` becomes `bàn phím`). Backspace right after the space puts
   a word Ngó Sen marked or fixed back as typed (`phim` back to `phmi`). Neither works in terminals
-  or old X11 apps using XIM, where Ngó Sen cannot correct earlier words. Both features learn
+  or old X11 apps using XIM, where Ngó Sen cannot correct earlier words, unless "Đoán cả trong terminal"
+  was turned on in an earlier version. Both features learn
   from what you type. See [What word guessing learns](#what-word-guessing-learns).
 - Macros: by default a `ko` → `không` macro expands `Ko` to `Không`;
   typing the shortcut in lowercase keeps the capitals you saved (`blackpink` → `BLACKPINK`).
@@ -134,7 +135,8 @@ time it learns, a desktop notification says so once.
   started and ended. Put together, they can show short sentences you typed.
 - When: when a run of typing ends, that is, you leave the field, click, press Enter, or type 200
   syllables. Text typed and then deleted with Backspace may still have been learned.
-- Never: in password or private fields, or in a terminal. Words typed over
+- Never: in password or private fields, or in a terminal unless "Đoán cả trong terminal" was turned on in
+  an earlier version. Words typed over
   (below) are learned in a terminal with "Cả trong terminal, kèm sửa phím gõ nhầm" (Also in terminals, with
   slip fixes) on the "Gõ nhanh" (Quick typing) page instead. Nothing in Off mode or with learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes

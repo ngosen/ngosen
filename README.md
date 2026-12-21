@@ -91,7 +91,7 @@ Cửa sổ cài đặt tự đổi theo giao diện máy (**GTK** trên GNOME/Ci
 Ngó Sen học cục bộ trên máy bạn để đoán dấu/sửa lỗi sát cách viết hơn (bật sẵn, tắt được ở **Gõ chữ → Học**). **Không gửi bất kỳ dữ liệu nào đi đâu.**
 
 - **Học gì:** Các cụm 1–3 từ bạn tự gõ có dấu, chữ bạn bấm Backspace trả lại 2 lần sau khi máy đoán sai, và tên riêng/từ không dấu bạn gõ lặp lại từ 3 lần. Không học gõ tắt.
-- **Không học:** Ô mật khẩu, ô riêng tư, hoặc terminal.
+- **Không học:** Ô mật khẩu, ô riêng tư, hoặc terminal (trừ khi bạn đã bật **Đoán cả trong terminal** ở version trước).
 - **Nơi lưu:** Dạng văn bản thường (chỉ bạn đọc được) tại `~/.local/share/ngosen/` (`learned-diacritics`, `.recent`, `.corrections`, `my-words`, `kept-chat-shorthand`).
 - **Tự phai dần:** Từ không có trong từ điển chuẩn sẽ giảm điểm và tự biến mất nếu bạn lâu không dùng nữa.
 - **Toàn quyền kiểm soát:** Trong **Gõ chữ → Học**, bạn có thể xem danh sách, **Quên** từng chữ, **Quên hết…**, thêm **Chữ của tôi** (không bao giờ phai), hoặc sao lưu/khôi phục ra tệp.

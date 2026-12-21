@@ -210,6 +210,11 @@ class ListsTest(Case):
         self.assertIn("Undo", backup.learned_note(target, data))
         self.assertEqual(my_words.read(my_words.path()), ["tbong"])
 
+    def test_learned_words_the_engine_would_refuse_change_nothing(self):
+        data = windows(settings={"ModernStyle": "1"}, learned=LEARNED + "2\t3\tgemini\n")
+        with self.assertRaises(ValueError):
+            self.load(data)
+
     def test_learned_words_are_handed_to_the_engine(self):
         target = fake_fcitx.FakeDBusHandler()
         target.ngosen_answers = {"ImportLearned": ("imported", "")}

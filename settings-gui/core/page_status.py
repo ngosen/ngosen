@@ -34,6 +34,11 @@ def running_line(model):
     fcitx5 did not answer."""
     if model is None:
         return _("Ngó Sen is not running.")
+    names = model.dbus.input_method_names()
+    if names is not None and "ngosen" not in names:
+        not_in_list = _("Ngó Sen is not in the fcitx5 input method list")
+        how = _("Open Fcitx 5 Configuration and add Ngó Sen under Input Method.")
+        return f"{not_in_list}. {how}"
     method = model.value_of("InputMethod")
     if not method:
         return _("Ngó Sen is running.")

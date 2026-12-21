@@ -25,6 +25,8 @@ Status = namedtuple("Status", "line error table_missing")
 KIND = "ngosen-learned"
 # The first line of a saved dictionary, as timsen writes it.
 DICTIONARY_HEADER = "timsen-personal 1"
+# The largest count timsen loads.
+MAX_COUNT = 2**40
 
 
 def path(env=os.environ):
@@ -329,6 +331,20 @@ def _is_count(text):
     return text.isascii() and text.isdigit()
 
 
+def loads(text):
+    """Whether the engine takes in this saved dictionary. It refuses a whole file for one bad
+    line, after the rest of a backup is in, so this follows timsen's own check."""
+    head, *lines = text.removesuffix("\n").split("\n")
+    return head == DICTIONARY_HEADER and all(_is_line(line) for line in lines)
+
+
+def _is_line(line):
+    size, *rest = line.split("\t")
+    if size not in ("1", "2", "3") or len(rest) != int(size) + 1:
+        return False
+    return _is_count(rest[0]) and int(rest[0]) <= MAX_COUNT
+
+
 def write_private(file, data):
     """Writes data as JSON that only the user can read: it can show what was typed."""
     # A new file, not one already there that others may hold open, renamed over the old one.
@@ -349,7 +365,7 @@ def checked(data):
     found = {name: data.get(name, "") for name in ("dictionary", "my_words")}
     if not all(isinstance(value, str) for value in found.values()):
         raise ValueError(_("the learned words in the file are damaged"))
-    if found["dictionary"] and not found["dictionary"].startswith(DICTIONARY_HEADER + "\n"):
+    if found["dictionary"] and not loads(found["dictionary"]):
         raise ValueError(_("the learned words in the file are damaged"))
     return found
 
@@ -368,7 +384,7 @@ def load(file):
 
 
 class NewWords:
-    """Words Đoán dấu learned that its table lacks: the ones a slip can teach it. The user's own
+    """Words Đoán dấu learned that its table lacks or barely holds: the ones a slip can teach it. The user's own
     words are left out: forgetting one would bring it back from their file."""
 
     def __init__(self, dbus, my_words_file=None):

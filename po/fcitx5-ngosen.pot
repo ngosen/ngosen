@@ -1105,6 +1105,11 @@ msgstr ""
 msgid "Restored from {}."
 msgstr ""
 
+#: settings-gui/core/backup.py
+msgid ""
+"Settings of features this version no longer has, such as emoji suggestions, were left out."
+msgstr ""
+
 #: settings-gui/ui/main_window.py
 msgid "Could not restore. Check that fcitx5 is running."
 msgstr ""

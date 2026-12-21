@@ -138,6 +138,15 @@ class ExportTest(Folder):
             with self.assertRaises(ValueError):
                 learned.checked(data)
 
+    def test_a_dictionary_the_engine_would_refuse_is_refused(self):
+        head = learned.DICTIONARY_HEADER + "\n"
+        for line in ("2\t3\tgemini", "4\t1\ta\tb\tc\td", "1\tx\tgemini", "1", "", f"1\t{2**41}\ta"):
+            with self.subTest(line), self.assertRaises(ValueError):
+                learned.checked({"dictionary": f"{head}1\t3\tgemini\n{line}\n"})
+        for text in ("", head, SAVED, SAVED.rstrip("\n"), f"{head}2\t1\t<s>\tgemini\n"):
+            with self.subTest(text):
+                self.assertEqual(learned.checked({"dictionary": text})["dictionary"], text)
+
     def test_taking_in_merges_the_words_and_sends_the_counts(self):
         sent = []
         answers = {"ReloadMyWords": ("loaded", ""), "ImportLearned": ("imported", "")}

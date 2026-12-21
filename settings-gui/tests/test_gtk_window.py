@@ -1232,6 +1232,14 @@ class GtkTypingPageTest(unittest.TestCase):
         isolate(self)
         self.page = window.Window(None, FakeDBusHandler()).typing
 
+    def test_a_refused_change_is_not_reported_as_running(self):
+        row = self.page.rows["InputMethod"]
+        model = row.get_model()
+        names = [model.get_string(i) for i in range(model.get_n_items())]
+        with mock.patch.object(self.page.model.dbus, "set_config", return_value=False):
+            row.set_selected(names.index("VNI"))
+        self.assertEqual(self.page.running_row.get_title(), "Ngó Sen is running, typing Telex.")
+
     def test_the_running_line_follows_the_input_method(self):
         row = self.page.rows["InputMethod"]
         model = row.get_model()

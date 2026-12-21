@@ -391,10 +391,13 @@ class DynamicSettingsPage(QWidget):
                 line = TipLine(_("Tip: {}").format(_(self._tip["text"])))
                 if self._on_tip:
                     line.clicked.connect(self._on_tip)
-                row = QHBoxLayout()
+                # In a widget of its own, so a reload removes the button with it.
+                holder = QWidget()
+                row = QHBoxLayout(holder)
+                row.setContentsMargins(0, 0, 0, 0)
                 row.addWidget(line)
                 row.addStretch()
-                self.container_layout.addLayout(row)
+                self.container_layout.addWidget(holder)
             if LEARNING_GROUP in SETTINGS_MAP.get(self.category, {}):
                 self._table_note = HintLabel(
                     _("The guessing table is not installed, so Đoán dấu cannot add marks yet.")
@@ -869,6 +872,8 @@ class DynamicSettingsPage(QWidget):
         if all(note is None for note in notes) and not follows:
             return
         model = page_status.read(self.dbus)
+        # What fcitx5 uses, so a change not saved yet, or refused, is not reported as running.
+        running = page_status.running_line(model)
         if model is not None:
             if self.model.modified:
                 model.current.update(self.model.modified)
@@ -876,7 +881,7 @@ class DynamicSettingsPage(QWidget):
                 self.model.follow(model)
                 self._show_values()
         if self._running_line is not None:
-            self._running_line.setText(page_status.running_line(self.model if model else None))
+            self._running_line.setText(running)
         self._show_savings()
         for label, line in (
             (self._custom_hint, lambda: page_status.custom_without_keys_line(model, self.dbus)),

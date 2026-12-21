@@ -482,6 +482,23 @@ class QtPageTest(unittest.TestCase):
         page.filter_box.setCurrentIndex(filters["off"])
         self.assertEqual(self.shown_keys(page), ["dc"])
 
+    def test_a_change_keeps_the_scroll(self):
+        macros = [(f"m{i:02d}", f"value {i}") for i in range(40)]
+        page = self.page(engine_with_macros(macros=macros))
+        page.resize(700, 500)
+        page.show()
+        self.addCleanup(page.close)
+        app.processEvents()
+        page.table.scrollToBottom()
+        app.processEvents()
+        bar = page.table.verticalScrollBar()
+        scrolled = bar.value()
+        self.assertGreater(scrolled, 0)
+        page.table.item(self.row_of(page, "ko"), EXPAND).setCheckState(Qt.Unchecked)
+        app.processEvents()
+        self.assertEqual(self.messages[-1][:2], ("Saved “ko”: kept as typed.", False))
+        self.assertEqual(bar.value(), scrolled)
+
     def test_a_refused_change_keeps_the_rows_and_the_scroll(self):
         macros = [(f"m{i:02d}", f"value {i}") for i in range(40)]
         page = self.page(engine_with_macros(macros=macros, refuses="Permission denied"))

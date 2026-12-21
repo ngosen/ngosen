@@ -2110,10 +2110,6 @@ msgid "What Đoán dấu learned is kept, and so is whether it learns; Forget al
 msgstr ""
 
 #: settings-gui/core/catalog.py
-msgid "Adds marks and fixes typos in terminals too. A terminal does not let Ngó Sen read back what you typed, so changes there are wrong more often and Backspace cannot bring back what you typed."
-msgstr ""
-
-#: settings-gui/core/catalog.py
 msgid "Fixes a word whose keys slipped, keeping the marks you typed: xem phmi becomes xem phim. Backspace right after a fixed word puts it back as typed."
 msgstr ""
 

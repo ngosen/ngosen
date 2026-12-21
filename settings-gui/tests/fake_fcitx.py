@@ -35,10 +35,9 @@ def lock_groups():
     """Split the settings DEPENDS ties to a switch into groups whose switches can all lock, or all
     unlock, at once.
 
-    One switch can unlock one setting when on and another when off. A locked group also turns off
-    the other switches in ALSO_DEPENDS that would unlock one of its settings.
+    One switch can unlock one setting when on and another when off.
     """
-    from core.catalog import ALSO_DEPENDS, DEPENDS
+    from core.catalog import DEPENDS
 
     groups = []
     for key, (controller, needed) in DEPENDS.items():
@@ -53,11 +52,7 @@ def lock_groups():
     flip = {"True": "False", "False": "True"}
     result = []
     for unlocked, keys in groups:
-        locked = {c: flip[v] for c, v in unlocked.items()}
-        for key in keys:
-            for also, needed in ALSO_DEPENDS.get(key, ()):
-                locked.setdefault(also, flip[needed])
-        result.append((locked, unlocked, keys))
+        result.append(({c: flip[v] for c, v in unlocked.items()}, unlocked, keys))
     return result
 
 

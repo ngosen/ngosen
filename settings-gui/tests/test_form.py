@@ -462,16 +462,6 @@ class ModeHintTest(unittest.TestCase):
         self.assertTrue(self.button(page, "Preedit").isChecked())
         self.assertEqual(page._mode_hint.text(), MODE_HINTS["Preedit"])
 
-    def test_fixing_saved_outside_the_window_shows_and_unlocks(self):
-        fake = FakeDBusHandler({"FixTypos": "False"})
-        page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
-        self.addCleanup(page.close)
-        self.assertFalse(page.control_for("GuessInTerminals").isVisibleTo(page))
-        # Fixing typos is on the Typing page, so this page learns of it from fcitx5.
-        fake.values["FixTypos"] = "True"
-        page.refresh_status()
-        self.assertTrue(page.control_for("GuessInTerminals").isVisibleTo(page))
-
     def test_fixing_is_one_switch(self):
         page = opened(DynamicSettingsPage(FakeDBusHandler(), category=SettingsCategory.ADVANCED))
         self.addCleanup(page.close)
@@ -572,15 +562,16 @@ class FoldedGroupsTest(unittest.TestCase):
         self.assertTrue(shown(page.control_for("OutputCharset")))
 
     def test_a_locked_setting_stays_hidden_in_an_opened_group(self):
-        page = self.page({"FixTypos": "False", "GuessDiacritics": "False"})
-        self.header(page, "Fixing words").click()
-        self.assertTrue(shown(page.control_for("GuessDiacritics")))
-        self.assertFalse(shown(page.control_for("GuessInTerminals")))
-        self.header(page, "Fixing words").click()
-        page.control_for("GuessDiacritics").setChecked(True)
-        self.assertFalse(shown(page.control_for("GuessInTerminals")))
-        self.header(page, "Fixing words").click()
-        self.assertTrue(shown(page.control_for("GuessInTerminals")))
+        page = self.page({"TrayIconKind": "V / E"})
+        self.header(page, "Appearance").click()
+        self.assertTrue(shown(page.control_for("TrayIconKind")))
+        self.assertFalse(shown(page.control_for("TrayIconSize")))
+        self.header(page, "Appearance").click()
+        kind = page.control_for("TrayIconKind")
+        kind.setCurrentIndex(kind.findData("Colour icon"))
+        self.assertFalse(shown(page.control_for("TrayIconSize")))
+        self.header(page, "Appearance").click()
+        self.assertTrue(shown(page.control_for("TrayIconSize")))
 
     def test_an_opened_group_stays_open_after_the_defaults(self):
         page = self.page()

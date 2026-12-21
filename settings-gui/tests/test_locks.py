@@ -23,6 +23,11 @@ LOCK_GROUPS = lock_groups()
 ALL_LOCKED = LOCK_GROUPS[0][0]
 
 
+def choose(page, key, value):
+    combo = page.control_for(key)
+    combo.setCurrentIndex(combo.findData(value))
+
+
 class LockedByTest(unittest.TestCase):
     def test_a_setting_without_a_dependency_is_never_locked(self):
         self.assertIsNone(locked_by("W2U", lambda _key: "False"))
@@ -70,14 +75,6 @@ class LockedByTest(unittest.TestCase):
     def test_learning_needs_no_guessing(self):
         values = {"GuessDiacritics": "False", "FixTypos": "False"}
         self.assertIsNone(locked_by("LearnDiacritics", values.get))
-
-    def test_fixing_alone_unlocks_what_it_shares_with_guessing(self):
-        values = {"GuessDiacritics": "False", "FixTypos": "True", "LearnDiacritics": "True"}
-        for key in (
-            "LearnDiacritics",
-            "GuessInTerminals",
-        ):
-            self.assertIsNone(locked_by(key, values.get), key)
 
     def test_no_chain_comes_back_to_where_it_started(self):
         for key in DEPENDS:
@@ -127,13 +124,13 @@ class QtWindowLocksTest(unittest.TestCase):
                 self.assertTrue(window.open_setting(key), key)
                 self.assertIs(window.focusWidget(), page.control_for(key), key)
 
-    def test_a_switch_turned_off_elsewhere_sends_the_user_to_it(self):
-        window = self.window({"GuessDiacritics": "False", "FixTypos": "True"})
+    def test_a_choice_changed_elsewhere_sends_the_user_to_it(self):
+        window = self.window({"TrayIconKind": "Colour icon"})
         window.show_page("typing")
-        window.dbus_handler.values["FixTypos"] = "False"
-        self.assertTrue(window.open_setting("GuessInTerminals"))
-        page = self.page_with(window, "GuessInTerminals")
-        self.assertIs(window.focusWidget(), page.control_for("GuessDiacritics"))
+        window.dbus_handler.values["TrayIconKind"] = "V / E"
+        self.assertTrue(window.open_setting("TrayIconSize"))
+        page = self.page_with(window, "TrayIconSize")
+        self.assertIs(window.focusWidget(), page.control_for("TrayIconKind"))
 
     def test_a_search_result_for_a_locked_setting_opens_what_unlocks_it(self):
         for locked, _unlocked, keys in LOCK_GROUPS:
@@ -188,14 +185,13 @@ class QtWindowLocksTest(unittest.TestCase):
 
 class QtPageLocksTest(unittest.TestCase):
     def test_a_controller_locks_and_unlocks_at_once(self):
-        fake = FakeDBusHandler({"FixTypos": "False", "GuessDiacritics": "True"})
+        fake = FakeDBusHandler({"TrayIconKind": "Colour icon"})
         page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
-        controller = page.control_for("GuessDiacritics")
-        locked = page.control_for("GuessInTerminals")
+        locked = page.control_for("TrayIconSize")
         self.assertTrue(shown(locked))
-        controller.setChecked(False)
+        choose(page, "TrayIconKind", "V / E")
         self.assertFalse(shown(locked))
-        controller.setChecked(True)
+        choose(page, "TrayIconKind", "Colour icon")
         self.assertTrue(shown(locked))
 
     def test_turning_a_switch_on_does_not_move_it(self):
@@ -244,10 +240,9 @@ class QtPageLocksTest(unittest.TestCase):
         self.addCleanup(page.close)
         app.processEvents()
         hidden = page.container.minimumSizeHint().width()
-        switch = page.control_for("GuessDiacritics")
-        switch.setChecked(True)
+        choose(page, "TrayIconKind", "Colour icon")
         shown_all = page.container.minimumSizeHint().width()
-        switch.setChecked(False)
+        choose(page, "TrayIconKind", "V / E")
         self.assertLess(hidden + 4, shown_all)
         # A viewport that fits the page only while the rows are hidden.
         target = shown_all - 2
@@ -257,7 +252,7 @@ class QtPageLocksTest(unittest.TestCase):
         app.processEvents()
         # Only the vertical scroll bar narrows the viewport.
         self.assertEqual(page.scroll.viewport().width(), target)
-        switch.setChecked(True)
+        choose(page, "TrayIconKind", "Colour icon")
         app.processEvents()
         self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
 
@@ -287,17 +282,17 @@ class QtPageLocksTest(unittest.TestCase):
         self.assertFalse(page.scroll.verticalScrollBar().isVisible())
         bar = page.style().pixelMetric(QStyle.PM_ScrollBarExtent)
         self.assertLess(page.scroll.viewport().width() - bar, page._side_by_side_width)
-        page.control_for("GuessDiacritics").setChecked(True)
+        choose(page, "TrayIconKind", "Colour icon")
         app.processEvents()
         self.assertFalse(page.scroll.horizontalScrollBar().isVisible())
 
     @staticmethod
     def page_hiding_its_widest_row():
-        """The Advanced page, its widest row hidden until a guessing switch is on."""
-        fake = FakeDBusHandler({"FixTypos": "False"})
+        """The Advanced page, its widest row hidden until the tray shows the colour icon."""
+        fake = FakeDBusHandler({"TrayIconKind": "V / E"})
         wide = copy.deepcopy(METADATA)
-        row = next(item for group in wide for item in group[1] if item[0] == "GuessInTerminals")
-        row[2] = "Guess in terminals too " * 5
+        row = next(item for group in wide for item in group[1] if item[0] == "TrayIconSize")
+        row[4]["Enum"]["2"] = "Large tray icon " * 5
         read = fake.get_config
         fake.get_config = lambda: {**read(), "metadata": wide}
         return opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
@@ -308,50 +303,41 @@ class QtPageLocksTest(unittest.TestCase):
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
-        switch = page.control_for("GuessDiacritics")
-        switch.setChecked(True)
+        choose(page, "TrayIconKind", "Colour icon")
         shown_all = page.container.minimumSizeHint().width()
-        switch.setChecked(False)
+        choose(page, "TrayIconKind", "V / E")
         page.resize(page.width() + shown_all - 2 - page.scroll.viewport().width(), 400)
         app.processEvents()
         return page
 
     def test_a_locked_setting_keeps_its_value(self):
-        fake = FakeDBusHandler(
-            {"FixTypos": "False", "GuessDiacritics": "True", "GuessInTerminals": "True"}
-        )
+        fake = FakeDBusHandler({"TrayIconKind": "Colour icon", "TrayIconSize": "Large"})
         page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
-        page.control_for("GuessDiacritics").setChecked(False)
-        self.assertTrue(page.control_for("GuessInTerminals").isChecked())
-        self.assertNotIn("GuessInTerminals", page.modified_values)
+        choose(page, "TrayIconKind", "V / E")
+        self.assertEqual(page.control_for("TrayIconSize").currentData(), "Large")
+        self.assertNotIn("TrayIconSize", page.modified_values)
 
     def test_locks_follow_a_reload_and_the_defaults(self):
-        fake = FakeDBusHandler({"FixTypos": "False"})
+        fake = FakeDBusHandler({"TrayIconKind": "V / E"})
         page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
-        self.assertFalse(shown(page.control_for("GuessInTerminals")))
+        self.assertFalse(shown(page.control_for("TrayIconSize")))
         page.restore_defaults()
-        self.assertTrue(shown(page.control_for("GuessInTerminals")))
+        self.assertTrue(shown(page.control_for("TrayIconSize")))
         page.load_data()
-        self.assertFalse(shown(page.control_for("GuessInTerminals")))
+        self.assertFalse(shown(page.control_for("TrayIconSize")))
 
     def test_tab_skips_a_locked_setting(self):
-        off = ("GuessDiacritics", "FixTypos", "LearnDiacritics")
-        fake = FakeDBusHandler({key: "False" for key in off})
+        fake = FakeDBusHandler({"TrayIconKind": "V / E"})
         page = opened(DynamicSettingsPage(fake, category=SettingsCategory.ADVANCED))
-        self.assertFalse(shown(page.control_for("GuessInTerminals")))
+        self.assertFalse(shown(page.control_for("TrayIconSize")))
         page.resize(750, 500)
         page.show()
         self.addCleanup(page.close)
         app.processEvents()
-        controller = page.control_for("GuessDiacritics")
+        controller = page.control_for("TrayIconKind")
         controller.setFocus(Qt.OtherFocusReason)
         QTest.keyClick(controller, Qt.Key_Tab)
-        # Its hint's Learn more link comes first.
-        hint = page.focusWidget()
-        self.assertTrue(hint.text().endswith('">Learn more</a>'))
-        while page.focusWidget() is hint:
-            QTest.keyClick(hint, Qt.Key_Tab)
-        self.assertIs(page.focusWidget(), page.control_for("AutoNonVnRestore"))
+        self.assertIs(page.focusWidget(), page.control_for("IconTheme"))
 
     def test_the_macro_switch_locks_what_depends_on_it(self):
         page = MacroEditorPage(FakeDBusHandler({"EnableMacro": "True"}))

@@ -3516,6 +3516,29 @@ namespace {
         const auto keptOff = [](ngosen::test::FakeApp&, ngosen::TypingState& state) { state.setAppKeptOff(true); };
         text               = typedWhileOff(resources, makeField("wayland", true, "org.kde.kwrite"), {}, "", keptOff, "ko ");
         check(text == "ko ", "English mode: an app set to Off in the mode menu gets an abbreviation as typed", text);
+
+        // An editor's terminal shows itself only by how it took the Vietnamese typed before the switch.
+        realMode = ngosen::Mode::Sen;
+        realtextLen.store(0);
+        FakeLoop            loop;
+        auto                owned = std::make_unique<ngosen::test::FakeApp>(loop, makeField("wayland", true, "code"), ngosen::test::AppQuirks{.keepsOnlyCommits = true});
+        auto*               app   = owned.get();
+        ngosen::TypingState state(&resources, std::move(owned));
+        app->attach(&state);
+        state.activate(ngosen::Mode::Sen, false);
+        const auto type = [&](const std::string& keys) {
+            for (const unsigned char c : keys) {
+                app->type(c);
+                loop.pump(60);
+            }
+        };
+        type("laf ");
+        realMode = ngosen::Mode::Off;
+        state.clearAllBuffers();
+        type("ko ");
+        loop.pump(300);
+        realMode = ngosen::Mode::Sen;
+        check(app->text() == "là ko ", "English mode: an editor's terminal gets an abbreviation as typed", app->text());
     }
 
     void testMacroInOffFollowsTheField() {

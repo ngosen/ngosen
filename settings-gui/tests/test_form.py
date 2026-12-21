@@ -529,6 +529,7 @@ class HintTest(unittest.TestCase):
         self.assertIn("Learn more", hint.text())
         hint.linkActivated.emit("more")
         self.assertEqual(hint.text(), f"{short} {more}")
+        self.assertEqual(hint.focusPolicy(), Qt.NoFocus)
 
     def test_every_rest_of_a_hint_has_a_vietnamese_line(self):
         catalog = vietnamese_catalog()

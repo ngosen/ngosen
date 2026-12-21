@@ -202,6 +202,7 @@ def with_hint_below(widget, text):
 
 def _offer_more(hint, short, more):
     """Ends a hint with a link that shows the rest of it in place."""
+    plain = hint.textInteractionFlags()
     hint.setTextFormat(Qt.RichText)
     hint.setText(f'{html.escape(short)} <a href="more">{html.escape(_("Learn more"))}</a>')
     hint.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
@@ -210,6 +211,8 @@ def _offer_more(hint, short, more):
     def show_all(_link):
         hint.setTextFormat(Qt.PlainText)
         hint.setText(f"{short} {more}")
+        # With no link left it is no longer a Tab stop.
+        hint.setTextInteractionFlags(plain)
 
     hint.linkActivated.connect(show_all)
 

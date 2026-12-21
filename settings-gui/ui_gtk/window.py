@@ -116,6 +116,8 @@ class Window(Adw.ApplicationWindow):
         self.split.set_content(self.content)
         self.set_content(self.split)
 
+        # Libadwaita 1.6 sets this itself; 1.5 warns about breakpoints on a window without one.
+        self.set_size_request(360, 200)
         # Three Vietnamese tab labels do not fit side by side just above 600sp, where the sidebar
         # comes back and takes part of the width.
         self.add_breakpoint(Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 660sp")))

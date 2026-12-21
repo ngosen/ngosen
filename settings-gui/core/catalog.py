@@ -125,7 +125,7 @@ SETTINGS_MAP = {
 # The rest of a hint, shown in place on asking, so the line under a setting stays short.
 MORE = {
     "GuessDiacritics": N_(
-        "Once a sentence has a word you typed with marks, a plain word that is a word as it is"
+        "tôi khong biet becomes tôi không biết. Once a sentence has a word you typed with marks, a plain word that is a word as it is"
         " stays so: tôi thay pin keeps thay. The first word of a sentence keeps the marks you"
         " typed: nothing before it tells which it needs. Made for everyday typing; do not expect"
         " much from whole sentences typed without marks or tricky sentences made to be hard to"

@@ -2054,8 +2054,6 @@ uninstall() {
         rm -f "$(changes_file)"
     fi
     rm -f "$(config_home)/autostart/$CHECK_AUTOSTART"
-    # Left before Ngó Sen first ran, it would make a later install of an older version look new.
-    rm -f "$(config_home)/fcitx5/conf/ngosen-new-account"
     as_root "${remove[@]}"
     # Only after the package is gone, so a failed removal keeps its updates.
     remove_ngosen_repo

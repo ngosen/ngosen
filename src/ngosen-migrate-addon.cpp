@@ -129,11 +129,17 @@ namespace {
             return waited;
         }
 
+        enum class Account {
+            Old,
+            New,
+            NewNextToKeyboard
+        };
+
         // The engine loads only once switched to, so a new user who adds Ngó Sen in the configtool
-        // has no settings yet on the next start. Users who upgrade already list it.
-        // Returns whether the profile is left as it is. Ngó Sen that install.sh put next to a keyboard
-        // still takes the keyboard's place, with the settings of a new account.
-        static bool markNewAccount(bool replacing) {
+        // has no settings yet on the next start. Users who upgrade already list it. Ngó Sen that
+        // install.sh put next to a keyboard still takes the keyboard's place, with the settings of a
+        // new account. A failed save counts as new, so the old path cannot take over.
+        static Account markNewAccount(bool replacing) {
             const auto      mark      = confDir() / ngosen::NewAccountMark;
             const bool      markedNew = std::filesystem::exists(mark);
             const auto      settings  = confDir() / "ngosen.conf";
@@ -143,20 +149,20 @@ namespace {
             }
             if (std::filesystem::exists(settings)) {
                 std::filesystem::remove(mark, ignored);
-                return false;
+                return Account::Old;
             }
             fcitx::RawConfig profile;
             fcitx::readAsIni(profile, profileType(), "profile");
             if (!ngosen::isNewAccount(profile, markedNew)) {
                 std::filesystem::remove(mark, ignored);
-                return false;
+                return Account::Old;
             }
-            // Kept on a failed save, so the next start still knows.
+            // The mark stays on a failed save, so the next start tries again.
             if (!fcitx::safeSaveAsIni(ngosen::newAccountSettings(NGOSEN_VERSION), profileType(), "conf/ngosen.conf")) {
-                return false;
+                return Account::New;
             }
             std::filesystem::remove(mark, ignored);
-            return !ngosen::listsInputMethod(profile, ngosen::InputMethod);
+            return ngosen::listsInputMethod(profile, ngosen::InputMethod) ? Account::NewNextToKeyboard : Account::New;
         }
 
         struct ProfileChanges {
@@ -187,7 +193,8 @@ namespace {
                 changes.dropped = dropKeyboard && ngosen::dropLoneKeyboard(profile, ngosen::InputMethod);
                 return changes;
             };
-            if (dropKeyboard && markNewAccount(replacing)) {
+            const auto account = dropKeyboard ? markNewAccount(replacing) : Account::Old;
+            if (account == Account::New) {
                 return;
             }
             fcitx::RawConfig profile;
@@ -211,15 +218,18 @@ namespace {
             }
             if (changes.dropped) {
                 FCITX_INFO() << "Ngó Sen: removed the keyboard next to Ngó Sen from the fcitx5 profile";
-                fcitx::RawConfig fcitxConfig;
-                fcitx::readAsIni(fcitxConfig, type, "config");
-                // Read again: a previous fcitx5 may have saved it on the way out.
-                fcitx::RawConfig current;
-                fcitx::readAsIni(current, type, "conf/ngosen.conf");
-                ngosen::copySwitchKeys(fcitxConfig, current);
-                // Now, not when the engine first loads, or the next start drops a keyboard added back.
-                ngosen::upgradeSettings(current, true);
-                fcitx::safeSaveAsIni(current, type, "conf/ngosen.conf");
+                // A new account keeps its own toggle key, whatever an older fcitx5 wrote as its default.
+                if (account == Account::Old) {
+                    fcitx::RawConfig fcitxConfig;
+                    fcitx::readAsIni(fcitxConfig, type, "config");
+                    // Read again: a previous fcitx5 may have saved it on the way out.
+                    fcitx::RawConfig current;
+                    fcitx::readAsIni(current, type, "conf/ngosen.conf");
+                    ngosen::copySwitchKeys(fcitxConfig, current);
+                    // Now, not when the engine first loads, or the next start drops a keyboard added back.
+                    ngosen::upgradeSettings(current, true);
+                    fcitx::safeSaveAsIni(current, type, "conf/ngosen.conf");
+                }
             }
         }
     };

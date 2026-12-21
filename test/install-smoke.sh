@@ -270,7 +270,6 @@ check_session_files() {
 check_uninstalled_state() {
     check "fcitx5-ngosen is removed" is_removed fcitx5-ngosen
     check "the one-time check page entry is removed" test ! -e "$check_entry"
-    check "the new-account mark is removed" test ! -e "$home/.config/fcitx5/conf/ngosen-new-account"
     if command -v apt-get >/dev/null 2>&1; then
         check "the repository it added is removed" no_repo_files
     fi
@@ -382,6 +381,8 @@ check_new_user_with_two_groups() {
     as_user rm -f "$settings" "$home/.config/fcitx5/conf/ngosen-new-account"
     printf '[Groups/0]\nName=Default\nDefault Layout=us\nDefaultIM=keyboard-us\n\n[Groups/0/Items/0]\nName=keyboard-us\nLayout=\n\n[Groups/1]\nName=French\nDefault Layout=fr\nDefaultIM=keyboard-fr\n\n[Groups/1/Items/0]\nName=keyboard-fr\nLayout=\n\n[GroupOrder]\n0=Default\n1=French\n' |
         as_user tee "$profile" >/dev/null
+    # An older fcitx5 writes its default switch key, which must not become the new user's toggle key.
+    printf '[Hotkey/TriggerKeys]\n0=Control+space\n' | as_user tee "$config" >/dev/null
     check "install with two groups succeeds" install_logged
     stop_fcitx5
     check "fcitx5 starts after the install with two groups" start_fcitx5
@@ -392,6 +393,7 @@ check_new_user_with_two_groups() {
     check "Ngó Sen takes the place of the first keyboard" lacks_line "$profile" 'Name=keyboard-us'
     check "the second group keeps its keyboard" has_line "$profile" 'Name=keyboard-fr'
     check "the mark for the addon is gone" test ! -e "$home/.config/fcitx5/conf/ngosen-new-account"
+    as_user rm -f "$config"
     pkill -u "$user" dbus-daemon || :
     bus=
 }

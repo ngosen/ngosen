@@ -48,8 +48,8 @@ Qt version on KDE Plasma:
 - Separate English/Vietnamese toggle: new installations start in Vietnamese and use Ctrl+Shift, as in UniKey;
   existing installations keep their switch key and current language setting. By default, the switch changes
   all apps at once, and the choice survives logouts. In English mode, typing works as if no input method were
-  active. Choose Each app under Switch Applies To on the Shortcuts page to keep a separate choice for each
-  app, as before. Apps set to OFF in the ` menu stay in English.
+  active. Choose Each app under Switch Applies To in "Modes and the \` menu" on the Advanced page to keep
+  a separate choice for each app, as before. Apps set to OFF in the ` menu stay in English.
 - Typing English while Vietnamese is enabled: words that cannot become Vietnamese revert to the exact
   keys you typed, usually as you type and at the latest when you press Space. Measured with Telex and
   default settings on 9,884 common English words: 92.9% are correct before Space and 96.9% after Space.
@@ -61,8 +61,9 @@ Qt version on KDE Plasma:
   without adding tone marks or expanding macros. The next key starts a new word. For example, type
   `tunx`, press and release Ctrl, then press Space to keep `tũn`.
 - Đoán dấu (adding marks) is off by default because it can also change words you meant to leave plain
-  (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" on the "Đoán chữ"
-  (Word guessing) settings page. Upgrading turns Đoán dấu off in saved settings, even if it was on.
+  (`mac` can become `mạc` or `mắc`). Turn on "Add marks to words typed without them" in "Sửa chữ"
+  (Fixing words) on the "Nâng cao" (Advanced) page. Upgrading turns Đoán dấu off in saved settings, even
+  if it was on.
   When it is on, typing `toi di hoc` gives `toi đi học`, and `tôi khong biet` gives `tôi không biết`.
   The first word of a sentence keeps the marks you typed, as nothing before it tells which it needs.
   Once a sentence has a word you typed with marks, a plain word that is a word as it is stays so
@@ -72,7 +73,7 @@ Qt version on KDE Plasma:
   Cứu chữ offers marks for words typed without them (`di hoc` → `đi học`) with Đoán dấu off too, as long as
   Fix mistyped words or Learning is on; it only offers them, and `Tab` or `Esc` keeps what was typed.
 - "Sửa chữ gõ sai" (Fix mistyped words) is on by default. It is in "Sửa lỗi gõ" (Fixing typos) on the
-  Word guessing page. It is only on or off, and fixes as boldly as it can: a word with an extra key next to
+  "Gõ chữ" (Typing) page. It is only on or off, and fixes as boldly as it can: a word with an extra key next to
   the one meant (`chweir` gives `chửi`) and, with Telex, a word two or three keys off, as on phone keyboards
   (`rhyws` gives `thứ`). Now and then it changes a word that was right (`env` to `ven`); in most apps, Backspace
   right after the space gives it back. If you had turned
@@ -86,21 +87,22 @@ Qt version on KDE Plasma:
   from what you type. See [What word guessing learns](#what-word-guessing-learns).
 - Macros: by default a `ko` → `không` macro expands `Ko` to `Không`;
   typing the shortcut in lowercase keeps the capitals you saved (`blackpink` → `BLACKPINK`).
-  On the Macros page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
+  On the Quick typing page, use "Thêm từ tệp…" (Add from a file; "Thêm…" in the GTK window) to import macros from Unikey, EVKey, or ibus-bamboo
   (`ukmacro.txt`, `evkmacro.txt`) and "Lưu ra tệp…" (Save to a file; "Lưu…") to save a file all three can open.
   Content that already contains uppercase letters stays unchanged: with `ip` → `iPhone`, typing `Ip`
   still produces `iPhone`.
 - Tray menu: switch Vietnamese on or off, pick Telex or VNI and the charset, turn macros on or off, save the
   typing log, or open the settings.
-- Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Gõ tắt" (Macro), "Phím"
-  (Keys), "Giao diện" (Appearance), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
-  and "Giới thiệu" (About). "Phím" includes the "Phím tắt" (Shortcuts) tab. Options on the "Gõ chữ" page,
-  the "Phím tắt" tab of the "Phím" page, and the "Giao diện" page have short explanations, often with
-  examples. The "Giao diện" page has a tray icon preview and an interface language selector. "Có gì mới &
-  mẹo" explains new features and typing tips. After an update to a version with new features, a notification
-  appears once to open this page. The "Giao diện" page has a button to switch to the other settings window
-  (Qt or GTK) and install it if needed. GTK requires libadwaita 1.5 or later (Ubuntu 24.04, Linux Mint 22,
-  Debian 13); Debian 12 only has the Qt version.
+- Settings window: pages include "Gõ chữ" (Typing), "Gõ nhanh" (Quick typing), "Nâng cao" (Advanced),
+  "Chuyển mã" (Convert), "Có gì mới & mẹo" (What's new & tips), "Kiểm tra máy" (Check my machine)
+  and "Giới thiệu" (About). Groups on "Nâng cao" start folded and open as needed. Search finds settings
+  on every page, including "Theo từng app" (Per app) and "Từ điển & sơ đồ phím" (Dictionary & keymap),
+  which open from "Nâng cao". Options have short explanations, often with examples.
+  The "Giao diện" (Appearance) group on "Nâng cao" has a tray icon preview and an interface
+  language selector. "Có gì mới & mẹo" explains new features and typing tips. After an update to a version
+  with new features, a notification appears once to open this page. The "Giao diện" group has a button to
+  switch to the other settings window (Qt or GTK) and install it if needed. GTK requires libadwaita 1.5 or
+  later (Ubuntu 24.04, Linux Mint 22, Debian 13); Debian 12 only has the Qt version.
 - "Kiểm tra máy" page: shows setup steps, the number of issues still to fix, and buttons to fix each one
   or "Sửa cả N việc" (fix all N issues). It includes a typing field, a way to test an app with a typing log,
   and options to send results through Facebook or GitHub, or copy them.
@@ -133,8 +135,8 @@ time it learns, a desktop notification says so once.
   syllables. Text typed and then deleted with Backspace may still have been learned.
 - Never: in password or private fields. In a terminal only with "Đoán cả trong terminal" on, and even then
   not when Ngó Sen can tell it hides what you type (judged from signs, so it can miss). Words typed over
-  (below) are learned in a terminal with the slip fix switch on the "Gõ tắt" page instead. Nothing in Off
-  mode or with learning off.
+  (below) are learned in a terminal with "Cả trong terminal, kèm sửa phím gõ nhầm" (Also in terminals, with
+  slip fixes) on the "Gõ nhanh" (Quick typing) page instead. Nothing in Off mode or with learning off.
 - Where: `~/.local/share/ngosen/learned-diacritics`, plain text only you can read, saved every 5 minutes
   when there is something new and when fcitx5 quits. Nothing is sent anywhere.
 - Used lately: Ngó Sen also notes when
@@ -152,14 +154,16 @@ time it learns, a desktop notification says so once.
   of four keys or more (not in terminals). Backspace right after the change gives back what you typed and stops it.
   Only where Đoán dấu or Fix mistyped words runs, the output is Unicode and the text is for people: not in
   address bars or password fields, as for chat abbreviations; in a terminal only with the slip fix switch
-  on the "Gõ tắt" page on, and only into words with marks. The words it changes are kept in
+  on the "Gõ nhanh" page on, and only into words with marks. The words it changes are kept in
   `~/.local/share/ngosen/learned-diacritics.corrections`, saved and removed together with the learned
-  words; with learning off it stops changing them but keeps the list. On the "Đoán chữ" page, "Xem chữ được thay"
-  (View the words it changes) lists them, and "Thôi thay" (Stop changing) drops one.
-- View, forget, turn off: the "Đoán chữ" page has "Xem" (View), "Quên hết" (Forget all) and the "Học từ
-  chữ bạn gõ" (Learn from what you type) switch. Restoring defaults keeps what was learned and the switch.
-- Forget one word, your own words, save to a file: "Chữ mới đã học" (New words it learned) lists the
-  learned words the table lacks (names, foreign words, and slips learned by mistake), with a search box and
+  words; with learning off it stops changing them but keeps the list. Under "Học" (Learning) on "Gõ chữ",
+  "Xem chữ được thay" (View the words it changes; "Chữ được thay" in GTK) lists them, and "Thôi thay" (Stop changing) drops one.
+- View, forget, turn off: the "Học" (Learning) group on the "Gõ chữ" (Typing) page has "Xem" (View),
+  "Quên hết…" (Forget all…) and the "Học từ chữ bạn gõ" (Learn from what you type) switch. Restoring defaults
+  keeps what was learned and the switch.
+- Forget one word, your own words, save to a file: "Xem chữ mới" (View the new words) in Qt or
+  "Chữ mới đã học" (New words it learned) in GTK opens the list of learned words the table lacks (names,
+  foreign words, and slips learned by mistake), with a search box and
   a "Quên" (Forget) button each; forgetting a word forgets every phrase holding it, though it is learned
   again if you keep typing it. "Chữ của tôi" (Your words) takes words or phrases of up to 6 words that you
   add: Đoán dấu knows them at once, they never fade, and Forget all keeps them. They are kept
@@ -168,16 +172,16 @@ time it learns, a desktop notification says so once.
   its two counts, so adding the same file twice counts it once. Export Backup has an "Include what Đoán dấu
   learned" box too, unticked since learned words can show sentences you typed; restoring a backup with them
   merges them, and Undo does not take them out. Needs fcitx5 running with Đoán dấu or Fix mistyped words on.
-- Chat abbreviations: press Backspace right after an abbreviation expands, the next time it expands too,
-  and from then on it stays as typed. `~/.local/share/ngosen/kept-chat-shorthand` holds only which
-  abbreviations were taken back and how many times in a row, nothing else you type. It counts while
-  learning is on, with Đoán dấu on or off; "Quên hết" clears it too, and the "Gõ tắt" (Macro) page can
-  make each one expand again.
+- Chat abbreviations: Backspace right after one expands gives back the keys for that word only. To stop
+  one expanding for good, untick its "Bung" (Expand) box in the macro table on the "Gõ nhanh" (Quick
+  typing) page. `~/.local/share/ngosen/kept-chat-shorthand` holds only which ones
+  are turned off, nothing else you type.
 
 ## Which mode to use
 
 Ngó Sen has two modes: Gõ Sen and Preedit. Use Gõ Sen as your main mode: open Ngó Sen settings,
-go to "Gõ chữ" and select "Gõ Sen" in the "Chế độ gõ" (typing mode) row.
+go to "Nâng cao" (Advanced), open "Chế độ và menu \`" (Modes and the \` menu) and select "Gõ Sen" in the
+"Chế độ gõ" (Mode) row.
 
 Gõ Sen sends text straight to the app, without an underline. Suggestions in address bars and search
 fields update with each key. Browsers, terminals, Zalo and LibreOffice all use Gõ Sen; Ngó Sen detects
@@ -220,7 +224,7 @@ The command adds Ngó Sen to the input method list and sets it up for your deskt
 On other desktops, log out and back in after installation. Press and release Ctrl+Shift, as in UniKey, to switch
 between English and Vietnamese; the tray icon shows V while Vietnamese is enabled. If you installed
 Ngó Sen before, your existing toggle key remains (usually Ctrl+Space). To change it, open settings,
-go to "Phím", then the "Phím tắt" tab.
+go to "Gõ chữ" (Typing) and find "Phím chuyển Anh/Việt" (Switch Between English and Vietnamese).
 Setup only applies to the account running the command. Other accounts on the same machine need to
 log in and run the installer again.
 

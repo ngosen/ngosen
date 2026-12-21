@@ -2,6 +2,7 @@
 //
 // Keys typed in English, in Ngó Sen or in another input method, are offered for retyping when
 // Vietnamese comes on, unless focus left the field or a click moved the cursor in between.
+#include <algorithm>
 #include "ngosen-engine.h"
 #include "ngosen-utils.h"
 #include "test-input-context.h"
@@ -209,6 +210,10 @@ int main() {
     check(offer == "abc tieengs → abc tiếng", "the same app reported again keeps the text typed in it", offer);
     engine.shellFocusedAppChanged("org.gnome.Ptyxis.desktop");
     check(offerShown(*shared) == "(no offer)", "another app reported late takes back the offer", offerShown(*shared));
+    fcitx::KeyEvent enter(shared.get(), fcitx::Key(FcitxKey_Return), false);
+    engine.keyEvent(entry, enter);
+    const bool retyped = std::any_of(shared->commits().begin(), shared->commits().end(), [](const std::string& text) { return text.find("tiếng") != std::string::npos; });
+    check(!retyped, "Enter after that report retypes nothing", "retyped");
     engine.deactivate(entry, leaveShared);
     engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
     typeWhileOff(*shared, "abc tieengs");

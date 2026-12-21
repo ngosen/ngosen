@@ -68,9 +68,10 @@ namespace ngosen {
         typedWhileOff_.clear();
     }
 
-    void TypingState::leaveApp() {
+    void TypingState::leaveApp(bool ownsPanel) {
         forgetKeysWhileOff();
-        dropRetype();
+        if (ownsPanel)
+            dropRetype();
     }
 
     void TypingState::fieldResetWhileOff() {

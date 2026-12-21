@@ -2658,7 +2658,7 @@ namespace fcitx {
             const std::string appName = getProgramName(ic);
             NGOSEN_INFO("App name: " + appName);
             if (programNameWith(ic, previousApp) != appName)
-                stateFor(ic)->leaveApp();
+                stateFor(ic)->leaveApp(ic == activeContext_);
             // The menu's label and items were built for the app it opened in.
             if (isModeMenuOpen(ic) && appName != currentConfigureApp_)
                 closeModeMenuPanel(ic, false);

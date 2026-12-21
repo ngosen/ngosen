@@ -1646,7 +1646,10 @@ namespace ngosen {
 
     // Sending the held key replayed the keys after it only up to the next held one, so this key queues behind them.
     bool TypingState::holdKeyBehindHeldKey(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if ((!held_enter_pending_ && !keys_wait_for_enter_) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
+        // A key can overtake the first browser edit while the page still reports the old text.
+        const bool pageWait =
+            surr_wait_.pending && !surr_wait_.timerOnly && is_deleting_.load(std::memory_order_acquire) && ngosen::surroundingTextLags(host_->field()) && pageHidesBackspaces();
+        if ((!held_enter_pending_ && !keys_wait_for_enter_ && !pageWait) || keyEvent.isRelease() || keyEvent.isModifier() || !queuesBehindHeldKey(keyEvent, currentSym))
             return false;
         noteHeldKeyForDoubling(keyEvent, currentSym);
         buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
@@ -1767,8 +1770,42 @@ namespace ngosen {
         return false;
     }
 
+    // A printable key with no shortcut modifier, which a Backspace can simply take back.
+    static bool heldLetter(const KeyEntry& key) {
+        const bool shortcut = (key.state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U;
+        return !shortcut && ((key.sym >= 0x20 && key.sym <= 0x7e) || (key.sym & 0xff000000U) == 0x01000000U);
+    }
+
     bool TypingState::handleKeyDuringCopyWait(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
-        if (!key_report_.pending || !key_report_.untilCopyFits || !ngosen::key::isBackspace(currentSym) || !ngosen::forwardsBackspaces(host_->field()))
+        if (!key_report_.pending || !key_report_.untilCopyFits)
+            return false;
+        // A key typed in the new field must not be dropped with those from the previous one.
+        if (key_report_.expectedCopy.isValid()) {
+            const auto copy = host_->surrounding();
+            // The copy from before the edit is this field lagging, not another field.
+            const bool unknown = !copy.isValid() || (copy.anchor() == copy.cursor() && reportKey(copy) == surr_wait_.sentSnapshot);
+            if (!unknown && !(copy == key_report_.expectedCopy)) {
+                finishKeyReportWait(false, false);
+                return false;
+            }
+            if (unknown && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier()) {
+                // After a letter held since, it takes that letter back; after a held field action it waits in
+                // line behind it; alone, it cancels the pending key.
+                const bool heldSince = key_report_.heldWithoutCopy && buffered_keys_.size() > *key_report_.heldWithoutCopy;
+                if (heldSince && heldLetter(buffered_keys_.back()))
+                    buffered_keys_.pop_back();
+                else if (heldSince && buffered_keys_.size() < MAX_BUFFERED_KEYS)
+                    buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
+                else
+                    finishKeyReportWait(false, false);
+                keyEvent.accept();
+                return true;
+            }
+            // Other keys wait with the edit, as the copy is often missing only until the field reports again.
+            if (unknown && !key_report_.heldWithoutCopy)
+                key_report_.heldWithoutCopy = buffered_keys_.size();
+        }
+        if (!ngosen::key::isBackspace(currentSym) || !ngosen::forwardsBackspaces(host_->field()))
             return false;
         if (holdBackspaceForCopy(keyEvent, currentSym))
             return true;

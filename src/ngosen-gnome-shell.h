@@ -36,8 +36,8 @@ namespace ngosen {
     // and whether GNOME Shell runs without the extension, so that no one tells clicks.
     class GnomeShellWatcher {
       public:
-        GnomeShellWatcher(fcitx::dbus::Bus* bus, bool watchPortal, std::function<void(const std::string&)> onFocusedApp, std::function<void(uint64_t)> onPointerPressed,
-                          std::function<void(bool)> onClicksUntold);
+        GnomeShellWatcher(fcitx::dbus::Bus* bus, fcitx::EventLoop& loop, bool watchPortal, std::function<void(const std::string&)> onFocusedApp,
+                          std::function<void(uint64_t)> onPointerPressed, std::function<void(bool)> onClicksUntold);
 
         const bool* dropsKeys() const {
             return &drops_keys_;
@@ -72,6 +72,7 @@ namespace ngosen {
         bool                                              readMonitored(fcitx::dbus::Message& message);
 
         fcitx::dbus::Bus*                                 bus_;
+        fcitx::EventLoop&                                 loop_;
         fcitx::dbus::ServiceWatcher                       watcher_;
         std::unique_ptr<fcitx::dbus::ServiceWatcherEntry> owner_entry_;
         std::unique_ptr<fcitx::dbus::ServiceWatcherEntry> portal_entry_;

@@ -290,6 +290,32 @@ namespace {
             std::cerr << "[shell app kept off] keys typed in another app expanded\n";
             ++failures;
         }
+        // A field that names its own app keeps what it is typing when the shell's report comes late.
+        auto named = std::make_unique<TestInputContext>(&testInstance.instance, "org.gnome.TextEditor", "ibus");
+        named->focusIn();
+        fcitx::InputContextEvent namedFocus(named.get(), fcitx::EventType::InputContextFocusIn);
+        engine.activate(entry, namedFocus);
+        const auto namedPress = [&](fcitx::KeySym sym) {
+            fcitx::KeyEvent down(named.get(), fcitx::Key(sym), false);
+            engine.keyEvent(entry, down);
+            fcitx::KeyEvent up(named.get(), fcitx::Key(sym), true);
+            engine.keyEvent(entry, up);
+        };
+        namedPress(FcitxKey_space);
+        namedPress(FcitxKey_k);
+        namedPress(FcitxKey_o);
+        engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+        const auto namedBefore = named->commits().size();
+        namedPress(FcitxKey_space);
+        namedPress(FcitxKey_space);
+        if (std::none_of(named->commits().begin() + namedBefore, named->commits().end(), [](const std::string& text) { return text.find("không") != std::string::npos; })) {
+            std::cerr << "[shell app kept off] a late report dropped what a named field was typing\n";
+            ++failures;
+        }
+        named.reset();
+        context->focusIn();
+        engine.activate(entry, focus);
+
         for (const auto& [app, wanted] :
              std::vector<std::pair<const char*, bool>>{{"org.gnome.TextEditor.desktop", true}, {"game.desktop", false}, {"org.gnome.TextEditor.desktop", true}}) {
             if (expands(app) != wanted) {

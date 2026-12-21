@@ -197,6 +197,21 @@ int main() {
     offer = switchWithCtrlSpace();
     check(offer == "abc vieetj → abc việt", "a dropped offer is not offered with later English", offer);
 
+    // GNOME relays every app through one field and reports which app has focus.
+    engine.setConfig(config);
+    auto shared = std::make_unique<TestInputContext>(&testInstance.instance, "gnome-shell", "ibus");
+    engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+    shared->focusIn();
+    typeWhileOff(*shared, "abc tieengs");
+    engine.shellFocusedAppChanged("org.gnome.TextEditor.desktop");
+    offer = switchToNgosen(engine, entry, *shared);
+    check(offer == "abc tieengs → abc tiếng", "the same app reported again keeps the text typed in it", offer);
+    engine.deactivate(entry, away);
+    typeWhileOff(*shared, "abc tieengs");
+    engine.shellFocusedAppChanged("org.gnome.Ptyxis.desktop");
+    offer = switchToNgosen(engine, entry, *shared);
+    check(offer == "(no offer)", "another app takes none of the text typed in the one before", offer);
+
     if (failures == 0)
         std::cout << "all retype-after-switch checks passed\n";
     return failures == 0 ? 0 : 1;

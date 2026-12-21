@@ -275,6 +275,7 @@ namespace fcitx {
 
         // The name an app's rule and switch are kept under; ctx_<address> for a window without one.
         std::string getProgramName(InputContext* ic) const;
+        std::string programNameWith(InputContext* ic, const std::string& shellApp) const;
         // Takes the app GNOME Shell has focused, empty when unknown, and applies that app's mode.
         void shellFocusedAppChanged(const std::string& app);
         // GNOME Shell's extension saw a mouse button go down, so the next key starts a new word. The

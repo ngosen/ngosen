@@ -1,5 +1,6 @@
 #!/bin/bash
-# Pushes the AUR package for the release tag the PKGBUILD names. Run as a user that may run makepkg,
+# Pushes the AUR packages, the one built from source and the prebuilt one, for the release their
+# PKGBUILDs name. Run as a user that may run makepkg,
 # with AUR_SSH_KEY_FILE pointing at a key the AUR account accepts.
 set -euo pipefail
 
@@ -22,25 +23,34 @@ srcinfo_version() {
     echo "${epoch:+$epoch:}$(sed -n 's/^\tpkgver = //p' "$1")-$(sed -n 's/^\tpkgrel = //p' "$1")"
 }
 
-git clone -q ssh://aur@aur.archlinux.org/fcitx5-ngosen.git "$work/aur"
-cd "$work/aur"
-old=$([ -f .SRCINFO ] && srcinfo_version .SRCINFO || echo 0)
-cp "$here/PKGBUILD" "$here/../arch/fcitx5-ngosen.install" .
-updpkgsums
-makepkg --printsrcinfo > .SRCINFO
-new=$(srcinfo_version .SRCINFO)
+# push <package> <file>...
+push() {
+    local package=$1 old new
+    shift
+    git clone -q "ssh://aur@aur.archlinux.org/$package.git" "$work/$package"
+    cd "$work/$package"
+    old=$([ -f .SRCINFO ] && srcinfo_version .SRCINFO || echo 0)
+    cp "$@" .
+    updpkgsums
+    makepkg --printsrcinfo > .SRCINFO
+    new=$(srcinfo_version .SRCINFO)
 
-# Rerunning an older release must not take the AUR back.
-if [ "$(vercmp "$new" "$old")" -lt 0 ]; then
-    echo "AUR has $old, newer than $new; not pushing" >&2
-    exit 1
-fi
+    # Rerunning an older release must not take the AUR back.
+    if [ "$(vercmp "$new" "$old")" -lt 0 ]; then
+        echo "AUR has $package $old, newer than $new; not pushing" >&2
+        exit 1
+    fi
 
-git add PKGBUILD .SRCINFO fcitx5-ngosen.install
-if git diff --cached --quiet; then
-    echo "AUR already has $new"
-    exit 0
-fi
-git -c user.name="Phi Nguyễn" -c user.email="nguyenphidt@gmail.com" commit -q -m "Update to $new"
-git push -q origin HEAD:master
-echo "pushed fcitx5-ngosen $new"
+    git add .SRCINFO "${@##*/}"
+    if git diff --cached --quiet; then
+        echo "AUR already has $package $new"
+        return
+    fi
+    git -c user.name="Phi Nguyễn" -c user.email="nguyenphidt@gmail.com" commit -q -m "Update to $new"
+    git push -q origin HEAD:master
+    echo "pushed $package $new"
+}
+
+install=$here/../arch/fcitx5-ngosen.install
+push fcitx5-ngosen "$here/PKGBUILD" "$install"
+push fcitx5-ngosen-bin "$here/bin/PKGBUILD" "$install"

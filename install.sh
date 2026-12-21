@@ -304,6 +304,18 @@ mention_other_edition() {
     fi
 }
 
+# pacman -U --noconfirm stops at the conflict with the AUR's prebuilt package.
+check_aur_package() {
+    local owner
+    [ "$manager" = pacman ] && owner=$(pacman -Qq "$package_name" 2>/dev/null) || return 0
+    [ "$owner" != "$package_name" ] || return 0
+    say ""
+    say "Máy đang có Ngó Sen từ gói $owner của AUR."
+    say "Cập nhật gói đó bằng công cụ AUR đang dùng, ví dụ:  yay -S $owner"
+    say "Muốn chuyển sang gói của lệnh này thì gỡ gói đó trước rồi chạy lại:  sudo pacman -R $owner"
+    exit 1
+}
+
 replace_other=0
 other_removed=0
 
@@ -2011,7 +2023,8 @@ set_remove_command() {
     elif command -v zypper >/dev/null 2>&1; then
         remove=(zypper --non-interactive remove "$1")
     elif command -v pacman >/dev/null 2>&1; then
-        remove=(pacman -R --noconfirm "$1")
+        # A package from the AUR may only provide this name, and pacman removes by the real one.
+        remove=(pacman -R --noconfirm "$(pacman -Qq "$1" 2>/dev/null || echo "$1")")
     else
         die "không biết trình quản lý gói của máy này"
     fi
@@ -2150,6 +2163,7 @@ main() {
         ostree_unsupported "sudo rpm-ostree install $RELEASE_URL/$file" "Sau khi khởi động lại, mở 'Fcitx5 Configuration' và thêm Ngó Sen."
     fi
 
+    check_aur_package
     check_other_edition
     mention_other_edition
     show_plan "$file"

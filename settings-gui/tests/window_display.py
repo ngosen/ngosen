@@ -22,3 +22,9 @@ def can_run(gtk_available):
     if REQUIRED and not ready:
         raise RuntimeError("the GTK tests need GTK 4, libadwaita 1.5 and a display")
     return ready
+
+
+def toast_text(toast):
+    """What a toast says: the window shows its text in a label of its own, which replaces the title."""
+    title = toast.get_custom_title()
+    return title.get_label() if title is not None else toast.get_title()

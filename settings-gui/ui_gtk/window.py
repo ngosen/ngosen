@@ -19,7 +19,7 @@ from core.keymap import Keymap  # noqa: E402
 from core.macros import MacroTable  # noqa: E402
 from core.settings_model import SettingsModel  # noqa: E402
 from core.whats_new_content import random_tip  # noqa: E402
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
 from i18n import _  # noqa: E402
 
 from core import backup, check_reminder, defaults, settings_snapshot  # noqa: E402
@@ -636,6 +636,17 @@ class Window(Adw.ApplicationWindow):
             self.toast.dismiss()
         self.toast = toast
         toast.set_use_markup(False)
+        # A toast's title is one line, which a message naming a backup file overruns.
+        title = Gtk.Label(
+            label=toast.get_title(),
+            wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            # Without a cap the label asks for its whole line and pushes the buttons out.
+            max_width_chars=60,
+            xalign=0,
+        )
+        title.add_css_class("heading")
+        toast.set_custom_title(title)
         self.toasts.add_toast(toast)
 
 

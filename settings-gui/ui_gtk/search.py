@@ -37,9 +37,11 @@ def _fold_of(row):
 
 
 def _match(found, words, titled, row, name):
-    title = (getattr(titled, "search_title", None) or titled.get_title() or "").strip().rstrip(":")
-    if title and len(title) <= 80 and all(w in fold(title) for w in words):
-        found.append((title, row, name, getattr(row, "setting_key", None)))
+    for title in (titled.get_title(), getattr(titled, "search_title", None)):
+        title = (title or "").strip().rstrip(":")
+        if title and len(title) <= 80 and all(w in fold(title) for w in words):
+            found.append((title, row, name, getattr(row, "setting_key", None)))
+            return
 
 
 def _rows(widget, group=None):

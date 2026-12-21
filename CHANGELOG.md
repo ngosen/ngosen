@@ -43,6 +43,7 @@ Gói có thêm "epoch" 1 để trình quản lý gói vẫn coi `0.5.0` mới h�
 
 ### Sửa
 
+- Sửa lỗi cài mới bằng lệnh một dòng (`install.sh`) trên máy có từ hai nhóm bộ gõ: Ngó Sen nay dùng cài đặt cho người mới (phím đổi Ctrl+Shift) thay vì cài đặt của version cũ, và không đổi bộ gõ mặc định của nhóm khác. (#1557)
 - Sửa lỗi chữ gợi ý trong hai ô nhập gõ tắt bị cắt khi cửa sổ cài đặt KDE quá nhỏ. (#1554)
 - Sửa lỗi danh sách gõ tắt trên GNOME nhảy về đầu khi bật hoặc tắt từng chữ viết tắt có sẵn (#1397). (#1553)
 - Chữ không dấu đã gõ một lần nay không bị quên khi chuyển qua app không học chữ. (#1552)

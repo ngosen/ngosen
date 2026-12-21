@@ -135,6 +135,12 @@ namespace ngosen {
         return changed;
     }
 
+    bool isNewAccount(const fcitx::RawConfig& profile, bool markedNew) {
+        if (listsInputMethod(profile, LegacyInputMethod))
+            return false;
+        return markedNew || !listsInputMethod(profile, InputMethod);
+    }
+
     bool listsInputMethod(const fcitx::RawConfig& profile, const std::string& inputMethod) {
         auto groups = profile.get("Groups");
         if (!groups) {

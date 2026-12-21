@@ -274,6 +274,14 @@ namespace {
         check("a new install starts without fixing typos", value(fresh, "FixTypos") == "<missing>");
     }
 
+    void testNewAccountMarkedByInstaller() {
+        const auto twoGroups = parse("[Groups/0/Items/0]\nName=keyboard-us\n[Groups/0/Items/1]\nName=ngosen\n[Groups/1/Items/0]\nName=keyboard-fr\n");
+        check("an account Ngó Sen never ran in is new", ngosen::isNewAccount(parse("[Groups/0/Items/0]\nName=keyboard-us\n"), false));
+        check("a profile listing Ngó Sen without settings is from before settings", !ngosen::isNewAccount(twoGroups, false));
+        check("one install.sh just added Ngó Sen to is new", ngosen::isNewAccount(twoGroups, true));
+        check("an fcitx5-lotus profile is never new", !ngosen::isNewAccount(parse("[Groups/0/Items/0]\nName=lotus\n"), true));
+    }
+
     void testMacrosWhileOffKeptOnUpgrade() {
         for (const char* version : {"", "1", "5", "11", "12"}) {
             auto saved = parse(*version != 0 ? std::string("SettingsVersion=") + version + "\n" : std::string("Mode=Sen\n"));
@@ -427,6 +435,7 @@ int main() {
     testGuessingTurnedOffOnUpgrade();
     testModeSwitchesKeptOnUpgrade();
     testMacrosWhileOffKeptOnUpgrade();
+    testNewAccountMarkedByInstaller();
     testTypoFixingKeptOnUpgrade();
     testCapitalsKeptOnUpgrade();
     testChatShorthandKeptOnUpgrade();

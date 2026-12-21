@@ -539,6 +539,10 @@ class FoldedGroupsTest(unittest.TestCase):
     def header(self, page, title):
         return next(h for h in page.findChildren(GroupHeader) if h.accessibleName() == title)
 
+    def test_the_advanced_page_says_what_it_holds(self):
+        texts = [label.text() for label in self.page().findChildren(QLabel)]
+        self.assertIn("Settings you seldom need. Search finds every one of them.", texts)
+
     def test_the_advanced_page_opens_with_every_group_folded(self):
         page = self.page()
         self.assertFalse(any(h.isChecked() for h in page.findChildren(GroupHeader)))

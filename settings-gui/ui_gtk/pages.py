@@ -12,6 +12,7 @@ from core.catalog import (
     MODE_BUTTON_ORDER,
     MODE_HINTS,
     ON_OFF_ENUMS,
+    PAGE_LINES,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
     TYPING_EXAMPLES,
@@ -75,6 +76,8 @@ class SettingsPage:
         self.offer = None
         self._following = False
         self.page = Adw.PreferencesPage(title=title, icon_name=icon)
+        if category in PAGE_LINES:
+            self.page.set_description(_(PAGE_LINES[category]))
         older, self.older_note = older_fcitx_group(model, category)
         self.page.add(older)
         self._add_header()

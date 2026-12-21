@@ -3386,3 +3386,7 @@ msgstr "1 mục"
 #: settings-gui/core/catalog.py
 msgid "{} settings"
 msgstr "{} mục"
+
+#: settings-gui/core/catalog.py
+msgid "Settings you seldom need. Search finds every one of them."
+msgstr "Ít khi cần đụng tới. Mọi mục vẫn tìm được ở ô tìm kiếm."

@@ -1087,6 +1087,12 @@ class GtkAdvancedPageTest(unittest.TestCase):
         self.dbus = FakeDBusHandler()
         self.page = window.Window(None, self.dbus).advanced
 
+    def test_the_page_says_what_it_holds(self):
+        self.assertEqual(
+            self.page.page.get_description(),
+            "Settings you seldom need. Search finds every one of them.",
+        )
+
     def test_the_groups_open_folded_and_a_setting_opens_its_group(self):
         w = window.Window(None, FakeDBusHandler())
         self.addCleanup(w.destroy)

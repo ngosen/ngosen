@@ -21,6 +21,7 @@ from core.catalog import (
     MODE_GROUP,
     MODE_HINTS,
     ON_OFF_ENUMS,
+    PAGE_LINES,
     PAGE_TITLES,
     SETTINGS_MAP,
     SHORT_TYPING_GROUP,
@@ -415,6 +416,11 @@ class DynamicSettingsPage(QWidget):
             if not self.property("inTab") and not self._embedded:
                 title = PAGE_TITLES.get(self.category, self.category.name.capitalize())
                 self.container_layout.addWidget(page_title(_(title)))
+                if self.category in PAGE_LINES:
+                    line = mute(HintLabel(_(PAGE_LINES[self.category])))
+                    # About the page, not a setting.
+                    line.searchable = False
+                    self.container_layout.addWidget(line)
             if self.category == SettingsCategory.TYPING:
                 self._render_running_line()
             if self._tip:

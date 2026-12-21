@@ -2852,3 +2852,7 @@ msgstr ""
 #: settings-gui/core/catalog.py
 msgid "{} settings"
 msgstr ""
+
+#: settings-gui/core/catalog.py
+msgid "Settings you seldom need. Search finds every one of them."
+msgstr ""

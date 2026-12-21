@@ -53,6 +53,11 @@ PAGE_TITLES = {
     SettingsCategory.ADVANCED: N_("Advanced"),
 }
 
+# A line under the title, for a page that holds what few people look for.
+PAGE_LINES = {
+    SettingsCategory.ADVANCED: N_("Settings you seldom need. Search finds every one of them."),
+}
+
 # Pages whose groups start folded, so the few settings someone came for are easy to find.
 FOLDED = {SettingsCategory.ADVANCED}
 

@@ -41,7 +41,7 @@ except ImportError:
     __version__ = "dev version"
 
 
-# The longest toast that stays one line; a longer one wraps.
+# The widest a toast's title gets before it wraps.
 WRAPPED_TOAST_CHARS = 60
 MIN_TOAST_CHARS = 16
 # Room the toast's margins, Undo and close buttons take, and a bold character's width, in pixels.
@@ -645,24 +645,28 @@ class Window(Adw.ApplicationWindow):
         self.toast = toast
         toast.set_use_markup(False)
         text = toast.get_title()
-        # A toast's title is one line, which a message naming a backup file overruns.
-        if len(text) > WRAPPED_TOAST_CHARS:
-            toast.set_custom_title(_wrapping_title(text, self.get_width()))
+        # The overlay covers the page, not the sidebar; before it is shown, the window is all we know.
+        width = self.toasts.get_width() or self.get_width()
+        # The overlay sizes a toast for the width its label asks for, before narrowing it to the
+        # page, so a title longer than fits beside the Undo and close buttons wraps instead.
+        fits = max(
+            MIN_TOAST_CHARS,
+            min(WRAPPED_TOAST_CHARS, (width - TOAST_BUTTONS_WIDTH) // TOAST_CHAR_WIDTH),
+        )
+        if len(text) > fits:
+            toast.set_custom_title(_wrapping_title(text, fits))
             # The overlay reads out only the title, which a custom title replaces.
             if hasattr(self.toasts, "announce"):
                 self.toasts.announce(text, Gtk.AccessibleAnnouncementPriority.MEDIUM)
         self.toasts.add_toast(toast)
 
 
-def _wrapping_title(text, window_width):
-    # The overlay sizes a toast for the width its label asks for, before narrowing it to the
-    # window, so the label asks for no more than fits beside the Undo and close buttons.
-    fits = (window_width - TOAST_BUTTONS_WIDTH) // TOAST_CHAR_WIDTH
+def _wrapping_title(text, chars):
     title = Gtk.Label(
         label=text,
         wrap=True,
         wrap_mode=Pango.WrapMode.WORD_CHAR,
-        max_width_chars=max(MIN_TOAST_CHARS, min(WRAPPED_TOAST_CHARS, fits)),
+        max_width_chars=chars,
         xalign=0,
     )
     title.add_css_class("heading")

@@ -89,8 +89,6 @@ class TypingPageTest(unittest.TestCase):
                 "Type [ -> ơ, ] -> ư, { -> Ơ, } -> Ư:",
                 "Short typing:",
                 "Punctuation and capitals:",
-                "Macros:",
-                "Try it:",
             ],
         )
 

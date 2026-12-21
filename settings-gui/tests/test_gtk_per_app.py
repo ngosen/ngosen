@@ -85,10 +85,10 @@ class GtkPerAppPageTest(unittest.TestCase):
         )
         button.emit("clicked")
 
-    def test_the_page_follows_macros_in_the_sidebar(self):
+    def test_the_page_follows_the_lists_in_the_sidebar(self):
         w = self.window(FakeDBusHandler(sub_configs=tables()))
         names = [name for name, _title, _icon in w.pages]
-        self.assertEqual(names[names.index("macros") + 1], "per-app")
+        self.assertEqual(names[names.index("lists") + 1], "per-app")
         self.assertNotIn("per-app", w.tab_parents)
 
     def test_lists_each_app_with_what_it_has(self):

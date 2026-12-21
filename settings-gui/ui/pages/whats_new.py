@@ -23,7 +23,7 @@ from ui.typography import emphasize, page_title
 
 # Sidebar pages the tips point at, named as they are in the window.
 PAGE_TITLES = {
-    "macros": _("Macros"),
+    "macros": _("Quick typing"),
     "check": _("Check my machine"),
 }
 

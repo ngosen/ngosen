@@ -17,6 +17,8 @@ SWITCHES = {
     "EnableMacro": N_("Enable Macro"),
     "EnableMacroInOffMode": N_("Macro in Off Mode"),
 }
+# Pixels of macro list shown before it scrolls.
+LIST_HEIGHT = 400
 FORMAT_TITLES = {"TimeFormat": N_("Time Format:"), "DateFormat": N_("Date Format:")}
 INVALID_KEY = N_(
     "A macro key is either letters and digits, or keyboard symbols such as >= that may mix with plain letters and digits, as in g.h. It has no spaces or colons and cannot begin with # or ;."
@@ -27,7 +29,7 @@ class MacroPage:
     """on_save(write, label) runs every save, so the window can offer to undo it.
     show_message(text, undo) shows a toast."""
 
-    def __init__(self, table, on_save, show_message=None):
+    def __init__(self, table, on_save, show_message=None, page=None):
         self.table = table
         self.on_save = on_save
         self.show_message = show_message
@@ -36,7 +38,8 @@ class MacroPage:
         self._drawn = None
         self.filter = "all"
         self._syncing = False
-        self.page = Adw.PreferencesPage(
+        # Given a page, the macros go on it with whatever else it holds.
+        self.page = page or Adw.PreferencesPage(
             title=_("Macros"), icon_name="accessories-text-editor-symbolic"
         )
         self.page.add(self._options())
@@ -82,6 +85,7 @@ class MacroPage:
     def _chat(self):
         group = Adw.PreferencesGroup(title=_("Chat abbreviations"))
         group.add(self._switch("ChatShorthand", _("Expand chat abbreviations")))
+        group.add(self._chat_offer())
         group.add(
             self._switch(
                 "ChatShorthandInTerminals",
@@ -89,6 +93,116 @@ class MacroPage:
             )
         )
         return group
+
+    def _chat_offer(self):
+        """In place of the switch while it is off: a row that lists the abbreviations first."""
+        row = self.chat_offer = Adw.ExpanderRow(
+            title=_(chat_shorthand.OFFER).rstrip("…"),
+            subtitle=_(chat_shorthand.OFFER_HINT),
+            use_markup=False,
+        )
+        row.setting_key = "ChatShorthand"
+        row.connect("notify::expanded", lambda r, _p: r.get_expanded() and self._fill_chat_boxes())
+        self.chat_text = Adw.ActionRow(use_markup=False)
+        self.chat_text.searchable = False
+        row.add_row(self.chat_text)
+        self.chat_flow = Gtk.FlowBox(
+            selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, homogeneous=True
+        )
+        self.chat_flow.set_margin_start(12)
+        self.chat_flow.set_margin_end(12)
+        flow_row = Gtk.ListBoxRow(activatable=False, child=self.chat_flow)
+        flow_row.searchable = False
+        row.add_row(flow_row)
+        self.chat_turn_on = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.chat_turn_on.add_css_class("suggested-action")
+        self.chat_turn_on.connect("clicked", lambda _b: self._turn_on_chat())
+        buttons = Adw.ActionRow(subtitle=_(chat_shorthand.PREVIEW_NOTE), use_markup=False)
+        buttons.searchable = False
+        buttons.add_suffix(self.chat_turn_on)
+        row.add_row(buttons)
+        self.chat_boxes = []
+        self._chat_seen = {}
+        return row
+
+    def _fill_chat_boxes(self):
+        # Read now: a Ngó Sen started since the page opened has the list.
+        self._show_builtin()
+        entries = self.chat_entries or []
+        self.chat_flow.remove_all()
+        self.chat_boxes = []
+        for entry in entries:
+            box = Gtk.CheckButton(label=f"{entry.key} → {entry.text}", active=not entry.kept)
+            box.key = entry.key
+            box.connect("toggled", lambda _b: self._count_ticked())
+            self.chat_flow.append(box)
+            self.chat_boxes.append(box)
+        self.chat_text.set_title(chat_shorthand.preview_title(entries))
+        self.chat_text.set_subtitle(
+            chat_shorthand.preview_text(self.table.options["ChatShorthandInTerminals"])
+        )
+        self._chat_seen = self._ticked()
+        self._count_ticked()
+
+    def _ticked(self):
+        return {box.key: box.get_active() for box in self.chat_boxes}
+
+    def _follow_in_preview(self, key, expands):
+        """Shows a word changed in the list the same way in an open preview."""
+        for box in self.chat_boxes:
+            if box.key == key:
+                self._chat_seen[key] = expands
+                box.set_active(expands)
+        self._count_ticked()
+
+    def _count_ticked(self):
+        ticked = sum(box.get_active() for box in self.chat_boxes) if self.chat_boxes else None
+        self.chat_turn_on.set_label(chat_shorthand.turn_on_label(ticked))
+        self.chat_turn_on.set_sensitive(ticked != 0)
+
+    def _turn_on_chat(self):
+        entries, why = self.chat.entries()
+        if self.chat_boxes and not entries:
+            # Without the list, the words the user unticked could not be kept as typed.
+            if self.show_message:
+                self.show_message(why or _("Could not turn off the ones you unticked."), None)
+            return
+        if entries and not self.chat_boxes:
+            # Ngó Sen answered only now: show what it holds before turning anything on.
+            self._forget_entries()
+            self._fill_chat_boxes()
+            return
+        keep = (
+            chat_shorthand.kept_after(entries, self._chat_seen, self._ticked()) if entries else None
+        )
+        kept_failed = []
+
+        def write():
+            # In the save, after the window took what Undo goes back to; and before the switch,
+            # so none the user unticked ever expands.
+            if keep is not None and not self.chat.keep_only(keep):
+                kept_failed.append(True)
+                return False
+            # The words stay kept if this fails: harmless while chat is off, and what the user
+            # chose once part of the save turned it on.
+            return self.table.save()
+
+        switch = self.switches["ChatShorthand"]
+        done = self._change(
+            lambda: self.table.options.update({"ChatShorthand": True}), switch.get_title(), write
+        )
+        self._forget_entries()
+        self._show_builtin()
+        if kept_failed and self.show_message:
+            self.show_message(_("Could not turn off the ones you unticked."), None)
+        if done:
+            self.chat_offer.set_expanded(False)
+            switch.grab_focus()
+
+    def _forget_entries(self):
+        self.chat_entries = None
+        # Or _show_builtin() would take the list it reads again for the one already drawn.
+        self._drawn = None
 
     def _show_builtin(self):
         """Lists the built-in abbreviations as the running Ngó Sen holds them."""
@@ -113,6 +227,8 @@ class MacroPage:
             # A failed write can still change what Ngó Sen holds in memory.
             self.chat_entries = self.chat.entries()[0] or self.chat_entries
         self.refresh()
+        if done:
+            self._follow_in_preview(key, expands)
         if not undoing:
             self._focus_switch(key)
             if self.show_message:
@@ -137,6 +253,8 @@ class MacroPage:
 
     def control_for(self, key):
         """The row that edits a setting, for the window to show and focus."""
+        if key == "ChatShorthand" and not self.table.options[key]:
+            return self.chat_offer
         return self.switches.get(key) or self.formats.get(key)
 
     def value_of(self, key):
@@ -146,6 +264,13 @@ class MacroPage:
         for key, row in (*self.switches.items(), *self.formats.items()):
             row.locked = locked_by(key, self.value_of) is not None
             row.set_visible(not row.locked)
+        on = self.table.options["ChatShorthand"]
+        self.switches["ChatShorthand"].set_visible(on)
+        # Still found by its name, and opens the offer in its place.
+        self.switches["ChatShorthand"].locked = not on
+        self.chat_offer.set_visible(not on)
+        if on:
+            self.chat_offer.set_expanded(False)
 
     def refresh_status(self):
         """Shows why this page is not in use now, and reads a table that could not be read before."""
@@ -195,7 +320,7 @@ class MacroPage:
         group = self.list_group = Adw.PreferencesGroup()
         self.search = Gtk.SearchEntry(placeholder_text=_("Search macros..."))
         without_auto_capitals(self.search)
-        self.search.connect("search-changed", lambda _s: self.list.invalidate_filter())
+        self.search.connect("search-changed", lambda _s: self._refilter())
         group.set_header_suffix(self.search)
         group.add(self._filter_line())
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -203,7 +328,11 @@ class MacroPage:
         self.list.set_filter_func(self._matches)
         # The user's own entries are not settings to find.
         self.list.searchable = False
-        group.add(self.list)
+        # The list grows long; capped, the settings below it stay in reach.
+        self.scroller = Gtk.ScrolledWindow(child=self.list, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.scroller.searchable = False
+        self.scroller.connect("map", lambda _w: self._fit_list())
+        group.add(self.scroller)
         self.chat_why = Gtk.Label(xalign=0, wrap=True, visible=False, margin_top=6)
         self.chat_why.add_css_class("dim-label")
         group.add(self.chat_why)
@@ -349,10 +478,20 @@ class MacroPage:
         line.append(buttons)
         return line
 
+    def _refilter(self):
+        self.list.invalidate_filter()
+        GLib.idle_add(self._fit_list)
+
+    def _fit_list(self):
+        # A page lays out a scrolled window at its smallest height, which here is one row.
+        rows = self.list.measure(Gtk.Orientation.VERTICAL, self.scroller.get_width())[1]
+        self.scroller.set_min_content_height(min(rows, LIST_HEIGHT))
+        return GLib.SOURCE_REMOVE
+
     def _on_filter(self, button, kind):
         if button.get_active():
             self.filter = kind
-            self.list.invalidate_filter()
+            self._refilter()
 
     def _index(self, key):
         # The engine ignores case in macro keys.
@@ -402,14 +541,21 @@ class MacroPage:
         )
         self.value_row.grab_focus()
 
-    def _change(self, change, label):
-        """Applies and saves a change, or puts the page back as it was if fcitx5 refuses it."""
+    def _change(self, change, label, write=None):
+        """Applies and saves a change, or puts the page back as it was if fcitx5 refuses it.
+
+        write, when given, saves in place of the table and also changes the kept words.
+        """
         # Not reloaded on failure: an fcitx5 that is restarting cannot be read, and the page would
         # show no macros.
         self._show_details()
         options, entries = dict(self.table.options), [dict(e) for e in self.table.entries]
         change()
-        ok = self.on_save(self.table.save, label)
+        ok = (
+            self.on_save(write, label, with_kept=True)
+            if write
+            else self.on_save(self.table.save, label)
+        )
         if not ok:
             self.table.options, self.table.entries = options, entries
         self.refresh()
@@ -460,6 +606,7 @@ class MacroPage:
             self.table.options["ChatShorthand"],
         )
         self._check()
+        GLib.idle_add(self._fit_list)
 
     def _row(self, entry):
         row = Adw.ActionRow(use_markup=False, activatable=True)

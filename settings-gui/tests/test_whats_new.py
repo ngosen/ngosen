@@ -110,9 +110,7 @@ class PageTest(unittest.TestCase):
             b for b in page.findChildren(QPushButton) if b.property("target") == ("page", "macros")
         )
         button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
-        tabs = self.window.content_stack.currentWidget()
-        self.assertEqual(tabs.tabText(tabs.currentIndex()), "Macros")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Quick typing")
 
     def test_show_page_selects_a_second_tab(self):
         page = self.window.show_page("dictionary")
@@ -120,13 +118,11 @@ class PageTest(unittest.TestCase):
         self.assertEqual(tabs.tabText(tabs.currentIndex()), "Dictionary")
         self.assertIs(tabs.currentWidget(), page)
 
-    def test_show_page_reaches_the_keymap_as_the_third_macros_tab(self):
+    def test_show_page_reaches_the_keymap_as_the_second_tab(self):
         page = self.window.show_page("keymap")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Dictionary & keymap")
         tabs = self.window.content_stack.currentWidget()
-        self.assertEqual(
-            [tabs.tabText(i) for i in range(tabs.count())], ["Macros", "Dictionary", "Keymap"]
-        )
+        self.assertEqual([tabs.tabText(i) for i in range(tabs.count())], ["Dictionary", "Keymap"])
         self.assertIs(tabs.currentWidget(), page)
 
     def test_the_convert_tip_opens_its_hotkey(self):

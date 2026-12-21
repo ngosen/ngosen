@@ -90,7 +90,7 @@ def how_it_learns(file=None):
         _(
             "Backspace right after a chat abbreviation gives back what you typed that once; it"
             " still expands the next time. To keep one as typed, turn off Expand for it on the"
-            " Macros page. Those are kept in {}, and Forget all leaves them."
+            " Quick typing page. Those are kept in {}, and Forget all leaves them."
         ).format(shown_path(os.path.join(os.path.dirname(file or path()), KEPT_SHORTHAND))),
         _(
             "A word you erase right after typing it and type over the same way twice, such as"

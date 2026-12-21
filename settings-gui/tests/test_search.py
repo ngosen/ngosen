@@ -6,7 +6,7 @@ import unittest
 # isort: off
 from support import FakeDBusHandler, app
 from core.text import fold
-from qtpy.QtWidgets import QCheckBox, QComboBox, QPushButton, QTabWidget
+from qtpy.QtWidgets import QCheckBox, QComboBox, QTabWidget
 from ui.main_window import NgoSenSettingsWindow
 
 # isort: on
@@ -35,6 +35,18 @@ class SearchTest(unittest.TestCase):
         box.setCurrentRow(row)
         self.window.open_search_result(box.item(row))
 
+    def test_a_quick_typing_setting_is_found_once(self):
+        self.window.search_field.setText("typing keys")
+        self.assertEqual(
+            [r for r in self.results() if r.startswith("Typing keys")],
+            ["Typing keys — Quick typing"],
+        )
+
+    def test_the_chat_offer_is_found_by_its_name(self):
+        self.window.search_field.setText("built-in chat")
+        self.open_result("Built-in chat abbreviations")
+        self.assertIs(self.window.focusWidget(), self.window.show_page("quick").chat_offer_button)
+
     def test_finds_a_setting_and_names_its_page(self):
         self.window.search_field.setText("restore invalid")
         self.assertIn("Auto Restore Invalid Words — Advanced", self.results())
@@ -44,7 +56,7 @@ class SearchTest(unittest.TestCase):
     def test_opening_a_result_shows_its_tab(self):
         self.window.search_field.setText("custom keymap")
         self.open_result("Custom Keymap")
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Dictionary & keymap")
         tabs = self.window.content_stack.currentWidget()
         self.assertIsInstance(tabs, QTabWidget)
         self.assertEqual(tabs.tabText(tabs.currentIndex()), "Keymap")
@@ -80,18 +92,15 @@ class SearchTest(unittest.TestCase):
             self.assertTrue(self.window.open_setting(key), key)
             self.assertEqual(self.window.sidebar.currentItem().text(), page, key)
 
-    def test_the_macro_button_opens_the_macro_list(self):
-        page = self.window.show_page("quick")
-        button = next(
-            b for b in page.findChildren(QPushButton) if b.text() == "Open the macro list…"
-        )
-        button.click()
-        self.assertEqual(self.window.sidebar.currentItem().text(), "Macros & Dictionary")
+    def test_the_macros_are_on_the_quick_typing_page(self):
+        page = self.window.show_page("macros")
+        self.assertEqual(self.window.sidebar.currentItem().text(), "Quick typing")
+        self.assertIs(page, self.window.show_page("quick"))
 
-    def test_searching_macros_skips_the_link_to_them(self):
+    def test_each_macro_switch_is_found_once_on_quick_typing(self):
         self.window.search_field.setText("macro")
-        self.assertTrue(self.results())
-        self.assertEqual([r for r in self.results() if r.endswith("— Quick typing")], [])
+        found = [r for r in self.results() if r.startswith("Enable Macro")]
+        self.assertEqual(found, ["Enable Macro — Quick typing"])
 
     def test_guessing_settings_open_on_their_page(self):
         for key, page in (("GuessDiacritics", "Advanced"), ("FixTypos", "Typing")):

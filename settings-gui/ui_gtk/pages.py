@@ -353,9 +353,11 @@ class AppsOnGroup:
 
 
 class QuickPage(SettingsPage):
-    """open_macros() shows the macro list."""
+    """The macros, then the settings that save keys within a word."""
 
-    def __init__(self, model, on_change, open_macros):
+    def __init__(self, model, on_change, macros_on):
+        # Called with the page before the settings are added; returns the macro page.
+        self._macros_on = macros_on
         super().__init__(
             model,
             on_change,
@@ -363,17 +365,6 @@ class QuickPage(SettingsPage):
             _("Quick typing"),
             "media-seek-forward-symbolic",
         )
-        macros = Adw.PreferencesGroup(title=_("Macros"))
-        self.macros_row = Adw.ActionRow(title=_("Open the macro list…"), activatable=True)
-        # Search leads to the macro page itself.
-        self.macros_row.searchable = False
-        self.macros_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
-        self.macros_row.connect("activated", lambda _r: open_macros())
-        macros.add(self.macros_row)
-        self.page.add(macros)
-        try_it = Adw.PreferencesGroup()
-        try_it.add(_try_it_row())
-        self.page.add(try_it)
         self._show_savings()
 
     def _add_header(self):
@@ -381,6 +372,7 @@ class QuickPage(SettingsPage):
         self.savings_group = Adw.PreferencesGroup()
         self.savings_group.add(self.savings_note)
         self.page.add(self.savings_group)
+        self.macros = self._macros_on(self.page)
 
     def refresh_status(self):
         super().refresh_status()

@@ -73,6 +73,46 @@ BUILTIN_HINT = N_(
 )
 
 
+# Offered while chat abbreviations are off, in place of their switch.
+OFFER = N_("Built-in chat abbreviations…")
+OFFER_HINT = N_("Adds words such as ko → không and dc → được to the macro table.")
+PREVIEW_TITLE = N_("{} abbreviations often typed in chat")
+PREVIEW_TEXT = N_(
+    "Type the short form and a space to get the full word. Untick the ones you do not want."
+    " Once on, they show in the macro table, where each can be turned off. They do not expand"
+    " in the address bar, in password fields or on the command line."
+)
+# For someone who turned them on in terminals before.
+PREVIEW_TEXT_TERMINALS = N_(
+    "Type the short form and a space to get the full word. Untick the ones you do not want."
+    " Once on, they show in the macro table, where each can be turned off. They do not expand"
+    " in the address bar or in password fields; in terminals they can, as you chose before."
+)
+PREVIEW_NOTE = N_("Where one matches a macro of yours, yours is used.")
+
+
+def turn_on_label(ticked):
+    return _("Turn on {}").format(ticked) if ticked is not None else _("Turn on")
+
+
+def preview_text(in_terminals):
+    return _(PREVIEW_TEXT_TERMINALS if in_terminals else PREVIEW_TEXT)
+
+
+def kept_after(entries, seen, ticked):
+    """The keys to keep as typed: those Ngó Sen keeps now, changed only where the user changed a
+    box since the preview showed them, so a change made in the list meanwhile stays."""
+    kept = {entry.key for entry in entries if entry.kept}
+    for key, was in seen.items():
+        if ticked.get(key, was) != was:
+            (kept.discard if ticked[key] else kept.add)(key)
+    return sorted(kept)
+
+
+def preview_title(entries):
+    return _(PREVIEW_TITLE).format(len(entries)) if entries else _(OFFER).rstrip("…")
+
+
 class ChatShorthand:
     """Asks the Ngó Sen that fcitx5 runs, which holds the list and the ones kept as typed."""
 

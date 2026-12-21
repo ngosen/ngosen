@@ -35,6 +35,7 @@ if CAN_RUN:
     from gi.repository import Adw, Gdk, Gio, GLib, Gtk
     from ui_gtk import brand, check_page, pages, search, window
     from ui_gtk.hotkey_button import HotkeyButton
+    from ui_gtk.macros import LIST_HEIGHT
 
     from core import (
         dictionary,
@@ -116,6 +117,12 @@ class Restarting(FakeDBusHandler):
 
     def set_sub_config_list(self, path, root_key, data_list):
         return not self.down and super().set_sub_config_list(path, root_key, data_list)
+
+
+def focused_in(w, row):
+    """Whether the focus is on a row or inside it, as on the header of an expander row."""
+    focus = w.get_focus()
+    return focus is row or (focus is not None and focus.is_ancestor(row))
 
 
 @unittest.skipUnless(CAN_RUN, "needs GTK 4, libadwaita 1.5 and NGOSEN_WINDOW_TESTS")
@@ -230,9 +237,7 @@ class GtkWindowTest(unittest.TestCase):
             return w
 
         def policies(w):
-            return [
-                w.stack.get_child_by_name(n).get_first_child().get_policy() for n in ("macros",)
-            ]
+            return [w.stack.get_child_by_name(n).get_first_child().get_policy() for n in ("lists",)]
 
         def sp(value):
             return round(Adw.LengthUnit.to_px(Adw.LengthUnit.SP, value, None))
@@ -496,11 +501,13 @@ class GtkMacroPageTest(unittest.TestCase):
     def test_the_chat_switch_saves_and_does_not_wait_for_the_macro_switch(self):
         row = self.page.switches["ChatShorthand"]
         self.assertFalse(row.get_active())
-        self.assertIs(self.page.control_for("ChatShorthand"), row)
+        self.assertIs(self.page.control_for("ChatShorthand"), self.page.chat_offer)
         self.assertEqual(row.get_subtitle(), HINTS["ChatShorthand"])
         self.page.switches["EnableMacro"].set_active(False)
-        self.assertTrue(row.get_visible())
+        self.assertTrue(self.page.chat_offer.get_visible())
         row.set_active(True)
+        self.assertTrue(row.get_visible())
+        self.assertIs(self.page.control_for("ChatShorthand"), row)
         self.assertEqual(self.dbus.values["ChatShorthand"], "True")
         self.assertTrue(
             window.Window(None, self.dbus).macros.switches["ChatShorthand"].get_active()
@@ -537,6 +544,147 @@ class GtkMacroPageTest(unittest.TestCase):
         self.assertEqual(page.count_line.get_label(), "1 yours · 3 built-in, 1 turned off")
         self.assertFalse(page.chat_why.get_visible())
         self.assertFalse(page.list_group.get_description())
+
+    def test_the_offer_turns_on_only_the_ticked_ones(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        self.assertFalse(page.switches["ChatShorthand"].get_visible())
+        self.assertIs(page.control_for("ChatShorthand"), page.chat_offer)
+        page.chat_offer.set_expanded(True)
+        self.assertEqual(
+            [box.get_label() for box in page.chat_boxes],
+            ["ae → anh em", "dc → được", "ko → không"],
+        )
+        next(box for box in page.chat_boxes if box.key == "ko").set_active(False)
+        self.assertEqual(page.chat_turn_on.get_label(), "Turn on 2")
+        page.chat_turn_on.emit("clicked")
+        self.assertEqual(dbus.kept, {"ko"})
+        self.assertEqual(dbus.values["ChatShorthand"], "True")
+        self.assertTrue(page.switches["ChatShorthand"].get_visible())
+        self.assertFalse(page.chat_offer.get_visible())
+
+    def test_the_list_shows_every_row_until_it_grows_long(self):
+        def scroller_for(table):
+            w = window.Window(None, ChatEngine(table=table))
+            self.addCleanup(w.destroy)
+            w.set_default_size(900, 1200)
+            w.present()
+            w.show_page("quick")
+            page = w.macros
+            settle_until(lambda: page.scroller.get_height() > 0)
+            settle()
+            return page
+
+        few = scroller_for({"ae": "anh em", "ko": "không"})
+        rows = few.list.measure(Gtk.Orientation.VERTICAL, few.scroller.get_width())[1]
+        self.assertGreaterEqual(few.scroller.get_height(), rows)
+        many = scroller_for({f"k{i}": "không" for i in range(40)})
+        self.assertEqual(many.scroller.get_height(), LIST_HEIGHT)
+
+    def test_chat_stays_off_when_an_unticked_one_cannot_be_kept(self):
+        dbus = ChatEngine(refuses="Permission denied")
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        page.chat_boxes[0].set_active(False)
+        page.chat_turn_on.emit("clicked")
+        self.assertEqual(dbus.values["ChatShorthand"], "False")
+        self.assertTrue(page.chat_offer.get_visible())
+
+    def test_a_change_made_while_the_preview_is_open_stays(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        dbus.kept.add("dc")
+        next(box for box in page.chat_boxes if box.key == "ko").set_active(False)
+        page.chat_turn_on.emit("clicked")
+        self.assertEqual(dbus.kept, {"dc", "ko"})
+
+    def test_a_list_lost_after_the_preview_opened_turns_nothing_on(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        page.chat_boxes[0].set_active(False)
+        dbus.missing.add("ChatShorthandList")
+        page.chat_turn_on.emit("clicked")
+        self.assertEqual(dbus.values["ChatShorthand"], "False")
+
+    def test_a_failed_save_leaves_the_unticked_words_kept(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        next(box for box in page.chat_boxes if box.key == "ko").set_active(False)
+        with mock.patch.object(page.table, "save", return_value=False):
+            page.chat_turn_on.emit("clicked")
+        self.assertEqual(dbus.kept, {"ko"})
+
+    def test_a_word_changed_in_the_list_shows_in_the_preview(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        page.set_expands("dc", False)
+        self.assertFalse(next(b for b in page.chat_boxes if b.key == "dc").get_active())
+        self.assertEqual(page.chat_turn_on.get_label(), "Turn on 2")
+
+    def test_a_failed_turn_on_keeps_the_built_in_rows(self):
+        dbus = ChatEngine(refuses="Permission denied")
+        dbus.values["ChatShorthand"] = "False"
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        page.chat_boxes[0].set_active(False)
+        page.chat_turn_on.emit("clicked")
+        page.key_row.set_text("hn")
+        page.value_row.set_text("Hà Nội")
+        page.add_button.emit("clicked")
+        self.assertEqual(
+            [row.get_title() for row, _s in self.list_rows(page)], ["hn", "ae", "dc", "ko"]
+        )
+
+    def test_the_preview_says_they_expand_in_terminals_when_chosen_before(self):
+        dbus = ChatEngine()
+        dbus.values.update({"ChatShorthand": "False", "ChatShorthandInTerminals": "True"})
+        page = window.Window(None, dbus).macros
+        page.chat_offer.set_expanded(True)
+        self.assertIn("in terminals they can", page.chat_text.get_subtitle())
+
+    def test_undo_takes_back_the_switch_and_the_unticked_words(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        w = window.Window(None, dbus)
+        self.addCleanup(w.destroy)
+        page = w.macros
+        page.chat_offer.set_expanded(True)
+        next(box for box in page.chat_boxes if box.key == "ko").set_active(False)
+        page.chat_turn_on.emit("clicked")
+        self.assertEqual((dbus.kept, dbus.values["ChatShorthand"]), ({"ko"}, "True"))
+        w.toast.emit("button-clicked")
+        self.assertEqual((dbus.kept, dbus.values["ChatShorthand"]), (set(), "False"))
+
+    def test_the_hidden_chat_switch_is_found_and_opens_the_offer(self):
+        dbus = ChatEngine()
+        dbus.values["ChatShorthand"] = "False"
+        w = window.Window(None, dbus)
+        self.addCleanup(w.destroy)
+        w.present()
+        w.search_entry.set_text(w.macros.switches["ChatShorthand"].get_title())
+        w._on_search(w.search_entry)
+        row = w.results.get_row_at_index(0)
+        self.assertEqual(row.found[2], "ChatShorthand")
+        w.open_result(row)
+        offer = w.macros.chat_offer
+        # Past the page's first layout, where a late focus call could still go astray.
+        self.assertTrue(
+            settle_until(
+                lambda: offer.get_ancestor(Gtk.ScrolledWindow).get_vadjustment().get_page_size() > 0
+            )
+        )
+        settle()
+        self.assertTrue(focused_in(w, offer))
 
     def test_the_built_in_rows_are_never_saved(self):
         dbus = ChatEngine()
@@ -754,7 +902,7 @@ class GtkDictionaryPageTest(unittest.TestCase):
 
     def test_show_page_opens_the_dictionary_tab(self):
         self.window.show_page("dictionary")
-        self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "lists")
         self.assertEqual(self.window.tabs["dictionary"].get_visible_child_name(), "dictionary")
 
 
@@ -927,7 +1075,7 @@ class GtkHotkeyRowsTest(unittest.TestCase):
     def test_show_page_opens_the_keymap_tab(self):
         self.window.show_page("dictionary")
         self.window.show_page("keymap")
-        self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "lists")
         self.assertEqual(self.window.tabs["keymap"].get_visible_child_name(), "keymap")
 
 
@@ -1184,15 +1332,15 @@ class GtkQuickPageTest(unittest.TestCase):
         self.assertFalse(other.quick.short_typing_group.get_visible())
         self.assertIn("1%", other.quick.savings_note.get_title())
 
-    def test_the_macro_row_opens_the_macro_list(self):
-        self.window.show_page("quick")
-        self.window.quick.macros_row.emit("activated")
-        self.assertEqual(self.shown(), "macros")
+    def test_the_macros_share_the_quick_typing_page(self):
+        self.assertIs(self.window.macros.page, self.window.quick.page)
+        self.window.show_page("macros")
+        self.assertEqual(self.shown(), "quick")
 
-    def test_searching_macros_skips_the_link_to_them(self):
+    def test_searching_macros_finds_them_on_quick_typing(self):
         found = search.find(self.window.search_pages, "macro")
-        self.assertIn("macros", [name for _title, _row, name, _key in found])
-        self.assertNotIn("quick", [name for _title, _row, name, _key in found])
+        self.assertTrue(found)
+        self.assertEqual({name for _title, _row, name, _key in found}, {"quick"})
 
     def test_a_change_made_elsewhere_shows(self):
         key = "AutoCapitalizeAfterPunctuation"
@@ -1231,7 +1379,7 @@ class GtkLocksTest(unittest.TestCase):
                 page = self.page_with(w, key)
                 self.assertFalse(self.shown(w, page, key), key)
                 self.assertTrue(w.open_setting(key), key)
-                self.assertIs(w.get_focus(), page.control_for(unlocker(key)), key)
+                self.assertTrue(focused_in(w, page.control_for(unlocker(key))), key)
 
     def test_every_setting_shows_and_opens_itself_when_unlocked(self):
         for _locked, values, keys in lock_groups():
@@ -1253,7 +1401,7 @@ class GtkLocksTest(unittest.TestCase):
                 while w.results.get_row_at_index(index).found[2] != key:
                     index += 1
                 w.open_result(w.results.get_row_at_index(index))
-                self.assertIs(w.get_focus(), page.control_for(unlocker(key)), key)
+                self.assertTrue(focused_in(w, page.control_for(unlocker(key))), key)
 
     def test_a_controller_locks_and_unlocks_at_once(self):
         w = self.window({"EnableMacro": "True"})
@@ -1494,7 +1642,7 @@ class GtkUndoTest(unittest.TestCase):
         self.window.show_page("dictionary")
         self.window.macros._remove("kg")
         self.undo()
-        self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "lists")
         self.assertEqual(self.window.tabs["dictionary"].get_visible_child_name(), "dictionary")
         self.assertIn("typing", [name for name, _w in self.window.search_pages])
 
@@ -1999,7 +2147,7 @@ class GtkSearchTest(unittest.TestCase):
     def test_a_setting_in_a_tab_opens_that_tab(self):
         (result,) = self.search("custom keymap")
         self.window.open_result(result)
-        self.assertEqual(self.window.stack.get_visible_child_name(), "macros")
+        self.assertEqual(self.window.stack.get_visible_child_name(), "lists")
         self.assertEqual(self.window.tabs["keymap"].get_visible_child_name(), "keymap")
 
     def test_the_users_own_entries_and_whats_new_are_not_settings(self):
@@ -2061,7 +2209,9 @@ class GtkWhatsNewPageTest(unittest.TestCase):
                 ]
                 self.assertIn(w.get_focus(), [c for c in controls if c is not None], name)
             else:
-                self.assertEqual(w.stack.get_visible_child_name(), name)
+                # The macros share the Quick typing page.
+                shown = "quick" if name == "macros" else name
+                self.assertEqual(w.stack.get_visible_child_name(), shown)
 
     def test_an_example_shares_the_row_of_its_feature(self):
         w = window.Window(None, FakeDBusHandler())
@@ -2151,14 +2301,13 @@ class GtkWhatsNewPageTest(unittest.TestCase):
 
     def test_open_setting_reaches_the_macro_and_mode_settings(self):
         w = self.window
-        for key, control, tab in (
-            ("EnableMacro", w.macros.switches["EnableMacro"], "macros"),
-            ("TimeFormat", w.macros.formats["TimeFormat"], "macros"),
-            ("ShowModeVim", w.advanced.rows["ShowModeVim"], None),
+        for key, control, page in (
+            ("EnableMacro", w.macros.switches["EnableMacro"], "quick"),
+            ("TimeFormat", w.macros.formats["TimeFormat"], "quick"),
+            ("ShowModeVim", w.advanced.rows["ShowModeVim"], "advanced"),
         ):
             self.assertTrue(w.open_setting(key), key)
-            if tab:
-                self.assertEqual(w.tabs[tab].get_visible_child_name(), tab)
+            self.assertEqual(w.stack.get_visible_child_name(), page, key)
             self.assertIs(w.get_focus(), control, key)
 
     def test_the_tip_on_the_typing_page_opens_the_tips(self):

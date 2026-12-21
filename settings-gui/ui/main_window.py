@@ -332,13 +332,14 @@ class NgoSenSettingsWindow(QMainWindow):
 
         def create_quick():
             from ui.pages.dynamic_settings import DynamicSettingsPage, SettingsCategory
-
-            return DynamicSettingsPage(self.dbus_handler, category=SettingsCategory.QUICK)
-
-        def create_macros():
             from ui.pages.macro_editor import MacroEditorPage
 
-            return MacroEditorPage(self.dbus_handler)
+            macros = MacroEditorPage(self.dbus_handler)
+            quick = DynamicSettingsPage(
+                self.dbus_handler, category=SettingsCategory.QUICK, embedded=True
+            )
+            macros.add_section(quick)
+            return macros, quick
 
         def create_dict():
             from ui.pages.dict_editor import DictEditorPage
@@ -387,7 +388,7 @@ class NgoSenSettingsWindow(QMainWindow):
             _("Quick typing"),
             ("media-seek-forward", "media-seek-forward-symbolic"),
             (None, create_quick),
-            names=["quick"],
+            names=["quick", "macros"],
         )
         self._add_page(
             _("Advanced"),
@@ -402,12 +403,11 @@ class NgoSenSettingsWindow(QMainWindow):
             names=["convert"],
         )
         self._add_page(
-            _("Macros & Dictionary"),
+            _("Dictionary & keymap"),
             "accessories-text-editor",
-            (_("Macros"), create_macros),
             (_("Dictionary"), create_dict),
             (_("Keymap"), create_keymap),
-            names=["macros", "dictionary", "keymap"],
+            names=["dictionary", "keymap"],
         )
         self._add_page(
             _("Per app"),
@@ -500,7 +500,8 @@ class NgoSenSettingsWindow(QMainWindow):
             label = page.change_label() if hasattr(page, "change_label") else None
             label = label or self._page_titles.get(page)
         # Taken now, since fcitx5 remembers app modes while the window is open.
-        before = settings_snapshot.take(self.dbus_handler)
+        kept = any(getattr(page, "keeps_words_on_save", lambda: False)() for page in pages)
+        before = settings_snapshot.take(self.dbus_handler, with_kept=kept)
         for page in pages:
             if page.save_data() is False:
                 # Show what fcitx5 kept, so the window does not suggest an unsaved change took.
@@ -687,6 +688,9 @@ class NgoSenSettingsWindow(QMainWindow):
         widget = item.data(Qt.UserRole + 2)
         if widget is None:
             parts = [(tab, factory()) for tab, factory in item.data(Qt.UserRole + 1)]
+            # A factory may give pages shown inside the first one, to be saved and searched too.
+            inner = [page for _tab, made in parts if isinstance(made, tuple) for page in made[1:]]
+            parts = [(tab, made[0] if isinstance(made, tuple) else made) for tab, made in parts]
             if len(parts) == 1:
                 widget = parts[0][1]
             else:
@@ -703,6 +707,10 @@ class NgoSenSettingsWindow(QMainWindow):
                 self._pages.append(page)
                 self._leave_room_for_message(page)
                 self._page_titles[page] = tab or item.text()
+                self._page_rows[page] = self.sidebar.row(item)
+            for page in inner:
+                self._pages.append(page)
+                self._page_titles[page] = item.text()
                 self._page_rows[page] = self.sidebar.row(item)
             self.content_stack.addWidget(widget)
             item.setData(Qt.UserRole + 2, widget)

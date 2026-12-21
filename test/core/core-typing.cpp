@@ -7956,6 +7956,26 @@ namespace {
         check(app->text() == "a", "a selected letter in another field is not the emptied field", app->text());
     }
 
+    // A Backspace after a held letter takes the letter back, so Backspace Removes Tone keeps the vowel.
+    void testBackspaceTakesBackHeldToneKey() {
+        FakeLoop                             loop;
+        FakeResources                        resources;
+        ngosen::test::FakeApp*               app = nullptr;
+        std::unique_ptr<ngosen::TypingState> state;
+        resources.mutableOptions().backspaceRemovesTone = true;
+        missingCopyState(loop, resources, app, state);
+        app->reportNoText(true);
+        for (char c : std::string("aas"))
+            app->type(c);
+        app->type(ngosen::key::BackSpace);
+        loop.pump(5);
+        app->reportNoText(false);
+        app->unfreeze();
+        state->surroundingUpdated();
+        loop.pump(400);
+        check(app->text() == "go go đâu đâ", "a Backspace takes back a held tone key", app->text());
+    }
+
     void testMissingReportAfterReplay() {
         using Action = CopyAfterReplay;
         for (const auto action : {Action::Recover, Action::Passed, Action::PassedWord, Action::Missing, Action::SilentMove, Action::Backspace, Action::Stale, Action::OtherWord,
@@ -10496,6 +10516,7 @@ int main() {
     testKeyReachesFieldReportingLate();
     testBackspaceKeepsHeldFieldAction();
     testSelectionIsNotStaleCopy();
+    testBackspaceTakesBackHeldToneKey();
     testFocusBounce();
     testClickCellOpenedByKey();
     testTypingIntoSuggestion();

@@ -1770,6 +1770,12 @@ namespace ngosen {
         return false;
     }
 
+    // A printable key with no shortcut modifier, which a Backspace can simply take back.
+    static bool heldLetter(const KeyEntry& key) {
+        const bool shortcut = (key.state & (ngosen::modifier::Ctrl | ngosen::modifier::Alt | ngosen::modifier::Super)) != 0U;
+        return !shortcut && ((key.sym >= 0x20 && key.sym <= 0x7e) || (key.sym & 0xff000000U) == 0x01000000U);
+    }
+
     bool TypingState::handleKeyDuringCopyWait(ngosen::KeyPress& keyEvent, uint32_t currentSym) {
         if (!key_report_.pending || !key_report_.untilCopyFits)
             return false;
@@ -1783,8 +1789,12 @@ namespace ngosen {
                 return false;
             }
             if (unknown && ngosen::key::isBackspace(currentSym) && !keyEvent.hasModifier()) {
-                // After keys held since, it waits in line to act on them; alone, it cancels the pending key.
-                if (key_report_.heldWithoutCopy && buffered_keys_.size() > *key_report_.heldWithoutCopy && buffered_keys_.size() < MAX_BUFFERED_KEYS)
+                // After a letter held since, it takes that letter back; after a held field action it waits in
+                // line behind it; alone, it cancels the pending key.
+                const bool heldSince = key_report_.heldWithoutCopy && buffered_keys_.size() > *key_report_.heldWithoutCopy;
+                if (heldSince && heldLetter(buffered_keys_.back()))
+                    buffered_keys_.pop_back();
+                else if (heldSince && buffered_keys_.size() < MAX_BUFFERED_KEYS)
                     buffered_keys_.push_back({.sym = currentSym, .state = keyEvent.states(), .code = keyEvent.code()});
                 else
                     finishKeyReportWait(false, false);

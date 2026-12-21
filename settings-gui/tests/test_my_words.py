@@ -140,10 +140,25 @@ class ExportTest(Folder):
 
     def test_a_dictionary_the_engine_would_refuse_is_refused(self):
         head = learned.DICTIONARY_HEADER + "\n"
-        for line in ("2\t3\tgemini", "4\t1\ta\tb\tc\td", "1\tx\tgemini", "1", "", f"1\t{2**41}\ta"):
+        for line in (
+            "2\t3\tgemini",
+            "4\t1\ta\tb\tc\td",
+            "1\tx\tgemini",
+            "1",
+            "",
+            f"1\t{2**41}\ta",
+            "1\t3\ta\0b",
+        ):
             with self.subTest(line), self.assertRaises(ValueError):
                 learned.checked({"dictionary": f"{head}1\t3\tgemini\n{line}\n"})
-        for text in ("", head, SAVED, SAVED.rstrip("\n"), f"{head}2\t1\t<s>\tgemini\n"):
+        for text in (
+            "",
+            head,
+            SAVED,
+            SAVED.rstrip("\n"),
+            f"{head}+1\t03\tgemini\r\n",
+            f"{head}2\t1\t<s>\tgemini\n",
+        ):
             with self.subTest(text):
                 self.assertEqual(learned.checked({"dictionary": text})["dictionary"], text)
 

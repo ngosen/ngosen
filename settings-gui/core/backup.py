@@ -37,7 +37,7 @@ SUB_CONFIGS = {
 
 # What older backups hold for features since removed: tables, and switches off unless turned on.
 RETIRED_TABLES = ("emoji_words", "emoji_apps", "suggest_apps")
-RETIRED_SWITCHES = ("BackspaceRemovesTone", "GuessSayings", "ToneEndsWord")
+RETIRED_SWITCHES = ("BackspaceRemovesTone", "EmojiBuiltinWords", "GuessSayings", "ToneEndsWord")
 
 
 def export(dbus, path, with_learned=False):

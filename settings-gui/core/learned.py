@@ -334,15 +334,23 @@ def _is_count(text):
 def loads(text):
     """Whether the engine takes in this saved dictionary. It refuses a whole file for one bad
     line, after the rest of a backup is in, so this follows timsen's own check."""
-    head, *lines = text.removesuffix("\n").split("\n")
+    if "\0" in text:
+        # D-Bus refuses it.
+        return False
+    head, *lines = [line.removesuffix("\r") for line in text.removesuffix("\n").split("\n")]
     return head == DICTIONARY_HEADER and all(_is_line(line) for line in lines)
 
 
 def _is_line(line):
-    size, *rest = line.split("\t")
-    if size not in ("1", "2", "3") or len(rest) != int(size) + 1:
+    # Rust reads a number with a plus sign too.
+    fields = line.split("\t")
+    if len(fields) < 2:
         return False
-    return _is_count(rest[0]) and int(rest[0]) <= MAX_COUNT
+    size, count = (field.removeprefix("+") for field in fields[:2])
+    words = fields[2:]
+    if not _is_count(size) or not _is_count(count) or int(count) > MAX_COUNT:
+        return False
+    return 1 <= int(size) <= 3 and int(size) == len(words)
 
 
 def write_private(file, data):

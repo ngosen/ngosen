@@ -298,3 +298,21 @@ fn a_rare_word_forgotten_elsewhere_goes_and_the_unsaved_rest_stays() {
         "{text}"
     );
 }
+
+#[test]
+fn a_rare_word_learned_again_after_a_forget_stays_elsewhere() {
+    let dir = TempDir::new("hand-rare-relearned");
+    let store = open(&dir.learned());
+    let other = open(&dir.learned());
+    teach_rare(&store);
+    store.save_and_wait().unwrap();
+    other.reload().unwrap();
+    teach_rare(&other);
+    assert_eq!(store.forget_word("phuongnam"), Ok(true));
+    teach_rare(&store);
+    store.save_and_wait().unwrap();
+    let saved = store.new_words();
+    // `other` hears of the forget only now: its own runs lose the word, the new counts do not.
+    other.save_and_wait().unwrap();
+    assert_eq!(other.new_words(), saved);
+}

@@ -345,8 +345,7 @@ impl DiacriticsStore {
             let mut dictionary = lock(&self.dictionary);
             let kept = self.drop_kept(id, &kept_words)?;
             (dictionary.reload_file()).map_err(|e| format!("the file could not be read: {e}"))?;
-            let learned = dictionary.forget_word(word) || forget_rare(&mut dictionary, word)?;
-            Ok((learned, kept))
+            Ok((forget_in(&mut dictionary, word), kept))
         })?;
         if learned {
             // The file of words used lately names it too, and keeps only words still known. The
@@ -367,10 +366,7 @@ impl DiacriticsStore {
     /// The learned words the table lacks or barely holds, with how many times each was learned.
     pub fn new_words(&self) -> Vec<(String, u64)> {
         let snapshot = lock(&self.dictionary).snapshot();
-        let mut words = snapshot.new_words();
-        words.extend(rare_learned(&snapshot));
-        words.sort_unstable();
-        (words.into_iter())
+        (shown_words(&snapshot).into_iter())
             .map(|(word, count)| (word.to_string(), count))
             .collect()
     }
@@ -679,28 +675,10 @@ impl Files {
         let mut dictionary = lock(&self.dictionary);
         self.learning.drop_kept(forgotten);
         let snapshot = dictionary.snapshot();
-        for (word, _) in snapshot.new_words() {
+        for (word, _) in shown_words(&snapshot) {
             if forgotten(word) {
-                dictionary.forget_word(word);
+                forget_in(&mut dictionary, word);
             }
-        }
-        let rare: Vec<String> = (rare_learned(&snapshot).into_iter())
-            .filter(|(word, _)| forgotten(word))
-            .map(|(word, _)| word.to_string())
-            .collect();
-        if rare.is_empty() {
-            return Ok(());
-        }
-        // The file lacks them already; only runs not saved yet may still hold them.
-        (dictionary.reload_file()).map_err(|e| format!("the file could not be read: {e}"))?;
-        let mut dropped = false;
-        for word in &rare {
-            dropped |= forget_rare(&mut dictionary, word)?;
-        }
-        drop(dictionary);
-        if dropped {
-            // Reading the file again would lose the other runs not saved yet.
-            self.write_dictionary(&SyncJob::sync)?;
         }
         Ok(())
     }
@@ -784,31 +762,20 @@ impl Files {
     }
 }
 
-/// The learned words the table barely holds, with how many times each was learned.
-fn rare_learned<'a>(personal: &'a timsen::Personal<'_>) -> Vec<(&'a str, u64)> {
+/// The learned words the table lacks or barely holds, with how many times each was learned.
+fn shown_words<'a>(personal: &'a timsen::Personal<'_>) -> Vec<(&'a str, u64)> {
+    let table = personal.table();
     (personal.learned_words().into_iter())
-        .filter(|(word, _)| crate::engine::rare_in(personal.table(), word))
+        .filter(|(word, _)| table.count(word) == 0.0 || crate::engine::rare_in(table, word))
         .collect()
 }
 
-/// Forgets what was learned of a word the table barely holds, which `timsen` never takes out on
-/// its own; the table's counts stay. Returns whether it was learned. What was learned and not
-/// saved yet is then only in memory, so the caller writes the file before reading it again.
-fn forget_rare(dictionary: &mut timsen::Dictionary, word: &str) -> Result<bool, String> {
-    let word = timsen::stored_spelling(&word.to_lowercase());
-    let snapshot = dictionary.snapshot();
-    if snapshot.learned_count(&word) == 0 || !crate::engine::rare_in(snapshot.table(), &word) {
-        return Ok(false);
-    }
-    let mut saved = Vec::new();
-    snapshot.save(&mut saved).map_err(|e| e.to_string())?;
-    let text = String::from_utf8_lossy(&saved);
-    let holds = |line: &str| (line.split('\t').skip(2)).any(|w| timsen::stored_spelling(w) == word);
-    let left: String = (text.split_inclusive('\n'))
-        .filter(|line| !holds(line.trim_end_matches('\n')))
-        .collect();
-    (dictionary.reload(left.as_bytes())).map_err(|e| e.to_string())?;
-    Ok(true)
+/// Forgets what was learned of `word`, unless the table knows it well: restoring leans on what
+/// such words taught. Returns whether it was learned.
+fn forget_in(dictionary: &mut timsen::Dictionary, word: &str) -> bool {
+    dictionary.forget_word(word)
+        || crate::engine::rare_in(dictionary.table(), &word.to_lowercase())
+            && dictionary.forget_learned(word)
 }
 
 fn told(errors: Vec<String>) -> Result<(), String> {

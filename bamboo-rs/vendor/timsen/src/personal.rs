@@ -234,23 +234,35 @@ impl<'t> Personal<'t> {
     /// on them, and they only fade with the rest.
     pub fn forgot(&self, word: &str) -> Option<Personal<'t>> {
         let word = tone::stored_spelling(word);
-        let gone = self.new_id(&word).filter(|id| self.uni.contains_key(id))?;
+        self.without(&word, self.new_id(&word)?)
+    }
+
+    /// [`Personal::forgot`] for the table's words too: what was learned of one goes, and the
+    /// table's own counts stay. For a word the table barely holds, such as a name, that the user
+    /// no longer wants; what a common word taught is worth keeping.
+    pub fn forgot_learned(&self, word: &str) -> Option<Personal<'t>> {
+        let word = tone::stored_spelling(word);
+        self.without(&word, self.any_id(&word)?)
+    }
+
+    /// A copy without the n-grams that hold `gone`, the id of `word`, if it was learned.
+    fn without(&self, word: &str, gone: u32) -> Option<Personal<'t>> {
+        self.uni.get(&gone)?;
         let other =
             |line: &str| (line.split('\t').skip(2)).all(|w| tone::stored_spelling(w) != word);
         Some(self.rebuilt(|ids, c| (!ids.contains(&gone)).then_some(c), other))
     }
 
+    /// The id of a word in its stored spelling, the table's or a learned one.
+    fn any_id(&self, word: &str) -> Option<u32> {
+        let mut offered = (self.table.options(&tone::strip(word)).into_iter()).flatten();
+        (offered.find(|&id| self.table.word(id) == word)).or_else(|| self.new_id(word))
+    }
+
     /// How many times `word` was learned alone, whether the table has it or not.
     pub fn learned_count(&self, word: &str) -> u64 {
         let word = tone::stored_spelling(word);
-        let mut offered = self
-            .table
-            .options(&tone::strip(&word))
-            .into_iter()
-            .flatten();
-        (offered.find(|&id| self.table.word(id) == word))
-            .or_else(|| self.new_id(&word))
-            .map_or(0, |id| self.learned(id))
+        self.any_id(&word).map_or(0, |id| self.learned(id))
     }
 
     /// The learned words the table lacks, with how many times each was learned, by spelling.

@@ -123,7 +123,19 @@ impl Dictionary {
     /// Runs already started keep what they had. A file kept by [`Dictionary::open`] still holds
     /// the word until the next save, so reading it again first brings the word back.
     pub fn forget_word(&mut self, word: &str) -> bool {
-        let Some(forgot) = self.current.forgot(word) else {
+        let forgot = self.current.forgot(word);
+        self.forget(word, forgot)
+    }
+
+    /// [`Dictionary::forget_word`] for the table's words too, as [`Personal::forgot_learned`]
+    /// does.
+    pub fn forget_learned(&mut self, word: &str) -> bool {
+        let forgot = self.current.forgot_learned(word);
+        self.forget(word, forgot)
+    }
+
+    fn forget(&mut self, word: &str, forgot: Option<Personal<'static>>) -> bool {
+        let Some(forgot) = forgot else {
             return false;
         };
         self.current = Arc::new(forgot);

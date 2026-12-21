@@ -760,6 +760,29 @@ class GtkMacroPageTest(unittest.TestCase):
         settle(0.2)
         self.assertIs(main.get_focus(), self.builtin(main.macros, "ko")[1])
 
+    def test_a_switch_keeps_the_list_where_it_was_scrolled(self):
+        dbus = ChatEngine()
+        dbus.sub_configs["ngosen-macro"] = [
+            {"Key": f"m{i:02d}", "Value": f"value {i}"} for i in range(40)
+        ]
+        main = window.Window(None, dbus)
+        main.set_default_size(900, 600)
+        main.present()
+        self.addCleanup(main.destroy)
+        main.show_page("macros")
+        settle(0.3)
+        _row, switch = self.builtin(main.macros, "ko")
+        scrolled = switch.get_ancestor(Gtk.ScrolledWindow)
+        bar = scrolled.get_vadjustment()
+        bar.set_value(bar.get_upper() - bar.get_page_size())
+        settle(0.3)
+        at = bar.get_value()
+        self.assertGreater(at, 0)
+        switch.set_active(False)
+        settle(0.3)
+        self.assertEqual(dbus.kept, {"ko"})
+        self.assertAlmostEqual(bar.get_value(), at, delta=1)
+
     def test_a_change_ngosen_refused_turns_back_and_says_why(self):
         main = window.Window(None, ChatEngine(kept=["ko"], refuses="Permission denied"))
         self.builtin(main.macros, "ko")[1].set_active(True)

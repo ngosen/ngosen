@@ -222,10 +222,11 @@ class MacroPage:
                 entry._replace(kept=not expands) if entry.key == key else entry
                 for entry in self.chat_entries or []
             ]
+            self._mark_builtin(key)
         else:
             # A failed write can still change what Ngó Sen holds in memory.
             self.chat_entries = self.chat.entries()[0] or self.chat_entries
-        self.refresh()
+            self.refresh()
         if done:
             self._follow_in_preview(key, expands)
         if not undoing:
@@ -234,6 +235,31 @@ class MacroPage:
                 undo = (lambda: self.set_expands(key, not expands, undoing=True)) if done else None
                 self.show_message(line, undo)
         return done
+
+    def _mark_builtin(self, key):
+        """Shows the change on the row's own switch: a new switch would take the focus before it has a
+        place on screen, and the list would scroll to the top."""
+        entry = next((e for e in self.chat_entries or [] if e.key == key), None)
+        index = 0
+        while (row := self.list.get_row_at_index(index)) is not None:
+            if row.entry.get("builtin") and row.entry["Key"] == key:
+                break
+            index += 1
+        if entry is None or row is None:
+            self.refresh()
+            return
+        shadowed = not row.switch.get_sensitive()
+        row.entry["kept"] = entry.kept
+        row.set_subtitle(f"{entry.text} · {chat_shorthand.source(True, shadowed, entry.kept)}")
+        row.switch.handler_block(row.expand_handler)
+        row.switch.set_active(not entry.kept)
+        row.switch.set_state(not entry.kept)
+        row.switch.handler_unblock(row.expand_handler)
+        self.count_line.set_label(
+            chat_shorthand.count_line(len(self.table.entries), self.chat_entries)
+        )
+        self._drawn = (self.chat_entries, *self._drawn[1:])
+        self._refilter()
 
     def _focus_switch(self, key):
         """Puts focus back on the switch just used, which the list drew again, or on the next one
@@ -637,12 +663,14 @@ class MacroPage:
         switch = Gtk.Switch(active=not entry.kept, valign=Gtk.Align.CENTER, sensitive=not shadowed)
         switch.update_property([Gtk.AccessibleProperty.LABEL], [_("Expand {}").format(entry.key)])
         switch.set_tooltip_text(_("Expand"))
-        switch.connect("state-set", lambda _s, on: self._on_expand(entry.key, on))
+        row.expand_handler = switch.connect(
+            "state-set", lambda _s, on: self._on_expand(entry.key, on)
+        )
         row.add_suffix(switch)
         row.switch = switch
         return row
 
     def _on_expand(self, key, expands):
-        # The list is drawn again from what Ngó Sen answered, so the switch shows the saved state.
+        # The switch then shows what Ngó Sen answered, not the click.
         self.set_expands(key, expands)
         return True

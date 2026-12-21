@@ -78,7 +78,7 @@ fn adding_marks_can_be_turned_on_and_off_in_a_field() {
 }
 
 #[test]
-fn by_default_slips_are_fixed_and_no_marks_added_as_on_linux() {
+fn by_default_slips_are_fixed_and_no_marks_added() {
     let dir = TempDir::new("marks-default");
     let store = open(&dir.learned());
     let plain = || {

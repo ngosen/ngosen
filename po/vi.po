@@ -394,8 +394,8 @@ msgid "What's new in Ngó Sen?"
 msgstr "Ngó Sen có gì mới?"
 
 #: src/ngosen-engine.cpp
-msgid "Version 1.20: a simpler settings window, and emoji and word suggestions are gone. Your settings stay as they were. See What's new for more."
-msgstr "Version 1.20: cửa sổ cài đặt gọn hơn, bỏ gợi ý emoji và từ. Mọi cài đặt của bạn vẫn giữ nguyên. Xem thêm ở trang Có gì mới."
+msgid "Version 1.20: a simpler settings window, and emoji and word suggestions are gone. See What's new for more."
+msgstr "Version 1.20: cửa sổ cài đặt gọn hơn, bỏ gợi ý emoji và gợi ý chữ. Xem thêm ở trang Có gì mới & mẹo."
 
 #: src/ngosen-engine.cpp
 msgid "Show"
@@ -1193,16 +1193,16 @@ msgid "A simpler settings window"
 msgstr "Cửa sổ cài đặt gọn hơn"
 
 #: settings-gui/core/whats_new_content.py
-msgid "Typing now holds the settings most people change, Quick typing starts with your macros, and the rest of Advanced sits in groups you open when you need them. Every setting you had stays as it was."
-msgstr "Trang Gõ chữ nay chứa các mục nhiều người hay chỉnh. Trang Gõ nhanh đưa gõ tắt lên đầu. Các mục còn lại ở trang Nâng cao được gom thành nhóm, mở khi cần. Mọi cài đặt của bạn vẫn giữ nguyên."
+msgid "Typing now holds the settings most people change, Quick typing starts with your macros, and the rest of Advanced sits in groups you open when you need them. Your settings stay as they were, apart from a few options that were removed."
+msgstr "Trang Gõ chữ nay chứa các mục nhiều người hay chỉnh. Trang Gõ nhanh đưa gõ tắt lên đầu. Các mục còn lại ở trang Nâng cao được gom thành nhóm, mở khi cần. Cài đặt của bạn vẫn giữ nguyên, trừ vài mục đã bỏ."
 
 #: settings-gui/core/whats_new_content.py
 msgid "No more emoji and word suggestions"
-msgstr "Không còn gợi ý emoji và từ"
+msgstr "Không còn gợi ý emoji và gợi ý chữ"
 
 #: settings-gui/core/whats_new_content.py
 msgid "Ngó Sen no longer suggests emoji, words or phrases, and Cứu dấu no longer adds marks to a whole selected sentence. For emoji, use your desktop's emoji picker, or add macros for the ones you use often."
-msgstr "Ngó Sen không còn gợi ý emoji, từ hay cụm từ. Cứu dấu cũng không còn thêm dấu cho cả câu bôi đen. Bạn có thể dùng bảng chọn emoji của desktop hoặc thêm gõ tắt cho những emoji hay dùng."
+msgstr "Ngó Sen không còn gợi ý emoji, gợi ý chữ hay cụm chữ. Cứu dấu cũng không còn thêm dấu cho cả câu bôi đen. Bạn có thể dùng bảng chọn emoji của desktop hoặc thêm gõ tắt cho những emoji hay dùng."
 
 #: settings-gui/core/whats_new_content.py
 msgid "Fixed tray and ` menus"

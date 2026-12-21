@@ -21,8 +21,8 @@ FEATURES = [
         "title": N_("A simpler settings window"),
         "how": N_(
             "Typing now holds the settings most people change, Quick typing starts with your macros, and"
-            " the rest of Advanced sits in groups you open when you need them. Every setting you had"
-            " stays as it was."
+            " the rest of Advanced sits in groups you open when you need them. Your settings stay as they"
+            " were, apart from a few options that were removed."
         ),
         "example": "",
         "target": None,

@@ -499,6 +499,16 @@ impl Table {
         std::str::from_utf8(self.words.bytes(&self.bytes, id as usize)).unwrap()
     }
 
+    /// How often `word` occurs in the corpus, case and tone place aside; 0 for a word the table
+    /// lacks. A swipe decoder weighs its whole vocabulary by this before any context.
+    pub fn count(&self, word: &str) -> f64 {
+        let low = tone::stored_spelling(word);
+        (self.options(&tone::strip(&low)))
+            .and_then(|mut ids| ids.find(|&id| self.word(id) == low))
+            .filter(|&id| id != EOS)
+            .map_or(0.0, |id| self.uni(id))
+    }
+
     /// Unigram count; `<s>` counts as often as `</s>`, one per run.
     pub(crate) fn uni(&self, id: u32) -> f64 {
         let id = if id == BOS { EOS } else { id };

@@ -180,3 +180,93 @@ fn rank_words_weighs_by_the_word_before() {
     assert!(hoc / nha > 2.0 * (hoc0 / nha0), "{hoc} {nha} {hoc0} {nha0}");
     assert_eq!(telex().rank_words(&words, true), [0.0, 0.0], "no store");
 }
+
+#[test]
+fn word_counts_reads_the_table() {
+    let dir = TempDir::new("swipe-counts");
+    let store = open(&dir.learned());
+    let t = guessing(&store);
+    let [khong, khong_up, khong_tone, none] =
+        t.word_counts(&["không", "Không", "khống", "xyzq"])[..]
+    else {
+        panic!()
+    };
+    assert!(khong > 100.0 * khong_tone, "{khong} {khong_tone}");
+    assert_eq!(khong, khong_up);
+    assert_eq!(none, 0.0);
+    assert_eq!(telex().word_counts(&["không"]), [0.0], "no store");
+}
+
+#[test]
+fn a_word_rebuilt_in_place_of_a_swipe_is_typed_again() {
+    let dir = TempDir::new("swipe-rebuilt");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "ta ");
+    assert!(t.put_swiped("ban", false));
+    t.rebuild("");
+    for c in "ban .".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "ta bản .");
+}
+
+#[test]
+fn a_swipe_taken_back_leaves_no_state_for_the_next_word() {
+    let mut t = typing(Settings {
+        short_finals: true,
+        ..Settings::default()
+    });
+    assert!(t.put_swiped("tôi", false));
+    assert!(t.take_back_swipe().is_some());
+    assert_eq!(typed(&mut t, "ah "), "anh ");
+    // A `/` that started the field before the swipe still does.
+    let mut t = typing(Settings {
+        raw_after_slash: true,
+        ..Settings::default()
+    });
+    assert!(t.put_swiped("tôi", false));
+    assert!(t.take_back_swipe().is_some());
+    assert!(!t.key(Key::Char('/')), "the / goes to the app as typed");
+}
+
+#[test]
+fn a_swiped_word_reopened_is_still_not_learned() {
+    let dir = TempDir::new("swipe-reopen");
+    let store = open(&dir.learned());
+    store.set_learning(true);
+    let mut t = guessing(&store);
+    let mut text = field(&mut t, "toi ");
+    assert!(t.put_swiped("viết", false));
+    type_key(&mut t, &mut text, Key::Char(' '));
+    // Backspace erased the Space and the front end reopened the word.
+    text.pop();
+    text.truncate(text.len() - "viết".len());
+    t.reopen_committed("viết");
+    for c in " rooif. ".chars() {
+        type_key(&mut t, &mut text, key_of(c));
+    }
+    assert_eq!(text, "toi viết rồi. ");
+    let kept = learned_text(&store, &dir);
+    assert!(!kept.contains("viết"), "{kept:?}");
+}
+
+#[test]
+fn a_swiped_word_is_not_expanded_at_space() {
+    let mut t = telex();
+    t.set_macros(Some(&Macros::new([("ban", "bạn bè")], true)));
+    assert_eq!(typed(&mut t, "ban "), "bạn bè ", "typed, it expands");
+    assert!(t.put_swiped("ban", false));
+    assert_eq!(typed(&mut t, " "), "ban ");
+}
+
+#[test]
+fn space_after_a_swiped_word_is_weighed() {
+    let dir = TempDir::new("swipe-rank-space");
+    let store = open(&dir.learned());
+    let mut t = guessing(&store);
+    field(&mut t, "toi ");
+    assert!(t.put_swiped("co", false));
+    let ranks = t.rank_keys(&[Key::Char(' '), Key::Char('n')], true);
+    assert!(ranks[0] > 0.0, "{ranks:?}");
+}

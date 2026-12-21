@@ -1929,6 +1929,13 @@ impl Diacritics {
         growths.exact_word_weight(dictionary.table(), None, &context, word)
     }
 
+    /// How often each of `words` occurs in the table, case and tone place aside.
+    pub fn word_counts(&self, words: &[&str]) -> Vec<f64> {
+        let dictionary = lock(&self.dictionary);
+        let table = dictionary.table();
+        words.iter().map(|w| table.count(w)).collect()
+    }
+
     /// How likely each key tried is after the words the run shows, by the words it grows into or
     /// the word it ends, with what was learned when `learned` says so; 0 for None. All are weighed
     /// on one snapshot, so they compare. All are 0 when Space ends a bare word Đoán dấu may mark,

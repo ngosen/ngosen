@@ -62,10 +62,15 @@ impl BambooEngine {
         if self.preedit_text != shown {
             return None;
         }
+        // As Backspace emptying a typed word, which commits nothing.
         self.commits_swipe = None;
-        self.forget_taps();
-        self.preeditor.reset();
-        self.preedit_text.clear();
+        self.commit_preedit_and_reset(String::new());
+        self.committed_now = false;
         Some(shown)
+    }
+
+    /// Whether the word being typed was swiped, so Đoán dấu leaves it as it is.
+    pub(crate) fn swiped_open(&self) -> bool {
+        self.commits_swipe.is_some()
     }
 }

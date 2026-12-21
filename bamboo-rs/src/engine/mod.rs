@@ -534,6 +534,8 @@ pub struct BambooEngine {
     commits_swipe: Option<bool>,
     /// The word just swiped, which Backspace drops whole until the next key.
     swipe_shown: Option<String>,
+    /// The last commit was a swiped word, which stays one when reopened.
+    last_commit_swipe: bool,
     /// That text is a correction of a word typed over: guessed like the word the user typed in
     /// its place, but not by the keys of the word it replaced.
     commits_correction: bool,
@@ -694,6 +696,7 @@ impl BambooEngine {
             commits_pick: false,
             commits_swipe: None,
             swipe_shown: None,
+            last_commit_swipe: false,
             commits_correction: false,
             expanded_from: String::new(),
             expanded_correction: false,
@@ -1569,8 +1572,12 @@ impl BambooEngine {
         self.finish_short_word();
         // Only Space: Backspace right after it gives the word back, and a digit may go on a name.
         // A word begun by a key put back stays as typed, as does a word of chat.
-        let fixes =
-            key == ' ' && !self.starts_with_key_put_back() && !crate::chat_words::holds(old_text);
+        // A swiped word is the decoder's pick from the dictionary: nothing replaces it.
+        let swiped = self.commits_swipe.is_some();
+        let fixes = !swiped
+            && key == ' '
+            && !self.starts_with_key_put_back()
+            && !crate::chat_words::holds(old_text);
         let correction = fixes
             .then(|| {
                 (self.correction_text(old_text)).or_else(|| self.shell_correction_text(old_text))
@@ -1583,7 +1590,10 @@ impl BambooEngine {
                 .flatten()
                 .map(|text| (text, Expansion::Slip))
         };
-        let expansion = self.expansion_of(old_text, Some(key)).or(correction);
+        let expansion = (!swiped)
+            .then(|| self.expansion_of(old_text, Some(key)))
+            .flatten()
+            .or(correction);
         if let Some((expanded, kind)) = expansion.or_else(slip) {
             let written = kind != Expansion::Macro;
             self.preeditor.reset();
@@ -1858,6 +1868,7 @@ impl BambooEngine {
             self.left_as_typed = kept;
             self.last_commit_macro = !typed;
             self.last_commit_abbreviation = written;
+            self.last_commit_swipe = swiped;
         }
         // Taken out while it asks this engine for the words near the keys.
         if !self.private_field
@@ -3204,8 +3215,11 @@ impl BambooEngine {
     pub fn reopen_committed(&mut self, text: &str) {
         let put_back = self.word_put_back(text);
         self.forget_slips();
-        let (from_macro, from_abbreviation) =
-            (self.last_commit_macro, self.last_commit_abbreviation);
+        let (from_macro, from_abbreviation, from_swipe) = (
+            self.last_commit_macro,
+            self.last_commit_abbreviation,
+            self.last_commit_swipe,
+        );
         let expanded = !text.is_empty() && self.expanded_from == text;
         if expanded {
             if self.expanded_correction
@@ -3240,11 +3254,14 @@ impl BambooEngine {
         self.shell_context.pop();
         self.commits_macro = from_macro;
         self.commits_abbreviation = from_abbreviation;
+        if from_swipe {
+            self.commits_swipe = Some(false);
+        }
         self.taken_back = taken_back;
         // A word Space split or shortened is not the one the field showed, so it is no typo.
         let shown_whole = self.last_word.as_deref() == Some(text);
         self.reopened_word = None;
-        if shown_whole && !expanded && !from_macro && !from_abbreviation {
+        if shown_whole && !expanded && !from_macro && !from_abbreviation && !from_swipe {
             self.reopen_word(text.to_string());
         }
     }
@@ -3275,6 +3292,9 @@ impl BambooEngine {
         self.earlier_fix_undoable = false;
         self.slip_offerable = false;
         self.revertable = false;
+        // Text from the field is no swiped word.
+        self.commits_swipe = None;
+        self.swipe_shown = None;
         if self.preedit_text.is_empty()
             && !self.private_field
             && let Some(d) = self.diacritics_mut()
